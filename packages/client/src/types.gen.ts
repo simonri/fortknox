@@ -296,6 +296,34 @@ export type PostHeartbeatResponses = {
   200: unknown;
 };
 
+export type DeleteAccountData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/account/delete";
+};
+
+export type DeleteAccountResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SetPasswordData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/account/password";
+};
+
+export type SetPasswordResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListApiKeysData = {
   body?: never;
   path?: never;

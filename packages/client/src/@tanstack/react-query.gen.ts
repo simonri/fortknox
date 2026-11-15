@@ -9,6 +9,7 @@ import {
 import { client } from "../client.gen.js";
 import {
   createApiKey,
+  deleteAccount,
   getHeartbeat,
   getMcpConnector,
   getMe,
@@ -22,6 +23,7 @@ import {
   postHeartbeat,
   revokeApiKey,
   setLocale,
+  setPassword,
   setProfile,
   setUiState,
   updateApiKey,
@@ -30,6 +32,7 @@ import {
 } from "../sdk.gen.js";
 import type {
   CreateApiKeyData,
+  DeleteAccountData,
   GetHeartbeatData,
   GetMcpConnectorData,
   GetMcpConnectorResponse,
@@ -45,6 +48,7 @@ import type {
   RevokeApiKeyData,
   RevokeApiKeyError,
   SetLocaleData,
+  SetPasswordData,
   SetProfileData,
   SetUiStateData,
   UpdateApiKeyData,
@@ -442,6 +446,52 @@ export const postHeartbeatMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await postHeartbeat({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete the caller's account
+ */
+export const deleteAccountMutation = (
+  options?: Partial<Options<DeleteAccountData>>,
+): UseMutationOptions<unknown, DefaultError, Options<DeleteAccountData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<DeleteAccountData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteAccount({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Set or change the caller's password
+ */
+export const setPasswordMutation = (
+  options?: Partial<Options<SetPasswordData>>,
+): UseMutationOptions<unknown, DefaultError, Options<SetPasswordData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SetPasswordData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await setPassword({
         ...options,
         ...fnOptions,
         throwOnError: true,

@@ -14,9 +14,9 @@ src/app/(public)/privacy/__tests__/ai-and-replay-disclosures.test.ts,test,worksp
 src/app/.well-known/oauth-authorization-server/__tests__/route.test.ts,test,mcp,2,38,todo,
 src/app/.well-known/oauth-protected-resource/[...path]/__tests__/route.test.ts,test,mcp,4,62,todo,
 src/app/.well-known/oauth-protected-resource/__tests__/route.test.ts,test,mcp,2,41,todo,
-src/app/api/account/delete/__tests__/route.test.ts,test,auth,10,268,todo,
+src/app/api/account/delete/__tests__/route.test.ts,test,auth,10,268,done,services/api/src/api/tests/auth/test_account_routes.py; cases 10/10 (real erasure; the ban is the Auth0 block)
 src/app/api/account/email/__tests__/route.test.ts,test,auth,17,425,todo,
-src/app/api/account/password/__tests__/route.test.ts,test,auth,9,304,todo,
+src/app/api/account/password/__tests__/route.test.ts,test,auth,9,304,done,services/api/src/api/tests/auth/test_account_routes.py; cases 9/9 (GoTrue's AAL2 guard on a change is the route's own check)
 src/app/api/agent/__tests__/conversations.test.ts,test,agent,7,176,todo,
 src/app/api/agent/__tests__/feedback.test.ts,test,agent,8,184,todo,
 src/app/api/agent/__tests__/invoke.test.ts,test,agent,11,282,todo,

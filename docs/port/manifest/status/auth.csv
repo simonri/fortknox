@@ -114,3 +114,11 @@ tests,src/lib/auth/__tests__/browser-session-cookies.test.ts,replaced,cases 0/7:
 files,src/lib/auth/gotrue-providers.ts,replaced,listed GoTrue's enabled external providers for the login buttons; Auth0 Universal Login (PLAN 4.4) renders the tenant's enabled connections itself
 files,src/lib/auth/__tests__/gotrue-providers.test.ts,replaced,cases 0/20: GoTrue /auth/v1/settings has no Fortknox caller; the provider list is the Auth0 tenant's connection configuration
 tests,src/lib/auth/__tests__/gotrue-providers.test.ts,replaced,cases 0/20: GoTrue /auth/v1/settings has no Fortknox caller; the provider list is the Auth0 tenant's connection configuration
+files,src/app/api/account/delete/route.ts,done,"services/api/src/api/users/account.py delete_account, POST /account/delete (event and mail-grant seams are stubs of events and channels)"
+files,src/app/api/account/password/route.ts,done,"services/api/src/api/users/account.py set_password, POST /account/password"
+routes,src/app/api/account/delete/route.ts,done,services/api/src/api/users/account.py POST /account/delete
+routes,src/app/api/account/password/route.ts,done,services/api/src/api/users/account.py POST /account/password
+files,src/app/api/account/delete/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_account_routes.py; cases 10/10 (real erasure; the ban is the Auth0 block)
+tests,src/app/api/account/delete/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_account_routes.py; cases 10/10 (real erasure; the ban is the Auth0 block)
+files,src/app/api/account/password/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_account_routes.py; cases 9/9 (GoTrue's AAL2 guard on a change is the route's own check)
+tests,src/app/api/account/password/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_account_routes.py; cases 9/9 (GoTrue's AAL2 guard on a change is the route's own check)

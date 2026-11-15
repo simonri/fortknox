@@ -2,6 +2,7 @@
 
 export {
   createApiKeyMutation,
+  deleteAccountMutation,
   getHeartbeatOptions,
   getHeartbeatQueryKey,
   getMcpConnectorOptions,
@@ -23,6 +24,7 @@ export {
   type QueryKey,
   revokeApiKeyMutation,
   setLocaleMutation,
+  setPasswordMutation,
   setProfileMutation,
   setUiStateMutation,
   updateApiKeyMutation,
@@ -33,6 +35,7 @@ export {
 export { client, type CreateClientConfig } from "./client.gen.js";
 export {
   createApiKey,
+  deleteAccount,
   getHeartbeat,
   getMcpConnector,
   getMe,
@@ -46,6 +49,7 @@ export {
   postHeartbeat,
   revokeApiKey,
   setLocale,
+  setPassword,
   setProfile,
   setUiState,
   updateApiKey,
@@ -56,6 +60,8 @@ export type {
   ClientOptions,
   CreateApiKeyData,
   CreateApiKeyResponses,
+  DeleteAccountData,
+  DeleteAccountResponses,
   GetHeartbeatData,
   GetHeartbeatResponses,
   GetMcpConnectorData,
@@ -88,6 +94,8 @@ export type {
   RevokeApiKeyResponses,
   SetLocaleData,
   SetLocaleResponses,
+  SetPasswordData,
+  SetPasswordResponses,
   SetProfileData,
   SetProfileResponses,
   SetUiStateData,

@@ -11,6 +11,8 @@ import type {
 import type {
   CreateApiKeyData,
   CreateApiKeyResponses,
+  DeleteAccountData,
+  DeleteAccountResponses,
   GetHeartbeatData,
   GetHeartbeatResponses,
   GetMcpConnectorData,
@@ -36,6 +38,8 @@ import type {
   RevokeApiKeyResponses,
   SetLocaleData,
   SetLocaleResponses,
+  SetPasswordData,
+  SetPasswordResponses,
   SetProfileData,
   SetProfileResponses,
   SetUiStateData,
@@ -270,6 +274,36 @@ export const postHeartbeat = <ThrowOnError extends boolean = false>(
     url: "/auth/heartbeat",
     ...options,
   });
+
+/**
+ * Delete the caller's account
+ */
+export const deleteAccount = <ThrowOnError extends boolean = false>(
+  options?: Options<DeleteAccountData, ThrowOnError>,
+): RequestResult<DeleteAccountResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    DeleteAccountResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/account/delete",
+    ...options,
+  });
+
+/**
+ * Set or change the caller's password
+ */
+export const setPassword = <ThrowOnError extends boolean = false>(
+  options?: Options<SetPasswordData, ThrowOnError>,
+): RequestResult<SetPasswordResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<SetPasswordResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/account/password",
+      ...options,
+    },
+  );
 
 /**
  * List the company's API keys

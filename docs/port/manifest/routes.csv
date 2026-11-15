@@ -4,9 +4,9 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /.well-known/oauth-protected-resource/[...path],GET,src/app/.well-known/oauth-protected-resource/[...path]/route.ts,mcp,,custom,,27,todo,
 /.well-known/oauth-protected-resource,GET,src/app/.well-known/oauth-protected-resource/route.ts,mcp,,custom,,12,todo,
 /.well-known/skills/index.json,GET,src/app/.well-known/skills/index.json/route.ts,public_api,,custom,,40,todo,
-/api/account/delete,POST,src/app/api/account/delete/route.ts,auth,,route_context,yes,148,todo,
+/api/account/delete,POST,src/app/api/account/delete/route.ts,auth,,route_context,yes,148,done,services/api/src/api/users/account.py POST /account/delete
 /api/account/email,POST,src/app/api/account/email/route.ts,auth,,custom,,190,todo,
-/api/account/password,POST,src/app/api/account/password/route.ts,auth,,custom,,119,todo,
+/api/account/password,POST,src/app/api/account/password/route.ts,auth,,custom,,119,done,services/api/src/api/users/account.py POST /account/password
 /api/agent/ask,POST,src/app/api/agent/ask/route.ts,agent,,custom,yes,191,todo,
 /api/agent/categorize/cron,GET,src/app/api/agent/categorize/cron/route.ts,agent,,custom,yes,62,todo,
 /api/agent/categorize/outcome,POST,src/app/api/agent/categorize/outcome/route.ts,agent,,custom,,86,todo,

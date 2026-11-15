@@ -352,6 +352,56 @@
         ]
       }
     },
+    "/account/delete": {
+      "post": {
+        "tags": [
+          "user",
+          "account"
+        ],
+        "summary": "Delete the caller's account",
+        "operationId": "delete_account",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/account/password": {
+      "post": {
+        "tags": [
+          "user",
+          "account"
+        ],
+        "summary": "Set or change the caller's password",
+        "operationId": "set_password",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/settings/api-keys": {
       "get": {
         "tags": [

@@ -1,3 +1,5 @@
 stub,owner_module,needed_by_chunk,ts_source
 api.companies.service.list_user_companies_for_picker,tenancy,auth.api.01,src/lib/company/company-picker.ts:listUserCompaniesForPicker
 api.companies.service.resolve_company_selection,tenancy,auth.api.01,src/lib/company/company-picker.ts:resolveCompanySelection
+api.events.bus.emit,events,auth.api.01,src/lib/events/bus.ts:eventBus.emit
+api.mail.service.prepare_grant_revocation,channels,auth.api.01,src/lib/mail-search/service.ts:prepareGrantRevocation

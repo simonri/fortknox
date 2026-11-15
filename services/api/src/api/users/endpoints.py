@@ -21,6 +21,7 @@ from api.common.js_json import json_parse
 from api.common.zod import safe_parse, zod_output
 from api.postgres import DBSession
 from api.settings import Environment, settings
+from api.users.account import delete_account, set_password
 from api.users.identity_sync import sync_full_name
 from api.users.schemas import LocaleBody, PreferencesBody, ProfileBody, UiStateBody
 
@@ -214,3 +215,7 @@ async def set_ui_state(request: Request, session: DBSession, info: OptionalUserI
 # router of user-scoped routes at Accounted's paths minus /api.
 router.add_api_route("/auth/heartbeat", get_heartbeat, methods=["GET"], summary="Session timeout state", tags=["auth"])
 router.add_api_route("/auth/heartbeat", post_heartbeat, methods=["POST"], summary="Record activity and return the session timeout state", tags=["auth"])
+
+# Account deletion and the password write path (api.users.account), user-scoped like the routes above.
+router.add_api_route("/account/delete", delete_account, methods=["POST"], summary="Delete the caller's account", tags=["account"])
+router.add_api_route("/account/password", set_password, methods=["POST"], summary="Set or change the caller's password", tags=["account"])

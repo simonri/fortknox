@@ -201,12 +201,12 @@ src/app/.well-known/oauth-protected-resource/[...path]/route.ts,route,api,27,mcp
 src/app/.well-known/oauth-protected-resource/__tests__/route.test.ts,test,api,41,mcp,mcp.api.01,todo,
 src/app/.well-known/oauth-protected-resource/route.ts,route,api,12,mcp,mcp.api.01,todo,
 src/app/.well-known/skills/index.json/route.ts,route,api,40,public_api,public_api.api.01,todo,
-src/app/api/account/delete/__tests__/route.test.ts,test,api,268,auth,auth.api.01,todo,
-src/app/api/account/delete/route.ts,route,api,148,auth,auth.api.01,todo,
+src/app/api/account/delete/__tests__/route.test.ts,test,api,268,auth,auth.api.01,done,services/api/src/api/tests/auth/test_account_routes.py; cases 10/10 (real erasure; the ban is the Auth0 block)
+src/app/api/account/delete/route.ts,route,api,148,auth,auth.api.01,done,"services/api/src/api/users/account.py delete_account, POST /account/delete (event and mail-grant seams are stubs of events and channels)"
 src/app/api/account/email/__tests__/route.test.ts,test,api,425,auth,auth.api.01,todo,
 src/app/api/account/email/route.ts,route,api,190,auth,auth.api.01,todo,
-src/app/api/account/password/__tests__/route.test.ts,test,api,304,auth,auth.api.01,todo,
-src/app/api/account/password/route.ts,route,api,119,auth,auth.api.01,todo,
+src/app/api/account/password/__tests__/route.test.ts,test,api,304,auth,auth.api.01,done,services/api/src/api/tests/auth/test_account_routes.py; cases 9/9 (GoTrue's AAL2 guard on a change is the route's own check)
+src/app/api/account/password/route.ts,route,api,119,auth,auth.api.01,done,"services/api/src/api/users/account.py set_password, POST /account/password"
 src/app/api/agent/__tests__/conversations.test.ts,test,api,176,agent,agent.api.01,todo,
 src/app/api/agent/__tests__/feedback.test.ts,test,api,184,agent,agent.api.01,todo,
 src/app/api/agent/__tests__/invoke.test.ts,test,api,282,agent,agent.api.01,todo,
