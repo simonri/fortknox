@@ -165,9 +165,7 @@ class TestTheNollverifikatTheIssueReported:
 
   async def test_the_same_amounts_split_across_two_one_sided_lines_still_post(self, session: AsyncSession) -> None:
     seeded = await seed_company(session)
-    entry_id = await insert_posted_journal_entry(
-      session, seeded, voucher_number=1, lines=(Line("1930", debit_amount=100), Line("3001", credit_amount=100))
-    )
+    entry_id = await insert_posted_journal_entry(session, seeded, voucher_number=1, lines=(Line("1930", debit_amount=100), Line("3001", credit_amount=100)))
     assert await scalar(session, "SELECT status FROM journal_entries WHERE id = :id", id=entry_id) == "posted"
 
   async def test_a_posted_insert_carrying_a_both_sides_line_is_refused_outright(self, session: AsyncSession) -> None:

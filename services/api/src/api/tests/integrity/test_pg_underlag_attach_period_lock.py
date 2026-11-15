@@ -1,36 +1,14 @@
 """Port of tests/pg/underlag-attach-period-lock.pg.test.ts: enforce_period_lock_documents guards the LINK of an
 underlag to a verifikat in a closed or locked period, not the archiving of the document."""
 
-from uuid import UUID, uuid4
-
 import pytest
-from api.tests.fixtures.pg import Seeded, insert_posted_journal_entry, refused, seed_company
+from api.tests.fixtures.pg import Seeded, insert_document, insert_posted_journal_entry, refused, seed_company
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
 PERIOD_LOCK_ERROR = r"(?i)locked/closed fiscal period"
-
-
-async def insert_document(session: AsyncSession, seeded: Seeded, journal_entry_id: UUID | None) -> UUID:
-  document_id = uuid4()
-  await session.execute(
-    text("""
-      INSERT INTO document_attachments
-        (id, user_id, company_id, storage_path, file_name, file_size_bytes, mime_type, sha256_hash, journal_entry_id)
-      VALUES (:id, :u, :c, :path, 'A31_underlag.pdf', 1024, 'application/pdf', :sha, :je)
-    """),
-    {
-      "id": document_id,
-      "u": seeded.user_id,
-      "c": seeded.company_id,
-      "path": f"documents/{seeded.user_id}/{document_id}.pdf",
-      "sha": uuid4().hex.ljust(64, "0"),
-      "je": journal_entry_id,
-    },
-  )
-  return document_id
 
 
 async def _close(session: AsyncSession, seeded: Seeded) -> None:

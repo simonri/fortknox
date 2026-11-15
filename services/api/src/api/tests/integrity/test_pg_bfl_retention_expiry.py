@@ -34,7 +34,8 @@ class TestBflRetentionExpiry:
       ),
       (
         "enforce_period_start_day",
-        "CREATE TRIGGER enforce_period_start_day BEFORE INSERT OR UPDATE OF company_id, period_start ON public.fiscal_periods FOR EACH ROW EXECUTE FUNCTION enforce_first_of_month_for_subsequent_periods()",
+        "CREATE TRIGGER enforce_period_start_day BEFORE INSERT OR UPDATE OF company_id, period_start ON public.fiscal_periods "
+        + "FOR EACH ROW EXECUTE FUNCTION enforce_first_of_month_for_subsequent_periods()",
       ),
       (
         "zz_set_bfl_retention_expiry",
@@ -44,9 +45,7 @@ class TestBflRetentionExpiry:
 
   async def test_retains_a_fiscal_year_through_the_end_of_the_seventh_following_calendar_year(self, session: AsyncSession) -> None:
     user_id, company_id = await _company(session)
-    period_id = await insert_fiscal_period(
-      session, user_id, company_id, period_start=date(2025, 7, 1), period_end=date(2026, 6, 30), name="2025/2026"
-    )
+    period_id = await insert_fiscal_period(session, user_id, company_id, period_start=date(2025, 7, 1), period_end=date(2026, 6, 30), name="2025/2026")
     assert await scalar(session, EXPIRY, id=period_id) == date(2034, 1, 1)
 
   async def test_recalculates_the_first_allowed_deletion_date_when_an_open_period_end_changes(self, session: AsyncSession) -> None:
@@ -57,9 +56,7 @@ class TestBflRetentionExpiry:
 
   async def test_does_not_restore_the_old_expiry_calculation_on_unrelated_updates(self, session: AsyncSession) -> None:
     user_id, company_id = await _company(session)
-    period_id = await insert_fiscal_period(
-      session, user_id, company_id, period_start=date(2025, 7, 1), period_end=date(2026, 6, 30), name="2025/2026"
-    )
+    period_id = await insert_fiscal_period(session, user_id, company_id, period_start=date(2025, 7, 1), period_end=date(2026, 6, 30), name="2025/2026")
     await session.execute(text("UPDATE fiscal_periods SET name = 'Updated 2025/2026' WHERE id = :id"), {"id": period_id})
     assert await scalar(session, EXPIRY, id=period_id) == date(2034, 1, 1)
 

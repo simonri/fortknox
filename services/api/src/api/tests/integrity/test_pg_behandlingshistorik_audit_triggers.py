@@ -9,16 +9,7 @@ import json
 from uuid import UUID, uuid4
 
 import pytest
-from api.tests.fixtures.pg import (
-  as_user,
-  insert_cash_account,
-  insert_company,
-  insert_company_member,
-  insert_user,
-  refused,
-  scalar,
-  set_active_company,
-)
+from api.tests.fixtures.pg import as_user, insert_cash_account, insert_company, insert_company_member, insert_user, refused, scalar, set_active_company
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 

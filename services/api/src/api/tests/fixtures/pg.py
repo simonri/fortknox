@@ -71,9 +71,7 @@ async def insert_company(
 
 
 async def insert_company_member(session: AsyncSession, company_id: UUID, user_id: UUID, role: str = "owner") -> None:
-  await session.execute(
-    text("INSERT INTO company_members (company_id, user_id, role) VALUES (:c, :u, :r)"), {"c": company_id, "u": user_id, "r": role}
-  )
+  await session.execute(text("INSERT INTO company_members (company_id, user_id, role) VALUES (:c, :u, :r)"), {"c": company_id, "u": user_id, "r": role})
 
 
 async def insert_fiscal_period(
@@ -115,9 +113,7 @@ async def set_active_company(session: AsyncSession, user_id: UUID, company_id: U
   )
 
 
-async def insert_cash_account(
-  session: AsyncSession, company_id: UUID, ledger_account: str, *, currency: str = "SEK", source: str = "manual"
-) -> UUID:
+async def insert_cash_account(session: AsyncSession, company_id: UUID, ledger_account: str, *, currency: str = "SEK", source: str = "manual") -> UUID:
   cash_account_id = uuid4()
   await session.execute(
     text("""
@@ -158,6 +154,26 @@ async def insert_transaction(
     },
   )
   return transaction_id
+
+
+async def insert_document(session: AsyncSession, seeded: Seeded, journal_entry_id: UUID | None) -> UUID:
+  document_id = uuid4()
+  await session.execute(
+    text("""
+      INSERT INTO document_attachments
+        (id, user_id, company_id, storage_path, file_name, file_size_bytes, mime_type, sha256_hash, journal_entry_id)
+      VALUES (:id, :u, :c, :path, 'A31_underlag.pdf', 1024, 'application/pdf', :sha, :je)
+    """),
+    {
+      "id": document_id,
+      "u": seeded.user_id,
+      "c": seeded.company_id,
+      "path": f"documents/{seeded.user_id}/{document_id}.pdf",
+      "sha": uuid4().hex.ljust(64, "0"),
+      "je": journal_entry_id,
+    },
+  )
+  return document_id
 
 
 async def _import_batch(session: AsyncSession, company_id: UUID, user_id: UUID) -> UUID:
