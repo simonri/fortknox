@@ -1,0 +1,3 @@
+table,key,status,notes
+files,src/README.md,done,services/api/src/api/README.md (rewritten for the Python package layout)
+chunks,dev_knowledge.api.01,done,

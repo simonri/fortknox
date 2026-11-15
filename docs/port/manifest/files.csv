@@ -1,5 +1,5 @@
 path,kind,layer,lines,module,chunk,status,notes
-src/README.md,lib,api,17,dev_knowledge,dev_knowledge.api.01,todo,
+src/README.md,lib,api,17,dev_knowledge,dev_knowledge.api.01,done,services/api/src/api/README.md (rewritten for the Python package layout)
 src/__tests__/proxy.test.ts,test,api,211,platform,auth.api.01,todo,
 src/app/(auth)/account/set-password/page.tsx,page,web,180,auth,auth.web.01,todo,
 src/app/(auth)/auth/callback/__tests__/bankid-pending.test.ts,test,api,257,auth,auth.api.01,todo,
