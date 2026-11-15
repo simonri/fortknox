@@ -1165,7 +1165,7 @@ class Article(TypedDict):
   # Always stored EXCLUDING VAT.
   price_excl_vat: Decimal
   # Default line VAT rate as an integer percent: 25 | 12 | 6 | 0.
-  vat_rate: Decimal
+  vat_rate: int
   # Default price currency (ISO 4217 code from the currencies table);
   # pre-fills the invoice currency when added.
   currency: str
@@ -1188,7 +1188,7 @@ class CreateArticleInput(TypedDict):
   type: NotRequired[ArticleType]
   unit: NotRequired[str]
   price_excl_vat: Decimal
-  vat_rate: NotRequired[Decimal]
+  vat_rate: NotRequired[int]
   currency: NotRequired[str]
   revenue_account: NotRequired[str | None]
   cost_price: NotRequired[Decimal | None]
@@ -4314,7 +4314,7 @@ class InvoiceExtractionResultTotals(TypedDict):
 
 
 class InvoiceExtractionResultPages(TypedDict):
-  total: Decimal
+  total: int
   analyzed: int
 
 
