@@ -58,8 +58,8 @@ src/app/api/assets/__tests__/delete.test.ts,test,assets,8,181,todo,
 src/app/api/assets/__tests__/dispose.test.ts,test,assets,4,112,todo,
 src/app/api/assets/__tests__/id.test.ts,test,assets,23,633,todo,
 src/app/api/assets/__tests__/opening-depreciation.test.ts,test,assets,9,220,todo,
-src/app/api/audit-trail/__tests__/audit-log.pg.test.ts,pg_test,platform,2,37,todo,
-src/app/api/audit-trail/__tests__/route.test.ts,test,platform,6,139,todo,
+src/app/api/audit-trail/__tests__/audit-log.pg.test.ts,pg_test,platform,2,37,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 2/2
+src/app/api/audit-trail/__tests__/route.test.ts,test,platform,6,139,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 6/6
 src/app/api/auth/email-hook/__tests__/route.test.ts,test,auth,17,360,todo,
 src/app/api/auth/heartbeat/__tests__/route.test.ts,test,auth,8,217,todo,
 src/app/api/auth/password-reset/__tests__/route.test.ts,test,auth,5,101,todo,
@@ -235,7 +235,7 @@ src/app/api/extensions/woocommerce/__tests__/return.test.ts,test,webshops,14,341
 src/app/api/extensions/woocommerce/orders/cron/__tests__/route.test.ts,test,webshops,2,100,todo,
 src/app/api/extensions/zettle/callback/__tests__/route.test.ts,test,webshops,8,267,todo,
 src/app/api/extensions/zettle/orders/cron/__tests__/route.test.ts,test,webshops,3,117,todo,
-src/app/api/health/__tests__/route.test.ts,test,platform,3,70,todo,
+src/app/api/health/__tests__/route.test.ts,test,platform,3,70,done,services/api/src/api/tests/platform/test_platform_probes.py; cases 3/3
 src/app/api/import/articles/__tests__/execute.test.ts,test,import_export,11,253,todo,
 src/app/api/import/bank-file/[id]/undo/__tests__/route.test.ts,test,import_export,8,234,todo,
 src/app/api/import/bank-file/__tests__/route.test.ts,test,import_export,6,171,todo,
@@ -447,7 +447,7 @@ src/app/api/skatteverket/tax-payments/[period]/mark-paid/__tests__/route.test.ts
 src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.test.ts,test,skatteverket,8,221,todo,
 src/app/api/skills/__tests__/routes.test.ts,test,agent,36,264,todo,
 src/app/api/skills/usage/__tests__/route.test.ts,test,agent,2,45,todo,
-src/app/api/storage/__tests__/route.test.ts,test,platform,17,352,todo,
+src/app/api/storage/__tests__/route.test.ts,test,platform,17,352,done,services/api/src/api/tests/platform/test_storage_proxy.py; cases 17/17
 src/app/api/supplier-invoices/[id]/__tests__/route.put.test.ts,test,purchasing,17,308,todo,
 src/app/api/supplier-invoices/[id]/__tests__/route.test.ts,test,purchasing,15,283,todo,
 src/app/api/supplier-invoices/[id]/approve/__tests__/route.overdue.test.ts,test,purchasing,5,164,todo,
@@ -1201,20 +1201,20 @@ src/lib/agent-skills/__tests__/registry.test.ts,test,agent,6,34,todo,
 src/lib/agent-skills/__tests__/retrieved-skills.test.ts,test,agent,4,46,todo,
 src/lib/agent-skills/__tests__/routine.test.ts,test,agent,16,142,todo,
 src/lib/agent-skills/__tests__/validation.test.ts,test,agent,7,34,todo,
-src/lib/ai/__tests__/anthropic-family.test.ts,test,platform,20,430,todo,
-src/lib/ai/__tests__/config.test.ts,test,platform,22,236,todo,
-src/lib/ai/__tests__/meter.test.ts,test,platform,3,43,todo,
-src/lib/ai/__tests__/openai-compatible.test.ts,test,platform,15,286,todo,
-src/lib/ai/__tests__/provider.test.ts,test,platform,23,190,todo,
-src/lib/ai/__tests__/rasterize-pdf.test.ts,test,platform,5,76,todo,
+src/lib/ai/__tests__/anthropic-family.test.ts,test,platform,20,430,done,services/api/src/api/tests/platform/test_ai_openrouter_service.py; cases 20/20
+src/lib/ai/__tests__/config.test.ts,test,platform,22,236,done,services/api/src/api/tests/platform/test_ai_provider_config.py; cases 22/22
+src/lib/ai/__tests__/meter.test.ts,test,platform,3,43,done,services/api/src/api/tests/platform/test_ai_meter_rasterize.py; cases 3/3
+src/lib/ai/__tests__/openai-compatible.test.ts,test,platform,15,286,done,services/api/src/api/tests/platform/test_ai_openai_compatible_service.py; cases 15/15
+src/lib/ai/__tests__/provider.test.ts,test,platform,23,190,done,services/api/src/api/tests/platform/test_ai_provider_config.py; cases 23/23
+src/lib/ai/__tests__/rasterize-pdf.test.ts,test,platform,5,76,done,services/api/src/api/tests/platform/test_ai_meter_rasterize.py; cases 5/5
 src/lib/ai-handoff/__tests__/prompt.test.ts,test,agent,3,31,todo,
-src/lib/analytics/__tests__/enabled.test.ts,test,platform,7,66,todo,
-src/lib/analytics/__tests__/identity-hash.test.ts,test,platform,7,49,todo,
-src/lib/analytics/__tests__/properties.test.ts,test,platform,8,78,todo,
-src/lib/analytics/__tests__/purge-legacy-storage.test.ts,test,platform,8,99,todo,
-src/lib/analytics/__tests__/replay-masking.test.ts,test,platform,14,120,todo,
-src/lib/api/__tests__/content-disposition.test.ts,test,platform,14,114,todo,
-src/lib/api/__tests__/idempotency.test.ts,test,platform,11,146,todo,
+src/lib/analytics/__tests__/enabled.test.ts,test,platform,7,66,done,services/api/src/api/tests/platform/test_analytics_server.py + apps/web/src/lib/analytics/enabled.test.ts; cases 7/7
+src/lib/analytics/__tests__/identity-hash.test.ts,test,platform,7,49,done,services/api/src/api/tests/platform/test_analytics_server.py; cases 7/7
+src/lib/analytics/__tests__/properties.test.ts,test,platform,8,78,done,apps/web/src/lib/analytics/properties.test.ts; cases 8/8
+src/lib/analytics/__tests__/purge-legacy-storage.test.ts,test,platform,8,99,done,apps/web/src/lib/analytics/purge-legacy-storage.test.ts; cases 8/8
+src/lib/analytics/__tests__/replay-masking.test.ts,test,platform,14,120,done,apps/web/src/lib/analytics/replay-masking.test.ts; cases 14/14
+src/lib/api/__tests__/content-disposition.test.ts,test,platform,14,114,done,services/api/src/api/tests/platform/test_content_disposition.py; cases 14/14
+src/lib/api/__tests__/idempotency.test.ts,test,platform,11,146,done,services/api/src/api/tests/platform/test_platform_idempotency.py; cases 11/11
 src/lib/api/__tests__/schemas-gron-teknik.test.ts,test,platform,11,126,todo,
 src/lib/api/__tests__/schemas.test.ts,test,platform,372,3577,todo,
 src/lib/api/__tests__/sparse-patch.test.ts,test,platform,28,274,todo,

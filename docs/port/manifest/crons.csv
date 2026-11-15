@@ -16,7 +16,7 @@ path,schedule,module,source,status,notes
 /api/sandbox/cleanup/cron,0 4 * * *,onboarding,vercel,todo,
 /api/events/cleanup/cron,0 2 * * *,events,vercel,todo,
 /api/extensions/cloud-backup/auto-sync/cron,0 * * * *,import_export,vercel,todo,
-/api/idempotency/cleanup/cron,30 * * * *,platform,vercel,todo,
+/api/idempotency/cleanup/cron,30 * * * *,platform,vercel,replaced,"actor idempotency.cleanup, CronTrigger 30 * * * * UTC (services/api/src/api/idempotency/jobs.py)"
 /api/pending-operations/expire/cron,30 2 * * *,agent,vercel,todo,
 /api/extensions/skatteverket/ombud/sync/cron,30 3 * * *,skatteverket,vercel,todo,
 /api/extensions/skatteverket/skattekonto/sync/cron,0 * * * *,skatteverket,vercel,todo,

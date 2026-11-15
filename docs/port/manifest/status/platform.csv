@@ -1238,3 +1238,88 @@ db_objects,table:woocommerce_connections,done,"services/api/src/api/models/websh
 db_objects,table:zettle_connections,done,"services/api/src/api/models/webshops.py, checked by test_models.py"
 tests,tests/pg/behandlingshistorik-audit-triggers.pg.test.ts,done,"services/api/src/api/tests/integrity/test_pg_behandlingshistorik_audit_triggers.py; cases 8/8; the app_releases case keeps its immutability checks and drops the RLS read/insert ones (no RLS, PLAN 4.1 step 4)"
 files,src/lib/money.ts,todo,"partial: roundOre (round_ore), ORE_ROUNDING_ACCOUNT, ORE_ROUNDING_SETTLEMENT_MAX in services/api/src/api/money.py with Node parity (tests/parity/platform/); the rest goes with platform.api.06"
+files,src/app/api/audit-trail/route.ts,done,services/api/src/api/audit/endpoints.py (GET /audit-trail); company context and getAuditLog are tenancy/bookkeeping stubs
+files,src/app/api/health/route.ts,done,"services/api/src/api/common/endpoints.py (GET /health, 5 s cache, single flight); the Supabase-config branch has no counterpart"
+files,src/app/api/idempotency/cleanup/cron/route.ts,replaced,"Dramatiq actor idempotency.cleanup in services/api/src/api/idempotency/jobs.py (30 * * * * UTC), PLAN 4.5"
+files,src/app/api/log/route.ts,done,services/api/src/api/common/endpoints.py (POST /log); per-/24 30/min limit as a rule in services/api/src/api/rate_limit.py
+files,src/app/api/storage/[...path]/route.ts,done,services/api/src/api/storage/endpoints.py (GET/HEAD/PUT/OPTIONS /storage/{path}); path resolution helpers are bookkeeping stubs
+files,src/app/api/version/route.ts,done,"services/api/src/api/common/endpoints.py (GET /version, FORTKNOX_RELEASE); recordAppRelease is a reports stub"
+files,src/instrumentation-client.ts,done,apps/web/src/lib/analytics/instrumentation-client.ts (initAnalytics); calling it at boot is web_shell's
+files,src/instrumentation.ts,done,"services/api/src/api/common/analytics/request_errors.py (PostHogRequestErrorMiddleware, wired in app.py); register() was a no-op"
+files,src/lib/ai/config.ts,done,services/api/src/api/ai/config.py (OpenRouter replaces Bedrock/Anthropic; legacy BEDROCK_* vars dropped)
+files,src/lib/ai/index.ts,done,services/api/src/api/ai/__init__.py (get_ai_service)
+files,src/lib/ai/json.ts,done,services/api/src/api/ai/json.py
+files,src/lib/ai/meter.ts,done,services/api/src/api/ai/meter.py (contextvar scope; own session for ai_usage_events)
+files,src/lib/ai/provider.ts,done,"services/api/src/api/ai/provider.py: openrouter | openai-compatible (Bedrock and the direct Anthropic API replaced by OpenRouter, PLAN 1)"
+files,src/lib/ai/rasterize-pdf.ts,done,services/api/src/api/ai/rasterize_pdf.py (pdftoppm)
+files,src/lib/ai/services/anthropic-family.ts,replaced,"services/api/src/api/ai/service.py ChatCompletionsService on OpenRouter (forced tool choice, bounded tool loop, cached system block), PLAN 1 vendors"
+files,src/lib/ai/services/openai-compatible.ts,done,services/api/src/api/ai/service.py ChatCompletionsService (openai-compatible provider) over httpx
+files,src/lib/ai/types.ts,done,services/api/src/api/ai/types.py
+files,src/lib/analytics/enabled.ts,done,services/api/src/api/common/analytics/enabled.py; also web: apps/web/src/lib/analytics/enabled.ts
+files,src/lib/analytics/identity-hash.ts,done,services/api/src/api/common/analytics/identity_hash.py
+files,src/lib/analytics/posthog-observability.ts,done,"services/api/src/api/common/analytics/posthog_observability.py; registering the sink (lib/init.ts) comes with lib/observability, platform.api.06"
+files,src/lib/analytics/posthog-server.ts,done,services/api/src/api/common/analytics/posthog_server.py (posthog python)
+files,src/lib/analytics/properties.ts,done,also web: apps/web/src/lib/analytics/properties.ts (client-side identify props)
+files,src/lib/analytics/purge-legacy-storage.ts,done,also web: apps/web/src/lib/analytics/purge-legacy-storage.ts
+files,src/lib/analytics/replay-masking.ts,done,also web: apps/web/src/lib/analytics/replay-masking.ts
+files,src/lib/analytics/reset.ts,done,also web: apps/web/src/lib/analytics/reset.ts
+files,src/lib/api/content-disposition.ts,done,services/api/src/api/common/content_disposition.py
+files,src/lib/api/idempotency.ts,done,"services/api/src/api/idempotency/service.py (api/idempotency.py became the package, middleware in idempotency/middleware.py)"
+files,src/lib/api/ip.ts,done,services/api/src/api/common/ip.py
+files,src/lib/api/private-no-store.ts,done,services/api/src/api/common/http.py
+files,src/app/api/audit-trail/__tests__/audit-log.pg.test.ts,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 2/2
+files,src/app/api/audit-trail/__tests__/route.test.ts,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 6/6
+files,src/app/api/health/__tests__/route.test.ts,done,services/api/src/api/tests/platform/test_platform_probes.py; cases 3/3
+files,src/app/api/storage/__tests__/route.test.ts,done,services/api/src/api/tests/platform/test_storage_proxy.py; cases 17/17
+files,src/lib/ai/__tests__/anthropic-family.test.ts,done,services/api/src/api/tests/platform/test_ai_openrouter_service.py; cases 20/20 (request shapes as OpenRouter chat-completions literals)
+files,src/lib/ai/__tests__/config.test.ts,done,services/api/src/api/tests/platform/test_ai_provider_config.py; cases 22/22 (Bedrock cases translated to OpenRouter)
+files,src/lib/ai/__tests__/meter.test.ts,done,services/api/src/api/tests/platform/test_ai_meter_rasterize.py; cases 3/3
+files,src/lib/ai/__tests__/openai-compatible.test.ts,done,services/api/src/api/tests/platform/test_ai_openai_compatible_service.py; cases 15/15
+files,src/lib/ai/__tests__/provider.test.ts,done,services/api/src/api/tests/platform/test_ai_provider_config.py; cases 23/23 (Bedrock/Anthropic cases translated to OpenRouter)
+files,src/lib/ai/__tests__/rasterize-pdf.test.ts,done,services/api/src/api/tests/platform/test_ai_meter_rasterize.py; cases 5/5
+files,src/lib/analytics/__tests__/enabled.test.ts,done,services/api/src/api/tests/platform/test_analytics_server.py and apps/web/src/lib/analytics/enabled.test.ts; cases 7/7
+files,src/lib/analytics/__tests__/identity-hash.test.ts,done,services/api/src/api/tests/platform/test_analytics_server.py; cases 7/7
+files,src/lib/analytics/__tests__/properties.test.ts,done,apps/web/src/lib/analytics/properties.test.ts; cases 8/8
+files,src/lib/analytics/__tests__/purge-legacy-storage.test.ts,done,apps/web/src/lib/analytics/purge-legacy-storage.test.ts; cases 8/8
+files,src/lib/analytics/__tests__/replay-masking.test.ts,done,apps/web/src/lib/analytics/replay-masking.test.ts; cases 14/14
+files,src/lib/api/__tests__/content-disposition.test.ts,done,services/api/src/api/tests/platform/test_content_disposition.py; cases 14/14
+files,src/lib/api/__tests__/idempotency.test.ts,done,services/api/src/api/tests/platform/test_platform_idempotency.py; cases 11/11
+files,src/lib/api/__tests__/schemas-gron-teknik.test.ts,todo,subject src/lib/api/schemas.ts is chunk platform.api.02: port these cases with it
+files,src/lib/api/__tests__/schemas.test.ts,todo,subject src/lib/api/schemas.ts is chunk platform.api.02: port these cases with it
+files,src/lib/api/__tests__/sparse-patch.test.ts,todo,subject src/lib/api/sparse-patch.ts is chunk platform.api.03: port these cases with it
+files,src/lib/api/__tests__/token-rate-limit.test.ts,todo,subject src/lib/api/token-rate-limit.ts is chunk platform.api.03: port these cases with it
+files,src/lib/api/__tests__/validate.test.ts,todo,subject src/lib/api/validate.ts is chunk platform.api.03: port these cases with it (validateQuery's 400 shape is already in api/common/validate.py)
+files,src/lib/api/__tests__/with-route-context.test.ts,todo,subject src/lib/api/with-route-context.ts is chunk platform.api.03: port these cases with it
+files,src/lib/api/schemas.ts,todo,partial: AuditTrailQuerySchema in services/api/src/api/audit/schemas.py (ported early by platform.api.01); the rest goes with platform.api.02
+files,src/lib/api/validate.ts,todo,partial: validateQuery in services/api/src/api/common/validate.py (ported early by platform.api.01); the rest goes with platform.api.03
+files,src/lib/env/public-flags.ts,todo,partial: isSelfHosted as settings.is_self_hosted() (FORTKNOX_SELF_HOSTED) and apps/web/src/lib/analytics/enabled.ts (ported early by platform.api.01); the rest goes with platform.api.03
+files,src/lib/errors/structured-errors.ts,todo,"partial: INTERNAL_ERROR, UNKNOWN_ERROR, VALIDATION_ERROR, UNAUTHORIZED and STORAGE_PROXY_* in services/api/src/api/common/errors.py (ported early by platform.api.01); the rest goes with platform.api.05"
+files,src/lib/errors/get-structured-error.ts,todo,"partial: errorResponseFromCode, buildResponse and errorResponse's INTERNAL_ERROR fallback in services/api/src/api/common/errors.py (ported early by platform.api.01); the dispatch goes with platform.api.04"
+tests,src/app/api/audit-trail/__tests__/audit-log.pg.test.ts,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 2/2
+tests,src/app/api/audit-trail/__tests__/route.test.ts,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 6/6
+tests,src/app/api/health/__tests__/route.test.ts,done,services/api/src/api/tests/platform/test_platform_probes.py; cases 3/3
+tests,src/app/api/storage/__tests__/route.test.ts,done,services/api/src/api/tests/platform/test_storage_proxy.py; cases 17/17
+tests,src/lib/ai/__tests__/anthropic-family.test.ts,done,services/api/src/api/tests/platform/test_ai_openrouter_service.py; cases 20/20
+tests,src/lib/ai/__tests__/config.test.ts,done,services/api/src/api/tests/platform/test_ai_provider_config.py; cases 22/22
+tests,src/lib/ai/__tests__/meter.test.ts,done,services/api/src/api/tests/platform/test_ai_meter_rasterize.py; cases 3/3
+tests,src/lib/ai/__tests__/openai-compatible.test.ts,done,services/api/src/api/tests/platform/test_ai_openai_compatible_service.py; cases 15/15
+tests,src/lib/ai/__tests__/provider.test.ts,done,services/api/src/api/tests/platform/test_ai_provider_config.py; cases 23/23
+tests,src/lib/ai/__tests__/rasterize-pdf.test.ts,done,services/api/src/api/tests/platform/test_ai_meter_rasterize.py; cases 5/5
+tests,src/lib/analytics/__tests__/enabled.test.ts,done,services/api/src/api/tests/platform/test_analytics_server.py + apps/web/src/lib/analytics/enabled.test.ts; cases 7/7
+tests,src/lib/analytics/__tests__/identity-hash.test.ts,done,services/api/src/api/tests/platform/test_analytics_server.py; cases 7/7
+tests,src/lib/analytics/__tests__/properties.test.ts,done,apps/web/src/lib/analytics/properties.test.ts; cases 8/8
+tests,src/lib/analytics/__tests__/purge-legacy-storage.test.ts,done,apps/web/src/lib/analytics/purge-legacy-storage.test.ts; cases 8/8
+tests,src/lib/analytics/__tests__/replay-masking.test.ts,done,apps/web/src/lib/analytics/replay-masking.test.ts; cases 14/14
+tests,src/lib/api/__tests__/content-disposition.test.ts,done,services/api/src/api/tests/platform/test_content_disposition.py; cases 14/14
+tests,src/lib/api/__tests__/idempotency.test.ts,done,services/api/src/api/tests/platform/test_platform_idempotency.py; cases 11/11
+routes,src/app/api/audit-trail/route.ts,done,GET /audit-trail (services/api/src/api/audit/endpoints.py)
+routes,src/app/api/health/route.ts,done,GET /health (services/api/src/api/common/endpoints.py); /healthz kept
+routes,src/app/api/idempotency/cleanup/cron/route.ts,replaced,Dramatiq actor idempotency.cleanup (services/api/src/api/idempotency/jobs.py)
+routes,src/app/api/log/route.ts,done,POST /log (services/api/src/api/common/endpoints.py)
+routes,src/app/api/storage/[...path]/route.ts,done,GET/HEAD/PUT/OPTIONS /storage/{path} (services/api/src/api/storage/endpoints.py)
+routes,src/app/api/version/route.ts,done,GET /version (services/api/src/api/common/endpoints.py)
+crons,/api/idempotency/cleanup/cron,replaced,"actor idempotency.cleanup, CronTrigger 30 * * * * UTC (services/api/src/api/idempotency/jobs.py)"
+npm_deps,@ai-sdk/openai-compatible,replaced,services/api/src/api/ai/service.py (httpx chat completions)
+npm_deps,@anthropic-ai/bedrock-sdk,replaced,services/api/src/api/ai (OpenRouter anthropic/* models)
+npm_deps,posthog-js,done,apps/web (posthog-js)
+npm_deps,posthog-node,replaced,services/api (posthog python) in api/common/analytics/posthog_server.py

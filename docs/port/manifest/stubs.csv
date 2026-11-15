@@ -1,1 +1,8 @@
 stub,owner_module,needed_by_chunk,ts_source,status,notes
+api.bookkeeping.service.get_audit_log,bookkeeping,platform.api.01,src/lib/core/audit/audit-service.ts:getAuditLog,todo,
+api.bookkeeping.service.inline_safe_mime_type,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:inlineSafeMimeType,todo,
+api.bookkeeping.service.document_key_from_proxy_path,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:documentKeyFromProxyPath,todo,
+api.bookkeeping.service.resolve_upstream_storage_url,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:resolveUpstreamStorageUrl,todo,
+api.bookkeeping.service.read_body_with_cap,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:readBodyWithCap,todo,
+api.companies.service.require_company_id,tenancy,platform.api.01,src/lib/company/context.ts:requireCompanyId,todo,
+api.reports.service.record_app_release,reports,platform.api.01,src/lib/reports/app-releases.ts:recordAppRelease,todo,

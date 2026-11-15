@@ -49,7 +49,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/assets/[id]/dispose,POST,src/app/api/assets/[id]/dispose/route.ts,assets,,route_context,yes,26,todo,
 /api/assets/[id],DELETE GET PATCH,src/app/api/assets/[id]/route.ts,assets,,route_context,yes,207,todo,
 /api/assets,GET POST,src/app/api/assets/route.ts,assets,,route_context,yes,137,todo,
-/api/audit-trail,GET,src/app/api/audit-trail/route.ts,platform,,route_context,,30,todo,
+/api/audit-trail,GET,src/app/api/audit-trail/route.ts,platform,,route_context,,30,done,GET /audit-trail (services/api/src/api/audit/endpoints.py)
 /api/auth/email-hook,POST,src/app/api/auth/email-hook/route.ts,auth,,custom,yes,280,todo,
 /api/auth/heartbeat,GET POST,src/app/api/auth/heartbeat/route.ts,auth,,custom,,145,todo,
 /api/auth/password-reset,POST,src/app/api/auth/password-reset/route.ts,auth,,route_context,,93,todo,
@@ -234,8 +234,8 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/extensions/woocommerce/return,GET,src/app/api/extensions/woocommerce/return/route.ts,webshops,,custom,yes,299,todo,
 /api/extensions/zettle/callback,GET,src/app/api/extensions/zettle/callback/route.ts,webshops,,custom,yes,252,todo,
 /api/extensions/zettle/orders/cron,GET,src/app/api/extensions/zettle/orders/cron/route.ts,webshops,,custom,,156,todo,
-/api/health,GET,src/app/api/health/route.ts,platform,,custom,,128,todo,
-/api/idempotency/cleanup/cron,GET,src/app/api/idempotency/cleanup/cron/route.ts,platform,,custom,,21,todo,
+/api/health,GET,src/app/api/health/route.ts,platform,,custom,,128,done,GET /health (services/api/src/api/common/endpoints.py); /healthz kept
+/api/idempotency/cleanup/cron,GET,src/app/api/idempotency/cleanup/cron/route.ts,platform,,custom,,21,replaced,Dramatiq actor idempotency.cleanup (services/api/src/api/idempotency/jobs.py)
 /api/import/articles/execute,POST,src/app/api/import/articles/execute/route.ts,import_export,,route_context,yes,271,todo,
 /api/import/articles/parse,POST,src/app/api/import/articles/parse/route.ts,import_export,,route_context,,130,todo,
 /api/import/bank-file/[id]/undo,DELETE,src/app/api/import/bank-file/[id]/undo/route.ts,import_export,,route_context,yes,44,todo,
@@ -305,7 +305,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/invoices,GET POST,src/app/api/invoices/route.ts,invoicing,,route_context,yes,533,todo,
 /api/invoices/self-billed,POST,src/app/api/invoices/self-billed/route.ts,invoicing,,route_context,yes,133,todo,
 /api/kpi/preferences,GET PUT,src/app/api/kpi/preferences/route.ts,reports,,route_context,,111,todo,
-/api/log,POST,src/app/api/log/route.ts,platform,,custom,,54,todo,
+/api/log,POST,src/app/api/log/route.ts,platform,,custom,,54,done,POST /log (services/api/src/api/common/endpoints.py)
 /api/mcp-oauth/authorize,GET POST,src/app/api/mcp-oauth/authorize/route.ts,mcp,,custom,,1489,todo,
 /api/mcp-oauth/register,POST,src/app/api/mcp-oauth/register/route.ts,mcp,,custom,,94,todo,
 /api/mcp-oauth/token,POST,src/app/api/mcp-oauth/token/route.ts,mcp,,custom,,413,todo,
@@ -508,7 +508,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/skills/[id],DELETE PATCH,src/app/api/skills/[id]/route.ts,agent,,route_context,yes,75,todo,
 /api/skills,GET POST,src/app/api/skills/route.ts,agent,,route_context,yes,57,todo,
 /api/skills/usage,GET,src/app/api/skills/usage/route.ts,agent,,route_context,,8,todo,
-/api/storage/[...path],GET HEAD OPTIONS PUT,src/app/api/storage/[...path]/route.ts,platform,,route_context,,271,todo,
+/api/storage/[...path],GET HEAD OPTIONS PUT,src/app/api/storage/[...path]/route.ts,platform,,route_context,,271,done,GET/HEAD/PUT/OPTIONS /storage/{path} (services/api/src/api/storage/endpoints.py)
 /api/stripe/webhook,POST,src/app/api/stripe/webhook/route.ts,billing,,custom,,58,todo,
 /api/supplier-invoices/[id]/approve,POST,src/app/api/supplier-invoices/[id]/approve/route.ts,purchasing,,route_context,yes,95,todo,
 /api/supplier-invoices/[id]/bank-entered,POST,src/app/api/supplier-invoices/[id]/bank-entered/route.ts,purchasing,,route_context,yes,45,todo,
@@ -793,7 +793,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/v1/portfolio/overview,GET,src/app/api/v1/portfolio/overview/route.ts,tenancy,yes,custom,,324,todo,
 /api/v1/webhook-deliveries/[id]/retry,POST,src/app/api/v1/webhook-deliveries/[id]/retry/route.ts,events,yes,custom,,237,todo,
 /api/vat/validate,POST,src/app/api/vat/validate/route.ts,vat,,route_context,,38,todo,
-/api/version,GET,src/app/api/version/route.ts,platform,,custom,,31,todo,
+/api/version,GET,src/app/api/version/route.ts,platform,,custom,,31,done,GET /version (services/api/src/api/common/endpoints.py)
 /api/webhooks/dispatch/cron,GET,src/app/api/webhooks/dispatch/cron/route.ts,events,,custom,,63,todo,
 /api/webhooks/peppol/qvalia,POST,src/app/api/webhooks/peppol/qvalia/route.ts,events,,custom,yes,154,todo,
 /api/webshop-orders/[id]/book,POST,src/app/api/webshop-orders/[id]/book/route.ts,webshops,,route_context,yes,110,todo,
