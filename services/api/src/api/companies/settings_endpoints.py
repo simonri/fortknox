@@ -19,6 +19,7 @@ those policies held are explicit here: the caller's non-archived memberships and
 
 import json
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from typing import Annotated, Any, Literal
 
 from dateutil.relativedelta import relativedelta
@@ -47,6 +48,9 @@ router = APIRouter(tags=["settings"])
 
 
 def _value(value: Any) -> Any:
+  """A column value as PostgREST's JSON carried it: numeric as a JSON number, timestamps as ISO text."""
+  if isinstance(value, Decimal):
+    return float(value)
   if isinstance(value, datetime):
     return value.isoformat()
   if isinstance(value, date):
