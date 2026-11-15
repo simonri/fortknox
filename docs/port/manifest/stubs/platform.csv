@@ -1,0 +1,157 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.bookkeeping.service.get_audit_log,bookkeeping,platform.api.01,src/lib/core/audit/audit-service.ts:getAuditLog
+api.bookkeeping.service.inline_safe_mime_type,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:inlineSafeMimeType
+api.bookkeeping.service.document_key_from_proxy_path,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:documentKeyFromProxyPath
+api.bookkeeping.service.resolve_upstream_storage_url,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:resolveUpstreamStorageUrl
+api.bookkeeping.service.read_body_with_cap,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:readBodyWithCap
+api.bookkeeping.service.opaque_document_csp,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:OPAQUE_DOCUMENT_CSP
+api.companies.service.get_active_company_id,tenancy,platform.api.01,src/lib/company/context.ts:getActiveCompanyId
+api.reports.service.record_app_release,reports,platform.api.01,src/lib/reports/app-releases.ts:recordAppRelease
+api.auth.service.require_write_permission,auth,platform.api.01,src/lib/auth/require-write.ts:requireWritePermission
+api.auth.service.is_company_admin,auth,platform.api.01,src/lib/auth/require-write.ts:isCompanyAdmin
+api.auth.service.company_admin_required_response,auth,platform.api.01,src/lib/auth/require-write.ts:companyAdminRequiredResponse
+api.sie.service.with_sie_period_read,import_export,platform.api.01,src/lib/import/sie-period-read.ts:withSIEPeriodRead
+api.vat.service.normalize_vat_number,vat,platform.api.02,src/lib/vat/vat-number.ts:normalizeVatNumber
+api.vat.service.default_vat_rate_for_treatment,vat,platform.api.02,src/lib/vat/supplier-invoice-line-checks.ts:defaultVatRateForTreatment
+api.vat.service.treatment_deducts_input_vat,vat,platform.api.02,src/lib/vat/supplier-invoice-line-checks.ts:treatmentDeductsInputVat
+api.vat.service.is_assigned_country_code,vat,platform.api.02,src/lib/vat/country-codes.ts:isAssignedCountryCode
+api.vat.service.normalize_country_code,vat,platform.api.02,src/lib/vat/country-codes.ts:normalizeCountryCode
+api.vat.service.default_country_for_party,vat,platform.api.02,src/lib/vat/country-codes.ts:defaultCountryForParty
+api.vat.service.check_country_consistency,vat,platform.api.02,src/lib/vat/country-codes.ts:checkCountryConsistency
+api.dimensions.service.rule_value_problem,ledger,platform.api.02,src/lib/dimensions/rule-value.ts:ruleValueProblem
+api.invoices.service.compute_line_net,invoicing,platform.api.02,src/lib/invoices/line-amounts.ts:computeLineNet
+api.invoices.service.deduction_line_issues,invoicing,platform.api.02,src/lib/invoices/rot-rut-rules.ts:deductionLineIssues
+api.invoices.service.normalize_housework_type,invoicing,platform.api.02,src/lib/invoices/rot-rut-rules.ts:normalizeHouseworkType
+api.invoices.service.mentions_period_placeholder,invoicing,platform.api.02,src/lib/invoices/recurring-placeholders.ts:mentionsPeriodPlaceholder
+api.invoices.service.parse_custom_issuance_lines,invoicing,platform.api.02,src/lib/invoices/issuance-custom-lines.ts:parseCustomIssuanceLines
+api.customers.service.is_personal_number_org_number_disallowed,parties,platform.api.02,src/lib/customers/personal-number-shape.ts:isPersonalNumberOrgNumberDisallowed
+api.customers.service.org_number_holds_personal_number,parties,platform.api.02,src/lib/customers/personal-number-shape.ts:orgNumberHoldsPersonalNumber
+api.customers.service.normalize_rerouted_personal_number,parties,platform.api.02,src/lib/customers/personal-number-shape.ts:normalizeReroutedPersonalNumber
+api.customers.service.personal_number_digits,parties,platform.api.02,src/lib/customers/personal-number-shape.ts:personalNumberDigits
+api.transactions.service.normalise_swish,banking,platform.api.02,src/lib/payments/swish.ts:normaliseSwish
+api.transactions.service.is_valid_swish,banking,platform.api.02,src/lib/payments/swish.ts:isValidSwish
+api.salary.service.validate_jamkning,salary,platform.api.02,src/lib/salary/jamkning-rules.ts:validateJamkning
+api.salary.service.validate_employee_bank_account,salary,platform.api.02,src/lib/salary/payment/bank-account.ts:validateEmployeeBankAccount
+api.salary.service.SalaryCalculationPolicySchema,salary,platform.api.02,src/lib/salary/calculation-policy.ts:SalaryCalculationPolicySchema (a validator that raises PortStub)
+api.bookkeeping.service.count_calendar_months,bookkeeping,platform.api.02,src/lib/bookkeeping/accruals/compute.ts:countCalendarMonths
+api.bookkeeping.service.standard_voucher_series_map,bookkeeping,platform.api.02,src/lib/bookkeeping/voucher-series-resolver.ts:STANDARD_VOUCHER_SERIES_MAP
+api.companies.service.ENTITY_TYPES,tenancy,platform.api.02,src/lib/company/entity-type.ts:ENTITY_TYPES (stub: value copied verbatim from the TS so the request schemas import; owner replaces it)
+api.vat.service.ACCOUNT_VAT_TREATMENTS,vat,platform.api.02,src/lib/vat/account-vat-treatment.ts:ACCOUNT_VAT_TREATMENTS (stub: value copied verbatim from the TS so the request schemas import; owner replaces it)
+api.vat.service.ACCOUNT_VAT_BOXES,vat,platform.api.02,src/lib/vat/account-vat-box.ts:ACCOUNT_VAT_BOXES (stub: value copied verbatim from the TS so the request schemas import; owner replaces it)
+api.vat.service.COUNTRY_CONSISTENCY_MESSAGES,vat,platform.api.02,src/lib/vat/country-codes.ts:COUNTRY_CONSISTENCY_MESSAGES (stub: value copied verbatim from the TS so the request schemas import; owner replaces it)
+api.dimensions.service.DIMENSION_RULE_POLICY,ledger,platform.api.02,src/lib/bookkeeping/dimension-rule-policy.ts:DIMENSION_RULE_POLICY (stub: value copied verbatim from the TS so the request schemas import; owner replaces it)
+api.dimensions.service.DIMENSION_RULE_TYPES,ledger,platform.api.02,src/lib/dimensions/rule-value.ts:DIMENSION_RULE_TYPES (stub: value copied verbatim from the TS so the request schemas import; owner replaces it)
+api.dimensions.service.DimensionsBagSchema,ledger,platform.api.02,src/lib/bookkeeping/dimension-resolver.ts:DimensionsBagSchema (stub: value copied verbatim from the TS so the request schemas import; owner replaces it)
+api.invoices.service.MAX_INVOICE_EMAIL_COPY_RECIPIENTS,invoicing,platform.api.02,src/lib/invoices/email-recipients.ts:MAX_INVOICE_EMAIL_COPY_RECIPIENTS (stub: value copied verbatim from the TS so the request schemas import; owner replaces it)
+api.invoices.service.INVOICE_POSTING_ACCOUNT_REGEX,invoicing,platform.api.02,src/lib/invoices/posting-account.ts:INVOICE_POSTING_ACCOUNT_REGEX (stub: value copied verbatim from the TS so the request schemas import; owner replaces it)
+api.invoices.service.INVOICE_VAT_TREATMENT_OVERRIDES,invoicing,platform.api.02,src/lib/invoices/invoice-vat-override.ts:INVOICE_VAT_TREATMENT_OVERRIDES (stub: value copied verbatim from the TS so the request schemas import; owner replaces it)
+api.invoices.service.DEDUCTION_TYPES,invoicing,platform.api.02,src/lib/invoices/rot-rut-rules.ts:DEDUCTION_TYPES (stub: value copied verbatim from the TS so the request schemas import; owner replaces it)
+api.invoices.service.HUS_DEDUCTION_TYPES,invoicing,platform.api.02,src/lib/invoices/rot-rut-rules.ts:HUS_DEDUCTION_TYPES (stub: value copied verbatim from the TS so the request schemas import; owner replaces it)
+api.invoices.service.ARTICLE_HOUSEWORK_TYPE_VALUES,invoicing,platform.api.02,src/lib/invoices/rot-rut-rules.ts:ARTICLE_HOUSEWORK_TYPE_VALUES (stub: value copied verbatim from the TS so the request schemas import; owner replaces it)
+api.invoices.service.DEDUCTION_LINE_ERRORS,invoicing,platform.api.02,src/lib/invoices/rot-rut-rules.ts:DEDUCTION_LINE_ERRORS (stub: value copied verbatim from the TS so the request schemas import; owner replaces it)
+api.invoices.service.NON_IBAN_CURRENCIES,invoicing,platform.api.02,src/lib/invoices/payment-accounts.ts:NON_IBAN_CURRENCIES (stub: value copied verbatim from the TS so the request schemas import; owner replaces it)
+api.invoices.service.PERIOD_PLACEHOLDER_REQUIRES_START_MESSAGE,invoicing,platform.api.02,src/lib/invoices/recurring-placeholders.ts:PERIOD_PLACEHOLDER_REQUIRES_START_MESSAGE (stub: value copied verbatim from the TS so the request schemas import; owner replaces it)
+api.customers.service.PERSONAL_NUMBER_INPUT_RE,parties,platform.api.02,src/lib/customers/mask-personal-number.ts:PERSONAL_NUMBER_INPUT_RE (stub: value copied verbatim from the TS so the request schemas import; owner replaces it)
+api.companies.service.get_branding,tenancy,platform.api.03,src/lib/branding/service.ts:getBranding (with the BrandingConfig dataclass)
+api.companies.service.resolve_brand_for_company,tenancy,platform.api.03,src/lib/branding/resolve.ts:resolveBrandForCompany (with the Brand dataclass)
+api.companies.service.resolve_brand_for_team,tenancy,platform.api.03,src/lib/branding/resolve.ts:resolveBrandForTeam
+api.companies.service.has_capability,tenancy,platform.api.03,src/lib/entitlements/has-capability.ts:hasCapability
+api.invoices.service.get_amount_to_pay,invoicing,platform.api.03,src/lib/invoices/rounding.ts:getAmountToPay (with the AmountToPay dataclass)
+api.invoices.service.company_with_invoice_payment_account,invoicing,platform.api.03,src/lib/invoices/payment-accounts.ts:companyWithInvoicePaymentAccount
+api.invoices.service.customer_greeting_name,invoicing,platform.api.03,src/lib/invoices/customer-greeting-name.ts:customerGreetingName
+api.invoices.service.build_invoice_payment_rows,invoicing,platform.api.03,src/lib/invoices/payment-rows.ts:buildInvoicePaymentRows (with the InvoicePaymentRow dataclass)
+api.salary.service.build_payslip_link_email,salary,platform.api.03,src/lib/salary/payslips/email-template.ts:buildPayslipLinkEmail
+api.bookkeeping.service.AccountsNotInChartError,bookkeeping,platform.api.04,"src/lib/bookkeeping/errors.ts:AccountsNotInChartError (stub class: __init__ raises PortStub; the dispatch reads code, name and the TS's camelCase fields as instance attributes)"
+api.bookkeeping.service.JournalEntryNotBalancedError,bookkeeping,platform.api.04,"src/lib/bookkeeping/errors.ts:JournalEntryNotBalancedError (stub class: __init__ raises PortStub; the dispatch reads code, name and the TS's camelCase fields as instance attributes)"
+api.bookkeeping.service.JournalLineNegativeAmountError,bookkeeping,platform.api.04,"src/lib/bookkeeping/errors.ts:JournalLineNegativeAmountError (stub class: __init__ raises PortStub; the dispatch reads code, name and the TS's camelCase fields as instance attributes)"
+api.bookkeeping.service.JournalLineBothSidesNonZeroError,bookkeeping,platform.api.04,"src/lib/bookkeeping/errors.ts:JournalLineBothSidesNonZeroError (stub class: __init__ raises PortStub; the dispatch reads code, name and the TS's camelCase fields as instance attributes)"
+api.bookkeeping.service.FiscalPeriodNotFoundError,bookkeeping,platform.api.04,"src/lib/bookkeeping/errors.ts:FiscalPeriodNotFoundError (stub class: __init__ raises PortStub; the dispatch reads code, name and the TS's camelCase fields as instance attributes)"
+api.bookkeeping.service.EntryDateOutsideFiscalPeriodError,bookkeeping,platform.api.04,"src/lib/bookkeeping/errors.ts:EntryDateOutsideFiscalPeriodError (stub class: __init__ raises PortStub; the dispatch reads code, name and the TS's camelCase fields as instance attributes)"
+api.bookkeeping.service.JournalEntryNotFoundError,bookkeeping,platform.api.04,"src/lib/bookkeeping/errors.ts:JournalEntryNotFoundError (stub class: __init__ raises PortStub; the dispatch reads code, name and the TS's camelCase fields as instance attributes)"
+api.bookkeeping.service.CannotReverseNonPostedError,bookkeeping,platform.api.04,"src/lib/bookkeeping/errors.ts:CannotReverseNonPostedError (stub class: __init__ raises PortStub; the dispatch reads code, name and the TS's camelCase fields as instance attributes)"
+api.bookkeeping.service.CannotReverseStornoError,bookkeeping,platform.api.04,"src/lib/bookkeeping/errors.ts:CannotReverseStornoError (stub class: __init__ raises PortStub; the dispatch reads code, name and the TS's camelCase fields as instance attributes)"
+api.bookkeeping.service.CannotCorrectNonPostedError,bookkeeping,platform.api.04,"src/lib/bookkeeping/errors.ts:CannotCorrectNonPostedError (stub class: __init__ raises PortStub; the dispatch reads code, name and the TS's camelCase fields as instance attributes)"
+api.bookkeeping.service.CannotEditNonDraftError,bookkeeping,platform.api.04,"src/lib/bookkeeping/errors.ts:CannotEditNonDraftError (stub class: __init__ raises PortStub; the dispatch reads code, name and the TS's camelCase fields as instance attributes)"
+api.bookkeeping.service.CannotCancelNonDraftError,bookkeeping,platform.api.04,"src/lib/bookkeeping/errors.ts:CannotCancelNonDraftError (stub class: __init__ raises PortStub; the dispatch reads code, name and the TS's camelCase fields as instance attributes)"
+api.bookkeeping.service.EntryAlreadyReversedError,bookkeeping,platform.api.04,"src/lib/bookkeeping/errors.ts:EntryAlreadyReversedError (stub class: __init__ raises PortStub; the dispatch reads code, name and the TS's camelCase fields as instance attributes)"
+api.bookkeeping.service.CurrencyRevaluationAlreadyExistsError,bookkeeping,platform.api.04,"src/lib/bookkeeping/errors.ts:CurrencyRevaluationAlreadyExistsError (stub class: __init__ raises PortStub; the dispatch reads code, name and the TS's camelCase fields as instance attributes)"
+api.bookkeeping.service.InvalidMappingResultError,bookkeeping,platform.api.04,"src/lib/bookkeeping/errors.ts:InvalidMappingResultError (stub class: __init__ raises PortStub; the dispatch reads code, name and the TS's camelCase fields as instance attributes)"
+api.bookkeeping.service.MeaninglessCorrectionError,bookkeeping,platform.api.04,"src/lib/bookkeeping/errors.ts:MeaninglessCorrectionError (stub class: __init__ raises PortStub; the dispatch reads code, name and the TS's camelCase fields as instance attributes)"
+api.bookkeeping.service.CorrectionChainTooDeepError,bookkeeping,platform.api.04,"src/lib/bookkeeping/errors.ts:CorrectionChainTooDeepError (stub class: __init__ raises PortStub; the dispatch reads code, name and the TS's camelCase fields as instance attributes)"
+api.bookkeeping.service.NoOpenPeriodForDateError,bookkeeping,platform.api.04,"src/lib/bookkeeping/errors.ts:NoOpenPeriodForDateError (stub class: __init__ raises PortStub; the dispatch reads code, name and the TS's camelCase fields as instance attributes)"
+api.bookkeeping.service.TargetPeriodClosedError,bookkeeping,platform.api.04,"src/lib/bookkeeping/errors.ts:TargetPeriodClosedError (stub class: __init__ raises PortStub; the dispatch reads code, name and the TS's camelCase fields as instance attributes)"
+api.bookkeeping.service.TargetPeriodLockedError,bookkeeping,platform.api.04,"src/lib/bookkeeping/errors.ts:TargetPeriodLockedError (stub class: __init__ raises PortStub; the dispatch reads code, name and the TS's camelCase fields as instance attributes)"
+api.bookkeeping.service.BookkeepingDatabaseError,bookkeeping,platform.api.04,"src/lib/bookkeeping/errors.ts:BookkeepingDatabaseError (stub class: __init__ raises PortStub; the dispatch reads code, name and the TS's camelCase fields as instance attributes)"
+api.bookkeeping.service.is_bookkeeping_error,bookkeeping,platform.api.04,"src/lib/bookkeeping/errors.ts:isBookkeepingError (stub with its real isinstance body over the stub classes, so error dispatch never raises)"
+api.bookkeeping.service.bookkeeping_error_response,bookkeeping,platform.api.04,src/lib/bookkeeping/errors.ts:bookkeepingErrorResponse
+api.dimensions.service.DimensionValidationError,ledger,platform.api.04,src/lib/bookkeeping/dimension-errors.ts:DimensionValidationError (stub class: __init__ raises PortStub; `issues` instance attribute)
+api.dimensions.service.MandatoryDimensionMissingError,ledger,platform.api.04,src/lib/bookkeeping/dimension-errors.ts:MandatoryDimensionMissingError (stub class: __init__ raises PortStub; `violations` instance attribute)
+api.dimensions.service.format_dimension_validation_issues,ledger,platform.api.04,src/lib/bookkeeping/dimension-errors.ts:formatDimensionValidationIssues
+api.invoices.service.is_invoice_payment_account_currency,invoicing,platform.api.04,src/lib/invoices/payment-accounts.ts:isInvoicePaymentAccountCurrency
+api.invoices.service.describe_missing_invoice_payment_account,invoicing,platform.api.04,src/lib/invoices/payment-accounts.ts:describeMissingInvoicePaymentAccount
+api.payment_files.service.luhn_validate,purchasing,platform.api.06,src/lib/bankgiro/luhn.ts:luhnValidate
+api.companies.service.uses_personnummer_as_org_number,tenancy,platform.api.06,src/lib/company/entity-type.ts:usesPersonnummerAsOrgNumber
+api.webhooks.service.validate_webhook_url,events,platform.api.06,src/lib/webhooks/url-guard.ts:validateWebhookUrl
+api.agent.service.check_and_increment_agent_quota,agent,platform.api.06,"function:check_and_increment_agent_quota (RPC, db_objects python_service)"
+api.migration_providers.service.with_retry,import_export,platform.api.06,src/lib/providers/retry.ts:withRetry (tests only)
+api.migration_providers.service.TokenBucketRateLimiter,import_export,platform.api.06,src/lib/providers/rate-limiter.ts:TokenBucketRateLimiter (tests only; a class whose constructor raises PortStub)
+api.migration_providers.service.FortnoxClient,import_export,platform.api.06,src/lib/providers/fortnox/client.ts:FortnoxClient (tests only; a class whose constructor raises PortStub)
+api.skatteverket.service.format_redovisare,skatteverket,platform.api.06,src/lib/skatteverket/format.ts:formatRedovisare (tests only)
+api.salary.service.generate_ku10_xml,salary,platform.api.06,src/lib/salary/ku/ku10-generator.ts:generateKU10Xml (tests only)
+api.salary.service.generate_agi_xml,salary,platform.api.06,src/lib/salary/agi/xml-generator.ts:generateAGIXml (tests only)
+api.closing.service.run_preflight_checks,closing,platform.api.06,src/lib/bokslut/ixbrl/validate/rules.ts:runPreflightChecks (tests only)
+api.agent.service.community_item_stats,agent,platform.knowledge.01,"function:community_item_stats (RPC, db_objects python_service; tests only)"
+api.onboarding.service.claim_sandbox_seed,onboarding,platform.knowledge.01,"function:claim_sandbox_seed (RPC, db_objects python_service; tests only)"
+api.onboarding.service.finish_sandbox_seed,onboarding,platform.knowledge.01,"function:finish_sandbox_seed (RPC, db_objects python_service; tests only)"
+api.accounts.service.get_bas_reference,ledger,auth.api.01,src/lib/bookkeeping/bas-reference.ts:getBASReference
+api.closing.service.round_ore,closing,auth.api.01,src/lib/bokslut/rounding.ts:roundOre
+api.cash_accounts.service.resolve_account,banking,auth.api.01,src/lib/cash-accounts/resolve-account.ts:resolveAccount
+api.reports.service.sru_amount,reports,auth.api.01,src/lib/reports/sru/format.ts:sruAmount
+api.closing.service.calculate_egenavgifter,closing,auth.api.01,src/lib/bokslut/enskild-firma/egenavgifter-calculator.ts:calculateEgenavgifter
+api.closing.service.propose_avsattning,closing,auth.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:proposeAvsattning
+api.closing.service.calculate_bolagsskatt,closing,auth.api.01,src/lib/bokslut/tax-provision/bolagsskatt-calculator.ts:calculateBolagsskatt
+api.companies.service.create_company_for_brand_signup,tenancy,platform.tests.01,"function:create_company_for_brand_signup (RPC, db_objects python_service; src/lib/company/actions.ts)"
+api.reports.service.report_historical_cash_twin_repairs,reports,platform.tests.01,"function:report_historical_cash_twin_repairs (RPC, db_objects python_service; src/lib/cash-accounts/heal-twins.ts)"
+api.reports.service.inspect_historical_cash_twin_repair,reports,platform.tests.01,"function:inspect_historical_cash_twin_repair (RPC helper of report_historical_cash_twin_repairs, db_objects python_service; tests only)"
+api.cash_accounts.service.promote_psd2_cash_account,banking,platform.tests.01,"function:promote_psd2_cash_account (RPC, db_objects python_service; src/lib/cash-accounts/service.ts)"
+api.cash_accounts.service.plan_cash_account_twins,banking,platform.tests.01,"function:plan_cash_account_twins (RPC, db_objects python_service; src/lib/cash-accounts/heal-twins.ts)"
+api.bookkeeping.service.commit_journal_entry,bookkeeping,platform.tests.01,"function:commit_journal_entry (RPC, db_objects python_service; the engine's commit_entry, PLAN 4.3)"
+api.invoices.service.peek_next_invoice_number,invoicing,platform.tests.01,"function:peek_next_invoice_number (RPC, db_objects python_service; src/app/api/invoices/next-number/route.ts)"
+api.invoices.service.generate_delivery_note_number,invoicing,platform.tests.01,"function:generate_delivery_note_number (RPC, db_objects python_service; src/app/api/invoices/route.ts)"
+api.supplier_invoices.service.get_next_arrival_number,purchasing,platform.tests.01,"function:get_next_arrival_number (RPC, db_objects python_service; src/lib/supplier-invoices/create.ts)"
+api.reports.full_archive_export.MasterDataTableSpec,reports,platform.tests.01,"src/lib/reports/full-archive-export.ts:MasterDataTableSpec (stub: frozen dataclass with Via and Denormalize, camelCase fields snake_cased; owner keeps the shape the coverage test reads)"
+api.reports.full_archive_export.MASTER_DATA_DUMP_TABLES,reports,platform.tests.01,"src/lib/reports/full-archive-export.ts:MASTER_DATA_DUMP_TABLES (stub: value copied verbatim from the TS, pinned by tests/parity/platform/test_parity_full_archive.py; owner replaces it)"
+api.reports.full_archive_export.ARCHIVE_COVERED_ELSEWHERE_TABLES,reports,platform.tests.01,"src/lib/reports/full-archive-export.ts:ARCHIVE_COVERED_ELSEWHERE_TABLES (stub: value copied verbatim from the TS, pinned by tests/parity/platform/test_parity_full_archive.py; owner replaces it)"
+api.reports.full_archive_export.ARCHIVE_EXCLUDED_TABLES,reports,platform.tests.01,"src/lib/reports/full-archive-export.ts:ARCHIVE_EXCLUDED_TABLES (stub: value copied verbatim from the TS, pinned by tests/parity/platform/test_parity_full_archive.py; owner replaces it)"
+api.reconciliation.service.get_account_gl_lines_for_matching,reconciliation,platform.tests.02,"function:get_account_gl_lines_for_matching (RPC, db_objects python_service; src/lib/reconciliation/bank-reconciliation.ts)"
+api.companies.service.company_multi_user_ok,tenancy,platform.tests.02,"function:company_multi_user_ok (RPC, db_objects python_service; src/lib/entitlements/multi-user-state.ts)"
+api.companies.service.company_multi_user_state,tenancy,platform.tests.02,"function:company_multi_user_state (RPC, db_objects python_service; src/lib/entitlements/multi-user-state.ts; with the MultiUserState dataclass)"
+api.companies.service.resolve_active_company_gated,tenancy,platform.tests.02,"function:resolve_active_company_gated (RPC, db_objects python_service; the middleware's active-company resolution; with the GatedActiveCompany dataclass)"
+api.vat.service.get_vat_ruta_source_lines,vat,platform.tests.02,"function:get_vat_ruta_source_lines (RPC, db_objects python_service; the momsdeklaration ruta drill-down)"
+api.bookkeeping.service.next_voucher_number,bookkeeping,platform.tests.02,"function:next_voucher_number (RPC, db_objects python_service)"
+api.bookkeeping.service.import_sie_journal_entries,bookkeeping,platform.tests.02,"function:import_sie_journal_entries (RPC, db_objects python_service)"
+api.bookkeeping.service.get_fiscal_year_reset_eligibility,bookkeeping,platform.tests.02,"function:get_fiscal_year_reset_eligibility with its helper function:fiscal_year_reset_snapshot (RPCs, db_objects platform/python_service, moved to bookkeeping with src/lib/core/bookkeeping/fiscal-year-reset.ts; DECISIONS 2026-11-15)"
+api.bookkeeping.service.reset_fiscal_year,bookkeeping,platform.tests.02,"function:reset_fiscal_year (RPC, db_objects platform/python_service, moved to bookkeeping with src/lib/core/bookkeeping/fiscal-year-reset.ts: it deletes journal entries; DECISIONS 2026-11-15)"
+api.documents.service.create_document_version,documents,platform.tests.02,"function:create_document_version (RPC, db_objects python_service)"
+api.sie.service.mark_entry_as_opening_balance,import_export,platform.tests.02,"function:mark_entry_as_opening_balance (RPC, db_objects python_service)"
+api.supplier_invoices.service.rotate_company_inbox,purchasing,platform.tests.02,"function:rotate_company_inbox (RPC, db_objects python_service)"
+api.expenses.service.settle_expense_claims_via_salary_run,purchasing,platform.tests.03,"function:settle_expense_claims_via_salary_run (RPC, db_objects python_service; src/lib/salary/book-run.ts)"
+api.companies.scoping.company_scope,tenancy,auth.api.03,PLAN 4.2: the CompanyScoped do_orm_execute hook (replaces the user_company_ids() RLS policies); async context manager
+api.bookkeeping.service.list_fiscal_period_entries_with_related,bookkeeping,bookkeeping.api.02,"function:list_fiscal_period_entries_with_related (RPC, db_objects python_service)"
+api.bookkeeping.service.correct_entry_lines_inline,bookkeeping,import_export.api.08,"function:correct_entry_lines_inline (RPC, db_objects python_service)"
+api.bookkeeping.service.cancel_orphaned_entry,bookkeeping,bookkeeping.tests.02,"function:cancel_orphaned_entry (RPC, db_objects platform/python_service; writes journal_entries, PLAN 4.3)"
+api.companies.service.company_capability_grant_rows,tenancy,tenancy.api.04,"function:company_capability_grant_rows (RPC, db_objects python_service; with the CapabilityGrantRow dataclass)"
+api.sie.service.preview_opening_balance_split,import_export,import_export.api.08,src/lib/import/opening-balance/split-per-project.ts:previewOpeningBalanceSplit
+api.sie.service.split_opening_balances_per_project,import_export,import_export.api.08,src/lib/import/opening-balance/split-per-project.ts:splitOpeningBalancesPerProject
+api.cash_accounts.service.heal_cash_account_twins,banking,platform.tests.01,"function:heal_cash_account_twins (RPC, db_objects python_service) with its platform helpers capture/check_cash_twin_expected_state and cash_repair_state_hash"
+api.cash_accounts.service.verify_cash_account_twin_repair,banking,platform.tests.01,"function:verify_cash_account_twin_repair (RPC, db_objects python_service)"
+api.reports.full_archive_export.estimate_archive_size,reports,mcp.api.04,src/lib/reports/full-archive-export.ts:estimateArchiveSize (with the ArchiveSizeEstimate dataclass; needed by mcp_tools gnubok_audit_package)
+api.reports.full_archive_export.generate_full_archive,reports,mcp.api.04,src/lib/reports/full-archive-export.ts:generateFullArchive (needed by mcp_tools gnubok_audit_package)
+api.auth.service.report_cron_failure,auth,auth.api.01,src/lib/auth/cron.ts:reportCronFailure (tested by src/lib/__tests__/cron-reporting.test.ts)
+api.auth.service.verify_cron_secret,auth,auth.api.01,src/lib/auth/cron.ts:verifyCronSecret (tested by src/lib/__tests__/cron-reporting.test.ts)
+api.auth.service.proxy_csp_headers,auth,auth.api.01,src/proxy.ts:proxy (its CSP nonce half; tested by src/__tests__/proxy.test.ts)
+api.auth.service.unlink_old_address_identities,auth,auth.api.01,function:unlink_old_address_identities (db_objects platform/python_service; the GoTrue trigger's rule on Auth0; tested by src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts)
+api.auth.service.CRON_REPORT_THROTTLE_MS,auth,auth.api.01,"src/lib/auth/cron.ts:CRON_REPORT_THROTTLE_MS (stub: value copied verbatim, 15 min)"
+api.auth.service.should_report_cron_failure,auth,auth.api.01,src/lib/auth/cron.ts:shouldReportCronFailure
+api.auth.service.report_cron_success,auth,auth.api.01,src/lib/auth/cron.ts:reportCronSuccess
+api.auth.service.reset_cron_reporting_state,auth,auth.api.01,src/lib/auth/cron.ts:resetCronReportingState

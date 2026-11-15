@@ -7,7 +7,7 @@ Balance sheet, income statement, trial balance, general ledger, journal register
 - Target API packages: `api/reports/`, `api/kpi/`
 - Source: 330 files, 43290 non-test lines, 115 test files (1314 cases)
 - Routes: 59 | Pages: 4 | MCP tools: 6 | Crons: 0 | Events: 0
-- DB: function=6
+- DB: function=7
 - Depends on (lib imports): agent, arkiv, auth, banking, bookkeeping, closing, import_export, integrations_core, invoicing, ledger, onboarding, platform, reconciliation, salary, skatteverket, tax, tenancy, vat, web_shell, workspace
 - Forward references (dep in a later wave, stub its interface): agent, arkiv, import_export, onboarding, workspace
 
@@ -33,6 +33,6 @@ Balance sheet, income statement, trial balance, general ledger, journal register
 
 ## DB objects by disposition
 
-- python_service: 6
+- python_service: 7
 
 Full row lists: filter `docs/port/manifest/*.csv` on `module == reports`.

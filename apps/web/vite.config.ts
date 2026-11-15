@@ -14,12 +14,36 @@ const PUBLIC_ENV = [
   "FORTKNOX_AUTH0_DOMAIN",
   "FORTKNOX_AUTH0_CLIENT_ID",
   "FORTKNOX_AUTH0_AUDIENCE",
+  "FORTKNOX_SELF_HOSTED",
+  "FORTKNOX_POSTHOG_PROJECT_TOKEN",
 ];
 
 const config = defineConfig({
   envPrefix: PUBLIC_ENV,
   resolve: {
     tsconfigPaths: true,
+  },
+  // PostHog's same-origin path (posthog api_host '/rl', lib/analytics/instrumentation-client.ts), Accounted's
+  // next.config rewrites: assets first, then everything else. Production serves the same three from the edge
+  // (docs/port/FOLLOWUPS.md).
+  server: {
+    proxy: {
+      "/rl/static": {
+        target: "https://eu-assets.i.posthog.com",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/rl/, ""),
+      },
+      "/rl/array": {
+        target: "https://eu-assets.i.posthog.com",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/rl/, ""),
+      },
+      "^/rl(/.*)?$": {
+        target: "https://eu.i.posthog.com",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/rl/, ""),
+      },
+    },
   },
   build: {
     ssr: false,

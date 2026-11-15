@@ -269,7 +269,7 @@ paths = [
   "src/app/(dashboard)/kpi", "src/components/reports", "src/components/kpi", "src/lib/dashboard",
   "src/components/dashboard",
 ]
-keywords = '(report|kpi|ledger|trial|income_statement|balance_sheet|ai_cost_daily)'
+keywords = '(report|kpi|ledger|trial|income_statement|balance_sheet|ai_cost_daily|historical_cash_twin)'
 
 [[module]]
 id = "closing"

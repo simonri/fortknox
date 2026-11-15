@@ -1,0 +1,393 @@
+"""Bookkeeping services. Stubs for the parts other modules need before bookkeeping is ported (PLAN 4.10)."""
+
+from dataclasses import dataclass
+from typing import Any, ClassVar, Literal
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from api.common.port_stub import PortStub
+
+
+@dataclass(frozen=True, slots=True)
+class AuditLogFilters:
+  action: str | None = None
+  table_name: str | None = None
+  record_id: str | None = None
+  from_date: str | None = None
+  to_date: str | None = None
+  page: int | None = None
+  page_size: int | None = None
+  # Full exports can skip the expensive exact count and stop on a short page.
+  include_count: bool | None = None
+
+
+async def get_audit_log(session: AsyncSession, company_id: UUID, filters: AuditLogFilters) -> tuple[list[dict[str, Any]], int]:
+  """Paginated audit log entries for a company, newest first: (rows, exact count)."""
+  raise PortStub("src/lib/core/audit/audit-service.ts:getAuditLog")
+
+
+# Same-origin storage proxy (lib/core/documents/storage-proxy.ts): bookkeeping's to port (the S3 form of Supabase's
+# signed object URLs is decided there).
+
+
+@dataclass(frozen=True, slots=True)
+class StorageProxyResolution:
+  ok: bool
+  url: str | None = None
+  reason: Literal["unsupported_path", "missing_token", "storage_unconfigured"] | None = None
+
+
+def opaque_document_csp() -> str:
+  """OPAQUE_DOCUMENT_CSP: the CSP every document served as an opaque attachment carries."""
+  raise PortStub("src/lib/core/documents/storage-proxy.ts:OPAQUE_DOCUMENT_CSP")
+
+
+def inline_safe_mime_type(mime_type: str | None) -> str | None:
+  """Canonical form of `mime_type` when it is natively inline-safe (PDF, raster images), else None."""
+  raise PortStub("src/lib/core/documents/storage-proxy.ts:inlineSafeMimeType")
+
+
+def document_key_from_proxy_path(object_path: str) -> str | None:
+  """The documents-bucket object key behind a proxied download path, decoded; None for anything else."""
+  raise PortStub("src/lib/core/documents/storage-proxy.ts:documentKeyFromProxyPath")
+
+
+def resolve_upstream_storage_url(object_path: str, query: list[tuple[str, str]]) -> StorageProxyResolution:
+  """The upstream object URL for a proxied (still percent-encoded) path and its query. Fails closed."""
+  raise PortStub("src/lib/core/documents/storage-proxy.ts:resolveUpstreamStorageUrl")
+
+
+async def read_body_with_cap(chunks: Any, max_bytes: int) -> bytes | None:
+  """Read an async iterator of body chunks, None as soon as it exceeds max_bytes."""
+  raise PortStub("src/lib/core/documents/storage-proxy.ts:readBodyWithCap")
+
+
+def count_calendar_months(period_start: str, period_end: str) -> int:
+  """Calendar months a period touches, both ends inclusive."""
+  raise PortStub("src/lib/bookkeeping/accruals/compute.ts:countCalendarMonths")
+
+
+def standard_voucher_series_map() -> dict[str, str]:
+  """STANDARD_VOUCHER_SERIES_MAP: the preset voucher series per journal_entries.source_type."""
+  raise PortStub("src/lib/bookkeeping/voucher-series-resolver.ts:STANDARD_VOUCHER_SERIES_MAP")
+
+
+# ── Typed bookkeeping errors (lib/bookkeeping/errors.ts) ─────────────────────────────────────────────────────
+#
+# Stub classes with the original constructors, for the error dispatch in api.common.errors and
+# api.common.error_messages (platform.api.04), which checks isinstance against them. Constructing one raises PortStub
+# until bookkeeping ports them. The contract the dispatch reads, which the port must keep:
+#   - `code`: the class's code (BookkeepingDatabaseError: conflict_code(cause) for a PT409, else
+#     BOOKKEEPING_DATABASE_ERROR), and `name`, set as in the TS.
+#   - The public fields as INSTANCE attributes named as in the TS (camelCase): accountNumbers, totalDebit,
+#     totalCredit, kind, accountNumber, debitAmount, creditAmount, entryDate, periodName, periodStart, periodEnd,
+#     currentStatus, sourceType, debitAccount, creditAccount, reason, depth, chainRootVoucher, date, lockDate,
+#     operation, cause, pgCode. getErrorMessage spreads `{...err}` (own_props) into details and reads those keys.
+#     `FIELDS` lists them per class in the TS order of Object.keys (without code and name).
+#   Ruling 1 (RULINGS 2026-11-15) pin: tests/parity/platform/test_parity_stub_error_classes.py checks code, FIELDS,
+#   the constructor parameters and is_bookkeeping_error membership against Node (stub_error_classes.expected.json.gz).
+
+
+def _bookkeeping_error_stub(name: str) -> PortStub:
+  return PortStub(f"src/lib/bookkeeping/errors.ts:{name}")
+
+
+class AccountsNotInChartError(Exception):
+  code = "ACCOUNTS_NOT_IN_CHART"
+  FIELDS: ClassVar[tuple[str, ...]] = ("accountNumbers",)
+
+  def __init__(self, account_numbers: list[str]) -> None:
+    raise _bookkeeping_error_stub("AccountsNotInChartError")
+
+
+class JournalEntryNotBalancedError(Exception):
+  code = "JOURNAL_ENTRY_NOT_BALANCED"
+  FIELDS: ClassVar[tuple[str, ...]] = ("totalDebit", "totalCredit", "kind")
+
+  def __init__(self, total_debit: Any, total_credit: Any, kind: Literal["draft", "correction"] = "draft") -> None:
+    raise _bookkeeping_error_stub("JournalEntryNotBalancedError")
+
+
+class JournalLineNegativeAmountError(Exception):
+  code = "JOURNAL_LINE_NEGATIVE_AMOUNT"
+  FIELDS: ClassVar[tuple[str, ...]] = ("accountNumber", "debitAmount", "creditAmount")
+
+  def __init__(self, account_number: str, debit_amount: Any, credit_amount: Any) -> None:
+    raise _bookkeeping_error_stub("JournalLineNegativeAmountError")
+
+
+class JournalLineBothSidesNonZeroError(Exception):
+  code = "JOURNAL_LINE_BOTH_SIDES_NONZERO"
+  FIELDS: ClassVar[tuple[str, ...]] = ("accountNumber", "debitAmount", "creditAmount")
+
+  def __init__(self, account_number: str, debit_amount: Any, credit_amount: Any) -> None:
+    raise _bookkeeping_error_stub("JournalLineBothSidesNonZeroError")
+
+
+class FiscalPeriodNotFoundError(Exception):
+  code = "FISCAL_PERIOD_NOT_FOUND"
+  FIELDS: ClassVar[tuple[str, ...]] = ()
+
+  def __init__(self) -> None:
+    raise _bookkeeping_error_stub("FiscalPeriodNotFoundError")
+
+
+class EntryDateOutsideFiscalPeriodError(Exception):
+  code = "ENTRY_DATE_OUTSIDE_FISCAL_PERIOD"
+  FIELDS: ClassVar[tuple[str, ...]] = ("entryDate", "periodName", "periodStart", "periodEnd")
+
+  def __init__(self, entry_date: str, period_name: str, period_start: str, period_end: str) -> None:
+    raise _bookkeeping_error_stub("EntryDateOutsideFiscalPeriodError")
+
+
+class JournalEntryNotFoundError(Exception):
+  code = "JOURNAL_ENTRY_NOT_FOUND"
+  FIELDS: ClassVar[tuple[str, ...]] = ()
+
+  def __init__(self) -> None:
+    raise _bookkeeping_error_stub("JournalEntryNotFoundError")
+
+
+class CannotReverseNonPostedError(Exception):
+  code = "CANNOT_REVERSE_NON_POSTED"
+  FIELDS: ClassVar[tuple[str, ...]] = ("currentStatus",)
+
+  def __init__(self, current_status: str) -> None:
+    raise _bookkeeping_error_stub("CannotReverseNonPostedError")
+
+
+class CannotReverseStornoError(Exception):
+  code = "CANNOT_REVERSE_STORNO"
+  FIELDS: ClassVar[tuple[str, ...]] = ("sourceType",)
+
+  def __init__(self, source_type: str) -> None:
+    raise _bookkeeping_error_stub("CannotReverseStornoError")
+
+
+class CannotCorrectNonPostedError(Exception):
+  code = "CANNOT_CORRECT_NON_POSTED"
+  FIELDS: ClassVar[tuple[str, ...]] = ("currentStatus",)
+
+  def __init__(self, current_status: str) -> None:
+    raise _bookkeeping_error_stub("CannotCorrectNonPostedError")
+
+
+class CannotEditNonDraftError(Exception):
+  code = "CANNOT_EDIT_NON_DRAFT"
+  FIELDS: ClassVar[tuple[str, ...]] = ("currentStatus",)
+
+  def __init__(self, current_status: str) -> None:
+    raise _bookkeeping_error_stub("CannotEditNonDraftError")
+
+
+class CannotCancelNonDraftError(Exception):
+  code = "CANNOT_CANCEL_NON_DRAFT"
+  FIELDS: ClassVar[tuple[str, ...]] = ("currentStatus",)
+
+  def __init__(self, current_status: str) -> None:
+    raise _bookkeeping_error_stub("CannotCancelNonDraftError")
+
+
+class EntryAlreadyReversedError(Exception):
+  code = "ENTRY_ALREADY_REVERSED"
+  FIELDS: ClassVar[tuple[str, ...]] = ()
+
+  def __init__(self) -> None:
+    raise _bookkeeping_error_stub("EntryAlreadyReversedError")
+
+
+class CurrencyRevaluationAlreadyExistsError(Exception):
+  code = "CURRENCY_REVALUATION_ALREADY_EXISTS"
+  FIELDS: ClassVar[tuple[str, ...]] = ()
+
+  def __init__(self) -> None:
+    raise _bookkeeping_error_stub("CurrencyRevaluationAlreadyExistsError")
+
+
+class InvalidMappingResultError(Exception):
+  code = "INVALID_MAPPING_RESULT"
+  FIELDS: ClassVar[tuple[str, ...]] = ("debitAccount", "creditAccount")
+
+  def __init__(self, debit_account: str | None, credit_account: str | None) -> None:
+    raise _bookkeeping_error_stub("InvalidMappingResultError")
+
+
+class MeaninglessCorrectionError(Exception):
+  code = "MEANINGLESS_CORRECTION"
+  FIELDS: ClassVar[tuple[str, ...]] = ("reason",)
+
+  def __init__(self, reason: Literal["net_zero_per_account", "identical_to_original", "no_date_change"]) -> None:
+    raise _bookkeeping_error_stub("MeaninglessCorrectionError")
+
+
+class CorrectionChainTooDeepError(Exception):
+  code = "CORRECTION_CHAIN_TOO_DEEP"
+  FIELDS: ClassVar[tuple[str, ...]] = ("depth", "chainRootVoucher")
+
+  def __init__(self, depth: int, chain_root_voucher: str | None) -> None:
+    raise _bookkeeping_error_stub("CorrectionChainTooDeepError")
+
+
+class NoOpenPeriodForDateError(Exception):
+  code = "NO_OPEN_PERIOD_FOR_DATE"
+  FIELDS: ClassVar[tuple[str, ...]] = ("date",)
+
+  def __init__(self, date: str) -> None:
+    raise _bookkeeping_error_stub("NoOpenPeriodForDateError")
+
+
+class TargetPeriodClosedError(Exception):
+  code = "TARGET_PERIOD_CLOSED"
+  FIELDS: ClassVar[tuple[str, ...]] = ("date",)
+
+  def __init__(self, date: str) -> None:
+    raise _bookkeeping_error_stub("TargetPeriodClosedError")
+
+
+class TargetPeriodLockedError(Exception):
+  code = "TARGET_PERIOD_LOCKED"
+  FIELDS: ClassVar[tuple[str, ...]] = ("date", "lockDate")
+
+  def __init__(self, date: str, lock_date: str | None) -> None:
+    raise _bookkeeping_error_stub("TargetPeriodLockedError")
+
+
+class BookkeepingDatabaseError(Exception):
+  code = "BOOKKEEPING_DATABASE_ERROR"
+  FIELDS: ClassVar[tuple[str, ...]] = ("operation", "cause", "pgCode")
+
+  def __init__(self, operation: str, cause: str | None, pg_code: str | None = None) -> None:
+    raise _bookkeeping_error_stub("BookkeepingDatabaseError")
+
+
+def is_bookkeeping_error(err: Any) -> bool:
+  """True if `err` is any typed bookkeeping error (isBookkeepingError). Stub with its real body: an isinstance over
+  the stub classes above, which nothing can construct yet, so it is False for every error until bookkeeping lands."""
+  from api.dimensions.service import DimensionValidationError, MandatoryDimensionMissingError
+
+  return isinstance(
+    err,
+    AccountsNotInChartError
+    | JournalEntryNotBalancedError
+    | JournalLineNegativeAmountError
+    | JournalLineBothSidesNonZeroError
+    | FiscalPeriodNotFoundError
+    | EntryDateOutsideFiscalPeriodError
+    | JournalEntryNotFoundError
+    | CannotReverseNonPostedError
+    | CannotReverseStornoError
+    | CannotCorrectNonPostedError
+    | CannotEditNonDraftError
+    | CannotCancelNonDraftError
+    | EntryAlreadyReversedError
+    | CurrencyRevaluationAlreadyExistsError
+    | InvalidMappingResultError
+    | BookkeepingDatabaseError
+    | MeaninglessCorrectionError
+    | CorrectionChainTooDeepError
+    | NoOpenPeriodForDateError
+    | TargetPeriodClosedError
+    | TargetPeriodLockedError
+    | DimensionValidationError
+    | MandatoryDimensionMissingError,
+  )
+
+
+def bookkeeping_error_response(err: Any) -> Any:
+  """The legacy structured response for a typed bookkeeping error (bookkeepingErrorResponse), None for any other."""
+  raise PortStub("src/lib/bookkeeping/errors.ts:bookkeepingErrorResponse")
+
+
+async def commit_journal_entry(session: AsyncSession, company_id: UUID, entry_id: UUID) -> dict[str, Any]:
+  """The `commit_journal_entry(p_company_id, p_entry_id)` RPC (db_objects: bookkeeping, python_service; the engine's
+  commit_entry, PLAN 4.3): posts a draft with the next voucher number of its series."""
+  raise PortStub("function:commit_journal_entry")
+
+
+async def next_voucher_number(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID, series: str = "A") -> int:
+  """The `next_voucher_number(p_company_id, p_fiscal_period_id, p_series)` RPC (db_objects: bookkeeping,
+  python_service): issue the series' next number from voucher_sequences. A caller without write access to the company
+  (a viewer, 20260902093000) is refused with sqlstate 42501."""
+  raise PortStub("function:next_voucher_number")
+
+
+async def import_sie_journal_entries(
+  session: AsyncSession, company_id: UUID, user_id: UUID, fiscal_period_id: UUID, entries: list[dict[str, Any]]
+) -> dict[str, Any]:
+  """The `import_sie_journal_entries(p_company_id, p_user_id, p_fiscal_period_id, p_entries)` RPC (db_objects:
+  bookkeeping, python_service): post a batch of imported verifikat. A caller without write access to the company (a
+  viewer) is refused with sqlstate 42501."""
+  raise PortStub("function:import_sie_journal_entries")
+
+
+async def get_fiscal_year_reset_eligibility(session: AsyncSession, company_id: UUID, period_id: UUID, user_id: UUID | None = None) -> dict[str, Any]:
+  """The `get_fiscal_year_reset_eligibility(p_company_id, p_period_id, p_user_id)` RPC and its helper
+  `fiscal_year_reset_snapshot` (db_objects python_service, moved to bookkeeping with lib/core/bookkeeping/
+  fiscal-year-reset.ts, DECISIONS 2026-11-15): {ok, eligible, blockers: [{code, count?, date?}], period, counts:
+  {vouchers, documents_to_detach}, next_period: {id, name, has_opening_balances} | None}, or {ok: False, code:
+  'FISCAL_YEAR_RESET_FORBIDDEN' | 'FISCAL_YEAR_RESET_NOT_FOUND'}. `user_id` is the acting user on the trusted
+  server path (Accounted's service-role p_user_id); a signed-in caller acts as itself. Owner/admin only."""
+  raise PortStub("function:get_fiscal_year_reset_eligibility")
+
+
+async def reset_fiscal_year(
+  session: AsyncSession, company_id: UUID, period_id: UUID, confirmed_name: str | None, user_id: UUID | None = None
+) -> dict[str, Any]:
+  """The `reset_fiscal_year(p_company_id, p_period_id, p_confirmed_name, p_user_id)` RPC (db_objects: bookkeeping
+  after DECISIONS 2026-11-15, python_service; migrations 20260825150000, 20260904163000): delete every verifikat of
+  an eligible open year (all statuses and source types), detach its documents, flip its SIE imports to undone, reset
+  its voucher sequences, drop import-created dimensions nothing references, and archive each deleted verifikat as a
+  RESET_SNAPSHOT audit row; all or nothing. Returns {ok: True, deleted, detached_documents, period_name} or {ok:
+  False, code: 'FISCAL_YEAR_RESET_FORBIDDEN' | 'FISCAL_YEAR_RESET_NOT_FOUND' | 'FISCAL_YEAR_RESET_INELIGIBLE' (with
+  blockers) | 'FISCAL_YEAR_RESET_CONFIRMATION_MISMATCH' | 'FISCAL_YEAR_RESET_LINKED_ENTRIES'}."""
+  raise PortStub("function:reset_fiscal_year")
+
+
+async def list_fiscal_period_entries_with_related(
+  session: AsyncSession,
+  company_id: UUID,
+  period_id: UUID,
+  *,
+  include_related: bool = True,
+  status: str | None = None,
+  date_from: str | None = None,
+  date_to: str | None = None,
+  sort_date: Literal["asc", "desc"] = "desc",
+  limit: int = 50,
+  offset: int = 0,
+  exclude_draft: bool = False,
+  collapse_corrections: bool = False,
+  series: str | None = None,
+) -> list[tuple[dict[str, Any], int]]:
+  """The `list_fiscal_period_entries_with_related(...)` RPC (db_objects: bookkeeping, python_service; migrations
+  20260621130500, 20260629160000, 20260927201017): one page of the verifikat list as (entry json, total_count) rows,
+  drafts excluded on request (an explicit status='draft' wins), a correction group collapsed to its live correction
+  (a pure storno stays visible), the voucher-series filter applied before total_count, and same-date vouchers
+  tiebroken in the date-sort direction."""
+  raise PortStub("function:list_fiscal_period_entries_with_related")
+
+
+async def correct_entry_lines_inline(
+  session: AsyncSession,
+  company_id: UUID,
+  entry_id: UUID,
+  strike_line_ids: list[UUID],
+  new_lines: list[dict[str, Any]],
+  user_id: UUID | None = None,
+) -> dict[str, Any]:
+  """The `correct_entry_lines_inline(p_company_id, p_entry_id, p_strike_line_ids, p_new_lines, p_user_id)` RPC
+  (db_objects: bookkeeping, python_service; SECURITY DEFINER, migration 20260831150000): an inline rättelse that
+  strikes lines of a posted verifikat and adds new ones with the same totals, logged to journal_entry_rattelse_log.
+  Refused ('stängd eller låst') in a closed or locked period (PLAN 4.3)."""
+  raise PortStub("function:correct_entry_lines_inline")
+
+
+async def cancel_orphaned_entry(
+  session: AsyncSession, company_id: UUID, entry_id: UUID, user_id: UUID | None = None, gap_explanation: str | None = None
+) -> dict[str, Any]:
+  """The `cancel_orphaned_entry(p_company_id, p_entry_id, p_user_id, p_gap_explanation)` RPC (db_objects: platform,
+  python_service; SECURITY DEFINER; called by lib/bookkeeping/cancel-orphaned-entry.ts, engine.ts and
+  storno-service.ts): the only path that moves a posted verifikat to cancelled (it sets the flag guard_posted_cancel
+  reads). It writes journal_entries, so it is the engine's (PLAN 4.3, DECISIONS 2026-11-15)."""
+  raise PortStub("function:cancel_orphaned_entry")

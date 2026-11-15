@@ -13,11 +13,17 @@ import type {
   GetMcpConnectorResponses,
   GetMeData,
   GetMeResponses,
+  HealthData,
+  HealthResponses,
   HealthzData,
   HealthzResponses,
+  ListAuditTrailData,
+  ListAuditTrailResponses,
   UpdateMeData,
   UpdateMeErrors,
   UpdateMeResponses,
+  VersionData,
+  VersionResponses,
 } from "./types.gen.js";
 
 export type Options<
@@ -95,3 +101,50 @@ export const getMcpConnector = <ThrowOnError extends boolean = false>(
     unknown,
     ThrowOnError
   >({ url: "/v1/mcp-connector", ...options });
+
+/**
+ * Public health check
+ *
+ * Public health check (no auth). Cached for 5 s so flood traffic does not hammer Postgres.
+ */
+export const health = <ThrowOnError extends boolean = false>(
+  options?: Options<HealthData, ThrowOnError>,
+): RequestResult<HealthResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<HealthResponses, unknown, ThrowOnError>({
+    url: "/health",
+    ...options,
+  });
+
+/**
+ * Build version probe
+ *
+ * The commit the API was built from, so a deploy can be verified from outside ("is the fix live?"); empty off a
+ * deploy. Never cached.
+ *
+ * Side effect (behandlingshistorik, BFNAR 2013:2 p. 9.16): the first request a new build answers dates that version
+ * in `app_releases`. Every open tab polls this route, so a new deploy is registered within seconds; it runs after the
+ * response, and the recorder is a guarded no-op afterwards.
+ */
+export const version = <ThrowOnError extends boolean = false>(
+  options?: Options<VersionData, ThrowOnError>,
+): RequestResult<VersionResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<VersionResponses, unknown, ThrowOnError>({
+    url: "/version",
+    ...options,
+  });
+
+/**
+ * Audit trail
+ */
+export const listAuditTrail = <ThrowOnError extends boolean = false>(
+  options?: Options<ListAuditTrailData, ThrowOnError>,
+): RequestResult<ListAuditTrailResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListAuditTrailResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/audit-trail",
+    ...options,
+  });

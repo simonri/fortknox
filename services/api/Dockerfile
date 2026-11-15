@@ -26,6 +26,9 @@ RUN groupadd --gid 1000 appgroup && \
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     procps \
+    # WeasyPrint (api.common.pdf.render) draws text through Pango.
+    libpango-1.0-0 \
+    libpangoft2-1.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

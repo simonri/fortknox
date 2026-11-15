@@ -9,10 +9,12 @@ and `repr` prints in Python. Never build a Decimal straight from a float: `Decim
 
 Both helpers are pinned by golden parity fixtures recorded from Node (`api/tests/parity/money/`).
 
-This module is a partial early port of `src/lib/money.ts` (the rest moves with platform.api.06).
+`round_ore` and the constants are the port of `src/lib/money.ts` (ported early by platform.api.02 and finished by
+platform.api.06); `js_round2` is the inline idiom PLAN §4.3 names.
 """
 
 import math
+from collections.abc import Iterable
 from decimal import Decimal
 
 type Number = Decimal | int | float | str
@@ -22,6 +24,12 @@ ORE_ROUNDING_SETTLEMENT_MAX = Decimal("1.0")
 
 ORE_ROUNDING_ACCOUNT = "3740"
 """BAS 3740 Öres- och kronutjämning, the account that absorbs öre rounding so a verifikat balances."""
+
+ORE_TOLERANCE = Decimal("0.005")
+"""Half an öre: the strictest meaningful threshold for comparing two öre-rounded amounts. Any larger difference is a
+real one-öre discrepancy, not float drift. Not the settlement band (`ORE_ROUNDING_SETTLEMENT_MAX`)."""
+
+_ORE_TOLERANCE_DOUBLE = 0.005
 
 _TWO_52 = 2.0**52
 
@@ -93,3 +101,33 @@ def round_ore(x: Number) -> Decimal:
   their invoices to the öre. Zero keeps its sign; NaN and ±Infinity pass through.
   """
   return from_double(round_ore_double(to_double(x)))
+
+
+def truncate_to_whole_kronor(x: Number) -> Decimal:
+  """Port of `truncateToWholeKronor`: drop the öre (öretal bortfaller, SFF 2011:1261 22 kap. 1 §), the amount rule
+  for everything Skatteverket-bound. Truncation toward zero, not rounding: 16 073,84 is 16 073 and -16 073,84 is
+  -16 073. Runs through `roundOre` first so drift just below an integer cannot lose a krona; a -0 comes back 0."""
+  rounded = round_ore_double(to_double(x))
+  if not math.isfinite(rounded):
+    return from_double(rounded)
+  whole = float(math.trunc(rounded))
+  return from_double(0.0 if whole == 0 else whole)
+
+
+def equal_ore(a: Number, b: Number) -> bool:
+  """Port of `equalOre`: the two amounts are equal to the öre, `Math.abs(a - b) <= ORE_TOLERANCE` in doubles."""
+  return abs(to_double(a) - to_double(b)) <= _ORE_TOLERANCE_DOUBLE
+
+
+def is_zero_ore(x: Number) -> bool:
+  """Port of `isZeroOre`: `Math.abs(n) <= ORE_TOLERANCE` in doubles."""
+  return abs(to_double(x)) <= _ORE_TOLERANCE_DOUBLE
+
+
+def sum_ore(values: Iterable[Number]) -> Decimal:
+  """Port of `sumOre`: the doubles summed left to right (the TS's `reduce`, not a compensated sum), then one
+  `roundOre` on the total, which is how a verifikat is totalled."""
+  total = 0.0
+  for value in values:
+    total += to_double(value)
+  return round_ore(total)

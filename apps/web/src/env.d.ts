@@ -10,6 +10,10 @@ interface ImportMetaEnv {
   readonly FORTKNOX_AUTH0_DOMAIN?: string;
   readonly FORTKNOX_AUTH0_CLIENT_ID?: string;
   readonly FORTKNOX_AUTH0_AUDIENCE?: string;
+  // "true" on a self-hosted deployment (Accounted's NEXT_PUBLIC_SELF_HOSTED): no analytics, among other things.
+  readonly FORTKNOX_SELF_HOSTED?: string;
+  // PostHog project token (public). Unset: analytics stays off.
+  readonly FORTKNOX_POSTHOG_PROJECT_TOKEN?: string;
 }
 
 interface ImportMeta {

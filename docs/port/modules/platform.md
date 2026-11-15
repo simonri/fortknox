@@ -7,7 +7,7 @@ Settings, logging, errors (Swedish messages), money/Decimal helpers, dates, HTTP
 - Target API packages: `api/common/`, `api/money/`, `api/i18n/`, `api/storage/`, `api/mailer/`, `api/ai/`, `api/audit/`, `api/idempotency/`, `api/rate_limit/`
 - Source: 238 files, 32794 non-test lines, 122 test files (1688 cases)
 - Routes: 6 | Pages: 0 | MCP tools: 1 | Crons: 1 | Events: 0
-- DB: function=227, policy=31, table=21, trigger=17
+- DB: function=226, policy=31, table=21, trigger=17
 - Depends on (lib imports): auth, banking, bookkeeping, closing, events, import_export, integrations_core, invoicing, ledger, parties, purchasing, reconciliation, reports, salary, skatteverket, tenancy, vat
 - Forward references (dep in a later wave, stub its interface): banking, bookkeeping, closing, import_export, invoicing, ledger, parties, purchasing, reconciliation, reports, salary, skatteverket, vat
 
@@ -34,7 +34,8 @@ Settings, logging, errors (Swedish messages), money/Decimal helpers, dates, HTTP
 - drop: 2
 - drop_rls_helper: 1
 - follows_function: 17
-- python_service: 17
+- python_or_sql_review: 6
+- python_service: 10
 - sql_integrity: 16
 - sql_keep: 191
 - sqlalchemy_model: 18

@@ -26,7 +26,8 @@
       "!**/.venv",
       "!**/htmlcov",
       "!services/api/openapi.json",
-      "!packages/client/src"
+      "!packages/client/src",
+      "!services/api/src/**/templates"
     ],
     "maxSize": 2097152
   },

@@ -7,6 +7,7 @@ import pytest_asyncio
 from api.app import app as flow_app
 from api.auth.dependencies import verify_token
 from api.auth.schemas import UserInfo
+from api.common.route_context import request_user
 from api.models.user import User
 from api.postgres import AsyncSession, get_db_session
 from api.users.service import user_service
@@ -49,11 +50,13 @@ class IsolatedSessionTestClient(httpx.AsyncClient):
 async def app(session: AsyncSession) -> AsyncGenerator[FastAPI]:
   flow_app.dependency_overrides[get_db_session] = lambda: session
   flow_app.dependency_overrides[verify_token] = _fake_verify_token
+  flow_app.dependency_overrides[request_user] = _fake_verify_token
 
   yield flow_app
 
   flow_app.dependency_overrides.pop(get_db_session)
   flow_app.dependency_overrides.pop(verify_token)
+  flow_app.dependency_overrides.pop(request_user)
 
 
 @pytest_asyncio.fixture

@@ -63,6 +63,15 @@ class RequestContextMiddleware:
 MAX_BODY_BYTES = 32 * 1024 * 1024
 # Paths allowed a larger body than MAX_BODY_BYTES, such as a bulk import.
 _LARGE_BODY_PATHS: dict[str, int] = {}
+# Path prefixes allowed a larger body. The storage proxy's signed uploads have a 50 MB cap of their own, answered
+# with its own envelope (STORAGE_PROXY_BODY_TOO_LARGE), so this backstop sits above it.
+_LARGE_BODY_PREFIXES: dict[str, int] = {"/storage/upload/": 64 * 1024 * 1024}
+
+
+def body_limit(path: str) -> int:
+  if path in _LARGE_BODY_PATHS:
+    return _LARGE_BODY_PATHS[path]
+  return next((limit for prefix, limit in _LARGE_BODY_PREFIXES.items() if path.startswith(prefix)), MAX_BODY_BYTES)
 
 
 class BodySizeLimitMiddleware:
@@ -77,7 +86,7 @@ class BodySizeLimitMiddleware:
       await self.app(scope, receive, send)
       return
 
-    limit = _LARGE_BODY_PATHS.get(scope["path"], MAX_BODY_BYTES)
+    limit = body_limit(scope["path"])
     declared = Headers(scope=scope).get("content-length", "")
     if declared.isdigit() and int(declared) > limit:
       response = JSONResponse(status_code=413, content={"error": "PayloadTooLarge", "detail": f"The request body is over {limit // (1024 * 1024)} MB."})

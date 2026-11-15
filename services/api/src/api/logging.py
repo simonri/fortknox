@@ -7,6 +7,14 @@ import structlog
 
 from api.settings import settings
 
+
+def observability_processor(logger: Any, method_name: str, event_dict: Any) -> Any:
+  # Imported on first use: api.common.logger imports this package's settings, and api.logging loads first.
+  from api.common.logger import observability_processor as processor
+
+  return processor(logger, method_name, event_dict)
+
+
 Logger = structlog.stdlib.BoundLogger
 
 
@@ -62,6 +70,8 @@ class Logging[RendererType]:
       structlog.stdlib.add_logger_name,
       structlog.stdlib.PositionalArgumentsFormatter(),
       cls.timestamper,
+      # Redaction and the observability sink for every structlog call (api.common.logger, lib/logger.ts).
+      observability_processor,
       structlog.processors.UnicodeDecoder(),
       structlog.processors.StackInfoRenderer(),
       structlog.stdlib.ProcessorFormatter.wrap_for_formatter,

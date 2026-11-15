@@ -5,18 +5,27 @@ export {
   getMcpConnectorQueryKey,
   getMeOptions,
   getMeQueryKey,
+  healthOptions,
+  healthQueryKey,
   healthzOptions,
   healthzQueryKey,
+  listAuditTrailOptions,
+  listAuditTrailQueryKey,
   type QueryKey,
   updateMeMutation,
+  versionOptions,
+  versionQueryKey,
 } from "./@tanstack/react-query.gen.js";
 export { client, type CreateClientConfig } from "./client.gen.js";
 export {
   getMcpConnector,
   getMe,
+  health,
   healthz,
+  listAuditTrail,
   type Options,
   updateMe,
+  version,
 } from "./sdk.gen.js";
 export type {
   ClientOptions,
@@ -26,9 +35,13 @@ export type {
   GetMeData,
   GetMeResponse,
   GetMeResponses,
+  HealthData,
+  HealthResponses,
   HealthzData,
   HealthzResponses,
   HttpValidationError,
+  ListAuditTrailData,
+  ListAuditTrailResponses,
   McpConnectorResponse,
   MeResponse,
   MeUpdate,
@@ -38,4 +51,6 @@ export type {
   UpdateMeResponse,
   UpdateMeResponses,
   ValidationError,
+  VersionData,
+  VersionResponses,
 } from "./types.gen.js";

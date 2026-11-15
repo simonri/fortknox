@@ -1,6 +1,6 @@
 package,version,dev,module,replacement,status,notes
-@ai-sdk/openai-compatible,2.0.69,,platform,"api: OpenRouter client (api/ai, httpx), OpenAI-compatible endpoint setting",todo,
-@anthropic-ai/bedrock-sdk,0.29.1,,platform,api: OpenRouter (anthropic/* models); no Bedrock,todo,
+@ai-sdk/openai-compatible,2.0.69,,platform,"api: OpenRouter client (api/ai, httpx), OpenAI-compatible endpoint setting",replaced,services/api/src/api/ai/service.py (httpx chat completions)
+@anthropic-ai/bedrock-sdk,0.29.1,,platform,api: OpenRouter (anthropic/* models); no Bedrock,replaced,services/api/src/api/ai (OpenRouter anthropic/* models)
 @anthropic-ai/sdk,0.95.0,,platform,api: OpenRouter (anthropic/* models) via api/ai; tool-use loop ported to OpenRouter's OpenAI-style tools,todo,
 @firecrawl/anydoc,^0.2.4,,platform,api: python-docx + openpyxl + odfpy text extraction in api/documents/read (office formats),todo,
 @hookform/resolvers,^5.4.0,,platform,web: keep (react-hook-form + zod stay in ported forms),todo,
@@ -39,8 +39,8 @@ next-intl,^4.13.2,,platform,"web: use-intl (same ICU message format, same catalo
 next-themes,^0.4.6,,platform,web: Bessel theme provider,todo,
 nodemailer,10.0.13,,platform,api: aiosmtplib in api/mailer (SMTP),todo,
 pdf-lib,^1.17.1,,platform,api: pypdf (merge/stamp),todo,
-posthog-js,^1.407.3,,platform,web: keep posthog-js,todo,
-posthog-node,^5.46.1,,platform,api: posthog (python),todo,
+posthog-js,^1.407.3,,platform,web: keep posthog-js,done,apps/web (posthog-js)
+posthog-node,^5.46.1,,platform,api: posthog (python),replaced,services/api (posthog python) in api/common/analytics/posthog_server.py
 qrcode,^1.5.4,,platform,api: segno,todo,
 react,19.2.7,,platform,web: keep,todo,
 react-dom,19.2.7,,platform,web: keep,todo,
@@ -49,7 +49,7 @@ react-markdown,^10.1.0,,platform,web: keep,todo,
 recharts,^3.9.1,,platform,web: keep,todo,
 remark-gfm,^4.0.1,,platform,web: keep,todo,
 resend,^6.17.2,,platform,api: SMTP via aiosmtplib (user chose SMTP); inbound mail via IMAP/webhook adapter,todo,
-server-only,^0.0.1,,platform,removed,todo,
+server-only,^0.0.1,,platform,removed,dropped,Next.js build-time server/client guard; apps/web is a Vite SPA and server code lives in services/api
 sharp,^0.35.4,,platform,api: pillow,todo,
 stripe,^22.3.1,,platform,api: stripe (python),todo,
 swr,^2.4.2,,platform,web: TanStack Query,todo,
