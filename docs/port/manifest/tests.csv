@@ -1,9 +1,9 @@
 file,kind,module,cases,lines,status,notes
 src/__tests__/proxy.test.ts,test,platform,9,211,done,"services/api/src/api/tests/platform/test_proxy_csp.py; cases 9/9 (the matcher spelling and the 36-path partition run over api.common.security csp/headers; the per-request nonce cases needs_stub api.auth.service.proxy_csp_headers, src/proxy.ts being auth.api.03's)"
-src/app/(auth)/auth/callback/__tests__/bankid-pending.test.ts,test,auth,8,257,todo,with the callback route (see its row)
-src/app/(auth)/auth/callback/__tests__/email-change-status.test.ts,test,auth,4,99,todo,with the callback route (see its row)
-src/app/(auth)/auth/callback/__tests__/email-change-stock-links.test.ts,test,auth,8,147,todo,with the callback route (see its row)
-src/app/(auth)/auth/callback/__tests__/route.test.ts,test,auth,18,388,todo,with the callback route (see its row)
+src/app/(auth)/auth/callback/__tests__/bankid-pending.test.ts,test,auth,8,257,done,services/api/src/api/tests/auth/test_auth_callback.py; cases 8/8 (real bankid_identities rows; GoTrue's admin user as the in-memory identity provider)
+src/app/(auth)/auth/callback/__tests__/email-change-status.test.ts,test,auth,4,99,done,services/api/src/api/tests/auth/test_auth_callback.py; cases 4/4 (the API's own DB-held change and its two tokens)
+src/app/(auth)/auth/callback/__tests__/email-change-stock-links.test.ts,test,auth,8,147,done,services/api/src/api/tests/auth/test_auth_callback.py; cases 8/8
+src/app/(auth)/auth/callback/__tests__/route.test.ts,test,auth,18,388,done,"services/api/src/api/tests/auth/test_auth_callback.py; cases 18/18 (a verified/exchanged link is a request with the verified token, a rejected one a request without it)"
 src/app/(auth)/login/__tests__/password-reset-redirect.test.ts,test,auth,1,20,todo,
 src/app/(auth)/register/__tests__/invite-email-prefill.test.ts,test,auth,15,199,todo,
 src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,test,auth,19,365,done,"apps/web/src/lib/auth/invite-handoff.test.ts; cases 13/19 (the 5 page-wiring cases and the per-locale wording case read reset-password/page.tsx and the message catalogues, which auth.web.01 ports and tests)"
@@ -15,7 +15,7 @@ src/app/.well-known/oauth-authorization-server/__tests__/route.test.ts,test,mcp,
 src/app/.well-known/oauth-protected-resource/[...path]/__tests__/route.test.ts,test,mcp,4,62,todo,
 src/app/.well-known/oauth-protected-resource/__tests__/route.test.ts,test,mcp,2,41,todo,
 src/app/api/account/delete/__tests__/route.test.ts,test,auth,10,268,done,services/api/src/api/tests/auth/test_account_routes.py; cases 10/10 (real erasure; the ban is the Auth0 user deletion
-src/app/api/account/email/__tests__/route.test.ts,test,auth,17,425,todo,with account/email
+src/app/api/account/email/__tests__/route.test.ts,test,auth,17,425,done,services/api/src/api/tests/auth/test_account_email_route.py; cases 17/17 (updateUser as the DB-held change and its two mails; the claim RPCs as recorders)
 src/app/api/account/password/__tests__/route.test.ts,test,auth,9,304,done,services/api/src/api/tests/auth/test_account_routes.py; cases 9/9 (GoTrue's AAL2 guard on a change is the route's own check)
 src/app/api/agent/__tests__/conversations.test.ts,test,agent,7,176,todo,
 src/app/api/agent/__tests__/feedback.test.ts,test,agent,8,184,todo,
@@ -60,10 +60,10 @@ src/app/api/assets/__tests__/id.test.ts,test,assets,23,633,todo,
 src/app/api/assets/__tests__/opening-depreciation.test.ts,test,assets,9,220,todo,
 src/app/api/audit-trail/__tests__/audit-log.pg.test.ts,pg_test,platform,2,37,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 2/2
 src/app/api/audit-trail/__tests__/route.test.ts,test,platform,6,139,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 6/6 (the route runs through with_route_context: 401 {error: Unauthorized})
-src/app/api/auth/email-hook/__tests__/route.test.ts,test,auth,17,360,todo,with the email hook
+src/app/api/auth/email-hook/__tests__/route.test.ts,test,auth,17,360,done,"services/api/src/api/tests/auth/test_email_hook.py; cases 17/17 (the it.each over untrusted destinations as one parametrized case; mail service as a recorder, tenancy's brand registry as a double)"
 src/app/api/auth/heartbeat/__tests__/route.test.ts,test,auth,8,217,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 8/8 (the cookie is the Redis slot)
-src/app/api/auth/password-reset/__tests__/route.test.ts,test,auth,5,101,todo,with password-reset
-src/app/api/auth/signup/__tests__/route.test.ts,test,auth,10,191,todo,with signup
+src/app/api/auth/password-reset/__tests__/route.test.ts,test,auth,5,101,done,services/api/src/api/tests/auth/test_signup_routes.py; cases 5/5
+src/app/api/auth/signup/__tests__/route.test.ts,test,auth,10,191,done,services/api/src/api/tests/auth/test_signup_routes.py; cases 10/10 (the forwarded captcha as the server-side siteverify; the gate as a recorder)
 src/app/api/billing/__tests__/checkout.test.ts,test,billing,17,354,todo,
 src/app/api/billing/__tests__/invoices.test.ts,test,billing,6,173,todo,
 src/app/api/billing/__tests__/portal.test.ts,test,billing,11,222,todo,
@@ -425,7 +425,7 @@ src/app/api/sandbox/seed/__tests__/salary-vouchers.test.ts,test,onboarding,11,12
 src/app/api/sandbox/seed/__tests__/salary.test.ts,test,onboarding,27,569,todo,
 src/app/api/sandbox/seed/__tests__/staging.test.ts,test,onboarding,1,125,todo,
 src/app/api/sandbox/seed/__tests__/vat-deadline.test.ts,test,onboarding,2,20,todo,
-src/app/api/settings/__tests__/route.test.ts,test,tenancy,50,1151,todo,subject src/app/api/settings/route.ts is tenancy's (company settings); port with that route as tenancy ports it
+src/app/api/settings/__tests__/route.test.ts,test,tenancy,50,1151,done,"services/api/src/api/tests/auth/test_settings_route.py; cases 50/50, needs_stub api.companies.service.update_company_settings (the route and settings-service.ts are tenancy's, tenancy.api.02; queued answers as seeded rows, regenerateTaxDeadlinesForUser as a recorder)"
 src/app/api/settings/api-keys/[id]/__tests__/route.test.ts,test,auth,30,518,done,services/api/src/api/tests/auth/test_api_key_route.py; cases 30/30 (+1 for DELETE)
 src/app/api/settings/api-keys/__tests__/route.test.ts,test,auth,33,772,done,"services/api/src/api/tests/auth/test_api_keys_route.py; cases 33/33 (tenancy's company picker as doubles, api_key_routes.py)"
 src/app/api/settings/booking-templates/[id]/__tests__/route.test.ts,test,tenancy,14,284,todo,
@@ -1278,7 +1278,7 @@ src/lib/auth/__tests__/browser-session-cookies.test.ts,test,auth,7,73,replaced,c
 src/lib/auth/__tests__/classify-auth-error.test.ts,test,auth,5,61,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 5/5
 src/lib/auth/__tests__/consume-invite-cookie.test.ts,test,auth,23,316,done,apps/web/src/lib/auth/consume-invite-cookie.test.ts; cases 23/23 (the injected post in place of the stubbed fetch)
 src/lib/auth/__tests__/cron.test.ts,test,auth,6,64,done,services/api/src/api/tests/auth/test_cron.py; cases 6/6
-src/lib/auth/__tests__/email-change-claim.pg.test.ts,pg_test,channels,10,176,todo,claim_email_change_request is a channels row (db_objects); ports with account/email
+src/lib/auth/__tests__/email-change-claim.pg.test.ts,pg_test,channels,10,176,done,"services/api/src/api/tests/auth/test_pg_email_change_claim.py; cases 9/10, needs_stub api.mail.service.claim_email_change_request (channels ports the RPCs); the case that an end-user role cannot read or write email_change_requests is dropped: no end-user database role (PLAN 4.1 step 4)"
 src/lib/auth/__tests__/generated-password.test.ts,test,auth,10,178,done,services/api/src/api/tests/auth/test_generated_password.py; cases 10/10
 src/lib/auth/__tests__/gotrue-providers.test.ts,test,auth,20,267,replaced,cases 0/20: GoTrue /auth/v1/settings has no Fortknox caller; the provider list is the Auth0 tenant's connection configuration
 src/lib/auth/__tests__/has-password.test.ts,test,auth,6,31,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6

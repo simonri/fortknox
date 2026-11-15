@@ -17,3 +17,4 @@ api.companies.service.accept_pending_team_invite_by_token,tenancy,auth.api.01,sr
 api.mail.service.claim_email_change_request,channels,auth.api.01,function:claim_email_change_request (RPC, db_objects python_service; with the EmailChangeClaimError class)
 api.mail.service.release_email_change_request,channels,auth.api.01,function:release_email_change_request (RPC, db_objects python_service)
 api.mail.service.sync_profile_email,channels,auth.api.01,function:sync_profile_email (trigger function on auth.users, db_objects python_service)
+api.companies.service.update_company_settings,tenancy,auth.api.01,src/lib/company/settings-service.ts:updateCompanySettings (behind PUT /settings, src/app/api/settings/route.ts; the needs_stub cases of its route test)

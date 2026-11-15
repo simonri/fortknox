@@ -402,6 +402,116 @@
         ]
       }
     },
+    "/auth/signup": {
+      "post": {
+        "tags": [
+          "user",
+          "auth"
+        ],
+        "summary": "Create an email+password account",
+        "operationId": "signup",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/password-reset": {
+      "post": {
+        "tags": [
+          "user",
+          "auth"
+        ],
+        "summary": "Request a password recovery mail",
+        "operationId": "password_reset",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/email-hook": {
+      "post": {
+        "tags": [
+          "user",
+          "auth"
+        ],
+        "summary": "Send an auth mail (signed Standard Webhooks call)",
+        "operationId": "email_hook",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/callback": {
+      "post": {
+        "tags": [
+          "user",
+          "auth"
+        ],
+        "summary": "Post-login step of the web callback (where to land, cookies to set)",
+        "operationId": "auth_callback",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/account/email": {
+      "post": {
+        "tags": [
+          "user",
+          "account"
+        ],
+        "summary": "Request a login-address change",
+        "operationId": "change_email",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/settings/api-keys": {
       "get": {
         "tags": [

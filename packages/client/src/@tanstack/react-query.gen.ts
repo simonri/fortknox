@@ -8,8 +8,11 @@ import {
 
 import { client } from "../client.gen.js";
 import {
+  authCallback,
+  changeEmail,
   createApiKey,
   deleteAccount,
+  emailHook,
   getHeartbeat,
   getMcpConnector,
   getMe,
@@ -19,6 +22,7 @@ import {
   listApiKeys,
   listAuditTrail,
   type Options,
+  passwordReset,
   patchPreferences,
   postHeartbeat,
   revokeApiKey,
@@ -26,13 +30,17 @@ import {
   setPassword,
   setProfile,
   setUiState,
+  signup,
   updateApiKey,
   updateMe,
   version,
 } from "../sdk.gen.js";
 import type {
+  AuthCallbackData,
+  ChangeEmailData,
   CreateApiKeyData,
   DeleteAccountData,
+  EmailHookData,
   GetHeartbeatData,
   GetMcpConnectorData,
   GetMcpConnectorResponse,
@@ -43,6 +51,7 @@ import type {
   HealthzData,
   ListApiKeysData,
   ListAuditTrailData,
+  PasswordResetData,
   PatchPreferencesData,
   PostHeartbeatData,
   RevokeApiKeyData,
@@ -51,6 +60,7 @@ import type {
   SetPasswordData,
   SetProfileData,
   SetUiStateData,
+  SignupData,
   UpdateApiKeyData,
   UpdateApiKeyError,
   UpdateMeData,
@@ -492,6 +502,121 @@ export const setPasswordMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await setPassword({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Create an email+password account
+ */
+export const signupMutation = (
+  options?: Partial<Options<SignupData>>,
+): UseMutationOptions<unknown, DefaultError, Options<SignupData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SignupData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await signup({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Request a password recovery mail
+ */
+export const passwordResetMutation = (
+  options?: Partial<Options<PasswordResetData>>,
+): UseMutationOptions<unknown, DefaultError, Options<PasswordResetData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PasswordResetData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await passwordReset({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Send an auth mail (signed Standard Webhooks call)
+ */
+export const emailHookMutation = (
+  options?: Partial<Options<EmailHookData>>,
+): UseMutationOptions<unknown, DefaultError, Options<EmailHookData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<EmailHookData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await emailHook({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Post-login step of the web callback (where to land, cookies to set)
+ */
+export const authCallbackMutation = (
+  options?: Partial<Options<AuthCallbackData>>,
+): UseMutationOptions<unknown, DefaultError, Options<AuthCallbackData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<AuthCallbackData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await authCallback({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Request a login-address change
+ */
+export const changeEmailMutation = (
+  options?: Partial<Options<ChangeEmailData>>,
+): UseMutationOptions<unknown, DefaultError, Options<ChangeEmailData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ChangeEmailData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await changeEmail({
         ...options,
         ...fnOptions,
         throwOnError: true,

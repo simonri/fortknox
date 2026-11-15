@@ -9,10 +9,16 @@ import type {
   TDataShape,
 } from "./client/index.js";
 import type {
+  AuthCallbackData,
+  AuthCallbackResponses,
+  ChangeEmailData,
+  ChangeEmailResponses,
   CreateApiKeyData,
   CreateApiKeyResponses,
   DeleteAccountData,
   DeleteAccountResponses,
+  EmailHookData,
+  EmailHookResponses,
   GetHeartbeatData,
   GetHeartbeatResponses,
   GetMcpConnectorData,
@@ -29,6 +35,8 @@ import type {
   ListApiKeysResponses,
   ListAuditTrailData,
   ListAuditTrailResponses,
+  PasswordResetData,
+  PasswordResetResponses,
   PatchPreferencesData,
   PatchPreferencesResponses,
   PostHeartbeatData,
@@ -44,6 +52,8 @@ import type {
   SetProfileResponses,
   SetUiStateData,
   SetUiStateResponses,
+  SignupData,
+  SignupResponses,
   UpdateApiKeyData,
   UpdateApiKeyErrors,
   UpdateApiKeyResponses,
@@ -301,6 +311,70 @@ export const setPassword = <ThrowOnError extends boolean = false>(
     {
       security: [{ scheme: "bearer", type: "http" }],
       url: "/account/password",
+      ...options,
+    },
+  );
+
+/**
+ * Create an email+password account
+ */
+export const signup = <ThrowOnError extends boolean = false>(
+  options?: Options<SignupData, ThrowOnError>,
+): RequestResult<SignupResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<SignupResponses, unknown, ThrowOnError>({
+    url: "/auth/signup",
+    ...options,
+  });
+
+/**
+ * Request a password recovery mail
+ */
+export const passwordReset = <ThrowOnError extends boolean = false>(
+  options?: Options<PasswordResetData, ThrowOnError>,
+): RequestResult<PasswordResetResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    PasswordResetResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/auth/password-reset", ...options });
+
+/**
+ * Send an auth mail (signed Standard Webhooks call)
+ */
+export const emailHook = <ThrowOnError extends boolean = false>(
+  options?: Options<EmailHookData, ThrowOnError>,
+): RequestResult<EmailHookResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<EmailHookResponses, unknown, ThrowOnError>({
+    url: "/auth/email-hook",
+    ...options,
+  });
+
+/**
+ * Post-login step of the web callback (where to land, cookies to set)
+ */
+export const authCallback = <ThrowOnError extends boolean = false>(
+  options?: Options<AuthCallbackData, ThrowOnError>,
+): RequestResult<AuthCallbackResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    AuthCallbackResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/auth/callback",
+    ...options,
+  });
+
+/**
+ * Request a login-address change
+ */
+export const changeEmail = <ThrowOnError extends boolean = false>(
+  options?: Options<ChangeEmailData, ThrowOnError>,
+): RequestResult<ChangeEmailResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<ChangeEmailResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/account/email",
       ...options,
     },
   );

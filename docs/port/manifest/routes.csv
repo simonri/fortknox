@@ -1,11 +1,11 @@
 url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
-/auth/callback,GET,src/app/(auth)/auth/callback/route.ts,auth,,custom,,525,todo,
+/auth/callback,GET,src/app/(auth)/auth/callback/route.ts,auth,,custom,,525,done,services/api/src/api/auth/callback.py POST /auth/callback (the web page keeps GET /auth/callback and calls it)
 /.well-known/oauth-authorization-server,GET,src/app/.well-known/oauth-authorization-server/route.ts,mcp,,custom,,48,todo,
 /.well-known/oauth-protected-resource/[...path],GET,src/app/.well-known/oauth-protected-resource/[...path]/route.ts,mcp,,custom,,27,todo,
 /.well-known/oauth-protected-resource,GET,src/app/.well-known/oauth-protected-resource/route.ts,mcp,,custom,,12,todo,
 /.well-known/skills/index.json,GET,src/app/.well-known/skills/index.json/route.ts,public_api,,custom,,40,todo,
 /api/account/delete,POST,src/app/api/account/delete/route.ts,auth,,route_context,yes,148,done,services/api/src/api/users/account.py POST /account/delete
-/api/account/email,POST,src/app/api/account/email/route.ts,auth,,custom,,190,todo,
+/api/account/email,POST,src/app/api/account/email/route.ts,auth,,custom,,190,done,services/api/src/api/users/account_email.py POST /account/email
 /api/account/password,POST,src/app/api/account/password/route.ts,auth,,custom,,119,done,services/api/src/api/users/account.py POST /account/password
 /api/agent/ask,POST,src/app/api/agent/ask/route.ts,agent,,custom,yes,191,todo,
 /api/agent/categorize/cron,GET,src/app/api/agent/categorize/cron/route.ts,agent,,custom,yes,62,todo,
@@ -50,10 +50,10 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/assets/[id],DELETE GET PATCH,src/app/api/assets/[id]/route.ts,assets,,route_context,yes,207,todo,
 /api/assets,GET POST,src/app/api/assets/route.ts,assets,,route_context,yes,137,todo,
 /api/audit-trail,GET,src/app/api/audit-trail/route.ts,platform,,route_context,,30,done,GET /audit-trail (services/api/src/api/audit/endpoints.py)
-/api/auth/email-hook,POST,src/app/api/auth/email-hook/route.ts,auth,,custom,yes,280,todo,
+/api/auth/email-hook,POST,src/app/api/auth/email-hook/route.ts,auth,,custom,yes,280,done,services/api/src/api/auth/email_hook.py POST /auth/email-hook
 /api/auth/heartbeat,GET POST,src/app/api/auth/heartbeat/route.ts,auth,,custom,,145,done,services/api/src/api/users/endpoints.py GET POST /auth/heartbeat
-/api/auth/password-reset,POST,src/app/api/auth/password-reset/route.ts,auth,,route_context,,93,todo,
-/api/auth/signup,POST,src/app/api/auth/signup/route.ts,auth,,route_context,,135,todo,
+/api/auth/password-reset,POST,src/app/api/auth/password-reset/route.ts,auth,,route_context,,93,done,services/api/src/api/auth/signup.py POST /auth/password-reset
+/api/auth/signup,POST,src/app/api/auth/signup/route.ts,auth,,route_context,,135,done,services/api/src/api/auth/signup.py POST /auth/signup
 /api/billing/checkout,POST,src/app/api/billing/checkout/route.ts,billing,,route_context,,158,todo,
 /api/billing/invoices,GET,src/app/api/billing/invoices/route.ts,billing,,route_context,,85,todo,
 /api/billing/portal,POST,src/app/api/billing/portal/route.ts,billing,,route_context,,62,todo,

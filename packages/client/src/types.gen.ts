@@ -324,6 +324,76 @@ export type SetPasswordResponses = {
   200: unknown;
 };
 
+export type SignupData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/auth/signup";
+};
+
+export type SignupResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PasswordResetData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/auth/password-reset";
+};
+
+export type PasswordResetResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type EmailHookData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/auth/email-hook";
+};
+
+export type EmailHookResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type AuthCallbackData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/auth/callback";
+};
+
+export type AuthCallbackResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ChangeEmailData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/account/email";
+};
+
+export type ChangeEmailResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListApiKeysData = {
   body?: never;
   path?: never;

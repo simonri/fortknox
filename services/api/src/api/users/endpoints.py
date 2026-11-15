@@ -9,6 +9,7 @@ from typing import Any
 import structlog
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
 from sqlalchemy import text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -225,7 +226,9 @@ router.add_api_route("/account/delete", delete_account, methods=["POST"], summar
 router.add_api_route("/account/password", set_password, methods=["POST"], summary="Set or change the caller's password", tags=["account"])
 
 # The anonymous auth routes (signup, password reset) and the post-login/auth-mail routes (api.auth).
-router.include_router(auth_flow_router)
-router.include_router(auth_email_hook_router)
-router.include_router(auth_callback_router)
+# Registered route by route (not include_router) so they are this module's own routes, like the heartbeat above.
+for _auth_router in (auth_flow_router, auth_email_hook_router, auth_callback_router):
+  for _route in _auth_router.routes:
+    if isinstance(_route, APIRoute):
+      router.add_api_route(_route.path, _route.endpoint, methods=sorted(_route.methods or ()), summary=_route.summary, tags=list(_route.tags))
 router.add_api_route("/account/email", change_email, methods=["POST"], summary="Request a login-address change", tags=["account"])

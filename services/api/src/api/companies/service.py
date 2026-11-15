@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Literal, get_args
+from typing import Any, Literal, get_args
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -285,3 +285,9 @@ class TeamInviteAcceptOutcome:
 async def accept_pending_team_invite_by_token(session: AsyncSession, user_id: UUID, email: str | None, token: str) -> TeamInviteAcceptOutcome:
   """Accept a pending byrå-team invitation from a raw invite token. Never raises."""
   raise PortStub("src/lib/company/pending-invites.ts:acceptPendingTeamInviteByToken")
+
+
+async def update_company_settings(session: AsyncSession, company_id: UUID, user_id: UUID, updates: dict[str, Any], *, admin_verified: bool) -> Any:
+  """settings-service.ts updateCompanySettings: the PUT /settings save (role check for payment and recipient fields,
+  VAT coherence, share capital, vacation basis, payee write-through, tax deadline regeneration)."""
+  raise PortStub("src/lib/company/settings-service.ts:updateCompanySettings")

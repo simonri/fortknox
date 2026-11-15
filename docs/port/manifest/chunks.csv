@@ -1,5 +1,5 @@
 chunk,module,layer,wave,files,lines,first,last,status,notes
-auth.api.01,auth,api,0,19,3315,src/app/(auth)/auth/callback/route.ts,src/lib/auth/bankid.ts,todo,
+auth.api.01,auth,api,0,19,3315,src/app/(auth)/auth/callback/route.ts,src/lib/auth/bankid.ts,done,"all 19 source rows closed; tests ported (some needs_stub on tenancy/channels stubs, web-page contract cases with auth.web.01)"
 auth.api.02,auth,api,0,23,3468,src/lib/auth/brand-signup-gate.ts,src/lib/auth/scope-catalog.ts,todo,
 auth.api.03,auth,api,0,12,2986,src/lib/auth/scopes.ts,src/proxy.ts,todo,
 auth.web.01,auth,web,0,15,3271,src/app/(auth)/account/set-password/page.tsx,src/components/auth/AuthPageSkeleton.tsx,todo,
