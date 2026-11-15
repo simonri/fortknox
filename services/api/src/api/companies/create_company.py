@@ -16,7 +16,7 @@ import asyncio
 import json
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID
 
@@ -341,17 +341,19 @@ async def _create(
 
   # 4. The fiscal period.
   period = company_input.fiscal_period
-  period_error = await _step(
-    session,
-    lambda: session.execute(
+
+  async def upsert_period() -> None:
+    # PostgREST cast the JSON date text; a malformed one fails the step as the cast did.
+    await session.execute(
       text("""
         INSERT INTO fiscal_periods (company_id, name, period_start, period_end)
-        VALUES (:c, :n, CAST(:s AS date), CAST(:e AS date))
+        VALUES (:c, :n, :s, :e)
         ON CONFLICT (company_id, period_start, period_end) DO UPDATE SET name = EXCLUDED.name
       """),
-      {"c": new_company_id, "n": period.name, "s": period.start_date, "e": period.end_date},
-    ),
-  )
+      {"c": new_company_id, "n": period.name, "s": date.fromisoformat(period.start_date), "e": date.fromisoformat(period.end_date)},
+    )
+
+  period_error = await _step(session, upsert_period)
   if period_error is not None:
     await _rollback(session, new_company_id, "fiscal period upsert failed", period_error)
     return CreateCompanyResult(error=COMPANY_CREATION_ERRORS["period_failed"])

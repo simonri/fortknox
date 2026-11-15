@@ -38,9 +38,7 @@ async def preference(session: AsyncSession, user: User) -> UUID | None:
 
 async def refuse_preference_writes(session: AsyncSession, body: str) -> None:
   await session.execute(text(f"CREATE FUNCTION pg_temp.refuse_prefs() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN {body} END $$"))
-  await session.execute(
-    text("CREATE TRIGGER refuse_prefs BEFORE INSERT OR UPDATE ON user_preferences FOR EACH ROW EXECUTE FUNCTION pg_temp.refuse_prefs()")
-  )
+  await session.execute(text("CREATE TRIGGER refuse_prefs BEFORE INSERT OR UPDATE ON user_preferences FOR EACH ROW EXECUTE FUNCTION pg_temp.refuse_prefs()"))
 
 
 async def frozen_company(session: AsyncSession, user: User) -> UUID:
@@ -150,7 +148,6 @@ class TestResolution:
     assert await get_active_company_id(session, user.id) is None
 
   async def test_throws_resolution_failed_on_a_query_error_instead_of_masking_it(self, session: AsyncSession, user: User) -> None:
-    await session.execute(text("SET LOCAL statement_timeout = 1"))
     await session.execute(text("ALTER TABLE user_preferences RENAME TO user_preferences_unavailable"))
     with pytest.raises(CompanyContextError) as raised:
       await get_active_company_id(session, user.id)

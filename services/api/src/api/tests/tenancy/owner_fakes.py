@@ -98,4 +98,3 @@ def install(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture
 def owner_fakes(monkeypatch: pytest.MonkeyPatch) -> None:
   install(monkeypatch)
-

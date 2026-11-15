@@ -131,9 +131,7 @@ class TestPlanCompanySetup:
     assert plan.input.settings["is_first_fiscal_year"] is True
 
   def test_keeps_an_enskild_firma_on_the_calendar_year_through_a_first_fiscal_year_ending_31_december(self) -> None:
-    plan = plan_company_setup(
-      parse(CompanySetupSchema, with_(entity_type="enskild_firma", first_fiscal_year={"start": "2026-03-15", "end": "2026-12-31"}))
-    )
+    plan = plan_company_setup(parse(CompanySetupSchema, with_(entity_type="enskild_firma", first_fiscal_year={"start": "2026-03-15", "end": "2026-12-31"})))
     assert plan.ok and plan.input is not None and plan.fiscal_period is not None
     assert (plan.fiscal_period.start_date, plan.fiscal_period.end_date) == ("2026-03-15", "2026-12-31")
     assert plan.input.settings["fiscal_year_start_month"] == 1

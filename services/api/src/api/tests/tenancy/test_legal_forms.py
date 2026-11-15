@@ -307,4 +307,3 @@ class TestCreationGateReadsTheProfileFlag:
     flags(monkeypatch, ideell="true")
     assert is_entity_type_creatable("ideell_forening") is True
     assert is_entity_type_creatable("aktiebolag") is True
-

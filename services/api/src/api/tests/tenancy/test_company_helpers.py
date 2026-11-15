@@ -1,5 +1,6 @@
-"""Ports of src/lib/company/__tests__/compute-fiscal-period.test.ts (12), connection-iban.test.ts (10), fiscal-year.test.ts (9), first-year-defaults.test.ts (9), offers-payroll.test.ts (3) and
-snapshot-bank.test.ts (13). vi.useFakeTimers/setSystemTime is the module clock `_today` replaced."""
+"""Ports of src/lib/company/__tests__/compute-fiscal-period.test.ts (12), connection-iban.test.ts (10),
+fiscal-year.test.ts (9), first-year-defaults.test.ts (9), offers-payroll.test.ts (3) and snapshot-bank.test.ts (13).
+vi.useFakeTimers/setSystemTime is the module clock `_today` replaced."""
 
 from datetime import UTC, date, datetime
 

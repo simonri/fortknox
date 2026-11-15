@@ -59,9 +59,7 @@ class TestPartitionCompaniesByHomeDomain:
     assert result.foreign == [ForeignCompany(item=Entry("client", "byra-1"), domain="app.siffra.se", app_name="Siffra")]
 
   def test_brand_host_only_the_brand_teams_companies_are_visible(self) -> None:
-    result = partition(
-      [Entry("own-firma", "personal-1"), Entry("client-a", "byra-1"), Entry("client-b", "byra-1")], {"byra-1": SIFFRA}, "byra-1"
-    )
+    result = partition([Entry("own-firma", "personal-1"), Entry("client-a", "byra-1"), Entry("client-b", "byra-1")], {"byra-1": SIFFRA}, "byra-1")
     assert [c.id for c in result.visible] == ["client-a", "client-b"]
     # The consultant's own firma points home to the canonical domain.
     assert result.foreign == [ForeignCompany(item=Entry("own-firma", "personal-1"), domain="app.gnubok.se", app_name="Accounted")]
