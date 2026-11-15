@@ -6559,14 +6559,14 @@ public/startkort/stopwatch.webp,asset,web,0,web_shell,web_shell.web.01,todo,
 public/startkort/venice.webp,asset,web,0,web_shell,web_shell.web.01,todo,
 public/sw-register.js,asset,web,31,web_shell,web_shell.web.01,todo,
 public/sw.template.js,asset,web,97,web_shell,web_shell.web.01,todo,
-.claude/loops.md,doc,knowledge,113,dev_knowledge,dev_knowledge.knowledge.01,todo,
-.claude/rules/api-routes.md,doc,knowledge,79,dev_knowledge,dev_knowledge.knowledge.01,todo,
-.claude/rules/bookkeeping.md,doc,knowledge,45,dev_knowledge,dev_knowledge.knowledge.01,todo,
-.claude/rules/database.md,doc,knowledge,82,dev_knowledge,dev_knowledge.knowledge.01,todo,
-.claude/rules/design.md,doc,knowledge,155,dev_knowledge,dev_knowledge.knowledge.01,todo,
-.claude/rules/i18n.md,doc,knowledge,56,dev_knowledge,dev_knowledge.knowledge.01,todo,
-.claude/rules/legal-forms.md,doc,knowledge,26,dev_knowledge,dev_knowledge.knowledge.01,todo,
-.claude/rules/mcp-server.md,doc,knowledge,34,dev_knowledge,dev_knowledge.knowledge.01,todo,
+.claude/loops.md,doc,knowledge,113,dev_knowledge,dev_knowledge.knowledge.01,dropped,Loop playbook for the loop-* skills (dropped in package.03) driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)
+.claude/rules/api-routes.md,doc,knowledge,79,dev_knowledge,dev_knowledge.knowledge.01,done,".claude/rules/api-routes.md (withRouteContext pattern rewritten for FastAPI RequestContext dependencies, endpoint map minus /api, crons as actors)"
+.claude/rules/bookkeeping.md,doc,knowledge,45,dev_knowledge,dev_knowledge.knowledge.01,done,.claude/rules/bookkeeping.md (BAS/VAT/rutor facts verbatim; paths to services/api/src/api modules)
+.claude/rules/database.md,doc,knowledge,82,dev_knowledge,dev_knowledge.knowledge.01,done,.claude/rules/database.md (Alembic + CompanyScoped instead of RLS/GRANT/NOTIFY pgrst; RPCs listed as Python services; /db-migration skill)
+.claude/rules/design.md,doc,knowledge,155,dev_knowledge,dev_knowledge.knowledge.01,done,"DESIGN.md (replaces Bessel's per PLAN §4.7, paths to packages/ui and apps/web) + .claude/rules/design.md pointer"
+.claude/rules/i18n.md,doc,knowledge,56,dev_knowledge,dev_knowledge.knowledge.01,done,".claude/rules/i18n.md (next-intl -> use-intl, apps/web/src/messages, stays-Swedish table mapped to api modules)"
+.claude/rules/legal-forms.md,doc,knowledge,26,dev_knowledge,dev_knowledge.knowledge.01,done,.claude/rules/legal-forms.md (paths to api/companies and friends; literalLegalForm ratchet -> scripts/check.sh via tooling)
+.claude/rules/mcp-server.md,doc,knowledge,34,dev_knowledge,dev_knowledge.knowledge.01,done,.claude/rules/mcp-server.md (api/mcp; own OAuth 2.1 server -> Auth0 DCR per PLAN §4.4; gnubok_*/accounted_* kept)
 .claude/skills/create-extension/SKILL.md,skill,package,125,dev_knowledge,dev_knowledge.package.01,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
 .claude/skills/create-extension/references/api-routes.md,skill,package,93,dev_knowledge,dev_knowledge.package.01,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
 .claude/skills/create-extension/references/event-handlers.md,skill,package,75,dev_knowledge,dev_knowledge.package.01,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
@@ -6773,7 +6773,7 @@ public/sw.template.js,asset,web,97,web_shell,web_shell.web.01,todo,
 .claude/skills/swedish-year-end-closing/references/pitfalls-and-rates.md,skill,package,79,dev_knowledge,dev_knowledge.package.10,done,.claude/skills/swedish-year-end-closing/references/pitfalls-and-rates.md (verbatim copy)
 .claude/skills/swedish-year-end-closing/references/reporting-and-filing.md,skill,package,183,dev_knowledge,dev_knowledge.package.10,done,.claude/skills/swedish-year-end-closing/references/reporting-and-filing.md (verbatim copy)
 .claude/skills/swedish-year-end-closing/references/tax-calculations.md,skill,package,131,dev_knowledge,dev_knowledge.package.10,done,.claude/skills/swedish-year-end-closing/references/tax-calculations.md (verbatim copy)
-.claude/workflows/design-scan.js,doc,knowledge,119,dev_knowledge,dev_knowledge.knowledge.01,todo,
+.claude/workflows/design-scan.js,doc,knowledge,119,dev_knowledge,dev_knowledge.knowledge.01,dropped,Workflow that only feeds the dropped loop-design-scan skill (findings filed as Accounted GitHub issues); targets Accounted's infra
 docs/DOCKER.md,doc,knowledge,347,dev_knowledge,dev_knowledge.knowledge.02,todo,
 docs/EXTENSIONS.md,doc,knowledge,303,dev_knowledge,dev_knowledge.knowledge.02,todo,
 docs/LEGAL-FORMS.md,doc,knowledge,142,dev_knowledge,dev_knowledge.knowledge.02,todo,
@@ -6841,18 +6841,18 @@ docker/crontab.self-hosted,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge
 docker/docker-entrypoint.sh,doc,knowledge,163,dev_knowledge,dev_knowledge.knowledge.02,todo,
 docker/extensions.self-hosted.json,doc,knowledge,1,dev_knowledge,dev_knowledge.knowledge.02,todo,
 docker/setup.sh,doc,knowledge,84,dev_knowledge,dev_knowledge.knowledge.02,todo,
-.compliance/Data_Classification_Handling.md,doc,knowledge,144,dev_knowledge,dev_knowledge.knowledge.01,todo,
-.compliance/authorization-policy.md,doc,knowledge,237,dev_knowledge,dev_knowledge.knowledge.01,todo,
-.compliance/config.yml,doc,knowledge,20,dev_knowledge,dev_knowledge.knowledge.01,todo,
-.compliance/customer-agreement-data-use-clause.md,doc,knowledge,89,dev_knowledge,dev_knowledge.knowledge.01,todo,
-.compliance/dpia-invoice-delivery-history.md,doc,knowledge,88,dev_knowledge,dev_knowledge.knowledge.01,todo,
-.compliance/dsar_runbook.md,doc,knowledge,23,dev_knowledge,dev_knowledge.knowledge.01,todo,
-.compliance/evidence/supabase-staging-2026-07-22.md,doc,knowledge,16,dev_knowledge,dev_knowledge.knowledge.01,todo,
-.compliance/ropa.yaml,doc,knowledge,986,dev_knowledge,dev_knowledge.knowledge.01,todo,
+.compliance/Data_Classification_Handling.md,doc,knowledge,144,dev_knowledge,dev_knowledge.knowledge.01,done,".compliance/Data_Classification_Handling.md (copied; product name -> Fortknox, carried-from note, dashes -> colons)"
+.compliance/authorization-policy.md,doc,knowledge,237,dev_knowledge,dev_knowledge.knowledge.01,done,".compliance/authorization-policy.md (copied; product name -> Fortknox, owner -> placeholder, carried-from note)"
+.compliance/config.yml,doc,knowledge,20,dev_knowledge,dev_knowledge.knowledge.01,done,.compliance/config.yml (copied; product name -> Fortknox)
+.compliance/customer-agreement-data-use-clause.md,doc,knowledge,89,dev_knowledge,dev_knowledge.knowledge.01,done,".compliance/customer-agreement-data-use-clause.md (copied; product name -> Fortknox, carried-from note)"
+.compliance/dpia-invoice-delivery-history.md,doc,knowledge,88,dev_knowledge,dev_knowledge.knowledge.01,done,".compliance/dpia-invoice-delivery-history.md (copied; product name -> Fortknox, carried-from note)"
+.compliance/dsar_runbook.md,doc,knowledge,23,dev_knowledge,dev_knowledge.knowledge.01,done,".compliance/dsar_runbook.md (copied, carried-from note)"
+.compliance/evidence/supabase-staging-2026-07-22.md,doc,knowledge,16,dev_knowledge,dev_knowledge.knowledge.01,dropped,Deployment evidence of Accounted's Supabase staging migrations; not true for Fortknox
+.compliance/ropa.yaml,doc,knowledge,986,dev_knowledge,dev_knowledge.knowledge.01,done,".compliance/ropa.yaml (copied; product/controller -> Fortknox, header note: vendors to re-review before switch-on)"
 extensions.config.json,doc,knowledge,1,integrations_core,integrations_core.knowledge.01,todo,
 DECISIONS.md,doc,knowledge,1228,dev_knowledge,dev_knowledge.knowledge.02,todo,
-CLAUDE.md,doc,knowledge,122,dev_knowledge,dev_knowledge.knowledge.01,todo,
-AGENTS.md,doc,knowledge,37,dev_knowledge,dev_knowledge.knowledge.01,todo,
+CLAUDE.md,doc,knowledge,122,dev_knowledge,dev_knowledge.knowledge.01,done,"CLAUDE.md (merged: hard rules 1-7 verbatim with Python paths, prohibitions, When Uncertain, First Principles, Definition of Done, Domain architecture, rules index, Decision Log)"
+AGENTS.md,doc,knowledge,37,dev_knowledge,dev_knowledge.knowledge.01,done,AGENTS.md (pointer file with Fortknox rule paths; Accounted operator-specific Codex constraints dropped: one person's Supabase/Docker environment)
 LICENSE,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.02,todo,
 NOTICE,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.02,todo,
 README.md,doc,knowledge,108,dev_knowledge,dev_knowledge.knowledge.02,todo,

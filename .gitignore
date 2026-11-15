@@ -99,6 +99,7 @@ __pycache__
 !.claude/settings.json
 !.claude/hooks/
 !.claude/skills/
+!.claude/rules/
 */**/.claude/
 htmlcov
 .coverage

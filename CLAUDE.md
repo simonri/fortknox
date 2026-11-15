@@ -8,6 +8,48 @@ Fortknox is Swedish bookkeeping software: a multi-tenant port of Accounted (`/ho
 - **Frontend**: Vite+ / TanStack Start SPA with TypeScript
 - **Workers**: Dramatiq background jobs, APScheduler crons
 
+The product is double-entry bookkeeping under Swedish accounting law (Bokföringslagen) for sole traders (enskild firma) and limited companies (aktiebolag). Multi-tenant: users belong to companies via `company_members`; `teams` group companies for consultants. All code, comments, and commits in English.
+
+## Hard Rules
+
+The accounting rules are Swedish law, enforced by DB triggers. Code that violates them fails at runtime; code that works around the triggers breaks legal compliance. Never do either. (Accounted's hard rules 1-7, carried verbatim with Fortknox paths, `docs/port/PLAN.md` §1 decision 6.)
+
+1. **Never edit or delete a posted journal entry outside the two sanctioned rättelse paths.** BFL 5 kap 5 § allows two correction tracks: (a) storno: cancel with `reverse_entry()`, correct with `correct_entry()` (`api.bookkeeping.engine`, the port of Accounted's `storno-service.ts`); (b) inline rättelse (founder-approved 2026-07-23): `correct_entry_metadata` / `correct_entry_lines_inline` (ported from the RPCs of the same name), which strike-and-replace inside the same verifikat with an immutable who/when log (`journal_entry_rattelse_log`), only in open unlocked periods. Past a lock/close/declared state, storno is the only path. Never write to posted entries or their lines through any other route; never delete.
+2. **All journal writes go through `api.bookkeeping.engine`** (`services/api/src/api/bookkeeping/engine.py`). Never insert into journal tables directly: voucher numbers are assigned atomically by `commit_entry` (the port of the `commit_journal_entry` RPC) and must stay sequential, and gaps require documented explanations (BFNAR 2013:2, `voucher_gap_explanations`).
+3. **Every entry balances**: `sum(debits) == sum(credits)`, both `> 0`.
+4. **Respect period locks.** DB triggers block writes to closed/locked periods and behind the company lock date. Don't work around them: fix the flow that tried to write there.
+5. **Never delete documents linked to posted entries**: 7-year retention is a legal requirement.
+6. **Money math is `Math.round(x * 100) / 100`**, which Fortknox ports as `api.money.js_round2(x)` on `Decimal` (and the exact ports of `ore-rounding.ts` and SQL `round()` where the TS used those). Never `float` arithmetic on money in Python, and never `toFixed()` in TypeScript: it returns strings and rounds incorrectly, causing öre-level drift that breaks entry balance.
+7. **Account numbers are strings** (`'1930'`, never `1930`). They are identifiers, not quantities; arithmetic on them is always a bug.
+
+The `gnubok.allow_*` permission flags are set only through `api.common.db.sanctioned()`, by the service that replaces the SQL RPC which set them in Accounted.
+
+General prohibitions:
+
+- **Never modify an existing migration**: schemas already shipped; create a new revision. Never touch the enforcement triggers (Accounted migration 017: immutability, balance, period lock, retention); they are legally required.
+- **Core must work with every integration disabled.** Former Accounted extensions are modules with a per-company enable flag in `extension_data` (PLAN §4.8); CI runs the suite with `FORTKNOX_INTEGRATIONS_ENABLED=` empty. Core code never assumes an integration is on.
+- **Don't add dependencies without a line in `docs/port/DECISIONS.md`** beyond PLAN §3.3 and `docs/port/manifest/npm_deps.csv`. This is an AGPL-3.0-or-later project; license compatibility matters, and the dependency surface is audited.
+- **Don't rename the wire identifiers** (PLAN §1 decision 2): MCP tool names `gnubok_*` with the `accounted_*` aliases, API key prefixes `gnubok_sk_`/`gnubok_inv_`, the `/api/v1` paths and response envelopes, voucher series codes, SIE and SRU field names, and the `gnubok-mcp` compatibility package. Renaming them breaks API keys, invites, existing MCP connections and the 142 skills that reference them. Only user-visible branding says Fortknox.
+- **DB names stay Accounted's** (tables, columns, enums, CHECK values).
+- **Keep the diff scoped to the request.** No drive-by refactors of untouched code.
+- **Never use em dashes or en dashes** in code, comments, commit messages, or docs. Use a colon, comma, semicolon, or plain hyphen instead, whichever fits the sentence. Exception: a dash character that is the literal subject being parsed, matched, or documented (e.g. mojibake byte-mapping tables, a date-range separator regex) stays as-is.
+
+## When Uncertain
+
+- **Stop and ask; do not guess.** Especially for anything touching posted entries, the production database, money math, or Swedish tax law.
+- **Swedish domain questions are never answered from training data.** Load the matching `swedish-*` skill (vat, accounting-compliance, invoice-compliance, payroll, year-end-closing, sie-import-export, sru-filing, financial-reporting, asset-accounting, project-accounting, tax-planning, e-invoicing). During the port, Swedish domain logic is ported from Accounted's TS, never from memory.
+- Scaffolding has skills; use them instead of improvising: `/db-migration` (migrations). API routes follow `.claude/rules/api-routes.md`, which loads automatically under `services/api/src/api/`.
+
+## Fix From First Principles
+
+A reported problem usually arrives with a proposed solution: the reporter's workaround, the issue author's fix shape, the obvious patch at the line that broke. Treat it as evidence about the pain, not as the spec. Before implementing, answer three questions and put the answers in the PR body:
+
+1. **Why did the problem occur?** Name the mechanism, not the symptom. A wrong number in one place usually means the definition lives in several places; a bypassed check usually means the invariant lives only in application code; a confusing label usually means a field nobody reads. Fix at the level that stops the class of bug, not the instance that was reported.
+2. **What could be removed or simplified instead?** A counter that cannot be wrong because it is gone, a policy dropped instead of a check added, one write path instead of a third copy of a formula, a constraint instead of a trigger. The solution with fewer states and less code wins unless something concrete needs the extra state.
+3. **Is this the best solution, or just the proposed one?** Write down the alternative you considered and why you did not take it. When the better answer removes or changes something users see (a column, a field, a limit), state both options with a recommendation: that choice is the user's, and the PR should make it easy to take either way.
+
+While the port is running, PLAN §1 decision 1 wins: translate, don't improve. A bug seen in Accounted's behavior is ported as-is and gets a line in `docs/port/FOLLOWUPS.md`.
+
 ## Commands
 
 ### Local services
@@ -56,7 +98,7 @@ If `pnpm` fails with a mise "No version is set" error, use `corepack pnpm`.
 ### Client Generation
 
 ```bash
-# From repo root — exports the OpenAPI spec, then regenerates the TypeScript client
+# From repo root: exports the OpenAPI spec, then regenerates the TypeScript client
 make clients
 make check-clients         # What CI runs: fails if the committed spec or client is stale
 ```
@@ -81,6 +123,18 @@ Several Claude sessions work on this repo at once, each in its own git worktree 
 - **Cleaning up**: `scripts/worktree-prune.sh` lists worktrees that can go (merged, or detached at a commit that is on origin, with no uncommitted changes and nothing running in them); `--remove` removes them.
 - **Handing back**: say what changed, the branch or PR, and how you verified it.
 
+### Definition of Done
+
+Beyond "Done means checked" above (Accounted's definition of done, mapped to this stack):
+
+1. New or changed logic in a service or endpoint has tests: auth 401, validation 400, 404, happy path, against real Postgres rather than mocks.
+2. Any change to a trigger, kept SQL function, DEFERRABLE constraint or `sanctioned()` flag ships with an integrity test (`services/api/src/api/tests/integrity/`).
+3. New UI strings exist in **both** `apps/web/src/messages/sv.json` and `apps/web/src/messages/en.json`.
+4. If you edited an atom `SKILL.md` (`swedish-*`, `industry/*`, `modifier/*`), the `agent_atom_registry` seed was regenerated.
+5. Commits are conventional (`feat:`/`fix:`/`refactor:`/`test:`/`docs:`, or `port(<module>):` for the port) and atomic.
+6. **The last mile is verified in-session, not assumed.** Whatever was built is confirmed switched on before the session ends (migration applied, scheduled job observed firing, script actually executed, feature reachable). An integration with an external provider is live only after one real transaction has been observed end to end and a scheduled contract test passes. If switch-on must wait (PLAN §9), the final output states exactly what is NOT live yet and who flips it.
+7. The PR body answers the three questions in [Fix From First Principles](#fix-from-first-principles).
+
 ## Architecture
 
 ### Backend Structure
@@ -95,6 +149,16 @@ Several Claude sessions work on this repo at once, each in its own git worktree 
   - **`models/`**: Global SQLAlchemy models (exception to modular structure)
   - **`mcp/`**: the MCP server framework; each module adds its tools in `mcp/tools/`
   - **`migrations/`**: Alembic database migrations
+
+### Domain
+
+- **Journal entry lifecycle** (ported from Accounted's `createDraftEntry()` / `commitEntry()` / `createJournalEntry()`): create a draft, then `commit_entry()` assigns the voucher number atomically; the combined call does both. Everything accounting-shaped routes through `api.bookkeeping.engine`.
+- **Tenancy**: every business table has `company_id`. `RequestContext` resolves the active company from `user_preferences.active_company_id` (authoritative), falling back to the first non-archived membership. Models with `company_id` inherit `CompanyScoped`, whose ORM hook filters every query; repositories still filter by `company_id` explicitly. Cross-company work uses `unscoped(reason=...)` from allowlisted files only (PLAN §4.2).
+- **Auth**: Auth0 login with TOTP MFA, enforced in `RequestContext` from the token's `amr`/`acr` (step-up policy, `FORTKNOX_REQUIRE_MFA`, BankID exemption, `FORTKNOX_SELF_HOSTED`). API-key (`gnubok_sk_`) and MCP surfaces are exempt from the session timeouts. Never authenticate by hand in a route.
+- **Events**: `api.events.bus`, with handlers registered explicitly in each module's `handlers.py` and imported by `api/events/registry.py`.
+- **Crons**: APScheduler triggers enqueueing Dramatiq actors (`api/worker`), no HTTP cron endpoints.
+- **MCP server**: the bookkeeping engine is exposed as 150+ `gnubok_*` tools (`api/mcp/`), authenticated by Auth0 (DCR) or `gnubok_sk_` API keys.
+- **User-facing errors are Swedish**, in the canonical `{ error: { code, message, message_en } }` envelope.
 
 ### Frontend Structure
 
@@ -135,3 +199,19 @@ Never call `session.commit()` directly in business logic. The API backend automa
 - Mock external services appropriately
 
 Write code at the level of a well-run production monorepo.
+
+## Detail Loads On Demand
+
+Don't duplicate these here; they auto-load when you touch matching paths:
+
+- `.claude/rules/design.md`: points at `DESIGN.md`, the design system and locked tokens (`apps/web/src/**`, `packages/ui/src/**`)
+- `.claude/rules/i18n.md`: sv/en conventions, "stays Swedish" surfaces
+- `.claude/rules/api-routes.md`: `RequestContext` route pattern, endpoint map (`services/api/src/api/**/endpoints.py`)
+- `.claude/rules/database.md`: migration rules, key tables/RPCs/triggers, integrity tests (`services/api/migrations/**`, `services/api/src/api/models/**`)
+- `.claude/rules/mcp-server.md`: MCP tool authoring, staged-operation pattern, Auth0 connector auth
+- `.claude/rules/bookkeeping.md`: BAS accounts, VAT treatments/rutor, core bookkeeping services
+- `.claude/rules/legal-forms.md`: capability profiles, never `== "aktiebolag"` at call sites; contract in `docs/LEGAL-FORMS.md`
+
+## Decision Log
+
+When you make a non-obvious choice (picked approach A over B, declined a dependency, stopped because a rule here forbade something), append one line of at most 300 characters to `DECISIONS.md` (repo root): `[YYYY-MM-DD] <decision>: <why>`; the detail belongs in the PR body. Check that file before re-litigating a past decision. Decisions about the port itself (dependencies, deviations from `docs/port/PLAN.md`) go in `docs/port/DECISIONS.md` instead.
