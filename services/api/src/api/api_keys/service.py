@@ -8,7 +8,6 @@ identifiers (PLAN 1 decision 2).
 
 import base64
 import hashlib
-import math
 import os
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
@@ -120,7 +119,7 @@ class ApiKeyAuth:
   scopes: list[str]
   mode: ApiKeyMode
   # SEK ceiling on what the key may commit without human approval; None is "no limit".
-  unattended_commit_limit: float | None
+  unattended_commit_limit: Decimal | None
   # None: every non-archived membership is reachable; else the listed company ids.
   allowed_company_ids: list[str] | None
   # Companies of the allowlist where the key may only read; None when there are none.
@@ -154,20 +153,25 @@ def _parse_read_only_company_ids(value: object, allowed: list[str] | None) -> li
   return ids if all(i.lower() in permitted for i in ids) else "invalid"
 
 
-def _parse_unattended_commit_limit(value: object) -> float | None:
-  """None unless a finite number strictly above zero (fails OPEN: a blip must never block every commit)."""
+def _parse_unattended_commit_limit(value: object) -> Decimal | None:
+  """None unless a finite number strictly above zero (fails OPEN: a blip must never block every commit). Decimal,
+  as money is everywhere (numeric(14,2) in the column)."""
   if value is None or isinstance(value, bool):
     return None
-  if isinstance(value, int | float | Decimal):
-    parsed = float(value)
-  elif isinstance(value, str):
-    try:
-      parsed = float(Decimal(value.strip())) if value.strip() else 0.0
-    except InvalidOperation:
+  try:
+    if isinstance(value, Decimal):
+      parsed = value
+    elif isinstance(value, int):
+      parsed = Decimal(value)
+    elif isinstance(value, float):
+      parsed = Decimal(repr(value))
+    elif isinstance(value, str):
+      parsed = Decimal(value.strip()) if value.strip() else Decimal(0)
+    else:
       return None
-  else:
+  except (InvalidOperation, ValueError):
     return None
-  if not math.isfinite(parsed) or parsed <= 0:
+  if not parsed.is_finite() or parsed <= 0:
     return None
   return parsed
 
@@ -273,7 +277,9 @@ async def validate_api_key(session: AsyncSession, key: str) -> ApiKeyAuth | ApiK
     return ApiKeyError("Invalid API key format", 401)
 
   try:
-    row = await validate_and_increment_api_key(session, hash_api_key(key))
+    # A savepoint, so a failed lookup leaves the caller's transaction usable.
+    async with session.begin_nested():
+      row = await validate_and_increment_api_key(session, hash_api_key(key))
   except Exception as e:
     log.warning("validate_and_increment_api_key failed", error=repr(e))
     row = None

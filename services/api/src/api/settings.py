@@ -269,6 +269,12 @@ class Settings(BaseSettings):
         missing.append("AUTH0_DOMAIN")
       if not self.AUTH0_AUDIENCE:
         missing.append("AUTH0_AUDIENCE")
+      # The MFA step-up asks Auth0 for the user's factors and fails closed: without the Management API every AAL1
+      # session would be refused at runtime.
+      if not self.AUTH0_MGMT_CLIENT_ID:
+        missing.append("AUTH0_MGMT_CLIENT_ID")
+      if not self.AUTH0_MGMT_CLIENT_SECRET:
+        missing.append("AUTH0_MGMT_CLIENT_SECRET")
 
       if missing:
         raise ValueError(f"Missing required environment variables for production: {', '.join(missing)}")

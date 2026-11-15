@@ -7,6 +7,7 @@ are Accounted's.
 """
 
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -29,6 +30,9 @@ from api.companies import service as companies_service
 router = APIRouter(tags=["api-keys"])
 
 MAX_LIVE_KEYS = 10
+
+# Amounts are Decimal inside; PostgREST and the TS route answered numeric as a JSON number at the boundary.
+_JSON_NUMBERS: dict[Any, Any] = {Decimal: lambda d: int(d) if d == d.to_integral_value() else float(d)}
 
 
 def _uuid_list(value: object, *, min_items: int, max_items: int) -> list[str] | None:
@@ -81,7 +85,7 @@ async def list_api_keys(request: Request, ctx: RouteContext) -> Response:
     data.append(
       {
         **key,
-        "unattended_commit_limit": float(row["unattended_commit_limit"]) if row["unattended_commit_limit"] is not None else None,
+        "unattended_commit_limit": row["unattended_commit_limit"],
         "is_own": row["user_id"] == ctx.user.id,
         "source": "signin" if row["name"] == OAUTH_MCP_KEY_NAME else "manual",
         "company_ids": allowlists.get(key_id),
@@ -91,7 +95,7 @@ async def list_api_keys(request: Request, ctx: RouteContext) -> Response:
   meta = {
     "companies": [{"company_id": c.company_id, "name": c.name, "is_active": c.company_id == str(ctx.company_id)} for c in companies],
   }
-  return JSONResponse(jsonable_encoder({"data": data, "meta": meta}))
+  return JSONResponse(jsonable_encoder({"data": data, "meta": meta}, custom_encoder=_JSON_NUMBERS))
 
 
 @router.post("/settings/api-keys", summary="Create an API key", response_model=None)
@@ -307,7 +311,7 @@ async def update_api_key(request: Request, ctx: RouteContext, key_id: str) -> Re
       return JSONResponse({"error": get_error_message(e)}, status_code=500)
     if updated is None:
       return JSONResponse({"error": "API-nyckeln hittades inte."}, status_code=404)
-    data = {"id": str(updated.id), "unattended_commit_limit": float(updated.unattended_commit_limit) if updated.unattended_commit_limit is not None else None}
+    data = {"id": str(updated.id), "unattended_commit_limit": updated.unattended_commit_limit}
 
   allowlist: list[str] | None | Any = ...
   read_only: list[str] | None | Any = ...
@@ -390,4 +394,4 @@ async def update_api_key(request: Request, ctx: RouteContext, key_id: str) -> Re
     out["company_ids"] = allowlist
   if read_only is not ...:
     out["read_only_company_ids"] = read_only
-  return JSONResponse({"data": out})
+  return JSONResponse(jsonable_encoder({"data": out}, custom_encoder=_JSON_NUMBERS))

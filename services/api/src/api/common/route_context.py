@@ -42,7 +42,6 @@ from api.logging import Logger
 from api.models.user import User
 from api.postgres import DBSession
 from api.sie import service as sie_service
-from api.users.service import user_service
 
 type Handler = Callable[..., Awaitable[Response]]
 
@@ -114,8 +113,17 @@ def with_route_context(
           response = unauthorized_response()
           response.headers["X-Request-Id"] = request_id
           return response
-        user = await user_service.get_or_create_by_sub(route_session, route_user.sub, route_user.email)
-        await set_session_context(route_session, DBContext(user_id=user.id))
+        # requireAuth, as Accounted's wrapper called it: the user, and on hosted the MFA step-up (403 for an AAL1
+        # session of a user with a verified factor). It also sets the acting user for the triggers.
+        from api.auth.require_auth import require_auth
+
+        auth = await require_auth(route_session, route_user)
+        if auth.error is not None or auth.user is None:
+          log.warning("auth failed", status=auth.error.status_code if auth.error is not None else 401)
+          refused = auth.error or unauthorized_response()
+          refused.headers["X-Request-Id"] = request_id
+          return refused
+        user = auth.user
         auth_ms = _ms(auth_start)
         user_log = log.bind(userId=str(user.id))
         err_log = user_log

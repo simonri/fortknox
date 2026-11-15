@@ -330,3 +330,18 @@ class TestGet:
 
     monkeypatch.setattr(service, "list_company_keys", fail)
     assert (await client.get(URL)).status_code == 500
+
+
+class TestMfaStepUp:
+  """with_route_context runs require_auth (Accounted's wrapper called requireAuth): an AAL1 session of a user with a
+  verified factor cannot reach a company route on hosted."""
+
+  async def test_refuses_an_aal1_session_of_a_user_with_a_verified_factor(self, client: httpx.AsyncClient, routes: Routes, idp: Any) -> None:
+    from api.auth.identity import Factor
+
+    idp.add_user("auth0|test-user", "test@example.com", factors=[Factor(id="f1", factor_type="totp", status="verified")])
+    res = await post(client, {"name": "k", "scopes": ["reports:read"]})
+    assert res.status_code == 403
+    assert res.json() == {"error": "MFA verification required"}
+    assert "x-request-id" in res.headers
+    assert routes.creates == []

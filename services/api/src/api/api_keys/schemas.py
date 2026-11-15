@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from api.common.zod import RefineCtx, ZNumber, ZodModel, ZString, compile_js_regex, gt, lte, max_len, min_len, uuid, zod_refine
+from api.common.zod import RefineCtx, ZMoney, ZodModel, ZString, compile_js_regex, gt, lte, max_len, min_len, uuid, zod_refine
 
 # z.string().uuid(): RFC 9562 variant and version, plus the nil and max UUIDs (Zod 4).
 ZOD_UUID_RE = compile_js_regex(
@@ -16,7 +16,7 @@ class ApiKeyPatchBody(ZodModel):
   """Three independently optional fields; at least one must be present (an empty body is a 400). null clears the
   limit, widens the allowlist to every company, or sets no read-only company."""
 
-  unattended_commit_limit: Annotated[ZNumber, gt(0), lte(1_000_000_000)] | None = None
+  unattended_commit_limit: Annotated[ZMoney, gt(0), lte(1_000_000_000)] | None = None
   company_ids: Annotated[list[_Uuid], min_len(1), max_len(200)] | None = None
   read_only_company_ids: Annotated[list[_Uuid], max_len(200)] | None = None
 
