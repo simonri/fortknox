@@ -277,3 +277,12 @@ class TestErrorResponse:
     error = envelope(error_response(err, LOG, request_id="req_8"))["error"]
     assert error["code"] == "ENTRY_DATE_OUTSIDE_FISCAL_PERIOD"
     assert error["details"] == {"entryDate": "2026-01-01", "periodName": "FY2025", "periodStart": "2025-01-01", "periodEnd": "2025-12-31"}
+
+
+class TestRegressionExplicitNullDetails:
+  def test_an_explicit_null_reaches_the_body_and_an_omitted_one_does_not(self) -> None:
+    # buildResponse spreads details whenever it is `!== undefined`.
+    assert envelope(error_response(Exception("boom"), LOG, details=None))["error"]["details"] is None
+    assert "details" not in envelope(error_response(Exception("boom"), LOG))["error"]
+    assert envelope(error_response_from_code("NOT_FOUND", LOG, details=None))["error"]["details"] is None
+    assert "details" not in envelope(error_response_from_code("NOT_FOUND", LOG))["error"]

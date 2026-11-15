@@ -248,3 +248,14 @@ class TestAZodErrorThatReachedTheDispatch:
       )
     )
     assert (s.code, s.retryable) == ("INTERNAL_ERROR", False)
+
+
+class TestRegressionAnErrorNamedZodErrorWithoutIssues:
+  def test_falls_through_to_the_generic_path_instead_of_raising(self) -> None:
+    # The TS guards with `Array.isArray(error.issues) && error.issues.length > 0`.
+    class ZodError(Exception):
+      pass
+
+    s = get_structured_error(ZodError("boom"))
+    assert s.code != "VALIDATION_ERROR"
+    assert s.message_en == "boom"

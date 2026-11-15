@@ -898,8 +898,8 @@ def get_provider_resource_forbidden_message(reason: str | None = None, locale: E
 async def get_response_error_message(response: Any, context: ErrorContext | None = None, locale: ErrorLocale | None = None) -> str:
   """A user-friendly message for an HTTP response (an httpx.Response): its parsed body plus its status."""
   status = getattr(response, "status_code", None)
+  # Both the parse and the message lookup sit inside the TS's try: either failing falls back to the status message.
   try:
-    body = response.json()
+    return get_error_message(response.json(), context=context, status_code=status, locale=locale or "sv")
   except Exception:
     return get_error_message(None, context=context, status_code=status, locale=locale or "sv")
-  return get_error_message(body, context=context, status_code=status, locale=locale or "sv")

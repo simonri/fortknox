@@ -275,7 +275,10 @@ def get_structured_error(error: Any, *, attempted_scope: str | None = None, tool
   # and raise INTERNAL_ERROR.
   if _is_zod_error(error):
     zod_error = _zod_validation_error(error)
-    if zod_error.issues:
+    # `Array.isArray(error.issues) && error.issues.length > 0`: an Error merely named ZodError without an issues list
+    # falls through to the generic path instead of raising here.
+    issues = getattr(zod_error, "issues", None)
+    if isinstance(issues, list) and issues:
       return get_structured_error(
         field_validation_error("Invalid arguments", zod_error_field_issues(zod_error)), attempted_scope=attempted_scope, tool_name=tool_name
       )
@@ -369,7 +372,9 @@ def _merge_details(base: dict[str, Any], extra: Any) -> dict[str, Any]:
   return base
 
 
-def error_response(error: Any, log: Logger | None = None, *, request_id: str | None = None, details: Any = None, status: int | None = None) -> JSONResponse:
+def error_response(
+  error: Any, log: Logger | None = None, *, request_id: str | None = None, details: Any = UNDEFINED, status: int | None = None
+) -> JSONResponse:
   """The canonical REST error envelope for any raised value. Order of dispatch:
     1. typed bookkeeping error → its code and structured details
     2. Zod/pydantic validation error → VALIDATION_ERROR with field-level details
@@ -377,7 +382,8 @@ def error_response(error: Any, log: Logger | None = None, *, request_id: str | N
     3b. an error marked user_facing() with a registered code → its own sentence
     4. an error with a registered `code` → that code
     5. anything else → INTERNAL_ERROR
-  Always logs the underlying error (no silent error returns). `status` overrides the registry's for 3b and 4."""
+  Always logs the underlying error (no silent error returns). `status` overrides the registry's for 3b and 4.
+  `details` left out is the TS's `ctx.details` undefined (no details key); an explicit None reaches the body as null."""
   log = log or structlog.get_logger()
   err = as_js(error)
 
@@ -388,7 +394,8 @@ def error_response(error: Any, log: Logger | None = None, *, request_id: str | N
     code, bookkeeping_details = _extract_bookkeeping_details(error)
     entry = entry_for(code)
     _log_at_level(log, entry.http_status, code, error, requestId=request_id)
-    return build_response(code, entry, request_id, bookkeeping_details if bookkeeping_details is not None else details)
+    # `details ?? ctx.details`
+    return build_response(code, entry, request_id, bookkeeping_details if bookkeeping_details not in (None, UNDEFINED) else details)
 
   # 2. Validation errors
   if _is_zod_error(err):
@@ -460,7 +467,7 @@ def error_response(error: Any, log: Logger | None = None, *, request_id: str | N
 
 
 def _extract_bookkeeping_details(err: Any) -> tuple[str, Any]:
-  """(code, details) of a typed bookkeeping error; details None where the class carries none."""
+  """(code, details) of a typed bookkeeping error; details UNDEFINED where the class carries none."""
   import api.bookkeeping.service as b
   from api.dimensions.service import DimensionValidationError, MandatoryDimensionMissingError
 
@@ -479,11 +486,11 @@ def _extract_bookkeeping_details(err: Any) -> tuple[str, Any]:
   if isinstance(err, b.JournalLineNegativeAmountError | b.JournalLineBothSidesNonZeroError):
     return code, pick("accountNumber", "debitAmount", "creditAmount")
   if isinstance(err, b.FiscalPeriodNotFoundError):
-    return code, None
+    return code, UNDEFINED
   if isinstance(err, b.EntryDateOutsideFiscalPeriodError):
     return code, pick("entryDate", "periodName", "periodStart", "periodEnd")
   if isinstance(err, b.JournalEntryNotFoundError):
-    return code, None
+    return code, UNDEFINED
   if isinstance(err, b.CannotReverseNonPostedError):
     return code, pick("currentStatus")
   if isinstance(err, b.CannotReverseStornoError):
@@ -491,7 +498,7 @@ def _extract_bookkeeping_details(err: Any) -> tuple[str, Any]:
   if isinstance(err, b.CannotCorrectNonPostedError | b.CannotCancelNonDraftError | b.CannotEditNonDraftError):
     return code, pick("currentStatus")
   if isinstance(err, b.EntryAlreadyReversedError | b.CurrencyRevaluationAlreadyExistsError):
-    return code, None
+    return code, UNDEFINED
   if isinstance(err, b.InvalidMappingResultError):
     return code, pick("debitAccount", "creditAccount")
   if isinstance(err, b.MeaninglessCorrectionError):
@@ -511,7 +518,7 @@ def _extract_bookkeeping_details(err: Any) -> tuple[str, Any]:
   if isinstance(err, b.BookkeepingDatabaseError):
     pg_code = prop(err, "pgCode")
     return code, {"operation": prop(err, "operation"), **({"pgCode": pg_code} if pg_code and pg_code is not UNDEFINED else {})}
-  return "INTERNAL_ERROR", None
+  return "INTERNAL_ERROR", UNDEFINED
 
 
 def build_response(code: str, entry: StructuredErrorEntry, request_id: str | None, details: Any, *, authored_message: bool = False) -> JSONResponse:
@@ -522,7 +529,7 @@ def build_response(code: str, entry: StructuredErrorEntry, request_id: str | Non
     error["remediation"] = entry.remediation
   if request_id:
     error["requestId"] = request_id
-  if details is not None and details is not UNDEFINED:
+  if details is not UNDEFINED:
     error["details"] = jsonable_encoder(_strip_undefined(details))
   body = {"error": error}
   # Consumers that read only error.message need the same actionable summary as the app. Keep the full issues array
@@ -552,7 +559,7 @@ def error_response_from_code(
   *,
   status: int | None = None,
   request_id: str | None = None,
-  details: Any = None,
+  details: Any = UNDEFINED,
   reason: str | None = None,
   message_sv: str | None = None,
   message_en: str | None = None,

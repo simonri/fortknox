@@ -431,9 +431,13 @@ class TestInvoiceSendPaymentAccountMissing:
     assert "Settings → Invoicing" in msg
     assert not re.search("currency", msg, re.I)
 
-  @needs_payment_accounts
   def test_without_a_currency_in_details_falls_back_to_the_registry_text(self) -> None:
+    # The original case's first half: no currency in details never reaches the invoicing stub.
     assert get_error_message(payment_envelope(), status_code=400) == entry("INVOICE_SEND_PAYMENT_ACCOUNT_MISSING").message_sv
+
+  @needs_payment_accounts
+  def test_without_a_currency_in_details_falls_back_to_the_registry_text_unknown_currency(self) -> None:
+    # The same case's second half: a currency with no payment account kind is asked of the invoicing stub.
     assert get_error_message(payment_envelope("JPY"), status_code=400) == entry("INVOICE_SEND_PAYMENT_ACCOUNT_MISSING").message_sv
 
   @needs_payment_accounts
@@ -538,3 +542,28 @@ class TestPt409DatabaseRefusals:
 
   def test_keeps_the_generic_conflict_for_an_unregistered_name_never_echoing_it(self) -> None:
     assert get_error_message({"code": "PT409", "message": "SOME_UNREGISTERED_REFUSAL"}) == "En konflikt uppstod. Ladda om sidan och försök igen."
+
+
+class TestRegressionGetResponseErrorMessageFallsBackWhenTheLookupRaises:
+  @pytest.mark.asyncio
+  async def test_a_raising_message_lookup_falls_back_to_the_status_message(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    # The TS's try wraps both `response.json()` and `getErrorMessage(body, ...)`.
+    import api.common.error_messages as em
+    from api.common.port_stub import PortStub
+
+    real = em.get_error_message
+
+    def raising(error: Any, **kw: Any) -> str:
+      if error is not None:
+        raise PortStub("test")
+      return real(error, **kw)
+
+    monkeypatch.setattr(em, "get_error_message", raising)
+
+    class Response:
+      status_code = 404
+
+      def json(self) -> Any:
+        return {"error": "x"}
+
+    assert await em.get_response_error_message(Response()) == real(None, status_code=404, locale="sv")
