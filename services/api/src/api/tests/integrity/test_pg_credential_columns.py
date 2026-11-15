@@ -9,7 +9,10 @@ reads every other column, so a new column needs its grant', 'no end-user role ho
 holding a plaintext signing secret are written by the server only', 'sweep: no other credential-shaped column in
 public is readable by members', 'is refused every credential column, named or through *', 'still reads every other
 column of its company rows' and 'cannot insert or update a webhook or a Bolagsverket subscription, even as owner'.
-The invariant moves to the API response schemas (FOLLOWUPS).
+The read side moves to the API response schemas, which must never serialize these columns. The write side, Accounted's
+SERVER_WRITTEN_ONLY (webhooks.secret and bolagsverket_subscriptions.auth_secret only ever hold a server-generated
+value), moves to the events and company_lookup request schemas and services, which must generate these secrets and
+accept none from the client (FOLLOWUPS, DECISIONS 2026-11-15).
 
 Kept, on the one server path: the dashboard's head count, the session write the app makes on calendar_feeds, and
 every secret reading back unchanged.

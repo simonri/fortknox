@@ -7,25 +7,23 @@ column they do not have). Every public base table with a company_id column must 
 ELSEWHERE in the archive, or EXCLUDED with a reason, so a migration adding a company-scoped table fails here until its
 author decides its place in the backup.
 
-The contract lives in lib/reports/full-archive-export.ts, which the reports module ports as
-api.reports.full_archive_export (MASTER_DATA_DUMP_TABLES as records with name, file, page_key, order_by, via
-(parent, fk) and denormalize (prefix, columns); the two other buckets as {table: reason} mappings). Every case waits
-for that port (needs_stub) and imports it inside the test, so collection never needs it.
+The contract lives in lib/reports/full-archive-export.ts. Platform stubs its three lists as typed values in
+api.reports.full_archive_export (RULINGS 2026-11-15 #1, pinned to the TS by
+tests/parity/platform/test_parity_full_archive.py), so these guards run against the Fortknox schema now; reports
+ports the archive builder around them.
 """
-
-from typing import Any
 
 import pytest
 import pytest_asyncio
+from api.reports import full_archive_export
+from api.reports.full_archive_export import MasterDataTableSpec
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.reports.full_archive_export.MASTER_DATA_DUMP_TABLES")]
+pytestmark = [pytest.mark.asyncio]
 
 
-def contract() -> tuple[list[Any], dict[str, str], dict[str, str]]:
-  from api.reports import full_archive_export  # reports' port; needs_stub until it lands
-
+def contract() -> tuple[list[MasterDataTableSpec], dict[str, str], dict[str, str]]:
   return (
     list(full_archive_export.MASTER_DATA_DUMP_TABLES),
     dict(full_archive_export.ARCHIVE_COVERED_ELSEWHERE_TABLES),
