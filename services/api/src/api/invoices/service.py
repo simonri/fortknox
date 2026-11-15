@@ -266,3 +266,9 @@ def resolve_peppol_transport() -> Any | None:
   """The configured Peppol transport (getPeppolTransportAvailability + getPeppolTransport), or None when no access
   point is switched on."""
   raise PortStub("src/lib/invoices/peppol-transport.ts:getPeppolTransport")
+
+
+def get_contrast_ratio(hex_fg: str, hex_bg: str) -> float:
+  """The WCAG 2.x contrast ratio of two `#rrggbb` colors, in [1, 21] (argument order does not matter). Raises
+  ValueError("Invalid hex color: <hex>") on anything else."""
+  raise PortStub("src/lib/invoices/contrast-check.ts:getContrastRatio")

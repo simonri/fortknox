@@ -1,5 +1,6 @@
-"""Brand resolution for white-label domains (partial port of src/lib/branding/resolve.ts and team-brands.ts, ported
-early by tenancy.api.01: the resolvers and the cache; the chrome/colour helpers come with tenancy.api.02).
+"""Brand resolution for white-label domains (ports of src/lib/branding/resolve.ts, team-brands.ts and request-brand.ts:
+the resolvers and the cache ported early by tenancy.api.01, the chrome/colour helpers and the request brand by
+tenancy.api.02).
 
 Resolvers against the small `brands` table:
 
@@ -13,6 +14,8 @@ given they read through a session of their own (Accounted's cookieless service c
 in-memory per key for 60 s; unknown hosts and brandless companies are cached too. A failed lookup is not cached.
 """
 
+import math
+import re
 import time
 from collections.abc import AsyncIterator, Iterable
 from contextlib import asynccontextmanager
@@ -24,6 +27,7 @@ from sqlalchemy import bindparam, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.db.postgres import AsyncSessionMaker
+from api.money import js_math_round
 from api.settings import settings
 
 
@@ -251,3 +255,124 @@ async def resolve_brands_for_teams(team_ids: Iterable[UUID | str | None], *, ses
     if value is not None:
       result[team_id] = value
   return result
+
+
+# ── request-brand.ts ─────────────────────────────────────────────────────────────────────────────────────────
+
+# Local development override: host-based resolution can never brand localhost, so FORTKNOX_BRAND_DEV_DOMAIN=<domain>
+# makes the literal local hosts render that brand. Guarded on those hosts, so it can never rebrand a real domain.
+LOCAL_DEV_HOSTS = frozenset({"localhost", "127.0.0.1"})
+
+
+async def resolve_request_brand(host: str | None, *, session: AsyncSession | None = None) -> Brand | None:
+  """The brand serving a request with this Host header, or None on default/unknown hosts."""
+  if not host:
+    return None
+  dev_domain = settings.BRAND_DEV_DOMAIN
+  if dev_domain and normalize_host(host) in LOCAL_DEV_HOSTS:
+    return await resolve_brand_by_host(dev_domain, session=session)
+  return await resolve_brand_by_host(host, session=session)
+
+
+async def get_request_app_name(host: str | None, *, session: AsyncSession | None = None) -> str:
+  """The app name a request should display: its host's brand name, else get_branding()'s."""
+  from api.companies.branding_config import get_branding
+
+  brand = await resolve_request_brand(host, session=session)
+  return brand.app_name if brand is not None else get_branding().app_name
+
+
+# ── Chrome derivation and the contrast guardrail ─────────────────────────────────────────────────────────────
+
+HEX_COLOR_RE = re.compile(r"#[0-9A-Fa-f]{6}")
+
+# Deep chrome tone bounds: keep the brand hue, clamp saturation to 30-35% and lightness to 15-17%.
+CHROME_SATURATION_MIN = 0.3
+CHROME_SATURATION_MAX = 0.35
+CHROME_LIGHTNESS_MIN = 0.15
+CHROME_LIGHTNESS_MAX = 0.17
+
+# Below this saturation the hue carries no information (pure grays report hue 0), so near-achromatic brand colors
+# keep their neutrality instead of being tinted red.
+ACHROMATIC_SATURATION_THRESHOLD = 0.05
+
+
+def _clamp(value: float, low: float, high: float) -> float:
+  return min(max(value, low), high)
+
+
+def hex_to_hsl(hex_color: str) -> tuple[float, float, float]:
+  """(h in degrees, s and l as 0-1 fractions); raises ValueError("Invalid hex color: ...") on anything but #rrggbb."""
+  if not HEX_COLOR_RE.fullmatch(hex_color.strip()):
+    raise ValueError(f"Invalid hex color: {hex_color}")
+  value = hex_color.strip()[1:]
+  r = int(value[0:2], 16) / 255
+  g = int(value[2:4], 16) / 255
+  b = int(value[4:6], 16) / 255
+  high, low = max(r, g, b), min(r, g, b)
+  lightness = (high + low) / 2
+  d = high - low
+  h = 0.0
+  s = 0.0
+  if d != 0:
+    s = d / (1 - abs(2 * lightness - 1))
+    if high == r:
+      h = math.fmod((g - b) / d, 6)
+    elif high == g:
+      h = (b - r) / d + 2
+    else:
+      h = (r - g) / d + 4
+    h *= 60
+    if h < 0:
+      h += 360
+  return h, s, lightness
+
+
+def hsl_to_hex(h: float, s: float, lightness: float) -> str:
+  """HSL (h in degrees, s/l as 0-1 fractions) to #rrggbb."""
+  c = (1 - abs(2 * lightness - 1)) * s
+  hp = h / 60
+  x = c * (1 - abs(math.fmod(hp, 2) - 1))
+  r1 = g1 = b1 = 0.0
+  if hp < 1:
+    r1, g1 = c, x
+  elif hp < 2:
+    r1, g1 = x, c
+  elif hp < 3:
+    g1, b1 = c, x
+  elif hp < 4:
+    g1, b1 = x, c
+  elif hp < 5:
+    r1, b1 = x, c
+  else:
+    r1, b1 = c, x
+  m = lightness - c / 2
+
+  def to_hex(v: float) -> str:
+    return format(int(js_math_round((v + m) * 255)), "x").rjust(2, "0")
+
+  return f"#{to_hex(r1)}{to_hex(g1)}{to_hex(b1)}"
+
+
+def derive_chrome_color(brand_color_hex: str) -> str:
+  """The deep chrome tone of a brand color: same hue, saturation clamped to [30%, 35%] (near-achromatic colors stay
+  achromatic), lightness to [15%, 17%]. Deterministic; raises on invalid hex."""
+  h, s, lightness = hex_to_hsl(brand_color_hex)
+  chrome_s = s if s < ACHROMATIC_SATURATION_THRESHOLD else _clamp(s, CHROME_SATURATION_MIN, CHROME_SATURATION_MAX)
+  chrome_l = _clamp(lightness, CHROME_LIGHTNESS_MIN, CHROME_LIGHTNESS_MAX)
+  return hsl_to_hex(h, chrome_s, chrome_l)
+
+
+def get_effective_chrome(brand_color: str, chrome_color: str | None) -> str:
+  """The chrome a brand renders with: the explicit ops override when set, else the derived tone."""
+  return chrome_color if chrome_color is not None else derive_chrome_color(brand_color)
+
+
+def is_brand_color_accessible(hex_color: str) -> bool:
+  """Whether white text on the color clears WCAG 2.2 AA for normal text (4.5:1). Invalid hex is False, never an
+  error."""
+  from api.invoices import service as invoices
+
+  if not HEX_COLOR_RE.fullmatch(hex_color.strip()):
+    return False
+  return invoices.get_contrast_ratio("#ffffff", hex_color.strip()) >= 4.5

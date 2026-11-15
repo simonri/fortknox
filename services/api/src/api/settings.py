@@ -187,6 +187,28 @@ class Settings(BaseSettings):
   EKONOMISK_FORENING_ENABLED: str = ""
   AUTH_SIGNUPS_DISABLED: str = ""
 
+  # White-label branding (api.companies.branding_config get_branding: defaults < these < register_branding_service),
+  # Accounted's NEXT_PUBLIC_BRANDING_* / BRANDING_* env tier, read at call time; empty means unset. The app URL is
+  # FRONTEND_BASE_URL (NEXT_PUBLIC_APP_URL). BRANDING_HIDDEN_NAV is a comma-separated href list, BRANDING_NAV_DENSITY
+  # 'standard' or 'slim'. BRAND_DEV_DOMAIN makes localhost render that brands.domain (local development only).
+  BRANDING_APP_NAME: str = ""
+  BRANDING_APP_DESCRIPTION: str = ""
+  BRANDING_LEGAL_ENTITY: str = ""
+  BRANDING_SUPPORT_EMAIL: str = ""
+  BRANDING_PRIVACY_EMAIL: str = ""
+  BRANDING_SECURITY_EMAIL: str = ""
+  BRANDING_AUTH_EMAIL_FROM: str = ""
+  BRANDING_LOGO_PATH: str = ""
+  BRANDING_FAVICON_PATH: str = ""
+  BRANDING_APPLE_ICON_PATH: str = ""
+  BRANDING_PWA_ICON_BASE: str = ""
+  BRANDING_THEME_COLOR: str = ""
+  BRANDING_MANIFEST_THEME_COLOR: str = ""
+  BRANDING_MANIFEST_BG_COLOR: str = ""
+  BRANDING_HIDDEN_NAV: str = ""
+  BRANDING_NAV_DENSITY: str = ""
+  BRAND_DEV_DOMAIN: str = ""
+
   model_config = SettingsConfigDict(env_prefix="FORTKNOX_", env_file_encoding="utf-8", case_sensitive=False, env_file=env_file, extra="allow")
 
   def get_postgres_dsn(self, driver: Literal["asyncpg", "psycopg2"]) -> str:

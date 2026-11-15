@@ -1,9 +1,8 @@
 """Company services: the entry points other modules import. Ported parts live in their own submodules and are
 re-exported here; the rest are stubs until their tenancy chunk lands (PLAN 4.10)."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
-from typing import Literal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,6 +16,7 @@ from api.companies.entity_type import ENTITY_TYPES, EntityType, uses_personnumme
 # isort: split
 from api.companies.active_company import CompanyContextError, GatedActiveCompany, get_active_company_id, resolve_active_company_gated
 from api.companies.branding import Brand, clear_brand_cache, resolve_brand_for_company, resolve_brand_for_team
+from api.companies.branding_config import BrandingConfig, get_branding, register_branding_service
 from api.companies.entitlements import MultiUserState, company_multi_user_ok, company_multi_user_state
 
 __all__ = [
@@ -35,40 +35,13 @@ __all__ = [
   "create_company_for_brand_signup",
   "get_active_company_id",
   "get_branding",
+  "register_branding_service",
   "has_capability",
   "resolve_active_company_gated",
   "resolve_brand_for_company",
   "resolve_brand_for_team",
   "uses_personnummer_as_org_number",
 ]
-
-
-@dataclass(frozen=True, slots=True)
-class BrandingConfig:
-  """src/lib/branding/service.ts BrandingConfig: the platform's white-label values (defaults < env < override)."""
-
-  app_name: str
-  app_description: str
-  legal_entity: str
-  support_email: str
-  privacy_email: str
-  security_email: str
-  auth_email_from: str
-  app_url: str
-  logo_path: str
-  favicon_path: str
-  apple_touch_icon_path: str
-  pwa_icon_base_path: str
-  theme_color: str
-  manifest_theme_color: str
-  manifest_background_color: str
-  hidden_nav_hrefs: list[str] = field(default_factory=list)
-  nav_density: Literal["standard", "slim"] = "standard"
-
-
-def get_branding() -> BrandingConfig:
-  """The platform branding (app name, support addresses, app URL, ...), read at call time."""
-  raise PortStub("src/lib/branding/service.ts:getBranding")
 
 
 async def has_capability(session: AsyncSession, company_id: UUID | str, capability: str) -> bool:
