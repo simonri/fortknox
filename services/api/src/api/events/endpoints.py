@@ -13,7 +13,6 @@ Dual auth, a deliberate with_route_context opt-out (the wrapper is session-only 
 - a session: the user's active company.
 """
 
-from datetime import UTC, datetime
 from typing import Annotated, Any
 
 import structlog
@@ -26,6 +25,7 @@ from api.common.js_error import UNDEFINED
 from api.common.route_context import authenticate_session_user, request_user, unauthorized_response
 from api.common.validate import ValidationFailed, validate_query
 from api.companies import service as companies_service
+from api.events.pg_timestamptz import postgres_json_timestamptz
 from api.logging import Logger
 from api.postgres import DBSession
 from api.webhooks.handler import minimise_payload
@@ -52,14 +52,6 @@ def minimise_event_data(value: Any) -> Any:
   if not value or not isinstance(value, dict):
     return value
   return minimise_payload(value)
-
-
-def postgres_json_timestamptz(value: datetime) -> str:
-  """A timestamptz as PostgREST's JSON carried it (Postgres to_json in a UTC session): ISO 8601 with a 'T', the fraction
-  without trailing zeros (none when whole seconds), and a '+00:00' offset."""
-  utc = value.astimezone(UTC)
-  fraction = f".{utc.microsecond:06d}".rstrip("0").rstrip(".")
-  return f"{utc:%Y-%m-%dT%H:%M:%S}{fraction}+00:00"
 
 
 def _reason(error: Exception) -> Any:

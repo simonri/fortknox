@@ -173,6 +173,36 @@ class TestPinnedHttpsFetch:
     assert rec.requests[0].url.host == "2001:db8::1"
     assert result.headers["set-cookie"] == "a=1, b=2"  # type: ignore[union-attr]
 
+  @pytest.mark.asyncio
+  async def test_folds_repeated_response_headers_as_node_incoming_message_does(self) -> None:
+    # Node keeps the first value of its drop-duplicates headers, joins cookie with '; ' and the rest with ', '
+    # (checked against a local node:http server: content-type 'application/json', x-request-id 'a, b').
+    rec = Recorder(
+      lambda r: httpx.Response(
+        200,
+        headers=[
+          ("Content-Type", "application/json"),
+          ("Content-Type", "text/html"),
+          ("X-Request-Id", "a"),
+          ("X-Request-Id", "b"),
+          ("Content-Length", "0"),
+          ("Content-Length", "0"),
+          ("Retry-After", "5"),
+          ("Retry-After", "60"),
+          ("Cookie", "x=1"),
+          ("Cookie", "y=2"),
+        ],
+      )
+    )
+    result = await pinned_https_fetch("https://example.com/hooks", init(), PinnedFetchDeps(validate_url=validator(["203.0.113.42"]), transport=rec.transport()))
+    assert result.headers == {  # type: ignore[union-attr]
+      "content-type": "application/json",
+      "x-request-id": "a, b",
+      "content-length": "0",
+      "retry-after": "5",
+      "cookie": "x=1; y=2",
+    }
+
 
 # ── dispatch kick ────────────────────────────────────────────────────────────────────────────────────────────────
 

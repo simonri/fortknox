@@ -124,6 +124,20 @@ class TestAutoDisable:
     assert audit.old_state["active"] is True
     assert audit.new_state["active"] is False and audit.new_state["disabled_reason"] == "http_410_gone"
 
+  @pytest.mark.asyncio
+  async def test_records_an_already_set_disabled_at_as_postgrest_returned_it(self, session: AsyncSession, tenant: Tenant) -> None:
+    # A delivery queued before a manual disable still runs (the claim does not filter on active/disabled_at). The TS
+    # copied p.disabled_at, the PostgREST timestamptz string: microseconds without trailing zeros and '+00:00', not
+    # toISOString's milliseconds and 'Z'.
+    webhook_id, _ = await seed(session, tenant)
+    await session.execute(
+      text("UPDATE webhooks SET active = false, disabled_reason = 'manual', disabled_at = '2026-11-15T22:20:32.819420+00' WHERE id = :id"),
+      {"id": webhook_id},
+    )
+    await dispatch_due_deliveries(session, now=NOW, pinned_fetch_impl=Receiver(GONE))
+    [audit] = await security_events(session, webhook_id)
+    assert audit.old_state == {"active": False, "disabled_at": "2026-11-15T22:20:32.81942+00:00", "disabled_reason": "manual"}
+
   def test_never_selects_a_user_id_column_from_webhooks(self) -> None:
     import inspect
 

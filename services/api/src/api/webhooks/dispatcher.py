@@ -28,6 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.js_json import js_stringify
 from api.common.logger import create_logger
+from api.events.pg_timestamptz import postgres_json_timestamptz
 from api.webhooks import pinned_fetch as pinned_fetch_module
 from api.webhooks import repository
 from api.webhooks.pinned_fetch import PinnedFetch, PinnedFetchInit
@@ -478,7 +479,13 @@ async def _disable_webhook(session: AsyncSession, webhook_id: UUID, company_id: 
   # the entry stays company-scoped even when the snapshot failed, and it is written unconditionally
   # (A.8.15 / V16.1.1 / CC7.2).
   old_state = (
-    js_stringify({"active": prior.active, "disabled_at": iso(prior.disabled_at) if prior.disabled_at else None, "disabled_reason": prior.disabled_reason})
+    js_stringify(
+      {
+        "active": prior.active,
+        "disabled_at": postgres_json_timestamptz(prior.disabled_at) if prior.disabled_at else None,
+        "disabled_reason": prior.disabled_reason,
+      }
+    )
     if prior
     else None
   )

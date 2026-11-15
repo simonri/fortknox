@@ -13,7 +13,7 @@ Seams for tests: `validate_url` (DNS validation) and `transport` (an httpx trans
 """
 
 import asyncio
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 from typing import Literal
 
@@ -169,6 +169,52 @@ async def pinned_https_fetch(raw_url: str, init: PinnedFetchInit, deps: PinnedFe
       await transport.aclose()
 
 
+# Node's IncomingMessage keeps only the first value of these headers when a response repeats them
+# (lib/_http_incoming.js matchKnownFields / _addHeaderLine, joinDuplicateHeaders off).
+_NODE_DROP_DUPLICATE_HEADERS = frozenset(
+  {
+    "age",
+    "authorization",
+    "content-length",
+    "content-type",
+    "etag",
+    "expires",
+    "from",
+    "host",
+    "if-modified-since",
+    "if-unmodified-since",
+    "last-modified",
+    "location",
+    "max-forwards",
+    "proxy-authorization",
+    "referer",
+    "retry-after",
+    "server",
+    "user-agent",
+  }
+)
+
+
+def node_response_headers(items: Iterable[tuple[str, str]]) -> dict[str, str]:
+  """`res.headers` as Node builds it, then flattened as pinned-fetch.ts does (`v.join(', ')` for arrays).
+
+  Repeated headers: the drop-duplicates set keeps the first value, `cookie` joins with '; ', `set-cookie` becomes an
+  array (joined with ', ' by the TS), everything else joins with ', '. Keys are lowercased, in first-seen order.
+  """
+  headers: dict[str, str] = {}
+  for name, value in items:
+    key = name.lower()
+    if key not in headers:
+      headers[key] = value
+    elif key in _NODE_DROP_DUPLICATE_HEADERS:
+      continue
+    elif key == "cookie":
+      headers[key] = f"{headers[key]}; {value}"
+    else:
+      headers[key] = f"{headers[key]}, {value}"
+  return headers
+
+
 async def _send(transport: httpx.AsyncBaseTransport, request: httpx.Request, init: PinnedFetchInit, pinned_address: str) -> PinnedFetchResult:
   response = await transport.handle_async_request(request)
   try:
@@ -193,13 +239,9 @@ async def _send(transport: httpx.AsyncBaseTransport, request: httpx.Request, ini
       chunks.append(chunk)
       total += len(chunk)
 
-    headers: dict[str, str] = {}
-    for name, value in response.headers.multi_items():
-      key = name.lower()
-      headers[key] = f"{headers[key]}, {value}" if key in headers else value
     return PinnedOk(
       status=status,
-      headers=headers,
+      headers=node_response_headers(response.headers.multi_items()),
       body=b"".join(chunks).decode("utf-8", errors="replace"),
       body_truncated=truncated,
       pinned_address=pinned_address,
