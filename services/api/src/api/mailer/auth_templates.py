@@ -11,9 +11,7 @@ from typing import Literal
 
 from api.mailer.user_text import escape_html, sanitize_subject_line
 
-type AuthEmailActionType = Literal[
-  "signup", "recovery", "magiclink", "invite", "email_change", "email_change_current", "reauthentication", "bankid_signup"
-]
+type AuthEmailActionType = Literal["signup", "recovery", "magiclink", "invite", "email_change", "email_change_current", "reauthentication", "bankid_signup"]
 
 
 @dataclass(frozen=True, slots=True)

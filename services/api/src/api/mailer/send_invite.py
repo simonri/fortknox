@@ -87,9 +87,7 @@ async def send_team_invite_mail(*, team_id: UUID | str, email: str, inviter_emai
   email_sent = False
   email_service = get_email_service()
   if email_service.is_configured():
-    data = TeamInviteEmailData(
-      inviter_email=inviter_email, invite_url=invite_url, app_name=sender.brand.app_name if sender.brand is not None else None
-    )
+    data = TeamInviteEmailData(inviter_email=inviter_email, invite_url=invite_url, app_name=sender.brand.app_name if sender.brand is not None else None)
     result = await email_service.send_email(
       SendEmailOptions(
         to=email,

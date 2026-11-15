@@ -91,9 +91,7 @@ def intl_decimal(amount: Any, *, locale: NumberLocale = "sv-SE", minimum_fractio
   return f"{minus}{text}" if negative else text
 
 
-def format_currency(
-  amount: Any, currency: str | None = None, *, minimum_fraction_digits: int | None = None, maximum_fraction_digits: int | None = None
-) -> str:
+def format_currency(amount: Any, currency: str | None = None, *, minimum_fraction_digits: int | None = None, maximum_fraction_digits: int | None = None) -> str:
   """Money with a currency symbol, sv-SE grouping: 1234.5 -> "1 234,50 kr" (U+00A0 spaces).
 
   The currency defaults to SEK and stays sv-SE in both UI locales (a Swedish accounting convention, not a UI

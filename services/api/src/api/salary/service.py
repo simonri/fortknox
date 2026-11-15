@@ -36,7 +36,9 @@ class PayslipLinkEmail:
   text: str
 
 
-def build_payslip_link_email(*, employee_first_name: str, company_name: str, period_year: int, period_month: int, payment_date: str, url: str) -> PayslipLinkEmail:
+def build_payslip_link_email(
+  *, employee_first_name: str, company_name: str, period_year: int, period_month: int, payment_date: str, url: str
+) -> PayslipLinkEmail:
   """The payslip link mail (Swedish, no salary data, no attachment: just the secure link)."""
   raise PortStub("src/lib/salary/payslips/email-template.ts:buildPayslipLinkEmail")
 

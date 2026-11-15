@@ -76,7 +76,7 @@ def _layout(title: str, content: str, footer: str) -> str:
   </div>
 </body>
 </html>
-"""  # noqa: E501
+"""
 
 
 _PRIMARY = "display: inline-block; background: #1a1a1a; color: #ffffff; padding: 12px 26px; border-radius: 99px; text-decoration: none; font-weight: 500; font-size: 14px;"  # noqa: E501
@@ -97,7 +97,9 @@ def published_email_html(data: PublishedEmailData) -> str:
         <a href="{escape_html(share.x)}" style="{_SECONDARY} margin: 0 8px 8px 0;">Dela på X</a>
       </div>
       <p style="margin: 0 0 32px 0; font-size: 14px; color: #6b7280;">Vill du lägga upp en bild med ditt foto? <a href="{page}#dela" style="color: #1a1a1a;">Gör den här</a>.</p>"""  # noqa: E501
-  footer = f"Du får det här mejlet eftersom du delade en instruktion från {app_name}. Vill du ta tillbaka den? Öppna den under Instruktioner och välj Dra tillbaka."
+  footer = (
+    f"Du får det här mejlet eftersom du delade en instruktion från {app_name}. Vill du ta tillbaka den? Öppna den under Instruktioner och välj Dra tillbaka."
+  )
   return _layout("Din instruktion är publicerad", content, footer)
 
 

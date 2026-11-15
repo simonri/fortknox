@@ -47,7 +47,7 @@ def generate_consent_expiry_email_html(data: ConsentExpiryEmailData) -> str:
   )
 
   consequence = (
-    "Ingenting har försvunnit. Redan hämtade transaktioner och din bokföring påverkas inte, och när kopplingen är förnyad hämtas mellanliggande transaktioner ikapp."
+    "Ingenting har försvunnit. Redan hämtade transaktioner och din bokföring påverkas inte, och när kopplingen är förnyad hämtas mellanliggande transaktioner ikapp."  # noqa: E501
     if data.is_expired
     else "Förnya gärna i förväg så fortsätter transaktionerna att hämtas utan avbrott. Din bokföring påverkas inte."
   )
@@ -58,7 +58,7 @@ def generate_consent_expiry_email_html(data: ConsentExpiryEmailData) -> str:
           <td style="padding: 8px 0; border-top: 1px solid #ececea; border-bottom: 1px solid #ececea; color: #9ca3af;">Företag</td>
           <td style="padding: 8px 0; border-top: 1px solid #ececea; border-bottom: 1px solid #ececea; color: #111111;">{company_name}</td>
         </tr>
-        """  # noqa: E501
+        """
     if company_name
     else ""
   )
@@ -140,7 +140,7 @@ def generate_consent_expiry_email_text(data: ConsentExpiryEmailData) -> str:
   text += "Det här är väntat: av säkerhetsskäl gäller ett banksamtycke (PSD2) bara en begränsad tid, och därefter behöver det godkännas på nytt hos banken.\n\n"
 
   if data.is_expired:
-    text += "Ingenting har försvunnit. Redan hämtade transaktioner och din bokföring påverkas inte, och när kopplingen är förnyad hämtas mellanliggande transaktioner ikapp.\n\n"
+    text += "Ingenting har försvunnit. Redan hämtade transaktioner och din bokföring påverkas inte, och när kopplingen är förnyad hämtas mellanliggande transaktioner ikapp.\n\n"  # noqa: E501
   else:
     text += "Förnya gärna i förväg så fortsätter transaktionerna att hämtas utan avbrott. Din bokföring påverkas inte.\n\n"
 
