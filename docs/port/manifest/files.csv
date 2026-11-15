@@ -3352,8 +3352,8 @@ src/lib/analytics/replay-masking.ts,lib,api,101,platform,platform.api.01,done,al
 src/lib/analytics/reset.ts,lib,api,37,platform,platform.api.01,done,also web: apps/web/src/lib/analytics/reset.ts
 src/lib/api/__tests__/content-disposition.test.ts,test,api,114,platform,platform.api.01,done,services/api/src/api/tests/platform/test_content_disposition.py; cases 14/14
 src/lib/api/__tests__/idempotency.test.ts,test,api,146,platform,platform.api.01,done,services/api/src/api/tests/platform/test_platform_idempotency.py; cases 11/11
-src/lib/api/__tests__/schemas-gron-teknik.test.ts,test,api,126,platform,platform.api.01,todo,"cases 0/11; needs CreateInvoiceItemSchema, CreateInvoiceSchema, UpdateInvoiceSchema, HouseworkTypeSchema and RotRutPayoutFileSchema of src/lib/api/schemas.ts (platform.api.02); its expected messages are DEDUCTION_LINE_ERRORS and the line rules of src/lib/invoices/rot-rut-rules.ts (invoicing.api.12, wave 3), a constant that cannot be a PortStub: re-chunk, defer to wave 7, or authorize an early port"
-src/lib/api/__tests__/schemas.test.ts,test,api,3577,platform,platform.api.01,todo,"cases 0/372; needs src/lib/api/schemas.ts (platform.api.02, on api.common.zod) and the constants and validators it imports from later waves: tenancy entity-type (w0), banking swish (w2), parties mask-personal-number and personal-number-shape (w2), ledger dimension-rule-policy, dimension-resolver, rule-value (w1), bookkeeping accruals/compute and voucher-series-resolver (w1), salary bank-account, jamkning-rules, calculation-policy (w3), invoicing email-recipients, posting-account, line-amounts, invoice-vat-override, rot-rut-rules, payment-accounts, recurring-placeholders, issuance-custom-lines (w3), vat vat-number, supplier-invoice-line-checks, account-vat-treatment, account-vat-box, country-codes (w4), import_export bank-file types (w5); constants cannot be PortStubs: re-chunk, defer to wave 7, or authorize early ports"
+src/lib/api/__tests__/schemas-gron-teknik.test.ts,test,api,126,platform,platform.api.01,done,"services/api/src/api/tests/platform/test_api_schemas_gron_teknik.py; cases 11/11 (8 needs_stub: deductionLineIssues, normalizeHouseworkType, countCalendarMonths)"
+src/lib/api/__tests__/schemas.test.ts,test,api,3577,platform,platform.api.01,done,"services/api/src/api/tests/platform/test_api_schemas_invoices.py, services/api/src/api/tests/platform/test_api_schemas_parties.py, services/api/src/api/tests/platform/test_api_schemas_purchasing.py, services/api/src/api/tests/platform/test_api_schemas_journal.py, services/api/src/api/tests/platform/test_api_schemas_settings.py, services/api/src/api/tests/platform/test_api_schemas_ledger.py, services/api/src/api/tests/platform/test_api_schemas_salary.py; cases 372/372 (93 needs_stub: their validators call vat, invoicing, parties, banking, salary and bookkeeping stubs)"
 src/lib/api/__tests__/sparse-patch.test.ts,test,api,274,platform,platform.api.01,done,services/api/src/api/tests/platform/test_sparse_patch.py; cases 28/28 (the in-process `undefined` case is a key with no value; it.each kept as one parametrized case each)
 src/lib/api/__tests__/token-rate-limit.test.ts,test,api,41,platform,platform.api.01,done,services/api/src/api/tests/platform/test_token_rate_limit.py; cases 4/4
 src/lib/api/__tests__/validate.test.ts,test,api,326,platform,platform.api.01,todo,"services/api/src/api/tests/platform/test_validate.py; cases 17/18; 'surfaces the actionable Swedish sentence to a client that reads only body.error' asserts getErrorMessage (src/lib/errors/get-error-message.ts, platform.api.04, 1068 lines): its body-level half is ported, the getErrorMessage half is a skipped test. Porting it early pulls in structured-errors.ts (platform.api.05, 6904 lines), bookkeeping dimension-errors and invoicing payment-accounts, so it closes with platform.api.04"
@@ -3362,7 +3362,7 @@ src/lib/api/content-disposition.ts,lib,api,59,platform,platform.api.01,done,serv
 src/lib/api/idempotency.ts,lib,api,155,platform,platform.api.01,done,"services/api/src/api/idempotency/service.py (api/idempotency.py became the package, middleware in idempotency/middleware.py)"
 src/lib/api/ip.ts,lib,api,39,platform,platform.api.01,done,services/api/src/api/common/ip.py
 src/lib/api/private-no-store.ts,lib,api,8,platform,platform.api.01,done,services/api/src/api/common/http.py
-src/lib/api/schemas.ts,lib,api,5037,platform,platform.api.02,todo,partial: AuditTrailQuerySchema in services/api/src/api/audit/schemas.py (ported early by platform.api.01) and the Zod layer the rest is ported on (services/api/src/api/common/zod.py); the rest goes with platform.api.02
+src/lib/api/schemas.ts,lib,api,5037,platform,platform.api.02,done,"services/api/src/api/common/api_schemas/ (one submodule per TS section, TS export names kept; AuditTrailQuerySchema re-exported from api.audit.schemas); Zod refine/transform support in services/api/src/api/common/zod.py (RefineCtx, UNDEFINED); cross-module validators and constants are stubs in their owner packages (stubs/platform.csv)"
 src/lib/api/sparse-patch.ts,lib,api,196,platform,platform.api.03,done,services/api/src/api/common/sparse_patch.py on the Zod layer services/api/src/api/common/zod.py (ported early by platform.api.01)
 src/lib/api/token-rate-limit.ts,lib,api,40,platform,platform.api.03,done,services/api/src/api/common/token_rate_limit.py (ported early by platform.api.01)
 src/lib/api/v1/__tests__/__snapshots__/spec-snapshot.test.ts.snap,test,api,0,public_api,public_api.api.11,todo,
@@ -4500,13 +4500,13 @@ src/lib/invariants/__tests__/formats.test.ts,test,api,94,platform,platform.api.0
 src/lib/invariants/__tests__/org-number-cross-path.test.ts,test,api,188,platform,platform.api.06,todo,
 src/lib/invariants/__tests__/org-number.test.ts,test,api,176,platform,platform.api.06,todo,
 src/lib/invariants/__tests__/uuid.test.ts,test,api,24,platform,platform.api.06,todo,
-src/lib/invariants/account-number.ts,lib,api,46,platform,platform.api.06,todo,
-src/lib/invariants/fiscal-year.ts,lib,api,37,platform,platform.api.06,todo,
+src/lib/invariants/account-number.ts,lib,api,46,platform,platform.api.06,done,services/api/src/api/common/invariants/account_number.py (ported early by platform.api.02)
+src/lib/invariants/fiscal-year.ts,lib,api,37,platform,platform.api.06,done,services/api/src/api/common/invariants/fiscal_year.py (ported early by platform.api.02)
 src/lib/invariants/index.ts,lib,api,45,platform,platform.api.06,todo,
-src/lib/invariants/iso-date.ts,lib,api,69,platform,platform.api.06,todo,
-src/lib/invariants/org-number.ts,lib,api,200,platform,platform.api.06,todo,
+src/lib/invariants/iso-date.ts,lib,api,69,platform,platform.api.06,done,services/api/src/api/common/invariants/iso_date.py (ported early by platform.api.02)
+src/lib/invariants/org-number.ts,lib,api,200,platform,platform.api.06,todo,"partial: stripOrgNumberFormatting, isOrgNumberShaped, orgNumberKey, registrationNumberKey in services/api/src/api/common/invariants/org_number.py (ported early by platform.api.02); normalizeOrgNumber, isValidOrgNumber, hasInvalidOrgNumberCheckDigit, formatOrgNumberDisplay, toRedovisare12 go with platform.api.06"
 src/lib/invariants/uuid.ts,lib,api,12,platform,platform.api.06,todo,
-src/lib/invariants/zod.ts,lib,api,43,platform,platform.api.06,todo,
+src/lib/invariants/zod.ts,lib,api,43,platform,platform.api.06,todo,"partial: accountNumberSchema, isoDateSchema, saneIsoDateSchema, fiscalYearSchema in services/api/src/api/common/invariants/zod.py (ported early by platform.api.02); orgNumberSchema needs isValidOrgNumber (bankgiro/luhn, purchasing) and goes with platform.api.06"
 src/lib/invoices/__tests__/already-explained-guard.test.ts,test,api,310,invoicing,invoicing.api.02,todo,
 src/lib/invoices/__tests__/amount-due.test.ts,test,api,96,invoicing,invoicing.api.02,todo,
 src/lib/invoices/__tests__/apply-invoice-payment.test.ts,test,api,328,invoicing,invoicing.api.02,todo,
@@ -5920,7 +5920,7 @@ src/messages/en.json,messages,web,12527,web_shell,web_shell.web.04,todo,
 src/messages/sv.json,messages,web,12527,web_shell,web_shell.web.05,todo,
 src/proxy.ts,lib,api,189,auth,auth.api.03,todo,
 src/types/globals.d.ts,lib,api,1,platform,platform.api.06,todo,
-src/types/index.ts,lib,api,4790,platform,platform.api.07,todo,
+src/types/index.ts,lib,api,4790,platform,platform.api.07,todo,partial: CURRENCIES and INVOICE_QR_MODES in services/api/src/api/common/api_schemas/enums.py (ported early by platform.api.02); the rest goes with platform.api.07
 src/types/skatteverket.ts,lib,api,149,platform,platform.api.08,todo,
 packages/accounted-cli/README.md,package,package,92,mcp,mcp.package.01,todo,
 packages/accounted-cli/__tests__/browser.test.ts,test,api,33,mcp,mcp.package.01,todo,

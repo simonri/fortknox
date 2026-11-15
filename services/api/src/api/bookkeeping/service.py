@@ -59,3 +59,13 @@ def resolve_upstream_storage_url(object_path: str, query: list[tuple[str, str]])
 async def read_body_with_cap(chunks: Any, max_bytes: int) -> bytes | None:
   """Read an async iterator of body chunks, None as soon as it exceeds max_bytes."""
   raise PortStub("src/lib/core/documents/storage-proxy.ts:readBodyWithCap")
+
+
+def count_calendar_months(period_start: str, period_end: str) -> int:
+  """Calendar months a period touches, both ends inclusive."""
+  raise PortStub("src/lib/bookkeeping/accruals/compute.ts:countCalendarMonths")
+
+
+def standard_voucher_series_map() -> dict[str, str]:
+  """STANDARD_VOUCHER_SERIES_MAP: the preset voucher series per journal_entries.source_type."""
+  raise PortStub("src/lib/bookkeeping/voucher-series-resolver.ts:STANDARD_VOUCHER_SERIES_MAP")

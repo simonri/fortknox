@@ -1,0 +1,111 @@
+"""VAT services. Stubs for the parts other modules need before vat is ported (PLAN 4.10).
+
+The constants are stubs too: their values are copied verbatim from the TS so that request schemas built on them
+(lib/api/schemas.ts) import; the vat executor replaces them with the real port and closes the stub rows.
+"""
+
+from typing import Literal
+
+from api.common.port_stub import PortStub
+
+# src/lib/vat/account-vat-treatment.ts:ACCOUNT_VAT_TREATMENTS (stub: value copied verbatim)
+ACCOUNT_VAT_TREATMENTS = (
+  "standard_25",
+  "reduced_12",
+  "reduced_6",
+  "exempt",
+  "reverse_charge_domestic",
+  "reverse_charge_eu_goods",
+  "reverse_charge_eu_services",
+  "reverse_charge_non_eu_services",
+  "export_goods",
+  "export_services",
+  "vmb",
+  "rental_voluntary",
+  "oss",
+  "triangulation_eu_goods",
+  "own_use",
+  "import_goods",
+)
+type AccountVatTreatment = Literal[
+  "standard_25",
+  "reduced_12",
+  "reduced_6",
+  "exempt",
+  "reverse_charge_domestic",
+  "reverse_charge_eu_goods",
+  "reverse_charge_eu_services",
+  "reverse_charge_non_eu_services",
+  "export_goods",
+  "export_services",
+  "vmb",
+  "rental_voluntary",
+  "oss",
+  "triangulation_eu_goods",
+  "own_use",
+  "import_goods",
+]
+
+# src/lib/vat/account-vat-box.ts:ACCOUNT_VAT_BOXES (stub: value copied verbatim)
+ACCOUNT_VAT_BOXES = ("10", "11", "12", "30", "31", "32", "60", "61", "62", "48")
+type AccountVatBox = Literal["10", "11", "12", "30", "31", "32", "60", "61", "62", "48"]
+
+type CountryConsistencyIssue = Literal[
+  "SWEDISH_BUSINESS_REQUIRES_SE",
+  "EU_BUSINESS_COUNTRY_IS_SE",
+  "EU_BUSINESS_REQUIRES_EU_COUNTRY",
+  "NON_EU_BUSINESS_REQUIRES_NON_EU_COUNTRY",
+  "VAT_PREFIX_COUNTRY_MISMATCH",
+]
+
+# src/lib/vat/country-codes.ts:COUNTRY_CONSISTENCY_MESSAGES (stub: value copied verbatim)
+COUNTRY_CONSISTENCY_MESSAGES: dict[str, dict[str, str]] = {
+  "SWEDISH_BUSINESS_REQUIRES_SE": {
+    "sv": "Ett svenskt företag måste ha landet Sverige. Välj kundtypen EU-företag eller Företag utanför EU för en utländsk kund.",
+    "en": "A Swedish business must have country SE. Choose EU business or Non-EU business for a foreign customer.",
+  },
+  "EU_BUSINESS_COUNTRY_IS_SE": {
+    "sv": "Ett EU-företag kan inte ha landet Sverige. Välj kundens land, eller kundtypen Svenskt företag om kunden är svensk.",
+    "en": "An EU business cannot have country SE. Pick the customer's country, or choose Swedish business if the customer is Swedish.",
+  },
+  "EU_BUSINESS_REQUIRES_EU_COUNTRY": {
+    "sv": "Ett EU-företag måste ha ett land inom EU, eller ett VAT-nummer registrerat i ett annat EU-land. Välj annars kundtypen Företag utanför EU.",
+    "en": "An EU business must have an EU country, or a VAT number registered in another EU country. Otherwise choose Non-EU business.",
+  },
+  "NON_EU_BUSINESS_REQUIRES_NON_EU_COUNTRY": {
+    "sv": "Ett företag utanför EU kan inte ha ett EU-land. Välj kundtypen EU-företag, eller Svenskt företag för Sverige.",
+    "en": "A non-EU business cannot have an EU country. Choose EU business, or Swedish business for Sweden.",
+  },
+  "VAT_PREFIX_COUNTRY_MISMATCH": {
+    "sv": "VAT-numrets landsprefix stämmer inte med kundens land.",
+    "en": "The VAT number's country prefix does not match the customer's country.",
+  },
+}
+
+
+def normalize_vat_number(raw: str) -> str:
+  raise PortStub("src/lib/vat/vat-number.ts:normalizeVatNumber")
+
+
+def default_vat_rate_for_treatment(vat_treatment: str | None) -> float:
+  raise PortStub("src/lib/vat/supplier-invoice-line-checks.ts:defaultVatRateForTreatment")
+
+
+def treatment_deducts_input_vat(vat_treatment: str | None) -> bool:
+  raise PortStub("src/lib/vat/supplier-invoice-line-checks.ts:treatmentDeductsInputVat")
+
+
+def is_assigned_country_code(code: str | None) -> bool:
+  raise PortStub("src/lib/vat/country-codes.ts:isAssignedCountryCode")
+
+
+def normalize_country_code(raw: str | None) -> str | None:
+  raise PortStub("src/lib/vat/country-codes.ts:normalizeCountryCode")
+
+
+def default_country_for_party(party_type: str, vat_number: str | None = None) -> str | None:
+  raise PortStub("src/lib/vat/country-codes.ts:defaultCountryForParty")
+
+
+def check_country_consistency(*, party_type: str, country: str | None, vat_number: str | None = None) -> CountryConsistencyIssue | None:
+  raise PortStub("src/lib/vat/country-codes.ts:checkCountryConsistency")

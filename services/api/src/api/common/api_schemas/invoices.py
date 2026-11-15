@@ -1,0 +1,644 @@
+"""Invoice, rot/rut, article, self-billing and recurring schedule schemas of lib/api/schemas.ts."""
+
+import re
+from typing import Annotated, Any, Literal
+
+from pydantic import AfterValidator, Field, model_validator
+
+from api.common.api_schemas._shared import (
+  SINGLE_SIDED_LINE_MESSAGE,
+  AccountNumber,
+  DeferredRevenueAccount,
+  InvoiceEmailAddressList,
+  InvoicePostingAccount,
+  IsoDate,
+  NonNegativeAmount,
+  Uuid,
+  VatRatePercent,
+  is_single_sided_line,
+  literal_or,
+  validate_accrual_period,
+)
+from api.common.api_schemas.enums import CurrencySchema, InvoiceDocumentTypeSchema, InvoiceQrModeSchema, QuoteStatusSchema
+from api.common.zod import (
+  OMIT,
+  UNDEFINED,
+  RefineCtx,
+  ZBool,
+  ZInt,
+  ZNumber,
+  ZodModel,
+  ZString,
+  gt,
+  gte,
+  lte,
+  max_len,
+  min_len,
+  regex,
+  transform,
+  uuid,
+  zod_issue,
+)
+from api.dimensions.service import DimensionsBagSchema
+from api.invoices.service import (
+  ARTICLE_HOUSEWORK_TYPE_VALUES,
+  DEDUCTION_LINE_ERRORS,
+  MAX_INVOICE_EMAIL_COPY_RECIPIENTS,
+  PERIOD_PLACEHOLDER_REQUIRES_START_MESSAGE,
+  compute_line_net,
+  deduction_line_issues,
+  mentions_period_placeholder,
+  normalize_housework_type,
+)
+from api.vat.service import is_assigned_country_code, normalize_country_code
+
+type DeductionTypeSchema = Literal["rot", "rut", "gron_teknik"]
+type HusDeductionTypeSchema = Literal["rot", "rut"]
+type InvoiceVatTreatmentOverrideSchema = Literal["standard", "export", "reverse_charge"]
+
+_BRF_ORG_NUMBER = regex(r"^(\d{6}-?\d{4}|16\d{10})$", "Ogiltigt organisationsnummer (10 siffror, ev. med bindestreck)").func
+_uuid_check = uuid().func
+
+
+def _or_none(v: Any) -> Any:
+  return v or None
+
+
+def _or_undefined(v: Any) -> Any:
+  return v or UNDEFINED
+
+
+# ── Invoice items ────────────────────────────────────────────────────────────────────────────────────────────
+
+
+class CreateInvoiceItemSchema(ZodModel):
+  # 'text' = free-text or blank spacer row: description only, amounts ignored. Defaults to 'product'.
+  line_type: Literal["product", "text"] = OMIT
+  description: Annotated[ZString, max_len(2000)]
+  quantity: ZNumber
+  unit: ZString
+  unit_price: ZNumber
+  discount_percent: Annotated[ZNumber, gte(0), lte(100)] | None = None
+  vat_rate: Annotated[ZNumber, gte(0), lte(100)] = OMIT
+  article_id: Uuid | None = None
+  revenue_account: InvoicePostingAccount | None = None
+  sales_order_item_id: Uuid | None = None
+  # deduction_amount is intentionally not accepted: the API computes it from rot-rut-rules.
+  deduction_type: DeductionTypeSchema | None = None
+  labor_hours: Annotated[ZNumber, gte(0)] | None = None
+  work_type: Annotated[ZString, max_len(64)] | None = None
+  housing_designation: Annotated[ZString, max_len(128)] | None = None
+  apartment_number: Annotated[ZString, max_len(32)] | None = None
+  # Empty string = cleared field -> null.
+  brf_org_number: Annotated[ZString, AfterValidator(literal_or(_BRF_ORG_NUMBER)), transform(_or_none)] | None = None
+  accrual_period_start: IsoDate | None = None
+  accrual_period_end: IsoDate | None = None
+  accrual_balance_account: DeferredRevenueAccount | None = None
+  dimensions: DimensionsBagSchema = OMIT
+
+  @model_validator(mode="after")
+  def _refine(self) -> "CreateInvoiceItemSchema":
+    ctx = RefineCtx()
+    validate_accrual_period(self.accrual_period_start, self.accrual_period_end, ctx)
+    if self.accrual_period_start or self.accrual_period_end:
+      if self.line_type == "text":
+        ctx.add("Textrader kan inte periodiseras", ["accrual_period_start"])
+      if self.deduction_type:
+        ctx.add(
+          "Rader med grön teknik kan inte periodiseras" if self.deduction_type == "gron_teknik" else "ROT/RUT-rader kan inte periodiseras",
+          ["accrual_period_start"],
+        )
+      # Net of any line discount: a 100 % rebated row has nothing to defer.
+      if compute_line_net(self.quantity, self.unit_price, self.discount_percent) <= 0:
+        ctx.add("Endast rader med positivt belopp kan periodiseras", ["accrual_period_start"])
+    if self.line_type != "text":
+      if len(self.description.strip()) == 0:
+        ctx.add("Item description is required", ["description"])
+      if self.quantity <= 0:
+        ctx.add("Quantity must be positive", ["quantity"])
+      if len(self.unit) == 0:
+        ctx.add("Unit is required", ["unit"])
+    ctx.done()
+    return self
+
+
+def _iso_or_empty(value: str) -> str:
+  if value == "":
+    return value
+  return regex(r"^\d{4}-\d{2}-\d{2}$", "Expected YYYY-MM-DD").func(value)
+
+
+# isoDate.or(z.literal('')).transform(v => v || undefined).optional(): '' reads as not sent.
+type OptionalIsoDateOrEmpty = Annotated[ZString, AfterValidator(_iso_or_empty), transform(_or_undefined)]
+
+
+class SetQuoteStatusSchema(ZodModel):
+  """POST /invoices/{id}/quote-status."""
+
+  status: QuoteStatusSchema
+  valid_until: OptionalIsoDateOrEmpty = OMIT
+
+
+def refine_rot_rut_line_completeness(document_type: str | None, items: list[Any], ctx: RefineCtx) -> None:
+  """Skattereduktion claim completeness at the invoice level: only real invoices book a deduction."""
+  if document_type and document_type != "invoice":
+    return
+  for issue in deduction_line_issues(items):
+    ctx.add(DEDUCTION_LINE_ERRORS[issue.code], ["items", issue.index, issue.field])
+
+
+def _delivery_country(value: str) -> str:
+  normalized = normalize_country_code(value)
+  if not is_assigned_country_code(normalized):
+    raise zod_issue("custom", "delivery_country must be an assigned ISO 3166-1 alpha-2 country code")
+  return normalized  # type: ignore[return-value]
+
+
+type DeliveryCountry = Annotated[ZString, regex(r"^[A-Za-z]{2}$", "delivery_country must be an ISO 3166-1 alpha-2 code"), AfterValidator(_delivery_country)]
+
+
+class InvoiceVatOverrideShape(ZodModel):
+  """Per-invoice VAT treatment (#2906), the pair the invoice schemas spread in: omitted = the customer decides
+  (create) or the draft keeps what it has (edit); null clears; sending either replaces both."""
+
+  vat_treatment: InvoiceVatTreatmentOverrideSchema | None = None
+  delivery_country: DeliveryCountry | None = None
+
+
+def _is_https_url(value: str) -> bool:
+  """new URL(v).protocol === 'https:' (a WHATWG parse that needs a host for the special https scheme)."""
+  from urllib.parse import urlsplit
+
+  trimmed = value.strip("\x00\x01\x02\x03\x04\x05\x06\x07\x08\t\n\x0b\x0c\r\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f ")
+  if not re.match(r"^https:", trimmed, re.IGNORECASE):
+    return False
+  try:
+    parts = urlsplit(re.sub(r"^https:[\\/]*", "https://", trimmed, flags=re.IGNORECASE))
+    return bool(parts.hostname)
+  except ValueError:
+    return False
+
+
+def _payment_link(value: str) -> str:
+  if value == "":
+    return value
+  max_len(2048).func(value)
+  if not _is_https_url(value):
+    raise zod_issue("custom", "Ogiltig betalningslänk (måste vara en https-adress)")
+  return value
+
+
+def _external_invoice_number(value: str) -> str:
+  if value == "":
+    return value
+  min_len(1).func(value)
+  return max_len(64).func(value)
+
+
+def _uuid_or_empty(value: str) -> str:
+  return literal_or(_uuid_check)(value)
+
+
+class _InvoiceHeaderFields(ZodModel):
+  """CreateInvoiceBaseSchema without save_as_draft (UpdateInvoiceSchema's .omit)."""
+
+  customer_id: Uuid
+  invoice_date: IsoDate
+  due_date: IsoDate
+  delivery_date: OptionalIsoDateOrEmpty = OMIT
+  currency: CurrencySchema
+  document_type: InvoiceDocumentTypeSchema = OMIT
+  # Quotes only: required when document_type is 'quote' (refine_quote_fields).
+  valid_until: OptionalIsoDateOrEmpty = OMIT
+  your_reference: ZString = OMIT
+  our_reference: ZString = OMIT
+  invoice_marking: Annotated[ZString, max_len(200)] = OMIT
+  notes: ZString = OMIT
+  payment_link_url: Annotated[ZString, AfterValidator(_payment_link), transform(_or_undefined)] = OMIT
+  payment_link_auto: ZBool = OMIT
+  qr_mode: InvoiceQrModeSchema | None = None
+  deduction_personnummer: Annotated[ZString, max_len(20)] = OMIT
+  deduction_housing_designation: Annotated[ZString, max_len(128)] = OMIT
+  deduction_apartment_number: Annotated[ZString, max_len(25)] = OMIT
+  deduction_brf_org_number: Annotated[ZString, AfterValidator(literal_or(_BRF_ORG_NUMBER)), transform(_or_undefined)] = OMIT
+  ore_rounding: ZBool = OMIT
+  default_dimensions: DimensionsBagSchema = OMIT
+  is_self_billed: ZBool = OMIT
+  external_invoice_number: Annotated[ZString, AfterValidator(_external_invoice_number), transform(_or_undefined)] = OMIT
+  self_billing_agreement_ref: Annotated[ZString, max_len(128), transform(_or_undefined)] = OMIT
+  received_date: OptionalIsoDateOrEmpty = OMIT
+  payment_cash_account_id: Annotated[ZString, AfterValidator(_uuid_or_empty), transform(_or_none)] | None = None
+  # InvoiceVatOverrideShape: omitted = the customer decides (create) or unchanged (edit); null clears.
+  vat_treatment: InvoiceVatTreatmentOverrideSchema | None = None
+  delivery_country: DeliveryCountry | None = None
+  items: Annotated[list[CreateInvoiceItemSchema], min_len(1, "At least one item is required")]
+
+
+def refine_quote_fields(document_type: str | None, valid_until: str | None, ctx: RefineCtx) -> None:
+  """A quote must say how long it is valid."""
+  if document_type == "quote" and not valid_until:
+    ctx.add("Giltig till (valid_until) krävs för en offert.", ["valid_until"])
+
+
+class _InvoiceRefinements(_InvoiceHeaderFields):
+  @model_validator(mode="after")
+  def _refine(self) -> Any:
+    ctx = RefineCtx()
+    refine_rot_rut_line_completeness(self.document_type, self.items, ctx)
+    refine_quote_fields(self.document_type, self.valid_until, ctx)
+    ctx.done()
+    return self
+
+
+class CreateInvoiceSchema(_InvoiceRefinements):
+  # Save as an unnumbered draft: no F-series number and no invoice.created event until finalized.
+  save_as_draft: ZBool = OMIT
+
+
+class UpdateInvoiceSchema(_InvoiceRefinements):
+  """Edit an existing DRAFT invoice in place: CreateInvoiceSchema minus save_as_draft."""
+
+
+class CreateCreditNoteSchema(ZodModel):
+  credited_invoice_id: Uuid
+  reason: ZString = OMIT
+
+
+# ── Preview ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+def _sane_or_empty(value: str) -> str:
+  if value == "":
+    return value
+  from api.common.invariants.iso_date import SANE_DATE_MESSAGE, is_sane_date_string
+
+  if not is_sane_date_string(value):
+    raise zod_issue("custom", SANE_DATE_MESSAGE)
+  return value
+
+
+# saneIsoDate.or('').nullish().transform(v => v || null): absent, null and '' all read as null.
+type PreviewDate = Annotated[ZString, AfterValidator(_sane_or_empty), transform(_or_none)] | None
+
+
+def _none() -> None:
+  return None
+
+
+class PreviewInvoiceItemSchema(ZodModel):
+  """One row of the invoice editor's live preview: CreateInvoiceItemSchema without its completeness rules."""
+
+  line_type: Literal["product", "text"] = OMIT
+  description: Annotated[ZString, max_len(2000)] | None = Field(default="")
+  quantity: ZNumber | None = Field(default=0)
+  unit: Annotated[ZString, max_len(64)] | None = Field(default="")
+  unit_price: ZNumber | None = Field(default=0)
+  discount_percent: Annotated[ZNumber, gte(0), lte(100)] | None = None
+  vat_rate: Annotated[ZNumber, gte(0), lte(100)] | None = None
+  deduction_type: DeductionTypeSchema | None = None
+  labor_hours: Annotated[ZNumber, gte(0)] | None = None
+  work_type: Annotated[ZString, max_len(64)] | None = None
+  housing_designation: Annotated[ZString, max_len(128)] | None = None
+  apartment_number: Annotated[ZString, max_len(32)] | None = None
+  brf_org_number: Annotated[ZString, max_len(32)] | None = None
+
+  @model_validator(mode="after")
+  def _defaults(self) -> "PreviewInvoiceItemSchema":
+    # .nullish().transform(v => v ?? default): an explicit null reads as the default too.
+    for name, default in (("description", ""), ("quantity", 0), ("unit", ""), ("unit_price", 0)):
+      if getattr(self, name) is None:
+        object.__setattr__(self, name, default)
+    return self
+
+
+def _qr_mode_or_empty(value: Any) -> Any:
+  if value == "" or value in ("auto", "bank_app", "swish", "payment_link", "none"):
+    return value or None
+  raise zod_issue("invalid_union", "Invalid input")
+
+
+class InvoicePreviewSchema(ZodModel):
+  """POST /invoices/preview-pdf: the editor's draft as it is now, rendered without being saved."""
+
+  customer_id: Annotated[ZString, AfterValidator(_uuid_or_empty), transform(_or_none)] | None = Field(default_factory=_none)
+  credited_invoice_id: Uuid | None = None
+  document_type: InvoiceDocumentTypeSchema = OMIT
+  invoice_number: Annotated[ZString, max_len(64)] | None = None
+  invoice_date: PreviewDate = Field(default_factory=_none)
+  due_date: PreviewDate = Field(default_factory=_none)
+  delivery_date: PreviewDate = Field(default_factory=_none)
+  valid_until: PreviewDate = Field(default_factory=_none)
+  currency: CurrencySchema = OMIT
+  your_reference: Annotated[ZString, max_len(500)] | None = None
+  our_reference: Annotated[ZString, max_len(500)] | None = None
+  invoice_marking: Annotated[ZString, max_len(200)] | None = None
+  notes: Annotated[ZString, max_len(10000)] | None = None
+  payment_link_url: Annotated[ZString, max_len(2048)] | None = None
+  payment_cash_account_id: Annotated[ZString, AfterValidator(_uuid_or_empty), transform(_or_none)] | None = Field(default_factory=_none)
+  qr_mode: Annotated[Any, AfterValidator(_qr_mode_or_empty)] | None = Field(default_factory=_none)
+  ore_rounding: ZBool | None = None
+  vat_treatment: InvoiceVatTreatmentOverrideSchema | None = None
+  delivery_country: DeliveryCountry | None = None
+  deduction_personnummer: Annotated[ZString, max_len(20)] | None = None
+  deduction_housing_designation: Annotated[ZString, max_len(128)] | None = None
+  deduction_apartment_number: Annotated[ZString, max_len(25)] | None = None
+  deduction_brf_org_number: Annotated[ZString, max_len(32)] | None = None
+  items: Annotated[list[PreviewInvoiceItemSchema], max_len(1000)] = Field(default_factory=list)
+
+
+INVOICE_EMAIL_SUBJECT_MAX_LENGTH = 200
+INVOICE_EMAIL_BODY_MAX_LENGTH = 5000
+
+
+class InvoiceEmailOverrideShape(ZodModel):
+  """InvoiceEmailOverrideShape: this send's own email subject and message (never stored on the invoice)."""
+
+  email_subject: Annotated[ZString, max_len(INVOICE_EMAIL_SUBJECT_MAX_LENGTH)] | None = None
+  email_body: Annotated[ZString, max_len(INVOICE_EMAIL_BODY_MAX_LENGTH)] | None = None
+
+
+class InvoiceEmailPreviewSchema(InvoicePreviewSchema, InvoiceEmailOverrideShape):
+  """POST /invoices/preview-email: the preview draft plus this send's own texts."""
+
+
+# ── Rot/rut begäran om utbetalning ───────────────────────────────────────────────────────────────────────────
+
+
+class RotRutPayoutFileSchema(ZodModel):
+  deduction_type: HusDeductionTypeSchema
+  invoice_ids: Annotated[list[Uuid], min_len(1), max_len(500)]
+  name: Annotated[ZString, min_len(1), max_len(16)] = OMIT
+
+
+class RotRutRequestPatchSchema(ZodModel):
+  status: Literal["submitted", "paid", "partially_paid", "rejected", "cancelled"]
+  decided_total: NonNegativeAmount = OMIT
+
+
+class RotRutSettleSchema(ZodModel):
+  payment_date: IsoDate
+  amount: Annotated[ZNumber, gt(0)] = OMIT
+  bank_account: Annotated[ZString, regex(r"^19\d{2}$", "Bankkontot måste vara ett BAS 19xx-konto")] = OMIT
+
+
+class RotRutReclaimSchema(ZodModel):
+  booking_date: IsoDate
+
+
+class RotRutLinkVoucherSchema(ZodModel):
+  journal_entry_id: Uuid
+  request_ids: Annotated[list[Uuid], max_len(10)] = OMIT
+  dry_run: ZBool = OMIT
+
+
+class _BeslutArende(ZodModel):
+  personnummer: Annotated[ZString, regex(r"^\d{12}$")]
+  fakturanummer: Annotated[ZString, max_len(20)] = OMIT
+  godkantBelopp: Annotated[ZInt, gte(0)]
+
+
+class _Beslut(ZodModel):
+  namn: Annotated[ZString, min_len(1)]
+  referensnummer: Annotated[ZString, regex(r"^\d{11}(-\d+)?$")]
+  arenden: Annotated[list[_BeslutArende], min_len(1)]
+
+
+class RotRutBeslutFileSchema(ZodModel):
+  """The beslutsfil JSON downloaded from Skatteverkets rot/rut e-tjänst."""
+
+  version: ZString
+  utforare: Annotated[ZString, regex(r"^\d{10,12}$")]
+  beslut: Annotated[list[_Beslut], min_len(1)]
+
+
+# ── Articles ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+type ArticleTypeSchema = Literal["vara", "tjanst"]
+
+
+def _housework_type(value: str | None) -> Any:
+  if value is None:
+    return value
+  if value.strip() == "":
+    return None
+  normalized = normalize_housework_type(value)
+  if not normalized:
+    raise zod_issue("custom", f"Ogiltig arbetstyp för skattereduktion. Tillåtna värden: {', '.join(ARTICLE_HOUSEWORK_TYPE_VALUES)}")
+  return normalized
+
+
+# articles.housework_type: an arbetstypskod or the bare kind ROT / RUT, stored upper-case; '' clears to null.
+type HouseworkTypeSchema = Annotated[ZString, max_len(64), AfterValidator(_housework_type)] | None
+
+
+class _ArticleFields(ZodModel):
+  name: Annotated[ZString, min_len(1, "Article name is required"), max_len(200)]
+  type: ArticleTypeSchema = OMIT
+  unit: Annotated[ZString, min_len(1), max_len(32)] = OMIT
+  price_excl_vat: NonNegativeAmount
+  vat_rate: VatRatePercent = OMIT
+  currency: CurrencySchema = OMIT
+  revenue_account: InvoicePostingAccount | None = None
+  cost_price: NonNegativeAmount | None = None
+  ean: Annotated[ZString, max_len(32)] | None = None
+  housework_type: HouseworkTypeSchema = None
+  name_en: Annotated[ZString, max_len(200)] | None = None
+  notes: Annotated[ZString, max_len(2000)] | None = None
+  article_number: Annotated[ZString, max_len(64)] | None = None
+
+
+class CreateArticleSchema(_ArticleFields):
+  pass
+
+
+class UpdateArticleSchema(ZodModel):
+  """CreateArticleSchema.partial() plus the soft-delete flag."""
+
+  name: Annotated[ZString, min_len(1, "Article name is required"), max_len(200)] = OMIT
+  type: ArticleTypeSchema = OMIT
+  unit: Annotated[ZString, min_len(1), max_len(32)] = OMIT
+  price_excl_vat: NonNegativeAmount = OMIT
+  vat_rate: VatRatePercent = OMIT
+  currency: CurrencySchema = OMIT
+  revenue_account: InvoicePostingAccount | None = None
+  cost_price: NonNegativeAmount | None = None
+  ean: Annotated[ZString, max_len(32)] | None = None
+  housework_type: HouseworkTypeSchema = None
+  name_en: Annotated[ZString, max_len(200)] | None = None
+  notes: Annotated[ZString, max_len(2000)] | None = None
+  article_number: Annotated[ZString, max_len(64)] | None = None
+  active: ZBool = OMIT
+
+
+# ── Self-billing received (mottagen självfaktura, ML 17 kap 15§) ─────────────────────────────────────────────
+
+
+class SelfBillingInvoiceItemSchema(ZodModel):
+  description: Annotated[ZString, min_len(1, "Item description is required")]
+  quantity: Annotated[ZNumber, gt(0, "Quantity must be positive")]
+  unit: Annotated[ZString, min_len(1, "Unit is required")] = "st"
+  unit_price: ZNumber
+  vat_rate: VatRatePercent = OMIT
+
+
+class CreateSelfBillingInvoiceSchema(ZodModel):
+  customer_id: Uuid
+  external_invoice_number: Annotated[ZString, min_len(1, "External invoice number is required"), max_len(64)]
+  self_billing_agreement_ref: Annotated[ZString, max_len(128)] = OMIT
+  invoice_date: IsoDate
+  received_date: IsoDate
+  due_date: IsoDate
+  currency: CurrencySchema
+  notes: ZString = OMIT
+  items: Annotated[list[SelfBillingInvoiceItemSchema], min_len(1, "At least one item is required")]
+
+
+# ── Recurring invoice schedules ──────────────────────────────────────────────────────────────────────────────
+
+
+class RecurringScheduleItemSchema(ZodModel):
+  line_type: Literal["product", "text"] = OMIT
+  description: Annotated[ZString, max_len(2000)]
+  quantity: ZNumber
+  unit: ZString = "st"
+  unit_price: ZNumber
+  # Swedish VAT rates per ML 17 kap 24§ p.9; null = the customer's default rate.
+  vat_rate: VatRatePercent | None = None
+  dimensions: DimensionsBagSchema = OMIT
+
+  @model_validator(mode="after")
+  def _refine(self) -> "RecurringScheduleItemSchema":
+    if self.line_type == "text":
+      return self
+    ctx = RefineCtx()
+    if len(self.description.strip()) == 0:
+      ctx.add("Item description is required", ["description"])
+    if self.quantity <= 0:
+      ctx.add("Quantity must be positive", ["quantity"])
+    if len(self.unit.strip()) == 0:
+      ctx.add("Unit is required", ["unit"])
+    ctx.done()
+    return self
+
+
+def require_billable_recurring_line(items: list[Any] | None, ctx: RefineCtx) -> None:
+  """A schedule needs something to bill: text rows alone make an empty invoice."""
+  if items is not None and not any(item.line_type != "text" for item in items):
+    ctx.add("At least one billable (non-text) line is required", ["items"])
+
+
+class CreateRecurringScheduleObjectSchema(ZodModel):
+  customer_id: Uuid
+  name: Annotated[ZString, min_len(1, "Schedule name is required"), max_len(200)]
+  day_of_month: Annotated[ZInt, gte(1), lte(31)]
+  interval_months: Annotated[ZInt, gte(1), lte(12)] = 1
+  send_hour: Annotated[ZInt, gte(0), lte(23)] = 8
+  payment_terms_days: Annotated[ZInt, gte(0), lte(90)] = 30
+  currency: CurrencySchema = "SEK"
+  your_reference: ZString = OMIT
+  our_reference: ZString = OMIT
+  notes: ZString = OMIT
+  auto_send: ZBool = False
+  default_dimensions: DimensionsBagSchema = OMIT
+  start_date: IsoDate = OMIT
+  period_start: IsoDate | None = None
+  items: Annotated[list[RecurringScheduleItemSchema], min_len(1, "At least one item is required")]
+
+
+def refine_create_recurring_schedule(data: CreateRecurringScheduleObjectSchema, ctx: RefineCtx) -> None:
+  require_billable_recurring_line(data.items, ctx)
+  if not data.period_start and mentions_period_placeholder([data.notes, *(item.description for item in data.items)]):
+    ctx.add(PERIOD_PLACEHOLDER_REQUIRES_START_MESSAGE, ["period_start"])
+
+
+class CreateRecurringScheduleSchema(CreateRecurringScheduleObjectSchema):
+  @model_validator(mode="after")
+  def _refine(self) -> "CreateRecurringScheduleSchema":
+    ctx = RefineCtx()
+    refine_create_recurring_schedule(self, ctx)
+    ctx.done()
+    return self
+
+
+class UpdateRecurringScheduleObjectSchema(ZodModel):
+  customer_id: Uuid = OMIT
+  name: Annotated[ZString, min_len(1), max_len(200)] = OMIT
+  day_of_month: Annotated[ZInt, gte(1), lte(31)] = OMIT
+  interval_months: Annotated[ZInt, gte(1), lte(12)] = OMIT
+  send_hour: Annotated[ZInt, gte(0), lte(23)] = OMIT
+  payment_terms_days: Annotated[ZInt, gte(0), lte(90)] = OMIT
+  currency: CurrencySchema = OMIT
+  your_reference: ZString | None = None
+  our_reference: ZString | None = None
+  notes: ZString | None = None
+  auto_send: ZBool = OMIT
+  status: Literal["active", "paused"] = OMIT
+  next_run_date: IsoDate = OMIT
+  default_dimensions: DimensionsBagSchema = OMIT
+  period_start: IsoDate | None = None
+  items: Annotated[list[RecurringScheduleItemSchema], min_len(1)] = OMIT
+
+
+def refine_update_recurring_schedule(data: UpdateRecurringScheduleObjectSchema, ctx: RefineCtx) -> None:
+  require_billable_recurring_line(data.items if "items" in data.model_fields_set else None, ctx)
+
+
+class UpdateRecurringScheduleSchema(UpdateRecurringScheduleObjectSchema):
+  @model_validator(mode="after")
+  def _refine(self) -> "UpdateRecurringScheduleSchema":
+    ctx = RefineCtx()
+    refine_update_recurring_schedule(self, ctx)
+    ctx.done()
+    return self
+
+
+# ── Payments, issuance and send ──────────────────────────────────────────────────────────────────────────────
+
+
+class _PaymentLine(ZodModel):
+  account_number: AccountNumber
+  debit_amount: NonNegativeAmount = 0
+  credit_amount: NonNegativeAmount = 0
+  line_description: ZString = OMIT
+  dimensions: DimensionsBagSchema = OMIT
+
+
+class MarkInvoicePaidLineSchema(_PaymentLine):
+  @model_validator(mode="after")
+  def _single_side(self) -> "MarkInvoicePaidLineSchema":
+    ctx = RefineCtx()
+    if not is_single_sided_line(self):
+      ctx.add(SINGLE_SIDED_LINE_MESSAGE)
+    ctx.done()
+    return self
+
+
+class MarkInvoicePaidSchema(ZodModel):
+  payment_date: IsoDate = OMIT
+  exchange_rate_difference: ZNumber = OMIT
+  notes: ZString = OMIT
+  lines: Annotated[list[MarkInvoicePaidLineSchema], min_len(2)] = OMIT
+  # Bypass the duplicate-payment guard after the user reviewed the candidates.
+  force: ZBool = OMIT
+
+
+class MarkInvoiceSentSchema(ZodModel):
+  # User-edited issuance lines; the single-side rule is parseCustomIssuanceLines' (see the TS for why).
+  lines: Annotated[list[_PaymentLine], min_len(2)] = OMIT
+
+
+class InvoicesBulkBookSchema(ZodModel):
+  ids: Annotated[list[Uuid], min_len(1), max_len(200)]
+
+
+class SendInvoiceSchema(MarkInvoiceSentSchema, InvoiceEmailOverrideShape):
+  additional_cc: InvoiceEmailAddressList = OMIT
+  additional_bcc: InvoiceEmailAddressList = OMIT
+
+  @model_validator(mode="after")
+  def _refine(self) -> "SendInvoiceSchema":
+    ctx = RefineCtx()
+    if len(self.additional_cc or []) + len(self.additional_bcc or []) > MAX_INVOICE_EMAIL_COPY_RECIPIENTS:
+      ctx.add(f"Högst {MAX_INVOICE_EMAIL_COPY_RECIPIENTS} extra kopiemottagare är tillåtna totalt", ["additional_cc"])
+    ctx.done()
+    return self

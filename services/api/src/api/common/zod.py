@@ -24,9 +24,9 @@ from dataclasses import dataclass
 from functools import cache
 from typing import Annotated, Any, Literal, Union, get_args, get_origin
 
-from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, PydanticUserError, Strict, TypeAdapter, ValidationError
+from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, PydanticUserError, Strict, TypeAdapter, ValidationError, model_validator
 from pydantic.fields import FieldInfo
-from pydantic_core import PydanticCustomError
+from pydantic_core import InitErrorDetails, PydanticCustomError
 
 type ZodCode = Literal[
   "invalid_type", "too_small", "too_big", "invalid_format", "invalid_value", "not_multiple_of", "unrecognized_keys", "invalid_union", "custom"
@@ -63,9 +63,62 @@ def zod_issue(code: str, message: str, *, path: Sequence[str | int] = ()) -> Pyd
 
 
 class ZodModel(BaseModel):
-  """z.object(): unknown keys stripped, no coercion."""
+  """z.object(): unknown keys stripped, no coercion. A field whose transform returned `UNDEFINED` (Zod's
+  `.transform(v => v || undefined)`) reads as None and is absent from the parse output, as the key is in Zod's."""
 
   model_config = ConfigDict(strict=True, extra="ignore")
+
+  @model_validator(mode="after")
+  def _drop_undefined(self) -> Any:
+    for name in list(self.model_fields_set):
+      if getattr(self, name, None) is UNDEFINED:
+        object.__setattr__(self, name, None)
+        self.model_fields_set.discard(name)
+    return self
+
+
+class _Undefined:
+  """JS `undefined` returned by a field transform; ZodModel turns it into an absent key."""
+
+  _instance: "_Undefined | None" = None
+
+  def __new__(cls) -> "_Undefined":
+    if cls._instance is None:
+      cls._instance = super().__new__(cls)
+    return cls._instance
+
+  def __repr__(self) -> str:
+    return "UNDEFINED"
+
+  def __bool__(self) -> bool:
+    return False
+
+
+UNDEFINED: Any = _Undefined()
+
+
+def transform(fn: Callable[[Any], Any]) -> AfterValidator:
+  """.transform(fn) on a field; `fn` may return UNDEFINED to drop the key."""
+  return AfterValidator(fn)
+
+
+class RefineCtx:
+  """ctx.addIssue() of a .superRefine()/.refine() on an object: collect every issue, then `done()` raises them
+  together (Zod reports all of them, in order)."""
+
+  def __init__(self) -> None:
+    self.issues: list[tuple[str, str, tuple[str | int, ...]]] = []
+
+  def add(self, message: str, path: Sequence[str | int] = (), code: str = "custom") -> None:
+    self.issues.append((code, message, tuple(path)))
+
+  def done(self) -> None:
+    if not self.issues:
+      return
+    raise ValidationError.from_exception_data(
+      "refine",
+      [InitErrorDetails(type=PydanticCustomError(code, message, {"zod_path": []}), loc=path, input=None) for code, message, path in self.issues],
+    )
 
 
 # `.optional()` on a field that is not `.nullable()`: `name: ZString = OMIT`. Absent stays absent (the default is
@@ -695,6 +748,9 @@ def zod_output(value: Any) -> Any:
 
 __all__ = [
   "OMIT",
+  "UNDEFINED",
+  "RefineCtx",
+  "transform",
   "SafeParseResult",
   "TypeMessage",
   "ZBool",
