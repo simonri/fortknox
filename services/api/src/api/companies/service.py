@@ -1,5 +1,6 @@
 """Company services. Stubs for the parts other modules need before tenancy is ported (PLAN 4.10)."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal, get_args
@@ -191,3 +192,96 @@ def resolve_company_selection(
   None when every membership is ticked and none is read-only (an unrestricted key); the default company is the
   active one when ticked, else the first ticked in picker order."""
   raise PortStub("src/lib/company/company-picker.ts:resolveCompanySelection")
+
+
+# --- Brand resolution by host and trusted application origins (src/lib/branding/resolve.ts,
+# src/lib/domains/trusted-app-origin.ts), stubbed for auth.api.01's signup gate, auth links and OAuth flows. ---
+
+
+@dataclass(frozen=True, slots=True)
+class BrandResult:
+  """resolveBrandResultByHost's answer: the brand serving a host, or None, and whether the lookup itself failed (a
+  security caller must not read a transient error as an unbranded host)."""
+
+  brand: Brand | None
+  lookup_failed: bool
+
+
+def normalize_host(host: str) -> str:
+  """A Host header value in brands.domain's shape: lowercase hostname, no port, no trailing dot."""
+  raise PortStub("src/lib/branding/resolve.ts:normalizeHost")
+
+
+async def resolve_brand_by_host(host: str) -> Brand | None:
+  """The brand serving `host`, or None for unknown hosts (the canonical domain included)."""
+  raise PortStub("src/lib/branding/resolve.ts:resolveBrandByHost")
+
+
+async def resolve_brand_result_by_host(host: str) -> BrandResult:
+  """Brand resolution that tells "this host has no brand" from "the lookup failed"."""
+  raise PortStub("src/lib/branding/resolve.ts:resolveBrandResultByHost")
+
+
+class BrandLookupFailedError(Exception):
+  """trusted-app-origin.ts BrandLookupFailedError: the brands table could not be read while deciding whether a host
+  may carry an auth link (code TRANSIENT_ERROR, status 503). A class stub (RULINGS ruling 1): tenancy keeps it."""
+
+  code = "TRANSIENT_ERROR"
+  status = 503
+
+  def __init__(self, host: str) -> None:
+    super().__init__(f"brand lookup failed for host {host}")
+    self.host = host
+
+
+type OnLookupFailure = Literal["throw", "canonical"]
+
+
+def get_canonical_app_origin() -> str:
+  """The configured canonical application origin (path, query and fragment discarded)."""
+  raise PortStub("src/lib/domains/trusted-app-origin.ts:getCanonicalAppOrigin")
+
+
+async def resolve_trusted_app_origin(candidate: str | None, *, on_lookup_failure: OnLookupFailure = "throw") -> str:
+  """A request host (or browser origin) as an application origin: the canonical origin, a local host on a local
+  canonical, this deployment's own hosts, or https://<brand domain>; anything else the canonical origin. Raises
+  BrandLookupFailedError when the brands table cannot be read, unless on_lookup_failure='canonical'."""
+  raise PortStub("src/lib/domains/trusted-app-origin.ts:resolveTrustedAppOrigin")
+
+
+def request_host(headers: Mapping[str, str], url: str) -> str | None:
+  """The host a request was addressed to at the public edge: x-forwarded-host, else Host, else the URL's host."""
+  raise PortStub("src/lib/domains/trusted-app-origin.ts:requestHost")
+
+
+async def resolve_request_app_origin(headers: Mapping[str, str], url: str, *, on_lookup_failure: OnLookupFailure = "throw") -> str:
+  """resolve_trusted_app_origin(request_host(...))."""
+  raise PortStub("src/lib/domains/trusted-app-origin.ts:resolveRequestAppOrigin")
+
+
+async def build_password_reset_redirect_to(host: str | None) -> str:
+  """`<trusted origin>/auth/callback?next=/reset-password`."""
+  raise PortStub("src/lib/domains/trusted-app-origin.ts:buildPasswordResetRedirectTo")
+
+
+# --- Post-login landing and byrå-team invites (src/lib/company/landing-server.ts, pending-invites.ts). ---
+
+
+async def resolve_landing_destination(session: AsyncSession, user_id: UUID, host: str) -> Literal["/clients", "/"]:
+  """WL-14: '/clients' for a byrå owner/admin on their byrå's home domain, '/' for everyone else."""
+  raise PortStub("src/lib/company/landing-server.ts:resolveLandingDestination")
+
+
+@dataclass(frozen=True, slots=True)
+class TeamInviteAcceptOutcome:
+  """pending-invites.ts TeamInviteAcceptOutcome: status accepted (with team_id, team_name), already_member, invalid,
+  expired, wrong_email or error."""
+
+  status: Literal["accepted", "already_member", "invalid", "expired", "wrong_email", "error"]
+  team_id: str | None = None
+  team_name: str | None = None
+
+
+async def accept_pending_team_invite_by_token(session: AsyncSession, user_id: UUID, email: str | None, token: str) -> TeamInviteAcceptOutcome:
+  """Accept a pending byrå-team invitation from a raw invite token. Never raises."""
+  raise PortStub("src/lib/company/pending-invites.ts:acceptPendingTeamInviteByToken")

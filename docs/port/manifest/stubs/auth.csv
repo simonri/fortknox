@@ -3,3 +3,14 @@ api.companies.service.list_user_companies_for_picker,tenancy,auth.api.01,src/lib
 api.companies.service.resolve_company_selection,tenancy,auth.api.01,src/lib/company/company-picker.ts:resolveCompanySelection
 api.events.bus.emit,events,auth.api.01,src/lib/events/bus.ts:eventBus.emit
 api.mail.service.prepare_grant_revocation,channels,auth.api.01,src/lib/mail-search/service.ts:prepareGrantRevocation
+api.companies.service.normalize_host,tenancy,auth.api.01,src/lib/branding/resolve.ts:normalizeHost
+api.companies.service.resolve_brand_by_host,tenancy,auth.api.01,src/lib/branding/resolve.ts:resolveBrandByHost
+api.companies.service.resolve_brand_result_by_host,tenancy,auth.api.01,src/lib/branding/resolve.ts:resolveBrandResultByHost (with the BrandResult dataclass)
+api.companies.service.BrandLookupFailedError,tenancy,auth.api.01,src/lib/domains/trusted-app-origin.ts:BrandLookupFailedError (class value stub; pinned by test_tenancy_stub_values.py)
+api.companies.service.get_canonical_app_origin,tenancy,auth.api.01,src/lib/domains/trusted-app-origin.ts:getCanonicalAppOrigin
+api.companies.service.resolve_trusted_app_origin,tenancy,auth.api.01,src/lib/domains/trusted-app-origin.ts:resolveTrustedAppOrigin
+api.companies.service.request_host,tenancy,auth.api.01,src/lib/domains/trusted-app-origin.ts:requestHost
+api.companies.service.resolve_request_app_origin,tenancy,auth.api.01,src/lib/domains/trusted-app-origin.ts:resolveRequestAppOrigin
+api.companies.service.build_password_reset_redirect_to,tenancy,auth.api.01,src/lib/domains/trusted-app-origin.ts:buildPasswordResetRedirectTo
+api.companies.service.resolve_landing_destination,tenancy,auth.api.01,src/lib/company/landing-server.ts:resolveLandingDestination
+api.companies.service.accept_pending_team_invite_by_token,tenancy,auth.api.01,src/lib/company/pending-invites.ts:acceptPendingTeamInviteByToken (with the TeamInviteAcceptOutcome dataclass)

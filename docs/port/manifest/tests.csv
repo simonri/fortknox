@@ -6,7 +6,7 @@ src/app/(auth)/auth/callback/__tests__/email-change-stock-links.test.ts,test,aut
 src/app/(auth)/auth/callback/__tests__/route.test.ts,test,auth,18,388,todo,with the callback route (see its row)
 src/app/(auth)/login/__tests__/password-reset-redirect.test.ts,test,auth,1,20,todo,
 src/app/(auth)/register/__tests__/invite-email-prefill.test.ts,test,auth,15,199,todo,
-src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,test,auth,19,365,todo,with invite-handoff.ts
+src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,test,auth,19,365,done,"apps/web/src/lib/auth/invite-handoff.test.ts; cases 13/19 (the 5 page-wiring cases and the per-locale wording case read reset-password/page.tsx and the message catalogues, which auth.web.01 ports and tests)"
 src/app/(dashboard)/__tests__/detail-loading-states.test.ts,test,web_shell,2,41,todo,
 src/app/(onboarding)/onboarding/__tests__/page.test.ts,test,onboarding,11,174,todo,
 src/app/(onboarding)/onboarding/__tests__/team-attachment.test.ts,test,onboarding,2,61,todo,
@@ -1273,10 +1273,10 @@ src/lib/articles/__tests__/sort.test.ts,test,parties,8,71,todo,
 src/lib/auth/__tests__/api-keys.test.ts,test,auth,49,576,done,services/api/src/api/tests/auth/test_api_keys.py; cases 49/49 (+6 for the RPC port on Postgres and its Redis window)
 src/lib/auth/__tests__/api-mfa-gate.test.ts,test,auth,6,47,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
 src/lib/auth/__tests__/bankid.test.ts,test,auth,16,131,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 16/16
-src/lib/auth/__tests__/brand-signup-gate.test.ts,test,auth,20,317,todo,subject brand-signup-gate.ts (auth.api.02) ports with signup; needs tenancy's brand resolution stubs
+src/lib/auth/__tests__/brand-signup-gate.test.ts,test,auth,20,317,done,"services/api/src/api/tests/auth/test_brand_signup_gate.py; cases 20/20 (real brands, allowlist and invitation rows; tenancy's brand resolution as a double)"
 src/lib/auth/__tests__/browser-session-cookies.test.ts,test,auth,7,73,replaced,cases 0/7: the sb-* cookie hygiene has no Auth0 counterpart (the SPA SDK's session is not in document.cookie)
 src/lib/auth/__tests__/classify-auth-error.test.ts,test,auth,5,61,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 5/5
-src/lib/auth/__tests__/consume-invite-cookie.test.ts,test,auth,23,316,todo,subject consume-invite-cookie.ts (auth.api.02) ports with the callback
+src/lib/auth/__tests__/consume-invite-cookie.test.ts,test,auth,23,316,done,apps/web/src/lib/auth/consume-invite-cookie.test.ts; cases 23/23 (the injected post in place of the stubbed fetch)
 src/lib/auth/__tests__/cron.test.ts,test,auth,6,64,done,services/api/src/api/tests/auth/test_cron.py; cases 6/6
 src/lib/auth/__tests__/email-change-claim.pg.test.ts,pg_test,channels,10,176,todo,claim_email_change_request is a channels row (db_objects); ports with account/email
 src/lib/auth/__tests__/generated-password.test.ts,test,auth,10,178,done,services/api/src/api/tests/auth/test_generated_password.py; cases 10/10
@@ -1287,9 +1287,9 @@ src/lib/auth/__tests__/login-method.test.ts,test,auth,4,36,done,apps/web/src/lib
 src/lib/auth/__tests__/mfa.test.ts,test,auth,10,78,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 10/10
 src/lib/auth/__tests__/oauth-allowlist.test.ts,test,auth,22,312,replaced,cases 0/22: the MCP OAuth client registration allowlist is Auth0's (PLAN 4.4 Auth0 DCR); nothing in Fortknox registers MCP clients
 src/lib/auth/__tests__/oauth-codes.test.ts,test,auth,11,145,done,services/api/src/api/tests/auth/test_oauth_codes.py; cases 11/11
-src/lib/auth/__tests__/oauth-flow-binding.test.ts,test,auth,12,216,todo,"subject oauth-flow-binding.ts (auth.api.02) is used by the integration OAuth callbacks (Stripe, Zettle, Enable Banking, WooCommerce); not MCP-only, so it is ported, not replaced"
-src/lib/auth/__tests__/oauth-flows.test.ts,test,auth,22,368,todo,"subject oauth-flows.ts + oauth-flow-crypto.ts (auth.api.02), used by the Skatteverket and Zettle integrations; needs tenancy's resolveBrandByHost stub"
-src/lib/auth/__tests__/rate-limit-http.test.ts,test,auth,11,198,todo,"subject rate-limit-http.ts (auth.api.02, Upstash): port onto Redis with platform's api.rate_limit"
+src/lib/auth/__tests__/oauth-flow-binding.test.ts,test,auth,12,216,done,services/api/src/api/tests/auth/test_oauth_flow_binding.py; cases 12/12 (tenancy's trusted-origin resolution as a double)
+src/lib/auth/__tests__/oauth-flows.test.ts,test,auth,22,368,done,services/api/src/api/tests/auth/test_oauth_flows.py; cases 22/22 (real oauth_flows rows in place of the recorded query chain; tenancy's brand lookup as a double)
+src/lib/auth/__tests__/rate-limit-http.test.ts,test,auth,11,198,done,"services/api/src/api/tests/auth/test_rate_limit_http.py; cases 7/11 (the 4 'credential names' cases choose between Upstash's three REST credential pairs, which have no counterpart: the limiter uses Fortknox's one Redis setting)"
 src/lib/auth/__tests__/require-auth.test.ts,test,auth,26,427,done,"services/api/src/api/tests/auth/test_require_auth.py; cases 26/26 (the getClaims/getUser fallback cases as Auth0 JWT pinning and outage cases, DECISIONS 2026-11-15; +6 for the has_verified_factor claim and erased accounts)"
 src/lib/auth/__tests__/require-write.test.ts,test,auth,20,261,done,services/api/src/api/tests/auth/test_require_write.py; cases 20/20
 src/lib/auth/__tests__/safe-return-to.test.ts,test,auth,14,85,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 14/14
@@ -1297,7 +1297,7 @@ src/lib/auth/__tests__/scope-catalog.test.ts,test,auth,14,158,done,services/api/
 src/lib/auth/__tests__/scopes.test.ts,test,auth,8,47,done,services/api/src/api/tests/auth/test_scope_catalog.py; cases 8/8
 src/lib/auth/__tests__/session-timeout-shared.test.ts,test,auth,6,71,done,apps/web/src/lib/auth/session-timeout-shared.test.ts; cases 6/6
 src/lib/auth/__tests__/session-timeout.test.ts,test,auth,22,330,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 22/22
-src/lib/auth/__tests__/turnstile.test.ts,test,auth,8,143,todo,"5 unit cases are a direct copy into apps/web/src/lib/auth; 3 contract cases read the login/register/sandbox pages, Docker and the message catalogues, which land with auth.web.01"
+src/lib/auth/__tests__/turnstile.test.ts,test,auth,8,143,done,"apps/web/src/lib/auth/turnstile.test.ts; cases 5/8 (the 3 integration-contract cases read the login/register/sandbox pages, Docker files and message catalogues, which auth.web.01 ports and tests)"
 src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts,pg_test,platform,9,266,done,"services/api/src/api/tests/auth/test_unlink_old_address_identities.py; cases 9/9 (identities in the identity provider, audit entry in the auth/audit log; +1 for the case-only change)"
 src/lib/auth/__tests__/webmail-search.test.ts,test,auth,10,78,done,apps/web/src/lib/auth/webmail-search.test.ts; cases 10/10
 src/lib/bank-sync/__tests__/bank-search.test.ts,test,banking,17,129,todo,

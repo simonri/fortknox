@@ -146,16 +146,16 @@ tests,src/app/api/auth/password-reset/__tests__/route.test.ts,todo,with password
 files,src/app/api/auth/signup/route.ts,todo,"GoTrue flow; Auth0 Universal Login (PLAN 4.4) takes the sign-in itself, the surviving behavior needs an Auth0 Action -> API endpoint design: Auth0 /dbconnections/signup through api.auth.identity behind brand-signup-gate, Turnstile verified server-side, Auth0's duplicate answer mapped to status 'duplicate'"
 files,src/app/api/auth/signup/__tests__/route.test.ts,todo,with signup
 tests,src/app/api/auth/signup/__tests__/route.test.ts,todo,with signup
-files,src/lib/auth/__tests__/brand-signup-gate.test.ts,todo,subject brand-signup-gate.ts (auth.api.02) ports with signup; needs tenancy's brand resolution stubs
-tests,src/lib/auth/__tests__/brand-signup-gate.test.ts,todo,subject brand-signup-gate.ts (auth.api.02) ports with signup; needs tenancy's brand resolution stubs
+files,src/lib/auth/__tests__/brand-signup-gate.test.ts,done,"services/api/src/api/tests/auth/test_brand_signup_gate.py; cases 20/20 (real brands, allowlist and invitation rows; tenancy's brand resolution as a double)"
+tests,src/lib/auth/__tests__/brand-signup-gate.test.ts,done,"services/api/src/api/tests/auth/test_brand_signup_gate.py; cases 20/20 (real brands, allowlist and invitation rows; tenancy's brand resolution as a double)"
 files,src/lib/auth/__tests__/consume-invite-cookie.test.ts,done,apps/web/src/lib/auth/consume-invite-cookie.test.ts; cases 23/23 (the injected post in place of the stubbed fetch)
 tests,src/lib/auth/__tests__/consume-invite-cookie.test.ts,done,apps/web/src/lib/auth/consume-invite-cookie.test.ts; cases 23/23 (the injected post in place of the stubbed fetch)
-files,src/lib/auth/__tests__/oauth-flow-binding.test.ts,todo,"subject oauth-flow-binding.ts (auth.api.02) is used by the integration OAuth callbacks (Stripe, Zettle, Enable Banking, WooCommerce); not MCP-only, so it is ported, not replaced"
-tests,src/lib/auth/__tests__/oauth-flow-binding.test.ts,todo,"subject oauth-flow-binding.ts (auth.api.02) is used by the integration OAuth callbacks (Stripe, Zettle, Enable Banking, WooCommerce); not MCP-only, so it is ported, not replaced"
-files,src/lib/auth/__tests__/oauth-flows.test.ts,todo,"subject oauth-flows.ts + oauth-flow-crypto.ts (auth.api.02), used by the Skatteverket and Zettle integrations; needs tenancy's resolveBrandByHost stub"
-tests,src/lib/auth/__tests__/oauth-flows.test.ts,todo,"subject oauth-flows.ts + oauth-flow-crypto.ts (auth.api.02), used by the Skatteverket and Zettle integrations; needs tenancy's resolveBrandByHost stub"
-files,src/lib/auth/__tests__/rate-limit-http.test.ts,todo,"subject rate-limit-http.ts (auth.api.02, Upstash): port onto Redis with platform's api.rate_limit"
-tests,src/lib/auth/__tests__/rate-limit-http.test.ts,todo,"subject rate-limit-http.ts (auth.api.02, Upstash): port onto Redis with platform's api.rate_limit"
+files,src/lib/auth/__tests__/oauth-flow-binding.test.ts,done,services/api/src/api/tests/auth/test_oauth_flow_binding.py; cases 12/12 (tenancy's trusted-origin resolution as a double)
+tests,src/lib/auth/__tests__/oauth-flow-binding.test.ts,done,services/api/src/api/tests/auth/test_oauth_flow_binding.py; cases 12/12 (tenancy's trusted-origin resolution as a double)
+files,src/lib/auth/__tests__/oauth-flows.test.ts,done,services/api/src/api/tests/auth/test_oauth_flows.py; cases 22/22 (real oauth_flows rows in place of the recorded query chain; tenancy's brand lookup as a double)
+tests,src/lib/auth/__tests__/oauth-flows.test.ts,done,services/api/src/api/tests/auth/test_oauth_flows.py; cases 22/22 (real oauth_flows rows in place of the recorded query chain; tenancy's brand lookup as a double)
+files,src/lib/auth/__tests__/rate-limit-http.test.ts,done,"services/api/src/api/tests/auth/test_rate_limit_http.py; cases 7/11 (the 4 'credential names' cases choose between Upstash's three REST credential pairs, which have no counterpart: the limiter uses Fortknox's one Redis setting)"
+tests,src/lib/auth/__tests__/rate-limit-http.test.ts,done,"services/api/src/api/tests/auth/test_rate_limit_http.py; cases 7/11 (the 4 'credential names' cases choose between Upstash's three REST credential pairs, which have no counterpart: the limiter uses Fortknox's one Redis setting)"
 files,src/lib/auth/__tests__/turnstile.test.ts,done,"apps/web/src/lib/auth/turnstile.test.ts; cases 5/8 (the 3 integration-contract cases read the login/register/sandbox pages, Docker files and message catalogues, which auth.web.01 ports and tests)"
 tests,src/lib/auth/__tests__/turnstile.test.ts,done,"apps/web/src/lib/auth/turnstile.test.ts; cases 5/8 (the 3 integration-contract cases read the login/register/sandbox pages, Docker files and message catalogues, which auth.web.01 ports and tests)"
 files,src/lib/auth/__tests__/email-change-claim.pg.test.ts,todo,claim_email_change_request is a channels row (db_objects); ports with account/email
@@ -164,3 +164,8 @@ files,src/app/api/settings/__tests__/route.test.ts,todo,subject src/app/api/sett
 tests,src/app/api/settings/__tests__/route.test.ts,todo,subject src/app/api/settings/route.ts is tenancy's (company settings); port with that route as tenancy ports it
 files,src/lib/auth/turnstile.ts,done,apps/web/src/lib/auth/turnstile.ts (FORTKNOX_TURNSTILE_SITE_KEY; ported early by auth.api.01; the server-side siteverify is services/api/src/api/auth/turnstile.py)
 files,src/lib/auth/consume-invite-cookie.ts,done,apps/web/src/lib/auth/consume-invite-cookie.ts (browser code; the POST goes to the API's /team/accept through the bearer-authenticated client; ported early by auth.api.01)
+files,src/lib/auth/oauth-flow-crypto.ts,done,services/api/src/api/auth/oauth_flow_crypto.py (key SHA-256('oauth-flows:v1:' + FORTKNOX_CREDENTIALS_ENCRYPTION_KEY); ported early by auth.api.01)
+files,src/lib/auth/oauth-flows.ts,done,services/api/src/api/auth/oauth_flows.py (tenancy's resolve_brand_by_host stub; ported early by auth.api.01)
+files,src/lib/auth/oauth-flow-binding.ts,done,services/api/src/api/auth/oauth_flow_binding.py (the caller passes the bearer-authenticated session reader; DECISIONS 2026-11-16; ported early by auth.api.01)
+files,src/lib/auth/rate-limit-http.ts,done,services/api/src/api/auth/rate_limit_http.py (Upstash's sliding window as one Lua script on Fortknox's Redis; ported early by auth.api.01)
+files,src/lib/auth/brand-signup-gate.ts,done,services/api/src/api/auth/brand_signup_gate.py (tenancy's brand resolution stubs; ported early by auth.api.01)
