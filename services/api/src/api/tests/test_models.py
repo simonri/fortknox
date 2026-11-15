@@ -13,11 +13,13 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from alembic.autogenerate import compare_metadata
+from alembic.runtime.migration import MigrationContext
 from api.models import Account, Company, Model, User
 from api.models.base import CompanyScoped, TextEnum
 from api.models.ledger import AccountNormalBalance, AccountPlanType, AccountType
 from api.models.tenancy import CompanyEntityType
-from sqlalchemy import Column, ForeignKeyConstraint, Index, Table, UniqueConstraint, select, text
+from sqlalchemy import Column, Connection, ForeignKeyConstraint, Index, Table, UniqueConstraint, select, text
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.exc import SAWarning
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -172,6 +174,21 @@ class TestModelsMatchTheDatabase:
       db[table].add((name, unique))
     for name, table in TABLES.items():
       assert {(i.name, bool(i.unique)) for i in table.indexes if isinstance(i, Index)} == db[name], name
+
+  async def test_autogenerate_finds_nothing_to_do(self, session: AsyncSession) -> None:
+    """`alembic check` after `upgrade head`, for the tables (types, keys, indexes, comments). The kept SQL
+    functions and triggers are compared by count in test_db_baseline.py: alembic_utils takes minutes over all of
+    them, so the full `alembic check` runs by hand (docs/port/tools/schema_diff.sh is the schema gate)."""
+
+    def diff(connection: Connection) -> list:
+      context = MigrationContext.configure(connection, opts={"compare_type": True, "target_metadata": Model.metadata})
+      with warnings.catch_warnings():
+        # pgvector's columns: SQLAlchemy cannot reflect extensions.vector, so their types are not compared.
+        warnings.filterwarnings("ignore", message="Did not recognize type 'extensions.vector'", category=SAWarning)
+        warnings.filterwarnings("ignore", message="Can't validate argument 'dialect_options'", category=SAWarning)
+        return compare_metadata(context, Model.metadata)
+
+    assert await (await session.connection()).run_sync(diff) == []
 
   async def test_enums_mirror_the_value_set_checks(self, session: AsyncSession) -> None:
     checks: dict[tuple[str, str], list[str]] = {}

@@ -1236,3 +1236,4 @@ db_objects,table:whatsapp_phone_links,done,"services/api/src/api/models/channels
 db_objects,table:whatsapp_sender_rate_counters,done,"services/api/src/api/models/channels.py, checked by test_models.py"
 db_objects,table:woocommerce_connections,done,"services/api/src/api/models/webshops.py, checked by test_models.py"
 db_objects,table:zettle_connections,done,"services/api/src/api/models/webshops.py, checked by test_models.py"
+tests,tests/pg/behandlingshistorik-audit-triggers.pg.test.ts,done,"services/api/src/api/tests/integrity/test_pg_behandlingshistorik_audit_triggers.py; cases 8/8; the app_releases case keeps its immutability checks and drops the RLS read/insert ones (no RLS, PLAN 4.1 step 4)"
