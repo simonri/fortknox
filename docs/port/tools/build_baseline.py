@@ -293,7 +293,8 @@ def analyse() -> Analysis:
   original = {n: ("python_or_sql_review" if n in decided else d) for n, d in listed.items()}
   disposition = {n: decided.get(n, d) for n, d in listed.items()}
   for n, d in decided.items():
-    if n in listed and listed[n] not in ("python_or_sql_review", d):
+    # The column holds an earlier decision once inventory.py has run; 0001 --check catches a decided original.
+    if n in listed and listed[n] != "python_or_sql_review" and listed[n] not in DECISIONS:
       raise SystemExit(f"function:{n}: decided {d} but db_objects.csv says {listed[n]}, not python_or_sql_review")
 
   functions: dict[str, list[dict]] = defaultdict(list)
@@ -446,9 +447,15 @@ def status_csv(a: Analysis) -> str:
     if r["type"] == "function":
       name = r["name"]
       if name in a.decided:
-        d = a.decided[name]
-        status = "done" if d in KEPT_DISPOSITIONS else ("dropped" if d == "drop" else "todo")
-        out.append(("db_objects", key, status, by_key[("db_objects", key)]["notes"]))
+        d, prev = a.decided[name], by_key[("db_objects", key)]
+        if d in KEPT_DISPOSITIONS:
+          status = "done"
+        elif d == "drop":
+          status = "dropped"
+        else:
+          # The module's executor closes a python_* row once it has ported the function.
+          status = prev["status"] if prev["status"] in ("done", "replaced", "dropped") else "todo"
+        out.append(("db_objects", key, status, prev["notes"]))
       elif name not in dump_functions:
         out.append(("db_objects", key, "replaced", "btree_gist extension member, created by CREATE EXTENSION btree_gist"))
       elif name in a.base_keep and a.disposition[name] in KEPT_DISPOSITIONS:

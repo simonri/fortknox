@@ -355,7 +355,7 @@ db_objects,function:release_bank_row_when_verifikat_deleted,done,disposition=sql
 db_objects,function:release_rot_rut_settlement_on_reversal,done,disposition=sql_integrity trigger clears the ROT/RUT payout settlement link when the entry is reversed (derived state); in 0003_reviewed_functions
 db_objects,function:release_webshop_order_on_invoice_cancel,done,disposition=sql_integrity trigger clears webshop_orders.invoice_id when the invoice is cancelled (derived state); in 0003_reviewed_functions
 db_objects,function:remove_team_member_from_companies,done,disposition=sql_integrity team-to-company membership sync on team member delete (PLAN 5 tenancy: SQL trigger kept); in 0003_reviewed_functions
-db_objects,function:resume_invoice_completion_credentials,todo,disposition=python_event_handler trigger re-queues invoice_completion_work blocked on PROVIDER_AUTH_EXPIRED when Fortnox credentials are revised (enqueues work); the invoicing worker port handles the credential-revised event
+db_objects,function:resume_invoice_completion_credentials,done,disposition=sql_integrity trigger re-arms DB-polled invoice_completion_work blocked on PROVIDER_AUTH_EXPIRED when credential_revision changes; no external call and several TS paths write the tokens (resolve-consent.ts; arcim provider-client.ts upserts); in 0003_reviewed_functions
 db_objects,function:resync_team_member_role_to_companies,done,disposition=sql_integrity team-to-company membership sync on team role change (PLAN 5 tenancy: SQL trigger kept); in 0003_reviewed_functions
 db_objects,function:retain_sie_batch_entry,done,disposition=sql_integrity guard: SIE batch entries cannot be deleted except by sandbox cleanup (gnubok.sandbox_cleanup); in 0003_reviewed_functions
 db_objects,function:sales_orders_source_guard,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
@@ -704,7 +704,7 @@ db_objects,trigger:processing_history.processing_history_no_delete,done,0001_bas
 db_objects,trigger:processing_history.processing_history_no_update,done,0001_baseline (alembic_utils PGTrigger) -> audit_log_immutable
 db_objects,trigger:profiles.profiles_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:projects.projects_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
-db_objects,trigger:provider_consent_tokens.invoice_completion_credentials_recovered,todo,"follows resume_invoice_completion_credentials (disposition=python_event_handler): not in SQL, goes with the function"
+db_objects,trigger:provider_consent_tokens.invoice_completion_credentials_recovered,done,0003_reviewed_functions (alembic_utils PGTrigger) -> resume_invoice_completion_credentials
 db_objects,trigger:provider_consent_tokens.update_provider_consent_tokens_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:provider_consents.update_provider_consents_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:receipts.receipts_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation

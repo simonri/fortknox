@@ -821,6 +821,20 @@ BEGIN
 END;
 $$;
 
+-- fortknox: function resume_invoice_completion_credentials
+CREATE FUNCTION public.resume_invoice_completion_credentials() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'public'
+    AS $$
+BEGIN
+  IF NEW.provider='fortnox' AND NEW.credential_revision IS DISTINCT FROM OLD.credential_revision THEN
+    UPDATE invoice_completion_work SET block_reason=NULL,blocked_revision=NULL,blocked_at=NULL,block_id=NULL,
+      worker_id=NULL,lease_until=NULL,next_attempt_at=clock_timestamp()
+    WHERE consent_id=NEW.consent_id AND block_reason='PROVIDER_AUTH_EXPIRED';
+  END IF;
+  RETURN NEW;
+END $$;
+
 -- fortknox: function resync_team_member_role_to_companies
 CREATE FUNCTION public.resync_team_member_role_to_companies() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
@@ -912,6 +926,9 @@ CREATE TRIGGER employees_assign_spec_number BEFORE INSERT ON public.employees FO
 
 -- fortknox: trigger sie_imports.handoff_sie_replacement
 CREATE TRIGGER handoff_sie_replacement AFTER UPDATE OF job_state ON public.sie_imports FOR EACH ROW EXECUTE FUNCTION public.handoff_sie_replacement();
+
+-- fortknox: trigger provider_consent_tokens.invoice_completion_credentials_recovered
+CREATE TRIGGER invoice_completion_credentials_recovered AFTER UPDATE ON public.provider_consent_tokens FOR EACH ROW EXECUTE FUNCTION public.resume_invoice_completion_credentials();
 
 -- fortknox: trigger invoices.invoices_derive_remaining_amount
 CREATE TRIGGER invoices_derive_remaining_amount BEFORE INSERT ON public.invoices FOR EACH ROW EXECUTE FUNCTION public.invoices_derive_remaining_amount();
