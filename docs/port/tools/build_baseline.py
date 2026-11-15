@@ -32,6 +32,7 @@ import csv
 import re
 import sys
 from collections import defaultdict
+from dataclasses import dataclass
 from pathlib import Path
 
 PORT = Path(__file__).resolve().parent.parent
@@ -236,11 +237,19 @@ def statement(kind: str, name: str, sql: str) -> str:
   return f"{MARKER} {kind} {name}\n{sql.strip().rstrip(';')};\n"
 
 
-def main() -> None:
-  parser = argparse.ArgumentParser()
-  parser.add_argument("--check", action="store_true", help="fail if the generated files are out of date")
-  args = parser.parse_args()
+@dataclass
+class Analysis:
+  blocks: list[dict]
+  rows: list[dict]
+  disposition: dict[str, str]
+  keep: set[str]
+  reason: dict[str, str]
+  trigger_fn: dict[str, str]
+  kept_triggers: set[str]
 
+
+def analyse() -> Analysis:
+  """Which functions and triggers the baseline keeps, and why each function beyond the kept dispositions is in."""
   blocks = parse_dump(SCHEMA_SQL.read_text())
   rows = list(csv.DictReader(DB_OBJECTS.open()))
   disposition = {r["name"]: r["disposition"] for r in rows if r["type"] == "function"}
@@ -269,6 +278,18 @@ def main() -> None:
 
   trigger_fn = {b["name"]: TRIGGER_FN.search(b["sql"]).group(1) for b in blocks if b["type"] == "TRIGGER"}
   kept_triggers = {t for t, f in trigger_fn.items() if f in keep}
+
+  return Analysis(blocks, rows, disposition, keep, reason, trigger_fn, kept_triggers)
+
+
+def main() -> None:
+  parser = argparse.ArgumentParser()
+  parser.add_argument("--check", action="store_true", help="fail if the generated files are out of date")
+  args = parser.parse_args()
+
+  a = analyse()
+  blocks, rows, keep, reason = a.blocks, a.rows, a.keep, a.reason
+  trigger_fn, kept_triggers = a.trigger_fn, a.kept_triggers
 
   baseline: list[str] = [statement("sql", "prelude", s) for s in PRELUDE]
   baseline += [statement("function", re.search(r"app\.(\w+)", s).group(1), s) for s in APP_FUNCTIONS]
@@ -339,11 +360,11 @@ def main() -> None:
   if args.check and stale:
     sys.exit("out of date: " + ", ".join(str(p.relative_to(REPO)) for p in stale))
 
-  extra = sorted(keep - {n for n in known if disposition.get(n) in KEPT_DISPOSITIONS})
+  extra = sorted(n for n in keep if a.disposition.get(n) not in KEPT_DISPOSITIONS)
   print(f"functions kept: {len(keep)} ({len(extra)} beyond sql_integrity/sql_keep), triggers kept: "
         f"{len(kept_triggers)}/{len(trigger_fn)}")
   for f in extra:
-    print(f"  {f} [{disposition.get(f)}] {reason[f]}")
+    print(f"  {f} [{a.disposition.get(f)}] {reason[f]}")
 
 
 def baseline_header(revision: str) -> str:
