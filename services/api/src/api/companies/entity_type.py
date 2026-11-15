@@ -28,11 +28,14 @@ class _Profile:
   frameworks: tuple[AccountingFramework, ...]
   org_id: Literal["personnummer", "organisationsnummer"] = "organisationsnummer"
   creation_flag: str | None = None
+  # fiscalYear.calendarOnly: BFL 3 kap 1 §, a fysisk person is bound to the calendar year.
+  calendar_only: bool = False
 
 
-# lib/company/forms/se-*.ts: filings.incomeReturn, filings.frameworks, identity.orgId and creationFlag.
+# lib/company/forms/se-*.ts: filings.incomeReturn, filings.frameworks, identity.orgId, fiscalYear.calendarOnly and
+# creationFlag.
 _PROFILES: dict[str, _Profile] = {
-  "enskild_firma": _Profile(income_return="NE", frameworks=("K1",), org_id="personnummer"),
+  "enskild_firma": _Profile(income_return="NE", frameworks=("K1",), org_id="personnummer", calendar_only=True),
   "aktiebolag": _Profile(income_return="INK2", frameworks=("K2", "K3")),
   "ideell_forening": _Profile(income_return=None, frameworks=("K1",), creation_flag=IDEELL_FORENING_FLAG),
   "ekonomisk_forening": _Profile(income_return="INK2", frameworks=("K2",), creation_flag=EKONOMISK_FORENING_FLAG),
@@ -86,3 +89,8 @@ def supports_accounting_framework(entity_type: EntityType, framework: Accounting
 def uses_personnummer_as_org_number(entity_type: EntityType) -> bool:
   """The org number is the owner's personnummer only for an enskild firma."""
   return _profile(entity_type).org_id == "personnummer"
+
+
+def fiscal_year_locked_to_calendar(entity_type: EntityType) -> bool:
+  """BFL 3 kap 1 §: a fysisk person (enskild firma) is bound to the calendar year."""
+  return _profile(entity_type).calendar_only

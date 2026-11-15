@@ -90,3 +90,9 @@ class MandatoryDimensionMissingError(Exception):
 def format_dimension_validation_issues(raw: Any) -> str | None:
   """The Swedish sentences for a DIMENSION_VALIDATION_FAILED issue list (any shape), or None when it has none."""
   raise PortStub("src/lib/bookkeeping/dimension-errors.ts:formatDimensionValidationIssues")
+
+
+async def import_existing_dimension_codes(session: Any, company_id: Any, log: Any) -> Any:
+  """Register the dimension codes already on journal lines as archived values (an OperationOutcome-shaped result:
+  ok with data {created}, or a failure code)."""
+  raise PortStub("src/lib/dimensions/import-existing.ts:importExistingDimensionCodes")

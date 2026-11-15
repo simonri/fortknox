@@ -44,3 +44,9 @@ async def verify_cash_account_twin_repair(session: AsyncSession, company_id: UUI
   a finished heal against its captured expected state (check_cash_twin_expected_state, cash_repair_state_hash,
   inspect_cash_account_routing)."""
   raise PortStub("function:verify_cash_account_twin_repair")
+
+
+async def propagate_legacy_payee_write(session: AsyncSession, company_id: UUID, changes: dict[str, Any]) -> None:
+  """Write a settings body's legacy payment-instruction fields (bank_name ... bic, invoice_payment_accounts) through
+  to the default payee cash account per currency (migration 20260904010000). Raises on failure."""
+  raise PortStub("src/lib/cash-accounts/invoice-payee.ts:propagateLegacyPayeeWrite")

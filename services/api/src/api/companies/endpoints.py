@@ -39,7 +39,7 @@ from api.common.logger import create_logger
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import OMIT, ZodModel, ZString, compile_js_regex, min_len
-from api.companies import entity_type_change, members_endpoints, peppol_endpoints, settings_endpoints
+from api.companies import company_settings_endpoints, entity_type_change, members_endpoints, peppol_endpoints, settings_endpoints
 from api.companies.active_company import get_active_company_id
 from api.companies.entity_type import is_entity_type, is_entity_type_creatable, supports_accounting_framework
 from api.companies.http import RouteUser, require_auth
@@ -53,7 +53,7 @@ from api.postgres import DBSession
 from api.reports import full_archive_export
 
 # The member, settings and Peppol route files register on the same router (api.companies.router).
-_ROUTE_FILES = (members_endpoints, settings_endpoints, peppol_endpoints)
+_ROUTE_FILES = (members_endpoints, settings_endpoints, company_settings_endpoints, peppol_endpoints)
 
 log = create_logger("api/company/delete")
 

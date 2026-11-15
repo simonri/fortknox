@@ -287,7 +287,7 @@ async def fetch_byra_kpi_overview(
       async with session.begin_nested():
         numbers.append(await _fetch_company_numbers(session, client["companyId"], periods_by_company.get(client["companyId"], []), range_, today_iso))
     except Exception as err:
-      log.error("byra-kpi client fetch failed", err, {"companyId": client["companyId"], "operation": "byra.kpi_overview"})
+      log.error("byra-kpi client fetch failed", err, {"companyId": client["companyId"], "operation": "byra.kpi_overview"})  # noqa: TRY400
       numbers.append(_CompanyNumbers())
 
   rows = [

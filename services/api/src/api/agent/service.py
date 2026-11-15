@@ -25,3 +25,10 @@ def session_failure_response(outcome: Any, log: Any, request_id: str) -> Any:
   """src/lib/operations/session.ts sessionFailureResponse: an operation's failure in the dashboard's error envelope
   (errorResponse for a thrown error, else errorResponseFromCode with its code, details and messageSv)."""
   raise PortStub("src/lib/operations/session.ts:sessionFailureResponse")
+
+
+async def require_company_admin(session: AsyncSession, user_id: UUID, company_id: UUID, message_sv: str) -> Any | None:
+  """src/lib/operations/access.ts requireCompanyAdmin: None when the caller is owner/admin of the company (the
+  getCompanyRole membership read), else the failure outcome {ok: false, code: 'FORBIDDEN', messageSv, details:
+  {required_roles: ['owner', 'admin']}}."""
+  raise PortStub("src/lib/operations/access.ts:requireCompanyAdmin")
