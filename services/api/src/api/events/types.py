@@ -18,6 +18,7 @@ from pydantic.alias_generators import to_camel
 
 type Entity = dict[str, Any]
 type Number = int | float | Decimal
+"""A non-money number (a confidence, a duration, a cooldown). Money fields are Decimal, never float."""
 
 type DocumentExtractionOwner = Literal["invoice-inbox", "none"]
 """Who runs AI extraction on an uploaded document: the invoice inbox (it extracts and mirrors itself), or nobody (the
@@ -176,7 +177,7 @@ class InvoiceSent(EventPayload):
 @_event("invoice.paid")
 class InvoicePaid(EventPayload):
   invoice: Entity
-  payment_amount: Number
+  payment_amount: Decimal
   payment_date: str
 
 
@@ -237,7 +238,7 @@ class ReconciliationSignedOff(EventPayload):
   account_key: str
   signoff_id: str
   through_date: str
-  unexplained_difference: Number | None
+  unexplained_difference: Decimal | None
 
 
 @_event("reconciliation.reopened")
@@ -445,8 +446,8 @@ class ReceiptMatched(EventPayload):
 @_event("receipt.confirmed")
 class ReceiptConfirmed(EventPayload):
   receipt: Entity
-  business_total: Number
-  private_total: Number
+  business_total: Decimal
+  private_total: Decimal
 
 
 # ── Supplier invoices ────────────────────────────────────────────────────────────────────────────────────────────
@@ -465,7 +466,7 @@ class SupplierInvoiceApproved(EventPayload):
 @_event("supplier_invoice.paid")
 class SupplierInvoicePaid(EventPayload):
   supplier_invoice: Entity
-  payment_amount: Number
+  payment_amount: Decimal
 
 
 @_event("supplier_invoice.credited")
@@ -592,14 +593,14 @@ class ArsredovisningForelagd(EventPayload):
 class SkattekontoSynced(EventPayload):
   booked: int
   upcoming: int
-  balance_skv: Number
-  balance_kfm: Number
+  balance_skv: Decimal
+  balance_kfm: Decimal
 
 
 @_event("skattekonto.balance.changed")
 class SkattekontoBalanceChanged(EventPayload):
-  previous_balance: Number
-  current_balance: Number
+  previous_balance: Decimal
+  current_balance: Decimal
 
 
 @_event("skattekonto.transaction.upcoming")
@@ -607,7 +608,7 @@ class SkattekontoTransactionUpcoming(EventPayload):
   transaktionsdatum: str
   forfallodatum: str
   transaktionstext: str
-  belopp_skatteverket: Number
+  belopp_skatteverket: Decimal
 
 
 @_event("skattekonto.connection.expired")

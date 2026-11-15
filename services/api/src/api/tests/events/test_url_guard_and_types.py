@@ -134,3 +134,35 @@ class TestPayloads:
     )
     assert paid.to_wire() == {"invoice": {"id": "i", "total": 1250.5}, "paymentAmount": 1250.5, "paymentDate": "2026-05-01", "userId": "u", "companyId": "c"}
     assert AccountDeleted(user_id="u", deleted_at="2026-05-01T00:00:00.000Z").to_wire() == {"userId": "u", "deletedAt": "2026-05-01T00:00:00.000Z"}
+
+  def test_money_fields_are_decimal_never_float(self) -> None:
+    from decimal import Decimal
+
+    money = {
+      "invoice.paid": ["payment_amount"],
+      "supplier_invoice.paid": ["payment_amount"],
+      "reconciliation.signed_off": ["unexplained_difference"],
+      "receipt.confirmed": ["business_total", "private_total"],
+      "skattekonto.synced": ["balance_skv", "balance_kfm"],
+      "skattekonto.balance.changed": ["previous_balance", "current_balance"],
+      "skattekonto.transaction.upcoming": ["belopp_skatteverket"],
+    }
+    for event_type, fields in money.items():
+      model = EVENT_PAYLOADS[event_type]
+      for field in fields:
+        annotation = model.model_fields[field].annotation
+        assert annotation in (Decimal, Decimal | None), (event_type, field, annotation)
+
+  @pytest.mark.parametrize("amount", ["1234.56", "0.1", "100", "-42.5"])
+  def test_a_money_field_round_trips_through_the_event_log_json(self, amount: str) -> None:
+    from decimal import Decimal
+
+    from api.common.js_json import js_stringify, json_parse
+
+    paid = InvoicePaid(invoice={"id": "i"}, payment_amount=Decimal(amount), payment_date="2026-05-01", user_id="u", company_id="c")
+    stored = js_stringify(paid.to_wire())
+    assert f'"paymentAmount":{amount}' in stored
+    revived = InvoicePaid.model_validate(json_parse(stored))
+    assert revived.payment_amount == Decimal(amount)
+    assert isinstance(revived.payment_amount, Decimal)
+    assert js_stringify(revived.to_wire()) == stored
