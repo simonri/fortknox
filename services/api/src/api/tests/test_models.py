@@ -15,10 +15,12 @@ from uuid import uuid4
 import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.runtime.migration import MigrationContext
+from alembic_utils.replaceable_entity import registry as alembic_utils_registry
 from api.models import Account, Company, Model, User
 from api.models.base import CompanyScoped, TextEnum
 from api.models.ledger import AccountNormalBalance, AccountPlanType, AccountType
 from api.models.tenancy import CompanyEntityType
+from pytest_mock import MockerFixture
 from sqlalchemy import Column, Connection, ForeignKeyConstraint, Index, Table, UniqueConstraint, select, text
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.exc import SAWarning
@@ -175,13 +177,17 @@ class TestModelsMatchTheDatabase:
     for name, table in TABLES.items():
       assert {(i.name, bool(i.unique)) for i in table.indexes if isinstance(i, Index)} == db[name], name
 
-  async def test_autogenerate_finds_nothing_to_do(self, session: AsyncSession) -> None:
+  async def test_autogenerate_finds_nothing_to_do(self, session: AsyncSession, mocker: MockerFixture) -> None:
     """`alembic check` after `upgrade head`, for the tables (types, keys, indexes, comments). The kept SQL
     functions and triggers are compared by count in test_db_baseline.py: alembic_utils takes minutes over all of
     them, so the full `alembic check` runs by hand (docs/port/tools/schema_diff.sh is the schema gate)."""
+    # alembic_utils' comparator runs whenever it is imported, over whatever entities migrations/env.py registered
+    # in this process (it does when a worker builds the template database).
+    mocker.patch.object(alembic_utils_registry, "entities", return_value=[])
 
     def diff(connection: Connection) -> list:
-      context = MigrationContext.configure(connection, opts={"compare_type": True, "target_metadata": Model.metadata})
+      opts = {"compare_type": True, "target_metadata": Model.metadata, "include_schemas": False}
+      context = MigrationContext.configure(connection, opts=opts)
       with warnings.catch_warnings():
         # pgvector's columns: SQLAlchemy cannot reflect extensions.vector, so their types are not compared.
         warnings.filterwarnings("ignore", message="Did not recognize type 'extensions.vector'", category=SAWarning)

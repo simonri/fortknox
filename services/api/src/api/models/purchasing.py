@@ -149,7 +149,10 @@ class ExpenseClaim(CompanyScoped, Model):
   __tablename__ = "expense_claims"
   __table_args__ = (
     ForeignKeyConstraint(
-      ["employee_id", "company_id"], ["employees.id", "employees.company_id"], name=conv("expense_claims_employee_id_company_id_fkey"), ondelete="SET NULL (employee_id)"
+      ["employee_id", "company_id"],
+      ["employees.id", "employees.company_id"],
+      name=conv("expense_claims_employee_id_company_id_fkey"),
+      ondelete="SET NULL (employee_id)",
     ),
     ForeignKeyConstraint(
       ["payout_batch_id", "company_id"],
