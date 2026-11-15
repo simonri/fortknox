@@ -12,6 +12,7 @@ from api import (
   rate_limit,
 )
 from api.api import router as api_router
+from api.common.analytics.request_errors import PostHogRequestErrorMiddleware
 from api.common.db.postgres import AsyncEngine, AsyncSessionMaker, Engine, create_async_sessionmaker
 from api.cors import CORSConfig, CORSMatcherMiddleware
 from api.exception_handlers import add_exception_handlers
@@ -115,6 +116,8 @@ def create_app() -> FastAPI:
     app.add_middleware(AsyncSessionMiddleware)
 
   configure_cors(app)
+  # Captures exceptions that escape a route to PostHog Error Tracking (no-op unless analytics is enabled).
+  app.add_middleware(PostHogRequestErrorMiddleware)
   app.add_middleware(RequestContextMiddleware)
   # Outermost, so nothing has read a body before it is limited.
   app.add_middleware(BodySizeLimitMiddleware)

@@ -1,0 +1,71 @@
+"""PostHog adapter for the provider-agnostic observability sink (port of lib/analytics/posthog-observability.ts).
+
+Registering it (lib/init.ts: when analytics is enabled; the registry is lib/observability, platform.api.06) makes
+every error-level log line and anything flagged `alert` land in PostHog Error Tracking, correlated with the log
+line's request context.
+
+Redaction happens before an adapter is called, so this forwards what it is given and never reaches for un-redacted
+sources. capture_exception/capture_message are synchronous and never raise; flush is the drain and never raises
+either.
+"""
+
+from typing import Any, Literal
+
+from api.common.analytics.posthog_server import flush_analytics, get_posthog_server
+
+type ObservabilityLevel = Literal["error", "warn", "info", "debug"]
+type ObservabilityContext = dict[str, Any]
+
+
+def _to_properties(context: ObservabilityContext, extra: dict[str, Any] | None = None) -> dict[str, Any]:
+  """PostHog Error Tracking has no severity axis, so the level rides as a property."""
+  return {**context, **(extra or {})}
+
+
+def _distinct_id_from(context: ObservabilityContext) -> str | None:
+  """`distinct_id` is a reserved context key the logger sets when a request has an identified user. Without it
+  PostHog attributes the event to a generated id per event, which fragments the error's person view."""
+  for key in ("distinct_id", "user_id", "userId"):
+    if key in context and context[key] is not None:
+      raw = context[key]
+      return raw if isinstance(raw, str) and raw else None
+  return None
+
+
+class PostHogSink:
+  name = "posthog"
+
+  def capture_exception(self, error: object, context: ObservabilityContext) -> None:
+    try:
+      posthog = get_posthog_server()
+      if posthog is None:
+        return
+      exception = error if isinstance(error, BaseException) else Exception(str(error))
+      posthog.capture_exception(exception, distinct_id=_distinct_id_from(context), properties=_to_properties(context))
+    except Exception:
+      pass  # Contract: must not raise.
+
+  def capture_message(self, message: str, level: ObservabilityLevel, context: ObservabilityContext) -> None:
+    try:
+      posthog = get_posthog_server()
+      if posthog is None:
+        return
+      # PostHog requires a distinct id; fall back to a stable server marker rather than a per-event id, which
+      # would create a new person for every log line.
+      posthog.capture(
+        "$log",
+        distinct_id=_distinct_id_from(context) or "server",
+        properties=_to_properties(context, {"message": message, "level": level}),
+      )
+    except Exception:
+      pass  # Contract: must not raise.
+
+  async def flush(self) -> bool:
+    try:
+      flush_analytics()
+      return True
+    except Exception:
+      return False  # Contract: must never raise.
+
+
+posthog_sink = PostHogSink()

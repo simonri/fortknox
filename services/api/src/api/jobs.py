@@ -2,3 +2,5 @@
 
 A module with jobs adds `from api.<module> import jobs as _<module>_jobs  # noqa: F401` here.
 """
+
+from api.idempotency import jobs as _idempotency_jobs  # noqa: F401

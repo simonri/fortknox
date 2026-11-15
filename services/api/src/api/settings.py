@@ -94,6 +94,43 @@ class Settings(BaseSettings):
 
   # OpenRouter (LLM features)
   OPENROUTER_API_KEY: str = ""
+  OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
+
+  # AI layer (api.ai.config). Kept as raw strings and parsed on every call, as Accounted read process.env: a
+  # garbage or non-positive number falls back to its default instead of failing the boot.
+  #   AI_PROVIDER              openrouter | openai-compatible (else auto-detect)
+  #   AI_BASE_URL / AI_API_KEY an OpenAI-compatible endpoint (a Swedish provider or a local model), key optional
+  #   AI_MODEL                 default model id for every tier; AI_<TIER>_MODEL per-tier overrides
+  #   AI_EXTRACTION_MAX_TOKENS output cap for document extraction (default 8192)
+  #   AI_VISION                OpenAI-compatible only: the configured models accept images (default true)
+  #   AI_STRICT_JSON           OpenAI-compatible only: response_format json_schema (default false)
+  #   AI_PDF_MODE              native | rasterize (default native on OpenRouter, rasterize elsewhere)
+  #   AI_PDF_MAX_PAGES         pages rasterized per PDF (default 4)
+  #   AI_PDF_RASTERIZER_BIN    poppler's pdftoppm (default from PATH)
+  AI_PROVIDER: str = ""
+  AI_BASE_URL: str = ""
+  AI_API_KEY: str = ""
+  AI_MODEL: str = ""
+  AI_ASSISTANT_MODEL: str = ""
+  AI_HEAVY_MODEL: str = ""
+  AI_EXTRACTION_MODEL: str = ""
+  AI_CHEAP_MODEL: str = ""
+  AI_EXTRACTION_MAX_TOKENS: str = ""
+  AI_VISION: str = ""
+  AI_STRICT_JSON: str = ""
+  AI_PDF_MODE: str = ""
+  AI_PDF_MAX_PAGES: str = ""
+  AI_PDF_RASTERIZER_BIN: str = ""
+
+  # Self-hosted deployment (Accounted's NEXT_PUBLIC_SELF_HOSTED): disables forced MFA, session timeouts, analytics
+  # and the entitlement paywall, and lifts the hosted upload ceiling. On only for exactly "true" (flagEnabled).
+  SELF_HOSTED: str = ""
+
+  # PostHog (hosted only; api.common.analytics). The project token is public; the secret API key is not and only
+  # signs identity hashes for PostHog Support.
+  POSTHOG_PROJECT_TOKEN: str = ""
+  POSTHOG_HOST: str = "https://eu.i.posthog.com"
+  POSTHOG_SECRET_API_KEY: str = ""
 
   # Worker
   WORKER_MAX_RETRIES: int = 20
@@ -143,6 +180,10 @@ class Settings(BaseSettings):
 
   def is_development(self) -> bool:
     return self.is_environment({Environment.development})
+
+  def is_self_hosted(self) -> bool:
+    """Port of lib/env/public-flags.ts isSelfHosted (flagEnabled: on only for the exact string "true")."""
+    return self.SELF_HOSTED == "true"
 
   def storage_configured(self) -> bool:
     return all((self.STORAGE_ENDPOINT_URL, self.STORAGE_BUCKET, self.STORAGE_ACCESS_KEY_ID, self.STORAGE_SECRET_ACCESS_KEY))

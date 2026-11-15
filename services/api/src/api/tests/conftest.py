@@ -22,6 +22,14 @@ from api.settings import settings
 from api.tests.fixtures import *  # noqa: F403
 
 
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+  """A test marked needs_stub("<stub>") waits for that PortStub's owner module; wave 7 removes the markers."""
+  for item in items:
+    marker = item.get_closest_marker("needs_stub")
+    if marker is not None:
+      item.add_marker(pytest.mark.skip(reason=f"needs stub {marker.args[0] if marker.args else '?'} (PLAN 4.10)"))
+
+
 @pytest.fixture(autouse=True)
 def _files_in_a_temporary_folder(tmp_path: Path) -> Iterator[None]:
   """Uploaded files go to a folder of the test's own, never the developer's ./data or a bucket."""
