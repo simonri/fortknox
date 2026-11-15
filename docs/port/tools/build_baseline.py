@@ -455,7 +455,11 @@ def status_csv(a: Analysis) -> str:
         out.append(("db_objects", key, "done", "0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"))
       elif name in a.keep:
         where = "0001_baseline" if name in a.base_keep else REVIEW_REVISION
-        note = f"kept in {where} for now ({a.reason[name]}); disposition {r['disposition']} still to settle in 0.3c"
+        if r["disposition"] not in ("python_service", "python_job"):
+          note = f"kept in {where} for now ({a.reason[name]}); disposition {r['disposition']} still to settle in 0.3c"
+        else:
+          # Kept SQL needs it, so it stays in SQL as well; its own port (the RPC) is still the module's.
+          note = f"also kept in SQL in {where} ({a.reason[name]}); the {r['disposition']} port stays todo"
         out.append(("db_objects", key, "todo", note))
     elif r["type"] == "trigger":
       table, trigger = r["name"].split(".", 1) if "." in r["name"] else (None, r["name"])

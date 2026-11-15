@@ -8,4 +8,6 @@ CREATE TRIGGER audit_cash_accounts_voucher_series AFTER UPDATE ON public.cash_ac
 
 CREATE TRIGGER bank_configuration_writer_guard BEFORE INSERT OR DELETE OR UPDATE ON public.cash_accounts FOR EACH ROW EXECUTE FUNCTION public.guard_bank_configuration_writer();
 
+CREATE TRIGGER cash_accounts_payee_admin_only BEFORE INSERT OR UPDATE ON public.cash_accounts FOR EACH ROW EXECUTE FUNCTION public.cash_accounts_payee_admin_only();
+
 CREATE TRIGGER cash_accounts_updated_at BEFORE UPDATE ON public.cash_accounts FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();

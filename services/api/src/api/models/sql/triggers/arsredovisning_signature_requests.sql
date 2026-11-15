@@ -4,6 +4,8 @@ CREATE TRIGGER arsredovisning_sigreq_updated_at BEFORE UPDATE ON public.arsredov
 
 CREATE TRIGGER audit_arsredovisning_signature_requests AFTER INSERT OR DELETE OR UPDATE ON public.arsredovisning_signature_requests FOR EACH ROW EXECUTE FUNCTION public.write_audit_log();
 
+CREATE TRIGGER complete_annual_report_version_signing AFTER UPDATE ON public.arsredovisning_signature_requests FOR EACH ROW EXECUTE FUNCTION public.complete_annual_report_version_signing();
+
 CREATE TRIGGER enforce_annual_report_signature_version_state BEFORE INSERT OR UPDATE ON public.arsredovisning_signature_requests FOR EACH ROW EXECUTE FUNCTION public.enforce_annual_report_signature_version_state();
 
 CREATE TRIGGER enforce_signed_signature_request_immutability BEFORE UPDATE ON public.arsredovisning_signature_requests FOR EACH ROW EXECUTE FUNCTION public.enforce_signed_signature_request_immutability();

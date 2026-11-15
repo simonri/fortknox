@@ -1,3 +1,5 @@
+CREATE TRIGGER companies_auto_provision_inbox AFTER INSERT ON public.companies FOR EACH ROW EXECUTE FUNCTION public.auto_provision_company_inbox();
+
 CREATE TRIGGER companies_protect_migration_reset_source_archive BEFORE UPDATE OF archived_at, archived_by ON public.companies FOR EACH ROW EXECUTE FUNCTION public.protect_migration_reset_source_archive();
 
 CREATE TRIGGER companies_updated_at BEFORE UPDATE ON public.companies FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();

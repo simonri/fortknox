@@ -36,9 +36,9 @@ Bank transactions, cash accounts and voucher series per account, bank file impor
 ## DB objects by disposition
 
 - follows_function: 31
-- python_or_sql_review: 18
+- python_or_sql_review: 11
 - python_service: 21
-- sql_integrity: 7
+- sql_integrity: 14
 - sqlalchemy_model: 6
 - tenancy_scope_test: 22
 

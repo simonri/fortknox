@@ -3,12 +3,17 @@ db_objects,function:account_reconciliation_attachments_freeze,done,"0001_baselin
 db_objects,function:account_reconciliation_attachments_no_delete,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:api_keys_guard_jwt_writes,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:arkiv_findings_guard,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
-db_objects,function:assert_bank_anchor_journal,todo,kept in 0001_baseline for now (called by guard_cash_transaction_anchor); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:assert_bank_anchor_journal,done,disposition=sql_integrity helper of kept trigger guard_cash_transaction_anchor (no TS caller); in 0001_baseline
+db_objects,function:assert_webhook_delivery_company_match,done,disposition=sql_integrity trigger keeps webhook_deliveries.company_id equal to its webhook's company (tenant integrity); in 0003_reviewed_functions
+db_objects,function:assign_franvaro_specifikationsnummer,done,disposition=sql_integrity trigger derives the AGI franvaro specification number under an advisory lock and writes its audit row; in 0003_reviewed_functions
+db_objects,function:assign_franvaro_specifikationsnummer_on_update,done,disposition=sql_integrity update twin of assign_franvaro_specifikationsnummer (derived AGI number + audit row); in 0003_reviewed_functions
+db_objects,function:assign_specification_number,done,disposition=sql_integrity trigger derives the per-company employee specification number (AGI); in 0003_reviewed_functions
 db_objects,function:audit_cash_account_routing,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:audit_log_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:audit_sie_completed_chunk,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
-db_objects,function:bank_anchor_settlement_account,todo,kept in 0001_baseline for now (called by guard_cash_transaction_anchor); disposition python_or_sql_review still to settle in 0.3c
-db_objects,function:bank_connection_configuration_state,todo,kept in 0001_baseline for now (called by guard_bank_configuration_writer); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:auto_provision_company_inbox,done,"disposition=sql_integrity trigger derives the company_inboxes row on company insert, no external side effect; in 0003_reviewed_functions"
+db_objects,function:bank_anchor_settlement_account,done,disposition=sql_integrity helper of kept trigger guard_cash_transaction_anchor (TS mentions it in comments only); in 0001_baseline
+db_objects,function:bank_connection_configuration_state,done,disposition=sql_integrity helper of kept trigger guard_bank_configuration_writer (no TS caller); in 0001_baseline
 db_objects,function:block_annual_report_version_deletion,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:block_booked_mileage_trip_deletion,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:block_contradictory_invoice_denorm,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
@@ -26,16 +31,25 @@ db_objects,function:block_transaction_link_to_opening_balance,done,"0001_baselin
 db_objects,function:block_webhook_delivery_terminal_delete,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:calculate_retention_expiry,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:caller_can_write_company,todo,kept in 0001_baseline for now (called by enforce_company_writer_role); disposition drop_rls_helper still to settle in 0.3c
-db_objects,function:caller_is_company_member,todo,kept in 0001_baseline for now (called by sie_active_repair_for_entry); disposition python_or_sql_review still to settle in 0.3c
-db_objects,function:caller_is_company_owner,todo,kept in 0001_baseline for now (called by enforce_company_owner_only_columns); disposition python_or_sql_review still to settle in 0.3c
-db_objects,function:caller_is_team_owner,todo,kept in 0001_baseline for now (called by enforce_team_member_role_transitions); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:caller_is_company_member,done,disposition=sql_integrity helper of kept SQL sie_active_repair_for_entry (no TS caller); in 0001_baseline
+db_objects,function:caller_is_company_owner,done,disposition=sql_integrity helper of kept trigger enforce_company_owner_only_columns (no TS caller); in 0001_baseline
+db_objects,function:caller_is_team_owner,done,disposition=sql_integrity helper of kept trigger enforce_team_member_role_transitions (no TS caller); in 0001_baseline
+db_objects,function:canonical_party_id,todo,also kept in SQL in 0003_reviewed_functions (called by link_party_on_role_write); the python_service port stays todo
+db_objects,function:cash_account_payee_changed,todo,kept in 0003_reviewed_functions for now (called by cash_accounts_payee_admin_only); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:cash_accounts_payee_admin_only,done,"disposition=sql_integrity guard: only owner/admin may change the invoice payee, payee must be BAS 1920-1999; auth.uid() rewritten to app.current_user_id(); in 0003_reviewed_functions"
 db_objects,function:cash_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
-db_objects,function:cash_transaction_is_movable,todo,kept in 0001_baseline for now (called by guard_bank_booking_context); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:cash_transaction_is_movable,done,disposition=sql_integrity helper of kept trigger guard_bank_booking_context (no TS caller); in 0001_baseline
+db_objects,function:categorization_templates_sync_mode,done,disposition=sql_integrity trigger keeps the derived mode/is_active/paused_at projection consistent; in 0003_reviewed_functions
 db_objects,function:check_journal_entry_balance,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:check_salary_day_hours_cap,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
-db_objects,function:cleanup_sandbox_user,todo,kept in 0001_baseline for now (called by account_reconciliation_attachments_no_delete); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:cleanup_sandbox_user,done,disposition=sql_integrity kept guards (account_reconciliation_attachments_no_delete etc.) cast it to regprocedure as the sanctioned sandbox-cleanup owner; the onboarding cleanup cron calls it; in 0001_baseline
+db_objects,function:clear_je_suggestions_on_reversal,done,disposition=sql_integrity trigger clears transactions' potential_journal_entry suggestion when the entry is reversed (derived state); in 0003_reviewed_functions
+db_objects,function:clear_potential_journal_entry_on_close,done,disposition=sql_integrity trigger clears a bank row's suggestion once it is booked or ignored (derived state); in 0003_reviewed_functions
+db_objects,function:clear_sibling_je_suggestions_on_link,done,disposition=sql_integrity trigger clears sibling bank rows' suggestion for an entry once one row links it (derived state); in 0003_reviewed_functions
+db_objects,function:clear_supplier_invoice_bank_entered,done,disposition=sql_integrity trigger resets the bank_entered_at status projection when a payment lands (TS mentions it in a comment); in 0003_reviewed_functions
 db_objects,function:company_facts_guard,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:company_migration_reset_audit_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:complete_annual_report_version_signing,done,disposition=sql_integrity trigger projects the version status to signed once every signature request is signed; in 0003_reviewed_functions
 db_objects,function:date_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
 db_objects,function:dimension_retag_log_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:document_integrity_check_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
@@ -98,7 +112,9 @@ db_objects,function:enforce_team_member_role_transitions,done,"0001_baseline (al
 db_objects,function:enforce_transactions_document_immutability,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:enforce_webhook_delivery_immutability,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:enforce_webshop_order_financial_freeze,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
-db_objects,function:erase_user_personal_data,todo,kept in 0001_baseline for now (called by guard_bank_configuration_writer); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:ensure_party,todo,kept in 0003_reviewed_functions for now (called by link_party_on_role_write); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:erase_user_personal_data,done,disposition=sql_integrity kept guard_bank_configuration_writer checks privilege on it; the Python erasure service calls it after deleting the Auth0 user (auth.* parts patched out); in 0001_baseline
+db_objects,function:flag_sie_next_period_review,done,disposition=sql_integrity trigger derives the next year's opening-balance review state and writes its audit_log row; in 0003_reviewed_functions
 db_objects,function:float4_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
 db_objects,function:float8_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
 db_objects,function:franvaro_audit_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
@@ -279,7 +295,8 @@ db_objects,function:gbtreekey8_in,replaced,"btree_gist extension member, created
 db_objects,function:gbtreekey8_out,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
 db_objects,function:gbtreekey_var_in,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
 db_objects,function:gbtreekey_var_out,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
-db_objects,function:gen_random_bytes,todo,kept in 0001_baseline for now (used by table invoice_reminders); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:gen_random_bytes,done,disposition=sql_keep public wrapper of extensions.gen_random_bytes used by the invoice_reminders column default; in 0001_baseline
+db_objects,function:generate_inbox_local_part,todo,kept in 0003_reviewed_functions for now (called by auto_provision_company_inbox); disposition python_or_sql_review still to settle in 0.3c
 db_objects,function:guard_bank_booking_context,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:guard_bank_configuration_writer,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:guard_bank_provider_session_claim,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
@@ -305,41 +322,60 @@ db_objects,function:guard_sie_opening_balance_review,done,"0001_baseline (alembi
 db_objects,function:guard_sie_period_hold,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:guard_sie_read_lease,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:guard_sie_repair_item,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:handle_new_user,todo,disposition=python_service its trigger was on auth.users (not in the public dump); the auth module's user provisioning on first Auth0 login inserts the profiles row
+db_objects,function:handoff_sie_replacement,done,disposition=sql_integrity trigger hands the fiscal period import_hold to the queued replacement import (hold integrity); in 0003_reviewed_functions
+db_objects,function:hide_withdrawn_community_item,done,disposition=sql_integrity trigger hides the registry atom of a withdrawn community skill (derived state); in 0003_reviewed_functions
 db_objects,function:int2_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
 db_objects,function:int4_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
 db_objects,function:int8_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
 db_objects,function:interval_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
 db_objects,function:invalidate_annual_report_signer_roster_confirmation,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
-db_objects,function:invoice_delivery_audit_state,todo,kept in 0001_baseline for now (called by enforce_invoice_delivery_immutability); disposition python_or_sql_review still to settle in 0.3c
-db_objects,function:invoice_delivery_recipient_statuses_valid,todo,kept in 0001_baseline for now (used by table invoice_deliveries); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:invoice_delivery_audit_state,done,disposition=sql_integrity helper of kept trigger enforce_invoice_delivery_immutability (no TS caller); in 0001_baseline
+db_objects,function:invoice_delivery_recipient_statuses_valid,done,disposition=sql_integrity used by a CHECK constraint on invoice_deliveries (no TS caller); in 0001_baseline
 db_objects,function:invoices_converted_source_guard,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:invoices_derive_remaining_amount,done,"disposition=sql_integrity trigger derives invoices.remaining_amount from total, payments and deductions; in 0003_reviewed_functions"
 db_objects,function:invoices_quote_decision_guard,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:invoices_quote_defaults,done,disposition=sql_integrity trigger derives quote_status and mirrors valid_until/due_date for quotes; in 0003_reviewed_functions
+db_objects,function:is_transaction_booked,todo,also kept in SQL in 0003_reviewed_functions (called by release_bank_row_when_verifikat_deleted); the python_service port stays todo
 db_objects,function:journal_entry_rattelse_log_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
-db_objects,function:jwt_caller_is_end_user,todo,kept in 0001_baseline for now (called by enforce_company_writer_role); disposition python_or_sql_review still to settle in 0.3c
-db_objects,function:lock_bank_provider_session,todo,kept in 0001_baseline for now (called by guard_bank_provider_session_claim); disposition python_or_sql_review still to settle in 0.3c
-db_objects,function:lock_cash_account_company,todo,kept in 0001_baseline for now (called by guard_bank_configuration_writer); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:jwt_caller_is_end_user,done,"disposition=sql_integrity helper of kept trigger enforce_company_writer_role, JWT role rewritten to app.current_user_id() (no TS caller); in 0001_baseline"
+db_objects,function:keep_community_withdrawal,done,disposition=sql_integrity trigger keeps a withdrawn atom withdrawn on registry updates (derived state); in 0003_reviewed_functions
+db_objects,function:link_party_on_role_write,done,"disposition=sql_integrity trigger derives and checks the party link of customers and suppliers (same-company party, merge chain); in 0003_reviewed_functions"
+db_objects,function:lock_bank_provider_session,done,disposition=sql_integrity helper of kept trigger guard_bank_provider_session_claim (no TS caller); in 0001_baseline
+db_objects,function:lock_cash_account_company,done,disposition=sql_integrity both overloads are helpers of kept trigger guard_bank_configuration_writer (no TS caller); in 0001_baseline
 db_objects,function:lock_cash_history_for_journal_line,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
-db_objects,function:observe_cash_account_company,todo,kept in 0001_baseline for now (called by guard_bank_booking_context); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:mark_company_pays_salaries_on_booked_run,done,disposition=sql_integrity trigger derives company_settings.pays_salaries when a salary run is booked; in 0003_reviewed_functions
+db_objects,function:normalize_org_number,todo,kept in 0003_reviewed_functions for now (called by link_party_on_role_write); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:observe_cash_account_company,done,disposition=sql_integrity helper of kept trigger guard_bank_booking_context (no TS caller); in 0001_baseline
 db_objects,function:oid_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
 db_objects,function:payment_match_log_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:project_sie_operation,done,disposition=sql_integrity trigger projects sie_imports job state into operations (status projection); in 0003_reviewed_functions
 db_objects,function:protect_migration_reset_source_archive,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:release_bank_row_when_verifikat_deleted,done,disposition=sql_integrity trigger releases a bank row's categorisation when its verifikat is gone (derived state on every delete path); in 0003_reviewed_functions
+db_objects,function:release_rot_rut_settlement_on_reversal,done,disposition=sql_integrity trigger clears the ROT/RUT payout settlement link when the entry is reversed (derived state); in 0003_reviewed_functions
+db_objects,function:release_webshop_order_on_invoice_cancel,done,disposition=sql_integrity trigger clears webshop_orders.invoice_id when the invoice is cancelled (derived state); in 0003_reviewed_functions
+db_objects,function:remove_team_member_from_companies,done,disposition=sql_integrity team-to-company membership sync on team member delete (PLAN 5 tenancy: SQL trigger kept); in 0003_reviewed_functions
+db_objects,function:resume_invoice_completion_credentials,todo,disposition=python_event_handler trigger re-queues invoice_completion_work blocked on PROVIDER_AUTH_EXPIRED when Fortnox credentials are revised (enqueues work); the invoicing worker port handles the credential-revised event
+db_objects,function:resync_team_member_role_to_companies,done,disposition=sql_integrity team-to-company membership sync on team role change (PLAN 5 tenancy: SQL trigger kept); in 0003_reviewed_functions
+db_objects,function:retain_sie_batch_entry,done,disposition=sql_integrity guard: SIE batch entries cannot be deleted except by sandbox cleanup (gnubok.sandbox_cleanup); in 0003_reviewed_functions
 db_objects,function:sales_orders_source_guard,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:set_bfl_retention_expiry,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:set_invoice_delivery_retention_expiry,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
-db_objects,function:sie_active_repair_for_entry,todo,kept in 0001_baseline for now (called by guard_sie_held_attachment); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:sie_active_repair_for_entry,done,disposition=sql_integrity helper of kept trigger guard_sie_held_attachment (no TS caller); in 0001_baseline
 db_objects,function:skatteverket_audit_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:time_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
 db_objects,function:ts_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
 db_objects,function:tstz_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
 db_objects,function:update_updated_at_column,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:user_company_ids,todo,kept in 0001_baseline for now (called by caller_is_company_member); disposition drop_rls_helper still to settle in 0.3c
+db_objects,function:user_is_company_admin,todo,also kept in SQL in 0003_reviewed_functions (called by cash_accounts_payee_admin_only); the python_service port stays todo
 db_objects,function:user_is_team_admin,todo,kept in 0001_baseline for now (called by enforce_team_member_role_transitions); disposition drop_rls_helper still to settle in 0.3c
-db_objects,function:user_role_in_company,todo,kept in 0001_baseline for now (called by enforce_company_member_role_on_insert); disposition python_or_sql_review still to settle in 0.3c
-db_objects,function:uuid_generate_v4,todo,kept in 0001_baseline for now (used by table cash_accounts); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:user_role_in_company,done,disposition=sql_integrity helper of kept trigger enforce_company_member_role_on_insert (no TS caller); in 0001_baseline
+db_objects,function:uuid_generate_v4,done,disposition=sql_keep public wrapper of extensions.uuid_generate_v4 used by the cash_accounts column default; in 0001_baseline
 db_objects,function:validate_annual_report_company_links,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:validate_invoice_delivery_tenant,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
-db_objects,function:validate_journal_bank_anchors,todo,kept in 0001_baseline for now (called by guard_bank_booking_context); disposition python_or_sql_review still to settle in 0.3c
-db_objects,function:voucher_series_labels_valid,todo,kept in 0001_baseline for now (used by table company_settings); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:validate_journal_bank_anchors,done,disposition=sql_integrity helper of kept trigger guard_bank_booking_context (no TS caller); in 0001_baseline
+db_objects,function:voucher_series_labels_valid,done,disposition=sql_integrity used by a CHECK constraint on company_settings (no TS caller); in 0001_baseline
 db_objects,function:webhooks_verification_guard,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:write_audit_log,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:write_invoice_delivery_audit,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
@@ -358,6 +394,7 @@ db_objects,trigger:accrual_schedule_installments.set_updated_at_accrual_installm
 db_objects,trigger:accrual_schedules.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
 db_objects,trigger:accrual_schedules.audit_accrual_schedules,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
 db_objects,trigger:accrual_schedules.set_updated_at_accrual_schedules,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:agent_atom_registry.agent_atom_registry_keep_withdrawal,done,0003_reviewed_functions (alembic_utils PGTrigger) -> keep_community_withdrawal
 db_objects,trigger:agent_atom_registry.agent_atom_registry_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:agent_conversations.agent_conversations_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:agent_memory.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
@@ -390,6 +427,7 @@ db_objects,trigger:arsredovisning_narratives.arsredovisning_narratives_updated_a
 db_objects,trigger:arsredovisning_signature_requests.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
 db_objects,trigger:arsredovisning_signature_requests.arsredovisning_sigreq_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:arsredovisning_signature_requests.audit_arsredovisning_signature_requests,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:arsredovisning_signature_requests.complete_annual_report_version_signing,done,0003_reviewed_functions (alembic_utils PGTrigger) -> complete_annual_report_version_signing
 db_objects,trigger:arsredovisning_signature_requests.enforce_annual_report_signature_version_state,done,0001_baseline (alembic_utils PGTrigger) -> enforce_annual_report_signature_version_state
 db_objects,trigger:arsredovisning_signature_requests.enforce_signed_signature_request_immutability,done,0001_baseline (alembic_utils PGTrigger) -> enforce_signed_signature_request_immutability
 db_objects,trigger:arsredovisning_signature_requests.invalidate_annual_report_signer_roster_confirmation,done,0001_baseline (alembic_utils PGTrigger) -> invalidate_annual_report_signer_roster_confirmation
@@ -436,10 +474,12 @@ db_objects,trigger:cash_accounts.audit_cash_accounts_invoice_payee,done,0001_bas
 db_objects,trigger:cash_accounts.audit_cash_accounts_routing,done,0001_baseline (alembic_utils PGTrigger) -> audit_cash_account_routing
 db_objects,trigger:cash_accounts.audit_cash_accounts_voucher_series,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
 db_objects,trigger:cash_accounts.bank_configuration_writer_guard,done,0001_baseline (alembic_utils PGTrigger) -> guard_bank_configuration_writer
+db_objects,trigger:cash_accounts.cash_accounts_payee_admin_only,done,0003_reviewed_functions (alembic_utils PGTrigger) -> cash_accounts_payee_admin_only
 db_objects,trigger:cash_accounts.cash_accounts_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:categorization_templates.audit_categorization_templates,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
 db_objects,trigger:categorization_templates.audit_categorization_templates_update,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
 db_objects,trigger:categorization_templates.categorization_templates_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:categorization_templates.trg_categorization_templates_sync_mode,done,0003_reviewed_functions (alembic_utils PGTrigger) -> categorization_templates_sync_mode
 db_objects,trigger:chart_of_accounts.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
 db_objects,trigger:chart_of_accounts.audit_chart_of_accounts,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
 db_objects,trigger:chart_of_accounts.chart_of_accounts_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
@@ -447,6 +487,7 @@ db_objects,trigger:chat_sessions.chat_sessions_updated_at,done,0001_baseline (al
 db_objects,trigger:community_feedback.audit_community_feedback,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
 db_objects,trigger:community_feedback.guard_community_feedback,done,0001_baseline (alembic_utils PGTrigger) -> guard_community_feedback
 db_objects,trigger:community_feedback.set_updated_at_community_feedback,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:companies.companies_auto_provision_inbox,done,0003_reviewed_functions (alembic_utils PGTrigger) -> auto_provision_company_inbox
 db_objects,trigger:companies.companies_protect_migration_reset_source_archive,done,0001_baseline (alembic_utils PGTrigger) -> protect_migration_reset_source_archive
 db_objects,trigger:companies.companies_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:companies.enforce_company_owner_only_columns,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_owner_only_columns
@@ -480,6 +521,7 @@ db_objects,trigger:company_settings.enforce_invoice_email_recipient_settings_adm
 db_objects,trigger:company_settings.guard_sie_company_lock_date,done,0001_baseline (alembic_utils PGTrigger) -> guard_sie_company_lock_date
 db_objects,trigger:company_skills.company_skills_audit,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
 db_objects,trigger:company_skills.company_skills_guard,done,0001_baseline (alembic_utils PGTrigger) -> guard_company_skill_change
+db_objects,trigger:company_skills.company_skills_hide_withdrawn,done,0003_reviewed_functions (alembic_utils PGTrigger) -> hide_withdrawn_community_item
 db_objects,trigger:company_skills.company_skills_kind_frozen,done,0001_baseline (alembic_utils PGTrigger) -> freeze_company_skill_kind
 db_objects,trigger:company_skills.company_skills_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:company_subscriptions.set_updated_at_company_subscriptions,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
@@ -489,6 +531,7 @@ db_objects,trigger:counterparty_aliases.audit_counterparty_aliases,done,0001_bas
 db_objects,trigger:counterparty_aliases.set_updated_at_counterparty_aliases,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:counterparty_directory.set_updated_at_counterparty_directory,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:customers.customers_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:customers.customers_link_party,done,0003_reviewed_functions (alembic_utils PGTrigger) -> link_party_on_role_write
 db_objects,trigger:customers.customers_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:deadlines.deadlines_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:depreciation_schedules.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
@@ -529,6 +572,7 @@ db_objects,trigger:employee_recurring_lines.set_updated_at_employee_recurring_li
 db_objects,trigger:employee_vacation_balances.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
 db_objects,trigger:employee_vacation_balances.employee_vacation_balances_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:employees.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:employees.employees_assign_spec_number,done,0003_reviewed_functions (alembic_utils PGTrigger) -> assign_specification_number
 db_objects,trigger:employees.employees_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:employees.trg_enforce_ef_no_owner_employee,done,0001_baseline (alembic_utils PGTrigger) -> enforce_ef_no_owner_employee
 db_objects,trigger:event_log.event_log_no_update,done,0001_baseline (alembic_utils PGTrigger) -> audit_log_immutable
@@ -580,9 +624,12 @@ db_objects,trigger:invoice_payments.update_invoice_payments_updated_at,done,0001
 db_objects,trigger:invoices.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
 db_objects,trigger:invoices.check_credit_note_total_within_original,done,0001_baseline (alembic_utils PGTrigger) -> enforce_credit_note_total_within_original
 db_objects,trigger:invoices.invoices_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:invoices.invoices_derive_remaining_amount,done,0003_reviewed_functions (alembic_utils PGTrigger) -> invoices_derive_remaining_amount
 db_objects,trigger:invoices.invoices_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:invoices.release_webshop_order_on_invoice_cancel,done,0003_reviewed_functions (alembic_utils PGTrigger) -> release_webshop_order_on_invoice_cancel
 db_objects,trigger:invoices.trg_invoices_converted_source_guard,done,0001_baseline (alembic_utils PGTrigger) -> invoices_converted_source_guard
 db_objects,trigger:invoices.trg_invoices_quote_decision_guard,done,0001_baseline (alembic_utils PGTrigger) -> invoices_quote_decision_guard
+db_objects,trigger:invoices.trg_invoices_quote_defaults,done,0003_reviewed_functions (alembic_utils PGTrigger) -> invoices_quote_defaults
 db_objects,trigger:journal_entries.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
 db_objects,trigger:journal_entries.aa_enforce_journal_entry_insert_shape,done,0001_baseline (alembic_utils PGTrigger) -> enforce_journal_entry_insert_shape
 db_objects,trigger:journal_entries.audit_journal_entries,done,0001_baseline (alembic_utils PGTrigger) -> write_sie_header_audit
@@ -596,7 +643,10 @@ db_objects,trigger:journal_entries.guard_posted_cancel,done,0001_baseline (alemb
 db_objects,trigger:journal_entries.guard_sie_entry_provenance,done,0001_baseline (alembic_utils PGTrigger) -> guard_sie_entry_provenance
 db_objects,trigger:journal_entries.guard_sie_held_entry,done,0001_baseline (alembic_utils PGTrigger) -> guard_sie_held_entry
 db_objects,trigger:journal_entries.journal_entries_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:journal_entries.journal_entries_clear_je_suggestions_on_reversal,done,0003_reviewed_functions (alembic_utils PGTrigger) -> clear_je_suggestions_on_reversal
 db_objects,trigger:journal_entries.journal_entries_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:journal_entries.release_rot_rut_settlement_on_reversal,done,0003_reviewed_functions (alembic_utils PGTrigger) -> release_rot_rut_settlement_on_reversal
+db_objects,trigger:journal_entries.retain_sie_batch_entry,done,0003_reviewed_functions (alembic_utils PGTrigger) -> retain_sie_batch_entry
 db_objects,trigger:journal_entries.trg_enforce_company_lock_date,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_lock_date
 db_objects,trigger:journal_entry_lines.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role_via_parent
 db_objects,trigger:journal_entry_lines.audit_journal_entry_lines,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
@@ -654,6 +704,7 @@ db_objects,trigger:processing_history.processing_history_no_delete,done,0001_bas
 db_objects,trigger:processing_history.processing_history_no_update,done,0001_baseline (alembic_utils PGTrigger) -> audit_log_immutable
 db_objects,trigger:profiles.profiles_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:projects.projects_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:provider_consent_tokens.invoice_completion_credentials_recovered,todo,"follows resume_invoice_completion_credentials (disposition=python_event_handler): not in SQL, goes with the function"
 db_objects,trigger:provider_consent_tokens.update_provider_consent_tokens_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:provider_consents.update_provider_consents_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:receipts.receipts_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
@@ -674,6 +725,8 @@ db_objects,trigger:rot_rut_payout_requests.rot_rut_payout_requests_block_migrati
 db_objects,trigger:rot_rut_payout_requests.set_updated_at_rot_rut_payout_requests,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:salary_absence_days.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
 db_objects,trigger:salary_absence_days.salary_absence_days_24h_cap,done,0001_baseline (alembic_utils PGTrigger) -> check_salary_day_hours_cap
+db_objects,trigger:salary_absence_days.salary_absence_days_assign_franvaro_specnum,done,0003_reviewed_functions (alembic_utils PGTrigger) -> assign_franvaro_specifikationsnummer
+db_objects,trigger:salary_absence_days.salary_absence_days_assign_franvaro_specnum_update,done,0003_reviewed_functions (alembic_utils PGTrigger) -> assign_franvaro_specifikationsnummer_on_update
 db_objects,trigger:salary_absence_days.salary_absence_days_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:salary_absence_franvaro_audit.franvaro_audit_no_delete,done,0001_baseline (alembic_utils PGTrigger) -> franvaro_audit_immutable
 db_objects,trigger:salary_absence_franvaro_audit.franvaro_audit_no_update,done,0001_baseline (alembic_utils PGTrigger) -> franvaro_audit_immutable
@@ -692,6 +745,7 @@ db_objects,trigger:salary_run_employees.salary_run_employees_block_migration_res
 db_objects,trigger:salary_run_employees.sre_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:salary_runs.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
 db_objects,trigger:salary_runs.salary_runs_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:salary_runs.salary_runs_booked_marks_employer,done,0003_reviewed_functions (alembic_utils PGTrigger) -> mark_company_pays_salaries_on_booked_run
 db_objects,trigger:salary_runs.salary_runs_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:salary_worked_days.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
 db_objects,trigger:salary_worked_days.salary_worked_days_24h_cap,done,0001_baseline (alembic_utils PGTrigger) -> check_salary_day_hours_cap
@@ -716,8 +770,11 @@ db_objects,trigger:sie_import_chunks.sie_chunks_updated_at,done,0001_baseline (a
 db_objects,trigger:sie_imports.audit_sie_imports_insert,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
 db_objects,trigger:sie_imports.audit_sie_imports_update,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
 db_objects,trigger:sie_imports.guard_sie_execution_metadata,done,0001_baseline (alembic_utils PGTrigger) -> guard_sie_execution_metadata
+db_objects,trigger:sie_imports.handoff_sie_replacement,done,0003_reviewed_functions (alembic_utils PGTrigger) -> handoff_sie_replacement
+db_objects,trigger:sie_imports.project_sie_operation,done,0003_reviewed_functions (alembic_utils PGTrigger) -> project_sie_operation
 db_objects,trigger:sie_imports.sie_imports_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
 db_objects,trigger:sie_imports.sie_imports_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:sie_imports.zz_sie_next_period_review,done,0003_reviewed_functions (alembic_utils PGTrigger) -> flag_sie_next_period_review
 db_objects,trigger:skattekonto_file_imports.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
 db_objects,trigger:skattekonto_file_imports.skattekonto_file_imports_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
 db_objects,trigger:skattekonto_file_imports.update_skattekonto_file_imports_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
@@ -743,6 +800,7 @@ db_objects,trigger:supplier_invoice_payments.cash_transaction_anchor_guard,done,
 db_objects,trigger:supplier_invoice_payments.enforce_payment_company_consistency,done,0001_baseline (alembic_utils PGTrigger) -> enforce_payment_company_consistency
 db_objects,trigger:supplier_invoices.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
 db_objects,trigger:supplier_invoices.audit_supplier_invoices,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:supplier_invoices.clear_supplier_invoice_bank_entered,done,0003_reviewed_functions (alembic_utils PGTrigger) -> clear_supplier_invoice_bank_entered
 db_objects,trigger:supplier_invoices.set_updated_at_supplier_invoices,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:supplier_invoices.supplier_invoices_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
 db_objects,trigger:supplier_payment_batch_items.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
@@ -754,11 +812,14 @@ db_objects,trigger:supplier_payment_batches.set_updated_at_supplier_payment_batc
 db_objects,trigger:suppliers.audit_suppliers,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
 db_objects,trigger:suppliers.set_updated_at_suppliers,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:suppliers.suppliers_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:suppliers.suppliers_link_party,done,0003_reviewed_functions (alembic_utils PGTrigger) -> link_party_on_role_write
 db_objects,trigger:tax_assessment_notices.audit_tax_assessment_notices,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
 db_objects,trigger:tax_assessment_notices.enforce_tax_assessment_notice_attribution,done,0001_baseline (alembic_utils PGTrigger) -> enforce_tax_assessment_notice_attribution
 db_objects,trigger:tax_assessment_notices.set_updated_at_tax_assessment_notices,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:team_invitations.team_invitations_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:team_members.enforce_team_member_role_transitions,done,0001_baseline (alembic_utils PGTrigger) -> enforce_team_member_role_transitions
+db_objects,trigger:team_members.team_member_sync_delete,done,0003_reviewed_functions (alembic_utils PGTrigger) -> remove_team_member_from_companies
+db_objects,trigger:team_members.team_member_sync_role_update,done,0003_reviewed_functions (alembic_utils PGTrigger) -> resync_team_member_role_to_companies
 db_objects,trigger:team_members.team_members_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:teams.enforce_team_kind_ops_only,done,0001_baseline (alembic_utils PGTrigger) -> enforce_team_kind_ops_only
 db_objects,trigger:teams.teams_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
@@ -766,6 +827,7 @@ db_objects,trigger:transaction_assistant_reads.set_updated_at_transaction_assist
 db_objects,trigger:transaction_voucher_links.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
 db_objects,trigger:transaction_voucher_links.cash_transaction_anchor_guard,done,0001_baseline (alembic_utils PGTrigger) -> guard_cash_transaction_anchor
 db_objects,trigger:transaction_voucher_links.guard_sie_held_bank_link,done,0001_baseline (alembic_utils PGTrigger) -> guard_sie_held_attachment
+db_objects,trigger:transaction_voucher_links.transaction_voucher_links_release_when_verifikat_deleted,done,0003_reviewed_functions (alembic_utils PGTrigger) -> release_bank_row_when_verifikat_deleted
 db_objects,trigger:transaction_voucher_links.transaction_voucher_links_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:transactions.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
 db_objects,trigger:transactions.cash_transaction_binding_guard,done,0001_baseline (alembic_utils PGTrigger) -> guard_cash_transaction_binding
@@ -773,6 +835,9 @@ db_objects,trigger:transactions.check_transaction_link_not_opening_balance,done,
 db_objects,trigger:transactions.enforce_transactions_document_immutability,done,0001_baseline (alembic_utils PGTrigger) -> enforce_transactions_document_immutability
 db_objects,trigger:transactions.guard_sie_held_bank_pointer,done,0001_baseline (alembic_utils PGTrigger) -> guard_sie_held_attachment
 db_objects,trigger:transactions.transactions_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:transactions.transactions_clear_potential_je,done,0003_reviewed_functions (alembic_utils PGTrigger) -> clear_potential_journal_entry_on_close
+db_objects,trigger:transactions.transactions_clear_sibling_je_suggestions,done,0003_reviewed_functions (alembic_utils PGTrigger) -> clear_sibling_je_suggestions_on_link
+db_objects,trigger:transactions.transactions_release_when_verifikat_deleted,done,0003_reviewed_functions (alembic_utils PGTrigger) -> release_bank_row_when_verifikat_deleted
 db_objects,trigger:transactions.transactions_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
 db_objects,trigger:transactions.trg_block_contradictory_invoice_denorm,done,0001_baseline (alembic_utils PGTrigger) -> block_contradictory_invoice_denorm
 db_objects,trigger:user_preferences.user_preferences_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
@@ -781,6 +846,7 @@ db_objects,trigger:voucher_gap_explanations.set_updated_at,done,0001_baseline (a
 db_objects,trigger:voucher_sequences.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
 db_objects,trigger:voucher_sequences.voucher_sequences_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
 db_objects,trigger:voucher_sequences.voucher_sequences_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:webhook_deliveries.assert_webhook_delivery_company_match,done,0003_reviewed_functions (alembic_utils PGTrigger) -> assert_webhook_delivery_company_match
 db_objects,trigger:webhook_deliveries.block_webhook_delivery_terminal_delete,done,0001_baseline (alembic_utils PGTrigger) -> block_webhook_delivery_terminal_delete
 db_objects,trigger:webhook_deliveries.enforce_webhook_delivery_immutability,done,0001_baseline (alembic_utils PGTrigger) -> enforce_webhook_delivery_immutability
 db_objects,trigger:webhook_deliveries.webhook_deliveries_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column

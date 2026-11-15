@@ -40,10 +40,11 @@ Sales invoices (mixed VAT, PDF, send by email/Peppol, reminders and fees, credit
 ## DB objects by disposition
 
 - follows_function: 55
+- python_event_handler: 1
 - python_job: 1
-- python_or_sql_review: 24
+- python_or_sql_review: 18
 - python_service: 20
-- sql_integrity: 13
+- sql_integrity: 18
 - sqlalchemy_model: 15
 - tenancy_scope_test: 51
 
