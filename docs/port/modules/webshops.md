@@ -25,8 +25,7 @@ Shopify, WooCommerce, Zettle order sync crons, Stripe payments/payouts sync (the
 ## DB objects by disposition
 
 - follows_function: 20
-- python_or_sql_review: 2
-- sql_integrity: 1
+- sql_integrity: 3
 - sqlalchemy_model: 9
 - tenancy_scope_test: 19
 

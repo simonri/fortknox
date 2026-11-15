@@ -1,0 +1,5 @@
+table,key,status,notes
+tests,tests/pg/bfl-retention-expiry.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_bfl_retention_expiry.py; cases 5/5
+tests,tests/pg/journal-entry-lines-single-side.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_journal_entry_lines_single_side.py; cases 16/16
+tests,tests/pg/underlag-attach-period-lock.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_underlag_attach_period_lock.py; cases 5/5
+tests,tests/pg/journal-posted-cancel-gate.pg.test.ts,todo,"services/api/src/api/tests/integrity/test_pg_journal_posted_cancel_gate.py; cases 7/25 (guard_posted_cancel, line retention, committed_by stamp); the other 18 test cancel_orphaned_entry (python_service, platform) and move with its port"

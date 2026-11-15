@@ -28,11 +28,11 @@ Supplier invoices (registration, arrival numbers, input VAT, payment tracking, o
 
 ## DB objects by disposition
 
+- drop: 1
 - follows_function: 29
 - python_job: 1
-- python_or_sql_review: 3
 - python_service: 9
-- sql_integrity: 3
+- sql_integrity: 5
 - sqlalchemy_model: 10
 - tenancy_scope_test: 34
 

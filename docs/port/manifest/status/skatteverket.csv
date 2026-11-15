@@ -1,0 +1,2 @@
+table,key,status,notes
+tests,tests/pg/skatteverket-audit-system-calls.pg.test.ts,todo,"services/api/src/api/tests/integrity/test_pg_skatteverket_audit_system_calls.py; cases 2/5; dropped 1 (RLS read: no RLS, PLAN 4.1 step 4); the other 2 call get_company_migration_reset_eligibility (python_service, import_export) and move with its port"

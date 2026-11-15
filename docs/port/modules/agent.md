@@ -39,9 +39,8 @@ In-app AI agent: chat, conversations, memory, knowledge, skills and atom registr
 ## DB objects by disposition
 
 - follows_function: 17
-- python_or_sql_review: 2
 - python_service: 2
-- sql_integrity: 5
+- sql_integrity: 7
 - sqlalchemy_model: 11
 - sqlalchemy_model+seed: 1
 - tenancy_scope_test: 31

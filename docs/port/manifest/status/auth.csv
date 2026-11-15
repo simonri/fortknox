@@ -1,0 +1,2 @@
+table,key,status,notes
+tests,tests/pg/api-key-audit-noise.pg.test.ts,done,"services/api/src/api/tests/integrity/test_pg_api_key_audit_noise.py; cases 1/1; the telemetry UPDATEs of validate_and_increment_api_key (python_service, auth) stand in for the RPC"

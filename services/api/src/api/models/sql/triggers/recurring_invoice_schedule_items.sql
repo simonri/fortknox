@@ -1,0 +1,1 @@
+CREATE TRIGGER aa_enforce_company_writer_role BEFORE INSERT OR DELETE OR UPDATE ON public.recurring_invoice_schedule_items FOR EACH ROW EXECUTE FUNCTION public.enforce_company_writer_role_via_parent('recurring_invoice_schedules', 'schedule_id');
