@@ -22,7 +22,7 @@ Two habits carry over from Accounted's guide:
 - Keep the VPS `.env` readable only by the deploy user (`chmod 600 .env`): it holds the database password, the credential encryption key and vendor secrets.
 - To roll back or hold a version, deploy a specific commit's images (`TAG=<sha>`); `latest` only moves after a deploy passed its health check.
 
-Accounted's kit also hardened its containers. Only the non-root user is carried (`USER appuser` in `services/api/Dockerfile`, `USER node` in `apps/web/Dockerfile`). The rest is not in Fortknox yet and is deferred to the tooling module, which owns the Dockerfiles, `docker-compose.prod.yml` and `deploy.yml` (`docs/port/FOLLOWUPS.md`, tooling):
+Accounted's kit also hardened its containers. Only the non-root user is carried (`USER appuser` in `services/api/Dockerfile`, `USER node` in `apps/web/Dockerfile`). The rest is not in Fortknox yet and is deferred to the tooling module, which carries `docker-compose.prod.yml` and `deploy.yml` (PLAN §3.2) and takes the Dockerfile changes with them (`docs/port/FOLLOWUPS.md`, tooling):
 
 - **Base images pinned by digest.** Accounted pinned `node:22-alpine@sha256:...` and `alpine:3.24@sha256:...` in source and bumped the digests by hand when upstream shipped security updates. Fortknox's `FROM python:3.12-slim-bookworm` and `FROM node:26-slim` float.
 - **Least-privilege containers.** Accounted ran the app and the cron sidecar with `cap_drop: [ALL]`, `read_only: true` (writable `tmpfs` and volumes only where needed) and `security_opt: [no-new-privileges:true]`. `docker-compose.prod.yml` sets none of these on `api`, `worker` or `web`.
