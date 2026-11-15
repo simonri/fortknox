@@ -297,7 +297,9 @@ async def estimate_archive_size(session: AsyncSession, company_id: UUID, scope: 
   raise PortStub("src/lib/reports/full-archive-export.ts:estimateArchiveSize")
 
 
-async def generate_full_archive(session: AsyncSession, company_id: UUID, *, scope: ArchiveScope, period_id: UUID | None = None, include_documents: bool = True) -> bytes:
+async def generate_full_archive(
+  session: AsyncSession, company_id: UUID, *, scope: ArchiveScope, period_id: UUID | None = None, include_documents: bool = True
+) -> bytes:
   """The säkerhetsbackup / revisionspaket zip (src/lib/reports/full-archive-export.ts:generateFullArchive): SIE-4,
   reports, receipts, audit log and voucher gaps for one fiscal period (scope 'period') or everything (scope 'all'),
   under a SIE period-read lease."""

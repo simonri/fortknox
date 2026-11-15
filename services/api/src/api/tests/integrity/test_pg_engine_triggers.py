@@ -17,15 +17,7 @@ from uuid import UUID
 
 import pytest
 from api.bookkeeping.service import commit_journal_entry, next_voucher_number
-from api.tests.fixtures.pg import (
-  commit_checks,
-  insert_balanced_lines,
-  insert_draft_journal_entry,
-  insert_posted_journal_entry,
-  refused,
-  scalar,
-  seed_company,
-)
+from api.tests.fixtures.pg import commit_checks, insert_balanced_lines, insert_draft_journal_entry, insert_posted_journal_entry, refused, scalar, seed_company
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 

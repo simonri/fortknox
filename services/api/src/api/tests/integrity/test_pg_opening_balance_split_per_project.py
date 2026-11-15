@@ -77,9 +77,7 @@ class _Seed:
     self.session, self.user_id, self.company_id = session, user_id, company_id
 
   async def period(self, year: int) -> UUID:
-    return await insert_fiscal_period(
-      self.session, self.user_id, self.company_id, period_start=date(year, 1, 1), period_end=date(year, 12, 31), name=str(year)
-    )
+    return await insert_fiscal_period(self.session, self.user_id, self.company_id, period_start=date(year, 1, 1), period_end=date(year, 12, 31), name=str(year))
 
   async def entry(self, period_id: UUID, entry_date: date, voucher_number: int, lines: tuple[Line, ...], source_type: str = "manual") -> UUID:
     return await insert_posted_journal_entry(

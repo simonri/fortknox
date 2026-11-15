@@ -24,7 +24,7 @@ async def mark_entry_as_opening_balance(session: AsyncSession, company_id: UUID,
 
 
 async def preview_opening_balance_split(session: AsyncSession, company_id: UUID, user_id: UUID, *, fiscal_period_id: UUID) -> dict[str, Any]:
-  """"Dela upp IB per projekt" preview (issue #3313): the IB verifikat's accounts whose previous-year object balances
+  """The "Dela upp IB per projekt" preview (issue #3313): the IB verifikat's accounts whose previous-year object balances
   (compute_object_closing_balances) would split per accumulating dimension. {ok: True, data: {journal_entry_id,
   source_fiscal_period_id, source_period_closed, accumulating_dimensions, accounts_to_change, can_apply, blocked,
   unresolved_dimensions, dimension_values, fingerprint, ...}} or {ok: False, code, ...}."""

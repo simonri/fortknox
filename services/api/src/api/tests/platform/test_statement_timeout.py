@@ -24,7 +24,13 @@ async def test_the_timeouts_are_the_hooks() -> None:
 
 @pytest.mark.parametrize(
   ("rpc", "expected"),
-  [("import_sie_chunk", "30s"), ("reconcile_sie_import", "30s"), ("import_sie_journal_entries", "1min"), ("replace_sie_import", "290s"), ("undo_sie_import", "290s")],
+  [
+    ("import_sie_chunk", "30s"),
+    ("reconcile_sie_import", "30s"),
+    ("import_sie_journal_entries", "1min"),
+    ("replace_sie_import", "290s"),
+    ("undo_sie_import", "290s"),
+  ],
 )
 async def test_raises_the_timeout_for_the_long_sie_rpcs_in_the_current_transaction(session: AsyncSession, rpc: str, expected: str) -> None:
   async with session.begin_nested():

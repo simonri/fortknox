@@ -89,7 +89,9 @@ class TestCommitCreateVoucherInboxLink:
     s = await seed_company(session)
     inbox_id = await _insert_inbox_item(session, s)
     je = await insert_draft_journal_entry(session, s)
-    res = await session.execute(text(f"UPDATE invoice_inbox_items SET created_journal_entry_id = :je {VOUCHER_WHERE}"), {"je": je, "id": inbox_id, "c": s.company_id})
+    res = await session.execute(
+      text(f"UPDATE invoice_inbox_items SET created_journal_entry_id = :je {VOUCHER_WHERE}"), {"je": je, "id": inbox_id, "c": s.company_id}
+    )
     assert len(res.all()) == 1
     row = await _read_inbox(session, inbox_id)
     assert row["created_journal_entry_id"] == je
