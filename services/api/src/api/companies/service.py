@@ -1,31 +1,41 @@
-"""Company services. Stubs for the parts other modules need before tenancy is ported (PLAN 4.10)."""
+"""Company services: the entry points other modules import. Ported parts live in their own submodules and are
+re-exported here; the rest are stubs until their tenancy chunk lands (PLAN 4.10)."""
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Literal, get_args
+from typing import Literal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
+from api.companies.active_company import CompanyContextError, GatedActiveCompany, get_active_company_id, resolve_active_company_gated
+from api.companies.branding import Brand, clear_brand_cache, resolve_brand_for_company, resolve_brand_for_team
+from api.companies.entitlements import MultiUserState, company_multi_user_ok, company_multi_user_state
+from api.companies.entity_type import ENTITY_TYPES, EntityType, uses_personnummer_as_org_number
 
-
-async def get_active_company_id(session: AsyncSession, user_id: UUID) -> UUID | None:
-  """The user's active company (user_preferences.active_company_id, validated against a current membership of a
-  non-archived company, else the first such membership), or None."""
-  raise PortStub("src/lib/company/context.ts:getActiveCompanyId")
-
-
-# src/lib/company/entity-type.ts:ENTITY_TYPES (stub: value copied verbatim so request schemas built on it import;
-# tenancy replaces it with the real port). The alias is the one spelling; the tuple and lib/api/schemas.ts's
-# EntityTypeSchema are derived from it.
-type EntityType = Literal["enskild_firma", "aktiebolag", "ideell_forening", "ekonomisk_forening"]
-ENTITY_TYPES: tuple[EntityType, ...] = get_args(EntityType.__value__)
-
-
-def uses_personnummer_as_org_number(entity_type: EntityType) -> bool:
-  """The org number is the owner's personnummer only for an enskild firma."""
-  raise PortStub("src/lib/company/entity-type.ts:usesPersonnummerAsOrgNumber")
+__all__ = [
+  "ENTITY_TYPES",
+  "Brand",
+  "BrandingConfig",
+  "CapabilityGrantRow",
+  "CompanyContextError",
+  "EntityType",
+  "GatedActiveCompany",
+  "MultiUserState",
+  "clear_brand_cache",
+  "company_capability_grant_rows",
+  "company_multi_user_ok",
+  "company_multi_user_state",
+  "create_company_for_brand_signup",
+  "get_active_company_id",
+  "get_branding",
+  "has_capability",
+  "resolve_active_company_gated",
+  "resolve_brand_for_company",
+  "resolve_brand_for_team",
+  "uses_personnummer_as_org_number",
+]
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,38 +64,6 @@ class BrandingConfig:
 def get_branding() -> BrandingConfig:
   """The platform branding (app name, support addresses, app URL, ...), read at call time."""
   raise PortStub("src/lib/branding/service.ts:getBranding")
-
-
-@dataclass(frozen=True, slots=True)
-class Brand:
-  """src/lib/branding/resolve.ts Brand: the camelcase mirror of a public.brands row (a byrå team's white label)."""
-
-  id: str
-  team_id: str
-  domain: str
-  app_name: str
-  logo_url: str | None
-  brand_color: str
-  chrome_color: str | None
-  font_key: str
-  support_email: str
-  auth_email_from: str | None
-  sender_domain: str | None
-  sender_domain_status: Literal["unverified", "pending", "verified", "failed"]
-  resend_domain_id: str | None
-  signup_mode: Literal["open", "invite_only"] = "open"
-  favicon_url: str | None = None
-
-
-async def resolve_brand_for_company(company_id: UUID | str) -> Brand | None:
-  """The brand outbound artifacts for `company_id` carry (companies.team_id -> brands.team_id), or None for a
-  brandless company. Host-independent and cron-safe."""
-  raise PortStub("src/lib/branding/resolve.ts:resolveBrandForCompany")
-
-
-async def resolve_brand_for_team(team_id: UUID | str) -> Brand | None:
-  """The brand of a byrå team, or None for a brandless team."""
-  raise PortStub("src/lib/branding/resolve.ts:resolveBrandForTeam")
 
 
 async def has_capability(session: AsyncSession, company_id: UUID | str, capability: str) -> bool:
@@ -119,42 +97,3 @@ async def create_company_for_brand_signup(session: AsyncSession, user_id: UUID, 
   raise PortStub("function:create_company_for_brand_signup")
 
 
-async def company_multi_user_ok(session: AsyncSession, company_id: UUID, grace_days: int) -> bool:
-  """The `company_multi_user_ok(p_company_id, p_grace_days)` RPC (db_objects: tenancy, python_service; migrations
-  20260901081417, 20260901091752): true while a company- or team-scoped `multi_user` capability grant is active or
-  lapsed less than the grace window ago (grace_days clamped to 20). False for a signed-in caller that is not a member
-  of the company."""
-  raise PortStub("function:company_multi_user_ok")
-
-
-@dataclass(frozen=True, slots=True)
-class MultiUserState:
-  """A `company_multi_user_state` row: state is 'entitled' | 'grace' | 'frozen', or None for a non-member caller."""
-
-  state: Literal["entitled", "grace", "frozen"] | None
-  grace_ends_at: datetime | None
-
-
-async def company_multi_user_state(session: AsyncSession, company_id: UUID, grace_days: int) -> MultiUserState:
-  """The `company_multi_user_state(p_company_id, p_grace_days)` RPC (db_objects: tenancy, python_service;
-  20260901083726): entitled while a grant is active, grace (with the deadline) after a lapse inside the window, frozen
-  past it or with no grant at all. A signed-in non-member gets (None, None)."""
-  raise PortStub("function:company_multi_user_state")
-
-
-@dataclass(frozen=True, slots=True)
-class GatedActiveCompany:
-  """A `resolve_active_company_gated` row."""
-
-  company_id: UUID | None
-  locale: str | None
-  used_fallback: bool
-  has_locked_membership: bool
-
-
-async def resolve_active_company_gated(session: AsyncSession, grace_days: int) -> GatedActiveCompany | None:
-  """The `resolve_active_company_gated(p_grace_days)` RPC (db_objects: tenancy, python_service): the session user's
-  active company (preference first, then a fallback membership) skipping non-owner memberships in companies frozen by
-  the multi-user paywall; has_locked_membership reports that nothing resolved because of that gate, used_fallback that
-  the preference was not used (the caller writes the answer back)."""
-  raise PortStub("function:resolve_active_company_gated")
