@@ -54,3 +54,30 @@ files,.claude/skills/industry/software-saas-ai/SKILL.md,done,.claude/skills/indu
 files,.claude/skills/industry/vard-halsa/SKILL.md,done,.claude/skills/industry/vard-halsa/SKILL.md (verbatim copy)
 files,.claude/skills/industry/vard-halsa/references/blandad-verksamhet-vard.md,done,.claude/skills/industry/vard-halsa/references/blandad-verksamhet-vard.md (verbatim copy)
 chunks,dev_knowledge.package.02,done,
+files,.claude/skills/industry/vard-halsa/references/momsfri-vard.md,done,.claude/skills/industry/vard-halsa/references/momsfri-vard.md (verbatim copy)
+files,.claude/skills/iso-27001-2022-compliance/SKILL.md,done,.claude/skills/iso-27001-2022-compliance/SKILL.md (verbatim copy)
+files,.claude/skills/iso-27001-2022-compliance/references/agentic-prompts.md,done,.claude/skills/iso-27001-2022-compliance/references/agentic-prompts.md (verbatim copy)
+files,.claude/skills/iso-27001-2022-compliance/references/annex-a-controls.md,done,.claude/skills/iso-27001-2022-compliance/references/annex-a-controls.md (verbatim copy)
+files,.claude/skills/iso-27001-2022-compliance/references/cross-framework-mapping.md,done,.claude/skills/iso-27001-2022-compliance/references/cross-framework-mapping.md (verbatim copy)
+files,.claude/skills/iso-27001-2022-compliance/references/isms-clauses.md,done,.claude/skills/iso-27001-2022-compliance/references/isms-clauses.md (verbatim copy)
+files,.claude/skills/iso-27001-2022-compliance/references/legacy-mapping.md,done,.claude/skills/iso-27001-2022-compliance/references/legacy-mapping.md (verbatim copy)
+files,.claude/skills/iso-27001-2022-compliance/references/limitations.md,done,.claude/skills/iso-27001-2022-compliance/references/limitations.md (verbatim copy)
+files,.claude/skills/iso-27001-2022-compliance/references/new-controls-2022.md,done,.claude/skills/iso-27001-2022-compliance/references/new-controls-2022.md (verbatim copy)
+files,.claude/skills/iso-27001-2022-compliance/references/tool-orchestration.md,done,.claude/skills/iso-27001-2022-compliance/references/tool-orchestration.md (verbatim copy)
+files,.claude/skills/iso-27001-2022-compliance/references/violation-patterns.md,done,.claude/skills/iso-27001-2022-compliance/references/violation-patterns.md (verbatim copy)
+files,.claude/skills/loop-design-scan/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
+files,.claude/skills/loop-docs-freshness/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
+files,.claude/skills/loop-feedback-triage/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
+files,.claude/skills/loop-ignite/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
+files,.claude/skills/loop-issue-triage/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
+files,.claude/skills/loop-pr-ci-triage/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
+files,.claude/skills/loop-regeluppdat/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
+files,.claude/skills/loop-skill-review/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
+files,.claude/skills/loop-vercel-errors/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
+files,.claude/skills/loop-verify/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
+files,.claude/skills/modifier/README.md,done,.claude/skills/modifier/README.md (verbatim copy)
+files,.claude/skills/modifier/holding-ab/SKILL.md,done,.claude/skills/modifier/holding-ab/SKILL.md (verbatim copy)
+files,.claude/skills/modifier/holding-ab/references/312-holding.md,done,.claude/skills/modifier/holding-ab/references/312-holding.md (verbatim copy)
+files,.claude/skills/modifier/holding-ab/references/aktieagartillskott.md,done,.claude/skills/modifier/holding-ab/references/aktieagartillskott.md (verbatim copy)
+files,.claude/skills/modifier/holding-ab/references/koncernbidrag.md,done,.claude/skills/modifier/holding-ab/references/koncernbidrag.md (verbatim copy)
+chunks,dev_knowledge.package.03,done,

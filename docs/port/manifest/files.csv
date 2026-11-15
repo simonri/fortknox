@@ -6618,32 +6618,32 @@ public/sw.template.js,asset,web,97,web_shell,web_shell.web.01,todo,
 .claude/skills/industry/software-saas-ai/SKILL.md,skill,package,404,dev_knowledge,dev_knowledge.package.02,done,.claude/skills/industry/software-saas-ai/SKILL.md (verbatim copy)
 .claude/skills/industry/vard-halsa/SKILL.md,skill,package,72,dev_knowledge,dev_knowledge.package.02,done,.claude/skills/industry/vard-halsa/SKILL.md (verbatim copy)
 .claude/skills/industry/vard-halsa/references/blandad-verksamhet-vard.md,skill,package,379,dev_knowledge,dev_knowledge.package.02,done,.claude/skills/industry/vard-halsa/references/blandad-verksamhet-vard.md (verbatim copy)
-.claude/skills/industry/vard-halsa/references/momsfri-vard.md,skill,package,351,dev_knowledge,dev_knowledge.package.03,todo,
-.claude/skills/iso-27001-2022-compliance/SKILL.md,skill,package,165,dev_knowledge,dev_knowledge.package.03,todo,
-.claude/skills/iso-27001-2022-compliance/references/agentic-prompts.md,skill,package,286,dev_knowledge,dev_knowledge.package.03,todo,
-.claude/skills/iso-27001-2022-compliance/references/annex-a-controls.md,skill,package,161,dev_knowledge,dev_knowledge.package.03,todo,
-.claude/skills/iso-27001-2022-compliance/references/cross-framework-mapping.md,skill,package,150,dev_knowledge,dev_knowledge.package.03,todo,
-.claude/skills/iso-27001-2022-compliance/references/isms-clauses.md,skill,package,94,dev_knowledge,dev_knowledge.package.03,todo,
-.claude/skills/iso-27001-2022-compliance/references/legacy-mapping.md,skill,package,82,dev_knowledge,dev_knowledge.package.03,todo,
-.claude/skills/iso-27001-2022-compliance/references/limitations.md,skill,package,114,dev_knowledge,dev_knowledge.package.03,todo,
-.claude/skills/iso-27001-2022-compliance/references/new-controls-2022.md,skill,package,85,dev_knowledge,dev_knowledge.package.03,todo,
-.claude/skills/iso-27001-2022-compliance/references/tool-orchestration.md,skill,package,289,dev_knowledge,dev_knowledge.package.03,todo,
-.claude/skills/iso-27001-2022-compliance/references/violation-patterns.md,skill,package,247,dev_knowledge,dev_knowledge.package.03,todo,
-.claude/skills/loop-design-scan/SKILL.md,skill,package,56,dev_knowledge,dev_knowledge.package.03,todo,
-.claude/skills/loop-docs-freshness/SKILL.md,skill,package,97,dev_knowledge,dev_knowledge.package.03,todo,
-.claude/skills/loop-feedback-triage/SKILL.md,skill,package,139,dev_knowledge,dev_knowledge.package.03,todo,
-.claude/skills/loop-ignite/SKILL.md,skill,package,46,dev_knowledge,dev_knowledge.package.03,todo,
-.claude/skills/loop-issue-triage/SKILL.md,skill,package,42,dev_knowledge,dev_knowledge.package.03,todo,
-.claude/skills/loop-pr-ci-triage/SKILL.md,skill,package,56,dev_knowledge,dev_knowledge.package.03,todo,
-.claude/skills/loop-regeluppdat/SKILL.md,skill,package,112,dev_knowledge,dev_knowledge.package.03,todo,
-.claude/skills/loop-skill-review/SKILL.md,skill,package,75,dev_knowledge,dev_knowledge.package.03,todo,
-.claude/skills/loop-vercel-errors/SKILL.md,skill,package,71,dev_knowledge,dev_knowledge.package.03,todo,
-.claude/skills/loop-verify/SKILL.md,skill,package,68,dev_knowledge,dev_knowledge.package.03,todo,
-.claude/skills/modifier/README.md,skill,package,60,dev_knowledge,dev_knowledge.package.03,todo,
-.claude/skills/modifier/holding-ab/SKILL.md,skill,package,286,dev_knowledge,dev_knowledge.package.03,todo,
-.claude/skills/modifier/holding-ab/references/312-holding.md,skill,package,106,dev_knowledge,dev_knowledge.package.03,todo,
-.claude/skills/modifier/holding-ab/references/aktieagartillskott.md,skill,package,99,dev_knowledge,dev_knowledge.package.03,todo,
-.claude/skills/modifier/holding-ab/references/koncernbidrag.md,skill,package,97,dev_knowledge,dev_knowledge.package.03,todo,
+.claude/skills/industry/vard-halsa/references/momsfri-vard.md,skill,package,351,dev_knowledge,dev_knowledge.package.03,done,.claude/skills/industry/vard-halsa/references/momsfri-vard.md (verbatim copy)
+.claude/skills/iso-27001-2022-compliance/SKILL.md,skill,package,165,dev_knowledge,dev_knowledge.package.03,done,.claude/skills/iso-27001-2022-compliance/SKILL.md (verbatim copy)
+.claude/skills/iso-27001-2022-compliance/references/agentic-prompts.md,skill,package,286,dev_knowledge,dev_knowledge.package.03,done,.claude/skills/iso-27001-2022-compliance/references/agentic-prompts.md (verbatim copy)
+.claude/skills/iso-27001-2022-compliance/references/annex-a-controls.md,skill,package,161,dev_knowledge,dev_knowledge.package.03,done,.claude/skills/iso-27001-2022-compliance/references/annex-a-controls.md (verbatim copy)
+.claude/skills/iso-27001-2022-compliance/references/cross-framework-mapping.md,skill,package,150,dev_knowledge,dev_knowledge.package.03,done,.claude/skills/iso-27001-2022-compliance/references/cross-framework-mapping.md (verbatim copy)
+.claude/skills/iso-27001-2022-compliance/references/isms-clauses.md,skill,package,94,dev_knowledge,dev_knowledge.package.03,done,.claude/skills/iso-27001-2022-compliance/references/isms-clauses.md (verbatim copy)
+.claude/skills/iso-27001-2022-compliance/references/legacy-mapping.md,skill,package,82,dev_knowledge,dev_knowledge.package.03,done,.claude/skills/iso-27001-2022-compliance/references/legacy-mapping.md (verbatim copy)
+.claude/skills/iso-27001-2022-compliance/references/limitations.md,skill,package,114,dev_knowledge,dev_knowledge.package.03,done,.claude/skills/iso-27001-2022-compliance/references/limitations.md (verbatim copy)
+.claude/skills/iso-27001-2022-compliance/references/new-controls-2022.md,skill,package,85,dev_knowledge,dev_knowledge.package.03,done,.claude/skills/iso-27001-2022-compliance/references/new-controls-2022.md (verbatim copy)
+.claude/skills/iso-27001-2022-compliance/references/tool-orchestration.md,skill,package,289,dev_knowledge,dev_knowledge.package.03,done,.claude/skills/iso-27001-2022-compliance/references/tool-orchestration.md (verbatim copy)
+.claude/skills/iso-27001-2022-compliance/references/violation-patterns.md,skill,package,247,dev_knowledge,dev_knowledge.package.03,done,.claude/skills/iso-27001-2022-compliance/references/violation-patterns.md (verbatim copy)
+.claude/skills/loop-design-scan/SKILL.md,skill,package,56,dev_knowledge,dev_knowledge.package.03,dropped,Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)
+.claude/skills/loop-docs-freshness/SKILL.md,skill,package,97,dev_knowledge,dev_knowledge.package.03,dropped,Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)
+.claude/skills/loop-feedback-triage/SKILL.md,skill,package,139,dev_knowledge,dev_knowledge.package.03,dropped,Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)
+.claude/skills/loop-ignite/SKILL.md,skill,package,46,dev_knowledge,dev_knowledge.package.03,dropped,Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)
+.claude/skills/loop-issue-triage/SKILL.md,skill,package,42,dev_knowledge,dev_knowledge.package.03,dropped,Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)
+.claude/skills/loop-pr-ci-triage/SKILL.md,skill,package,56,dev_knowledge,dev_knowledge.package.03,dropped,Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)
+.claude/skills/loop-regeluppdat/SKILL.md,skill,package,112,dev_knowledge,dev_knowledge.package.03,dropped,Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)
+.claude/skills/loop-skill-review/SKILL.md,skill,package,75,dev_knowledge,dev_knowledge.package.03,dropped,Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)
+.claude/skills/loop-vercel-errors/SKILL.md,skill,package,71,dev_knowledge,dev_knowledge.package.03,dropped,Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)
+.claude/skills/loop-verify/SKILL.md,skill,package,68,dev_knowledge,dev_knowledge.package.03,dropped,Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)
+.claude/skills/modifier/README.md,skill,package,60,dev_knowledge,dev_knowledge.package.03,done,.claude/skills/modifier/README.md (verbatim copy)
+.claude/skills/modifier/holding-ab/SKILL.md,skill,package,286,dev_knowledge,dev_knowledge.package.03,done,.claude/skills/modifier/holding-ab/SKILL.md (verbatim copy)
+.claude/skills/modifier/holding-ab/references/312-holding.md,skill,package,106,dev_knowledge,dev_knowledge.package.03,done,.claude/skills/modifier/holding-ab/references/312-holding.md (verbatim copy)
+.claude/skills/modifier/holding-ab/references/aktieagartillskott.md,skill,package,99,dev_knowledge,dev_knowledge.package.03,done,.claude/skills/modifier/holding-ab/references/aktieagartillskott.md (verbatim copy)
+.claude/skills/modifier/holding-ab/references/koncernbidrag.md,skill,package,97,dev_knowledge,dev_knowledge.package.03,done,.claude/skills/modifier/holding-ab/references/koncernbidrag.md (verbatim copy)
 .claude/skills/modifier/holding-ab/references/kupongskatt-cfc.md,skill,package,123,dev_knowledge,dev_knowledge.package.04,todo,
 .claude/skills/modifier/holding-ab/references/moms-holdingbolag.md,skill,package,102,dev_knowledge,dev_knowledge.package.04,todo,
 .claude/skills/modifier/holding-ab/references/naringsbetingade-andelar.md,skill,package,97,dev_knowledge,dev_knowledge.package.04,todo,
