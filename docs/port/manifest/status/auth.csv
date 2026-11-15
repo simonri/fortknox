@@ -177,3 +177,17 @@ routes,src/app/(auth)/auth/callback/route.ts,done,services/api/src/api/auth/call
 chunks,auth.api.01,done,"all 19 source rows closed; tests ported (some needs_stub on tenancy/channels stubs, web-page contract cases with auth.web.01)"
 files,src/lib/auth/protected-resource-metadata.ts,done,"services/api/src/api/auth/protected_resource_metadata.py (Auth0 issuer as authorization server, MCP_RESOURCE_URL as resource; DECISIONS 2026-11-16; tests/auth/test_protected_resource_metadata.py, the route tests stay mcp's)"
 chunks,auth.api.02,done,"all 23 source rows closed (19 ported early by auth.api.01, 3 replaced, protected-resource-metadata.ts ported here)"
+files,src/lib/supabase/fetch-all.ts,done,"services/api/src/api/auth/fetch_all.py fetch_all_rows (query_fn(from_, to) answers the PostgREST {data, error} shape; errors through db_error(error, None))"
+files,src/lib/supabase/__tests__/fetch-all.test.ts,done,services/api/src/api/tests/auth/test_proxy_timing_fetch_all.py; cases 9/9
+tests,src/lib/supabase/__tests__/fetch-all.test.ts,done,services/api/src/api/tests/auth/test_proxy_timing_fetch_all.py; cases 9/9
+files,src/lib/supabase/proxy-timing.ts,done,services/api/src/api/auth/proxy_timing.py
+files,src/lib/supabase/__tests__/proxy-timing.test.ts,done,services/api/src/api/tests/auth/test_proxy_timing_fetch_all.py; cases 10/10
+tests,src/lib/supabase/__tests__/proxy-timing.test.ts,done,services/api/src/api/tests/auth/test_proxy_timing_fetch_all.py; cases 10/10
+files,src/lib/supabase/client.ts,replaced,"the Supabase browser client: the web app reaches the API through @fortknox/client (apps/web/src/lib/client.ts) with the Auth0 bearer token"
+files,src/lib/supabase/server.ts,replaced,"the Supabase cookie-session and service-role clients: an AsyncSession per request (api.postgres DBSession) with the verified bearer user, and no RLS to bypass (PLAN 4.1 step 4)"
+files,src/lib/supabase/service-client.ts,replaced,"createServiceRoleClient's refresh-ticker guard: a supabase-js client concern; the API uses SQLAlchemy sessions (api.postgres)"
+files,src/lib/supabase/__tests__/server.test.ts,dropped,"cases 0/1; asserts createServiceClient builds a cookie-free supabase-js service-role client (Supabase plumbing, PLAN 6.1)"
+tests,src/lib/supabase/__tests__/server.test.ts,dropped,"cases 0/1; asserts createServiceClient builds a cookie-free supabase-js service-role client (Supabase plumbing, PLAN 6.1)"
+files,src/lib/supabase/__tests__/service-client.test.ts,dropped,"cases 0/6; asserts supabase-js auth options (persistSession/autoRefreshToken off, no refresh ticker) on createServiceRoleClient (Supabase plumbing, PLAN 6.1)"
+tests,src/lib/supabase/__tests__/service-client.test.ts,dropped,"cases 0/6; asserts supabase-js auth options (persistSession/autoRefreshToken off, no refresh ticker) on createServiceRoleClient (Supabase plumbing, PLAN 6.1)"
+stubs,api.auth.service.proxy_csp_headers,done,"implemented (src/proxy.ts prepareContentSecurityPolicy); the needs_stub marker in tests/platform/test_proxy_csp.py is removed and its 7 nonce cases run"

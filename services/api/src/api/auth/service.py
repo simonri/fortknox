@@ -1,6 +1,7 @@
 """Auth services other modules call: the write and admin guards (port of src/lib/auth/require-write.ts), the cron
-reporting (api.auth.cron, re-exported), and the stubs auth.api.03 still owns (PLAN 4.10)."""
+reporting (api.auth.cron, re-exported), and the CSP half of the edge proxy (src/proxy.ts)."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -20,8 +21,15 @@ from api.auth.cron import (
 )
 from api.auth.email_change import unlink_old_address_identities
 from api.common.errors import error_response_from_code
-from api.common.port_stub import PortStub
+from api.common.security.csp import (
+  CSP_NONCE_HEADER,
+  build_content_security_policy,
+  csp_origins_from_env,
+  generate_csp_nonce,
+  proxy_owns_content_security_policy,
+)
 from api.logging import Logger
+from api.settings import Environment, settings
 
 __all__ = [
   "CRON_REPORT_FAILURE_THRESHOLD",
@@ -115,10 +123,17 @@ async def get_company_role(session: AsyncSession, user_id: UUID, *, company_id: 
   return CompanyRoleResult(ok=True, role=role, company_id=company)
 
 
-def proxy_csp_headers(pathname: str, request_headers: dict[str, str]) -> tuple[dict[str, str], dict[str, str]]:
-  """The CSP half of Accounted's edge proxy (src/proxy.ts, auth.api.03): for a path the proxy owns
-  (api.common.security.csp.proxy_owns_content_security_policy) a fresh nonce policy on the response and the same policy
-  and nonce forwarded upstream, overwriting any the client sent; nothing for the document routes the static header
-  rules cover. Returns (response headers, forwarded request headers). Tested by src/__tests__/proxy.test.ts (chunk
-  auth.api.01)."""
-  raise PortStub("src/proxy.ts:proxy")
+def proxy_csp_headers(pathname: str, request_headers: Mapping[str, str]) -> tuple[dict[str, str], dict[str, str]]:
+  """The CSP half of Accounted's edge proxy (port of src/proxy.ts prepareContentSecurityPolicy): for a path the proxy
+  owns (api.common.security.csp.proxy_owns_content_security_policy) a fresh nonce policy on the response and the same
+  policy and nonce forwarded upstream, overwriting any the client sent; nothing for the document routes the static
+  header rules cover. Returns (response headers, forwarded request headers)."""
+  if not proxy_owns_content_security_policy(pathname):
+    return {}, dict(request_headers)
+
+  forwarded = {key: value for key, value in request_headers.items() if key.lower() not in (CSP_NONCE_HEADER, "content-security-policy")}
+  nonce = generate_csp_nonce()
+  policy = build_content_security_policy(origins=csp_origins_from_env(), nonce=nonce, is_dev=settings.ENV == Environment.development)
+  forwarded[CSP_NONCE_HEADER] = nonce
+  forwarded["content-security-policy"] = policy
+  return {"content-security-policy": policy}, forwarded

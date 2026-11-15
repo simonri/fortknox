@@ -170,7 +170,7 @@ api.reports.full_archive_export.estimate_archive_size,reports,mcp.api.04,src/lib
 api.reports.full_archive_export.generate_full_archive,reports,mcp.api.04,src/lib/reports/full-archive-export.ts:generateFullArchive (needed by mcp_tools gnubok_audit_package),todo,
 api.auth.service.report_cron_failure,auth,auth.api.01,src/lib/auth/cron.ts:reportCronFailure (tested by src/lib/__tests__/cron-reporting.test.ts),done,implemented by auth.api.01
 api.auth.service.verify_cron_secret,auth,auth.api.01,src/lib/auth/cron.ts:verifyCronSecret (tested by src/lib/__tests__/cron-reporting.test.ts),done,implemented by auth.api.01
-api.auth.service.proxy_csp_headers,auth,auth.api.01,src/proxy.ts:proxy (its CSP nonce half; tested by src/__tests__/proxy.test.ts),todo,
+api.auth.service.proxy_csp_headers,auth,auth.api.01,src/proxy.ts:proxy (its CSP nonce half; tested by src/__tests__/proxy.test.ts),done,implemented (src/proxy.ts prepareContentSecurityPolicy); the needs_stub marker in tests/platform/test_proxy_csp.py is removed and its 7 nonce cases run
 api.auth.service.unlink_old_address_identities,auth,auth.api.01,function:unlink_old_address_identities (db_objects platform/python_service; the GoTrue trigger's rule on Auth0; tested by src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts),done,implemented by auth.api.01
 api.auth.service.CRON_REPORT_THROTTLE_MS,auth,auth.api.01,"src/lib/auth/cron.ts:CRON_REPORT_THROTTLE_MS (stub: value copied verbatim, 15 min)",done,implemented by auth.api.01
 api.auth.service.should_report_cron_failure,auth,auth.api.01,src/lib/auth/cron.ts:shouldReportCronFailure,done,implemented by auth.api.01
