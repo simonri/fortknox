@@ -43,6 +43,7 @@ from api.common.zod import ZodModel, ZString
 from api.companies import service as companies_service
 from api.models.user import User
 from api.postgres import DBSession
+from api.users.account import account_email
 from api.users.service import user_service
 
 log = structlog.get_logger("auth/callback")
@@ -265,7 +266,8 @@ async def handle_callback(session: AsyncSession, body: CallbackBody, info: UserI
       return CallbackResult(redirect=verify)
 
     invite_token = body.invite_token
-    email = info.email or user.email
+    # The token may carry no email claim (Auth0 adds none by default): the users row, then the identity provider.
+    email = await account_email(info, user.email)
     if invite_token:
       try:
         company_id = await _accept_company_invite(session, user, email, invite_token)

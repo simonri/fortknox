@@ -409,3 +409,32 @@ class TestEmailChangeStockLinks:
   async def test_does_not_hijack_other_flows_that_carry_a_message_or_code(self, client: httpx.AsyncClient, as_user: Any, user: User) -> None:
     signed_in(as_user)
     assert "/auth/email-change" not in location(await callback(client, code="pkce-code"))
+
+
+class TestCompanyInviteWithoutAnEmailClaim:
+  async def test_accepts_the_company_invite_when_the_token_carries_no_email(
+    self, client: httpx.AsyncClient, as_user: Any, user: User, session: AsyncSession, idp: InMemoryIdentityProvider
+  ) -> None:
+    # Auth0 access tokens carry no email unless the post-login Action adds it, and users.email is then NULL too:
+    # the invitee's address comes from the identity provider.
+    from api.auth.invite_tokens import hash_invite_token
+    from api.tests.fixtures.pg import insert_company, insert_user
+
+    await session.execute(text("UPDATE users SET email = NULL WHERE id = :u"), {"u": user.id})
+    idp.add_user(SUB, "invitee@example.com")
+    inviter = await insert_user(session)
+    company = await insert_company(session, inviter)
+    await session.execute(
+      text("""
+        INSERT INTO company_invitations (company_id, email, role, token_hash, invited_by, status, expires_at)
+        VALUES (:c, 'Invitee@Example.com', 'member', :h, :u, 'pending', now() + interval '1 day')
+      """),
+      {"c": company, "h": hash_invite_token("gnubok_inv_company"), "u": inviter},
+    )
+    signed_in(as_user, email=None)
+    answer = await callback(client, code="xyz", invite_token="gnubok_inv_company")
+    assert location(answer) == "/"
+    assert answer["delete_cookies"] == ["gnubok-invite-token"]
+    assert [c["name"] for c in answer["set_cookies"]] == ["gnubok-company-id"]
+    role = (await session.execute(text("SELECT role FROM company_members WHERE company_id = :c AND user_id = :u"), {"c": company, "u": user.id})).scalar_one()
+    assert role == "member"

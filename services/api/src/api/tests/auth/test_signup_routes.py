@@ -188,3 +188,20 @@ class TestPasswordReset:
     assert res.status_code == 429
     assert res.json()["error"]["code"] == "over_email_send_rate_limit"
     assert res.json()["error"]["message"]
+
+
+class TestAuth0SignupAnswers:
+  """Auth0's /dbconnections/signup refusals in GoTrue's vocabulary (api.auth.identity._auth0_signup_error)."""
+
+  async def test_maps_the_existing_account_answer_to_duplicate_and_policy_and_rate_refusals_to_gotrue_codes(self) -> None:
+    from api.auth.identity import _auth0_signup_error
+
+    duplicate = httpx.Response(400, json={"name": "BadRequestError", "code": "invalid_signup", "description": "Invalid sign up", "statusCode": 400})
+    assert _auth0_signup_error(duplicate) is None
+    assert _auth0_signup_error(httpx.Response(400, json={"code": "user_exists", "description": "The user already exists."})) is None
+    weak = _auth0_signup_error(httpx.Response(400, json={"name": "PasswordStrengthError", "code": "invalid_password", "description": "Password is too weak"}))
+    assert weak is not None and (weak.code, weak.status) == ("weak_password", 422)
+    limited = _auth0_signup_error(httpx.Response(429, json={"code": "too_many_attempts", "description": "Too many requests"}))
+    assert limited is not None and (limited.code, limited.status) == ("over_request_rate_limit", 429)
+    invalid = _auth0_signup_error(httpx.Response(400, json={"code": "bad.email", "description": "Invalid email"}))
+    assert invalid is not None and invalid.code == "email_address_invalid"

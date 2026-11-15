@@ -5,7 +5,7 @@ src/app/(auth)/account/set-password/page.tsx,page,web,180,auth,auth.web.01,todo,
 src/app/(auth)/auth/callback/__tests__/bankid-pending.test.ts,test,api,257,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_callback.py; cases 8/8 (real bankid_identities rows; GoTrue's admin user as the in-memory identity provider)
 src/app/(auth)/auth/callback/__tests__/email-change-status.test.ts,test,api,99,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_callback.py; cases 4/4 (the API's own DB-held change and its two tokens)
 src/app/(auth)/auth/callback/__tests__/email-change-stock-links.test.ts,test,api,147,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_callback.py; cases 8/8
-src/app/(auth)/auth/callback/__tests__/route.test.ts,test,api,388,auth,auth.api.01,done,"services/api/src/api/tests/auth/test_auth_callback.py; cases 18/18 (a verified/exchanged link is a request with the verified token, a rejected one a request without it)"
+src/app/(auth)/auth/callback/__tests__/route.test.ts,test,api,388,auth,auth.api.01,done,"services/api/src/api/tests/auth/test_auth_callback.py; cases 18/18 (+1 for an invite accepted without an email claim; a verified/exchanged link is a request with the verified token, a rejected one a request without it)"
 src/app/(auth)/auth/callback/route.ts,route,api,525,auth,auth.api.01,done,"services/api/src/api/auth/callback.py POST /auth/callback: the post-login step the web /auth/callback page calls after Auth0's redirect (email-change status, BankID-pending promotion, recovery/invite routing, MFA step-up, invite acceptance, silent team, safe_return_to landing); answers {redirect, set_cookies, delete_cookies}"
 src/app/(auth)/auth/email-change/page.tsx,page,web,97,auth,auth.web.01,todo,
 src/app/(auth)/loading.tsx,layout,web,5,auth,auth.web.01,todo,
@@ -299,7 +299,7 @@ src/app/api/auth/heartbeat/__tests__/route.test.ts,test,api,217,auth,auth.api.01
 src/app/api/auth/heartbeat/route.ts,route,api,145,auth,auth.api.01,done,"services/api/src/api/auth/session_endpoints.py, registered on api.users.endpoints.router at GET/POST /auth/heartbeat"
 src/app/api/auth/password-reset/__tests__/route.test.ts,test,api,101,auth,auth.api.01,done,services/api/src/api/tests/auth/test_signup_routes.py; cases 5/5
 src/app/api/auth/password-reset/route.ts,route,api,93,auth,auth.api.01,done,"services/api/src/api/auth/signup.py POST /auth/password-reset (Auth0 /dbconnections/change_password through api.auth.identity, Turnstile verified server-side, tenancy's buildPasswordResetRedirectTo)"
-src/app/api/auth/signup/__tests__/route.test.ts,test,api,191,auth,auth.api.01,done,services/api/src/api/tests/auth/test_signup_routes.py; cases 10/10 (the forwarded captcha as the server-side siteverify; the gate as a recorder)
+src/app/api/auth/signup/__tests__/route.test.ts,test,api,191,auth,auth.api.01,done,services/api/src/api/tests/auth/test_signup_routes.py; cases 10/10 (+1 pinning the Auth0 signup answers; the forwarded captcha as the server-side siteverify; the gate as a recorder)
 src/app/api/auth/signup/route.ts,route,api,135,auth,auth.api.01,done,"services/api/src/api/auth/signup.py POST /auth/signup (Auth0 /dbconnections/signup through api.auth.identity behind brand_signup_gate, Turnstile verified server-side, Auth0's existing-account answer as status 'duplicate')"
 src/app/api/billing/__tests__/checkout.test.ts,test,api,354,billing,billing.api.01,todo,
 src/app/api/billing/__tests__/invoices.test.ts,test,api,173,billing,billing.api.01,todo,

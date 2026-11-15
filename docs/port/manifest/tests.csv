@@ -3,7 +3,7 @@ src/__tests__/proxy.test.ts,test,platform,9,211,done,"services/api/src/api/tests
 src/app/(auth)/auth/callback/__tests__/bankid-pending.test.ts,test,auth,8,257,done,services/api/src/api/tests/auth/test_auth_callback.py; cases 8/8 (real bankid_identities rows; GoTrue's admin user as the in-memory identity provider)
 src/app/(auth)/auth/callback/__tests__/email-change-status.test.ts,test,auth,4,99,done,services/api/src/api/tests/auth/test_auth_callback.py; cases 4/4 (the API's own DB-held change and its two tokens)
 src/app/(auth)/auth/callback/__tests__/email-change-stock-links.test.ts,test,auth,8,147,done,services/api/src/api/tests/auth/test_auth_callback.py; cases 8/8
-src/app/(auth)/auth/callback/__tests__/route.test.ts,test,auth,18,388,done,"services/api/src/api/tests/auth/test_auth_callback.py; cases 18/18 (a verified/exchanged link is a request with the verified token, a rejected one a request without it)"
+src/app/(auth)/auth/callback/__tests__/route.test.ts,test,auth,18,388,done,"services/api/src/api/tests/auth/test_auth_callback.py; cases 18/18 (+1 for an invite accepted without an email claim; a verified/exchanged link is a request with the verified token, a rejected one a request without it)"
 src/app/(auth)/login/__tests__/password-reset-redirect.test.ts,test,auth,1,20,todo,
 src/app/(auth)/register/__tests__/invite-email-prefill.test.ts,test,auth,15,199,todo,
 src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,test,auth,19,365,done,"apps/web/src/lib/auth/invite-handoff.test.ts; cases 13/19 (the 5 page-wiring cases and the per-locale wording case read reset-password/page.tsx and the message catalogues, which auth.web.01 ports and tests)"
@@ -63,7 +63,7 @@ src/app/api/audit-trail/__tests__/route.test.ts,test,platform,6,139,done,service
 src/app/api/auth/email-hook/__tests__/route.test.ts,test,auth,17,360,done,"services/api/src/api/tests/auth/test_email_hook.py; cases 17/17 (the it.each over untrusted destinations as one parametrized case; mail service as a recorder, tenancy's brand registry as a double)"
 src/app/api/auth/heartbeat/__tests__/route.test.ts,test,auth,8,217,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 8/8 (the cookie is the Redis slot)
 src/app/api/auth/password-reset/__tests__/route.test.ts,test,auth,5,101,done,services/api/src/api/tests/auth/test_signup_routes.py; cases 5/5
-src/app/api/auth/signup/__tests__/route.test.ts,test,auth,10,191,done,services/api/src/api/tests/auth/test_signup_routes.py; cases 10/10 (the forwarded captcha as the server-side siteverify; the gate as a recorder)
+src/app/api/auth/signup/__tests__/route.test.ts,test,auth,10,191,done,services/api/src/api/tests/auth/test_signup_routes.py; cases 10/10 (+1 pinning the Auth0 signup answers; the forwarded captcha as the server-side siteverify; the gate as a recorder)
 src/app/api/billing/__tests__/checkout.test.ts,test,billing,17,354,todo,
 src/app/api/billing/__tests__/invoices.test.ts,test,billing,6,173,todo,
 src/app/api/billing/__tests__/portal.test.ts,test,billing,11,222,todo,
