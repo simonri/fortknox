@@ -1,12 +1,12 @@
 file,kind,module,cases,lines,status,notes
 src/__tests__/proxy.test.ts,test,platform,9,211,done,"services/api/src/api/tests/platform/test_proxy_csp.py; cases 9/9 (the matcher spelling and the 36-path partition run over api.common.security csp/headers; the per-request nonce cases needs_stub api.auth.service.proxy_csp_headers, src/proxy.ts being auth.api.03's)"
-src/app/(auth)/auth/callback/__tests__/bankid-pending.test.ts,test,auth,8,257,done,services/api/src/api/tests/auth/test_auth_callback.py; cases 8/8 (real bankid_identities rows; GoTrue's admin user as the in-memory identity provider)
+src/app/(auth)/auth/callback/__tests__/bankid-pending.test.ts,test,auth,8,257,done,"services/api/src/api/tests/auth/test_auth_callback.py; cases 8/8 (+4: unverified stays pending, a reset wins over a verified address, a recovery link that reaches the API, last_password_reset parsing; the confirmation click as the sign-in after Auth0's verification, a reset as Auth0's last_password_reset; real bankid_identities rows, the in-memory identity provider)"
 src/app/(auth)/auth/callback/__tests__/email-change-status.test.ts,test,auth,4,99,done,services/api/src/api/tests/auth/test_auth_callback.py; cases 4/4 (the API's own DB-held change and its two tokens)
 src/app/(auth)/auth/callback/__tests__/email-change-stock-links.test.ts,test,auth,8,147,done,services/api/src/api/tests/auth/test_auth_callback.py; cases 8/8
-src/app/(auth)/auth/callback/__tests__/route.test.ts,test,auth,18,388,done,"services/api/src/api/tests/auth/test_auth_callback.py; cases 18/18 (+1 for an invite accepted without an email claim; a verified/exchanged link is a request with the verified token, a rejected one a request without it)"
+src/app/(auth)/auth/callback/__tests__/route.test.ts,test,auth,18,388,done,"services/api/src/api/tests/auth/test_auth_callback.py; cases 18/18 (+2 for an invite accepted without an email claim and one to a company the user already belongs to; a verified/exchanged link is a request with the verified token, a rejected one a request without it)"
 src/app/(auth)/login/__tests__/password-reset-redirect.test.ts,test,auth,1,20,todo,
 src/app/(auth)/register/__tests__/invite-email-prefill.test.ts,test,auth,15,199,todo,
-src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,test,auth,19,365,done,"apps/web/src/lib/auth/invite-handoff.test.ts; cases 13/19 (the 5 page-wiring cases and the per-locale wording case read reset-password/page.tsx and the message catalogues, which auth.web.01 ports and tests)"
+src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,test,auth,19,365,done,apps/web/src/lib/auth/invite-handoff.test.ts; cases 19/19 (the 5 page-wiring cases and the per-locale wording case are written and skipped until auth.web.01 ports the page and catalogues; FOLLOWUPS names them)
 src/app/(dashboard)/__tests__/detail-loading-states.test.ts,test,web_shell,2,41,todo,
 src/app/(onboarding)/onboarding/__tests__/page.test.ts,test,onboarding,11,174,todo,
 src/app/(onboarding)/onboarding/__tests__/team-attachment.test.ts,test,onboarding,2,61,todo,
@@ -60,9 +60,9 @@ src/app/api/assets/__tests__/id.test.ts,test,assets,23,633,todo,
 src/app/api/assets/__tests__/opening-depreciation.test.ts,test,assets,9,220,todo,
 src/app/api/audit-trail/__tests__/audit-log.pg.test.ts,pg_test,platform,2,37,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 2/2
 src/app/api/audit-trail/__tests__/route.test.ts,test,platform,6,139,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 6/6 (the route runs through with_route_context: 401 {error: Unauthorized})
-src/app/api/auth/email-hook/__tests__/route.test.ts,test,auth,17,360,done,"services/api/src/api/tests/auth/test_email_hook.py; cases 17/17 (the it.each over untrusted destinations as one parametrized case; mail service as a recorder, tenancy's brand registry as a double)"
+src/app/api/auth/email-hook/__tests__/route.test.ts,test,auth,17,360,done,"services/api/src/api/tests/auth/test_email_hook.py; cases 17/17 (+1 pinning the TS's brand-before-token order; the it.each over untrusted destinations as one parametrized case; mail service as a recorder, tenancy's brand registry as a double)"
 src/app/api/auth/heartbeat/__tests__/route.test.ts,test,auth,8,217,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 8/8 (the cookie is the Redis slot)
-src/app/api/auth/password-reset/__tests__/route.test.ts,test,auth,5,101,done,services/api/src/api/tests/auth/test_signup_routes.py; cases 5/5
+src/app/api/auth/password-reset/__tests__/route.test.ts,test,auth,5,101,done,"services/api/src/api/tests/auth/test_signup_routes.py; cases 5/5 (+4 for what GoTrue did inside resetPasswordForEmail: unknown address, the 60 s window, a failed send, a failed brand read; redirectTo asserted as the sent mail's link and the ticket's landing)"
 src/app/api/auth/signup/__tests__/route.test.ts,test,auth,10,191,done,services/api/src/api/tests/auth/test_signup_routes.py; cases 10/10 (+1 pinning the Auth0 signup answers; the forwarded captcha as the server-side siteverify; the gate as a recorder)
 src/app/api/billing/__tests__/checkout.test.ts,test,billing,17,354,todo,
 src/app/api/billing/__tests__/invoices.test.ts,test,billing,6,173,todo,
@@ -425,7 +425,7 @@ src/app/api/sandbox/seed/__tests__/salary-vouchers.test.ts,test,onboarding,11,12
 src/app/api/sandbox/seed/__tests__/salary.test.ts,test,onboarding,27,569,todo,
 src/app/api/sandbox/seed/__tests__/staging.test.ts,test,onboarding,1,125,todo,
 src/app/api/sandbox/seed/__tests__/vat-deadline.test.ts,test,onboarding,2,20,todo,
-src/app/api/settings/__tests__/route.test.ts,test,tenancy,50,1151,done,"services/api/src/api/tests/auth/test_settings_route.py; cases 50/50, needs_stub api.companies.service.update_company_settings (the route and settings-service.ts are tenancy's, tenancy.api.02; queued answers as seeded rows, regenerateTaxDeadlinesForUser as a recorder)"
+src/app/api/settings/__tests__/route.test.ts,test,tenancy,50,1151,done,"services/api/src/api/tests/auth/test_settings_route.py; cases 50/50, needs_stub api.companies.service.update_company_settings (the route and settings-service.ts are tenancy's, tenancy.api.02; queued answers as seeded rows, regenerateTaxDeadlinesForUser as a recorder); seams regenerate_tax_deadlines_for_user and count_open_vacation_balances are tenancy PortStubs in stubs/auth.csv, FOLLOWUPS names them and the voucher_series_resolver import"
 src/app/api/settings/api-keys/[id]/__tests__/route.test.ts,test,auth,30,518,done,services/api/src/api/tests/auth/test_api_key_route.py; cases 30/30 (+1 for DELETE)
 src/app/api/settings/api-keys/__tests__/route.test.ts,test,auth,33,772,done,"services/api/src/api/tests/auth/test_api_keys_route.py; cases 33/33 (tenancy's company picker as doubles, api_key_routes.py)"
 src/app/api/settings/booking-templates/[id]/__tests__/route.test.ts,test,tenancy,14,284,todo,
@@ -1297,7 +1297,7 @@ src/lib/auth/__tests__/scope-catalog.test.ts,test,auth,14,158,done,services/api/
 src/lib/auth/__tests__/scopes.test.ts,test,auth,8,47,done,services/api/src/api/tests/auth/test_scope_catalog.py; cases 8/8
 src/lib/auth/__tests__/session-timeout-shared.test.ts,test,auth,6,71,done,apps/web/src/lib/auth/session-timeout-shared.test.ts; cases 6/6
 src/lib/auth/__tests__/session-timeout.test.ts,test,auth,22,330,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 22/22
-src/lib/auth/__tests__/turnstile.test.ts,test,auth,8,143,done,"apps/web/src/lib/auth/turnstile.test.ts; cases 5/8 (the 3 integration-contract cases read the login/register/sandbox pages, Docker files and message catalogues, which auth.web.01 ports and tests)"
+src/lib/auth/__tests__/turnstile.test.ts,test,auth,8,143,done,apps/web/src/lib/auth/turnstile.test.ts; cases 8/8 (the 3 integration-contract cases are written and skipped until auth.web.01 ports the pages and catalogues; FOLLOWUPS names them)
 src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts,pg_test,platform,9,266,done,"services/api/src/api/tests/auth/test_unlink_old_address_identities.py; cases 9/9 (identities in the identity provider, audit entry in the auth/audit log; +1 for the case-only change)"
 src/lib/auth/__tests__/webmail-search.test.ts,test,auth,10,78,done,apps/web/src/lib/auth/webmail-search.test.ts; cases 10/10
 src/lib/bank-sync/__tests__/bank-search.test.ts,test,banking,17,129,todo,

@@ -27,7 +27,7 @@ from api.common.whatwg_url import url_hostname, url_origin
 from api.companies import service as companies_service
 from api.companies.service import BrandLookupFailedError
 from api.mailer.auth_templates import build_auth_email
-from api.mailer.brand_sender import get_sender_for_brand
+from api.mailer.brand_sender import BrandSender, get_sender_for_brand
 from api.mailer.service import SendEmailOptions, get_email_service
 from api.mailer.standard_webhook import verify_standard_webhook_signature
 
@@ -143,35 +143,53 @@ class AuthMailError(Exception):
   """A mail could not be sent (or its brand not read): the hook answers 500 so the sender retries."""
 
 
-async def send_auth_mails(origin: str, mails: list[AuthMail]) -> None:
-  """Brand the mails from the origin's host and send them. A brand host whose row cannot be read right now raises
-  AuthMailError (never platform-branded mail carrying a brand link); on the canonical origin a failed read is the
-  platform sender either way."""
+@dataclass(frozen=True, slots=True)
+class MailBrand:
+  """Who an origin's auth mails come from: the brand's sender and app name, or the platform's."""
+
+  sender: BrandSender
+  app_name: str
+
+
+async def resolve_mail_brand(origin: str) -> MailBrand:
+  """The brand of the origin's host. A brand host whose row cannot be read right now raises AuthMailError (never
+  platform-branded mail carrying a brand link); on the canonical origin a failed read is the platform sender either
+  way."""
   brand_result = await companies_service.resolve_brand_result_by_host(url_hostname(origin) or "")
   if brand_result.lookup_failed and origin != companies_service.get_canonical_app_origin():
     log.error("brand lookup failed for the resolved origin", origin=origin)
     raise AuthMailError("Origin lookup failed")
   brand = brand_result.brand
-  sender = get_sender_for_brand(brand)
-  app_name = brand.app_name if brand is not None else companies_service.get_branding().app_name
+  return MailBrand(
+    sender=get_sender_for_brand(brand),
+    app_name=brand.app_name if brand is not None else companies_service.get_branding().app_name,
+  )
 
+
+async def deliver_auth_mails(brand: MailBrand, mails: list[AuthMail]) -> None:
+  """Build and send the mails under a resolved brand. Raises AuthMailError on the first failed send."""
   service = get_email_service()
   for mail in mails:
-    built = build_auth_email(action_type=mail.action_type, app_name=app_name, action_url=mail.action_url, otp_code=mail.otp_code)
+    built = build_auth_email(action_type=mail.action_type, app_name=brand.app_name, action_url=mail.action_url, otp_code=mail.otp_code)
     result = await service.send_email(
       SendEmailOptions(
         to=mail.to,
         subject=built.subject,
         html=built.html,
         text=built.text,
-        from_name=sender.from_name,
-        from_address=sender.from_address,
-        reply_to=sender.reply_to,
+        from_name=brand.sender.from_name,
+        from_address=brand.sender.from_address,
+        reply_to=brand.sender.reply_to,
       )
     )
     if not result.success:
       log.error("auth mail send failed", actionType=mail.action_type, error=result.error or "unknown")
       raise AuthMailError("Send failed")
+
+
+async def send_auth_mails(origin: str, mails: list[AuthMail]) -> None:
+  """Brand the mails from the origin's host (resolve_mail_brand) and send them (deliver_auth_mails)."""
+  await deliver_auth_mails(await resolve_mail_brand(origin), mails)
 
 
 def _str(value: Any) -> str | None:
@@ -217,6 +235,12 @@ async def email_hook(request: Request) -> JSONResponse:
   except BrandLookupFailedError as e:
     log.error("brand lookup failed while resolving redirect_to", host=e.host)  # noqa: TRY400 - the TS log.error
     return JSONResponse({"error": "Origin lookup failed"}, status_code=500)
+  # The brand is settled before the payload's tokens are checked, as in the TS: a brand row that cannot be read
+  # right now is a 500 (the sender retries) whatever else the payload lacks.
+  try:
+    brand = await resolve_mail_brand(origin)
+  except AuthMailError as e:
+    return JSONResponse({"error": str(e)}, status_code=500)
 
   mails: list[AuthMail] = []
   token_hash = _str(email_data.get("token_hash"))
@@ -243,7 +267,7 @@ async def email_hook(request: Request) -> JSONResponse:
     mails.append(AuthMail(to=recipient, action_type=action_type, action_url=build_action_url(origin, redirect_url, token_hash, action_type)))
 
   try:
-    await send_auth_mails(origin, mails)
+    await deliver_auth_mails(brand, mails)
   except AuthMailError as e:
     return JSONResponse({"error": str(e)}, status_code=500)
 

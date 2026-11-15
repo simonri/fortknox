@@ -237,17 +237,23 @@ PENDING_METADATA = {"bankid_pending": True, "has_password": False}
 
 @pytest_asyncio.fixture
 async def pending_user(as_user: Any, user: User, session: AsyncSession, idp: InMemoryIdentityProvider) -> User:
+  """A BankID signup whose holder has followed the confirmation mail: Auth0 holds the address as verified, and the
+  token (minted at the next sign-in) still carries bankid_pending."""
   await pending_identity(session, user)
-  idp.add_user(SUB, EMAIL, app_metadata=dict(PENDING_METADATA), identities=[Identity(provider="email", user_id=SUB, email=EMAIL)])
+  idp.add_user(SUB, EMAIL, email_verified=True, app_metadata=dict(PENDING_METADATA), identities=[Identity(provider="email", user_id=SUB, email=EMAIL)])
   signed_in(as_user, app_metadata=dict(PENDING_METADATA))
   return user
 
 
 class TestPendingBankId:
+  """bankid-pending.test.ts. The TS's verified confirmation link (verifyOtp, which signed the clicker in) is, under
+  Auth0, the sign-in that follows the provider's verification: a plain code callback with the address verified at the
+  provider. A password reset is Auth0's, which stamps last_password_reset (DECISIONS 2026-11-16)."""
+
   async def test_promotes_the_identity_when_the_bankid_holder_clicks_the_confirmation_mail(
     self, client: httpx.AsyncClient, pending_user: User, session: AsyncSession, idp: InMemoryIdentityProvider
   ) -> None:
-    assert location(await callback(client, token_hash="abc", type="magiclink")) == "/"
+    assert location(await callback(client, code="xyz")) == "/"
     [stamp] = await verified_at(session, pending_user)
     assert stamp is not None
     assert idp.calls_to("update_user") == [(SUB, {"app_metadata": {"has_password": False, "bankid_linked": True, "bankid_pending": None}})]
@@ -256,8 +262,9 @@ class TestPendingBankId:
     self, client: httpx.AsyncClient, as_user: Any, user: User, session: AsyncSession, idp: InMemoryIdentityProvider
   ) -> None:
     await pending_identity(session, user)
+    idp.add_user(SUB, EMAIL, email_verified=True)
     signed_in(as_user, app_metadata={"provider": "email"})
-    await callback(client, token_hash="abc", type="signup")
+    await callback(client, code="xyz")
     assert await verified_at(session, user) == [None]
     assert idp.calls_to("get_user") == []
     assert idp.calls_to("update_user") == []
@@ -266,14 +273,16 @@ class TestPendingBankId:
     self, client: httpx.AsyncClient, pending_user: User, as_user: Any, session: AsyncSession, idp: InMemoryIdentityProvider
   ) -> None:
     signed_out(as_user)
-    assert location(await callback(client, token_hash="abc", type="magiclink")) == "/login?error=auth_error&flow=signup"
+    assert location(await callback(client, code="xyz")) == "/login?error=auth_error&flow=signup"
     assert await verified_at(session, pending_user) == [None]
     assert idp.calls_to("update_user") == []
 
   async def test_revokes_instead_of_promoting_when_the_link_is_a_password_reset(
     self, client: httpx.AsyncClient, pending_user: User, session: AsyncSession, idp: InMemoryIdentityProvider
   ) -> None:
-    assert location(await callback(client, token_hash="abc", type="recovery", next="/reset-password")) == "/reset-password"
+    # The real owner reset the password through Auth0's ticket (which also verified the address), then signed in.
+    idp.users[SUB].last_password_reset = "2026-11-16T09:00:00.000Z"
+    assert location(await callback(client, code="xyz")) == "/"
     assert await verified_at(session, pending_user) == []
     assert idp.calls_to("update_user") == [(SUB, {"app_metadata": {"has_password": False, "bankid_pending": None}})]
     assert "bankid_linked" not in idp.users[SUB].app_metadata
@@ -282,7 +291,7 @@ class TestPendingBankId:
     self, client: httpx.AsyncClient, pending_user: User, session: AsyncSession, idp: InMemoryIdentityProvider
   ) -> None:
     idp.users[SUB].identities.append(Identity(provider="google-oauth2", user_id="g-1", email=EMAIL))
-    await callback(client, token_hash="abc", type="magiclink")
+    await callback(client, code="xyz")
     assert await verified_at(session, pending_user) == []
     assert idp.calls_to("update_user") == [(SUB, {"app_metadata": {"has_password": False, "bankid_pending": None}})]
 
@@ -290,7 +299,7 @@ class TestPendingBankId:
     self, client: httpx.AsyncClient, pending_user: User, session: AsyncSession, idp: InMemoryIdentityProvider
   ) -> None:
     idp.users[SUB].app_metadata = {"bankid_pending": True, "has_password": True}
-    await callback(client, token_hash="abc", type="magiclink")
+    await callback(client, code="xyz")
     assert await verified_at(session, pending_user) == []
     assert idp.calls_to("update_user") == [(SUB, {"app_metadata": {"has_password": True, "bankid_pending": None}})]
 
@@ -299,7 +308,7 @@ class TestPendingBankId:
   ) -> None:
     await session.execute(text("UPDATE bankid_identities SET email_verified_at = now() - interval '1 day' WHERE user_id = :u"), {"u": pending_user.id})
     before = await verified_at(session, pending_user)
-    await callback(client, token_hash="abc", type="magiclink")
+    await callback(client, code="xyz")
     assert await verified_at(session, pending_user) == before
     assert idp.calls_to("update_user") == [(SUB, {"app_metadata": {"has_password": False, "bankid_pending": None}})]
 
@@ -310,9 +319,45 @@ class TestPendingBankId:
       raise RuntimeError("boom")
 
     monkeypatch.setattr(callback_module, "_promote_pending", boom)
-    assert location(await callback(client, token_hash="abc", type="magiclink")) == "/"
+    assert location(await callback(client, code="xyz")) == "/"
     assert await verified_at(session, pending_user) == [None]
     assert idp.calls_to("update_user") == []
+
+  # Not TS cases: what the Auth0 signal adds.
+
+  async def test_leaves_the_identity_pending_while_the_address_is_unverified(
+    self, client: httpx.AsyncClient, pending_user: User, session: AsyncSession, idp: InMemoryIdentityProvider
+  ) -> None:
+    idp.users[SUB].email_verified = False
+    assert location(await callback(client, code="xyz")) == "/"
+    assert await verified_at(session, pending_user) == [None]
+    assert idp.calls_to("update_user") == []
+
+  async def test_a_password_reset_wins_over_a_verified_address(
+    self, client: httpx.AsyncClient, pending_user: User, session: AsyncSession, idp: InMemoryIdentityProvider
+  ) -> None:
+    # The pre-hijacking case itself: the real owner's reset verified the address at the provider. The reset is the
+    # stronger fact, so the BankID holder never gets the account.
+    idp.users[SUB].last_password_reset = "2026-11-16T09:00:00.000Z"
+    assert idp.users[SUB].email_verified is True
+    await callback(client, code="xyz", next="/reset-password")
+    assert await verified_at(session, pending_user) == []
+    assert "bankid_linked" not in idp.users[SUB].app_metadata
+
+  async def test_still_revokes_on_a_recovery_link_that_reaches_the_api(
+    self, client: httpx.AsyncClient, pending_user: User, session: AsyncSession, idp: InMemoryIdentityProvider
+  ) -> None:
+    assert location(await callback(client, token_hash="abc", type="recovery", next="/reset-password")) == "/reset-password"
+    assert await verified_at(session, pending_user) == []
+    assert idp.calls_to("update_user") == [(SUB, {"app_metadata": {"has_password": False, "bankid_pending": None}})]
+
+  async def test_reads_auth0_s_last_password_reset_into_the_identity_user(self) -> None:
+    from api.auth.identity import _identity_user
+
+    user = _identity_user({"user_id": SUB, "email": EMAIL, "email_verified": True, "last_password_reset": "2026-11-16T09:00:00.000Z"})
+    assert user.last_password_reset == "2026-11-16T09:00:00.000Z"
+    assert callback_module.has_foreign_credential(user) is True
+    assert _identity_user({"user_id": SUB, "email": EMAIL}).last_password_reset is None
 
 
 # --- Email-change links ------------------------------------------------------------------------------------------
@@ -438,3 +483,35 @@ class TestCompanyInviteWithoutAnEmailClaim:
     assert [c["name"] for c in answer["set_cookies"]] == ["gnubok-company-id"]
     role = (await session.execute(text("SELECT role FROM company_members WHERE company_id = :c AND user_id = :u"), {"c": company, "u": user.id})).scalar_one()
     assert role == "member"
+
+  async def test_accepts_an_invite_to_a_company_the_user_already_belongs_to_as_the_ts_did(
+    self, client: httpx.AsyncClient, as_user: Any, user: User, session: AsyncSession, idp: InMemoryIdentityProvider
+  ) -> None:
+    # The TS never read the insert's error: an invitee who is already a member still gets the invite marked accepted,
+    # the company cookie and the invite cookie cleared. The existing membership is left as it was.
+    from api.auth.invite_tokens import hash_invite_token
+    from api.tests.fixtures.pg import insert_company, insert_user
+
+    inviter = await insert_user(session)
+    company = await insert_company(session, inviter)
+    await session.execute(
+      text("INSERT INTO company_members (company_id, user_id, role, source) VALUES (:c, :u, 'admin', 'direct')"), {"c": company, "u": user.id}
+    )
+    invite_id = (
+      await session.execute(
+        text("""
+          INSERT INTO company_invitations (company_id, email, role, token_hash, invited_by, status, expires_at)
+          VALUES (:c, :e, 'member', :h, :u, 'pending', now() + interval '1 day') RETURNING id
+        """),
+        {"c": company, "e": EMAIL, "h": hash_invite_token("gnubok_inv_member"), "u": inviter},
+      )
+    ).scalar_one()
+    signed_in(as_user)
+    answer = await callback(client, code="xyz", invite_token="gnubok_inv_member")
+    assert location(answer) == "/"
+    assert answer["delete_cookies"] == ["gnubok-invite-token"]
+    assert [(c["name"], c["value"]) for c in answer["set_cookies"]] == [("gnubok-company-id", str(company))]
+    status = (await session.execute(text("SELECT status FROM company_invitations WHERE id = :i"), {"i": invite_id})).scalar_one()
+    assert status == "accepted"
+    role = (await session.execute(text("SELECT role FROM company_members WHERE company_id = :c AND user_id = :u"), {"c": company, "u": user.id})).scalar_one()
+    assert role == "admin"

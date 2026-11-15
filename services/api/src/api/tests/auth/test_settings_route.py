@@ -36,7 +36,7 @@ class Regenerations:
 @pytest.fixture
 def regenerate(monkeypatch: pytest.MonkeyPatch) -> Regenerations:
   recorder = Regenerations()
-  monkeypatch.setattr(companies_service, "regenerate_tax_deadlines_for_user", recorder, raising=False)
+  monkeypatch.setattr(companies_service, "regenerate_tax_deadlines_for_user", recorder)
   return recorder
 
 
@@ -454,7 +454,7 @@ class TestPutSettings:
     async def broken(*args: Any, **kwargs: Any) -> int:
       raise RuntimeError("connection reset")
 
-    monkeypatch.setattr(companies_service, "count_open_vacation_balances", broken, raising=False)
+    monkeypatch.setattr(companies_service, "count_open_vacation_balances", broken)
     assert (await put(client, {"salary_vacation_year_basis": "statutory_apr_mar"})).status_code == 500
     assert await column(session, company, "salary_vacation_year_basis") == "calendar"
 

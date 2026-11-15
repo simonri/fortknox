@@ -291,3 +291,18 @@ async def update_company_settings(session: AsyncSession, company_id: UUID, user_
   """settings-service.ts updateCompanySettings: the PUT /settings save (role check for payment and recipient fields,
   VAT coherence, share capital, vacation basis, payee write-through, tax deadline regeneration)."""
   raise PortStub("src/lib/company/settings-service.ts:updateCompanySettings")
+
+
+async def regenerate_tax_deadlines_for_user(session: AsyncSession, company_id: UUID | str, new_settings: Mapping[str, Any]) -> Any:
+  """The tax deadline regeneration update_company_settings runs after a tax-relevant change (deadline-generator.ts
+  regenerateTaxDeadlinesForUser, imported by settings-service.ts). The seam PUT /settings' route tests replace with a
+  recorder, as the TS mocked only that function: update_company_settings calls it through this module attribute."""
+  raise PortStub("src/lib/tax/deadline-generator.ts:regenerateTaxDeadlinesForUser")
+
+
+async def count_open_vacation_balances(session: AsyncSession, company_id: UUID | str) -> int:
+  """The open employee_vacation_balances rows of the company: checkVacationBasisChange's count (settings-service.ts),
+  which refuses a vacation-year basis change while any are open and fails closed when it errors. The seam PUT
+  /settings' route tests replace to make the count fail: update_company_settings calls it through this module
+  attribute."""
+  raise PortStub("src/lib/company/settings-service.ts:checkVacationBasisChange (the open-balances count)")

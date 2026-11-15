@@ -1,6 +1,9 @@
-// Accounted's src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts: the handoff cases. The acceptance POST
-// is the injected `post` where the TS stubbed the global fetch. The "reset-password page wiring" and "invite problem
-// wording" cases read the page and the message catalogues, which land with auth.web.01.
+// Accounted's src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts. The acceptance POST is the injected
+// `post` where the TS stubbed the global fetch. The "reset-password page wiring" and "invite problem wording" cases
+// read the page and the message catalogues, which auth.web.01 ports: they are written below and skipped until then
+// (FOLLOWUPS: auth.web.01 un-skips them and points the path and markers at its page).
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import {
   afterEach,
   beforeEach,
@@ -12,6 +15,7 @@ import {
 } from "vitest";
 import {
   INVITE_COOKIE_NAME,
+  INVITE_PROBLEM_MESSAGE_KEYS,
   type InviteAcceptPost,
 } from "./consume-invite-cookie";
 import {
@@ -230,4 +234,74 @@ describe("a session that still owes an MFA step-up", () => {
     expect(postMock).toHaveBeenCalledTimes(1);
     expect(destination).toBe(INVITE_ACCEPTED_DESTINATION);
   });
+});
+
+// Accounted's assertions with Fortknox's module paths and the API path of the password write.
+const WEB = path.resolve(__dirname, "../../..");
+const readWebFile = (file: string) =>
+  readFileSync(path.join(WEB, file), "utf8");
+
+describe.skip("reset-password page wiring (auth.web.01 ports the page)", () => {
+  const src = () => readWebFile("src/routes/reset-password.tsx");
+
+  it("calls the shared handoff rather than carrying its own copy", () => {
+    const SRC = src();
+    expect(SRC).toContain(
+      'import { handoffPendingInvite } from "@/lib/auth/invite-handoff"',
+    );
+    expect(SRC).toContain("await handoffPendingInvite({");
+    // The acceptance POST and the cookie writes belong to the shared helper.
+    expect(SRC).not.toContain("/team/accept");
+    expect(SRC).not.toContain("document.cookie");
+  });
+
+  it("runs the handoff only after the password has actually been saved", () => {
+    const SRC = src();
+    const passwordPost = SRC.indexOf('"/account/password"');
+    const failureGuard = SRC.indexOf("if (!res.ok)");
+    const handoff = SRC.indexOf("await handoffPendingInvite({");
+
+    expect(passwordPost).toBeGreaterThan(-1);
+    expect(failureGuard).toBeGreaterThan(passwordPost);
+    expect(handoff).toBeGreaterThan(failureGuard);
+  });
+
+  it("hard-navigates to whatever the handoff returns", () => {
+    expect(src()).toContain("window.location.href = inviteDestination");
+  });
+
+  it("never routes invite recovery through /onboarding", () => {
+    // Comment lines are dropped so prose about it is not mistaken for a navigation.
+    const code = src()
+      .split("\n")
+      .filter((line) => !/^\s*(\*|\/\/|\/\*)/.test(line));
+    expect(code.join("\n")).not.toContain("/onboarding");
+  });
+
+  it("renders the shared invite wording instead of inventing its own", () => {
+    const SRC = src();
+    expect(SRC).toContain(
+      'import { INVITE_PROBLEM_MESSAGE_KEYS } from "@/lib/auth/consume-invite-cookie"',
+    );
+    expect(SRC).toContain('useTranslations("invite")');
+  });
+});
+
+describe.skip("invite problem wording (auth.web.01 copies the catalogues)", () => {
+  const messages = (locale: "sv" | "en") =>
+    JSON.parse(readWebFile(`src/messages/${locale}.json`)) as {
+      invite: Record<string, string>;
+    };
+
+  for (const locale of ["sv", "en"] as const) {
+    it(`has every problem title and body in ${locale}.json`, () => {
+      const invite = messages(locale).invite;
+      for (const { title, body } of Object.values(
+        INVITE_PROBLEM_MESSAGE_KEYS,
+      )) {
+        expect(invite[title]).toBeTruthy();
+        expect(invite[body]).toBeTruthy();
+      }
+    });
+  }
 });

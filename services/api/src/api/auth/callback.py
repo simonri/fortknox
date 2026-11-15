@@ -94,8 +94,12 @@ def oauth_resume_path(next_value: str) -> str | None:
 
 
 def has_foreign_credential(user: IdentityUser) -> bool:
-  """A non-email identity (Google) or a password the user set themselves: somebody proved the address otherwise."""
+  """A non-email identity (Google), a password the user set themselves (has_password, POST /account/password), or a
+  password reset through the identity provider (Auth0's last_password_reset, which a reset ticket stamps without
+  passing /account/password): somebody proved the address by other means than the BankID signup's confirmation."""
   if any(identity.provider != "email" for identity in user.identities):
+    return True
+  if user.last_password_reset:
     return True
   return user.app_metadata.get("has_password") is True
 
@@ -111,17 +115,27 @@ async def _revoke_pending(session: AsyncSession, user_id: uuid.UUID) -> None:
   await session.execute(text("DELETE FROM bankid_identities WHERE user_id = :u AND email_verified_at IS NULL"), {"u": user_id})
 
 
-async def reconcile_pending_bankid_identity(session: AsyncSession, user: User, info: UserInfo, link_type: str | None) -> None:
-  """Promote a pending BankID identity on its confirmation click, or revoke it when the account was adopted through
-  another credential (a recovery link, a Google identity, a password set by the user). Gated on the bankid_pending
-  flag; failures are logged and never block the redirect (pending stays pending, the safe state)."""
-  if info.app_metadata.get("bankid_pending") is not True:
-    return
+async def reconcile_pending_bankid_identity(session: AsyncSession, user_id: uuid.UUID, sub: str, *, link_type: str | None = None) -> None:
+  """Pending BankID identities (security audit 2026-09, account pre-hijacking; DECISIONS 2026-11-16).
+
+  A BankID signup leaves the typed address unverified, a bankid_identities row with email_verified_at NULL and
+  app_metadata.bankid_pending. Accounted promoted it on the confirmation link's click (verifyOtp signed the clicker
+  in). Under Auth0 the address is proven by the provider (email_verified), and the decision reads the provider's
+  fresh copy of the account, never the client's link type:
+
+  - nothing left pending, or the account adopted through another credential (has_foreign_credential: a Google
+    identity, a password the user set, a password reset at the provider), or a recovery link (link_type, the one
+    client value honoured, because it can only revoke): the unverified link and the flag are dropped;
+  - else the address verified at the provider: the identity is promoted (email_verified_at, bankid_linked);
+  - else (not verified yet): nothing changes.
+
+  The callers gate on the bankid_pending flag. Failures are logged and never block the caller: a pending identity
+  simply stays pending, the safe state."""
   try:
-    pending = (await session.execute(text("SELECT id FROM bankid_identities WHERE user_id = :u AND email_verified_at IS NULL"), {"u": user.id})).one_or_none()
+    pending = (await session.execute(text("SELECT id FROM bankid_identities WHERE user_id = :u AND email_verified_at IS NULL"), {"u": user_id})).one_or_none()
 
     provider = identity_provider()
-    current = await provider.get_user(info.sub)
+    current = await provider.get_user(sub)
     if current is None:
       log.error("[auth/callback] pending BankID user lookup failed")
       return
@@ -131,21 +145,25 @@ async def reconcile_pending_bankid_identity(session: AsyncSession, user: User, i
       if pending is not None:
         try:
           async with session.begin_nested():
-            await _revoke_pending(session, user.id)
+            await _revoke_pending(session, user_id)
         except Exception as e:
           log.error("[auth/callback] pending BankID revoke failed", error=repr(e))  # noqa: TRY400 - the TS console.error
           return
-        log.warning("[auth/callback] pending BankID identity revoked: account adopted through another credential", userId=str(user.id), type=link_type)
-      await provider.update_user(info.sub, app_metadata={**prior, "bankid_pending": None})
+        log.warning("[auth/callback] pending BankID identity revoked: account adopted through another credential", userId=str(user_id), type=link_type)
+      await provider.update_user(sub, app_metadata={**prior, "bankid_pending": None})
+      return
+
+    if not current.email_verified:
+      # The confirmation has not been followed yet: the identity stays pending.
       return
 
     try:
       async with session.begin_nested():
-        await _promote_pending(session, user.id)
+        await _promote_pending(session, user_id)
     except Exception as e:
       log.error("[auth/callback] pending BankID promotion failed", error=repr(e))  # noqa: TRY400 - the TS console.error
       return
-    await provider.update_user(info.sub, app_metadata={**prior, "bankid_linked": True, "bankid_pending": None})
+    await provider.update_user(sub, app_metadata={**prior, "bankid_linked": True, "bankid_pending": None})
   except Exception as e:
     log.error("[auth/callback] pending BankID reconciliation failed", error=repr(e))  # noqa: TRY400 - the TS console.error
 
@@ -181,11 +199,20 @@ async def _accept_company_invite(session: AsyncSession, user: User, email: str |
   ).one_or_none()
   if invite is None or invite.status != "pending" or invite.expires_at <= datetime.now(UTC) or (email or "").lower() != invite.email.lower():
     return None
-  async with session.begin_nested():
-    await session.execute(
-      text("INSERT INTO company_members (company_id, user_id, role, source) VALUES (:c, :u, :r, 'direct')"),
-      {"c": invite.company_id, "u": user.id, "r": invite.role},
-    )
+  # The TS read no error from the membership insert or the invitation update: a failed write (a user who is already a
+  # member, above all) still marks the invite accepted and lands on the company. Both writes are non-fatal here, and
+  # an existing membership is left as it is.
+  try:
+    async with session.begin_nested():
+      await session.execute(
+        text("""
+          INSERT INTO company_members (company_id, user_id, role, source) VALUES (:c, :u, :r, 'direct')
+          ON CONFLICT DO NOTHING
+        """),
+        {"c": invite.company_id, "u": user.id, "r": invite.role},
+      )
+  except Exception as e:
+    log.error("[auth/callback] invite membership insert failed", error=repr(e))  # noqa: TRY400 - logged, as the write's error went unread
   try:
     async with session.begin_nested():
       await session.execute(
@@ -198,8 +225,11 @@ async def _accept_company_invite(session: AsyncSession, user: User, email: str |
   except Exception as e:
     # Non-fatal: the active company falls back to the membership created above.
     log.error("[auth/callback] failed to set active company", error=repr(e))  # noqa: TRY400 - the TS console.error
-  async with session.begin_nested():
-    await session.execute(text("UPDATE company_invitations SET status = 'accepted' WHERE id = :i"), {"i": invite.id})
+  try:
+    async with session.begin_nested():
+      await session.execute(text("UPDATE company_invitations SET status = 'accepted' WHERE id = :i"), {"i": invite.id})
+  except Exception as e:
+    log.error("[auth/callback] invite status update failed", error=repr(e))  # noqa: TRY400 - logged, as the write's error went unread
   return str(invite.company_id)
 
 
@@ -238,10 +268,12 @@ async def handle_callback(session: AsyncSession, body: CallbackBody, info: UserI
 
   authenticated = user is not None and info is not None
 
-  if authenticated and body.token_hash and body.type:
-    # A BankID signup proves its address through this very link; a password reset on it proves the opposite.
-    assert user is not None and info is not None
-    await reconcile_pending_bankid_identity(session, user, info, body.type)
+  if authenticated and info is not None and info.app_metadata.get("bankid_pending") is True:
+    # Every sign-in of an account with a pending BankID identity settles it, before the recovery and invite exits:
+    # the provider's verified address promotes it, another credential revokes it (Auth0 signs nobody in through the
+    # confirmation link itself, so this cannot wait for a token_hash).
+    assert user is not None
+    await reconcile_pending_bankid_identity(session, user.id, info.sub, link_type=body.type)
 
   if authenticated:
     assert user is not None and info is not None

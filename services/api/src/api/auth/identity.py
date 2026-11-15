@@ -52,6 +52,9 @@ class IdentityUser:
   factors: list[Factor] = field(default_factory=list)
   blocked: bool = False
   password: str | None = None
+  # When the password was last reset or changed (Auth0's `last_password_reset`, an ISO timestamp); None when it never
+  # was. A reset proves the address by another means than a BankID signup's confirmation (callback's reconciliation).
+  last_password_reset: str | None = None
 
 
 class IdentityError(Exception):
@@ -106,9 +109,11 @@ class IdentityProvider(Protocol):
     """The accounts whose address is `email` (case-insensitive), for GoTrue's "address already registered" check."""
     ...
 
-  async def send_password_reset(self, email: str, *, redirect_to: str) -> None:
-    """Send a password recovery mail (Auth0 /dbconnections/change_password; GoTrue's resetPasswordForEmail). An
-    unknown address is not an error."""
+  async def create_password_reset_ticket(self, sub: str, *, result_url: str) -> str:
+    """A password-change link for the account's email (password) identity (Auth0's Management API
+    POST /tickets/password-change), valid as long as GoTrue's recovery link was (24 hours), marking the address
+    verified when used as GoTrue's recovery verify did. `result_url` is where the provider sends the browser after the
+    new password is saved. Returns the ticket URL; nothing is mailed (POST /auth/password-reset sends the mail)."""
     ...
 
 
@@ -204,8 +209,9 @@ class InMemoryIdentityProvider:
     self.add_user(new_sub(), email, password=password, user_metadata={"signup_redirect_to": redirect_to})
     return "confirmation_sent"
 
-  async def send_password_reset(self, email: str, *, redirect_to: str) -> None:
-    self._check("send_password_reset", email, {"redirect_to": redirect_to})
+  async def create_password_reset_ticket(self, sub: str, *, result_url: str) -> str:
+    self._check("create_password_reset_ticket", sub, {"result_url": result_url})
+    return f"https://identity.test/lo/reset?ticket=ticket-{uuid4().hex}#"
 
   async def find_users_by_email(self, email: str) -> list[IdentityUser]:
     self._check("find_users_by_email", email, {})
@@ -251,17 +257,7 @@ class Auth0ManagementProvider:
     data = await self._request("GET", f"/users/{_quote(sub)}")
     if data is None:
       return None
-    return IdentityUser(
-      sub=data["user_id"],
-      email=data.get("email"),
-      email_verified=bool(data.get("email_verified")),
-      app_metadata=data.get("app_metadata") or {},
-      user_metadata=data.get("user_metadata") or {},
-      identities=[
-        Identity(provider=_provider(i), user_id=str(i.get("user_id")), email=(i.get("profileData") or {}).get("email")) for i in data.get("identities") or []
-      ],
-      blocked=bool(data.get("blocked")),
-    )
+    return _identity_user(data)
 
   async def list_factors(self, sub: str) -> list[Factor]:
     data = await self._request("GET", f"/users/{_quote(sub)}/authentication-methods") or []
@@ -341,14 +337,37 @@ class Auth0ManagementProvider:
     from urllib.parse import quote
 
     data = await self._request("GET", f"/users-by-email?email={quote(email.lower(), safe='')}") or []
-    return [IdentityUser(sub=d["user_id"], email=d.get("email"), email_verified=bool(d.get("email_verified")), blocked=bool(d.get("blocked"))) for d in data]
+    return [_identity_user(d) for d in data]
 
-  async def send_password_reset(self, email: str, *, redirect_to: str) -> None:
-    # Auth0 answers 200 ("We've just sent you an email...") for unknown addresses too. The recovery link's landing
-    # (redirect_to) is the custom email provider Action's to set (FOLLOWUPS); this endpoint carries no redirect.
-    response = await self._authentication("/dbconnections/change_password", {"email": email})
-    if response.status_code >= 400:
-      raise _auth0_error(response)
+  async def create_password_reset_ticket(self, sub: str, *, result_url: str) -> str:
+    data = await self._request(
+      "POST",
+      "/tickets/password-change",
+      json={"user_id": sub, "result_url": result_url, "ttl_sec": PASSWORD_RESET_TICKET_TTL_SEC, "mark_email_as_verified": True},
+    )
+    if not data or not data.get("ticket"):
+      raise IdentityError("Error sending recovery email", code="unexpected_failure", status=500)
+    return str(data["ticket"])
+
+
+# GoTrue's recovery link lifetime (its mailer OTP default, as the email-change links use).
+PASSWORD_RESET_TICKET_TTL_SEC = 24 * 60 * 60
+
+
+def _identity_user(data: dict[str, Any]) -> IdentityUser:
+  """An Auth0 Management API user object."""
+  return IdentityUser(
+    sub=data["user_id"],
+    email=data.get("email"),
+    email_verified=bool(data.get("email_verified")),
+    app_metadata=data.get("app_metadata") or {},
+    user_metadata=data.get("user_metadata") or {},
+    identities=[
+      Identity(provider=_provider(i), user_id=str(i.get("user_id")), email=(i.get("profileData") or {}).get("email")) for i in data.get("identities") or []
+    ],
+    blocked=bool(data.get("blocked")),
+    last_password_reset=data.get("last_password_reset") or None,
+  )
 
 
 # Auth0's database connection, GoTrue's email+password provider.

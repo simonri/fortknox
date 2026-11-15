@@ -238,3 +238,20 @@ class TestRedirectDestinations:
     res = await hook(client, payload(email_data={"redirect_to": "https://app.siffra.se/auth/callback"}))
     assert res.status_code == 500
     assert mailer.sent == []
+
+  async def test_answers_500_for_an_unreadable_brand_before_checking_the_token(
+    self, client: httpx.AsyncClient, mailer: Mailer, tenancy: Tenancy, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    # Not a TS case: the route's order. The brand is settled before the per-action token checks, so a brand row
+    # that cannot be read is a 500 (the sender retries) even for a payload that also lacks its token_hash.
+    answers = [BrandResult(brand=SIFFRA, lookup_failed=False), BrandResult(brand=None, lookup_failed=True)]
+
+    async def flaky(host: str) -> BrandResult:
+      return answers.pop(0)
+
+    monkeypatch.setattr(tenancy, "resolve_brand_result_by_host", flaky)
+    monkeypatch.setattr(companies_service, "resolve_brand_result_by_host", flaky)
+    res = await hook(client, payload(email_data={"redirect_to": "https://app.siffra.se/auth/callback", "token_hash": None}))
+    assert res.status_code == 500
+    assert res.json() == {"error": "Origin lookup failed"}
+    assert mailer.sent == []

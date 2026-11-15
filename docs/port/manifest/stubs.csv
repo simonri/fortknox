@@ -18,6 +18,8 @@ api.mail.service.claim_email_change_request,channels,auth.api.01,function:claim_
 api.mail.service.release_email_change_request,channels,auth.api.01,function:release_email_change_request (RPC,todo,
 api.mail.service.sync_profile_email,channels,auth.api.01,function:sync_profile_email (trigger function on auth.users,todo,
 api.companies.service.update_company_settings,tenancy,auth.api.01,src/lib/company/settings-service.ts:updateCompanySettings (behind PUT /settings,todo,
+api.companies.service.regenerate_tax_deadlines_for_user,tenancy,auth.api.01,src/lib/tax/deadline-generator.ts:regenerateTaxDeadlinesForUser (the seam update_company_settings calls and test_settings_route.py replaces with a recorder; tenancy points it at tax's port),todo,
+api.companies.service.count_open_vacation_balances,tenancy,auth.api.01,src/lib/company/settings-service.ts:checkVacationBasisChange (the open employee_vacation_balances count; the seam test_settings_route.py replaces to make the guard fail closed),todo,
 api.bookkeeping.service.get_audit_log,bookkeeping,platform.api.01,src/lib/core/audit/audit-service.ts:getAuditLog,todo,
 api.bookkeeping.service.inline_safe_mime_type,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:inlineSafeMimeType,todo,
 api.bookkeeping.service.document_key_from_proxy_path,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:documentKeyFromProxyPath,todo,

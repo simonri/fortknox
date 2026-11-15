@@ -1,12 +1,14 @@
 """Accounted's src/app/api/auth/signup/__tests__/route.test.ts and password-reset/__tests__/route.test.ts against
 POST /auth/signup and POST /auth/password-reset, over the real app.
 
-GoTrue's signUp/resetPasswordForEmail are the in-memory identity provider (Auth0's /dbconnections/signup and
-/change_password in production); evaluateBrandSignupGate is a recorder where the TS mocked it; tenancy's
+GoTrue's signUp is the in-memory identity provider (Auth0's /dbconnections/signup in production); its
+resetPasswordForEmail is the provider's password-change ticket plus the recovery mail the API sends (the email
+service a recorder); evaluateBrandSignupGate is a recorder where the TS mocked it; tenancy's
 resolveBrandResultByHost is the double with app.testbrand.example registered. "Forwards the captcha token" becomes
 "verifies it with Cloudflare before calling the provider" (Auth0 verifies none), with siteverify as a recorder.
 """
 
+import re
 from typing import Any
 from urllib.parse import quote
 
@@ -16,7 +18,12 @@ from api.auth import signup as signup_module
 from api.auth import turnstile
 from api.auth.brand_signup_gate import BrandSignupGateResult
 from api.auth.identity import IdentityError, InMemoryIdentityProvider
+from api.auth.rate_limit_http import RateLimitResult
+from api.companies import service as companies_service
+from api.companies.service import BrandResult
+from api.mailer.service import SendEmailResult
 from api.settings import settings
+from api.tests.auth.mail_doubles import Mailer
 from api.tests.auth.tenancy_doubles import Tenancy, make_brand
 
 pytestmark = pytest.mark.asyncio
@@ -147,18 +154,46 @@ class TestSignup:
     assert res.json()["data"]["status"] == "session"
 
 
-class TestPasswordReset:
-  @pytest.fixture(autouse=True)
-  def canonical(self, tenancy: Tenancy) -> None:
-    tenancy.canonical = "https://app.accounted.test"
+class RecoveryWindow:
+  """check_rate_limit for the per-address recovery mail window: records the identifiers, answers `ok`."""
 
-  async def test_400s_on_invalid_body(self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider) -> None:
+  def __init__(self) -> None:
+    self.ok = True
+    self.calls: list[dict[str, Any]] = []
+
+  async def __call__(self, **kwargs: Any) -> RateLimitResult:
+    self.calls.append(kwargs)
+    return RateLimitResult(ok=self.ok)
+
+
+def recovery_link(options: Any) -> str:
+  [link] = re.findall(r"https://\S+/auth/callback\?\S+", options.text or "")
+  return link
+
+
+class TestPasswordReset:
+  """The TS asserted resetPasswordForEmail's redirectTo; in Fortknox that is the link of the mail the API sends (the
+  resolved host's /auth/callback carrying Auth0's password-change ticket) and the ticket's landing on that host."""
+
+  @pytest.fixture(autouse=True)
+  def canonical(self, tenancy: Tenancy, idp: InMemoryIdentityProvider) -> None:
+    tenancy.canonical = "https://app.accounted.test"
+    idp.add_user("auth0|kund", "kund@example.com")
+
+  @pytest.fixture(autouse=True)
+  def window(self, monkeypatch: pytest.MonkeyPatch) -> RecoveryWindow:
+    recorder = RecoveryWindow()
+    monkeypatch.setattr(signup_module, "check_rate_limit", recorder)
+    return recorder
+
+  async def test_400s_on_invalid_body(self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider, mailer: Mailer) -> None:
     res = await post(client, "/auth/password-reset", {"email": "not-an-email"})
     assert res.status_code == 400
-    assert idp.calls_to("send_password_reset") == []
+    assert idp.calls_to("create_password_reset_ticket") == []
+    assert mailer.sent == []
 
   async def test_sends_the_recovery_callback_on_a_registered_brand_host(
-    self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider, captcha: Captcha, monkeypatch: pytest.MonkeyPatch
+    self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider, captcha: Captcha, mailer: Mailer, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     monkeypatch.setattr(settings, "TURNSTILE_SECRET_KEY", "turnstile-secret")
     res = await post(
@@ -166,28 +201,85 @@ class TestPasswordReset:
     )
     assert res.status_code == 200
     assert res.json()["data"]["status"] == "sent"
-    assert idp.calls_to("send_password_reset") == [("kund@example.com", {"redirect_to": "https://app.testbrand.example/auth/callback?next=/reset-password"})]
+    assert idp.calls_to("create_password_reset_ticket") == [("auth0|kund", {"result_url": "https://app.testbrand.example/login"})]
+    [options] = mailer.sent
+    assert options.to == "kund@example.com"
+    link = recovery_link(options)
+    assert link.startswith("https://app.testbrand.example/auth/callback?next=%2Freset-password&token_hash=ticket-")
+    assert link.endswith("&type=recovery")
     assert [form["response"] for form in captcha.forms] == ["tok"]
 
-  async def test_falls_back_to_the_canonical_callback_for_an_unregistered_host(self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider) -> None:
+  async def test_falls_back_to_the_canonical_callback_for_an_unregistered_host(
+    self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider, mailer: Mailer
+  ) -> None:
     await post(client, "/auth/password-reset", {"email": "kund@example.com"}, {"host": "attacker.test"})
-    assert idp.calls_to("send_password_reset") == [("kund@example.com", {"redirect_to": "https://app.accounted.test/auth/callback?next=/reset-password"})]
+    assert idp.calls_to("create_password_reset_ticket") == [("auth0|kund", {"result_url": "https://app.accounted.test/login"})]
+    [options] = mailer.sent
+    assert recovery_link(options).startswith("https://app.accounted.test/auth/callback?next=%2Freset-password&token_hash=ticket-")
 
   async def test_503s_when_the_brand_lookup_errors_without_calling_the_provider(
-    self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider, tenancy: Tenancy
+    self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider, tenancy: Tenancy, mailer: Mailer
   ) -> None:
     tenancy.lookup_failed_hosts.add("app.testbrand.example")
     res = await post(client, "/auth/password-reset", {"email": "kund@example.com"}, {"host": "app.testbrand.example"})
     assert res.status_code == 503
     assert res.json()["error"]["code"] == "brand_lookup_failed"
-    assert idp.calls_to("send_password_reset") == []
+    assert idp.calls_to("create_password_reset_ticket") == []
+    assert mailer.sent == []
 
-  async def test_maps_a_provider_error_to_the_canonical_envelope_with_its_status(self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider) -> None:
-    idp.fail["send_password_reset"] = IdentityError("rate limit", code="over_email_send_rate_limit", status=429)
+  async def test_maps_a_provider_error_to_the_canonical_envelope_with_its_status(
+    self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider, mailer: Mailer
+  ) -> None:
+    idp.fail["create_password_reset_ticket"] = IdentityError("rate limit", code="over_email_send_rate_limit", status=429)
     res = await post(client, "/auth/password-reset", {"email": "kund@example.com"}, {"host": "app.accounted.test"})
     assert res.status_code == 429
     assert res.json()["error"]["code"] == "over_email_send_rate_limit"
     assert res.json()["error"]["message"]
+    assert mailer.sent == []
+
+  # Not TS cases: what GoTrue did inside resetPasswordForEmail, which the API now does itself.
+
+  async def test_answers_sent_without_a_ticket_or_mail_for_an_unknown_address(
+    self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider, mailer: Mailer, window: RecoveryWindow
+  ) -> None:
+    res = await post(client, "/auth/password-reset", {"email": "okand@example.com"}, {"host": "app.accounted.test"})
+    assert res.status_code == 200
+    assert res.json()["data"]["status"] == "sent"
+    assert idp.calls_to("create_password_reset_ticket") == []
+    assert mailer.sent == []
+    assert window.calls == []
+
+  async def test_refuses_a_second_recovery_mail_within_the_minute_with_gotrue_s_code(
+    self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider, mailer: Mailer, window: RecoveryWindow
+  ) -> None:
+    window.ok = False
+    res = await post(client, "/auth/password-reset", {"email": "kund@example.com"}, {"host": "app.accounted.test"})
+    assert res.status_code == 429
+    assert res.json()["error"]["code"] == "over_email_send_rate_limit"
+    [call] = window.calls
+    assert (call["max_requests"], call["window_ms"]) == (1, 60_000)
+    assert "kund@example.com" not in call["identifier"]
+    assert idp.calls_to("create_password_reset_ticket") == []
+    assert mailer.sent == []
+
+  async def test_answers_500_when_the_recovery_mail_cannot_be_sent(self, client: httpx.AsyncClient, mailer: Mailer) -> None:
+    mailer.result = SendEmailResult(success=False, error="smtp down")
+    res = await post(client, "/auth/password-reset", {"email": "kund@example.com"}, {"host": "app.accounted.test"})
+    assert res.status_code == 500
+    assert res.json()["error"]["code"] == "unexpected_failure"
+
+  async def test_503s_when_the_brand_read_fails_after_the_redirect_resolved(
+    self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider, tenancy: Tenancy, mailer: Mailer, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    async def failing(host: str) -> BrandResult:
+      return BrandResult(brand=None, lookup_failed=True)
+
+    monkeypatch.setattr(companies_service, "resolve_brand_result_by_host", failing)
+    res = await post(client, "/auth/password-reset", {"email": "kund@example.com"}, {"host": "app.testbrand.example"})
+    assert res.status_code == 503
+    assert res.json()["error"]["code"] == "brand_lookup_failed"
+    assert idp.calls_to("create_password_reset_ticket") == []
+    assert mailer.sent == []
 
 
 class TestAuth0SignupAnswers:
