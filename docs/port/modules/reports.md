@@ -32,7 +32,6 @@ Balance sheet, income statement, trial balance, general ledger, journal register
 
 ## DB objects by disposition
 
-- python_or_sql_review: 1
-- python_service: 5
+- python_service: 6
 
 Full row lists: filter `docs/port/manifest/*.csv` on `module == reports`.

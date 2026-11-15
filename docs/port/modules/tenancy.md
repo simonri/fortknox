@@ -29,10 +29,10 @@ Companies, legal-form capability profiles, members, invitations, teams, active c
 
 ## DB objects by disposition
 
+- drop: 2
 - drop_rls_helper: 5
 - follows_function: 43
-- python_or_sql_review: 3
-- python_service: 14
+- python_service: 15
 - sql_integrity: 23
 - sqlalchemy_model: 14
 - tenancy_scope_test: 48

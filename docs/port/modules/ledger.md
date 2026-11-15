@@ -29,8 +29,7 @@ BAS 2026 chart of accounts (data, seeding per entity type, classifier, search, d
 ## DB objects by disposition
 
 - follows_function: 19
-- python_or_sql_review: 1
-- python_service: 4
+- python_service: 5
 - sql_integrity: 5
 - sqlalchemy_model: 7
 - tenancy_scope_test: 25

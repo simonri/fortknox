@@ -6,6 +6,9 @@ db_objects,function:advance_provider_migration_job,todo,disposition=python_servi
 db_objects,function:api_keys_guard_jwt_writes,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:apply_invoice_delivery_provider_event,todo,disposition=python_service RPC called from extensions/general/email (provider webhook); ported with the invoice delivery service
 db_objects,function:apply_invoice_delivery_provider_status,todo,disposition=python_service helper of ported RPC apply_invoice_delivery_provider_event (no TS caller)
+db_objects,function:apply_sie_import_metadata,todo,disposition=python_service RPC called from lib/import/sie-job-preparation.ts; ported with the import_export service
+db_objects,function:arkiv_document_day,todo,disposition=python_service helper of RPCs arkiv_document_page and arkiv_document_type_counts (python_service) (no TS caller); moves with them
+db_objects,function:arkiv_effective_doc_type,todo,disposition=python_service helper of RPCs arkiv_document_page and arkiv_document_type_counts (python_service) (no TS caller); moves with them
 db_objects,function:arkiv_findings_guard,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:assert_bank_anchor_journal,done,disposition=sql_integrity helper of kept trigger guard_cash_transaction_anchor (no TS caller); in 0001_baseline
 db_objects,function:assert_webhook_delivery_company_match,done,disposition=sql_integrity trigger keeps webhook_deliveries.company_id equal to its webhook's company (tenant integrity); in 0003_reviewed_functions
@@ -16,8 +19,10 @@ db_objects,function:audit_cash_account_routing,done,"0001_baseline (alembic_util
 db_objects,function:audit_log_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:audit_sie_completed_chunk,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:authorize_invoice_delivery_service_actor,todo,"disposition=python_service helper of ported RPCs capture_invoice_delivery_payload, finalize_invoice_delivery, reserve_invoice_delivery and record_manual_invoice_delivery (no TS caller)"
+db_objects,function:authorize_sie_execution,todo,"disposition=python_service helper of RPCs acknowledge_sie_opening_balance_review, lock_sie_execution, reconcile_sie_import and replace_sie_import_job and others (python_service) (no TS caller); moves with them"
 db_objects,function:auto_provision_company_inbox,done,"disposition=sql_integrity trigger derives the company_inboxes row on company insert, no external side effect; in 0003_reviewed_functions"
 db_objects,function:bank_anchor_settlement_account,done,disposition=sql_integrity helper of kept trigger guard_cash_transaction_anchor (TS mentions it in comments only); in 0001_baseline
+db_objects,function:bank_configuration_token,todo,"disposition=python_service helper of RPCs disconnect_bank_connection, finalize_bank_callback, read_bank_configuration and save_bank_account_selection and others (python_service) (no TS caller); moves with them"
 db_objects,function:bank_connection_configuration_state,done,disposition=sql_integrity helper of kept trigger guard_bank_configuration_writer (no TS caller); in 0001_baseline
 db_objects,function:block_annual_report_version_deletion,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:block_booked_mileage_trip_deletion,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
@@ -41,27 +46,52 @@ db_objects,function:caller_is_company_member,done,disposition=sql_integrity help
 db_objects,function:caller_is_company_owner,done,disposition=sql_integrity helper of kept trigger enforce_company_owner_only_columns (no TS caller); in 0001_baseline
 db_objects,function:caller_is_team_owner,done,disposition=sql_integrity helper of kept trigger enforce_team_member_role_transitions (no TS caller); in 0001_baseline
 db_objects,function:canonical_party_id,todo,also kept in SQL in 0003_reviewed_functions (called by link_party_on_role_write); the python_service port stays todo
+db_objects,function:capture_bank_booking_context,todo,"disposition=python_service helper of RPCs bulk_book_transactions, create_expense_payout_batch and match_batch_allocate (python_service) (no TS caller); moves with them"
+db_objects,function:capture_cash_twin_expected_state,todo,disposition=python_service helper of RPC heal_cash_account_twins (python_service) (no TS caller); moves with them
 db_objects,function:capture_invoice_delivery_payload,todo,disposition=python_service RPC called from lib/invoices/invoice-deliveries.ts; ported with the invoice delivery service
 db_objects,function:cash_account_payee_changed,done,disposition=sql_integrity helper of kept trigger cash_accounts_payee_admin_only (no TS caller); in 0003_reviewed_functions
 db_objects,function:cash_account_payee_json,done,disposition=sql_integrity helper of kept mirror_invoice_payee_defaults (no TS caller); in 0003_reviewed_functions
+db_objects,function:cash_account_retirement_dependencies,todo,"disposition=python_service helper of RPCs inspect_historical_cash_twin_repair, plan_cash_account_twins, promote_psd2_cash_account and remove_cash_account and others (python_service) (no TS caller); moves with them"
 db_objects,function:cash_accounts_payee_admin_only,done,"disposition=sql_integrity guard: only owner/admin may change the invoice payee, payee must be BAS 1920-1999; auth.uid() rewritten to app.current_user_id(); in 0003_reviewed_functions"
 db_objects,function:cash_dist,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"
+db_objects,function:cash_repair_journal_state,todo,disposition=python_service helper of RPCs capture_cash_twin_expected_state and check_cash_twin_expected_state (python_service) (no TS caller); moves with them
+db_objects,function:cash_repair_state_hash,todo,"disposition=python_service helper of RPCs capture_cash_twin_expected_state, check_cash_twin_expected_state, inspect_cash_account_routing and verify_cash_account_twin_repair (python_service) (no TS caller); moves with them"
+db_objects,function:cash_repair_transaction_state,todo,disposition=python_service helper of RPCs capture_cash_twin_expected_state and check_cash_twin_expected_state (python_service) (no TS caller); moves with them
 db_objects,function:cash_transaction_is_movable,done,disposition=sql_integrity helper of kept trigger guard_bank_booking_context (no TS caller); in 0001_baseline
 db_objects,function:categorization_templates_sync_mode,done,disposition=sql_integrity trigger keeps the derived mode/is_active/paused_at projection consistent; in 0003_reviewed_functions
+db_objects,function:check_and_increment_whatsapp_sender_quota,todo,disposition=python_service RPC called from extensions/general/whatsapp-inbox/index.ts; ported with the channels service
+db_objects,function:check_cash_twin_expected_state,todo,disposition=python_service helper of RPCs heal_cash_account_twins and verify_cash_account_twin_repair (python_service) (no TS caller); moves with them
 db_objects,function:check_journal_entry_balance,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:check_salary_day_hours_cap,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:checkpoint_sie_preparation,todo,disposition=python_service RPC called from lib/import/sie-job-preparation.ts; ported with the import_export service
+db_objects,function:claim_email_change_request,todo,disposition=python_service RPC called from app/api/account/email/route.ts; ported with the channels service
 db_objects,function:claim_invoice_completion_work,todo,disposition=python_service RPC of the arcim invoice-completion worker (invoice-completion-worker.ts); goes with the import_export worker port
 db_objects,function:cleanup_sandbox_user,done,disposition=sql_integrity kept guards (account_reconciliation_attachments_no_delete etc.) cast it to regprocedure as the sanctioned sandbox-cleanup owner; the onboarding cleanup cron calls it; in 0001_baseline
 db_objects,function:clear_je_suggestions_on_reversal,done,disposition=sql_integrity trigger clears transactions' potential_journal_entry suggestion when the entry is reversed (derived state); in 0003_reviewed_functions
 db_objects,function:clear_potential_journal_entry_on_close,done,disposition=sql_integrity trigger clears a bank row's suggestion once it is booked or ignored (derived state); in 0003_reviewed_functions
 db_objects,function:clear_sibling_je_suggestions_on_link,done,disposition=sql_integrity trigger clears sibling bank rows' suggestion for an entry once one row links it (derived state); in 0003_reviewed_functions
 db_objects,function:clear_supplier_invoice_bank_entered,done,disposition=sql_integrity trigger resets the bank_entered_at status projection when a payment lands (TS mentions it in a comment); in 0003_reviewed_functions
+db_objects,function:coerce_dimensions_bag,todo,"disposition=python_service helper of RPCs link_invoice_to_voucher, link_supplier_invoice_to_voucher and match_batch_allocate (python_service) (no TS caller); moves with them"
 db_objects,function:commit_provider_migration_followup,todo,disposition=python_service RPC of the arcim migration-job worker (migration-job-worker.ts); goes with the import_export worker port
 db_objects,function:commit_provider_migration_records,todo,disposition=python_service RPC of the arcim migration-job worker (migration-job-worker.ts); goes with the import_export worker port
 db_objects,function:company_facts_guard,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:company_has_capability,dropped,"disposition=drop RPC with no TS, SQL or policy caller left: lib/entitlements/has-capability.ts reads company_capability_grant_rows (python_service) instead; nothing to port"
 db_objects,function:company_migration_reset_audit_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:company_migration_reset_snapshot,todo,disposition=python_service helper of RPCs get_company_migration_reset_eligibility and reset_company_for_migration_before_20260909100400 (python_service) (no TS caller); moves with them
+db_objects,function:company_migration_reset_snapshot_before_20260818141018,todo,disposition=python_service helper of RPC company_migration_reset_snapshot_before_20260818143004 (python_service) (no TS caller); moves with them
+db_objects,function:company_migration_reset_snapshot_before_20260818143004,todo,disposition=python_service helper of RPC company_migration_reset_snapshot_before_20260818224000 (python_service) (no TS caller); moves with them
+db_objects,function:company_migration_reset_snapshot_before_20260818224000,todo,disposition=python_service helper of RPC company_migration_reset_snapshot_before_20260818231500 (python_service) (no TS caller); moves with them
+db_objects,function:company_migration_reset_snapshot_before_20260818231500,todo,disposition=python_service helper of RPC company_migration_reset_snapshot_before_20260826150000 (python_service) (no TS caller); moves with them
+db_objects,function:company_migration_reset_snapshot_before_20260826150000,todo,disposition=python_service helper of RPC company_migration_reset_snapshot_before_20260909100400 (python_service) (no TS caller); moves with them
+db_objects,function:company_migration_reset_snapshot_before_20260909100400,todo,disposition=python_service helper of RPC company_migration_reset_snapshot_before_sie_jobs (python_service) (no TS caller); moves with them
+db_objects,function:company_migration_reset_snapshot_before_sie_jobs,todo,disposition=python_service helper of RPC company_migration_reset_snapshot (python_service) (no TS caller); moves with them
+db_objects,function:company_multi_user_ok,todo,disposition=python_service helper of RPC resolve_active_company_gated (python_service) (no TS caller); moves with them
 db_objects,function:complete_annual_report_version_signing,done,disposition=sql_integrity trigger projects the version status to signed once every signature request is signed; in 0003_reviewed_functions
 db_objects,function:complete_invoice_rows,todo,disposition=python_service helper of ported RPCs complete_invoice_rows_with_history and commit_provider_migration_records (no TS caller)
+db_objects,function:complete_sie_import_job,todo,disposition=python_service RPC called from lib/import/sie-job-worker.ts; ported with the import_export service
+db_objects,function:create_annual_report_version,todo,disposition=python_service RPC called from lib/bokslut/arsredovisning/version-service.ts; also helper of RPC create_annual_report_version_with_signatures (python_service); ported with the closing service
+db_objects,function:create_annual_report_version_with_signatures,todo,disposition=python_service RPC called from lib/bokslut/arsredovisning/version-service.ts; ported with the closing service
+db_objects,function:create_team_with_owner,dropped,disposition=drop RPC with no TS caller (only a pg test uses it as a fixture); team creation goes through the tenancy service
 db_objects,function:date_dist,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"
 db_objects,function:dimension_retag_log_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:document_integrity_check_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
@@ -127,7 +157,9 @@ db_objects,function:enforce_webshop_order_financial_freeze,done,"0001_baseline (
 db_objects,function:enqueue_invoice_completion_work,todo,disposition=python_service RPC of the arcim invoice-completion worker (invoice-completion-worker.ts); goes with the import_export worker port
 db_objects,function:ensure_party,done,disposition=sql_integrity helper of kept trigger link_party_on_role_write (no TS caller); auth.uid() rewritten to app.current_user_id(); in 0003_reviewed_functions
 db_objects,function:erase_user_personal_data,done,disposition=sql_integrity kept guard_bank_configuration_writer checks privilege on it; the Python erasure service calls it after deleting the Auth0 user (auth.* parts patched out); in 0001_baseline
+db_objects,function:fail_sie_preparation,todo,disposition=python_service RPC called from lib/import/sie-job-worker.ts; ported with the import_export service
 db_objects,function:finalize_invoice_delivery,todo,disposition=python_service RPC called from lib/invoices/invoice-deliveries.ts; ported with the invoice delivery service
+db_objects,function:fiscal_year_reset_snapshot,todo,disposition=python_service helper of RPCs get_fiscal_year_reset_eligibility and reset_fiscal_year (python_service) (no TS caller); moves with them
 db_objects,function:flag_sie_next_period_review,done,disposition=sql_integrity trigger derives the next year's opening-balance review state and writes its audit_log row; in 0003_reviewed_functions
 db_objects,function:float4_dist,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"
 db_objects,function:float8_dist,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"
@@ -311,6 +343,8 @@ db_objects,function:gbtreekey_var_in,done,"disposition=sql_keep btree_gist exten
 db_objects,function:gbtreekey_var_out,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"
 db_objects,function:gen_random_bytes,done,disposition=sql_keep public wrapper of extensions.gen_random_bytes used by the invoice_reminders column default; in 0001_baseline
 db_objects,function:generate_inbox_local_part,done,disposition=sql_integrity helper of kept trigger auto_provision_company_inbox (no TS caller); in 0003_reviewed_functions
+db_objects,function:get_account_period_activity,todo,disposition=python_service RPC called from app/api/bookkeeping/account-balances/route.ts; ported with the platform service
+db_objects,function:get_company_migration_reset_eligibility,todo,disposition=python_service RPC called from app/api/company/[id]/migration-reset/route.ts; ported with the import_export service
 db_objects,function:guard_bank_booking_context,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:guard_bank_configuration_writer,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:guard_bank_provider_session_claim,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
@@ -338,8 +372,11 @@ db_objects,function:guard_sie_read_lease,done,"0001_baseline (alembic_utils PGFu
 db_objects,function:guard_sie_repair_item,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:handle_new_user,todo,disposition=python_service its trigger was on auth.users (not in the public dump); the auth module's user provisioning on first Auth0 login inserts the profiles row
 db_objects,function:handoff_sie_replacement,done,disposition=sql_integrity trigger hands the fiscal period import_hold to the queued replacement import (hold integrity); in 0003_reviewed_functions
+db_objects,function:heal_cash_account_twins,todo,disposition=python_service RPC called from lib/cash-accounts/heal-twins.ts; ported with the banking service
 db_objects,function:hide_withdrawn_community_item,done,disposition=sql_integrity trigger hides the registry atom of a withdrawn community skill (derived state); in 0003_reviewed_functions
 db_objects,function:insert_provider_migration_row,todo,disposition=python_service helper of ported RPC commit_provider_migration_records (no TS caller)
+db_objects,function:inspect_cash_account_routing,todo,disposition=python_service helper of RPC verify_cash_account_twin_repair (python_service) (no TS caller); moves with them
+db_objects,function:inspect_historical_cash_twin_repair,todo,disposition=python_service helper of RPC report_historical_cash_twin_repairs (python_service) (no TS caller); moves with them
 db_objects,function:int2_dist,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"
 db_objects,function:int4_dist,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"
 db_objects,function:int8_dist,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"
@@ -357,39 +394,60 @@ db_objects,function:journal_entry_rattelse_log_immutable,done,"0001_baseline (al
 db_objects,function:jwt_caller_is_end_user,done,"disposition=sql_integrity helper of kept trigger enforce_company_writer_role, JWT role rewritten to app.current_user_id() (no TS caller); in 0001_baseline"
 db_objects,function:keep_community_withdrawal,done,disposition=sql_integrity trigger keeps a withdrawn atom withdrawn on registry updates (derived state); in 0003_reviewed_functions
 db_objects,function:latest_sent_invoice_delivery_document,todo,disposition=python_service RPC called from lib/invoices/book-invoice-deferred.ts; ported with the invoice delivery service
+db_objects,function:ledger_key,todo,disposition=python_service helper of RPCs get_ledger_key_evidence and get_observed_parties (python_service) (no TS caller); moves with them
 db_objects,function:link_party_on_role_write,done,"disposition=sql_integrity trigger derives and checks the party link of customers and suppliers (same-company party, merge chain); in 0003_reviewed_functions"
 db_objects,function:list_invoice_delivery_summaries,todo,disposition=python_service RPC called from api/invoices/[id]/deliveries and invoice-pdf-source.ts; a tenant-scoped query in the invoice delivery service
 db_objects,function:list_invoice_delivery_summaries_for_service,todo,disposition=python_service RPC called from the MCP server; a tenant-scoped query in the invoice delivery service
 db_objects,function:load_invoice_completion_candidates,todo,disposition=python_service RPC of the arcim invoice-completion worker (invoice-completion-worker.ts); goes with the import_export worker port
 db_objects,function:lock_bank_provider_session,done,disposition=sql_integrity helper of kept trigger guard_bank_provider_session_claim (no TS caller); in 0001_baseline
+db_objects,function:lock_cash_account_booking_state,todo,"disposition=python_service helper of RPCs bulk_book_transactions, capture_bank_booking_context, create_expense_payout_batch and make_cash_account_primary and others (python_service) (no TS caller); moves with them"
 db_objects,function:lock_cash_account_company,done,disposition=sql_integrity both overloads are helpers of kept trigger guard_bank_configuration_writer (no TS caller); in 0001_baseline
 db_objects,function:lock_cash_history_for_journal_line,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:lock_invoice_completion_work,todo,"disposition=python_service helper of ported RPCs load_invoice_completion_candidates, save_invoice_completion_page and finish_invoice_completion (no TS caller)"
 db_objects,function:lock_provider_migration_job,todo,"disposition=python_service helper of ported migration-job RPCs (advance, commit records/followup, save page; no TS caller)"
+db_objects,function:lock_sie_execution,todo,"disposition=python_service helper of RPCs apply_sie_import_metadata, checkpoint_sie_preparation, complete_sie_import_job and fail_sie_preparation and others (python_service) (no TS caller); moves with them"
 db_objects,function:log_committed_at_override,done,"disposition=sql_integrity helper of kept trigger set_committed_at, writes the COMMITTED_AT_OVERRIDE audit_log row (no TS caller); auth and actor settings rewritten to app.*; in 0003_reviewed_functions"
 db_objects,function:mark_company_pays_salaries_on_booked_run,done,disposition=sql_integrity trigger derives company_settings.pays_salaries when a salary run is booked; in 0003_reviewed_functions
+db_objects,function:match_booking_templates,dropped,disposition=drop pgvector similarity RPC with no TS or SQL caller (only a grant test); nothing to port
+db_objects,function:match_documents,dropped,disposition=drop pgvector similarity RPC over knowledge_documents with no TS or SQL caller (only a grant test); nothing to port
 db_objects,function:mirror_invoice_payee_defaults,done,disposition=sql_integrity helper of kept trigger trg_mirror_invoice_payee_defaults (no TS caller); in 0003_reviewed_functions
+db_objects,function:normalize_counterparty_key,todo,"disposition=python_service helper of RPCs get_ledger_deep_context, get_ledger_usage_stats and ledger_key (python_service) (no TS caller); moves with them"
+db_objects,function:normalize_country_code,dropped,"disposition=drop SQL twin of lib/vat/country-codes.ts normalizeCountryCode, used only by a one-time backfill migration and a parity test; no runtime caller, the Python port of normalizeCountryCode is the one implementation"
 db_objects,function:normalize_org_number,done,disposition=sql_integrity helper of kept link_party_on_role_write and ensure_party (no TS caller); in 0003_reviewed_functions
 db_objects,function:observe_cash_account_company,done,disposition=sql_integrity helper of kept trigger guard_bank_booking_context (no TS caller); in 0001_baseline
 db_objects,function:oid_dist,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"
 db_objects,function:payment_match_log_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:peppol_delivery_status_rank,todo,disposition=python_service helper of ported RPC record_peppol_delivery_event (no TS caller)
+db_objects,function:plan_cash_account_twins,todo,disposition=python_service RPC called from lib/cash-accounts/heal-twins.ts; also helper of RPC heal_cash_account_twins (python_service); ported with the banking service
+db_objects,function:pre_request_statement_timeout,todo,"disposition=python_service PostgREST db_pre_request hook that raised statement_timeout per RPC path (import_sie_chunk and reconcile_sie_import 30s, import_sie_journal_entries 60s, replace_sie_import and undo_sie_import 290s); there is no PostgREST, so the ported SIE services SET LOCAL statement_timeout to these values in their own transactions"
+db_objects,function:prepare_annual_report_signature_slots,todo,disposition=python_service helper of RPC create_annual_report_version_with_signatures (python_service) (no TS caller); moves with them
+db_objects,function:prior_opening_balance_lines,todo,disposition=python_service helper of RPCs compute_object_closing_balances and compute_prior_opening_balances (python_service) (no TS caller); moves with them
 db_objects,function:project_sie_operation,done,disposition=sql_integrity trigger projects sie_imports job state into operations (status projection); in 0003_reviewed_functions
 db_objects,function:protect_migration_reset_source_archive,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:provider_migration_row_referenced,todo,"disposition=python_service helper of adopt_provider_migration_invoice_party, ported with commit_provider_migration_records (no TS caller)"
+db_objects,function:record_sie_job_failure,todo,disposition=python_service RPC called from lib/import/sie-job-worker.ts; ported with the import_export service
 db_objects,function:refresh_sales_order_completion,todo,also kept in SQL in 0003_reviewed_functions (called by sales_order_completion_from_invoice_items); the python_service port stays todo
 db_objects,function:release_bank_row_when_verifikat_deleted,done,disposition=sql_integrity trigger releases a bank row's categorisation when its verifikat is gone (derived state on every delete path); in 0003_reviewed_functions
 db_objects,function:release_invoice_completion_work,todo,disposition=python_service RPC of the arcim invoice-completion worker (invoice-completion-worker.ts); goes with the import_export worker port
 db_objects,function:release_provider_migration_job,todo,disposition=python_service RPC of the arcim migration-job worker (migration-job-worker.ts); goes with the import_export worker port
+db_objects,function:release_reversed_entry_transactions,todo,disposition=python_service RPC called from lib/bookkeeping/engine.ts; ported with the banking service
 db_objects,function:release_rot_rut_settlement_on_reversal,done,disposition=sql_integrity trigger clears the ROT/RUT payout settlement link when the entry is reversed (derived state); in 0003_reviewed_functions
+db_objects,function:release_voucher_range,dropped,disposition=drop old SIE import rollback RPC with no TS or SQL caller left (only a pg test); nothing to port
 db_objects,function:release_webshop_order_on_invoice_cancel,done,disposition=sql_integrity trigger clears webshop_orders.invoice_id when the invoice is cancelled (derived state); in 0003_reviewed_functions
 db_objects,function:remove_team_member_from_companies,done,disposition=sql_integrity team-to-company membership sync on team member delete (PLAN 5 tenancy: SQL trigger kept); in 0003_reviewed_functions
+db_objects,function:repair_supplier_invoice_counter_items,dropped,"disposition=drop one-off repair of supplier_invoice_items rows stored on 244x before migration 20260928150100 (service_role, no TS or SQL caller); the baseline's CHECK supplier_invoice_items_not_payable_account rejects every new such row, so a Fortknox DB has nothing to repair"
+db_objects,function:replace_sie_import_job,todo,disposition=python_service RPC called from lib/import/sie-jobs.ts; ported with the import_export service
+db_objects,function:request_sie_import_undo,todo,disposition=python_service RPC called from lib/import/sie-jobs.ts; also helper of RPC replace_sie_import_job (python_service); ported with the import_export service
+db_objects,function:reserve_voucher_range,dropped,disposition=drop old SIE import RPC with no TS or SQL caller left (only a pg test); voucher numbering goes through the ported SIE writer
+db_objects,function:reset_company_for_migration_before_20260909100400,todo,disposition=python_service helper of RPC reset_company_for_migration (python_service) (no TS caller); moves with them
 db_objects,function:resolve_provider_migration_party,todo,disposition=python_service helper of ported RPC commit_provider_migration_records (no TS caller)
 db_objects,function:resume_invoice_completion_credentials,done,disposition=sql_integrity trigger re-arms DB-polled invoice_completion_work blocked on PROVIDER_AUTH_EXPIRED when credential_revision changes; no external call and several TS paths write the tokens (resolve-consent.ts; arcim provider-client.ts upserts); in 0003_reviewed_functions
+db_objects,function:resume_sie_import_job,todo,disposition=python_service RPC called from lib/import/sie-jobs.ts; ported with the import_export service
 db_objects,function:resync_team_member_role_to_companies,done,disposition=sql_integrity team-to-company membership sync on team role change (PLAN 5 tenancy: SQL trigger kept); in 0003_reviewed_functions
 db_objects,function:retain_sie_batch_entry,done,disposition=sql_integrity guard: SIE batch entries cannot be deleted except by sandbox cleanup (gnubok.sandbox_cleanup); in 0003_reviewed_functions
 db_objects,function:revise_provider_credentials,done,"disposition=sql_integrity trigger derives provider_consent_tokens.credential_revision, which kept resume_invoice_completion_credentials watches; in 0003_reviewed_functions"
 db_objects,function:revoke_api_key_on_emptied_allowlist,done,disposition=sql_integrity trigger revokes an API key whose company allowlist was emptied by a company delete cascade (security state on a path no Python service sees); in 0003_reviewed_functions
+db_objects,function:rot_rut_customer_outstanding,todo,disposition=python_service helper of RPCs apply_rot_rut_reclaim_invoice and revert_rot_rut_reclaim_invoice (python_service) (no TS caller); moves with them
 db_objects,function:salary_runs_payslip_sections_write_once,done,disposition=sql_integrity guard: payslip section flags are fixed once payslips are issued; in 0003_reviewed_functions
 db_objects,function:sales_order_completion_from_invoice_items,done,disposition=sql_integrity trigger projects sales order completion when invoice lines link or unlink (status projection); in 0003_reviewed_functions
 db_objects,function:sales_order_completion_from_invoice_status,done,disposition=sql_integrity trigger projects sales order completion on invoice status change (status projection); in 0003_reviewed_functions
@@ -397,6 +455,8 @@ db_objects,function:sales_order_completion_from_order_items,done,disposition=sql
 db_objects,function:sales_orders_source_guard,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:save_invoice_completion_page,todo,disposition=python_service RPC of the arcim invoice-completion worker (invoice-completion-worker.ts); goes with the import_export worker port
 db_objects,function:save_provider_migration_page,todo,disposition=python_service RPC of the arcim migration-job worker (migration-job-worker.ts); goes with the import_export worker port
+db_objects,function:save_sie_import_chunk,todo,disposition=python_service RPC called from lib/import/sie-job-preparation.ts and scripts/sie-import/benchmark-staging.mjs; ported with the import_export service
+db_objects,function:seal_sie_import_preparation,todo,disposition=python_service RPC called from lib/import/sie-job-preparation.ts and scripts/sie-import/benchmark-staging.mjs; ported with the import_export service
 db_objects,function:seed_byra_team_multi_user,done,"disposition=sql_integrity trigger derives the multi_user grant of a new byra team, no external side effect; in 0003_reviewed_functions"
 db_objects,function:seed_trial_capability_grants,done,"disposition=sql_integrity trigger derives the 30-day trial capability_grants of a new non-byra company, no external side effect (keep the key list in step with PAID_CAPABILITIES); in 0003_reviewed_functions"
 db_objects,function:serialize_annual_report_signature_signing,done,disposition=sql_integrity trigger takes the per-version advisory lock so concurrent signings serialize before kept complete_annual_report_version_signing projects the status; in 0003_reviewed_functions
@@ -404,17 +464,26 @@ db_objects,function:set_bfl_retention_expiry,done,"0001_baseline (alembic_utils 
 db_objects,function:set_committed_at,done,"disposition=sql_integrity trigger stamps journal_entries.committed_at on draft-to-posted (BFL registration time), a preset only from a trusted writer and then audited; JWT role rewritten to app.*; in 0003_reviewed_functions"
 db_objects,function:set_invoice_delivery_retention_expiry,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:set_known_default_vat_rate,done,"disposition=sql_integrity trigger derives chart_of_accounts.default_vat_rate for 3001-3004/3740 on every insert path (seeding, SIE import, UI); in 0003_reviewed_functions"
+db_objects,function:set_sie_import_audit_mode,todo,disposition=python_service RPC called from lib/import/sie-job-worker.ts and scripts/sie-import/benchmark-staging.mjs; ported with the import_export service
 db_objects,function:sie_active_repair_for_entry,done,disposition=sql_integrity helper of kept trigger guard_sie_held_attachment (no TS caller); in 0001_baseline
+db_objects,function:sie_correction_snapshots,todo,disposition=python_service helper of RPCs import_sie_journal_entries and write_sie_job_entries (python_service) (no TS caller); moves with them
+db_objects,function:sie_repair_content_hash,todo,disposition=python_service helper of RPC undo_sie_duplicate_repair_chunk (python_service) (no TS caller); moves with them
+db_objects,function:sie_repair_entry_links,todo,disposition=python_service helper of RPC undo_sie_duplicate_repair_chunk (python_service) (no TS caller); moves with them
 db_objects,function:skatteverket_audit_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:stamp_journal_entry_committed_by,done,disposition=sql_integrity trigger derives journal_entries.committed_by on posting (audit state); auth.uid() rewritten to app.current_user_id(); in 0003_reviewed_functions
+db_objects,function:start_sie_import_job,todo,disposition=python_service RPC called from lib/import/sie-jobs.ts and scripts/sie-import/benchmark-staging.mjs; also helper of RPC replace_sie_import_job (python_service); ported with the import_export service
 db_objects,function:strip_inbound_mail_pii_from_processing_history,done,"disposition=sql_integrity trigger strips sender, subject and recipients from inbound-mail processing_history payloads on every write path (GDPR retention); in 0003_reviewed_functions"
+db_objects,function:supported_entity_types,todo,"disposition=python_service helper of RPCs correct_company_entity_type, create_company_for_brand_signup, create_company_for_user and create_company_with_owner (python_service) (no TS caller); moves with them"
 db_objects,function:sync_profile_email,todo,disposition=python_service its trigger was on auth.users (not in the public dump); the auth module's user service updates profiles.email when the Auth0 email changes
 db_objects,function:sync_team_member_to_companies,done,disposition=sql_integrity team-to-company membership sync on team member insert (PLAN 5 tenancy: SQL trigger kept); in 0003_reviewed_functions
 db_objects,function:sync_team_to_company,todo,"disposition=python_service helper of the company-creation RPCs create_company_for_user/create_company_with_owner/create_company_for_brand_signup (TS callers), moves with them to the tenancy company service"
 db_objects,function:time_dist,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"
+db_objects,function:total_amount,todo,disposition=python_service PostgREST computed column on journal_entries (sum of debit lines) that list routes select and sort by; becomes a SQL expression in the bookkeeping journal-entry query service
 db_objects,function:trg_mirror_invoice_payee_defaults,done,"disposition=sql_integrity trigger keeps the company_settings invoice payee projection in step with cash_accounts and invoice_payee_defaults (derived state, no TS caller); in 0003_reviewed_functions"
 db_objects,function:ts_dist,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"
 db_objects,function:tstz_dist,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"
+db_objects,function:undo_sie_duplicate_repair_chunk,todo,"disposition=python_service RPC called from lib/bookkeeping/engine.ts; the Python port must SET LOCAL app.sie_repair_job = <import id> in the same transaction, since the kept guards guard_sie_held_entry and guard_sie_held_attachment allow the unlink only then; ported with the import_export service"
+db_objects,function:undo_sie_import_chunk,todo,disposition=python_service RPC called from lib/bookkeeping/engine.ts and lib/bookkeeping/errors.ts; ported with the import_export service
 db_objects,function:unlink_old_address_identities,todo,disposition=python_service its trigger was on auth.users and it edits GoTrue's auth.identities; the auth module's email-change flow must unlink Auth0 social identities whose email was the old address (the security rule this function enforced)
 db_objects,function:update_updated_at_column,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:user_company_ids,todo,kept in 0001_baseline for now (called by caller_is_company_member); disposition drop_rls_helper still to settle in 0.3c
@@ -425,12 +494,15 @@ db_objects,function:uuid_generate_v4,done,disposition=sql_keep public wrapper of
 db_objects,function:validate_annual_report_company_links,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:validate_invoice_delivery_tenant,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:validate_journal_bank_anchors,done,disposition=sql_integrity helper of kept trigger guard_bank_booking_context (no TS caller); in 0001_baseline
+db_objects,function:validate_version_chain,dropped,disposition=drop document hash-chain RPC with no TS or SQL caller (only a grant test); nothing to port
 db_objects,function:voucher_series_labels_valid,done,disposition=sql_integrity used by a CHECK constraint on company_settings (no TS caller); in 0001_baseline
 db_objects,function:webhooks_verification_guard,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:woocommerce_browser_confirmation_server_only,done,"disposition=sql_integrity guard: an end-user request cannot set browser_confirmed_at or activate a WooCommerce connection; after the app.* rewrite it fires whenever app.user_id is set, so the Python server path that confirms must run without a user in context (as Supabase's service role did); in 0003_reviewed_functions"
 db_objects,function:write_audit_log,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:write_invoice_delivery_audit,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:write_sie_header_audit,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:write_sie_job_entries,todo,disposition=python_service helper of RPC import_sie_chunk (python_service) (no TS caller); moves with them
+db_objects,function:yield_sie_import_job,todo,disposition=python_service RPC called from lib/import/sie-job-worker.ts; ported with the import_export service
 db_objects,trigger:account_dimension_rules.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
 db_objects,trigger:account_dimension_rules.audit_account_dimension_rules,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
 db_objects,trigger:account_dimension_rules.set_updated_at_account_dimension_rules,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
