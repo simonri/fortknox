@@ -100,6 +100,7 @@ async def unlink_old_address_identities(session: AsyncSession, user_id: UUID, ol
 
 
 type ApiKeyMode = Literal["live", "test"]
+"""src/lib/auth/api-keys.ts ApiKeyMode. Pinned to the TS literals by tests/parity/events/test_parity_events.py."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,7 +122,8 @@ class ApiKeyValidated:
 
 @dataclass(frozen=True, slots=True)
 class ApiKeyRefused:
-  """validateApiKey's `{ error, status }`: 401 (bad, unknown or refresh token) or 429 (rate limit)."""
+  """validateApiKey's `{ error, status }`: 401 (bad, unknown or refresh token) or 429 (rate limit). Pinned to the TS
+  type by tests/parity/events/test_parity_events.py."""
 
   error: str
   status: int

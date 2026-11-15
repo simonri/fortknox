@@ -1600,14 +1600,14 @@ src/app/api/v1/operations/[id]/__tests__/route.test.ts,test,api,193,agent,agent.
 src/app/api/v1/operations/[id]/route.ts,route,api,158,agent,agent.api.02,todo,
 src/app/api/v1/portfolio/overview/__tests__/route.test.ts,test,api,324,tenancy,tenancy.api.02,todo,
 src/app/api/v1/portfolio/overview/route.ts,route,api,324,tenancy,tenancy.api.02,todo,
-src/app/api/v1/webhook-deliveries/[id]/retry/__tests__/route.test.ts,test,api,443,events,events.api.01,done,services/api/src/api/tests/events/test_retry_route.py; cases 9/14; 5 needs_stub(api.public_v1.service.run_v1): the withApiV1 company gate's allowlist/read-only/viewer decisions and its 401
+src/app/api/v1/webhook-deliveries/[id]/retry/__tests__/route.test.ts,test,api,443,events,events.api.01,done,"services/api/src/api/tests/events/test_retry_route.py; cases 8/14; 6 needs_stub(api.public_v1.service.run_v1): the withApiV1 company gate (allowlist outside, allowlist inside, no allowlist, read-only key, viewer, 401); every case has a counterpart"
 src/app/api/v1/webhook-deliveries/[id]/retry/route.ts,route,api,237,events,events.api.01,done,"POST /v1/webhook-deliveries/{id}/retry and /api/v1 alias (services/api/src/api/webhooks/endpoints.py retry_delivery, behind public_v1.run_v1 stub)"
 src/app/api/vat/validate/__tests__/route.test.ts,test,api,228,vat,vat.api.01,todo,
 src/app/api/vat/validate/route.ts,route,api,38,vat,vat.api.01,todo,
 src/app/api/version/route.ts,route,api,31,platform,platform.api.01,done,"services/api/src/api/common/endpoints.py (GET /version, FORTKNOX_RELEASE); recordAppRelease is a reports stub"
 src/app/api/webhooks/dispatch/cron/__tests__/route.test.ts,test,api,133,events,events.api.01,done,"services/api/src/api/tests/events/test_dispatcher.py (TestDispatchCron); cases 3/4; dropped 1 (CRON_SECRET 401: crons are actors, PLAN 4.5)"
 src/app/api/webhooks/dispatch/cron/route.ts,route,api,63,events,events.api.01,replaced,"Dramatiq actor webhooks.dispatch, * * * * * UTC, time limit 300 s (services/api/src/api/webhooks/jobs.py)"
-src/app/api/webhooks/peppol/qvalia/__tests__/route.test.ts,test,api,254,events,events.api.01,done,services/api/src/api/tests/events/test_qvalia_webhook_route.py; cases 9/15 against a transport double; 6 needs_stub(api.invoices.service.create_qvalia_transport): the signed-webhook verification of the Qvalia transport
+src/app/api/webhooks/peppol/qvalia/__tests__/route.test.ts,test,api,254,events,events.api.01,done,"services/api/src/api/tests/events/test_qvalia_webhook_route.py; cases 6/15 against a transport double; 9 needs_stub(api.invoices.service.create_qvalia_transport): the Qvalia transport's own verification (shared-secret 401 and record, 7 signed-delivery cases); every case has a counterpart"
 src/app/api/webhooks/peppol/qvalia/route.ts,route,api,154,events,events.api.01,done,POST /webhooks/peppol/qvalia (services/api/src/api/webhooks/endpoints.py)
 src/app/api/webshop-orders/[id]/book/route.ts,route,api,110,webshops,webshops.api.01,todo,
 src/app/api/webshop-orders/[id]/create-invoice/route.ts,route,api,339,webshops,webshops.api.01,todo,
@@ -5889,7 +5889,7 @@ src/lib/webhooks/handler.ts,lib,api,181,events,events.api.01,done,services/api/s
 src/lib/webhooks/pinned-fetch.ts,lib,api,275,events,events.api.01,done,"services/api/src/api/webhooks/pinned_fetch.py (httpx, sni_hostname; request target from api.common.whatwg_url url_pathname + url_search, pinned by tests/parity/events)"
 src/lib/webhooks/public-events.ts,lib,api,135,events,events.api.01,done,services/api/src/api/webhooks/public_events.py
 src/lib/webhooks/signing.ts,lib,api,156,events,events.api.01,done,services/api/src/api/webhooks/signing.py
-src/lib/webhooks/url-guard.ts,lib,api,184,events,events.api.02,done,ported early by events.api.01: services/api/src/api/webhooks/service.py (IP literals answered as c-ares: ENOTFOUND / EBADNAME)
+src/lib/webhooks/url-guard.ts,lib,api,184,events,events.api.02,done,"ported early by events.api.01: services/api/src/api/webhooks/service.py (resolve4/resolve6 through dnspython dns.asyncresolver, search=False, as c-ares; IP literals answered as c-ares: ENOTFOUND / EBADNAME)"
 src/lib/webhooks/verification.ts,lib,api,569,events,events.api.02,done,ported early by events.api.01: services/api/src/api/webhooks/verification.py
 src/lib/webshop-orders/__tests__/booking-lines.test.ts,test,api,425,webshops,webshops.api.05,todo,
 src/lib/webshop-orders/__tests__/ensure-accounts.test.ts,test,api,177,webshops,webshops.api.05,todo,

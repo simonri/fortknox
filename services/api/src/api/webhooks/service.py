@@ -12,10 +12,14 @@ dispatcher can stamp it on the delivery.
 import asyncio
 import ipaddress
 import re
-import socket
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Literal
+
+import dns.asyncresolver
+import dns.exception
+import dns.name
+import dns.resolver
 
 from api.common.whatwg_url import url_hostname, url_protocol
 
@@ -67,20 +71,25 @@ class DnsResolveError(OSError):
     self.code = code
 
 
-# getaddrinfo's "no address of this family" and "no such name" answers, mapped onto the Node codes the guard treats as
-# "no records" (DECISIONS 2026-11-15, events.api.01: no DNS library, so the system resolver stands in for c-ares).
-_NO_RECORDS = {
-  getattr(socket, "EAI_NODATA", -5): "ENODATA",
-  socket.EAI_NONAME: "ENOTFOUND",
-  getattr(socket, "EAI_ADDRFAMILY", -9): "ENODATA",
-}
+# dnspython's answers, mapped onto the codes Node's c-ares resolve4/resolve6 give (DECISIONS 2026-11-15, events.api.01,
+# second round). Like c-ares `ares_query`, dns.asyncresolver only asks the nameservers in resolv.conf: never /etc/hosts,
+# nss-myhostname, mDNS or the resolv.conf search domains (search=False).
+_NO_RECORDS: tuple[tuple[type[BaseException], str], ...] = (
+  (dns.resolver.NXDOMAIN, "ENOTFOUND"),
+  (dns.resolver.NoAnswer, "ENODATA"),
+  (dns.resolver.NoNameservers, "ESERVFAIL"),
+  (dns.exception.Timeout, "ETIMEOUT"),
+  (dns.name.EmptyLabel, "EBADNAME"),
+  (dns.name.LabelTooLong, "EBADNAME"),
+  (dns.name.NameTooLong, "EBADNAME"),
+)
 
 
 def _literal_code(hostname: str) -> str | None:
   """The code Node's c-ares `dns.resolve4`/`resolve6` answer an IP literal with: they never read a literal as an
   address. A dotted quad is looked up as a name and not found (ENOTFOUND); an IPv6 literal, bracketed as
-  `URL.hostname` gives it or bare, is not a valid name (EBADNAME, a hard failure). getaddrinfo would return the
-  literal itself, so it is answered here first."""
+  `URL.hostname` gives it or bare, is not a valid name (EBADNAME, a hard failure). It is answered here, before any
+  query."""
   if hostname.startswith("[") and hostname.endswith("]"):
     return "EBADNAME"
   try:
@@ -90,29 +99,36 @@ def _literal_code(hostname: str) -> str | None:
   return "ENOTFOUND" if address.version == 4 else "EBADNAME"
 
 
-async def _system_resolve(hostname: str, family: socket.AddressFamily, syscall: str) -> list[str]:
+def _dns_resolver() -> dns.asyncresolver.Resolver:
+  """The stub resolver over the system's resolv.conf nameservers (the seam tests point at a local nameserver)."""
+  return dns.asyncresolver.Resolver()
+
+
+def _error_code(error: BaseException) -> str:
+  for kind, code in _NO_RECORDS:
+    if isinstance(error, kind):
+      return code
+  return "ESERVFAIL"
+
+
+async def _query(hostname: str, rdtype: Literal["A", "AAAA"], syscall: str) -> list[str]:
   literal = _literal_code(hostname)
   if literal is not None:
     raise DnsResolveError(f"{syscall} {literal} {hostname}", literal)
   try:
-    infos = await asyncio.get_running_loop().getaddrinfo(hostname, None, family=family, type=socket.SOCK_STREAM)
-  except socket.gaierror as e:
-    code = _NO_RECORDS.get(e.errno or 0, "ESERVFAIL")
+    answer = await _dns_resolver().resolve(hostname, rdtype, search=False)
+  except Exception as e:
+    code = _error_code(e)
     raise DnsResolveError(f"{syscall} {code} {hostname}", code) from e
-  addresses: list[str] = []
-  for info in infos:
-    address = str(info[4][0])
-    if address not in addresses:
-      addresses.append(address)
-  return addresses
+  return [rdata.to_text() for rdata in answer]
 
 
 async def _resolve4(hostname: str) -> list[str]:
-  return await _system_resolve(hostname, socket.AF_INET, "queryA")
+  return await _query(hostname, "A", "queryA")
 
 
 async def _resolve6(hostname: str) -> list[str]:
-  return await _system_resolve(hostname, socket.AF_INET6, "queryAaaa")
+  return await _query(hostname, "AAAA", "queryAaaa")
 
 
 async def _settle(resolver: DnsResolver, hostname: str) -> list[str] | BaseException:

@@ -5,9 +5,9 @@ user comes from the test client, the auth and tenancy stubs (validate_api_key, e
 get_active_company_id) are replaced per test, and event_log and company_members are real rows.
 """
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import httpx
 import pytest
@@ -63,14 +63,19 @@ def key(tenant: Tenant, **overrides: Any) -> auth_service.ApiKeyValidated:
   return auth_service.ApiKeyValidated(**{**values, **overrides})
 
 
-async def add_events(session: AsyncSession, tenant: Tenant, events: list[tuple[str, Any]]) -> list[int]:
+async def add_events(
+  session: AsyncSession, tenant: Tenant, events: list[tuple[str, Any]], *, entity_id: UUID | None = None, at: datetime = datetime(2026, 3, 25, 10, tzinfo=UTC)
+) -> list[int]:
   sequences = []
   for event_type, data in events:
     sequences.append(
       (
         await session.execute(
-          text("INSERT INTO event_log (user_id, company_id, event_type, data, created_at) VALUES (:u, :c, :t, CAST(:d AS jsonb), :at) RETURNING sequence"),
-          {"u": tenant.user_id, "c": tenant.company_id, "t": event_type, "d": __import__("json").dumps(data), "at": datetime(2026, 3, 25, 10, tzinfo=UTC)},
+          text(
+            "INSERT INTO event_log (user_id, company_id, event_type, entity_id, data, created_at) "  # noqa: ISC002
+            "VALUES (:u, :c, :t, :e, CAST(:d AS jsonb), :at) RETURNING sequence"
+          ),
+          {"u": tenant.user_id, "c": tenant.company_id, "t": event_type, "e": entity_id, "d": __import__("json").dumps(data), "at": at},
         )
       ).scalar_one()
     )
@@ -252,6 +257,54 @@ class TestPayloads:
     await add_events(session, auth.tenant, [("period.locked", None)])
     response = await client.get("/events")
     assert response.status_code == 200 and response.json()["data"][0]["data"] is None
+
+
+class TestRowShape:
+  """The row as PostgREST serialized it: entity_id (a uuid column) as its text, created_at as Postgres JSON timestamptz
+  text in UTC with trailing fractional zeros trimmed."""
+
+  @pytest.mark.asyncio
+  async def test_serializes_a_non_null_entity_id_under_session_auth(self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth) -> None:
+    entity_id = uuid4()
+    await add_events(session, auth.tenant, SAMPLE[:1], entity_id=entity_id)
+    response = await client.get("/events")
+    assert response.status_code == 200 and response.json()["data"][0]["entity_id"] == str(entity_id)
+
+  @pytest.mark.asyncio
+  async def test_serializes_a_non_null_entity_id_under_api_key_auth(self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth) -> None:
+    entity_id = uuid4()
+    await add_events(session, auth.tenant, SAMPLE[:1], entity_id=entity_id)
+    use_key(auth)
+    response = await client.get("/events")
+    assert response.status_code == 200 and response.json()["data"][0]["entity_id"] == str(entity_id)
+
+  @pytest.mark.asyncio
+  @pytest.mark.parametrize(
+    ("at", "expected"),
+    [
+      (datetime(2026, 3, 25, 10, 0, 0, 120000, tzinfo=UTC), "2026-03-25T10:00:00.12+00:00"),
+      (datetime(2026, 3, 25, 10, 0, 0, 123456, tzinfo=UTC), "2026-03-25T10:00:00.123456+00:00"),
+      (datetime(2026, 3, 25, 10, 0, 0, 500000, tzinfo=UTC), "2026-03-25T10:00:00.5+00:00"),
+      (datetime(2026, 3, 25, 10, tzinfo=UTC), "2026-03-25T10:00:00+00:00"),
+    ],
+  )
+  async def test_created_at_is_postgres_json_text_in_utc(
+    self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth, at: datetime, expected: str
+  ) -> None:
+    await add_events(session, auth.tenant, SAMPLE[:1], at=at)
+    assert (await client.get("/events")).json()["data"][0]["created_at"] == expected
+
+  @pytest.mark.asyncio
+  async def test_created_at_is_utc_whatever_the_session_timezone(self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth) -> None:
+    await add_events(session, auth.tenant, SAMPLE[:1], at=datetime(2026, 3, 25, 10, 0, 0, 250000, tzinfo=UTC))
+    await session.execute(text("SET LOCAL timezone = 'Europe/Stockholm'"))
+    assert (await client.get("/events")).json()["data"][0]["created_at"] == "2026-03-25T10:00:00.25+00:00"
+
+  def test_formats_an_offset_datetime_as_utc(self) -> None:
+    from api.events.endpoints import postgres_json_timestamptz
+
+    stockholm = timezone(timedelta(hours=1))
+    assert postgres_json_timestamptz(datetime(2026, 3, 25, 11, 0, 0, 10, tzinfo=stockholm)) == "2026-03-25T10:00:00.00001+00:00"
 
 
 class TestQuery:

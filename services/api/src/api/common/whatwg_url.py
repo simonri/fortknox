@@ -195,7 +195,8 @@ def _special_path_and_query(value: str) -> tuple[str, str] | None:
 
 def url_pathname(value: str) -> str | None:
   """`new URL(value).pathname` for an http(s)/ws(s)/ftp URL ("https://h/a\\b" is "/a/b"), None where `new URL`
-  throws. Pinned against Node by tests/parity/events/test_parity_url_path.py."""
+  throws. Pinned against Node by test_url_pathname_and_search_match_new_url in
+  tests/parity/events/test_parity_events.py."""
   parts = _special_path_and_query(value)
   return None if parts is None else parts[0]
 

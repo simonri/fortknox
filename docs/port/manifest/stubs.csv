@@ -3,6 +3,8 @@ api.auth.service.extract_bearer_token,auth,events.api.01,src/lib/auth/api-keys.t
 api.auth.service.validate_api_key,auth,events.api.01,src/lib/auth/api-keys.ts:validateApiKey,todo,
 api.auth.service.has_scope,auth,events.api.01,src/lib/auth/api-keys.ts:hasScope,todo,
 api.auth.service.ApiKeyValidated,auth,events.api.01,src/lib/auth/api-keys.ts:validateApiKey (result shape; class stub; pinned by tests/parity/events/test_parity_events.py),todo,
+api.auth.service.ApiKeyRefused,auth,events.api.01,src/lib/auth/api-keys.ts:validateApiKey (refusal shape { error: string; status: number }; class stub; pinned by tests/parity/events/test_parity_events.py),todo,
+api.auth.service.ApiKeyMode,auth,events.api.01,src/lib/auth/api-keys.ts:ApiKeyMode (Literal 'live' | 'test'; value copied verbatim; pinned by tests/parity/events/test_parity_events.py),todo,
 api.documents.service.enqueue_document_job,documents,events.api.01,src/lib/documents/jobs/queue.ts:enqueueDocumentJob,todo,
 api.documents.service.reader_for_mime,documents,events.api.01,src/lib/documents/read/types.ts:readerForMime,todo,
 api.public_v1.service.API_V1_VERSION,public_api,events.api.01,src/lib/api/v1/version.ts:API_V1_VERSION (value copied verbatim; pinned by tests/parity/events/test_parity_events.py),todo,

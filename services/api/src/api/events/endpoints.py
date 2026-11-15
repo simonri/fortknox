@@ -13,6 +13,7 @@ Dual auth, a deliberate with_route_context opt-out (the wrapper is session-only 
 - a session: the user's active company.
 """
 
+from datetime import UTC, datetime
 from typing import Annotated, Any
 
 import structlog
@@ -51,6 +52,14 @@ def minimise_event_data(value: Any) -> Any:
   if not value or not isinstance(value, dict):
     return value
   return minimise_payload(value)
+
+
+def postgres_json_timestamptz(value: datetime) -> str:
+  """A timestamptz as PostgREST's JSON carried it (Postgres to_json in a UTC session): ISO 8601 with a 'T', the fraction
+  without trailing zeros (none when whole seconds), and a '+00:00' offset."""
+  utc = value.astimezone(UTC)
+  fraction = f".{utc.microsecond:06d}".rstrip("0").rstrip(".")
+  return f"{utc:%Y-%m-%dT%H:%M:%S}{fraction}+00:00"
 
 
 def _reason(error: Exception) -> Any:
@@ -138,9 +147,9 @@ async def list_events(request: Request, session: DBSession, route_user: Annotate
     {
       "sequence": row.sequence,
       "event_type": row.event_type,
-      "entity_id": row.entity_id,
+      "entity_id": str(row.entity_id) if row.entity_id is not None else None,
       "data": minimise_event_data(row.data),
-      "created_at": row.created_at.isoformat(),
+      "created_at": postgres_json_timestamptz(row.created_at),
     }
     for row in rows
   ]

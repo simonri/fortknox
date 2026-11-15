@@ -8,6 +8,8 @@
 | events/owner_values.expected.json.gz         | ownerValues (API_V1_VERSION, QVALIA_PROVIDER)  | the owner packages' copied values (ruling 1)  |
 | events/qvalia_api_error.expected.json.gz     | qvaliaApiError (one per kind and option set)   | api.invoices.service.QvaliaApiError (stub)    |
 | events/api_key_validated.expected.json.gz    | apiKeyValidatedShape (validateApiKey's success)| api.auth.service.ApiKeyValidated (stub)       |
+| events/api_key_refused.expected.json.gz      | apiKeyRefusedShape (validateApiKey's refusal)  | api.auth.service.ApiKeyRefused (stub)         |
+| events/api_key_mode.expected.json.gz         | apiKeyModeValues (ApiKeyMode's literals)       | api.auth.service.ApiKeyMode (stub)            |
 | events/url_path_search.expected.json.gz      | urlPathSearch (new URL(u).pathname + search)   | api.common.whatwg_url.url_pathname/url_search |
 
 The URL inputs are seeded, so a re-record against the same Accounted commit reproduces the files byte for byte.
@@ -105,6 +107,8 @@ def main() -> None:
     record("ownerValues", [[]], EVENTS / "owner_values.expected.json.gz", t)
     record("qvaliaApiError", qvalia_cases(), EVENTS / "qvalia_api_error.expected.json.gz", t)
     record("apiKeyValidatedShape", [[]], EVENTS / "api_key_validated.expected.json.gz", t)
+    record("apiKeyRefusedShape", [[]], EVENTS / "api_key_refused.expected.json.gz", t)
+    record("apiKeyModeValues", [[]], EVENTS / "api_key_mode.expected.json.gz", t)
     record("urlPathSearch", [[u] for u in url_cases(rng, 5000)], EVENTS / "url_path_search.expected.json.gz", t)
 
 

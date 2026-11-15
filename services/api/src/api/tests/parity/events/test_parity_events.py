@@ -1,7 +1,8 @@
 """Parity pins of events.api.01 (recorded by docs/port/tools/parity/record_events.py from events_oracle.ts):
 
 - the owner-module values and classes the chunk copied as typed stubs (ruling 1): public_api's API_V1_VERSION,
-  invoicing's QVALIA_PROVIDER and QvaliaApiError, auth's ApiKeyValidated (validateApiKey's success shape);
+  invoicing's QVALIA_PROVIDER and QvaliaApiError, auth's ApiKeyValidated and ApiKeyRefused (validateApiKey's success
+  and refusal shapes) and ApiKeyMode (its literal values);
 - `new URL(u).pathname + search`, the request target the pinned webhook transport sends.
 """
 
@@ -69,12 +70,9 @@ def _kinds_of(annotation: Any) -> set[type]:
   return out
 
 
-def test_api_key_validated_stub_has_the_ts_success_shape(parity_fixture) -> None:
-  from api.auth.service import ApiKeyValidated
-
-  expected: dict[str, Any] = parity_fixture("events/api_key_validated.expected.json.gz").cases[0].result
-  fields = {f.name: f for f in dataclasses.fields(ApiKeyValidated)}
-  hints = typing.get_type_hints(ApiKeyValidated)
+def _assert_dataclass_has_the_ts_shape(cls: type, expected: dict[str, Any]) -> None:
+  fields = {f.name: f for f in dataclasses.fields(cls)}
+  hints = typing.get_type_hints(cls)
   assert sorted(fields) == sorted(_snake(k) for k in expected)
   for key, shape in expected.items():
     name = _snake(key)
@@ -85,6 +83,31 @@ def test_api_key_validated_stub_has_the_ts_success_shape(parity_fixture) -> None
       assert fields[name].default is None, key
     allowed = tuple(t for kind in shape["kinds"] for t in _KINDS[kind])
     assert all(issubclass(t, allowed) for t in _kinds_of(annotation)), (key, annotation)
+
+
+def test_api_key_validated_stub_has_the_ts_success_shape(parity_fixture) -> None:
+  from api.auth.service import ApiKeyValidated
+
+  _assert_dataclass_has_the_ts_shape(ApiKeyValidated, parity_fixture("events/api_key_validated.expected.json.gz").cases[0].result)
+
+
+def test_api_key_refused_stub_has_the_ts_refusal_shape(parity_fixture) -> None:
+  from api.auth.service import ApiKeyRefused
+
+  expected = parity_fixture("events/api_key_refused.expected.json.gz").cases[0].result
+  assert sorted(expected) == ["error", "status"]
+  _assert_dataclass_has_the_ts_shape(ApiKeyRefused, expected)
+  # `status` is a number the route compares with 429: an int here, never a float or Decimal.
+  assert typing.get_type_hints(ApiKeyRefused)["status"] is int
+
+
+def test_api_key_mode_stub_has_the_ts_literals(parity_fixture) -> None:
+  from api.auth.service import ApiKeyMode, ApiKeyValidated
+
+  expected = parity_fixture("events/api_key_mode.expected.json.gz").cases[0].result
+  assert sorted(get_args(ApiKeyMode.__value__)) == expected["ApiKeyMode"]
+  mode = typing.get_type_hints(ApiKeyValidated)["mode"]
+  assert sorted(get_args(mode.__value__)) == expected["mode"]
 
 
 def test_url_pathname_and_search_match_new_url(parity_fixture) -> None:

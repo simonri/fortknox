@@ -1,6 +1,7 @@
 /**
  * Oracle for the events module's parity pins (events.api.01): the owner-module values the chunk copied as typed stubs
- * (ruling 1: API_V1_VERSION, QVALIA_PROVIDER, QvaliaApiError, validateApiKey's success shape) and `new URL(u)`'s
+ * (ruling 1: API_V1_VERSION, QVALIA_PROVIDER, QvaliaApiError, validateApiKey's success and refusal shapes,
+ * ApiKeyMode's literals) and `new URL(u)`'s
  * pathname + search, which the pinned webhook transport sends as the request target.
  * Recorded by record_events.py; nothing here is Accounted code beyond what it imports.
  */
@@ -41,9 +42,11 @@ export function qvaliaApiError(
   };
 }
 
-/** The keys of validateApiKey's success member (the union member with `userId`), each with its optionality,
- * nullability and kinds. */
-export function apiKeyValidatedShape(): unknown {
+/** api-keys.ts through the compiler: its type checker and its exports. */
+function apiKeysModule(): {
+  checker: typescript.TypeChecker;
+  exports: typescript.Symbol[];
+} {
   const root = process.cwd();
   const file = resolve(root, "src/lib/auth/api-keys.ts");
   const program = ts.createProgram([file], {
@@ -61,18 +64,30 @@ export function apiKeyValidatedShape(): unknown {
   if (!source) throw new Error("api-keys.ts not found");
   const moduleSymbol = checker.getSymbolAtLocation(source);
   if (!moduleSymbol) throw new Error("no module symbol");
-  const fn = checker
-    .getExportsOfModule(moduleSymbol)
-    .find((s) => s.name === "validateApiKey");
+  return { checker, exports: checker.getExportsOfModule(moduleSymbol) };
+}
+
+/** The members of validateApiKey's awaited return type (the success object and the refusal). */
+function validateApiKeyMembers(): {
+  checker: typescript.TypeChecker;
+  members: typescript.Type[];
+} {
+  const { checker, exports } = apiKeysModule();
+  const fn = exports.find((s) => s.name === "validateApiKey");
   if (!fn) throw new Error("validateApiKey not exported");
   const signature = checker.getTypeOfSymbol(fn).getCallSignatures()[0];
   const promised = checker.getAwaitedType(signature.getReturnType());
   if (!promised) throw new Error("no awaited type");
-  const members = promised.isUnion() ? promised.types : [promised];
-  const ok = members.find((m) => m.getProperty("userId"));
-  if (!ok) throw new Error("no success member");
+  return { checker, members: promised.isUnion() ? promised.types : [promised] };
+}
+
+/** Each property of an object type with its optionality, nullability and kinds. */
+function shapeOf(
+  checker: typescript.TypeChecker,
+  object: typescript.Type,
+): Record<string, unknown> {
   const props: Record<string, unknown> = {};
-  for (const prop of checker.getPropertiesOfType(ok)) {
+  for (const prop of checker.getPropertiesOfType(object)) {
     const type = checker.getTypeOfSymbol(prop);
     const parts = type.isUnion() ? type.types : [type];
     const kinds = new Set<string>();
@@ -93,6 +108,47 @@ export function apiKeyValidatedShape(): unknown {
     };
   }
   return props;
+}
+
+/** The keys of validateApiKey's success member (the union member with `userId`), each with its optionality,
+ * nullability and kinds. */
+export function apiKeyValidatedShape(): unknown {
+  const { checker, members } = validateApiKeyMembers();
+  const ok = members.find((m) => m.getProperty("userId"));
+  if (!ok) throw new Error("no success member");
+  return shapeOf(checker, ok);
+}
+
+/** The keys of validateApiKey's refusal member (`{ error: string; status: number }`), as apiKeyValidatedShape. */
+export function apiKeyRefusedShape(): unknown {
+  const { checker, members } = validateApiKeyMembers();
+  const refused = members.filter((m) => !m.getProperty("userId"));
+  if (refused.length !== 1) throw new Error("expected one refusal member");
+  return shapeOf(checker, refused[0]);
+}
+
+/** The sorted string literals of `export type ApiKeyMode`, and of the success member's `mode` (the same union). */
+export function apiKeyModeValues(): unknown {
+  const { checker, exports } = apiKeysModule();
+  const alias = exports.find((s) => s.name === "ApiKeyMode");
+  if (!alias) throw new Error("ApiKeyMode not exported");
+  const literals = (type: typescript.Type): string[] =>
+    (type.isUnion() ? type.types : [type])
+      .map((t) => {
+        if (!t.isStringLiteral())
+          throw new Error("ApiKeyMode member is not a string literal");
+        return t.value;
+      })
+      .sort();
+  const { members } = validateApiKeyMembers();
+  const mode = members
+    .find((m) => m.getProperty("userId"))
+    ?.getProperty("mode");
+  if (!mode) throw new Error("no mode on the success member");
+  return {
+    ApiKeyMode: literals(checker.getDeclaredTypeOfSymbol(alias)),
+    mode: literals(checker.getTypeOfSymbol(mode)),
+  };
 }
 
 /** `[pathname, search]` of `new URL(u)`, or null where it throws. */

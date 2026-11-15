@@ -1,10 +1,22 @@
 """The webhook URL guard (src/lib/webhooks/url-guard.ts, no TS test of its own; ported early by events.api.01) and the
 event payload contract (src/lib/events/types.ts)."""
 
+import asyncio
+import socket
+from collections.abc import AsyncIterator
+from typing import Any
 from uuid import uuid4
 
+import dns.asyncresolver
+import dns.message
+import dns.name
+import dns.rcode
+import dns.rdatatype
+import dns.rrset
 import pytest
+import pytest_asyncio
 from api.events.types import CORE_EVENT_TYPES, EVENT_PAYLOADS, AccountDeleted, InvoicePaid, JournalEntryCommitted
+from api.webhooks import service as url_guard
 from api.webhooks.service import DnsResolveError, DnsResolvers, WebhookUrlValidationError, WebhookUrlValidationOk, classify_address, validate_webhook_url
 
 
@@ -86,6 +98,106 @@ class TestValidateWebhookUrl:
           await resolve(host)
         assert raised.value.code == code
         assert str(raised.value) == f"{syscall} {code} {host}"
+
+
+class StubNameserver(asyncio.DatagramProtocol):
+  """A local nameserver answering as a public recursive resolver does: `answers` maps a lowercased absolute qname to its
+  A/AAAA records, `servfail` names fail, and every other name is NXDOMAIN. `asked` records each (qname, type) query."""
+
+  def __init__(self, answers: dict[str, dict[str, list[str]]], servfail: tuple[str, ...] = ()) -> None:
+    self.answers = answers
+    self.servfail = servfail
+    self.asked: list[tuple[str, str]] = []
+    self.transport: asyncio.DatagramTransport | None = None
+
+  def connection_made(self, transport: asyncio.BaseTransport) -> None:
+    assert isinstance(transport, asyncio.DatagramTransport)
+    self.transport = transport
+
+  def datagram_received(self, data: bytes, addr: tuple[str | Any, int]) -> None:
+    query = dns.message.from_wire(data)
+    question = query.question[0]
+    qname, qtype = question.name.to_text().lower(), dns.rdatatype.to_text(question.rdtype)
+    self.asked.append((qname, qtype))
+    response = dns.message.make_response(query)
+    if qname in self.servfail:
+      response.set_rcode(dns.rcode.SERVFAIL)
+    elif qname not in self.answers:
+      response.set_rcode(dns.rcode.NXDOMAIN)
+    else:
+      records = self.answers[qname].get(qtype, [])
+      if records:
+        response.answer.append(dns.rrset.from_text(question.name, 60, "IN", qtype, *records))
+    assert self.transport is not None
+    self.transport.sendto(response.to_wire(), addr)
+
+
+@pytest_asyncio.fixture
+async def nameserver(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[StubNameserver]:
+  """Points the guard's default resolvers at a StubNameserver, and fails any getaddrinfo (the NSS path c-ares never
+  takes: /etc/hosts, nss-myhostname, mDNS)."""
+  protocol = StubNameserver(
+    {"public.example.": {"A": ["93.184.216.34"], "AAAA": ["2606:2800:220:1::"]}, "v4only.example.": {"A": ["93.184.216.34"]}}, ("broken.example.",)
+  )
+  transport, _ = await asyncio.get_running_loop().create_datagram_endpoint(lambda: protocol, local_addr=("127.0.0.1", 0))
+  port = transport.get_extra_info("sockname")[1]
+
+  def resolver() -> dns.asyncresolver.Resolver:
+    stub = dns.asyncresolver.Resolver(configure=False)
+    stub.nameservers = ["127.0.0.1"]
+    stub.port = port
+    stub.search = [dns.name.from_text("tailnet.example")]
+    stub.lifetime = 2
+    return stub
+
+  def no_getaddrinfo(*args: Any, **kwargs: Any) -> Any:
+    raise AssertionError("the URL guard must not resolve through getaddrinfo")
+
+  monkeypatch.setattr(url_guard, "_dns_resolver", resolver)
+  monkeypatch.setattr(socket, "getaddrinfo", no_getaddrinfo)
+  try:
+    yield protocol
+  finally:
+    transport.close()
+
+
+class TestDefaultResolvers:
+  """The default resolve4/resolve6 query the nameservers only, as Node's c-ares does: no hosts file, no NSS synthesis
+  of localhost or the machine's own name, no search domains."""
+
+  @pytest.mark.asyncio
+  @pytest.mark.parametrize(
+    ("url", "host"), [("https://localhost/", "localhost"), ("https://foo.localhost/hook", "foo.localhost"), ("https://buildhost/", "buildhost")]
+  )
+  async def test_names_only_nss_knows_have_no_dns_records(self, nameserver: StubNameserver, url: str, host: str) -> None:
+    assert await validate_webhook_url(url) == WebhookUrlValidationError("no_dns_records", f"No A/AAAA records for {host}.")
+    # Asked as the absolute name, never with the resolv.conf search domain appended.
+    assert sorted(nameserver.asked) == [(f"{host}.", "A"), (f"{host}.", "AAAA")]
+
+  @pytest.mark.asyncio
+  async def test_a_public_name_resolves_both_families(self, nameserver: StubNameserver) -> None:
+    assert await validate_webhook_url("https://public.example/h") == WebhookUrlValidationOk(
+      hostname="public.example", resolved_addresses=["93.184.216.34", "2606:2800:220:1::"]
+    )
+
+  @pytest.mark.asyncio
+  async def test_nxdomain_is_enotfound_and_no_answer_is_enodata(self, nameserver: StubNameserver) -> None:
+    with pytest.raises(DnsResolveError) as missing:
+      await url_guard._resolve4("localhost")
+    assert (missing.value.code, str(missing.value)) == ("ENOTFOUND", "queryA ENOTFOUND localhost")
+    with pytest.raises(DnsResolveError) as empty:
+      await url_guard._resolve6("v4only.example")
+    assert (empty.value.code, str(empty.value)) == ("ENODATA", "queryAaaa ENODATA v4only.example")
+    assert await url_guard._resolve4("v4only.example") == ["93.184.216.34"]
+
+  @pytest.mark.asyncio
+  async def test_a_server_failure_is_a_hard_failure(self, nameserver: StubNameserver) -> None:
+    with pytest.raises(DnsResolveError) as failed:
+      await url_guard._resolve4("broken.example")
+    assert (failed.value.code, str(failed.value)) == ("ESERVFAIL", "queryA ESERVFAIL broken.example")
+    assert await validate_webhook_url("https://broken.example/") == WebhookUrlValidationError(
+      "dns_lookup_failed", "DNS lookup failed for broken.example: queryAaaa ESERVFAIL broken.example"
+    )
 
 
 @pytest.mark.parametrize(
