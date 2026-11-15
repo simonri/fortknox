@@ -10,7 +10,8 @@ Accounted's `ensureInitialized()` did six things on the first request of a cold 
   `handlers.py`, imported by `api.events.registry` at import time (PLAN 4.5), which removes the "forgot
   ensureInitialized" class of bugs by construction;
 - register the configured Peppol transports: invoicing, with its transports port;
-- register the observability sink when analytics is enabled: here.
+- register the observability sink when analytics is enabled: here;
+- register the outbound email service (SMTP, api.mailer.smtp) when it is configured: here.
 
 `ensure_initialized()` is called once by the API app and by the worker at startup. Idempotent.
 """
@@ -21,6 +22,7 @@ from api.common.analytics.enabled import is_analytics_enabled
 from api.common.analytics.posthog_observability import posthog_sink
 from api.common.logger import create_logger
 from api.common.observability.sink import register_observability_sink
+from api.mailer.smtp import configure_email_service
 from api.settings import settings
 
 log = create_logger("init")
@@ -68,4 +70,6 @@ def ensure_initialized() -> None:
   # self-hosted) the sink stays the no-op and PostHog is never constructed and never contacted.
   if is_analytics_enabled():
     register_observability_sink(posthog_sink)
+  # Outbound mail over SMTP when it is configured (PLAN 4.6; Accounted's createEmailService for EMAIL_PROVIDER=smtp).
+  configure_email_service()
   _initialized = True

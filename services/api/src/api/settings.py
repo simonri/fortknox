@@ -156,7 +156,13 @@ class Settings(BaseSettings):
   SMTP_PORT: int = 1035
   SMTP_USERNAME: str = ""
   SMTP_PASSWORD: str = ""
+  # Implicit TLS (port 465), Accounted's SMTP_SECURE. Without it the session must upgrade with STARTTLS before AUTH
+  # and mail (SMTP_REQUIRE_TLS, default on outside development and testing, where Mailpit speaks plaintext); false
+  # only for a plaintext LAN relay.
   SMTP_USE_TLS: bool = False
+  SMTP_REQUIRE_TLS: bool | None = None
+  # False accepts a relay's self-signed certificate (LAN relays only).
+  SMTP_TLS_REJECT_UNAUTHORIZED: bool = True
   MAIL_FROM: str = "Fortknox <noreply@fortknox.example>"
   # The shared inbound mail domain (Accounted's RESEND_INBOUND_DOMAIN); no tenant may send as it or a subdomain.
   MAIL_INBOUND_DOMAIN: str = ""
