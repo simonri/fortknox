@@ -146,8 +146,21 @@ def base64_inputs(rng: random.Random, n: int) -> list[str]:
 
 def iso_days(rng: random.Random, n: int) -> list[str]:
   out = ["2026-02-28", "2026-02-29", "2026-02-30", "2026-02-31", "2026-04-31", "2024-02-29", "2026-12-31", "2026-01-01", "2026-03-29"]
+  # Invalid Dates (NaN / toISOString throws) and the rest of the ECMAScript date-time format: year-only and
+  # year-month forms, year 0000, expanded ±YYYYYY years (-000000 is invalid) and the ±8.64e15 ms edges. V8's
+  # legacy fallback for word-y strings ("0Jan") is not covered (FOLLOWUPS).
+  out += [
+    "garbage", "", "2026-1-5", " 2026-01-05", "2026-01-05 ", "2026-13-01", "2026-00-10", "2026-01-00", "2026-02-32",
+    "2026-01-05T10:00", "2026-01-05Z", "20260105", "2026/01/05", "+2026-01-05", "１２３４-01-01", "2026-01-05\n",
+    "+002026-01-05", "-000000-01-01", "-000001-01-01", "0000-01-01", "0000-02-29", "9999-12-31", "+010000-01-01",
+    "+275760-09-13", "+275760-09-14", "-271821-04-20", "-271821-04-19", "2026", "2026-02", "99999", "+99999-01-01",
+  ]
   while len(out) < n:
-    out.append(f"{rng.randint(1970, 2100):04d}-{rng.randint(1, 12):02d}-{rng.randint(1, 31):02d}")
+    if rng.random() < 0.1:
+      year = f"{rng.choice('+-')}{rng.randint(0, 280_000):06d}"
+      out.append(f"{year}-{rng.randint(0, 13):02d}-{rng.randint(0, 32):02d}")
+    else:
+      out.append(f"{rng.randint(1970, 2100):04d}-{rng.randint(1, 12):02d}-{rng.randint(1, 31):02d}")
   return out
 
 

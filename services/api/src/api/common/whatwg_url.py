@@ -38,6 +38,62 @@ def url_parses(value: str) -> bool:
   return url_protocol(value) is not None
 
 
+def url_hostname(value: str) -> str | None:
+  """`new URL(value).hostname`, or None where `new URL(value)` throws.
+
+  A special URL's domain comes back lowercased and punycoded ("https://blåbär.se/x" is "xn--blbr-noae.se"), an
+  IPv4 host serialized and an IPv6 host compressed in brackets ("[::1]"); a `file:` URL's "localhost" and a URL
+  without a host give "".
+  """
+  if not url_parses(value):
+    return None
+  s = value.strip("".join(chr(c) for c in range(0x21)))
+  s = s.replace("\t", "").replace("\n", "").replace("\r", "")
+  colon = s.index(":")
+  scheme = s[:colon].lower()
+  rest = s[colon + 1 :]
+  if scheme == "file":
+    if len(rest) < 2 or rest[0] not in "/\\" or rest[1] not in "/\\":
+      return ""
+    body = rest[2:]
+    end = next((k for k, ch in enumerate(body) if ch in "/\\?#"), len(body))
+    host = body[:end]
+    if host == "" or (len(host) == 2 and host[0] in _ALPHA and host[1] in ":|"):
+      return ""
+    ascii_host = domain_to_ascii(host)
+    return "" if ascii_host == "localhost" else ascii_host
+  special = scheme in _SPECIAL
+  if special:
+    j = 0
+    while j < len(rest) and rest[j] in "/\\":
+      j += 1
+    rest = rest[j:]
+  elif rest.startswith("//"):
+    rest = rest[2:]
+  else:
+    return ""
+  stops = "/?#\\" if special else "/?#"
+  end = next((k for k, ch in enumerate(rest) if ch in stops), len(rest))
+  authority = rest[:end]
+  host_port = authority[authority.rfind("@") + 1 :]
+  in_brackets = False
+  host = host_port
+  for k, ch in enumerate(host_port):
+    if ch == "[":
+      in_brackets = True
+    elif ch == "]":
+      in_brackets = False
+    elif ch == ":" and not in_brackets:
+      host = host_port[:k]
+      break
+  if host.startswith("["):
+    return f"[{_ipv6_serialize(host[1:-1])}]"
+  if special:
+    return domain_to_ascii(host)
+  # An opaque host is kept as typed, with the C0 control percent-encode set applied.
+  return "".join(ch if 0x20 <= ord(ch) <= 0x7E else "".join(f"%{b:02X}" for b in ch.encode("utf-8", "surrogatepass")) for ch in host)
+
+
 def _parse(raw: str) -> str:
   s = raw.strip("".join(chr(c) for c in range(0x21)))
   s = s.replace("\t", "").replace("\n", "").replace("\r", "")

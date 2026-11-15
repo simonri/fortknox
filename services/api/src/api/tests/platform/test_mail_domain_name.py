@@ -69,3 +69,17 @@ class TestNormalizeSenderLocalPart:
     assert normalize_sender_local_part("fak<tura>") is None
     assert normalize_sender_local_part("faktura@x") is None
     assert normalize_sender_local_part("a" * 65) is None
+
+
+class TestReservedAppHostWhatwg:
+  """Fortknox addition: the app host is `new URL(...).hostname`, so an IDN host is compared punycoded."""
+
+  def test_flags_an_idn_app_host_and_its_subdomains(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "MAIL_FROM", "")
+    monkeypatch.setattr(settings, "MAIL_INBOUND_DOMAIN", "")
+    monkeypatch.setattr(settings, "FRONTEND_BASE_URL", "https://Blåbär.se/app")
+    domain = normalize_domain_name("faktura.blåbär.se")
+    assert domain == "faktura.xn--blbr-noae.se"
+    assert is_reserved_sender_domain(domain)
+    assert is_reserved_sender_domain("xn--blbr-noae.se")
+    assert not is_reserved_sender_domain("blbr.se")

@@ -7,7 +7,7 @@ lowercased, punycoded hostname, or None when no valid hostname can be extracted.
 import re
 from email.utils import parseaddr
 
-from api.common.whatwg_url import domain_to_ascii
+from api.common.whatwg_url import domain_to_ascii, url_hostname
 from api.common.zod import js_trim
 from api.settings import settings
 
@@ -47,15 +47,11 @@ def is_valid_hostname(domain: str) -> bool:
 
 
 def _hostname_of(value: str) -> str | None:
-  """`new URL(value).hostname.toLowerCase() || null`, for the app's own base URL."""
+  """`new URL(value).hostname.toLowerCase() || null`, for the app's own base URL (WHATWG: an IDN host comes back
+  punycoded and an IPv6 host in brackets, the forms normalize_domain_name produces)."""
   if not value:
     return None
-  from urllib.parse import urlsplit
-
-  try:
-    host = urlsplit(value).hostname
-  except ValueError:
-    return None
+  host = url_hostname(value)
   return host.lower() if host else None
 
 

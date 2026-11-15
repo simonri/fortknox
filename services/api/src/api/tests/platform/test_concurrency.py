@@ -80,3 +80,21 @@ class TestMapWithConcurrency:
 
     with pytest.raises(ValueError, match="limit must be >= 1"):
       await map_with_concurrency([1], 0, fn)
+
+  @pytest.mark.asyncio
+  async def test_a_failure_leaves_the_other_workers_running_to_completion_like_promise_all(self) -> None:
+    """Fortknox addition: Promise.all rejects on the first failure but never stops the sibling workers."""
+    finished: list[int] = []
+
+    async def fn(n: int, _i: int) -> int:
+      if n == 0:
+        raise RuntimeError("boom")
+      await asyncio.sleep(0.02)
+      finished.append(n)
+      return n
+
+    with pytest.raises(RuntimeError, match="boom"):
+      await map_with_concurrency([0, 1, 2], 3, fn)
+    assert finished == []
+    await asyncio.sleep(0.05)
+    assert sorted(finished) == [1, 2]

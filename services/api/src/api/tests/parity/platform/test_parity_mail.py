@@ -2,6 +2,8 @@
 and date formatting the mail templates print with, url.domainToASCII and normalizeDomainName, Buffer's forgiving
 base64 decoding (Standard Webhooks secrets and signatures), and the UTC date helpers."""
 
+import math
+from decimal import Decimal
 from typing import Any
 
 from api.common.dates import add_days_iso, days_between_iso
@@ -67,4 +69,11 @@ def test_add_days_iso_matches_ts(parity_fixture, assert_parity) -> None:
 def test_days_between_iso_matches_ts(parity_fixture, assert_parity) -> None:
   fixture = parity_fixture("platform/days_between_iso.expected.json.gz")
   assert len(fixture.cases) == 2_000
-  assert_parity(days_between_iso, fixture)
+  assert any(case.result.is_nan() for case in fixture.cases if isinstance(case.result, Decimal))
+
+  def days_between(from_: str, to: str) -> int | Decimal:
+    # The port's NaN is float('nan'); the harness reads a recorded NaN as Decimal('NaN') and rejects floats.
+    days = days_between_iso(from_, to)
+    return Decimal("NaN") if isinstance(days, float) and math.isnan(days) else int(days)
+
+  assert_parity(days_between, fixture)

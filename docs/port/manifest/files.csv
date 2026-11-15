@@ -4000,7 +4000,7 @@ src/lib/company-lookup/fetch-company-lookup.ts,lib,api,242,company_lookup,compan
 src/lib/company-lookup/normalize-org-number.ts,lib,api,9,company_lookup,company_lookup.api.03,todo,
 src/lib/company-lookup/scb-suggestion.ts,lib,api,33,company_lookup,company_lookup.api.03,todo,
 src/lib/company-lookup/types.ts,lib,api,113,company_lookup,company_lookup.api.03,todo,
-src/lib/concurrency.ts,lib,api,33,platform,platform.api.03,done,services/api/src/api/common/concurrency.py map_with_concurrency (asyncio; a failing item cancels the other workers)
+src/lib/concurrency.ts,lib,api,33,platform,platform.api.03,done,services/api/src/api/common/concurrency.py map_with_concurrency (asyncio.gather; like Promise.all a failing item fails the map and the other workers run to completion)
 src/lib/connect/contract.ts,lib,api,25,mcp,mcp.api.05,todo,
 src/lib/connect/hosted/__tests__/keys.test.ts,test,api,94,mcp,mcp.api.05,todo,
 src/lib/connect/hosted/__tests__/state.test.ts,test,api,53,mcp,mcp.api.05,todo,
@@ -4092,7 +4092,7 @@ src/lib/customers/sort.ts,lib,api,24,parties,parties.api.01,todo,
 src/lib/dashboard/__tests__/nav-flags.test.ts,test,api,86,reports,reports.api.02,todo,
 src/lib/dashboard/nav-flags.ts,lib,api,88,reports,reports.api.02,todo,
 src/lib/dates/__tests__/iso.test.ts,test,api,40,platform,platform.api.03,done,services/api/src/api/tests/platform/test_dates_iso.py; cases 7/7
-src/lib/dates/iso.ts,lib,api,48,platform,platform.api.03,done,"services/api/src/api/common/dates.py (add_days_iso, days_between_iso, to_iso_date, today_iso_utc, today_iso_stockholm); parity tests/parity/platform/test_parity_mail.py"
+src/lib/dates/iso.ts,lib,api,48,platform,platform.api.03,done,"services/api/src/api/common/dates.py (add_days_iso, days_between_iso, to_iso_date, today_iso_utc, today_iso_stockholm) on epoch-day arithmetic over V8's date-time format (±YYYYYY years, year 0000, NaN for an Invalid Date; legacy fallback parser not ported, FOLLOWUPS); parity tests/parity/platform/test_parity_mail.py incl. malformed and expanded-year inputs"
 src/lib/deadlines/__tests__/complete-tax-deadline.test.ts,test,api,81,tax,tax.api.01,todo,
 src/lib/deadlines/complete-tax-deadline.ts,lib,api,57,tax,tax.api.01,todo,
 src/lib/deadlines/status-engine.ts,lib,api,127,tax,tax.api.01,todo,
@@ -4233,7 +4233,7 @@ src/lib/email/auth-templates.ts,lib,api,191,platform,platform.api.03,done,servic
 src/lib/email/brand-sender.ts,lib,api,79,platform,platform.api.03,done,services/api/src/api/mailer/brand_sender.py; resolveBrandForCompany and getBranding are tenancy stubs
 src/lib/email/community-templates.ts,lib,api,141,platform,platform.api.03,done,services/api/src/api/mailer/community_templates.py
 src/lib/email/consent-notification-templates.ts,lib,api,162,platform,platform.api.03,done,services/api/src/api/mailer/consent_notification_templates.py
-src/lib/email/domain-name.ts,lib,api,83,platform,platform.api.03,done,services/api/src/api/mailer/domain_name.py on url.domainToASCII in services/api/src/api/common/whatwg_url.py domain_to_ascii; RESEND_FROM_EMAIL/RESEND_INBOUND_DOMAIN/NEXT_PUBLIC_APP_URL are FORTKNOX_MAIL_FROM (address parsed out of the display form)/FORTKNOX_MAIL_INBOUND_DOMAIN/FORTKNOX_FRONTEND_BASE_URL; parity test_parity_mail.py
+src/lib/email/domain-name.ts,lib,api,83,platform,platform.api.03,done,services/api/src/api/mailer/domain_name.py on url.domainToASCII in services/api/src/api/common/whatwg_url.py domain_to_ascii; new URL().hostname via whatwg_url.url_hostname (IDN punycoded
 src/lib/email/invite-templates.ts,lib,api,161,platform,platform.api.03,done,services/api/src/api/mailer/invite_templates.py
 src/lib/email/invoice-sender.ts,lib,api,83,platform,platform.api.03,done,services/api/src/api/mailer/invoice_sender.py (company_sending_domains via SQLAlchemy); hasCapability is a tenancy stub
 src/lib/email/invoice-templates.ts,lib,api,656,platform,platform.api.03,done,services/api/src/api/mailer/invoice_templates.py; rows are mappings; amounts via api.common.format.intl_decimal (Intl parity); invoicing helpers are stubs
