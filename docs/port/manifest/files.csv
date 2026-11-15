@@ -17,7 +17,7 @@ src/app/(auth)/mfa/verify/page.tsx,page,web,251,auth,auth.web.01,todo,
 src/app/(auth)/register/__tests__/invite-email-prefill.test.ts,test,api,199,auth,auth.web.01,todo,
 src/app/(auth)/register/page.tsx,page,web,14,auth,auth.web.01,todo,
 src/app/(auth)/register/register-client.tsx,component,web,988,auth,auth.web.01,todo,
-src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,test,api,365,auth,auth.api.01,done,apps/web/src/lib/auth/invite-handoff.test.ts; cases 19/19 (the 5 page-wiring cases and the per-locale wording case are written and skipped until auth.web.01 ports the page and catalogues; FOLLOWUPS names them)
+src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,test,api,365,auth,auth.api.01,done,apps/web/src/lib/auth/invite-handoff.test.ts; cases 13/19 (the 5 page-wiring cases and the per-locale wording case are written and skipped until auth.web.01 ports the page and catalogues; FOLLOWUPS names them)
 src/app/(auth)/reset-password/invite-handoff.ts,lib,api,135,auth,auth.api.01,done,apps/web/src/lib/auth/invite-handoff.ts (browser code with apps/web/src/lib/auth/mfa.ts mfaStepUpApplies; the /reset-password page calling it lands with auth.web.01)
 src/app/(auth)/reset-password/page.tsx,page,web,351,auth,auth.web.01,todo,
 src/app/(dashboard)/__tests__/detail-loading-states.test.ts,test,api,41,web_shell,auth.web.01,todo,
@@ -297,7 +297,7 @@ src/app/api/auth/email-hook/__tests__/route.test.ts,test,api,360,auth,auth.api.0
 src/app/api/auth/email-hook/route.ts,route,api,280,auth,auth.api.01,done,"services/api/src/api/auth/email_hook.py POST /auth/email-hook (GoTrue's Send Email payload, Standard Webhooks under FORTKNOX_AUTH_EMAIL_HOOK_SECRET, posted by the Auth0 custom email provider Action; platform's auth templates and brand sender)"
 src/app/api/auth/heartbeat/__tests__/route.test.ts,test,api,217,auth,auth.api.01,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 8/8 (the cookie is the Redis slot)
 src/app/api/auth/heartbeat/route.ts,route,api,145,auth,auth.api.01,done,"services/api/src/api/auth/session_endpoints.py, registered on api.users.endpoints.router at GET/POST /auth/heartbeat"
-src/app/api/auth/password-reset/__tests__/route.test.ts,test,api,101,auth,auth.api.01,done,"services/api/src/api/tests/auth/test_signup_routes.py; cases 5/5 (+4 for what GoTrue did inside resetPasswordForEmail: unknown address, the 60 s window, a failed send, a failed brand read; redirectTo asserted as the sent mail's link and the ticket's landing)"
+src/app/api/auth/password-reset/__tests__/route.test.ts,test,api,101,auth,auth.api.01,done,"services/api/src/api/tests/auth/test_signup_routes.py; cases 5/5 (+5 for what GoTrue did inside resetPasswordForEmail: unknown address, the 60 s window, a linked email identity, a failed send, a failed brand read; redirectTo asserted as the sent mail's link and the ticket's landing)"
 src/app/api/auth/password-reset/route.ts,route,api,93,auth,auth.api.01,done,"services/api/src/api/auth/signup.py POST /auth/password-reset (Auth0 Management API password-change ticket plus the recovery mail sent by the API under the resolved host's brand, Turnstile verified server-side, tenancy's buildPasswordResetRedirectTo)"
 src/app/api/auth/signup/__tests__/route.test.ts,test,api,191,auth,auth.api.01,done,services/api/src/api/tests/auth/test_signup_routes.py; cases 10/10 (+1 pinning the Auth0 signup answers; the forwarded captcha as the server-side siteverify; the gate as a recorder)
 src/app/api/auth/signup/route.ts,route,api,135,auth,auth.api.01,done,"services/api/src/api/auth/signup.py POST /auth/signup (Auth0 /dbconnections/signup through api.auth.identity behind brand_signup_gate, Turnstile verified server-side, Auth0's existing-account answer as status 'duplicate')"
@@ -3500,7 +3500,7 @@ src/lib/auth/__tests__/scope-catalog.test.ts,test,api,158,auth,auth.api.01,done,
 src/lib/auth/__tests__/scopes.test.ts,test,api,47,auth,auth.api.01,done,services/api/src/api/tests/auth/test_scope_catalog.py; cases 8/8
 src/lib/auth/__tests__/session-timeout-shared.test.ts,test,api,71,auth,auth.api.01,done,apps/web/src/lib/auth/session-timeout-shared.test.ts; cases 6/6
 src/lib/auth/__tests__/session-timeout.test.ts,test,api,330,auth,auth.api.01,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 22/22
-src/lib/auth/__tests__/turnstile.test.ts,test,api,143,auth,auth.api.01,done,apps/web/src/lib/auth/turnstile.test.ts; cases 8/8 (the 3 integration-contract cases are written and skipped until auth.web.01 ports the pages and catalogues; FOLLOWUPS names them)
+src/lib/auth/__tests__/turnstile.test.ts,test,api,143,auth,auth.api.01,done,apps/web/src/lib/auth/turnstile.test.ts; cases 5/8 (the 3 integration-contract cases are written and skipped until auth.web.01 ports the pages and catalogues; FOLLOWUPS names them)
 src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts,pg_test,api,266,platform,auth.api.01,done,"services/api/src/api/tests/auth/test_unlink_old_address_identities.py; cases 9/9 (identities in the identity provider, audit entry in the auth/audit log; +1 for the case-only change)"
 src/lib/auth/__tests__/webmail-search.test.ts,test,api,78,auth,auth.api.01,done,apps/web/src/lib/auth/webmail-search.test.ts; cases 10/10
 src/lib/auth/api-keys.ts,lib,api,365,auth,auth.api.01,done,services/api/src/api/api_keys/service.py

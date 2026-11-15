@@ -179,6 +179,9 @@ async def send_recovery_mail(email: str, *, origin: str, redirect_to: str, brand
   account = next((u for u in await provider.find_users_by_email(email) if any(i.provider == "email" for i in u.identities)), None)
   if account is None:
     return
+  # Auth0 lists the primary identity first; a linked email identity behind another provider is named explicitly.
+  email_identity = next(i for i in account.identities if i.provider == "email")
+  linked = email_identity if account.identities[0] is not email_identity else None
 
   limit = await check_rate_limit(
     prefix="auth:recovery-mail", identifier=hashlib.sha256(email.encode()).hexdigest(), max_requests=1, window_ms=RECOVERY_MAIL_WINDOW_MS
@@ -186,7 +189,7 @@ async def send_recovery_mail(email: str, *, origin: str, redirect_to: str, brand
   if not limit.ok:
     raise IdentityError(RECOVERY_RATE_LIMITED, code="over_email_send_rate_limit", status=429)
 
-  ticket_url = await provider.create_password_reset_ticket(account.sub, result_url=f"{origin}/login")
+  ticket_url = await provider.create_password_reset_ticket(account.sub, result_url=f"{origin}/login", identity=linked)
   ticket = dict(parse_qsl(urlsplit(ticket_url).query)).get("ticket")
   if not ticket:
     reset_log.error("password-change ticket without a ticket id")

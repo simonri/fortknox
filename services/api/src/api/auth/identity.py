@@ -109,11 +109,12 @@ class IdentityProvider(Protocol):
     """The accounts whose address is `email` (case-insensitive), for GoTrue's "address already registered" check."""
     ...
 
-  async def create_password_reset_ticket(self, sub: str, *, result_url: str) -> str:
+  async def create_password_reset_ticket(self, sub: str, *, result_url: str, identity: Identity | None = None) -> str:
     """A password-change link for the account's email (password) identity (Auth0's Management API
     POST /tickets/password-change), valid as long as GoTrue's recovery link was (24 hours), marking the address
-    verified when used as GoTrue's recovery verify did. `result_url` is where the provider sends the browser after the
-    new password is saved. Returns the ticket URL; nothing is mailed (POST /auth/password-reset sends the mail)."""
+    verified when used as GoTrue's recovery verify did. `identity` names a linked (secondary) email identity when the
+    account's primary one is another provider. `result_url` is where the provider sends the browser after the new
+    password is saved. Returns the ticket URL; nothing is mailed (POST /auth/password-reset sends the mail)."""
     ...
 
 
@@ -209,8 +210,11 @@ class InMemoryIdentityProvider:
     self.add_user(new_sub(), email, password=password, user_metadata={"signup_redirect_to": redirect_to})
     return "confirmation_sent"
 
-  async def create_password_reset_ticket(self, sub: str, *, result_url: str) -> str:
-    self._check("create_password_reset_ticket", sub, {"result_url": result_url})
+  async def create_password_reset_ticket(self, sub: str, *, result_url: str, identity: Identity | None = None) -> str:
+    args: dict[str, Any] = {"result_url": result_url}
+    if identity is not None:
+      args["identity"] = identity.user_id
+    self._check("create_password_reset_ticket", sub, args)
     return f"https://identity.test/lo/reset?ticket=ticket-{uuid4().hex}#"
 
   async def find_users_by_email(self, email: str) -> list[IdentityUser]:
@@ -339,12 +343,12 @@ class Auth0ManagementProvider:
     data = await self._request("GET", f"/users-by-email?email={quote(email.lower(), safe='')}") or []
     return [_identity_user(d) for d in data]
 
-  async def create_password_reset_ticket(self, sub: str, *, result_url: str) -> str:
-    data = await self._request(
-      "POST",
-      "/tickets/password-change",
-      json={"user_id": sub, "result_url": result_url, "ttl_sec": PASSWORD_RESET_TICKET_TTL_SEC, "mark_email_as_verified": True},
-    )
+  async def create_password_reset_ticket(self, sub: str, *, result_url: str, identity: Identity | None = None) -> str:
+    body: dict[str, Any] = {"user_id": sub, "result_url": result_url, "ttl_sec": PASSWORD_RESET_TICKET_TTL_SEC, "mark_email_as_verified": True}
+    if identity is not None:
+      # A linked database identity (the account's primary identity is another provider): Auth0's `identity` field.
+      body["identity"] = {"user_id": identity.user_id, "provider": "auth0"}
+    data = await self._request("POST", "/tickets/password-change", json=body)
     if not data or not data.get("ticket"):
       raise IdentityError("Error sending recovery email", code="unexpected_failure", status=500)
     return str(data["ticket"])

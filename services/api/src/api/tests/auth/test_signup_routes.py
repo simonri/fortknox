@@ -262,6 +262,19 @@ class TestPasswordReset:
     assert idp.calls_to("create_password_reset_ticket") == []
     assert mailer.sent == []
 
+  async def test_names_a_linked_email_identity_behind_a_google_primary(self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider, mailer: Mailer) -> None:
+    from api.auth.identity import Identity
+
+    idp.users.clear()
+    idp.add_user(
+      "google-oauth2|1",
+      "kund@example.com",
+      identities=[Identity(provider="google-oauth2", user_id="1"), Identity(provider="email", user_id="db-7", email="kund@example.com")],
+    )
+    await post(client, "/auth/password-reset", {"email": "kund@example.com"}, {"host": "app.accounted.test"})
+    assert idp.calls_to("create_password_reset_ticket") == [("google-oauth2|1", {"result_url": "https://app.accounted.test/login", "identity": "db-7"})]
+    assert len(mailer.sent) == 1
+
   async def test_answers_500_when_the_recovery_mail_cannot_be_sent(self, client: httpx.AsyncClient, mailer: Mailer) -> None:
     mailer.result = SendEmailResult(success=False, error="smtp down")
     res = await post(client, "/auth/password-reset", {"email": "kund@example.com"}, {"host": "app.accounted.test"})

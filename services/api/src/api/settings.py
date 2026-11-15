@@ -153,7 +153,7 @@ class Settings(BaseSettings):
   # The namespace of the custom claims the Auth0 post-login Action adds to access tokens (app_metadata, the
   # authentication methods), as Auth0 requires for non-standard claims.
   AUTH0_CLAIMS_NAMESPACE: str = "https://fortknox.example/"
-  # Auth0 Management API (machine-to-machine app with read:users, update:users, delete:users and the
+  # Auth0 Management API (machine-to-machine app with read:users, update:users, delete:users, create:user_tickets and the
   # authentication-method scopes): password and email writes, bans, factor lookups. Empty: the in-memory identity
   # provider, which development and tests use.
   AUTH0_MGMT_CLIENT_ID: str = ""
