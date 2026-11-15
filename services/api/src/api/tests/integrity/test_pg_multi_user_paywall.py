@@ -4,7 +4,9 @@ seat gate.
 - seed_trial_capability_grants() (kept trigger on companies) seeds the eighth key ('multi_user'): runs.
 - company_multi_user_ok(company, grace_days), company_multi_user_state (20260901083726 hardening), their membership
   guard (20260901091752) and resolve_active_company_gated(grace_days) are tenancy's python_service RPCs
-  (api.companies.service stubs): needs_stub. The byrå auto-grant case reads company_multi_user_state, so it waits too.
+  (api.companies.service stubs): needs_stub. Accounted's byrå auto-grant case is split: its first half (the kept
+  trg_seed_byra_team_multi_user trigger writes the standing team grant) runs now, its second half reads
+  company_multi_user_state and waits.
 
 TS twin: lib/entitlements/multi-user-state.ts. Accounted's getPool() calls are the trusted server path (no user);
 withUserContext is as_user.
@@ -58,6 +60,10 @@ async def resolve_gated_as(session: AsyncSession, user_id: UUID) -> GatedActiveC
 async def new_company(session: AsyncSession) -> tuple[UUID, UUID]:
   user_id = await insert_user(session)
   return user_id, await insert_company(session, user_id)
+
+
+async def insert_byra_team(session: AsyncSession, user_id: UUID) -> UUID:
+  return await scalar(session, "INSERT INTO teams (name, created_by, kind) VALUES ('PG Byrå Auto', :u, 'byra') RETURNING id", u=user_id)
 
 
 async def delete_company_grants(session: AsyncSession, company_id: UUID) -> None:
@@ -136,11 +142,11 @@ class TestCompanyMultiUserState:
     await delete_company_grants(session, company_id)
     assert (await company_multi_user_state(session, company_id, GRACE_DAYS)).state == "frozen"
 
-  @MULTI_USER_STATE
-  async def test_a_byra_team_is_auto_granted_multi_user_on_creation_entitling_its_client_companies(self, session: AsyncSession) -> None:
+  async def test_a_byra_team_is_auto_granted_multi_user_on_creation(self, session: AsyncSession) -> None:
+    # First half of Accounted's 'a byrå team is auto-granted multi_user on creation, entitling its client companies':
+    # the kept trg_seed_byra_team_multi_user trigger writes the standing team grant.
     user_id = await insert_user(session)
-    team_id = await scalar(session, "INSERT INTO teams (name, created_by, kind) VALUES ('PG Byrå Auto', :u, 'byra') RETURNING id", u=user_id)
-    # The trg_seed_byra_team_multi_user trigger wrote the standing grant.
+    team_id = await insert_byra_team(session, user_id)
     grants = (
       await session.execute(
         text("SELECT 1 FROM capability_grants WHERE team_id = :t AND capability_key = 'multi_user' AND expires_at IS NULL"),
@@ -149,8 +155,12 @@ class TestCompanyMultiUserState:
     ).all()
     assert len(grants) == 1
 
-    # A client company under the team is entitled with ZERO company-scoped rows (byrå companies get no trial:
-    # 20260826130300).
+  @MULTI_USER_STATE
+  async def test_a_byra_team_grant_entitles_its_client_companies(self, session: AsyncSession) -> None:
+    # Second half: a client company under the team is entitled with ZERO company-scoped rows (byrå companies get no
+    # trial: 20260826130300).
+    user_id = await insert_user(session)
+    team_id = await insert_byra_team(session, user_id)
     company_id = await insert_company(session, user_id)
     await session.execute(text("UPDATE companies SET team_id = :t WHERE id = :c"), {"t": team_id, "c": company_id})
     await delete_company_grants(session, company_id)

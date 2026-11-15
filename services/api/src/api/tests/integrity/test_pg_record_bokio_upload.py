@@ -182,3 +182,38 @@ class TestRecordBokioUpload:
         {"c": seed.company_id, "id": invoice_id},
       )
       assert list(rows.scalars()) == ["SupplierInvoiceCompleted"]
+
+
+class TestRecordBokioUploadTimeouts:
+  """Accounted's function-level `SET statement_timeout = '8s' SET lock_timeout = '1s'` (not a case of the original file):
+  the body runs under them and the caller's own values come back on exit, success or failure."""
+
+  @staticmethod
+  async def settings(session: AsyncSession) -> tuple[str, str]:
+    row = (await session.execute(text("SELECT current_setting('statement_timeout') AS st, current_setting('lock_timeout') AS lt"))).one()
+    return row.st, row.lt
+
+  async def test_runs_the_body_under_the_function_timeouts(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    import api.common.bokio_uploads as module
+
+    seen: list[tuple[str, str]] = []
+
+    async def capture(inner: AsyncSession, *_: object) -> None:
+      seen.append(await self.settings(inner))
+
+    monkeypatch.setattr(module, "_record", capture)
+    await session.execute(text("SET LOCAL lock_timeout = '7s'"))
+    await record_bokio_upload(session, uuid4(), uuid4(), "up-1", uuid4())
+    assert seen == [("8s", "1s")]
+    assert (await self.settings(session))[1] == "7s"
+
+  async def test_restores_the_callers_timeouts_after_a_refusal(self, session: AsyncSession) -> None:
+    seed = await seed_bokio_company(session)
+    unlinked = await insert_document(session, seed, None)
+    await session.execute(text("SET LOCAL lock_timeout = '7s'"))
+    before = await self.settings(session)
+
+    async with as_user(session, seed.user_id):
+      with pytest.raises(BokioUploadError, match="BOKIO_UPLOAD_INVALID"):
+        await record(session, seed, "up-1", unlinked)
+    assert await self.settings(session) == before

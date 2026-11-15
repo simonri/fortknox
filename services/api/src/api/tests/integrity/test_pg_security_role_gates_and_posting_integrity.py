@@ -24,8 +24,11 @@ jwt_caller_is_end_user, the member/team/company role guards via app.current_user
   is exercised with the INSERT the RPC made, as the newcomer.
 - dropped: 'companies_insert refuses attaching a new company to a foreign team' (an RLS WITH CHECK, PLAN 4.1 step 4;
   the companies_insert policy row stays open for tenancy), 'validate_version_chain answers not found to non-members
-  and is not anon-callable' (the RPC is dropped: no TS or SQL caller; its other half is an anon grant) and 'tightens
-  the leftover grants' (function grants, PLAN 4.1 step 4; seed_asset_categories is not in the baseline either).
+  and is not anon-callable' (the RPC is dropped: no TS or SQL caller; its other half is an anon grant).
+- 'tightens the leftover grants': its function-grant assertions are dropped (PLAN 4.1 step 4); its last assertion, that
+  no seed_asset_categories function exists, is a schema fact and runs.
+- The companies_insert foreign-team refusal now rests on the tenancy service alone; the policy row
+  companies.companies_insert stays open for tenancy (FOLLOWUPS).
 """
 
 from dataclasses import dataclass
@@ -315,3 +318,8 @@ class TestDDocumentRpcs:
       assert await create_document_version(
         session, roles.member, doc_id, f"documents/{roles.company_id}/{roles.member}/2.pdf", "v2.pdf", 11, "application/pdf", "d" * 64
       )
+
+  async def test_tightens_the_leftover_grants_seed_asset_categories_is_gone(self, session: AsyncSession) -> None:
+    # The last assertion of Accounted's 'tightens the leftover grants'; its anon/authenticated EXECUTE assertions are
+    # dropped under PLAN 4.1 step 4 (Fortknox has no such roles and no function grants).
+    assert await scalar(session, "SELECT count(*) FROM pg_proc WHERE proname = 'seed_asset_categories'") == 0

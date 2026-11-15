@@ -34,8 +34,7 @@ Settings, logging, errors (Swedish messages), money/Decimal helpers, dates, HTTP
 - drop: 2
 - drop_rls_helper: 1
 - follows_function: 17
-- python_or_sql_review: 1
-- python_service: 15
+- python_service: 16
 - sql_integrity: 16
 - sql_keep: 191
 - sqlalchemy_model: 18

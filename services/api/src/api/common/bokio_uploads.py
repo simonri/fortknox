@@ -8,9 +8,13 @@ completes every migrated supplier invoice whose upload references now all resolv
 Caller rule: Accounted let the service role through and otherwise required an owner/admin/member membership of the
 company (42501 FORBIDDEN, which also refused a caller without auth.uid()). Fortknox's trusted server path is a caller
 without a user (`app.current_user_id() IS NULL`, as for the quota and numbering RPCs, DECISIONS 2026-11-15), so a
-signed-in caller must hold one of those roles and a user-less caller is the service role. The function-level
-`statement_timeout = 8s` / `lock_timeout = 1s` settings are not reproduced: they bounded one PostgREST call, and the
-caller's own transaction now carries its timeouts.
+signed-in caller must hold one of those roles and a user-less caller is the service role.
+
+The function-level `SET statement_timeout = '8s'` / `SET lock_timeout = '1s'` apply to every caller, so they are kept:
+the body runs in a savepoint with both set transaction-locally and the caller's values restored on the way out, as a
+function's SET clause is undone on exit. Under contention (a concurrent `complete_bokio_supplier_invoice` holding the
+supplier_invoices row) the `FOR UPDATE OF si` fails after 1s with 55P03, as in Accounted. A failure rolls back the
+savepoint, which also reverts the settings and the function's partial writes.
 """
 
 import json
@@ -35,6 +39,17 @@ async def _one(session: AsyncSession, sql: str, **params: Any) -> Any:
 
 
 async def record_bokio_upload(session: AsyncSession, company_id: UUID, consent_id: UUID, upload_id: str, document_id: UUID) -> None:
+  async with session.begin_nested():
+    previous = (await session.execute(text("SELECT current_setting('statement_timeout') AS st, current_setting('lock_timeout') AS lt"))).one()
+    await session.execute(text("SELECT set_config('statement_timeout', '8s', true), set_config('lock_timeout', '1s', true)"))
+    await _record(session, company_id, consent_id, upload_id, document_id)
+    await session.execute(
+      text("SELECT set_config('statement_timeout', :st, true), set_config('lock_timeout', :lt, true)"),
+      {"st": previous.st, "lt": previous.lt},
+    )
+
+
+async def _record(session: AsyncSession, company_id: UUID, consent_id: UUID, upload_id: str, document_id: UUID) -> None:
   caller = await _one(
     session,
     """
