@@ -108,9 +108,10 @@ def _now() -> datetime:
 
 
 def _as_datetime(value: datetime | str | None) -> datetime | None:
-  if value is None or isinstance(value, datetime):
-    return value
-  return datetime.fromisoformat(value.replace("Z", "+00:00"))
+  """`new Date(value)`: whole milliseconds, so comparisons run on the grid TS's getTime() uses."""
+  if value is None:
+    return None
+  return _floor_ms(value if isinstance(value, datetime) else datetime.fromisoformat(value.replace("Z", "+00:00")))
 
 
 def iso(value: datetime) -> str:
