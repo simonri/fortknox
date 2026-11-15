@@ -19,7 +19,7 @@ VAT treatments and rutor, SKV 4700 declaration, periodisk sammanstallning, VAT s
 
 ## DB objects by disposition
 
-- python_or_sql_review: 1
 - python_service: 2
+- sql_integrity: 1
 
 Full row lists: filter `docs/port/manifest/*.csv` on `module == vat`.

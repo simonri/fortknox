@@ -207,7 +207,7 @@ def rewrite(sql: str, name: str) -> str:
       raise SystemExit(f"patch for {name} does not match exactly once: {old[:60]!r}")
     sql = sql.replace(old, new)
   for pattern, new in REWRITES:
-    sql = re.sub(pattern, lambda _m, new=new: new, sql)
+    sql = re.sub(pattern, lambda _m, new=new: new, sql, flags=re.I)
   leftover = FORBIDDEN.search(sql)
   if leftover:
     raise SystemExit(f"{name}: unrewritten Supabase reference {leftover.group(0)!r}")

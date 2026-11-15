@@ -40,9 +40,9 @@ Journal engine (draft/commit, atomic voucher numbers, balance), storno and inlin
 ## DB objects by disposition
 
 - follows_function: 65
-- python_or_sql_review: 5
+- python_or_sql_review: 4
 - python_service: 11
-- sql_integrity: 34
+- sql_integrity: 35
 - sqlalchemy_model: 15
 - sqlalchemy_model+seed: 1
 - tenancy_scope_test: 55

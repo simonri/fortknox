@@ -28,11 +28,12 @@ Settings, logging, errors (Swedish messages), money/Decimal helpers, dates, HTTP
 
 ## DB objects by disposition
 
+- drop: 1
 - drop_rls_helper: 1
 - follows_function: 17
-- python_or_sql_review: 15
+- python_or_sql_review: 10
 - python_service: 8
-- sql_integrity: 12
+- sql_integrity: 16
 - sql_keep: 191
 - sqlalchemy_model: 18
 - sqlalchemy_model+seed: 3

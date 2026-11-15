@@ -32,4 +32,8 @@ CREATE TRIGGER release_rot_rut_settlement_on_reversal AFTER UPDATE OF status ON 
 
 CREATE TRIGGER retain_sie_batch_entry BEFORE DELETE ON public.journal_entries FOR EACH ROW EXECUTE FUNCTION public.retain_sie_batch_entry();
 
+CREATE TRIGGER set_committed_at BEFORE UPDATE ON public.journal_entries FOR EACH ROW EXECUTE FUNCTION public.set_committed_at();
+
+CREATE TRIGGER stamp_journal_entry_committed_by BEFORE INSERT OR UPDATE ON public.journal_entries FOR EACH ROW EXECUTE FUNCTION public.stamp_journal_entry_committed_by();
+
 CREATE TRIGGER trg_enforce_company_lock_date BEFORE INSERT OR UPDATE OF entry_date ON public.journal_entries FOR EACH ROW EXECUTE FUNCTION public.enforce_company_lock_date();

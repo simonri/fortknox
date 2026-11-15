@@ -184,6 +184,27 @@ CREATE FUNCTION public.cash_account_payee_changed(old_row public.cash_accounts, 
       OR old_row.invoice_payee          IS DISTINCT FROM new_row.invoice_payee
 $$;
 
+-- fortknox: function cash_account_payee_json
+CREATE FUNCTION public.cash_account_payee_json(p_cash_account_id uuid) RETURNS jsonb
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+  SELECT jsonb_strip_nulls(jsonb_build_object(
+    'bank_name',              NULLIF(btrim(ca.bank_name), ''),
+    'clearing_number',        NULLIF(btrim(ca.clearing_number), ''),
+    'account_number',         NULLIF(btrim(ca.account_number), ''),
+    'bankgiro',               NULLIF(btrim(ca.bankgiro), ''),
+    'plusgiro',               NULLIF(btrim(ca.plusgiro), ''),
+    'swish',                  NULLIF(btrim(ca.swish), ''),
+    'iban',                   NULLIF(upper(regexp_replace(ca.payee_iban, '\s', '', 'g')), ''),
+    'bic',                    NULLIF(upper(regexp_replace(ca.bic, '\s', '', 'g')), ''),
+    'bank_code',              NULLIF(regexp_replace(ca.bank_code, '\s', '', 'g'), ''),
+    'foreign_account_number', NULLIF(regexp_replace(ca.foreign_account_number, '\s', '', 'g'), '')
+  ))
+  FROM public.cash_accounts ca
+  WHERE ca.id = p_cash_account_id;
+$$;
+
 -- fortknox: function cash_accounts_payee_admin_only
 CREATE FUNCTION public.cash_accounts_payee_admin_only() RETURNS trigger
     LANGUAGE plpgsql
@@ -666,6 +687,44 @@ BEGIN
 END;
 $$;
 
+-- fortknox: function log_committed_at_override
+CREATE FUNCTION public.log_committed_at_override(p_entry public.journal_entries, p_jwt_role text) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  -- clock_timestamp(), not now(): the seeding flows post many entries inside
+  -- one transaction, and now() would stamp every override with the
+  -- transaction start instead of the moment it actually happened.
+  v_wall_clock timestamptz := clock_timestamp();
+BEGIN
+  INSERT INTO public.audit_log (
+    user_id, company_id, action, table_name, record_id, actor_id,
+    old_state, new_state, description, actor_type, actor_label
+  )
+  VALUES (
+    COALESCE(app.current_user_id(), p_entry.user_id),
+    p_entry.company_id,
+    'COMMITTED_AT_OVERRIDE',
+    'journal_entries',
+    p_entry.id,
+    COALESCE(app.current_user_id(), p_entry.user_id),
+    NULL,
+    jsonb_build_object(
+      'preset_committed_at', p_entry.committed_at,
+      'wall_clock', v_wall_clock,
+      'jwt_role', COALESCE(NULLIF(p_jwt_role, ''), 'none')
+    ),
+    format(
+      'Preserved preset committed_at %s on draft-to-posted; wall clock %s (jwt role: %s)',
+      p_entry.committed_at, v_wall_clock, COALESCE(NULLIF(p_jwt_role, ''), 'none')
+    ),
+    COALESCE(app.actor_type(), 'system'),
+    app.actor_label()
+  );
+END;
+$$;
+
 -- fortknox: function mark_company_pays_salaries_on_booked_run
 CREATE FUNCTION public.mark_company_pays_salaries_on_booked_run() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
@@ -678,6 +737,63 @@ BEGIN
   WHERE company_id = NEW.company_id
     AND (pays_salaries = false OR employer_registered IS NULL);
   RETURN NEW;
+END;
+$$;
+
+-- fortknox: function mirror_invoice_payee_defaults
+CREATE FUNCTION public.mirror_invoice_payee_defaults(p_company_id uuid, p_drop_currency text DEFAULT NULL::text) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+DECLARE
+  v_map jsonb;
+  v_sek jsonb;
+  v_write_legacy boolean;
+BEGIN
+  SELECT COALESCE(cs.invoice_payment_accounts, '{}'::jsonb)
+    INTO v_map
+    FROM public.company_settings cs
+   WHERE cs.company_id = p_company_id;
+  IF NOT FOUND THEN
+    RETURN;
+  END IF;
+
+  IF p_drop_currency IS NOT NULL THEN
+    v_map := v_map - p_drop_currency;
+  END IF;
+
+  SELECT COALESCE(v_map || jsonb_object_agg(d.currency, public.cash_account_payee_json(d.cash_account_id)), v_map)
+    INTO v_map
+    FROM public.invoice_payee_defaults d
+   WHERE d.company_id = p_company_id;
+
+  v_write_legacy := (v_map ? 'SEK') OR p_drop_currency = 'SEK';
+  v_sek := v_map -> 'SEK';
+
+  UPDATE public.company_settings cs
+     SET invoice_payment_accounts = v_map,
+         bank_name       = CASE WHEN v_write_legacy THEN v_sek ->> 'bank_name'       ELSE cs.bank_name END,
+         clearing_number = CASE WHEN v_write_legacy THEN v_sek ->> 'clearing_number' ELSE cs.clearing_number END,
+         account_number  = CASE WHEN v_write_legacy THEN v_sek ->> 'account_number'  ELSE cs.account_number END,
+         bankgiro        = CASE WHEN v_write_legacy THEN v_sek ->> 'bankgiro'        ELSE cs.bankgiro END,
+         plusgiro        = CASE WHEN v_write_legacy THEN v_sek ->> 'plusgiro'        ELSE cs.plusgiro END,
+         swish           = CASE WHEN v_write_legacy THEN v_sek ->> 'swish'           ELSE cs.swish END,
+         iban            = CASE WHEN v_write_legacy THEN v_sek ->> 'iban'            ELSE cs.iban END,
+         bic             = CASE WHEN v_write_legacy THEN v_sek ->> 'bic'             ELSE cs.bic END
+   WHERE cs.company_id = p_company_id
+     AND (
+       cs.invoice_payment_accounts IS DISTINCT FROM v_map
+       OR (v_write_legacy AND (
+         cs.bank_name       IS DISTINCT FROM (v_sek ->> 'bank_name')
+         OR cs.clearing_number IS DISTINCT FROM (v_sek ->> 'clearing_number')
+         OR cs.account_number  IS DISTINCT FROM (v_sek ->> 'account_number')
+         OR cs.bankgiro        IS DISTINCT FROM (v_sek ->> 'bankgiro')
+         OR cs.plusgiro        IS DISTINCT FROM (v_sek ->> 'plusgiro')
+         OR cs.swish           IS DISTINCT FROM (v_sek ->> 'swish')
+         OR cs.iban            IS DISTINCT FROM (v_sek ->> 'iban')
+         OR cs.bic             IS DISTINCT FROM (v_sek ->> 'bic')
+       ))
+     );
 END;
 $$;
 
@@ -729,6 +845,75 @@ BEGIN
       error = EXCLUDED.error,started_at = coalesce(operations.started_at,EXCLUDED.started_at),completed_at = EXCLUDED.completed_at
     WHERE operations.status NOT IN ('succeeded','failed','cancelled');
   RETURN NEW;
+END;
+$$;
+
+-- fortknox: function refresh_sales_order_completion
+CREATE FUNCTION public.refresh_sales_order_completion(p_order_id uuid) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+DECLARE
+  v_company uuid;
+  v_trusted boolean;
+  v_has_lines boolean;
+  v_open_lines boolean;
+  v_complete boolean;
+BEGIN
+  IF p_order_id IS NULL THEN
+    RETURN;
+  END IF;
+
+  -- Callable by authenticated (the confirm transition invokes it directly),
+  -- so it carries the same fail-closed membership gate as the numbering
+  -- RPCs. Trigger invocations run under the DML user's claims (a member's)
+  -- or under a trusted no-claims connection.
+  SELECT company_id INTO v_company FROM public.sales_orders WHERE id = p_order_id;
+  IF v_company IS NULL THEN
+    RETURN;
+  END IF;
+  v_trusted := app.current_user_id() IS NULL
+    AND (
+      COALESCE((CASE WHEN app.current_user_id() IS NOT NULL THEN 'authenticated' END), '') = 'service_role'
+      OR ((CASE WHEN app.current_user_id() IS NOT NULL THEN 'authenticated' END) IS NULL AND session_user <> 'authenticator')
+    );
+  IF NOT v_trusted AND NOT EXISTS (
+    SELECT 1 FROM public.company_members
+    WHERE user_id = app.current_user_id() AND company_id = v_company
+  ) THEN
+    RAISE EXCEPTION 'unauthorized: caller is not a member of company %', v_company
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT EXISTS (
+    SELECT 1 FROM public.sales_order_items soi
+    WHERE soi.sales_order_id = p_order_id AND soi.line_type = 'product' AND soi.quantity > 0
+  ) INTO v_has_lines;
+
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.sales_order_items soi
+    WHERE soi.sales_order_id = p_order_id
+      AND soi.line_type = 'product'
+      AND soi.quantity > 0
+      AND soi.quantity > (
+        SELECT COALESCE(SUM(ii.quantity), 0)
+        FROM public.invoice_items ii
+        JOIN public.invoices i ON i.id = ii.invoice_id
+        WHERE ii.sales_order_item_id = soi.id
+          AND i.status NOT IN ('cancelled', 'credited')
+          AND i.credited_invoice_id IS NULL
+      )
+  ) INTO v_open_lines;
+
+  v_complete := v_has_lines AND NOT v_open_lines;
+
+  UPDATE public.sales_orders so
+  SET status = CASE WHEN v_complete THEN 'completed' ELSE 'confirmed' END,
+      completed_at = CASE WHEN v_complete THEN COALESCE(so.completed_at, now()) ELSE NULL END
+  WHERE so.id = p_order_id
+    AND so.status IN ('confirmed', 'completed')
+    AND so.status IS DISTINCT FROM (CASE WHEN v_complete THEN 'completed' ELSE 'confirmed' END);
 END;
 $$;
 
@@ -884,6 +1069,340 @@ BEGIN
 END;
 $$;
 
+-- fortknox: function revise_provider_credentials
+CREATE FUNCTION public.revise_provider_credentials() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'public'
+    AS $$
+BEGIN
+  IF (NEW.access_token,NEW.refresh_token,NEW.token_expires_at,NEW.provider_company_id,NEW.scopes)
+    IS DISTINCT FROM (OLD.access_token,OLD.refresh_token,OLD.token_expires_at,OLD.provider_company_id,OLD.scopes) THEN
+    NEW.credential_revision:=gen_random_uuid();
+  ELSE
+    NEW.credential_revision:=OLD.credential_revision;
+  END IF;
+  RETURN NEW;
+END $$;
+
+-- fortknox: function revoke_api_key_on_emptied_allowlist
+CREATE FUNCTION public.revoke_api_key_on_emptied_allowlist() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.companies c WHERE c.id = OLD.company_id) THEN
+    RETURN NULL;  -- explicit allowlist edit, company still exists: not ours
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.api_key_companies akc WHERE akc.api_key_id = OLD.api_key_id
+  ) THEN
+    RETURN NULL;  -- still restricted to the remaining companies
+  END IF;
+
+  UPDATE public.api_keys
+     SET revoked_at = now()
+   WHERE id = OLD.api_key_id
+     AND revoked_at IS NULL;
+
+  RETURN NULL;
+END;
+$$;
+
+-- fortknox: function salary_runs_payslip_sections_write_once
+CREATE FUNCTION public.salary_runs_payslip_sections_write_once() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+BEGIN
+  IF OLD.payslip_sections_issued_at IS NOT NULL AND (
+       NEW.payslip_sections_issued_at IS DISTINCT FROM OLD.payslip_sections_issued_at
+    OR NEW.payslip_show_employer_cost IS DISTINCT FROM OLD.payslip_show_employer_cost
+    OR NEW.payslip_show_breakdown IS DISTINCT FROM OLD.payslip_show_breakdown
+  ) THEN
+    RAISE EXCEPTION 'The payslip sections of salary run % were fixed when its payslips were issued and cannot change', OLD.id
+      USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+-- fortknox: function sales_order_completion_from_invoice_items
+CREATE FUNCTION public.sales_order_completion_from_invoice_items() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+DECLARE
+  v_item uuid;
+  v_order uuid;
+BEGIN
+  v_item := COALESCE(NEW.sales_order_item_id, OLD.sales_order_item_id);
+  IF v_item IS NULL THEN
+    RETURN NULL;
+  END IF;
+  SELECT sales_order_id INTO v_order FROM public.sales_order_items WHERE id = v_item;
+  PERFORM public.refresh_sales_order_completion(v_order);
+  -- A re-link from one order line to another refreshes both orders.
+  IF TG_OP = 'UPDATE' AND NEW.sales_order_item_id IS DISTINCT FROM OLD.sales_order_item_id
+     AND OLD.sales_order_item_id IS NOT NULL THEN
+    SELECT sales_order_id INTO v_order FROM public.sales_order_items WHERE id = OLD.sales_order_item_id;
+    PERFORM public.refresh_sales_order_completion(v_order);
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+-- fortknox: function sales_order_completion_from_invoice_status
+CREATE FUNCTION public.sales_order_completion_from_invoice_status() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+BEGIN
+  IF NEW.status IS DISTINCT FROM OLD.status THEN
+    -- Resolve the affected orders through the LINE links, not the header
+    -- back-pointer, so a hand-linked line on an invoice without
+    -- sales_order_id still keeps its order's completion honest.
+    PERFORM public.refresh_sales_order_completion(o.sales_order_id)
+    FROM (
+      SELECT DISTINCT soi.sales_order_id
+      FROM public.invoice_items ii
+      JOIN public.sales_order_items soi ON soi.id = ii.sales_order_item_id
+      WHERE ii.invoice_id = NEW.id
+    ) o;
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+-- fortknox: function sales_order_completion_from_order_items
+CREATE FUNCTION public.sales_order_completion_from_order_items() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+BEGIN
+  PERFORM public.refresh_sales_order_completion(COALESCE(NEW.sales_order_id, OLD.sales_order_id));
+  RETURN NULL;
+END;
+$$;
+
+-- fortknox: function seed_byra_team_multi_user
+CREATE FUNCTION public.seed_byra_team_multi_user() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+BEGIN
+  IF NEW.kind = 'byra' THEN
+    INSERT INTO public.capability_grants (team_id, capability_key, source, expires_at, metadata)
+    VALUES (NEW.id, 'multi_user', 'manual', NULL, jsonb_build_object('reason', 'byra_team_default'))
+    ON CONFLICT (company_id, team_id, capability_key, source) DO NOTHING;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+-- fortknox: function seed_trial_capability_grants
+CREATE FUNCTION public.seed_trial_capability_grants() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+BEGIN
+  -- Byrå-team companies are covered by the team's agreement (WL-10):
+  -- no company-scoped trial, so no trial-expiry noise toward byrå clients.
+  IF NEW.team_id IS NOT NULL AND EXISTS (
+    SELECT 1 FROM public.teams t
+    WHERE t.id = NEW.team_id
+      AND t.kind = 'byra'
+  ) THEN
+    RETURN NEW;
+  END IF;
+
+  -- Full PAID set as of 20260909100300; keep this VALUES list in step with
+  -- lib/entitlements/keys.ts PAID_CAPABILITIES whenever a key is added.
+  INSERT INTO public.capability_grants (company_id, capability_key, source, expires_at)
+  SELECT NEW.id, k.key, 'trial', NEW.created_at + interval '30 days'
+  FROM (VALUES
+    ('ai'),
+    ('bank_sync'),
+    ('skatteverket'),
+    ('email_send'),
+    ('stripe_payments'),
+    ('woocommerce_sync'),
+    ('shopify_sync'),
+    ('zettle_sync'),
+    ('multi_user')
+  ) AS k(key)
+  ON CONFLICT (company_id, team_id, capability_key, source) DO NOTHING;
+  RETURN NEW;
+END;
+$$;
+
+-- fortknox: function serialize_annual_report_signature_signing
+CREATE FUNCTION public.serialize_annual_report_signature_signing() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF NEW.status = 'signed'
+     AND OLD.status IS DISTINCT FROM 'signed'
+     AND NEW.annual_report_version_id IS NOT NULL THEN
+    PERFORM pg_advisory_xact_lock(
+      hashtextextended(NEW.annual_report_version_id::text, 0)
+    );
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+-- fortknox: function set_committed_at
+CREATE FUNCTION public.set_committed_at() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_jwt_role text;
+BEGIN
+  IF OLD.status = 'draft' AND NEW.status = 'posted' THEN
+    v_jwt_role := coalesce(
+      (CASE WHEN app.current_user_id() IS NOT NULL THEN jsonb_build_object('sub', app.current_user_id(), 'role', 'authenticated', 'is_anonymous', false) END) ->> 'role',
+      (CASE WHEN app.current_user_id() IS NOT NULL THEN 'authenticated' END),
+      ''
+    );
+    IF NEW.committed_at IS NULL
+       OR NOT (v_jwt_role = '' OR v_jwt_role = 'service_role') THEN
+      NEW.committed_at := now();
+    ELSE
+      -- Trusted writer keeps its preset value: durable trace of the override.
+      PERFORM public.log_committed_at_override(NEW, v_jwt_role);
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+-- fortknox: function set_known_default_vat_rate
+CREATE FUNCTION public.set_known_default_vat_rate() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'public'
+    AS $$
+BEGIN
+  IF NEW.default_vat_rate IS NULL THEN
+    NEW.default_vat_rate := CASE NEW.account_number
+      WHEN '3001' THEN 0.25
+      WHEN '3002' THEN 0.12
+      WHEN '3003' THEN 0.06
+      WHEN '3004' THEN 0     -- momsfri forsaljning
+      WHEN '3740' THEN 0     -- oresavrundning, never carries moms
+      ELSE NULL
+    END;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+-- fortknox: function stamp_journal_entry_committed_by
+CREATE FUNCTION public.stamp_journal_entry_committed_by() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'public'
+    AS $$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    -- Only a trusted writer can insert a non-draft (enforce_journal_entry_insert_shape).
+    IF NEW.status = 'draft' THEN
+      NEW.committed_by := NULL;
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  IF OLD.status = 'draft' THEN
+    IF NEW.status = 'posted' THEN
+      -- Same trust split as commit_journal_entry: a JWT caller is app.current_user_id(),
+      -- a trusted backend posts on behalf of the entry's user.
+      IF public.jwt_caller_is_end_user() THEN
+        NEW.committed_by := app.current_user_id();
+      ELSE
+        NEW.committed_by := coalesce(app.current_user_id(), NEW.user_id);
+      END IF;
+    ELSE
+      NEW.committed_by := NULL;
+    END IF;
+  ELSE
+    NEW.committed_by := OLD.committed_by;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+-- fortknox: function strip_inbound_mail_pii_from_processing_history
+CREATE FUNCTION public.strip_inbound_mail_pii_from_processing_history() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog', 'public'
+    AS $$
+BEGIN
+  IF NEW.event_type IN ('RateLimitedDropped', 'AttachmentsTruncated', 'InboundMailReceived')
+     AND jsonb_typeof(NEW.payload) = 'object'
+  THEN
+    NEW.payload := NEW.payload - 'from' - 'subject' - 'recipients' - 'to';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+-- fortknox: function sync_team_member_to_companies
+CREATE FUNCTION public.sync_team_member_to_companies() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_company_role text;
+BEGIN
+  v_company_role := CASE
+    WHEN NEW.role IN ('owner', 'admin') THEN 'admin'
+    ELSE 'member'
+  END;
+
+  INSERT INTO public.company_members (company_id, user_id, role, source)
+  SELECT company.id, NEW.user_id, v_company_role, 'team'
+  FROM public.companies company
+  WHERE company.team_id = NEW.team_id
+    AND company.archived_at IS NULL
+  ON CONFLICT (company_id, user_id) DO NOTHING;
+
+  RETURN NEW;
+END;
+$$;
+
+-- fortknox: function trg_mirror_invoice_payee_defaults
+CREATE FUNCTION public.trg_mirror_invoice_payee_defaults() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+BEGIN
+  -- An account revoked as payee stops being a default (the defaults DELETE
+  -- trigger then drops that currency from the map). invoice_payee is
+  -- admin-only (cash_accounts_payee_admin_only), so this cannot be reached
+  -- by a member; enabled is member-level and deliberately does not revoke.
+  -- The field read sits in its own branch: plpgsql resolves NEW.<field> per
+  -- expression, and this function also fires for invoice_payee_defaults
+  -- rows, which have no invoice_payee column.
+  IF TG_TABLE_NAME = 'cash_accounts' THEN
+    IF TG_OP = 'UPDATE' AND NEW.invoice_payee = false AND OLD.invoice_payee = true THEN
+      DELETE FROM public.invoice_payee_defaults WHERE cash_account_id = NEW.id;
+    END IF;
+  END IF;
+  IF TG_TABLE_NAME = 'invoice_payee_defaults' THEN
+    IF TG_OP = 'DELETE' THEN
+      PERFORM public.mirror_invoice_payee_defaults(OLD.company_id, OLD.currency);
+    ELSIF TG_OP = 'UPDATE' AND OLD.currency IS DISTINCT FROM NEW.currency THEN
+      PERFORM public.mirror_invoice_payee_defaults(NEW.company_id, OLD.currency);
+    ELSE
+      PERFORM public.mirror_invoice_payee_defaults(NEW.company_id);
+    END IF;
+  ELSE
+    PERFORM public.mirror_invoice_payee_defaults(NEW.company_id);
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
 -- fortknox: function user_is_company_admin
 CREATE FUNCTION public.user_is_company_admin(p_company_id uuid) RETURNS boolean
     LANGUAGE sql STABLE SECURITY DEFINER
@@ -896,6 +1415,38 @@ CREATE FUNCTION public.user_is_company_admin(p_company_id uuid) RETURNS boolean
       AND cm.role IN ('owner', 'admin')
   );
 $$;
+
+-- fortknox: function woocommerce_browser_confirmation_server_only
+CREATE FUNCTION public.woocommerce_browser_confirmation_server_only() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'public'
+    AS $$
+BEGIN
+  IF NOT public.jwt_caller_is_end_user() OR pg_trigger_depth() > 1 THEN
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'INSERT' AND NEW.browser_confirmed_at IS NOT NULL THEN
+    RAISE EXCEPTION 'browser_confirmed_at is written by the server only'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+
+  IF TG_OP = 'UPDATE' AND NEW.browser_confirmed_at IS DISTINCT FROM OLD.browser_confirmed_at THEN
+    RAISE EXCEPTION 'browser_confirmed_at is written by the server only'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+
+  IF NEW.status = 'active' AND (TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM 'active') THEN
+    RAISE EXCEPTION 'woocommerce_connections are activated by the server only'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+-- fortknox: trigger woocommerce_connections.ab_browser_confirmation_server_only
+CREATE TRIGGER ab_browser_confirmation_server_only BEFORE INSERT OR UPDATE ON public.woocommerce_connections FOR EACH ROW EXECUTE FUNCTION public.woocommerce_browser_confirmation_server_only();
 
 -- fortknox: trigger agent_atom_registry.agent_atom_registry_keep_withdrawal
 CREATE TRIGGER agent_atom_registry_keep_withdrawal BEFORE UPDATE ON public.agent_atom_registry FOR EACH ROW WHEN ((old.tier = 'community'::text)) EXECUTE FUNCTION public.keep_community_withdrawal();
@@ -936,8 +1487,20 @@ CREATE TRIGGER invoices_derive_remaining_amount BEFORE INSERT ON public.invoices
 -- fortknox: trigger journal_entries.journal_entries_clear_je_suggestions_on_reversal
 CREATE TRIGGER journal_entries_clear_je_suggestions_on_reversal AFTER UPDATE OF status ON public.journal_entries FOR EACH ROW WHEN (((new.status = 'reversed'::text) AND (old.status IS DISTINCT FROM 'reversed'::text))) EXECUTE FUNCTION public.clear_je_suggestions_on_reversal();
 
+-- fortknox: trigger cash_accounts.mirror_invoice_payee_defaults_on_cash_account
+CREATE TRIGGER mirror_invoice_payee_defaults_on_cash_account AFTER UPDATE ON public.cash_accounts FOR EACH ROW WHEN (((old.bank_name IS DISTINCT FROM new.bank_name) OR (old.clearing_number IS DISTINCT FROM new.clearing_number) OR (old.account_number IS DISTINCT FROM new.account_number) OR (old.bankgiro IS DISTINCT FROM new.bankgiro) OR (old.plusgiro IS DISTINCT FROM new.plusgiro) OR (old.swish IS DISTINCT FROM new.swish) OR (old.payee_iban IS DISTINCT FROM new.payee_iban) OR (old.bic IS DISTINCT FROM new.bic) OR (old.bank_code IS DISTINCT FROM new.bank_code) OR (old.foreign_account_number IS DISTINCT FROM new.foreign_account_number) OR (old.invoice_payee IS DISTINCT FROM new.invoice_payee))) EXECUTE FUNCTION public.trg_mirror_invoice_payee_defaults();
+
+-- fortknox: trigger invoice_payee_defaults.mirror_invoice_payee_defaults_on_defaults
+CREATE TRIGGER mirror_invoice_payee_defaults_on_defaults AFTER INSERT OR DELETE OR UPDATE ON public.invoice_payee_defaults FOR EACH ROW EXECUTE FUNCTION public.trg_mirror_invoice_payee_defaults();
+
+-- fortknox: trigger processing_history.processing_history_strip_inbound_mail_pii
+CREATE TRIGGER processing_history_strip_inbound_mail_pii BEFORE INSERT ON public.processing_history FOR EACH ROW EXECUTE FUNCTION public.strip_inbound_mail_pii_from_processing_history();
+
 -- fortknox: trigger sie_imports.project_sie_operation
 CREATE TRIGGER project_sie_operation AFTER INSERT OR UPDATE OF job_state, chunks_done, job_result, error_message ON public.sie_imports FOR EACH ROW EXECUTE FUNCTION public.project_sie_operation();
+
+-- fortknox: trigger provider_consent_tokens.provider_credentials_revision
+CREATE TRIGGER provider_credentials_revision BEFORE UPDATE ON public.provider_consent_tokens FOR EACH ROW EXECUTE FUNCTION public.revise_provider_credentials();
 
 -- fortknox: trigger journal_entries.release_rot_rut_settlement_on_reversal
 CREATE TRIGGER release_rot_rut_settlement_on_reversal AFTER UPDATE OF status ON public.journal_entries FOR EACH ROW WHEN (((new.status = 'reversed'::text) AND (old.status IS DISTINCT FROM 'reversed'::text))) EXECUTE FUNCTION public.release_rot_rut_settlement_on_reversal();
@@ -957,11 +1520,35 @@ CREATE TRIGGER salary_absence_days_assign_franvaro_specnum_update BEFORE UPDATE 
 -- fortknox: trigger salary_runs.salary_runs_booked_marks_employer
 CREATE TRIGGER salary_runs_booked_marks_employer AFTER INSERT OR UPDATE OF status ON public.salary_runs FOR EACH ROW WHEN ((new.status = 'booked'::text)) EXECUTE FUNCTION public.mark_company_pays_salaries_on_booked_run();
 
+-- fortknox: trigger salary_runs.salary_runs_payslip_sections_write_once
+CREATE TRIGGER salary_runs_payslip_sections_write_once BEFORE UPDATE OF payslip_sections_issued_at, payslip_show_employer_cost, payslip_show_breakdown ON public.salary_runs FOR EACH ROW EXECUTE FUNCTION public.salary_runs_payslip_sections_write_once();
+
+-- fortknox: trigger invoice_items.sales_order_completion_from_invoice_items
+CREATE TRIGGER sales_order_completion_from_invoice_items AFTER INSERT OR DELETE OR UPDATE ON public.invoice_items FOR EACH ROW EXECUTE FUNCTION public.sales_order_completion_from_invoice_items();
+
+-- fortknox: trigger invoices.sales_order_completion_from_invoice_status
+CREATE TRIGGER sales_order_completion_from_invoice_status AFTER UPDATE OF status ON public.invoices FOR EACH ROW EXECUTE FUNCTION public.sales_order_completion_from_invoice_status();
+
+-- fortknox: trigger sales_order_items.sales_order_completion_from_order_items
+CREATE TRIGGER sales_order_completion_from_order_items AFTER INSERT OR DELETE OR UPDATE OF quantity, line_type ON public.sales_order_items FOR EACH ROW EXECUTE FUNCTION public.sales_order_completion_from_order_items();
+
+-- fortknox: trigger arsredovisning_signature_requests.serialize_annual_report_signature_signing
+CREATE TRIGGER serialize_annual_report_signature_signing BEFORE UPDATE ON public.arsredovisning_signature_requests FOR EACH ROW EXECUTE FUNCTION public.serialize_annual_report_signature_signing();
+
+-- fortknox: trigger journal_entries.set_committed_at
+CREATE TRIGGER set_committed_at BEFORE UPDATE ON public.journal_entries FOR EACH ROW EXECUTE FUNCTION public.set_committed_at();
+
+-- fortknox: trigger journal_entries.stamp_journal_entry_committed_by
+CREATE TRIGGER stamp_journal_entry_committed_by BEFORE INSERT OR UPDATE ON public.journal_entries FOR EACH ROW EXECUTE FUNCTION public.stamp_journal_entry_committed_by();
+
 -- fortknox: trigger suppliers.suppliers_link_party
 CREATE TRIGGER suppliers_link_party BEFORE INSERT OR UPDATE OF party_id, name, org_number, supplier_type ON public.suppliers FOR EACH ROW EXECUTE FUNCTION public.link_party_on_role_write();
 
 -- fortknox: trigger team_members.team_member_sync_delete
 CREATE TRIGGER team_member_sync_delete BEFORE DELETE ON public.team_members FOR EACH ROW EXECUTE FUNCTION public.remove_team_member_from_companies();
+
+-- fortknox: trigger team_members.team_member_sync_insert
+CREATE TRIGGER team_member_sync_insert AFTER INSERT ON public.team_members FOR EACH ROW EXECUTE FUNCTION public.sync_team_member_to_companies();
 
 -- fortknox: trigger team_members.team_member_sync_role_update
 CREATE TRIGGER team_member_sync_role_update AFTER UPDATE OF role ON public.team_members FOR EACH ROW WHEN ((old.role IS DISTINCT FROM new.role)) EXECUTE FUNCTION public.resync_team_member_role_to_companies();
@@ -978,11 +1565,23 @@ CREATE TRIGGER transactions_clear_sibling_je_suggestions AFTER UPDATE OF journal
 -- fortknox: trigger transactions.transactions_release_when_verifikat_deleted
 CREATE TRIGGER transactions_release_when_verifikat_deleted AFTER UPDATE OF journal_entry_id ON public.transactions FOR EACH ROW WHEN (((old.journal_entry_id IS NOT NULL) AND (new.journal_entry_id IS NULL) AND (new.is_business IS TRUE))) EXECUTE FUNCTION public.release_bank_row_when_verifikat_deleted();
 
+-- fortknox: trigger api_key_companies.trg_api_key_companies_revoke_on_empty
+CREATE TRIGGER trg_api_key_companies_revoke_on_empty AFTER DELETE ON public.api_key_companies FOR EACH ROW EXECUTE FUNCTION public.revoke_api_key_on_emptied_allowlist();
+
 -- fortknox: trigger categorization_templates.trg_categorization_templates_sync_mode
 CREATE TRIGGER trg_categorization_templates_sync_mode BEFORE INSERT OR UPDATE ON public.categorization_templates FOR EACH ROW EXECUTE FUNCTION public.categorization_templates_sync_mode();
 
+-- fortknox: trigger chart_of_accounts.trg_chart_of_accounts_default_vat_rate
+CREATE TRIGGER trg_chart_of_accounts_default_vat_rate BEFORE INSERT ON public.chart_of_accounts FOR EACH ROW EXECUTE FUNCTION public.set_known_default_vat_rate();
+
 -- fortknox: trigger invoices.trg_invoices_quote_defaults
 CREATE TRIGGER trg_invoices_quote_defaults BEFORE INSERT OR UPDATE ON public.invoices FOR EACH ROW EXECUTE FUNCTION public.invoices_quote_defaults();
+
+-- fortknox: trigger teams.trg_seed_byra_team_multi_user
+CREATE TRIGGER trg_seed_byra_team_multi_user AFTER INSERT OR UPDATE OF kind ON public.teams FOR EACH ROW EXECUTE FUNCTION public.seed_byra_team_multi_user();
+
+-- fortknox: trigger companies.trg_seed_trial_capability_grants
+CREATE TRIGGER trg_seed_trial_capability_grants AFTER INSERT ON public.companies FOR EACH ROW EXECUTE FUNCTION public.seed_trial_capability_grants();
 
 -- fortknox: trigger sie_imports.zz_sie_next_period_review
 CREATE TRIGGER zz_sie_next_period_review BEFORE UPDATE OF job_state ON public.sie_imports FOR EACH ROW EXECUTE FUNCTION public.flag_sie_next_period_review();

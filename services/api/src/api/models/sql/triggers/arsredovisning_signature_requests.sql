@@ -12,4 +12,6 @@ CREATE TRIGGER enforce_signed_signature_request_immutability BEFORE UPDATE ON pu
 
 CREATE TRIGGER invalidate_annual_report_signer_roster_confirmation AFTER INSERT OR DELETE OR UPDATE ON public.arsredovisning_signature_requests FOR EACH ROW EXECUTE FUNCTION public.invalidate_annual_report_signer_roster_confirmation();
 
+CREATE TRIGGER serialize_annual_report_signature_signing BEFORE UPDATE ON public.arsredovisning_signature_requests FOR EACH ROW EXECUTE FUNCTION public.serialize_annual_report_signature_signing();
+
 CREATE TRIGGER validate_arsredovisning_signature_version_links BEFORE INSERT OR UPDATE ON public.arsredovisning_signature_requests FOR EACH ROW EXECUTE FUNCTION public.validate_annual_report_company_links();

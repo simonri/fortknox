@@ -10,6 +10,8 @@ CREATE TRIGGER invoices_updated_at BEFORE UPDATE ON public.invoices FOR EACH ROW
 
 CREATE TRIGGER release_webshop_order_on_invoice_cancel AFTER UPDATE OF status ON public.invoices FOR EACH ROW WHEN (((new.status = 'cancelled'::text) AND (old.status IS DISTINCT FROM 'cancelled'::text))) EXECUTE FUNCTION public.release_webshop_order_on_invoice_cancel();
 
+CREATE TRIGGER sales_order_completion_from_invoice_status AFTER UPDATE OF status ON public.invoices FOR EACH ROW EXECUTE FUNCTION public.sales_order_completion_from_invoice_status();
+
 CREATE TRIGGER trg_invoices_converted_source_guard BEFORE INSERT OR UPDATE OF status, converted_from_id ON public.invoices FOR EACH ROW EXECUTE FUNCTION public.invoices_converted_source_guard();
 
 CREATE TRIGGER trg_invoices_quote_decision_guard BEFORE UPDATE OF quote_status ON public.invoices FOR EACH ROW EXECUTE FUNCTION public.invoices_quote_decision_guard();

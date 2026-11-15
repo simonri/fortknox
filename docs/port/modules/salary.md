@@ -34,9 +34,8 @@ Employees, payroll config, tax tables, salary runs lifecycle, line items, paysli
 ## DB objects by disposition
 
 - follows_function: 40
-- python_or_sql_review: 1
 - python_service: 1
-- sql_integrity: 3
+- sql_integrity: 4
 - sqlalchemy_model: 15
 - sqlalchemy_model+seed: 1
 - tenancy_scope_test: 48
