@@ -161,6 +161,9 @@ class Settings(BaseSettings):
   # Shared secret for a scheduler that still calls in over HTTP (Accounted's CRON_SECRET, api.auth.cron); the
   # APScheduler/Dramatiq crons do not use it.
   CRON_SECRET: str = ""
+  # Standard Webhooks secret ("v1,whsec_<base64>") the auth-mail sender signs POST /auth/email-hook with (Accounted's
+  # SUPABASE_SEND_EMAIL_HOOK_SECRET; in Fortknox the Auth0 custom email provider Action). Empty: the hook answers 500.
+  AUTH_EMAIL_HOOK_SECRET: str = ""
   # Session idle/absolute timeouts (api.auth.session_timeout; Accounted's NEXT_PUBLIC_SESSION_* and
   # SESSION_TIMEOUT_SECRET). Kept as raw strings and parsed per call, as Accounted read process.env: a garbage value
   # falls back to the default. Empty secret: the timeout state is never persisted, so the feature is off.

@@ -137,9 +137,9 @@ tests,src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,done,"apps/
 files,src/app/api/account/email/route.ts,todo,secure email change: Auth0 changes the address at once where GoTrue waited for both confirmations; needs a pending-change design (claim_email_change_request is channels') before porting
 files,src/app/api/account/email/__tests__/route.test.ts,todo,with account/email
 tests,src/app/api/account/email/__tests__/route.test.ts,todo,with account/email
-files,src/app/api/auth/email-hook/route.ts,todo,"GoTrue flow; Auth0 Universal Login (PLAN 4.4) takes the sign-in itself, the surviving behavior needs an Auth0 Action -> API endpoint design: can become the endpoint an Auth0 custom email provider Action posts to (platform has the auth templates and Standard Webhooks)"
-files,src/app/api/auth/email-hook/__tests__/route.test.ts,todo,with the email hook
-tests,src/app/api/auth/email-hook/__tests__/route.test.ts,todo,with the email hook
+files,src/app/api/auth/email-hook/route.ts,done,"services/api/src/api/auth/email_hook.py POST /auth/email-hook (GoTrue's Send Email payload, Standard Webhooks under FORTKNOX_AUTH_EMAIL_HOOK_SECRET, posted by the Auth0 custom email provider Action; platform's auth templates and brand sender)"
+files,src/app/api/auth/email-hook/__tests__/route.test.ts,done,"services/api/src/api/tests/auth/test_email_hook.py; cases 17/17 (the it.each over untrusted destinations as one parametrized case; mail service as a recorder, tenancy's brand registry as a double)"
+tests,src/app/api/auth/email-hook/__tests__/route.test.ts,done,"services/api/src/api/tests/auth/test_email_hook.py; cases 17/17 (the it.each over untrusted destinations as one parametrized case; mail service as a recorder, tenancy's brand registry as a double)"
 files,src/app/api/auth/password-reset/route.ts,done,"services/api/src/api/auth/signup.py POST /auth/password-reset (Auth0 /dbconnections/change_password through api.auth.identity, Turnstile verified server-side, tenancy's buildPasswordResetRedirectTo)"
 files,src/app/api/auth/password-reset/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_signup_routes.py; cases 5/5
 tests,src/app/api/auth/password-reset/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_signup_routes.py; cases 5/5
@@ -171,3 +171,4 @@ files,src/lib/auth/rate-limit-http.ts,done,services/api/src/api/auth/rate_limit_
 files,src/lib/auth/brand-signup-gate.ts,done,services/api/src/api/auth/brand_signup_gate.py (tenancy's brand resolution stubs; ported early by auth.api.01)
 routes,src/app/api/auth/signup/route.ts,done,services/api/src/api/auth/signup.py POST /auth/signup
 routes,src/app/api/auth/password-reset/route.ts,done,services/api/src/api/auth/signup.py POST /auth/password-reset
+routes,src/app/api/auth/email-hook/route.ts,done,services/api/src/api/auth/email_hook.py POST /auth/email-hook
