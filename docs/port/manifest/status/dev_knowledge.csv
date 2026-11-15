@@ -1,3 +1,36 @@
 table,key,status,notes
 files,src/README.md,done,services/api/src/api/README.md (rewritten for the Python package layout)
 chunks,dev_knowledge.api.01,done,
+files,.claude/skills/gdpr-cicd-compliance/SKILL.md,done,.claude/skills/gdpr-cicd-compliance/SKILL.md (verbatim copy)
+files,.claude/skills/gdpr-cicd-compliance/references/agentic-prompts.md,done,.claude/skills/gdpr-cicd-compliance/references/agentic-prompts.md (verbatim copy)
+files,.claude/skills/gdpr-cicd-compliance/references/breach-notification.md,done,.claude/skills/gdpr-cicd-compliance/references/breach-notification.md (verbatim copy)
+files,.claude/skills/gdpr-cicd-compliance/references/canonical-documents.md,done,.claude/skills/gdpr-cicd-compliance/references/canonical-documents.md (verbatim copy)
+files,.claude/skills/gdpr-cicd-compliance/references/cross-framework-mapping.md,done,.claude/skills/gdpr-cicd-compliance/references/cross-framework-mapping.md (verbatim copy)
+files,.claude/skills/gdpr-cicd-compliance/references/dsar-api-patterns.md,done,.claude/skills/gdpr-cicd-compliance/references/dsar-api-patterns.md (verbatim copy)
+files,.claude/skills/gdpr-cicd-compliance/references/gdpr-articles.md,done,.claude/skills/gdpr-cicd-compliance/references/gdpr-articles.md (verbatim copy)
+files,.claude/skills/gdpr-cicd-compliance/references/limitations.md,done,.claude/skills/gdpr-cicd-compliance/references/limitations.md (verbatim copy)
+files,.claude/skills/gdpr-cicd-compliance/references/tool-orchestration.md,done,.claude/skills/gdpr-cicd-compliance/references/tool-orchestration.md (verbatim copy)
+files,.claude/skills/gdpr-cicd-compliance/references/transfers-schrems-ii.md,done,.claude/skills/gdpr-cicd-compliance/references/transfers-schrems-ii.md (verbatim copy)
+files,.claude/skills/gdpr-cicd-compliance/references/verification-tiers.md,done,.claude/skills/gdpr-cicd-compliance/references/verification-tiers.md (verbatim copy)
+files,.claude/skills/gdpr-cicd-compliance/references/violation-patterns.md,done,.claude/skills/gdpr-cicd-compliance/references/violation-patterns.md (verbatim copy)
+files,.claude/skills/industry/README.md,done,.claude/skills/industry/README.md (verbatim copy)
+files,.claude/skills/industry/bygg-hantverk/SKILL.md,done,.claude/skills/industry/bygg-hantverk/SKILL.md (verbatim copy)
+files,.claude/skills/industry/bygg-hantverk/references/kollektivavtal.md,done,.claude/skills/industry/bygg-hantverk/references/kollektivavtal.md (verbatim copy)
+files,.claude/skills/industry/bygg-hantverk/references/momsregler.md,done,.claude/skills/industry/bygg-hantverk/references/momsregler.md (verbatim copy)
+files,.claude/skills/industry/bygg-hantverk/references/pagaende-arbeten.md,done,.claude/skills/industry/bygg-hantverk/references/pagaende-arbeten.md (verbatim copy)
+files,.claude/skills/industry/bygg-hantverk/references/praxis.md,done,.claude/skills/industry/bygg-hantverk/references/praxis.md (verbatim copy)
+files,.claude/skills/industry/bygg-hantverk/references/rot-faktura-exempel.md,done,.claude/skills/industry/bygg-hantverk/references/rot-faktura-exempel.md (verbatim copy)
+files,.claude/skills/industry/e-handel/SKILL.md,done,.claude/skills/industry/e-handel/SKILL.md (verbatim copy)
+files,.claude/skills/industry/e-handel/references/dac7-rapportering.md,done,.claude/skills/industry/e-handel/references/dac7-rapportering.md (verbatim copy)
+files,.claude/skills/industry/e-handel/references/dropshipping-kedjetransaktioner.md,done,.claude/skills/industry/e-handel/references/dropshipping-kedjetransaktioner.md (verbatim copy)
+files,.claude/skills/industry/e-handel/references/kollektivavtal-lager-e-handel.md,done,.claude/skills/industry/e-handel/references/kollektivavtal-lager-e-handel.md (verbatim copy)
+files,.claude/skills/industry/e-handel/references/konsumentratt.md,done,.claude/skills/industry/e-handel/references/konsumentratt.md (verbatim copy)
+files,.claude/skills/create-extension/SKILL.md,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
+files,.claude/skills/create-extension/references/api-routes.md,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
+files,.claude/skills/create-extension/references/event-handlers.md,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
+files,.claude/skills/create-extension/references/extension-interface.md,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
+files,.claude/skills/create-extension/references/manifest-format.md,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
+files,.claude/skills/create-extension/references/services-patterns.md,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
+files,.claude/skills/create-extension/references/testing.md,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
+files,.claude/skills/create-extension/references/workspace-ui.md,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
+chunks,dev_knowledge.package.01,done,

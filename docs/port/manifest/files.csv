@@ -6567,38 +6567,38 @@ public/sw.template.js,asset,web,97,web_shell,web_shell.web.01,todo,
 .claude/rules/i18n.md,doc,knowledge,56,dev_knowledge,dev_knowledge.knowledge.01,todo,
 .claude/rules/legal-forms.md,doc,knowledge,26,dev_knowledge,dev_knowledge.knowledge.01,todo,
 .claude/rules/mcp-server.md,doc,knowledge,34,dev_knowledge,dev_knowledge.knowledge.01,todo,
-.claude/skills/create-extension/SKILL.md,skill,package,125,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/create-extension/references/api-routes.md,skill,package,93,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/create-extension/references/event-handlers.md,skill,package,75,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/create-extension/references/extension-interface.md,skill,package,105,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/create-extension/references/manifest-format.md,skill,package,62,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/create-extension/references/services-patterns.md,skill,package,48,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/create-extension/references/testing.md,skill,package,66,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/create-extension/references/workspace-ui.md,skill,package,59,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/gdpr-cicd-compliance/SKILL.md,skill,package,93,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/gdpr-cicd-compliance/references/agentic-prompts.md,skill,package,225,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/gdpr-cicd-compliance/references/breach-notification.md,skill,package,129,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/gdpr-cicd-compliance/references/canonical-documents.md,skill,package,150,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/gdpr-cicd-compliance/references/cross-framework-mapping.md,skill,package,59,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/gdpr-cicd-compliance/references/dsar-api-patterns.md,skill,package,145,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/gdpr-cicd-compliance/references/gdpr-articles.md,skill,package,125,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/gdpr-cicd-compliance/references/limitations.md,skill,package,118,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/gdpr-cicd-compliance/references/tool-orchestration.md,skill,package,133,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/gdpr-cicd-compliance/references/transfers-schrems-ii.md,skill,package,108,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/gdpr-cicd-compliance/references/verification-tiers.md,skill,package,113,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/gdpr-cicd-compliance/references/violation-patterns.md,skill,package,126,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/industry/README.md,skill,package,78,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/industry/bygg-hantverk/SKILL.md,skill,package,193,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/industry/bygg-hantverk/references/kollektivavtal.md,skill,package,79,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/industry/bygg-hantverk/references/momsregler.md,skill,package,83,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/industry/bygg-hantverk/references/pagaende-arbeten.md,skill,package,91,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/industry/bygg-hantverk/references/praxis.md,skill,package,73,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/industry/bygg-hantverk/references/rot-faktura-exempel.md,skill,package,69,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/industry/e-handel/SKILL.md,skill,package,214,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/industry/e-handel/references/dac7-rapportering.md,skill,package,96,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/industry/e-handel/references/dropshipping-kedjetransaktioner.md,skill,package,96,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/industry/e-handel/references/kollektivavtal-lager-e-handel.md,skill,package,99,dev_knowledge,dev_knowledge.package.01,todo,
-.claude/skills/industry/e-handel/references/konsumentratt.md,skill,package,167,dev_knowledge,dev_knowledge.package.01,todo,
+.claude/skills/create-extension/SKILL.md,skill,package,125,dev_knowledge,dev_knowledge.package.01,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
+.claude/skills/create-extension/references/api-routes.md,skill,package,93,dev_knowledge,dev_knowledge.package.01,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
+.claude/skills/create-extension/references/event-handlers.md,skill,package,75,dev_knowledge,dev_knowledge.package.01,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
+.claude/skills/create-extension/references/extension-interface.md,skill,package,105,dev_knowledge,dev_knowledge.package.01,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
+.claude/skills/create-extension/references/manifest-format.md,skill,package,62,dev_knowledge,dev_knowledge.package.01,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
+.claude/skills/create-extension/references/services-patterns.md,skill,package,48,dev_knowledge,dev_knowledge.package.01,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
+.claude/skills/create-extension/references/testing.md,skill,package,66,dev_knowledge,dev_knowledge.package.01,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
+.claude/skills/create-extension/references/workspace-ui.md,skill,package,59,dev_knowledge,dev_knowledge.package.01,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
+.claude/skills/gdpr-cicd-compliance/SKILL.md,skill,package,93,dev_knowledge,dev_knowledge.package.01,done,.claude/skills/gdpr-cicd-compliance/SKILL.md (verbatim copy)
+.claude/skills/gdpr-cicd-compliance/references/agentic-prompts.md,skill,package,225,dev_knowledge,dev_knowledge.package.01,done,.claude/skills/gdpr-cicd-compliance/references/agentic-prompts.md (verbatim copy)
+.claude/skills/gdpr-cicd-compliance/references/breach-notification.md,skill,package,129,dev_knowledge,dev_knowledge.package.01,done,.claude/skills/gdpr-cicd-compliance/references/breach-notification.md (verbatim copy)
+.claude/skills/gdpr-cicd-compliance/references/canonical-documents.md,skill,package,150,dev_knowledge,dev_knowledge.package.01,done,.claude/skills/gdpr-cicd-compliance/references/canonical-documents.md (verbatim copy)
+.claude/skills/gdpr-cicd-compliance/references/cross-framework-mapping.md,skill,package,59,dev_knowledge,dev_knowledge.package.01,done,.claude/skills/gdpr-cicd-compliance/references/cross-framework-mapping.md (verbatim copy)
+.claude/skills/gdpr-cicd-compliance/references/dsar-api-patterns.md,skill,package,145,dev_knowledge,dev_knowledge.package.01,done,.claude/skills/gdpr-cicd-compliance/references/dsar-api-patterns.md (verbatim copy)
+.claude/skills/gdpr-cicd-compliance/references/gdpr-articles.md,skill,package,125,dev_knowledge,dev_knowledge.package.01,done,.claude/skills/gdpr-cicd-compliance/references/gdpr-articles.md (verbatim copy)
+.claude/skills/gdpr-cicd-compliance/references/limitations.md,skill,package,118,dev_knowledge,dev_knowledge.package.01,done,.claude/skills/gdpr-cicd-compliance/references/limitations.md (verbatim copy)
+.claude/skills/gdpr-cicd-compliance/references/tool-orchestration.md,skill,package,133,dev_knowledge,dev_knowledge.package.01,done,.claude/skills/gdpr-cicd-compliance/references/tool-orchestration.md (verbatim copy)
+.claude/skills/gdpr-cicd-compliance/references/transfers-schrems-ii.md,skill,package,108,dev_knowledge,dev_knowledge.package.01,done,.claude/skills/gdpr-cicd-compliance/references/transfers-schrems-ii.md (verbatim copy)
+.claude/skills/gdpr-cicd-compliance/references/verification-tiers.md,skill,package,113,dev_knowledge,dev_knowledge.package.01,done,.claude/skills/gdpr-cicd-compliance/references/verification-tiers.md (verbatim copy)
+.claude/skills/gdpr-cicd-compliance/references/violation-patterns.md,skill,package,126,dev_knowledge,dev_knowledge.package.01,done,.claude/skills/gdpr-cicd-compliance/references/violation-patterns.md (verbatim copy)
+.claude/skills/industry/README.md,skill,package,78,dev_knowledge,dev_knowledge.package.01,done,.claude/skills/industry/README.md (verbatim copy)
+.claude/skills/industry/bygg-hantverk/SKILL.md,skill,package,193,dev_knowledge,dev_knowledge.package.01,done,.claude/skills/industry/bygg-hantverk/SKILL.md (verbatim copy)
+.claude/skills/industry/bygg-hantverk/references/kollektivavtal.md,skill,package,79,dev_knowledge,dev_knowledge.package.01,done,.claude/skills/industry/bygg-hantverk/references/kollektivavtal.md (verbatim copy)
+.claude/skills/industry/bygg-hantverk/references/momsregler.md,skill,package,83,dev_knowledge,dev_knowledge.package.01,done,.claude/skills/industry/bygg-hantverk/references/momsregler.md (verbatim copy)
+.claude/skills/industry/bygg-hantverk/references/pagaende-arbeten.md,skill,package,91,dev_knowledge,dev_knowledge.package.01,done,.claude/skills/industry/bygg-hantverk/references/pagaende-arbeten.md (verbatim copy)
+.claude/skills/industry/bygg-hantverk/references/praxis.md,skill,package,73,dev_knowledge,dev_knowledge.package.01,done,.claude/skills/industry/bygg-hantverk/references/praxis.md (verbatim copy)
+.claude/skills/industry/bygg-hantverk/references/rot-faktura-exempel.md,skill,package,69,dev_knowledge,dev_knowledge.package.01,done,.claude/skills/industry/bygg-hantverk/references/rot-faktura-exempel.md (verbatim copy)
+.claude/skills/industry/e-handel/SKILL.md,skill,package,214,dev_knowledge,dev_knowledge.package.01,done,.claude/skills/industry/e-handel/SKILL.md (verbatim copy)
+.claude/skills/industry/e-handel/references/dac7-rapportering.md,skill,package,96,dev_knowledge,dev_knowledge.package.01,done,.claude/skills/industry/e-handel/references/dac7-rapportering.md (verbatim copy)
+.claude/skills/industry/e-handel/references/dropshipping-kedjetransaktioner.md,skill,package,96,dev_knowledge,dev_knowledge.package.01,done,.claude/skills/industry/e-handel/references/dropshipping-kedjetransaktioner.md (verbatim copy)
+.claude/skills/industry/e-handel/references/kollektivavtal-lager-e-handel.md,skill,package,99,dev_knowledge,dev_knowledge.package.01,done,.claude/skills/industry/e-handel/references/kollektivavtal-lager-e-handel.md (verbatim copy)
+.claude/skills/industry/e-handel/references/konsumentratt.md,skill,package,167,dev_knowledge,dev_knowledge.package.01,done,.claude/skills/industry/e-handel/references/konsumentratt.md (verbatim copy)
 .claude/skills/industry/e-handel/references/marketplace-deemed-supplier.md,skill,package,97,dev_knowledge,dev_knowledge.package.02,todo,
 .claude/skills/industry/e-handel/references/oss-ioss-mekanik.md,skill,package,74,dev_knowledge,dev_knowledge.package.02,todo,
 .claude/skills/industry/e-handel/references/payment-providers.md,skill,package,108,dev_knowledge,dev_knowledge.package.02,todo,
