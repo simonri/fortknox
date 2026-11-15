@@ -88,6 +88,40 @@ class TestGetAuditTrail:
     assert (await client.get("/audit-trail", params={"page_size": "200"})).status_code == 200
 
   @pytest.mark.asyncio
+  @pytest.mark.parametrize(
+    ("params", "issue"),
+    [
+      # AuditTrailQuerySchema.safeParse in Node (zod 4.4.3, Accounted's lockfile).
+      ({"from_date": "2024-1-01"}, {"field": "from_date", "code": "invalid_format", "message": "Expected YYYY-MM-DD"}),
+      ({"page": "0"}, {"field": "page", "code": "too_small", "message": "Too small: expected number to be >=1"}),
+      ({"page": ""}, {"field": "page", "code": "too_small", "message": "Too small: expected number to be >=1"}),
+      ({"page": "0.5"}, {"field": "page", "code": "invalid_type", "message": "Invalid input: expected int, received number"}),
+      ({"page": "abc"}, {"field": "page", "code": "invalid_type", "message": "Invalid input: expected number, received NaN"}),
+      ({"page": "Infinity"}, {"field": "page", "code": "invalid_type", "message": "Invalid input: expected number, received number"}),
+      ({"page": "-Infinity"}, {"field": "page", "code": "invalid_type", "message": "Invalid input: expected number, received number"}),
+      ({"page": "1e400"}, {"field": "page", "code": "invalid_type", "message": "Invalid input: expected number, received number"}),
+      ({"page_size": "201"}, {"field": "page_size", "code": "too_big", "message": "Too big: expected number to be <=200"}),
+      ({"page_size": "0"}, {"field": "page_size", "code": "too_small", "message": "Too small: expected number to be >=1"}),
+      ({"table_name": ""}, {"field": "table_name", "code": "too_small", "message": "Too small: expected string to have >=1 characters"}),
+    ],
+  )
+  async def test_reports_zods_issue_for_each_bad_filter(
+    self, client: httpx.AsyncClient, audit: FakeAudit, params: dict[str, str], issue: dict[str, str]
+  ) -> None:
+    response = await client.get("/audit-trail", params=params)
+    assert response.status_code == 400
+    assert response.json()["errors"] == [issue]
+    assert audit.calls == []
+
+  @pytest.mark.asyncio
+  async def test_coerces_page_as_number_does(self, client: httpx.AsyncClient, audit: FakeAudit) -> None:
+    # Number(' 2 ') is 2 and Number('0x10') is 16.
+    assert (await client.get("/audit-trail", params={"page": " 2 ", "page_size": "0x10"})).status_code == 200
+    filters = audit.calls[-1][1]
+    assert (filters.page, filters.page_size) == (2, 16)
+    assert type(filters.page) is int
+
+  @pytest.mark.asyncio
   async def test_returns_audit_log_with_data_and_count_defaulting_pagination(self, client: httpx.AsyncClient, audit: FakeAudit) -> None:
     entries = [
       {"id": "1", "action": "INSERT", "table_name": "journal_entries", "created_at": "2024-01-01T00:00:00Z"},

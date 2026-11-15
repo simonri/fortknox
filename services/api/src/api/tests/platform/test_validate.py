@@ -135,6 +135,13 @@ class TestValidateBody:
     assert body["type"] == "validation_error"
 
   @pytest.mark.asyncio
+  @pytest.mark.parametrize("raw", [b'{"name": "A", "age": NaN}', b'{"age": Infinity}', b'{"age": -Infinity}', b"NaN"])
+  async def test_refuses_the_non_json_number_constants_as_json_parse_does(self, raw: bytes) -> None:
+    status, body = await refused_body(json_request(raw=raw), TestSchema)
+    assert status == 400
+    assert body == {"error": "Invalid JSON in request body", "type": "validation_error"}
+
+  @pytest.mark.asyncio
   async def test_reports_all_validation_errors_not_just_the_first(self) -> None:
     _, body = await refused_body(json_request({}), TestSchema)
     assert len(body["errors"]) >= 2

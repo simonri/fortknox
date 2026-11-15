@@ -13,10 +13,10 @@ from starlette.datastructures import Headers
 from starlette.requests import ClientDisconnect
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from api.common.analytics.posthog_server import flush_analytics, get_posthog_server
+from api.common.analytics.posthog_server import aflush_analytics, get_posthog_server
 
 
-def capture_request_error(error: BaseException, scope: Scope) -> None:
+async def capture_request_error(error: BaseException, scope: Scope) -> None:
   if isinstance(error, ClientDisconnect):
     return
   try:
@@ -29,7 +29,7 @@ def capture_request_error(error: BaseException, scope: Scope) -> None:
       distinct_id=distinct_id,
       properties={"path": scope.get("path"), "method": scope.get("method")},
     )
-    flush_analytics()
+    await aflush_analytics()
   except Exception:
     pass  # Telemetry must never turn a handled error into a second failure.
 
@@ -45,5 +45,5 @@ class PostHogRequestErrorMiddleware:
     try:
       await self.app(scope, receive, send)
     except Exception as e:
-      capture_request_error(e, scope)
+      await capture_request_error(e, scope)
       raise

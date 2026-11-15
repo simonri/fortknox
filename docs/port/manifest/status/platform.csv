@@ -1253,7 +1253,7 @@ files,src/lib/ai/meter.ts,done,services/api/src/api/ai/meter.py (contextvar scop
 files,src/lib/ai/provider.ts,done,"services/api/src/api/ai/provider.py: openrouter | openai-compatible (Bedrock and the direct Anthropic API replaced by OpenRouter, PLAN 1)"
 files,src/lib/ai/rasterize-pdf.ts,done,services/api/src/api/ai/rasterize_pdf.py (pdftoppm)
 files,src/lib/ai/services/anthropic-family.ts,replaced,"services/api/src/api/ai/service.py ChatCompletionsService on OpenRouter (forced tool choice, bounded tool loop, cached system block), PLAN 1 vendors"
-files,src/lib/ai/services/openai-compatible.ts,done,services/api/src/api/ai/service.py ChatCompletionsService (openai-compatible provider) over httpx
+files,src/lib/ai/services/openai-compatible.ts,replaced,"services/api/src/api/ai/service.py ChatCompletionsService over httpx, the shared chat-completions loop (DECISIONS 2026-11-15 AI backends). Differs from the AI SDK loop: up to max_steps+1 model calls ending with a forced tool_choice 'none' turn (stopWhen stepCountIs(4) made at most maxSteps calls with no forced final turn); a tool error with an empty message becomes 'Tool failed' (TS kept ''); the native PDF part defaults its filename to 'document.pdf' (TS omitted it)"
 files,src/lib/ai/types.ts,done,services/api/src/api/ai/types.py
 files,src/lib/analytics/enabled.ts,done,services/api/src/api/common/analytics/enabled.py; also web: apps/web/src/lib/analytics/enabled.ts
 files,src/lib/analytics/identity-hash.ts,done,services/api/src/api/common/analytics/identity_hash.py

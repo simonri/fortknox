@@ -1,7 +1,6 @@
 """Pull a JSON object out of a model answer (port of lib/ai/json.ts)."""
 
-import json
-from typing import Any
+from api.common.js_json import json_parse
 
 # Bounds for the candidate scan. Real model output is already capped by the caller's max_tokens (roughly 33 KB of
 # text at 8192 tokens), so genuine responses never come near these; they exist so pathological or adversarially
@@ -9,15 +8,6 @@ from typing import Any
 # land in the caller's existing parse-failure path.
 MAX_SCAN_INPUT_LENGTH = 256 * 1024
 MAX_CANDIDATE_ATTEMPTS = 50
-
-
-def _reject_constant(name: str) -> Any:
-  raise ValueError(f"{name} is not JSON")
-
-
-def json_parse(text: str) -> Any:
-  """JSON.parse: like json.loads, but NaN/Infinity are refused as JS refuses them."""
-  return json.loads(text, parse_constant=_reject_constant)
 
 
 def _length_utf16(text: str) -> int:

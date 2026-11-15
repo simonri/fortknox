@@ -3,11 +3,12 @@ PostHog sink and request-error capture."""
 
 import hashlib
 import hmac
+import threading
 from typing import Any
 
 import pytest
 from api.common.analytics import enabled as enabled_module
-from api.common.analytics import posthog_observability, request_errors
+from api.common.analytics import posthog_observability, posthog_server, request_errors
 from api.common.analytics.enabled import POSTHOG_TOKEN_SETTING, is_analytics_enabled, warn_if_analytics_misconfigured
 from api.common.analytics.identity_hash import compute_identity_hash
 from api.settings import Environment, settings
@@ -113,6 +114,7 @@ class FakePostHog:
   def __init__(self) -> None:
     self.exceptions: list[tuple[BaseException, dict[str, Any]]] = []
     self.events: list[tuple[str, dict[str, Any]]] = []
+    self.flush_threads: list[int] = []
 
   def capture_exception(self, exception: BaseException, **kwargs: Any) -> None:
     self.exceptions.append((exception, kwargs))
@@ -121,7 +123,7 @@ class FakePostHog:
     self.events.append((event, kwargs))
 
   def flush(self) -> None:
-    pass
+    self.flush_threads.append(threading.get_ident())
 
 
 class TestPostHogSink:
@@ -150,11 +152,43 @@ class TestPostHogSink:
 
 
 class TestRequestErrorCapture:
-  def test_captures_with_the_posthog_distinct_id_header_and_skips_client_disconnects(self, monkeypatch: pytest.MonkeyPatch) -> None:
+  @pytest.mark.asyncio
+  async def test_captures_with_the_posthog_distinct_id_header_and_skips_client_disconnects(self, monkeypatch: pytest.MonkeyPatch) -> None:
     fake = FakePostHog()
     monkeypatch.setattr(request_errors, "get_posthog_server", lambda: fake)
     scope = {"type": "http", "path": "/invoices", "method": "POST", "headers": [(b"x-posthog-distinct-id", b"ph-123")]}
-    request_errors.capture_request_error(RuntimeError("db down"), scope)
-    request_errors.capture_request_error(ClientDisconnect(), scope)
+    await request_errors.capture_request_error(RuntimeError("db down"), scope)
+    await request_errors.capture_request_error(ClientDisconnect(), scope)
     assert len(fake.exceptions) == 1
     assert fake.exceptions[0][1] == {"distinct_id": "ph-123", "properties": {"path": "/invoices", "method": "POST"}}
+
+
+class TestPostHogFlushOffTheLoop:
+  """Accounted awaited posthog-node's async flush; Posthog.flush is blocking network I/O, so it runs in a thread."""
+
+  @pytest.mark.asyncio
+  async def test_request_error_capture_and_the_sink_flush_in_a_worker_thread(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = FakePostHog()
+    monkeypatch.setattr(posthog_server, "_client", fake)
+    monkeypatch.setattr(request_errors, "get_posthog_server", lambda: fake)
+    scope = {"type": "http", "path": "/x", "method": "GET", "headers": []}
+    await request_errors.capture_request_error(RuntimeError("boom"), scope)
+    assert await posthog_observability.PostHogSink().flush() is True
+    loop_thread = threading.get_ident()
+    assert len(fake.flush_threads) == 2
+    assert all(t != loop_thread for t in fake.flush_threads)
+
+  def test_the_client_keeps_the_default_flush_interval(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    # flush_interval=0 makes posthog-python's consumer thread spin on an empty queue (a full core when idle).
+    seen: dict[str, Any] = {}
+
+    class Recorder:
+      def __init__(self, *args: Any, **kwargs: Any) -> None:
+        seen.update(kwargs)
+
+    monkeypatch.setattr(posthog_server, "Posthog", Recorder)
+    monkeypatch.setattr(posthog_server, "_client", None)
+    monkeypatch.setattr(posthog_server, "is_analytics_enabled", lambda: True)
+    assert isinstance(posthog_server.get_posthog_server(), Recorder)
+    assert seen["flush_at"] == 1
+    assert "flush_interval" not in seen

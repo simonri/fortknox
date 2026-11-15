@@ -1,11 +1,10 @@
 """Audit trail query (AuditTrailQuerySchema of lib/api/schemas.ts, ported early for GET /audit-trail)."""
 
-import math
-from typing import Annotated, Any, Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
-from api.common.js_json import js_to_number
+from api.common.zod import ZCoerceInt, ZString, gte, lte, min_len, regex
 
 # The AuditAction values the audit trail filters on (schemas.ts auditActions; RESET_SNAPSHOT and GUARD_BYPASSED
 # are AuditAction members the filter does not offer).
@@ -26,27 +25,19 @@ type AuditTrailAction = Literal[
 ]
 
 
-def _coerce_number(value: Any) -> Any:
-  """z.coerce.number(): Number(value), so '2' and '2.0' are 2 and 'abc' is NaN (refused by the int check)."""
-  if isinstance(value, str):
-    number = js_to_number(value)
-    return int(number) if math.isfinite(number) and number.is_integer() else number
-  return value
-
-
-type CoercedInt = Annotated[int, BeforeValidator(_coerce_number), Field(strict=True)]
-# isoDateSchema: shape only (lib/invariants ISO_DATE_RE), message 'Expected YYYY-MM-DD'. [0-9], not \d: the JS
-# regex has no u flag, so only ASCII digits match, while pydantic-core's \d matches any Unicode digit.
-type IsoDate = Annotated[str, Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")]
+# isoDateSchema (lib/invariants/zod.ts): ISO_DATE_RE with ISO_DATE_MESSAGE. The JS source runs through js_regex,
+# so \d is ASCII as in a JS regex without the u flag.
+type IsoDate = Annotated[ZString, regex(r"^\d{4}-\d{2}-\d{2}$", "Expected YYYY-MM-DD")]
 
 
 class AuditTrailQuery(BaseModel):
   model_config = ConfigDict(extra="ignore")
 
   action: AuditTrailAction | None = None
-  table_name: Annotated[str, Field(min_length=1)] | None = None
-  record_id: Annotated[str, Field(min_length=1)] | None = None
+  table_name: Annotated[ZString, min_len(1)] | None = None
+  record_id: Annotated[ZString, min_len(1)] | None = None
   from_date: IsoDate | None = None
   to_date: IsoDate | None = None
-  page: Annotated[CoercedInt, Field(ge=1)] = 1
-  page_size: Annotated[CoercedInt, Field(ge=1, le=200)] = 50
+  # z.coerce.number().int().min(1): Number(raw), then the NaN/Infinity, int and bound checks in Zod's order.
+  page: Annotated[ZCoerceInt, gte(1)] = 1
+  page_size: Annotated[ZCoerceInt, gte(1), lte(200)] = 50

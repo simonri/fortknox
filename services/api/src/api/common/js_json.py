@@ -15,6 +15,19 @@ from uuid import UUID
 from pydantic import BaseModel
 
 
+def _reject_constant(name: str) -> Any:
+  raise ValueError(f"{name} is not JSON")
+
+
+def json_parse(text: str | bytes) -> Any:
+  """JSON.parse, or `await request.json()` for raw body bytes: like json.loads, but NaN, Infinity and -Infinity are
+  refused as JS refuses them. Bytes are decoded as fetch's Body.text() does (UTF-8, a leading BOM dropped,
+  invalid sequences replaced)."""
+  if isinstance(text, bytes | bytearray):
+    text = bytes(text).decode("utf-8", errors="replace").removeprefix("\ufeff")
+  return json.loads(text, parse_constant=_reject_constant)
+
+
 def js_number(value: int | float) -> str:
   """Number.prototype.toString for a JSON number. An int is first made the double JSON.parse would make of it (an
   integer too large for a double is Infinity, printed `null` as JSON.stringify does)."""
@@ -68,8 +81,27 @@ def js_stringify(value: Any) -> str:
   if isinstance(value, list | tuple):
     return "[" + ",".join(js_stringify(v) for v in value) + "]"
   if isinstance(value, dict):
-    return "{" + ",".join(f"{js_string(str(k))}:{js_stringify(v)}" for k, v in value.items()) + "}"
+    items = {str(k): v for k, v in value.items()}
+    return "{" + ",".join(f"{js_string(k)}:{js_stringify(items[k])}" for k in js_key_order(items)) + "}"
   raise TypeError(f"Not a JSON value: {type(value).__name__}")
+
+
+_MAX_ARRAY_INDEX = 2**32 - 2
+
+
+def _array_index(key: str) -> int | None:
+  if key == "0" or (key[:1] in "123456789" and key.isascii() and key.isdigit()):
+    number = int(key)
+    if number <= _MAX_ARRAY_INDEX:
+      return number
+  return None
+
+
+def js_key_order(value: dict[str, Any]) -> list[str]:
+  """The order JS enumerates an object's own keys (OrdinaryOwnPropertyKeys): array-index keys ('0', or digits
+  without a leading zero up to 2^32 - 2) first in ascending numeric order, then the others in insertion order."""
+  indexed = sorted((n, k) for k in value if (n := _array_index(k)) is not None)
+  return [k for _, k in indexed] + [k for k in value if _array_index(k) is None]
 
 
 def to_js_value(value: Any) -> Any:

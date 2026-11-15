@@ -7,7 +7,7 @@ from decimal import Decimal
 from uuid import UUID
 
 import pytest
-from api.common.js_json import js_number, js_string, js_stringify, to_js_value
+from api.common.js_json import js_number, js_string, js_stringify, json_parse, to_js_value
 
 # (Python value, JSON.stringify of the double JSON.parse makes of it)
 NUMBERS = [
@@ -78,3 +78,25 @@ class TestToJsValue:
     with pytest.raises(TypeError):
       js_stringify(Decimal("1.5"))
     assert to_js_value(datetime(2024, 1, 1, tzinfo=UTC)) == "2024-01-01T00:00:00.000Z"
+
+
+class TestKeyOrder:
+  def test_writes_array_index_keys_first_in_numeric_order(self) -> None:
+    # node -e 'console.log(JSON.stringify({x:{"10":1,"9":2}}))'
+    assert js_stringify({"x": {"10": 1, "9": 2}}) == '{"x":{"9":2,"10":1}}'
+
+  def test_leaves_keys_that_are_not_array_indices_in_insertion_order(self) -> None:
+    # node: JSON.stringify({x:{"10":1,"9":2,"a":3,"01":4,"4294967295":5,"4294967294":6,"-1":7}})
+    value = {"x": {"10": 1, "9": 2, "a": 3, "01": 4, "4294967295": 5, "4294967294": 6, "-1": 7}}
+    assert js_stringify(value) == '{"x":{"9":2,"10":1,"4294967294":6,"a":3,"01":4,"4294967295":5,"-1":7}}'
+
+
+class TestJsonParse:
+  @pytest.mark.parametrize("text", ["NaN", "Infinity", "-Infinity", '{"a": NaN}', "[1, Infinity]"])
+  def test_refuses_the_non_json_constants(self, text: str) -> None:
+    with pytest.raises(ValueError):
+      json_parse(text)
+
+  def test_decodes_body_bytes_as_fetch_does(self) -> None:
+    assert json_parse(b'\xef\xbb\xbf{"a": "\xc3\xa5"}') == {"a": "\u00e5"}
+    assert json_parse(b'"\xff"') == "\ufffd"

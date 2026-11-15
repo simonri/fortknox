@@ -11,7 +11,7 @@ either.
 
 from typing import Any, Literal
 
-from api.common.analytics.posthog_server import flush_analytics, get_posthog_server
+from api.common.analytics.posthog_server import aflush_analytics, get_posthog_server
 
 type ObservabilityLevel = Literal["error", "warn", "info", "debug"]
 type ObservabilityContext = dict[str, Any]
@@ -62,7 +62,7 @@ class PostHogSink:
 
   async def flush(self) -> bool:
     try:
-      flush_analytics()
+      await aflush_analytics()
       return True
     except Exception:
       return False  # Contract: must never raise.

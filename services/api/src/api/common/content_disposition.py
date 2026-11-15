@@ -14,14 +14,16 @@ import unicodedata
 from typing import Literal
 from urllib.parse import quote
 
+from api.common.zod import compile_js_regex
+
 # encodeURIComponent leaves A-Z a-z 0-9 - _ . ! ~ * ' ( ) bare; RFC 5987 value-chars forbid ! ' ( ) *, which the TS
 # then percent-escapes. So only - _ . ~ stay bare.
 _SAFE = "-_.~"
-_EXTENDED = re.compile(r"(?:^|;)\s*filename\*=UTF-8''([^;]*)", re.IGNORECASE)
-_QUOTED = re.compile(r'(?:^|;)\s*filename="([^"]*)"', re.IGNORECASE)
+# JS regexes (i flag, no u flag): \s is JS's whitespace set (BOM and NBSP in, U+001C-U+001F out), not Python's.
+_EXTENDED = compile_js_regex(r"(?:^|;)\s*filename\*=UTF-8''([^;]*)", ignore_case=True)
+_QUOTED = compile_js_regex(r'(?:^|;)\s*filename="([^"]*)"', ignore_case=True)
 _SURROGATE = re.compile("[\ud800-\udfff]")
-_PERCENT = re.compile(r"%([0-9A-Fa-f]{2})")
-_BAD_PERCENT = re.compile(r"%(?![0-9A-Fa-f]{2})")
+_HEX = frozenset("0123456789abcdefABCDEF")
 
 
 def _to_well_formed(value: str) -> str:
@@ -53,18 +55,47 @@ def content_disposition(type_: Literal["inline", "attachment"], filename: str) -
   return f"{type_}; filename=\"{fallback}\"; filename*=UTF-8''{encoded}"
 
 
+def _escaped_byte(value: str, at: int) -> int:
+  if at + 3 > len(value) or value[at] != "%" or value[at + 1] not in _HEX or value[at + 2] not in _HEX:
+    raise ValueError("URI malformed")
+  return int(value[at + 1 : at + 3], 16)
+
+
 def decode_uri_component(value: str) -> str:
-  """decodeURIComponent, which throws (ValueError here) on a malformed escape or invalid UTF-8."""
-  if _BAD_PERCENT.search(value):
-    raise ValueError("malformed percent escape")
-  out = bytearray()
-  pos = 0
-  for match in _PERCENT.finditer(value):
-    out += value[pos : match.start()].encode("utf-8", "surrogatepass")
-    out.append(int(match.group(1), 16))
-    pos = match.end()
-  out += value[pos:].encode("utf-8", "surrogatepass")
-  return out.decode("utf-8")
+  """decodeURIComponent (ECMA-262 Decode with an empty reserved set): each %XX run is one UTF-8 encoded code point,
+  decoded strictly (overlong forms, surrogates and values past U+10FFFF throw, ValueError here); everything not
+  escaped, a lone surrogate included, is copied as is."""
+  out: list[str] = []
+  i = 0
+  n = len(value)
+  while i < n:
+    ch = value[i]
+    if ch != "%":
+      out.append(ch)
+      i += 1
+      continue
+    first = _escaped_byte(value, i)
+    i += 3
+    if first < 0x80:
+      out.append(chr(first))
+      continue
+    count = 2 if first >> 5 == 0b110 else 3 if first >> 4 == 0b1110 else 4 if first >> 3 == 0b11110 else 0
+    if count == 0:
+      raise ValueError("URI malformed")
+    octets = bytearray([first])
+    for _ in range(count - 1):
+      if i >= n:
+        raise ValueError("URI malformed")
+      octet = _escaped_byte(value, i)
+      if octet >> 6 != 0b10:
+        raise ValueError("URI malformed")
+      octets.append(octet)
+      i += 3
+    try:
+      out.append(bytes(octets).decode("utf-8"))
+    except UnicodeDecodeError as e:
+      raise ValueError("URI malformed") from e
+  return "".join(out)
 
 
 def content_disposition_filename(header: str | None) -> str | None:

@@ -9,13 +9,13 @@ body summary is load-bearing: getErrorMessage() recognizes it as an already-Swed
 through, so a client that forwards `body.error` alone still shows the field message.
 """
 
-import json
 from typing import Any
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.datastructures import QueryParams
 
+from api.common.js_json import json_parse
 from api.common.zod import ZodIssue, ZodValidationError, parse
 from api.logging import Logger
 
@@ -69,7 +69,7 @@ def validate_json[T](raw: Any, schema: type[T] | Any, *, log: Logger | None = No
 async def validate_body[T](request: Request, schema: type[T] | Any, *, log: Logger | None = None, operation: str | None = None) -> T:
   """validateBody(request, schema): the validated body, or ValidationFailed carrying the 400."""
   try:
-    body = json.loads(await request.body())
+    body = json_parse(await request.body())
   except ValueError as e:
     _log_issues(log, operation, "json", "Invalid JSON in request body")
     raise ValidationFailed(JSONResponse({"error": "Invalid JSON in request body", "type": "validation_error"}, status_code=400)) from e

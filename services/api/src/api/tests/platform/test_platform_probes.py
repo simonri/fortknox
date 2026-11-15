@@ -172,6 +172,14 @@ class TestPostLog:
     assert response.json() == {"ok": False}
     assert client_log.lines == []
 
+  @pytest.mark.asyncio
+  @pytest.mark.parametrize("raw", [b'{"message": "x", "extra": NaN}', b'{"message": Infinity}', b"-Infinity"])
+  async def test_answers_400_for_nan_and_infinity_as_request_json_does(self, client: httpx.AsyncClient, client_log: LogSpy, raw: bytes) -> None:
+    response = await client.post("/log", content=raw, headers={"content-type": "application/json"})
+    assert response.status_code == 400
+    assert response.json() == {"ok": False}
+    assert client_log.lines == []
+
 
 class TestClientLogRateLimit:
   @pytest.mark.asyncio

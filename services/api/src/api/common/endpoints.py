@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.common.js_json import js_stringify
+from api.common.js_json import js_stringify, json_parse
 from api.common.port_stub import PortStub
 from api.logging import Logger
 from api.postgres import DBSession
@@ -144,7 +144,7 @@ def _utf16_len(value: str) -> int:
 @router.post("/log", summary="Client telemetry sink", include_in_schema=False)
 async def client_log_sink(request: Request) -> JSONResponse:
   try:
-    body = await request.json()
+    body = json_parse(await request.body())  # request.json(): NaN and Infinity are not JSON
 
     # Bound the client-supplied fields before logging. The shape is coerced rather than rejected: dropping a
     # malformed error report would lose the telemetry this endpoint exists to capture.

@@ -112,6 +112,8 @@ def _coerce_number(value: Any) -> Any:
   return value
 
 
+# Zod 4.4.3 (Accounted's lockfile) reports ±Infinity as "received number"; later Zod releases say "received
+# Infinity". The pinned version is the oracle.
 def _not_nan(value: float) -> float:
   if math.isnan(value):
     raise zod_issue("invalid_type", "Invalid input: expected number, received NaN")
@@ -575,17 +577,19 @@ def issues_of(error: ValidationError, schema: Any = None) -> list[ZodIssue]:
       values = (_literal_values(tp) if tp is not None else None) or []
       out.append(ZodIssue("invalid_value", loc, type_message or _options_message(values)))
       continue
+    # The issue's kind comes from the pydantic error type, never from the raw input: a coerced number arrives as
+    # the query string it was coerced from.
     if kind in ("string_too_short", "too_short"):
-      out.append(ZodIssue("too_small", loc, _too_small(ctx.get("min_length", 0), True, err.get("input"))))
+      out.append(ZodIssue("too_small", loc, _too_small(ctx.get("min_length", 0), True, "" if kind.startswith("string") else _collection(err.get("input")))))
       continue
     if kind in ("string_too_long", "too_long"):
-      out.append(ZodIssue("too_big", loc, _too_big(ctx.get("max_length", 0), True, err.get("input"))))
+      out.append(ZodIssue("too_big", loc, _too_big(ctx.get("max_length", 0), True, "" if kind.startswith("string") else _collection(err.get("input")))))
       continue
     if kind in ("greater_than", "greater_than_equal"):
-      out.append(ZodIssue("too_small", loc, _too_small(ctx.get("gt", ctx.get("ge", 0)), kind.endswith("equal"), err.get("input"))))
+      out.append(ZodIssue("too_small", loc, _too_small(ctx.get("gt", ctx.get("ge", 0)), kind.endswith("equal"), 0)))
       continue
     if kind in ("less_than", "less_than_equal"):
-      out.append(ZodIssue("too_big", loc, _too_big(ctx.get("lt", ctx.get("le", 0)), kind.endswith("equal"), err.get("input"))))
+      out.append(ZodIssue("too_big", loc, _too_big(ctx.get("lt", ctx.get("le", 0)), kind.endswith("equal"), 0)))
       continue
     if kind == "string_pattern_mismatch":
       out.append(ZodIssue("invalid_format", loc, f"Invalid string: must match pattern /{ctx.get('pattern', '')}/"))
@@ -605,6 +609,11 @@ def issues_of(error: ValidationError, schema: Any = None) -> list[ZodIssue]:
       continue
     out.append(ZodIssue("custom", loc, err["msg"]))
   return out
+
+
+def _collection(value: Any) -> Any:
+  """A stand-in of the collection kind a too_short/too_long error is about (a set, else an array)."""
+  return set() if isinstance(value, set | frozenset) else []
 
 
 def _options_message(values: list[Any]) -> str:
