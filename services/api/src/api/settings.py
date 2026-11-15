@@ -177,6 +177,16 @@ class Settings(BaseSettings):
   STORAGE_SECRET_ACCESS_KEY: str = ""
   FILES_DIR: str = Field(default="./data")
 
+  # Tenancy flags (api.companies), each on only for exactly "true" (flagEnabled), read at call time:
+  #   MULTI_USER_SEAT_GATE        re-arms the owner-only multi-user dormancy rule on a hosted instance (off by default)
+  #   IDEELL_FORENING_ENABLED     a new company may be an ideell förening (Accounted's NEXT_PUBLIC_IDEELL_FORENING_ENABLED)
+  #   EKONOMISK_FORENING_ENABLED  ... an ekonomisk förening (NEXT_PUBLIC_EKONOMISK_FORENING_ENABLED)
+  #   AUTH_SIGNUPS_DISABLED       public signup is off: a company invite provisions the invitee's account first
+  MULTI_USER_SEAT_GATE: str = ""
+  IDEELL_FORENING_ENABLED: str = ""
+  EKONOMISK_FORENING_ENABLED: str = ""
+  AUTH_SIGNUPS_DISABLED: str = ""
+
   model_config = SettingsConfigDict(env_prefix="FORTKNOX_", env_file_encoding="utf-8", case_sensitive=False, env_file=env_file, extra="allow")
 
   def get_postgres_dsn(self, driver: Literal["asyncpg", "psycopg2"]) -> str:

@@ -7,14 +7,14 @@ files,src/app/api/byra/brand/logo/route.ts,done,services/api/src/api/teams/endpo
 routes,src/app/api/byra/brand/logo/route.ts,done,services/api/src/api/teams/endpoints.py (POST/DELETE /byra/brand/logo)
 files,src/app/api/byra/brand/route.ts,done,services/api/src/api/teams/endpoints.py (GET/PATCH /byra/brand)
 routes,src/app/api/byra/brand/route.ts,done,services/api/src/api/teams/endpoints.py (GET/PATCH /byra/brand)
-files,src/app/api/clients/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 4/4 (2 needs_stub on api.teams.byra.fetch_client_overview (tenancy.api.02/.03))
-tests,src/app/api/clients/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 4/4 (2 needs_stub on api.teams.byra.fetch_client_overview (tenancy.api.02/.03))
+files,src/app/api/clients/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 4/4 (daysUntilDeadline faked while tax's stub stands)
+tests,src/app/api/clients/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 4/4 (daysUntilDeadline faked while tax's stub stands)
 files,src/app/api/clients/landing/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 2/2
 tests,src/app/api/clients/landing/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 2/2
 files,src/app/api/clients/landing/route.ts,done,services/api/src/api/teams/endpoints.py (GET /clients/landing)
 routes,src/app/api/clients/landing/route.ts,done,services/api/src/api/teams/endpoints.py (GET /clients/landing)
-files,src/app/api/clients/route.ts,done,services/api/src/api/teams/endpoints.py; fetch_client_overview is a tenancy stub until tenancy.api.02/.03 (GET /clients)
-routes,src/app/api/clients/route.ts,done,services/api/src/api/teams/endpoints.py; fetch_client_overview is a tenancy stub until tenancy.api.02/.03 (GET /clients)
+files,src/app/api/clients/route.ts,done,services/api/src/api/teams/endpoints.py over services/api/src/api/teams/byra.py fetch_client_overview (GET /clients)
+routes,src/app/api/clients/route.ts,done,services/api/src/api/teams/endpoints.py over services/api/src/api/teams/byra.py fetch_client_overview (GET /clients)
 files,src/app/api/clients/signup-access/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 11/11
 tests,src/app/api/clients/signup-access/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 11/11
 files,src/app/api/clients/signup-access/route.ts,done,services/api/src/api/teams/endpoints.py (GET/PATCH/POST/DELETE /clients/signup-access)
@@ -119,7 +119,8 @@ files,src/lib/company/active-company.ts,todo,"partly ported early by tenancy.api
 files,src/lib/company/home-domain.ts,todo,"partly ported early by tenancy.api.01: isCockpitLandingRole, resolveLandingPath in services/api/src/api/companies/landing.py; the partition/href helpers left for tenancy.api.03"
 files,src/lib/branding/resolve.ts,todo,"partly ported early by tenancy.api.01: Brand, the resolvers, normalizeHost and the 60 s cache in services/api/src/api/companies/branding.py; chrome-colour helpers left for tenancy.api.02"
 files,src/lib/company/entity-type.ts,todo,"partly ported early by tenancy.api.01: ENTITY_TYPES, isEntityType, isEntityTypeCreatable, usesInk2, supportsAccountingFramework, usesPersonnummerAsOrgNumber in services/api/src/api/companies/entity_type.py (with the forms' income return, frameworks, orgId and creation flag); the rest left for tenancy.api.03"
-files,src/lib/clients/fetch-client-overview.ts,todo,partly ported early by tenancy.api.01: getByraMembership in services/api/src/api/teams/byra.py; fetchClientOverview is a stub until tenancy.api.02 ports aggregate.ts
+files,src/lib/clients/fetch-client-overview.ts,done,"services/api/src/api/teams/byra.py getByraMembership, fetchClientOverview, fetchOverviewRowsForCompanies (ported early by tenancy.api.01; grouped SQL instead of PostgREST chunks; includeDeadlines left with groupDeadlinesByCompany for tenancy.api.02); daysUntilDeadline is a tax stub"
+files,src/lib/clients/aggregate.ts,todo,"partly ported early by tenancy.api.01: countByCompany, deadlineUrgency, pickNextDeadlines, sortClientRows (name order: ICU sv collation in Postgres) in services/api/src/api/teams/aggregate.py; groupDeadlinesByCompany, filterClientRows and the file's tests left for tenancy.api.02"
 files,src/lib/company/context.ts,todo,getActiveCompanyId (re-exported from active-company.ts) is in services/api/src/api/companies/active_company.py; the rest left for tenancy.api.03
 db_objects,function:company_multi_user_ok,done,services/api/src/api/companies/entitlements.py company_multi_user_ok (tenancy.api.01); tests/integrity/test_pg_multi_user_paywall.py runs
 db_objects,function:company_multi_user_state,done,services/api/src/api/companies/entitlements.py company_multi_user_state (tenancy.api.01); tests/integrity/test_pg_multi_user_paywall.py runs
@@ -134,4 +135,7 @@ stubs,api.companies.service.resolve_brand_for_team,done,ported: services/api/src
 stubs,api.companies.service.company_multi_user_ok,done,ported: services/api/src/api/companies/entitlements.py
 stubs,api.companies.service.company_multi_user_state,done,ported: services/api/src/api/companies/entitlements.py
 stubs,api.companies.service.resolve_active_company_gated,done,ported: services/api/src/api/companies/active_company.py
-chunks,tenancy.api.01,done,"all 54 rows closed; 245/245 cases ported (25 needs_stub, on other modules' stubs and fetch_client_overview)"
+env,NEXT_PUBLIC_IDEELL_FORENING_ENABLED,replaced,"FORTKNOX_IDEELL_FORENING_ENABLED (api.settings IDEELL_FORENING_ENABLED), read by api.companies.entity_type.is_entity_type_creatable"
+env,NEXT_PUBLIC_EKONOMISK_FORENING_ENABLED,replaced,"FORTKNOX_EKONOMISK_FORENING_ENABLED (api.settings EKONOMISK_FORENING_ENABLED), read by api.companies.entity_type.is_entity_type_creatable"
+env,AUTH_SIGNUPS_DISABLED,replaced,"FORTKNOX_AUTH_SIGNUPS_DISABLED (api.settings AUTH_SIGNUPS_DISABLED), read by POST /company/members/invite"
+chunks,tenancy.api.01,done,"all 54 rows closed; 245/245 cases ported (23 needs_stub, on other modules' stubs)"

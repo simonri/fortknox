@@ -29,4 +29,5 @@ api.company_lookup.service.to_company_suggestion,company_lookup,tenancy.api.01,s
 api.mail.service.end_company_grants,channels,tenancy.api.01,src/lib/mail-search/service.ts:getMailSearchService().endCompanyGrants
 api.mail.service.check_email_exists,channels,tenancy.api.01,"function:check_email_exists (RPC, db_objects python_service)"
 api.accounts.service.seed_chart_of_accounts,ledger,tenancy.api.01,"function:seed_chart_of_accounts (db_objects python_service, called by correct_company_entity_type)"
-api.teams.byra.fetch_client_overview,tenancy,tenancy.api.01,src/lib/clients/fetch-client-overview.ts:fetchClientOverview (own module; tenancy.api.02/.03 with lib/clients/aggregate.ts)
+api.deadlines.service.days_until_deadline,tax,tenancy.api.01,src/lib/deadlines/status-engine.ts:daysUntilDeadline
+api.deadlines.service.ACTION_NEEDED_THRESHOLD_DAYS,tax,tenancy.api.01,"src/lib/deadlines/status-engine.ts:ACTION_NEEDED_THRESHOLD_DAYS (value stub, pinned by tests/tenancy/test_owner_value_stubs.py)"

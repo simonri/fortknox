@@ -3,6 +3,7 @@ Accounted's TS source until the owner replaces it with its port.
 
 - lib/invoices/branding-constants.ts: LOGO_UPLOAD_MAX_MB = 10, INVOICE_FONT_UPLOAD_MAX_MB = 5 (bytes = MB * 1024 * 1024)
 - lib/company-lookup/types.ts: COMPANY_SUGGEST_MAX = 6
+- lib/deadlines/status-engine.ts: ACTION_NEEDED_THRESHOLD_DAYS = 14
 - lib/packs/schema.ts: PACK_CATEGORIES, PACK_ENTITY_TYPES, PACK_LINE_TYPES
 - lib/bookkeeping/booking-template-schemas.ts: BookingTemplateLineSchema
 """
@@ -13,6 +14,7 @@ import pytest
 from api.bookkeeping.service import BookingTemplateCategory, BookingTemplateEntityType, BookingTemplateLineSchema, BookingTemplateLineType
 from api.common.zod import ZodValidationError, parse
 from api.company_lookup.service import COMPANY_SUGGEST_MAX
+from api.deadlines.service import ACTION_NEEDED_THRESHOLD_DAYS
 from api.invoices import service as invoices
 
 
@@ -23,6 +25,10 @@ def test_branding_constants() -> None:
 
 def test_company_suggest_max() -> None:
   assert COMPANY_SUGGEST_MAX == 6
+
+
+def test_action_needed_threshold_days() -> None:
+  assert ACTION_NEEDED_THRESHOLD_DAYS == 14
 
 
 def test_pack_enums() -> None:

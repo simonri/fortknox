@@ -13,7 +13,6 @@ on a hosted instance; a self-hosted one is never seat-gated. Reads fail open: a 
 people out of their books.
 """
 
-import os
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Literal
@@ -66,7 +65,9 @@ def is_multi_user_enforced() -> bool:
   """Whether the owner-only dormancy rule is enforced at all here (multi-user.ts isMultiUserEnforced)."""
   if is_self_hosted():
     return False
-  return flag_enabled(os.environ.get("FORTKNOX_MULTI_USER_SEAT_GATE"))
+  from api.settings import settings
+
+  return flag_enabled(settings.MULTI_USER_SEAT_GATE)
 
 
 # ── The SECURITY DEFINER RPCs, as service functions. The caller is the session user (app.current_user_id()); with

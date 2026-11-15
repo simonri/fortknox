@@ -129,7 +129,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/cash-accounts/payee-defaults,GET PUT,src/app/api/cash-accounts/payee-defaults/route.ts,banking,,route_context,,51,todo,
 /api/cash-accounts,GET POST,src/app/api/cash-accounts/route.ts,banking,,route_context,,53,todo,
 /api/clients/landing,GET,src/app/api/clients/landing/route.ts,tenancy,,route_context,,30,done,services/api/src/api/teams/endpoints.py (GET /clients/landing)
-/api/clients,GET,src/app/api/clients/route.ts,tenancy,,route_context,,35,done,services/api/src/api/teams/endpoints.py; fetch_client_overview is a tenancy stub until tenancy.api.02/.03 (GET /clients)
+/api/clients,GET,src/app/api/clients/route.ts,tenancy,,route_context,,35,done,services/api/src/api/teams/endpoints.py over services/api/src/api/teams/byra.py fetch_client_overview (GET /clients)
 /api/clients/signup-access,DELETE GET PATCH POST,src/app/api/clients/signup-access/route.ts,tenancy,,route_context,,220,done,services/api/src/api/teams/endpoints.py (GET/PATCH/POST/DELETE /clients/signup-access)
 /api/community/approved,GET,src/app/api/community/approved/route.ts,agent,,custom,,37,todo,
 /api/community/items/[slug]/approve,POST,src/app/api/community/items/[slug]/approve/route.ts,agent,,route_context,,27,todo,

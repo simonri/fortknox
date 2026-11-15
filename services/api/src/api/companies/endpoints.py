@@ -95,7 +95,7 @@ async def list_companies(request: Request, route_session: DBSession, route_user:
   except SQLAlchemyError as e:
     return JSONResponse({"error": _error_text(e)}, status_code=500)
   return JSONResponse(
-    jsonable_encoder([{"id": r.id, "name": r.name, "archived_at": _js_iso(r.archived_at) if r.archived_at else None, "role": r.role} for r in rows])
+    jsonable_encoder([{"id": r.id, "name": r.name, "archived_at": r.archived_at.isoformat() if r.archived_at else None, "role": r.role} for r in rows])
   )
 
 
@@ -615,7 +615,7 @@ async def migration_reset_archive(request: Request, ctx: RouteContext, id: str) 
               "total_bytes": estimate.total_bytes,
               "document_bytes": estimate.document_bytes,
               "document_count": estimate.document_count,
-              "archived_at": _js_iso(reset.created_at),
+              "archived_at": reset.created_at.isoformat(),
               "size_limit_bytes": SIZE_LIMIT_BYTES,
               "within_limit": planned <= SIZE_LIMIT_BYTES,
             }

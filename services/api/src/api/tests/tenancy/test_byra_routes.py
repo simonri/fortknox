@@ -7,12 +7,13 @@
 - src/app/api/clients/signup-access/__tests__/route.test.ts (11)
 
 Accounted mocked getByraMembership and the service client; here the byrå team, its members and its brand are rows in
-the migrated database and the logo files land in the test's storage folder. fetchClientOverview is still tenancy's
-stub (tenancy.api.02/.03), so the /clients aggregate cases wait for it; resolveLandingDestination is replaced as the
-TS replaced it.
+the migrated database and the logo files land in the test's storage folder. resolveLandingDestination is replaced
+as the TS replaced it. Owner stubs the routes reach (detectFileMagic, daysUntilDeadline) are faked only while they
+are stubs, so the cases run the real code once the owners land.
 """
 
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
@@ -23,9 +24,9 @@ from api.common.route_context import request_user
 from api.companies import branding
 from api.models.user import User
 from api.settings import settings
-from api.teams import byra
 from api.teams import endpoints as team_endpoints
-from api.tests.tenancy.conftest import make_company, new_team
+from api.tests.fixtures.pg import Seeded, insert_document, insert_fiscal_period, insert_posted_journal_entry, insert_transaction
+from api.tests.tenancy.conftest import fake_while_stubbed, make_company, new_team
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -192,7 +193,18 @@ def file_magic(monkeypatch: pytest.MonkeyPatch) -> None:
   def detect(content: bytes) -> str | None:
     return "image/png" if content[:4] == PNG_MAGIC[:4] else None
 
-  monkeypatch.setattr(team_endpoints.bookkeeping, "detect_file_magic", detect)
+  fake_while_stubbed(monkeypatch, team_endpoints.bookkeeping, "detect_file_magic", detect, b"")
+
+
+@pytest.fixture
+def deadline_days(monkeypatch: pytest.MonkeyPatch) -> None:
+  """status-engine.ts daysUntilDeadline (tax's stub): whole days from today to the due date, rounded up."""
+  from api.deadlines import service as deadlines
+
+  def days(due_date: str) -> int:
+    return (date.fromisoformat(due_date) - date.today()).days
+
+  fake_while_stubbed(monkeypatch, deadlines, "days_until_deadline", days, "2026-01-01")
 
 
 async def old_logo(team_id: UUID) -> None:
@@ -290,38 +302,64 @@ class TestClients:
   async def test_returns_401_when_unauthenticated(self, app: FastAPI) -> None:
     assert (await anonymous(app, "GET", "/clients")).status_code == 401
 
-  async def test_returns_403_for_a_user_without_a_byra_team(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
-    # The aggregate's own null (no byrå membership) is fetchClientOverview's, still tenancy's stub: the route's
-    # mapping of that null is what this case pins.
-    async def no_byra(session: AsyncSession, user_id: UUID) -> None:
-      return None
-
-    monkeypatch.setattr(byra, "fetch_client_overview", no_byra)
+  async def test_returns_403_for_a_user_without_a_byra_team(self, client: httpx.AsyncClient, company: UUID) -> None:
     response = await client.get("/clients")
     assert response.status_code == 403
     assert response.json()["error"]["code"] == "FORBIDDEN"
     assert response.json()["error"]["message"] == "Klientlistan är endast tillgänglig för byråteam."
 
-  @pytest.mark.needs_stub("api.teams.byra.fetch_client_overview")
   async def test_aggregates_one_urgency_sorted_row_per_client_company(
-    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, deadline_days: None
   ) -> None:
     team_id = await byra_team(session, user, role="admin")
-    c1 = await make_company(session, user, name="Ett AB", active=False, team_id=team_id)
-    c2 = await make_company(session, user, name="Två AB", active=False, team_id=team_id)
+    c1 = await make_company(session, user, name="Alpha AB", active=False, team_id=team_id)
+    c2 = await make_company(session, user, name="Beta AB", active=False, team_id=team_id)
+    await session.execute(text("UPDATE companies SET org_number = '5560125790' WHERE id = :c"), {"c": c1})
     await session.execute(
-      text("INSERT INTO deadlines (company_id, user_id, title, due_date, status, is_completed) VALUES (:c, :u, 'Moms', CURRENT_DATE - 2, 'overdue', false)"),
-      {"c": c2, "u": user.id},
+      text("INSERT INTO company_settings (company_id, user_id, company_name) VALUES (:c, :u, 'Alpha Redovisning AB')"), {"c": c1, "u": user.id}
     )
+    # Unbooked transactions (the canonical predicate): three for c1, one for c2.
+    for company_id, count in ((c1, 3), (c2, 1)):
+      for _ in range(count):
+        await insert_transaction(session, company_id, user.id)
+    # An inbox item whose document became nothing yet, and that document still unlinked.
+    seeded_c1 = Seeded(user.id, c1, await insert_fiscal_period(session, user.id, c1))
+    document_id = await insert_document(session, seeded_c1, None)
+    await session.execute(
+      text("INSERT INTO invoice_inbox_items (company_id, user_id, document_id) VALUES (:c, :u, :d)"), {"c": c1, "u": user.id, "d": document_id}
+    )
+    # c2 has an overdue deadline; c1 a posted verifikat.
+    due = (date.today() - timedelta(days=5)).isoformat()
+    await session.execute(
+      text("""
+        INSERT INTO deadlines (company_id, user_id, title, due_date, tax_deadline_type, status, is_completed)
+        VALUES (:c, :u, 'Momsdeklaration', CAST(CAST(:d AS text) AS date), 'vat_declaration', 'overdue', false)
+      """),
+      {"c": c2, "u": user.id, "d": due},
+    )
+    await insert_posted_journal_entry(session, seeded_c1, voucher_number=1, entry_date=date(2026, 7, 15))
+
     response = await client.get("/clients")
     assert response.status_code == 200
     data = response.json()["data"]
     assert data["team"] == {"id": str(team_id), "name": "Siffra"}
     assert data["role"] == "admin"
+    # Urgency sort: c2 (overdue deadline) before c1 (bigger unbooked pile).
     assert [c["companyId"] for c in data["clients"]] == [str(c2), str(c1)]
-    assert data["clients"][0]["nextDeadline"]["urgency"] == "overdue"
+    first, second = data["clients"]
+    assert (first["name"], first["unbookedCount"], first["inboxCount"], first["lastBookedDate"]) == ("Beta AB", 1, 0, None)
+    assert (first["nextDeadline"]["urgency"], first["nextDeadline"]["dueDate"]) == ("overdue", due)
+    # The company_settings display name wins over the frozen companies.name.
+    assert second == {
+      "companyId": str(c1),
+      "name": "Alpha Redovisning AB",
+      "orgNumber": "5560125790",
+      "unbookedCount": 3,
+      "inboxCount": 1,
+      "nextDeadline": None,
+      "lastBookedDate": "2026-07-15",
+    }
 
-  @pytest.mark.needs_stub("api.teams.byra.fetch_client_overview")
   async def test_returns_an_empty_client_list_for_a_byra_without_companies(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:

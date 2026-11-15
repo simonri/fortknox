@@ -89,7 +89,6 @@ class FakeTransport:
 @pytest.fixture
 def transport(monkeypatch: pytest.MonkeyPatch) -> FakeTransport:
   fake = FakeTransport()
-  monkeypatch.setenv("FORTKNOX_PEPPOL_TRANSPORT_PROVIDER", "qvalia")
   monkeypatch.setattr(invoices, "resolve_peppol_transport", lambda: fake)
   return fake
 

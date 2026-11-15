@@ -11,7 +11,6 @@ Other members' emails are not readable through the caller's own rows, so these r
 Accounted's service client did; every query still filters by the active company.
 """
 
-import os
 import re
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
@@ -34,6 +33,7 @@ from api.companies.entitlement_keys import CAPABILITY
 from api.companies.router import router
 from api.mail import service as mail_service
 from api.mailer import send_invite
+from api.settings import settings
 
 
 def _js_iso(value: datetime) -> str:
@@ -41,7 +41,8 @@ def _js_iso(value: datetime) -> str:
 
 
 def _iso_or_none(value: datetime | None) -> str | None:
-  return _js_iso(value) if value is not None else None
+  """A timestamp read from the database, as PostgREST's JSON carried it."""
+  return value.isoformat() if value is not None else None
 
 
 async def _caller_role(ctx: RouteContext) -> str | None:
@@ -246,7 +247,7 @@ async def invite_member(request: Request, ctx: RouteContext) -> Response:
   # A deployment with public signup off (FORTKNOX_AUTH_SIGNUPS_DISABLED=true) provisions the invitee's account
   # first, so an invitee without one does not dead-end on a refused signup. Hosted leaves the flag unset.
   user_provisioned = False
-  if flag_enabled(os.environ.get("FORTKNOX_AUTH_SIGNUPS_DISABLED")):
+  if flag_enabled(settings.AUTH_SIGNUPS_DISABLED):
     email_exists = False
     try:
       email_exists = await mail_service.check_email_exists(session, invite_email)

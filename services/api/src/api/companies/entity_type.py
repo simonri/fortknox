@@ -5,7 +5,6 @@ Only the profile fields these readers consult are carried here: the creation fla
 accounting frameworks of each form. Call sites read a capability, never compare entity_type to a string.
 """
 
-import os
 from dataclasses import dataclass
 from typing import Any, Literal, TypeGuard, get_args
 
@@ -17,9 +16,10 @@ ENTITY_TYPES: tuple[EntityType, ...] = get_args(EntityType.__value__)
 type AccountingFramework = Literal["K1", "K2", "K3"]
 type IncomeReturn = Literal["INK2", "NE", "INK3"] | None
 
-# Accounted's NEXT_PUBLIC_*_ENABLED creation flags, read from the environment at call time under the FORTKNOX_ prefix.
-IDEELL_FORENING_FLAG = "FORTKNOX_IDEELL_FORENING_ENABLED"
-EKONOMISK_FORENING_FLAG = "FORTKNOX_EKONOMISK_FORENING_ENABLED"
+# Accounted's NEXT_PUBLIC_*_ENABLED creation flags: settings fields (FORTKNOX_IDEELL_FORENING_ENABLED, ...), read
+# at call time.
+IDEELL_FORENING_FLAG = "IDEELL_FORENING_ENABLED"
+EKONOMISK_FORENING_FLAG = "EKONOMISK_FORENING_ENABLED"
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,7 +65,9 @@ def is_entity_type_creatable(entity_type: EntityType) -> bool:
   flag = _profile(entity_type).creation_flag
   if not flag:
     return True
-  return flag_enabled(os.environ.get(flag))
+  from api.settings import settings
+
+  return flag_enabled(getattr(settings, flag, None))
 
 
 def files_income_return(entity_type: EntityType) -> IncomeReturn:

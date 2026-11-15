@@ -443,10 +443,10 @@ src/app/api/cash-accounts/__tests__/create-route.test.ts,test,api,112,banking,ba
 src/app/api/cash-accounts/payee-defaults/__tests__/route.test.ts,test,api,145,banking,banking.api.01,todo,
 src/app/api/cash-accounts/payee-defaults/route.ts,route,api,51,banking,banking.api.01,todo,
 src/app/api/cash-accounts/route.ts,route,api,53,banking,banking.api.01,todo,
-src/app/api/clients/__tests__/route.test.ts,test,api,201,tenancy,tenancy.api.01,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 4/4 (2 needs_stub on api.teams.byra.fetch_client_overview (tenancy.api.02/.03))
+src/app/api/clients/__tests__/route.test.ts,test,api,201,tenancy,tenancy.api.01,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 4/4 (daysUntilDeadline faked while tax's stub stands)
 src/app/api/clients/landing/__tests__/route.test.ts,test,api,61,tenancy,tenancy.api.01,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 2/2
 src/app/api/clients/landing/route.ts,route,api,30,tenancy,tenancy.api.01,done,services/api/src/api/teams/endpoints.py (GET /clients/landing)
-src/app/api/clients/route.ts,route,api,35,tenancy,tenancy.api.01,done,services/api/src/api/teams/endpoints.py; fetch_client_overview is a tenancy stub until tenancy.api.02/.03 (GET /clients)
+src/app/api/clients/route.ts,route,api,35,tenancy,tenancy.api.01,done,services/api/src/api/teams/endpoints.py over services/api/src/api/teams/byra.py fetch_client_overview (GET /clients)
 src/app/api/clients/signup-access/__tests__/route.test.ts,test,api,171,tenancy,tenancy.api.01,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 11/11
 src/app/api/clients/signup-access/route.ts,route,api,220,tenancy,tenancy.api.01,done,services/api/src/api/teams/endpoints.py (GET/PATCH/POST/DELETE /clients/signup-access)
 src/app/api/community/approved/__tests__/route.test.ts,test,api,50,agent,agent.api.01,todo,
@@ -3939,8 +3939,8 @@ src/lib/cash-accounts/primary.ts,lib,api,87,banking,banking.api.05,todo,
 src/lib/cash-accounts/resolve-account.ts,lib,api,31,banking,banking.api.05,todo,
 src/lib/cash-accounts/service.ts,lib,api,1447,banking,banking.api.06,todo,
 src/lib/clients/__tests__/aggregate.test.ts,test,api,215,tenancy,tenancy.api.02,todo,
-src/lib/clients/aggregate.ts,lib,api,171,tenancy,tenancy.api.02,todo,
-src/lib/clients/fetch-client-overview.ts,lib,api,284,tenancy,tenancy.api.03,todo,partly ported early by tenancy.api.01: getByraMembership in services/api/src/api/teams/byra.py; fetchClientOverview is a stub until tenancy.api.02 ports aggregate.ts
+src/lib/clients/aggregate.ts,lib,api,171,tenancy,tenancy.api.02,todo,"partly ported early by tenancy.api.01: countByCompany, deadlineUrgency, pickNextDeadlines, sortClientRows (name order: ICU sv collation in Postgres) in services/api/src/api/teams/aggregate.py; groupDeadlinesByCompany, filterClientRows and the file's tests left for tenancy.api.02"
+src/lib/clients/fetch-client-overview.ts,lib,api,284,tenancy,tenancy.api.03,done,"services/api/src/api/teams/byra.py getByraMembership, fetchClientOverview, fetchOverviewRowsForCompanies (ported early by tenancy.api.01; grouped SQL instead of PostgREST chunks; includeDeadlines left with groupDeadlinesByCompany for tenancy.api.02); daysUntilDeadline is a tax stub"
 src/lib/company/__tests__/actions.test.ts,test,api,650,tenancy,tenancy.api.03,todo,
 src/lib/company/__tests__/company-picker.test.ts,test,api,165,tenancy,tenancy.api.03,todo,
 src/lib/company/__tests__/compute-fiscal-period.test.ts,test,api,137,tenancy,tenancy.api.03,todo,

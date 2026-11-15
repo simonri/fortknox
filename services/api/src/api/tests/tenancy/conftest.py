@@ -15,6 +15,7 @@ import pytest
 import pytest_asyncio
 from api.auth import service as auth_service
 from api.common.errors import error_response_from_code
+from api.common.port_stub import PortStub
 from api.logging import Logger
 from api.models.user import User
 from api.tests.fixtures.pg import insert_company, insert_company_member, set_active_company
@@ -97,3 +98,12 @@ async def new_team(session: AsyncSession, member: User | UUID, *, kind: str = "p
     {"t": team_id, "u": user_id, "r": role},
   )
   return team_id
+
+
+def fake_while_stubbed(monkeypatch: pytest.MonkeyPatch, module: Any, name: str, fake: Any, *probe: Any) -> None:
+  """Replace `module.name` with `fake` only while it is still a PortStub (calling it with `probe` raises PortStub):
+  once the owner module ports it, the test runs the real code with no edit."""
+  try:
+    getattr(module, name)(*probe)
+  except PortStub:
+    monkeypatch.setattr(module, name, fake)

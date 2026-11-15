@@ -100,7 +100,7 @@ def mail(monkeypatch: pytest.MonkeyPatch) -> Mail:
   monkeypatch.setattr(auth_service, "get_invite_expiry", lambda: fake.expiry)
   monkeypatch.setattr(auth_service, "provision_invited_user", provision)
   monkeypatch.setattr(settings, "FRONTEND_BASE_URL", "https://app.accounted.test")
-  monkeypatch.delenv("FORTKNOX_AUTH_SIGNUPS_DISABLED", raising=False)
+  monkeypatch.setattr(settings, "AUTH_SIGNUPS_DISABLED", "")
   return fake
 
 
@@ -251,7 +251,7 @@ class TestInvite:
   async def test_flag_on_and_account_exists_skips_provisioning(
     self, client: httpx.AsyncClient, company: UUID, mail: Mail, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("FORTKNOX_AUTH_SIGNUPS_DISABLED", "true")
+    monkeypatch.setattr(settings, "AUTH_SIGNUPS_DISABLED", "true")
     mail.email_exists = True
     response = await invite(client, {"email": "client@example.com"})
     assert response.status_code == 200
@@ -262,7 +262,7 @@ class TestInvite:
   async def test_flag_on_and_no_account_provisions_with_the_invite_redirect(
     self, client: httpx.AsyncClient, company: UUID, mail: Mail, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("FORTKNOX_AUTH_SIGNUPS_DISABLED", "true")
+    monkeypatch.setattr(settings, "AUTH_SIGNUPS_DISABLED", "true")
     response = await invite(client, {"email": "Client@Example.com"})
     assert response.status_code == 200
     assert len(mail.provision_calls) == 1
@@ -275,7 +275,7 @@ class TestInvite:
   async def test_uses_a_registered_brand_request_host_for_the_provisioning_redirect(
     self, client: httpx.AsyncClient, company: UUID, mail: Mail, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("FORTKNOX_AUTH_SIGNUPS_DISABLED", "true")
+    monkeypatch.setattr(settings, "AUTH_SIGNUPS_DISABLED", "true")
     response = await invite(client, {"email": "client@example.com"}, BRAND_URL)
     assert response.status_code == 200
     assert mail.provision_calls == [("client@example.com", "https://portal.brand.test/invite/tok-plain")]
@@ -283,7 +283,7 @@ class TestInvite:
   async def test_flag_on_and_provisioning_fails_surfaces_a_swedish_error_and_logs_a_masked_address(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, mail: Mail, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("FORTKNOX_AUTH_SIGNUPS_DISABLED", "true")
+    monkeypatch.setattr(settings, "AUTH_SIGNUPS_DISABLED", "true")
     mail.provision_error = auth_service.ProvisionError(code="unexpected_failure", message="Error sending invite email")
     with capture_logs() as logs:
       response = await invite(client, {"email": "client@example.com"})
@@ -298,7 +298,7 @@ class TestInvite:
   async def test_flag_on_and_existence_check_errors_warns_and_provisions_anyway(
     self, client: httpx.AsyncClient, company: UUID, mail: Mail, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("FORTKNOX_AUTH_SIGNUPS_DISABLED", "true")
+    monkeypatch.setattr(settings, "AUTH_SIGNUPS_DISABLED", "true")
     mail.email_exists = RuntimeError("Could not find the function public.check_email_exists(email_to_check)")
     response = await invite(client, {"email": "client@example.com"})
     assert response.status_code == 200
@@ -309,7 +309,7 @@ class TestInvite:
   async def test_flag_on_and_the_email_already_registered_is_treated_as_an_existing_account(
     self, client: httpx.AsyncClient, company: UUID, mail: Mail, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("FORTKNOX_AUTH_SIGNUPS_DISABLED", "true")
+    monkeypatch.setattr(settings, "AUTH_SIGNUPS_DISABLED", "true")
     mail.provision_error = auth_service.ProvisionError(code="email_exists", message="A user with this email address has already been registered")
     response = await invite(client, {"email": "client@example.com"})
     assert response.status_code == 200
@@ -319,7 +319,7 @@ class TestInvite:
   async def test_flag_on_no_account_no_mail_provider_link_still_returned(
     self, client: httpx.AsyncClient, company: UUID, mail: Mail, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("FORTKNOX_AUTH_SIGNUPS_DISABLED", "true")
+    monkeypatch.setattr(settings, "AUTH_SIGNUPS_DISABLED", "true")
     mail.configured = False
     response = await invite(client, {"email": "client@example.com"})
     assert response.status_code == 200

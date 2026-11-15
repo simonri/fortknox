@@ -132,7 +132,7 @@ src/app/api/cash-accounts/[id]/__tests__/route.test.ts,test,banking,24,321,todo,
 src/app/api/cash-accounts/[id]/primary/__tests__/route.test.ts,test,banking,10,163,todo,
 src/app/api/cash-accounts/__tests__/create-route.test.ts,test,banking,4,112,todo,
 src/app/api/cash-accounts/payee-defaults/__tests__/route.test.ts,test,banking,8,145,todo,
-src/app/api/clients/__tests__/route.test.ts,test,tenancy,4,201,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 4/4 (2 needs_stub on api.teams.byra.fetch_client_overview (tenancy.api.02/.03))
+src/app/api/clients/__tests__/route.test.ts,test,tenancy,4,201,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 4/4 (daysUntilDeadline faked while tax's stub stands)
 src/app/api/clients/landing/__tests__/route.test.ts,test,tenancy,2,61,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 2/2
 src/app/api/clients/signup-access/__tests__/route.test.ts,test,tenancy,11,171,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 11/11
 src/app/api/community/approved/__tests__/route.test.ts,test,agent,4,50,todo,

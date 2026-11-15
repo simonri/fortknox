@@ -18,11 +18,10 @@ those policies held are explicit here: the caller's non-archived memberships and
 """
 
 import json
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 
-from dateutil.relativedelta import relativedelta
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
@@ -609,16 +608,19 @@ KU_SIGNAL_ACCOUNTS = ["2898", "2393", "2893"]
 LOOKBACK_MONTHS = 15
 
 
-def _since() -> str:
-  """`new Date()` minus LOOKBACK_MONTHS (setMonth), as a UTC date."""
-  return (datetime.now(UTC) - relativedelta(months=LOOKBACK_MONTHS)).date().isoformat()
+def lookback_since(now: datetime | None = None) -> str:
+  """`d = new Date(); d.setMonth(d.getMonth() - LOOKBACK_MONTHS)`, as its UTC date (Accounted ran in UTC). setMonth
+  keeps the day and rolls an overflow forward (31 May - 15 months = 3 March), unlike a clamping month delta."""
+  now = now or datetime.now(UTC)
+  year, month0 = divmod(now.year * 12 + now.month - 1 - LOOKBACK_MONTHS, 12)
+  return (date(year, month0 + 1, 1) + timedelta(days=now.day - 1)).isoformat()
 
 
 @router.get("/settings/eu-trade-signal", summary="Whether the ledger shows EU sales", response_model=None)
 @with_route_context("settings.eu_trade_signal")
 async def eu_trade_signal(ctx: RouteContext) -> Response:
   lines = await bookkeeping.fetch_entry_lines(
-    ctx.session, company_id=ctx.company_id, statuses=["posted", "reversed"], since=_since(), account_numbers=EU_SALES_ACCOUNTS
+    ctx.session, company_id=ctx.company_id, statuses=["posted", "reversed"], since=lookback_since(), account_numbers=EU_SALES_ACCOUNTS
   )
   return JSONResponse({"data": {"has_eu_sales": len(lines) > 0}})
 
@@ -639,7 +641,7 @@ async def ku_signal(ctx: RouteContext) -> Response:
   if not is_entity_type(entity_type) or not uses_ink2(entity_type):
     return JSONResponse({"data": {"has_ku_signal": False}})
   lines = await bookkeeping.fetch_entry_lines(
-    ctx.session, company_id=ctx.company_id, statuses=["posted", "reversed"], since=_since(), account_numbers=KU_SIGNAL_ACCOUNTS
+    ctx.session, company_id=ctx.company_id, statuses=["posted", "reversed"], since=lookback_since(), account_numbers=KU_SIGNAL_ACCOUNTS
   )
   return JSONResponse({"data": {"has_ku_signal": len(lines) > 0}})
 

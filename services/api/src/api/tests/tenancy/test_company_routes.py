@@ -20,8 +20,9 @@ from api.companies import endpoints, entity_type_change
 from api.models.user import User
 from api.parties.service import ScbApiError, ScbCandidate, ScbSearchResult
 from api.reports.full_archive_export import ArchiveSizeEstimate
+from api.settings import settings
 from api.tests.fixtures.pg import insert_company, insert_company_member, insert_user, scalar
-from api.tests.tenancy.conftest import Guards, make_company
+from api.tests.tenancy.conftest import Guards, fake_while_stubbed, make_company
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -276,7 +277,7 @@ def correction(monkeypatch: pytest.MonkeyPatch) -> FakeCorrection:
 def ekonomisk_forening_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
   # The correction may only land on a creatable form; the beta flag is on for these tests and switched off in the
   # one that proves the gate.
-  monkeypatch.setenv("FORTKNOX_EKONOMISK_FORENING_ENABLED", "true")
+  monkeypatch.setattr(settings, "EKONOMISK_FORENING_ENABLED", "true")
 
 
 async def set_form(session: AsyncSession, company_id: UUID, entity_type: str, framework: str) -> None:
@@ -372,7 +373,7 @@ class TestCurrentCompany:
   async def test_refuses_a_correction_to_a_beta_form_whose_creation_flag_is_off(
     self, client: httpx.AsyncClient, company: UUID, correction: FakeCorrection, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("FORTKNOX_EKONOMISK_FORENING_ENABLED", "")
+    monkeypatch.setattr(settings, "EKONOMISK_FORENING_ENABLED", "")
     response = await client.patch("/company/current", json={"entity_type": "ekonomisk_forening"})
     assert response.status_code == 400
     assert response.json()["code"] == "ENTITY_TYPE_CHANGE_UNSUPPORTED"
@@ -410,7 +411,7 @@ def luhn(number: str) -> bool:
 def luhn_check(monkeypatch: pytest.MonkeyPatch) -> None:
   from api.payment_files import service as payment_files
 
-  monkeypatch.setattr(payment_files, "luhn_validate", luhn)
+  fake_while_stubbed(monkeypatch, payment_files, "luhn_validate", luhn, "0")
 
 
 @pytest.mark.usefixtures("luhn_check")
@@ -776,7 +777,8 @@ class TestMigrationResetArchive:
       "total_bytes": 10_000_000,
       "document_bytes": 1_000_000,
       "document_count": 2,
-      "archived_at": "2026-08-18T14:00:00.000Z",
+      # The stored created_at, as PostgREST carried it.
+      "archived_at": "2026-08-18T14:00:00+00:00",
       "size_limit_bytes": 80 * 1024 * 1024,
       "within_limit": True,
     }

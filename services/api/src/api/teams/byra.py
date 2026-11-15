@@ -1,8 +1,9 @@
-"""Byrå team membership and the byrå cockpit overview (getByraMembership of src/lib/clients/fetch-client-overview.ts and
+"""Byrå team membership and the byrå cockpit overview (ports of src/lib/clients/fetch-client-overview.ts and
 src/lib/byra/brand-access.ts, ported early by tenancy.api.01).
 
-fetch_client_overview stays a stub until tenancy.api.02/.03 port lib/clients/aggregate.ts (with its tests) and the
-rest of fetch-client-overview.ts; the /clients route is wired to it already.
+The overview runs a handful of grouped queries across all client companies (never N per company): the byrå team
+membership, the client companies, their display names, unbooked transactions, unconsumed inbox documents, open
+deadlines and the latest posted verifikat. The pure helpers are api.teams.aggregate.
 """
 
 from dataclasses import dataclass, field
@@ -13,7 +14,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.common.port_stub import PortStub
+from api.teams import aggregate
 
 type ByraRole = Literal["owner", "admin", "member"]
 
@@ -80,5 +81,101 @@ class ClientOverview:
 
 async def fetch_client_overview(session: AsyncSession, user_id: UUID) -> ClientOverview | None:
   """The byrå cockpit aggregate: one urgency-sorted row per client company of the caller's byrå team (unbooked
-  transactions, inbox documents, next deadline, last booked date); None for a non-byrå user."""
-  raise PortStub("src/lib/clients/fetch-client-overview.ts:fetchClientOverview")
+  transactions, inbox documents, next deadline, last booked date); None for a non-byrå user. Read-only across the
+  team's companies (team sync makes every byrå member a member of every client company)."""
+  membership = await get_byra_membership(session, user_id)
+  if membership is None:
+    return None
+  team = {"id": membership.team_id, "name": membership.team_name}
+  companies = [
+    {"id": str(r.id), "name": r.name, "org_number": r.org_number}
+    for r in (
+      await session.execute(
+        text("""
+          SELECT c.id, c.name, c.org_number FROM companies c
+          WHERE c.team_id = CAST(:t AS uuid) AND c.archived_at IS NULL
+            AND c.id IN (SELECT cm.company_id FROM company_members cm WHERE cm.user_id = :u)
+          ORDER BY c.id
+        """),
+        {"t": membership.team_id, "u": user_id},
+      )
+    ).all()
+  ]
+  if not companies:
+    return ClientOverview(team=team, role=membership.role, clients=[])
+  return ClientOverview(team=team, role=membership.role, clients=await fetch_overview_rows_for_companies(session, companies))
+
+
+async def fetch_overview_rows_for_companies(session: AsyncSession, companies: list[dict[str, Any]]) -> list[dict[str, Any]]:
+  """One urgency-sorted overview row per given company (fetchOverviewRowsForCompanies). The caller owns the company
+  list and its authorization: every id is queried as is."""
+  if not companies:
+    return []
+  ids = [UUID(c["id"]) for c in companies]
+  params = {"ids": ids}
+
+  async def rows(sql: str) -> list[dict[str, Any]]:
+    return [dict(r) for r in (await session.execute(text(sql), params)).mappings().all()]
+
+  # Current display names and settings org numbers (companies.name can be stale).
+  settings_by_company = {
+    str(r["company_id"]): r for r in await rows("SELECT company_id, company_name, org_number FROM company_settings WHERE company_id = ANY(:ids)")
+  }
+  # Unbooked transactions: the canonical book_transaction predicate.
+  unbooked = aggregate.count_by_company(
+    {"company_id": str(r["company_id"])}
+    for r in await rows("SELECT company_id FROM transactions WHERE company_id = ANY(:ids) AND is_business IS NULL AND is_ignored = false")
+  )
+  # Unconsumed inbox documents: items with a file that became nothing yet, whose document is still unlinked.
+  inbox = aggregate.count_by_company(
+    {"company_id": str(r["company_id"])}
+    for r in await rows("""
+      SELECT d.company_id FROM document_attachments d
+      WHERE d.id IN (
+        SELECT i.document_id FROM invoice_inbox_items i
+        WHERE i.company_id = ANY(:ids) AND i.document_id IS NOT NULL AND i.created_supplier_invoice_id IS NULL
+          AND i.created_journal_entry_id IS NULL AND i.matched_transaction_id IS NULL
+      )
+        AND d.journal_entry_id IS NULL AND d.is_current_version = true
+    """)
+  )
+  # Open deadlines, then the earliest per company with the 14-day ACTION_NEEDED semantics.
+  open_deadlines = [
+    {**r, "company_id": str(r["company_id"]), "due_date": r["due_date"].isoformat()}
+    for r in await rows("""
+      SELECT company_id, title, due_date, tax_deadline_type, status FROM deadlines
+      WHERE company_id = ANY(:ids) AND is_completed = false AND dismissed_at IS NULL
+        AND status IN ('upcoming', 'action_needed', 'in_progress', 'overdue')
+      ORDER BY id
+    """)
+  ]
+  next_deadline = aggregate.pick_next_deadlines(open_deadlines)
+  # Latest posted verifikat date per company.
+  last_booked = {
+    str(r["company_id"]): r["entry_date"].isoformat()
+    for r in await rows(
+      "SELECT company_id, max(entry_date) AS entry_date FROM journal_entries WHERE company_id = ANY(:ids) AND status = 'posted' GROUP BY company_id"
+    )
+  }
+
+  overview: list[dict[str, Any]] = []
+  for company in companies:
+    settings = settings_by_company.get(company["id"])
+    org_number = company["org_number"] if company["org_number"] is not None else (settings or {}).get("org_number")
+    overview.append(
+      {
+        "companyId": company["id"],
+        "name": (settings or {}).get("company_name") or company["name"],
+        "orgNumber": org_number,
+        "unbookedCount": unbooked.get(company["id"], 0),
+        "inboxCount": inbox.get(company["id"], 0),
+        "nextDeadline": next_deadline.get(company["id"]),
+        "lastBookedDate": last_booked.get(company["id"]),
+      }
+    )
+
+  # localeCompare(..., 'sv'): the names' order under ICU's Swedish collation.
+  names = sorted({row["name"] for row in overview})
+  ranked = (await session.execute(text('SELECT n FROM unnest(CAST(:names AS text[])) AS n ORDER BY n COLLATE "sv-SE-x-icu"'), {"names": names})).scalars().all()
+  rank = {name: i for i, name in enumerate(ranked)}
+  return aggregate.sort_client_rows(overview, lambda a, b: rank[a] - rank[b])

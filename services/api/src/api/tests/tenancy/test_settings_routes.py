@@ -7,11 +7,12 @@
 - src/app/api/settings/logo/__tests__/route.test.ts (13)
 
 Rows live in the migrated database and files in the test's own storage folder. Other modules' stubs stand in as
-Accounted's vi.mocks did: the counterparty matcher, fetchEntryLines, and the file sniffers (detectFileMagic,
-detectInvoiceFontFileFormat), which are given the signatures the TS checks.
+Accounted's vi.mocks did: the counterparty matcher and fetchEntryLines; the file sniffers (detectFileMagic,
+detectInvoiceFontFileFormat) are faked with the signatures the TS checks only while they are stubs.
 """
 
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
@@ -23,7 +24,7 @@ from api.common.route_context import request_user
 from api.companies import settings_endpoints
 from api.models.user import User
 from api.settings import settings
-from api.tests.tenancy.conftest import make_company
+from api.tests.tenancy.conftest import fake_while_stubbed, make_company
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -259,6 +260,19 @@ def entry_lines(monkeypatch: pytest.MonkeyPatch) -> EntryLines:
   return fake
 
 
+@pytest.mark.parametrize(
+  ("now", "since"),
+  [
+    # new Date('2026-05-31T12:00:00Z'); setMonth(-15 months) rolls 31 February 2025 forward to 3 March 2025.
+    (datetime(2026, 5, 31, 12, tzinfo=UTC), "2025-03-03"),
+    (datetime(2026, 11, 15, 12, tzinfo=UTC), "2025-08-15"),
+    (datetime(2026, 3, 31, 0, tzinfo=UTC), "2024-12-31"),
+  ],
+)
+async def test_the_signal_window_starts_where_set_month_puts_it(now: datetime, since: str) -> None:
+  assert settings_endpoints.lookback_since(now) == since
+
+
 class TestEuTradeSignal:
   async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
     assert (await anonymous(app, "GET", "/settings/eu-trade-signal")).status_code == 401
@@ -340,8 +354,8 @@ def detect_font(content: bytes) -> str | None:
 
 @pytest.fixture
 def font_files(monkeypatch: pytest.MonkeyPatch) -> None:
-  monkeypatch.setattr(settings_endpoints.invoices, "detect_invoice_font_file_format", detect_font)
-  monkeypatch.setattr(settings_endpoints.invoices, "get_invoice_font_content_type", lambda f: "font/ttf" if f == "ttf" else "font/woff")
+  fake_while_stubbed(monkeypatch, settings_endpoints.invoices, "detect_invoice_font_file_format", detect_font, b"")
+  fake_while_stubbed(monkeypatch, settings_endpoints.invoices, "get_invoice_font_content_type", lambda f: "font/ttf" if f == "ttf" else "font/woff", "ttf")
 
 
 def stored(bucket: str, company_id: UUID) -> list[str]:
@@ -460,7 +474,7 @@ def logo_upload(content: bytes, content_type: str = "image/png", name: str = "lo
 
 @pytest.fixture
 def file_magic(monkeypatch: pytest.MonkeyPatch) -> None:
-  monkeypatch.setattr(settings_endpoints.bookkeeping, "detect_file_magic", detect_magic)
+  fake_while_stubbed(monkeypatch, settings_endpoints.bookkeeping, "detect_file_magic", detect_magic, b"")
 
 
 async def logo_url(session: AsyncSession, company_id: UUID) -> str | None:
