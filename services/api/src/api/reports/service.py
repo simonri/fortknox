@@ -34,3 +34,29 @@ async def inspect_historical_cash_twin_repair(session: AsyncSession, company_id:
   'insufficient-evidence') with its issues, limitations and redacted retired-row facts. An unknown company or event
   is P0002."""
   raise PortStub("function:inspect_historical_cash_twin_repair")
+
+
+async def fetch_kpi_aggregates(session: AsyncSession, company_id: UUID | str, fiscal_period_id: UUID | str, opening_balance_entry_id: UUID | str | None) -> Any:
+  """One fiscal period's KPI aggregates through the get_kpi_report_aggregates RPC (KpiAggregates: `tb` account sums,
+  `monthly` buckets of {year, month (1-based), income, expenses}, ...). Raises on a failed read."""
+  raise PortStub("src/lib/reports/kpi-aggregates.ts:fetchKpiAggregates")
+
+
+def build_opening_balances(aggregates: Any, prior_rows: list[dict[str, Any]] | None) -> Any:
+  """The opening balances of a period: its OB entry's sums, else the prior-period rows (compute_prior_opening_balances)."""
+  raise PortStub("src/lib/reports/kpi-aggregates.ts:buildOpeningBalances")
+
+
+def build_trial_balance_rows(opening_balances: Any, tb: Any, account_names: dict[str, str]) -> list[Any]:
+  """Trial balance rows (TrialBalanceRow) from opening balances and period sums."""
+  raise PortStub("src/lib/reports/kpi-aggregates.ts:buildTrialBalanceRows")
+
+
+def calculate_cash_position(rows: list[Any], accounts: list[str] | None = None) -> float:
+  """Closing balance of the 19xx (or the given) accounts."""
+  raise PortStub("src/lib/reports/kpi.ts:calculateCashPosition")
+
+
+def calculate_vat_liability(rows: list[Any]) -> float:
+  """Net 26xx position, positive = att betala (mirrors ruta 49)."""
+  raise PortStub("src/lib/reports/kpi.ts:calculateVatLiability")

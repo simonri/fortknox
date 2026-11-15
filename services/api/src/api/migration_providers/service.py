@@ -61,3 +61,9 @@ async def reset_company_for_migration(
   company and creates a clean replacement atomically. `{ok: true, reset_id, source_company_id,
   replacement_company_id, archived_at, counts}` or `{ok: false, code, details}`."""
   raise PortStub("function:reset_company_for_migration")
+
+
+async def compute_prior_opening_balances(session: Any, company_id: Any, period_start: str) -> list[dict[str, Any]]:
+  """The `compute_prior_opening_balances(p_company_id, p_period_start)` RPC (db_objects: import_export,
+  python_service): the opening balance lines derived from the periods before `period_start`. Raises on failure."""
+  raise PortStub("function:compute_prior_opening_balances")

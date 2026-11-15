@@ -1,11 +1,12 @@
-"""Pure aggregation helpers for the byrå cockpit client list (partial port of src/lib/clients/aggregate.ts, ported early
-by tenancy.api.01 for fetch_client_overview; groupDeadlinesByCompany and filterClientRows come with tenancy.api.02).
+"""Pure aggregation helpers for the byrå cockpit client list (port of src/lib/clients/aggregate.ts: ported early by
+tenancy.api.01 for fetch_client_overview, completed by tenancy.api.02).
 
 Per-company counting, next-deadline selection with the 14-day ACTION_NEEDED semantics of the deadline status engine,
 and the urgency sort (overdue deadlines first, then the largest unbooked pile).
 """
 
 import functools
+import re
 from collections.abc import Callable, Iterable
 from typing import Any, Literal
 
@@ -64,3 +65,43 @@ def sort_client_rows(rows: list[dict[str, Any]], compare_names: Callable[[str, s
     return compare_names(a["name"], b["name"])
 
   return sorted(rows, key=functools.cmp_to_key(compare))
+
+
+# Open deadlines kept per company on a portfolio row (earliest first).
+DEADLINES_PER_COMPANY_CAP = 10
+
+
+def group_deadlines_by_company(
+  rows: Iterable[dict[str, Any]], compare_titles: Callable[[str, str], int], cap: int = DEADLINES_PER_COMPANY_CAP
+) -> dict[str, list[dict[str, Any]]]:
+  """Open deadlines per company, earliest due date first (the title breaks ties, `compare_titles`:
+  localeCompare(..., 'sv')), capped per company. Input need not be sorted."""
+  grouped: dict[str, list[dict[str, Any]]] = {}
+  for row in rows:
+    grouped.setdefault(row["company_id"], []).append(row)
+
+  def compare(a: dict[str, Any], b: dict[str, Any]) -> int:
+    if a["due_date"] != b["due_date"]:
+      return -1 if a["due_date"] < b["due_date"] else 1
+    return compare_titles(a["title"], b["title"])
+
+  return {company_id: [_to_client_deadline(r) for r in sorted(group, key=functools.cmp_to_key(compare))[:cap]] for company_id, group in grouped.items()}
+
+
+def filter_client_rows(rows: list[dict[str, Any]], query: str) -> list[dict[str, Any]]:
+  """Case-insensitive free-text filter on name and org number; digits also match the org number's digits, so
+  "5560-1257" finds "5560125790"."""
+  q = query.strip().lower()
+  if not q:
+    return rows
+  q_digits = re.sub(r"[^0-9]", "", q)
+
+  def matches(row: dict[str, Any]) -> bool:
+    if q in row["name"].lower():
+      return True
+    org = row.get("orgNumber") or ""
+    if q in org.lower():
+      return True
+    return len(q_digits) > 0 and q_digits in re.sub(r"[^0-9]", "", org)
+
+  return [row for row in rows if matches(row)]

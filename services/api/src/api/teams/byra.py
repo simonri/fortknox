@@ -106,9 +106,21 @@ async def fetch_client_overview(session: AsyncSession, user_id: UUID) -> ClientO
   return ClientOverview(team=team, role=membership.role, clients=await fetch_overview_rows_for_companies(session, companies))
 
 
-async def fetch_overview_rows_for_companies(session: AsyncSession, companies: list[dict[str, Any]]) -> list[dict[str, Any]]:
+async def sv_comparator(session: AsyncSession, values: Any) -> Any:
+  """localeCompare(..., 'sv') over these strings: their order under Postgres' ICU Swedish collation, as a cmp
+  function (-1/0/1; strings that collate equal compare 0)."""
+  distinct = sorted({str(v) for v in values})
+  ranked = (
+    (await session.execute(text('SELECT n FROM unnest(CAST(:names AS text[])) AS n ORDER BY n COLLATE "sv-SE-x-icu"'), {"names": distinct})).scalars().all()
+  )
+  rank = {name: i for i, name in enumerate(ranked)}
+  return lambda a, b: (rank[a] > rank[b]) - (rank[a] < rank[b])
+
+
+async def fetch_overview_rows_for_companies(session: AsyncSession, companies: list[dict[str, Any]], *, include_deadlines: bool = False) -> list[dict[str, Any]]:
   """One urgency-sorted overview row per given company (fetchOverviewRowsForCompanies). The caller owns the company
-  list and its authorization: every id is queried as is."""
+  list and its authorization: every id is queried as is. include_deadlines also returns each row's open deadlines
+  (`deadlines`, earliest first, at most aggregate.DEADLINES_PER_COMPANY_CAP) for the portfolio kind filter."""
   if not companies:
     return []
   ids = [UUID(c["id"]) for c in companies]
@@ -150,6 +162,9 @@ async def fetch_overview_rows_for_companies(session: AsyncSession, companies: li
     """)
   ]
   next_deadline = aggregate.pick_next_deadlines(open_deadlines)
+  deadlines_by_company = (
+    aggregate.group_deadlines_by_company(open_deadlines, await sv_comparator(session, (d["title"] for d in open_deadlines))) if include_deadlines else None
+  )
   # Latest posted verifikat date per company.
   last_booked = {
     str(r["company_id"]): r["entry_date"].isoformat()
@@ -173,9 +188,8 @@ async def fetch_overview_rows_for_companies(session: AsyncSession, companies: li
         "lastBookedDate": last_booked.get(company["id"]),
       }
     )
+    if deadlines_by_company is not None:
+      overview[-1]["deadlines"] = deadlines_by_company.get(company["id"], [])
 
   # localeCompare(..., 'sv'): the names' order under ICU's Swedish collation.
-  names = sorted({row["name"] for row in overview})
-  ranked = (await session.execute(text('SELECT n FROM unnest(CAST(:names AS text[])) AS n ORDER BY n COLLATE "sv-SE-x-icu"'), {"names": names})).scalars().all()
-  rank = {name: i for i, name in enumerate(ranked)}
-  return aggregate.sort_client_rows(overview, lambda a, b: rank[a] - rank[b])
+  return aggregate.sort_client_rows(overview, await sv_comparator(session, (row["name"] for row in overview)))
