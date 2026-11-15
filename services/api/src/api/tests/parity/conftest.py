@@ -86,7 +86,7 @@ def _decode_tag(obj: dict[str, Any]) -> Any:
     case "$undefined":
       return UNDEFINED
     case "$map":
-      return {k: v for k, v in value}
+      return dict(value)
     case "$set":
       return set(value)
     case "$throws":

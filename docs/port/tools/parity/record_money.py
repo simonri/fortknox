@@ -117,7 +117,7 @@ def settlement_pairs(rng: random.Random, n: int) -> list[list[float]]:
     [1e15 + 0.25, 1e15],
   ]
   while len(pairs) < n:
-    owed = rng.randint(-10**6, 10**9) / 100 if rng.random() < 0.8 else rng.uniform(-1e5, 1e7)
+    owed = rng.randint(-(10**6), 10**9) / 100 if rng.random() < 0.8 else rng.uniform(-1e5, 1e7)
     k = rng.randrange(8)
     if k == 0:
       bank = float(round(owed))

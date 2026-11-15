@@ -1,0 +1,118 @@
+# Golden parity harness
+
+Accounted's behavior is the oracle (PLAN §6.2). This harness runs a pure exported Accounted TS function over a
+fixture of inputs, records what it returned, and lets a Python parity test check that the port returns exactly the
+same for every case.
+
+| File | What it does |
+| --- | --- |
+| `setup.sh` | Mirrors `~/.cache/fortknox/accounted-src` into `$XDG_CACHE_HOME/fortknox/accounted-parity` with rsync, without `.env` files or `.git`, and runs `npm ci --ignore-scripts` there when `package-lock.json` changed. |
+| `run.mjs` | The recorder. Re-executes itself under the copy's `tsx`, with the copy as working directory so `@/` imports resolve, and writes `{module, export, source_rev, cases: [{args, result}]}`. |
+| `idioms.ts` | Inline TS idioms with no Accounted export, such as `Math.round(x * 100) / 100` (`mathRound2`), recorded as their own oracle. |
+| `record_money.py` | The worked example. It generates the seeded inputs for `js_round2`, `roundOre`, `oreSettlementResidual` and `oreRoundingLine`, and records all four. |
+| `services/api/src/api/tests/parity/conftest.py` | The Python side: the `parity_fixture` loader and the `assert_parity` exact compare. |
+
+## Recording
+
+```bash
+docs/port/tools/parity/setup.sh        # once, and again whenever accounted-src moves; --force reruns npm ci
+
+node docs/port/tools/parity/run.mjs <module> <export> <fixture.json> --out <expected.json.gz>
+```
+
+- `<module>` can take three forms:
+  - a path inside the Accounted copy, such as `src/lib/bookkeeping/ore-rounding.ts`;
+  - an absolute path;
+  - `parity:<file>`, which names a file in this directory, such as `parity:idioms.ts`.
+- `<export>` names the function to call. `default` calls the default export, and `a.b` calls a member of an exported object. Async functions are awaited.
+- The fixture has the form `{"cases": [{"args": [...]}, ...]}`. Each case's `args` are spread into one call.
+- Without `--out`, the recording goes to stdout. A `.gz` suffix writes gzip with mtime 0, so a re-record against the same Accounted commit is byte-identical. Commit the `.gz`.
+- `--conditions react-server` is passed through to tsx. Some Accounted modules need it, as Accounted's own `apiskill` scripts do.
+- `--dir <copy>` or `PARITY_DIR` points the runner at a different copy.
+- `TZ` defaults to UTC in the child, so Date results do not depend on the machine.
+- Only pure functions can be recorded. Functions that need the database get DB-level parity instead (PLAN §6.2, third bullet).
+
+### Encoding
+
+The encoding is the same in both directions: fixture args are revived with it, and results are written with it. Object keys are sorted, and each case goes on its own line.
+
+| JS value | JSON |
+| --- | --- |
+| finite non-zero number | a plain JSON number, in shortest round-trip digits (the same digits Python `repr` prints) |
+| `-0`, `NaN`, `±Infinity` | `{"$num": "-0"}`, `{"$num": "NaN"}`, `{"$num": "Infinity"}` |
+| `Date` | `{"$date": "<toISOString()>"}`, or `"Invalid Date"` for an invalid date |
+| `bigint` | `{"$bigint": "123"}` |
+| decimal.js, big.js or BigNumber | `{"$decimal": "<toString()>"}` (results only) |
+| `undefined` | `{"$undefined": true}` |
+| `Map` / `Set` | `{"$map": [[k, v], ...]}` / `{"$set": [...]}` |
+| a thrown error | the result is `{"$throws": {"name", "message"}}` |
+
+A Python generator writes inputs with `json.dumps` of floats, which gives shortest digits too, and tags `-0.0`, `nan` and `inf` itself. `record_money.py` has an `encode()` helper for this.
+
+## Testing a port against a recording
+
+Store recordings under `services/api/src/api/tests/parity/<module>/`, where `<module>` is the manifest module that owns the TS, and name the test files `test_parity_<name>.py`:
+
+```python
+from api.bookkeeping.ore_rounding import ore_settlement_residual
+
+def test_ore_settlement_residual_matches_ts(parity_fixture, assert_parity) -> None:
+  assert_parity(ore_settlement_residual, parity_fixture("bookkeeping/ore_settlement_residual.expected.json.gz"))
+```
+
+- `parity_fixture(path)` decodes the tags above.
+  - Numbers come back as `Decimal`. Integers come back as `int`.
+  - Dates come back as aware UTC `datetime`, `undefined` as `UNDEFINED`, and a throw as `Throws`.
+- `assert_parity(fn, fixture, args=None, signed_zero=True, max_report=20)` calls `fn(*case.args)` for every case. It fails with the first differences and the total count.
+  - `args` maps the recorded args onto the Python signature when the two differ, for example an options object that becomes kwargs.
+- The comparison is exact.
+  - Numbers compare by `Decimal` value, so `0.5` equals `0.50`. Nothing is tolerated.
+  - A `float` from the port is a mismatch.
+  - The sign of zero is compared unless `signed_zero=False`.
+  - Objects must have the same keys. A key recorded as `undefined` may be missing or `None`.
+  - Pydantic models and dataclasses are compared as dicts.
+  - A recorded `$throws` requires the port to raise.
+- Loop over all the cases inside one test. Do not parametrize 100k cases.
+- Parity tests are pure functions, so `tests/parity/conftest.py` replaces the session database fixture with a no-op.
+
+`parity_diff(actual, expected)` returns the list of differences. Use it in scratch scripts, for example to check that a broken port really fails.
+
+## Porting money math so it passes
+
+Accounted computes in IEEE-754 doubles. Where the TS rounds, the port must land on the same double:
+
+- `api.money.js_round2(x)` reproduces `Math.round(x * 100) / 100`, including its flaws: `js_round2(1.005) == 1`.
+- `api.money.round_ore(x)` reproduces `roundOre`.
+- `round_ore_double` is the float-in, float-out form, for ports that keep the TS's arithmetic, as `ore_settlement_residual` does.
+- Convert at the boundaries only, with `to_double` and `from_double`. The Decimal you return carries the shortest round-trip digits, the digits JS `String(n)` prints. Never call `Decimal(some_float)`.
+- `js_math_round` is JS `Math.round`. Do not use `math.floor(v + 0.5)`: it is wrong at 0.49999999999999994, at odd integers past 2^52, and for `-0`.
+
+Before calling a port done, break it once and watch the parity test fail. For example:
+- the literal `floor(v + 0.5)` fails 96 cases of `js_round2.expected.json.gz`;
+- a Decimal `quantize(ROUND_HALF_UP)` fails 2,511 cases of `round_ore`.
+
+## The worked example
+
+```bash
+docs/port/tools/parity/setup.sh
+python3 -I docs/port/tools/parity/record_money.py
+cd services/api && FORTKNOX_ENV=testing uv run python -m pytest src/api/tests/parity -q
+```
+
+The example records these fixtures:
+
+| Fixture | TS | Python | Cases |
+| --- | --- | --- | --- |
+| `platform/js_round2.expected.json.gz` | `parity:idioms.ts#mathRound2` | `api.money.js_round2` | 100,000 |
+| `platform/round_ore.expected.json.gz` | `src/lib/money.ts#roundOre` | `api.money.round_ore` | 100,000 |
+| `bookkeeping/ore_settlement_residual.expected.json.gz` | `src/lib/bookkeeping/ore-rounding.ts#oreSettlementResidual` | `api.bookkeeping.ore_rounding.ore_settlement_residual` | 30,000 |
+| `bookkeeping/ore_rounding_line.expected.json.gz` | `src/lib/bookkeeping/ore-rounding.ts#oreRoundingLine` | `api.bookkeeping.ore_rounding.ore_rounding_line` | 408 |
+
+The value set mixes several kinds of input:
+- seeded random amounts: öre, three and four decimals, log-uniform doubles from 1e-6 to 1e15, products, VAT shares and sums of lines;
+- every `.xx5` tie at magnitudes from 0 to 10^13, with both signs;
+- the 40 doubles either side of the ties at 0.005, 0.015, 1.005, 2.675 and 10.075;
+- `x * 100` landing on 2^52 ± 6 and 2^53 ± 6;
+- signed zero, subnormals, `MAX_VALUE`, `±Infinity` and `NaN`.
+
+The settlement pairs pay the owed amount rounded, floored, ceiled, exact, ±1 krona, ±0.99, with drift, and in quarters.

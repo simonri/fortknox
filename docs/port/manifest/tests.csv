@@ -1430,7 +1430,7 @@ src/lib/bookkeeping/__tests__/missing-underlag.test.ts,test,bookkeeping,4,137,to
 src/lib/bookkeeping/__tests__/no-doc-required.test.ts,test,bookkeeping,5,60,todo,
 src/lib/bookkeeping/__tests__/opening-balance-replacement.pg.test.ts,pg_test,import_export,9,662,todo,
 src/lib/bookkeeping/__tests__/opening-balance-replacement.test.ts,test,bookkeeping,4,185,todo,
-src/lib/bookkeeping/__tests__/ore-rounding.test.ts,test,bookkeeping,6,46,todo,
+src/lib/bookkeeping/__tests__/ore-rounding.test.ts,test,bookkeeping,6,46,done,services/api/src/api/tests/bookkeeping/test_ore_rounding.py; cases 6/6
 src/lib/bookkeeping/__tests__/own-account-detector.test.ts,test,bookkeeping,13,289,todo,
 src/lib/bookkeeping/__tests__/payment-sync.test.ts,test,bookkeeping,33,715,todo,
 src/lib/bookkeeping/__tests__/proposal-line-descriptions.test.ts,test,bookkeeping,3,44,todo,

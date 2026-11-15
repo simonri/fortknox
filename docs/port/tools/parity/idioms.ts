@@ -8,5 +8,5 @@
 
 /** `Math.round(x * 100) / 100`, the two-decimal rounding idiom. */
 export function mathRound2(x: number): number {
-  return Math.round(x * 100) / 100
+  return Math.round(x * 100) / 100;
 }
