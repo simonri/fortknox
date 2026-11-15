@@ -347,6 +347,59 @@ class TestDocumentDeletionBlock:
     assert (await session.execute(text("DELETE FROM document_attachments WHERE id = :id"), {"id": document_id})).rowcount == 1
 
 
+class TestDocumentImmutability:
+  """enforce_document_journal_entry_immutability and enforce_document_metadata_immutability: the underlag of a
+  booked verifikat keeps its link and metadata (BFL 5 kap. 6 §, 7 kap.), but for the narrow
+  gnubok.allow_correction_relink and gnubok.allow_supersede paths."""
+
+  async def _booked_document(self, session: AsyncSession) -> tuple[Seeded, UUID, UUID]:
+    seeded = await seed_company(session)
+    entry_id = await insert_posted_journal_entry(session, seeded, voucher_number=1)
+    return seeded, entry_id, await insert_document(session, seeded, entry_id)
+
+  async def test_the_link_cannot_be_cleared_or_re_pointed(self, session: AsyncSession) -> None:
+    seeded, _, document_id = await self._booked_document(session)
+    other_id = await insert_posted_journal_entry(session, seeded, voucher_number=2)
+    for target in (None, other_id):
+      async with refused(session, "BFL_DOCUMENT_IMMUTABILITY: cannot clear or change journal_entry_id"):
+        await session.execute(text("UPDATE document_attachments SET journal_entry_id = :je WHERE id = :id"), {"je": target, "id": document_id})
+
+  async def test_allow_correction_relink_moves_the_link_to_the_correction_but_never_clears_it(self, session: AsyncSession) -> None:
+    seeded, _, document_id = await self._booked_document(session)
+    correction_id = await insert_posted_journal_entry(session, seeded, voucher_number=2)
+    async with refused(session, "BFL_DOCUMENT_IMMUTABILITY: cannot clear or change journal_entry_id"):
+      async with sanctioned(session, "gnubok.allow_correction_relink"):
+        await session.execute(text("UPDATE document_attachments SET journal_entry_id = NULL WHERE id = :id"), {"id": document_id})
+    async with sanctioned(session, "gnubok.allow_correction_relink"):
+      await session.execute(text("UPDATE document_attachments SET journal_entry_id = :je WHERE id = :id"), {"je": correction_id, "id": document_id})
+    assert await scalar(session, "SELECT journal_entry_id FROM document_attachments WHERE id = :id", id=document_id) == correction_id
+
+  @pytest.mark.xfail(
+    strict=True,
+    reason="Accounted's bug, ported as-is (docs/port/FOLLOWUPS.md): on a connection that never set gnubok.allow_supersede, "
+    + "current_setting() is NULL, NOT NULL is NULL, and the guard lets the flip through",
+  )
+  async def test_without_allow_supersede_the_current_version_cannot_be_flipped(self, session: AsyncSession) -> None:
+    _, _, document_id = await self._booked_document(session)
+    async with refused(session, "Cannot modify is_current_version of document linked to a posted journal entry without supersede GUC"):
+      await session.execute(text("UPDATE document_attachments SET is_current_version = false WHERE id = :id"), {"id": document_id})
+
+  async def test_allow_supersede_flips_the_current_version_only(self, session: AsyncSession) -> None:
+    _, _, document_id = await self._booked_document(session)
+    flip = text("UPDATE document_attachments SET is_current_version = :v WHERE id = :id")
+    async with refused(session, "Cannot modify metadata or journal entry link of document linked to a posted journal entry"):
+      async with sanctioned(session, "gnubok.allow_supersede"):
+        await session.execute(
+          text("UPDATE document_attachments SET is_current_version = false, sha256_hash = :h WHERE id = :id"), {"h": "0" * 64, "id": document_id}
+        )
+    async with sanctioned(session, "gnubok.allow_supersede"):
+      await session.execute(flip, {"v": False, "id": document_id})
+    assert await scalar(session, "SELECT is_current_version FROM document_attachments WHERE id = :id", id=document_id) is False
+    # sanctioned() leaves the flag at '' rather than unset, so here the guard does fire.
+    async with refused(session, "Cannot modify is_current_version of document linked to a posted journal entry without supersede GUC"):
+      await session.execute(flip, {"v": True, "id": document_id})
+
+
 class TestAuditLogImmutability:
   """audit_log_immutable: audit rows are never updated, and deleted only by sandbox teardown, for sandbox companies."""
 
