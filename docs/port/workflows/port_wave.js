@@ -68,7 +68,7 @@ const LAND_RESULT = {
 };
 
 const checkout = (module) =>
-  `Git setup (you are in a fresh worktree of ${REPO}): run \`git fetch origin\`. If \`origin/port/${module}\` exists run \`git checkout --detach origin/port/${module}\`, otherwise \`git checkout --detach origin/master\`. Push your commits with \`git push origin HEAD:port/${module}\` (never to master, never force). Then run \`scripts/worktree-setup.sh\`.`;
+  `Git setup (you are in a fresh worktree of ${REPO}): run \`git fetch origin\`. If \`origin/port/${module}\` exists run \`git checkout --detach origin/port/${module}\`, otherwise \`git checkout --detach origin/master\`. Then run \`git merge --no-edit origin/master\` so you work against the current plan, RULINGS.md and EXECUTOR.md (resolve conflicts as the land step describes). Push your commits with \`git push origin HEAD:port/${module}\` (never to master, never force). Then run \`scripts/worktree-setup.sh\`. Read docs/port/RULINGS.md before anything else: its rulings are binding and nothing waits for the user.`;
 
 const portPrompt = (
   module,
@@ -94,6 +94,7 @@ Assume the port is incomplete until you have checked it yourself:
 1. For every row of docs/port/manifest/files.csv with chunk == ${chunk.id}: open the TS source and the Python/web target named in notes. Every exported function, route method, branch, error message, rounding step and edge case must exist in the target with the same behavior. Rows marked dropped/replaced need a reason that holds up against PLAN.md.
 2. Tests: for every original test file of the chunk, count original cases and ported cases; spot-check that expected values are identical. Parity fixtures must exist for accounting/tax/report/format outputs.
 3. Run scripts/check.sh and \`cd services/api && FORTKNOX_ENV=testing uv run python -m pytest src/api/tests/${module} -q -n auto\` (and web typecheck/vitest for web chunks). Any failure is a problem.
+Deviations approved in docs/port/RULINGS.md are not problems, and "needs the user's decision" is never an acceptable state: if you find an open question, name the answer RULINGS.md and PLAN.md imply as the fix.
 4. Check the rules in EXECUTOR.md "Rules that bite" (Decimal money, engine-only journal writes, sanctioned flags, string account numbers, no unlisted deps, scoped tenancy).
 Return ok=true only if nothing is missing or wrong. List each problem concretely (file, function, what is missing or different).`;
 
@@ -153,13 +154,13 @@ const gatePrompt = (
 
 ${checkout(module)}
 
-1. Run \`python3 docs/port/tools/inventory.py\` and list every row in docs/port/manifest/{files,routes,pages,mcp_tools,crons,events,tests,db_objects}.csv with module == ${module} whose status is still todo. Close those you can by porting them now (follow docs/port/EXECUTOR.md), others must be blocked by an open stub in manifest/stubs.csv owned by a later-wave module.
+1. Run \`python3 docs/port/tools/inventory.py\` and list every row in docs/port/manifest/{files,routes,pages,mcp_tools,crons,events,tests,db_objects}.csv with module == ${module} whose status is still todo. Close those you can by porting them now (follow docs/port/EXECUTOR.md), others must be blocked by an open stub in manifest/stubs.csv owned by a module that has not landed on master yet (a later wave, or a later group of this wave). Such blocked rows do not fail the gate.
 2. Replace every PortStub owned by ${module} (manifest/stubs.csv owner_module == ${module}) with the real port and close those stubs with \`stubs\` rows in manifest/status/${module}.csv.
 3. Run the full module suite, scripts/check.sh --full and make check-clients; fix failures.
 4. For modules with web pages, start the API (port ${8140 + index}) and web dev server (port ${3040 + index}) with dev auth and use the run skill to load each of the module's pages (manifest/pages.csv) with a seeded company; fix pages that error.
 5. If this is a wave-0 module, also deliver the cross-cutting pieces docs/port/PLAN.md section 4 assigns to it (platform: 4.3 money, 4.6; auth: 4.4; tenancy: 4.2 incl. CompanyScoped hook, unscoped guard and the generic cross-tenant test; events: 4.5 incl. all 45 crons wired to placeholder actors with stubs; web_shell: 4.7; integrations_core: 4.8) and meet the "Done when" column of its task in PLAN 7.3.
 6. Commit and push to port/${module}.
-Return ok=true only when steps 1-5 hold; otherwise list what remains.`;
+Return ok=true only when steps 1-5 hold (rows blocked as in step 1 are fine); otherwise list what remains. Never fail the gate on a question for the user: decide it per docs/port/RULINGS.md and record it.`;
 
 const landPrompt = (
   module,

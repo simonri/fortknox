@@ -40,6 +40,13 @@ All approved as recorded. Close the rows they held open.
    two recorded differences (max_steps+1 calls, `document.pdf` default filename).
 10. **`idna` as a direct dependency.** Approved: it is already locked through httpx.
 
+## 2026-11-16: platform wave-0, second round
+
+11. **openai-compatible tool loop errors** (platform.api.01). When tool arguments can't be parsed, the text fed back to the model may use Python's json error wording; it does not need V8's SyntaxError wording. Arguments nested deeper than Python's recursion limit becoming invalid calls is accepted. The finish_reason gap is a real behavior difference and must be fixed: with AI_STRICT_JSON, `generate_structured` and `extract_from_document` must fail as the AI SDK did when finish_reason is not `stop` (NoOutputGeneratedError-equivalent), and when the text is not valid JSON (NoObjectGeneratedError-equivalent, same message), with tests.
+12. **platform.api.02 owner values.** Ruling 1 approves the exception. Do not re-chunk. Close `src/lib/api/schemas.ts` and the chunk.
+13. **Message-text fidelity, the general rule.** User-visible text (Swedish/English messages, error bodies, documents) must match Accounted exactly. Internal exception text that only reaches logs or a model's tool feedback may use the Python library's wording. A verifier may not hold a chunk open over it.
+14. **Gates and stubs inside a wave.** A row blocked by a stub whose owner has not landed yet, including a later group of the same wave (e.g. auth after platform), is fine at the gate. The owner closes it.
+
 ## Standing rule (applies to every module from now on)
 
 There is no "awaiting user confirmation" state. When the plan doesn't settle a question, choose what best preserves
