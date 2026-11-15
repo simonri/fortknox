@@ -5,8 +5,10 @@ require_auth, so the MFA step-up still applies on hosted.
 
 Deletion: the users row stays as a tombstone for the foreign keys of BFL-retained bookkeeping; the personal data is
 erased by api.common.account_erasure.anonymize_user_account (refused with the blockers while the user owns a live
-company), the mailbox grants read before it are revoked after it, the Auth0 user is blocked (Accounted banned the
-GoTrue row), and account.deleted is emitted.
+company) and account.deleted is emitted best effort inside that transaction, which is then committed. Only then come
+the steps outside the database: the mailbox grants read before the erasure are revoked, and the Auth0 user is deleted
+(blocked and scrubbed when the delete fails), which takes the address, metadata, identities, factors and sessions
+Accounted's erasure wiped from auth.users.
 
 Password: the single write path for a password. A first-time set (has_password not true: BankID-only users) goes
 through the identity provider directly; a change is refused, as GoTrue's AAL2 guard refused it, when the session is
@@ -16,14 +18,18 @@ read-merge-write, and users.has_password).
 
 from datetime import UTC, datetime
 from typing import Annotated, Any
+from uuid import UUID
 
 import structlog
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.auth.identity import IdentityError, identity_provider
 from api.auth.require_auth import OptionalUserInfo, factors_include_verified, require_auth
+from api.auth.schemas import UserInfo
+from api.auth.session_timeout import session_timeout_store
 from api.common.account_erasure import AccountErasureError, anonymize_user_account
 from api.common.error_messages import get_error_message
 from api.common.validate import ValidationFailed, validate_body
@@ -74,7 +80,7 @@ async def delete_account(request: Request, session: DBSession, info: OptionalUse
   except ValidationFailed as failed:
     return failed.response
 
-  address = user_info.email or user.email
+  address = await account_email(user_info, user.email)
   if not address or body.confirm_email.strip().lower() != address.lower():
     return JSONResponse({"error": "E-postadressen stämmer inte överens med ditt konto."}, status_code=400)
 
@@ -88,6 +94,8 @@ async def delete_account(request: Request, session: DBSession, info: OptionalUse
   try:
     async with session.begin_nested():
       await anonymize_user_account(session, user.id, caller_user_id=user.id)
+      # GoTrue's pending email change lived on auth.users and the erasure blanked it; Fortknox holds it on users.
+      await clear_pending_email_change(session, user.id)
   except AccountErasureError as e:
     if e.sqlstate == "P0001":
       rows = await session.execute(
@@ -110,21 +118,77 @@ async def delete_account(request: Request, session: DBSession, info: OptionalUse
     delete_log.error("anonymize_user_account failed", userId=str(user.id), error=repr(e))
     return JSONResponse({"error": "Kunde inte radera kontot. Försök igen."}, status_code=500)
 
+  # account.deleted, inside the erasure's transaction (sync handlers run there) but best effort: Accounted's
+  # eventBus.emit could never throw (Promise.allSettled, handler errors only logged), so a failing emit must not roll
+  # the erasure back. Its own savepoint keeps a failed handler's writes out of the erasure.
+  try:
+    async with session.begin_nested():
+      await bus.emit("account.deleted", {"userId": str(user.id), "deletedAt": datetime.now(UTC).isoformat().replace("+00:00", "Z")})
+  except Exception as e:
+    delete_log.error("account.deleted emit failed", userId=str(user.id), err=repr(e))
+
+  # The erasure is committed before any irreversible step outside the database: from here on nothing rolls it back.
+  await session.commit()
+
   if grants is not None:
     try:
       await grants.revoke()
     except Exception as e:
       delete_log.error("mailbox grants not revoked after erasure", userId=str(user.id), err=repr(e))
 
-  # Block the Auth0 user (Accounted's ~100-year ban): defense in depth, nothing else on the identity is written here.
-  try:
-    await identity_provider().update_user(user_info.sub, blocked=True)
-  except Exception as e:
-    delete_log.error("Failed to ban anonymized user", userId=str(user.id), err=repr(e))
+  await erase_identity(user_info.sub, user.id)
 
-  await bus.emit("account.deleted", {"userId": str(user.id), "deletedAt": datetime.now(UTC).isoformat().replace("+00:00", "Z")})
+  # Best effort, Accounted's supabase.auth.signOut(): the user's session-timeout state goes with the account.
+  try:
+    await session_timeout_store.clear_user(str(user.id))
+  except Exception as e:
+    delete_log.warning("session state not cleared after erasure", userId=str(user.id), err=repr(e))
 
   return JSONResponse({"success": True})
+
+
+async def account_email(info: UserInfo, stored: str | None) -> str | None:
+  """The account's login address: the token's namespaced email claim, else the users row, else (a token minted
+  without the claim, a row never given one) the identity provider's record."""
+  if info.email:
+    return info.email
+  if stored:
+    return stored
+  try:
+    record = await identity_provider().get_user(info.sub)
+  except Exception as e:
+    delete_log.warning("identity provider lookup for the account address failed", err=repr(e))
+    return None
+  return record.email if record else None
+
+
+async def clear_pending_email_change(session: AsyncSession, user_id: UUID) -> None:
+  await session.execute(
+    text("""
+      UPDATE users
+         SET email_change = NULL, email_change_token_current = NULL, email_change_token_new = NULL,
+             email_change_sent_at = NULL, email_change_confirm_status = 0
+       WHERE id = :u
+    """),
+    {"u": user_id},
+  )
+
+
+async def erase_identity(sub: str, user_id: UUID) -> None:
+  """Delete the Auth0 user: the address, user_metadata, identities, MFA factors and sessions Accounted's erasure
+  wiped from auth.users go with it, and the address may sign up again (migration 20260910221107). When the delete
+  fails the user is blocked and its metadata scrubbed instead (Accounted's ~100-year ban), and the failure is logged
+  for a retry by hand."""
+  provider = identity_provider()
+  try:
+    await provider.delete_user(sub)
+    return
+  except Exception as e:
+    delete_log.error("Failed to delete the identity of an anonymized user; blocking it instead", userId=str(user_id), err=repr(e))
+  try:
+    await provider.update_user(sub, blocked=True, user_metadata={}, app_metadata={})
+  except Exception as e:
+    delete_log.error("Failed to ban anonymized user", userId=str(user_id), err=repr(e))
 
 
 def _identity_error_message(error: BaseException) -> str:

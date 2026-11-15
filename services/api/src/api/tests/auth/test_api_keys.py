@@ -354,6 +354,32 @@ class TestValidateAndIncrementApiKey:
     assert third is not None and third["rate_limited"] is True
     assert (await session.execute(text("SELECT request_count FROM api_keys WHERE id = :k"), {"k": key_id})).scalar_one() == 2
 
+  async def test_the_window_is_counted_in_redis(self, session: AsyncSession) -> None:
+    from api.api_keys.service import api_key_window
+    from api.redis import create_redis
+
+    _, _, key_id, key = await _key(session, rpm=5)
+    for _ in range(3):
+      assert (await validate_and_increment_api_key(session, hash_api_key(key))) is not None
+    redis = create_redis("script")
+    try:
+      assert await redis.get(api_key_window.key(str(key_id))) == "3"
+      assert 0 < await redis.pttl(api_key_window.key(str(key_id))) <= 60_000
+    finally:
+      await redis.aclose()
+
+  async def test_falls_back_to_the_row_window_when_redis_is_down(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    from api.api_keys.service import api_key_window
+
+    async def down(api_key_id: str) -> None:
+      return None
+
+    monkeypatch.setattr(api_key_window, "hit", down)
+    _, _, key_id, key = await _key(session, rpm=2)
+    results = [await validate_and_increment_api_key(session, hash_api_key(key)) for _ in range(3)]
+    assert [r["rate_limited"] for r in results if r is not None] == [False, False, True]
+    assert (await session.execute(text("SELECT request_count FROM api_keys WHERE id = :k"), {"k": key_id})).scalar_one() == 2
+
   async def test_unknown_or_revoked_keys_return_nothing(self, session: AsyncSession) -> None:
     assert await validate_and_increment_api_key(session, hash_api_key("gnubok_sk_nope")) is None
     _, _, key_id, key = await _key(session)

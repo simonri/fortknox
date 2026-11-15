@@ -35,6 +35,16 @@ MAX_LIVE_KEYS = 10
 _JSON_NUMBERS: dict[Any, Any] = {Decimal: lambda d: int(d) if d == d.to_integral_value() else float(d)}
 
 
+def js_name_slice(value: str, end: int) -> str:
+  """name.slice(0, end): JS slices UTF-16 code units, so an emoji (two units) counts twice. A cut through a surrogate
+  pair would leave a lone high surrogate, which Postgres text (UTF-8) cannot hold and the TS insert failed on; the
+  dangling half is dropped instead (DECISIONS 2026-11-16)."""
+  sliced = value.encode("utf-16-le", "surrogatepass")[: end * 2].decode("utf-16-le", "surrogatepass")
+  if sliced and "\ud800" <= sliced[-1] <= "\udbff":
+    sliced = sliced[:-1]
+  return sliced
+
+
 def _uuid_list(value: object, *, min_items: int, max_items: int) -> list[str] | None:
   """z.array(z.string().uuid()).min(n).max(m): the list, or None when invalid."""
   if not isinstance(value, list) or not (min_items <= len(value) <= max_items):
@@ -116,7 +126,7 @@ async def create_api_key(request: Request, ctx: RouteContext) -> Response:
     body = None  # Empty body: use defaults.
   if isinstance(body, dict):
     if body.get("name") and isinstance(body["name"], str):
-      name = body["name"][:100]
+      name = js_name_slice(body["name"], 100)
     acknowledge_sod = body.get("acknowledge_sod") is True
     if body.get("mode") == "test":
       mode = "test"

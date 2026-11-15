@@ -177,20 +177,19 @@ def _parse_unattended_commit_limit(value: object) -> Decimal | None:
 
 
 async def validate_and_increment_api_key(session: AsyncSession, key_hash: str) -> dict[str, Any] | None:
-  """Port of the validate_and_increment_api_key RPC: the live key (or a just-rotated previous key inside its grace
-  window), locked FOR UPDATE; its allowlist; the reachable default company; then the fixed one-minute window
-  (reset, refuse when full, or count). None where the RPC returned no row (unknown, revoked, membership gone)."""
+  """Port of the validate_and_increment_api_key RPC, to Redis plus a DB update (PLAN 4.4): the live key (or a
+  just-rotated previous key inside its grace window); its allowlist; the reachable default company; then the fixed
+  one-minute window, counted atomically in Redis (ApiKeyWindow: open, count, or refuse when full), and the row's
+  last_used_at and window mirror updated. With Redis down the window falls back to the RPC's row-locked counter.
+  None where the RPC returned no row (unknown, revoked, membership gone)."""
   row = (
     await session.execute(
       text("""
-        SELECT ak.id, ak.user_id, ak.company_id, ak.name, ak.rate_limit_rpm, ak.request_count,
-               ak.rate_limit_window_start, ak.scopes, ak.mode, ak.unattended_commit_limit,
-               ak.rate_limit_window_start IS NULL OR ak.rate_limit_window_start < now() - interval '1 minute' AS window_expired
+        SELECT ak.id, ak.user_id, ak.company_id, ak.name, ak.rate_limit_rpm, ak.scopes, ak.mode, ak.unattended_commit_limit
           FROM api_keys ak
          WHERE ak.revoked_at IS NULL
            AND (ak.key_hash = :h
                 OR (ak.previous_key_hash = :h AND ak.previous_key_expires_at IS NOT NULL AND ak.previous_key_expires_at > now()))
-         FOR UPDATE
       """),
       {"h": key_hash},
     )
@@ -255,13 +254,63 @@ async def validate_and_increment_api_key(session: AsyncSession, key_hash: str) -
     "allowed_company_ids": allowed,
     "read_only_company_ids": read_only,
   }
-  if row.window_expired:
-    await session.execute(text("UPDATE api_keys SET request_count = 1, rate_limit_window_start = now(), last_used_at = now() WHERE id = :id"), {"id": row.id})
-    return result
-  if row.request_count >= row.rate_limit_rpm:
+  count = await api_key_window.hit(str(row.id))
+  if count is None:
+    # Redis unreachable: the RPC's own window on the row, under the row lock, so the limit still holds.
+    window = (
+      await session.execute(
+        text("""
+          SELECT request_count, rate_limit_window_start IS NULL OR rate_limit_window_start < now() - interval '1 minute' AS window_expired
+            FROM api_keys WHERE id = :id FOR UPDATE
+        """),
+        {"id": row.id},
+      )
+    ).one()
+    if window.window_expired:
+      count = 1
+    elif window.request_count >= row.rate_limit_rpm:
+      return {**result, "rate_limited": True}
+    else:
+      count = window.request_count + 1
+  elif count > row.rate_limit_rpm:
     return {**result, "rate_limited": True}
-  await session.execute(text("UPDATE api_keys SET request_count = request_count + 1, last_used_at = now() WHERE id = :id"), {"id": row.id})
+
+  # The DB update: last_used_at and the row's window mirror (what the RPC wrote, and what the settings list reads).
+  if count == 1:
+    await session.execute(text("UPDATE api_keys SET request_count = 1, rate_limit_window_start = now(), last_used_at = now() WHERE id = :id"), {"id": row.id})
+  else:
+    await session.execute(text("UPDATE api_keys SET request_count = request_count + 1, last_used_at = now() WHERE id = :id"), {"id": row.id})
   return result
+
+
+class ApiKeyWindow:
+  """The per-key fixed one-minute window in Redis (PLAN 4.4: validate_and_increment_api_key ported to Redis plus a
+  DB update). A window opens with the first request and lasts 60 s, as the RPC's rate_limit_window_start did; `hit`
+  counts the request atomically and returns the count inside the window, or None when Redis cannot be reached."""
+
+  WINDOW_MS = 60_000
+  # INCR, and open the window's expiry on the first hit, in one atomic step.
+  SCRIPT = "local c = redis.call('INCR', KEYS[1]) if c == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[1]) end return c"
+
+  @staticmethod
+  def key(api_key_id: str) -> str:
+    return f"api_keys:window:{api_key_id}"
+
+  async def hit(self, api_key_id: str) -> int | None:
+    from api.redis import create_redis
+
+    try:
+      redis = create_redis("app")
+      try:
+        return int(await redis.eval(self.SCRIPT, 1, self.key(api_key_id), self.WINDOW_MS))
+      finally:
+        await redis.aclose()
+    except Exception as e:
+      log.warning("api key window unavailable; counting on the row", apiKeyId=api_key_id, error=repr(e))
+      return None
+
+
+api_key_window = ApiKeyWindow()
 
 
 def _str(value: object) -> str | None:

@@ -14,7 +14,7 @@ src/app/(public)/privacy/__tests__/ai-and-replay-disclosures.test.ts,test,worksp
 src/app/.well-known/oauth-authorization-server/__tests__/route.test.ts,test,mcp,2,38,todo,
 src/app/.well-known/oauth-protected-resource/[...path]/__tests__/route.test.ts,test,mcp,4,62,todo,
 src/app/.well-known/oauth-protected-resource/__tests__/route.test.ts,test,mcp,2,41,todo,
-src/app/api/account/delete/__tests__/route.test.ts,test,auth,10,268,done,services/api/src/api/tests/auth/test_account_routes.py; cases 10/10 (real erasure; the ban is the Auth0 block)
+src/app/api/account/delete/__tests__/route.test.ts,test,auth,10,268,done,services/api/src/api/tests/auth/test_account_routes.py; cases 10/10 (real erasure; the ban is the Auth0 user deletion
 src/app/api/account/email/__tests__/route.test.ts,test,auth,17,425,todo,with account/email
 src/app/api/account/password/__tests__/route.test.ts,test,auth,9,304,done,services/api/src/api/tests/auth/test_account_routes.py; cases 9/9 (GoTrue's AAL2 guard on a change is the route's own check)
 src/app/api/agent/__tests__/conversations.test.ts,test,agent,7,176,todo,
@@ -427,7 +427,7 @@ src/app/api/sandbox/seed/__tests__/staging.test.ts,test,onboarding,1,125,todo,
 src/app/api/sandbox/seed/__tests__/vat-deadline.test.ts,test,onboarding,2,20,todo,
 src/app/api/settings/__tests__/route.test.ts,test,tenancy,50,1151,todo,subject src/app/api/settings/route.ts is tenancy's (company settings); port with that route as tenancy ports it
 src/app/api/settings/api-keys/[id]/__tests__/route.test.ts,test,auth,30,518,done,services/api/src/api/tests/auth/test_api_key_route.py; cases 30/30 (+1 for DELETE)
-src/app/api/settings/api-keys/__tests__/route.test.ts,test,auth,33,772,done,"services/api/src/api/tests/auth/test_api_keys_route.py; cases 33/33 (the two identical GET 401 cases as one; tenancy's company picker as doubles, api_key_routes.py)"
+src/app/api/settings/api-keys/__tests__/route.test.ts,test,auth,33,772,done,"services/api/src/api/tests/auth/test_api_keys_route.py; cases 33/33 (tenancy's company picker as doubles, api_key_routes.py)"
 src/app/api/settings/booking-templates/[id]/__tests__/route.test.ts,test,tenancy,14,284,todo,
 src/app/api/settings/booking-templates/[id]/hide/__tests__/route.test.ts,test,tenancy,11,198,todo,
 src/app/api/settings/booking-templates/__tests__/route.test.ts,test,tenancy,3,104,todo,
@@ -503,7 +503,7 @@ src/app/api/transactions/batch-match-invoices/__tests__/route.test.ts,test,banki
 src/app/api/transactions/bulk-book/__tests__/route.test.ts,test,banking,18,676,todo,
 src/app/api/transactions/suggest-categories/__tests__/route.test.ts,test,banking,8,243,todo,
 src/app/api/user/preferences/__tests__/route.test.ts,test,auth,12,155,done,services/api/src/api/tests/auth/test_user_routes.py; cases 12/12 (the cleared cookie is the cleared Redis timeout slot)
-src/app/api/user/ui-state/__tests__/route.test.ts,test,auth,20,256,done,services/api/src/api/tests/auth/test_user_routes.py; cases 20/20
+src/app/api/user/ui-state/__tests__/route.test.ts,test,auth,20,256,done,services/api/src/api/tests/auth/test_user_routes.py; cases 20/20 (+7 for Zod datetime calendar checks)
 src/app/api/v1/companies/[companyId]/__tests__/cursor-pagination.test.ts,test,public_api,15,641,todo,
 src/app/api/v1/companies/[companyId]/accounts/__tests__/account-writes.test.ts,test,public_api,22,417,todo,
 src/app/api/v1/companies/[companyId]/accounts/__tests__/route.test.ts,test,public_api,6,257,todo,
@@ -1270,7 +1270,7 @@ src/lib/arkiv/lint/__tests__/checks.test.ts,test,arkiv,12,213,todo,
 src/lib/arkiv/lint/__tests__/run.test.ts,test,arkiv,5,136,todo,
 src/lib/articles/__tests__/currency-scope.test.ts,test,parties,11,78,todo,
 src/lib/articles/__tests__/sort.test.ts,test,parties,8,71,todo,
-src/lib/auth/__tests__/api-keys.test.ts,test,auth,49,576,done,services/api/src/api/tests/auth/test_api_keys.py; cases 49/49 (+4 for the RPC port on Postgres)
+src/lib/auth/__tests__/api-keys.test.ts,test,auth,49,576,done,services/api/src/api/tests/auth/test_api_keys.py; cases 49/49 (+6 for the RPC port on Postgres and its Redis window)
 src/lib/auth/__tests__/api-mfa-gate.test.ts,test,auth,6,47,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
 src/lib/auth/__tests__/bankid.test.ts,test,auth,16,131,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 16/16
 src/lib/auth/__tests__/brand-signup-gate.test.ts,test,auth,20,317,todo,subject brand-signup-gate.ts (auth.api.02) ports with signup; needs tenancy's brand resolution stubs
@@ -1290,15 +1290,15 @@ src/lib/auth/__tests__/oauth-codes.test.ts,test,auth,11,145,done,services/api/sr
 src/lib/auth/__tests__/oauth-flow-binding.test.ts,test,auth,12,216,todo,"subject oauth-flow-binding.ts (auth.api.02) is used by the integration OAuth callbacks (Stripe, Zettle, Enable Banking, WooCommerce); not MCP-only, so it is ported, not replaced"
 src/lib/auth/__tests__/oauth-flows.test.ts,test,auth,22,368,todo,"subject oauth-flows.ts + oauth-flow-crypto.ts (auth.api.02), used by the Skatteverket and Zettle integrations; needs tenancy's resolveBrandByHost stub"
 src/lib/auth/__tests__/rate-limit-http.test.ts,test,auth,11,198,todo,"subject rate-limit-http.ts (auth.api.02, Upstash): port onto Redis with platform's api.rate_limit"
-src/lib/auth/__tests__/require-auth.test.ts,test,auth,26,427,done,"services/api/src/api/tests/auth/test_require_auth.py; cases 26/26 (the getClaims/getUser fallback cases as Auth0 JWT pinning and outage cases, DECISIONS 2026-11-15)"
+src/lib/auth/__tests__/require-auth.test.ts,test,auth,26,427,done,"services/api/src/api/tests/auth/test_require_auth.py; cases 26/26 (the getClaims/getUser fallback cases as Auth0 JWT pinning and outage cases, DECISIONS 2026-11-15; +6 for the has_verified_factor claim and erased accounts)"
 src/lib/auth/__tests__/require-write.test.ts,test,auth,20,261,done,services/api/src/api/tests/auth/test_require_write.py; cases 20/20
 src/lib/auth/__tests__/safe-return-to.test.ts,test,auth,14,85,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 14/14
-src/lib/auth/__tests__/scope-catalog.test.ts,test,auth,14,158,done,services/api/src/api/tests/auth/test_scope_catalog.py; cases 14/14 (2 read apps/web/src/messages and skip until a web chunk copies the catalogues)
+src/lib/auth/__tests__/scope-catalog.test.ts,test,auth,14,158,done,services/api/src/api/tests/auth/test_scope_catalog.py; cases 12/14 (the 2 cases that read apps/web/src/messages are written but skip until auth.web.01 copies the catalogues)
 src/lib/auth/__tests__/scopes.test.ts,test,auth,8,47,done,services/api/src/api/tests/auth/test_scope_catalog.py; cases 8/8
 src/lib/auth/__tests__/session-timeout-shared.test.ts,test,auth,6,71,done,apps/web/src/lib/auth/session-timeout-shared.test.ts; cases 6/6
 src/lib/auth/__tests__/session-timeout.test.ts,test,auth,22,330,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 22/22
 src/lib/auth/__tests__/turnstile.test.ts,test,auth,8,143,todo,"5 unit cases are a direct copy into apps/web/src/lib/auth; 3 contract cases read the login/register/sandbox pages, Docker and the message catalogues, which land with auth.web.01"
-src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts,pg_test,platform,9,266,done,"services/api/src/api/tests/auth/test_unlink_old_address_identities.py; cases 9/9 (identities in the identity provider, audit entry in the auth/audit log)"
+src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts,pg_test,platform,9,266,done,"services/api/src/api/tests/auth/test_unlink_old_address_identities.py; cases 9/9 (identities in the identity provider, audit entry in the auth/audit log; +1 for the case-only change)"
 src/lib/auth/__tests__/webmail-search.test.ts,test,auth,10,78,done,apps/web/src/lib/auth/webmail-search.test.ts; cases 10/10
 src/lib/bank-sync/__tests__/bank-search.test.ts,test,banking,17,129,todo,
 src/lib/bank-sync/__tests__/ingest-route.test.ts,test,banking,5,38,todo,

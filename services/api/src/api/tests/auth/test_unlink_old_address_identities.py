@@ -145,6 +145,20 @@ async def test_leaves_identities_alone_when_the_update_does_not_change_the_email
   assert providers(idp, sub) == ["google"]
 
 
+async def test_a_case_only_change_still_unlinks_the_identity_on_that_address(session: AsyncSession, idp: InMemoryIdentityProvider) -> None:
+  # Accounted's trigger fired on `new.email IS DISTINCT FROM old.email` (case-sensitive) and matched identities by
+  # lower(email): a change that only recases the address unlinks the social identity bound to it.
+  user_id, sub, old = await auth_user(session, idp)
+  add_identity(idp, sub, "email", old)
+  add_identity(idp, sub, "google", old)
+  set_providers(idp, sub, ["email", "google"])
+
+  await change_email(session, user_id, old, old.upper(), confirmed=True)
+
+  assert [i["provider"] for i in identities(idp, sub)] == ["email"]
+  assert providers(idp, sub) == ["email"]
+
+
 async def test_does_not_touch_other_users_with_a_social_identity_on_the_same_address(session: AsyncSession, idp: InMemoryIdentityProvider) -> None:
   a, sub_a, _ = await auth_user(session, idp)
   _, sub_b, _ = await auth_user(session, idp)

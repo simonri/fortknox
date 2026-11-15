@@ -58,6 +58,20 @@ class TestPost:
     assert res.json()["error"]["code"] == "API_KEY_SCOPE_INVALID"
     assert routes.creates == []
 
+  async def test_truncates_the_name_to_100_utf16_units_as_js_slice_does(self, client: httpx.AsyncClient, routes: Routes, session: AsyncSession) -> None:
+    from api.api_keys.endpoints import js_name_slice
+
+    # 98 ASCII + an emoji (2 units) is exactly 100 units: kept whole. One more unit before it cuts the pair, and the
+    # dangling half is dropped.
+    assert js_name_slice("a" * 98 + "😀" + "tail", 100) == "a" * 98 + "😀"
+    assert js_name_slice("a" * 99 + "😀", 100) == "a" * 99
+    assert js_name_slice("😀" * 60, 100) == "😀" * 50
+    assert js_name_slice("å" * 120, 100) == "å" * 100
+    res = await post(client, {"name": "😀" * 60, "scopes": ["reports:read"]})
+    assert res.status_code in (200, 201)
+    stored = (await session.execute(text("SELECT name FROM api_keys ORDER BY created_at DESC LIMIT 1"))).scalar_one()
+    assert stored == "😀" * 50
+
   async def test_returns_400_for_the_reserved_oauth_marker_name(self, client: httpx.AsyncClient, routes: Routes) -> None:
     res = await post(client, {"name": " MCP-klient (OAuth) ", "scopes": ["reports:read"]})
     assert res.status_code == 400
@@ -312,6 +326,12 @@ class TestGet:
     assert res.status_code == 200
     assert res.json()["data"] == []
     assert len(res.json()["meta"]["companies"]) == 1
+
+  async def test_returns_401_when_not_authenticated_in_the_oauth_listing(self, client: httpx.AsyncClient, routes: Routes, anon: None) -> None:
+    # The TS file's second describe block (OAuth-minted keys) repeats the unauthenticated GET.
+    res = await client.get(URL)
+    assert res.status_code == 401
+    assert routes.picker_calls == []
 
   async def test_marks_oauth_minted_keys_as_sign_ins_and_keeps_their_client(
     self, client: httpx.AsyncClient, routes: Routes, session: AsyncSession, user: User

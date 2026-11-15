@@ -21,7 +21,9 @@ audit_log = structlog.get_logger("auth/audit")
 
 
 async def unlink_old_address_identities(session: AsyncSession, user_id: UUID, old_email: str, new_email: str, *, confirmed: bool) -> None:
-  if (old_email or "").lower() == (new_email or "").lower():
+  # The trigger fired on `new.email IS DISTINCT FROM old.email`, case-sensitively: a case-only change still unlinks
+  # the social identities bound to the (case-insensitively equal) old address.
+  if old_email == new_email:
     return
   sub = (await session.execute(text("SELECT auth0_sub FROM users WHERE id = :u"), {"u": user_id})).scalar_one_or_none()
   if sub is None:

@@ -35,14 +35,14 @@ files,src/lib/auth/require-auth.ts,done,services/api/src/api/auth/require_auth.p
 files,src/lib/auth/claims.ts,done,services/api/src/api/auth/dependencies.py user_info_from_claims (Auth0 namespaced claims; pinning is decode_access_token's issuer/audience check; ported early by auth.api.01)
 files,src/lib/auth/require-write.ts,done,"services/api/src/api/auth/service.py require_write_permission, is_company_admin, company_admin_required_response, get_company_role (ported early by auth.api.01)"
 files,src/lib/auth/cron.ts,done,"services/api/src/api/auth/cron.py, re-exported from api.auth.service (ported early by auth.api.01)"
-files,src/lib/auth/__tests__/require-auth.test.ts,done,"services/api/src/api/tests/auth/test_require_auth.py; cases 26/26 (the getClaims/getUser fallback cases as Auth0 JWT pinning and outage cases, DECISIONS 2026-11-15)"
-tests,src/lib/auth/__tests__/require-auth.test.ts,done,"services/api/src/api/tests/auth/test_require_auth.py; cases 26/26 (the getClaims/getUser fallback cases as Auth0 JWT pinning and outage cases, DECISIONS 2026-11-15)"
+files,src/lib/auth/__tests__/require-auth.test.ts,done,"services/api/src/api/tests/auth/test_require_auth.py; cases 26/26 (the getClaims/getUser fallback cases as Auth0 JWT pinning and outage cases, DECISIONS 2026-11-15; +6 for the has_verified_factor claim and erased accounts)"
+tests,src/lib/auth/__tests__/require-auth.test.ts,done,"services/api/src/api/tests/auth/test_require_auth.py; cases 26/26 (the getClaims/getUser fallback cases as Auth0 JWT pinning and outage cases, DECISIONS 2026-11-15; +6 for the has_verified_factor claim and erased accounts)"
 files,src/lib/auth/__tests__/require-write.test.ts,done,services/api/src/api/tests/auth/test_require_write.py; cases 20/20
 tests,src/lib/auth/__tests__/require-write.test.ts,done,services/api/src/api/tests/auth/test_require_write.py; cases 20/20
 files,src/lib/auth/__tests__/cron.test.ts,done,services/api/src/api/tests/auth/test_cron.py; cases 6/6
 tests,src/lib/auth/__tests__/cron.test.ts,done,services/api/src/api/tests/auth/test_cron.py; cases 6/6
-files,src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts,done,"services/api/src/api/tests/auth/test_unlink_old_address_identities.py; cases 9/9 (identities in the identity provider, audit entry in the auth/audit log)"
-tests,src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts,done,"services/api/src/api/tests/auth/test_unlink_old_address_identities.py; cases 9/9 (identities in the identity provider, audit entry in the auth/audit log)"
+files,src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts,done,"services/api/src/api/tests/auth/test_unlink_old_address_identities.py; cases 9/9 (identities in the identity provider, audit entry in the auth/audit log; +1 for the case-only change)"
+tests,src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts,done,"services/api/src/api/tests/auth/test_unlink_old_address_identities.py; cases 9/9 (identities in the identity provider, audit entry in the auth/audit log; +1 for the case-only change)"
 db_objects,function:unlink_old_address_identities,done,disposition=python_service services/api/src/api/auth/email_change.py unlink_old_address_identities (GoTrue trigger replaced by an explicit call; DECISIONS 2026-11-15)
 stubs,api.auth.service.require_write_permission,done,implemented by auth.api.01
 stubs,api.auth.service.is_company_admin,done,implemented by auth.api.01
@@ -67,8 +67,8 @@ routes,src/app/api/user/ui-state/route.ts,done,services/api/src/api/users/endpoi
 routes,src/app/api/auth/heartbeat/route.ts,done,services/api/src/api/users/endpoints.py GET POST /auth/heartbeat
 files,src/app/api/user/preferences/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_user_routes.py; cases 12/12 (the cleared cookie is the cleared Redis timeout slot)
 tests,src/app/api/user/preferences/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_user_routes.py; cases 12/12 (the cleared cookie is the cleared Redis timeout slot)
-files,src/app/api/user/ui-state/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_user_routes.py; cases 20/20
-tests,src/app/api/user/ui-state/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_user_routes.py; cases 20/20
+files,src/app/api/user/ui-state/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_user_routes.py; cases 20/20 (+7 for Zod datetime calendar checks)
+tests,src/app/api/user/ui-state/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_user_routes.py; cases 20/20 (+7 for Zod datetime calendar checks)
 files,src/lib/auth/__tests__/session-timeout.test.ts,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 22/22
 tests,src/lib/auth/__tests__/session-timeout.test.ts,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 22/22
 files,src/app/api/auth/heartbeat/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 8/8 (the cookie is the Redis slot)
@@ -82,10 +82,10 @@ env,SESSION_TIMEOUT_SECRET,done,"FORTKNOX_SESSION_TIMEOUT_SECRET (api.settings, 
 files,src/lib/auth/api-keys.ts,done,services/api/src/api/api_keys/service.py
 files,src/lib/auth/scope-catalog.ts,done,services/api/src/api/api_keys/scope_catalog.py (values generated from the TS module; ported early by auth.api.01)
 files,src/lib/auth/scopes.ts,done,services/api/src/api/api_keys/scopes.py (values generated from the TS module; ported early by auth.api.01)
-files,src/lib/auth/__tests__/api-keys.test.ts,done,services/api/src/api/tests/auth/test_api_keys.py; cases 49/49 (+4 for the RPC port on Postgres)
-tests,src/lib/auth/__tests__/api-keys.test.ts,done,services/api/src/api/tests/auth/test_api_keys.py; cases 49/49 (+4 for the RPC port on Postgres)
-files,src/lib/auth/__tests__/scope-catalog.test.ts,done,services/api/src/api/tests/auth/test_scope_catalog.py; cases 14/14 (2 read apps/web/src/messages and skip until a web chunk copies the catalogues)
-tests,src/lib/auth/__tests__/scope-catalog.test.ts,done,services/api/src/api/tests/auth/test_scope_catalog.py; cases 14/14 (2 read apps/web/src/messages and skip until a web chunk copies the catalogues)
+files,src/lib/auth/__tests__/api-keys.test.ts,done,services/api/src/api/tests/auth/test_api_keys.py; cases 49/49 (+6 for the RPC port on Postgres and its Redis window)
+tests,src/lib/auth/__tests__/api-keys.test.ts,done,services/api/src/api/tests/auth/test_api_keys.py; cases 49/49 (+6 for the RPC port on Postgres and its Redis window)
+files,src/lib/auth/__tests__/scope-catalog.test.ts,done,services/api/src/api/tests/auth/test_scope_catalog.py; cases 12/14 (the 2 cases that read apps/web/src/messages are written but skip until auth.web.01 copies the catalogues)
+tests,src/lib/auth/__tests__/scope-catalog.test.ts,done,services/api/src/api/tests/auth/test_scope_catalog.py; cases 12/14 (the 2 cases that read apps/web/src/messages are written but skip until auth.web.01 copies the catalogues)
 files,src/lib/auth/__tests__/scopes.test.ts,done,services/api/src/api/tests/auth/test_scope_catalog.py; cases 8/8
 tests,src/lib/auth/__tests__/scopes.test.ts,done,services/api/src/api/tests/auth/test_scope_catalog.py; cases 8/8
 db_objects,function:validate_and_increment_api_key,done,disposition=python_service services/api/src/api/api_keys/service.py validate_and_increment_api_key (row lock FOR UPDATE + the fixed one-minute window on the row)
@@ -94,8 +94,8 @@ files,src/app/api/settings/api-keys/route.ts,done,services/api/src/api/api_keys/
 files,src/app/api/settings/api-keys/[id]/route.ts,done,services/api/src/api/api_keys/endpoints.py DELETE/PATCH /settings/api-keys/{key_id}
 routes,src/app/api/settings/api-keys/route.ts,done,services/api/src/api/api_keys/endpoints.py GET POST /settings/api-keys
 routes,src/app/api/settings/api-keys/[id]/route.ts,done,services/api/src/api/api_keys/endpoints.py DELETE PATCH /settings/api-keys/{key_id}
-files,src/app/api/settings/api-keys/__tests__/route.test.ts,done,"services/api/src/api/tests/auth/test_api_keys_route.py; cases 33/33 (the two identical GET 401 cases as one; tenancy's company picker as doubles, api_key_routes.py)"
-tests,src/app/api/settings/api-keys/__tests__/route.test.ts,done,"services/api/src/api/tests/auth/test_api_keys_route.py; cases 33/33 (the two identical GET 401 cases as one; tenancy's company picker as doubles, api_key_routes.py)"
+files,src/app/api/settings/api-keys/__tests__/route.test.ts,done,"services/api/src/api/tests/auth/test_api_keys_route.py; cases 33/33 (tenancy's company picker as doubles, api_key_routes.py)"
+tests,src/app/api/settings/api-keys/__tests__/route.test.ts,done,"services/api/src/api/tests/auth/test_api_keys_route.py; cases 33/33 (tenancy's company picker as doubles, api_key_routes.py)"
 files,src/app/api/settings/api-keys/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_api_key_route.py; cases 30/30 (+1 for DELETE)
 tests,src/app/api/settings/api-keys/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_api_key_route.py; cases 30/30 (+1 for DELETE)
 db_objects,function:replace_api_key_allowlist,done,disposition=python_service services/api/src/api/api_keys/service.py replace_api_key_allowlist
@@ -118,8 +118,8 @@ files,src/app/api/account/delete/route.ts,done,"services/api/src/api/users/accou
 files,src/app/api/account/password/route.ts,done,"services/api/src/api/users/account.py set_password, POST /account/password"
 routes,src/app/api/account/delete/route.ts,done,services/api/src/api/users/account.py POST /account/delete
 routes,src/app/api/account/password/route.ts,done,services/api/src/api/users/account.py POST /account/password
-files,src/app/api/account/delete/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_account_routes.py; cases 10/10 (real erasure; the ban is the Auth0 block)
-tests,src/app/api/account/delete/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_account_routes.py; cases 10/10 (real erasure; the ban is the Auth0 block)
+files,src/app/api/account/delete/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_account_routes.py; cases 10/10 (real erasure; the ban is the Auth0 user deletion, +6 for the erasure follow-ups)
+tests,src/app/api/account/delete/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_account_routes.py; cases 10/10 (real erasure; the ban is the Auth0 user deletion, +6 for the erasure follow-ups)
 files,src/app/api/account/password/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_account_routes.py; cases 9/9 (GoTrue's AAL2 guard on a change is the route's own check)
 tests,src/app/api/account/password/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_account_routes.py; cases 9/9 (GoTrue's AAL2 guard on a change is the route's own check)
 files,src/app/(auth)/auth/callback/route.ts,todo,"GoTrue flow; Auth0 Universal Login (PLAN 4.4) takes the sign-in itself, the surviving behavior needs an Auth0 Action -> API endpoint design: BankID-pending promotion, invite acceptance (consume-invite-cookie), email-change status and the landing destination must move to a post-login endpoint the web callback calls"

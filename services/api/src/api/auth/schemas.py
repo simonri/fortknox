@@ -21,6 +21,9 @@ class UserInfo(Schema):
   # The Auth0 session the token belongs to (session timeouts key on it), and when the user authenticated.
   session_id: str | None = None
   auth_time: int | None = None
+  # Whether the account has a verified (confirmed) MFA factor, put in the access token by the post-login Action from
+  # event.user.enrolledFactors (PLAN 4.4: the step-up is decided from the token). None when the token lacks it.
+  has_verified_factor: bool | None = None
 
 
 class MeResponse(Schema):

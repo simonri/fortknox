@@ -101,12 +101,81 @@ class TestDelete:
     assert res.status_code == 200
     assert res.json() == {"success": True}
     assert await anonymized(session, user)
-    updates = idp.calls_to("update_user")
-    assert updates == [(SUB, {"blocked": True})]
-    assert idp.users[SUB].blocked is True
+    # Accounted banned the GoTrue row after its erasure wiped email, identities, factors and sessions; Fortknox
+    # deletes the Auth0 user, which takes all of them.
+    assert idp.calls_to("delete_user") == [(SUB, {})]
+    assert SUB not in idp.users
+    assert all(u.email != EMAIL for u in idp.users.values())
     assert len(seams.emitted) == 1
     assert seams.emitted[0][0] == "account.deleted"
     assert seams.emitted[0][1]["userId"] == str(user.id)
+
+
+class TestDeleteErasureFollowUps:
+  """The erasure gap fixes (auth.api.01 fix round): what leaves Auth0, the order of the irreversible steps, and the
+  token that outlives the account."""
+
+  async def test_blocks_and_scrubs_the_identity_when_the_delete_fails(
+    self, client: httpx.AsyncClient, seams: Seams, session: AsyncSession, user: User, idp: InMemoryIdentityProvider
+  ) -> None:
+    idp.users[SUB].user_metadata = {"full_name": "Test User"}
+    idp.fail["delete_user"] = IdentityError("upstream", status=503)
+    assert (await delete(client)).status_code == 200
+    assert await anonymized(session, user)
+    assert idp.users[SUB].blocked is True
+    assert idp.users[SUB].user_metadata == {}
+
+  async def test_a_failing_emit_does_not_roll_the_erasure_back(
+    self, client: httpx.AsyncClient, seams: Seams, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch, idp: InMemoryIdentityProvider
+  ) -> None:
+    async def boom(event_type: str, payload: dict[str, Any]) -> None:
+      raise RuntimeError("PortStub: events")
+
+    monkeypatch.setattr(bus, "emit", boom)
+    res = await delete(client)
+    assert res.status_code == 200
+    assert res.json() == {"success": True}
+    assert await anonymized(session, user)
+    assert SUB not in idp.users
+
+  async def test_the_identity_is_untouched_when_the_erasure_is_refused(
+    self, client: httpx.AsyncClient, seams: Seams, session: AsyncSession, user: User, idp: InMemoryIdentityProvider
+  ) -> None:
+    company = await insert_company(session, user.id)
+    await insert_company_member(session, company, user.id, "owner")
+    assert (await delete(client)).status_code == 409
+    assert idp.calls_to("delete_user") == []
+    assert idp.users[SUB].blocked is False
+
+  async def test_the_same_token_is_refused_after_the_deletion_and_restores_nothing(
+    self, client: httpx.AsyncClient, seams: Seams, session: AsyncSession, user: User
+  ) -> None:
+    assert (await delete(client)).status_code == 200
+    # The access token is still within its lifetime: the next request carries the same claims (email included).
+    res = await client.post("/user/profile", json={"full_name": "Back Again"})
+    assert res.status_code == 401
+    row = (
+      await session.execute(text("SELECT u.email, p.email AS pemail, p.full_name FROM users u JOIN profiles p ON p.id = u.id WHERE u.id = :u"), {"u": user.id})
+    ).one()
+    assert (row.email, row.pemail, row.full_name) == (None, None, None)
+
+  async def test_the_address_can_sign_up_again(self, client: httpx.AsyncClient, seams: Seams, session: AsyncSession, user: User) -> None:
+    from api.users.service import user_service
+
+    assert (await delete(client)).status_code == 200
+    fresh = await user_service.get_or_create_by_sub(session, "auth0|new-signup", EMAIL)
+    assert fresh.id != user.id
+    assert fresh.email == EMAIL
+
+  async def test_reads_the_address_from_the_identity_provider_when_the_token_has_none(
+    self, client: httpx.AsyncClient, seams: Seams, session: AsyncSession, user: User, as_user: Any
+  ) -> None:
+    # Auth0 access tokens carry no email unless the post-login Action adds it; users.email is then NULL too.
+    await session.execute(text("UPDATE users SET email = NULL WHERE id = :u"), {"u": user.id})
+    as_user(UserInfo(sub=SUB, email=None))
+    res = await delete(client)
+    assert res.status_code == 200
+    assert await anonymized(session, user)
 
 
 class TestDeleteMailboxGrants:

@@ -29,8 +29,12 @@ class ProfileBody(ZodModel):
 type _Coord = Annotated[ZInt, gte(-8000), lte(16000)]
 type _Size = Annotated[ZInt, gte(280), lte(4000)]
 
-# z.string().datetime(): ISO 8601 in UTC (Z), seconds and fraction optional.
-_ISO_DATETIME = r"^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?Z$"
+# z.string().datetime(): Zod 4.4.3's regexes.datetime({}) (v4/core/regexes.js dateSource + timeSource), verbatim:
+# ISO 8601 in UTC (Z), seconds and fraction optional, and only real calendar dates (month lengths, leap years).
+_ZOD_LEAP_DAY = r"(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29"
+_ZOD_MONTH_DAYS = r"(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8]))"
+_ZOD_DATE_SOURCE = rf"(?:{_ZOD_LEAP_DAY}|\d{{4}}-{_ZOD_MONTH_DAYS})"
+_ISO_DATETIME = rf"^{_ZOD_DATE_SOURCE}T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$"
 
 
 class _Strict(ZodModel):
@@ -67,5 +71,5 @@ class UiStateBody(_Strict):
   nav_folds: NavFolds | None = None
   create_mode: dict[str, Annotated[ZString, max_len(64)]] | None = None
   agent_panel: AgentPanel | None = None
-  trial_expired_ack: dict[Annotated[ZString, uuid()], Annotated[ZString, regex(_ISO_DATETIME)]] | None = None
+  trial_expired_ack: dict[Annotated[ZString, uuid()], Annotated[ZString, regex(_ISO_DATETIME, "Invalid ISO datetime")]] | None = None
   tx_columns: TxColumns | None = None

@@ -90,6 +90,11 @@ class IdentityProvider(Protocol):
     """Give the account an email (password) identity for `email`."""
     ...
 
+  async def delete_user(self, sub: str) -> None:
+    """Delete the account at the provider: its address, metadata, identities, factors and sessions go with it, and
+    the address can sign up again (Accounted's erasure wiped all of these from auth.users)."""
+    ...
+
 
 @dataclass
 class InMemoryIdentityProvider:
@@ -164,6 +169,10 @@ class InMemoryIdentityProvider:
     user = self.users.get(sub)
     if user is not None:
       user.identities.append(Identity(provider="email", user_id=sub, email=email, email_verified=verified))
+
+  async def delete_user(self, sub: str) -> None:
+    self._check("delete_user", sub, {})
+    self.users.pop(sub, None)
 
   def calls_to(self, method: str) -> list[tuple[str, dict[str, Any]]]:
     return [(sub, args) for name, sub, args in self.calls if name == method]
@@ -266,6 +275,10 @@ class Auth0ManagementProvider:
       json={"connection": "Username-Password-Authentication", "email": email, "email_verified": verified, "password": generate_auth_password()},
     )
     await self._request("POST", f"/users/{_quote(sub)}/identities", json={"provider": "auth0", "user_id": created["user_id"]})
+
+  async def delete_user(self, sub: str) -> None:
+    # 204 on success; an already deleted user is a 404, which _request reads as done.
+    await self._request("DELETE", f"/users/{_quote(sub)}")
 
   async def unlink_identity(self, sub: str, provider: str, user_id: str) -> None:
     await self._request("DELETE", f"/users/{_quote(sub)}/identities/{_quote(provider)}/{_quote(user_id)}")

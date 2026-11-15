@@ -275,3 +275,81 @@ class TestStepUpWithoutRequireMfa:
     result, _ = await run(session, info(**{f"{NS}app_metadata": {"provider": "email", "mfa_exempt_until": until}}))
     assert result.error is None
     assert idp.calls_to("list_factors") == []
+
+
+class TestFactorFromTheToken:
+  """PLAN 4.4: the step-up is decided from the token. The post-login Action's has_verified_factor claim settles it
+  with no Management API call; only a token without the claim asks the provider, cached per user in Redis."""
+
+  @pytest.fixture(autouse=True)
+  def _baseline(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "REQUIRE_MFA", "false")
+    monkeypatch.setattr(settings, "SELF_HOSTED", "")
+
+  async def test_refuses_aal1_when_the_claim_says_a_factor_is_verified(self, session: AsyncSession, idp: InMemoryIdentityProvider) -> None:
+    with_factors(idp)
+    result, body = await run(session, info(**{f"{NS}has_verified_factor": True}))
+    assert result.error is not None and result.error.status_code == 403
+    assert body == {"error": "MFA verification required"}
+    assert idp.calls_to("list_factors") == []
+
+  async def test_passes_aal1_when_the_claim_says_no_factor_even_while_the_provider_is_down(self, session: AsyncSession, idp: InMemoryIdentityProvider) -> None:
+    idp.fail["list_factors"] = IdentityError("rate limited", status=429)
+    result, _ = await run(session, info(**{f"{NS}has_verified_factor": False}))
+    assert result.error is None
+    assert idp.calls_to("list_factors") == []
+
+  async def test_caches_the_provider_answer_per_user(self, session: AsyncSession, idp: InMemoryIdentityProvider, monkeypatch: pytest.MonkeyPatch) -> None:
+    from uuid import uuid4
+
+    from api.auth.require_auth import factor_cache
+
+    monkeypatch.setattr(factor_cache, "_ttl_seconds", 60)
+    sub = f"auth0|cache-{uuid4().hex}"
+    idp.add_user(sub, "cache@test.se")
+    first, _ = await run(session, UserInfo(sub=sub, email="cache@test.se", aal="aal1"))
+    second, _ = await run(session, UserInfo(sub=sub, email="cache@test.se", aal="aal1"))
+    assert first.error is None and second.error is None
+    assert len(idp.calls_to("list_factors")) == 1
+
+  async def test_never_caches_a_failed_lookup(self, session: AsyncSession, idp: InMemoryIdentityProvider, monkeypatch: pytest.MonkeyPatch) -> None:
+    from uuid import uuid4
+
+    from api.auth.require_auth import factor_cache
+
+    monkeypatch.setattr(factor_cache, "_ttl_seconds", 60)
+    sub = f"auth0|cache-{uuid4().hex}"
+    idp.add_user(sub, "cache@test.se")
+    idp.fail["list_factors"] = OSError("network down")
+    failed, _ = await run(session, UserInfo(sub=sub, email="cache@test.se", aal="aal1"))
+    assert failed.error is not None and failed.error.status_code == 403
+    del idp.fail["list_factors"]
+    passed, _ = await run(session, UserInfo(sub=sub, email="cache@test.se", aal="aal1"))
+    assert passed.error is None
+
+
+class TestErasedAccount:
+  async def test_refuses_the_token_of_an_erased_account_and_keeps_its_address_out(self, session: AsyncSession, idp: InMemoryIdentityProvider) -> None:
+    from sqlalchemy import text
+
+    result, _ = await run(session, info(**{f"{NS}amr": ["mfa"]}))
+    assert result.user is not None
+    await session.execute(text("UPDATE profiles SET anonymized_at = now(), email = NULL WHERE id = :u"), {"u": result.user.id})
+    await session.execute(text("UPDATE users SET email = NULL WHERE id = :u"), {"u": result.user.id})
+    again, body = await run(session, info(**{f"{NS}amr": ["mfa"]}))
+    assert again.user is None
+    assert again.error is not None and again.error.status_code == 401
+    assert body == {"error": "Unauthorized"}
+    email = (await session.execute(text("SELECT email FROM users WHERE id = :u"), {"u": result.user.id})).scalar_one()
+    assert email is None
+
+  async def test_an_erased_account_is_refused_before_the_step_up(self, session: AsyncSession, idp: InMemoryIdentityProvider) -> None:
+    from sqlalchemy import text
+
+    result, _ = await run(session, info(**{f"{NS}amr": ["mfa"]}))
+    assert result.user is not None
+    await session.execute(text("UPDATE profiles SET anonymized_at = now() WHERE id = :u"), {"u": result.user.id})
+    # AAL1 with a verified factor would be a 403; the dead account answers 401 first, as getUser failed first.
+    again, body = await run(session, info(**{f"{NS}has_verified_factor": True}))
+    assert again.error is not None and again.error.status_code == 401
+    assert body == {"error": "Unauthorized"}

@@ -189,6 +189,15 @@ class TestUiState:
   async def test_returns_400_when_a_trial_expired_ack_value_is_not_an_iso_timestamp(self, client: httpx.AsyncClient) -> None:
     assert (await post(client, {"trial_expired_ack": {"11111111-1111-4111-8111-111111111111": "yesterday"}})).status_code == 400
 
+  @pytest.mark.parametrize("value", ["2020-02-30T00:00:00Z", "2021-02-29T00:00:00Z", "2026-04-31T10:00:00.000Z", "1900-02-29T00:00:00Z"])
+  async def test_refuses_an_impossible_calendar_date_as_zod_does(self, client: httpx.AsyncClient, value: str) -> None:
+    # Zod 4.4.3's datetime regex checks month lengths and leap years.
+    assert (await post(client, {"trial_expired_ack": {"11111111-1111-4111-8111-111111111111": value}})).status_code == 400
+
+  @pytest.mark.parametrize("value", ["2024-02-29T00:00:00Z", "2000-02-29T23:59:59.123Z", "2026-12-31T10:00Z"])
+  async def test_accepts_real_calendar_dates(self, client: httpx.AsyncClient, value: str) -> None:
+    assert (await post(client, {"trial_expired_ack": {"11111111-1111-4111-8111-111111111111": value}})).status_code == 200
+
   async def test_merges_trial_expired_ack_per_company(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     acked_at = "2026-08-01T10:00:00.000Z"
     await seed(session, user, ui_state={"trial_expired_ack": {"11111111-1111-4111-8111-111111111111": acked_at}})
