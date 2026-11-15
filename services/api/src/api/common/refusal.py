@@ -19,7 +19,7 @@ from typing import Any
 from api.common.error_entry import StructuredErrorRemediation
 from api.common.error_messages import is_swedish_user_message
 from api.common.invariants.iso_date import ISO_DATE_MESSAGE, ISO_DATE_MESSAGE_SV
-from api.common.js_error import UNDEFINED, error_with, js_str
+from api.common.js_error import UNDEFINED, error_with, js_record_get, js_str
 from api.common.js_json import js_number
 from api.common.js_regex import js_re
 from api.common.structured_errors import get_error_entry
@@ -139,7 +139,9 @@ def _swedish_reason(issue: ZodIssue, value: Any) -> str:
       if value is None:
         return "Fältet kan inte tömmas (null är inte tillåtet)."
       expected = params.get("expected")
-      return f"Fel typ: ska vara {_SWEDISH_TYPE.get(expected, js_str(expected)) if isinstance(expected, str) else js_str(expected)}."
+      # `SWEDISH_TYPE[expected] ?? expected` on a plain object: an Object.prototype key answers the inherited member.
+      swedish = js_record_get(_SWEDISH_TYPE, expected) if isinstance(expected, str) else None
+      return f"Fel typ: ska vara {swedish if swedish is not None else js_str(expected)}."
     case "too_small":
       minimum = params.get("minimum")
       limit = _limit(minimum)

@@ -187,6 +187,8 @@ def foreign_key_refusal(err: Any) -> ForeignKeyRefusal | None:
   if match is None:
     return None
   constraint, referenced_by = match.group(1), match.group(2)
+  # A constraint named after an Object.prototype key would map to a refusal with undefined code/sv/en in the TS; the
+  # port reads it as unmapped (DECISIONS 2026-11-15: no such constraint exists in the schema).
   mapped = _MAPPED_REFUSALS.get(constraint)
   if mapped is not None:
     return ForeignKeyRefusal(mapped.code, referenced_by, mapped.register, mapped.sv, mapped.en, mapped.remediation)

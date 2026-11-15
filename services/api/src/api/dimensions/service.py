@@ -4,7 +4,7 @@ The constants and DimensionsBagSchema are stubs too: copied verbatim from the TS
 them (lib/api/schemas.ts) import; the ledger executor replaces them with the real port and closes the stub rows.
 """
 
-from typing import Annotated, Any, Literal, get_args
+from typing import Annotated, Any, ClassVar, Literal, get_args
 
 from api.common.port_stub import PortStub
 from api.common.zod import ZString, max_len, min_len, regex
@@ -70,6 +70,7 @@ class DimensionValidationError(Exception):
   """DIMENSION_VALIDATION_FAILED: a dimension value missing from the registry or archived (`issues`)."""
 
   code = "DIMENSION_VALIDATION_FAILED"
+  FIELDS: ClassVar[tuple[str, ...]] = ("issues",)
 
   def __init__(self, issues: list[Any]) -> None:
     raise PortStub("src/lib/bookkeeping/dimension-errors.ts:DimensionValidationError")
@@ -80,6 +81,7 @@ class MandatoryDimensionMissingError(Exception):
   (`violations`: [{account_number, sie_dim_no, dimension_name}])."""
 
   code = "MANDATORY_DIMENSION_MISSING"
+  FIELDS: ClassVar[tuple[str, ...]] = ("violations",)
 
   def __init__(self, violations: list[Any]) -> None:
     raise PortStub("src/lib/bookkeeping/dimension-errors.ts:MandatoryDimensionMissingError")

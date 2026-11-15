@@ -17,6 +17,10 @@
 | errors_structured.expected.json.gz       | structuredError (getStructuredError)                | api.common.errors.get_structured_error       |
 | errors_fk_refusal.expected.json.gz       | fkRefusal (foreignKeyRefusal)                       | api.common.foreign_key_refusal               |
 | errors_bank_connection.expected.json.gz  | bankConnection (getBankConnectionErrorMessage, ...) | api.common.error_messages                    |
+| errors_proto_*.expected.json.gz          | the *Raw exports: Object.prototype keys through the | api.common.js_error.js_record_get and the    |
+|                                          | plain-object lookups (PLAN §1 decision 1)           | mappers above                                |
+| stub_error_classes.expected.json.gz      | bookkeeping_errors_oracle.ts errorClasses           | the stub classes in api.bookkeeping.service  |
+| stub_bookkeeping_database_error_code...  | bookkeeping_errors_oracle.ts bookkeepingDatabase... | and api.dimensions.service (RULINGS ruling 1)|
 
 A thrown Error goes to Node as {"$error": message, ...own props}; errors_oracle.ts revives it with Object.assign.
 The recorded strings carry Accounted's branding; the parity test rebrands them the same way as step 1 before it
@@ -44,10 +48,10 @@ def rebrand(text: str) -> str:
   return re.sub(r"Accounted(?!://)", "Fortknox", text)
 
 
-def node(export: str, cases: list[list[object]], out: Path, tmp: Path) -> None:
+def node(export: str, cases: list[list[object]], out: Path, tmp: Path, oracle: str = "errors_oracle.ts") -> None:
   inputs = tmp / f"{out.name}.cases.json"
   inputs.write_text(json.dumps({"cases": [{"args": args} for args in cases]}, ensure_ascii=False))
-  subprocess.run(["node", str(RUN), "parity:errors_oracle.ts", export, str(inputs), "--out", str(out)], check=True)
+  subprocess.run(["node", str(RUN), f"parity:{oracle}", export, str(inputs), "--out", str(out)], check=True)
 
 
 def load(path: Path) -> dict:
@@ -340,7 +344,11 @@ def structured_cases(error_cases: list[list[object]]) -> list[list[object]]:
     {"$error": "could not complete", "code": "40001"},
     {"error": {"code": "57014", "message": "x"}},
     {"$error": "over the cap", "code": "RATE_LIMITED"},
-    {"$error": "Extracted invoice has no usable total", "code": "SI_CREATE_INVALID_INPUT", "remediation": {"args": {"a": 1}, "resource": "r", "tool": "t", "description": "Fix it."}},
+    {
+      "$error": "Extracted invoice has no usable total",
+      "code": "SI_CREATE_INVALID_INPUT",
+      "remediation": {"args": {"a": 1}, "resource": "r", "tool": "t", "description": "Fix it."},
+    },
     {"$error": "Period must be locked before closing", "remediation": {"tool": "gnubok_lock_period"}},
     {"$error": "Period must be locked before closing", "remediation": {"description": "  "}},
     {"$error": "x", "remediation": {"description": "d", "args": [1]}},
@@ -387,7 +395,11 @@ def main() -> None:
     for constraint in constraints:
       message = f'update or delete on table "parent_t" violates foreign key constraint "{constraint}" on table "child_t"'
       fk += [[{"code": "23503", "message": message}], [{"error": {"code": "23503", "message": message}}], [{"$error": message, "code": "23503"}]]
-      fk += [[{"code": "23505", "message": message}], [{"code": "23503", "message": "\n " + message + " trailing"}], [{"code": "23503", "message": "x" + message}]]
+      fk += [
+        [{"code": "23505", "message": message}],
+        [{"code": "23503", "message": "\n " + message + " trailing"}],
+        [{"code": "23503", "message": "x" + message}],
+      ]
     fk += [[None], ["23503"], [{"code": 23503, "message": "m"}], [{"error": None}], [{"$error": "boom"}]]
     node("fkRefusal", fk, PLATFORM / "errors_fk_refusal.expected.json.gz", tmp)
 
@@ -399,6 +411,63 @@ def main() -> None:
       "not authorised", "No access to account", "declined",
     ]  # fmt: skip
     node("bankConnection", [[c, d] for c in bank_codes for d in descriptions], PLATFORM / "errors_bank_connection.expected.json.gz", tmp)
+
+    record_prototype_keys(tmp)
+    record_stub_error_classes(tmp)
+
+
+def record_prototype_keys(tmp: Path) -> None:
+  """The mappers' plain-object lookups on Object.prototype keys (PLAN §1 decision 1), each through its public export.
+  Results are {type, str} (typeof and String()), so a function or an object the TS returns survives the encoding."""
+  out = tmp / "prototype_keys.json"
+  node("prototypeKeys", [[]], out, tmp)
+  keys: list[str] = load(out)["cases"][0]["result"]
+  probe = [*keys, "x", "server_error", "string"]
+  node("recordGet", [[k] for k in probe], PLATFORM / "errors_proto_record_get.expected.json.gz", tmp)
+
+  bank = [[c, d] for c in [*keys, f" {keys[0]} ", "weird_code"] for d in [None, "", "  ", "Bank says no", keys[0]]]
+  node("bankConnectionRaw", bank, PLATFORM / "errors_proto_bank_connection.expected.json.gz", tmp)
+
+  values: list[object] = []
+  for key in keys:
+    values += [{"code": key}, {"code": key, "message": " "}, {"$error": "boom", "code": key}, {"error": {"code": key}}]
+  values += [
+    {"issues": [None]},
+    {"issues": [{"path": ["a"], "message": "m"}, None]},
+    {"issues": [{"message": "m"}, {"message": "n"}, {"message": "o"}, None]},
+    {"issues": [{"path": None, "message": "m"}]},
+    {"issues": ["text", 5, True, []]},
+    {"issues": [{"path": "ab", "message": "m"}]},
+    {"issues": [{"path": 5, "message": "m"}]},
+    {"issues": [{"path": {}, "message": "m"}]},
+    {"issues": [], "errors": [None]},
+    {"errors": [{"field": "f", "message": "m"}, None]},
+    {"errors": ["text", 5]},
+    {"$error": "boom", "issues": [None]},
+  ]
+  options: list[dict] = [{}, {"locale": "en"}]
+  node("errorMessageRaw", [[v, o] for v in values for o in options], PLATFORM / "errors_proto_message.expected.json.gz", tmp)
+  node("structuredErrorRaw", [[v] for v in values], PLATFORM / "errors_proto_structured.expected.json.gz", tmp)
+
+  fk: list[list[object]] = []
+  for key in [*keys, "x_fkey"]:
+    message = f'update or delete on table "parent_t" violates foreign key constraint "{key}" on table "child_t"'
+    fk += [[{"code": "23503", "message": message}]]
+  node("fkRefusalRaw", fk, PLATFORM / "errors_proto_fk_refusal.expected.json.gz", tmp)
+
+  expected = [*keys, "string", "number", "int", "boolean", "object", "array", "date", "bigint", "nan"]
+  node("invalidTypeFieldIssues", [[e] for e in expected], PLATFORM / "errors_proto_refusal.expected.json.gz", tmp)
+
+
+def record_stub_error_classes(tmp: Path) -> None:
+  """RULINGS 2026-11-15 ruling 1's parity pin for the typed bookkeeping/dimension error stub classes."""
+  node("errorClasses", [[]], PLATFORM / "stub_error_classes.expected.json.gz", tmp, oracle="bookkeeping_errors_oracle.ts")
+  causes: list[list[object]] = [
+    [c, p]
+    for c in [None, "", "BANK_BOOKING_SOURCE_CHANGED", "CASH_ACCOUNT_OPERATION_BUSY", "NOT_A_REGISTERED_NAME", "BANK_BOOKING_SOURCE_CHANGED: detail"]
+    for p in [None, "PT409", "23505", "P0001"]
+  ]
+  node("bookkeepingDatabaseErrorCode", causes, PLATFORM / "stub_bookkeeping_database_error_code.expected.json.gz", tmp, oracle="bookkeeping_errors_oracle.ts")
 
 
 if __name__ == "__main__":

@@ -241,7 +241,9 @@ _INSUFFICIENT_SCOPE_APPROVE = 'This connection cannot approve or reject agent pr
 def get_structured_error(error: Any, *, attempted_scope: str | None = None, tool_name: str | None = None) -> StructuredError:
   """A StructuredError for an arbitrary raised value. Never raises, except PortStub while get_error_message's
   invoicing and ledger helpers are stubs: an INVOICE_SEND_PAYMENT_ACCOUNT_MISSING envelope whose details.currency is
-  a string, or a DIMENSION_VALIDATION_FAILED envelope with a non-empty details.issues array (FOLLOWUPS).
+  a string, or a DIMENSION_VALIDATION_FAILED envelope with a non-empty details.issues array (FOLLOWUPS); and the
+  TypeError the TS throws too, for a value whose `issues` or `errors` array has a null entry among its first three, or
+  an `issues` entry whose `path` is neither an array nor nullish (get_error_message's Zod-shape reader).
 
   `attempted_scope`: the scope the agent attempted to use, for INSUFFICIENT_SCOPE remediation. `tool_name`: the tool
   being called (accepted for the TS signature's fallback hints)."""

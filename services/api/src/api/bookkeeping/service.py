@@ -1,7 +1,7 @@
 """Bookkeeping services. Stubs for the parts other modules need before bookkeeping is ported (PLAN 4.10)."""
 
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, ClassVar, Literal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -84,6 +84,9 @@ def standard_voucher_series_map() -> dict[str, str]:
 #     totalCredit, kind, accountNumber, debitAmount, creditAmount, entryDate, periodName, periodStart, periodEnd,
 #     currentStatus, sourceType, debitAccount, creditAccount, reason, depth, chainRootVoucher, date, lockDate,
 #     operation, cause, pgCode. getErrorMessage spreads `{...err}` (own_props) into details and reads those keys.
+#     `FIELDS` lists them per class in the TS order of Object.keys (without code and name).
+#   Ruling 1 (RULINGS 2026-11-15) pin: tests/parity/platform/test_parity_stub_error_classes.py checks code, FIELDS,
+#   the constructor parameters and is_bookkeeping_error membership against Node (stub_error_classes.expected.json.gz).
 
 
 def _bookkeeping_error_stub(name: str) -> PortStub:
@@ -92,6 +95,7 @@ def _bookkeeping_error_stub(name: str) -> PortStub:
 
 class AccountsNotInChartError(Exception):
   code = "ACCOUNTS_NOT_IN_CHART"
+  FIELDS: ClassVar[tuple[str, ...]] = ("accountNumbers",)
 
   def __init__(self, account_numbers: list[str]) -> None:
     raise _bookkeeping_error_stub("AccountsNotInChartError")
@@ -99,6 +103,7 @@ class AccountsNotInChartError(Exception):
 
 class JournalEntryNotBalancedError(Exception):
   code = "JOURNAL_ENTRY_NOT_BALANCED"
+  FIELDS: ClassVar[tuple[str, ...]] = ("totalDebit", "totalCredit", "kind")
 
   def __init__(self, total_debit: Any, total_credit: Any, kind: Literal["draft", "correction"] = "draft") -> None:
     raise _bookkeeping_error_stub("JournalEntryNotBalancedError")
@@ -106,6 +111,7 @@ class JournalEntryNotBalancedError(Exception):
 
 class JournalLineNegativeAmountError(Exception):
   code = "JOURNAL_LINE_NEGATIVE_AMOUNT"
+  FIELDS: ClassVar[tuple[str, ...]] = ("accountNumber", "debitAmount", "creditAmount")
 
   def __init__(self, account_number: str, debit_amount: Any, credit_amount: Any) -> None:
     raise _bookkeeping_error_stub("JournalLineNegativeAmountError")
@@ -113,6 +119,7 @@ class JournalLineNegativeAmountError(Exception):
 
 class JournalLineBothSidesNonZeroError(Exception):
   code = "JOURNAL_LINE_BOTH_SIDES_NONZERO"
+  FIELDS: ClassVar[tuple[str, ...]] = ("accountNumber", "debitAmount", "creditAmount")
 
   def __init__(self, account_number: str, debit_amount: Any, credit_amount: Any) -> None:
     raise _bookkeeping_error_stub("JournalLineBothSidesNonZeroError")
@@ -120,6 +127,7 @@ class JournalLineBothSidesNonZeroError(Exception):
 
 class FiscalPeriodNotFoundError(Exception):
   code = "FISCAL_PERIOD_NOT_FOUND"
+  FIELDS: ClassVar[tuple[str, ...]] = ()
 
   def __init__(self) -> None:
     raise _bookkeeping_error_stub("FiscalPeriodNotFoundError")
@@ -127,6 +135,7 @@ class FiscalPeriodNotFoundError(Exception):
 
 class EntryDateOutsideFiscalPeriodError(Exception):
   code = "ENTRY_DATE_OUTSIDE_FISCAL_PERIOD"
+  FIELDS: ClassVar[tuple[str, ...]] = ("entryDate", "periodName", "periodStart", "periodEnd")
 
   def __init__(self, entry_date: str, period_name: str, period_start: str, period_end: str) -> None:
     raise _bookkeeping_error_stub("EntryDateOutsideFiscalPeriodError")
@@ -134,6 +143,7 @@ class EntryDateOutsideFiscalPeriodError(Exception):
 
 class JournalEntryNotFoundError(Exception):
   code = "JOURNAL_ENTRY_NOT_FOUND"
+  FIELDS: ClassVar[tuple[str, ...]] = ()
 
   def __init__(self) -> None:
     raise _bookkeeping_error_stub("JournalEntryNotFoundError")
@@ -141,6 +151,7 @@ class JournalEntryNotFoundError(Exception):
 
 class CannotReverseNonPostedError(Exception):
   code = "CANNOT_REVERSE_NON_POSTED"
+  FIELDS: ClassVar[tuple[str, ...]] = ("currentStatus",)
 
   def __init__(self, current_status: str) -> None:
     raise _bookkeeping_error_stub("CannotReverseNonPostedError")
@@ -148,6 +159,7 @@ class CannotReverseNonPostedError(Exception):
 
 class CannotReverseStornoError(Exception):
   code = "CANNOT_REVERSE_STORNO"
+  FIELDS: ClassVar[tuple[str, ...]] = ("sourceType",)
 
   def __init__(self, source_type: str) -> None:
     raise _bookkeeping_error_stub("CannotReverseStornoError")
@@ -155,6 +167,7 @@ class CannotReverseStornoError(Exception):
 
 class CannotCorrectNonPostedError(Exception):
   code = "CANNOT_CORRECT_NON_POSTED"
+  FIELDS: ClassVar[tuple[str, ...]] = ("currentStatus",)
 
   def __init__(self, current_status: str) -> None:
     raise _bookkeeping_error_stub("CannotCorrectNonPostedError")
@@ -162,6 +175,7 @@ class CannotCorrectNonPostedError(Exception):
 
 class CannotEditNonDraftError(Exception):
   code = "CANNOT_EDIT_NON_DRAFT"
+  FIELDS: ClassVar[tuple[str, ...]] = ("currentStatus",)
 
   def __init__(self, current_status: str) -> None:
     raise _bookkeeping_error_stub("CannotEditNonDraftError")
@@ -169,6 +183,7 @@ class CannotEditNonDraftError(Exception):
 
 class CannotCancelNonDraftError(Exception):
   code = "CANNOT_CANCEL_NON_DRAFT"
+  FIELDS: ClassVar[tuple[str, ...]] = ("currentStatus",)
 
   def __init__(self, current_status: str) -> None:
     raise _bookkeeping_error_stub("CannotCancelNonDraftError")
@@ -176,6 +191,7 @@ class CannotCancelNonDraftError(Exception):
 
 class EntryAlreadyReversedError(Exception):
   code = "ENTRY_ALREADY_REVERSED"
+  FIELDS: ClassVar[tuple[str, ...]] = ()
 
   def __init__(self) -> None:
     raise _bookkeeping_error_stub("EntryAlreadyReversedError")
@@ -183,6 +199,7 @@ class EntryAlreadyReversedError(Exception):
 
 class CurrencyRevaluationAlreadyExistsError(Exception):
   code = "CURRENCY_REVALUATION_ALREADY_EXISTS"
+  FIELDS: ClassVar[tuple[str, ...]] = ()
 
   def __init__(self) -> None:
     raise _bookkeeping_error_stub("CurrencyRevaluationAlreadyExistsError")
@@ -190,6 +207,7 @@ class CurrencyRevaluationAlreadyExistsError(Exception):
 
 class InvalidMappingResultError(Exception):
   code = "INVALID_MAPPING_RESULT"
+  FIELDS: ClassVar[tuple[str, ...]] = ("debitAccount", "creditAccount")
 
   def __init__(self, debit_account: str | None, credit_account: str | None) -> None:
     raise _bookkeeping_error_stub("InvalidMappingResultError")
@@ -197,6 +215,7 @@ class InvalidMappingResultError(Exception):
 
 class MeaninglessCorrectionError(Exception):
   code = "MEANINGLESS_CORRECTION"
+  FIELDS: ClassVar[tuple[str, ...]] = ("reason",)
 
   def __init__(self, reason: Literal["net_zero_per_account", "identical_to_original", "no_date_change"]) -> None:
     raise _bookkeeping_error_stub("MeaninglessCorrectionError")
@@ -204,6 +223,7 @@ class MeaninglessCorrectionError(Exception):
 
 class CorrectionChainTooDeepError(Exception):
   code = "CORRECTION_CHAIN_TOO_DEEP"
+  FIELDS: ClassVar[tuple[str, ...]] = ("depth", "chainRootVoucher")
 
   def __init__(self, depth: int, chain_root_voucher: str | None) -> None:
     raise _bookkeeping_error_stub("CorrectionChainTooDeepError")
@@ -211,6 +231,7 @@ class CorrectionChainTooDeepError(Exception):
 
 class NoOpenPeriodForDateError(Exception):
   code = "NO_OPEN_PERIOD_FOR_DATE"
+  FIELDS: ClassVar[tuple[str, ...]] = ("date",)
 
   def __init__(self, date: str) -> None:
     raise _bookkeeping_error_stub("NoOpenPeriodForDateError")
@@ -218,6 +239,7 @@ class NoOpenPeriodForDateError(Exception):
 
 class TargetPeriodClosedError(Exception):
   code = "TARGET_PERIOD_CLOSED"
+  FIELDS: ClassVar[tuple[str, ...]] = ("date",)
 
   def __init__(self, date: str) -> None:
     raise _bookkeeping_error_stub("TargetPeriodClosedError")
@@ -225,6 +247,7 @@ class TargetPeriodClosedError(Exception):
 
 class TargetPeriodLockedError(Exception):
   code = "TARGET_PERIOD_LOCKED"
+  FIELDS: ClassVar[tuple[str, ...]] = ("date", "lockDate")
 
   def __init__(self, date: str, lock_date: str | None) -> None:
     raise _bookkeeping_error_stub("TargetPeriodLockedError")
@@ -232,6 +255,7 @@ class TargetPeriodLockedError(Exception):
 
 class BookkeepingDatabaseError(Exception):
   code = "BOOKKEEPING_DATABASE_ERROR"
+  FIELDS: ClassVar[tuple[str, ...]] = ("operation", "cause", "pgCode")
 
   def __init__(self, operation: str, cause: str | None, pg_code: str | None = None) -> None:
     raise _bookkeeping_error_stub("BookkeepingDatabaseError")

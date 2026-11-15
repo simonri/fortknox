@@ -27,7 +27,21 @@ from api.common.error_entry import StructuredErrorEntry
 from api.common.foreign_key_refusal import FOREIGN_KEY_REFUSAL_CODES, foreign_key_refusal
 from api.common.format import format_currency
 from api.common.invariants.account_number import ACCOUNT_NUMBER_MESSAGE
-from api.common.js_error import UNDEFINED, as_js, error_message, is_array, is_error, is_number, is_object, js_str, js_trim, own_props, prop, truthy
+from api.common.js_error import (
+  UNDEFINED,
+  as_js,
+  error_message,
+  is_array,
+  is_error,
+  is_number,
+  is_object,
+  js_record_get,
+  js_str,
+  js_trim,
+  own_props,
+  prop,
+  truthy,
+)
 from api.common.js_regex import js_re
 from api.common.structured_errors import conflict_code, get_error_entry, has_error_entry
 
@@ -388,10 +402,19 @@ def is_swedish_user_message(message: str) -> bool:
   return any(p.search(message) for p in _SWEDISH_PATTERNS) or looks_like_user_facing_swedish(message)
 
 
+def _require_object(value: Any, key: str) -> None:
+  """`value.key` without optional chaining: a null or undefined entry throws a TypeError in the TS (a null entry in
+  `issues` or `errors`). Kept as the TS has it (PLAN §1 decision 1)."""
+  if value is None or value is UNDEFINED:
+    raise TypeError(f"Cannot read properties of {'null' if value is None else 'undefined'} (reading '{key}')")
+
+
 def _join_path(path: Any) -> str:
-  """`issue.path?.join('.')`."""
-  if not is_array(path):
+  """`issue.path?.join('.')`: only a nullish path is skipped; any other non-array has no join and throws."""
+  if path is None or path is UNDEFINED:
     return ""
+  if not is_array(path):
+    raise TypeError("issue.path?.join is not a function")
   return ".".join("" if part is None or part is UNDEFINED else js_str(part) for part in path)
 
 
@@ -401,6 +424,7 @@ def _try_parse_zod_errors(obj: Any) -> str | None:
   if is_array(issues):
     messages = []
     for issue in list(issues)[:3]:
+      _require_object(issue, "path")
       field = _join_path(prop(issue, "path"))
       msg = prop(issue, "message")
       text = js_str(msg) if truthy(msg) else "ogiltigt värde"
@@ -413,6 +437,7 @@ def _try_parse_zod_errors(obj: Any) -> str | None:
   if is_array(errors):
     messages = []
     for item in list(errors)[:3]:
+      _require_object(item, "field")
       field_value, msg = prop(item, "field"), prop(item, "message")
       field = js_str(field_value) if truthy(field_value) else ""
       text = js_str(msg) if truthy(msg) else "ogiltigt värde"
@@ -740,7 +765,9 @@ def _get_error_message(error: Any, options: _Options) -> str:
     if zod_message:
       return zod_message
 
-    # Postgres error code
+    # Postgres error code. An Object.prototype key ('toString', 'constructor', ...) is truthy here in the TS and
+    # getErrorMessage returns undefined; the port keeps its str return and falls through (DECISIONS 2026-11-15,
+    # pinned by test_parity_errors' prototype-key cases).
     if isinstance(code, str) and code in _POSTGRES_ERROR_MAP:
       return _pick(_POSTGRES_ERROR_MAP[code], locale)
 
@@ -866,11 +893,14 @@ def get_bank_connection_error_message(error_code: str, error_description: str | 
   if denial == "account_access":
     return f"{_BANK_CONNECTION_ACCOUNT_ACCESS_MESSAGE} ({description})"
 
-  base = (
-    _BANK_CONNECTION_SESSION_EXPIRED_MESSAGE
-    if _BANK_SESSION_EXPIRY_PATTERN.search(combined)
-    else _BANK_CONNECTION_ERROR_MAP.get(code, _BANK_CONNECTION_FALLBACK_MESSAGE)
-  )
+  if _BANK_SESSION_EXPIRY_PATTERN.search(combined):
+    base = _BANK_CONNECTION_SESSION_EXPIRED_MESSAGE
+  else:
+    # `BANK_CONNECTION_ERROR_MAP[code] ?? FALLBACK` on a plain object: an Object.prototype key ('constructor',
+    # 'toString', ...) answers the inherited member, which the callback route stringifies into the redirect
+    # ("function Object() { [native code] }"). Kept as the TS has it (PLAN §1 decision 1, FOLLOWUPS).
+    mapped = js_record_get(_BANK_CONNECTION_ERROR_MAP, code)
+    base = mapped if mapped is not None else _BANK_CONNECTION_FALLBACK_MESSAGE
 
   # Surface the underlying provider error: without it the user (and support, via a screenshot) cannot tell one
   # failure from another.

@@ -14,6 +14,7 @@ import {
   looksLikeUserFacingSwedish,
 } from "@/lib/errors/get-error-message";
 import { getStructuredError } from "@/lib/errors/get-structured-error";
+import { zodErrorFieldIssues } from "@/lib/errors/refusal";
 import {
   conflictCode,
   getErrorEntry,
@@ -82,4 +83,79 @@ function revive(value: unknown): unknown {
     return Object.assign(new Error(String($error)), props);
   }
   return value;
+}
+
+// ── prototype-key lookups (PLAN §1 decision 1: the quirks are ported or recorded) ─────────────────────────────
+
+/** Object.prototype's own property names: the keys a plain-object record lookup answers without an own entry. */
+export function prototypeKeys(): string[] {
+  return Object.getOwnPropertyNames(Object.prototype);
+}
+
+/** A raw result as typeof plus String(): a function or an object survives the recorder's JSON encoding. */
+function raw(value: unknown): { type: string; str: string } {
+  return { type: typeof value, str: String(value) };
+}
+
+/** `record[key]` on a plain object without that own key, coerced the way the mappers interpolate it. */
+export function recordGet(key: string): { type: string; str: string } {
+  return raw(({} as Record<string, unknown>)[key]);
+}
+
+export function bankConnectionRaw(
+  code: string,
+  description: string | null,
+): { type: string; str: string } {
+  return raw(getBankConnectionErrorMessage(code, description));
+}
+
+export function errorMessageRaw(
+  value: unknown,
+  options: Record<string, unknown> = {},
+): { type: string; str: string } {
+  return raw(getErrorMessage(revive(value), options));
+}
+
+/** getStructuredError, every non-string field as typeof plus String(). */
+export function structuredErrorRaw(value: unknown): Record<string, unknown> {
+  const result = getStructuredError(revive(value)) as unknown as Record<
+    string,
+    unknown
+  >;
+  return Object.fromEntries(
+    Object.entries(result).map(([k, v]) => [
+      k,
+      typeof v === "string" ? v : raw(v),
+    ]),
+  );
+}
+
+/** zodErrorFieldIssues for one invalid_type issue naming `expected` (SWEDISH_TYPE[expected] in swedishReason). */
+export function invalidTypeFieldIssues(expected: string): unknown {
+  // zodErrorFieldIssues reads only `issues`; this directory has no zod of its own to build a ZodError with.
+  const error = {
+    issues: [
+      {
+        code: "invalid_type",
+        expected,
+        path: ["amount"],
+        message: `Invalid input: expected ${expected}, received number`,
+      },
+    ],
+  };
+  return zodErrorFieldIssues(
+    error as unknown as Parameters<typeof zodErrorFieldIssues>[0],
+  );
+}
+
+/** foreignKeyRefusal, every field as typeof plus String(). */
+export function fkRefusalRaw(value: unknown): Record<string, unknown> | null {
+  const result = foreignKeyRefusal(revive(value)) as unknown as Record<
+    string,
+    unknown
+  > | null;
+  if (result === null) return null;
+  return Object.fromEntries(
+    Object.entries(result).map(([k, v]) => [k, raw(v)]),
+  );
 }

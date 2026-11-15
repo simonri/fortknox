@@ -8,6 +8,8 @@ a `Mapping`, a `BaseException` with attributes, and any other object. These help
   other object's attribute. Missing is `UNDEFINED` (JS `undefined`), kept apart from None (`null`).
 - `own_props(e)` is `{...e}` of an Error: its own attributes, without the (non-enumerable) message.
 - `error_message(e)` / `error_name(e)` are `e.message` / `e.name`.
+- `js_record_get(record, key)` is `record[key]` on a TS plain-object record (`Record<string, T>`): an own entry, else
+  the String() of the Object.prototype member a JS lookup answers for that key, else None (undefined).
 - A database error from the driver (SQLAlchemy `DBAPIError`, asyncpg `PostgresError`) reads as supabase-js returned
   it: `{code: <SQLSTATE>, message, details, hint}` (`database_error_fields`), so the SQLSTATE dispatch of the TS
   applies to it.
@@ -18,6 +20,29 @@ from decimal import Decimal
 from typing import Any
 
 from api.common.zod import UNDEFINED, js_trim
+
+# What `record[key]` answers on a plain object without that own key, for each own property of Object.prototype, as
+# String() reads it (the mappers interpolate it, or the caller passes it to encodeURIComponent). Pinned against Node
+# by tests/parity/platform (errors_proto_record_get.expected.json.gz, which also records the key list).
+_OBJECT_PROTOTYPE_STRINGS: dict[str, str] = {
+  "constructor": "function Object() { [native code] }",
+  **{
+    name: f"function {name}() {{ [native code] }}"
+    for name in (
+      "__defineGetter__",
+      "__defineSetter__",
+      "hasOwnProperty",
+      "__lookupGetter__",
+      "__lookupSetter__",
+      "isPrototypeOf",
+      "propertyIsEnumerable",
+      "toString",
+      "valueOf",
+      "toLocaleString",
+    )
+  },
+  "__proto__": "[object Object]",
+}
 
 __all__ = [
   "UNDEFINED",
@@ -31,6 +56,7 @@ __all__ = [
   "is_number",
   "is_object",
   "is_string",
+  "js_record_get",
   "js_str",
   "js_trim",
   "own_props",
@@ -192,3 +218,12 @@ def js_str(value: Any) -> str:
     name = error_name(value)
     return f"{name}: {message}" if message else name
   return "[object Object]"
+
+
+def js_record_get[V](record: Mapping[str, V], key: str) -> V | str | None:
+  """`record[key]` on a TS plain-object record: the own entry, else what Object.prototype answers for the key (as its
+  String()), else None (undefined). PLAN §1 decision 1 keeps that prototype-key quirk where a mapper interpolates the
+  value; where it would read a field off it, the port records the deviation instead (DECISIONS.md)."""
+  if key in record:
+    return record[key]
+  return _OBJECT_PROTOTYPE_STRINGS.get(key)
