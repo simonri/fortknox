@@ -10,8 +10,9 @@ What the TS clients and tests rely on, and pydantic does differently out of the 
   integer-valued float as JSON.parse does (1.0 is 1 in JS).
 - A constraint's own message (`z.string().min(1, 'Beskrivning krävs')`) comes with the helpers below instead of
   `Field(min_length=...)`, whose message is pydantic's.
-- Regexes run in Python `re` with re.ASCII: JS without the u flag has ASCII `\\d`/`\\w`/`\\s`-ish classes, and
-  pydantic-core's Rust regex is Unicode-aware and has no lookaround.
+- Regexes are JS sources run through `js_regex` in Python `re` with re.ASCII: JS without the u flag has ASCII
+  `\\d`/`\\w`/`\\b` but a Unicode `\\s`, and its `$` is the end of input. pydantic-core's Rust regex
+  (`Field(pattern=...)`) is Unicode-aware and has no lookaround, so it is not used for ported patterns.
 - `zod_output` is what `.parse()` returns: absent optional keys are absent, defaults are present.
 """
 
@@ -279,9 +280,62 @@ def multiple_of(n: float, message: str | None = None) -> AfterValidator:
   return AfterValidator(check)
 
 
-def regex(pattern: str, message: str | None = None, *, flags: int = 0) -> AfterValidator:
-  """.regex(/.../) without the u flag: ASCII character classes, Python `re` (lookarounds work)."""
-  compiled = re.compile(pattern, flags | re.ASCII)
+# JS's \s (with or without the u flag): Unicode White_Space plus BOM, not Python's ASCII-only class.
+_JS_SPACE_CLASS = "\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff"
+# JS's `.` (no s flag): anything but a line terminator.
+_JS_DOT = "[^\\n\\r\\u2028\\u2029]"
+
+
+def js_regex(pattern: str) -> str:
+  """A JS regex source (no u, m or s flag) as a Python pattern for re.ASCII: `$` is the end of input only (Python's
+  also matches before a trailing newline), `\\s`/`\\S` and `.` take JS's characters, `(?<name>` is `(?P<name>`.
+  `\\d`, `\\w` and `\\b` are ASCII in both under re.ASCII."""
+  out: list[str] = []
+  in_class = False
+  i = 0
+  while i < len(pattern):
+    ch = pattern[i]
+    if ch == "\\" and i + 1 < len(pattern):
+      nxt = pattern[i + 1]
+      if nxt == "s":
+        out.append(_JS_SPACE_CLASS if in_class else f"[{_JS_SPACE_CLASS}]")
+      elif nxt == "S":
+        if in_class:
+          raise ValueError(f"\\S inside a character class is not supported: /{pattern}/")
+        out.append(f"[^{_JS_SPACE_CLASS}]")
+      else:
+        out.append(ch + nxt)
+      i += 2
+      continue
+    if in_class:
+      if ch == "]":
+        in_class = False
+      out.append(ch)
+    elif ch == "[":
+      in_class = True
+      out.append(ch)
+      # A leading ] or ^] is literal in Python but closes an empty class in JS; neither occurs in the ported schemas.
+    elif ch == "$":
+      out.append("\\Z")
+    elif ch == ".":
+      out.append(_JS_DOT)
+    elif pattern.startswith("(?<", i) and not pattern.startswith(("(?<=", "(?<!"), i):
+      out.append("(?P<")
+      i += 3
+      continue
+    else:
+      out.append(ch)
+    i += 1
+  return "".join(out)
+
+
+def compile_js_regex(pattern: str, *, ignore_case: bool = False) -> re.Pattern[str]:
+  return re.compile(js_regex(pattern), re.ASCII | (re.IGNORECASE if ignore_case else 0))
+
+
+def regex(pattern: str, message: str | None = None, *, ignore_case: bool = False) -> AfterValidator:
+  """.regex(/.../): the JS regex source, matched with JS semantics (compile_js_regex)."""
+  compiled = compile_js_regex(pattern, ignore_case=ignore_case)
 
   def check(value: str) -> str:
     if not compiled.search(value):
@@ -303,12 +357,11 @@ def refine[T](predicate: Callable[[T], bool], message: str = "Invalid input", *,
 
 
 # Zod 4's formats.
-_UUID_RE = re.compile(
-  r"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-  re.ASCII,
+_UUID_RE = compile_js_regex(
+  r"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
 )
-_GUID_RE = re.compile(r"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$", re.ASCII)
-_EMAIL_RE = re.compile(r"^(?!\.)(?!.*\.\.)([A-Za-z0-9_'+\-\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$", re.ASCII)
+_GUID_RE = compile_js_regex(r"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$")
+_EMAIL_RE = compile_js_regex(r"^(?!\.)(?!.*\.\.)([A-Za-z0-9_'+\-\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$")
 
 
 def uuid(message: str | None = None) -> AfterValidator:
@@ -658,6 +711,8 @@ __all__ = [
   "multiple_of",
   "parse",
   "refine",
+  "compile_js_regex",
+  "js_regex",
   "regex",
   "safe_parse",
   "trim",

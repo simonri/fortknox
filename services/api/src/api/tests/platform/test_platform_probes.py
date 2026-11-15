@@ -9,6 +9,7 @@ from typing import Any
 
 import httpx
 import pytest
+import structlog
 from api import rate_limit
 from api.common import endpoints
 from api.common.port_stub import PortStub
@@ -139,6 +140,16 @@ class TestPostLog:
     _, fields = client_log.lines[0]
     assert len(fields["clientMessage"]) == 2000
     assert fields["extra"] == {"truncated": True}
+
+  @pytest.mark.asyncio
+  async def test_logs_a_small_lone_surrogate_body_through_the_real_logger(self, client: httpx.AsyncClient) -> None:
+    for body in ('{"message":"m","extra":{"s":"\\ud800"}}', '{"message":"\\ud800","extra":{"s":1}}'):
+      response = await client.post("/log", content=body.encode(), headers={"content-type": "application/json"})
+      assert response.status_code == 200
+      assert response.json() == {"ok": True}
+    # The production renderer writes the line as ASCII JSON, so the surrogate cannot break the write either.
+    line = structlog.processors.JSONRenderer()(None, "warning", {"event": "client onboarding error", "extra": {"s": "\ud800"}})
+    assert '"\\ud800"' in str(line)
 
   @pytest.mark.asyncio
   async def test_coerces_a_malformed_shape_instead_of_rejecting_it(self, client: httpx.AsyncClient, client_log: LogSpy) -> None:
