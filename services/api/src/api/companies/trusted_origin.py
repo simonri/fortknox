@@ -152,3 +152,8 @@ async def resolve_request_app_origin(
 ) -> str:
   """An API request resolved to a trusted application origin."""
   return await resolve_trusted_app_origin(request_host(request), on_lookup_failure=on_lookup_failure, session=session)
+
+
+async def build_password_reset_redirect_to(host: str | None, *, session: AsyncSession | None = None) -> str:
+  """A password-recovery callback on a registered application host; unknown hosts get the canonical one."""
+  return f"{await resolve_trusted_app_origin(host, session=session)}/auth/callback?next=/reset-password"

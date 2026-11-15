@@ -23,7 +23,7 @@ from decimal import Decimal
 from typing import Annotated, Any, Literal
 
 from dateutil.relativedelta import relativedelta
-from fastapi import APIRouter, Request
+from fastapi import Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError, SQLAlchemyError
@@ -42,9 +42,8 @@ from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import OMIT, ZodModel, ZodValidationError, ZString, max_len, min_len, parse, trim, uuid, zod_output
 from api.companies import public_files
 from api.companies.entity_type import is_entity_type, uses_ink2
+from api.companies.router import router
 from api.invoices import service as invoices
-
-router = APIRouter(tags=["settings"])
 
 
 def _value(value: Any) -> Any:

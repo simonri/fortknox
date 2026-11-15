@@ -1,4 +1,3 @@
-# ruff: noqa: A002
 """Peppol receiving settings (ports of src/app/api/settings/peppol/route.ts and peppol/access/route.ts,
 tenancy.api.01):
 
@@ -15,7 +14,7 @@ registration call) has no Fortknox counterpart: the API has no platform timeout 
 from collections.abc import Mapping
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
@@ -25,9 +24,8 @@ from api.common.errors import error_response, error_response_from_code
 from api.common.http import private_no_store
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
+from api.companies.router import router
 from api.invoices import service as invoices
-
-router = APIRouter(tags=["settings"])
 
 
 def registration_payload(row: Mapping[str, Any] | None) -> dict[str, Any] | None:

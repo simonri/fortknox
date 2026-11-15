@@ -87,7 +87,9 @@ class TestCounterpartyTemplatesGet:
   async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
     assert (await anonymous(app, "GET", "/settings/counterparty-templates")).status_code == 401
 
-  async def test_lists_active_templates_without_a_counterparty_param(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, matcher: Matcher) -> None:
+  async def test_lists_active_templates_without_a_counterparty_param(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, matcher: Matcher
+  ) -> None:
     template_id = await insert_counterparty_template(session, company, "anthropic")
     await insert_counterparty_template(session, company, "gammal", is_active=False)
     response = await client.get("/settings/counterparty-templates")
@@ -176,7 +178,9 @@ class TestCounterpartyTemplatesRename:
     assert response.json()["error"]["message"] == "Namnet måste vara minst två tecken"
     assert (await counterparty_row(session, TEMPLATE_ID))["counterparty_name"] == EXISTING_NAME
 
-  async def test_returns_404_when_the_template_is_not_in_the_active_company(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+  async def test_returns_404_when_the_template_is_not_in_the_active_company(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
     other = await make_company(session, user, active=False)
     await existing(session, other)
     response = await rename(client, "Spotify")
@@ -218,7 +222,8 @@ class TestCounterpartyTemplatesRename:
     def racing(sql: str) -> Any:
       # The twin appears between the check and the update: the unique index rejects the new name.
       if sql.startswith("UPDATE categorization_templates SET counterparty_name"):
-        sql = f"WITH twin AS (INSERT INTO categorization_templates (company_id, counterparty_name, debit_account, credit_account) VALUES (:c, :n, '5611', '1930')) {sql}"
+        twin = "INSERT INTO categorization_templates (company_id, counterparty_name, debit_account, credit_account) VALUES (:c, :n, '5611', '1930')"
+        sql = f"WITH twin AS ({twin}) {sql}"
       return real_text(sql)
 
     monkeypatch.setattr(settings_endpoints, "text", racing)
@@ -258,7 +263,9 @@ class TestEuTradeSignal:
   async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
     assert (await anonymous(app, "GET", "/settings/eu-trade-signal")).status_code == 401
 
-  async def test_reports_eu_sales_when_the_ledger_has_postings_on_the_ps_accounts(self, client: httpx.AsyncClient, company: UUID, entry_lines: EntryLines) -> None:
+  async def test_reports_eu_sales_when_the_ledger_has_postings_on_the_ps_accounts(
+    self, client: httpx.AsyncClient, company: UUID, entry_lines: EntryLines
+  ) -> None:
     entry_lines.lines = [{"account_number": "3108"}]
     response = await client.get("/settings/eu-trade-signal")
     assert response.status_code == 200
@@ -273,7 +280,9 @@ class TestEuTradeSignal:
 
 
 async def set_settings_form(session: AsyncSession, company_id: UUID, user: User, entity_type: str) -> None:
-  await session.execute(text("INSERT INTO company_settings (company_id, user_id, entity_type) VALUES (:c, :u, :e)"), {"c": company_id, "u": user.id, "e": entity_type})
+  await session.execute(
+    text("INSERT INTO company_settings (company_id, user_id, entity_type) VALUES (:c, :u, :e)"), {"c": company_id, "u": user.id, "e": entity_type}
+  )
 
 
 class TestKuSignal:
@@ -298,7 +307,9 @@ class TestKuSignal:
     assert response.json() == {"data": {"has_ku_signal": True}}
     assert entry_lines.calls[0]["account_numbers"] == ["2898", "2393", "2893"]
 
-  async def test_reports_no_signal_for_an_empty_result(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, entry_lines: EntryLines) -> None:
+  async def test_reports_no_signal_for_an_empty_result(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, entry_lines: EntryLines
+  ) -> None:
     await set_settings_form(session, company, user, "aktiebolag")
     response = await client.get("/settings/ku-signal")
     assert response.status_code == 200
@@ -383,7 +394,9 @@ class TestInvoiceFont:
     [name] = stored("invoice-fonts", company)
     assert data["invoice_custom_font_path"] == f"{company}/{name}"
     assert name.startswith("invoice-font-") and name.endswith(".ttf")
-    row = (await session.execute(text("SELECT invoice_font_family, invoice_custom_font_path FROM company_settings WHERE company_id = :c"), {"c": company})).one()
+    row = (
+      await session.execute(text("SELECT invoice_font_family, invoice_custom_font_path FROM company_settings WHERE company_id = :c"), {"c": company})
+    ).one()
     assert tuple(row) == ("Custom", f"{company}/{name}")
 
   async def test_uploads_a_valid_woff_with_its_normalized_content_type(
@@ -405,7 +418,9 @@ class TestInvoiceFont:
     assert path.startswith(f"{company}/invoice-font-") and path.endswith(".woff")
     assert content_type == "font/woff"
 
-  async def test_delete_removes_the_custom_font_and_restores_helvetica(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+  async def test_delete_removes_the_custom_font_and_restores_helvetica(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
     await with_settings(session, company, user)
     assert (await client.post("/settings/invoice-font", **font_upload())).status_code == 200
     response = await client.delete("/settings/invoice-font")
@@ -515,7 +530,9 @@ class TestLogo:
     assert response.json() == {"data": {"logo_url": url}}
     assert await logo_url(session, company) == url
 
-  async def test_stores_the_type_the_bytes_prove_not_the_declared_one(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+  async def test_stores_the_type_the_bytes_prove_not_the_declared_one(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
     await with_settings(session, company, user)
     response = await client.post("/settings/logo", **logo_upload(with_magic(JPEG_MAGIC), "image/png", "logo.png"))
     assert response.status_code == 200

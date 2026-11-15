@@ -11,7 +11,8 @@
   POST   /company/{id}/migration-reset         reset execution
   GET    /company/{id}/migration-reset/archive read-only ZIP of the retained source company
 
-The member and invitation routes live in api.companies.members_endpoints.
+The member and invitation routes are in api.companies.members_endpoints, the settings routes in settings_endpoints and
+peppol_endpoints; this router includes them.
 """
 
 import json
@@ -20,7 +21,7 @@ from datetime import UTC, datetime
 from typing import Annotated, Any
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
@@ -38,10 +39,11 @@ from api.common.logger import create_logger
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import OMIT, ZodModel, ZString, compile_js_regex, min_len
-from api.companies import entity_type_change
+from api.companies import entity_type_change, members_endpoints, peppol_endpoints, settings_endpoints
 from api.companies.active_company import get_active_company_id
 from api.companies.entity_type import is_entity_type, is_entity_type_creatable, supports_accounting_framework
 from api.companies.http import RouteUser, require_auth
+from api.companies.router import router
 from api.company_lookup import service as company_lookup
 from api.events import bus as events
 from api.mail import service as mail_service
@@ -50,7 +52,8 @@ from api.parties import service as parties
 from api.postgres import DBSession
 from api.reports import full_archive_export
 
-router = APIRouter(tags=["companies"])
+# The member, settings and Peppol route files register on the same router (api.companies.router).
+_ROUTE_FILES = (members_endpoints, settings_endpoints, peppol_endpoints)
 
 log = create_logger("api/company/delete")
 

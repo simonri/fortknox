@@ -1,0 +1,137 @@
+table,key,status,notes
+files,src/app/api/byra/brand/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 11/11
+tests,src/app/api/byra/brand/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 11/11
+files,src/app/api/byra/brand/logo/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 11/11
+tests,src/app/api/byra/brand/logo/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 11/11
+files,src/app/api/byra/brand/logo/route.ts,done,services/api/src/api/teams/endpoints.py (POST/DELETE /byra/brand/logo)
+routes,src/app/api/byra/brand/logo/route.ts,done,services/api/src/api/teams/endpoints.py (POST/DELETE /byra/brand/logo)
+files,src/app/api/byra/brand/route.ts,done,services/api/src/api/teams/endpoints.py (GET/PATCH /byra/brand)
+routes,src/app/api/byra/brand/route.ts,done,services/api/src/api/teams/endpoints.py (GET/PATCH /byra/brand)
+files,src/app/api/clients/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 4/4 (2 needs_stub on api.teams.byra.fetch_client_overview (tenancy.api.02/.03))
+tests,src/app/api/clients/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 4/4 (2 needs_stub on api.teams.byra.fetch_client_overview (tenancy.api.02/.03))
+files,src/app/api/clients/landing/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 2/2
+tests,src/app/api/clients/landing/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 2/2
+files,src/app/api/clients/landing/route.ts,done,services/api/src/api/teams/endpoints.py (GET /clients/landing)
+routes,src/app/api/clients/landing/route.ts,done,services/api/src/api/teams/endpoints.py (GET /clients/landing)
+files,src/app/api/clients/route.ts,done,services/api/src/api/teams/endpoints.py; fetch_client_overview is a tenancy stub until tenancy.api.02/.03 (GET /clients)
+routes,src/app/api/clients/route.ts,done,services/api/src/api/teams/endpoints.py; fetch_client_overview is a tenancy stub until tenancy.api.02/.03 (GET /clients)
+files,src/app/api/clients/signup-access/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 11/11
+tests,src/app/api/clients/signup-access/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 11/11
+files,src/app/api/clients/signup-access/route.ts,done,services/api/src/api/teams/endpoints.py (GET/PATCH/POST/DELETE /clients/signup-access)
+routes,src/app/api/clients/signup-access/route.ts,done,services/api/src/api/teams/endpoints.py (GET/PATCH/POST/DELETE /clients/signup-access)
+files,src/app/api/company/[id]/delete/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_company_routes.py; cases 14/14
+tests,src/app/api/company/[id]/delete/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_company_routes.py; cases 14/14
+files,src/app/api/company/[id]/delete/route.ts,done,services/api/src/api/companies/endpoints.py (POST /company/{id}/delete)
+routes,src/app/api/company/[id]/delete/route.ts,done,services/api/src/api/companies/endpoints.py (POST /company/{id}/delete)
+files,src/app/api/company/[id]/migration-reset/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_company_routes.py; cases 10/10
+tests,src/app/api/company/[id]/migration-reset/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_company_routes.py; cases 10/10
+files,src/app/api/company/[id]/migration-reset/archive/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_company_routes.py; cases 12/12
+tests,src/app/api/company/[id]/migration-reset/archive/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_company_routes.py; cases 12/12
+files,src/app/api/company/[id]/migration-reset/archive/route.ts,done,services/api/src/api/companies/endpoints.py; full-archive export is a reports stub (GET /company/{id}/migration-reset/archive)
+routes,src/app/api/company/[id]/migration-reset/archive/route.ts,done,services/api/src/api/companies/endpoints.py; full-archive export is a reports stub (GET /company/{id}/migration-reset/archive)
+files,src/app/api/company/[id]/migration-reset/route.ts,done,services/api/src/api/companies/endpoints.py; the reset RPCs are import_export stubs (GET/POST /company/{id}/migration-reset)
+routes,src/app/api/company/[id]/migration-reset/route.ts,done,services/api/src/api/companies/endpoints.py; the reset RPCs are import_export stubs (GET/POST /company/{id}/migration-reset)
+files,src/app/api/company/check-org-number/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_company_routes.py; cases 6/6 (Luhn via a test copy of purchasing's luhn_validate stub)
+tests,src/app/api/company/check-org-number/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_company_routes.py; cases 6/6 (Luhn via a test copy of purchasing's luhn_validate stub)
+files,src/app/api/company/check-org-number/route.ts,done,services/api/src/api/companies/endpoints.py (GET /company/check-org-number)
+routes,src/app/api/company/check-org-number/route.ts,done,services/api/src/api/companies/endpoints.py (GET /company/check-org-number)
+files,src/app/api/company/current/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_company_routes.py; cases 14/14
+tests,src/app/api/company/current/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_company_routes.py; cases 14/14
+files,src/app/api/company/current/route.ts,done,services/api/src/api/companies/endpoints.py; correct_company_entity_type ported to services/api/src/api/companies/entity_type_change.py (GET/PATCH /company/current)
+routes,src/app/api/company/current/route.ts,done,services/api/src/api/companies/endpoints.py; correct_company_entity_type ported to services/api/src/api/companies/entity_type_change.py (GET/PATCH /company/current)
+files,src/app/api/company/members/[id]/route.ts,done,services/api/src/api/companies/members_endpoints.py (DELETE /company/members/{id})
+routes,src/app/api/company/members/[id]/route.ts,done,services/api/src/api/companies/members_endpoints.py (DELETE /company/members/{id})
+files,src/app/api/company/members/invite/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_member_routes.py; cases 14/14
+tests,src/app/api/company/members/invite/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_member_routes.py; cases 14/14
+files,src/app/api/company/members/invite/[id]/route.ts,done,services/api/src/api/companies/members_endpoints.py (POST/DELETE /company/members/invite/{id})
+routes,src/app/api/company/members/invite/[id]/route.ts,done,services/api/src/api/companies/members_endpoints.py (POST/DELETE /company/members/invite/{id})
+files,src/app/api/company/members/invite/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_member_routes.py; cases 22/22
+tests,src/app/api/company/members/invite/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_member_routes.py; cases 22/22
+files,src/app/api/company/members/invite/route.ts,done,services/api/src/api/companies/members_endpoints.py (POST /company/members/invite)
+routes,src/app/api/company/members/invite/route.ts,done,services/api/src/api/companies/members_endpoints.py (POST /company/members/invite)
+files,src/app/api/company/members/route.ts,done,services/api/src/api/companies/members_endpoints.py (GET /company/members)
+routes,src/app/api/company/members/route.ts,done,services/api/src/api/companies/members_endpoints.py (GET /company/members)
+files,src/app/api/company/route.ts,done,services/api/src/api/companies/endpoints.py (GET /company)
+routes,src/app/api/company/route.ts,done,services/api/src/api/companies/endpoints.py (GET /company)
+files,src/app/api/company/search/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_company_routes.py; cases 9/9 (1 needs_stub on api.company_lookup.service.to_company_suggestion)
+tests,src/app/api/company/search/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_company_routes.py; cases 9/9 (1 needs_stub on api.company_lookup.service.to_company_suggestion)
+files,src/app/api/company/search/route.ts,done,services/api/src/api/companies/endpoints.py; SCB search is a parties stub (GET /company/search)
+routes,src/app/api/company/search/route.ts,done,services/api/src/api/companies/endpoints.py; SCB search is a parties stub (GET /company/search)
+files,src/app/api/settings/booking-templates/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_booking_template_routes.py; cases 14/14
+tests,src/app/api/settings/booking-templates/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_booking_template_routes.py; cases 14/14
+files,src/app/api/settings/booking-templates/[id]/hide/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_booking_template_routes.py; cases 11/11
+tests,src/app/api/settings/booking-templates/[id]/hide/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_booking_template_routes.py; cases 11/11
+files,src/app/api/settings/booking-templates/[id]/hide/route.ts,done,services/api/src/api/companies/settings_endpoints.py (POST/DELETE /settings/booking-templates/{id}/hide)
+routes,src/app/api/settings/booking-templates/[id]/hide/route.ts,done,services/api/src/api/companies/settings_endpoints.py (POST/DELETE /settings/booking-templates/{id}/hide)
+files,src/app/api/settings/booking-templates/[id]/route.ts,done,services/api/src/api/companies/settings_endpoints.py (PUT /settings/booking-templates/{id})
+routes,src/app/api/settings/booking-templates/[id]/route.ts,done,services/api/src/api/companies/settings_endpoints.py (PUT /settings/booking-templates/{id})
+files,src/app/api/settings/booking-templates/[id]/touch/route.ts,done,services/api/src/api/companies/settings_endpoints.py (POST /settings/booking-templates/{id}/touch)
+routes,src/app/api/settings/booking-templates/[id]/touch/route.ts,done,services/api/src/api/companies/settings_endpoints.py (POST /settings/booking-templates/{id}/touch)
+files,src/app/api/settings/booking-templates/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_booking_template_routes.py; cases 3/3
+tests,src/app/api/settings/booking-templates/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_booking_template_routes.py; cases 3/3
+files,src/app/api/settings/booking-templates/export/route.ts,done,services/api/src/api/companies/settings_endpoints.py (GET /settings/booking-templates/export)
+routes,src/app/api/settings/booking-templates/export/route.ts,done,services/api/src/api/companies/settings_endpoints.py (GET /settings/booking-templates/export)
+files,src/app/api/settings/booking-templates/import/route.ts,done,services/api/src/api/companies/settings_endpoints.py (POST /settings/booking-templates/import)
+routes,src/app/api/settings/booking-templates/import/route.ts,done,services/api/src/api/companies/settings_endpoints.py (POST /settings/booking-templates/import)
+files,src/app/api/settings/booking-templates/route.ts,done,services/api/src/api/companies/settings_endpoints.py (GET/POST/DELETE /settings/booking-templates)
+routes,src/app/api/settings/booking-templates/route.ts,done,services/api/src/api/companies/settings_endpoints.py (GET/POST/DELETE /settings/booking-templates)
+files,src/app/api/settings/booking-templates/sync/cron/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_booking_template_routes.py; cases 4/4 (against the booking_templates.sync actor; the missing-Supabase-config case became the schedule check)
+tests,src/app/api/settings/booking-templates/sync/cron/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_booking_template_routes.py; cases 4/4 (against the booking_templates.sync actor; the missing-Supabase-config case became the schedule check)
+files,src/app/api/settings/counterparty-templates/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_settings_routes.py; cases 19/19
+tests,src/app/api/settings/counterparty-templates/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_settings_routes.py; cases 19/19
+files,src/app/api/settings/counterparty-templates/route.ts,done,services/api/src/api/companies/settings_endpoints.py; matcher is a bookkeeping stub (GET/DELETE/PATCH /settings/counterparty-templates)
+routes,src/app/api/settings/counterparty-templates/route.ts,done,services/api/src/api/companies/settings_endpoints.py; matcher is a bookkeeping stub (GET/DELETE/PATCH /settings/counterparty-templates)
+files,src/app/api/settings/eu-trade-signal/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_settings_routes.py; cases 3/3
+tests,src/app/api/settings/eu-trade-signal/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_settings_routes.py; cases 3/3
+files,src/app/api/settings/eu-trade-signal/route.ts,done,services/api/src/api/companies/settings_endpoints.py; fetch_entry_lines is a bookkeeping stub (GET /settings/eu-trade-signal)
+routes,src/app/api/settings/eu-trade-signal/route.ts,done,services/api/src/api/companies/settings_endpoints.py; fetch_entry_lines is a bookkeeping stub (GET /settings/eu-trade-signal)
+files,src/app/api/settings/invoice-font/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_settings_routes.py; cases 8/8
+tests,src/app/api/settings/invoice-font/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_settings_routes.py; cases 8/8
+files,src/app/api/settings/invoice-font/route.ts,done,services/api/src/api/companies/settings_endpoints.py; files via services/api/src/api/companies/public_files.py (POST/DELETE /settings/invoice-font)
+routes,src/app/api/settings/invoice-font/route.ts,done,services/api/src/api/companies/settings_endpoints.py; files via services/api/src/api/companies/public_files.py (POST/DELETE /settings/invoice-font)
+files,src/app/api/settings/ku-signal/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_settings_routes.py; cases 5/5
+tests,src/app/api/settings/ku-signal/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_settings_routes.py; cases 5/5
+files,src/app/api/settings/ku-signal/route.ts,done,services/api/src/api/companies/settings_endpoints.py; fetch_entry_lines is a bookkeeping stub (GET /settings/ku-signal)
+routes,src/app/api/settings/ku-signal/route.ts,done,services/api/src/api/companies/settings_endpoints.py; fetch_entry_lines is a bookkeeping stub (GET /settings/ku-signal)
+files,src/app/api/settings/logo/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_settings_routes.py; cases 13/13
+tests,src/app/api/settings/logo/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_settings_routes.py; cases 13/13
+files,src/app/api/settings/logo/route.ts,done,services/api/src/api/companies/settings_endpoints.py; files via services/api/src/api/companies/public_files.py (POST/DELETE /settings/logo)
+routes,src/app/api/settings/logo/route.ts,done,services/api/src/api/companies/settings_endpoints.py; files via services/api/src/api/companies/public_files.py (POST/DELETE /settings/logo)
+files,src/app/api/settings/peppol/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_peppol_routes.py; cases 16/16 (14 needs_stub on invoicing's Peppol services (incl. the 6-row it.each); maxDuration became a no-platform-timeout note)
+tests,src/app/api/settings/peppol/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_peppol_routes.py; cases 16/16 (14 needs_stub on invoicing's Peppol services (incl. the 6-row it.each); maxDuration became a no-platform-timeout note)
+files,src/app/api/settings/peppol/access/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_peppol_routes.py; cases 9/9 (8 needs_stub on invoicing's peppol access service/schema)
+tests,src/app/api/settings/peppol/access/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_peppol_routes.py; cases 9/9 (8 needs_stub on invoicing's peppol access service/schema)
+files,src/app/api/settings/peppol/access/route.ts,done,services/api/src/api/companies/peppol_endpoints.py; the Peppol services are invoicing stubs (POST /settings/peppol/access)
+routes,src/app/api/settings/peppol/access/route.ts,done,services/api/src/api/companies/peppol_endpoints.py; the Peppol services are invoicing stubs (POST /settings/peppol/access)
+files,src/app/api/settings/peppol/route.ts,done,services/api/src/api/companies/peppol_endpoints.py; the Peppol services are invoicing stubs (GET/POST/DELETE /settings/peppol)
+routes,src/app/api/settings/peppol/route.ts,done,services/api/src/api/companies/peppol_endpoints.py; the Peppol services are invoicing stubs (GET/POST/DELETE /settings/peppol)
+files,src/app/api/settings/booking-templates/sync/cron/route.ts,replaced,"Dramatiq actor booking_templates.sync (services/api/src/api/companies/jobs.py), 30 4 * * * UTC (PLAN 4.5)"
+routes,src/app/api/settings/booking-templates/sync/cron/route.ts,replaced,Dramatiq actor booking_templates.sync (services/api/src/api/companies/jobs.py)
+crons,/api/settings/booking-templates/sync/cron,replaced,"Dramatiq actor booking_templates.sync, APScheduler 30 4 * * * UTC (services/api/src/api/companies/jobs.py)"
+files,src/lib/entitlements/keys.ts,done,services/api/src/api/companies/entitlement_keys.py (ported early by tenancy.api.01)
+files,src/lib/entitlements/multi-user-state.ts,done,services/api/src/api/companies/entitlements.py compute_multi_user_state/is_membership_dormant (ported early by tenancy.api.01)
+files,src/lib/entitlements/multi-user.ts,done,"services/api/src/api/companies/entitlements.py get_multi_user_state/is_membership_active/is_multi_user_enforced over the ported company_multi_user_state (ported early by tenancy.api.01); the PGRST202/grants-read fallback has no counterpart (the state is a Python service, never absent)"
+files,src/lib/byra/brand-access.ts,done,services/api/src/api/teams/byra.py require_byra_brand_access (ported early by tenancy.api.01)
+files,src/lib/branding/team-brands.ts,done,services/api/src/api/companies/branding.py resolve_brands_for_teams (ported early by tenancy.api.01)
+files,src/lib/company/landing-server.ts,done,services/api/src/api/companies/landing.py resolve_landing_destination (ported early by tenancy.api.01)
+files,src/lib/domains/trusted-app-origin.ts,done,services/api/src/api/companies/trusted_origin.py (ported early by tenancy.api.01); canonical origin = FORTKNOX_FRONTEND_BASE_URL; Vercel deployment-own hosts dropped (no Vercel)
+files,src/lib/company/active-company.ts,todo,"partly ported early by tenancy.api.01: getActiveCompanyId + CompanyContextError in services/api/src/api/companies/active_company.py (one query, gated by the seat gate); resolveDormantCompanyIds left for tenancy.api.03"
+files,src/lib/company/home-domain.ts,todo,"partly ported early by tenancy.api.01: isCockpitLandingRole, resolveLandingPath in services/api/src/api/companies/landing.py; the partition/href helpers left for tenancy.api.03"
+files,src/lib/branding/resolve.ts,todo,"partly ported early by tenancy.api.01: Brand, the resolvers, normalizeHost and the 60 s cache in services/api/src/api/companies/branding.py; chrome-colour helpers left for tenancy.api.02"
+files,src/lib/company/entity-type.ts,todo,"partly ported early by tenancy.api.01: ENTITY_TYPES, isEntityType, isEntityTypeCreatable, usesInk2, supportsAccountingFramework, usesPersonnummerAsOrgNumber in services/api/src/api/companies/entity_type.py (with the forms' income return, frameworks, orgId and creation flag); the rest left for tenancy.api.03"
+files,src/lib/clients/fetch-client-overview.ts,todo,partly ported early by tenancy.api.01: getByraMembership in services/api/src/api/teams/byra.py; fetchClientOverview is a stub until tenancy.api.02 ports aggregate.ts
+files,src/lib/company/context.ts,todo,getActiveCompanyId (re-exported from active-company.ts) is in services/api/src/api/companies/active_company.py; the rest left for tenancy.api.03
+db_objects,function:company_multi_user_ok,done,services/api/src/api/companies/entitlements.py company_multi_user_ok (tenancy.api.01); tests/integrity/test_pg_multi_user_paywall.py runs
+db_objects,function:company_multi_user_state,done,services/api/src/api/companies/entitlements.py company_multi_user_state (tenancy.api.01); tests/integrity/test_pg_multi_user_paywall.py runs
+db_objects,function:resolve_active_company_gated,done,services/api/src/api/companies/active_company.py resolve_active_company_gated (tenancy.api.01); tests/integrity/test_pg_multi_user_paywall.py runs
+db_objects,function:resolve_active_company,done,"services/api/src/api/companies/active_company.py get_active_company_id, ungated arm (tenancy.api.01)"
+db_objects,function:correct_company_entity_type,done,services/api/src/api/companies/entity_type_change.py correct_company_entity_type (tenancy.api.01); seed_chart_of_accounts is a ledger stub
+stubs,api.companies.service.get_active_company_id,done,ported: services/api/src/api/companies/active_company.py
+stubs,api.companies.service.ENTITY_TYPES,done,ported: services/api/src/api/companies/entity_type.py
+stubs,api.companies.service.uses_personnummer_as_org_number,done,ported: services/api/src/api/companies/entity_type.py
+stubs,api.companies.service.resolve_brand_for_company,done,ported: services/api/src/api/companies/branding.py
+stubs,api.companies.service.resolve_brand_for_team,done,ported: services/api/src/api/companies/branding.py
+stubs,api.companies.service.company_multi_user_ok,done,ported: services/api/src/api/companies/entitlements.py
+stubs,api.companies.service.company_multi_user_state,done,ported: services/api/src/api/companies/entitlements.py
+stubs,api.companies.service.resolve_active_company_gated,done,ported: services/api/src/api/companies/active_company.py
+chunks,tenancy.api.01,done,"all 54 rows closed; 245/245 cases ported (25 needs_stub, on other modules' stubs and fetch_client_overview)"

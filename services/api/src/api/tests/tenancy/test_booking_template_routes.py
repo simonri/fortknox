@@ -133,7 +133,9 @@ class TestUpdateBookingTemplate:
     assert response.status_code == 404
     assert response.json() == {"error": "Mallen hittades inte"}
 
-  async def test_returns_404_for_another_companys_template_without_touching_it(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+  async def test_returns_404_for_another_companys_template_without_touching_it(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
     # A company the user also belongs to, but not the active one.
     other = await make_company(session, user, active=False)
     tpl = await insert_template(session, company_id=other)
@@ -179,7 +181,9 @@ class TestUpdateBookingTemplate:
     after = await template(session, tpl)
     assert {k for k in before if before[k] != after[k]} <= {"name", "updated_at"}
 
-  async def test_leaves_lines_category_and_entity_type_alone_on_a_name_only_update(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+  async def test_leaves_lines_category_and_entity_type_alone_on_a_name_only_update(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID
+  ) -> None:
     lines = [{**VALID_LINES[0], "ratio": 0.5}, VALID_LINES[1]]
     tpl = await insert_template(session, company_id=company, category="vat", lines=lines)
     assert (await client.put(f"/settings/booking-templates/{tpl}", json={"name": "Nytt namn"})).status_code == 200

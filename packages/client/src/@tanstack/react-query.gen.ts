@@ -8,26 +8,129 @@ import {
 
 import { client } from "../client.gen.js";
 import {
+  addSignupAccess,
+  checkOrgNumber,
+  clientsLanding,
+  createBookingTemplate,
+  deleteBookingTemplate,
+  deleteByraLogo,
+  deleteCompany,
+  deleteCounterpartyTemplate,
+  deleteInvoiceFont,
+  deleteLogo,
+  deregisterPeppol,
+  euTradeSignal,
+  exportBookingTemplates,
+  getByraBrand,
+  getCurrentCompany,
   getMcpConnector,
   getMe,
+  getPeppol,
+  getSignupAccess,
   health,
   healthz,
+  hideBookingTemplate,
+  importBookingTemplates,
+  inviteMember,
+  kuSignal,
   listAuditTrail,
+  listBookingTemplates,
+  listClients,
+  listCompanies,
+  listCounterpartyTemplates,
+  listMembers,
+  migrationResetArchive,
+  migrationResetExecute,
+  migrationResetPreview,
   type Options,
+  patchByraBrand,
+  patchCurrentCompany,
+  patchSignupAccess,
+  registerPeppol,
+  removeMember,
+  removeSignupAccess,
+  renameCounterpartyTemplate,
+  requestPeppolAccess,
+  resendInvite,
+  revokeInvite,
+  searchCompanies,
+  touchBookingTemplate,
+  unhideBookingTemplate,
+  updateBookingTemplate,
   updateMe,
+  uploadByraLogo,
+  uploadInvoiceFont,
+  uploadLogo,
   version,
 } from "../sdk.gen.js";
 import type {
+  AddSignupAccessData,
+  CheckOrgNumberData,
+  ClientsLandingData,
+  CreateBookingTemplateData,
+  DeleteBookingTemplateData,
+  DeleteByraLogoData,
+  DeleteCompanyData,
+  DeleteCompanyError,
+  DeleteCounterpartyTemplateData,
+  DeleteInvoiceFontData,
+  DeleteLogoData,
+  DeregisterPeppolData,
+  EuTradeSignalData,
+  ExportBookingTemplatesData,
+  GetByraBrandData,
+  GetCurrentCompanyData,
   GetMcpConnectorData,
   GetMcpConnectorResponse,
   GetMeData,
   GetMeResponse,
+  GetPeppolData,
+  GetSignupAccessData,
   HealthData,
   HealthzData,
+  HideBookingTemplateData,
+  HideBookingTemplateError,
+  ImportBookingTemplatesData,
+  InviteMemberData,
+  KuSignalData,
   ListAuditTrailData,
+  ListBookingTemplatesData,
+  ListClientsData,
+  ListCompaniesData,
+  ListCounterpartyTemplatesData,
+  ListMembersData,
+  MigrationResetArchiveData,
+  MigrationResetArchiveError,
+  MigrationResetExecuteData,
+  MigrationResetExecuteError,
+  MigrationResetPreviewData,
+  MigrationResetPreviewError,
+  PatchByraBrandData,
+  PatchCurrentCompanyData,
+  PatchSignupAccessData,
+  RegisterPeppolData,
+  RemoveMemberData,
+  RemoveMemberError,
+  RemoveSignupAccessData,
+  RenameCounterpartyTemplateData,
+  RequestPeppolAccessData,
+  ResendInviteData,
+  ResendInviteError,
+  RevokeInviteData,
+  RevokeInviteError,
+  SearchCompaniesData,
+  TouchBookingTemplateData,
+  TouchBookingTemplateError,
+  UnhideBookingTemplateData,
+  UnhideBookingTemplateError,
+  UpdateBookingTemplateData,
+  UpdateBookingTemplateError,
   UpdateMeData,
   UpdateMeError,
   UpdateMeResponse,
+  UploadByraLogoData,
+  UploadInvoiceFontData,
+  UploadLogoData,
   VersionData,
 } from "../types.gen.js";
 
@@ -262,3 +365,1199 @@ export const listAuditTrailOptions = (options?: Options<ListAuditTrailData>) =>
     },
     queryKey: listAuditTrailQueryKey(options),
   });
+
+export const listMembersQueryKey = (options?: Options<ListMembersData>) =>
+  createQueryKey("listMembers", options);
+
+/**
+ * Members and pending invitations of the active company
+ */
+export const listMembersOptions = (options?: Options<ListMembersData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listMembersQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listMembers({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listMembersQueryKey(options),
+  });
+
+/**
+ * Remove a member from the active company
+ */
+export const removeMemberMutation = (
+  options?: Partial<Options<RemoveMemberData>>,
+): UseMutationOptions<
+  unknown,
+  RemoveMemberError,
+  Options<RemoveMemberData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RemoveMemberError,
+    Options<RemoveMemberData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await removeMember({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Invite someone to the active company
+ */
+export const inviteMemberMutation = (
+  options?: Partial<Options<InviteMemberData>>,
+): UseMutationOptions<unknown, DefaultError, Options<InviteMemberData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<InviteMemberData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await inviteMember({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Revoke a pending invitation
+ */
+export const revokeInviteMutation = (
+  options?: Partial<Options<RevokeInviteData>>,
+): UseMutationOptions<
+  unknown,
+  RevokeInviteError,
+  Options<RevokeInviteData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RevokeInviteError,
+    Options<RevokeInviteData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await revokeInvite({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Re-send a pending invitation
+ */
+export const resendInviteMutation = (
+  options?: Partial<Options<ResendInviteData>>,
+): UseMutationOptions<
+  unknown,
+  ResendInviteError,
+  Options<ResendInviteData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ResendInviteError,
+    Options<ResendInviteData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await resendInvite({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Withdraw the company's Peppol identifier
+ */
+export const deregisterPeppolMutation = (
+  options?: Partial<Options<DeregisterPeppolData>>,
+): UseMutationOptions<unknown, DefaultError, Options<DeregisterPeppolData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<DeregisterPeppolData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deregisterPeppol({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getPeppolQueryKey = (options?: Options<GetPeppolData>) =>
+  createQueryKey("getPeppol", options);
+
+/**
+ * Peppol receiving status for the active company
+ */
+export const getPeppolOptions = (options?: Options<GetPeppolData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getPeppolQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getPeppol({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getPeppolQueryKey(options),
+  });
+
+/**
+ * Register the company for Peppol receiving
+ */
+export const registerPeppolMutation = (
+  options?: Partial<Options<RegisterPeppolData>>,
+): UseMutationOptions<unknown, DefaultError, Options<RegisterPeppolData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<RegisterPeppolData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await registerPeppol({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Ask for Peppol access
+ */
+export const requestPeppolAccessMutation = (
+  options?: Partial<Options<RequestPeppolAccessData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<RequestPeppolAccessData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<RequestPeppolAccessData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await requestPeppolAccess({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Soft-delete a booking template
+ */
+export const deleteBookingTemplateMutation = (
+  options?: Partial<Options<DeleteBookingTemplateData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<DeleteBookingTemplateData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<DeleteBookingTemplateData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteBookingTemplate({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listBookingTemplatesQueryKey = (
+  options?: Options<ListBookingTemplatesData>,
+) => createQueryKey("listBookingTemplates", options);
+
+/**
+ * Booking templates visible in the active company
+ */
+export const listBookingTemplatesOptions = (
+  options?: Options<ListBookingTemplatesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listBookingTemplatesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listBookingTemplates({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listBookingTemplatesQueryKey(options),
+  });
+
+/**
+ * Create a booking template
+ */
+export const createBookingTemplateMutation = (
+  options?: Partial<Options<CreateBookingTemplateData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CreateBookingTemplateData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateBookingTemplateData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createBookingTemplate({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Update a booking template
+ */
+export const updateBookingTemplateMutation = (
+  options?: Partial<Options<UpdateBookingTemplateData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateBookingTemplateError,
+  Options<UpdateBookingTemplateData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateBookingTemplateError,
+    Options<UpdateBookingTemplateData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateBookingTemplate({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Unhide a system template for the active company
+ */
+export const unhideBookingTemplateMutation = (
+  options?: Partial<Options<UnhideBookingTemplateData>>,
+): UseMutationOptions<
+  unknown,
+  UnhideBookingTemplateError,
+  Options<UnhideBookingTemplateData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UnhideBookingTemplateError,
+    Options<UnhideBookingTemplateData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await unhideBookingTemplate({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Hide a system template for the active company
+ */
+export const hideBookingTemplateMutation = (
+  options?: Partial<Options<HideBookingTemplateData>>,
+): UseMutationOptions<
+  unknown,
+  HideBookingTemplateError,
+  Options<HideBookingTemplateData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    HideBookingTemplateError,
+    Options<HideBookingTemplateData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await hideBookingTemplate({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Record that a template was applied
+ */
+export const touchBookingTemplateMutation = (
+  options?: Partial<Options<TouchBookingTemplateData>>,
+): UseMutationOptions<
+  unknown,
+  TouchBookingTemplateError,
+  Options<TouchBookingTemplateData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    TouchBookingTemplateError,
+    Options<TouchBookingTemplateData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await touchBookingTemplate({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const exportBookingTemplatesQueryKey = (
+  options?: Options<ExportBookingTemplatesData>,
+) => createQueryKey("exportBookingTemplates", options);
+
+/**
+ * Export company templates as JSON
+ */
+export const exportBookingTemplatesOptions = (
+  options?: Options<ExportBookingTemplatesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof exportBookingTemplatesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await exportBookingTemplates({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: exportBookingTemplatesQueryKey(options),
+  });
+
+/**
+ * Import templates exported from another company
+ */
+export const importBookingTemplatesMutation = (
+  options?: Partial<Options<ImportBookingTemplatesData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<ImportBookingTemplatesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ImportBookingTemplatesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await importBookingTemplates({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Soft-delete a learned counterparty template
+ */
+export const deleteCounterpartyTemplateMutation = (
+  options?: Partial<Options<DeleteCounterpartyTemplateData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<DeleteCounterpartyTemplateData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<DeleteCounterpartyTemplateData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteCounterpartyTemplate({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listCounterpartyTemplatesQueryKey = (
+  options?: Options<ListCounterpartyTemplatesData>,
+) => createQueryKey("listCounterpartyTemplates", options);
+
+/**
+ * Learned counterparty templates, or the match for a name
+ */
+export const listCounterpartyTemplatesOptions = (
+  options?: Options<ListCounterpartyTemplatesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listCounterpartyTemplatesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listCounterpartyTemplates({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listCounterpartyTemplatesQueryKey(options),
+  });
+
+/**
+ * Rename a learned counterparty template
+ */
+export const renameCounterpartyTemplateMutation = (
+  options?: Partial<Options<RenameCounterpartyTemplateData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<RenameCounterpartyTemplateData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<RenameCounterpartyTemplateData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await renameCounterpartyTemplate({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const euTradeSignalQueryKey = (options?: Options<EuTradeSignalData>) =>
+  createQueryKey("euTradeSignal", options);
+
+/**
+ * Whether the ledger shows EU sales
+ */
+export const euTradeSignalOptions = (options?: Options<EuTradeSignalData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof euTradeSignalQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await euTradeSignal({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: euTradeSignalQueryKey(options),
+  });
+
+export const kuSignalQueryKey = (options?: Options<KuSignalData>) =>
+  createQueryKey("kuSignal", options);
+
+/**
+ * Whether the ledger shows kontrolluppgift-relevant postings
+ */
+export const kuSignalOptions = (options?: Options<KuSignalData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof kuSignalQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await kuSignal({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: kuSignalQueryKey(options),
+  });
+
+/**
+ * Remove the custom invoice font
+ */
+export const deleteInvoiceFontMutation = (
+  options?: Partial<Options<DeleteInvoiceFontData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<DeleteInvoiceFontData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<DeleteInvoiceFontData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteInvoiceFont({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Upload a custom invoice font
+ */
+export const uploadInvoiceFontMutation = (
+  options?: Partial<Options<UploadInvoiceFontData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<UploadInvoiceFontData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<UploadInvoiceFontData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await uploadInvoiceFont({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Remove the company logo
+ */
+export const deleteLogoMutation = (
+  options?: Partial<Options<DeleteLogoData>>,
+): UseMutationOptions<unknown, DefaultError, Options<DeleteLogoData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<DeleteLogoData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteLogo({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Upload the company logo
+ */
+export const uploadLogoMutation = (
+  options?: Partial<Options<UploadLogoData>>,
+): UseMutationOptions<unknown, DefaultError, Options<UploadLogoData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<UploadLogoData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await uploadLogo({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listCompaniesQueryKey = (options?: Options<ListCompaniesData>) =>
+  createQueryKey("listCompanies", options);
+
+/**
+ * List the caller's companies
+ */
+export const listCompaniesOptions = (options?: Options<ListCompaniesData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listCompaniesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listCompanies({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listCompaniesQueryKey(options),
+  });
+
+export const checkOrgNumberQueryKey = (options?: Options<CheckOrgNumberData>) =>
+  createQueryKey("checkOrgNumber", options);
+
+/**
+ * Check whether the caller already has a company with an org number
+ */
+export const checkOrgNumberOptions = (options?: Options<CheckOrgNumberData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof checkOrgNumberQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await checkOrgNumber({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: checkOrgNumberQueryKey(options),
+  });
+
+export const searchCompaniesQueryKey = (
+  options?: Options<SearchCompaniesData>,
+) => createQueryKey("searchCompanies", options);
+
+/**
+ * Search SCB's register by company name
+ */
+export const searchCompaniesOptions = (
+  options?: Options<SearchCompaniesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof searchCompaniesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await searchCompanies({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: searchCompaniesQueryKey(options),
+  });
+
+export const getCurrentCompanyQueryKey = (
+  options?: Options<GetCurrentCompanyData>,
+) => createQueryKey("getCurrentCompany", options);
+
+/**
+ * The active company id
+ */
+export const getCurrentCompanyOptions = (
+  options?: Options<GetCurrentCompanyData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getCurrentCompanyQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getCurrentCompany({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getCurrentCompanyQueryKey(options),
+  });
+
+/**
+ * Update the active company's framework or legal form
+ */
+export const patchCurrentCompanyMutation = (
+  options?: Partial<Options<PatchCurrentCompanyData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<PatchCurrentCompanyData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PatchCurrentCompanyData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await patchCurrentCompany({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Archive a company (owner only)
+ */
+export const deleteCompanyMutation = (
+  options?: Partial<Options<DeleteCompanyData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteCompanyError,
+  Options<DeleteCompanyData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteCompanyError,
+    Options<DeleteCompanyData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteCompany({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const migrationResetPreviewQueryKey = (
+  options: Options<MigrationResetPreviewData>,
+) => createQueryKey("migrationResetPreview", options);
+
+/**
+ * Migration reset eligibility
+ */
+export const migrationResetPreviewOptions = (
+  options: Options<MigrationResetPreviewData>,
+) =>
+  queryOptions<
+    unknown,
+    MigrationResetPreviewError,
+    unknown,
+    ReturnType<typeof migrationResetPreviewQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await migrationResetPreview({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: migrationResetPreviewQueryKey(options),
+  });
+
+/**
+ * Reset a migrated company
+ */
+export const migrationResetExecuteMutation = (
+  options?: Partial<Options<MigrationResetExecuteData>>,
+): UseMutationOptions<
+  unknown,
+  MigrationResetExecuteError,
+  Options<MigrationResetExecuteData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MigrationResetExecuteError,
+    Options<MigrationResetExecuteData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await migrationResetExecute({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const migrationResetArchiveQueryKey = (
+  options: Options<MigrationResetArchiveData>,
+) => createQueryKey("migrationResetArchive", options);
+
+/**
+ * Archive of the retained migration source
+ */
+export const migrationResetArchiveOptions = (
+  options: Options<MigrationResetArchiveData>,
+) =>
+  queryOptions<
+    unknown,
+    MigrationResetArchiveError,
+    unknown,
+    ReturnType<typeof migrationResetArchiveQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await migrationResetArchive({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: migrationResetArchiveQueryKey(options),
+  });
+
+export const getByraBrandQueryKey = (options?: Options<GetByraBrandData>) =>
+  createQueryKey("getByraBrand", options);
+
+/**
+ * The byrå's brand profile
+ */
+export const getByraBrandOptions = (options?: Options<GetByraBrandData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getByraBrandQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getByraBrand({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getByraBrandQueryKey(options),
+  });
+
+/**
+ * Update the byrå's app name
+ */
+export const patchByraBrandMutation = (
+  options?: Partial<Options<PatchByraBrandData>>,
+): UseMutationOptions<unknown, DefaultError, Options<PatchByraBrandData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PatchByraBrandData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await patchByraBrand({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Remove the byrå's brand logo
+ */
+export const deleteByraLogoMutation = (
+  options?: Partial<Options<DeleteByraLogoData>>,
+): UseMutationOptions<unknown, DefaultError, Options<DeleteByraLogoData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<DeleteByraLogoData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteByraLogo({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Upload the byrå's brand logo
+ */
+export const uploadByraLogoMutation = (
+  options?: Partial<Options<UploadByraLogoData>>,
+): UseMutationOptions<unknown, DefaultError, Options<UploadByraLogoData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<UploadByraLogoData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await uploadByraLogo({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listClientsQueryKey = (options?: Options<ListClientsData>) =>
+  createQueryKey("listClients", options);
+
+/**
+ * The byrå cockpit's client list
+ */
+export const listClientsOptions = (options?: Options<ListClientsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listClientsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listClients({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listClientsQueryKey(options),
+  });
+
+export const clientsLandingQueryKey = (options?: Options<ClientsLandingData>) =>
+  createQueryKey("clientsLanding", options);
+
+/**
+ * Where the user lands after login
+ */
+export const clientsLandingOptions = (options?: Options<ClientsLandingData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof clientsLandingQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await clientsLanding({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: clientsLandingQueryKey(options),
+  });
+
+/**
+ * Remove an email from the brand's signup allowlist
+ */
+export const removeSignupAccessMutation = (
+  options?: Partial<Options<RemoveSignupAccessData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<RemoveSignupAccessData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<RemoveSignupAccessData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await removeSignupAccess({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getSignupAccessQueryKey = (
+  options?: Options<GetSignupAccessData>,
+) => createQueryKey("getSignupAccess", options);
+
+/**
+ * Signup mode and allowlist of the byrå's brand
+ */
+export const getSignupAccessOptions = (
+  options?: Options<GetSignupAccessData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getSignupAccessQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSignupAccess({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSignupAccessQueryKey(options),
+  });
+
+/**
+ * Switch the brand between open and invite-only signup
+ */
+export const patchSignupAccessMutation = (
+  options?: Partial<Options<PatchSignupAccessData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<PatchSignupAccessData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PatchSignupAccessData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await patchSignupAccess({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Add an email to the brand's signup allowlist
+ */
+export const addSignupAccessMutation = (
+  options?: Partial<Options<AddSignupAccessData>>,
+): UseMutationOptions<unknown, DefaultError, Options<AddSignupAccessData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<AddSignupAccessData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await addSignupAccess({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};

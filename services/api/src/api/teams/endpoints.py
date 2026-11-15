@@ -231,7 +231,9 @@ async def _signup_access(session: DBSession, route_user: Any, *, write: bool) ->
       "FORBIDDEN", "Endast byråteam har åtkomst till registreringsinställningarna.", "Signup access settings are only available to byrå teams.", 403
     )
   if write and membership.role not in ("owner", "admin"):
-    return _envelope("FORBIDDEN", "Endast byråns ägare och administratörer kan ändra registreringsåtkomst.", "Only byrå owners and admins can change signup access.", 403)
+    return _envelope(
+      "FORBIDDEN", "Endast byråns ägare och administratörer kan ändra registreringsåtkomst.", "Only byrå owners and admins can change signup access.", 403
+    )
   brand = await branding.resolve_brand_for_team(membership.team_id, session=session)
   if brand is None:
     return _envelope("NOT_FOUND", "Byrån har ingen egen domän ännu.", "The byrå has no white-label domain yet.", 404)

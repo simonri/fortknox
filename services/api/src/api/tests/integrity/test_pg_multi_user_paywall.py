@@ -23,7 +23,6 @@ pytestmark = pytest.mark.asyncio
 GRACE_DAYS = 20
 
 
-
 async def set_multi_user_expiry(session: AsyncSession, company_id: UUID, interval: str) -> None:
   # Push every grant on the company into the past/future in one stroke, so a freshly trial-seeded company can be
   # placed in grace or frozen.

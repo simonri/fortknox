@@ -113,7 +113,14 @@ async def seed_access(session: AsyncSession, company_id: UUID, **values: Any) ->
 
 
 async def seed_registration(session: AsyncSession, company_id: UUID, user: User, **values: Any) -> None:
-  row = {"status": "registered", "last_error_code": None, "last_error": None, "registered_at": datetime(2026, 8, 21, 16, tzinfo=UTC), "updated_at": datetime(2026, 8, 21, 16, tzinfo=UTC), **values}
+  row = {
+    "status": "registered",
+    "last_error_code": None,
+    "last_error": None,
+    "registered_at": datetime(2026, 8, 21, 16, tzinfo=UTC),
+    "updated_at": datetime(2026, 8, 21, 16, tzinfo=UTC),
+    **values,
+  }
   await session.execute(
     text("""
       INSERT INTO peppol_registrations (company_id, user_id, provider, provider_account_reference, participant_scheme, participant_identifier,
@@ -145,7 +152,9 @@ class TestPeppolSettings:
     assert (await anonymous(app, "GET", "/settings/peppol")).status_code == 401
 
   @pytest.mark.needs_stub(PEPPOL_SERVICES)
-  async def test_get_tells_the_truth_when_no_access_point_is_switched_on(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_get_tells_the_truth_when_no_access_point_is_switched_on(
+    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
     monkeypatch.setattr(invoices, "resolve_peppol_transport", lambda: None)
     response = await client.get("/settings/peppol")
     assert response.status_code == 200
@@ -201,14 +210,24 @@ class TestPeppolSettings:
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, transport: FakeTransport
   ) -> None:
     await seed_registration(
-      session, company, user, status="failed", registered_at=None, last_error="Connector: Qvalia answered 500: Something went wrong with the request", last_error_code="CONNECTOR_UPSTREAM_ERROR"
+      session,
+      company,
+      user,
+      status="failed",
+      registered_at=None,
+      last_error="Connector: Qvalia answered 500: Something went wrong with the request",
+      last_error_code="CONNECTOR_UPSTREAM_ERROR",
     )
     await seed_settings(session, company, user, PERSONNUMMER_SETTINGS)
     await seed_access(session, company)
     response = await client.get("/settings/peppol")
     data = response.json()["data"]
     assert data["participant"] == {"ok": False, "code": "PEPPOL_REGISTRATION_PERSONAL_NUMBER"}
-    assert (data["registration"]["status"], data["registration"]["last_error_code"], data["registration"]["can_retry"]) == ("failed", "CONNECTOR_UPSTREAM_ERROR", True)
+    assert (data["registration"]["status"], data["registration"]["last_error_code"], data["registration"]["can_retry"]) == (
+      "failed",
+      "CONNECTOR_UPSTREAM_ERROR",
+      True,
+    )
     assert "Something went wrong" not in response.text
 
   @pytest.mark.needs_stub("api.invoices.service.can_retry_peppol_registration")
@@ -226,7 +245,9 @@ class TestPeppolSettings:
   async def test_get_decides_can_retry_server_side(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, transport: FakeTransport, status: str, code: str | None, expected: bool
   ) -> None:
-    await seed_registration(session, company, user, status=status, registered_at=datetime(2026, 8, 21, 16, tzinfo=UTC) if status == "registered" else None, last_error_code=code)
+    await seed_registration(
+      session, company, user, status=status, registered_at=datetime(2026, 8, 21, 16, tzinfo=UTC) if status == "registered" else None, last_error_code=code
+    )
     await seed_settings(session, company, user, COMPANY_SETTINGS)
     await seed_access(session, company)
     registration = (await client.get("/settings/peppol")).json()["data"]["registration"]
@@ -351,7 +372,8 @@ class TestPeppolSettings:
   ) -> None:
     results = [
       invoices.PeppolDeregistration(
-        ok=True, registration={**REGISTERED_ROW, "status": "deregistered", "deregistered_at": "2026-09-10T12:00:00.000Z", "last_error_code": "CONNECTOR_NOT_OWNED"}
+        ok=True,
+        registration={**REGISTERED_ROW, "status": "deregistered", "deregistered_at": "2026-09-10T12:00:00.000Z", "last_error_code": "CONNECTOR_NOT_OWNED"},
       ),
       invoices.PeppolDeregistration(ok=False, code="PEPPOL_REGISTRATION_FAILED", reason="CONNECTOR_RATE_LIMITED", detail="slow down"),
     ]
@@ -437,7 +459,9 @@ class TestPeppolAccess:
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, operator_mail: list[Any]
   ) -> None:
     await session.execute(
-      text("INSERT INTO company_settings (company_id, user_id, company_name, org_number, entity_type) VALUES (:c, :u, 'Firma', '800101-1234', 'enskild_firma')"),
+      text(
+        "INSERT INTO company_settings (company_id, user_id, company_name, org_number, entity_type) VALUES (:c, :u, 'Firma', '800101-1234', 'enskild_firma')"
+      ),
       {"c": company, "u": user.id},
     )
     response = await client.post("/settings/peppol/access", json={"wants_receiving": True})
@@ -449,7 +473,9 @@ class TestPeppolAccess:
   @pytest.mark.needs_stub(PEPPOL_ACCESS)
   async def test_refuses_an_enskild_firma_by_its_legal_form(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     await session.execute(
-      text("INSERT INTO company_settings (company_id, user_id, company_name, org_number, entity_type) VALUES (:c, :u, 'Firma', '198001011234', 'enskild_firma')"),
+      text(
+        "INSERT INTO company_settings (company_id, user_id, company_name, org_number, entity_type) VALUES (:c, :u, 'Firma', '198001011234', 'enskild_firma')"
+      ),
       {"c": company, "u": user.id},
     )
     response = await client.post("/settings/peppol/access", json={})
@@ -458,7 +484,9 @@ class TestPeppolAccess:
     assert await access_rows(session, company) == []
 
   @pytest.mark.needs_stub(PEPPOL_ACCESS)
-  async def test_refuses_a_company_without_settings_as_missing_an_organisation_number(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+  async def test_refuses_a_company_without_settings_as_missing_an_organisation_number(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID
+  ) -> None:
     response = await client.post("/settings/peppol/access", json={})
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "PEPPOL_REGISTRATION_ORG_NUMBER_REQUIRED"
@@ -482,7 +510,9 @@ class TestPeppolAccess:
       text("INSERT INTO company_settings (company_id, user_id, company_name, org_number, entity_type) VALUES (:c, :u, 'Kund AB', '556677-8899', 'aktiebolag')"),
       {"c": company, "u": user.id},
     )
-    await session.execute(text("INSERT INTO peppol_access (company_id, status, requested_at, requested_by) VALUES (:c, 'requested', now(), :u)"), {"c": company, "u": user.id})
+    await session.execute(
+      text("INSERT INTO peppol_access (company_id, status, requested_at, requested_by) VALUES (:c, 'requested', now(), :u)"), {"c": company, "u": user.id}
+    )
     again = await client.post("/settings/peppol/access", json={})
     assert again.status_code == 200
     assert operator_mail == []

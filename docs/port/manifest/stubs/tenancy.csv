@@ -1,0 +1,32 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.auth.service.generate_invite_token,auth,tenancy.api.01,src/lib/auth/invite-tokens.ts:generateInviteToken (auth.api.01 ports it as api.auth.invite_tokens)
+api.auth.service.get_invite_expiry,auth,tenancy.api.01,src/lib/auth/invite-tokens.ts:getInviteExpiry
+api.auth.service.provision_invited_user,auth,tenancy.api.01,"@supabase/auth-js auth.admin.inviteUserByEmail (invite provisioning with signups off, via Auth0; with the ProvisionError class)"
+api.bookkeeping.service.BookingTemplateLineSchema,bookkeeping,tenancy.api.01,"src/lib/bookkeeping/booking-template-schemas.ts:BookingTemplateLineSchema (value stub, with the BookingTemplateCategory/EntityType/LineType aliases from lib/packs/schema.ts; pinned by tests/tenancy/test_owner_value_stubs.py)"
+api.bookkeeping.service.find_counterparty_template,bookkeeping,tenancy.api.01,src/lib/bookkeeping/counterparty-templates.ts:findCounterpartyTemplate (with the CounterpartyTemplateMatch dataclass)
+api.bookkeeping.service.fetch_entry_lines,bookkeeping,tenancy.api.01,src/lib/bookkeeping/entry-lines.ts:fetchEntryLines
+api.bookkeeping.service.detect_file_magic,bookkeeping,tenancy.api.01,src/lib/core/documents/document-service.ts:detectFileMagic
+api.bookkeeping.service.sync_system_packs,bookkeeping,tenancy.api.01,src/lib/packs/sync.ts:syncSystemPacks (with the PackSyncResult dataclass)
+api.invoices.service.LOGO_UPLOAD_MAX_BYTES,invoicing,tenancy.api.01,"src/lib/invoices/branding-constants.ts:LOGO_UPLOAD_MAX_MB/LOGO_UPLOAD_MAX_BYTES/INVOICE_FONT_UPLOAD_MAX_MB/INVOICE_FONT_UPLOAD_MAX_BYTES (value stubs, pinned by tests/tenancy/test_owner_value_stubs.py)"
+api.invoices.service.detect_invoice_font_file_format,invoicing,tenancy.api.01,src/lib/invoices/font-files.ts:detectInvoiceFontFileFormat
+api.invoices.service.get_invoice_font_content_type,invoicing,tenancy.api.01,src/lib/invoices/font-files.ts:getInvoiceFontContentType
+api.invoices.service.peppol_access_request_schema,invoicing,tenancy.api.01,src/lib/invoices/peppol-settings-service.ts:PeppolAccessRequestSchema
+api.invoices.service.request_peppol_access_for_company,invoicing,tenancy.api.01,"src/lib/invoices/peppol-settings-service.ts:requestPeppolAccessForCompany (with the PeppolOperationContext and OperationOutcome dataclasses)"
+api.invoices.service.get_peppol_registration_status,invoicing,tenancy.api.01,src/lib/invoices/peppol-settings-service.ts:getPeppolRegistrationStatus
+api.invoices.service.register_peppol_participant,invoicing,tenancy.api.01,src/lib/invoices/peppol-settings-service.ts:registerPeppolParticipant
+api.invoices.service.is_stale_peppol_pending,invoicing,tenancy.api.01,src/lib/invoices/peppol-registration.ts:isStalePeppolPending
+api.invoices.service.can_retry_peppol_registration,invoicing,tenancy.api.01,src/lib/invoices/peppol-registration.ts:canRetryPeppolRegistration
+api.invoices.service.deregister_company_from_peppol_receiving,invoicing,tenancy.api.01,src/lib/invoices/peppol-registration.ts:deregisterCompanyFromPeppolReceiving (with the PeppolDeregistration dataclass)
+api.invoices.service.resolve_peppol_transport,invoicing,tenancy.api.01,src/lib/invoices/peppol-transport.ts:getPeppolTransportAvailability+getPeppolTransport
+api.agent.service.session_failure_response,agent,tenancy.api.01,src/lib/operations/session.ts:sessionFailureResponse
+api.migration_providers.service.get_company_migration_reset_eligibility,import_export,tenancy.api.01,"function:get_company_migration_reset_eligibility (RPC, db_objects python_service)"
+api.migration_providers.service.reset_company_for_migration,import_export,tenancy.api.01,"function:reset_company_for_migration (RPC, db_objects python_service)"
+api.events.bus.emit,events,tenancy.api.01,src/lib/events/index.ts:eventBus.emit (company.deleted)
+api.parties.service.is_scb_configured,parties,tenancy.api.01,src/lib/parties/scb/config.ts:isScbConfigured
+api.parties.service.scb_search_by_name,parties,tenancy.api.01,"src/lib/parties/scb/client.ts:createScbClient(...).searchByName (with ScbApiError, ScbCandidate, ScbSearchResult)"
+api.company_lookup.service.COMPANY_SUGGEST_MAX,company_lookup,tenancy.api.01,"src/lib/company-lookup/types.ts:COMPANY_SUGGEST_MAX (value stub, pinned by tests/tenancy/test_owner_value_stubs.py)"
+api.company_lookup.service.to_company_suggestion,company_lookup,tenancy.api.01,src/lib/company-lookup/scb-suggestion.ts:toCompanySuggestion
+api.mail.service.end_company_grants,channels,tenancy.api.01,src/lib/mail-search/service.ts:getMailSearchService().endCompanyGrants
+api.mail.service.check_email_exists,channels,tenancy.api.01,"function:check_email_exists (RPC, db_objects python_service)"
+api.accounts.service.seed_chart_of_accounts,ledger,tenancy.api.01,"function:seed_chart_of_accounts (db_objects python_service, called by correct_company_entity_type)"
+api.teams.byra.fetch_client_overview,tenancy,tenancy.api.01,src/lib/clients/fetch-client-overview.ts:fetchClientOverview (own module; tenancy.api.02/.03 with lib/clients/aggregate.ts)

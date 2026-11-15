@@ -45,7 +45,13 @@ async def anonymous(app: FastAPI, method: str, url: str, **kwargs: Any) -> httpx
 
 
 async def insert_brand(
-  session: AsyncSession, team_id: UUID, *, app_name: str = "Siffra", logo_url: str | None = None, signup_mode: str = "invite_only", domain: str = "app.siffra.test"
+  session: AsyncSession,
+  team_id: UUID,
+  *,
+  app_name: str = "Siffra",
+  logo_url: str | None = None,
+  signup_mode: str = "invite_only",
+  domain: str = "app.siffra.test",
 ) -> UUID:
   brand_id = uuid4()
   await session.execute(
@@ -108,7 +114,13 @@ class TestByraBrandGet:
     await insert_brand(session, team_id, logo_url="https://cdn.test/logo.png")
     response = await client.get("/byra/brand")
     assert response.status_code == 200
-    assert response.json()["data"] == {"hasBrand": True, "domain": "app.siffra.test", "appName": "Siffra", "logoUrl": "https://cdn.test/logo.png", "canEdit": False}
+    assert response.json()["data"] == {
+      "hasBrand": True,
+      "domain": "app.siffra.test",
+      "appName": "Siffra",
+      "logoUrl": "https://cdn.test/logo.png",
+      "canEdit": False,
+    }
 
   async def test_returns_500_when_the_brand_read_fails(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     await byra_team(session, user, role="admin")
@@ -141,7 +153,9 @@ class TestByraBrandPatch:
     assert response.status_code == 404
     assert response.json() == {"error": "Ingen varumärkesprofil är aktiverad ännu."}
 
-  async def test_trims_updates_app_name_and_clears_the_brand_cache(self, client: httpx.AsyncClient, session: AsyncSession, user: User, cache_clears: list[bool]) -> None:
+  async def test_trims_updates_app_name_and_clears_the_brand_cache(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, cache_clears: list[bool]
+  ) -> None:
     team_id = await byra_team(session, user, role="admin")
     await insert_brand(session, team_id)
     response = await client.patch("/byra/brand", json={"appName": "  Brand C  "})
@@ -246,7 +260,9 @@ class TestByraLogo:
     await insert_brand(session, team_id)
     assert (await client.delete("/byra/brand/logo")).status_code == 403
 
-  async def test_delete_purges_files_nulls_logo_url_and_clears_the_cache(self, client: httpx.AsyncClient, session: AsyncSession, user: User, cache_clears: list[bool]) -> None:
+  async def test_delete_purges_files_nulls_logo_url_and_clears_the_cache(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, cache_clears: list[bool]
+  ) -> None:
     team_id = await byra_team(session, user)
     await insert_brand(session, team_id, logo_url="https://cdn.test/logos/byra/x/logo-old.png")
     await old_logo(team_id)
@@ -287,7 +303,9 @@ class TestClients:
     assert response.json()["error"]["message"] == "Klientlistan är endast tillgänglig för byråteam."
 
   @pytest.mark.needs_stub("api.teams.byra.fetch_client_overview")
-  async def test_aggregates_one_urgency_sorted_row_per_client_company(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+  async def test_aggregates_one_urgency_sorted_row_per_client_company(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
     team_id = await byra_team(session, user, role="admin")
     c1 = await make_company(session, user, name="Ett AB", active=False, team_id=team_id)
     c2 = await make_company(session, user, name="Två AB", active=False, team_id=team_id)
@@ -304,7 +322,9 @@ class TestClients:
     assert data["clients"][0]["nextDeadline"]["urgency"] == "overdue"
 
   @pytest.mark.needs_stub("api.teams.byra.fetch_client_overview")
-  async def test_returns_an_empty_client_list_for_a_byra_without_companies(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+  async def test_returns_an_empty_client_list_for_a_byra_without_companies(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
     await byra_team(session, user, role="member")
     response = await client.get("/clients")
     assert response.status_code == 200
@@ -364,7 +384,11 @@ class TestSignupAccess:
     await byra_team(session, user)
     response = await client.get("/clients/signup-access")
     assert response.status_code == 404
-    assert response.json()["error"] == {"code": "NOT_FOUND", "message": "Byrån har ingen egen domän ännu.", "message_en": "The byrå has no white-label domain yet."}
+    assert response.json()["error"] == {
+      "code": "NOT_FOUND",
+      "message": "Byrån har ingen egen domän ännu.",
+      "message_en": "The byrå has no white-label domain yet.",
+    }
 
   async def test_returns_mode_role_and_entries(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     b = await byra_with_brand(session, user)
@@ -417,8 +441,12 @@ class TestSignupAccess:
     b = await byra_with_brand(session, user)
     other_team = await new_team(session, user, kind="byra", role="member", name="Annan")
     other_brand = await insert_brand(session, other_team, domain="app.annan.test")
-    entry = (await session.execute(text("INSERT INTO brand_signup_allowlist (brand_id, email) VALUES (:b, 'a@example.com') RETURNING id"), {"b": b.brand_id})).scalar_one()
-    foreign = (await session.execute(text("INSERT INTO brand_signup_allowlist (brand_id, email) VALUES (:b, 'b@example.com') RETURNING id"), {"b": other_brand})).scalar_one()
+    entry = (
+      await session.execute(text("INSERT INTO brand_signup_allowlist (brand_id, email) VALUES (:b, 'a@example.com') RETURNING id"), {"b": b.brand_id})
+    ).scalar_one()
+    foreign = (
+      await session.execute(text("INSERT INTO brand_signup_allowlist (brand_id, email) VALUES (:b, 'b@example.com') RETURNING id"), {"b": other_brand})
+    ).scalar_one()
     response = await client.request("DELETE", "/clients/signup-access", json={"id": str(entry)})
     assert response.status_code == 200
     assert response.json() == {"data": {"removed": str(entry)}}

@@ -16,7 +16,7 @@ import re
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from pydantic import AfterValidator
@@ -31,10 +31,9 @@ from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import ZodModel, ZString, email, trim
 from api.companies import entitlements, trusted_origin
 from api.companies.entitlement_keys import CAPABILITY
+from api.companies.router import router
 from api.mail import service as mail_service
 from api.mailer import send_invite
-
-router = APIRouter(tags=["companies"])
 
 
 def _js_iso(value: datetime) -> str:

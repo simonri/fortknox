@@ -123,8 +123,8 @@ src/app/api/bookkeeping/no-doc-required/batch/__tests__/route.test.ts,test,bookk
 src/app/api/bookkeeping/no-doc-required/bulk-missing/__tests__/route.test.ts,test,bookkeeping,11,193,todo,
 src/app/api/bookkeeping/voucher-gaps/__tests__/route.test.ts,test,bookkeeping,9,246,todo,
 src/app/api/bookkeeping/voucher-sequences/next/__tests__/route.test.ts,test,bookkeeping,14,340,todo,
-src/app/api/byra/brand/__tests__/route.test.ts,test,tenancy,11,179,todo,
-src/app/api/byra/brand/logo/__tests__/route.test.ts,test,tenancy,11,197,todo,
+src/app/api/byra/brand/__tests__/route.test.ts,test,tenancy,11,179,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 11/11
+src/app/api/byra/brand/logo/__tests__/route.test.ts,test,tenancy,11,197,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 11/11
 src/app/api/calendar/feed/[token]/__tests__/route.test.ts,test,tax,4,78,todo,
 src/app/api/calendar/feed/__tests__/route.test.ts,test,tax,12,218,todo,
 src/app/api/cash-accounts/[id]/__tests__/delete-route.test.ts,test,banking,10,167,todo,
@@ -132,20 +132,20 @@ src/app/api/cash-accounts/[id]/__tests__/route.test.ts,test,banking,24,321,todo,
 src/app/api/cash-accounts/[id]/primary/__tests__/route.test.ts,test,banking,10,163,todo,
 src/app/api/cash-accounts/__tests__/create-route.test.ts,test,banking,4,112,todo,
 src/app/api/cash-accounts/payee-defaults/__tests__/route.test.ts,test,banking,8,145,todo,
-src/app/api/clients/__tests__/route.test.ts,test,tenancy,4,201,todo,
-src/app/api/clients/landing/__tests__/route.test.ts,test,tenancy,2,61,todo,
-src/app/api/clients/signup-access/__tests__/route.test.ts,test,tenancy,11,171,todo,
+src/app/api/clients/__tests__/route.test.ts,test,tenancy,4,201,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 4/4 (2 needs_stub on api.teams.byra.fetch_client_overview (tenancy.api.02/.03))
+src/app/api/clients/landing/__tests__/route.test.ts,test,tenancy,2,61,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 2/2
+src/app/api/clients/signup-access/__tests__/route.test.ts,test,tenancy,11,171,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 11/11
 src/app/api/community/approved/__tests__/route.test.ts,test,agent,4,50,todo,
 src/app/api/community/submissions/__tests__/route.test.ts,test,agent,6,85,todo,
 src/app/api/community/sync/cron/__tests__/route.test.ts,test,agent,2,40,todo,
-src/app/api/company/[id]/delete/__tests__/route.test.ts,test,tenancy,14,461,todo,
-src/app/api/company/[id]/migration-reset/__tests__/route.test.ts,test,tenancy,10,242,todo,
-src/app/api/company/[id]/migration-reset/archive/__tests__/route.test.ts,test,tenancy,12,280,todo,
-src/app/api/company/check-org-number/__tests__/route.test.ts,test,tenancy,6,105,todo,
-src/app/api/company/current/__tests__/route.test.ts,test,tenancy,14,247,todo,
-src/app/api/company/members/invite/[id]/__tests__/route.test.ts,test,tenancy,14,342,todo,
-src/app/api/company/members/invite/__tests__/route.test.ts,test,tenancy,22,608,todo,
-src/app/api/company/search/__tests__/route.test.ts,test,tenancy,9,133,todo,
+src/app/api/company/[id]/delete/__tests__/route.test.ts,test,tenancy,14,461,done,services/api/src/api/tests/tenancy/test_company_routes.py; cases 14/14
+src/app/api/company/[id]/migration-reset/__tests__/route.test.ts,test,tenancy,10,242,done,services/api/src/api/tests/tenancy/test_company_routes.py; cases 10/10
+src/app/api/company/[id]/migration-reset/archive/__tests__/route.test.ts,test,tenancy,12,280,done,services/api/src/api/tests/tenancy/test_company_routes.py; cases 12/12
+src/app/api/company/check-org-number/__tests__/route.test.ts,test,tenancy,6,105,done,services/api/src/api/tests/tenancy/test_company_routes.py; cases 6/6 (Luhn via a test copy of purchasing's luhn_validate stub)
+src/app/api/company/current/__tests__/route.test.ts,test,tenancy,14,247,done,services/api/src/api/tests/tenancy/test_company_routes.py; cases 14/14
+src/app/api/company/members/invite/[id]/__tests__/route.test.ts,test,tenancy,14,342,done,services/api/src/api/tests/tenancy/test_member_routes.py; cases 14/14
+src/app/api/company/members/invite/__tests__/route.test.ts,test,tenancy,22,608,done,services/api/src/api/tests/tenancy/test_member_routes.py; cases 22/22
+src/app/api/company/search/__tests__/route.test.ts,test,tenancy,9,133,done,services/api/src/api/tests/tenancy/test_company_routes.py; cases 9/9 (1 needs_stub on api.company_lookup.service.to_company_suggestion)
 src/app/api/connect/bank/[...path]/__tests__/route.test.ts,test,banking,18,236,todo,
 src/app/api/connect/entitlements/__tests__/route.test.ts,test,billing,6,127,todo,
 src/app/api/connect/skv/api/[...path]/__tests__/route.test.ts,test,skatteverket,9,123,todo,
@@ -428,19 +428,19 @@ src/app/api/sandbox/seed/__tests__/vat-deadline.test.ts,test,onboarding,2,20,tod
 src/app/api/settings/__tests__/route.test.ts,test,tenancy,50,1151,todo,
 src/app/api/settings/api-keys/[id]/__tests__/route.test.ts,test,auth,30,518,todo,
 src/app/api/settings/api-keys/__tests__/route.test.ts,test,auth,33,772,todo,
-src/app/api/settings/booking-templates/[id]/__tests__/route.test.ts,test,tenancy,14,284,todo,
-src/app/api/settings/booking-templates/[id]/hide/__tests__/route.test.ts,test,tenancy,11,198,todo,
-src/app/api/settings/booking-templates/__tests__/route.test.ts,test,tenancy,3,104,todo,
-src/app/api/settings/booking-templates/sync/cron/__tests__/route.test.ts,test,tenancy,4,76,todo,
-src/app/api/settings/counterparty-templates/__tests__/route.test.ts,test,tenancy,19,302,todo,
-src/app/api/settings/eu-trade-signal/__tests__/route.test.ts,test,tenancy,3,61,todo,
-src/app/api/settings/invoice-font/__tests__/route.test.ts,test,tenancy,8,175,todo,
-src/app/api/settings/ku-signal/__tests__/route.test.ts,test,tenancy,5,111,todo,
-src/app/api/settings/logo/__tests__/route.test.ts,test,tenancy,13,202,todo,
+src/app/api/settings/booking-templates/[id]/__tests__/route.test.ts,test,tenancy,14,284,done,services/api/src/api/tests/tenancy/test_booking_template_routes.py; cases 14/14
+src/app/api/settings/booking-templates/[id]/hide/__tests__/route.test.ts,test,tenancy,11,198,done,services/api/src/api/tests/tenancy/test_booking_template_routes.py; cases 11/11
+src/app/api/settings/booking-templates/__tests__/route.test.ts,test,tenancy,3,104,done,services/api/src/api/tests/tenancy/test_booking_template_routes.py; cases 3/3
+src/app/api/settings/booking-templates/sync/cron/__tests__/route.test.ts,test,tenancy,4,76,done,services/api/src/api/tests/tenancy/test_booking_template_routes.py; cases 4/4 (against the booking_templates.sync actor; the missing-Supabase-config case became the schedule check)
+src/app/api/settings/counterparty-templates/__tests__/route.test.ts,test,tenancy,19,302,done,services/api/src/api/tests/tenancy/test_settings_routes.py; cases 19/19
+src/app/api/settings/eu-trade-signal/__tests__/route.test.ts,test,tenancy,3,61,done,services/api/src/api/tests/tenancy/test_settings_routes.py; cases 3/3
+src/app/api/settings/invoice-font/__tests__/route.test.ts,test,tenancy,8,175,done,services/api/src/api/tests/tenancy/test_settings_routes.py; cases 8/8
+src/app/api/settings/ku-signal/__tests__/route.test.ts,test,tenancy,5,111,done,services/api/src/api/tests/tenancy/test_settings_routes.py; cases 5/5
+src/app/api/settings/logo/__tests__/route.test.ts,test,tenancy,13,202,done,services/api/src/api/tests/tenancy/test_settings_routes.py; cases 13/13
 src/app/api/settings/oauth-clients/[id]/__tests__/route.test.ts,test,mcp,4,86,todo,
 src/app/api/settings/oauth-clients/__tests__/route.test.ts,test,mcp,3,85,todo,
-src/app/api/settings/peppol/__tests__/route.test.ts,test,tenancy,16,338,todo,
-src/app/api/settings/peppol/access/__tests__/route.test.ts,test,tenancy,9,181,todo,
+src/app/api/settings/peppol/__tests__/route.test.ts,test,tenancy,16,338,done,services/api/src/api/tests/tenancy/test_peppol_routes.py; cases 16/16 (14 needs_stub on invoicing's Peppol services (incl. the 6-row it.each); maxDuration became a no-platform-timeout note)
+src/app/api/settings/peppol/access/__tests__/route.test.ts,test,tenancy,9,181,done,services/api/src/api/tests/tenancy/test_peppol_routes.py; cases 9/9 (8 needs_stub on invoicing's peppol access service/schema)
 src/app/api/settings/rot-rut-signal/__tests__/route.test.ts,test,tenancy,4,85,todo,
 src/app/api/settings/vacation-year-basis/__tests__/route.test.ts,test,tenancy,4,61,todo,
 src/app/api/skatteverket/tax-payments/[period]/mark-paid/__tests__/route.test.ts,test,skatteverket,5,99,todo,
