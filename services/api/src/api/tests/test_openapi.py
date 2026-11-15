@@ -6,7 +6,6 @@ import pytest
 from fastapi.routing import APIRoute
 from httpx import AsyncClient
 
-
 _V1_MODULES = {"auth", "mcp"}
 # Modules whose every route is left out of the schema on purpose: the storage proxy relays bytes for agent sandboxes.
 _UNDOCUMENTED_MODULES = {"storage"}
