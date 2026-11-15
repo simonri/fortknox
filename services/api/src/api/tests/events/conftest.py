@@ -90,10 +90,10 @@ async def insert_delivery(
 
 
 async def set_updated_at(session: AsyncSession, delivery_id: UUID, updated_at: datetime) -> None:
-  """Back-date updated_at past the BEFORE UPDATE trigger that stamps now()."""
-  await session.execute(text("ALTER TABLE webhook_deliveries DISABLE TRIGGER webhook_deliveries_updated_at"))
+  """Back-date updated_at past the triggers (the BEFORE UPDATE stamp, the terminal-row immutability)."""
+  await session.execute(text("ALTER TABLE webhook_deliveries DISABLE TRIGGER USER"))
   await session.execute(text("UPDATE webhook_deliveries SET updated_at = :u WHERE id = :id"), {"u": updated_at, "id": delivery_id})
-  await session.execute(text("ALTER TABLE webhook_deliveries ENABLE TRIGGER webhook_deliveries_updated_at"))
+  await session.execute(text("ALTER TABLE webhook_deliveries ENABLE TRIGGER USER"))
 
 
 async def delivery_row(session: AsyncSession, delivery_id: UUID) -> Any:
