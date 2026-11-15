@@ -175,3 +175,5 @@ routes,src/app/api/auth/email-hook/route.ts,done,services/api/src/api/auth/email
 routes,src/app/api/account/email/route.ts,done,services/api/src/api/users/account_email.py POST /account/email
 routes,src/app/(auth)/auth/callback/route.ts,done,services/api/src/api/auth/callback.py POST /auth/callback (the web page keeps GET /auth/callback and calls it)
 chunks,auth.api.01,done,"all 19 source rows closed; tests ported (some needs_stub on tenancy/channels stubs, web-page contract cases with auth.web.01)"
+files,src/lib/auth/protected-resource-metadata.ts,done,"services/api/src/api/auth/protected_resource_metadata.py (Auth0 issuer as authorization server, MCP_RESOURCE_URL as resource; DECISIONS 2026-11-16; tests/auth/test_protected_resource_metadata.py, the route tests stay mcp's)"
+chunks,auth.api.02,done,"all 23 source rows closed (19 ported early by auth.api.01, 3 replaced, protected-resource-metadata.ts ported here)"

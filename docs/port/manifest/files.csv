@@ -3524,7 +3524,7 @@ src/lib/auth/oauth-codes.ts,lib,api,117,auth,auth.api.02,done,services/api/src/a
 src/lib/auth/oauth-flow-binding.ts,lib,api,169,auth,auth.api.02,done,services/api/src/api/auth/oauth_flow_binding.py (the caller passes the bearer-authenticated session reader; DECISIONS 2026-11-16; ported early by auth.api.01)
 src/lib/auth/oauth-flow-crypto.ts,lib,api,35,auth,auth.api.02,done,services/api/src/api/auth/oauth_flow_crypto.py (key SHA-256('oauth-flows:v1:' + FORTKNOX_CREDENTIALS_ENCRYPTION_KEY); ported early by auth.api.01)
 src/lib/auth/oauth-flows.ts,lib,api,369,auth,auth.api.02,done,services/api/src/api/auth/oauth_flows.py (tenancy's resolve_brand_by_host stub; ported early by auth.api.01)
-src/lib/auth/protected-resource-metadata.ts,lib,api,46,auth,auth.api.02,todo,
+src/lib/auth/protected-resource-metadata.ts,lib,api,46,auth,auth.api.02,done,"services/api/src/api/auth/protected_resource_metadata.py (Auth0 issuer as authorization server, MCP_RESOURCE_URL as resource; DECISIONS 2026-11-16; tests/auth/test_protected_resource_metadata.py, the route tests stay mcp's)"
 src/lib/auth/rate-limit-http.ts,lib,api,142,auth,auth.api.02,done,services/api/src/api/auth/rate_limit_http.py (Upstash's sliding window as one Lua script on Fortknox's Redis; ported early by auth.api.01)
 src/lib/auth/require-auth.ts,lib,api,149,auth,auth.api.02,done,services/api/src/api/auth/require_auth.py (ported early by auth.api.01)
 src/lib/auth/require-write.ts,lib,api,184,auth,auth.api.02,done,"services/api/src/api/auth/service.py require_write_permission, is_company_admin, company_admin_required_response, get_company_role (ported early by auth.api.01)"
