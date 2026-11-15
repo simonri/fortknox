@@ -39,3 +39,33 @@ async def scb_search_by_name(query: str, *, include_sole_traders: bool) -> ScbSe
   """createScbClient(scbConfigFromEnv()).searchByName(q, {includeSoleTraders}): registered names starting with (or,
   failing that, containing) the query. Raises ScbApiError."""
   raise PortStub("src/lib/parties/scb/client.ts:createScbClient.searchByName")
+
+
+def is_legal_person_org_number(org_number: str | None) -> bool:
+  """src/lib/parties/scb/org-number.ts isLegalPersonOrgNumber: 10 digits whose "month" slot (positions 3-4) is 20 or
+  more, i.e. a juridisk person's organisationsnummer and never a personnummer."""
+  raise PortStub("src/lib/parties/scb/org-number.ts:isLegalPersonOrgNumber")
+
+
+@dataclass(frozen=True, slots=True)
+class ScbFact:
+  """src/lib/parties/scb/map.ts ScbFact: one register fact (`field`, e.g. 'seat', and its `value`)."""
+
+  field: str
+  value: object
+  reference: dict[str, object] | None = None
+  valid_from: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ScbLookupResult:
+  """src/lib/parties/scb/client.ts lookupByOrgNumber's result (the fields company creation reads)."""
+
+  found: bool
+  facts: list[ScbFact]
+
+
+async def scb_lookup_by_org_number(org_number: str, *, timeout_ms: int) -> ScbLookupResult:
+  """createScbClient({...scbConfigFromEnv(), timeoutMs}).lookupByOrgNumber(orgNumber): the register row for one
+  organisationsnummer mapped to facts (factsFromScbCompany). Raises ScbApiError."""
+  raise PortStub("src/lib/parties/scb/client.ts:createScbClient.lookupByOrgNumber")

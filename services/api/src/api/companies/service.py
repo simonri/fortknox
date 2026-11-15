@@ -68,8 +68,9 @@ async def company_capability_grant_rows(
 
 
 async def create_company_for_brand_signup(session: AsyncSession, user_id: UUID, name: str, entity_type: str, brand_id: UUID) -> UUID:
-  """The `create_company_for_brand_signup(p_user_id, p_name, p_entity_type, p_brand_id)` RPC (db_objects: tenancy,
-  python_service), called by the server only (src/lib/company/actions.ts): creates the company on the brand's byrå
-  team for a user whose lowercased email is on the brand's signup allowlist, with the user as owner (team sync adds
-  the byrå). Refuses an unknown user or brand (23503) and a user not on the allowlist (42501); returns the id."""
-  raise PortStub("function:create_company_for_brand_signup")
+  """The `create_company_for_brand_signup(p_user_id, p_name, p_entity_type, p_brand_id)` RPC, ported to
+  api.companies.create_company (imported at call time: that module reaches api.common.invariants, which imports this
+  one). Refuses an unknown user or brand (23503) and a user not on the allowlist (42501); returns the id."""
+  from api.companies.create_company import create_company_for_brand_signup as create
+
+  return await create(session, user_id, name, entity_type, brand_id)

@@ -125,3 +125,9 @@ async def provision_invited_user(email: str, redirect_to: str) -> ProvisionError
   account and mails a set-password link landing on `redirect_to`. The error (code, message) on failure, None on
   success. Fortknox provisions through Auth0."""
   raise PortStub("@supabase/auth-js:auth.admin.inviteUserByEmail")
+
+
+async def is_email_on_brand_allowlist(brand_id: UUID | str, email: str) -> bool:
+  """src/lib/auth/brand-signup-gate.ts isEmailOnBrandAllowlist: the trimmed, lowercased email is on the brand's
+  brand_signup_allowlist. Fail-closed: a query error reads as not allowlisted."""
+  raise PortStub("src/lib/auth/brand-signup-gate.ts:isEmailOnBrandAllowlist")

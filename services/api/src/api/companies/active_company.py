@@ -9,15 +9,16 @@ Accounted called the RPC through the user's client and fell back to the query pa
 the user is always explicit, so one query does both.
 """
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.companies.entitlements import MULTI_USER_GRACE_DAYS, is_multi_user_enforced
+from api.companies.entitlements import MULTI_USER_GRACE_DAYS, get_multi_user_state, is_membership_dormant, is_multi_user_enforced
 
 
 class CompanyContextError(Exception):
@@ -116,3 +117,19 @@ async def get_active_company_id(session: AsyncSession, user_id: UUID) -> UUID | 
   except SQLAlchemyError as e:
     raise CompanyContextError(f"Active company resolution failed: {e}", "resolution_failed") from e
   return resolved.company_id
+
+
+async def resolve_dormant_company_ids(session: AsyncSession, memberships: Sequence[Mapping[str, Any]]) -> set[str]:
+  """The companies of these memberships that are dormant FOR THE MEMBER ROLE (owner rows are exempt): companies whose
+  multi_user grants are all lapsed past the grace window, per get_multi_user_state (fail-open: a read failure is
+  'entitled'). Each membership is a mapping with `company_id` and `role`. Used by the switcher's locked state."""
+  non_owner = [m for m in memberships if m["role"] != "owner"]
+  if not non_owner or not is_multi_user_enforced():
+    return set()
+  company_ids = list(dict.fromkeys(str(m["company_id"]) for m in non_owner))
+  dormant: set[str] = set()
+  for company_id in company_ids:
+    state = await get_multi_user_state(session, company_id)
+    if is_membership_dormant("member", state.state):
+      dormant.add(company_id)
+  return dormant

@@ -69,6 +69,28 @@ def count_calendar_months(period_start: str, period_end: str) -> int:
   raise PortStub("src/lib/bookkeeping/accruals/compute.ts:countCalendarMonths")
 
 
+def get_revenue_account(vat_treatment: str, entity_type: str = "enskild_firma", goods_delivery_country: str | None = None) -> str:
+  """src/lib/bookkeeping/invoice-accounts.ts getRevenueAccount: the revenue account for a VAT treatment and form."""
+  raise PortStub("src/lib/bookkeeping/invoice-accounts.ts:getRevenueAccount")
+
+
+def get_default_account_for_category(category: str, entity_type: str) -> str:
+  """src/lib/bookkeeping/category-mapping.ts getDefaultAccountForCategory: a transaction category's default account."""
+  raise PortStub("src/lib/bookkeeping/category-mapping.ts:getDefaultAccountForCategory")
+
+
+def parse_date_parts(date_str: str) -> tuple[int, int, int]:
+  """src/lib/bookkeeping/validate-period-duration.ts parseDateParts: (year, month, day) of a YYYY-MM-DD string."""
+  raise PortStub("src/lib/bookkeeping/validate-period-duration.ts:parseDateParts")
+
+
+def validate_period_duration(start: str, end: str, *, is_first_period: bool = False) -> str | None:
+  """src/lib/bookkeeping/validate-period-duration.ts validatePeriodDuration: None for a valid fiscal period (BFL 3
+  kap.), else the English sentence naming the broken rule (end not after start, start not the 1st outside the first
+  period, end not a month end, more than 18 months)."""
+  raise PortStub("src/lib/bookkeeping/validate-period-duration.ts:validatePeriodDuration")
+
+
 def standard_voucher_series_map() -> dict[str, str]:
   """STANDARD_VOUCHER_SERIES_MAP: the preset voucher series per journal_entries.source_type."""
   raise PortStub("src/lib/bookkeeping/voucher-series-resolver.ts:STANDARD_VOUCHER_SERIES_MAP")
