@@ -3156,7 +3156,7 @@ src/i18n/config.ts,lib,api,34,web_shell,web_shell.api.01,todo,
 src/i18n/request.ts,lib,api,13,web_shell,web_shell.api.01,todo,
 src/instrumentation-client.ts,lib,api,92,platform,platform.api.01,done,apps/web/src/lib/analytics/instrumentation-client.ts (initAnalytics); called at module load in apps/web/src/router.tsx; /rl proxied by the Vite dev server; production /rl is a web_shell FOLLOWUP
 src/instrumentation.ts,lib,api,60,platform,platform.api.01,done,"services/api/src/api/common/analytics/request_errors.py (PostHogRequestErrorMiddleware, wired in app.py); register() was a no-op"
-src/lib/__tests__/concurrency.test.ts,test,api,64,platform,auth.api.01,todo,
+src/lib/__tests__/concurrency.test.ts,test,api,64,platform,auth.api.01,done,services/api/src/api/tests/platform/test_concurrency.py; cases 8/8 (ported early by platform.api.03 with src/lib/concurrency.ts)
 src/lib/__tests__/cron-reporting.test.ts,test,api,271,platform,auth.api.01,todo,
 src/lib/__tests__/format.test.ts,test,api,80,platform,auth.api.01,todo,
 src/lib/__tests__/logger-sink.test.ts,test,api,254,platform,auth.api.01,todo,
@@ -3405,7 +3405,7 @@ src/lib/api/v1/security-headers.ts,lib,api,56,public_api,public_api.api.12,todo,
 src/lib/api/v1/version.ts,lib,api,15,public_api,public_api.api.12,todo,
 src/lib/api/v1/with-api-v1.ts,lib,api,898,public_api,public_api.api.12,todo,
 src/lib/api/validate.ts,lib,api,175,platform,platform.api.03,done,"services/api/src/api/common/validate.py: validate_body, validate_json, validate_query with Zod issue codes (ported early by platform.api.01)"
-src/lib/api/with-cron-context.ts,lib,api,129,platform,platform.api.03,todo,
+src/lib/api/with-cron-context.ts,lib,api,129,platform,platform.api.03,done,"services/api/src/api/common/cron_context.py with_cron_context/CronContext.for_each for Dramatiq cron actors; the CRON_SECRET check and the HTTP error envelope are gone (PLAN 4.5: crons are actors, a failed run raises)"
 src/lib/api/with-route-context.ts,lib,api,234,platform,platform.api.03,done,"services/api/src/api/common/route_context.py with_route_context (ported early by platform.api.01); auth via the request_user dependency, active company / write / admin guards / SIE lease are tenancy, auth and import_export stubs; requireAuth's MFA step-up is auth's (FOLLOWUPS)"
 src/lib/arkiv/__tests__/ask.test.ts,test,api,202,arkiv,arkiv.api.01,todo,
 src/lib/arkiv/__tests__/events.test.ts,test,api,35,arkiv,arkiv.api.01,todo,
@@ -4000,7 +4000,7 @@ src/lib/company-lookup/fetch-company-lookup.ts,lib,api,242,company_lookup,compan
 src/lib/company-lookup/normalize-org-number.ts,lib,api,9,company_lookup,company_lookup.api.03,todo,
 src/lib/company-lookup/scb-suggestion.ts,lib,api,33,company_lookup,company_lookup.api.03,todo,
 src/lib/company-lookup/types.ts,lib,api,113,company_lookup,company_lookup.api.03,todo,
-src/lib/concurrency.ts,lib,api,33,platform,platform.api.03,todo,
+src/lib/concurrency.ts,lib,api,33,platform,platform.api.03,done,services/api/src/api/common/concurrency.py map_with_concurrency (asyncio; a failing item cancels the other workers)
 src/lib/connect/contract.ts,lib,api,25,mcp,mcp.api.05,todo,
 src/lib/connect/hosted/__tests__/keys.test.ts,test,api,94,mcp,mcp.api.05,todo,
 src/lib/connect/hosted/__tests__/state.test.ts,test,api,53,mcp,mcp.api.05,todo,
@@ -4091,8 +4091,8 @@ src/lib/customers/search.ts,lib,api,201,parties,parties.api.01,todo,
 src/lib/customers/sort.ts,lib,api,24,parties,parties.api.01,todo,
 src/lib/dashboard/__tests__/nav-flags.test.ts,test,api,86,reports,reports.api.02,todo,
 src/lib/dashboard/nav-flags.ts,lib,api,88,reports,reports.api.02,todo,
-src/lib/dates/__tests__/iso.test.ts,test,api,40,platform,platform.api.03,todo,
-src/lib/dates/iso.ts,lib,api,48,platform,platform.api.03,todo,
+src/lib/dates/__tests__/iso.test.ts,test,api,40,platform,platform.api.03,done,services/api/src/api/tests/platform/test_dates_iso.py; cases 7/7
+src/lib/dates/iso.ts,lib,api,48,platform,platform.api.03,done,"services/api/src/api/common/dates.py (add_days_iso, days_between_iso, to_iso_date, today_iso_utc, today_iso_stockholm); parity tests/parity/platform/test_parity_mail.py"
 src/lib/deadlines/__tests__/complete-tax-deadline.test.ts,test,api,81,tax,tax.api.01,todo,
 src/lib/deadlines/complete-tax-deadline.ts,lib,api,57,tax,tax.api.01,todo,
 src/lib/deadlines/status-engine.ts,lib,api,127,tax,tax.api.01,todo,
@@ -4217,32 +4217,32 @@ src/lib/domains/__tests__/trusted-app-origin.test.ts,test,api,187,tenancy,tenanc
 src/lib/domains/legacy-redirect.ts,lib,api,25,tenancy,tenancy.api.04,todo,
 src/lib/domains/production-white-label-backend.ts,lib,api,171,tenancy,tenancy.api.04,todo,
 src/lib/domains/trusted-app-origin.ts,lib,api,235,tenancy,tenancy.api.04,todo,
-src/lib/email/__tests__/__snapshots__/auth-templates.test.ts.snap,test,api,0,platform,platform.api.03,todo,
-src/lib/email/__tests__/__snapshots__/brand-mail-snapshots.test.ts.snap,test,api,0,platform,platform.api.03,todo,
-src/lib/email/__tests__/auth-templates.test.ts,test,api,114,platform,platform.api.03,todo,
-src/lib/email/__tests__/brand-mail-snapshots.test.ts,test,api,265,platform,platform.api.03,todo,
-src/lib/email/__tests__/brand-sender.test.ts,test,api,113,platform,platform.api.03,todo,
-src/lib/email/__tests__/consent-notification-templates.test.ts,test,api,90,platform,platform.api.03,todo,
-src/lib/email/__tests__/domain-name.test.ts,test,api,92,platform,platform.api.03,todo,
-src/lib/email/__tests__/invoice-sender.test.ts,test,api,115,platform,platform.api.03,todo,
-src/lib/email/__tests__/invoice-templates.test.ts,test,api,970,platform,platform.api.03,todo,
-src/lib/email/__tests__/reminder-templates.test.ts,test,api,506,platform,platform.api.03,todo,
-src/lib/email/__tests__/standard-webhook.test.ts,test,api,128,platform,platform.api.03,todo,
-src/lib/email/__tests__/user-text.test.ts,test,api,63,platform,platform.api.03,todo,
-src/lib/email/auth-templates.ts,lib,api,191,platform,platform.api.03,todo,
-src/lib/email/brand-sender.ts,lib,api,79,platform,platform.api.03,todo,
-src/lib/email/community-templates.ts,lib,api,141,platform,platform.api.03,todo,
-src/lib/email/consent-notification-templates.ts,lib,api,162,platform,platform.api.03,todo,
-src/lib/email/domain-name.ts,lib,api,83,platform,platform.api.03,todo,
-src/lib/email/invite-templates.ts,lib,api,161,platform,platform.api.03,todo,
-src/lib/email/invoice-sender.ts,lib,api,83,platform,platform.api.03,todo,
-src/lib/email/invoice-templates.ts,lib,api,656,platform,platform.api.03,todo,
-src/lib/email/reminder-templates.ts,lib,api,605,platform,platform.api.03,todo,
-src/lib/email/send-company-invite.ts,lib,api,75,platform,platform.api.03,todo,
-src/lib/email/send-team-invite.ts,lib,api,73,platform,platform.api.03,todo,
-src/lib/email/service.ts,lib,api,68,platform,platform.api.03,todo,
-src/lib/email/standard-webhook.ts,lib,api,78,platform,platform.api.03,todo,
-src/lib/email/user-text.ts,lib,api,41,platform,platform.api.03,todo,
+src/lib/email/__tests__/__snapshots__/auth-templates.test.ts.snap,test,api,0,platform,platform.api.03,done,"services/api/src/api/tests/platform/snapshots/auth_templates.json (the vitest snapshots, evaluated and copied verbatim)"
+src/lib/email/__tests__/__snapshots__/brand-mail-snapshots.test.ts.snap,test,api,0,platform,platform.api.03,done,"services/api/src/api/tests/platform/snapshots/brand_mail.json (the vitest snapshots, evaluated and copied verbatim)"
+src/lib/email/__tests__/auth-templates.test.ts,test,api,114,platform,platform.api.03,done,services/api/src/api/tests/platform/test_mail_auth_templates.py; cases 8/8 (it.each as one parametrized case)
+src/lib/email/__tests__/brand-mail-snapshots.test.ts,test,api,265,platform,platform.api.03,done,"services/api/src/api/tests/platform/test_mail_brand_mail_snapshots.py; cases 12/12 (7 needs_stub: invoicing helpers, salary buildPayslipLinkEmail)"
+src/lib/email/__tests__/brand-sender.test.ts,test,api,113,platform,platform.api.03,done,services/api/src/api/tests/platform/test_mail_brand_sender.py; cases 9/9 (the resolveBrandForCompany/getBranding mocks are fakes over the tenancy stubs)
+src/lib/email/__tests__/consent-notification-templates.test.ts,test,api,90,platform,platform.api.03,done,services/api/src/api/tests/platform/test_mail_consent_templates.py; cases 7/7 (getBranding stub stood in for with Accounted's defaults)
+src/lib/email/__tests__/domain-name.test.ts,test,api,92,platform,platform.api.03,done,services/api/src/api/tests/platform/test_mail_domain_name.py; cases 10/10
+src/lib/email/__tests__/invoice-sender.test.ts,test,api,115,platform,platform.api.03,done,services/api/src/api/tests/platform/test_mail_invoice_sender.py; cases 9/9 (real company_sending_domains rows; hasCapability fake)
+src/lib/email/__tests__/invoice-templates.test.ts,test,api,970,platform,platform.api.03,done,"services/api/src/api/tests/platform/test_mail_invoice_templates.py; cases 80/80 (75 needs_stub: getAmountToPay, companyWithInvoicePaymentAccount, customerGreetingName, buildInvoicePaymentRows are invoicing stubs)"
+src/lib/email/__tests__/reminder-templates.test.ts,test,api,506,platform,platform.api.03,done,"services/api/src/api/tests/platform/test_mail_reminder_templates.py; cases 34/34 (28 needs_stub: getAmountToPay, companyWithInvoicePaymentAccount, customerGreetingName, buildInvoicePaymentRows are invoicing stubs)"
+src/lib/email/__tests__/standard-webhook.test.ts,test,api,128,platform,platform.api.03,done,services/api/src/api/tests/platform/test_mail_standard_webhook.py; cases 8/8
+src/lib/email/__tests__/user-text.test.ts,test,api,63,platform,platform.api.03,done,services/api/src/api/tests/platform/test_mail_user_text.py; cases 11/11
+src/lib/email/auth-templates.ts,lib,api,191,platform,platform.api.03,done,services/api/src/api/mailer/auth_templates.py build_auth_email (byte-identical to the vitest snapshots)
+src/lib/email/brand-sender.ts,lib,api,79,platform,platform.api.03,done,services/api/src/api/mailer/brand_sender.py; resolveBrandForCompany and getBranding are tenancy stubs
+src/lib/email/community-templates.ts,lib,api,141,platform,platform.api.03,done,services/api/src/api/mailer/community_templates.py
+src/lib/email/consent-notification-templates.ts,lib,api,162,platform,platform.api.03,done,services/api/src/api/mailer/consent_notification_templates.py
+src/lib/email/domain-name.ts,lib,api,83,platform,platform.api.03,done,services/api/src/api/mailer/domain_name.py on url.domainToASCII in services/api/src/api/common/whatwg_url.py domain_to_ascii; RESEND_FROM_EMAIL/RESEND_INBOUND_DOMAIN/NEXT_PUBLIC_APP_URL are FORTKNOX_MAIL_FROM (address parsed out of the display form)/FORTKNOX_MAIL_INBOUND_DOMAIN/FORTKNOX_FRONTEND_BASE_URL; parity test_parity_mail.py
+src/lib/email/invite-templates.ts,lib,api,161,platform,platform.api.03,done,services/api/src/api/mailer/invite_templates.py
+src/lib/email/invoice-sender.ts,lib,api,83,platform,platform.api.03,done,services/api/src/api/mailer/invoice_sender.py (company_sending_domains via SQLAlchemy); hasCapability is a tenancy stub
+src/lib/email/invoice-templates.ts,lib,api,656,platform,platform.api.03,done,services/api/src/api/mailer/invoice_templates.py; rows are mappings; amounts via api.common.format.intl_decimal (Intl parity); invoicing helpers are stubs
+src/lib/email/reminder-templates.ts,lib,api,605,platform,platform.api.03,done,"services/api/src/api/mailer/reminder_templates.py; amounts summed as doubles then api.money.js_round2, as the TS"
+src/lib/email/send-company-invite.ts,lib,api,75,platform,platform.api.03,done,services/api/src/api/mailer/send_invite.py send_company_invite_mail
+src/lib/email/send-team-invite.ts,lib,api,73,platform,platform.api.03,done,services/api/src/api/mailer/send_invite.py send_team_invite_mail; resolveBrandForTeam is a tenancy stub
+src/lib/email/service.ts,lib,api,68,platform,platform.api.03,done,"services/api/src/api/mailer/service.py (EmailService protocol, NoopEmailService, get/register_email_service); the SMTP implementation is the channels email integration's"
+src/lib/email/standard-webhook.ts,lib,api,78,platform,platform.api.03,done,"services/api/src/api/mailer/standard_webhook.py (Buffer base64 decoding ported, parity test_parity_mail.py)"
+src/lib/email/user-text.ts,lib,api,41,platform,platform.api.03,done,services/api/src/api/mailer/user_text.py
 src/lib/entitlements/__tests__/capability-grants-connector.pg.test.ts,pg_test,api,105,mcp,tenancy.api.04,todo,
 src/lib/entitlements/__tests__/capability-grants.pg.test.ts,pg_test,api,302,platform,tenancy.api.04,todo,
 src/lib/entitlements/__tests__/capability-maps.test.ts,test,api,105,tenancy,tenancy.api.04,todo,
@@ -4255,8 +4255,8 @@ src/lib/entitlements/multi-user-state.ts,lib,api,75,tenancy,tenancy.api.04,todo,
 src/lib/entitlements/multi-user.ts,lib,api,146,tenancy,tenancy.api.04,todo,
 src/lib/entitlements/own-credentials.ts,lib,api,51,tenancy,tenancy.api.04,todo,
 src/lib/entitlements/team-agreement.ts,lib,api,66,tenancy,tenancy.api.04,todo,
-src/lib/env/__tests__/public-flags.test.ts,test,api,53,platform,platform.api.03,todo,
-src/lib/env/public-flags.ts,lib,api,65,platform,platform.api.03,todo,partial: isSelfHosted as settings.is_self_hosted() (FORTKNOX_SELF_HOSTED) and apps/web/src/lib/analytics/enabled.ts (ported early by platform.api.01); the rest goes with platform.api.03
+src/lib/env/__tests__/public-flags.test.ts,test,api,53,platform,platform.api.03,done,services/api/src/api/tests/platform/test_public_flags.py; cases 6/6
+src/lib/env/public-flags.ts,lib,api,65,platform,platform.api.03,done,"services/api/src/api/common/public_flags.py flag_enabled, is_self_hosted (settings.is_self_hosted() uses flag_enabled on FORTKNOX_SELF_HOSTED); web side apps/web/src/lib/analytics/enabled.ts (platform.api.01)"
 src/lib/errors/__tests__/database-error-floor.test.ts,test,api,198,platform,platform.api.04,todo,
 src/lib/errors/__tests__/db-error.test.ts,test,api,110,platform,platform.api.04,todo,
 src/lib/errors/__tests__/depreciation-voucher-delete-refusal.test.ts,test,api,62,platform,platform.api.04,todo,
@@ -5839,7 +5839,7 @@ src/lib/transactions/underlag-read.ts,lib,api,169,banking,banking.api.09,todo,
 src/lib/transactions/underlag-status.ts,lib,api,47,banking,banking.api.09,todo,
 src/lib/ui-state/__tests__/client.test.ts,test,api,61,auth,auth.web.02,todo,
 src/lib/ui-state/client.ts,lib,web,44,auth,auth.web.02,todo,
-src/lib/utils.ts,lib,api,241,platform,platform.api.06,todo,
+src/lib/utils.ts,lib,api,241,platform,platform.api.06,todo,"partial: formatCurrency, formatDate (date-fns parseISO), getCompanyDisplayName in services/api/src/api/common/format.py with Intl parity (ported early by platform.api.03); the rest goes with platform.api.06"
 src/lib/vat/__tests__/account-vat-box.test.ts,test,api,120,vat,vat.api.01,todo,
 src/lib/vat/__tests__/account-vat-treatment.test.ts,test,api,351,vat,vat.api.01,todo,
 src/lib/vat/__tests__/country-codes-sql-parity.test.ts,test,api,43,vat,vat.api.01,todo,
@@ -6123,7 +6123,7 @@ tests/fixtures/receipt-images/receipt.jpeg,doc,knowledge,0,platform,platform.kno
 tests/fixtures/receipt-images/receipt.png,doc,knowledge,0,platform,platform.knowledge.01,todo,
 tests/fixtures/receipt-images/receipt.webp,doc,knowledge,0,platform,platform.knowledge.01,todo,
 tests/fixtures/receipt-images.ts,doc,knowledge,17,platform,platform.knowledge.01,todo,
-tests/helpers.ts,doc,knowledge,939,platform,platform.knowledge.01,todo,
+tests/helpers.ts,doc,knowledge,939,platform,platform.knowledge.01,todo,"partial: makeInvoice, makeCustomer, makeCompanySettings in services/api/src/api/tests/fixtures/accounted_rows.py (ported early by platform.api.03); the rest goes with platform.knowledge.01"
 tests/pdf-text.ts,doc,knowledge,47,platform,platform.knowledge.01,todo,
 tests/pg/account-deletion-rpcs.pg.test.ts,pg_test,api,184,auth,auth.tests,todo,
 tests/pg/account-dimension-rules.pg.test.ts,pg_test,api,232,ledger,ledger.tests,todo,

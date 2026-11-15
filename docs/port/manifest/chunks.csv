@@ -29,7 +29,7 @@ integrations_core.web.05,integrations_core,web,0,22,3347,src/components/extensio
 integrations_core.knowledge.01,integrations_core,knowledge,0,1,1,extensions.config.json,extensions.config.json,todo,
 platform.api.01,platform,api,0,29,2836,src/app/api/audit-trail/route.ts,src/lib/api/private-no-store.ts,todo,
 platform.api.02,platform,api,0,1,5037,src/lib/api/schemas.ts,src/lib/api/schemas.ts,todo,"src/lib/api/schemas.ts -> services/api/src/api/common/api_schemas/, waiting on the user's decision on the owner-module values copied into api.companies, api.vat, api.dimensions, api.invoices and api.customers (DECISIONS 2026-11-15, exception to EXECUTOR rule 4, not confirmed): approve it, or re-chunk those TS files into platform.api.02"
-platform.api.03,platform,api,0,22,3416,src/lib/api/sparse-patch.ts,src/lib/env/public-flags.ts,todo,
+platform.api.03,platform,api,0,22,3416,src/lib/api/sparse-patch.ts,src/lib/env/public-flags.ts,done,"services/api/src/api/mailer/, services/api/src/api/common/ (cron_context, concurrency, dates, public_flags, format); parity tests/parity/platform/test_parity_mail.py"
 platform.api.04,platform,api,0,5,2304,src/lib/errors/db-error.ts,src/lib/errors/refusal.ts,todo,
 platform.api.05,platform,api,0,1,6904,src/lib/errors/structured-errors.ts,src/lib/errors/structured-errors.ts,todo,
 platform.api.06,platform,api,0,29,2874,src/lib/errors/user-facing.ts,src/types/globals.d.ts,todo,

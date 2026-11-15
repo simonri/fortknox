@@ -1130,7 +1130,7 @@ src/extensions/general/zettle/__tests__/order-sync-claim.test.ts,test,webshops,1
 src/extensions/general/zettle/__tests__/order-sync.test.ts,test,webshops,22,305,todo,
 src/extensions/general/zettle/__tests__/settings-actions.test.ts,test,webshops,1,27,todo,
 src/i18n/__tests__/message-keys.test.ts,test,web_shell,2,102,todo,
-src/lib/__tests__/concurrency.test.ts,test,platform,8,64,todo,
+src/lib/__tests__/concurrency.test.ts,test,platform,8,64,done,services/api/src/api/tests/platform/test_concurrency.py; cases 8/8 (ported early by platform.api.03)
 src/lib/__tests__/cron-reporting.test.ts,test,platform,18,271,todo,
 src/lib/__tests__/format.test.ts,test,platform,12,80,todo,
 src/lib/__tests__/logger-sink.test.ts,test,platform,15,254,todo,
@@ -1567,7 +1567,7 @@ src/lib/customers/__tests__/protect-personal-number.test.ts,test,parties,20,215,
 src/lib/customers/__tests__/search.test.ts,test,parties,21,185,todo,
 src/lib/customers/__tests__/sort.test.ts,test,parties,5,35,todo,
 src/lib/dashboard/__tests__/nav-flags.test.ts,test,reports,5,86,todo,
-src/lib/dates/__tests__/iso.test.ts,test,platform,7,40,todo,
+src/lib/dates/__tests__/iso.test.ts,test,platform,7,40,done,services/api/src/api/tests/platform/test_dates_iso.py; cases 7/7
 src/lib/deadlines/__tests__/complete-tax-deadline.test.ts,test,tax,4,81,todo,
 src/lib/dimensions/__tests__/create-dimension-value.test.ts,test,ledger,9,165,todo,
 src/lib/docs/content/__tests__/reference.test.ts,test,public_api,10,110,todo,
@@ -1615,23 +1615,23 @@ src/lib/documents/read/__tests__/vision.test.ts,test,documents,4,42,todo,
 src/lib/domains/__tests__/legacy-redirect.test.ts,test,tenancy,3,30,todo,
 src/lib/domains/__tests__/production-white-label-backend.test.ts,test,tenancy,14,196,todo,
 src/lib/domains/__tests__/trusted-app-origin.test.ts,test,tenancy,12,187,todo,
-src/lib/email/__tests__/auth-templates.test.ts,test,platform,8,114,todo,
-src/lib/email/__tests__/brand-mail-snapshots.test.ts,test,platform,12,265,todo,
-src/lib/email/__tests__/brand-sender.test.ts,test,platform,9,113,todo,
-src/lib/email/__tests__/consent-notification-templates.test.ts,test,platform,7,90,todo,
-src/lib/email/__tests__/domain-name.test.ts,test,platform,10,92,todo,
-src/lib/email/__tests__/invoice-sender.test.ts,test,platform,9,115,todo,
-src/lib/email/__tests__/invoice-templates.test.ts,test,platform,80,970,todo,
-src/lib/email/__tests__/reminder-templates.test.ts,test,platform,34,506,todo,
-src/lib/email/__tests__/standard-webhook.test.ts,test,platform,8,128,todo,
-src/lib/email/__tests__/user-text.test.ts,test,platform,11,63,todo,
+src/lib/email/__tests__/auth-templates.test.ts,test,platform,8,114,done,services/api/src/api/tests/platform/test_mail_auth_templates.py; cases 8/8
+src/lib/email/__tests__/brand-mail-snapshots.test.ts,test,platform,12,265,done,services/api/src/api/tests/platform/test_mail_brand_mail_snapshots.py; cases 12/12 (7 needs_stub)
+src/lib/email/__tests__/brand-sender.test.ts,test,platform,9,113,done,services/api/src/api/tests/platform/test_mail_brand_sender.py; cases 9/9
+src/lib/email/__tests__/consent-notification-templates.test.ts,test,platform,7,90,done,services/api/src/api/tests/platform/test_mail_consent_templates.py; cases 7/7
+src/lib/email/__tests__/domain-name.test.ts,test,platform,10,92,done,services/api/src/api/tests/platform/test_mail_domain_name.py; cases 10/10
+src/lib/email/__tests__/invoice-sender.test.ts,test,platform,9,115,done,services/api/src/api/tests/platform/test_mail_invoice_sender.py; cases 9/9
+src/lib/email/__tests__/invoice-templates.test.ts,test,platform,80,970,done,services/api/src/api/tests/platform/test_mail_invoice_templates.py; cases 80/80 (75 needs_stub)
+src/lib/email/__tests__/reminder-templates.test.ts,test,platform,34,506,done,services/api/src/api/tests/platform/test_mail_reminder_templates.py; cases 34/34 (28 needs_stub)
+src/lib/email/__tests__/standard-webhook.test.ts,test,platform,8,128,done,services/api/src/api/tests/platform/test_mail_standard_webhook.py; cases 8/8
+src/lib/email/__tests__/user-text.test.ts,test,platform,11,63,done,services/api/src/api/tests/platform/test_mail_user_text.py; cases 11/11
 src/lib/entitlements/__tests__/capability-grants-connector.pg.test.ts,pg_test,mcp,4,105,todo,
 src/lib/entitlements/__tests__/capability-grants.pg.test.ts,pg_test,platform,18,302,todo,
 src/lib/entitlements/__tests__/capability-maps.test.ts,test,tenancy,6,105,todo,
 src/lib/entitlements/__tests__/extension-gating.test.ts,test,tenancy,3,24,todo,
 src/lib/entitlements/__tests__/has-capability.test.ts,test,tenancy,59,1034,todo,
 src/lib/entitlements/__tests__/multi-user.test.ts,test,tenancy,27,279,todo,
-src/lib/env/__tests__/public-flags.test.ts,test,platform,6,53,todo,
+src/lib/env/__tests__/public-flags.test.ts,test,platform,6,53,done,services/api/src/api/tests/platform/test_public_flags.py; cases 6/6
 src/lib/errors/__tests__/database-error-floor.test.ts,test,platform,23,198,todo,
 src/lib/errors/__tests__/db-error.test.ts,test,platform,12,110,todo,
 src/lib/errors/__tests__/depreciation-voucher-delete-refusal.test.ts,test,platform,6,62,todo,
