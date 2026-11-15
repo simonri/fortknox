@@ -35,6 +35,7 @@ In-app AI agent: chat, conversations, memory, knowledge, skills and atom registr
 | agent.web.03 | web | 20 | 3459 | `src/components/agent/ApprovalCard.tsx` .. `src/components/pending-operations/use-account-names.ts` |
 | agent.web.04 | web | 24 | 3484 | `src/components/pending-operations/vocabulary.ts` .. `src/components/skills/StartNote.tsx` |
 | agent.web.05 | web | 9 | 1411 | `src/components/skills/StrataField.tsx` .. `src/components/skills/track.ts` |
+| agent.tests.01 | tests | 13 | 1894 | `tests/pg/agent-atom-registry.pg.test.ts` .. `tests/pg/tax-assessment-notices.pg.test.ts` |
 
 ## DB objects by disposition
 

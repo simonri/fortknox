@@ -26,6 +26,7 @@ Companies, legal-form capability profiles, members, invitations, teams, active c
 | tenancy.web.05 | web | 17 | 3140 | `src/components/settings/PeppolReceiveSettings.tsx` .. `src/components/settings/TaxAssessmentNoticesPanel.tsx` |
 | tenancy.web.06 | web | 14 | 3126 | `src/components/settings/TaxSettingsForm.tsx` .. `src/components/settings/sections/BankingSettingsContent.tsx` |
 | tenancy.web.07 | web | 25 | 3250 | `src/components/settings/sections/BillingSettingsContent.tsx` .. `src/lib/company/switch-client.ts` |
+| tenancy.tests.01 | tests | 6 | 1056 | `tests/pg/byra-client-company-creation.pg.test.ts` .. `tests/pg/resolve-active-company-rpc.pg.test.ts` |
 
 ## DB objects by disposition
 

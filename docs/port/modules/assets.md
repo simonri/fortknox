@@ -17,6 +17,7 @@ Fixed asset register, depreciation schedules, overavskrivning, disposals.
 |---|---|---|---|---|
 | assets.api.01 | api | 3 | 370 | `src/app/api/assets/[id]/dispose/route.ts` .. `src/app/api/assets/route.ts` |
 | assets.web.01 | web | 3 | 781 | `src/app/(dashboard)/assets/[id]/dispose/page.tsx` .. `src/app/(dashboard)/assets/page.tsx` |
+| assets.tests.01 | tests | 4 | 1904 | `tests/pg/asset-depreciation-atomic.pg.test.ts` .. `tests/pg/tax-depreciation-elections.pg.test.ts` |
 
 ## DB objects by disposition
 

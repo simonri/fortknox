@@ -23,6 +23,7 @@ MCP server with all gnubok_* tools (accounted_* aliases), prompts, resources, wi
 | mcp.api.06 | api | 7 | 852 | `src/lib/connect/hosted/with-connector-auth.ts` .. `src/lib/connect/upstreams/skatteverket-oauth.ts` |
 | mcp.script.01 | script | 1 | 147 | `scripts/issue-connector-key.ts` .. `scripts/issue-connector-key.ts` |
 | mcp.package.01 | package | 51 | 3464 | `packages/accounted-cli/README.md` .. `packages/gnubok-mcp/package.json` |
+| mcp.tests.01 | tests | 5 | 831 | `tests/pg/connector-keys.pg.test.ts` .. `tests/pg/oauth-flows.pg.test.ts` |
 
 ## DB objects by disposition
 

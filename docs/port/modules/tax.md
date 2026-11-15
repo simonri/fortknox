@@ -20,6 +20,7 @@ Tax codes and rates, INK2, NE-bilaga, SRU export, tax deadlines and deadline sta
 | tax.api.03 | api | 3 | 1168 | `src/lib/tax/deadline-generator.ts` .. `src/lib/tax/swedish-holidays.ts` |
 | tax.web.01 | web | 10 | 3381 | `src/app/(dashboard)/deadlines/loading.tsx` .. `src/components/skattekonto/SkattekontoMatchDialog.tsx` |
 | tax.web.02 | web | 8 | 1181 | `src/extensions/general/calendar/components/CalendarDayCell.tsx` .. `src/extensions/general/calendar/components/ViewModeSelector.tsx` |
+| tax.tests.01 | tests | 3 | 533 | `tests/pg/payroll-rates-calendar.pg.test.ts` .. `tests/pg/vat-skattekonto-counter-entries.pg.test.ts` |
 
 ## DB objects by disposition
 

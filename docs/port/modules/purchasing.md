@@ -25,6 +25,8 @@ Supplier invoices (registration, arrival numbers, input VAT, payment tracking, o
 | purchasing.web.02 | web | 8 | 3250 | `src/app/(dashboard)/supplier-invoices/[id]/page.tsx` .. `src/components/expenses/PayerChoiceSelect.tsx` |
 | purchasing.web.03 | web | 4 | 3439 | `src/components/inbox/TransactionMatchPicker.tsx` .. `src/components/supplier-invoices/NewSupplierInvoiceForm.tsx` |
 | purchasing.web.04 | web | 8 | 1981 | `src/components/supplier-invoices/PaymentFileDialog.tsx` .. `src/extensions/general/invoice-inbox/lib/email-body-underlag.tsx` |
+| purchasing.tests.01 | tests | 12 | 3402 | `tests/pg/attach-supplier-invoice-settlement-voucher.pg.test.ts` .. `tests/pg/supplier-invoice-vat-rate-fraction.pg.test.ts` |
+| purchasing.tests.02 | tests | 1 | 846 | `tests/pg/supplier-payment-batches.pg.test.ts` .. `tests/pg/supplier-payment-batches.pg.test.ts` |
 
 ## DB objects by disposition
 

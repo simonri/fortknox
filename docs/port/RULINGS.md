@@ -1,0 +1,52 @@
+# Rulings
+
+These rulings settle questions executors left open for "user confirmation". The user delegated execution of the
+port (PLAN §7.1), so the orchestrator rules on engineering questions. A ruling is binding like PLAN.md. Only
+changes to PLAN §1 decisions go back to the user.
+
+## 2026-11-15: platform wave-0 exceptions (DECISIONS.md entries of 2026-11-15)
+
+All approved as recorded. Close the rows they held open.
+
+1. **Owner-module values as typed stubs.** Approved: constants, Literal aliases, schemas and exception classes that a
+   later module owns, copied into the owner package because something must import them before that module lands.
+   Examples: platform.api.02's 17 values, platform.api.04's bookkeeping and dimension error classes,
+   platform.api.01's storage-proxy constants, platform.api.06's import_export classes whose constructors raise
+   PortStub. Conditions, which already hold in the recorded cases:
+   - Each is pinned to the TS by a parity test.
+   - Each has a `stubs/<module>.csv` row that the owner closes.
+   - Each is spelled once, in the owner package.
+
+   This amends PLAN §4.10: a stub may be a value or a class, not only a raising function.
+2. **Package conversions.** Approved: `api/idempotency/` and `api/rate_limit/` become packages, and
+   `api.common.shared_types` / `api.common.skatteverket_types` follow the TypedDict/Literal convention with
+   int/Decimal/float chosen per DB column type. Later modules import shared shapes from there.
+3. **Structured-error registry.** Approved: it is generated from Node into `api/common/error_registry.py`, with
+   user-visible prose rebranded to Fortknox. The `Accounted://` MCP resource URIs stay as wire identifiers (PLAN §1
+   decision 2), and the MCP module keeps them.
+4. **Early ports.** Approved: platform.api.05 and the user-facing.ts row may be ported early inside another chunk.
+   Mark the early-ported rows done with `ported early by <chunk>`, and mark the chunk done when all its rows are closed.
+5. **Prototype-key quirk.** Approved not to reproduce it in `get_error_entry`/`has_error_entry`: no registered code
+   collides with a prototype key, and reproducing it would push a non-entry through the error path. Keep the
+   FOLLOWUPS line. This is a narrow exception to PLAN §1 decision 1.
+6. **structlog observability processor.** Approved for every structlog logger: redaction everywhere is the safer
+   default for an accounting system.
+7. **CSP origin mapping.** Approved: Supabase URL becomes `FORTKNOX_API_BASE_URL`, the WS URL becomes
+   `FORTKNOX_CSP_WS_URL` (falling back to the API URL), and Turnstile becomes `FORTKNOX_TURNSTILE_SITE_KEY`. The
+   `*.supabase.co` wildcards are removed in wave 7 (FOLLOWUPS).
+8. **safe_fetch.** Approved: it refuses URLs that the WHATWG parser and httpx read differently. Stricter is correct
+   for an SSRF guard.
+9. **AI providers.** Approved: the shared chat-completions loop for the BYO openai-compatible provider, with the
+   two recorded differences (max_steps+1 calls, `document.pdf` default filename).
+10. **`idna` as a direct dependency.** Approved: it is already locked through httpx.
+
+## Standing rule (applies to every module from now on)
+
+There is no "awaiting user confirmation" state. When the plan doesn't settle a question, choose what best preserves
+Accounted's behavior and fits PLAN.md. Then:
+
+1. Record the choice in DECISIONS.md.
+2. Close the row.
+3. Move on.
+
+An executor that disagrees with a ruling records why in DECISIONS.md and still follows it.

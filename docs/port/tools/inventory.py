@@ -422,7 +422,30 @@ def main() -> int:
   for t in [f for f in files if f["kind"] in ("test", "pg_test", "tool_test")]:
     subject = re.sub(r"/__tests__/.*$", "", t["path"])
     cands = [p for p in file_chunk if p.startswith(subject + "/") or p.rsplit(".", 1)[0] == re.sub(r"\.(pg\.)?test\.tsx?$", "", t["path"])]
-    t["chunk"] = file_chunk[cands[0]] if cands else f"{t['module']}.tests"
+    t["chunk"] = file_chunk[cands[0]] if cands else ""
+  # Tests whose subject file could not be located get chunks of their own (layer "tests"), scheduled after the
+  # module's other chunks, so nothing is left unscheduled. Tooling tests are replaced with the tooling.
+  orphans: dict[str, list[dict]] = defaultdict(list)
+  for t in files:
+    if t["kind"] in ("test", "pg_test", "tool_test") and not t["chunk"] and t["module"] != "tooling":
+      orphans[t["module"]].append(t)
+  for module, ts in sorted(orphans.items()):
+    ts.sort(key=lambda f: f["path"])
+    n, cur, cur_lines = 1, [], 0
+    for i, t in enumerate(ts + [None]):
+      if t is None or (cur and cur_lines + int(t["lines"]) > CHUNK_LINES):
+        cid = f"{module}.tests.{n:02d}"
+        chunks.append({"chunk": cid, "module": module, "layer": "tests", "wave": mod_by_id.get(module, {"wave": 9})["wave"],
+                       "files": len(cur), "lines": cur_lines, "first": cur[0]["path"], "last": cur[-1]["path"]})
+        for c in cur:
+          c["chunk"] = cid
+        n, cur, cur_lines = n + 1, [], 0
+      if t is not None:
+        cur.append(t)
+        cur_lines += int(t["lines"])
+  for t in files:
+    if t["kind"] in ("test", "pg_test", "tool_test") and not t["chunk"]:
+      t["chunk"] = f"{t['module']}.tests"
 
   write_csv("files.csv", files, "path", ["path", "kind", "layer", "lines", "module", "chunk"])
   write_csv("routes.csv", routes, "file", ["url", "methods", "file", "module", "public_v1", "auth", "emits_events", "lines"])

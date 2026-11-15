@@ -37,6 +37,8 @@ SIE import (chunked jobs, worker cron, invariants cron, merge, opening balances)
 | import_export.web.03 | web | 16 | 3381 | `src/components/import/FullArchiveDialog.tsx` .. `src/components/import/RegisterImportHistory.tsx` |
 | import_export.web.04 | web | 14 | 2977 | `src/components/import/RegisterResultStep.tsx` .. `src/components/import/TheaterCanvas.tsx` |
 | import_export.web.05 | web | 7 | 1807 | `src/components/import/UnderlagImportWizard.tsx` .. `src/extensions/general/cloud-backup/components/CloudBackupCard.tsx` |
+| import_export.tests.01 | tests | 9 | 3426 | `tests/pg/company-migration-reset.pg.test.ts` .. `tests/pg/relink-bank-rows-after-sie-import.pg.test.ts` |
+| import_export.tests.02 | tests | 7 | 1104 | `tests/pg/replace-period-opening-balance-link.pg.test.ts` .. `tests/pg/sie-rpc-statement-timeout.pg.test.ts` |
 
 ## DB objects by disposition
 

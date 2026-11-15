@@ -20,6 +20,7 @@ Email extension (outbound templates), mail extension (connected mailboxes, mail 
 | channels.api.03 | api | 9 | 2747 | `src/extensions/general/whatsapp-inbox/lib/company-question.ts` .. `src/extensions/general/whatsapp-inbox/lib/phone-crypto.ts` |
 | channels.api.04 | api | 9 | 2956 | `src/extensions/general/whatsapp-inbox/lib/process-inbound.ts` .. `src/lib/notifications/member-email.ts` |
 | channels.web.01 | web | 3 | 15 | `src/app/(dashboard)/settings/mail/page.tsx` .. `src/app/(dashboard)/settings/whatsapp/page.tsx` |
+| channels.tests.01 | tests | 6 | 983 | `tests/pg/check-email-exists.pg.test.ts` .. `tests/pg/whatsapp-channel.pg.test.ts` |
 
 ## DB objects by disposition
 
