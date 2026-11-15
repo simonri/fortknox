@@ -259,3 +259,54 @@ files,LICENSE,done,"LICENSE (AGPL-3.0, identical to Accounted's; carried in wave
 files,NOTICE,done,"NOTICE (Fortknox header + Accounted's notice verbatim; carried in wave 0, b5b88f74)"
 files,README.md,done,"README.md (Fortknox README from wave 0, b5b88f74; Accounted's Supabase/Vercel self-host, badges and contribution sections not carried; links docs/README.md and docs/DEPLOYMENT.md)"
 chunks,dev_knowledge.knowledge.02,done,
+files,docs/SOVEREIGN.md,replaced,"docs/DEPLOYMENT.md ""Backups and the seven-year archive"": nightly + yearly COMPLIANCE Object Lock archive, quiesced yearly set, restore drill carried as requirements (no backup job yet: FOLLOWUPS tooling); Supabase self-host gotchas, Swedish provider comparison, Berget/evroc AI (OpenRouter, PLAN §1), Coolify and Accounted's dependency list dropped"
+files,docs/WHITELABEL.md,done,"docs/WHITELABEL.md (env table, MUST-NOT-change identifiers, outside-branding list, custom-domain guard and Host trust rule, verification checklist verbatim; carried-from note maps branding/domains to tenancy.api.02/.04, GoTrue to Auth0, Resend to SMTP; fork quick start, upstream sync workflow, conflict avoidance and Supabase project id not carried)"
+files,docs/architecture.md,done,"docs/architecture.md (rewritten for Fortknox: FastAPI/Dramatiq/Alembic, engine-only journal writes, SQL integrity triggers + sanctioned() flags, RequestContext/CompanyScoped instead of RLS, Decimal/js_round2, flattened integrations, Auth0 MCP OAuth, events bus, repository map, pytest/parity testing)"
+files,docs/assets/README.md,dropped,"Accounted's GitHub social-preview artwork notes; Accounted wordmark and accounted.se, Fortknox's repo is private"
+files,docs/assets/social-preview.png,dropped,"Accounted-branded GitHub social preview (wordmark, accounted.se)"
+files,docs/assets/social-preview.svg,dropped,"Accounted-branded GitHub social preview source (wordmark, accounted.se)"
+files,docs/glossary.md,done,"docs/glossary.md (terms and _Avoid_ lines unchanged; product Fortknox, canonical domain app.fortknox.example placeholder, RLS -> CompanyScoped, crons as actors)"
+files,docs/operations/provider-migration-jobs.md,done,docs/operations/provider-migration-jobs.md (verbatim below a carried-from note mapping arcim-migration/routes/crons/RPCs/settings to import_export migration_providers; staging and rollout sections marked history)
+files,docs/operations/sie-import-backbone.md,done,"docs/operations/sie-import-backbone.md (verbatim below a carried-from note mapping to import_export sie, crons as actors, flags as FORTKNOX_* settings; legacy writer retired in 20260911140532; cutover, staging, repair and IO sections marked history)"
+files,docs/plans/bokio-supplier-completion.md,done,docs/plans/bokio-supplier-completion.md (verbatim below a carried-from note mapping to import_export migration_providers; rollout paragraph marked history)
+files,docs/reference/README.md,done,"docs/reference/README.md (verbatim + consumers: ledger.script.01 taxonomy generator, closing iXBRL golden tests)"
+files,docs/reference/bokslut/exempel/k2/faststalld-arsredovisning-exempel-1-rev20240214.xhtml,done,"docs/reference/bokslut/exempel/k2/faststalld-arsredovisning-exempel-1-rev20240214.xhtml (byte-identical copy, sha256 checked)"
+files,docs/reference/bokslut/taxonomi/dokumentation/k2-ab-arsredovisning-elementlista-2024-09-12_rev20250312_sv.xlsx,done,"docs/reference/bokslut/taxonomi/dokumentation/k2-ab-arsredovisning-elementlista-2024-09-12_rev20250312_sv.xlsx (byte-identical copy, sha256 checked)"
+files,docs/reference/bokslut/taxonomi/dokumentation/tuple-innehallsmodell-arsredovisning-k2-2024-09-12.xlsx,done,"docs/reference/bokslut/taxonomi/dokumentation/tuple-innehallsmodell-arsredovisning-k2-2024-09-12.xlsx (byte-identical copy, sha256 checked)"
+files,docs/reference/bokslut/taxonomi/taxonomi-paket-2024-09-12_rev20250312.zip,done,"docs/reference/bokslut/taxonomi/taxonomi-paket-2024-09-12_rev20250312.zip (byte-identical copy, sha256 checked)"
+files,docs/research/bostadsrattsforening-support-research.md,done,"docs/research/bostadsrattsforening-support-research.md (verbatim below a carried-from note: Accounted state as history, legal-form code is tenancy's)"
+files,docs/research/ekonomisk-forening-support-design.md,done,"docs/research/ekonomisk-forening-support-design.md (verbatim below a carried-from note: Accounted state as history, legal-form code is tenancy's)"
+files,docs/security/auth-abuse-protection.md,done,"docs/security/auth-abuse-protection.md (verbatim below a note: Turnstile code is auth.api.03/auth.web.02, Auth0 Universal Login replaces Supabase Auth CAPTCHA so the auth port decides per form; secret handling, rollout states and rollback order carried)"
+files,docs/security/authorization-policy.md,done,"docs/security/authorization-policy.md (verbatim below a note: RPCs -> Python services with RequestContext actor, service-level gates, sanctioned() flags, grants as history; SIE bulk-delete pair retired in 20260911140532, reset eligibility superseded by 20260826150000: FOLLOWUPS import_export)"
+files,docs/security/logging-and-observability.md,done,"docs/security/logging-and-observability.md (redaction contract verbatim as a requirement on platform.api.06; pipeline section rewritten for api.logging + api.sentry, Accounted's kept as history; key-only Sentry scrubber gap: FOLLOWUPS platform)"
+files,docs/skills-v2-implementation.md,done,"docs/skills-v2-implementation.md (What is available, Implementation decisions, first principles verbatim for the agent module; session state, worktree, verification evidence, try-locally and activation sections not carried)"
+files,docs/support/company-migration-reset.md,done,"docs/support/company-migration-reset.md (verbatim below a note mapping RPCs to import_export Python services, routes to tenancy, deployment section to Alembic history)"
+files,supabase/bootstrap.sql,replaced,Supabase legacy default-privilege bootstrap for migration replay; Fortknox has one Alembic baseline and no anon/authenticated/service_role roles or grants (PLAN §4.1 step 4; docs/DEPLOYMENT.md)
+files,registry/README.md,done,"registry/README.md (verbatim below a note: input of the agent module's community skills flow (skills-admin, discovery); gnubok.se website sync and validate:registry not in Fortknox)"
+files,registry/authors/_template.mdx,done,registry/authors/_template.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/authors/alimpolat.mdx,done,registry/authors/alimpolat.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/authors/erp-mafia.mdx,done,registry/authors/erp-mafia.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/authors/gnubok.mdx,done,registry/authors/gnubok.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/_template.mdx,done,registry/entries/_template.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/bank-statement-sheet-mcp.mdx,done,registry/entries/bank-statement-sheet-mcp.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/daglig-runway-till-slack.mdx,done,registry/entries/daglig-runway-till-slack.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/gnubok-mcp.mdx,done,registry/entries/gnubok-mcp.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/kvartalsmoms-pa-12-minuter.mdx,done,registry/entries/kvartalsmoms-pa-12-minuter.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/leverantorsfaktura-fran-inbox.mdx,done,registry/entries/leverantorsfaktura-fran-inbox.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/manadsbokslut-pa-en-fika.mdx,done,registry/entries/manadsbokslut-pa-en-fika.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/periodiseringsfond-strategi.mdx,done,registry/entries/periodiseringsfond-strategi.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/revisorpaket-sie.mdx,done,registry/entries/revisorpaket-sie.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/runway-fran-huvudboken.mdx,done,registry/entries/runway-fran-huvudboken.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/skatteverket-arbetsgivardeklaration.mdx,done,registry/entries/skatteverket-arbetsgivardeklaration.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/swedish-accounting-compliance.mdx,done,registry/entries/swedish-accounting-compliance.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/swedish-asset-accounting.mdx,done,registry/entries/swedish-asset-accounting.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/swedish-financial-reporting.mdx,done,registry/entries/swedish-financial-reporting.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/swedish-invoice-compliance.mdx,done,registry/entries/swedish-invoice-compliance.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/swedish-payroll.mdx,done,registry/entries/swedish-payroll.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/swedish-project-accounting.mdx,done,registry/entries/swedish-project-accounting.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/swedish-sie-import-export.mdx,done,registry/entries/swedish-sie-import-export.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/swedish-sru-filing.mdx,done,registry/entries/swedish-sru-filing.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/swedish-tax-planning.mdx,done,registry/entries/swedish-tax-planning.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/swedish-vat.mdx,done,registry/entries/swedish-vat.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/swedish-year-end-closing.mdx,done,registry/entries/swedish-year-end-closing.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+chunks,dev_knowledge.knowledge.03,done,

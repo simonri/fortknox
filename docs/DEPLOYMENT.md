@@ -63,6 +63,18 @@ These came from the self-hosting guide but describe product behavior, so the own
 
 Dropped with the self-hosting kit, because Fortknox has one provider for each: the AI backend precedence (Bedrock, then Anthropic, then OpenAI-compatible), the `AI_PROVIDER`/`BEDROCK_*` overrides and the static-AWS-key requirement for extraction (Fortknox uses OpenRouter only, PLAN §1; which agent flows need an Anthropic-family model is the agent module's call), the Resend provider selection and delivery webhook (SMTP only), the "no admin account, anyone can sign up" first-login flow (Auth0 signup settings, auth module), and "there is no Sentry integration" (Fortknox keeps Sentry, PLAN §1 Vendors).
 
+## Backups and the seven-year archive
+
+Accounted's sovereign self-host guide (`docs/SOVEREIGN.md`) and its `scripts/self-host/backup.sh` / `restore.sh` set the bar for keeping the books: the ledger and its underlag must be kept for seven years after the end of the fiscal year (BFL 7 kap.), and a self-run database has no managed backups. Fortknox has no backup job yet (`docs/port/FOLLOWUPS.md`, tooling). What Accounted's kit did, and what a Fortknox backup has to do:
+
+- **A nightly set**: a logical `pg_dump` (custom format) of the database plus the documents in S3, with a SHA-256 manifest, uploaded to a separate S3-compatible bucket and kept immutable for 35 days.
+- **A yearly archive copy after bokslut**, kept seven years plus margin (Accounted used 2,700 days) under S3 Object Lock in COMPLIANCE mode, so nobody, the operator included, can delete it before the retention date. Object Lock can only be enabled when the bucket is created.
+- **A consistent yearly set**: the database dump and the documents copy are taken one after the other, so the yearly run stops the `api` and `worker` services for the window. The nightly run accepts the gap; the next night covers it.
+- **Loud failure**: alert on a non-zero exit.
+- **A restore drill before it is needed**: restore a set into a scratch stack, verify the checksums, open a verifikat and its underlag, run the document-archive verification once (Accounted's `/api/documents/verify/cron`, a documents-module actor in Fortknox; it recomputes SHA-256 over the archive and reports mismatches), and write down how long it took. That number is the recovery time.
+
+Accounted's ACL manifest check (`scripts/self-host/acl-manifest.sql`, restore stops on any grant difference) guarded Supabase's `anon`/`authenticated` grants through `pg_dump`; Fortknox has no such roles (PLAN §4.1), so it has no counterpart. The rest of `docs/SOVEREIGN.md` is not carried: the Supabase self-hosting gotchas, the Swedish provider comparison (Elastx, GleSYS, Safespring), Swedish AI inference endpoints (Fortknox uses OpenRouter, PLAN §1), Coolify, and the dependency list of Accounted's stack.
+
 ## Vendor credentials
 
 Facts about registering Fortknox's own vendor credentials, carried from Accounted. Variable names are Accounted's; the banking, skatteverket and mcp modules set the `FORTKNOX_*` names when they port the settings.

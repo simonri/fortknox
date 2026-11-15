@@ -6780,56 +6780,56 @@ docs/LEGAL-FORMS.md,doc,knowledge,142,dev_knowledge,dev_knowledge.knowledge.02,d
 docs/PEPPOL_FOUNDATION.md,doc,knowledge,168,dev_knowledge,dev_knowledge.knowledge.02,done,"docs/PEPPOL_FOUNDATION.md (verbatim below a carried-from note mapping paths/routes/crons to invoicing, peppol, tenancy and events; Qvalia contract stays Accounted's)"
 docs/README.md,doc,knowledge,54,dev_knowledge,dev_knowledge.knowledge.02,done,docs/README.md (rewritten as the Fortknox documentation index; links only docs that exist)
 docs/SELF-HOSTING.md,doc,knowledge,695,dev_knowledge,dev_knowledge.knowledge.02,replaced,"docs/DEPLOYMENT.md: Supabase/Synology/Caddy sections dropped; preserved behaviors with owners (invites without mail and with AUTH_SIGNUPS_DISABLED, ai_unconfigured, session timeouts, SMTP TLS-required + LAN escapes, From header/sending domain, VAPID+HTTPS push, private WORM 50 MB documents store, no-op crons, DB health check), Enable Banking/Skatteverket own-credential facts and connector behavior incl. SKV canary token refresh carried; single-provider AI/Resend/Sentry/signup notes listed as dropped; mailer STARTTLS gap in FOLLOWUPS"
-docs/SOVEREIGN.md,doc,knowledge,171,dev_knowledge,dev_knowledge.knowledge.03,todo,
-docs/WHITELABEL.md,doc,knowledge,218,dev_knowledge,dev_knowledge.knowledge.03,todo,
-docs/architecture.md,doc,knowledge,165,dev_knowledge,dev_knowledge.knowledge.03,todo,
-docs/assets/README.md,doc,knowledge,7,dev_knowledge,dev_knowledge.knowledge.03,todo,
-docs/assets/social-preview.png,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-docs/assets/social-preview.svg,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-docs/glossary.md,doc,knowledge,44,dev_knowledge,dev_knowledge.knowledge.03,todo,
-docs/operations/provider-migration-jobs.md,doc,knowledge,127,dev_knowledge,dev_knowledge.knowledge.03,todo,
-docs/operations/sie-import-backbone.md,doc,knowledge,202,dev_knowledge,dev_knowledge.knowledge.03,todo,
-docs/plans/bokio-supplier-completion.md,doc,knowledge,31,dev_knowledge,dev_knowledge.knowledge.03,todo,
-docs/reference/README.md,doc,knowledge,8,dev_knowledge,dev_knowledge.knowledge.03,todo,
-docs/reference/bokslut/exempel/k2/faststalld-arsredovisning-exempel-1-rev20240214.xhtml,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-docs/reference/bokslut/taxonomi/dokumentation/k2-ab-arsredovisning-elementlista-2024-09-12_rev20250312_sv.xlsx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-docs/reference/bokslut/taxonomi/dokumentation/tuple-innehallsmodell-arsredovisning-k2-2024-09-12.xlsx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-docs/reference/bokslut/taxonomi/taxonomi-paket-2024-09-12_rev20250312.zip,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-docs/research/bostadsrattsforening-support-research.md,doc,knowledge,141,dev_knowledge,dev_knowledge.knowledge.03,todo,
-docs/research/ekonomisk-forening-support-design.md,doc,knowledge,289,dev_knowledge,dev_knowledge.knowledge.03,todo,
-docs/security/auth-abuse-protection.md,doc,knowledge,110,dev_knowledge,dev_knowledge.knowledge.03,todo,
-docs/security/authorization-policy.md,doc,knowledge,211,dev_knowledge,dev_knowledge.knowledge.03,todo,
-docs/security/logging-and-observability.md,doc,knowledge,58,dev_knowledge,dev_knowledge.knowledge.03,todo,
-docs/skills-v2-implementation.md,doc,knowledge,71,dev_knowledge,dev_knowledge.knowledge.03,todo,
-docs/support/company-migration-reset.md,doc,knowledge,264,dev_knowledge,dev_knowledge.knowledge.03,todo,
-supabase/bootstrap.sql,doc,knowledge,47,dev_knowledge,dev_knowledge.knowledge.03,todo,
-registry/README.md,doc,knowledge,82,dev_knowledge,dev_knowledge.knowledge.03,todo,
-registry/authors/_template.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-registry/authors/alimpolat.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-registry/authors/erp-mafia.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-registry/authors/gnubok.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-registry/entries/_template.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-registry/entries/bank-statement-sheet-mcp.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-registry/entries/daglig-runway-till-slack.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-registry/entries/gnubok-mcp.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-registry/entries/kvartalsmoms-pa-12-minuter.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-registry/entries/leverantorsfaktura-fran-inbox.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-registry/entries/manadsbokslut-pa-en-fika.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-registry/entries/periodiseringsfond-strategi.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-registry/entries/revisorpaket-sie.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-registry/entries/runway-fran-huvudboken.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-registry/entries/skatteverket-arbetsgivardeklaration.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-registry/entries/swedish-accounting-compliance.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-registry/entries/swedish-asset-accounting.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-registry/entries/swedish-financial-reporting.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-registry/entries/swedish-invoice-compliance.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-registry/entries/swedish-payroll.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-registry/entries/swedish-project-accounting.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-registry/entries/swedish-sie-import-export.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-registry/entries/swedish-sru-filing.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-registry/entries/swedish-tax-planning.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-registry/entries/swedish-vat.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-registry/entries/swedish-year-end-closing.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
+docs/SOVEREIGN.md,doc,knowledge,171,dev_knowledge,dev_knowledge.knowledge.03,replaced,"docs/DEPLOYMENT.md ""Backups and the seven-year archive"": nightly + yearly COMPLIANCE Object Lock archive, quiesced yearly set, restore drill carried as requirements (no backup job yet: FOLLOWUPS tooling); Supabase self-host gotchas, Swedish provider comparison, Berget/evroc AI (OpenRouter, PLAN §1), Coolify and Accounted's dependency list dropped"
+docs/WHITELABEL.md,doc,knowledge,218,dev_knowledge,dev_knowledge.knowledge.03,done,"docs/WHITELABEL.md (env table, MUST-NOT-change identifiers, outside-branding list, custom-domain guard and Host trust rule, verification checklist verbatim; carried-from note maps branding/domains to tenancy.api.02/.04, GoTrue to Auth0, Resend to SMTP; fork quick start, upstream sync workflow, conflict avoidance and Supabase project id not carried)"
+docs/architecture.md,doc,knowledge,165,dev_knowledge,dev_knowledge.knowledge.03,done,"docs/architecture.md (rewritten for Fortknox: FastAPI/Dramatiq/Alembic, engine-only journal writes, SQL integrity triggers + sanctioned() flags, RequestContext/CompanyScoped instead of RLS, Decimal/js_round2, flattened integrations, Auth0 MCP OAuth, events bus, repository map, pytest/parity testing)"
+docs/assets/README.md,doc,knowledge,7,dev_knowledge,dev_knowledge.knowledge.03,dropped,"Accounted's GitHub social-preview artwork notes; Accounted wordmark and accounted.se, Fortknox's repo is private"
+docs/assets/social-preview.png,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,dropped,"Accounted-branded GitHub social preview (wordmark, accounted.se)"
+docs/assets/social-preview.svg,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,dropped,"Accounted-branded GitHub social preview source (wordmark, accounted.se)"
+docs/glossary.md,doc,knowledge,44,dev_knowledge,dev_knowledge.knowledge.03,done,"docs/glossary.md (terms and _Avoid_ lines unchanged; product Fortknox, canonical domain app.fortknox.example placeholder, RLS -> CompanyScoped, crons as actors)"
+docs/operations/provider-migration-jobs.md,doc,knowledge,127,dev_knowledge,dev_knowledge.knowledge.03,done,docs/operations/provider-migration-jobs.md (verbatim below a carried-from note mapping arcim-migration/routes/crons/RPCs/settings to import_export migration_providers; staging and rollout sections marked history)
+docs/operations/sie-import-backbone.md,doc,knowledge,202,dev_knowledge,dev_knowledge.knowledge.03,done,"docs/operations/sie-import-backbone.md (verbatim below a carried-from note mapping to import_export sie, crons as actors, flags as FORTKNOX_* settings; legacy writer retired in 20260911140532; cutover, staging, repair and IO sections marked history)"
+docs/plans/bokio-supplier-completion.md,doc,knowledge,31,dev_knowledge,dev_knowledge.knowledge.03,done,docs/plans/bokio-supplier-completion.md (verbatim below a carried-from note mapping to import_export migration_providers; rollout paragraph marked history)
+docs/reference/README.md,doc,knowledge,8,dev_knowledge,dev_knowledge.knowledge.03,done,"docs/reference/README.md (verbatim + consumers: ledger.script.01 taxonomy generator, closing iXBRL golden tests)"
+docs/reference/bokslut/exempel/k2/faststalld-arsredovisning-exempel-1-rev20240214.xhtml,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,"docs/reference/bokslut/exempel/k2/faststalld-arsredovisning-exempel-1-rev20240214.xhtml (byte-identical copy, sha256 checked)"
+docs/reference/bokslut/taxonomi/dokumentation/k2-ab-arsredovisning-elementlista-2024-09-12_rev20250312_sv.xlsx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,"docs/reference/bokslut/taxonomi/dokumentation/k2-ab-arsredovisning-elementlista-2024-09-12_rev20250312_sv.xlsx (byte-identical copy, sha256 checked)"
+docs/reference/bokslut/taxonomi/dokumentation/tuple-innehallsmodell-arsredovisning-k2-2024-09-12.xlsx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,"docs/reference/bokslut/taxonomi/dokumentation/tuple-innehallsmodell-arsredovisning-k2-2024-09-12.xlsx (byte-identical copy, sha256 checked)"
+docs/reference/bokslut/taxonomi/taxonomi-paket-2024-09-12_rev20250312.zip,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,"docs/reference/bokslut/taxonomi/taxonomi-paket-2024-09-12_rev20250312.zip (byte-identical copy, sha256 checked)"
+docs/research/bostadsrattsforening-support-research.md,doc,knowledge,141,dev_knowledge,dev_knowledge.knowledge.03,done,"docs/research/bostadsrattsforening-support-research.md (verbatim below a carried-from note: Accounted state as history, legal-form code is tenancy's)"
+docs/research/ekonomisk-forening-support-design.md,doc,knowledge,289,dev_knowledge,dev_knowledge.knowledge.03,done,"docs/research/ekonomisk-forening-support-design.md (verbatim below a carried-from note: Accounted state as history, legal-form code is tenancy's)"
+docs/security/auth-abuse-protection.md,doc,knowledge,110,dev_knowledge,dev_knowledge.knowledge.03,done,"docs/security/auth-abuse-protection.md (verbatim below a note: Turnstile code is auth.api.03/auth.web.02, Auth0 Universal Login replaces Supabase Auth CAPTCHA so the auth port decides per form; secret handling, rollout states and rollback order carried)"
+docs/security/authorization-policy.md,doc,knowledge,211,dev_knowledge,dev_knowledge.knowledge.03,done,"docs/security/authorization-policy.md (verbatim below a note: RPCs -> Python services with RequestContext actor, service-level gates, sanctioned() flags, grants as history; SIE bulk-delete pair retired in 20260911140532, reset eligibility superseded by 20260826150000: FOLLOWUPS import_export)"
+docs/security/logging-and-observability.md,doc,knowledge,58,dev_knowledge,dev_knowledge.knowledge.03,done,"docs/security/logging-and-observability.md (redaction contract verbatim as a requirement on platform.api.06; pipeline section rewritten for api.logging + api.sentry, Accounted's kept as history; key-only Sentry scrubber gap: FOLLOWUPS platform)"
+docs/skills-v2-implementation.md,doc,knowledge,71,dev_knowledge,dev_knowledge.knowledge.03,done,"docs/skills-v2-implementation.md (What is available, Implementation decisions, first principles verbatim for the agent module; session state, worktree, verification evidence, try-locally and activation sections not carried)"
+docs/support/company-migration-reset.md,doc,knowledge,264,dev_knowledge,dev_knowledge.knowledge.03,done,"docs/support/company-migration-reset.md (verbatim below a note mapping RPCs to import_export Python services, routes to tenancy, deployment section to Alembic history)"
+supabase/bootstrap.sql,doc,knowledge,47,dev_knowledge,dev_knowledge.knowledge.03,replaced,Supabase legacy default-privilege bootstrap for migration replay; Fortknox has one Alembic baseline and no anon/authenticated/service_role roles or grants (PLAN §4.1 step 4; docs/DEPLOYMENT.md)
+registry/README.md,doc,knowledge,82,dev_knowledge,dev_knowledge.knowledge.03,done,"registry/README.md (verbatim below a note: input of the agent module's community skills flow (skills-admin, discovery); gnubok.se website sync and validate:registry not in Fortknox)"
+registry/authors/_template.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,registry/authors/_template.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+registry/authors/alimpolat.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,registry/authors/alimpolat.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+registry/authors/erp-mafia.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,registry/authors/erp-mafia.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+registry/authors/gnubok.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,registry/authors/gnubok.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+registry/entries/_template.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,registry/entries/_template.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+registry/entries/bank-statement-sheet-mcp.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,registry/entries/bank-statement-sheet-mcp.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+registry/entries/daglig-runway-till-slack.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,registry/entries/daglig-runway-till-slack.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+registry/entries/gnubok-mcp.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,registry/entries/gnubok-mcp.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+registry/entries/kvartalsmoms-pa-12-minuter.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,registry/entries/kvartalsmoms-pa-12-minuter.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+registry/entries/leverantorsfaktura-fran-inbox.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,registry/entries/leverantorsfaktura-fran-inbox.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+registry/entries/manadsbokslut-pa-en-fika.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,registry/entries/manadsbokslut-pa-en-fika.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+registry/entries/periodiseringsfond-strategi.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,registry/entries/periodiseringsfond-strategi.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+registry/entries/revisorpaket-sie.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,registry/entries/revisorpaket-sie.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+registry/entries/runway-fran-huvudboken.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,registry/entries/runway-fran-huvudboken.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+registry/entries/skatteverket-arbetsgivardeklaration.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,registry/entries/skatteverket-arbetsgivardeklaration.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+registry/entries/swedish-accounting-compliance.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,registry/entries/swedish-accounting-compliance.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+registry/entries/swedish-asset-accounting.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,registry/entries/swedish-asset-accounting.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+registry/entries/swedish-financial-reporting.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,registry/entries/swedish-financial-reporting.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+registry/entries/swedish-invoice-compliance.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,registry/entries/swedish-invoice-compliance.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+registry/entries/swedish-payroll.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,registry/entries/swedish-payroll.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+registry/entries/swedish-project-accounting.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,registry/entries/swedish-project-accounting.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+registry/entries/swedish-sie-import-export.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,registry/entries/swedish-sie-import-export.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+registry/entries/swedish-sru-filing.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,registry/entries/swedish-sru-filing.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+registry/entries/swedish-tax-planning.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,registry/entries/swedish-tax-planning.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+registry/entries/swedish-vat.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,registry/entries/swedish-vat.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+registry/entries/swedish-year-end-closing.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,done,registry/entries/swedish-year-end-closing.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
 docker/.env.example,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.02,replaced,"services/api/.env.example, apps/web/.env.example and Infisical via run.sh (docs/DEPLOYMENT.md)"
 docker/Caddyfile,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.02,replaced,Traefik on the VPS (docker-compose.prod.yml labels; docs/DEPLOYMENT.md)
 docker/Dockerfile,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.02,replaced,"services/api/Dockerfile and apps/web/Dockerfile (docs/DEPLOYMENT.md); non-root USER carried, digest-pinned base and compose cap_drop/read_only/no-new-privileges deferred to tooling: FOLLOWUPS"
