@@ -290,7 +290,9 @@ class TestRunDueVerifications:
   @pytest.mark.asyncio
   async def test_does_nothing_when_no_handshake_is_due(self, session: AsyncSession, tenant: Tenant) -> None:
     webhook = await make_webhook(session, tenant)
-    await session.execute(text("UPDATE webhooks SET verification_next_attempt_at = :later WHERE id = :id"), {"later": NOW + timedelta(hours=1), "id": webhook.id})
+    await session.execute(
+      text("UPDATE webhooks SET verification_next_attempt_at = :later WHERE id = :id"), {"later": NOW + timedelta(hours=1), "id": webhook.id}
+    )
     await session.execute(text("UPDATE webhooks SET verification_next_attempt_at = :later WHERE verified_at IS NULL"), {"later": NOW + timedelta(hours=1)})
     receiver = Receiver()
     summary = await run_due_verifications(session, now=NOW, pinned_fetch_impl=receiver)
@@ -324,7 +326,9 @@ class TestVerifyWebhookNow:
     webhook = await make_webhook(session, tenant)
     await session.execute(text("UPDATE webhooks SET verification_last_attempt_at = :t WHERE id = :id"), {"t": NOW - timedelta(seconds=3), "id": webhook.id})
     receiver = Receiver()
-    assert await self.call(session, tenant, webhook.id, receiver) == ManualVerificationResult("cooldown", retry_after_seconds=MANUAL_VERIFY_COOLDOWN_SECONDS - 3)
+    assert await self.call(session, tenant, webhook.id, receiver) == ManualVerificationResult(
+      "cooldown", retry_after_seconds=MANUAL_VERIFY_COOLDOWN_SECONDS - 3
+    )
     assert receiver.calls == []
 
   @pytest.mark.asyncio
@@ -342,7 +346,9 @@ class TestVerifyWebhookNow:
       if not raced and "verification_last_attempt_at = :last" in str(statement):
         raced = True
         # A concurrent call moved the timestamp a microsecond: the compare-and-set on the exact value read misses.
-        await original_execute(text("UPDATE webhooks SET verification_last_attempt_at = :t WHERE id = :id"), {"t": last + timedelta(microseconds=1), "id": webhook.id})
+        await original_execute(
+          text("UPDATE webhooks SET verification_last_attempt_at = :t WHERE id = :id"), {"t": last + timedelta(microseconds=1), "id": webhook.id}
+        )
       return await original_execute(statement, params, **kw)
 
     monkeypatch.setattr(session, "execute", execute)

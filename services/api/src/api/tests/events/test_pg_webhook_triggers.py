@@ -106,8 +106,8 @@ async def read_verification(session: AsyncSession, webhook_id: UUID) -> Any:
   return (
     await session.execute(
       text(
-        "SELECT webhook_url, verified_at, verification_grace_ends_at, verification_attempts, verification_last_attempt_at, "
-        "verification_last_error, verification_next_attempt_at, extract(epoch FROM (now() - verification_next_attempt_at))::float AS next_attempt_age_seconds "
+        "SELECT webhook_url, verified_at, verification_grace_ends_at, verification_attempts, verification_last_attempt_at, "  # noqa: ISC002
+        "verification_last_error, verification_next_attempt_at, extract(epoch FROM (now() - verification_next_attempt_at))::float AS next_attempt_age_seconds "  # noqa: ISC002
         "FROM webhooks WHERE id = :id"
       ),
       {"id": webhook_id},
@@ -118,7 +118,9 @@ async def read_verification(session: AsyncSession, webhook_id: UUID) -> Any:
 async def new_webhook(session: AsyncSession, company_id: UUID) -> UUID:
   webhook_id = uuid4()
   await session.execute(
-    text("INSERT INTO webhooks (id, company_id, name, event_type, webhook_url, secret) VALUES (:id, :c, 'pg-test', 'invoice.paid', 'https://example.com/hook', 's')"),
+    text(
+      "INSERT INTO webhooks (id, company_id, name, event_type, webhook_url, secret) VALUES (:id, :c, 'pg-test', 'invoice.paid', 'https://example.com/hook', 's')"  # noqa: E501
+    ),
     {"id": webhook_id, "c": company_id},
   )
   return webhook_id
@@ -127,8 +129,8 @@ async def new_webhook(session: AsyncSession, company_id: UUID) -> UUID:
 async def mark_verified(session: AsyncSession, webhook_id: UUID) -> None:
   await session.execute(
     text(
-      "UPDATE webhooks SET verified_at = now() - interval '1 day', verification_grace_ends_at = now() + interval '20 days', "
-      "verification_attempts = 3, verification_last_attempt_at = now() - interval '1 day', verification_last_error = NULL, "
+      "UPDATE webhooks SET verified_at = now() - interval '1 day', verification_grace_ends_at = now() + interval '20 days', "  # noqa: ISC002
+      "verification_attempts = 3, verification_last_attempt_at = now() - interval '1 day', verification_last_error = NULL, "  # noqa: ISC002
       "verification_next_attempt_at = NULL WHERE id = :id"
     ),
     {"id": webhook_id},
@@ -191,7 +193,9 @@ class TestVerificationGuard:
   async def test_lets_the_server_record_a_verification(self, session: AsyncSession, tenant: Tenant) -> None:
     webhook_id = await new_webhook(session, tenant.company_id)
     await session.execute(
-      text("UPDATE webhooks SET verified_at = now(), verification_attempts = 1, verification_last_attempt_at = now(), verification_next_attempt_at = NULL WHERE id = :id"),
+      text(
+        "UPDATE webhooks SET verified_at = now(), verification_attempts = 1, verification_last_attempt_at = now(), verification_next_attempt_at = NULL WHERE id = :id"  # noqa: E501
+      ),
       {"id": webhook_id},
     )
     row = await read_verification(session, webhook_id)

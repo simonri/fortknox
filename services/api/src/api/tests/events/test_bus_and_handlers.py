@@ -245,7 +245,9 @@ class TestEventLogHandler:
     assert logs.at("warn") == [] and logs.at("error") == []
 
   @pytest.mark.asyncio
-  async def test_does_not_retry_non_network_insert_errors(self, session: AsyncSession, tenant: Tenant, log_bus: EventBus, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_does_not_retry_non_network_insert_errors(
+    self, session: AsyncSession, tenant: Tenant, log_bus: EventBus, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
     logs = capture_log(monkeypatch, event_log)
     failing = FailingInsert(constraint_error())
     monkeypatch.setattr(event_log, "insert_event_log_rows", failing)
@@ -286,7 +288,9 @@ class TestEventLogHandler:
     assert (row.event_type, str(row.entity_id), row.company_id) == ("period.locked", period_id, tenant.company_id)
 
   @pytest.mark.asyncio
-  async def test_skips_insert_when_company_id_is_missing(self, session: AsyncSession, tenant: Tenant, log_bus: EventBus, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_skips_insert_when_company_id_is_missing(
+    self, session: AsyncSession, tenant: Tenant, log_bus: EventBus, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
     spy = FailingInsert()
     monkeypatch.setattr(event_log, "insert_event_log_rows", spy)
     # A deliberate bypass of validation, as the TS `as never`, simulating a caller that forgot companyId.
@@ -294,7 +298,9 @@ class TestEventLogHandler:
     assert spy.calls == []
 
   @pytest.mark.asyncio
-  async def test_skips_batch_insert_when_company_id_is_missing(self, session: AsyncSession, tenant: Tenant, log_bus: EventBus, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_skips_batch_insert_when_company_id_is_missing(
+    self, session: AsyncSession, tenant: Tenant, log_bus: EventBus, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
     spy = FailingInsert()
     monkeypatch.setattr(event_log, "insert_event_log_rows", spy)
     await log_bus.emit(event(TransactionSynced.model_construct(transactions=[{"id": str(uuid4())}], user_id=str(tenant.user_id))), session)

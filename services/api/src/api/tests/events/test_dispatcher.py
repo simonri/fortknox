@@ -35,7 +35,13 @@ NOW = datetime(2026, 7, 30, 10, 0, tzinfo=UTC)
 
 
 def ok_result(status: int = 200, body: str = '{"ok":true}', headers: dict[str, str] | None = None) -> PinnedOk:
-  return PinnedOk(status=status, headers=headers if headers is not None else {"content-type": "application/json"}, body=body, body_truncated=False, pinned_address="93.184.216.34")
+  return PinnedOk(
+    status=status,
+    headers=headers if headers is not None else {"content-type": "application/json"},
+    body=body,
+    body_truncated=False,
+    pinned_address="93.184.216.34",
+  )
 
 
 class Receiver:
@@ -378,9 +384,10 @@ class TestOutcomes:
     row = await delivery_row(session, delivery_id)
     assert (row.status, row.error, row.attempts) == ("dead", "cross_tenant_mismatch", 0)
 
-
   @pytest.mark.asyncio
-  async def test_a_webhook_deleted_after_the_claim_marks_the_delivery_dead(self, session: AsyncSession, tenant: Tenant, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_a_webhook_deleted_after_the_claim_marks_the_delivery_dead(
+    self, session: AsyncSession, tenant: Tenant, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
     _, [delivery_id] = await seed(session, tenant)
 
     async def no_webhooks(session: AsyncSession, ids: list[UUID]) -> dict[UUID, Any]:
@@ -396,14 +403,20 @@ class TestOutcomes:
     from api.webhooks.pinned_fetch import PinnedRedirectBlocked, PinnedUnsafeUrl
 
     webhook_id, [delivery_id] = await seed(session, tenant)
-    await dispatch_due_deliveries(session, now=NOW, pinned_fetch_impl=Receiver(PinnedRedirectBlocked(status=302, detail="Receiver returned 302; redirects are refused.", pinned_address="1.1.1.1")))
+    await dispatch_due_deliveries(
+      session,
+      now=NOW,
+      pinned_fetch_impl=Receiver(PinnedRedirectBlocked(status=302, detail="Receiver returned 302; redirects are refused.", pinned_address="1.1.1.1")),
+    )
     row = await delivery_row(session, delivery_id)
     assert (row.status, row.error, row.response_status) == ("dead", "redirect_blocked", 302)
 
     tenant2_hook, [d2] = await seed(session, tenant)
     await dispatch_due_deliveries(session, now=NOW, pinned_fetch_impl=Receiver(PinnedUnsafeUrl(reason="private_address", detail="10.0.0.1")))
     assert (await delivery_row(session, d2)).error == "url_unsafe:private_address"
-    disabled = (await session.execute(text("SELECT count(*) FROM webhooks WHERE id IN (:a, :b) AND active = false"), {"a": webhook_id, "b": tenant2_hook})).scalar()
+    disabled = (
+      await session.execute(text("SELECT count(*) FROM webhooks WHERE id IN (:a, :b) AND active = false"), {"a": webhook_id, "b": tenant2_hook})
+    ).scalar()
     assert disabled == 2
 
 
@@ -429,7 +442,11 @@ class TestFanOutGate:
     handler.register_webhook_handler(bus)
     await bus.emit(event(CustomerCreated(customer={"id": "c1"}, user_id=str(tenant.user_id), company_id=str(tenant.company_id))), session)
 
-    rows = (await session.execute(text("SELECT webhook_id, payload, request_id, api_version, status FROM webhook_deliveries WHERE company_id = :c"), {"c": tenant.company_id})).all()
+    rows = (
+      await session.execute(
+        text("SELECT webhook_id, payload, request_id, api_version, status FROM webhook_deliveries WHERE company_id = :c"), {"c": tenant.company_id}
+      )
+    ).all()
     assert sorted(r.webhook_id for r in rows) == sorted([hooks["verified"], hooks["grace"]])
     # userId is minimised away; one fan-out correlation id for the batch.
     assert rows[0].payload == {"customer": {"id": "c1"}, "companyId": str(tenant.company_id)}

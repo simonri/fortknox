@@ -13,7 +13,10 @@ import {
   health,
   healthz,
   listAuditTrail,
+  listEvents,
   type Options,
+  qvaliaWebhook,
+  retryWebhookDelivery,
   updateMe,
   version,
 } from "../sdk.gen.js";
@@ -25,6 +28,10 @@ import type {
   HealthData,
   HealthzData,
   ListAuditTrailData,
+  ListEventsData,
+  QvaliaWebhookData,
+  RetryWebhookDeliveryData,
+  RetryWebhookDeliveryError,
   UpdateMeData,
   UpdateMeError,
   UpdateMeResponse,
@@ -262,3 +269,88 @@ export const listAuditTrailOptions = (options?: Options<ListAuditTrailData>) =>
     },
     queryKey: listAuditTrailQueryKey(options),
   });
+
+export const listEventsQueryKey = (options?: Options<ListEventsData>) =>
+  createQueryKey("listEvents", options);
+
+/**
+ * Poll the event log
+ */
+export const listEventsOptions = (options?: Options<ListEventsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listEventsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listEvents({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listEventsQueryKey(options),
+  });
+
+/**
+ * Qvalia delivery-status callback
+ *
+ * No session auth by design: authenticity comes from the provider.
+ *
+ * - QVALIA_WEBHOOK_SIGNING_SECRET set (the target state, ADA CASA 7.2): every delivery must carry
+ * `X-Qvalia-Signature: t=<unix>,v1=<hex>` over `<t>.<raw body>`, 5-minute window; the shared header is not consulted.
+ * - Only QVALIA_WEBHOOK_SECRET set (transition): the shared-secret header, compared constant-time, with a warning on
+ * every request that signatures are not verified.
+ *
+ * The raw body is hashed before parsing. Replays are harmless (the event table dedupes on the provider event id), and
+ * unknown submissions answer 200.
+ */
+export const qvaliaWebhookMutation = (
+  options?: Partial<Options<QvaliaWebhookData>>,
+): UseMutationOptions<unknown, DefaultError, Options<QvaliaWebhookData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<QvaliaWebhookData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await qvaliaWebhook({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Retry a webhook delivery.
+ */
+export const retryWebhookDeliveryMutation = (
+  options?: Partial<Options<RetryWebhookDeliveryData>>,
+): UseMutationOptions<
+  unknown,
+  RetryWebhookDeliveryError,
+  Options<RetryWebhookDeliveryData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RetryWebhookDeliveryError,
+    Options<RetryWebhookDeliveryData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await retryWebhookDelivery({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};

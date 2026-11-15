@@ -64,9 +64,7 @@ class TestPinnedHttpsFetch:
   @pytest.mark.asyncio
   async def test_includes_the_port_in_the_host_header_when_non_default(self) -> None:
     rec = Recorder(lambda r: httpx.Response(204))
-    await pinned_https_fetch(
-      "https://example.com:8443/hooks", init(), PinnedFetchDeps(validate_url=validator(["203.0.113.42"]), transport=rec.transport())
-    )
+    await pinned_https_fetch("https://example.com:8443/hooks", init(), PinnedFetchDeps(validate_url=validator(["203.0.113.42"]), transport=rec.transport()))
     [request] = rec.requests
     assert request.url.port == 8443
     assert request.headers["host"] == "example.com:8443"

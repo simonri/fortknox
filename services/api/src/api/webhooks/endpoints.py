@@ -283,9 +283,11 @@ async def retry_delivery(ctx: public_v1.V1RouteContext, id: str) -> Response:  #
   return public_v1.ok({"webhook_delivery_id": str(replay.id), "status": "pending"}, request_id=ctx.request_id)
 
 
-v1_router = APIRouter(tags=["webhooks"])
-
-
-@v1_router.post("/webhook-deliveries/{id}/retry", summary="Retry a webhook delivery.", response_model=None)
+@router.post("/v1/webhook-deliveries/{id}/retry", summary="Retry a webhook delivery.", response_model=None)
 async def retry_webhook_delivery(request: Request, id: str) -> Response:  # noqa: A002 (the v1 path parameter)
   return await public_v1.run_v1(request, RETRY_OPERATION, retry_delivery, id=id)
+
+
+api_v1_alias = APIRouter(tags=["webhooks"])
+"""The same v1 route at /api/v1 (PLAN section 1, decision 4), out of the schema: one operation per endpoint."""
+api_v1_alias.add_api_route("/api/v1/webhook-deliveries/{id}/retry", retry_webhook_delivery, methods=["POST"], include_in_schema=False, response_model=None)

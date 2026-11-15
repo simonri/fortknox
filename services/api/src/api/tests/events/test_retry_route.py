@@ -84,7 +84,9 @@ def v1(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
 
 async def dead_delivery(session: AsyncSession, tenant: Tenant, *, event_type: str = "invoice.paid", status: str = "dead", **webhook: Any) -> tuple[UUID, UUID]:
   webhook_id = await insert_webhook(session, tenant.company_id, url="https://example.com/hooks", **webhook)
-  delivery_id = await insert_delivery(session, tenant.company_id, webhook_id, status=status, event_type=event_type, payload={"invoice_id": "inv_x", "userId": "u-1"})
+  delivery_id = await insert_delivery(
+    session, tenant.company_id, webhook_id, status=status, event_type=event_type, payload={"invoice_id": "inv_x", "userId": "u-1"}
+  )
   return webhook_id, delivery_id
 
 

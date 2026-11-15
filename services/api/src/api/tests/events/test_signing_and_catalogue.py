@@ -13,7 +13,7 @@ from api.webhooks.signing import SignatureRefused, SignatureVerified, generate_w
 SECRET = "qv_whsec_5f2b8c1d9e7a4b3c"
 T = 1790000000  # 2026-09-21T14:13:20Z
 BODY = (
-  '{"eventId":"evt_01J9ZK3Q8X","eventType":"document_delivery","integrationId":"int-1","globalTransactionId":"int-1",'
+  '{"eventId":"evt_01J9ZK3Q8X","eventType":"document_delivery","integrationId":"int-1","globalTransactionId":"int-1",'  # noqa: ISC002
   '"direction":"outgoing","status":{"status":"processed"}}'
 )
 V1 = "0b28bc4ae53a95f08964407393255dbdcd5718cad0699be64be185ebf80c2c4a"

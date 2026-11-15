@@ -43,7 +43,7 @@ async def insert_webhook(
   webhook_id = uuid4()
   await session.execute(
     text(
-      "INSERT INTO webhooks (id, company_id, event_type, webhook_url, secret, name, active) VALUES (:id, :company_id, :event_type, :url, :secret, :name, :active)"
+      "INSERT INTO webhooks (id, company_id, event_type, webhook_url, secret, name, active) VALUES (:id, :company_id, :event_type, :url, :secret, :name, :active)"  # noqa: E501
     ),
     {"id": webhook_id, "company_id": company_id, "event_type": event_type, "url": url, "secret": secret, "name": name, "active": active},
   )
@@ -70,7 +70,7 @@ async def insert_delivery(
   delivery_id = uuid4()
   await session.execute(
     text(
-      "INSERT INTO webhook_deliveries (id, webhook_id, company_id, event_type, payload, api_version, status, attempts, next_attempt_at, request_id) "
+      "INSERT INTO webhook_deliveries (id, webhook_id, company_id, event_type, payload, api_version, status, attempts, next_attempt_at, request_id) "  # noqa: ISC002
       "VALUES (:id, :webhook_id, :company_id, :event_type, CAST(:payload AS jsonb), '2026-05-12', :status, :attempts, COALESCE(:next, now()), 'req_test')"
     ),
     {

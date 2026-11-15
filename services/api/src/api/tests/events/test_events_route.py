@@ -104,7 +104,13 @@ class TestAuth:
     body = response.json()
     assert response.status_code == 200
     assert len(body["data"]) == 2
-    assert body["data"][0] == {"sequence": seqs[0], "event_type": "invoice.created", "entity_id": None, "data": SAMPLE[0][1], "created_at": "2026-03-25T10:00:00+00:00"}
+    assert body["data"][0] == {
+      "sequence": seqs[0],
+      "event_type": "invoice.created",
+      "entity_id": None,
+      "data": SAMPLE[0][1],
+      "created_at": "2026-03-25T10:00:00+00:00",
+    }
     assert (body["cursor"], body["has_more"]) == (seqs[1], False)
     assert auth.validate_calls == []
     assert "x-gnubok-mode" not in response.headers
@@ -153,7 +159,9 @@ class TestScope:
 
 class TestMembership:
   @pytest.mark.asyncio
-  async def test_returns_404_when_the_key_user_is_no_longer_a_member_of_the_bound_company(self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth) -> None:
+  async def test_returns_404_when_the_key_user_is_no_longer_a_member_of_the_bound_company(
+    self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth
+  ) -> None:
     await add_events(session, auth.tenant, SAMPLE)
     await session.execute(text("DELETE FROM company_members WHERE company_id = :c"), {"c": auth.tenant.company_id})
     use_key(auth)
@@ -167,7 +175,9 @@ class TestMembership:
     assert (await client.get("/events")).status_code == 404
 
   @pytest.mark.asyncio
-  async def test_returns_500_when_the_membership_lookup_itself_fails(self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_returns_500_when_the_membership_lookup_itself_fails(
+    self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
     use_key(auth)
     original = session.execute
 

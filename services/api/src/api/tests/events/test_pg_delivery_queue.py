@@ -21,8 +21,6 @@ from api.webhooks.repository import InvalidParameterValue, claim_due_webhook_del
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
-
-
 BACKOFF = list(RETRY_BACKOFF_SECONDS)
 
 
@@ -45,7 +43,15 @@ class TestClaimDueWebhookDeliveries:
     delivery_id = await insert_delivery(session, tenant.company_id, webhook_id)
     [claimed] = await claim_due_webhook_deliveries(session, 10, utcnow())
     assert claimed.id == delivery_id
-    assert (claimed.webhook_id, claimed.company_id, claimed.event_type, claimed.payload, claimed.previous_attributes, claimed.api_version, claimed.attempts) == (
+    assert (
+      claimed.webhook_id,
+      claimed.company_id,
+      claimed.event_type,
+      claimed.payload,
+      claimed.previous_attributes,
+      claimed.api_version,
+      claimed.attempts,
+    ) == (
       webhook_id,
       tenant.company_id,
       "invoice.paid",
@@ -112,14 +118,22 @@ async def committed(worker_id: str) -> AsyncIterator[tuple[AsyncEngine, UUID]]:
   engine = create_async_engine(get_database_url(worker_id))
   user_id, company_id, webhook_id, delivery_id = uuid4(), uuid4(), uuid4(), uuid4()
   async with engine.begin() as c:
-    await c.execute(text("INSERT INTO users (id, auth0_sub, email) VALUES (:id, :sub, :e)"), {"id": user_id, "sub": f"auth0|{user_id}", "e": f"{user_id}@test.invalid"})
-    await c.execute(text("INSERT INTO companies (id, name, entity_type, created_by) VALUES (:id, 'Lås AB', 'aktiebolag', :u)"), {"id": company_id, "u": user_id})
     await c.execute(
-      text("INSERT INTO webhooks (id, company_id, event_type, webhook_url, secret, name) VALUES (:id, :c, 'invoice.paid', 'https://r.example.com/h', 's', 'n')"),
+      text("INSERT INTO users (id, auth0_sub, email) VALUES (:id, :sub, :e)"), {"id": user_id, "sub": f"auth0|{user_id}", "e": f"{user_id}@test.invalid"}
+    )
+    await c.execute(
+      text("INSERT INTO companies (id, name, entity_type, created_by) VALUES (:id, 'Lås AB', 'aktiebolag', :u)"), {"id": company_id, "u": user_id}
+    )
+    await c.execute(
+      text(
+        "INSERT INTO webhooks (id, company_id, event_type, webhook_url, secret, name) VALUES (:id, :c, 'invoice.paid', 'https://r.example.com/h', 's', 'n')"
+      ),
       {"id": webhook_id, "c": company_id},
     )
     await c.execute(
-      text("INSERT INTO webhook_deliveries (id, webhook_id, company_id, event_type, payload, api_version) VALUES (:id, :w, :c, 'invoice.paid', '{}', '2026-05-12')"),
+      text(
+        "INSERT INTO webhook_deliveries (id, webhook_id, company_id, event_type, payload, api_version) VALUES (:id, :w, :c, 'invoice.paid', '{}', '2026-05-12')"
+      ),
       {"id": delivery_id, "w": webhook_id, "c": company_id},
     )
   try:
