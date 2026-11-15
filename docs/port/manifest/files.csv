@@ -4334,12 +4334,12 @@ src/lib/hooks/use-submit-with-account-activation.ts,lib,web,127,web_shell,web_sh
 src/lib/hooks/use-ui-state.ts,lib,web,28,web_shell,web_shell.web.03,todo,
 src/lib/hooks/use-unsaved-changes.ts,lib,web,22,web_shell,web_shell.web.03,todo,
 src/lib/hooks/use-worklist-badges.ts,lib,web,72,web_shell,web_shell.web.03,todo,
-src/lib/http/__tests__/execution-budget.test.ts,test,api,96,platform,platform.api.06,todo,
-src/lib/http/__tests__/fetch-with-timeout.test.ts,test,api,124,platform,platform.api.06,todo,
-src/lib/http/__tests__/safe-fetch.test.ts,test,api,249,platform,platform.api.06,todo,
-src/lib/http/execution-budget.ts,lib,api,118,platform,platform.api.06,todo,
-src/lib/http/fetch-with-timeout.ts,lib,api,54,platform,platform.api.06,todo,
-src/lib/http/safe-fetch.ts,lib,api,224,platform,platform.api.06,todo,
+src/lib/http/__tests__/execution-budget.test.ts,test,api,96,platform,platform.api.06,done,"services/api/src/api/tests/platform/test_execution_budget.py; cases 7/7; 4 needs_stub (import_export withRetry, TokenBucketRateLimiter, FortnoxClient), each with a counterpart on the budget primitive it goes through; plus a real Postgres statement timeout"
+src/lib/http/__tests__/fetch-with-timeout.test.ts,test,api,124,platform,platform.api.06,done,services/api/src/api/tests/platform/test_fetch_with_timeout.py; cases 5/5; plus api.common.fetch over a hanging transport
+src/lib/http/__tests__/safe-fetch.test.ts,test,api,249,platform,platform.api.06,done,services/api/src/api/tests/platform/test_safe_fetch.py; cases 12/12
+src/lib/http/execution-budget.ts,lib,api,118,platform,platform.api.06,done,"services/api/src/api/common/execution_budget.py (AsyncLocalStorage as a ContextVar, AbortSignal as api.common.abort; a 57014 arrives as a driver error or the {error} shape)"
+src/lib/http/fetch-with-timeout.ts,lib,api,54,platform,platform.api.06,done,"services/api/src/api/common/fetch_with_timeout.py (TimeoutError is FetchTimeoutError, a builtin TimeoutError whose name reads 'TimeoutError'); global fetch is api.common.fetch over httpx"
+src/lib/http/safe-fetch.ts,lib,api,224,platform,platform.api.06,done,services/api/src/api/common/safe_fetch.py; validateWebhookUrl is the events stub api.webhooks.service.validate_webhook_url
 src/lib/import/__tests__/account-mapper.test.ts,test,api,560,import_export,import_export.api.06,todo,
 src/lib/import/__tests__/account-sync.test.ts,test,api,625,import_export,import_export.api.06,todo,
 src/lib/import/__tests__/account-vat-treatment.test.ts,test,api,392,import_export,import_export.api.06,todo,
@@ -4494,19 +4494,19 @@ src/lib/import/suppliers/parser.ts,lib,api,218,import_export,import_export.api.1
 src/lib/import/suppliers/types.ts,lib,api,102,import_export,import_export.api.12,todo,
 src/lib/import/theater-model.ts,lib,api,145,import_export,import_export.api.12,todo,
 src/lib/import/types.ts,lib,api,613,import_export,import_export.api.12,todo,
-src/lib/init.ts,lib,api,108,platform,platform.api.06,todo,
-src/lib/invariants/README.md,lib,api,51,platform,platform.api.06,todo,
-src/lib/invariants/__tests__/formats.test.ts,test,api,94,platform,platform.api.06,todo,
-src/lib/invariants/__tests__/org-number-cross-path.test.ts,test,api,188,platform,platform.api.06,todo,
-src/lib/invariants/__tests__/org-number.test.ts,test,api,176,platform,platform.api.06,todo,
-src/lib/invariants/__tests__/uuid.test.ts,test,api,24,platform,platform.api.06,todo,
+src/lib/init.ts,lib,api,108,platform,platform.api.06,done,"services/api/src/api/common/init.py ensure_initialized (registers the PostHog sink when analytics is enabled; called by api.app and the worker). Env validation is api.settings, handler registration api.events.registry (PLAN 4.5), extensions are modules (PLAN 4.8), Peppol transport registration goes with invoicing"
+src/lib/invariants/README.md,lib,api,51,platform,platform.api.06,done,services/api/src/api/common/invariants/README.md
+src/lib/invariants/__tests__/formats.test.ts,test,api,94,platform,platform.api.06,done,services/api/src/api/tests/platform/test_invariants.py; cases 10/10
+src/lib/invariants/__tests__/org-number-cross-path.test.ts,test,api,188,platform,platform.api.06,done,"services/api/src/api/tests/platform/test_org_number_cross_path.py; cases 7/7; all 7 needs_stub (skatteverket formatRedovisare, salary KU10/AGI generators, closing iXBRL preflight)"
+src/lib/invariants/__tests__/org-number.test.ts,test,api,176,platform,platform.api.06,done,services/api/src/api/tests/platform/test_invariants.py; cases 23/23; the Luhn and entity-type stubs stood in by the TS rules until purchasing/tenancy answer (owner_rules fixture)
+src/lib/invariants/__tests__/uuid.test.ts,test,api,24,platform,platform.api.06,done,services/api/src/api/tests/platform/test_invariants.py; cases 3/3
 src/lib/invariants/account-number.ts,lib,api,46,platform,platform.api.06,done,services/api/src/api/common/invariants/account_number.py (ported early by platform.api.02)
 src/lib/invariants/fiscal-year.ts,lib,api,37,platform,platform.api.06,done,services/api/src/api/common/invariants/fiscal_year.py (ported early by platform.api.02)
-src/lib/invariants/index.ts,lib,api,45,platform,platform.api.06,todo,
+src/lib/invariants/index.ts,lib,api,45,platform,platform.api.06,done,services/api/src/api/common/invariants/__init__.py
 src/lib/invariants/iso-date.ts,lib,api,69,platform,platform.api.06,done,services/api/src/api/common/invariants/iso_date.py (ported early by platform.api.02)
-src/lib/invariants/org-number.ts,lib,api,200,platform,platform.api.06,todo,"partial: stripOrgNumberFormatting, isOrgNumberShaped, orgNumberKey, registrationNumberKey in services/api/src/api/common/invariants/org_number.py (ported early by platform.api.02); normalizeOrgNumber, isValidOrgNumber, hasInvalidOrgNumberCheckDigit, formatOrgNumberDisplay, toRedovisare12 go with platform.api.06"
-src/lib/invariants/uuid.ts,lib,api,12,platform,platform.api.06,todo,
-src/lib/invariants/zod.ts,lib,api,43,platform,platform.api.06,todo,"partial: accountNumberSchema, isoDateSchema, saneIsoDateSchema, fiscalYearSchema in services/api/src/api/common/invariants/zod.py (ported early by platform.api.02); orgNumberSchema needs isValidOrgNumber (bankgiro/luhn, purchasing) and goes with platform.api.06"
+src/lib/invariants/org-number.ts,lib,api,200,platform,platform.api.06,done,"services/api/src/api/common/invariants/org_number.py (luhnValidate is the purchasing stub api.payment_files.service.luhn_validate, usesPersonnummerAsOrgNumber the tenancy stub api.companies.service.uses_personnummer_as_org_number; both looked up at call time)"
+src/lib/invariants/uuid.ts,lib,api,12,platform,platform.api.06,done,services/api/src/api/common/invariants/uuid.py
+src/lib/invariants/zod.ts,lib,api,43,platform,platform.api.06,done,services/api/src/api/common/invariants/zod.py (OrgNumberSchema added)
 src/lib/invoices/__tests__/already-explained-guard.test.ts,test,api,310,invoicing,invoicing.api.02,todo,
 src/lib/invoices/__tests__/amount-due.test.ts,test,api,96,invoicing,invoicing.api.02,todo,
 src/lib/invoices/__tests__/apply-invoice-payment.test.ts,test,api,328,invoicing,invoicing.api.02,todo,
@@ -4847,7 +4847,7 @@ src/lib/invoices/voucher-matching-shared.ts,lib,api,81,invoicing,invoicing.api.1
 src/lib/invoices/voucher-matching.ts,lib,api,877,invoicing,invoicing.api.14,todo,
 src/lib/lists/__tests__/group-rows.test.ts,test,api,71,web_shell,web_shell.api.01,todo,
 src/lib/lists/group-rows.ts,lib,api,72,web_shell,web_shell.api.01,todo,
-src/lib/logger.ts,lib,api,299,platform,platform.api.06,todo,
+src/lib/logger.ts,lib,api,299,platform,platform.api.06,done,"services/api/src/api/common/logger.py create_logger/create_test_logger, written through structlog; observability_processor in api.logging gives direct structlog calls the same redaction and sink forwarding"
 src/lib/mail-search/service.ts,lib,api,175,channels,channels.api.04,todo,
 src/lib/mileage/__tests__/csv-export.test.ts,test,api,82,purchasing,purchasing.api.04,todo,
 src/lib/mileage/__tests__/distance.test.ts,test,api,148,purchasing,purchasing.api.04,todo,
@@ -4857,7 +4857,7 @@ src/lib/mileage/csv-export.ts,lib,api,76,purchasing,purchasing.api.04,todo,
 src/lib/mileage/distance.ts,lib,api,196,purchasing,purchasing.api.04,todo,
 src/lib/mileage/mileage-service.ts,lib,api,499,purchasing,purchasing.api.04,todo,
 src/lib/mileage/route-memory.ts,lib,api,166,purchasing,purchasing.api.04,todo,
-src/lib/money.ts,lib,api,156,platform,platform.api.06,todo,"partial: roundOre (round_ore), ORE_ROUNDING_ACCOUNT, ORE_ROUNDING_SETTLEMENT_MAX in services/api/src/api/money.py with Node parity (tests/parity/platform/); the rest goes with platform.api.06"
+src/lib/money.ts,lib,api,156,platform,platform.api.06,done,"services/api/src/api/money.py (truncate_to_whole_kronor, ORE_TOLERANCE, equal_ore, is_zero_ore, sum_ore added; parity tests/parity/platform/test_parity_utils.py)"
 src/lib/navigation/__tests__/list-context.test.ts,test,api,133,web_shell,web_shell.api.01,todo,
 src/lib/navigation/list-context.ts,lib,api,97,web_shell,web_shell.api.01,todo,
 src/lib/notices/__tests__/aggregate.test.ts,test,api,216,agent,agent.api.06,todo,
@@ -4869,15 +4869,15 @@ src/lib/notices/predicates.ts,lib,api,77,agent,agent.api.06,todo,
 src/lib/notices/types.ts,lib,api,143,agent,agent.api.06,todo,
 src/lib/notifications/__tests__/member-email.test.ts,test,api,199,channels,channels.api.04,todo,
 src/lib/notifications/member-email.ts,lib,api,139,channels,channels.api.04,todo,
-src/lib/observability/__tests__/is-client-disconnect.test.ts,test,api,55,platform,platform.api.06,todo,
-src/lib/observability/__tests__/redact.test.ts,test,api,103,platform,platform.api.06,todo,
-src/lib/observability/__tests__/sink.test.ts,test,api,224,platform,platform.api.06,todo,
-src/lib/observability/__tests__/timing-headers.test.ts,test,api,48,platform,platform.api.06,todo,
-src/lib/observability/index.ts,lib,api,35,platform,platform.api.06,todo,
-src/lib/observability/is-client-disconnect.ts,lib,api,52,platform,platform.api.06,todo,
-src/lib/observability/redact.ts,lib,api,115,platform,platform.api.06,todo,
-src/lib/observability/sink.ts,lib,api,231,platform,platform.api.06,todo,
-src/lib/observability/timing-headers.ts,lib,api,24,platform,platform.api.06,todo,partial: shouldExposeTimingHeaders as api.common.route_context.should_expose_timing_headers (FORTKNOX_EXPOSE_TIMING_HEADERS) (ported early by platform.api.01); the auth proxy headers go with platform.api.06
+src/lib/observability/__tests__/is-client-disconnect.test.ts,test,api,55,platform,platform.api.06,done,services/api/src/api/tests/platform/test_observability.py; cases 7/7
+src/lib/observability/__tests__/redact.test.ts,test,api,103,platform,platform.api.06,done,services/api/src/api/tests/platform/test_observability.py; cases 10/10; a Python stack exists once raised: the errors are raised and caught first
+src/lib/observability/__tests__/sink.test.ts,test,api,224,platform,platform.api.06,done,services/api/src/api/tests/platform/test_observability.py; cases 12/12; release/environment fallbacks are FORTKNOX_RELEASE/FORTKNOX_ENV
+src/lib/observability/__tests__/timing-headers.test.ts,test,api,48,platform,platform.api.06,done,services/api/src/api/tests/platform/test_observability.py; cases 4/4; the VERCEL_ENV/NODE_ENV table is FORTKNOX_ENV's
+src/lib/observability/index.ts,lib,api,35,platform,platform.api.06,done,services/api/src/api/common/observability/__init__.py
+src/lib/observability/is-client-disconnect.ts,lib,api,52,platform,platform.api.06,done,services/api/src/api/common/observability/is_client_disconnect.py
+src/lib/observability/redact.ts,lib,api,115,platform,platform.api.06,done,services/api/src/api/common/observability/redact.py (redactString pinned against Node on 5000 strings)
+src/lib/observability/sink.ts,lib,api,231,platform,platform.api.06,done,"services/api/src/api/common/observability/sink.py (release FORTKNOX_OBSERVABILITY_RELEASE > FORTKNOX_RELEASE, environment FORTKNOX_OBSERVABILITY_ENVIRONMENT > FORTKNOX_ENV)"
+src/lib/observability/timing-headers.ts,lib,api,24,platform,platform.api.06,done,"services/api/src/api/common/observability/timing_headers.py (moved out of route_context; FORTKNOX_EXPOSE_TIMING_HEADERS, FORTKNOX_ENV). The auth proxy's Server-Timing/X-Proxy-Timing headers are src/proxy.ts (auth.api.03), which reads it"
 src/lib/onboarding/__tests__/ai-clients-server.test.ts,test,api,67,onboarding,onboarding.api.02,todo,
 src/lib/onboarding/__tests__/ai-clients.test.ts,test,api,189,onboarding,onboarding.api.02,todo,
 src/lib/onboarding/__tests__/ai-status-poll.test.ts,test,api,166,onboarding,onboarding.api.02,todo,
@@ -5035,8 +5035,8 @@ src/lib/payments/batch-service.ts,lib,api,600,banking,banking.api.06,todo,
 src/lib/payments/pain001-supplier.ts,lib,api,363,banking,banking.api.06,todo,
 src/lib/payments/supplier-payee.ts,lib,api,145,banking,banking.api.06,todo,
 src/lib/payments/swish.ts,lib,api,51,banking,banking.api.06,todo,
-src/lib/pdf/__tests__/number-text.test.ts,test,api,44,platform,platform.api.06,todo,
-src/lib/pdf/number-text.ts,lib,api,60,platform,platform.api.06,todo,
+src/lib/pdf/__tests__/number-text.test.ts,test,api,44,platform,platform.api.06,done,services/api/src/api/tests/platform/test_pdf_number_text.py; cases 5/5
+src/lib/pdf/number-text.ts,lib,api,60,platform,platform.api.06,done,services/api/src/api/common/pdf/number_text.py (formatDateSv's new Date(): the ECMAScript format plus V8's numeric legacy Y-M-D forms; FOLLOWUPS)
 src/lib/pending-operations/__tests__/account-and-note-executors.test.ts,test,api,392,agent,agent.api.11,todo,
 src/lib/pending-operations/__tests__/actor-and-risk.pg.test.ts,pg_test,api,334,platform,agent.api.11,todo,
 src/lib/pending-operations/__tests__/asset-executors.test.ts,test,api,333,agent,agent.api.11,todo,
@@ -5119,8 +5119,8 @@ src/lib/portfolio/overview.ts,lib,api,207,tenancy,tenancy.api.04,todo,
 src/lib/portfolio/runner.ts,lib,api,193,tenancy,tenancy.api.04,todo,
 src/lib/portfolio/scope-utils.ts,lib,api,96,tenancy,tenancy.api.04,todo,
 src/lib/portfolio/scope.ts,lib,api,214,tenancy,tenancy.api.04,todo,
-src/lib/processing-history/__tests__/append.test.ts,test,api,121,platform,platform.api.06,todo,
-src/lib/processing-history/append.ts,lib,api,251,platform,platform.api.06,todo,
+src/lib/processing-history/__tests__/append.test.ts,test,api,121,platform,platform.api.06,done,services/api/src/api/tests/platform/test_processing_history.py; cases 6/6; real Postgres rows and FK refusal; the @ts-expect-error case checks every catalog type against processing_event_types
+src/lib/processing-history/append.ts,lib,api,251,platform,platform.api.06,done,services/api/src/api/audit/processing_history.py (the service client is a sessionmaker; the session variant writes in a savepoint)
 src/lib/providers/__tests__/amounts.test.ts,test,api,124,import_export,import_export.api.13,todo,
 src/lib/providers/__tests__/bjornlunden-client-errors.test.ts,test,api,22,import_export,import_export.api.13,todo,
 src/lib/providers/__tests__/bjornlunden-registers.test.ts,test,api,98,import_export,import_export.api.13,todo,
@@ -5218,10 +5218,10 @@ src/lib/providers/wint/mapper.ts,lib,api,257,import_export,import_export.api.15,
 src/lib/providers/wint/oauth.ts,lib,api,155,import_export,import_export.api.15,todo,
 src/lib/providers/wint/sie-builder.ts,lib,api,376,import_export,import_export.api.16,todo,
 src/lib/providers/with-provider-call.ts,lib,api,321,import_export,import_export.api.16,todo,
-src/lib/rate-limits/__tests__/agent.test.ts,test,api,62,platform,platform.api.06,todo,
-src/lib/rate-limits/__tests__/inbox.test.ts,test,api,59,platform,platform.api.06,todo,
-src/lib/rate-limits/agent.ts,lib,api,56,platform,platform.api.06,todo,
-src/lib/rate-limits/inbox.ts,lib,api,52,platform,platform.api.06,todo,
+src/lib/rate-limits/__tests__/agent.test.ts,test,api,62,platform,platform.api.06,done,services/api/src/api/tests/platform/test_rate_limits.py; cases 7/7
+src/lib/rate-limits/__tests__/inbox.test.ts,test,api,59,platform,platform.api.06,done,services/api/src/api/tests/platform/test_rate_limits.py; cases 5/5; against the real counters
+src/lib/rate-limits/agent.ts,lib,api,56,platform,platform.api.06,done,services/api/src/api/rate_limit/agent.py; the RPC is the agent stub api.agent.service.check_and_increment_agent_quota
+src/lib/rate-limits/inbox.ts,lib,api,52,platform,platform.api.06,done,services/api/src/api/rate_limit/inbox.py with the check_and_increment_inbox_quota RPC ported (api/rate_limit.py became the package api/rate_limit/)
 src/lib/receipt-hunt/__tests__/adjudicate.test.ts,test,api,121,purchasing,purchasing.api.04,todo,
 src/lib/receipt-hunt/__tests__/agent-worklist.test.ts,test,api,235,purchasing,purchasing.api.04,todo,
 src/lib/receipt-hunt/__tests__/document-claims.test.ts,test,api,48,purchasing,purchasing.api.04,todo,
@@ -5666,9 +5666,9 @@ src/lib/sandbox/__tests__/ensure-agent.test.ts,test,api,36,onboarding,onboarding
 src/lib/sandbox/__tests__/guard.test.ts,test,api,59,onboarding,onboarding.api.02,todo,
 src/lib/sandbox/ensure-agent.ts,lib,api,80,onboarding,onboarding.api.02,todo,
 src/lib/sandbox/guard.ts,lib,api,60,onboarding,onboarding.api.02,todo,
-src/lib/security/__tests__/csp.test.ts,test,api,215,platform,platform.api.06,todo,
-src/lib/security/__tests__/next-config-headers.test.ts,test,api,58,platform,platform.api.06,todo,
-src/lib/security/csp.ts,lib,api,207,platform,platform.api.06,todo,
+src/lib/security/__tests__/csp.test.ts,test,api,215,platform,platform.api.06,done,services/api/src/api/tests/platform/test_csp.py; cases 14/14; Next's getScriptNonceFromHeader ported into the test as the oracle
+src/lib/security/__tests__/next-config-headers.test.ts,test,api,58,platform,platform.api.06,todo,"subject is Accounted's next.config.ts headers() (X-Powered-By off, the static CSP rule, the security-header catch-all), which has no Fortknox counterpart yet: the web app is served as static files (apps/web Dockerfile, serve -s) and the edge headers belong with the web_shell/edge port (FOLLOWUPS). 0/3 cases"
+src/lib/security/csp.ts,lib,api,207,platform,platform.api.06,done,services/api/src/api/common/security/csp.py (directives verbatim; cspOriginsFromEnv reads FORTKNOX_API_BASE_URL/CSP_WS_URL/TURNSTILE_SITE_KEY where Accounted read the Supabase URLs)
 src/lib/settings/__tests__/mcp-connections.test.ts,test,api,47,tenancy,tenancy.api.04,todo,
 src/lib/settings/mcp-connections.ts,lib,api,52,tenancy,tenancy.api.04,todo,
 src/lib/skatteverket/__tests__/bank-counterpart.test.ts,test,api,143,skatteverket,skatteverket.api.05,todo,
@@ -5755,7 +5755,7 @@ src/lib/support/attachments.ts,lib,api,81,workspace,workspace.api.01,todo,
 src/lib/support/conversations.ts,lib,api,226,workspace,workspace.api.01,todo,
 src/lib/support/draft.ts,lib,api,53,workspace,workspace.api.01,todo,
 src/lib/support/submit-feedback.ts,lib,api,199,workspace,workspace.api.01,todo,
-src/lib/support.ts,lib,api,13,platform,platform.api.06,todo,
+src/lib/support.ts,lib,api,13,platform,platform.api.06,done,"services/api/src/api/common/support.py (FORTKNOX_SUPPORT_RECIPIENT_EMAIL, else companies.get_branding (tenancy stub))"
 src/lib/tax/__tests__/deadline-config-gron-teknik.test.ts,test,api,11,tax,tax.api.02,todo,
 src/lib/tax/__tests__/deadline-config.test.ts,test,api,639,tax,tax.api.02,todo,
 src/lib/tax/__tests__/deadline-generator.test.ts,test,api,685,tax,tax.api.02,todo,
@@ -5839,7 +5839,7 @@ src/lib/transactions/underlag-read.ts,lib,api,169,banking,banking.api.09,todo,
 src/lib/transactions/underlag-status.ts,lib,api,47,banking,banking.api.09,todo,
 src/lib/ui-state/__tests__/client.test.ts,test,api,61,auth,auth.web.02,todo,
 src/lib/ui-state/client.ts,lib,web,44,auth,auth.web.02,todo,
-src/lib/utils.ts,lib,api,241,platform,platform.api.06,todo,"partial: formatCurrency, formatDate (date-fns parseISO), getCompanyDisplayName in services/api/src/api/common/format.py with Intl parity (ported early by platform.api.03); the rest goes with platform.api.06"
+src/lib/utils.ts,lib,api,241,platform,platform.api.06,done,"services/api/src/api/common/format.py (formatDateTime, formatAmount, formatWholeKr, formatDateLong, swedishToday, formatOrgNumber, utcDateStamp) and common/utils.py (sleep, chunk, isValidExchangeRate, withTimeout, isSaneDateString re-export), parity tests/parity/platform/test_parity_utils.py; cn() is the web app's (apps/web)"
 src/lib/vat/__tests__/account-vat-box.test.ts,test,api,120,vat,vat.api.01,todo,
 src/lib/vat/__tests__/account-vat-treatment.test.ts,test,api,351,vat,vat.api.01,todo,
 src/lib/vat/__tests__/country-codes-sql-parity.test.ts,test,api,43,vat,vat.api.01,todo,
@@ -5915,11 +5915,11 @@ src/lib/worklist/missing-underlag.ts,lib,api,103,agent,agent.api.13,todo,
 src/lib/worklist/resume.ts,lib,api,164,agent,agent.api.13,todo,
 src/lib/worklist/types.ts,lib,api,294,agent,agent.api.14,todo,
 src/lib/worklist/visible-total.ts,lib,api,39,agent,agent.api.14,todo,
-src/lib/xml/escape.ts,lib,api,14,platform,platform.api.06,todo,
+src/lib/xml/escape.ts,lib,api,14,platform,platform.api.06,done,services/api/src/api/common/xml.py
 src/messages/en.json,messages,web,12527,web_shell,web_shell.web.04,todo,
 src/messages/sv.json,messages,web,12527,web_shell,web_shell.web.05,todo,
 src/proxy.ts,lib,api,189,auth,auth.api.03,todo,
-src/types/globals.d.ts,lib,api,1,platform,platform.api.06,todo,
+src/types/globals.d.ts,lib,api,1,platform,platform.api.06,dropped,TypeScript ambient `declare module '*.css'`; nothing to port in Python
 src/types/index.ts,lib,api,4790,platform,platform.api.07,todo,partial: CURRENCIES and INVOICE_QR_MODES in services/api/src/api/common/api_schemas/enums.py (ported early by platform.api.02); the rest goes with platform.api.07
 src/types/skatteverket.ts,lib,api,149,platform,platform.api.08,todo,
 packages/accounted-cli/README.md,package,package,92,mcp,mcp.package.01,todo,

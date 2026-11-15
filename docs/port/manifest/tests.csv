@@ -1660,9 +1660,9 @@ src/lib/extensions/__tests__/validation.test.ts,test,integrations_core,38,177,to
 src/lib/feed-sync/__tests__/cursor-window.test.ts,test,banking,13,121,todo,
 src/lib/hooks/__tests__/detail-pager-guards.test.ts,test,web_shell,17,199,todo,
 src/lib/hooks/__tests__/use-range-select.test.ts,test,web_shell,11,136,todo,
-src/lib/http/__tests__/execution-budget.test.ts,test,platform,7,96,todo,
-src/lib/http/__tests__/fetch-with-timeout.test.ts,test,platform,5,124,todo,
-src/lib/http/__tests__/safe-fetch.test.ts,test,platform,12,249,todo,
+src/lib/http/__tests__/execution-budget.test.ts,test,platform,7,96,done,"services/api/src/api/tests/platform/test_execution_budget.py; cases 7/7; 4 needs_stub (import_export withRetry, TokenBucketRateLimiter, FortnoxClient), each with a counterpart on the budget primitive it goes through; plus a real Postgres statement timeout"
+src/lib/http/__tests__/fetch-with-timeout.test.ts,test,platform,5,124,done,services/api/src/api/tests/platform/test_fetch_with_timeout.py; cases 5/5; plus api.common.fetch over a hanging transport
+src/lib/http/__tests__/safe-fetch.test.ts,test,platform,12,249,done,services/api/src/api/tests/platform/test_safe_fetch.py; cases 12/12
 src/lib/import/__tests__/account-mapper.test.ts,test,import_export,36,560,todo,
 src/lib/import/__tests__/account-sync.test.ts,test,import_export,26,625,todo,
 src/lib/import/__tests__/account-vat-treatment.test.ts,test,import_export,18,392,todo,
@@ -1735,10 +1735,10 @@ src/lib/import/source-chart/__tests__/parse-chart-csv.test.ts,test,import_export
 src/lib/import/source-chart/__tests__/spiris-vat-codes.test.ts,test,import_export,17,175,todo,
 src/lib/import/suppliers/__tests__/column-detector.test.ts,test,import_export,10,107,todo,
 src/lib/import/suppliers/__tests__/parser.test.ts,test,import_export,9,117,todo,
-src/lib/invariants/__tests__/formats.test.ts,test,platform,10,94,todo,
-src/lib/invariants/__tests__/org-number-cross-path.test.ts,test,platform,7,188,todo,
-src/lib/invariants/__tests__/org-number.test.ts,test,platform,23,176,todo,
-src/lib/invariants/__tests__/uuid.test.ts,test,platform,3,24,todo,
+src/lib/invariants/__tests__/formats.test.ts,test,platform,10,94,done,services/api/src/api/tests/platform/test_invariants.py; cases 10/10
+src/lib/invariants/__tests__/org-number-cross-path.test.ts,test,platform,7,188,done,"services/api/src/api/tests/platform/test_org_number_cross_path.py; cases 7/7; all 7 needs_stub (skatteverket formatRedovisare, salary KU10/AGI generators, closing iXBRL preflight)"
+src/lib/invariants/__tests__/org-number.test.ts,test,platform,23,176,done,services/api/src/api/tests/platform/test_invariants.py; cases 23/23; the Luhn and entity-type stubs stood in by the TS rules until purchasing/tenancy answer (owner_rules fixture)
+src/lib/invariants/__tests__/uuid.test.ts,test,platform,3,24,done,services/api/src/api/tests/platform/test_invariants.py; cases 3/3
 src/lib/invoices/__tests__/already-explained-guard.test.ts,test,invoicing,21,310,todo,
 src/lib/invoices/__tests__/amount-due.test.ts,test,invoicing,12,96,todo,
 src/lib/invoices/__tests__/apply-invoice-payment.test.ts,test,invoicing,27,328,todo,
@@ -1924,10 +1924,10 @@ src/lib/navigation/__tests__/list-context.test.ts,test,web_shell,15,133,todo,
 src/lib/notices/__tests__/aggregate.test.ts,test,agent,13,216,todo,
 src/lib/notices/__tests__/categories.test.ts,test,agent,53,556,todo,
 src/lib/notifications/__tests__/member-email.test.ts,test,channels,9,199,todo,
-src/lib/observability/__tests__/is-client-disconnect.test.ts,test,platform,7,55,todo,
-src/lib/observability/__tests__/redact.test.ts,test,platform,10,103,todo,
-src/lib/observability/__tests__/sink.test.ts,test,platform,12,224,todo,
-src/lib/observability/__tests__/timing-headers.test.ts,test,platform,4,48,todo,
+src/lib/observability/__tests__/is-client-disconnect.test.ts,test,platform,7,55,done,services/api/src/api/tests/platform/test_observability.py; cases 7/7
+src/lib/observability/__tests__/redact.test.ts,test,platform,10,103,done,services/api/src/api/tests/platform/test_observability.py; cases 10/10; a Python stack exists once raised: the errors are raised and caught first
+src/lib/observability/__tests__/sink.test.ts,test,platform,12,224,done,services/api/src/api/tests/platform/test_observability.py; cases 12/12; release/environment fallbacks are FORTKNOX_RELEASE/FORTKNOX_ENV
+src/lib/observability/__tests__/timing-headers.test.ts,test,platform,4,48,done,services/api/src/api/tests/platform/test_observability.py; cases 4/4; the VERCEL_ENV/NODE_ENV table is FORTKNOX_ENV's
 src/lib/onboarding/__tests__/ai-clients-server.test.ts,test,onboarding,9,67,todo,
 src/lib/onboarding/__tests__/ai-clients.test.ts,test,onboarding,24,189,todo,
 src/lib/onboarding/__tests__/ai-status-poll.test.ts,test,onboarding,10,166,todo,
@@ -1989,7 +1989,7 @@ src/lib/payments/__tests__/batch-service.test.ts,test,banking,22,770,todo,
 src/lib/payments/__tests__/pain001-supplier.test.ts,test,banking,23,276,todo,
 src/lib/payments/__tests__/supplier-payee.test.ts,test,banking,16,168,todo,
 src/lib/payments/__tests__/swish.test.ts,test,banking,13,73,todo,
-src/lib/pdf/__tests__/number-text.test.ts,test,platform,5,44,todo,
+src/lib/pdf/__tests__/number-text.test.ts,test,platform,5,44,done,services/api/src/api/tests/platform/test_pdf_number_text.py; cases 5/5
 src/lib/pending-operations/__tests__/account-and-note-executors.test.ts,test,agent,18,392,todo,
 src/lib/pending-operations/__tests__/actor-and-risk.pg.test.ts,pg_test,platform,17,334,todo,
 src/lib/pending-operations/__tests__/asset-executors.test.ts,test,agent,11,333,todo,
@@ -2047,7 +2047,7 @@ src/lib/portfolio/__tests__/overview.test.ts,test,tenancy,16,339,todo,
 src/lib/portfolio/__tests__/runner.test.ts,test,tenancy,9,156,todo,
 src/lib/portfolio/__tests__/scope-utils.test.ts,test,tenancy,14,127,todo,
 src/lib/portfolio/__tests__/scope.test.ts,test,tenancy,11,255,todo,
-src/lib/processing-history/__tests__/append.test.ts,test,platform,6,121,todo,
+src/lib/processing-history/__tests__/append.test.ts,test,platform,6,121,done,services/api/src/api/tests/platform/test_processing_history.py; cases 6/6; real Postgres rows and FK refusal; the @ts-expect-error case checks every catalog type against processing_event_types
 src/lib/providers/__tests__/amounts.test.ts,test,import_export,20,124,todo,
 src/lib/providers/__tests__/bjornlunden-client-errors.test.ts,test,import_export,2,22,todo,
 src/lib/providers/__tests__/bjornlunden-registers.test.ts,test,import_export,3,98,todo,
@@ -2099,8 +2099,8 @@ src/lib/providers/wint/__tests__/client.test.ts,test,import_export,6,104,todo,
 src/lib/providers/wint/__tests__/mapper.test.ts,test,import_export,10,161,todo,
 src/lib/providers/wint/__tests__/oauth.test.ts,test,import_export,11,137,todo,
 src/lib/providers/wint/__tests__/sie-builder.test.ts,test,import_export,14,275,todo,
-src/lib/rate-limits/__tests__/agent.test.ts,test,platform,7,62,todo,
-src/lib/rate-limits/__tests__/inbox.test.ts,test,platform,5,59,todo,
+src/lib/rate-limits/__tests__/agent.test.ts,test,platform,7,62,done,services/api/src/api/tests/platform/test_rate_limits.py; cases 7/7
+src/lib/rate-limits/__tests__/inbox.test.ts,test,platform,5,59,done,services/api/src/api/tests/platform/test_rate_limits.py; cases 5/5; against the real counters
 src/lib/receipt-hunt/__tests__/adjudicate.test.ts,test,purchasing,9,121,todo,
 src/lib/receipt-hunt/__tests__/agent-worklist.test.ts,test,purchasing,11,235,todo,
 src/lib/receipt-hunt/__tests__/document-claims.test.ts,test,purchasing,5,48,todo,
@@ -2318,8 +2318,8 @@ src/lib/sales-orders/__tests__/transitions.test.ts,test,invoicing,11,173,todo,
 src/lib/sales-orders/__tests__/write.test.ts,test,invoicing,23,512,todo,
 src/lib/sandbox/__tests__/ensure-agent.test.ts,test,onboarding,4,36,todo,
 src/lib/sandbox/__tests__/guard.test.ts,test,onboarding,6,59,todo,
-src/lib/security/__tests__/csp.test.ts,test,platform,14,215,todo,
-src/lib/security/__tests__/next-config-headers.test.ts,test,platform,3,58,todo,
+src/lib/security/__tests__/csp.test.ts,test,platform,14,215,done,services/api/src/api/tests/platform/test_csp.py; cases 14/14; Next's getScriptNonceFromHeader ported into the test as the oracle
+src/lib/security/__tests__/next-config-headers.test.ts,test,platform,3,58,todo,0/3: no subject until the edge headers are ported (see the files row)
 src/lib/settings/__tests__/mcp-connections.test.ts,test,tenancy,7,47,todo,
 src/lib/skatteverket/__tests__/bank-counterpart.test.ts,test,skatteverket,14,143,todo,
 src/lib/skatteverket/__tests__/format.test.ts,test,skatteverket,5,30,todo,

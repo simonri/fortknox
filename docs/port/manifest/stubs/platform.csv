@@ -88,3 +88,14 @@ api.dimensions.service.MandatoryDimensionMissingError,ledger,platform.api.04,src
 api.dimensions.service.format_dimension_validation_issues,ledger,platform.api.04,src/lib/bookkeeping/dimension-errors.ts:formatDimensionValidationIssues
 api.invoices.service.is_invoice_payment_account_currency,invoicing,platform.api.04,src/lib/invoices/payment-accounts.ts:isInvoicePaymentAccountCurrency
 api.invoices.service.describe_missing_invoice_payment_account,invoicing,platform.api.04,src/lib/invoices/payment-accounts.ts:describeMissingInvoicePaymentAccount
+api.payment_files.service.luhn_validate,purchasing,platform.api.06,src/lib/bankgiro/luhn.ts:luhnValidate
+api.companies.service.uses_personnummer_as_org_number,tenancy,platform.api.06,src/lib/company/entity-type.ts:usesPersonnummerAsOrgNumber
+api.webhooks.service.validate_webhook_url,events,platform.api.06,src/lib/webhooks/url-guard.ts:validateWebhookUrl
+api.agent.service.check_and_increment_agent_quota,agent,platform.api.06,"function:check_and_increment_agent_quota (RPC, db_objects python_service)"
+api.migration_providers.service.with_retry,import_export,platform.api.06,src/lib/providers/retry.ts:withRetry (tests only)
+api.migration_providers.service.TokenBucketRateLimiter,import_export,platform.api.06,src/lib/providers/rate-limiter.ts:TokenBucketRateLimiter (tests only; a class whose constructor raises PortStub)
+api.migration_providers.service.FortnoxClient,import_export,platform.api.06,src/lib/providers/fortnox/client.ts:FortnoxClient (tests only; a class whose constructor raises PortStub)
+api.skatteverket.service.format_redovisare,skatteverket,platform.api.06,src/lib/skatteverket/format.ts:formatRedovisare (tests only)
+api.salary.service.generate_ku10_xml,salary,platform.api.06,src/lib/salary/ku/ku10-generator.ts:generateKU10Xml (tests only)
+api.salary.service.generate_agi_xml,salary,platform.api.06,src/lib/salary/agi/xml-generator.ts:generateAGIXml (tests only)
+api.closing.service.run_preflight_checks,closing,platform.api.06,src/lib/bokslut/ixbrl/validate/rules.ts:runPreflightChecks (tests only)
