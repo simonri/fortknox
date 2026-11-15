@@ -20,6 +20,7 @@ from sqlalchemy.sql.elements import conv
 from api.models.base import CompanyScoped, Model, TextEnum
 
 if TYPE_CHECKING:
+  from api.models.agent import Agent, AgentAtom
   from api.models.documents import DocumentAttachment, DocumentExtraction
   from api.models.user import User
 
@@ -260,7 +261,9 @@ class CompanyAgentKnowledge(CompanyScoped, Model):
     Uuid, ForeignKey("companies.id", name=conv("company_agent_knowledge_company_id_fkey"), ondelete="CASCADE"), nullable=False
   )
   agent_id: Mapped[str] = mapped_column(Text, nullable=False)
-  atom_id: Mapped[str | None] = mapped_column(Text, nullable=True)  # fk: agent_atom_registry.id (no model yet)
+  atom_id: Mapped[str | None] = mapped_column(
+    Text, ForeignKey("agent_atom_registry.id", name=conv("company_agent_knowledge_atom_id_fkey"), ondelete="CASCADE"), nullable=True
+  )
   included: Mapped[bool] = mapped_column(Boolean, nullable=False)
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
@@ -268,6 +271,7 @@ class CompanyAgentKnowledge(CompanyScoped, Model):
     Uuid, ForeignKey("company_skills.id", name=conv("company_agent_knowledge_own_skill_id_fkey"), ondelete="CASCADE"), nullable=True
   )
 
+  atom: Mapped[AgentAtom | None] = relationship("AgentAtom", foreign_keys=lambda: [CompanyAgentKnowledge.atom_id], lazy="raise")
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [CompanyAgentKnowledge.company_id], lazy="raise")
   own_skill: Mapped[CompanySkill | None] = relationship("CompanySkill", foreign_keys=lambda: [CompanyAgentKnowledge.own_skill_id], lazy="raise")
 
@@ -327,13 +331,16 @@ class CompanyFact(CompanyScoped, Model):
   sources: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
   confidence: Mapped[Decimal] = mapped_column(Numeric(4, 3), nullable=False, server_default=text("1"))
   rationale: Mapped[str | None] = mapped_column(Text, nullable=True)
-  asserted_by_agent_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)  # fk: agents.id (no model yet)
+  asserted_by_agent_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("agents.id", name=conv("company_facts_asserted_by_agent_id_fkey"), ondelete="SET NULL"), nullable=True
+  )
   approved_by_user_id: Mapped[UUID | None] = mapped_column(
     Uuid, ForeignKey("users.id", name=conv("company_facts_approved_by_user_id_fkey"), ondelete="SET NULL"), nullable=True
   )
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
 
   approved_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [CompanyFact.approved_by_user_id], lazy="raise")
+  asserted_by_agent: Mapped[Agent | None] = relationship("Agent", foreign_keys=lambda: [CompanyFact.asserted_by_agent_id], lazy="raise")
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [CompanyFact.company_id], lazy="raise")
   source_document: Mapped[DocumentAttachment | None] = relationship("DocumentAttachment", foreign_keys=lambda: [CompanyFact.source_document_id], lazy="raise")
   source_extraction: Mapped[DocumentExtraction | None] = relationship(
@@ -776,7 +783,7 @@ class CompanySkill(CompanyScoped, Model):
     Uuid, ForeignKey("companies.id", name=conv("company_skills_company_id_fkey"), ondelete="CASCADE"), nullable=True
   )
   team_id: Mapped[UUID | None] = mapped_column(Uuid, ForeignKey("teams.id", name=conv("company_skills_team_id_fkey"), ondelete="CASCADE"), nullable=True)
-  atom_id: Mapped[str | None] = mapped_column(Text, nullable=True)  # fk: agent_atom_registry.id (no model yet)
+  atom_id: Mapped[str | None] = mapped_column(Text, ForeignKey("agent_atom_registry.id", name=conv("company_skills_atom_id_fkey")), nullable=True)
   name: Mapped[str | None] = mapped_column(Text, nullable=True)
   description: Mapped[str | None] = mapped_column(Text, nullable=True)
   body: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -787,7 +794,9 @@ class CompanySkill(CompanyScoped, Model):
   share_confirmed_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
   author_handle: Mapped[str | None] = mapped_column(Text, nullable=True)
   submission_body_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
-  published_atom_id: Mapped[str | None] = mapped_column(Text, nullable=True)  # fk: agent_atom_registry.id (no model yet)
+  published_atom_id: Mapped[str | None] = mapped_column(
+    Text, ForeignKey("agent_atom_registry.id", name=conv("company_skills_published_atom_id_fkey")), nullable=True
+  )
   reviewed_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
   review_url: Mapped[str | None] = mapped_column(Text, nullable=True)
   draft: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
@@ -796,8 +805,10 @@ class CompanySkill(CompanyScoped, Model):
   approved_body_sha: Mapped[str | None] = mapped_column(Text, nullable=True)
   published_notified_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
 
+  atom: Mapped[AgentAtom | None] = relationship("AgentAtom", foreign_keys=lambda: [CompanySkill.atom_id], lazy="raise")
   company: Mapped[Company | None] = relationship("Company", foreign_keys=lambda: [CompanySkill.company_id], lazy="raise")
   created_by_user: Mapped[User] = relationship("User", foreign_keys=lambda: [CompanySkill.created_by], lazy="raise")
+  published_atom: Mapped[AgentAtom | None] = relationship("AgentAtom", foreign_keys=lambda: [CompanySkill.published_atom_id], lazy="raise")
   team: Mapped[Team | None] = relationship("Team", foreign_keys=lambda: [CompanySkill.team_id], lazy="raise")
 
 

@@ -10,7 +10,23 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from sqlalchemy import ARRAY, TIMESTAMP, BigInteger, Boolean, Date, ForeignKey, Index, Integer, Numeric, Text, Time, UniqueConstraint, Uuid, text
+from sqlalchemy import (
+  ARRAY,
+  TIMESTAMP,
+  BigInteger,
+  Boolean,
+  Date,
+  ForeignKey,
+  ForeignKeyConstraint,
+  Index,
+  Integer,
+  Numeric,
+  Text,
+  Time,
+  UniqueConstraint,
+  Uuid,
+  text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql.elements import conv
@@ -18,6 +34,7 @@ from sqlalchemy.sql.elements import conv
 from api.models.base import CompanyScoped, Model, TextEnum
 
 if TYPE_CHECKING:
+  from api.models.agent import TaxAssessmentNotice
   from api.models.bookkeeping import JournalEntry
   from api.models.documents import DocumentAttachment
   from api.models.parties import Customer
@@ -112,6 +129,12 @@ class CalendarFeed(CompanyScoped, Model):
 class Deadline(CompanyScoped, Model):
   __tablename__ = "deadlines"
   __table_args__ = (
+    ForeignKeyConstraint(
+      ["tax_assessment_notice_id", "company_id"],
+      ["tax_assessment_notices.id", "tax_assessment_notices.company_id"],
+      name=conv("deadlines_tax_assessment_notice_company_fkey"),
+      ondelete="RESTRICT",
+    ),
     Index("idx_deadlines_company_id", "company_id"),
     Index("idx_deadlines_customer_id", "customer_id", postgresql_where=text("customer_id IS NOT NULL")),
     Index("idx_deadlines_deadline_type", "deadline_type"),
@@ -147,13 +170,9 @@ class Deadline(CompanyScoped, Model):
   linked_report_period: Mapped[Any | None] = mapped_column(JSONB, nullable=True)
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
-  company_id: Mapped[UUID] = mapped_column(
-    Uuid, ForeignKey("companies.id", name=conv("deadlines_company_id_fkey"), ondelete="CASCADE"), nullable=False
-  )  # fk: tax_assessment_notices.id,company_id (deadlines_tax_assessment_notice_company_fkey) (no model yet)
+  company_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("companies.id", name=conv("deadlines_company_id_fkey"), ondelete="CASCADE"), nullable=False)
   dismissed_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
-  tax_assessment_notice_id: Mapped[UUID | None] = mapped_column(
-    Uuid, nullable=True
-  )  # fk: tax_assessment_notices.id,company_id (deadlines_tax_assessment_notice_company_fkey) (no model yet)
+  tax_assessment_notice_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
   source_document_id: Mapped[UUID | None] = mapped_column(
     Uuid, ForeignKey("document_attachments.id", name=conv("deadlines_source_document_id_fkey"), ondelete="CASCADE"), nullable=True
   )
@@ -162,6 +181,9 @@ class Deadline(CompanyScoped, Model):
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [Deadline.company_id], lazy="raise")
   customer: Mapped[Customer | None] = relationship("Customer", foreign_keys=lambda: [Deadline.customer_id], lazy="raise")
   source_document: Mapped[DocumentAttachment | None] = relationship("DocumentAttachment", foreign_keys=lambda: [Deadline.source_document_id], lazy="raise")
+  tax_assessment_notice: Mapped[TaxAssessmentNotice | None] = relationship(
+    "TaxAssessmentNotice", foreign_keys=lambda: [Deadline.tax_assessment_notice_id, Deadline.company_id], viewonly=True, lazy="raise"
+  )
   user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [Deadline.user_id], lazy="raise")
 
 

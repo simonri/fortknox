@@ -17,6 +17,7 @@ from sqlalchemy.sql.elements import conv
 from api.models.base import CompanyScoped, Model, TextEnum
 
 if TYPE_CHECKING:
+  from api.models.auth import ApiKey
   from api.models.tenancy import Company
 
 
@@ -52,7 +53,9 @@ class Webhook(CompanyScoped, Model):
   name: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'webhook'::text"))
   description: Mapped[str | None] = mapped_column(Text, nullable=True)
   secret: Mapped[str] = mapped_column(Text, nullable=False)
-  created_by_api_key_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)  # fk: api_keys.id (no model yet)
+  created_by_api_key_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("api_keys.id", name=conv("webhooks_created_by_api_key_id_fkey"), ondelete="SET NULL"), nullable=True
+  )
   api_version_pinned: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'2026-05-12'::text"))
   disabled_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
   disabled_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -64,6 +67,7 @@ class Webhook(CompanyScoped, Model):
   verification_next_attempt_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True, server_default=text("now()"))
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [Webhook.company_id], lazy="raise")
+  created_by_api_key: Mapped[ApiKey | None] = relationship("ApiKey", foreign_keys=lambda: [Webhook.created_by_api_key_id], lazy="raise")
   deliveries: Mapped[list[WebhookDelivery]] = relationship(
     "WebhookDelivery", foreign_keys=lambda: [WebhookDelivery.webhook_id], back_populates="webhook", lazy="raise"
   )

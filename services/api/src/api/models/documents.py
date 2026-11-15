@@ -38,6 +38,7 @@ from sqlalchemy.sql.elements import conv
 from api.models.base import CompanyScoped, Model, TextEnum, Vector
 
 if TYPE_CHECKING:
+  from api.models.arkiv import Agreement
   from api.models.assets import Asset
   from api.models.banking import Transaction
   from api.models.bookkeeping import JournalEntry, JournalEntryLine
@@ -446,7 +447,9 @@ class DocumentLink(CompanyScoped, Model):
   )
   target_kind: Mapped[DocumentLinkTargetKind] = mapped_column(TextEnum(DocumentLinkTargetKind), nullable=False)
   party_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
-  agreement_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)  # fk: agreements.id (no model yet)
+  agreement_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("agreements.id", name=conv("document_links_agreement_id_fkey"), ondelete="CASCADE"), nullable=True
+  )
   asset_id: Mapped[UUID | None] = mapped_column(Uuid, ForeignKey("assets.id", name=conv("document_links_asset_id_fkey"), ondelete="CASCADE"), nullable=True)
   target_id: Mapped[UUID | None] = mapped_column(Uuid, Computed("COALESCE(party_id, agreement_id, asset_id)", persisted=True), nullable=True)
   basis: Mapped[DocumentLinkBasis] = mapped_column(TextEnum(DocumentLinkBasis), nullable=False)
@@ -464,6 +467,7 @@ class DocumentLink(CompanyScoped, Model):
   retired_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
 
   activity: Mapped[Activity | None] = relationship("Activity", foreign_keys=lambda: [DocumentLink.activity_id], lazy="raise")
+  agreement: Mapped[Agreement | None] = relationship("Agreement", foreign_keys=lambda: [DocumentLink.agreement_id], lazy="raise")
   asset: Mapped[Asset | None] = relationship("Asset", foreign_keys=lambda: [DocumentLink.asset_id], lazy="raise")
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [DocumentLink.company_id], lazy="raise")
   created_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [DocumentLink.created_by_user_id], lazy="raise")

@@ -40,6 +40,7 @@ MODELS = ROOT / "services/api/src/api/models"
 HANDWRITTEN = {"users": ("user", "User")}
 
 CLASS_NAMES = {
+  "agent_atom_registry": "AgentAtom",
   "booking_template_hidden": "BookingTemplateHidden",
   "booking_template_library": "BookingTemplate",
   "booking_template_usage": "BookingTemplateUsage",
@@ -51,6 +52,7 @@ CLASS_NAMES = {
   "journal_entry_no_doc_required": "JournalEntryNoDocRequired",
   "journal_entry_rattelse_log": "JournalEntryRattelseLog",
   "oauth_client_registrations": "OAuthClientRegistration",
+  "oauth_used_codes": "OAuthUsedCode",
 }
 
 # (parent table, attribute) -> (child table, child FK column): one-to-many collections, back-populated.
@@ -80,6 +82,11 @@ COLLECTIONS = {
   ("receipts", "line_items"): ("receipt_line_items", "receipt_id"),
   ("migration_jobs", "chunks"): ("migration_job_chunks", "job_id"),
   ("sie_imports", "chunks"): ("sie_import_chunks", "import_id"),
+  ("agent_conversations", "messages"): ("agent_messages", "conversation_id"),
+  ("chat_sessions", "messages"): ("chat_messages", "session_id"),
+  ("agreements", "obligations"): ("agreement_obligations", "agreement_id"),
+  ("annual_report_versions", "validation_runs"): ("annual_report_validation_runs", "version_id"),
+  ("peppol_deliveries", "events"): ("peppol_delivery_events", "delivery_id"),
 }
 
 # (table, FK column) -> many-to-one attribute, where the derived name reads badly (event_type -> event_type_type).
@@ -90,6 +97,8 @@ RELATION_NAMES = {
   # The completion ledgers key their work row by company_id, so the derived name would be `company`.
   ("bokio_supplier_completion_entries", "company_id"): "work",
   ("invoice_completion_entries", "company_id"): "work",
+  # profiles.id is the user's own id (a one-to-one extension of users), so the derived name would be `id_user`.
+  ("profiles", "id"): "user",
   # Composite FKs, keyed by constraint name: import_id would derive `import_ref`, schema_type `schema_type_schema`.
   "sie_import_chunks_import_id_company_id_fkey": "sie_import",
   "sie_duplicate_repair_items_import_id_company_id_fkey": "sie_import",
@@ -616,9 +625,13 @@ def render_group(module: str, group: list[Table], all_tables: dict[str, Table], 
       fk, rel_name = back.fk, back.attr
       viewonly = ", viewonly=True" if back.viewonly else ""
       imp.add("sqlalchemy.orm", "relationship")
+      fk_cols = f"[{', '.join(f'{child_cls}.{attr_name(c)}' for c in fk.columns)}]"
+      # A child in another group is imported for type checking only, so its columns are named in a string the
+      # registry resolves (chat_sessions.messages, whose ChatMessage lives in platform).
+      fk_arg = f"lambda: {fk_cols}" if owner[child][0] == module else py(fk_cols)
       rel_lines.append(
-        f"  {attr}: Mapped[list[{child_cls}]] = relationship({py(child_cls)}, foreign_keys=lambda: "
-        f"[{', '.join(f'{child_cls}.{attr_name(c)}' for c in fk.columns)}], back_populates={py(rel_name)}{viewonly}, lazy=\"raise\")"
+        f"  {attr}: Mapped[list[{child_cls}]] = relationship({py(child_cls)}, foreign_keys={fk_arg}, "
+        f"back_populates={py(rel_name)}{viewonly}, lazy=\"raise\")"
       )
     if rel_lines:
       lines.append("")

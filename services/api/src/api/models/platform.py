@@ -37,6 +37,8 @@ from sqlalchemy.sql.elements import conv
 from api.models.base import CompanyScoped, Model, TextEnum
 
 if TYPE_CHECKING:
+  from api.models.agent import Agent
+  from api.models.auth import ChatSession
   from api.models.bookkeeping import FiscalPeriod, JournalEntry
   from api.models.documents import DocumentAttachment
   from api.models.tenancy import Company, Team
@@ -147,7 +149,7 @@ class Activity(CompanyScoped, Model):
   document_id: Mapped[UUID | None] = mapped_column(
     Uuid, ForeignKey("document_attachments.id", name=conv("activities_document_id_fkey"), ondelete="CASCADE"), nullable=True
   )
-  agent_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)  # fk: agents.id (no model yet)
+  agent_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("agents.id", name=conv("activities_agent_id_fkey")), nullable=False)
   kind: Mapped[ActivityKind] = mapped_column(TextEnum(ActivityKind), nullable=False)
   schema_type: Mapped[str | None] = mapped_column(Text, nullable=True)
   schema_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -158,6 +160,7 @@ class Activity(CompanyScoped, Model):
   outcome: Mapped[ActivityOutcome] = mapped_column(TextEnum(ActivityOutcome), nullable=False)
   detail: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
 
+  agent: Mapped[Agent] = relationship("Agent", foreign_keys=lambda: [Activity.agent_id], lazy="raise")
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [Activity.company_id], lazy="raise")
   document: Mapped[DocumentAttachment | None] = relationship("DocumentAttachment", foreign_keys=lambda: [Activity.document_id], lazy="raise")
 
@@ -337,7 +340,7 @@ class ChatMessage(CompanyScoped, Model):
   __table_args__ = (Index("idx_chat_messages_session", "session_id", "created_at"),)
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
-  session_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)  # fk: chat_sessions.id (no model yet)
+  session_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("chat_sessions.id", name=conv("chat_messages_session_id_fkey"), ondelete="CASCADE"), nullable=False)
   user_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", name=conv("chat_messages_user_id_fkey"), ondelete="CASCADE"), nullable=False)
   role: Mapped[ChatMessageRole] = mapped_column(TextEnum(ChatMessageRole), nullable=False)
   content: Mapped[str] = mapped_column(Text, nullable=False)
@@ -347,6 +350,7 @@ class ChatMessage(CompanyScoped, Model):
   company_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("companies.id", name=conv("chat_messages_company_id_fkey"), ondelete="CASCADE"), nullable=False)
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [ChatMessage.company_id], lazy="raise")
+  session: Mapped[ChatSession] = relationship("ChatSession", foreign_keys=lambda: [ChatMessage.session_id], back_populates="messages", lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [ChatMessage.user_id], lazy="raise")
 
 
