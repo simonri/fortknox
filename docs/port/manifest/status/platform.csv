@@ -1268,9 +1268,9 @@ files,src/lib/api/idempotency.ts,done,"services/api/src/api/idempotency/service.
 files,src/lib/api/ip.ts,done,services/api/src/api/common/ip.py
 files,src/lib/api/private-no-store.ts,done,services/api/src/api/common/http.py
 files,src/app/api/audit-trail/__tests__/audit-log.pg.test.ts,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 2/2
-files,src/app/api/audit-trail/__tests__/route.test.ts,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 6/6
+files,src/app/api/audit-trail/__tests__/route.test.ts,done,"services/api/src/api/tests/platform/test_audit_trail.py; cases 6/6; the 401 body is FastAPI's {detail} until withRouteContext/requireAuth (platform.api.03, auth) give Accounted's {error: Unauthorized}"
 files,src/app/api/health/__tests__/route.test.ts,done,services/api/src/api/tests/platform/test_platform_probes.py; cases 3/3
-files,src/app/api/storage/__tests__/route.test.ts,done,services/api/src/api/tests/platform/test_storage_proxy.py; cases 17/17
+files,src/app/api/storage/__tests__/route.test.ts,done,"services/api/src/api/tests/platform/test_storage_proxy.py; cases 17/17; path resolution, mime check, key decode and body cap via test doubles until bookkeeping ports storage-proxy.ts (the upstream URL shape is the double's)"
 files,src/lib/ai/__tests__/anthropic-family.test.ts,done,services/api/src/api/tests/platform/test_ai_openrouter_service.py; cases 20/20 (request shapes as OpenRouter chat-completions literals)
 files,src/lib/ai/__tests__/config.test.ts,done,services/api/src/api/tests/platform/test_ai_provider_config.py; cases 22/22 (Bedrock cases translated to OpenRouter)
 files,src/lib/ai/__tests__/meter.test.ts,done,services/api/src/api/tests/platform/test_ai_meter_rasterize.py; cases 3/3
@@ -1296,9 +1296,9 @@ files,src/lib/env/public-flags.ts,todo,partial: isSelfHosted as settings.is_self
 files,src/lib/errors/structured-errors.ts,todo,"partial: INTERNAL_ERROR, UNKNOWN_ERROR, VALIDATION_ERROR, UNAUTHORIZED and STORAGE_PROXY_* in services/api/src/api/common/errors.py (ported early by platform.api.01); the rest goes with platform.api.05"
 files,src/lib/errors/get-structured-error.ts,todo,"partial: errorResponseFromCode, buildResponse and errorResponse's INTERNAL_ERROR fallback in services/api/src/api/common/errors.py (ported early by platform.api.01); the dispatch goes with platform.api.04"
 tests,src/app/api/audit-trail/__tests__/audit-log.pg.test.ts,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 2/2
-tests,src/app/api/audit-trail/__tests__/route.test.ts,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 6/6
+tests,src/app/api/audit-trail/__tests__/route.test.ts,done,"services/api/src/api/tests/platform/test_audit_trail.py; cases 6/6; the 401 body is FastAPI's {detail} until withRouteContext/requireAuth (platform.api.03, auth) give Accounted's {error: Unauthorized}"
 tests,src/app/api/health/__tests__/route.test.ts,done,services/api/src/api/tests/platform/test_platform_probes.py; cases 3/3
-tests,src/app/api/storage/__tests__/route.test.ts,done,services/api/src/api/tests/platform/test_storage_proxy.py; cases 17/17
+tests,src/app/api/storage/__tests__/route.test.ts,done,"services/api/src/api/tests/platform/test_storage_proxy.py; cases 17/17; path resolution, mime check, key decode and body cap via test doubles until bookkeeping ports storage-proxy.ts (the upstream URL shape is the double's)"
 tests,src/lib/ai/__tests__/anthropic-family.test.ts,done,services/api/src/api/tests/platform/test_ai_openrouter_service.py; cases 20/20
 tests,src/lib/ai/__tests__/config.test.ts,done,services/api/src/api/tests/platform/test_ai_provider_config.py; cases 22/22
 tests,src/lib/ai/__tests__/meter.test.ts,done,services/api/src/api/tests/platform/test_ai_meter_rasterize.py; cases 3/3

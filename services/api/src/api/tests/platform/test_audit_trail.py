@@ -72,6 +72,11 @@ class TestGetAuditTrail:
     assert audit.calls == []
 
   @pytest.mark.asyncio
+  async def test_caps_the_page_size_at_200(self, client: httpx.AsyncClient, audit: FakeAudit) -> None:
+    assert (await client.get("/audit-trail", params={"page_size": "201"})).status_code == 400
+    assert (await client.get("/audit-trail", params={"page_size": "200"})).status_code == 200
+
+  @pytest.mark.asyncio
   async def test_returns_audit_log_with_data_and_count_defaulting_pagination(self, client: httpx.AsyncClient, audit: FakeAudit) -> None:
     entries = [
       {"id": "1", "action": "INSERT", "table_name": "journal_entries", "created_at": "2024-01-01T00:00:00Z"},

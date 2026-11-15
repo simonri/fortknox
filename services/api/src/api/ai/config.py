@@ -55,6 +55,11 @@ def env_positive_int(name: str) -> int | None:
   return math.floor(parsed) if math.isfinite(parsed) and parsed > 0 else None
 
 
+def _or_default(value: int | None, default: int) -> int:
+  """`??`: only a missing value falls back."""
+  return default if value is None else value
+
+
 @dataclass(frozen=True, slots=True)
 class ResolvedAiConfig:
   provider: AiProvider
@@ -115,11 +120,11 @@ def read_ai_config() -> ResolvedAiConfig:
     base_url=_setting("AI_BASE_URL") if is_openai_compatible else None,
     api_key=_setting("AI_API_KEY") if is_openai_compatible else None,
     models=models,
-    extraction_max_tokens=env_positive_int("AI_EXTRACTION_MAX_TOKENS") or DEFAULT_EXTRACTION_MAX_TOKENS,
+    extraction_max_tokens=_or_default(env_positive_int("AI_EXTRACTION_MAX_TOKENS"), DEFAULT_EXTRACTION_MAX_TOKENS),
     vision=env_bool("AI_VISION", True),
     strict_json=env_bool("AI_STRICT_JSON", False),
     pdf_mode=pdf_mode,
-    pdf_max_pages=env_positive_int("AI_PDF_MAX_PAGES") or DEFAULT_PDF_MAX_PAGES,
+    pdf_max_pages=_or_default(env_positive_int("AI_PDF_MAX_PAGES"), DEFAULT_PDF_MAX_PAGES),
   )
 
 

@@ -291,7 +291,7 @@ src/app/api/assets/__tests__/id.test.ts,test,api,633,assets,assets.api.01,todo,
 src/app/api/assets/__tests__/opening-depreciation.test.ts,test,api,220,assets,assets.api.01,todo,
 src/app/api/assets/route.ts,route,api,137,assets,assets.api.01,todo,
 src/app/api/audit-trail/__tests__/audit-log.pg.test.ts,pg_test,api,37,platform,platform.api.01,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 2/2
-src/app/api/audit-trail/__tests__/route.test.ts,test,api,139,platform,platform.api.01,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 6/6
+src/app/api/audit-trail/__tests__/route.test.ts,test,api,139,platform,platform.api.01,done,"services/api/src/api/tests/platform/test_audit_trail.py; cases 6/6; the 401 body is FastAPI's {detail} until withRouteContext/requireAuth (platform.api.03, auth) give Accounted's {error: Unauthorized}"
 src/app/api/audit-trail/route.ts,route,api,30,platform,platform.api.01,done,services/api/src/api/audit/endpoints.py (GET /audit-trail); company context and getAuditLog are tenancy/bookkeeping stubs
 src/app/api/auth/email-hook/__tests__/route.test.ts,test,api,360,auth,auth.api.01,todo,
 src/app/api/auth/email-hook/route.ts,route,api,280,auth,auth.api.01,todo,
@@ -1148,7 +1148,7 @@ src/app/api/skills/route.ts,route,api,57,agent,agent.api.01,todo,
 src/app/api/skills/usage/__tests__/route.test.ts,test,api,45,agent,agent.api.01,todo,
 src/app/api/skills/usage/route.ts,route,api,8,agent,agent.api.01,todo,
 src/app/api/storage/[...path]/route.ts,route,api,271,platform,platform.api.01,done,services/api/src/api/storage/endpoints.py (GET/HEAD/PUT/OPTIONS /storage/{path}); path resolution helpers are bookkeeping stubs
-src/app/api/storage/__tests__/route.test.ts,test,api,352,platform,platform.api.01,done,services/api/src/api/tests/platform/test_storage_proxy.py; cases 17/17
+src/app/api/storage/__tests__/route.test.ts,test,api,352,platform,platform.api.01,done,"services/api/src/api/tests/platform/test_storage_proxy.py; cases 17/17; path resolution, mime check, key decode and body cap via test doubles until bookkeeping ports storage-proxy.ts (the upstream URL shape is the double's)"
 src/app/api/stripe/webhook/route.ts,route,api,58,billing,billing.api.01,todo,
 src/app/api/supplier-invoices/[id]/__tests__/route.put.test.ts,test,api,308,purchasing,purchasing.api.01,todo,
 src/app/api/supplier-invoices/[id]/__tests__/route.test.ts,test,api,283,purchasing,purchasing.api.01,todo,

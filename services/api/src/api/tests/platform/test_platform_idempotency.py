@@ -1,6 +1,7 @@
 """Port of src/lib/api/__tests__/idempotency.test.ts, against the migrated database instead of a Supabase mock."""
 
 from datetime import timedelta
+from uuid import uuid4
 
 import pytest
 from api.common.utils import utc_now
@@ -12,6 +13,7 @@ from api.idempotency import (
   hash_request,
   store_idempotency_response,
 )
+from api.idempotency import service as idempotency_service
 from api.models.platform import IdempotencyKey
 from api.tests.fixtures.pg import Seeded, scalar, seed_company
 from sqlalchemy import insert, select, update
@@ -107,12 +109,25 @@ class TestStoreIdempotencyResponse:
     )
 
   @pytest.mark.asyncio
-  async def test_swallows_duplicate_row_races(self, session: AsyncSession) -> None:
+  async def test_swallows_duplicate_row_races(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    warnings: list[str] = []
+    monkeypatch.setattr(idempotency_service.log, "warning", lambda message, **_: warnings.append(message))
     seeded = await seed_company(session)
     await store_idempotency_response(session, seeded.user_id, seeded.company_id, "key-1", "hash-1", "success", {})
-    # The second writer hits the unique index (23505): no error, and the transaction is still usable.
+    # The second writer hits the unique index (23505): silently OK, and the transaction is still usable.
     assert await store_idempotency_response(session, seeded.user_id, seeded.company_id, "key-1", "hash-1", "success", {}) is None
     assert await scalar(session, "SELECT count(*) FROM idempotency_keys WHERE key = 'key-1'") == 1
+    assert warnings == []
+
+  @pytest.mark.asyncio
+  async def test_logs_but_does_not_raise_any_other_persist_failure(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    warnings: list[str] = []
+    monkeypatch.setattr(idempotency_service.log, "warning", lambda message, **_: warnings.append(message))
+    seeded = await seed_company(session)
+    # An unknown user is a foreign-key refusal (23503), not a duplicate.
+    await store_idempotency_response(session, uuid4(), seeded.company_id, "key-1", "hash-1", "success", {})
+    assert warnings == ["[idempotency] failed to persist response"]
+    assert await scalar(session, "SELECT count(*) FROM idempotency_keys") == 0
 
 
 class TestCleanupExpiredIdempotencyKeys:

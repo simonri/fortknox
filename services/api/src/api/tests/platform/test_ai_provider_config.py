@@ -235,6 +235,10 @@ class TestReadAiConfig:
     assert read_ai_config().extraction_max_tokens == 8192
     monkeypatch.setattr(settings, "AI_EXTRACTION_MAX_TOKENS", "lots")
     assert read_ai_config().extraction_max_tokens == 8192
+    monkeypatch.setattr(settings, "AI_EXTRACTION_MAX_TOKENS", "-5")
+    assert read_ai_config().extraction_max_tokens == 8192
+    monkeypatch.setattr(settings, "AI_PDF_MAX_PAGES", "2.9")
+    assert read_ai_config().pdf_max_pages == 2
 
   def test_rasterizes_pdfs_by_default_on_openai_compatible_endpoints(self, monkeypatch: pytest.MonkeyPatch) -> None:
     byo(monkeypatch)
