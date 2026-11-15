@@ -13,7 +13,10 @@
 > | Supabase Auth emails, the GoTrue redirect allowlist (`/auth/callback**`, `/invite/**`) | Auth0 (PLAN §4.4): allowed callback URLs and the auth emails are configured in the Auth0 application; how a brand host is added there is the auth and tenancy ports' decision |
 > | Vercel deployment and project (`VERCEL_PROJECT_ID`, `*.vercel.app` previews) | the VPS compose project behind Traefik ([DEPLOYMENT.md](DEPLOYMENT.md)); there are no preview deployments, so the preview case of the backend guard has no Fortknox counterpart |
 > | `/api/mcp-oauth/authorize` and `src/lib/auth/oauth-allowlist.ts` | Auth0 dynamic client registration (PLAN §4.4); the consent page is Auth0's |
-> | the `gnubok_*`, `gnubok-*` identifiers in "Things you MUST NOT change" | unchanged in Fortknox too (PLAN §1 decision 2) |
+> | `gnubok_sk_`, `gnubok_inv_`, `gnubok_*` tool names in "Things you MUST NOT change" | unchanged in Fortknox (PLAN §1 decision 2) |
+> | `gnubok-company-id`, `gnubok-invite-token` cookies | the auth and tenancy ports decide; Fortknox takes the active company from `user_preferences.active_company_id` (PLAN §4.2), so the company cookie may have no counterpart |
+> | `gnubok-mcp` npm package, `GNUBOK_API_KEY`, `GNUBOK_URL` | the mcp module's port of `packages/gnubok-mcp` (mcp.package.01), not ported yet |
+> | `GNUBOK_URL=https://app.your-brand.se/api/extensions/ext/mcp-server/mcp` | Fortknox serves MCP at `https://api.<domain>/mcp` ([DEPLOYMENT.md](DEPLOYMENT.md)) |
 
 # Whitelabel fork checklist
 

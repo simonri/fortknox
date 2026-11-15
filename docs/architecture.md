@@ -51,10 +51,10 @@ Two smaller invariants that show up everywhere in the codebase:
 
 ## Multi-tenancy and security
 
-Users belong to companies through `company_members`, and every business table carries a `company_id`. Accounted enforced the boundary with Row Level Security; Fortknox has no RLS and enforces it in the application (PLAN §4.2), in layers:
+Users belong to companies through `company_members`, and every business table carries a `company_id`. Accounted enforced the boundary with Row Level Security; Fortknox has no RLS and enforces it in the application (PLAN §4.2), in layers. The transaction context and the `CompanyScoped` base are in `services/api/src/api/common/db/context.py` and `models/base.py`; `RequestContext`, the scoped-read hook, `unscoped()` and the permission checks are the tenancy module's and not on this branch yet:
 
-- **Request context**: `RequestContext` (a FastAPI dependency) resolves the authenticated user, the active company, the member's role, the actor type, the auth method, MFA level and scopes in one place. Routes never hand-roll their own auth.
-- **Scoped reads**: every model with a `company_id` inherits `CompanyScoped`, and a session hook adds the active company's filter to every ORM SELECT, UPDATE and DELETE. Cross-company work (crons, the byrå portfolio, team sync, sandbox cleanup) opts out explicitly with `unscoped(reason=...)`.
+- **Request context**: `RequestContext` (a FastAPI dependency, tenancy) resolves the authenticated user, the active company, the member's role, the actor type, the auth method, MFA level and scopes in one place. Routes never hand-roll their own auth.
+- **Scoped reads**: every model with a `company_id` inherits `CompanyScoped`, and a session hook (tenancy) adds the active company's filter to every ORM SELECT, UPDATE and DELETE. Cross-company work (crons, the byrå portfolio, team sync, sandbox cleanup) opts out explicitly with `unscoped(reason=...)`.
 - **Explicit filtering**: repositories still filter by `company_id` in code, as defense in depth, mirroring Accounted.
 - **Permission checks**: Accounted's role conditions in RLS policies become service-level checks (owner/admin-only writes, team-consultant access, viewer read-only), owned by the tenancy module.
 - **Transaction context**: every transaction sets `app.user_id`, `app.company_id`, `app.actor_type` and `app.actor_label` with `SET LOCAL`, so audit and integrity triggers see the actor (`app.current_user_id()` and friends replace `auth.uid()`).
@@ -77,7 +77,7 @@ The project is AGPL-3.0; see [LICENSE](../LICENSE) and [NOTICE](../NOTICE).
 The bookkeeping engine is exposed as an MCP (Model Context Protocol) server, so AI agents can operate the ledger: list and categorize transactions, draft vouchers, reconcile periods, generate reports and declarations. The server lives in `services/api/src/api/mcp/`; the tools are ported by the mcp and agent modules.
 
 - Tool names keep Accounted's `gnubok_*` names and the `accounted_*` aliases, and API keys keep the `gnubok_sk_` prefix (PLAN §1 decision 2), because the skills, the Claude plugin, the CLI and the npm bridges reference them.
-- Authentication uses scoped API keys (stored as SHA-256 hashes, rate limited per key), or OAuth 2.1 through Auth0 dynamic client registration for Claude and other connectors. The API serves the `.well-known` discovery documents and points them at Auth0.
+- Authentication uses scoped API keys (stored as SHA-256 hashes, rate limited per key), or OAuth 2.1 through Auth0 dynamic client registration for Claude and other connectors. The API is to serve the `.well-known` discovery documents pointing at Auth0 (the mcp and auth ports; not on this branch yet).
 - Posting operations are staged: an agent proposes an operation, and a human approves it before anything is committed to the journal.
 
 ## Events
