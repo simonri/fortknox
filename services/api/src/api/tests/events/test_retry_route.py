@@ -1,0 +1,245 @@
+"""Port of src/app/api/v1/webhook-deliveries/[id]/retry/__tests__/route.test.ts.
+
+The handler (`retry_delivery`) runs behind public_api's withApiV1 port, still a stub (run_v1). The TS ran the real
+wrapper with validateApiKey mocked; here the handler gets a v1 route context double whose company gate answers as the
+wrapper's would, the v1 envelope helpers are replaced by an equivalent (`{error: {code, details}}` at the registry's
+status), and the rows are real. The cases about the wrapper's own decisions (the key allowlist matching, read-only and
+viewer refusals, the 401) run through the mounted route and wait for the wrapper (needs_stub).
+"""
+
+from dataclasses import dataclass, field
+from typing import Any
+from uuid import UUID, uuid4
+
+import pytest
+from api.common.errors import entry_for
+from api.common.logger import create_logger
+from api.public_v1 import service as public_v1
+from api.tests.events.conftest import Tenant, delivery_row, insert_delivery, insert_webhook
+from api.webhooks import dispatch_kick, endpoints
+from api.webhooks import service as url_guard
+from api.webhooks.service import WebhookUrlValidationError, WebhookUrlValidationOk
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.responses import Response
+
+
+@dataclass
+class Ctx:
+  session: AsyncSession
+  scopes: list[str] = field(default_factory=lambda: ["webhooks:manage"])
+  denied_companies: set[UUID] = field(default_factory=set)
+  request_id: str = "req_test"
+  user_id: UUID = field(default_factory=uuid4)
+  api_key_id: UUID | None = None
+  log: Any = field(default_factory=lambda: create_logger("test"))
+  checked: list[UUID] = field(default_factory=list)
+
+  async def check_company_access(self, company_id: UUID) -> Response | None:
+    self.checked.append(company_id)
+    if company_id in self.denied_companies:
+      return JSONResponse({"error": {"code": "NOT_FOUND"}}, status_code=404)
+    return None
+
+
+def _envelope(code: str, details: Any = None, status: int | None = None) -> JSONResponse:
+  error: dict[str, Any] = {"code": code}
+  if details is not None:
+    error["details"] = details
+  return JSONResponse({"error": error}, status_code=status or entry_for(code).http_status)
+
+
+@pytest.fixture
+def v1(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+  state: dict[str, Any] = {"kicks": 0, "url_checks": []}
+
+  async def from_code(code: str, log: Any, *, request_id: str, details: Any = None, status: int | None = None) -> Response:
+    return _envelope(code, details, status)
+
+  async def from_error(err: Any, log: Any, *, request_id: str, details: Any = None, status: int | None = None) -> Response:
+    return _envelope("INTERNAL_ERROR", {"reason": str(err)}, status)
+
+  def ok(data: Any, *, request_id: str) -> Response:
+    return JSONResponse({"data": data, "meta": {"request_id": request_id, "api_version": public_v1.API_V1_VERSION}})
+
+  async def guard(url: str, opts: Any = None) -> Any:
+    state["url_checks"].append(url)
+    return state.get("url_result", WebhookUrlValidationOk(hostname="example.com", resolved_addresses=["203.0.113.42"]))
+
+  def kick() -> None:
+    state["kicks"] += 1
+
+  from api.auth import service as auth_service
+
+  # api-keys.ts hasScope: keyScopes.includes(required).
+  monkeypatch.setattr(auth_service, "has_scope", lambda scopes, required: required in scopes)
+  monkeypatch.setattr(public_v1, "v1_error_response_from_code", from_code)
+  monkeypatch.setattr(public_v1, "v1_error_response", from_error)
+  monkeypatch.setattr(public_v1, "ok", ok)
+  monkeypatch.setattr(url_guard, "validate_webhook_url", guard)
+  monkeypatch.setattr(dispatch_kick, "kick_webhook_dispatch", kick)
+  return state
+
+
+async def dead_delivery(session: AsyncSession, tenant: Tenant, *, event_type: str = "invoice.paid", status: str = "dead", **webhook: Any) -> tuple[UUID, UUID]:
+  webhook_id = await insert_webhook(session, tenant.company_id, url="https://example.com/hooks", **webhook)
+  delivery_id = await insert_delivery(session, tenant.company_id, webhook_id, status=status, event_type=event_type, payload={"invoice_id": "inv_x", "userId": "u-1"})
+  return webhook_id, delivery_id
+
+
+async def deliveries(session: AsyncSession, webhook_id: UUID) -> list[Any]:
+  return (await session.execute(text("SELECT * FROM webhook_deliveries WHERE webhook_id = :w ORDER BY created_at, id"), {"w": webhook_id})).all()
+
+
+class TestRetry:
+  @pytest.mark.asyncio
+  async def test_re_enqueues_a_dead_delivery_as_a_fresh_pending_row(self, session: AsyncSession, tenant: Tenant, v1: dict[str, Any]) -> None:
+    webhook_id, delivery_id = await dead_delivery(session, tenant)
+    ctx = Ctx(session)
+    response = await endpoints.retry_delivery(ctx, str(delivery_id))
+    assert response.status_code == 200
+    import json
+
+    body = json.loads(response.body)
+    assert body["data"]["status"] == "pending"
+    new_id = UUID(body["data"]["webhook_delivery_id"])
+    row = await delivery_row(session, new_id)
+    # Same webhook and event, minimised payload, pending, correlated to the :retry call; the dead row is untouched.
+    assert (row.webhook_id, row.company_id, row.event_type, row.status, row.request_id, row.api_version) == (
+      webhook_id,
+      tenant.company_id,
+      "invoice.paid",
+      "pending",
+      "req_test",
+      "2026-05-12",
+    )
+    assert row.payload == {"invoice_id": "inv_x"}
+    assert (await delivery_row(session, delivery_id)).status == "dead"
+    assert ctx.checked == [tenant.company_id]
+    assert v1["kicks"] == 1 and v1["url_checks"] == ["https://example.com/hooks"]
+
+  @pytest.mark.asyncio
+  async def test_requires_payroll_read_for_salary_run_and_agi_retries(self, session: AsyncSession, tenant: Tenant, v1: dict[str, Any]) -> None:
+    import json
+
+    webhook_id, delivery_id = await dead_delivery(session, tenant, event_type="salary_run.booked")
+    response = await endpoints.retry_delivery(Ctx(session), str(delivery_id))
+    body = json.loads(response.body)
+    assert response.status_code == 403
+    assert body["error"]["code"] == "INSUFFICIENT_SCOPE" and body["error"]["details"]["required_scope"] == "payroll:read"
+    assert len(await deliveries(session, webhook_id)) == 1
+    # With payroll:read the replay goes through.
+    assert (await endpoints.retry_delivery(Ctx(session, scopes=["webhooks:manage", "payroll:read"]), str(delivery_id))).status_code == 200
+
+  @pytest.mark.asyncio
+  async def test_refuses_to_retry_a_live_delivery(self, session: AsyncSession, tenant: Tenant, v1: dict[str, Any]) -> None:
+    import json
+
+    _, delivery_id = await dead_delivery(session, tenant, status="failed")
+    response = await endpoints.retry_delivery(Ctx(session), str(delivery_id))
+    body = json.loads(response.body)
+    assert response.status_code == 400 and body["error"]["code"] == "VALIDATION_ERROR"
+    assert body["error"]["details"]["message"] == "Only dead or delivered deliveries can be retried (current: failed)."
+
+  @pytest.mark.asyncio
+  async def test_retries_a_delivered_delivery(self, session: AsyncSession, tenant: Tenant, v1: dict[str, Any]) -> None:
+    _, delivery_id = await dead_delivery(session, tenant, status="delivered")
+    assert (await endpoints.retry_delivery(Ctx(session), str(delivery_id))).status_code == 200
+
+  @pytest.mark.asyncio
+  async def test_returns_404_when_the_caller_may_not_reach_the_delivery_company_and_enqueues_nothing(
+    self, session: AsyncSession, tenant: Tenant, v1: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    webhook_id, delivery_id = await dead_delivery(session, tenant)
+    queried: list[str] = []
+    original = session.execute
+
+    async def execute(statement: Any, params: Any = None, **kw: Any) -> Any:
+      queried.append(str(statement))
+      return await original(statement, params, **kw)
+
+    monkeypatch.setattr(session, "execute", execute)
+    response = await endpoints.retry_delivery(Ctx(session, denied_companies={tenant.company_id}), str(delivery_id))
+    monkeypatch.undo()
+    assert response.status_code == 404
+    assert not any("FROM webhooks" in q for q in queried)
+    assert len(await deliveries(session, webhook_id)) == 1 and v1["kicks"] == 0
+
+  @pytest.mark.asyncio
+  async def test_refuses_to_retry_against_a_disabled_webhook(self, session: AsyncSession, tenant: Tenant, v1: dict[str, Any]) -> None:
+    import json
+
+    webhook_id, delivery_id = await dead_delivery(session, tenant)
+    await session.execute(text("UPDATE webhooks SET active = false, disabled_at = now() WHERE id = :id"), {"id": webhook_id})
+    response = await endpoints.retry_delivery(Ctx(session), str(delivery_id))
+    assert response.status_code == 400 and json.loads(response.body)["error"]["details"]["field"] == "webhook.active"
+
+  @pytest.mark.asyncio
+  async def test_refuses_to_retry_when_the_webhook_url_fails_the_ssrf_re_check(self, session: AsyncSession, tenant: Tenant, v1: dict[str, Any]) -> None:
+    import json
+
+    v1["url_result"] = WebhookUrlValidationError("private_address", "10.0.0.1 is private")
+    _, delivery_id = await dead_delivery(session, tenant)
+    response = await endpoints.retry_delivery(Ctx(session), str(delivery_id))
+    body = json.loads(response.body)
+    assert response.status_code == 400 and body["error"]["code"] == "VALIDATION_ERROR"
+    assert body["error"]["details"] == {"field": "webhook.webhook_url", "reason": "private_address", "message": "10.0.0.1 is private"}
+
+  @pytest.mark.asyncio
+  async def test_refuses_an_unverified_endpoint_with_webhook_not_verified(self, session: AsyncSession, tenant: Tenant, v1: dict[str, Any]) -> None:
+    import json
+
+    _, delivery_id = await dead_delivery(session, tenant, verified=False)
+    response = await endpoints.retry_delivery(Ctx(session), str(delivery_id))
+    body = json.loads(response.body)
+    assert body["error"]["code"] == "WEBHOOK_NOT_VERIFIED" and body["error"]["details"] == {"verification_status": "pending"}
+    assert response.status_code == 409
+
+  @pytest.mark.asyncio
+  async def test_returns_404_when_the_delivery_does_not_exist(self, session: AsyncSession, tenant: Tenant, v1: dict[str, Any]) -> None:
+    assert (await endpoints.retry_delivery(Ctx(session), str(uuid4()))).status_code == 404
+
+  @pytest.mark.asyncio
+  async def test_returns_404_when_the_original_webhook_has_been_deleted(self, session: AsyncSession, tenant: Tenant, v1: dict[str, Any]) -> None:
+    webhook_id, delivery_id = await dead_delivery(session, tenant)
+    # Deleted, or re-registered to another company, between the delivery's death and the retry: the lookup scoped to
+    # the delivery's company finds nothing.
+    from api.tests.fixtures.pg import insert_company
+
+    other = await insert_company(session, tenant.user_id)
+    await session.execute(text("UPDATE webhooks SET company_id = :c WHERE id = :id"), {"c": other, "id": webhook_id})
+    assert (await endpoints.retry_delivery(Ctx(session), str(delivery_id))).status_code == 404
+
+  def test_the_endpoint_registers_the_webhooks_manage_scope(self) -> None:
+    assert endpoints.RETRY_ENDPOINT["scope"] == "webhooks:manage"
+    assert endpoints.RETRY_ENDPOINT["path"] == "/api/v1/webhook-deliveries/:id/retry"
+
+
+STUB = "api.public_v1.service.run_v1"
+
+
+@pytest.mark.needs_stub(STUB)
+class TestPerKeyCompanyAccess:
+  """Through the mounted route and the wrapper's company gate (src/lib/api/v1/with-api-v1.ts)."""
+
+  @pytest.mark.asyncio
+  async def test_retries_a_delivery_of_a_company_inside_the_key_allowlist_case_insensitive(self, client: Any) -> None:
+    raise AssertionError("ported with the wrapper: allowedCompanyIds [other, COMPANY.upper()] -> 200 and one insert")
+
+  @pytest.mark.asyncio
+  async def test_retries_for_a_key_without_an_allowlist(self, client: Any) -> None:
+    raise AssertionError("ported with the wrapper: allowedCompanyIds null -> 200")
+
+  @pytest.mark.asyncio
+  async def test_refuses_a_key_with_read_only_access_with_403_connection_read_only(self, client: Any) -> None:
+    raise AssertionError("ported with the wrapper: readOnlyCompanyIds [COMPANY] -> 403 FORBIDDEN details.code CONNECTION_READ_ONLY")
+
+  @pytest.mark.asyncio
+  async def test_refuses_a_viewer_membership_with_403_role_read_only(self, client: Any) -> None:
+    raise AssertionError("ported with the wrapper: role viewer -> 403 FORBIDDEN details.code ROLE_READ_ONLY")
+
+  @pytest.mark.asyncio
+  async def test_returns_401_without_a_bearer_token(self, client: Any) -> None:
+    response = await client.post(f"/api/v1/webhook-deliveries/{uuid4()}/retry")
+    assert response.status_code == 401
