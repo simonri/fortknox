@@ -21,7 +21,7 @@ import re
 import types
 from collections.abc import Callable, Sequence
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cache
 from typing import Annotated, Any, ClassVar, Literal, NoReturn, Union, get_args, get_origin
 
@@ -53,9 +53,15 @@ _ZOD_CODES = {"invalid_type", "too_small", "too_big", "invalid_format", "invalid
 
 @dataclass(frozen=True, slots=True)
 class ZodIssue:
+  """One Zod issue. `params` carries the issue's other fields, as Zod 4 names them, for readers that render their
+  own message (lib/errors/refusal.ts swedishReason): `expected` (invalid_type), `minimum`/`maximum`, `inclusive` and
+  `origin` (too_small/too_big), `values` (invalid_value), `format` (invalid_format) and `keys` (unrecognized_keys).
+  It is not part of the issue's equality: Zod's code, path and message are what the parity tests compare."""
+
   code: str
   path: Path
   message: str
+  params: dict[str, Any] = field(default_factory=dict, compare=False)
 
 
 class ZodValidationError(Exception):
@@ -77,10 +83,10 @@ class SafeParseResult[T]:
   error: ZodValidationError | None = None
 
 
-def zod_issue(code: str, message: str, *, path: Sequence[str | int] = ()) -> PydanticCustomError:
+def zod_issue(code: str, message: str, *, path: Sequence[str | int] = (), **params: Any) -> PydanticCustomError:
   """A validation failure carrying Zod's code and message (ctx.addIssue). `path` is relative to where it is raised
-  (a model validator uses it for `path: ['field']`)."""
-  return PydanticCustomError(code, message, {"zod_path": list(path)})
+  (a model validator uses it for `path: ['field']`); `params` are the issue's other fields (ZodIssue.params)."""
+  return PydanticCustomError(code, message, {"zod_path": list(path), "zod_params": params})
 
 
 class ZodModel(BaseModel):
@@ -561,7 +567,7 @@ def _integral(value: Any) -> Any:
 def _finite(value: float) -> float:
   # JSON has no NaN/Infinity, but json.loads accepts them; z.number() refuses both.
   if not math.isfinite(value):
-    raise zod_issue("invalid_type", "Invalid input: expected number, received number")
+    raise zod_issue("invalid_type", "Invalid input: expected number, received number", expected="number")
   return value
 
 
@@ -603,15 +609,15 @@ def _js_string_of(value: Any) -> str:
 # Infinity". The pinned version is the oracle.
 def _not_nan(value: float) -> float:
   if math.isnan(value):
-    raise zod_issue("invalid_type", "Invalid input: expected number, received NaN")
+    raise zod_issue("invalid_type", "Invalid input: expected number, received NaN", expected="number")
   if math.isinf(value):
-    raise zod_issue("invalid_type", "Invalid input: expected number, received number")
+    raise zod_issue("invalid_type", "Invalid input: expected number, received number", expected="number")
   return value
 
 
 def _js_int(value: float) -> int:
   if not value.is_integer():
-    raise zod_issue("invalid_type", "Invalid input: expected int, received number")
+    raise zod_issue("invalid_type", "Invalid input: expected int, received number", expected="int")
   return int(value)
 
 
@@ -623,9 +629,9 @@ def _unsafe_int(value: float, message: str | None = None) -> None:
   too_big/too_small with origin int, so the field's own .min/.max still report after it. An exact Python int above
   2**53 is one JS would have rounded to an unsafe number too."""
   if value > MAX_SAFE_INTEGER:
-    raise zod_issue("too_big", message or f"Too big: expected int to be <={MAX_SAFE_INTEGER}")
+    raise zod_issue("too_big", message or f"Too big: expected int to be <={MAX_SAFE_INTEGER}", maximum=MAX_SAFE_INTEGER, inclusive=True, origin="int")
   if value < -MAX_SAFE_INTEGER:
-    raise zod_issue("too_small", message or f"Too small: expected int to be >={-MAX_SAFE_INTEGER}")
+    raise zod_issue("too_small", message or f"Too small: expected int to be >={-MAX_SAFE_INTEGER}", minimum=-MAX_SAFE_INTEGER, inclusive=True, origin="int")
 
 
 def _safe_int(value: Any) -> Any:
@@ -692,7 +698,7 @@ def min_len(n: int, message: str | None = None) -> AfterValidator:
 
   def check(value: Any) -> Any:
     if _utf16_len(value) < n:
-      raise zod_issue("too_small", message or _too_small(n, True, value))
+      raise zod_issue("too_small", message or _too_small(n, True, value), minimum=n, inclusive=True, origin=_kind(value))
     return value
 
   return _check(check, length=True)
@@ -701,7 +707,7 @@ def min_len(n: int, message: str | None = None) -> AfterValidator:
 def max_len(n: int, message: str | None = None) -> AfterValidator:
   def check(value: Any) -> Any:
     if _utf16_len(value) > n:
-      raise zod_issue("too_big", message or _too_big(n, True, value))
+      raise zod_issue("too_big", message or _too_big(n, True, value), maximum=n, inclusive=True, origin=_kind(value))
     return value
 
   return _check(check, length=True)
@@ -711,9 +717,9 @@ def length(n: int, message: str | None = None) -> AfterValidator:
   def check(value: Any) -> Any:
     size = _utf16_len(value)
     if size > n:
-      raise zod_issue("too_big", message or _too_big(n, True, value))
+      raise zod_issue("too_big", message or _too_big(n, True, value), maximum=n, inclusive=True, origin=_kind(value))
     if size < n:
-      raise zod_issue("too_small", message or _too_small(n, True, value))
+      raise zod_issue("too_small", message or _too_small(n, True, value), minimum=n, inclusive=True, origin=_kind(value))
     return value
 
   return _check(check, length=True)
@@ -724,7 +730,7 @@ def gte(n: float, message: str | None = None) -> AfterValidator:
 
   def check(value: Any) -> Any:
     if value < n:
-      raise zod_issue("too_small", message or _too_small(n, True, value))
+      raise zod_issue("too_small", message or _too_small(n, True, value), minimum=n, inclusive=True, origin="number")
     return value
 
   return _check(check)
@@ -735,7 +741,7 @@ def gt(n: float, message: str | None = None) -> AfterValidator:
 
   def check(value: Any) -> Any:
     if value <= n:
-      raise zod_issue("too_small", message or _too_small(n, False, value))
+      raise zod_issue("too_small", message or _too_small(n, False, value), minimum=n, inclusive=False, origin="number")
     return value
 
   return _check(check)
@@ -744,7 +750,7 @@ def gt(n: float, message: str | None = None) -> AfterValidator:
 def lte(n: float, message: str | None = None) -> AfterValidator:
   def check(value: Any) -> Any:
     if value > n:
-      raise zod_issue("too_big", message or _too_big(n, True, value))
+      raise zod_issue("too_big", message or _too_big(n, True, value), maximum=n, inclusive=True, origin="number")
     return value
 
   return _check(check)
@@ -753,7 +759,7 @@ def lte(n: float, message: str | None = None) -> AfterValidator:
 def lt(n: float, message: str | None = None) -> AfterValidator:
   def check(value: Any) -> Any:
     if value >= n:
-      raise zod_issue("too_big", message or _too_big(n, False, value))
+      raise zod_issue("too_big", message or _too_big(n, False, value), maximum=n, inclusive=False, origin="number")
     return value
 
   return _check(check)
@@ -764,7 +770,7 @@ def int_check(message: str | None = None) -> AfterValidator:
 
   def check(value: Any) -> Any:
     if isinstance(value, float) and not value.is_integer():
-      raise zod_issue("invalid_type", message or "Invalid input: expected int, received number")
+      raise zod_issue("invalid_type", message or "Invalid input: expected int, received number", expected="int")
     # The safe-integer range of the same check: its issue takes the check's own message too.
     _unsafe_int(value, message)
     return int(value) if isinstance(value, float) else value
@@ -848,7 +854,7 @@ def regex(pattern: str, message: str | None = None, *, ignore_case: bool = False
 
   def check(value: str) -> str:
     if not compiled.search(value):
-      raise zod_issue("invalid_format", message or f"Invalid string: must match pattern /{pattern}/")
+      raise zod_issue("invalid_format", message or f"Invalid string: must match pattern /{pattern}/", format="regex")
     return value
 
   return _check(check)
@@ -896,7 +902,7 @@ def uuid(message: str | None = None) -> AfterValidator:
 
   def check(value: str) -> str:
     if not _UUID_RE.match(value):
-      raise zod_issue("invalid_format", message or "Invalid UUID")
+      raise zod_issue("invalid_format", message or "Invalid UUID", format="uuid")
     return value
 
   return _check(check)
@@ -905,7 +911,7 @@ def uuid(message: str | None = None) -> AfterValidator:
 def guid(message: str | None = None) -> AfterValidator:
   def check(value: str) -> str:
     if not _GUID_RE.match(value):
-      raise zod_issue("invalid_format", message or "Invalid GUID")
+      raise zod_issue("invalid_format", message or "Invalid GUID", format="guid")
     return value
 
   return _check(check)
@@ -916,7 +922,7 @@ def email(message: str | None = None) -> AfterValidator:
 
   def check(value: str) -> str:
     if not _EMAIL_RE.match(value):
-      raise zod_issue("invalid_format", message or "Invalid email address")
+      raise zod_issue("invalid_format", message or "Invalid email address", format="email")
     return value
 
   return _check(check)
@@ -928,7 +934,7 @@ def url(message: str | None = None) -> AfterValidator:
 
   def check(value: str) -> str:
     if not url_parses(js_trim(value)):
-      raise zod_issue("invalid_format", message or "Invalid URL")
+      raise zod_issue("invalid_format", message or "Invalid URL", format="url")
     return value
 
   return _check(check)
@@ -1145,7 +1151,7 @@ def issues_of(error: ValidationError, schema: Any = None) -> list[ZodIssue]:
     one_of = next((m for m in meta if isinstance(m, OneOf)), None)
     if one_of is not None and (kind == "missing" or kind in _TYPE_NAMES or kind in ("literal_error", "enum")):
       # A union/enum/literal's own `error` covers a missing key and a wrong type too.
-      out.append(ZodIssue(one_of.code, loc, one_of.message))
+      out.append(ZodIssue(one_of.code, loc, one_of.message, {"values": list(one_of.options)} if one_of.code == "invalid_value" else {}))
       continue
     if (kind == "missing" or kind in _TYPE_NAMES) and any(_is_union_branch(m) for m in meta):
       out.append(ZodIssue("invalid_union", loc, "Invalid input"))
@@ -1157,56 +1163,70 @@ def issues_of(error: ValidationError, schema: Any = None) -> list[ZodIssue]:
       out.append(ZodIssue("invalid_union", [*loc, discriminator], "Invalid discriminator value. Expected " + " | ".join(tags)))
       continue
     if kind in _ZOD_CODES:
-      out.append(ZodIssue(kind, [*loc, *ctx.get("zod_path", [])], err["msg"]))
+      out.append(ZodIssue(kind, [*loc, *ctx.get("zod_path", [])], err["msg"], dict(ctx.get("zod_params") or {})))
       continue
     if kind == "missing" and any(isinstance(m, BeforeValidator) and m.func is _coerce_number for m in meta):
       # z.coerce.number() of a missing key is Number(undefined): NaN.
-      out.append(ZodIssue("invalid_type", loc, "Invalid input: expected number, received NaN"))
+      out.append(ZodIssue("invalid_type", loc, "Invalid input: expected number, received NaN", {"expected": "number"}))
       continue
     if kind == "missing":
       expected = _expected_name(tp) if tp is not None else "unknown"
       if expected == "literal":
         values = _literal_values(tp) or []
-        out.append(ZodIssue("invalid_value", loc, type_message or _options_message(values)))
+        out.append(ZodIssue("invalid_value", loc, type_message or _options_message(values), {"values": values}))
       else:
-        out.append(ZodIssue("invalid_type", loc, type_message or f"Invalid input: expected {expected}, received undefined"))
+        out.append(ZodIssue("invalid_type", loc, type_message or f"Invalid input: expected {expected}, received undefined", {"expected": expected}))
       continue
     if kind == "int_type" and isinstance(err.get("input"), float):
       # A fraction for z.number().int(): the number passed its type, .int() failed (and aborted).
-      out.append(ZodIssue("invalid_type", loc, type_message or "Invalid input: expected int, received number"))
+      out.append(ZodIssue("invalid_type", loc, type_message or "Invalid input: expected int, received number", {"expected": "int"}))
       continue
     if kind in _TYPE_NAMES or kind in ("int_from_float", "int_parsing", "float_parsing", "bool_parsing", "string_sub_type"):
       expected = _TYPE_NAMES.get(kind, "int" if kind == "int_from_float" else "number" if kind.startswith(("int", "float")) else "boolean")
       if expected in ("object", "record") and tp is not None and _expected_name(tp) != "unknown":
         expected = _expected_name(tp)
-      out.append(ZodIssue("invalid_type", loc, type_message or f"Invalid input: expected {expected}, received {_received(err.get('input'))}"))
+      out.append(
+        ZodIssue("invalid_type", loc, type_message or f"Invalid input: expected {expected}, received {_received(err.get('input'))}", {"expected": expected})
+      )
       continue
     if kind in ("literal_error", "enum"):
       values = (_literal_values(tp) if tp is not None else None) or []
-      out.append(ZodIssue("invalid_value", loc, type_message or _options_message(values)))
+      out.append(ZodIssue("invalid_value", loc, type_message or _options_message(values), {"values": values}))
       continue
     # The issue's kind comes from the pydantic error type, never from the raw input: a coerced number arrives as
     # the query string it was coerced from.
     if kind in ("string_too_short", "too_short"):
-      out.append(ZodIssue("too_small", loc, _too_small(ctx.get("min_length", 0), True, "" if kind.startswith("string") else _collection(err.get("input")))))
+      sample = "" if kind.startswith("string") else _collection(err.get("input"))
+      minimum = ctx.get("min_length", 0)
+      out.append(ZodIssue("too_small", loc, _too_small(minimum, True, sample), {"minimum": minimum, "inclusive": True, "origin": _kind(sample)}))
       continue
     if kind in ("string_too_long", "too_long"):
-      out.append(ZodIssue("too_big", loc, _too_big(ctx.get("max_length", 0), True, "" if kind.startswith("string") else _collection(err.get("input")))))
+      sample = "" if kind.startswith("string") else _collection(err.get("input"))
+      maximum = ctx.get("max_length", 0)
+      out.append(ZodIssue("too_big", loc, _too_big(maximum, True, sample), {"maximum": maximum, "inclusive": True, "origin": _kind(sample)}))
       continue
     if kind in ("greater_than", "greater_than_equal"):
-      out.append(ZodIssue("too_small", loc, _too_small(ctx.get("gt", ctx.get("ge", 0)), kind.endswith("equal"), 0)))
+      minimum = ctx.get("gt", ctx.get("ge", 0))
+      out.append(
+        ZodIssue(
+          "too_small", loc, _too_small(minimum, kind.endswith("equal"), 0), {"minimum": minimum, "inclusive": kind.endswith("equal"), "origin": "number"}
+        )
+      )
       continue
     if kind in ("less_than", "less_than_equal"):
-      out.append(ZodIssue("too_big", loc, _too_big(ctx.get("lt", ctx.get("le", 0)), kind.endswith("equal"), 0)))
+      maximum = ctx.get("lt", ctx.get("le", 0))
+      out.append(
+        ZodIssue("too_big", loc, _too_big(maximum, kind.endswith("equal"), 0), {"maximum": maximum, "inclusive": kind.endswith("equal"), "origin": "number"})
+      )
       continue
     if kind == "string_pattern_mismatch":
-      out.append(ZodIssue("invalid_format", loc, f"Invalid string: must match pattern /{ctx.get('pattern', '')}/"))
+      out.append(ZodIssue("invalid_format", loc, f"Invalid string: must match pattern /{ctx.get('pattern', '')}/", {"format": "regex"}))
       continue
     if kind == "multiple_of":
       out.append(ZodIssue("not_multiple_of", loc, f"Invalid number: must be a multiple of {ctx.get('multiple_of')}"))
       continue
     if kind == "extra_forbidden":
-      out.append(ZodIssue("unrecognized_keys", loc[:-1], f'Unrecognized key: "{loc[-1]}"'))
+      out.append(ZodIssue("unrecognized_keys", loc[:-1], f'Unrecognized key: "{loc[-1]}"', {"keys": [loc[-1]]}))
       continue
     if kind in ("value_error", "assertion_error"):
       message = str(ctx.get("error") or err["msg"]).removeprefix("Value error, ").removeprefix("Assertion failed, ")

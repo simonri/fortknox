@@ -137,3 +137,14 @@ class InvoicePaymentRow:
 def build_invoice_payment_rows(*, company: Mapping[str, Any], invoice: Mapping[str, Any], lang: Literal["sv", "en"]) -> list[InvoicePaymentRow]:
   """The PDF payment box's rows (same order, budget and labels), shared with the invoice and reminder mails."""
   raise PortStub("src/lib/invoices/payment-rows.ts:buildInvoicePaymentRows")
+
+
+def is_invoice_payment_account_currency(value: Any) -> bool:
+  """Whether `value` is a currency an invoice payment account can be held in (INVOICE_PAYMENT_ACCOUNT_CURRENCIES)."""
+  raise PortStub("src/lib/invoices/payment-accounts.ts:isInvoicePaymentAccountCurrency")
+
+
+def describe_missing_invoice_payment_account(currency: str) -> dict[str, str]:
+  """{"sv", "en"}: what is missing for an invoice in `currency` (bankgiro/plusgiro/Swish for SEK, an IBAN account
+  for a foreign currency)."""
+  raise PortStub("src/lib/invoices/payment-accounts.ts:describeMissingInvoicePaymentAccount")

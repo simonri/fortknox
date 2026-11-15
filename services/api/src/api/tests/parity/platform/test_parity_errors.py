@@ -1,0 +1,113 @@
+"""The lib/errors port against Node (fixtures from docs/port/tools/parity/record_platform_errors.py): the Swedish-text
+heuristics over every registry message and generated text, getErrorMessage and getStructuredError over every
+registered code in each envelope shape plus database errors, route bodies and thrown errors, foreignKeyRefusal, and
+the bank-connection callback messages.
+
+A recorded `{"$error": message, ...props}` is a thrown Error with own props; here it is an exception with those
+attributes. The recording carries Accounted's branding: expected strings are rebranded as error_registry.py was.
+"""
+
+import re
+from collections.abc import Callable
+from decimal import Decimal
+from typing import Any
+
+from api.common.error_messages import (
+  classify_bank_connection_denial,
+  get_bank_connection_error_message,
+  get_error_message,
+  is_swedish_user_message,
+  looks_like_user_facing_swedish,
+)
+from api.common.errors import get_structured_error
+from api.common.foreign_key_refusal import foreign_key_refusal
+from api.common.js_error import error_with
+
+
+def _rebrand(value: Any) -> Any:
+  if isinstance(value, str):
+    return re.sub(r"Accounted(?!://)", "Fortknox", value)
+  if isinstance(value, dict):
+    return {k: _rebrand(v) for k, v in value.items()}
+  if isinstance(value, list):
+    return [_rebrand(v) for v in value]
+  return value
+
+
+def _revive(value: Any) -> Any:
+  if isinstance(value, dict) and "$error" in value:
+    props = {k: v for k, v in value.items() if k != "$error"}
+    return error_with(str(value["$error"]), **props)
+  return value
+
+
+def _options(raw: dict[str, Any]) -> dict[str, Any]:
+  out: dict[str, Any] = {}
+  if "context" in raw:
+    out["context"] = raw["context"]
+  if "statusCode" in raw:
+    out["status_code"] = int(raw["statusCode"])
+  if "locale" in raw:
+    out["locale"] = raw["locale"]
+  return out
+
+
+def _check(fixture: Any, fn: Callable[..., Any], assert_parity: Any) -> None:
+  fixture.cases[:] = [type(c)(args=c.args, result=_rebrand(c.result)) for c in fixture.cases]
+  assert_parity(fn, fixture)
+
+
+def test_swedish_heuristics_match_ts(parity_fixture, assert_parity) -> None:
+  fixture = parity_fixture("platform/errors_swedish.expected.json.gz")
+  assert len(fixture.cases) == 5048
+  assert_parity(lambda text: {"user": is_swedish_user_message(text), "looks": looks_like_user_facing_swedish(text)}, fixture)
+
+
+def test_get_error_message_matches_ts(parity_fixture, assert_parity) -> None:
+  fixture = parity_fixture("platform/errors_message.expected.json.gz")
+  assert len(fixture.cases) == 9785
+
+  def call(value: Any, options: dict[str, Any]) -> str:
+    if isinstance(value, Decimal):
+      value = int(value)
+    return get_error_message(_revive(value), **_options(options))
+
+  _check(fixture, call, assert_parity)
+
+
+def test_get_structured_error_matches_ts(parity_fixture, assert_parity) -> None:
+  fixture = parity_fixture("platform/errors_structured.expected.json.gz")
+  assert len(fixture.cases) == 6545
+  _check(fixture, lambda value: get_structured_error(_revive(value)).to_dict(), assert_parity)
+
+
+def test_foreign_key_refusal_matches_ts(parity_fixture, assert_parity) -> None:
+  fixture = parity_fixture("platform/errors_fk_refusal.expected.json.gz")
+  assert len(fixture.cases) == 77
+
+  def call(value: Any) -> dict[str, Any] | None:
+    refusal = foreign_key_refusal(_revive(value))
+    if refusal is None:
+      return None
+    return {
+      "code": refusal.code,
+      "referencedBy": refusal.referenced_by,
+      "register": refusal.register,
+      "message_sv": refusal.message_sv,
+      "message_en": refusal.message_en,
+      "remediation": refusal.remediation,
+    }
+
+  _check(fixture, call, assert_parity)
+
+
+def test_bank_connection_messages_match_ts(parity_fixture, assert_parity) -> None:
+  fixture = parity_fixture("platform/errors_bank_connection.expected.json.gz")
+  assert len(fixture.cases) == 170
+  assert_parity(
+    lambda code, description: {
+      "message": get_bank_connection_error_message(code, description),
+      "denial": classify_bank_connection_denial(code, description),
+    },
+    fixture,
+  )

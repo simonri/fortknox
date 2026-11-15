@@ -5,6 +5,7 @@ from typing import Annotated, Any
 from urllib.parse import urlencode
 
 import pytest
+from api.common.error_messages import get_error_message
 from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import OMIT, TypeMessage, ZCoerceInt, ZInt, ZNumber, ZodModel, ZString, gt, gte, lte, min_len, regex, uuid, zod_output
 from api.common.zod import email as email_format
@@ -99,15 +100,16 @@ class TestValidateBody:
       period_start: Annotated[ZString, TypeMessage("Ange periodens startdatum")]
 
     _, body = await refused_body(json_request({}), SwedishSchema)
-    # getErrorMessage passes a 'Valideringsfel: ' sentence through verbatim; that half of the TS case is
-    # test_get_error_message_passes_the_summary_through below.
     assert body["error"] == "Valideringsfel: period_start: Ange periodens startdatum"
     assert body["errors"][0]["message"] == "Ange periodens startdatum"
 
-  @pytest.mark.skip(reason="getErrorMessage (src/lib/errors/get-error-message.ts) is ported with platform.api.04")
-  def test_get_error_message_passes_the_summary_through(self) -> None:
-    """getErrorMessage(body.error, {statusCode: 400}) === body.error, contains 'Ange periodens startdatum' and is not
-    'Något gick fel. Försök igen.'; getErrorMessage(body, {statusCode: 400}) contains it too."""
+    # The failing UI path: pages forward `body.error` (a string) into getErrorMessage.
+    shown = get_error_message(body["error"], status_code=400)
+    assert shown == body["error"]
+    assert "Ange periodens startdatum" in shown
+    assert shown != "Något gick fel. Försök igen."
+    # Clients that forward the whole body keep the errors[] path.
+    assert "Ange periodens startdatum" in get_error_message(body, status_code=400)
 
   @pytest.mark.asyncio
   async def test_keeps_the_machine_readable_discriminator_and_per_field_detail_intact(self) -> None:

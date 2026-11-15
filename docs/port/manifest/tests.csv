@@ -1219,7 +1219,7 @@ src/lib/api/__tests__/schemas-gron-teknik.test.ts,test,platform,11,126,done,serv
 src/lib/api/__tests__/schemas.test.ts,test,platform,372,3577,done,"services/api/src/api/tests/platform/test_api_schemas_invoices.py, services/api/src/api/tests/platform/test_api_schemas_parties.py, services/api/src/api/tests/platform/test_api_schemas_purchasing.py, services/api/src/api/tests/platform/test_api_schemas_journal.py, services/api/src/api/tests/platform/test_api_schemas_settings.py, services/api/src/api/tests/platform/test_api_schemas_ledger.py, services/api/src/api/tests/platform/test_api_schemas_salary.py; cases 372/372 (93 needs_stub: their validators call vat, invoicing, parties, banking, salary and bookkeeping stubs)"
 src/lib/api/__tests__/sparse-patch.test.ts,test,platform,28,274,done,services/api/src/api/tests/platform/test_sparse_patch.py; cases 28/28 (the in-process `undefined` case is a key with no value; it.each kept as one parametrized case each)
 src/lib/api/__tests__/token-rate-limit.test.ts,test,platform,4,41,done,services/api/src/api/tests/platform/test_token_rate_limit.py; cases 4/4
-src/lib/api/__tests__/validate.test.ts,test,platform,18,326,todo,"services/api/src/api/tests/platform/test_validate.py; cases 17/18; 'surfaces the actionable Swedish sentence to a client that reads only body.error' asserts getErrorMessage (src/lib/errors/get-error-message.ts, platform.api.04, 1068 lines): its body-level half is ported, the getErrorMessage half is a skipped test. Porting it early pulls in structured-errors.ts (platform.api.05, 6904 lines), bookkeeping dimension-errors and invoicing payment-accounts, so it closes with platform.api.04"
+src/lib/api/__tests__/validate.test.ts,test,platform,18,326,done,services/api/src/api/tests/platform/test_validate.py; cases 18/18 (the getErrorMessage half closed by platform.api.04)
 src/lib/api/__tests__/with-route-context.test.ts,test,platform,14,250,done,"services/api/src/api/tests/platform/test_with_route_context.py; cases 14/14 (getActiveCompanyId, requireWritePermission, isCompanyAdmin, companyAdminRequiredResponse and withSIEPeriodRead are recorders over their PortStubs)"
 src/lib/api/v1/__tests__/actor-attribution.test.ts,test,public_api,4,154,todo,
 src/lib/api/v1/__tests__/discovery-base-url.test.ts,test,public_api,7,58,todo,
@@ -1632,19 +1632,19 @@ src/lib/entitlements/__tests__/extension-gating.test.ts,test,tenancy,3,24,todo,
 src/lib/entitlements/__tests__/has-capability.test.ts,test,tenancy,59,1034,todo,
 src/lib/entitlements/__tests__/multi-user.test.ts,test,tenancy,27,279,todo,
 src/lib/env/__tests__/public-flags.test.ts,test,platform,6,53,done,services/api/src/api/tests/platform/test_public_flags.py; cases 6/6
-src/lib/errors/__tests__/database-error-floor.test.ts,test,platform,23,198,todo,
-src/lib/errors/__tests__/db-error.test.ts,test,platform,12,110,todo,
-src/lib/errors/__tests__/depreciation-voucher-delete-refusal.test.ts,test,platform,6,62,todo,
-src/lib/errors/__tests__/foreign-key-refusal-agents.test.ts,test,platform,14,163,todo,
-src/lib/errors/__tests__/foreign-key-refusals.test.ts,test,platform,5,122,todo,
-src/lib/errors/__tests__/get-bank-connection-error-message.test.ts,test,platform,17,129,todo,
-src/lib/errors/__tests__/get-error-message.test.ts,test,platform,81,744,todo,
-src/lib/errors/__tests__/get-structured-error.test.ts,test,platform,32,304,todo,
-src/lib/errors/__tests__/refusal.test.ts,test,platform,12,165,todo,
-src/lib/errors/__tests__/signoff-codes.test.ts,test,platform,3,60,todo,
-src/lib/errors/__tests__/structured-errors.test.ts,test,platform,21,313,todo,
-src/lib/errors/__tests__/user-facing.test.ts,test,platform,9,93,todo,
-src/lib/errors/__tests__/validation-details.test.ts,test,platform,4,40,todo,
+src/lib/errors/__tests__/database-error-floor.test.ts,test,platform,23,198,done,services/api/src/api/tests/platform/test_errors_database_error_floor.py; cases 23/23
+src/lib/errors/__tests__/db-error.test.ts,test,platform,12,110,done,services/api/src/api/tests/platform/test_errors_db_error.py; cases 12/12 (plus a real asyncpg driver error)
+src/lib/errors/__tests__/depreciation-voucher-delete-refusal.test.ts,test,platform,6,62,done,services/api/src/api/tests/platform/test_errors_fk_refusals.py; cases 6/6
+src/lib/errors/__tests__/foreign-key-refusal-agents.test.ts,test,platform,14,163,done,services/api/src/api/tests/platform/test_errors_fk_refusals.py; cases 14/14 (plus a real Postgres refused delete)
+src/lib/errors/__tests__/foreign-key-refusals.test.ts,test,platform,5,122,done,services/api/src/api/tests/platform/test_errors_fk_refusals.py; cases 5/5 (describe.each over the 10 constraints)
+src/lib/errors/__tests__/get-bank-connection-error-message.test.ts,test,platform,17,129,done,services/api/src/api/tests/platform/test_errors_bank_connection.py; cases 17/17
+src/lib/errors/__tests__/get-error-message.test.ts,test,platform,81,744,done,"services/api/src/api/tests/platform/test_errors_get_error_message.py; cases 81/81 (13 needs_stub: typed bookkeeping errors, invoicing payment-accounts)"
+src/lib/errors/__tests__/get-structured-error.test.ts,test,platform,32,304,done,services/api/src/api/tests/platform/test_errors_get_structured_error.py; cases 32/32 (1 needs_stub: BookkeepingDatabaseError)
+src/lib/errors/__tests__/refusal.test.ts,test,platform,12,165,done,services/api/src/api/tests/platform/test_errors_refusal.py; cases 12/12
+src/lib/errors/__tests__/signoff-codes.test.ts,test,platform,3,60,done,"services/api/src/api/tests/platform/test_errors_user_facing.py; cases 3/3 (ReconciliationSignoffError stood in by an error of the same shape: name, code, details)"
+src/lib/errors/__tests__/structured-errors.test.ts,test,platform,21,313,done,"services/api/src/api/tests/platform/test_errors_structured_errors.py; cases 21/21 (7 needs_stub, 2 of them one branch of an it.each: typed bookkeeping errors, bookkeepingErrorResponse)"
+src/lib/errors/__tests__/user-facing.test.ts,test,platform,9,93,done,services/api/src/api/tests/platform/test_errors_user_facing.py; cases 9/9
+src/lib/errors/__tests__/validation-details.test.ts,test,platform,4,40,done,services/api/src/api/tests/platform/test_errors_user_facing.py; cases 4/4
 src/lib/events/__tests__/bus.test.ts,test,events,7,111,todo,
 src/lib/events/handlers/__tests__/document-read-handler.test.ts,test,events,3,45,todo,
 src/lib/events/handlers/__tests__/event-log-handler.test.ts,test,events,15,272,todo,

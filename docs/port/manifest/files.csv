@@ -3356,7 +3356,7 @@ src/lib/api/__tests__/schemas-gron-teknik.test.ts,test,api,126,platform,platform
 src/lib/api/__tests__/schemas.test.ts,test,api,3577,platform,platform.api.01,done,"services/api/src/api/tests/platform/test_api_schemas_invoices.py, services/api/src/api/tests/platform/test_api_schemas_parties.py, services/api/src/api/tests/platform/test_api_schemas_purchasing.py, services/api/src/api/tests/platform/test_api_schemas_journal.py, services/api/src/api/tests/platform/test_api_schemas_settings.py, services/api/src/api/tests/platform/test_api_schemas_ledger.py, services/api/src/api/tests/platform/test_api_schemas_salary.py; cases 372/372 (93 needs_stub: their validators call vat, invoicing, parties, banking, salary and bookkeeping stubs)"
 src/lib/api/__tests__/sparse-patch.test.ts,test,api,274,platform,platform.api.01,done,services/api/src/api/tests/platform/test_sparse_patch.py; cases 28/28 (the in-process `undefined` case is a key with no value; it.each kept as one parametrized case each)
 src/lib/api/__tests__/token-rate-limit.test.ts,test,api,41,platform,platform.api.01,done,services/api/src/api/tests/platform/test_token_rate_limit.py; cases 4/4
-src/lib/api/__tests__/validate.test.ts,test,api,326,platform,platform.api.01,todo,"services/api/src/api/tests/platform/test_validate.py; cases 17/18; 'surfaces the actionable Swedish sentence to a client that reads only body.error' asserts getErrorMessage (src/lib/errors/get-error-message.ts, platform.api.04, 1068 lines): its body-level half is ported, the getErrorMessage half is a skipped test. Porting it early pulls in structured-errors.ts (platform.api.05, 6904 lines), bookkeeping dimension-errors and invoicing payment-accounts, so it closes with platform.api.04"
+src/lib/api/__tests__/validate.test.ts,test,api,326,platform,platform.api.01,done,services/api/src/api/tests/platform/test_validate.py; cases 18/18 (the getErrorMessage half closed by platform.api.04)
 src/lib/api/__tests__/with-route-context.test.ts,test,api,250,platform,platform.api.01,done,"services/api/src/api/tests/platform/test_with_route_context.py; cases 14/14 (getActiveCompanyId, requireWritePermission, isCompanyAdmin, companyAdminRequiredResponse and withSIEPeriodRead are recorders over their PortStubs)"
 src/lib/api/content-disposition.ts,lib,api,59,platform,platform.api.01,done,services/api/src/api/common/content_disposition.py
 src/lib/api/idempotency.ts,lib,api,155,platform,platform.api.01,done,"services/api/src/api/idempotency/service.py (api/idempotency.py became the package, middleware in idempotency/middleware.py)"
@@ -4257,26 +4257,26 @@ src/lib/entitlements/own-credentials.ts,lib,api,51,tenancy,tenancy.api.04,todo,
 src/lib/entitlements/team-agreement.ts,lib,api,66,tenancy,tenancy.api.04,todo,
 src/lib/env/__tests__/public-flags.test.ts,test,api,53,platform,platform.api.03,done,services/api/src/api/tests/platform/test_public_flags.py; cases 6/6
 src/lib/env/public-flags.ts,lib,api,65,platform,platform.api.03,done,"services/api/src/api/common/public_flags.py flag_enabled, is_self_hosted (settings.is_self_hosted() uses flag_enabled on FORTKNOX_SELF_HOSTED); web side apps/web/src/lib/analytics/enabled.ts (platform.api.01)"
-src/lib/errors/__tests__/database-error-floor.test.ts,test,api,198,platform,platform.api.04,todo,
-src/lib/errors/__tests__/db-error.test.ts,test,api,110,platform,platform.api.04,todo,
-src/lib/errors/__tests__/depreciation-voucher-delete-refusal.test.ts,test,api,62,platform,platform.api.04,todo,
-src/lib/errors/__tests__/foreign-key-refusal-agents.test.ts,test,api,163,platform,platform.api.04,todo,
-src/lib/errors/__tests__/foreign-key-refusals.test.ts,test,api,122,platform,platform.api.04,todo,
-src/lib/errors/__tests__/get-bank-connection-error-message.test.ts,test,api,129,platform,platform.api.04,todo,
-src/lib/errors/__tests__/get-error-message.test.ts,test,api,744,platform,platform.api.04,todo,
-src/lib/errors/__tests__/get-structured-error.test.ts,test,api,304,platform,platform.api.04,todo,
-src/lib/errors/__tests__/refusal.test.ts,test,api,165,platform,platform.api.04,todo,
-src/lib/errors/__tests__/signoff-codes.test.ts,test,api,60,platform,platform.api.04,todo,
-src/lib/errors/__tests__/structured-errors.test.ts,test,api,313,platform,platform.api.04,todo,
-src/lib/errors/__tests__/user-facing.test.ts,test,api,93,platform,platform.api.04,todo,
-src/lib/errors/__tests__/validation-details.test.ts,test,api,40,platform,platform.api.04,todo,
-src/lib/errors/db-error.ts,lib,api,97,platform,platform.api.04,todo,
-src/lib/errors/foreign-key-refusal.ts,lib,api,226,platform,platform.api.04,todo,
-src/lib/errors/get-error-message.ts,lib,api,1068,platform,platform.api.04,todo,
-src/lib/errors/get-structured-error.ts,lib,api,733,platform,platform.api.04,todo,"partial: errorResponseFromCode, buildResponse and errorResponse's INTERNAL_ERROR fallback in services/api/src/api/common/errors.py (ported early by platform.api.01); the dispatch goes with platform.api.04"
-src/lib/errors/refusal.ts,lib,api,180,platform,platform.api.04,todo,
-src/lib/errors/structured-errors.ts,lib,api,6904,platform,platform.api.05,todo,"partial: INTERNAL_ERROR, UNKNOWN_ERROR, VALIDATION_ERROR, UNAUTHORIZED, FORBIDDEN, COMPANY_CONTEXT_MISSING and STORAGE_PROXY_* in services/api/src/api/common/errors.py (ported early by platform.api.01); the rest goes with platform.api.05"
-src/lib/errors/user-facing.ts,lib,api,60,platform,platform.api.06,todo,
+src/lib/errors/__tests__/database-error-floor.test.ts,test,api,198,platform,platform.api.04,done,services/api/src/api/tests/platform/test_errors_database_error_floor.py; cases 23/23
+src/lib/errors/__tests__/db-error.test.ts,test,api,110,platform,platform.api.04,done,services/api/src/api/tests/platform/test_errors_db_error.py; cases 12/12 (plus a real asyncpg driver error)
+src/lib/errors/__tests__/depreciation-voucher-delete-refusal.test.ts,test,api,62,platform,platform.api.04,done,services/api/src/api/tests/platform/test_errors_fk_refusals.py; cases 6/6
+src/lib/errors/__tests__/foreign-key-refusal-agents.test.ts,test,api,163,platform,platform.api.04,done,services/api/src/api/tests/platform/test_errors_fk_refusals.py; cases 14/14 (plus a real Postgres refused delete)
+src/lib/errors/__tests__/foreign-key-refusals.test.ts,test,api,122,platform,platform.api.04,done,services/api/src/api/tests/platform/test_errors_fk_refusals.py; cases 5/5 (describe.each over the 10 constraints)
+src/lib/errors/__tests__/get-bank-connection-error-message.test.ts,test,api,129,platform,platform.api.04,done,services/api/src/api/tests/platform/test_errors_bank_connection.py; cases 17/17
+src/lib/errors/__tests__/get-error-message.test.ts,test,api,744,platform,platform.api.04,done,"services/api/src/api/tests/platform/test_errors_get_error_message.py; cases 81/81 (13 needs_stub: typed bookkeeping errors, invoicing payment-accounts)"
+src/lib/errors/__tests__/get-structured-error.test.ts,test,api,304,platform,platform.api.04,done,services/api/src/api/tests/platform/test_errors_get_structured_error.py; cases 32/32 (1 needs_stub: BookkeepingDatabaseError)
+src/lib/errors/__tests__/refusal.test.ts,test,api,165,platform,platform.api.04,done,services/api/src/api/tests/platform/test_errors_refusal.py; cases 12/12
+src/lib/errors/__tests__/signoff-codes.test.ts,test,api,60,platform,platform.api.04,done,"services/api/src/api/tests/platform/test_errors_user_facing.py; cases 3/3 (ReconciliationSignoffError stood in by an error of the same shape: name, code, details)"
+src/lib/errors/__tests__/structured-errors.test.ts,test,api,313,platform,platform.api.04,done,"services/api/src/api/tests/platform/test_errors_structured_errors.py; cases 21/21 (7 needs_stub, 2 of them one branch of an it.each: typed bookkeeping errors, bookkeepingErrorResponse)"
+src/lib/errors/__tests__/user-facing.test.ts,test,api,93,platform,platform.api.04,done,services/api/src/api/tests/platform/test_errors_user_facing.py; cases 9/9
+src/lib/errors/__tests__/validation-details.test.ts,test,api,40,platform,platform.api.04,done,services/api/src/api/tests/platform/test_errors_user_facing.py; cases 4/4
+src/lib/errors/db-error.ts,lib,api,97,platform,platform.api.04,done,"services/api/src/api/common/db_error.py (a driver error, SQLAlchemy over asyncpg, reads as supabase-js's {code, message, details, hint} via api.common.js_error.database_error_fields)"
+src/lib/errors/foreign-key-refusal.ts,lib,api,226,platform,platform.api.04,done,services/api/src/api/common/foreign_key_refusal.py
+src/lib/errors/get-error-message.ts,lib,api,1068,platform,platform.api.04,done,services/api/src/api/common/error_messages.py (JS regex semantics via api.common.js_regex; \p{L} word lists as letter runs); dimension-errors and payment-accounts helpers are ledger/invoicing stubs
+src/lib/errors/get-structured-error.ts,lib,api,733,platform,platform.api.04,done,"services/api/src/api/common/errors.py get_structured_error, error_response (full dispatch), error_response_from_code, build_response; typed bookkeeping errors are bookkeeping stubs"
+src/lib/errors/refusal.ts,lib,api,180,platform,platform.api.04,done,"services/api/src/api/common/refusal.py; ZodIssue.params carries Zod's issue fields (expected, minimum, origin, ...) for swedishReason"
+src/lib/errors/structured-errors.ts,lib,api,6904,platform,platform.api.05,done,"services/api/src/api/common/structured_errors.py + error_registry.py (generated from the TS by docs/port/tools/parity/record_platform_errors.py; 'Accounted' in prose rebranded to Fortknox, Accounted:// resource URIs kept); ported early by platform.api.04"
+src/lib/errors/user-facing.ts,lib,api,60,platform,platform.api.06,done,services/api/src/api/common/user_facing.py; ported early by platform.api.04
 src/lib/events/__tests__/bus.test.ts,test,api,111,events,events.api.01,todo,
 src/lib/events/bus.ts,lib,api,75,events,events.api.01,todo,
 src/lib/events/handlers/__tests__/document-read-handler.test.ts,test,api,45,events,events.api.01,todo,

@@ -69,3 +69,205 @@ def count_calendar_months(period_start: str, period_end: str) -> int:
 def standard_voucher_series_map() -> dict[str, str]:
   """STANDARD_VOUCHER_SERIES_MAP: the preset voucher series per journal_entries.source_type."""
   raise PortStub("src/lib/bookkeeping/voucher-series-resolver.ts:STANDARD_VOUCHER_SERIES_MAP")
+
+
+# ── Typed bookkeeping errors (lib/bookkeeping/errors.ts) ─────────────────────────────────────────────────────
+#
+# Stub classes with the original constructors, for the error dispatch in api.common.errors and
+# api.common.error_messages (platform.api.04), which checks isinstance against them. Constructing one raises PortStub
+# until bookkeeping ports them. The contract the dispatch reads, which the port must keep:
+#   - `code`: the class's code (BookkeepingDatabaseError: conflict_code(cause) for a PT409, else
+#     BOOKKEEPING_DATABASE_ERROR), and `name`, set as in the TS.
+#   - The public fields as INSTANCE attributes named as in the TS (camelCase): accountNumbers, totalDebit,
+#     totalCredit, kind, accountNumber, debitAmount, creditAmount, entryDate, periodName, periodStart, periodEnd,
+#     currentStatus, sourceType, debitAccount, creditAccount, reason, depth, chainRootVoucher, date, lockDate,
+#     operation, cause, pgCode. getErrorMessage spreads `{...err}` (own_props) into details and reads those keys.
+
+
+def _bookkeeping_error_stub(name: str) -> PortStub:
+  return PortStub(f"src/lib/bookkeeping/errors.ts:{name}")
+
+
+class AccountsNotInChartError(Exception):
+  code = "ACCOUNTS_NOT_IN_CHART"
+
+  def __init__(self, account_numbers: list[str]) -> None:
+    raise _bookkeeping_error_stub("AccountsNotInChartError")
+
+
+class JournalEntryNotBalancedError(Exception):
+  code = "JOURNAL_ENTRY_NOT_BALANCED"
+
+  def __init__(self, total_debit: Any, total_credit: Any, kind: Literal["draft", "correction"] = "draft") -> None:
+    raise _bookkeeping_error_stub("JournalEntryNotBalancedError")
+
+
+class JournalLineNegativeAmountError(Exception):
+  code = "JOURNAL_LINE_NEGATIVE_AMOUNT"
+
+  def __init__(self, account_number: str, debit_amount: Any, credit_amount: Any) -> None:
+    raise _bookkeeping_error_stub("JournalLineNegativeAmountError")
+
+
+class JournalLineBothSidesNonZeroError(Exception):
+  code = "JOURNAL_LINE_BOTH_SIDES_NONZERO"
+
+  def __init__(self, account_number: str, debit_amount: Any, credit_amount: Any) -> None:
+    raise _bookkeeping_error_stub("JournalLineBothSidesNonZeroError")
+
+
+class FiscalPeriodNotFoundError(Exception):
+  code = "FISCAL_PERIOD_NOT_FOUND"
+
+  def __init__(self) -> None:
+    raise _bookkeeping_error_stub("FiscalPeriodNotFoundError")
+
+
+class EntryDateOutsideFiscalPeriodError(Exception):
+  code = "ENTRY_DATE_OUTSIDE_FISCAL_PERIOD"
+
+  def __init__(self, entry_date: str, period_name: str, period_start: str, period_end: str) -> None:
+    raise _bookkeeping_error_stub("EntryDateOutsideFiscalPeriodError")
+
+
+class JournalEntryNotFoundError(Exception):
+  code = "JOURNAL_ENTRY_NOT_FOUND"
+
+  def __init__(self) -> None:
+    raise _bookkeeping_error_stub("JournalEntryNotFoundError")
+
+
+class CannotReverseNonPostedError(Exception):
+  code = "CANNOT_REVERSE_NON_POSTED"
+
+  def __init__(self, current_status: str) -> None:
+    raise _bookkeeping_error_stub("CannotReverseNonPostedError")
+
+
+class CannotReverseStornoError(Exception):
+  code = "CANNOT_REVERSE_STORNO"
+
+  def __init__(self, source_type: str) -> None:
+    raise _bookkeeping_error_stub("CannotReverseStornoError")
+
+
+class CannotCorrectNonPostedError(Exception):
+  code = "CANNOT_CORRECT_NON_POSTED"
+
+  def __init__(self, current_status: str) -> None:
+    raise _bookkeeping_error_stub("CannotCorrectNonPostedError")
+
+
+class CannotEditNonDraftError(Exception):
+  code = "CANNOT_EDIT_NON_DRAFT"
+
+  def __init__(self, current_status: str) -> None:
+    raise _bookkeeping_error_stub("CannotEditNonDraftError")
+
+
+class CannotCancelNonDraftError(Exception):
+  code = "CANNOT_CANCEL_NON_DRAFT"
+
+  def __init__(self, current_status: str) -> None:
+    raise _bookkeeping_error_stub("CannotCancelNonDraftError")
+
+
+class EntryAlreadyReversedError(Exception):
+  code = "ENTRY_ALREADY_REVERSED"
+
+  def __init__(self) -> None:
+    raise _bookkeeping_error_stub("EntryAlreadyReversedError")
+
+
+class CurrencyRevaluationAlreadyExistsError(Exception):
+  code = "CURRENCY_REVALUATION_ALREADY_EXISTS"
+
+  def __init__(self) -> None:
+    raise _bookkeeping_error_stub("CurrencyRevaluationAlreadyExistsError")
+
+
+class InvalidMappingResultError(Exception):
+  code = "INVALID_MAPPING_RESULT"
+
+  def __init__(self, debit_account: str | None, credit_account: str | None) -> None:
+    raise _bookkeeping_error_stub("InvalidMappingResultError")
+
+
+class MeaninglessCorrectionError(Exception):
+  code = "MEANINGLESS_CORRECTION"
+
+  def __init__(self, reason: Literal["net_zero_per_account", "identical_to_original", "no_date_change"]) -> None:
+    raise _bookkeeping_error_stub("MeaninglessCorrectionError")
+
+
+class CorrectionChainTooDeepError(Exception):
+  code = "CORRECTION_CHAIN_TOO_DEEP"
+
+  def __init__(self, depth: int, chain_root_voucher: str | None) -> None:
+    raise _bookkeeping_error_stub("CorrectionChainTooDeepError")
+
+
+class NoOpenPeriodForDateError(Exception):
+  code = "NO_OPEN_PERIOD_FOR_DATE"
+
+  def __init__(self, date: str) -> None:
+    raise _bookkeeping_error_stub("NoOpenPeriodForDateError")
+
+
+class TargetPeriodClosedError(Exception):
+  code = "TARGET_PERIOD_CLOSED"
+
+  def __init__(self, date: str) -> None:
+    raise _bookkeeping_error_stub("TargetPeriodClosedError")
+
+
+class TargetPeriodLockedError(Exception):
+  code = "TARGET_PERIOD_LOCKED"
+
+  def __init__(self, date: str, lock_date: str | None) -> None:
+    raise _bookkeeping_error_stub("TargetPeriodLockedError")
+
+
+class BookkeepingDatabaseError(Exception):
+  code = "BOOKKEEPING_DATABASE_ERROR"
+
+  def __init__(self, operation: str, cause: str | None, pg_code: str | None = None) -> None:
+    raise _bookkeeping_error_stub("BookkeepingDatabaseError")
+
+
+def is_bookkeeping_error(err: Any) -> bool:
+  """True if `err` is any typed bookkeeping error (isBookkeepingError). Stub with its real body: an isinstance over
+  the stub classes above, which nothing can construct yet, so it is False for every error until bookkeeping lands."""
+  from api.dimensions.service import DimensionValidationError, MandatoryDimensionMissingError
+
+  return isinstance(
+    err,
+    AccountsNotInChartError
+    | JournalEntryNotBalancedError
+    | JournalLineNegativeAmountError
+    | JournalLineBothSidesNonZeroError
+    | FiscalPeriodNotFoundError
+    | EntryDateOutsideFiscalPeriodError
+    | JournalEntryNotFoundError
+    | CannotReverseNonPostedError
+    | CannotReverseStornoError
+    | CannotCorrectNonPostedError
+    | CannotEditNonDraftError
+    | CannotCancelNonDraftError
+    | EntryAlreadyReversedError
+    | CurrencyRevaluationAlreadyExistsError
+    | InvalidMappingResultError
+    | BookkeepingDatabaseError
+    | MeaninglessCorrectionError
+    | CorrectionChainTooDeepError
+    | NoOpenPeriodForDateError
+    | TargetPeriodClosedError
+    | TargetPeriodLockedError
+    | DimensionValidationError
+    | MandatoryDimensionMissingError,
+  )
+
+
+def bookkeeping_error_response(err: Any) -> Any:
+  """The legacy structured response for a typed bookkeeping error (bookkeepingErrorResponse), None for any other."""
+  raise PortStub("src/lib/bookkeeping/errors.ts:bookkeepingErrorResponse")
