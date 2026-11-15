@@ -6755,24 +6755,24 @@ public/sw.template.js,asset,web,97,web_shell,web_shell.web.01,todo,
 .claude/skills/swedish-sru-filing/references/file-format.md,skill,package,243,dev_knowledge,dev_knowledge.package.09,done,.claude/skills/swedish-sru-filing/references/file-format.md (copied; #PROGRAM example branding accounted -> fortknox)
 .claude/skills/swedish-sru-filing/references/sru-codes.md,skill,package,331,dev_knowledge,dev_knowledge.package.09,done,.claude/skills/swedish-sru-filing/references/sru-codes.md (copied; Accounted lib/reports/ink2 paths -> services/api/src/api/tax)
 .claude/skills/swedish-tax-planning/SKILL.md,skill,package,64,dev_knowledge,dev_knowledge.package.09,done,.claude/skills/swedish-tax-planning/SKILL.md (verbatim copy)
-.claude/skills/swedish-tax-planning/references/312-regler.md,skill,package,132,dev_knowledge,dev_knowledge.package.10,todo,
-.claude/skills/swedish-tax-planning/references/kapitalforsakring.md,skill,package,76,dev_knowledge,dev_knowledge.package.10,todo,
-.claude/skills/swedish-tax-planning/references/koncernbidrag.md,skill,package,61,dev_knowledge,dev_knowledge.package.10,todo,
-.claude/skills/swedish-tax-planning/references/overavskrivningar.md,skill,package,69,dev_knowledge,dev_knowledge.package.10,todo,
-.claude/skills/swedish-tax-planning/references/periodiseringsfond.md,skill,package,68,dev_knowledge,dev_knowledge.package.10,todo,
-.claude/skills/swedish-tax-planning/references/ranteavdragsbegransningar.md,skill,package,83,dev_knowledge,dev_knowledge.package.10,todo,
-.claude/skills/swedish-tax-planning/references/strategy-and-interactions.md,skill,package,127,dev_knowledge,dev_knowledge.package.10,todo,
-.claude/skills/swedish-vat/SKILL.md,skill,package,70,dev_knowledge,dev_knowledge.package.10,todo,
-.claude/skills/swedish-vat/references/vat-compliance-reference.md,skill,package,520,dev_knowledge,dev_knowledge.package.10,todo,
-.claude/skills/swedish-year-end-closing/SKILL.md,skill,package,43,dev_knowledge,dev_knowledge.package.10,todo,
-.claude/skills/swedish-year-end-closing/references/closing-process.md,skill,package,179,dev_knowledge,dev_knowledge.package.10,todo,
-.claude/skills/swedish-year-end-closing/references/journal-entries.md,skill,package,156,dev_knowledge,dev_knowledge.package.10,todo,
-.claude/skills/swedish-year-end-closing/references/k1-forenklat-arsbokslut.md,skill,package,491,dev_knowledge,dev_knowledge.package.10,todo,
-.claude/skills/swedish-year-end-closing/references/k2-vs-k3.md,skill,package,126,dev_knowledge,dev_knowledge.package.10,todo,
-.claude/skills/swedish-year-end-closing/references/legal-framework.md,skill,package,67,dev_knowledge,dev_knowledge.package.10,todo,
-.claude/skills/swedish-year-end-closing/references/pitfalls-and-rates.md,skill,package,79,dev_knowledge,dev_knowledge.package.10,todo,
-.claude/skills/swedish-year-end-closing/references/reporting-and-filing.md,skill,package,183,dev_knowledge,dev_knowledge.package.10,todo,
-.claude/skills/swedish-year-end-closing/references/tax-calculations.md,skill,package,131,dev_knowledge,dev_knowledge.package.10,todo,
+.claude/skills/swedish-tax-planning/references/312-regler.md,skill,package,132,dev_knowledge,dev_knowledge.package.10,done,.claude/skills/swedish-tax-planning/references/312-regler.md (verbatim copy)
+.claude/skills/swedish-tax-planning/references/kapitalforsakring.md,skill,package,76,dev_knowledge,dev_knowledge.package.10,done,.claude/skills/swedish-tax-planning/references/kapitalforsakring.md (verbatim copy)
+.claude/skills/swedish-tax-planning/references/koncernbidrag.md,skill,package,61,dev_knowledge,dev_knowledge.package.10,done,.claude/skills/swedish-tax-planning/references/koncernbidrag.md (verbatim copy)
+.claude/skills/swedish-tax-planning/references/overavskrivningar.md,skill,package,69,dev_knowledge,dev_knowledge.package.10,done,.claude/skills/swedish-tax-planning/references/overavskrivningar.md (verbatim copy)
+.claude/skills/swedish-tax-planning/references/periodiseringsfond.md,skill,package,68,dev_knowledge,dev_knowledge.package.10,done,.claude/skills/swedish-tax-planning/references/periodiseringsfond.md (verbatim copy)
+.claude/skills/swedish-tax-planning/references/ranteavdragsbegransningar.md,skill,package,83,dev_knowledge,dev_knowledge.package.10,done,.claude/skills/swedish-tax-planning/references/ranteavdragsbegransningar.md (verbatim copy)
+.claude/skills/swedish-tax-planning/references/strategy-and-interactions.md,skill,package,127,dev_knowledge,dev_knowledge.package.10,done,.claude/skills/swedish-tax-planning/references/strategy-and-interactions.md (verbatim copy)
+.claude/skills/swedish-vat/SKILL.md,skill,package,70,dev_knowledge,dev_knowledge.package.10,done,.claude/skills/swedish-vat/SKILL.md (verbatim copy)
+.claude/skills/swedish-vat/references/vat-compliance-reference.md,skill,package,520,dev_knowledge,dev_knowledge.package.10,done,.claude/skills/swedish-vat/references/vat-compliance-reference.md (verbatim copy)
+.claude/skills/swedish-year-end-closing/SKILL.md,skill,package,43,dev_knowledge,dev_knowledge.package.10,done,.claude/skills/swedish-year-end-closing/SKILL.md (verbatim copy)
+.claude/skills/swedish-year-end-closing/references/closing-process.md,skill,package,179,dev_knowledge,dev_knowledge.package.10,done,.claude/skills/swedish-year-end-closing/references/closing-process.md (copied; Accounted -> Fortknox in 2013 owner-tax note)
+.claude/skills/swedish-year-end-closing/references/journal-entries.md,skill,package,156,dev_knowledge,dev_knowledge.package.10,done,.claude/skills/swedish-year-end-closing/references/journal-entries.md (verbatim copy)
+.claude/skills/swedish-year-end-closing/references/k1-forenklat-arsbokslut.md,skill,package,491,dev_knowledge,dev_knowledge.package.10,done,.claude/skills/swedish-year-end-closing/references/k1-forenklat-arsbokslut.md (verbatim copy)
+.claude/skills/swedish-year-end-closing/references/k2-vs-k3.md,skill,package,126,dev_knowledge,dev_knowledge.package.10,done,.claude/skills/swedish-year-end-closing/references/k2-vs-k3.md (verbatim copy)
+.claude/skills/swedish-year-end-closing/references/legal-framework.md,skill,package,67,dev_knowledge,dev_knowledge.package.10,done,.claude/skills/swedish-year-end-closing/references/legal-framework.md (verbatim copy)
+.claude/skills/swedish-year-end-closing/references/pitfalls-and-rates.md,skill,package,79,dev_knowledge,dev_knowledge.package.10,done,.claude/skills/swedish-year-end-closing/references/pitfalls-and-rates.md (verbatim copy)
+.claude/skills/swedish-year-end-closing/references/reporting-and-filing.md,skill,package,183,dev_knowledge,dev_knowledge.package.10,done,.claude/skills/swedish-year-end-closing/references/reporting-and-filing.md (verbatim copy)
+.claude/skills/swedish-year-end-closing/references/tax-calculations.md,skill,package,131,dev_knowledge,dev_knowledge.package.10,done,.claude/skills/swedish-year-end-closing/references/tax-calculations.md (verbatim copy)
 .claude/workflows/design-scan.js,doc,knowledge,119,dev_knowledge,dev_knowledge.knowledge.01,todo,
 docs/DOCKER.md,doc,knowledge,347,dev_knowledge,dev_knowledge.knowledge.02,todo,
 docs/EXTENSIONS.md,doc,knowledge,303,dev_knowledge,dev_knowledge.knowledge.02,todo,
