@@ -12,7 +12,7 @@ same for every case.
 | `record_money.py` | The worked example. It generates the seeded inputs for `js_round2`, `roundOre`, `oreSettlementResidual` and `oreRoundingLine`, and records all four. |
 | `record_platform_formats.py` | The platform format outputs: `JSON.stringify` of numbers, strings and re-parsed documents, `decodeURIComponent`, `contentDisposition`, `contentDispositionFilename` and `truncateIp` (`platform/test_parity_formats.py`). |
 | `record_platform_mail.py` | What the mail templates print with: `formatCurrency` and `Intl.NumberFormat` decimals, `formatDate` (date-fns `parseISO`), `url.domainToASCII` and `normalizeDomainName`, `Buffer.from(s, 'base64')`, `addDaysIso` and `daysBetweenIso` (`platform/test_parity_mail.py`). |
-| `record_platform_types.py` + `types_oracle.ts` | src/types/index.ts: its runtime values, and the TS compiler's view of every exported type (union values; object keys with optionality, nullability and kinds) (`platform/test_parity_shared_types.py`). |
+| `record_platform_types.py` + `types_oracle.ts` | src/types/index.ts: its runtime values, and the TS compiler's view of every exported type (union values; object keys with optionality, nullability and kinds); the same view of src/types/skatteverket.ts (`skatteverket_types_shapes.expected.json.gz`) (`platform/test_parity_shared_types.py`). |
 | `services/api/src/api/tests/parity/conftest.py` | The Python side: the `parity_fixture` loader and the `assert_parity` exact compare. |
 
 ## Recording

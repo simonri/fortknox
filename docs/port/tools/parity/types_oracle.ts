@@ -1,5 +1,5 @@
 /**
- * Oracle for the src/types/index.ts port (platform.api.07): its runtime values, and the TS compiler's view of every
+ * Oracle for the src/types/index.ts port (platform.api.07) and the src/types/skatteverket.ts port (platform.api.08): its runtime values, and the TS compiler's view of every
  * exported type (each union's members, each object type's keys with their optionality, nullability and kinds).
  * Recorded by record_platform_types.py; nothing here is Accounted code beyond the values it imports.
  */
@@ -74,11 +74,11 @@ function describe(checker: ts.TypeChecker, type: ts.Type): Descriptor {
   return { nullable, kinds: [...kinds].sort(), literals: [...literals].sort() };
 }
 
-/** Every exported type of src/types/index.ts: `{props}` for an object type (inherited keys included), else the
- * union's descriptor. */
-export function typeShapes(): unknown {
+/** Every exported type of a types file (src/types/index.ts unless given, src/types/skatteverket.ts for
+ * platform.api.08): `{props}` for an object type (inherited keys included), else the union's descriptor. */
+export function typeShapes(path = "src/types/index.ts"): unknown {
   const root = process.cwd();
-  const file = resolve(root, "src/types/index.ts");
+  const file = resolve(root, path);
   const program = ts.createProgram([file], {
     strict: true,
     noEmit: true,
@@ -91,7 +91,7 @@ export function typeShapes(): unknown {
   });
   const checker = program.getTypeChecker();
   const source = program.getSourceFile(file);
-  if (!source) throw new Error("src/types/index.ts not found");
+  if (!source) throw new Error(`${path} not found`);
   const moduleSymbol = checker.getSymbolAtLocation(source);
   if (!moduleSymbol) throw new Error("no module symbol");
   const out: Record<string, unknown> = {};
