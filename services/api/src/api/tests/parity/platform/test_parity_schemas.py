@@ -20,7 +20,10 @@ _MODULES = [importlib.import_module(f"api.common.api_schemas.{m.name}") for m in
 # fields). Each one parses exactly once its owner ports the stub; the bound only ever goes down.
 _STUB_BLOCKED_MAX = 62
 _STUB_PARTIAL_MAX = 0
-_NEAR_VALID_SUCCESSES_MIN = 3_444
+# Bodies Zod accepts that the port parsed too (not stub-blocked), and the schemas among them: the success path
+# pinned in Python. Both bounds only ever go up.
+_NEAR_VALID_SUCCESSES_MIN = 2_581
+_NEAR_VALID_SUCCESS_SCHEMAS_MIN = 176
 _NEAR_VALID_STUB_BLOCKED_MAX = 1_320
 _NEAR_VALID_STUB_PARTIAL_MAX = 6
 
@@ -53,15 +56,18 @@ def _compare(fixture: Any) -> dict[str, Any]:
   it added (`stub_partial`), which must be Zod's issues in Zod's order with only the stub's share missing."""
   mismatches: list[Any] = []
   blocked = stub_partial = successes = 0
+  success_schemas: set[str] = set()
   error_skips: list[Any] = []
   for i, case in enumerate(fixture.cases):
     name, body = case.args
-    successes += bool(case.result["success"])
     try:
       ported, skipped = _zod_issues(name, body)
     except PortStub:
       blocked += 1
       continue
+    if case.result["success"]:
+      successes += 1
+      success_schemas.add(name)
     error_skips += [(i, name, fn) for reason, fn in skipped if reason == "error"]
     if any(reason == "stub" for reason, _ in skipped) and ported != case.result:
       stub_partial += 1
@@ -73,7 +79,7 @@ def _compare(fixture: Any) -> dict[str, Any]:
   assert not mismatches[:5], f"{len(mismatches)} bodies differ"
   # A refinement that cannot read a partial object is a Python-only divergence (Zod's refinement ran to the end).
   assert not error_skips[:5]
-  return {"blocked": blocked, "stub_partial": stub_partial, "successes": successes}
+  return {"blocked": blocked, "stub_partial": stub_partial, "successes": successes, "success_schemas": len(success_schemas)}
 
 
 def _zod_url_ok(value: str) -> bool:
@@ -159,7 +165,8 @@ def test_safe_parse_matches_zod_on_near_valid_bodies(parity_fixture) -> None:
   fixture = parity_fixture("platform/schema_near_valid.expected.json.gz")
   assert len(fixture.cases) == 8_295
   counts = _compare(fixture)
-  # The success path stays pinned: this many recorded bodies parse in Zod (most schemas have one).
+  # The success path stays pinned: accepted bodies the port compared, over most schemas (the rest reach a stub).
   assert counts["successes"] >= _NEAR_VALID_SUCCESSES_MIN
+  assert counts["success_schemas"] >= _NEAR_VALID_SUCCESS_SCHEMAS_MIN
   assert counts["blocked"] <= _NEAR_VALID_STUB_BLOCKED_MAX
   assert counts["stub_partial"] <= _NEAR_VALID_STUB_PARTIAL_MAX
