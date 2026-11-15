@@ -26,6 +26,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.auth.email_change_request import AAL2_REQUIRED
 from api.auth.identity import IdentityError, identity_provider
 from api.auth.require_auth import OptionalUserInfo, factors_include_verified, require_auth
 from api.auth.schemas import UserInfo
@@ -62,10 +63,6 @@ class SetPasswordBody(ZodModel):
       ctx.add("Lösenordet måste innehålla versaler, gemener, siffror och specialtecken", ["password"])
     ctx.done()
     return self
-
-
-# GoTrue's refusal of a credential change below AAL2 for a user with MFA (surfaced verbatim so the client steps up).
-AAL2_REQUIRED = "AAL2 session is required to update email or password when MFA is enabled"
 
 
 async def delete_account(request: Request, session: DBSession, info: OptionalUserInfo) -> JSONResponse:

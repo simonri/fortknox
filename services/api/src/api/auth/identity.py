@@ -102,6 +102,10 @@ class IdentityProvider(Protocol):
     for the confirmation mail (user_metadata.signup_redirect_to on Auth0)."""
     ...
 
+  async def find_users_by_email(self, email: str) -> list[IdentityUser]:
+    """The accounts whose address is `email` (case-insensitive), for GoTrue's "address already registered" check."""
+    ...
+
   async def send_password_reset(self, email: str, *, redirect_to: str) -> None:
     """Send a password recovery mail (Auth0 /dbconnections/change_password; GoTrue's resetPasswordForEmail). An
     unknown address is not an error."""
@@ -202,6 +206,10 @@ class InMemoryIdentityProvider:
 
   async def send_password_reset(self, email: str, *, redirect_to: str) -> None:
     self._check("send_password_reset", email, {"redirect_to": redirect_to})
+
+  async def find_users_by_email(self, email: str) -> list[IdentityUser]:
+    self._check("find_users_by_email", email, {})
+    return [copy.deepcopy(u) for u in self.users.values() if u.email and u.email.lower() == email.lower()]
 
   def calls_to(self, method: str) -> list[tuple[str, dict[str, Any]]]:
     return [(sub, args) for name, sub, args in self.calls if name == method]
@@ -328,6 +336,12 @@ class Auth0ManagementProvider:
     if error is None:
       return "duplicate"
     raise error
+
+  async def find_users_by_email(self, email: str) -> list[IdentityUser]:
+    from urllib.parse import quote
+
+    data = await self._request("GET", f"/users-by-email?email={quote(email.lower(), safe='')}") or []
+    return [IdentityUser(sub=d["user_id"], email=d.get("email"), email_verified=bool(d.get("email_verified")), blocked=bool(d.get("blocked"))) for d in data]
 
   async def send_password_reset(self, email: str, *, redirect_to: str) -> None:
     # Auth0 answers 200 ("We've just sent you an email...") for unknown addresses too. The recovery link's landing

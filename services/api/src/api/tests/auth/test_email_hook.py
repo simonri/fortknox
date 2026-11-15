@@ -19,9 +19,9 @@ import httpx
 import pytest
 from api.companies import service as companies_service
 from api.companies.service import BrandResult
-from api.mailer import service as mailer_service
-from api.mailer.service import SendEmailOptions, SendEmailResult
+from api.mailer.service import SendEmailResult
 from api.settings import settings
+from api.tests.auth.mail_doubles import Mailer
 from api.tests.auth.tenancy_doubles import Tenancy, make_brand
 
 pytestmark = pytest.mark.asyncio
@@ -40,26 +40,6 @@ SIFFRA = make_brand(
   resend_domain_id="rd-1",
   signup_mode="open",
 )
-
-
-class Mailer:
-  def __init__(self) -> None:
-    self.sent: list[SendEmailOptions] = []
-    self.result = SendEmailResult(success=True, message_id="msg-1")
-
-  async def send_email(self, options: SendEmailOptions) -> SendEmailResult:
-    self.sent.append(options)
-    return self.result
-
-  def is_configured(self) -> bool:
-    return True
-
-
-@pytest.fixture
-def mailer(monkeypatch: pytest.MonkeyPatch) -> Mailer:
-  recorder = Mailer()
-  monkeypatch.setattr(mailer_service, "_email_service", recorder)
-  return recorder
 
 
 @pytest.fixture(autouse=True)

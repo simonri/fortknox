@@ -9,6 +9,7 @@ lookup. The origin doubles here are a line-for-line copy of trusted-app-origin.t
 """
 
 from dataclasses import dataclass, field
+from types import SimpleNamespace
 from typing import Any
 from urllib.parse import urlsplit
 from uuid import UUID
@@ -91,6 +92,10 @@ class Tenancy:
   async def resolve_brand_by_host(self, host: str) -> Brand | None:
     return (await self.resolve_brand_result_by_host(host)).brand
 
+  def get_branding(self) -> SimpleNamespace:
+    """branding/service.ts getBranding with the platform defaults the tests rely on (app name, app URL)."""
+    return SimpleNamespace(app_name="Accounted", app_url=self.canonical)
+
   def get_canonical_app_origin(self) -> str:
     return self.canonical
 
@@ -150,6 +155,7 @@ def tenancy(monkeypatch: pytest.MonkeyPatch) -> Tenancy:
     "resolve_brand_result_by_host",
     "resolve_brand_by_host",
     "get_canonical_app_origin",
+    "get_branding",
     "resolve_trusted_app_origin",
     "request_host",
     "resolve_request_app_origin",

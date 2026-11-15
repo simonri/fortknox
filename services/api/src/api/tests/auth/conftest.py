@@ -6,9 +6,10 @@ import pytest
 from api.auth.identity import InMemoryIdentityProvider, set_identity_provider
 from api.settings import settings
 from api.tests.auth.api_key_routes import routes
+from api.tests.auth.mail_doubles import claims, mailer
 from api.tests.auth.tenancy_doubles import tenancy
 
-__all__ = ["routes", "tenancy"]
+__all__ = ["claims", "mailer", "routes", "tenancy"]
 
 
 @pytest.fixture

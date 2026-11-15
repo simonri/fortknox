@@ -24,6 +24,7 @@ from api.common.zod import safe_parse, zod_output
 from api.postgres import DBSession
 from api.settings import Environment, settings
 from api.users.account import delete_account, set_password
+from api.users.account_email import change_email
 from api.users.identity_sync import sync_full_name
 from api.users.schemas import LocaleBody, PreferencesBody, ProfileBody, UiStateBody
 
@@ -225,3 +226,4 @@ router.add_api_route("/account/password", set_password, methods=["POST"], summar
 # The anonymous auth routes (signup, password reset) and the post-login/auth-mail routes (api.auth).
 router.include_router(auth_flow_router)
 router.include_router(auth_email_hook_router)
+router.add_api_route("/account/email", change_email, methods=["POST"], summary="Request a login-address change", tags=["account"])
