@@ -288,9 +288,106 @@ class TestRegressionExplicitNullDetails:
     assert "details" not in envelope(error_response_from_code("NOT_FOUND", LOG))["error"]
 
 
+def _contract_instance(cls: type[Exception], message: str, **fields: Any) -> Exception:
+  """An instance of a bookkeeping/dimension stub class built without its (stub) __init__, carrying the fields the TS
+  constructor sets (name, message, the camelCase fields, and code where the constructor computes it). It runs the
+  platform's error_response dispatch on the contract the stub docstrings fix; the needs_stub cases above still run
+  the owner's real constructor in wave 7."""
+  err = Exception.__new__(cls)
+  Exception.__init__(err, message)
+  err.name = cls.__name__  # type: ignore[attr-defined]
+  for key, value in fields.items():
+    setattr(err, key, value)
+  return err
+
+
+def _bookkeeping_database_error_contract(cause: str, pg_code: str | None = None) -> Exception:
+  from api.bookkeeping.service import BookkeepingDatabaseError
+  from api.common.structured_errors import conflict_code
+
+  return _contract_instance(
+    BookkeepingDatabaseError,
+    f'Database operation "commit_entry" failed: {cause}',
+    operation="commit_entry",
+    cause=cause,
+    pgCode=pg_code,
+    # The TS constructor: `this.code = pgCode === 'PT409' ? conflictCode(cause) : BOOKKEEPING_DATABASE_ERROR`.
+    code=conflict_code(cause) if pg_code == "PT409" else "BOOKKEEPING_DATABASE_ERROR",
+  )
+
+
+class TestErrorResponseTypedErrorContract:
+  """The 6 typed-error cases of the TS file whose needs_stub originals above wait for the bookkeeping/ledger classes,
+  run now against contract-shaped instances (same inputs, same expected envelopes). bookkeepingErrorResponse is a
+  plain stub function and has no counterpart here."""
+
+  def test_answers_a_named_bank_refusal_with_its_own_code_and_swedish_message(self) -> None:
+    code = "BANK_BOOKING_SOURCE_CHANGED"
+    response = error_response(_bookkeeping_database_error_contract(code, "PT409"), LOG)
+    assert response.status_code == 409
+    error = envelope(response)["error"]
+    assert (error["code"], error["message"], error["details"]["pgCode"]) == (code, entry(code).message_sv, "PT409")
+
+  def test_keeps_the_generic_conflict_for_an_unregistered_refusal_without_exposing_its_database_message(self) -> None:
+    response = error_response(_bookkeeping_database_error_contract("SOME_UNREGISTERED_REFUSAL", "PT409"), LOG)
+    assert response.status_code == 409
+    error = envelope(response)["error"]
+    assert (error["code"], error["message"], error["details"]["pgCode"]) == ("CONFLICT", "En konflikt uppstod. Ladda om sidan och försök igen.", "PT409")
+
+  def test_maps_bookkeeping_error_to_its_code_structured_details_and_swedish_message(self) -> None:
+    from api.bookkeeping.service import JournalEntryNotBalancedError
+
+    err = _contract_instance(
+      JournalEntryNotBalancedError, "Journal entry is not balanced: debits (100) != credits (90)", totalDebit=100, totalCredit=90, kind="draft"
+    )
+    res = error_response(err, LOG, request_id="req_1")
+    assert res.status_code == 400
+    assert res.headers["X-Request-Id"] == "req_1"
+    error = envelope(res)["error"]
+    assert error["code"] == "JOURNAL_ENTRY_NOT_BALANCED"
+    assert "balanserar inte" in error["message"].lower()
+    assert error["requestId"] == "req_1"
+    assert error["details"]["totalDebit"] == 100
+    assert error["details"]["totalCredit"] == 90
+
+  def test_maps_a_required_dimension_refusal_to_mandatory_dimension_missing_not_a_500(self) -> None:
+    from api.dimensions.service import MandatoryDimensionMissingError
+
+    violations = [{"account_number": "7510", "sie_dim_no": "6", "dimension_name": "Projekt"}]
+    err = _contract_instance(MandatoryDimensionMissingError, "Konto 7510 kräver dimensionen Projekt.", violations=violations)
+    res = error_response(err, LOG, request_id="req_dim")
+    assert res.status_code == 400
+    error = envelope(res)["error"]
+    assert error["code"] == "MANDATORY_DIMENSION_MISSING"
+    assert error["details"] == {"violations": [{"account_number": "7510", "sie_dim_no": "6", "dimension_name": "Projekt"}]}
+
+  def test_preserves_accounts_not_in_chart_error_details(self) -> None:
+    from api.bookkeeping.service import AccountsNotInChartError
+
+    err = _contract_instance(AccountsNotInChartError, "Accounts not enabled in chart of accounts: 1930, 2641", accountNumbers=["1930", "2641"])
+    error = envelope(error_response(err, LOG, request_id="req_2"))["error"]
+    assert error["code"] == "ACCOUNTS_NOT_IN_CHART"
+    assert error["details"]["account_numbers"] == ["1930", "2641"]
+
+  def test_preserves_entry_date_outside_fiscal_period_error_fields(self) -> None:
+    from api.bookkeeping.service import EntryDateOutsideFiscalPeriodError
+
+    err = _contract_instance(
+      EntryDateOutsideFiscalPeriodError,
+      'Entry date 2026-01-01 is outside fiscal period "FY2025" (2025-01-01 - 2025-12-31)',
+      entryDate="2026-01-01",
+      periodName="FY2025",
+      periodStart="2025-01-01",
+      periodEnd="2025-12-31",
+    )
+    error = envelope(error_response(err, LOG, request_id="req_8"))["error"]
+    assert error["code"] == "ENTRY_DATE_OUTSIDE_FISCAL_PERIOD"
+    assert error["details"] == {"entryDate": "2026-01-01", "periodName": "FY2025", "periodStart": "2025-01-01", "periodEnd": "2025-12-31"}
+
+
 class TestRegressionPrototypeKeys:
-  # Deliberate deviation (DECISIONS 2026-11-15): the TS's `code in REGISTRY` on a plain object
-  # answers Object.prototype keys; the dict lookup does not.
+  # Not the TS behavior, NOT confirmed by the user (FOLLOWUPS, DECISIONS 2026-11-15): the TS's `code in REGISTRY` on a
+  # plain object answers Object.prototype keys; the dict lookup does not.
   @pytest.mark.parametrize("code", ["toString", "constructor", "__proto__", "hasOwnProperty", "valueOf"])
   def test_object_prototype_keys_are_not_registered_codes(self, code: str) -> None:
     from api.common.structured_errors import has_error_entry
