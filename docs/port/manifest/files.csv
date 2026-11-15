@@ -6644,31 +6644,31 @@ public/sw.template.js,asset,web,97,web_shell,web_shell.web.01,todo,
 .claude/skills/modifier/holding-ab/references/312-holding.md,skill,package,106,dev_knowledge,dev_knowledge.package.03,done,.claude/skills/modifier/holding-ab/references/312-holding.md (verbatim copy)
 .claude/skills/modifier/holding-ab/references/aktieagartillskott.md,skill,package,99,dev_knowledge,dev_knowledge.package.03,done,.claude/skills/modifier/holding-ab/references/aktieagartillskott.md (verbatim copy)
 .claude/skills/modifier/holding-ab/references/koncernbidrag.md,skill,package,97,dev_knowledge,dev_knowledge.package.03,done,.claude/skills/modifier/holding-ab/references/koncernbidrag.md (verbatim copy)
-.claude/skills/modifier/holding-ab/references/kupongskatt-cfc.md,skill,package,123,dev_knowledge,dev_knowledge.package.04,todo,
-.claude/skills/modifier/holding-ab/references/moms-holdingbolag.md,skill,package,102,dev_knowledge,dev_knowledge.package.04,todo,
-.claude/skills/modifier/holding-ab/references/naringsbetingade-andelar.md,skill,package,97,dev_knowledge,dev_knowledge.package.04,todo,
-.claude/skills/modifier/holding-ab/references/omstrukturering.md,skill,package,148,dev_knowledge,dev_knowledge.package.04,todo,
-.claude/skills/modifier/holding-ab/references/ranteavdrag.md,skill,package,119,dev_knowledge,dev_knowledge.package.04,todo,
-.claude/skills/modifier/mixed-verksamhet/SKILL.md,skill,package,187,dev_knowledge,dev_knowledge.package.04,todo,
-.claude/skills/modifier/mixed-verksamhet/references/fordelningsnyckel-metoder.md,skill,package,74,dev_knowledge,dev_knowledge.package.04,todo,
-.claude/skills/modifier/mixed-verksamhet/references/frivillig-skattskyldighet-fastighet.md,skill,package,90,dev_knowledge,dev_knowledge.package.04,todo,
-.claude/skills/modifier/mixed-verksamhet/references/holdingbolag-avdragsratt.md,skill,package,85,dev_knowledge,dev_knowledge.package.04,todo,
-.claude/skills/modifier/mixed-verksamhet/references/jamkning-mechanics.md,skill,package,116,dev_knowledge,dev_knowledge.package.04,todo,
-.claude/skills/modifier/single-shareholder-ab-fmb/SKILL.md,skill,package,78,dev_knowledge,dev_knowledge.package.04,todo,
-.claude/skills/openapi-to-skill/SKILL.md,skill,package,20,dev_knowledge,dev_knowledge.package.04,todo,
-.claude/skills/oss-license-compliance/SKILL.md,skill,package,140,dev_knowledge,dev_knowledge.package.04,todo,
-.claude/skills/oss-license-compliance/references/agentic-prompts.md,skill,package,200,dev_knowledge,dev_knowledge.package.04,todo,
-.claude/skills/oss-license-compliance/references/compatibility-and-copyleft.md,skill,package,190,dev_knowledge,dev_knowledge.package.04,todo,
-.claude/skills/oss-license-compliance/references/cross-framework-mapping.md,skill,package,102,dev_knowledge,dev_knowledge.package.04,todo,
-.claude/skills/oss-license-compliance/references/scanners-and-tooling.md,skill,package,155,dev_knowledge,dev_knowledge.package.04,todo,
-.claude/skills/oss-license-compliance/references/spdx-and-detection.md,skill,package,123,dev_knowledge,dev_knowledge.package.04,todo,
-.claude/skills/oss-license-compliance/references/violation-patterns.md,skill,package,122,dev_knowledge,dev_knowledge.package.04,todo,
-.claude/skills/owasp-asvs-v5-compliance/SKILL.md,skill,package,177,dev_knowledge,dev_knowledge.package.04,todo,
-.claude/skills/owasp-asvs-v5-compliance/references/canonical-documents.md,skill,package,116,dev_knowledge,dev_knowledge.package.04,todo,
-.claude/skills/owasp-asvs-v5-compliance/references/cross-framework.md,skill,package,104,dev_knowledge,dev_knowledge.package.04,todo,
-.claude/skills/owasp-asvs-v5-compliance/references/foundational-chapters.md,skill,package,217,dev_knowledge,dev_knowledge.package.04,todo,
-.claude/skills/owasp-asvs-v5-compliance/references/identity-chapters.md,skill,package,228,dev_knowledge,dev_knowledge.package.04,todo,
-.claude/skills/owasp-asvs-v5-compliance/references/platform-chapters.md,skill,package,278,dev_knowledge,dev_knowledge.package.04,todo,
+.claude/skills/modifier/holding-ab/references/kupongskatt-cfc.md,skill,package,123,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/modifier/holding-ab/references/kupongskatt-cfc.md (verbatim copy)
+.claude/skills/modifier/holding-ab/references/moms-holdingbolag.md,skill,package,102,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/modifier/holding-ab/references/moms-holdingbolag.md (verbatim copy)
+.claude/skills/modifier/holding-ab/references/naringsbetingade-andelar.md,skill,package,97,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/modifier/holding-ab/references/naringsbetingade-andelar.md (verbatim copy)
+.claude/skills/modifier/holding-ab/references/omstrukturering.md,skill,package,148,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/modifier/holding-ab/references/omstrukturering.md (verbatim copy)
+.claude/skills/modifier/holding-ab/references/ranteavdrag.md,skill,package,119,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/modifier/holding-ab/references/ranteavdrag.md (verbatim copy)
+.claude/skills/modifier/mixed-verksamhet/SKILL.md,skill,package,187,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/modifier/mixed-verksamhet/SKILL.md (verbatim copy)
+.claude/skills/modifier/mixed-verksamhet/references/fordelningsnyckel-metoder.md,skill,package,74,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/modifier/mixed-verksamhet/references/fordelningsnyckel-metoder.md (verbatim copy)
+.claude/skills/modifier/mixed-verksamhet/references/frivillig-skattskyldighet-fastighet.md,skill,package,90,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/modifier/mixed-verksamhet/references/frivillig-skattskyldighet-fastighet.md (verbatim copy)
+.claude/skills/modifier/mixed-verksamhet/references/holdingbolag-avdragsratt.md,skill,package,85,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/modifier/mixed-verksamhet/references/holdingbolag-avdragsratt.md (verbatim copy)
+.claude/skills/modifier/mixed-verksamhet/references/jamkning-mechanics.md,skill,package,116,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/modifier/mixed-verksamhet/references/jamkning-mechanics.md (verbatim copy)
+.claude/skills/modifier/single-shareholder-ab-fmb/SKILL.md,skill,package,78,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/modifier/single-shareholder-ab-fmb/SKILL.md (copied; Accounted branding -> Fortknox)
+.claude/skills/openapi-to-skill/SKILL.md,skill,package,20,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/openapi-to-skill/SKILL.md (pointer copied; install line -> simonri/fortknox; canonical skills/openapi-to-skill lands with public_api.package.09)
+.claude/skills/oss-license-compliance/SKILL.md,skill,package,140,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/oss-license-compliance/SKILL.md (verbatim copy)
+.claude/skills/oss-license-compliance/references/agentic-prompts.md,skill,package,200,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/oss-license-compliance/references/agentic-prompts.md (verbatim copy)
+.claude/skills/oss-license-compliance/references/compatibility-and-copyleft.md,skill,package,190,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/oss-license-compliance/references/compatibility-and-copyleft.md (verbatim copy)
+.claude/skills/oss-license-compliance/references/cross-framework-mapping.md,skill,package,102,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/oss-license-compliance/references/cross-framework-mapping.md (verbatim copy)
+.claude/skills/oss-license-compliance/references/scanners-and-tooling.md,skill,package,155,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/oss-license-compliance/references/scanners-and-tooling.md (verbatim copy)
+.claude/skills/oss-license-compliance/references/spdx-and-detection.md,skill,package,123,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/oss-license-compliance/references/spdx-and-detection.md (verbatim copy)
+.claude/skills/oss-license-compliance/references/violation-patterns.md,skill,package,122,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/oss-license-compliance/references/violation-patterns.md (verbatim copy)
+.claude/skills/owasp-asvs-v5-compliance/SKILL.md,skill,package,177,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/owasp-asvs-v5-compliance/SKILL.md (verbatim copy)
+.claude/skills/owasp-asvs-v5-compliance/references/canonical-documents.md,skill,package,116,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/owasp-asvs-v5-compliance/references/canonical-documents.md (verbatim copy)
+.claude/skills/owasp-asvs-v5-compliance/references/cross-framework.md,skill,package,104,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/owasp-asvs-v5-compliance/references/cross-framework.md (verbatim copy)
+.claude/skills/owasp-asvs-v5-compliance/references/foundational-chapters.md,skill,package,217,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/owasp-asvs-v5-compliance/references/foundational-chapters.md (verbatim copy)
+.claude/skills/owasp-asvs-v5-compliance/references/identity-chapters.md,skill,package,228,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/owasp-asvs-v5-compliance/references/identity-chapters.md (verbatim copy)
+.claude/skills/owasp-asvs-v5-compliance/references/platform-chapters.md,skill,package,278,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/owasp-asvs-v5-compliance/references/platform-chapters.md (verbatim copy)
 .claude/skills/owasp-asvs-v5-compliance/references/violations-and-tools.md,skill,package,492,dev_knowledge,dev_knowledge.package.05,todo,
 .claude/skills/soc2-cicd-compliance/SKILL.md,skill,package,173,dev_knowledge,dev_knowledge.package.05,todo,
 .claude/skills/soc2-cicd-compliance/references/canonical-documents.md,skill,package,146,dev_knowledge,dev_knowledge.package.05,todo,
