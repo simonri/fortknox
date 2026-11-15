@@ -1,7 +1,7 @@
 from apscheduler.jobstores.memory import MemoryJobStore
 from apscheduler.schedulers.blocking import BlockingScheduler
 
-from api import tasks
+from api import jobs
 from api.logging import configure as configure_logging
 from api.worker import scheduler_middleware
 
@@ -25,7 +25,7 @@ def start() -> None:
     scheduler.shutdown()
 
 
-__all__ = ["start", "tasks"]
+__all__ = ["start", "jobs"]
 
 if __name__ == "__main__":
   start()

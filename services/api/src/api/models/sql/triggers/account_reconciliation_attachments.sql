@@ -1,0 +1,5 @@
+CREATE TRIGGER bank_reconciliation_reference_guard BEFORE INSERT OR UPDATE OF company_id, account_key ON public.account_reconciliation_attachments FOR EACH ROW EXECUTE FUNCTION public.guard_bank_reconciliation_reference();
+
+CREATE TRIGGER trg_account_reconciliation_attachments_freeze BEFORE UPDATE ON public.account_reconciliation_attachments FOR EACH ROW EXECUTE FUNCTION public.account_reconciliation_attachments_freeze();
+
+CREATE TRIGGER trg_account_reconciliation_attachments_no_delete BEFORE DELETE ON public.account_reconciliation_attachments FOR EACH ROW EXECUTE FUNCTION public.account_reconciliation_attachments_no_delete();

@@ -251,6 +251,9 @@ INTEGRITY_RE = re.compile(r"(enforce|block|prevent|protect|immutab|guard|forbid|
                           r"check_|validate|audit|balance|worm|append_only|no_delete|freeze|restrict|require)")
 
 
+DECIDED_RE = re.compile(r"disposition=([a-z_]+)\b")
+
+
 def classify_function(fn: dict, rpc_names: set[str], trigger_fns: set[str], policy_fns: set[str], cron_fns: set[str]) -> str:
   name = fn["name"]
   if name in cron_fns:
@@ -351,6 +354,10 @@ def main() -> int:
                     "disposition": "sqlalchemy_model" + ("+seed" if t.get("seeded_rows", "0") not in ("", "0") else ""), "detail": f"{t['columns']} cols"})
   for f in fns:
     disp = classify_function(f, rpc_names, trigger_fns, policy_fns, cron_fns)
+    # Task 0.3c settles a python_or_sql_review function with a "disposition=<d> <reason>" status note.
+    decided = DECIDED_RE.match(OVERLAY.get(("db_objects", f"function:{f['name']}"), {}).get("notes", ""))
+    if disp == "python_or_sql_review" and decided:
+      disp = decided.group(1)
     db_rows.append({"key": f"function:{f['name']}", "type": "function", "name": f["name"], "module": assign_name(mods, f["name"], "platform"),
                     "disposition": disp, "detail": f"{f['language']} secdef={f['security_definer']} auth={f['uses_auth']} len={f['src_len']} triggers={f['used_by']}"})
   for t in trigs:

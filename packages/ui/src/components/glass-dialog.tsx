@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@bessel/ui/lib/utils";
+import { cn } from "@fortknox/ui/lib/utils";
 import { XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import type * as React from "react";

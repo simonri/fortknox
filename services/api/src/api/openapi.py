@@ -26,16 +26,16 @@ def operation_id(route: APIRoute) -> str:
 
 
 OPENAPI_PARAMETERS: OpenAPIParameters = {
-  "title": "Bessel API",
-  "summary": "Bessel HTTP and Webhooks API",
+  "title": "Fortknox API",
+  "summary": "Fortknox HTTP and Webhooks API",
   "version": "0.1.0",
-  "description": "Hello! This is the Bessel API.",
+  "description": "Hello! This is the Fortknox API.",
   "docs_url": None if settings.is_environment({Environment.production}) else "/docs",
   "redoc_url": None if settings.is_environment({Environment.production}) else "/redoc",
   "openapi_url": None if settings.is_environment({Environment.production}) else "/openapi.json",
   "servers": [
     {
-      "url": "https://api.getbessel.com",
+      "url": "https://api.fortknox.example",
       "description": "Production environment",
       "x-speakeasy-server-id": "production",
     },

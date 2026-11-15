@@ -7,8 +7,6 @@ import pytest_asyncio
 from api.app import app as flow_app
 from api.auth.dependencies import verify_token
 from api.auth.schemas import UserInfo
-from api.ingest_tokens.repository import IngestTokenRepository
-from api.ingest_tokens.service import ingest_token_service
 from api.models.user import User
 from api.postgres import AsyncSession, get_db_session
 from api.users.service import user_service
@@ -95,22 +93,6 @@ async def user(session: AsyncSession) -> User:
 @pytest_asyncio.fixture
 async def other_user(session: AsyncSession) -> User:
   return await user_service.get_or_create_by_sub(session, OTHER_USER_INFO.sub, OTHER_USER_INFO.email)
-
-
-async def _ingest_headers_for(session: AsyncSession, owner: User) -> dict[str, str]:
-  _, token = await ingest_token_service.create(IngestTokenRepository.from_session(session), owner.id, "test-daemon")
-  return {"X-Api-Key": token}
-
-
-@pytest_asyncio.fixture
-async def ingest_headers(session: AsyncSession, user: User) -> dict[str, str]:
-  """X-Api-Key header carrying an ingest token owned by `user`."""
-  return await _ingest_headers_for(session, user)
-
-
-@pytest_asyncio.fixture
-async def other_ingest_headers(session: AsyncSession, other_user: User) -> dict[str, str]:
-  return await _ingest_headers_for(session, other_user)
 
 
 @pytest_asyncio.fixture

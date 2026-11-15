@@ -16,8 +16,8 @@
     "components": "@/components",
     "hooks": "@/hooks",
     "lib": "@/lib",
-    "utils": "@bessel/ui/lib/utils",
-    "ui": "@bessel/ui/components"
+    "utils": "@fortknox/ui/lib/utils",
+    "ui": "@fortknox/ui/components"
   },
   "registries": {}
 }

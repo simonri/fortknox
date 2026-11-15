@@ -12,12 +12,12 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from jose import jwk, jwt
 from pytest_mock import MockerFixture
 
-AUDIENCE = "https://api.bessel-test.example.com"
+AUDIENCE = "https://api.fortknox-test.example.com"
 
 
 @pytest.fixture
 def key(mocker: MockerFixture) -> Iterator[rsa.RSAPrivateKey]:
-  mocker.patch.object(settings, "AUTH0_DOMAIN", "bessel-test.example.com")
+  mocker.patch.object(settings, "AUTH0_DOMAIN", "fortknox-test.example.com")
   mocker.patch.object(settings, "AUTH0_AUDIENCE", AUDIENCE)
   JWKSClient.clear_cache()
   yield rsa.generate_private_key(public_exponent=65537, key_size=2048)

@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Fails when the API spec breaks clients built against the spec at a base commit.
 #
-# Old desktop builds bundle an older web app and the iOS app has its own models,
-# so a removed field or a newly required input breaks installs that can't update
-# in step with the server. A commit between the base and HEAD carrying a
-# `Breaking-API: <reason>` trailer lets an intended break through.
+# Open web app tabs run the client they loaded, and API-key and MCP integrations
+# are built against the published spec, so a removed field or a newly required
+# input breaks callers that can't update in step with the server. A commit
+# between the base and HEAD carrying a `Breaking-API: <reason>` trailer lets an
+# intended break through.
 #
 # Usage: scripts/check_api_compat.sh <base-ref>
 set -euo pipefail
@@ -36,6 +37,6 @@ if docker run --rm -v "$specs:/specs:ro" "$OASDIFF_IMAGE" breaking /specs/base.j
     echo "No change that breaks existing clients."
   fi
 else
-  echo "::error::This API change breaks clients already installed (old desktop builds, the iOS app). Make it backward compatible, or add a 'Breaking-API: <reason>' trailer to the commit." >&2
+  echo "::error::This API change breaks existing clients (open web app tabs, API-key and MCP integrations). Make it backward compatible, or add a 'Breaking-API: <reason>' trailer to the commit." >&2
   exit 1
 fi

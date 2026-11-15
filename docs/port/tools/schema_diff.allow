@@ -1,0 +1,19 @@
+# Documented differences between Accounted's schema and Fortknox's, for schema_diff.sh (PLAN.md 4.1 step 9).
+# One rule per line: "+ <regex>" allows a catalog line only in Fortknox, "- <regex>" one only in Accounted.
+# Ported functions and pending triggers are not listed here: schema_diff.py derives them from db_objects.csv.
+# A comment after two spaces and "#" is the reason.
+
+# The account table that replaces auth.users (4.1 step 2). The 153 foreign keys to it compare equal.
++ ^relation public\.users r$  # users table
++ ^column public\.users\.  # users table
++ ^constraint public\.users\.users_(pkey|auth0_sub_key) (PRIMARY KEY|UNIQUE) \((id|auth0_sub)\)$  # users table
++ ^index CREATE UNIQUE INDEX users_(pkey|auth0_sub_key) ON public\.users USING btree \((id|auth0_sub)\)$  # users table
+
+# The session context that replaces the Supabase JWT (4.1 step 3).
++ ^function app\.(current_user_id|current_company_id|actor_type|actor_label)\(\) returns (uuid|text) sql volatility s$  # app.* shim
+
+# Alembic's own bookkeeping.
++ ^relation public\.alembic_version r$  # alembic
++ ^column public\.alembic_version\.version_num character varying\(32\) not null$  # alembic
++ ^constraint public\.alembic_version\.alembic_version_pkc PRIMARY KEY \(version_num\)$  # alembic
++ ^index CREATE UNIQUE INDEX alembic_version_pkc ON public\.alembic_version USING btree \(version_num\)$  # alembic

@@ -6,8 +6,8 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@bessel/ui/components/dialog";
-import { cn } from "@bessel/ui/lib/utils";
+} from "@fortknox/ui/components/dialog";
+import { cn } from "@fortknox/ui/lib/utils";
 import { Command as CommandPrimitive } from "cmdk";
 import { SearchIcon } from "lucide-react";
 import type * as React from "react";

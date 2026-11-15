@@ -12,22 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
-import { Route as AppAccountsRouteImport } from './routes/_app/accounts'
-import { Route as AppActivityRouteImport } from './routes/_app/activity'
-import { Route as AppCalendarRouteImport } from './routes/_app/calendar'
-import { Route as AppCountersRouteImport } from './routes/_app/counters'
-import { Route as AppGoogleTimelineRouteImport } from './routes/_app/google-timeline'
-import { Route as AppHyperliquidRouteImport } from './routes/_app/hyperliquid'
-import { Route as AppInvestmentsRouteImport } from './routes/_app/investments'
-import { Route as AppRecipesRouteImport } from './routes/_app/recipes'
-import { Route as AppSleepRouteImport } from './routes/_app/sleep'
-import { Route as AppTasksRouteImport } from './routes/_app/tasks'
-import { Route as AppTimelineRouteImport } from './routes/_app/timeline'
-import { Route as AppTransactionsRouteImport } from './routes/_app/transactions'
-import { Route as AppTravelRouteImport } from './routes/_app/travel'
-import { Route as BankConnectionsCallbackRouteImport } from './routes/bank-connections/callback'
-import { Route as MontroseCallbackRouteImport } from './routes/montrose/callback'
-import { Route as OauthGoogleCalendarRouteImport } from './routes/oauth/google-calendar'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -43,219 +27,32 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
-const AppAccountsRoute = AppAccountsRouteImport.update({
-  id: '/accounts',
-  path: '/accounts',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppActivityRoute = AppActivityRouteImport.update({
-  id: '/activity',
-  path: '/activity',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppCalendarRoute = AppCalendarRouteImport.update({
-  id: '/calendar',
-  path: '/calendar',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppCountersRoute = AppCountersRouteImport.update({
-  id: '/counters',
-  path: '/counters',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppGoogleTimelineRoute = AppGoogleTimelineRouteImport.update({
-  id: '/google-timeline',
-  path: '/google-timeline',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppHyperliquidRoute = AppHyperliquidRouteImport.update({
-  id: '/hyperliquid',
-  path: '/hyperliquid',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppInvestmentsRoute = AppInvestmentsRouteImport.update({
-  id: '/investments',
-  path: '/investments',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppRecipesRoute = AppRecipesRouteImport.update({
-  id: '/recipes',
-  path: '/recipes',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppSleepRoute = AppSleepRouteImport.update({
-  id: '/sleep',
-  path: '/sleep',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppTasksRoute = AppTasksRouteImport.update({
-  id: '/tasks',
-  path: '/tasks',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppTimelineRoute = AppTimelineRouteImport.update({
-  id: '/timeline',
-  path: '/timeline',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppTransactionsRoute = AppTransactionsRouteImport.update({
-  id: '/transactions',
-  path: '/transactions',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppTravelRoute = AppTravelRouteImport.update({
-  id: '/travel',
-  path: '/travel',
-  getParentRoute: () => AppRoute,
-} as any)
-const BankConnectionsCallbackRoute = BankConnectionsCallbackRouteImport.update({
-  id: '/bank-connections/callback',
-  path: '/bank-connections/callback',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MontroseCallbackRoute = MontroseCallbackRouteImport.update({
-  id: '/montrose/callback',
-  path: '/montrose/callback',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OauthGoogleCalendarRoute = OauthGoogleCalendarRouteImport.update({
-  id: '/oauth/google-calendar',
-  path: '/oauth/google-calendar',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
-  '/accounts': typeof AppAccountsRoute
-  '/activity': typeof AppActivityRoute
-  '/calendar': typeof AppCalendarRoute
-  '/counters': typeof AppCountersRoute
-  '/google-timeline': typeof AppGoogleTimelineRoute
-  '/hyperliquid': typeof AppHyperliquidRoute
-  '/investments': typeof AppInvestmentsRoute
-  '/recipes': typeof AppRecipesRoute
-  '/sleep': typeof AppSleepRoute
-  '/tasks': typeof AppTasksRoute
-  '/timeline': typeof AppTimelineRoute
-  '/transactions': typeof AppTransactionsRoute
-  '/travel': typeof AppTravelRoute
-  '/bank-connections/callback': typeof BankConnectionsCallbackRoute
-  '/montrose/callback': typeof MontroseCallbackRoute
-  '/oauth/google-calendar': typeof OauthGoogleCalendarRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
-  '/accounts': typeof AppAccountsRoute
-  '/activity': typeof AppActivityRoute
-  '/calendar': typeof AppCalendarRoute
-  '/counters': typeof AppCountersRoute
-  '/google-timeline': typeof AppGoogleTimelineRoute
-  '/hyperliquid': typeof AppHyperliquidRoute
-  '/investments': typeof AppInvestmentsRoute
-  '/recipes': typeof AppRecipesRoute
-  '/sleep': typeof AppSleepRoute
-  '/tasks': typeof AppTasksRoute
-  '/timeline': typeof AppTimelineRoute
-  '/transactions': typeof AppTransactionsRoute
-  '/travel': typeof AppTravelRoute
-  '/bank-connections/callback': typeof BankConnectionsCallbackRoute
-  '/montrose/callback': typeof MontroseCallbackRoute
-  '/oauth/google-calendar': typeof OauthGoogleCalendarRoute
   '/': typeof AppIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
-  '/_app/accounts': typeof AppAccountsRoute
-  '/_app/activity': typeof AppActivityRoute
-  '/_app/calendar': typeof AppCalendarRoute
-  '/_app/counters': typeof AppCountersRoute
-  '/_app/google-timeline': typeof AppGoogleTimelineRoute
-  '/_app/hyperliquid': typeof AppHyperliquidRoute
-  '/_app/investments': typeof AppInvestmentsRoute
-  '/_app/recipes': typeof AppRecipesRoute
-  '/_app/sleep': typeof AppSleepRoute
-  '/_app/tasks': typeof AppTasksRoute
-  '/_app/timeline': typeof AppTimelineRoute
-  '/_app/transactions': typeof AppTransactionsRoute
-  '/_app/travel': typeof AppTravelRoute
-  '/bank-connections/callback': typeof BankConnectionsCallbackRoute
-  '/montrose/callback': typeof MontroseCallbackRoute
-  '/oauth/google-calendar': typeof OauthGoogleCalendarRoute
   '/_app/': typeof AppIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    | '/'
-    | '/login'
-    | '/accounts'
-    | '/activity'
-    | '/calendar'
-    | '/counters'
-    | '/google-timeline'
-    | '/hyperliquid'
-    | '/investments'
-    | '/recipes'
-    | '/sleep'
-    | '/tasks'
-    | '/timeline'
-    | '/transactions'
-    | '/travel'
-    | '/bank-connections/callback'
-    | '/montrose/callback'
-    | '/oauth/google-calendar'
+  fullPaths: '/' | '/login'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/login'
-    | '/accounts'
-    | '/activity'
-    | '/calendar'
-    | '/counters'
-    | '/google-timeline'
-    | '/hyperliquid'
-    | '/investments'
-    | '/recipes'
-    | '/sleep'
-    | '/tasks'
-    | '/timeline'
-    | '/transactions'
-    | '/travel'
-    | '/bank-connections/callback'
-    | '/montrose/callback'
-    | '/oauth/google-calendar'
-    | '/'
-  id:
-    | '__root__'
-    | '/_app'
-    | '/login'
-    | '/_app/accounts'
-    | '/_app/activity'
-    | '/_app/calendar'
-    | '/_app/counters'
-    | '/_app/google-timeline'
-    | '/_app/hyperliquid'
-    | '/_app/investments'
-    | '/_app/recipes'
-    | '/_app/sleep'
-    | '/_app/tasks'
-    | '/_app/timeline'
-    | '/_app/transactions'
-    | '/_app/travel'
-    | '/bank-connections/callback'
-    | '/montrose/callback'
-    | '/oauth/google-calendar'
-    | '/_app/'
+  to: '/login' | '/'
+  id: '__root__' | '/_app' | '/login' | '/_app/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
-  BankConnectionsCallbackRoute: typeof BankConnectionsCallbackRoute
-  MontroseCallbackRoute: typeof MontroseCallbackRoute
-  OauthGoogleCalendarRoute: typeof OauthGoogleCalendarRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -281,152 +78,14 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/accounts': {
-      id: '/_app/accounts'
-      path: '/accounts'
-      fullPath: '/accounts'
-      preLoaderRoute: typeof AppAccountsRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/activity': {
-      id: '/_app/activity'
-      path: '/activity'
-      fullPath: '/activity'
-      preLoaderRoute: typeof AppActivityRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/calendar': {
-      id: '/_app/calendar'
-      path: '/calendar'
-      fullPath: '/calendar'
-      preLoaderRoute: typeof AppCalendarRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/counters': {
-      id: '/_app/counters'
-      path: '/counters'
-      fullPath: '/counters'
-      preLoaderRoute: typeof AppCountersRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/google-timeline': {
-      id: '/_app/google-timeline'
-      path: '/google-timeline'
-      fullPath: '/google-timeline'
-      preLoaderRoute: typeof AppGoogleTimelineRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/hyperliquid': {
-      id: '/_app/hyperliquid'
-      path: '/hyperliquid'
-      fullPath: '/hyperliquid'
-      preLoaderRoute: typeof AppHyperliquidRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/investments': {
-      id: '/_app/investments'
-      path: '/investments'
-      fullPath: '/investments'
-      preLoaderRoute: typeof AppInvestmentsRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/recipes': {
-      id: '/_app/recipes'
-      path: '/recipes'
-      fullPath: '/recipes'
-      preLoaderRoute: typeof AppRecipesRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/sleep': {
-      id: '/_app/sleep'
-      path: '/sleep'
-      fullPath: '/sleep'
-      preLoaderRoute: typeof AppSleepRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/tasks': {
-      id: '/_app/tasks'
-      path: '/tasks'
-      fullPath: '/tasks'
-      preLoaderRoute: typeof AppTasksRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/timeline': {
-      id: '/_app/timeline'
-      path: '/timeline'
-      fullPath: '/timeline'
-      preLoaderRoute: typeof AppTimelineRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/transactions': {
-      id: '/_app/transactions'
-      path: '/transactions'
-      fullPath: '/transactions'
-      preLoaderRoute: typeof AppTransactionsRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/travel': {
-      id: '/_app/travel'
-      path: '/travel'
-      fullPath: '/travel'
-      preLoaderRoute: typeof AppTravelRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/bank-connections/callback': {
-      id: '/bank-connections/callback'
-      path: '/bank-connections/callback'
-      fullPath: '/bank-connections/callback'
-      preLoaderRoute: typeof BankConnectionsCallbackRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/montrose/callback': {
-      id: '/montrose/callback'
-      path: '/montrose/callback'
-      fullPath: '/montrose/callback'
-      preLoaderRoute: typeof MontroseCallbackRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/oauth/google-calendar': {
-      id: '/oauth/google-calendar'
-      path: '/oauth/google-calendar'
-      fullPath: '/oauth/google-calendar'
-      preLoaderRoute: typeof OauthGoogleCalendarRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
 interface AppRouteChildren {
-  AppAccountsRoute: typeof AppAccountsRoute
-  AppActivityRoute: typeof AppActivityRoute
-  AppCalendarRoute: typeof AppCalendarRoute
-  AppCountersRoute: typeof AppCountersRoute
-  AppGoogleTimelineRoute: typeof AppGoogleTimelineRoute
-  AppHyperliquidRoute: typeof AppHyperliquidRoute
-  AppInvestmentsRoute: typeof AppInvestmentsRoute
-  AppRecipesRoute: typeof AppRecipesRoute
-  AppSleepRoute: typeof AppSleepRoute
-  AppTasksRoute: typeof AppTasksRoute
-  AppTimelineRoute: typeof AppTimelineRoute
-  AppTransactionsRoute: typeof AppTransactionsRoute
-  AppTravelRoute: typeof AppTravelRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppAccountsRoute: AppAccountsRoute,
-  AppActivityRoute: AppActivityRoute,
-  AppCalendarRoute: AppCalendarRoute,
-  AppCountersRoute: AppCountersRoute,
-  AppGoogleTimelineRoute: AppGoogleTimelineRoute,
-  AppHyperliquidRoute: AppHyperliquidRoute,
-  AppInvestmentsRoute: AppInvestmentsRoute,
-  AppRecipesRoute: AppRecipesRoute,
-  AppSleepRoute: AppSleepRoute,
-  AppTasksRoute: AppTasksRoute,
-  AppTimelineRoute: AppTimelineRoute,
-  AppTransactionsRoute: AppTransactionsRoute,
-  AppTravelRoute: AppTravelRoute,
   AppIndexRoute: AppIndexRoute,
 }
 
@@ -435,9 +94,6 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
-  BankConnectionsCallbackRoute: BankConnectionsCallbackRoute,
-  MontroseCallbackRoute: MontroseCallbackRoute,
-  OauthGoogleCalendarRoute: OauthGoogleCalendarRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,4 +1,4 @@
-import { createClient } from "@bessel/client/client";
+import { createClient } from "@fortknox/client/client";
 import { toApiError } from "@/lib/api-error";
 import { refreshAccessToken } from "@/lib/auth-token";
 
@@ -9,10 +9,10 @@ const DEV_API_BASE_URL = "http://127.0.0.1:8100";
 export const IDEMPOTENCY_HEADER = "Idempotency-Key";
 
 function apiBaseUrl(): string {
-  const configured = import.meta.env.VITE_API_BASE_URL as string | undefined;
+  const configured = import.meta.env.FORTKNOX_API_BASE_URL;
   if (configured) return configured;
   if (import.meta.env.PROD) {
-    throw new Error("VITE_API_BASE_URL must be set for production builds");
+    throw new Error("FORTKNOX_API_BASE_URL must be set for production builds");
   }
   return DEV_API_BASE_URL;
 }

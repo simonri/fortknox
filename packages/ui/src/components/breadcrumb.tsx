@@ -1,4 +1,4 @@
-import { cn } from "@bessel/ui/lib/utils";
+import { cn } from "@fortknox/ui/lib/utils";
 import { ChevronRight, MoreHorizontal } from "lucide-react";
 import { Slot } from "radix-ui";
 import type * as React from "react";

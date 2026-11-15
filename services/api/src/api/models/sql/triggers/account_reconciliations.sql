@@ -1,0 +1,1 @@
+CREATE TRIGGER bank_reconciliation_reference_guard BEFORE INSERT OR UPDATE OF company_id, account_key ON public.account_reconciliations FOR EACH ROW EXECUTE FUNCTION public.guard_bank_reconciliation_reference();

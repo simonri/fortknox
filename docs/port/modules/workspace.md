@@ -21,6 +21,6 @@ Home dashboard (hem sections), support contact and support tooling, privacy/DPA 
 
 ## DB objects by disposition
 
-- python_or_sql_review: 1
+- python_service: 1
 
 Full row lists: filter `docs/port/manifest/*.csv` on `module == workspace`.

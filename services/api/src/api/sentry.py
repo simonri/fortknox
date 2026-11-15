@@ -43,8 +43,8 @@ def configure_sentry() -> None:
     dsn=settings.SENTRY_DSN,
     traces_sample_rate=None,
     profiles_sample_rate=None,
-    release="bessel",
-    server_name="bessel",
+    release="fortknox",
+    server_name="fortknox",
     environment=settings.ENV,
     # Bodies and stack variables carry the bank, broker and iCloud logins people connect.
     max_request_body_size="never",

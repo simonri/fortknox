@@ -34,9 +34,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PATH="/opt/venv/bin:$PATH" \
     PYTHONPATH="/app/services/api/src"
 
-# The memory embedding model is downloaded here on first use; production mounts a volume so it survives deploys.
-RUN mkdir -p /models && chown appuser:appgroup /models
-
 COPY --from=builder /opt/venv /opt/venv
 
 WORKDIR /app/services/api

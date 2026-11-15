@@ -3,7 +3,21 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig } from "vite-plus";
 
+// The browser bundle gets exactly these variables (typed in src/env.d.ts). Vite matches envPrefix entries as
+// prefixes of every variable in .env and the build's environment, so they are full names rather than
+// "FORTKNOX_": a server secret such as FORTKNOX_POSTGRES_PASSWORD in the environment must never be inlined.
+const PUBLIC_ENV = [
+  "FORTKNOX_API_BASE_URL",
+  "FORTKNOX_FRONTEND_URL",
+  "FORTKNOX_AUTH_MODE",
+  "FORTKNOX_DEV_USER_EMAIL",
+  "FORTKNOX_AUTH0_DOMAIN",
+  "FORTKNOX_AUTH0_CLIENT_ID",
+  "FORTKNOX_AUTH0_AUDIENCE",
+];
+
 const config = defineConfig({
+  envPrefix: PUBLIC_ENV,
   resolve: {
     tsconfigPaths: true,
   },

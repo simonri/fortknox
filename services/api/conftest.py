@@ -13,10 +13,10 @@ import time
 from pathlib import Path
 from typing import IO
 
-SLOT_ENV = "BESSEL_TEST_SLOT"
+SLOT_ENV = "FORTKNOX_TEST_SLOT"
 REDIS_DATABASES_PER_SLOT = 16
 MAX_SLOTS = 8
-LOCK_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "bessel" / "test-slots"
+LOCK_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "fortknox" / "test-slots"
 
 _held: IO[str] | None = None
 
@@ -26,8 +26,8 @@ def _redis_databases() -> int:
     import redis
 
     client = redis.Redis(
-      host=os.environ.get("BESSEL_REDIS_HOST", "127.0.0.1"),
-      port=int(os.environ.get("BESSEL_REDIS_PORT", "6379")),
+      host=os.environ.get("FORTKNOX_REDIS_HOST", "127.0.0.1"),
+      port=int(os.environ.get("FORTKNOX_REDIS_PORT", "6389")),
       socket_connect_timeout=1,
     )
     return int(client.config_get("databases")["databases"])

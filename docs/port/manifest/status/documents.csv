@@ -1,0 +1,2 @@
+table,key,status,notes
+tests,tests/pg/teams-kind-deterministic-attachment.pg.test.ts,todo,"services/api/src/api/tests/integrity/test_pg_teams_kind_deterministic_attachment.py; cases 10/14; dropped 1 (a plain member cannot rename: RLS, PLAN 4.1 step 4); the other 3 test ensure_user_team (python_service, tenancy) and move with its port"

@@ -4,17 +4,22 @@ from typing import Any
 
 import httpx
 import pytest
-from api.app import app as bessel_app
+from api.app import app as fortknox_app
 from api.auth.dependencies import JWKSClient
 from api.mcp.auth import Auth0TokenVerifier
+from api.mcp.context import user_session
 from api.mcp.tools import TOOLS
+from api.mcp.tools.common import read
 from api.models.user import User
 from api.postgres import AsyncSession
 from api.settings import settings
+from api.tests.fixtures.base import TEST_USER_INFO
 from api.tests.fixtures.mcp import ConnectFixture, ServeFixture, mcp_call
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from jose import jwk, jwt
+from mcp.server.mcpserver import Context
+from pydantic import BaseModel
 from pytest_mock import MockerFixture
 from sqlalchemy import select
 
@@ -25,27 +30,27 @@ BASE_URL = MCP_URL.removesuffix("/mcp")
 class TestTransport:
   @pytest.mark.asyncio
   async def test_unauthenticated_request_points_at_resource_metadata(self) -> None:
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=bessel_app), base_url=BASE_URL) as client:
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=fortknox_app), base_url=BASE_URL) as client:
       resp = await client.post("/mcp", json={})
     assert resp.status_code == 401
     assert f'resource_metadata="{BASE_URL}/.well-known/oauth-protected-resource/mcp"' in resp.headers["www-authenticate"]
 
   @pytest.mark.asyncio
   async def test_the_api_host_icon_is_the_web_apps(self) -> None:
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=bessel_app), base_url=BASE_URL) as client:
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=fortknox_app), base_url=BASE_URL) as client:
       resp = await client.get("/favicon.ico")
-    assert (resp.status_code, resp.headers["location"]) == (307, f"{settings.FRONTEND_BASE_URL}/favicon.ico")
+    assert (resp.status_code, resp.headers["location"]) == (307, f"{settings.FRONTEND_BASE_URL}/favicon.svg")
 
   @pytest.mark.asyncio
-  async def test_the_server_shows_a_square_icon(self, connect: ConnectFixture) -> None:
+  async def test_the_server_shows_its_icon(self, connect: ConnectFixture) -> None:
     async with connect() as client:
       info = client.server_info
     assert info is not None and info.icons is not None
-    assert [(i.src, i.mime_type, i.sizes) for i in info.icons] == [(f"{settings.FRONTEND_BASE_URL}/icon.png", "image/png", ["512x512"])]
+    assert [(i.src, i.mime_type, i.sizes) for i in info.icons] == [(f"{settings.FRONTEND_BASE_URL}/favicon.svg", "image/svg+xml", ["any"])]
 
   @pytest.mark.asyncio
   async def test_resource_metadata_names_this_server_and_auth0(self) -> None:
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=bessel_app), base_url=BASE_URL) as client:
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=fortknox_app), base_url=BASE_URL) as client:
       resp = await client.get("/.well-known/oauth-protected-resource/mcp")
     assert resp.status_code == 200
     assert resp.json()["resource"] == MCP_URL
@@ -53,15 +58,15 @@ class TestTransport:
 
   @pytest.mark.asyncio
   async def test_other_paths_keep_their_404_and_405(self) -> None:
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=bessel_app), base_url=BASE_URL) as client:
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=fortknox_app), base_url=BASE_URL) as client:
       not_found = await client.get("/v1/does-not-exist")
-      wrong_method = await client.delete("/v1/recipes")
+      wrong_method = await client.delete("/v1/auth/me")
     assert not_found.status_code == 404
     assert not_found.json() == {"detail": "Not Found"}
     assert wrong_method.status_code == 405
 
   def test_not_part_of_the_rest_api_schema(self) -> None:
-    assert not any(path.startswith(("/mcp", "/.well-known")) for path in bessel_app.openapi()["paths"])
+    assert not any(path.startswith(("/mcp", "/.well-known")) for path in fortknox_app.openapi()["paths"])
 
   @pytest.mark.asyncio
   async def test_rejects_unknown_host(self, serve: ServeFixture) -> None:
@@ -81,10 +86,10 @@ class TestTransport:
 
   @pytest.mark.asyncio
   @pytest.mark.parametrize("connect", ["auto", "legacy"], indirect=True)
-  async def test_lists_and_calls_tools_over_both_protocols(self, connect: ConnectFixture) -> None:
+  async def test_lists_and_calls_tools_over_both_protocols(self, connect: ConnectFixture, whoami_tool: None) -> None:
     async with connect() as client:
-      assert len((await client.list_tools()).tools) == len(TOOLS)
-    assert (await mcp_call(connect, "search_recipes"))["recipes"] == []
+      assert [tool.name for tool in (await client.list_tools()).tools] == ["whoami"]
+    assert (await mcp_call(connect, "whoami"))["sub"] == TEST_USER_INFO.sub
 
 
 @pytest.fixture
@@ -94,7 +99,7 @@ def signing_key(mocker: MockerFixture) -> rsa.RSAPrivateKey:
   public_pem = key.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
   jwks = {"keys": [{**jwk.construct(public_pem, "RS256").to_dict(), "kid": "test-kid"}]}
   mocker.patch.object(JWKSClient, "get_jwks", mocker.AsyncMock(return_value=jwks))
-  mocker.patch.object(settings, "AUTH0_DOMAIN", "bessel-test.example.com")
+  mocker.patch.object(settings, "AUTH0_DOMAIN", "fortknox-test.example.com")
   return key
 
 
@@ -125,7 +130,7 @@ class TestTokenVerifier:
 
   @pytest.mark.asyncio
   async def test_rejects_web_api_token(self, signing_key: rsa.RSAPrivateKey) -> None:
-    assert await Auth0TokenVerifier().verify_token(_token(signing_key, aud=settings.AUTH0_AUDIENCE or "metron")) is None
+    assert await Auth0TokenVerifier().verify_token(_token(signing_key, aud=settings.AUTH0_AUDIENCE or "https://api.fortknox.test")) is None
 
   @pytest.mark.asyncio
   async def test_rejects_expired_token(self, signing_key: rsa.RSAPrivateKey) -> None:
@@ -154,71 +159,33 @@ class TestTokenVerifier:
     assert await Auth0TokenVerifier().verify_token("not-a-jwt") is None
 
 
+class WhoAmI(BaseModel):
+  sub: str
+
+
+async def whoami(ctx: Context) -> WhoAmI:
+  """The caller's own account."""
+  async with user_session(ctx) as (_, user):
+    return WhoAmI(sub=user.auth0_sub)
+
+
+@pytest.fixture
+def whoami_tool(mocker: MockerFixture) -> None:
+  """Serves a single tool through the framework, standing in for the modules' tools."""
+  mocker.patch("api.mcp.server.TOOLS", [read(whoami, "Who am I")])
+
+
 class TestTools:
   @pytest.mark.asyncio
   async def test_no_tool_deletes_and_reads_are_marked_read_only(self, connect: ConnectFixture) -> None:
     async with connect() as client:
       tools = (await client.list_tools()).tools
     assert len(tools) == len(TOOLS)
-    writes = {
-      "add_tasks",
-      "update_tasks",
-      "complete_tasks",
-      "undo_complete_tasks",
-      "start_task",
-      "update_recipe",
-      "log_interaction",
-      "save_note",
-      "remember",
-      "revise_memory",
-      "draft_email",
-      "draft_reply",
-      "update_goals",
-      "check_in_goals",
-    }
     for tool in tools:
       assert tool.annotations is not None
       assert not any(word in tool.name for word in ("delete", "remove", "trash")), tool.name
-      if tool.name not in writes and not tool.name.startswith("add_"):
+      if not tool.name.startswith(("add_", "create_", "update_", "set_", "save_")):
         assert tool.annotations.read_only_hint is True, tool.name
-
-  @pytest.mark.asyncio
-  async def test_only_tools_that_change_existing_data_are_destructive(self, connect: ConnectFixture) -> None:
-    # The protocol counts any update that isn't purely additive as destructive; clients confirm those first.
-    async with connect() as client:
-      tools = (await client.list_tools()).tools
-    destructive = {t.name for t in tools if t.annotations and t.annotations.destructive_hint is not False}
-    assert destructive == {
-      "update_tasks",
-      "complete_tasks",
-      "undo_complete_tasks",
-      "start_task",
-      "update_recipe",
-      "revise_memory",
-      "save_note",
-      "update_goals",
-    }
-
-  @pytest.mark.asyncio
-  async def test_tools_reading_what_others_wrote_are_open_world(self, connect: ConnectFixture) -> None:
-    # Mail, invites, payment messages, place names and a weather service are written by others: untrusted input.
-    async with connect() as client:
-      tools = (await client.list_tools()).tools
-    open_world = {t.name for t in tools if t.annotations and t.annotations.open_world_hint is not False}
-    assert open_world == {
-      "search_emails",
-      "read_email",
-      "read_thread",
-      "owed_replies",
-      "get_weather",
-      "get_calendar_events",
-      "find_free_time",
-      "get_meeting_brief",
-      "get_month_summary",
-      "search_transactions",
-      "get_recurring_payments",
-      "get_location_history",
-    }
 
   @pytest.mark.asyncio
   async def test_clients_are_told_others_text_is_data(self, connect: ConnectFixture) -> None:
@@ -235,7 +202,7 @@ class TestTools:
       assert (result.ttl_ms, result.cache_scope) == (3_600_000, "public")
 
   @pytest.mark.asyncio
-  async def test_schemas_carry_no_generated_titles(self, connect: ConnectFixture) -> None:
+  async def test_schemas_carry_no_generated_titles(self, connect: ConnectFixture, whoami_tool: None) -> None:
     async with connect() as client:
       tools = (await client.list_tools()).tools
 
@@ -252,11 +219,11 @@ class TestTools:
           found += titles(value, f"{path}.{key}")
       return found
 
+    assert tools
     for tool in tools:
       assert titles(tool.input_schema, tool.name) == []
       assert titles(tool.output_schema, tool.name) == []
-    add_tasks = next(t for t in tools if t.name == "add_tasks")
-    assert "title" in add_tasks.input_schema["$defs"]["NewTask"]["properties"]
+    assert "sub" in tools[0].output_schema["properties"]
 
   @pytest.mark.asyncio
   async def test_tool_definitions_stay_within_budget(self, connect: ConnectFixture) -> None:
@@ -270,94 +237,13 @@ class TestTools:
     assert whole <= 171_000, whole
 
   @pytest.mark.asyncio
-  async def test_money_is_only_ever_read(self, connect: ConnectFixture) -> None:
-    async with connect() as client:
-      tools = (await client.list_tools()).tools
-    money = [
-      t for t in tools if any(word in t.name for word in ("finance", "month_summary", "transaction", "invest", "account", "spending", "holding", "recurring"))
-    ]
-    assert sorted(t.name for t in money) == [
-      "get_finances_overview",
-      "get_investments",
-      "get_month_summary",
-      "get_recurring_payments",
-      "get_tag_spending",
-      "search_transactions",
-    ]
-    for tool in money:
-      assert tool.annotations is not None
-      assert tool.annotations.read_only_hint is True, tool.name
-
-  @pytest.mark.asyncio
-  async def test_first_call_creates_the_user(self, connect: ConnectFixture, session: AsyncSession) -> None:
-    await mcp_call(connect, "search_recipes", token="token-new")
+  async def test_first_call_creates_the_user(self, connect: ConnectFixture, session: AsyncSession, whoami_tool: None) -> None:
+    await mcp_call(connect, "whoami", token="token-new")
     assert (await session.execute(select(User).where(User.auth0_sub == "auth0|first-mcp-login"))).scalar_one_or_none() is not None
 
 
-# Tools whose tests above check that a second user sees none of the first user's data.
-ISOLATION_TESTED = {
-  "get_reflections",
-  "get_goal_plan",
-  "get_typical_day",
-  "get_goal_scoreboard",
-  "add_goals",
-  "update_goals",
-  "check_in_goals",
-  "get_task_overview",
-  "find_contacts",
-  "get_contact",
-  "get_contact_reminders",
-  "get_meeting_brief",
-  "log_interaction",
-  "find_tasks",
-  "find_completed_tasks",
-  "get_task",
-  "add_tasks",
-  "update_tasks",
-  "complete_tasks",
-  "undo_complete_tasks",
-  "start_task",
-  "get_calendar_events",
-  "find_free_time",
-  "list_calendars",
-  "add_calendar_events",
-  "get_finances_overview",
-  "get_month_summary",
-  "search_transactions",
-  "get_tag_spending",
-  "get_investments",
-  "get_recurring_payments",
-  # Public data: test_weather checks each caller gets it in their own timezone.
-  "get_weather",
-  "search_recipes",
-  "get_recipe",
-  "add_recipe",
-  "update_recipe",
-  "get_sleep",
-  "list_workouts",
-  "get_daily_health",
-  "get_gym_log",
-  "get_note",
-  "save_note",
-  "get_profile",
-  "search_memory",
-  "remember",
-  "revise_memory",
-  "get_computer_activity",
-  "get_patterns",
-  "get_places",
-  "get_location_history",
-  "get_time_tracking",
-  "get_agent_usage",
-  "get_counters",
-  "list_mail_folders",
-  "search_emails",
-  "read_email",
-  "read_thread",
-  "owed_replies",
-  "draft_email",
-  "draft_reply",
-}
+# Tools whose tests check that a second user sees none of the first user's data.
+ISOLATION_TESTED: set[str] = set()
 
 
 def test_every_tool_has_an_isolation_test() -> None:

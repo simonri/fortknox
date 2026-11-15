@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-source /home/metron/.env.infisical
+# The Infisical machine identity lives next to this script in the deploy directory.
+source "$(dirname "$(readlink -f "$0")")/.env.infisical"
 
 INFISICAL_TOKEN=$(infisical login \
   --method=universal-auth \

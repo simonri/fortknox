@@ -1,4 +1,4 @@
-import { TooltipProvider } from "@bessel/ui/components/tooltip";
+import { TooltipProvider } from "@fortknox/ui/components/tooltip";
 import {
   createRootRoute,
   HeadContent,
@@ -7,14 +7,10 @@ import {
 } from "@tanstack/react-router";
 import { Toaster } from "sonner";
 import { ErrorBoundary } from "@/components/error-boundary";
-import { initSentry } from "@/lib/sentry";
 import { AuthProvider } from "@/providers/auth";
-import { DeviceInterceptor } from "@/providers/device";
 import { ReactQueryProvider } from "@/providers/react-query";
 
 import appCss from "../styles.css?url";
-
-void initSentry();
 
 export const Route = createRootRoute({
   notFoundComponent: () => <p>Page not found</p>,
@@ -32,7 +28,7 @@ export const Route = createRootRoute({
         content: "noindex, nofollow",
       },
       {
-        title: "Bessel",
+        title: "Fortknox",
       },
     ],
     links: [
@@ -42,17 +38,8 @@ export const Route = createRootRoute({
       },
       {
         rel: "icon",
-        href: "/favicon.ico",
-        sizes: "48x48",
-      },
-      {
-        rel: "icon",
         href: "/favicon.svg",
         type: "image/svg+xml",
-      },
-      {
-        rel: "apple-touch-icon",
-        href: "/apple-touch-icon.png",
       },
       {
         rel: "preconnect",
@@ -82,7 +69,6 @@ function RootComponent() {
       <body className="antialiased">
         <ErrorBoundary>
           <AuthProvider>
-            <DeviceInterceptor />
             <ReactQueryProvider>
               <TooltipProvider>
                 <Outlet />

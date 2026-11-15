@@ -1,62 +1,32 @@
-# Bessel
+# Fortknox
 
-As AI advances, its ability to optimize our lives grows — but only as fast as the data behind it. The missing piece isn't intelligence, it's context.
+Swedish bookkeeping for small companies and the accounting firms (byråer) that serve them: the ledger, invoicing, bank sync, VAT, payroll, year-end and SIE, multi-tenant, with an MCP server so Claude can work in the books.
 
-Bessel is a personal life dashboard that aggregates data across all domains of your life: finances, health, fitness, travel, habits, and more. The goal is a single place where your data lives, so AI has the full picture it needs to actually understand your life and surface meaningful ways to improve it.
+Fortknox is a port of Accounted (`erp-mafia/accounted`; gnubok / erp-base, Next.js and Supabase) onto a Python/FastAPI and TanStack stack. The port is in progress: [docs/port/PLAN.md](docs/port/PLAN.md) is the plan and [docs/port/README.md](docs/port/README.md) explains how it runs.
 
 ## Stack
 
-- **Backend**: Python / FastAPI, PostgreSQL, Redis
-- **Frontend**: TypeScript / TanStack Start
-- **Workers**: Dramatiq background jobs
+- **API**: Python / FastAPI, PostgreSQL (pgvector), Redis
+- **Workers**: Dramatiq background jobs with an APScheduler cron
+- **Web**: TypeScript / TanStack Start SPA
+- **Auth**: Auth0, with a dev mode for local work and tests
 
 ## Development
 
-See [CLAUDE.md](CLAUDE.md) for architecture overview and development commands.
+```bash
+cd services/api && docker compose up -d     # Postgres 5442, Redis 6389, MinIO 9010/9011, Mailpit 1035/8035
+cd services/api && uv sync && uv run task api
+cd apps/web && pnpm install && pnpm dev     # http://127.0.0.1:3001
+```
+
+Copy `services/api/.env.example` to `services/api/.env` and `apps/web/.env.example` to `apps/web/.env`. With `FORTKNOX_AUTH_MODE=dev` in both, the web app signs in as `FORTKNOX_DEV_USER_EMAIL` without Auth0.
+
+See [CLAUDE.md](CLAUDE.md) for the architecture, the commands and how work flows.
 
 ## Connect Claude (MCP)
 
-Bessel runs a remote MCP server, so Claude can work with your Bessel data. It can plan your day from your tasks and calendar, find free time, add calendar events, add, update and complete tasks, search, save and update recipes, read your sleep, workouts and computer activity, and check the weather anywhere (from Yr). It can also read your accounts, monthly spending, transactions and investments, for both you and your company, but never change them. It can't delete anything. In Claude's prompt menu, **Plan my day** and **Weekly review** start those conversations.
+The API serves a remote MCP server at `/mcp`, signed in through Auth0 (dynamic client registration). Locally it is `http://localhost:8100/mcp` once `FORTKNOX_AUTH0_DOMAIN` is set; add it to Claude Code with `claude mcp add --transport http fortknox-local http://localhost:8100/mcp`, or try it in [MCP Inspector](https://github.com/modelcontextprotocol/inspector). The tools live in `services/api/src/api/mcp/`.
 
-**Server URL:** `https://api.getbessel.com/mcp`
+## License
 
-### Claude (web, desktop and mobile)
-
-1. In [claude.ai](https://claude.ai), go to **Settings → Connectors → Add custom connector**.
-2. Name it `Bessel`, paste the server URL, and click **Add**. Leave the advanced settings empty.
-3. Click **Connect** and sign in with your Bessel account.
-4. In a chat, turn on the Bessel connector and ask something like "What's on my calendar this week?"
-
-Once it's added, the connector also works in the Claude desktop and mobile apps.
-
-### Claude Code
-
-```bash
-claude mcp add --transport http bessel https://api.getbessel.com/mcp
-```
-
-Then run `/mcp` in Claude Code, choose **bessel**, and sign in.
-
-### Local development
-
-The local API serves the same endpoint at `http://localhost:8100/mcp`. Claude's web and desktop apps can't reach `localhost`, so test with Claude Code (`claude mcp add --transport http bessel-local http://localhost:8100/mcp`) or [MCP Inspector](https://github.com/modelcontextprotocol/inspector) (`npx @modelcontextprotocol/inspector`).
-
-Sign-in goes through Auth0. For it to work, the tenant needs an API whose identifier exactly matches each MCP URL. It also needs Dynamic Client Registration and the Resource Parameter Compatibility Profile turned on, and the login connection promoted to domain level. The tools live in `services/api/src/api/mcp/`.
-
-## Desktop app (macOS)
-
-The macOS build isn't code-signed or notarized, so Gatekeeper will refuse to
-open it and say **"Bessel is damaged and can't be opened, you should move it
-to the Trash"**. The app isn't actually damaged — macOS just shows this for
-any unsigned app downloaded via a browser. To open it, clear the quarantine
-flag after installing:
-
-```bash
-xattr -cr /Applications/Bessel.app
-```
-
-## Desktop app (Windows)
-
-The Windows build isn't code-signed either, so SmartScreen will show **"Windows
-protected your PC"** on first launch. Click **More info → Run anyway** to
-proceed.
+[AGPL-3.0-or-later](LICENSE), like Accounted. See [NOTICE](NOTICE).

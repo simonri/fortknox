@@ -22,8 +22,7 @@ Peppol BIS Billing 3 send/receive via Qvalia: registrations, deliveries, events,
 ## DB objects by disposition
 
 - follows_function: 8
-- python_or_sql_review: 1
-- python_service: 5
+- python_service: 6
 - sql_integrity: 2
 - sqlalchemy_model: 6
 - tenancy_scope_test: 5
