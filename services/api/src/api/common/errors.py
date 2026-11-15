@@ -239,7 +239,9 @@ _INSUFFICIENT_SCOPE_APPROVE = 'This connection cannot approve or reject agent pr
 
 
 def get_structured_error(error: Any, *, attempted_scope: str | None = None, tool_name: str | None = None) -> StructuredError:
-  """A StructuredError for an arbitrary raised value. Never raises.
+  """A StructuredError for an arbitrary raised value. Never raises, except PortStub while get_error_message's
+  invoicing and ledger helpers are stubs: an INVOICE_SEND_PAYMENT_ACCOUNT_MISSING envelope whose details.currency is
+  a string, or a DIMENSION_VALIDATION_FAILED envelope with a non-empty details.issues array (FOLLOWUPS).
 
   `attempted_scope`: the scope the agent attempted to use, for INSUFFICIENT_SCOPE remediation. `tool_name`: the tool
   being called (accepted for the TS signature's fallback hints)."""
@@ -465,10 +467,12 @@ def _extract_bookkeeping_details(err: Any) -> tuple[str, Any]:
   code = prop(err, "code")
 
   def pick(*keys: str) -> dict[str, Any]:
-    return {key: _js_value(prop(err, key)) for key in keys}
+    # An unset field reads as UNDEFINED and stays so: build_response's _strip_undefined drops it from the body, as
+    # JSON.stringify drops an `undefined` property of the TS's `{ debitAccount: err.debitAccount, ... }`. None stays null.
+    return {key: prop(err, key) for key in keys}
 
   if isinstance(err, b.AccountsNotInChartError):
-    return code, {"account_numbers": _js_value(prop(err, "accountNumbers"))}
+    return code, {"account_numbers": prop(err, "accountNumbers")}
   if isinstance(err, b.JournalEntryNotBalancedError):
     return code, pick("totalDebit", "totalCredit", "kind")
   # Both malformed-line errors: without an arm they fall through to the INTERNAL_ERROR default.
@@ -506,13 +510,8 @@ def _extract_bookkeeping_details(err: Any) -> tuple[str, Any]:
     return code, pick("date", "lockDate")
   if isinstance(err, b.BookkeepingDatabaseError):
     pg_code = prop(err, "pgCode")
-    return code, {"operation": _js_value(prop(err, "operation")), **({"pgCode": pg_code} if pg_code and pg_code is not UNDEFINED else {})}
+    return code, {"operation": prop(err, "operation"), **({"pgCode": pg_code} if pg_code and pg_code is not UNDEFINED else {})}
   return "INTERNAL_ERROR", None
-
-
-def _js_value(value: Any) -> Any:
-  """An `undefined` field drops out of the JSON body as in JS; None stays null."""
-  return None if value is UNDEFINED else value
 
 
 def build_response(code: str, entry: StructuredErrorEntry, request_id: str | None, details: Any, *, authored_message: bool = False) -> JSONResponse:

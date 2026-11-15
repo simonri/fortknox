@@ -199,6 +199,21 @@ class TestErrorResponse:
     assert error["code"] == "ACCOUNTS_NOT_IN_CHART"
     assert error["details"]["account_numbers"] == ["1930", "2641"]
 
+  def test_an_unset_typed_error_field_drops_out_of_details_as_undefined_does_in_json(self) -> None:
+    """Fortknox regression, not a TS case: `{ debitAccount: err.debitAccount, creditAccount: err.creditAccount }` with
+    creditAccount undefined serializes without the key, while an explicit null stays null. The stub class cannot be
+    constructed, so the instance is made without __init__, as bookkeeping's port will leave an unset field."""
+    from api.bookkeeping.service import InvalidMappingResultError
+
+    err = Exception.__new__(InvalidMappingResultError)
+    err.debitAccount = "1930"  # type: ignore[attr-defined]
+    error = envelope(error_response(err, LOG))["error"]
+    assert error["code"] == "INVALID_MAPPING_RESULT"
+    assert error["details"] == {"debitAccount": "1930"}
+
+    err.creditAccount = None  # type: ignore[attr-defined]
+    assert envelope(error_response(err, LOG))["error"]["details"] == {"debitAccount": "1930", "creditAccount": None}
+
   def test_maps_zod_error_to_validation_error_with_field_issues(self) -> None:
     class Body(ZodModel):
       name: Annotated[ZString, min_len(1)]
