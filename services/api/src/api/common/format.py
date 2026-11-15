@@ -371,7 +371,7 @@ def swedish_today(now: datetime | None = None) -> str:
   if instant.tzinfo is None:
     instant = instant.replace(tzinfo=UTC)
   local = instant.astimezone(_STOCKHOLM)
-  return f"{local.year:04d}-{local.month:02d}-{local.day:02d} ({_SV_WEEKDAYS[local.weekday()]})"
+  return f"{local.year}-{local.month:02d}-{local.day:02d} ({_SV_WEEKDAYS[local.weekday()]})"
 
 
 _NON_DIGIT = re.compile(r"[^0-9]")

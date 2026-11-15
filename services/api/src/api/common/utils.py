@@ -57,7 +57,10 @@ def chunk[T](items: Sequence[T], size: int) -> list[list[T]]:
 
 def is_valid_exchange_rate(rate: Any) -> bool:
   """The shared FX-rate bound 0 < rate < 100000 (the UI, the RPCs and the invoices/supplier_invoices CHECKs)."""
-  return rate is not None and not isinstance(rate, bool) and rate > 0 and rate < 100000
+  if rate is None or isinstance(rate, bool):
+    return False
+  value = float(rate)  # a JS number: NaN compares false both ways
+  return value > 0 and value < 100000
 
 
 class TimeoutAfterError(Exception):

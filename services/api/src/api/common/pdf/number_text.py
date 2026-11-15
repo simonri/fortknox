@@ -41,16 +41,48 @@ _JS_DATE = re.compile(
   r"([+-]\d{6}|\d{4})(?:-(\d{2})(?:-(\d{2}))?)?"
   r"(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:\d{2})?)?"
 )
+# The numeric forms V8's legacy fallback reads that the reports' callers can produce: Postgres' text timestamps
+# ("2026-06-30 12:00:00.123+00"), lower-case t/z, ±HH / ±HHMM zones, unpadded month and day, surrounding blanks.
+_LEGACY_DATE = re.compile(
+  r"\s*(\d{4,6})-(\d{1,2})-(\d{1,2})"
+  r"(?:([Tt]|\s+)(\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.(\d+))?)?)?"
+  r"\s*(?:([Zz])|([+-])(\d{2})(?::?(\d{2}))?)?\s*"
+)
 _MS_PER_DAY = 86_400_000
 _MAX_TIME = 8.64e15
 
 
+def _legacy_parse_ms(value: str) -> int | None:
+  m = _LEGACY_DATE.fullmatch(value)
+  if not m:
+    return None
+  year, month, day = int(m.group(1)), int(m.group(2)), int(m.group(3))
+  if not 1 <= month <= 12 or not 1 <= day <= 31:
+    return None
+  hours, minutes, seconds = int(m.group(5) or "0"), int(m.group(6) or "0"), int(m.group(7) or "0")
+  millis = int((m.group(8) or "0")[:3].ljust(3, "0"))
+  if hours > 24 or minutes > 59 or seconds > 59 or (hours == 24 and (minutes or seconds or millis)):
+    return None
+  offset = 0
+  if m.group(10):
+    # A bare ±HH after a 'T' time is an Invalid Date to V8; after a blank-separated time it is an offset.
+    if m.group(12) is None and m.group(4) in ("T", "t"):
+      return None
+    zh, zm = int(m.group(11)), int(m.group(12) or "0")
+    offset = (zh * 60 + zm) * 60_000 * (1 if m.group(10) == "+" else -1)
+  ms = _days_from_civil(year, month, day) * _MS_PER_DAY + ((hours * 60 + minutes) * 60 + seconds) * 1000 + millis - offset
+  return ms if abs(ms) <= _MAX_TIME else None
+
+
 def js_date_parse_ms(value: str) -> int | None:
   """`new Date(value).getTime()` for the ECMAScript date-time format, the process zone being UTC (a date-only form
-  is UTC, a date-time without a zone is local time, here also UTC). None for an Invalid Date, including any string
-  outside that format (V8's legacy fallback grammar is not ported; see FOLLOWUPS)."""
+  is UTC, a date-time without a zone is local time, here also UTC), and for the numeric Y-M-D forms of V8's legacy
+  fallback above. None for an Invalid Date, and for the rest of the legacy grammar, which is not ported (FOLLOWUPS):
+  callers pass a stored date or toISOString()."""
   m = _JS_DATE.fullmatch(value)
-  if not m or m.group(1) == "-000000":
+  if not m:
+    return _legacy_parse_ms(value)
+  if m.group(1) == "-000000":
     return None
   year = int(m.group(1))
   month = int(m.group(2) or "1")
@@ -84,4 +116,5 @@ def format_date_sv(iso: str) -> str:
   if ms is None:
     return "Invalid Date"
   year, month, day = _civil_from_days(ms // _MS_PER_DAY)
-  return f"{year}-{month:02d}-{day:02d}"
+  # Intl prints the era year, unpadded: year 0 is 1 (BC), -1 is 2.
+  return f"{year if year > 0 else 1 - year}-{month:02d}-{day:02d}"
