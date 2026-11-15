@@ -1,5 +1,5 @@
-import { Separator } from "@bessel/ui/components/separator";
-import { cn } from "@bessel/ui/lib/utils";
+import { Separator } from "@fortknox/ui/components/separator";
+import { cn } from "@fortknox/ui/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Slot } from "radix-ui";
 

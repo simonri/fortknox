@@ -22,20 +22,11 @@ async def test_openapi_schema_documents_every_endpoint_module(client: AsyncClien
   documented = {(path, method.upper()) for path, operations in response.json()["paths"].items() for method in operations}
 
   modules = _endpoint_module_routes()
-  assert len(modules) >= 20
+  assert {"auth", "mcp"} <= set(modules)
   for name, routes in modules.items():
     expected = {(f"/v1{route.path}", method) for route in routes for method in route.methods or ()}
     assert expected, name
     assert expected <= documented, f"{name} endpoints missing from the schema: {sorted(expected - documented)}"
-
-
-@pytest.mark.asyncio
-async def test_openapi_file_uploads_are_binary(client: AsyncClient) -> None:
-  response = await client.get("/openapi.json")
-  schemas = response.json()["components"]["schemas"]
-
-  for name in ("Body_upload_task_attachment", "Body_import_transactions"):
-    assert schemas[name]["properties"]["file"]["format"] == "binary"
 
 
 def _operation_ids(schema: dict) -> list[str]:
@@ -50,7 +41,7 @@ async def test_operations_are_named_after_their_endpoint_functions(client: Async
 
   duplicates = sorted({operation_id for operation_id in ids if ids.count(operation_id) > 1})
   assert not duplicates, f"endpoint functions sharing a name, so generated clients would clash: {duplicates}"
-  assert "update_task" in ids
+  assert "update_me" in ids
   assert set(ids) - {"healthz"} <= names
 
 

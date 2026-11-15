@@ -1,4 +1,4 @@
-import { cn } from "@bessel/ui/lib/utils";
+import { cn } from "@fortknox/ui/lib/utils";
 
 function Kbd({ className, ...props }: React.ComponentProps<"kbd">) {
   return (

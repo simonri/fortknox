@@ -9,7 +9,7 @@ from jose import JWTError, jwt
 
 from api.auth.schemas import UserInfo
 from api.exceptions import ServiceUnavailableError
-from api.settings import settings
+from api.settings import AuthMode, settings
 
 log = structlog.get_logger()
 
@@ -104,27 +104,49 @@ async def decode_access_token(token: str, *, audience: str) -> dict[str, Any]:
     raise InvalidTokenError(str(e)) from e
 
 
-async def verify_token(
-  credentials: Annotated[HTTPAuthorizationCredentials, Depends(security)],
-) -> UserInfo:
-  try:
-    payload = await decode_access_token(credentials.credentials, audience=settings.AUTH0_AUDIENCE)
-    client_id = payload.get("azp") or payload.get("client_id")
-    if settings.AUTH0_CLIENT_IDS and client_id not in settings.AUTH0_CLIENT_IDS:
-      raise InvalidTokenError(f"Token issued to an unknown application: {client_id}")
-  except InvalidTokenError as e:
-    log.warning("JWT verification failed", error=str(e))
-    raise HTTPException(
-      status_code=status.HTTP_401_UNAUTHORIZED,
-      detail="Invalid or expired token",
-      headers={"WWW-Authenticate": "Bearer"},
-    ) from None
+DEV_TOKEN_PREFIX = "dev:"
+DEV_SUB_PREFIX = "dev|"
+
+
+def _dev_user(token: str) -> UserInfo:
+  """`dev:<email>` under AUTH_MODE=dev (refused by settings outside development and testing): that email's user."""
+  email = token.removeprefix(DEV_TOKEN_PREFIX).strip().lower()
+  local, _, domain = email.partition("@")
+  if not local or "." not in domain or len(email) > 255 or any(c.isspace() for c in email):
+    raise InvalidTokenError("A dev token is 'dev:<email>'")
+  return UserInfo(sub=f"{DEV_SUB_PREFIX}{email}", email=email, name=local)
+
+
+async def authenticate_token(token: str) -> UserInfo:
+  """The user a web API bearer token belongs to: a dev token in dev auth mode, otherwise a verified Auth0 token."""
+  if settings.AUTH_MODE == AuthMode.dev and token.startswith(DEV_TOKEN_PREFIX):
+    return _dev_user(token)
+  if not settings.AUTH0_DOMAIN:
+    raise InvalidTokenError("Auth0 is not configured")
+  payload = await decode_access_token(token, audience=settings.AUTH0_AUDIENCE)
+  client_id = payload.get("azp") or payload.get("client_id")
+  if settings.AUTH0_CLIENT_IDS and client_id not in settings.AUTH0_CLIENT_IDS:
+    raise InvalidTokenError(f"Token issued to an unknown application: {client_id}")
   return UserInfo(
     sub=payload["sub"],
     email=payload.get("email"),
     name=payload.get("name"),
     picture=payload.get("picture"),
   )
+
+
+async def verify_token(
+  credentials: Annotated[HTTPAuthorizationCredentials, Depends(security)],
+) -> UserInfo:
+  try:
+    return await authenticate_token(credentials.credentials)
+  except InvalidTokenError as e:
+    log.warning("Token verification failed", error=str(e))
+    raise HTTPException(
+      status_code=status.HTTP_401_UNAUTHORIZED,
+      detail="Invalid or expired token",
+      headers={"WWW-Authenticate": "Bearer"},
+    ) from None
 
 
 CurrentUser = Annotated[UserInfo, Depends(verify_token)]

@@ -1,6 +1,7 @@
 {
-  "name": "@bessel/client",
+  "name": "@fortknox/client",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "exports": {
     "./client": "./src/client/index.ts",
     "./instance": "./src/client.gen.ts",

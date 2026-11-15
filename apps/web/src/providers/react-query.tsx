@@ -13,7 +13,7 @@ import {
   isApiError,
   shouldRetryQuery,
 } from "@/lib/api-error";
-import { captureException } from "@/lib/sentry";
+import { captureException } from "@/lib/report-error";
 
 /** Server faults and requests the API rejected as malformed point at a bug
  *  rather than at the user or the network. */

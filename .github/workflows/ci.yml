@@ -51,7 +51,7 @@ jobs:
             contract:
               - 'services/api/**'
               - 'packages/client/**'
-              - 'apps/ios/Bessel/API/Generated/**'
+              - 'apps/ios/Fortknox/API/Generated/**'
               - 'scripts/generate_clients.sh'
               - 'scripts/generate_swift_models.py'
               - 'scripts/check_clients.sh'
@@ -71,7 +71,7 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: bessel
+          POSTGRES_DB: fortknox
         ports:
           - 5432:5432
         options: >-
@@ -89,13 +89,13 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      BESSEL_POSTGRES_HOST: localhost
-      BESSEL_POSTGRES_PORT: 5432
-      BESSEL_POSTGRES_USER: postgres
-      BESSEL_POSTGRES_PASSWORD: postgres
-      BESSEL_POSTGRES_DB: bessel
-      BESSEL_REDIS_HOST: localhost
-      BESSEL_REDIS_PORT: 6379
+      FORTKNOX_POSTGRES_HOST: localhost
+      FORTKNOX_POSTGRES_PORT: 5432
+      FORTKNOX_POSTGRES_USER: postgres
+      FORTKNOX_POSTGRES_PASSWORD: postgres
+      FORTKNOX_POSTGRES_DB: fortknox
+      FORTKNOX_REDIS_HOST: localhost
+      FORTKNOX_REDIS_PORT: 6379
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
@@ -124,7 +124,7 @@ jobs:
         working-directory: apps/web
         run: node_modules/.bin/tsc --noEmit
       - name: Tests
-        run: pnpm --filter @bessel/web test
+        run: pnpm --filter @fortknox/web test
 
   desktop:
     name: Desktop
@@ -138,7 +138,7 @@ jobs:
         working-directory: apps/desktop
         run: node_modules/.bin/tsc --noEmit
       - name: Tests
-        run: pnpm --filter @bessel/desktop test
+        run: pnpm --filter @fortknox/desktop test
 
   contract:
     name: API Contract

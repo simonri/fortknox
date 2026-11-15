@@ -1,5 +1,5 @@
 # ==============================================================================
-# Production Deployment — Bessel
+# Production Deployment — Fortknox
 # ==============================================================================
 # Builds Docker images and deploys to VPS on push to main.
 # Only builds/deploys services whose code has changed.
@@ -39,7 +39,7 @@ concurrency:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_PREFIX: ${{ github.repository_owner }}/bessel
+  IMAGE_PREFIX: ${{ github.repository_owner }}/fortknox
 
 jobs:
   # ============================================================================
@@ -122,7 +122,7 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: bessel
+          POSTGRES_DB: fortknox
         ports:
           - 5432:5432
         options: >-
@@ -140,13 +140,13 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      BESSEL_POSTGRES_HOST: localhost
-      BESSEL_POSTGRES_PORT: 5432
-      BESSEL_POSTGRES_USER: postgres
-      BESSEL_POSTGRES_PASSWORD: postgres
-      BESSEL_POSTGRES_DB: bessel
-      BESSEL_REDIS_HOST: localhost
-      BESSEL_REDIS_PORT: 6379
+      FORTKNOX_POSTGRES_HOST: localhost
+      FORTKNOX_POSTGRES_PORT: 5432
+      FORTKNOX_POSTGRES_USER: postgres
+      FORTKNOX_POSTGRES_PASSWORD: postgres
+      FORTKNOX_POSTGRES_DB: fortknox
+      FORTKNOX_REDIS_HOST: localhost
+      FORTKNOX_REDIS_PORT: 6379
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0

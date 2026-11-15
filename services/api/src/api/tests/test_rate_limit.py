@@ -68,8 +68,7 @@ def _zone(path: str) -> str | None:
 
 
 class TestProductionRules:
-  def test_weather_has_its_own_budget(self) -> None:
-    # Each new place takes a turn at Nominatim's once-a-second slot that every user shares.
-    assert _zone("/v1/weather") == "weather"
-    assert _zone("/v1/weather/forecast") == "weather"
-    assert _zone("/v1/tasks") == "api"
+  def test_mcp_has_its_own_budget_and_the_rest_api_shares_one(self) -> None:
+    assert _zone("/mcp") == "mcp"
+    assert _zone("/v1/auth/me") == "api"
+    assert _zone("/healthz") is None

@@ -1,6 +1,7 @@
 [project]
-name = "bessel"
+name = "fortknox"
 version = "0.1.0"
+license = "AGPL-3.0-or-later"
 requires-python = ">=3.12"
 dependencies = ["asyncpg>=0.31.0", "mypy-boto3-s3>=1.42.3"]
 

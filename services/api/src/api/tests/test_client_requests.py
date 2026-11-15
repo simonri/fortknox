@@ -8,7 +8,6 @@ import pytest_asyncio
 from api.idempotency import IDEMPOTENCY_HEADER, REPLAYED_HEADER, IdempotencyMiddleware
 from api.middlewares import REQUEST_ID_HEADER
 from api.redis import Redis, create_redis
-from api.settings import settings
 from fastapi import FastAPI, HTTPException
 from httpx import AsyncClient
 from pydantic import BaseModel
@@ -28,32 +27,6 @@ class TestRequestContext:
     response = await client.get("/v1/auth/me", headers={REQUEST_ID_HEADER: "not ok\nat all"})
     assert response.headers[REQUEST_ID_HEADER] != "not ok\nat all"
     assert len(response.headers[REQUEST_ID_HEADER]) == 32
-
-
-class TestMinimumClientVersion:
-  @pytest.fixture(autouse=True)
-  def require_build_10(self, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(settings, "IOS_MIN_BUILD", 10)
-
-  @pytest.mark.asyncio
-  async def test_turns_away_old_ios_builds(self, client: AsyncClient) -> None:
-    response = await client.get("/v1/auth/me", headers={"X-Client-Platform": "ios", "X-Client-Build": "9"})
-    assert response.status_code == 426
-    assert response.json()["error"] == "UpgradeRequired"
-
-  @pytest.mark.asyncio
-  @pytest.mark.parametrize(
-    "headers",
-    [
-      {"X-Client-Platform": "ios", "X-Client-Build": "10"},
-      {"X-Client-Platform": "ios"},
-      {"X-Client-Platform": "web", "X-Client-Build": "1"},
-      {},
-    ],
-  )
-  async def test_serves_everyone_else(self, client: AsyncClient, headers: dict[str, str]) -> None:
-    response = await client.get("/v1/auth/me", headers=headers)
-    assert response.status_code == 200
 
 
 class Item(BaseModel):
@@ -175,25 +148,3 @@ class TestIdempotency:
     response = await idempotent_client.post("/items", json={"title": "Milk"}, headers={IDEMPOTENCY_HEADER: "k" * 129})
     assert response.status_code == 400
     assert endpoint.calls == 0
-
-
-class TestClientDiagnostics:
-  @pytest.mark.asyncio
-  async def test_logs_each_report(self, client: AsyncClient, caplog: pytest.LogCaptureFixture) -> None:
-    payload = {"crashDiagnostics": [{"diagnosticMetaData": {}}]}
-    response = await client.post("/v1/client-diagnostics", json={"platform": "ios", "version": "1.0", "build": "42", "payloads": [payload]})
-
-    assert response.status_code == 202
-    [report] = [r.msg for r in caplog.records if isinstance(r.msg, dict) and r.msg.get("event") == "Client diagnostic report"]
-    assert report["level"] == "warning"
-    assert report["client"] == "ios/1.0+42"
-    assert report["kinds"] == ["crashDiagnostics"]
-    assert json.loads(report["payload"]) == payload
-
-  @pytest.mark.asyncio
-  async def test_limits_the_number_of_reports(self, client: AsyncClient) -> None:
-    response = await client.post(
-      "/v1/client-diagnostics",
-      json={"platform": "ios", "version": "1.0", "build": "42", "payloads": [{}] * 11},
-    )
-    assert response.status_code == 422

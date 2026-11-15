@@ -1,9 +1,9 @@
 "use client";
 
-import { Label } from "@bessel/ui/components/label";
-import { Separator } from "@bessel/ui/components/separator";
+import { Label } from "@fortknox/ui/components/label";
+import { Separator } from "@fortknox/ui/components/separator";
 
-import { cn } from "@bessel/ui/lib/utils";
+import { cn } from "@fortknox/ui/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
 import { useMemo } from "react";
 

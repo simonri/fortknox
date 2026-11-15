@@ -2,15 +2,15 @@ from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 
-from api.exceptions import BesselError, BesselRequestValidationError
+from api.exceptions import FortknoxError, FortknoxRequestValidationError
 
 
-async def bessel_error_handler(request: Request, exc: Exception) -> JSONResponse:
-  if not isinstance(exc, BesselError):
-    raise TypeError(f"Expected BesselError, got {type(exc).__name__}")
+async def fortknox_error_handler(request: Request, exc: Exception) -> JSONResponse:
+  if not isinstance(exc, FortknoxError):
+    raise TypeError(f"Expected FortknoxError, got {type(exc).__name__}")
 
   content: dict = {"error": type(exc).__name__, "detail": exc.message}
-  if isinstance(exc, BesselRequestValidationError):
+  if isinstance(exc, FortknoxRequestValidationError):
     content["errors"] = jsonable_encoder(exc.errors())
 
   return JSONResponse(
@@ -21,4 +21,4 @@ async def bessel_error_handler(request: Request, exc: Exception) -> JSONResponse
 
 
 def add_exception_handlers(app: FastAPI) -> None:
-  app.add_exception_handler(BesselError, bessel_error_handler)
+  app.add_exception_handler(FortknoxError, fortknox_error_handler)

@@ -6,7 +6,7 @@ from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 from starlette.requests import Request
 
-from api.exceptions import BesselError
+from api.exceptions import FortknoxError
 from api.models.user import User
 from api.postgres import AsyncSession
 from api.redis import Redis
@@ -26,7 +26,7 @@ def request_redis(ctx: Context) -> Redis:
 
 @asynccontextmanager
 async def user_session(ctx: Context) -> AsyncIterator[tuple[AsyncSession, User]]:
-  """The request's database session and the Bessel user the bearer token belongs to.
+  """The request's database session and the Fortknox user the bearer token belongs to.
 
   Changes are committed whenever the tool ran to an answer; write tools check
   their input before changing anything, so a client error like "not found"
@@ -47,7 +47,7 @@ async def user_session(ctx: Context) -> AsyncIterator[tuple[AsyncSession, User]]
   except ToolError:
     await session.commit()
     raise
-  except BesselError as e:
+  except FortknoxError as e:
     if e.status_code >= 500:
       await session.rollback()
       raise

@@ -20,11 +20,10 @@ from starlette.datastructures import Headers, MutableHeaders
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from api.auth.dependencies import InvalidTokenError, decode_access_token
+from api.auth.dependencies import InvalidTokenError, authenticate_token
 from api.exceptions import ServiceUnavailableError
 from api.logging import Logger
 from api.redis import Redis
-from api.settings import settings
 
 log: Logger = structlog.get_logger()
 
@@ -53,11 +52,9 @@ async def identify_bearer(scope: Scope) -> str | None:
   if scheme.lower() != "bearer" or not token:
     return None
   try:
-    claims = await decode_access_token(token, audience=settings.AUTH0_AUDIENCE)
+    return (await authenticate_token(token)).sub
   except (InvalidTokenError, ServiceUnavailableError):
     return None
-  sub = claims.get("sub")
-  return sub if isinstance(sub, str) else None
 
 
 def _redis_from_state(scope: Scope) -> Redis:

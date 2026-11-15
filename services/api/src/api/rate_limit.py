@@ -72,24 +72,6 @@ async def _authenticate(scope: Scope) -> tuple[str, RateLimitGroup]:
 
 # First matching pattern wins, so costly endpoints come before the catch-all.
 _PRODUCTION_RULES: dict[str, Sequence[Rule]] = {
-  # Each search spends quota on the paid Google Places key.
-  r"^/v1/places/search": [Rule(group=RateLimitGroup.default, minute=30, zone="places-search")],
-  # Suggestions come per keystroke; Google bills them with the pick as one session.
-  r"^/v1/addresses/": [Rule(group=RateLimitGroup.default, minute=120, hour=1500, zone="address-search")],
-  r"^/v1/(tasks/[^/]+/attachments|transactions/[^/]+/documents)$": [
-    Rule(group=RateLimitGroup.default, method="post", minute=30, zone="uploads"),
-    Rule(group=RateLimitGroup.default, minute=500, zone="api"),
-  ],
-  r"^/v1/transactions/import": [Rule(group=RateLimitGroup.default, minute=10, zone="imports")],
-  r"^/v1/klarna": [Rule(group=RateLimitGroup.default, minute=10, zone="imports")],
-  # Each import is a paid LLM call.
-  r"^/v1/recipes/import$": [Rule(group=RateLimitGroup.default, minute=5, hour=30, zone="recipe-import")],
-  # Each new place costs a Yr fetch, a cached forecast in the shared Redis, and a turn at Nominatim's one-a-second
-  # slot that every user shares.
-  r"^/v1/weather": [Rule(group=RateLimitGroup.default, minute=30, hour=300, zone="weather")],
-  r"^/v1/client-diagnostics$": [Rule(group=RateLimitGroup.default, minute=10, zone="diagnostics")],
-  r"^/v1/ingest-tokens": [Rule(group=RateLimitGroup.default, minute=10, zone="ingest-tokens")],
-  r"^/v1/calendars/(google/authorize|icloud|accounts/[^/]+/sync)": [Rule(group=RateLimitGroup.default, minute=10, zone="calendar-connect")],
   # Per access token (see _authenticate): a conversation's tool calls come in bursts.
   r"^/mcp$": [Rule(group=RateLimitGroup.default, minute=120, hour=2000, zone="mcp")],
   "^/v1": [

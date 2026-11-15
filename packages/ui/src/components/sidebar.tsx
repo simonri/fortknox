@@ -1,22 +1,22 @@
-import { Button } from "@bessel/ui/components/button";
-import { Input } from "@bessel/ui/components/input";
-import { Separator } from "@bessel/ui/components/separator";
+import { Button } from "@fortknox/ui/components/button";
+import { Input } from "@fortknox/ui/components/input";
+import { Separator } from "@fortknox/ui/components/separator";
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from "@bessel/ui/components/sheet";
-import { Skeleton } from "@bessel/ui/components/skeleton";
+} from "@fortknox/ui/components/sheet";
+import { Skeleton } from "@fortknox/ui/components/skeleton";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@bessel/ui/components/tooltip";
-import { useIsMobile } from "@bessel/ui/hooks/use-mobile";
-import { cn } from "@bessel/ui/lib/utils";
+} from "@fortknox/ui/components/tooltip";
+import { useIsMobile } from "@fortknox/ui/hooks/use-mobile";
+import { cn } from "@fortknox/ui/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
 import { PanelLeftIcon } from "lucide-react";
 import { Slot } from "radix-ui";

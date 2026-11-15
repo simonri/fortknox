@@ -5,7 +5,7 @@ import { makeQueryClient } from "./react-query";
 const toastError = vi.hoisted(() => vi.fn());
 vi.mock("sonner", () => ({ toast: { error: toastError } }));
 const captureException = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/sentry", () => ({ captureException }));
+vi.mock("@/lib/report-error", () => ({ captureException }));
 
 const apiError = (status: number, detail?: string) =>
   toApiError(detail ? { detail } : {}, new Response(null, { status }));
@@ -33,7 +33,7 @@ describe("mutation errors", () => {
     toastError.mockClear();
     await runMutation({ onError: () => {} }, apiError(500));
     await runMutation({ meta: { errorToast: false } }, apiError(500));
-    // Not from the API client, e.g. a desktop IPC call.
+    // Not from the API client.
     await runMutation({}, new Error("EACCES"));
     expect(toastError).not.toHaveBeenCalled();
   });

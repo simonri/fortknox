@@ -20,8 +20,8 @@ def signing_key(mocker: MockerFixture) -> rsa.RSAPrivateKey:
   public_pem = key.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
   jwks = {"keys": [{**jwk.construct(public_pem, "RS256").to_dict(), "kid": "test-kid"}]}
   mocker.patch.object(JWKSClient, "get_jwks", mocker.AsyncMock(return_value=jwks))
-  mocker.patch.object(settings, "AUTH0_DOMAIN", "bessel-test.example.com")
-  mocker.patch.object(settings, "AUTH0_AUDIENCE", "https://api.bessel.test")
+  mocker.patch.object(settings, "AUTH0_DOMAIN", "fortknox-test.example.com")
+  mocker.patch.object(settings, "AUTH0_AUDIENCE", "https://api.fortknox.test")
   return key
 
 

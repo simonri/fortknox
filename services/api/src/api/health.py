@@ -22,4 +22,4 @@ async def healthz(session: DBSession):
 @router.get("/favicon.ico", include_in_schema=False)
 async def favicon() -> RedirectResponse:
   """The API host's icon, which clients such as Claude's connector list look for, is the web app's."""
-  return RedirectResponse(settings.generate_frontend_url("favicon.ico"))
+  return RedirectResponse(settings.generate_frontend_url("favicon.svg"))

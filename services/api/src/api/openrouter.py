@@ -6,7 +6,7 @@ from typing import Any
 import httpx
 import structlog
 
-from api.exceptions import BesselError, ServiceUnavailableError
+from api.exceptions import FortknoxError, ServiceUnavailableError
 from api.settings import settings
 
 log = structlog.get_logger()
@@ -15,7 +15,7 @@ API_URL = "https://openrouter.ai/api/v1/chat/completions"
 TIMEOUT_SECONDS = 60
 
 
-class LLMUnavailableError(BesselError):
+class LLMUnavailableError(FortknoxError):
   """The language model provider failed or is not configured."""
 
   def __init__(self, message: str = "The AI service is unavailable right now.", status_code: int = 502) -> None:
@@ -60,7 +60,7 @@ async def complete_json(
   headers = {
     "Authorization": f"Bearer {settings.OPENROUTER_API_KEY}",
     "HTTP-Referer": settings.FRONTEND_BASE_URL,
-    "X-Title": "Bessel",
+    "X-Title": "Fortknox",
   }
   try:
     async with client() as http:
