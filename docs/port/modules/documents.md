@@ -19,6 +19,7 @@ WORM document archive (SHA-256, 7-year retention, no deletion when linked), uplo
 | documents.api.02 | api | 16 | 3458 | `src/lib/documents/core-receipt-matcher.ts` .. `src/lib/documents/inbox-item-actions.ts` |
 | documents.api.03 | api | 25 | 2917 | `src/lib/documents/inbox-kind.ts` .. `src/lib/documents/voucher-ref-resolver.ts` |
 | documents.script.01 | script | 1 | 900 | `scripts/backfill-document-storage-paths.ts` .. `scripts/backfill-document-storage-paths.ts` |
+| documents.tests.01 | tests | 12 | 3214 | `tests/pg/account-reconciliation-attachments.pg.test.ts` .. `tests/pg/teams-kind-deterministic-attachment.pg.test.ts` |
 
 ## DB objects by disposition
 

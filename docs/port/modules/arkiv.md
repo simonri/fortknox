@@ -18,6 +18,7 @@ Arkiv: company knowledge archive of agreements, facts, findings, brain, derive a
 | arkiv.api.01 | api | 24 | 3480 | `src/app/api/arkiv/agreements/[id]/route.ts` .. `src/lib/arkiv/documents/title.ts` |
 | arkiv.api.02 | api | 24 | 3500 | `src/lib/arkiv/events.ts` .. `src/lib/arkiv/usage.ts` |
 | arkiv.web.01 | web | 21 | 2631 | `src/app/(dashboard)/arkiv/avtal/[id]/page.tsx` .. `src/components/arkiv/useFieldLabel.ts` |
+| arkiv.tests.01 | tests | 8 | 691 | `tests/pg/arkiv-agreements.pg.test.ts` .. `tests/pg/arkiv-usage.pg.test.ts` |
 
 ## DB objects by disposition
 

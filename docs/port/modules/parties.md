@@ -22,6 +22,7 @@ Customers, suppliers, unified parties and resolver cron, articles (products/serv
 | parties.web.01 | web | 14 | 3118 | `src/app/(dashboard)/articles/[id]/loading.tsx` .. `src/app/(dashboard)/suppliers/page.tsx` |
 | parties.web.02 | web | 17 | 3447 | `src/components/articles/ArticleForm.tsx` .. `src/components/parties/use-registry-autofill.ts` |
 | parties.web.03 | web | 2 | 995 | `src/components/suppliers/SupplierForm.tsx` .. `src/components/suppliers/SupplierInvoiceReviewContent.tsx` |
+| parties.tests.01 | tests | 13 | 1984 | `tests/pg/articles.pg.test.ts` .. `tests/pg/underlag-customer-invoice-reference.pg.test.ts` |
 
 ## DB objects by disposition
 

@@ -32,6 +32,9 @@ Bank transactions, cash accounts and voucher series per account, bank file impor
 | banking.web.05 | web | 8 | 3147 | `src/components/transactions/QuickReviewDialog.tsx` .. `src/components/transactions/TransactionAttachmentIndicator.tsx` |
 | banking.web.06 | web | 14 | 2905 | `src/components/transactions/TransactionBookingDialog.tsx` .. `src/components/transactions/transaction-types.ts` |
 | banking.web.07 | web | 5 | 3190 | `src/extensions/general/enable-banking/components/AccountPickerDialog.tsx` .. `src/extensions/general/enable-banking/components/BankingSettingsPanel.tsx` |
+| banking.tests.01 | tests | 11 | 3094 | `tests/pg/bank-account-selection.pg.test.ts` .. `tests/pg/cash-account-promotion.pg.test.ts` |
+| banking.tests.02 | tests | 13 | 3433 | `tests/pg/cash-account-twin-heal.pg.test.ts` .. `tests/pg/transaction-assistant-reads.pg.test.ts` |
+| banking.tests.03 | tests | 6 | 1395 | `tests/pg/transaction_voucher_links.pg.test.ts` .. `tests/pg/transactions-transaction-method.pg.test.ts` |
 
 ## DB objects by disposition
 

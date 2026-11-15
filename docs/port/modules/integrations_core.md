@@ -22,6 +22,7 @@ Replacement for the extension system: per-company enable flags and settings (ext
 | integrations_core.web.04 | web | 1 | 3897 | `src/components/extensions/general/InvoiceInboxWorkspace.tsx` .. `src/components/extensions/general/InvoiceInboxWorkspace.tsx` |
 | integrations_core.web.05 | web | 22 | 3347 | `src/components/extensions/general/MailConnectionsPanel.tsx` .. `src/lib/extensions/workspace-registry.tsx` |
 | integrations_core.knowledge.01 | knowledge | 1 | 1 | `extensions.config.json` .. `extensions.config.json` |
+| integrations_core.tests.01 | tests | 1 | 197 | `tests/pg/extension-wrappers.pg.test.ts` .. `tests/pg/extension-wrappers.pg.test.ts` |
 
 ## DB objects by disposition
 
