@@ -1,6 +1,8 @@
 """Auth services. Stubs for the parts other modules need before auth.api.02 ports src/lib/auth (PLAN 4.10)."""
 
 from dataclasses import dataclass
+from decimal import Decimal
+from typing import Literal
 from uuid import UUID
 
 from fastapi.responses import JSONResponse
@@ -95,3 +97,46 @@ async def unlink_old_address_identities(session: AsyncSession, user_id: UUID, ol
   user confirmed the change), and the unlink is audit-logged. Tested by src/lib/auth/__tests__/
   unlink-old-address-identities.pg.test.ts (chunk auth.api.01)."""
   raise PortStub("function:unlink_old_address_identities")
+
+
+type ApiKeyMode = Literal["live", "test"]
+
+
+@dataclass(frozen=True, slots=True)
+class ApiKeyValidated:
+  """validateApiKey's success shape (src/lib/auth/api-keys.ts)."""
+
+  user_id: UUID
+  company_id: UUID | None
+  """The key's default company; None only while the key's user has no company at all."""
+  scopes: list[str]
+  mode: ApiKeyMode
+  unattended_commit_limit: Decimal | None = None
+  allowed_company_ids: list[UUID] | None = None
+  read_only_company_ids: list[UUID] | None = None
+  api_key_id: UUID | None = None
+  api_key_name: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ApiKeyRefused:
+  """validateApiKey's `{ error, status }`: 401 (bad, unknown or refresh token) or 429 (rate limit)."""
+
+  error: str
+  status: int
+
+
+def extract_bearer_token(authorization: str | None) -> str | None:
+  """The token of an `Authorization: Bearer <token>` header, else None. Stub (PLAN 4.10), needed by events.api.01."""
+  raise PortStub("src/lib/auth/api-keys.ts:extractBearerToken")
+
+
+async def validate_api_key(session: AsyncSession, key: str) -> ApiKeyValidated | ApiKeyRefused:
+  """Validate a `gnubok_sk_` key and count it against its per-minute limit (validate_and_increment_api_key). Stub
+  (PLAN 4.10), needed by events.api.01 (GET /events)."""
+  raise PortStub("src/lib/auth/api-keys.ts:validateApiKey")
+
+
+def has_scope(key_scopes: list[str], required: str) -> bool:
+  """Whether the key holds `required`. Stub (PLAN 4.10), needed by events.api.01."""
+  raise PortStub("src/lib/auth/api-keys.ts:hasScope")
