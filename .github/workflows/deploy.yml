@@ -1,31 +1,30 @@
 # ==============================================================================
 # Production Deployment — Fortknox
 # ==============================================================================
-# Builds Docker images and deploys to VPS on push to main.
-# Only builds/deploys services whose code has changed.
-# Deploys are pinned to the commit SHA — rollback by re-running the workflow
-# from an older commit (workflow_dispatch).
-# Co-exists with Nous on the same VPS (separate compose project).
+# Builds the Docker images and deploys them to the VPS.
+#
+# Manual only (workflow_dispatch) until switch-on (docs/port/PLAN.md section 9):
+# there is no domain, Auth0 application or VPS for it yet. At switch-on, add
+#
+#   push:
+#     branches: [master]
+#     paths: [services/**, apps/web/**, packages/**, docker-compose.prod.yml,
+#             run.sh, .github/workflows/deploy.yml, pyproject.toml, uv.lock,
+#             pnpm-lock.yaml]
+#
+# under `on:`; scripts/land.sh waits for the deploy only once that trigger exists.
+# Deploys are pinned to the commit SHA — roll back by running the workflow
+# from an older commit.
 #
 # Required Secrets:
 #   - VPS_HOST, VPS_USER, VPS_SSH_KEY
+#   - FORTKNOX_FRONTEND_URL, FORTKNOX_AUTH0_DOMAIN, FORTKNOX_AUTH0_CLIENT_ID,
+#     FORTKNOX_AUTH0_AUDIENCE (baked into the web build)
 # ==============================================================================
 
 name: Deploy
 
 on:
-  push:
-    branches: [master]
-    paths:
-      - "services/**"
-      - "apps/web/**"
-      - "packages/**"
-      - "docker-compose.prod.yml"
-      - "run.sh"
-      - ".github/workflows/deploy.yml"
-      - "pyproject.toml"
-      - "uv.lock"
-      - "pnpm-lock.yaml"
   workflow_dispatch:
     inputs:
       service:
@@ -80,7 +79,6 @@ jobs:
               - 'pnpm-lock.yaml'
             contract:
               - 'scripts/generate_clients.sh'
-              - 'scripts/generate_swift_models.py'
               - 'scripts/check_clients.sh'
               - 'scripts/check_api_compat.sh'
               - '.github/workflows/deploy.yml'
@@ -118,7 +116,7 @@ jobs:
         working-directory: services/api
     services:
       postgres:
-        image: postgres:16-alpine
+        image: pgvector/pgvector:pg16
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -147,6 +145,7 @@ jobs:
       FORTKNOX_POSTGRES_DB: fortknox
       FORTKNOX_REDIS_HOST: localhost
       FORTKNOX_REDIS_PORT: 6379
+      FORTKNOX_AUTH_MODE: dev
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
@@ -156,8 +155,8 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       # Two pull requests can each add a migration on the same parent and pass CI alone.
-      - name: One Alembic head
-        run: test "$(uv run alembic heads | grep -c .)" -eq 1 || { uv run alembic heads; echo "::error::More than one Alembic head."; exit 1; }
+      - name: At most one Alembic head
+        run: test "$(uv run alembic heads | grep -c .)" -le 1 || { uv run alembic heads; echo "::error::More than one Alembic head."; exit 1; }
       - run: uv run task test
 
   # ============================================================================
@@ -236,13 +235,14 @@ jobs:
 
       - uses: ./.github/actions/setup-pnpm
 
-      - run: pnpm --filter web build
+      - run: pnpm --filter @fortknox/web build
         env:
-          VITE_API_BASE_URL: /
-          VITE_FRONTEND_URL: ${{ secrets.VITE_FRONTEND_URL }}
-          VITE_AUTH0_DOMAIN: ${{ secrets.VITE_AUTH0_DOMAIN }}
-          VITE_AUTH0_CLIENT_ID: ${{ secrets.VITE_AUTH0_CLIENT_ID }}
-          VITE_AUTH0_AUDIENCE: ${{ secrets.VITE_AUTH0_AUDIENCE }}
+          FORTKNOX_API_BASE_URL: /
+          FORTKNOX_AUTH_MODE: auth0
+          FORTKNOX_FRONTEND_URL: ${{ secrets.FORTKNOX_FRONTEND_URL }}
+          FORTKNOX_AUTH0_DOMAIN: ${{ secrets.FORTKNOX_AUTH0_DOMAIN }}
+          FORTKNOX_AUTH0_CLIENT_ID: ${{ secrets.FORTKNOX_AUTH0_CLIENT_ID }}
+          FORTKNOX_AUTH0_AUDIENCE: ${{ secrets.FORTKNOX_AUTH0_AUDIENCE }}
 
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
@@ -296,7 +296,7 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           source: "docker-compose.prod.yml,run.sh"
-          target: "/home/metron/"
+          target: "/home/fortknox/"
 
       - name: Deploy
         uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
@@ -314,10 +314,10 @@ jobs:
           envs: REGISTRY,IMAGE_PREFIX,TAG,DEPLOY_API,DEPLOY_WORKER,DEPLOY_WEB
           script: |
             set -e
-            cd /home/metron
+            cd /home/fortknox
             chmod +x run.sh
 
-            DC="/home/metron/run.sh docker compose -f docker-compose.prod.yml"
+            DC="/home/fortknox/run.sh docker compose -f docker-compose.prod.yml"
 
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
 
@@ -352,7 +352,7 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           script: |
-            DC="/home/metron/run.sh docker compose -f docker-compose.prod.yml"
+            DC="/home/fortknox/run.sh docker compose -f docker-compose.prod.yml"
             unhealthy=$($DC ps --format json | jq -r 'select(.Health != "healthy" and .Health != "") | .Service')
             if [ -n "$unhealthy" ]; then
               echo "Unhealthy: $unhealthy"

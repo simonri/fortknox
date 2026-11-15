@@ -44,10 +44,10 @@ class TestWebApiTokens:
   @pytest.mark.asyncio
   async def test_only_our_own_apps_tokens_are_accepted(self, signing_key: rsa.RSAPrivateKey, mocker: MockerFixture) -> None:
     # Anyone can register an app in the tenant (for MCP); its token for the web API's audience must not pass.
-    mocker.patch.object(settings, "AUTH0_CLIENT_IDS", [WEB_APP, "ios-app-client-id"])
+    mocker.patch.object(settings, "AUTH0_CLIENT_IDS", [WEB_APP, "other-app-client-id"])
 
     assert await _verify(signing_key) == "auth0|someone"
-    assert await _verify(signing_key, azp="ios-app-client-id") == "auth0|someone"
+    assert await _verify(signing_key, azp="other-app-client-id") == "auth0|someone"
     for other in ({"azp": "registered-by-an-attacker"}, {"azp": None}):
       with pytest.raises(HTTPException) as refused:
         await _verify(signing_key, **other)

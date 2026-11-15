@@ -17,7 +17,6 @@
     "includes": [
       "**",
       "!**/dist",
-      "!apps/desktop/release",
       "!**/node_modules",
       "!**/.turbo",
       "!**/.next",
@@ -26,10 +25,8 @@
       "!docs/port/workflows",
       "!**/.venv",
       "!**/htmlcov",
-      "!apps/ios/**/*.xcassets",
       "!services/api/openapi.json",
-      "!packages/client/src",
-      "!apps/web/src/components/world-climate/climate-data.json"
+      "!packages/client/src"
     ],
     "maxSize": 2097152
   },

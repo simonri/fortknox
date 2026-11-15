@@ -130,7 +130,7 @@ class TestTokenVerifier:
 
   @pytest.mark.asyncio
   async def test_rejects_web_api_token(self, signing_key: rsa.RSAPrivateKey) -> None:
-    assert await Auth0TokenVerifier().verify_token(_token(signing_key, aud=settings.AUTH0_AUDIENCE or "metron")) is None
+    assert await Auth0TokenVerifier().verify_token(_token(signing_key, aud=settings.AUTH0_AUDIENCE or "https://api.fortknox.test")) is None
 
   @pytest.mark.asyncio
   async def test_rejects_expired_token(self, signing_key: rsa.RSAPrivateKey) -> None:
