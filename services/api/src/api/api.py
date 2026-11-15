@@ -6,6 +6,7 @@ from api.common.endpoints import router as platform_router
 from api.companies.endpoints import router as companies_router
 from api.mcp.endpoints import router as mcp_router
 from api.storage.endpoints import router as storage_router
+from api.teams import team_endpoints  # noqa: F401 - registers the /team routes on the teams router
 from api.teams.endpoints import router as teams_router
 
 router = APIRouter()

@@ -104,6 +104,11 @@ def generate_invite_token() -> tuple[str, str]:
   raise PortStub("src/lib/auth/invite-tokens.ts:generateInviteToken")
 
 
+def hash_invite_token(token: str) -> str:
+  """The sha256 hex of a raw invite token, for lookup (api.auth.invite_tokens.hash_invite_token)."""
+  raise PortStub("src/lib/auth/invite-tokens.ts:hashInviteToken")
+
+
 def get_invite_expiry() -> datetime:
   """Seven days from now (api.auth.invite_tokens.get_invite_expiry)."""
   raise PortStub("src/lib/auth/invite-tokens.ts:getInviteExpiry")
