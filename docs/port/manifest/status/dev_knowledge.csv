@@ -34,3 +34,23 @@ files,.claude/skills/create-extension/references/services-patterns.md,dropped,"F
 files,.claude/skills/create-extension/references/testing.md,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
 files,.claude/skills/create-extension/references/workspace-ui.md,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
 chunks,dev_knowledge.package.01,done,
+files,.claude/skills/industry/e-handel/references/marketplace-deemed-supplier.md,done,.claude/skills/industry/e-handel/references/marketplace-deemed-supplier.md (verbatim copy)
+files,.claude/skills/industry/e-handel/references/oss-ioss-mekanik.md,done,.claude/skills/industry/e-handel/references/oss-ioss-mekanik.md (verbatim copy)
+files,.claude/skills/industry/e-handel/references/payment-providers.md,done,.claude/skills/industry/e-handel/references/payment-providers.md (verbatim copy)
+files,.claude/skills/industry/e-handel/references/skv-stallningstaganden-katalog.md,done,.claude/skills/industry/e-handel/references/skv-stallningstaganden-katalog.md (verbatim copy)
+files,.claude/skills/industry/e-handel/references/vouchers-presentkort.md,done,.claude/skills/industry/e-handel/references/vouchers-presentkort.md (verbatim copy)
+files,.claude/skills/industry/konsult-it/SKILL.md,done,.claude/skills/industry/konsult-it/SKILL.md (verbatim copy)
+files,.claude/skills/industry/konsult-it/references/3-12-rules.md,done,.claude/skills/industry/konsult-it/references/3-12-rules.md (verbatim copy)
+files,.claude/skills/industry/konsult-it/references/consultant-vs-employee.md,done,.claude/skills/industry/konsult-it/references/consultant-vs-employee.md (verbatim copy)
+files,.claude/skills/industry/konsult-it/references/cross-border-payroll.md,done,.claude/skills/industry/konsult-it/references/cross-border-payroll.md (verbatim copy)
+files,.claude/skills/industry/konsult-it/references/electronic-services-classification.md,done,.claude/skills/industry/konsult-it/references/electronic-services-classification.md (verbatim copy)
+files,.claude/skills/industry/konsult-it/references/invoice-templates.md,done,.claude/skills/industry/konsult-it/references/invoice-templates.md (verbatim copy)
+files,.claude/skills/industry/konsult-it/references/software-capitalization.md,done,.claude/skills/industry/konsult-it/references/software-capitalization.md (verbatim copy)
+files,.claude/skills/industry/reklambyra-marknadsforing/SKILL.md,done,.claude/skills/industry/reklambyra-marknadsforing/SKILL.md (verbatim copy)
+files,.claude/skills/industry/restaurang-cafe/SKILL.md,done,.claude/skills/industry/restaurang-cafe/SKILL.md (verbatim copy)
+files,.claude/skills/industry/restaurang-cafe/references/drift-och-personal.md,done,.claude/skills/industry/restaurang-cafe/references/drift-och-personal.md (verbatim copy)
+files,.claude/skills/industry/restaurang-cafe/references/moms-och-forsaljning.md,done,.claude/skills/industry/restaurang-cafe/references/moms-och-forsaljning.md (verbatim copy)
+files,.claude/skills/industry/software-saas-ai/SKILL.md,done,.claude/skills/industry/software-saas-ai/SKILL.md (verbatim copy)
+files,.claude/skills/industry/vard-halsa/SKILL.md,done,.claude/skills/industry/vard-halsa/SKILL.md (verbatim copy)
+files,.claude/skills/industry/vard-halsa/references/blandad-verksamhet-vard.md,done,.claude/skills/industry/vard-halsa/references/blandad-verksamhet-vard.md (verbatim copy)
+chunks,dev_knowledge.package.02,done,
