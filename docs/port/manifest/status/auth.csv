@@ -131,9 +131,9 @@ files,src/app/(auth)/auth/callback/__tests__/email-change-status.test.ts,todo,wi
 tests,src/app/(auth)/auth/callback/__tests__/email-change-status.test.ts,todo,with the callback route (see its row)
 files,src/app/(auth)/auth/callback/__tests__/email-change-stock-links.test.ts,todo,with the callback route (see its row)
 tests,src/app/(auth)/auth/callback/__tests__/email-change-stock-links.test.ts,todo,with the callback route (see its row)
-files,src/app/(auth)/reset-password/invite-handoff.ts,todo,invite cookie hand-off after a password reset; ports with consume-invite-cookie and the callback
-files,src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,todo,with invite-handoff.ts
-tests,src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,todo,with invite-handoff.ts
+files,src/app/(auth)/reset-password/invite-handoff.ts,done,apps/web/src/lib/auth/invite-handoff.ts (browser code with apps/web/src/lib/auth/mfa.ts mfaStepUpApplies; the /reset-password page calling it lands with auth.web.01)
+files,src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,done,"apps/web/src/lib/auth/invite-handoff.test.ts; cases 13/19 (the 5 page-wiring cases and the per-locale wording case read reset-password/page.tsx and the message catalogues, which auth.web.01 ports and tests)"
+tests,src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,done,"apps/web/src/lib/auth/invite-handoff.test.ts; cases 13/19 (the 5 page-wiring cases and the per-locale wording case read reset-password/page.tsx and the message catalogues, which auth.web.01 ports and tests)"
 files,src/app/api/account/email/route.ts,todo,secure email change: Auth0 changes the address at once where GoTrue waited for both confirmations; needs a pending-change design (claim_email_change_request is channels') before porting
 files,src/app/api/account/email/__tests__/route.test.ts,todo,with account/email
 tests,src/app/api/account/email/__tests__/route.test.ts,todo,with account/email
@@ -148,17 +148,19 @@ files,src/app/api/auth/signup/__tests__/route.test.ts,todo,with signup
 tests,src/app/api/auth/signup/__tests__/route.test.ts,todo,with signup
 files,src/lib/auth/__tests__/brand-signup-gate.test.ts,todo,subject brand-signup-gate.ts (auth.api.02) ports with signup; needs tenancy's brand resolution stubs
 tests,src/lib/auth/__tests__/brand-signup-gate.test.ts,todo,subject brand-signup-gate.ts (auth.api.02) ports with signup; needs tenancy's brand resolution stubs
-files,src/lib/auth/__tests__/consume-invite-cookie.test.ts,todo,subject consume-invite-cookie.ts (auth.api.02) ports with the callback
-tests,src/lib/auth/__tests__/consume-invite-cookie.test.ts,todo,subject consume-invite-cookie.ts (auth.api.02) ports with the callback
+files,src/lib/auth/__tests__/consume-invite-cookie.test.ts,done,apps/web/src/lib/auth/consume-invite-cookie.test.ts; cases 23/23 (the injected post in place of the stubbed fetch)
+tests,src/lib/auth/__tests__/consume-invite-cookie.test.ts,done,apps/web/src/lib/auth/consume-invite-cookie.test.ts; cases 23/23 (the injected post in place of the stubbed fetch)
 files,src/lib/auth/__tests__/oauth-flow-binding.test.ts,todo,"subject oauth-flow-binding.ts (auth.api.02) is used by the integration OAuth callbacks (Stripe, Zettle, Enable Banking, WooCommerce); not MCP-only, so it is ported, not replaced"
 tests,src/lib/auth/__tests__/oauth-flow-binding.test.ts,todo,"subject oauth-flow-binding.ts (auth.api.02) is used by the integration OAuth callbacks (Stripe, Zettle, Enable Banking, WooCommerce); not MCP-only, so it is ported, not replaced"
 files,src/lib/auth/__tests__/oauth-flows.test.ts,todo,"subject oauth-flows.ts + oauth-flow-crypto.ts (auth.api.02), used by the Skatteverket and Zettle integrations; needs tenancy's resolveBrandByHost stub"
 tests,src/lib/auth/__tests__/oauth-flows.test.ts,todo,"subject oauth-flows.ts + oauth-flow-crypto.ts (auth.api.02), used by the Skatteverket and Zettle integrations; needs tenancy's resolveBrandByHost stub"
 files,src/lib/auth/__tests__/rate-limit-http.test.ts,todo,"subject rate-limit-http.ts (auth.api.02, Upstash): port onto Redis with platform's api.rate_limit"
 tests,src/lib/auth/__tests__/rate-limit-http.test.ts,todo,"subject rate-limit-http.ts (auth.api.02, Upstash): port onto Redis with platform's api.rate_limit"
-files,src/lib/auth/__tests__/turnstile.test.ts,todo,"5 unit cases are a direct copy into apps/web/src/lib/auth; 3 contract cases read the login/register/sandbox pages, Docker and the message catalogues, which land with auth.web.01"
-tests,src/lib/auth/__tests__/turnstile.test.ts,todo,"5 unit cases are a direct copy into apps/web/src/lib/auth; 3 contract cases read the login/register/sandbox pages, Docker and the message catalogues, which land with auth.web.01"
+files,src/lib/auth/__tests__/turnstile.test.ts,done,"apps/web/src/lib/auth/turnstile.test.ts; cases 5/8 (the 3 integration-contract cases read the login/register/sandbox pages, Docker files and message catalogues, which auth.web.01 ports and tests)"
+tests,src/lib/auth/__tests__/turnstile.test.ts,done,"apps/web/src/lib/auth/turnstile.test.ts; cases 5/8 (the 3 integration-contract cases read the login/register/sandbox pages, Docker files and message catalogues, which auth.web.01 ports and tests)"
 files,src/lib/auth/__tests__/email-change-claim.pg.test.ts,todo,claim_email_change_request is a channels row (db_objects); ports with account/email
 tests,src/lib/auth/__tests__/email-change-claim.pg.test.ts,todo,claim_email_change_request is a channels row (db_objects); ports with account/email
 files,src/app/api/settings/__tests__/route.test.ts,todo,subject src/app/api/settings/route.ts is tenancy's (company settings); port with that route as tenancy ports it
 tests,src/app/api/settings/__tests__/route.test.ts,todo,subject src/app/api/settings/route.ts is tenancy's (company settings); port with that route as tenancy ports it
+files,src/lib/auth/turnstile.ts,done,apps/web/src/lib/auth/turnstile.ts (FORTKNOX_TURNSTILE_SITE_KEY; ported early by auth.api.01; the server-side siteverify is services/api/src/api/auth/turnstile.py)
+files,src/lib/auth/consume-invite-cookie.ts,done,apps/web/src/lib/auth/consume-invite-cookie.ts (browser code; the POST goes to the API's /team/accept through the bearer-authenticated client; ported early by auth.api.01)
