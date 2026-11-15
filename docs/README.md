@@ -32,7 +32,7 @@ This directory explains how to understand, develop, operate and extend Fortknox.
 
 ## Project history
 
-- [Decision log](../DECISIONS.md): Fortknox decisions, with [Accounted's log](decisions/accounted.md) kept verbatim.
+- [Decision log](../DECISIONS.md): Fortknox decisions, with Accounted's log ([September and October 2026](decisions/accounted.md), [August 2026](decisions/accounted-2026-08.md)) kept verbatim.
 - [Port decisions](port/DECISIONS.md) and [follow-ups](port/FOLLOWUPS.md): deviations from the plan and Accounted bugs ported as-is.
 
 Agent contributors should start with [AGENTS.md](../AGENTS.md) and [CLAUDE.md](../CLAUDE.md). Keep setup commands in the hosting guides and architectural rules in their source documents; link to them instead of maintaining duplicate instructions.

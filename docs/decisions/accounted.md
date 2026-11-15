@@ -1,6 +1,6 @@
 # Accounted decision log (2026-09-01 to 2026-10-03)
 
-Carried verbatim from Accounted's `DECISIONS.md` at commit `b0b481b9d` (2026-10-04), the source the port reads. It is history: the paths are Accounted's TypeScript and Supabase layout, and "Accounted" means the original product. Read it to learn why a behavior the port preserves exists (PLAN §1 decision 1: translate, don't improve). Do not edit or append to it; new decisions go in the root [DECISIONS.md](../../DECISIONS.md). Accounted's own archive of earlier months (`docs/decisions/2026-08.md` and `git show c36bc125a:DECISIONS.md` in Accounted) was not carried.
+Carried verbatim from Accounted's `DECISIONS.md` at commit `b0b481b9d` (2026-10-04), the source the port reads. It is history: the paths are Accounted's TypeScript and Supabase layout, and "Accounted" means the original product. Read it to learn why a behavior the port preserves exists (PLAN §1 decision 1: translate, don't improve). Do not edit or append to it; new decisions go in the root [DECISIONS.md](../../DECISIONS.md). Accounted's August 2026 archive is carried as [accounted-2026-08.md](accounted-2026-08.md); its archive of earlier months (`git show c36bc125a:DECISIONS.md` in Accounted) was not carried. The month link below is retargeted to the carried file.
 
 ---
 
@@ -8,7 +8,7 @@ One line per decision, at most 300 characters: `[YYYY-MM-DD] <decision>: <why>`.
 
 Keep the current calendar month here. Archive completed months verbatim under `docs/decisions/`, preserving their original order and wording.
 
-- [August 2026](docs/decisions/2026-08.md)
+- [August 2026](accounted-2026-08.md)
 - Before August 2026: `git show c36bc125a:DECISIONS.md` (archived on 2026-09-13). Code comments citing a July date refer to that archive.
 
 [2026-09-22] Provider migration jobs: Fortnox/Visma consents get their source identity (provider_consents.org_number) from the provider's own company information, at OAuth exchange and lazily before create_provider_migration_job, rather than a fallback to the Accounted company's org number or the consent id inside the RPC. The identity is the idempotency key that lets a reconnected consent resume the same job without re-importing; copying the Accounted org number would assert something the credentials never proved, and the consent id changes on every reconnect. The RPC guard stays unchanged, so no migration.
