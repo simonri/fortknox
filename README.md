@@ -21,7 +21,7 @@ cd apps/web && pnpm install && pnpm dev     # http://127.0.0.1:3001
 
 Copy `services/api/.env.example` to `services/api/.env` and `apps/web/.env.example` to `apps/web/.env`. With `FORTKNOX_AUTH_MODE=dev` in both, the web app signs in as `FORTKNOX_DEV_USER_EMAIL` without Auth0.
 
-See [CLAUDE.md](CLAUDE.md) for the architecture, the commands and how work flows.
+See [CLAUDE.md](CLAUDE.md) for the architecture, the commands and how work flows, [docs/README.md](docs/README.md) for the documentation index and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for production.
 
 ## Connect Claude (MCP)
 
