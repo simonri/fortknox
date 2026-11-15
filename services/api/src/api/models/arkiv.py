@@ -132,7 +132,7 @@ class Agreement(CompanyScoped, Model):
       ["counterparty_party_id", "company_id"],
       ["parties.id", "parties.company_id"],
       name=conv("agreements_counterparty_party_id_company_id_fkey"),
-      ondelete="SET NULL",
+      ondelete="SET NULL (counterparty_party_id)",
     ),
     UniqueConstraint("source_document_id", name=conv("agreements_source_document_id_key")),
     Index("idx_agreements_company", "company_id", "status", "ends_on"),

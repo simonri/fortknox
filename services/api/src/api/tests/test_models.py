@@ -145,11 +145,14 @@ class TestModelsMatchTheDatabase:
     db_pk: dict[str, tuple] = {}
     db_fk: dict[str, set] = defaultdict(set)
     db_uq: dict[str, set] = defaultdict(set)
-    for table, name, kind, ref, cols, ref_cols, on_delete, _ in await _rows(session, DB_CONSTRAINTS):
+    for table, name, kind, ref, cols, ref_cols, on_delete, definition in await _rows(session, DB_CONSTRAINTS):
       if kind == "p":
         db_pk[table] = (name, tuple(cols))
       elif kind == "f" and ref in TABLES:
-        db_fk[table].add((name, tuple(cols), ref, tuple(ref_cols), ON_DELETE[on_delete]))
+        # PG 15's SET NULL (column) nulls only the listed columns; the model spells it the same way.
+        set_null_columns = re.search(r"ON DELETE SET NULL (\(.*?\))", definition)
+        action = f"SET NULL {set_null_columns[1]}" if set_null_columns else ON_DELETE[on_delete]
+        db_fk[table].add((name, tuple(cols), ref, tuple(ref_cols), action))
       elif kind == "u":
         db_uq[table].add((name, tuple(cols)))
     for name, table in TABLES.items():

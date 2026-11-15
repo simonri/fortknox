@@ -12,6 +12,9 @@ class User(Model):
   """An account (replaces Supabase's auth.users). Erased accounts stay as tombstones for the foreign keys."""
 
   __tablename__ = "users"
+  __table_args__ = {
+    "comment": "Fortknox accounts, keyed by our own id (replaces auth.users). Erased accounts stay as tombstones: email cleared, the row kept for the foreign keys."
+  }
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=generate_uuid, server_default=text("gen_random_uuid()"))
   auth0_sub: Mapped[str] = mapped_column(Text, nullable=False, unique=True)

@@ -400,7 +400,7 @@ class SalaryAbsenceDay(CompanyScoped, Model):
     Index(
       "idx_salary_absence_days_franvaro_specnum",
       "employee_id",
-      text("((((EXTRACT(year FROM absence_date))::integer * 100) + (EXTRACT(month FROM absence_date))::integer))"),
+      text("EXTRACT(year FROM absence_date)::integer * 100 + EXTRACT(month FROM absence_date)::integer"),
       "franvaro_specifikationsnummer",
       unique=True,
       postgresql_where=text("franvaro_specifikationsnummer IS NOT NULL"),

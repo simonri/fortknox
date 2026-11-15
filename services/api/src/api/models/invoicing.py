@@ -229,7 +229,7 @@ class Invoice(CompanyScoped, Model):
       ["payment_cash_account_id", "company_id"],
       ["cash_accounts.id", "cash_accounts.company_id"],
       name=conv("invoices_payment_cash_account_same_company"),
-      ondelete="SET NULL",
+      ondelete="SET NULL (payment_cash_account_id)",
     ),
     Index("idx_invoices_company_id", "company_id"),
     Index("idx_invoices_company_invoice_number", "company_id", "invoice_number", unique=True, postgresql_where=text("invoice_number IS NOT NULL")),

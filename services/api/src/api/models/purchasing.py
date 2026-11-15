@@ -149,7 +149,7 @@ class ExpenseClaim(CompanyScoped, Model):
   __tablename__ = "expense_claims"
   __table_args__ = (
     ForeignKeyConstraint(
-      ["employee_id", "company_id"], ["employees.id", "employees.company_id"], name=conv("expense_claims_employee_id_company_id_fkey"), ondelete="SET NULL"
+      ["employee_id", "company_id"], ["employees.id", "employees.company_id"], name=conv("expense_claims_employee_id_company_id_fkey"), ondelete="SET NULL (employee_id)"
     ),
     ForeignKeyConstraint(
       ["payout_batch_id", "company_id"],
@@ -214,7 +214,7 @@ class ExpensePayoutBatch(CompanyScoped, Model):
       ["employee_id", "company_id"],
       ["employees.id", "employees.company_id"],
       name=conv("expense_payout_batches_employee_id_company_id_fkey"),
-      ondelete="SET NULL",
+      ondelete="SET NULL (employee_id)",
     ),
     UniqueConstraint("id", "company_id", name=conv("expense_payout_batches_id_company_id_key")),
     Index("idx_expense_payout_batches_company", "company_id", text("payout_date DESC")),

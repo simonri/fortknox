@@ -331,7 +331,7 @@ class CounterpartyDirectory(Model):
 class Customer(CompanyScoped, Model):
   __tablename__ = "customers"
   __table_args__ = (
-    ForeignKeyConstraint(["party_id", "company_id"], ["parties.id", "parties.company_id"], name=conv("customers_party_same_company"), ondelete="SET NULL"),
+    ForeignKeyConstraint(["party_id", "company_id"], ["parties.id", "parties.company_id"], name=conv("customers_party_same_company"), ondelete="SET NULL (party_id)"),
     Index("idx_customers_company_active", "company_id", "created_at", postgresql_where=text("archived_at IS NULL")),
     Index("idx_customers_company_id", "company_id"),
     Index("idx_customers_company_name", "company_id", "name"),
@@ -398,7 +398,7 @@ class Party(CompanyScoped, Model):
   __tablename__ = "parties"
   __table_args__ = (
     ForeignKeyConstraint(
-      ["merged_into", "company_id"], ["parties.id", "parties.company_id"], name=conv("parties_merged_into_same_company"), ondelete="SET NULL"
+      ["merged_into", "company_id"], ["parties.id", "parties.company_id"], name=conv("parties_merged_into_same_company"), ondelete="SET NULL (merged_into)"
     ),
     UniqueConstraint("id", "company_id", name=conv("parties_id_company_unique")),
     Index("idx_parties_alias_keys", "alias_keys", postgresql_using="gin"),
@@ -534,7 +534,7 @@ class PartyIdentity(CompanyScoped, Model):
 class Supplier(CompanyScoped, Model):
   __tablename__ = "suppliers"
   __table_args__ = (
-    ForeignKeyConstraint(["party_id", "company_id"], ["parties.id", "parties.company_id"], name=conv("suppliers_party_same_company"), ondelete="SET NULL"),
+    ForeignKeyConstraint(["party_id", "company_id"], ["parties.id", "parties.company_id"], name=conv("suppliers_party_same_company"), ondelete="SET NULL (party_id)"),
     Index("idx_suppliers_company_active", "company_id", "created_at", postgresql_where=text("archived_at IS NULL")),
     Index("idx_suppliers_company_id", "company_id"),
     Index("idx_suppliers_company_name", "company_id", "name"),
