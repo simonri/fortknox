@@ -3,7 +3,10 @@
 - the owner-module values and classes the chunk copied as typed stubs (ruling 1): public_api's API_V1_VERSION,
   invoicing's QVALIA_PROVIDER and QvaliaApiError, auth's ApiKeyValidated and ApiKeyRefused (validateApiKey's success
   and refusal shapes) and ApiKeyMode (its literal values);
-- `new URL(u).pathname + search`, the request target the pinned webhook transport sends.
+- `new URL(u).pathname + search`, the request target the pinned webhook transport sends;
+- WEBHOOK_VERIFICATION_RESPONSE_FIELDS, the zod field set of every v1 webhook read, against
+  api.webhooks.verification.WebhookVerificationResponseFields: its keys in order, the status enum, and what each
+  field accepts and parses to.
 """
 
 import dataclasses
@@ -120,3 +123,67 @@ def test_url_pathname_and_search_match_new_url(parity_fixture) -> None:
     if ported != case.result:
       wrong.append((url, case.result, ported))
   assert not wrong[:20], f"{len(wrong)} differ"
+
+
+def _json_value(value: Any) -> Any:
+  """A recorded probe as Python's json.loads hands it to a pydantic model: a number with a fraction is a float (the
+  fixture loader read it as Decimal)."""
+  if isinstance(value, Decimal):
+    return float(value)
+  if isinstance(value, list):
+    return [_json_value(v) for v in value]
+  if isinstance(value, dict):
+    return {k: _json_value(v) for k, v in value.items()}
+  return value
+
+
+def test_webhook_verification_response_fields_match_the_zod_fields(parity_fixture) -> None:
+  from api.tests.parity.conftest import UNDEFINED, parity_diff
+  from api.webhooks.verification import (
+    WEBHOOK_VERIFICATION_COLUMNS,
+    WEBHOOK_VERIFICATION_STATUSES,
+    WebhookVerificationResponseFields,
+    WebhookVerificationStatus,
+  )
+  from pydantic import ValidationError
+
+  fixture = parity_fixture("events/webhook_verification_response_fields.expected.json.gz")
+  (case,) = fixture.cases
+  (probes,) = case.args
+  expected = case.result
+  model = WebhookVerificationResponseFields
+
+  # The key order is the order OpenAPI lists the properties in: the stored columns plus the derived status.
+  assert list(model.model_fields) == expected["keys"]
+  assert set(model.model_fields) == {*WEBHOOK_VERIFICATION_COLUMNS.split(", "), "verification_status"}
+  assert list(get_args(WebhookVerificationStatus.__value__)) == list(WEBHOOK_VERIFICATION_STATUSES) == expected["statuses"]
+
+  base = {
+    "verification_status": "verified",
+    "verified_at": "2026-10-01T10:00:00.000Z",
+    "verification_grace_ends_at": None,
+    "verification_attempts": 1,
+    "verification_last_attempt_at": "2026-10-01T10:00:00.000Z",
+    "verification_last_error": None,
+    "verification_next_attempt_at": None,
+  }
+  model.model_validate(base)
+  assert len(probes) == 22
+  wrong: list[str] = []
+  for key, results in expected["parses"].items():
+    assert len(results) == len(probes), key
+    for probe, result in zip(probes, results, strict=True):
+      raw = {k: v for k, v in base.items() if k != key}
+      if probe is not UNDEFINED:
+        raw[key] = _json_value(probe)
+      try:
+        got: Any = {"ok": True, "value": getattr(model.model_validate(raw), key)}
+      except ValidationError:
+        got = {"ok": False}
+      diffs = parity_diff(got, result)
+      if diffs:
+        wrong.append(f"{key} <- {probe!r}: {'; '.join(diffs)}")
+  assert not wrong, "\n".join(wrong)
+
+  # JS has one number type, so the 1.0 probe reached zod as 1 and the recording holds 1: the float is checked here.
+  assert model.model_validate({**base, "verification_attempts": 1.0}).verification_attempts == 1

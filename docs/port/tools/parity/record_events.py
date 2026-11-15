@@ -11,6 +11,7 @@
 | events/api_key_refused.expected.json.gz      | apiKeyRefusedShape (validateApiKey's refusal)  | api.auth.service.ApiKeyRefused (stub)         |
 | events/api_key_mode.expected.json.gz         | apiKeyModeValues (ApiKeyMode's literals)       | api.auth.service.ApiKeyMode (stub)            |
 | events/url_path_search.expected.json.gz      | urlPathSearch (new URL(u).pathname + search)   | api.common.whatwg_url.url_pathname/url_search |
+| events/webhook_verification_response_fields.expected.json.gz | webhookVerificationResponseFields (WEBHOOK_VERIFICATION_RESPONSE_FIELDS: key order, enum options, each field schema over the probes) | api.webhooks.verification.WebhookVerificationResponseFields |
 
 The URL inputs are seeded, so a re-record against the same Accounted commit reproduces the files byte for byte.
 """
@@ -84,6 +85,13 @@ def url_cases(rng: random.Random, n: int) -> list[str]:
   return out
 
 
+# Values a webhook read could carry in each verification field: None is null, the tag is the key left out.
+RESPONSE_FIELD_PROBES: list[object] = [
+  "verified", "pending", "grace_period", "paused", "Verified", "other", "", "2026-10-01T10:00:00.000Z", None,
+  {"$undefined": True}, 0, 3, -1, 1.0, 1.5, 9007199254740991, 9007199254740992, "3", True, False, [], {},
+]  # fmt: skip
+
+
 def qvalia_cases() -> list[list[object]]:
   out: list[list[object]] = []
   for kind in _KINDS:
@@ -109,6 +117,12 @@ def main() -> None:
     record("apiKeyValidatedShape", [[]], EVENTS / "api_key_validated.expected.json.gz", t)
     record("apiKeyRefusedShape", [[]], EVENTS / "api_key_refused.expected.json.gz", t)
     record("apiKeyModeValues", [[]], EVENTS / "api_key_mode.expected.json.gz", t)
+    record(
+      "webhookVerificationResponseFields",
+      [[RESPONSE_FIELD_PROBES]],
+      EVENTS / "webhook_verification_response_fields.expected.json.gz",
+      t,
+    )
     record("urlPathSearch", [[u] for u in url_cases(rng, 5000)], EVENTS / "url_path_search.expected.json.gz", t)
 
 

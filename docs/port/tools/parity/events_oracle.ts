@@ -161,3 +161,29 @@ export function urlPathSearch(u: string): unknown {
   }
   return [parsed.pathname, parsed.search];
 }
+
+/**
+ * WEBHOOK_VERIFICATION_RESPONSE_FIELDS, the zod field set the v1 webhook routes spread into `z.object`: its key order,
+ * the enum's options, and for every key and every probe whether that field's schema accepts it (an `undefined` probe
+ * is the key left out, which z.object hands the field schema as undefined) and, when it does, the parsed value.
+ */
+export async function webhookVerificationResponseFields(
+  probes: unknown[],
+): Promise<unknown> {
+  // Dynamic, so the other pins do not load verification.ts; its own zod instance, never a second copy.
+  const { WEBHOOK_VERIFICATION_RESPONSE_FIELDS: fields } = await import(
+    "@/lib/webhooks/verification"
+  );
+  const parses: Record<string, unknown[]> = {};
+  for (const [key, schema] of Object.entries(fields)) {
+    parses[key] = probes.map((probe) => {
+      const parsed = schema.safeParse(probe);
+      return parsed.success ? { ok: true, value: parsed.data } : { ok: false };
+    });
+  }
+  return {
+    keys: Object.keys(fields),
+    statuses: fields.verification_status.options,
+    parses,
+  };
+}

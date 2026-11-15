@@ -36,6 +36,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.js_json import js_stringify, json_parse
 from api.common.logger import create_logger
+from api.common.zod import ZInt, ZodModel, ZString
 from api.webhooks import pinned_fetch as pinned_fetch_module
 from api.webhooks.pinned_fetch import PinnedFetch, PinnedFetchInit, PinnedFetchResult
 from api.webhooks.signing import sign_payload
@@ -78,6 +79,22 @@ WEBHOOK_VERIFICATION_COLUMNS = (
 WEBHOOK_VERIFICATION_STATUSES = ("verified", "pending", "grace_period", "paused")
 
 type WebhookVerificationStatus = Literal["verified", "pending", "grace_period", "paused"]
+
+
+class WebhookVerificationResponseFields(ZodModel):
+  """WEBHOOK_VERIFICATION_RESPONSE_FIELDS: the fields every v1 webhook read carries (list, detail, create, update,
+  verify), one shape so the OpenAPI spec and the generated skill describe the state the same way on every endpoint.
+
+  The v1 webhook response models inherit it as a mixin, as the TS routes spread the zod fields into their z.object.
+  The timestamps are wire strings (ISO 8601, as the row serializer writes them), never datetimes."""
+
+  verification_status: WebhookVerificationStatus
+  verified_at: ZString | None
+  verification_grace_ends_at: ZString | None
+  verification_attempts: ZInt
+  verification_last_attempt_at: ZString | None
+  verification_last_error: ZString | None
+  verification_next_attempt_at: ZString | None
 
 
 def _now() -> datetime:
