@@ -6686,20 +6686,20 @@ public/sw.template.js,asset,web,97,web_shell,web_shell.web.01,todo,
 .claude/skills/swedish-accounting-compliance/references/skatteverket.md,skill,package,262,dev_knowledge,dev_knowledge.package.05,done,.claude/skills/swedish-accounting-compliance/references/skatteverket.md (copied; Accounted branding -> Fortknox)
 .claude/skills/swedish-asset-accounting/SKILL.md,skill,package,69,dev_knowledge,dev_knowledge.package.05,done,.claude/skills/swedish-asset-accounting/SKILL.md (verbatim copy)
 .claude/skills/swedish-asset-accounting/references/accounts-and-registry.md,skill,package,237,dev_knowledge,dev_knowledge.package.05,done,.claude/skills/swedish-asset-accounting/references/accounts-and-registry.md (verbatim copy)
-.claude/skills/swedish-asset-accounting/references/depreciation.md,skill,package,160,dev_knowledge,dev_knowledge.package.06,todo,
-.claude/skills/swedish-asset-accounting/references/leasing-and-disposal.md,skill,package,209,dev_knowledge,dev_knowledge.package.06,todo,
-.claude/skills/swedish-cash-register/SKILL.md,skill,package,61,dev_knowledge,dev_knowledge.package.06,todo,
-.claude/skills/swedish-cash-register/references/cash-bookkeeping.md,skill,package,290,dev_knowledge,dev_knowledge.package.06,todo,
-.claude/skills/swedish-cash-register/references/kassaregister.md,skill,package,329,dev_knowledge,dev_knowledge.package.06,todo,
-.claude/skills/swedish-daily-bookkeeping/SKILL.md,skill,package,85,dev_knowledge,dev_knowledge.package.06,todo,
-.claude/skills/swedish-daily-bookkeeping/references/cost-types-and-underlag.md,skill,package,446,dev_knowledge,dev_knowledge.package.06,todo,
-.claude/skills/swedish-daily-bookkeeping/references/foreign-purchases.md,skill,package,432,dev_knowledge,dev_knowledge.package.06,todo,
-.claude/skills/swedish-daily-bookkeeping/references/payment-providers.md,skill,package,405,dev_knowledge,dev_knowledge.package.06,todo,
-.claude/skills/swedish-daily-bookkeeping/references/skattekonto-and-owner.md,skill,package,444,dev_knowledge,dev_knowledge.package.06,todo,
-.claude/skills/swedish-e-invoicing/SKILL.md,skill,package,56,dev_knowledge,dev_knowledge.package.06,todo,
-.claude/skills/swedish-e-invoicing/references/consumer-and-b2c.md,skill,package,115,dev_knowledge,dev_knowledge.package.06,todo,
-.claude/skills/swedish-e-invoicing/references/european-mandates.md,skill,package,129,dev_knowledge,dev_knowledge.package.06,todo,
-.claude/skills/swedish-e-invoicing/references/implementation-guide.md,skill,package,209,dev_knowledge,dev_knowledge.package.06,todo,
+.claude/skills/swedish-asset-accounting/references/depreciation.md,skill,package,160,dev_knowledge,dev_knowledge.package.06,done,.claude/skills/swedish-asset-accounting/references/depreciation.md (copied; Accounted branding -> Fortknox)
+.claude/skills/swedish-asset-accounting/references/leasing-and-disposal.md,skill,package,209,dev_knowledge,dev_knowledge.package.06,done,.claude/skills/swedish-asset-accounting/references/leasing-and-disposal.md (verbatim copy)
+.claude/skills/swedish-cash-register/SKILL.md,skill,package,61,dev_knowledge,dev_knowledge.package.06,done,.claude/skills/swedish-cash-register/SKILL.md (verbatim copy)
+.claude/skills/swedish-cash-register/references/cash-bookkeeping.md,skill,package,290,dev_knowledge,dev_knowledge.package.06,done,.claude/skills/swedish-cash-register/references/cash-bookkeeping.md (verbatim copy)
+.claude/skills/swedish-cash-register/references/kassaregister.md,skill,package,329,dev_knowledge,dev_knowledge.package.06,done,.claude/skills/swedish-cash-register/references/kassaregister.md (verbatim copy)
+.claude/skills/swedish-daily-bookkeeping/SKILL.md,skill,package,85,dev_knowledge,dev_knowledge.package.06,done,.claude/skills/swedish-daily-bookkeeping/SKILL.md (verbatim copy)
+.claude/skills/swedish-daily-bookkeeping/references/cost-types-and-underlag.md,skill,package,446,dev_knowledge,dev_knowledge.package.06,done,.claude/skills/swedish-daily-bookkeeping/references/cost-types-and-underlag.md (verbatim copy)
+.claude/skills/swedish-daily-bookkeeping/references/foreign-purchases.md,skill,package,432,dev_knowledge,dev_knowledge.package.06,done,.claude/skills/swedish-daily-bookkeeping/references/foreign-purchases.md (verbatim copy)
+.claude/skills/swedish-daily-bookkeeping/references/payment-providers.md,skill,package,405,dev_knowledge,dev_knowledge.package.06,done,.claude/skills/swedish-daily-bookkeeping/references/payment-providers.md (verbatim copy)
+.claude/skills/swedish-daily-bookkeeping/references/skattekonto-and-owner.md,skill,package,444,dev_knowledge,dev_knowledge.package.06,done,.claude/skills/swedish-daily-bookkeeping/references/skattekonto-and-owner.md (verbatim copy)
+.claude/skills/swedish-e-invoicing/SKILL.md,skill,package,56,dev_knowledge,dev_knowledge.package.06,done,.claude/skills/swedish-e-invoicing/SKILL.md (copied; Accounted branding -> Fortknox)
+.claude/skills/swedish-e-invoicing/references/consumer-and-b2c.md,skill,package,115,dev_knowledge,dev_knowledge.package.06,done,.claude/skills/swedish-e-invoicing/references/consumer-and-b2c.md (verbatim copy)
+.claude/skills/swedish-e-invoicing/references/european-mandates.md,skill,package,129,dev_knowledge,dev_knowledge.package.06,done,.claude/skills/swedish-e-invoicing/references/european-mandates.md (verbatim copy)
+.claude/skills/swedish-e-invoicing/references/implementation-guide.md,skill,package,209,dev_knowledge,dev_knowledge.package.06,done,.claude/skills/swedish-e-invoicing/references/implementation-guide.md (verbatim copy)
 .claude/skills/swedish-e-invoicing/references/legal-and-regulatory.md,skill,package,161,dev_knowledge,dev_knowledge.package.07,todo,
 .claude/skills/swedish-e-invoicing/references/market-provider-pricing.md,skill,package,139,dev_knowledge,dev_knowledge.package.07,todo,
 .claude/skills/swedish-e-invoicing/references/peppol-bis-billing.md,skill,package,245,dev_knowledge,dev_knowledge.package.07,todo,

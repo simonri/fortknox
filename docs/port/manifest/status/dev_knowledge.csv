@@ -125,3 +125,18 @@ files,.claude/skills/swedish-accounting-compliance/references/skatteverket.md,do
 files,.claude/skills/swedish-asset-accounting/SKILL.md,done,".claude/skills/swedish-asset-accounting/SKILL.md (verbatim copy)"
 files,.claude/skills/swedish-asset-accounting/references/accounts-and-registry.md,done,".claude/skills/swedish-asset-accounting/references/accounts-and-registry.md (verbatim copy)"
 chunks,dev_knowledge.package.05,done,
+files,.claude/skills/swedish-asset-accounting/references/depreciation.md,done,.claude/skills/swedish-asset-accounting/references/depreciation.md (copied; Accounted branding -> Fortknox)
+files,.claude/skills/swedish-asset-accounting/references/leasing-and-disposal.md,done,.claude/skills/swedish-asset-accounting/references/leasing-and-disposal.md (verbatim copy)
+files,.claude/skills/swedish-cash-register/SKILL.md,done,.claude/skills/swedish-cash-register/SKILL.md (verbatim copy)
+files,.claude/skills/swedish-cash-register/references/cash-bookkeeping.md,done,.claude/skills/swedish-cash-register/references/cash-bookkeeping.md (verbatim copy)
+files,.claude/skills/swedish-cash-register/references/kassaregister.md,done,.claude/skills/swedish-cash-register/references/kassaregister.md (verbatim copy)
+files,.claude/skills/swedish-daily-bookkeeping/SKILL.md,done,.claude/skills/swedish-daily-bookkeeping/SKILL.md (verbatim copy)
+files,.claude/skills/swedish-daily-bookkeeping/references/cost-types-and-underlag.md,done,.claude/skills/swedish-daily-bookkeeping/references/cost-types-and-underlag.md (verbatim copy)
+files,.claude/skills/swedish-daily-bookkeeping/references/foreign-purchases.md,done,.claude/skills/swedish-daily-bookkeeping/references/foreign-purchases.md (verbatim copy)
+files,.claude/skills/swedish-daily-bookkeeping/references/payment-providers.md,done,.claude/skills/swedish-daily-bookkeeping/references/payment-providers.md (verbatim copy)
+files,.claude/skills/swedish-daily-bookkeeping/references/skattekonto-and-owner.md,done,.claude/skills/swedish-daily-bookkeeping/references/skattekonto-and-owner.md (verbatim copy)
+files,.claude/skills/swedish-e-invoicing/SKILL.md,done,.claude/skills/swedish-e-invoicing/SKILL.md (copied; Accounted branding -> Fortknox)
+files,.claude/skills/swedish-e-invoicing/references/consumer-and-b2c.md,done,.claude/skills/swedish-e-invoicing/references/consumer-and-b2c.md (verbatim copy)
+files,.claude/skills/swedish-e-invoicing/references/european-mandates.md,done,.claude/skills/swedish-e-invoicing/references/european-mandates.md (verbatim copy)
+files,.claude/skills/swedish-e-invoicing/references/implementation-guide.md,done,.claude/skills/swedish-e-invoicing/references/implementation-guide.md (verbatim copy)
+chunks,dev_knowledge.package.06,done,
