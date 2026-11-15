@@ -77,8 +77,11 @@ class TestInboxQuotaGuardMembershipRequired:
   async def test_still_counts_for_a_member_and_for_the_service_path(self, session: AsyncSession) -> None:
     seeded = await seed_company(session)
 
-    async with as_user(session, seeded.user_id):
-      member = await inbox.check_and_increment_inbox_quota(own_sessions(session), seeded.company_id, MINUTE_MAX, DAY_MAX, ctx=caller_ctx(session))
+    # withUserContext rolled back: the member call runs in a savepoint that is rolled back after it.
+    async with session.begin_nested() as member_call:
+      async with as_user(session, seeded.user_id):
+        member = await inbox.check_and_increment_inbox_quota(own_sessions(session), seeded.company_id, MINUTE_MAX, DAY_MAX, ctx=caller_ctx(session))
+      await member_call.rollback()
     assert member["ok"] is True
 
     # The inbound-email and WhatsApp paths arrive with no user and no membership row to find, so the trusted branch has
@@ -86,7 +89,6 @@ class TestInboxQuotaGuardMembershipRequired:
     service = await inbox.check_and_increment_inbox_quota(own_sessions(session), seeded.company_id, MINUTE_MAX, DAY_MAX, ctx=DBContext())
     assert service["ok"] is True
 
-    # Accounted's member call rolled back and its service call committed, leaving one counted row. Here both calls
-    # commit in quota sessions of their own (the RPC's own transaction), so the minute window holds both: proof each
-    # went through the upsert rather than just returning ok.
-    assert await _minute_count(session, seeded.company_id) == 2
+    # The member call rolled back while the service call stayed, so the one surviving counter row is the service
+    # call's: proof it went through the upsert rather than just returning ok.
+    assert await _minute_count(session, seeded.company_id) == 1

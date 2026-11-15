@@ -376,7 +376,6 @@ db_objects,function:heal_cash_account_twins,todo,disposition=python_service RPC 
 db_objects,function:hide_withdrawn_community_item,done,disposition=sql_integrity trigger hides the registry atom of a withdrawn community skill (derived state); in 0003_reviewed_functions
 db_objects,function:insert_provider_migration_row,todo,disposition=python_service helper of ported RPC commit_provider_migration_records (no TS caller)
 db_objects,function:inspect_cash_account_routing,todo,disposition=python_service helper of RPC verify_cash_account_twin_repair (python_service) (no TS caller); moves with them
-db_objects,function:inspect_historical_cash_twin_repair,todo,disposition=python_service helper of RPC report_historical_cash_twin_repairs (python_service) (no TS caller); moves with them
 db_objects,function:int2_dist,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"
 db_objects,function:int4_dist,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"
 db_objects,function:int8_dist,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"
