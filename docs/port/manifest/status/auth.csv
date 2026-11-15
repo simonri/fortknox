@@ -99,3 +99,18 @@ tests,src/app/api/settings/api-keys/__tests__/route.test.ts,done,"services/api/s
 files,src/app/api/settings/api-keys/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_api_key_route.py; cases 30/30 (+1 for DELETE)
 tests,src/app/api/settings/api-keys/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_api_key_route.py; cases 30/30 (+1 for DELETE)
 db_objects,function:replace_api_key_allowlist,done,disposition=python_service services/api/src/api/api_keys/service.py replace_api_key_allowlist
+files,src/lib/auth/oauth-codes.ts,done,services/api/src/api/auth/oauth_codes.py (key from FORTKNOX_CREDENTIALS_ENCRYPTION_KEY; ported early by auth.api.01)
+files,src/lib/auth/__tests__/oauth-codes.test.ts,done,services/api/src/api/tests/auth/test_oauth_codes.py; cases 11/11
+tests,src/lib/auth/__tests__/oauth-codes.test.ts,done,services/api/src/api/tests/auth/test_oauth_codes.py; cases 11/11
+files,src/lib/auth/webmail-search.ts,done,apps/web/src/lib/auth/webmail-search.ts (login/register client helper; ported early by auth.api.01)
+files,src/lib/auth/__tests__/webmail-search.test.ts,done,apps/web/src/lib/auth/webmail-search.test.ts; cases 10/10
+tests,src/lib/auth/__tests__/webmail-search.test.ts,done,apps/web/src/lib/auth/webmail-search.test.ts; cases 10/10
+files,src/lib/auth/oauth-allowlist.ts,replaced,"Accounted's own MCP OAuth server (DCR redirect allowlist), replaced by Auth0 DCR per PLAN 4.4; its only importers are app/api/mcp-oauth/*"
+files,src/lib/auth/__tests__/oauth-allowlist.test.ts,replaced,cases 0/22: the MCP OAuth client registration allowlist is Auth0's (PLAN 4.4 Auth0 DCR); nothing in Fortknox registers MCP clients
+tests,src/lib/auth/__tests__/oauth-allowlist.test.ts,replaced,cases 0/22: the MCP OAuth client registration allowlist is Auth0's (PLAN 4.4 Auth0 DCR); nothing in Fortknox registers MCP clients
+files,src/lib/auth/browser-session-cookies.ts,replaced,"scrubs duplicate sb-* Supabase auth cookies; the Auth0 SPA SDK keeps no auth cookies on the app's origin, so there is nothing to scrub"
+files,src/lib/auth/__tests__/browser-session-cookies.test.ts,replaced,cases 0/7: the sb-* cookie hygiene has no Auth0 counterpart (the SPA SDK's session is not in document.cookie)
+tests,src/lib/auth/__tests__/browser-session-cookies.test.ts,replaced,cases 0/7: the sb-* cookie hygiene has no Auth0 counterpart (the SPA SDK's session is not in document.cookie)
+files,src/lib/auth/gotrue-providers.ts,replaced,listed GoTrue's enabled external providers for the login buttons; Auth0 Universal Login (PLAN 4.4) renders the tenant's enabled connections itself
+files,src/lib/auth/__tests__/gotrue-providers.test.ts,replaced,cases 0/20: GoTrue /auth/v1/settings has no Fortknox caller; the provider list is the Auth0 tenant's connection configuration
+tests,src/lib/auth/__tests__/gotrue-providers.test.ts,replaced,cases 0/20: GoTrue /auth/v1/settings has no Fortknox caller; the provider list is the Auth0 tenant's connection configuration

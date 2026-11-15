@@ -1274,19 +1274,19 @@ src/lib/auth/__tests__/api-keys.test.ts,test,auth,49,576,done,services/api/src/a
 src/lib/auth/__tests__/api-mfa-gate.test.ts,test,auth,6,47,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
 src/lib/auth/__tests__/bankid.test.ts,test,auth,16,131,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 16/16
 src/lib/auth/__tests__/brand-signup-gate.test.ts,test,auth,20,317,todo,
-src/lib/auth/__tests__/browser-session-cookies.test.ts,test,auth,7,73,todo,
+src/lib/auth/__tests__/browser-session-cookies.test.ts,test,auth,7,73,replaced,cases 0/7: the sb-* cookie hygiene has no Auth0 counterpart (the SPA SDK's session is not in document.cookie)
 src/lib/auth/__tests__/classify-auth-error.test.ts,test,auth,5,61,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 5/5
 src/lib/auth/__tests__/consume-invite-cookie.test.ts,test,auth,23,316,todo,
 src/lib/auth/__tests__/cron.test.ts,test,auth,6,64,done,services/api/src/api/tests/auth/test_cron.py; cases 6/6
 src/lib/auth/__tests__/email-change-claim.pg.test.ts,pg_test,channels,10,176,todo,
 src/lib/auth/__tests__/generated-password.test.ts,test,auth,10,178,done,services/api/src/api/tests/auth/test_generated_password.py; cases 10/10
-src/lib/auth/__tests__/gotrue-providers.test.ts,test,auth,20,267,todo,
+src/lib/auth/__tests__/gotrue-providers.test.ts,test,auth,20,267,replaced,cases 0/20: GoTrue /auth/v1/settings has no Fortknox caller; the provider list is the Auth0 tenant's connection configuration
 src/lib/auth/__tests__/has-password.test.ts,test,auth,6,31,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
 src/lib/auth/__tests__/invite-tokens.test.ts,test,auth,7,54,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 7/7
 src/lib/auth/__tests__/login-method.test.ts,test,auth,4,36,done,apps/web/src/lib/auth/login-method.test.ts; cases 4/4
 src/lib/auth/__tests__/mfa.test.ts,test,auth,10,78,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 10/10
-src/lib/auth/__tests__/oauth-allowlist.test.ts,test,auth,22,312,todo,
-src/lib/auth/__tests__/oauth-codes.test.ts,test,auth,11,145,todo,
+src/lib/auth/__tests__/oauth-allowlist.test.ts,test,auth,22,312,replaced,cases 0/22: the MCP OAuth client registration allowlist is Auth0's (PLAN 4.4 Auth0 DCR); nothing in Fortknox registers MCP clients
+src/lib/auth/__tests__/oauth-codes.test.ts,test,auth,11,145,done,services/api/src/api/tests/auth/test_oauth_codes.py; cases 11/11
 src/lib/auth/__tests__/oauth-flow-binding.test.ts,test,auth,12,216,todo,
 src/lib/auth/__tests__/oauth-flows.test.ts,test,auth,22,368,todo,
 src/lib/auth/__tests__/rate-limit-http.test.ts,test,auth,11,198,todo,
@@ -1299,7 +1299,7 @@ src/lib/auth/__tests__/session-timeout-shared.test.ts,test,auth,6,71,done,apps/w
 src/lib/auth/__tests__/session-timeout.test.ts,test,auth,22,330,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 22/22
 src/lib/auth/__tests__/turnstile.test.ts,test,auth,8,143,todo,
 src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts,pg_test,platform,9,266,done,"services/api/src/api/tests/auth/test_unlink_old_address_identities.py; cases 9/9 (identities in the identity provider, audit entry in the auth/audit log)"
-src/lib/auth/__tests__/webmail-search.test.ts,test,auth,10,78,todo,
+src/lib/auth/__tests__/webmail-search.test.ts,test,auth,10,78,done,apps/web/src/lib/auth/webmail-search.test.ts; cases 10/10
 src/lib/bank-sync/__tests__/bank-search.test.ts,test,banking,17,129,todo,
 src/lib/bank-sync/__tests__/ingest-route.test.ts,test,banking,5,38,todo,
 src/lib/bank-sync/__tests__/initial-sync-error.test.ts,test,banking,5,38,todo,

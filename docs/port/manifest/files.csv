@@ -3477,19 +3477,19 @@ src/lib/auth/__tests__/api-keys.test.ts,test,api,576,auth,auth.api.01,done,servi
 src/lib/auth/__tests__/api-mfa-gate.test.ts,test,api,47,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
 src/lib/auth/__tests__/bankid.test.ts,test,api,131,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 16/16
 src/lib/auth/__tests__/brand-signup-gate.test.ts,test,api,317,auth,auth.api.01,todo,
-src/lib/auth/__tests__/browser-session-cookies.test.ts,test,api,73,auth,auth.api.01,todo,
+src/lib/auth/__tests__/browser-session-cookies.test.ts,test,api,73,auth,auth.api.01,replaced,cases 0/7: the sb-* cookie hygiene has no Auth0 counterpart (the SPA SDK's session is not in document.cookie)
 src/lib/auth/__tests__/classify-auth-error.test.ts,test,api,61,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 5/5
 src/lib/auth/__tests__/consume-invite-cookie.test.ts,test,api,316,auth,auth.api.01,todo,
 src/lib/auth/__tests__/cron.test.ts,test,api,64,auth,auth.api.01,done,services/api/src/api/tests/auth/test_cron.py; cases 6/6
 src/lib/auth/__tests__/email-change-claim.pg.test.ts,pg_test,api,176,channels,auth.api.01,todo,
 src/lib/auth/__tests__/generated-password.test.ts,test,api,178,auth,auth.api.01,done,services/api/src/api/tests/auth/test_generated_password.py; cases 10/10
-src/lib/auth/__tests__/gotrue-providers.test.ts,test,api,267,auth,auth.api.01,todo,
+src/lib/auth/__tests__/gotrue-providers.test.ts,test,api,267,auth,auth.api.01,replaced,cases 0/20: GoTrue /auth/v1/settings has no Fortknox caller; the provider list is the Auth0 tenant's connection configuration
 src/lib/auth/__tests__/has-password.test.ts,test,api,31,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
 src/lib/auth/__tests__/invite-tokens.test.ts,test,api,54,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 7/7
 src/lib/auth/__tests__/login-method.test.ts,test,api,36,auth,auth.api.01,done,apps/web/src/lib/auth/login-method.test.ts; cases 4/4
 src/lib/auth/__tests__/mfa.test.ts,test,api,78,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 10/10
-src/lib/auth/__tests__/oauth-allowlist.test.ts,test,api,312,auth,auth.api.01,todo,
-src/lib/auth/__tests__/oauth-codes.test.ts,test,api,145,auth,auth.api.01,todo,
+src/lib/auth/__tests__/oauth-allowlist.test.ts,test,api,312,auth,auth.api.01,replaced,cases 0/22: the MCP OAuth client registration allowlist is Auth0's (PLAN 4.4 Auth0 DCR); nothing in Fortknox registers MCP clients
+src/lib/auth/__tests__/oauth-codes.test.ts,test,api,145,auth,auth.api.01,done,services/api/src/api/tests/auth/test_oauth_codes.py; cases 11/11
 src/lib/auth/__tests__/oauth-flow-binding.test.ts,test,api,216,auth,auth.api.01,todo,
 src/lib/auth/__tests__/oauth-flows.test.ts,test,api,368,auth,auth.api.01,todo,
 src/lib/auth/__tests__/rate-limit-http.test.ts,test,api,198,auth,auth.api.01,todo,
@@ -3502,25 +3502,25 @@ src/lib/auth/__tests__/session-timeout-shared.test.ts,test,api,71,auth,auth.api.
 src/lib/auth/__tests__/session-timeout.test.ts,test,api,330,auth,auth.api.01,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 22/22
 src/lib/auth/__tests__/turnstile.test.ts,test,api,143,auth,auth.api.01,todo,
 src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts,pg_test,api,266,platform,auth.api.01,done,"services/api/src/api/tests/auth/test_unlink_old_address_identities.py; cases 9/9 (identities in the identity provider, audit entry in the auth/audit log)"
-src/lib/auth/__tests__/webmail-search.test.ts,test,api,78,auth,auth.api.01,todo,
+src/lib/auth/__tests__/webmail-search.test.ts,test,api,78,auth,auth.api.01,done,apps/web/src/lib/auth/webmail-search.test.ts; cases 10/10
 src/lib/auth/api-keys.ts,lib,api,365,auth,auth.api.01,done,services/api/src/api/api_keys/service.py
 src/lib/auth/api-mfa-gate.ts,lib,api,49,auth,auth.api.01,done,services/api/src/api/auth/mfa_gate.py (Accounted's /api paths kept; api_path_skips_mfa_gate_internal for paths as FastAPI mounts them)
 src/lib/auth/bankid-flags.ts,lib,api,19,auth,auth.api.01,done,services/api/src/api/auth/bankid.py is_bankid_enabled (FORTKNOX_BANKID_ENABLED)
 src/lib/auth/bankid.ts,lib,api,141,auth,auth.api.01,done,services/api/src/api/auth/bankid.py
 src/lib/auth/brand-signup-gate.ts,lib,api,224,auth,auth.api.02,todo,
-src/lib/auth/browser-session-cookies.ts,lib,api,114,auth,auth.api.02,todo,
+src/lib/auth/browser-session-cookies.ts,lib,api,114,auth,auth.api.02,replaced,"scrubs duplicate sb-* Supabase auth cookies; the Auth0 SPA SDK keeps no auth cookies on the app's origin, so there is nothing to scrub"
 src/lib/auth/claims.ts,lib,api,48,auth,auth.api.02,done,services/api/src/api/auth/dependencies.py user_info_from_claims (Auth0 namespaced claims; pinning is decode_access_token's issuer/audience check; ported early by auth.api.01)
 src/lib/auth/classify-auth-error.ts,lib,api,62,auth,auth.api.02,done,services/api/src/api/auth/classify_auth_error.py (ported early by auth.api.01)
 src/lib/auth/consume-invite-cookie.ts,lib,api,195,auth,auth.api.02,todo,
 src/lib/auth/cron.ts,lib,api,263,auth,auth.api.02,done,"services/api/src/api/auth/cron.py, re-exported from api.auth.service (ported early by auth.api.01)"
 src/lib/auth/generated-password.ts,lib,api,92,auth,auth.api.02,done,services/api/src/api/auth/passwords.py generate_auth_password (ported early by auth.api.01)
-src/lib/auth/gotrue-providers.ts,lib,api,206,auth,auth.api.02,todo,
+src/lib/auth/gotrue-providers.ts,lib,api,206,auth,auth.api.02,replaced,listed GoTrue's enabled external providers for the login buttons; Auth0 Universal Login (PLAN 4.4) renders the tenant's enabled connections itself
 src/lib/auth/has-password.ts,lib,api,20,auth,auth.api.02,done,services/api/src/api/auth/passwords.py user_has_password (ported early by auth.api.01)
 src/lib/auth/invite-tokens.ts,lib,api,31,auth,auth.api.02,done,services/api/src/api/auth/invite_tokens.py (ported early by auth.api.01)
 src/lib/auth/login-method.ts,lib,api,23,auth,auth.api.02,done,apps/web/src/lib/auth/login-method.ts (the browser cookie hint; ported early by auth.api.01)
 src/lib/auth/mfa.ts,lib,api,74,auth,auth.api.02,done,services/api/src/api/auth/mfa.py (ported early by auth.api.01)
-src/lib/auth/oauth-allowlist.ts,lib,api,275,auth,auth.api.02,todo,
-src/lib/auth/oauth-codes.ts,lib,api,117,auth,auth.api.02,todo,
+src/lib/auth/oauth-allowlist.ts,lib,api,275,auth,auth.api.02,replaced,"Accounted's own MCP OAuth server (DCR redirect allowlist), replaced by Auth0 DCR per PLAN 4.4; its only importers are app/api/mcp-oauth/*"
+src/lib/auth/oauth-codes.ts,lib,api,117,auth,auth.api.02,done,services/api/src/api/auth/oauth_codes.py (key from FORTKNOX_CREDENTIALS_ENCRYPTION_KEY; ported early by auth.api.01)
 src/lib/auth/oauth-flow-binding.ts,lib,api,169,auth,auth.api.02,todo,
 src/lib/auth/oauth-flow-crypto.ts,lib,api,35,auth,auth.api.02,todo,
 src/lib/auth/oauth-flows.ts,lib,api,369,auth,auth.api.02,todo,
@@ -3534,7 +3534,7 @@ src/lib/auth/scopes.ts,lib,api,514,auth,auth.api.03,done,services/api/src/api/ap
 src/lib/auth/session-timeout-shared.ts,lib,api,58,auth,auth.api.03,done,apps/web/src/lib/auth/session-timeout-shared.ts (the browser half; ported early by auth.api.01)
 src/lib/auth/session-timeout.ts,lib,api,404,auth,auth.api.03,done,services/api/src/api/auth/session_timeout.py (signed state in Redis per user+session; ported early by auth.api.01)
 src/lib/auth/turnstile.ts,lib,api,49,auth,auth.api.03,todo,
-src/lib/auth/webmail-search.ts,lib,api,129,auth,auth.api.03,todo,
+src/lib/auth/webmail-search.ts,lib,api,129,auth,auth.api.03,done,apps/web/src/lib/auth/webmail-search.ts (login/register client helper; ported early by auth.api.01)
 src/lib/bank-sync/__tests__/bank-search.test.ts,test,api,129,banking,banking.api.05,todo,
 src/lib/bank-sync/__tests__/ingest-route.test.ts,test,api,38,banking,banking.api.05,todo,
 src/lib/bank-sync/__tests__/initial-sync-error.test.ts,test,api,38,banking,banking.api.05,todo,
