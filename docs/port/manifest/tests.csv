@@ -1136,9 +1136,9 @@ src/lib/__tests__/format.test.ts,test,platform,12,80,done,services/api/src/api/t
 src/lib/__tests__/logger-sink.test.ts,test,platform,15,254,done,services/api/src/api/tests/platform/test_logger_ts.py; cases 15/15
 src/lib/__tests__/logger.test.ts,test,platform,8,93,done,services/api/src/api/tests/platform/test_logger_ts.py; cases 8/8
 src/lib/__tests__/money.test.ts,test,platform,22,185,done,"services/api/src/api/tests/platform/test_money.py; cases 22/22 (2 needs_stub: api.closing.service.round_ore, api.accounts.service.get_bas_reference)"
-src/lib/__tests__/resolve-account.test.ts,test,platform,6,85,todo,
+src/lib/__tests__/resolve-account.test.ts,test,platform,6,85,done,services/api/src/api/tests/platform/test_resolve_account.py; cases 6/6 (6 needs_stub: api.cash_accounts.service.resolve_account)
 src/lib/__tests__/utils.test.ts,test,platform,10,74,done,services/api/src/api/tests/platform/test_format.py; cases 10/10
-src/lib/__tests__/whole-krona-drift.test.ts,test,platform,9,145,todo,
+src/lib/__tests__/whole-krona-drift.test.ts,test,platform,9,145,done,"services/api/src/api/tests/platform/test_whole_krona_drift.py; cases 9/9 (9 needs_stub: api.reports.service.sru_amount, api.closing.service.calculate_egenavgifter/propose_avsattning/calculate_bolagsskatt)"
 src/lib/agent/__tests__/fiscal-years.test.ts,test,agent,4,67,todo,
 src/lib/agent/ask/__tests__/ask-service.test.ts,test,agent,11,173,todo,
 src/lib/agent/ask/__tests__/ledger-tools.test.ts,test,agent,6,89,todo,

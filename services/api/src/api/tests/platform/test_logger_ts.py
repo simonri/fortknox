@@ -113,14 +113,14 @@ def events():
 
 @pytest.fixture
 def console(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
-  """The records the logger writes to stdout, after the production stack policy (vi.spyOn(console.*))."""
+  """The fields the real `_emit` hands structlog for each console line (vi.spyOn(console.*))."""
   lines: list[dict[str, Any]] = []
-  original = logger_module.strip_error_stacks
 
-  def emit(record: dict[str, Any]) -> None:
-    lines.append(original(record) if settings.ENV == Environment.production else record)
+  class Recording:
+    def log(self, level: int, event: str, **fields: Any) -> None:
+      lines.append(fields)
 
-  monkeypatch.setattr(logger_module, "_emit", emit)
+  monkeypatch.setattr(logger_module.structlog, "get_logger", lambda name: Recording())
   return lines
 
 

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="{{ lang | default('sv') }}">
+<head>
+<meta charset="utf-8">
+<title>{{ title | default('') }}</title>
+<style>
+{% for family, file_stem in [("Source Sans 3", "SourceSans3"), ("Source Serif 4", "SourceSerif4")] %}
+@font-face { font-family: "{{ family }}"; font-weight: 400; font-style: normal; src: url("{{ fonts_url }}/{{ file_stem }}-Regular.ttf"); }
+@font-face { font-family: "{{ family }}"; font-weight: 700; font-style: normal; src: url("{{ fonts_url }}/{{ file_stem }}-Bold.ttf"); }
+@font-face { font-family: "{{ family }}"; font-weight: 400; font-style: italic; src: url("{{ fonts_url }}/{{ file_stem }}-Italic.ttf"); }
+@font-face { font-family: "{{ family }}"; font-weight: 700; font-style: italic; src: url("{{ fonts_url }}/{{ file_stem }}-BoldItalic.ttf"); }
+{% endfor %}
+@page { size: A4; margin: {{ page_margin | default('40pt') }}; }
+html { font-family: "{{ font_families[font | default('sans')] }}", sans-serif; font-size: {{ font_size | default('10pt') }}; color: #111; }
+body { margin: 0; }
+table { border-collapse: collapse; width: 100%; }
+td, th { padding: 2pt 4pt; vertical-align: top; text-align: left; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+{% block style %}{% endblock %}
+</style>
+</head>
+<body>
+{% block body %}{% endblock %}
+</body>
+</html>

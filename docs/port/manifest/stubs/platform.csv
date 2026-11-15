@@ -104,3 +104,8 @@ api.onboarding.service.claim_sandbox_seed,onboarding,platform.knowledge.01,"func
 api.onboarding.service.finish_sandbox_seed,onboarding,platform.knowledge.01,"function:finish_sandbox_seed (RPC, db_objects python_service; tests only)"
 api.accounts.service.get_bas_reference,ledger,auth.api.01,src/lib/bookkeeping/bas-reference.ts:getBASReference
 api.closing.service.round_ore,closing,auth.api.01,src/lib/bokslut/rounding.ts:roundOre
+api.cash_accounts.service.resolve_account,banking,auth.api.01,src/lib/cash-accounts/resolve-account.ts:resolveAccount
+api.reports.service.sru_amount,reports,auth.api.01,src/lib/reports/sru/format.ts:sruAmount
+api.closing.service.calculate_egenavgifter,closing,auth.api.01,src/lib/bokslut/enskild-firma/egenavgifter-calculator.ts:calculateEgenavgifter
+api.closing.service.propose_avsattning,closing,auth.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:proposeAvsattning
+api.closing.service.calculate_bolagsskatt,closing,auth.api.01,src/lib/bokslut/tax-provision/bolagsskatt-calculator.ts:calculateBolagsskatt
