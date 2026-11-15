@@ -20,7 +20,9 @@ from sqlalchemy.sql.elements import conv
 from api.models.base import CompanyScoped, Model, TextEnum
 
 if TYPE_CHECKING:
+  from api.models.banking import Transaction
   from api.models.bookkeeping import JournalEntry
+  from api.models.documents import DocumentAttachment
   from api.models.parties import Supplier
   from api.models.salary import Employee, SalaryRun
   from api.models.tenancy import Company
@@ -178,7 +180,9 @@ class ExpenseClaim(CompanyScoped, Model):
   liability_account: Mapped[ExpenseClaimLiabilityAccount] = mapped_column(
     TextEnum(ExpenseClaimLiabilityAccount), nullable=False, server_default=text("'2893'::text")
   )
-  document_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)  # fk: document_attachments.id (no model yet)
+  document_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("document_attachments.id", name=conv("expense_claims_document_id_fkey"), ondelete="SET NULL"), nullable=True
+  )
   status: Mapped[ExpenseClaimStatus] = mapped_column(TextEnum(ExpenseClaimStatus), nullable=False, server_default=text("'registered'::text"))
   journal_entry_id: Mapped[UUID | None] = mapped_column(
     Uuid, ForeignKey("journal_entries.id", name=conv("expense_claims_journal_entry_id_fkey"), ondelete="SET NULL"), nullable=True
@@ -189,6 +193,7 @@ class ExpenseClaim(CompanyScoped, Model):
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [ExpenseClaim.company_id], lazy="raise")
+  document: Mapped[DocumentAttachment | None] = relationship("DocumentAttachment", foreign_keys=lambda: [ExpenseClaim.document_id], lazy="raise")
   employee: Mapped[Employee | None] = relationship(
     "Employee", foreign_keys=lambda: [ExpenseClaim.employee_id, ExpenseClaim.company_id], viewonly=True, lazy="raise"
   )
@@ -289,7 +294,9 @@ class InvoiceInboxItem(CompanyScoped, Model):
   email_from: Mapped[str | None] = mapped_column(Text, nullable=True)
   email_subject: Mapped[str | None] = mapped_column(Text, nullable=True)
   email_received_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
-  document_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)  # fk: document_attachments.id (no model yet)
+  document_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("document_attachments.id", name=conv("invoice_inbox_items_document_id_fkey"), ondelete="SET NULL"), nullable=True
+  )
   extracted_data: Mapped[Any | None] = mapped_column(JSONB, nullable=True)
   matched_supplier_id: Mapped[UUID | None] = mapped_column(
     Uuid, ForeignKey("suppliers.id", name=conv("invoice_inbox_items_matched_supplier_id_fkey"), ondelete="SET NULL"), nullable=True
@@ -308,7 +315,9 @@ class InvoiceInboxItem(CompanyScoped, Model):
   email_body_text: Mapped[str | None] = mapped_column(Text, nullable=True)
   resend_attachment_id: Mapped[str | None] = mapped_column(Text, nullable=True)
   correlation_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
-  matched_transaction_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)  # fk: transactions.id (no model yet)
+  matched_transaction_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("transactions.id", name=conv("invoice_inbox_items_matched_transaction_id_fkey"), ondelete="SET NULL"), nullable=True
+  )
   created_journal_entry_id: Mapped[UUID | None] = mapped_column(
     Uuid, ForeignKey("journal_entries.id", name=conv("invoice_inbox_items_created_journal_entry_id_fkey"), ondelete="SET NULL"), nullable=True
   )
@@ -334,7 +343,9 @@ class InvoiceInboxItem(CompanyScoped, Model):
   created_supplier_invoice: Mapped[SupplierInvoice | None] = relationship(
     "SupplierInvoice", foreign_keys=lambda: [InvoiceInboxItem.created_supplier_invoice_id], lazy="raise"
   )
+  document: Mapped[DocumentAttachment | None] = relationship("DocumentAttachment", foreign_keys=lambda: [InvoiceInboxItem.document_id], lazy="raise")
   matched_supplier: Mapped[Supplier | None] = relationship("Supplier", foreign_keys=lambda: [InvoiceInboxItem.matched_supplier_id], lazy="raise")
+  matched_transaction: Mapped[Transaction | None] = relationship("Transaction", foreign_keys=lambda: [InvoiceInboxItem.matched_transaction_id], lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [InvoiceInboxItem.user_id], lazy="raise")
 
 
@@ -445,8 +456,12 @@ class SupplierInvoice(CompanyScoped, Model):
   payment_journal_entry_id: Mapped[UUID | None] = mapped_column(
     Uuid, ForeignKey("journal_entries.id", name=conv("supplier_invoices_payment_journal_entry_id_fkey"), ondelete="SET NULL"), nullable=True
   )
-  transaction_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)  # fk: transactions.id (no model yet)
-  document_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)  # fk: document_attachments.id (no model yet)
+  transaction_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("transactions.id", name=conv("supplier_invoices_transaction_id_fkey"), ondelete="SET NULL", use_alter=True), nullable=True
+  )
+  document_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("document_attachments.id", name=conv("supplier_invoices_document_id_fkey"), ondelete="SET NULL"), nullable=True
+  )
   notes: Mapped[str | None] = mapped_column(Text, nullable=True)
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
@@ -481,6 +496,7 @@ class SupplierInvoice(CompanyScoped, Model):
   credited_invoice: Mapped[SupplierInvoice | None] = relationship(
     "SupplierInvoice", remote_side=lambda: [SupplierInvoice.id], foreign_keys=lambda: [SupplierInvoice.credited_invoice_id], lazy="raise"
   )
+  document: Mapped[DocumentAttachment | None] = relationship("DocumentAttachment", foreign_keys=lambda: [SupplierInvoice.document_id], lazy="raise")
   payment_journal_entry: Mapped[JournalEntry | None] = relationship(
     "JournalEntry", foreign_keys=lambda: [SupplierInvoice.payment_journal_entry_id], lazy="raise"
   )
@@ -488,6 +504,7 @@ class SupplierInvoice(CompanyScoped, Model):
     "JournalEntry", foreign_keys=lambda: [SupplierInvoice.registration_journal_entry_id], lazy="raise"
   )
   supplier: Mapped[Supplier] = relationship("Supplier", foreign_keys=lambda: [SupplierInvoice.supplier_id], lazy="raise")
+  transaction: Mapped[Transaction | None] = relationship("Transaction", foreign_keys=lambda: [SupplierInvoice.transaction_id], post_update=True, lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [SupplierInvoice.user_id], lazy="raise")
   items: Mapped[list[SupplierInvoiceItem]] = relationship(
     "SupplierInvoiceItem", foreign_keys=lambda: [SupplierInvoiceItem.supplier_invoice_id], back_populates="supplier_invoice", lazy="raise"
@@ -562,7 +579,9 @@ class SupplierInvoicePayment(CompanyScoped, Model):
   journal_entry_id: Mapped[UUID | None] = mapped_column(
     Uuid, ForeignKey("journal_entries.id", name=conv("supplier_invoice_payments_journal_entry_id_fkey"), ondelete="SET NULL"), nullable=True
   )
-  transaction_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)  # fk: transactions.id (no model yet)
+  transaction_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("transactions.id", name=conv("supplier_invoice_payments_transaction_id_fkey"), ondelete="SET NULL"), nullable=True
+  )
   notes: Mapped[str | None] = mapped_column(Text, nullable=True)
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   user_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", name=conv("supplier_invoice_payments_user_id_fkey"), ondelete="CASCADE"), nullable=False)
@@ -580,6 +599,7 @@ class SupplierInvoicePayment(CompanyScoped, Model):
   supplier_invoice: Mapped[SupplierInvoice] = relationship(
     "SupplierInvoice", foreign_keys=lambda: [SupplierInvoicePayment.supplier_invoice_id], back_populates="payments", lazy="raise"
   )
+  transaction: Mapped[Transaction | None] = relationship("Transaction", foreign_keys=lambda: [SupplierInvoicePayment.transaction_id], lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [SupplierInvoicePayment.user_id], lazy="raise")
 
 

@@ -76,6 +76,10 @@ COLLECTIONS = {
   ("supplier_invoices", "items"): ("supplier_invoice_items", "supplier_invoice_id"),
   ("supplier_invoices", "payments"): ("supplier_invoice_payments", "supplier_invoice_id"),
   ("supplier_payment_batches", "items"): ("supplier_payment_batch_items", "batch_id"),
+  ("document_attachments", "pages"): ("document_pages", "document_id"),
+  ("receipts", "line_items"): ("receipt_line_items", "receipt_id"),
+  ("migration_jobs", "chunks"): ("migration_job_chunks", "job_id"),
+  ("sie_imports", "chunks"): ("sie_import_chunks", "import_id"),
 }
 
 # (table, FK column) -> many-to-one attribute, where the derived name reads badly (event_type -> event_type_type).
@@ -86,6 +90,10 @@ RELATION_NAMES = {
   # The completion ledgers key their work row by company_id, so the derived name would be `company`.
   ("bokio_supplier_completion_entries", "company_id"): "work",
   ("invoice_completion_entries", "company_id"): "work",
+  # Composite FKs, keyed by constraint name: import_id would derive `import_ref`, schema_type `schema_type_schema`.
+  "sie_import_chunks_import_id_company_id_fkey": "sie_import",
+  "sie_duplicate_repair_items_import_id_company_id_fkey": "sie_import",
+  "document_extractions_schema_type_schema_version_fkey": "extraction_schema",
 }
 
 # FKs that close a cycle between tables (journal_entries -> fiscal_periods -> journal_entries, invoices -> sales_orders -> invoices). They get use_alter,
@@ -96,6 +104,12 @@ CYCLE_BREAKERS = {
   "fiscal_periods_opening_balance_review_entry_id_fkey",
   # invoices.sales_order_id -> sales_orders.source_invoice_id -> invoices (an order made from an invoice, and back).
   "sales_orders_source_invoice_id_fkey",
+  # A SIE import is created before the fiscal period and opening balance entry it books, which point back at it.
+  "sie_imports_fiscal_period_id_fkey",
+  "sie_imports_opening_balance_entry_id_fkey",
+  # A bank transaction exists before the receipt or supplier invoice matched to it; the back link is set on matching.
+  "fk_transactions_receipt",
+  "supplier_invoices_transaction_id_fkey",
 }
 
 ON_ACTION = {"a": None, "r": "RESTRICT", "c": "CASCADE", "n": "SET NULL", "d": "SET DEFAULT"}
@@ -179,7 +193,8 @@ def member_name(value: str) -> str:
 
 
 def attr_name(column: str) -> str:
-  if column == "metadata" or keyword.iskeyword(column) or column in {"registry", "type_annotation_map"}:
+  # `text` would shadow sqlalchemy.text, which the later columns' server defaults call in the class body.
+  if column == "metadata" or keyword.iskeyword(column) or column in {"registry", "type_annotation_map", "text"}:
     return column + "_"
   return column
 
@@ -533,8 +548,14 @@ def render_group(module: str, group: list[Table], all_tables: dict[str, Table], 
         lines.append(f"  __table_args__ = ({args}{comment}\n  )")
     lines.append("")
 
+    # A column named like a datetime type (transactions.date) shadows it for the annotations after it in the class
+    # body, so that class spells the type through the module.
+    shadowed = colnames & {"date", "time", "datetime", "timedelta"}
     for col in table.columns:
       expr, ann = sa_type(col, imp)
+      if shadowed and re.search(rf"\b({'|'.join(shadowed)})\b", ann):
+        ann = re.sub(rf"\b({'|'.join(shadowed)})\b", r"dt.\1", ann)
+        imp.add("import", "datetime as dt")
       args = []
       attr = attr_name(col.name)
       if attr != col.name:
@@ -608,6 +629,8 @@ def render_group(module: str, group: list[Table], all_tables: dict[str, Table], 
   imp_lines = ["# ruff: noqa: E501", "", "from __future__ import annotations", ""]
   if type_only:
     imp.add("typing", "TYPE_CHECKING")
+  if "import" in imp.names:
+    imp_lines.append("import datetime as dt")
   for mod in ["datetime", "decimal", "enum", "typing", "uuid"]:
     if mod in imp.names:
       imp_lines.append(f"from {mod} import {', '.join(sorted(imp.names[mod]))}")
@@ -638,7 +661,9 @@ def relations_of(table: Table, fk_targets: set[str]) -> list[Relation]:
     # A same-company composite FK beside a plain FK on the same column (sales_order_items) adds no relationship.
     if len(fk.columns) > 1 and (first, fk.ref_table) in single:
       continue
-    if len(fk.columns) == 1 and (table.name, first) in RELATION_NAMES:
+    if fk.name in RELATION_NAMES:
+      base = RELATION_NAMES[fk.name]
+    elif len(fk.columns) == 1 and (table.name, first) in RELATION_NAMES:
       base = RELATION_NAMES[(table.name, first)]
     elif first.endswith("_id"):
       base = first[:-3]
@@ -694,6 +719,11 @@ MODULE_DOCS = {
   "purchasing": "Supplier invoices and payments, payment batches, the invoice inbox, expense claims and mileage trips (purchasing).",
   "company_lookup": "Bolagsverket subscriptions and agreement acceptances (company_lookup).",
   "skatteverket": "Skatteverket API connections, tokens and the API audit log (skatteverket).",
+  "banking": "Bank connections, cash accounts, bank transactions and their voucher links and payment matches (banking).",
+  "documents": "Document attachments and their pages, extractions, classifications and links, receipts and inbound Peppol documents (documents).",
+  "import_export": "SIE imports, chunks, account mappings and duplicate repairs, bank file imports, provider migrations and register imports (import_export).",
+  "tax": "Deadlines, calendar feeds and the skattekonto with its file imports, rules and transactions (tax).",
+  "integrations_core": "Extension toggles and their per-company data (integrations_core).",
 }
 
 

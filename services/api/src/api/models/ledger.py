@@ -20,6 +20,7 @@ from sqlalchemy.sql.elements import conv
 from api.models.base import CompanyScoped, Model, TextEnum
 
 if TYPE_CHECKING:
+  from api.models.import_export import SieImport
   from api.models.tenancy import Company
   from api.models.user import User
 
@@ -191,10 +192,14 @@ class Dimension(CompanyScoped, Model):
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   created_by_import_id: Mapped[UUID | None] = mapped_column(
-    Uuid, nullable=True, comment="SIE import that introduced this dimension (NULL = user-created). Undo deletes import-created rows that ended up unreferenced."
-  )  # fk: sie_imports.id (no model yet)
+    Uuid,
+    ForeignKey("sie_imports.id", name=conv("dimensions_created_by_import_id_fkey"), ondelete="SET NULL"),
+    nullable=True,
+    comment="SIE import that introduced this dimension (NULL = user-created). Undo deletes import-created rows that ended up unreferenced.",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [Dimension.company_id], lazy="raise")
+  created_by_import: Mapped[SieImport | None] = relationship("SieImport", foreign_keys=lambda: [Dimension.created_by_import_id], lazy="raise")
   values: Mapped[list[DimensionValue]] = relationship(
     "DimensionValue", foreign_keys=lambda: [DimensionValue.dimension_id, DimensionValue.company_id], back_populates="dimension", viewonly=True, lazy="raise"
   )
@@ -250,10 +255,14 @@ class DimensionValue(CompanyScoped, Model):
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   created_by_import_id: Mapped[UUID | None] = mapped_column(
-    Uuid, nullable=True, comment="SIE import that introduced this value (NULL = user-created). Undo deletes import-created rows that ended up unreferenced."
-  )  # fk: sie_imports.id (no model yet)
+    Uuid,
+    ForeignKey("sie_imports.id", name=conv("dimension_values_created_by_import_id_fkey"), ondelete="SET NULL"),
+    nullable=True,
+    comment="SIE import that introduced this value (NULL = user-created). Undo deletes import-created rows that ended up unreferenced.",
+  )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [DimensionValue.company_id], lazy="raise")
+  created_by_import: Mapped[SieImport | None] = relationship("SieImport", foreign_keys=lambda: [DimensionValue.created_by_import_id], lazy="raise")
   dimension: Mapped[Dimension] = relationship(
     "Dimension", foreign_keys=lambda: [DimensionValue.dimension_id, DimensionValue.company_id], back_populates="values", viewonly=True, lazy="raise"
   )

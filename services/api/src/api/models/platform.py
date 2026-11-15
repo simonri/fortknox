@@ -38,6 +38,7 @@ from api.models.base import CompanyScoped, Model, TextEnum
 
 if TYPE_CHECKING:
   from api.models.bookkeeping import FiscalPeriod, JournalEntry
+  from api.models.documents import DocumentAttachment
   from api.models.tenancy import Company, Team
   from api.models.user import User
 
@@ -143,7 +144,9 @@ class Activity(CompanyScoped, Model):
 
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
   company_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("companies.id", name=conv("activities_company_id_fkey"), ondelete="CASCADE"), nullable=False)
-  document_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)  # fk: document_attachments.id (no model yet)
+  document_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("document_attachments.id", name=conv("activities_document_id_fkey"), ondelete="CASCADE"), nullable=True
+  )
   agent_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)  # fk: agents.id (no model yet)
   kind: Mapped[ActivityKind] = mapped_column(TextEnum(ActivityKind), nullable=False)
   schema_type: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -156,6 +159,7 @@ class Activity(CompanyScoped, Model):
   detail: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [Activity.company_id], lazy="raise")
+  document: Mapped[DocumentAttachment | None] = relationship("DocumentAttachment", foreign_keys=lambda: [Activity.document_id], lazy="raise")
 
 
 class AiModelPrice(Model):

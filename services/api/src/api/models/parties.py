@@ -20,6 +20,7 @@ from sqlalchemy.sql.elements import conv
 from api.models.base import CompanyScoped, Model, TextEnum
 
 if TYPE_CHECKING:
+  from api.models.import_export import ProviderConsent
   from api.models.platform import Currency
   from api.models.purchasing import SupplierInvoice
   from api.models.tenancy import Company
@@ -251,7 +252,9 @@ class BokioSupplierCompletionWork(CompanyScoped, Model):
   user_id: Mapped[UUID] = mapped_column(
     Uuid, ForeignKey("users.id", name=conv("bokio_supplier_completion_work_user_id_fkey"), ondelete="CASCADE"), nullable=False
   )
-  consent_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)  # fk: provider_consents.id (no model yet)
+  consent_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("provider_consents.id", name=conv("bokio_supplier_completion_work_consent_id_fkey"), ondelete="SET NULL"), nullable=True
+  )
   account_key: Mapped[str] = mapped_column(Text, nullable=False)
   run_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
   lease_until: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
@@ -260,6 +263,7 @@ class BokioSupplierCompletionWork(CompanyScoped, Model):
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [BokioSupplierCompletionWork.company_id], lazy="raise")
+  consent: Mapped[ProviderConsent | None] = relationship("ProviderConsent", foreign_keys=lambda: [BokioSupplierCompletionWork.consent_id], lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [BokioSupplierCompletionWork.user_id], lazy="raise")
   entries: Mapped[list[BokioSupplierCompletionEntry]] = relationship(
     "BokioSupplierCompletionEntry", foreign_keys=lambda: [BokioSupplierCompletionEntry.company_id], back_populates="work", lazy="raise"

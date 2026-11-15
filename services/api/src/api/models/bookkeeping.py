@@ -12,7 +12,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from sqlalchemy import ARRAY, TIMESTAMP, Boolean, Computed, Date, ForeignKey, Index, Integer, Numeric, Text, UniqueConstraint, Uuid, text
+from sqlalchemy import ARRAY, TIMESTAMP, Boolean, Computed, Date, ForeignKey, ForeignKeyConstraint, Index, Integer, Numeric, Text, UniqueConstraint, Uuid, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql.elements import conv
@@ -20,6 +20,7 @@ from sqlalchemy.sql.elements import conv
 from api.models.base import CompanyScoped, Model, TextEnum, Vector
 
 if TYPE_CHECKING:
+  from api.models.import_export import SieImport
   from api.models.invoicing import Invoice, InvoiceItem
   from api.models.ledger import Account
   from api.models.purchasing import SupplierInvoice, SupplierInvoiceItem
@@ -449,6 +450,10 @@ class CategorizationTemplate(CompanyScoped, Model):
 class FiscalPeriod(CompanyScoped, Model):
   __tablename__ = "fiscal_periods"
   __table_args__ = (
+    ForeignKeyConstraint(["import_hold", "company_id"], ["sie_imports.id", "sie_imports.company_id"], name=conv("fiscal_period_import_hold_fk")),
+    ForeignKeyConstraint(
+      ["opening_balance_review_import_id", "company_id"], ["sie_imports.id", "sie_imports.company_id"], name=conv("fiscal_period_ob_review_company_fk")
+    ),
     UniqueConstraint("company_id", "period_start", "period_end", name=conv("fiscal_periods_company_id_period_start_period_end_key")),
     UniqueConstraint("id", "company_id", name=conv("fiscal_periods_id_company_id_key")),
     Index("idx_fiscal_periods_closing_entry", "closing_entry_id"),
@@ -480,9 +485,7 @@ class FiscalPeriod(CompanyScoped, Model):
   previous_period_id: Mapped[UUID | None] = mapped_column(
     Uuid, ForeignKey("fiscal_periods.id", name=conv("fiscal_periods_previous_period_id_fkey")), nullable=True
   )
-  company_id: Mapped[UUID] = mapped_column(
-    Uuid, ForeignKey("companies.id", name=conv("fiscal_periods_company_id_fkey"), ondelete="CASCADE"), nullable=False
-  )  # fk: sie_imports.id,company_id (fiscal_period_import_hold_fk); sie_imports.id,company_id (fiscal_period_ob_review_company_fk) (no model yet)
+  company_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("companies.id", name=conv("fiscal_periods_company_id_fkey"), ondelete="CASCADE"), nullable=False)
   continuity_verified: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
   tax_depreciation_method: Mapped[str | None] = mapped_column(Text, nullable=True)
   tax_depreciation_rule: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -494,10 +497,8 @@ class FiscalPeriod(CompanyScoped, Model):
     JSONB, nullable=True, comment="Versioned annual IL 18 calculation details supporting the saved tax depreciation election."
   )
   closed_externally: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
-  import_hold: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)  # fk: sie_imports.id,company_id (fiscal_period_import_hold_fk) (no model yet)
-  opening_balance_review_import_id: Mapped[UUID | None] = mapped_column(
-    Uuid, nullable=True
-  )  # fk: sie_imports.id,company_id (fiscal_period_ob_review_company_fk) (no model yet)
+  import_hold: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+  opening_balance_review_import_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
   opening_balance_review_token: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
   opening_balance_review_entry_id: Mapped[UUID | None] = mapped_column(
     Uuid, ForeignKey("journal_entries.id", name=conv("fiscal_periods_opening_balance_review_entry_id_fkey"), use_alter=True), nullable=True
@@ -506,6 +507,12 @@ class FiscalPeriod(CompanyScoped, Model):
     TextEnum(FiscalPeriodOpeningBalanceReviewReason), nullable=True
   )
 
+  import_hold_import: Mapped[SieImport | None] = relationship(
+    "SieImport", foreign_keys=lambda: [FiscalPeriod.import_hold, FiscalPeriod.company_id], viewonly=True, lazy="raise"
+  )
+  opening_balance_review_import: Mapped[SieImport | None] = relationship(
+    "SieImport", foreign_keys=lambda: [FiscalPeriod.opening_balance_review_import_id, FiscalPeriod.company_id], viewonly=True, lazy="raise"
+  )
   closing_entry: Mapped[JournalEntry | None] = relationship(
     "JournalEntry", foreign_keys=lambda: [FiscalPeriod.closing_entry_id], post_update=True, lazy="raise"
   )
@@ -561,6 +568,7 @@ class FiscalPeriodTaxAdjustment(CompanyScoped, Model):
 class JournalEntry(CompanyScoped, Model):
   __tablename__ = "journal_entries"
   __table_args__ = (
+    ForeignKeyConstraint(["import_batch_id", "company_id"], ["sie_imports.id", "sie_imports.company_id"], name=conv("journal_import_batch_company_fk")),
     Index("idx_journal_entries_company_id", "company_id"),
     Index(
       "idx_journal_entries_company_posted_date_id",
@@ -691,9 +699,7 @@ class JournalEntry(CompanyScoped, Model):
   correction_of_id: Mapped[UUID | None] = mapped_column(
     Uuid, ForeignKey("journal_entries.id", name=conv("journal_entries_correction_of_id_fkey"), ondelete="SET NULL"), nullable=True
   )
-  company_id: Mapped[UUID] = mapped_column(
-    Uuid, ForeignKey("companies.id", name=conv("journal_entries_company_id_fkey"), ondelete="CASCADE"), nullable=False
-  )  # fk: sie_imports.id,company_id (journal_import_batch_company_fk) (no model yet)
+  company_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("companies.id", name=conv("journal_entries_company_id_fkey"), ondelete="CASCADE"), nullable=False)
   notes: Mapped[str | None] = mapped_column(Text, nullable=True)
   commit_method: Mapped[JournalEntryCommitMethod | None] = mapped_column(TextEnum(JournalEntryCommitMethod), nullable=True)
   rubric_version: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -709,7 +715,7 @@ class JournalEntry(CompanyScoped, Model):
   committed_actor_label: Mapped[str | None] = mapped_column(
     Text, nullable=True, comment="Human-readable credential label at commit time (e.g. API key name). Snapshot, not a foreign key."
   )
-  import_batch_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)  # fk: sie_imports.id,company_id (journal_import_batch_company_fk) (no model yet)
+  import_batch_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
   source_ordinal: Mapped[int | None] = mapped_column(Integer, nullable=True)
   source_content_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
   bank_booking_context: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
@@ -731,6 +737,9 @@ class JournalEntry(CompanyScoped, Model):
     "JournalEntry", remote_side=lambda: [JournalEntry.id], foreign_keys=lambda: [JournalEntry.reverses_id], lazy="raise"
   )
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [JournalEntry.user_id], lazy="raise")
+  import_batch: Mapped[SieImport | None] = relationship(
+    "SieImport", foreign_keys=lambda: [JournalEntry.import_batch_id, JournalEntry.company_id], viewonly=True, lazy="raise"
+  )
   lines: Mapped[list[JournalEntryLine]] = relationship(
     "JournalEntryLine", foreign_keys=lambda: [JournalEntryLine.journal_entry_id], back_populates="journal_entry", lazy="raise"
   )

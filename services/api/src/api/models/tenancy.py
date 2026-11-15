@@ -20,6 +20,7 @@ from sqlalchemy.sql.elements import conv
 from api.models.base import CompanyScoped, Model, TextEnum
 
 if TYPE_CHECKING:
+  from api.models.documents import DocumentAttachment, DocumentExtraction
   from api.models.user import User
 
 
@@ -317,8 +318,12 @@ class CompanyFact(CompanyScoped, Model):
   )
   status: Mapped[CompanyFactStatus] = mapped_column(TextEnum(CompanyFactStatus), nullable=False, server_default=text("'confirmed'::text"))
   source_kind: Mapped[CompanyFactSourceKind] = mapped_column(TextEnum(CompanyFactSourceKind), nullable=False)
-  source_document_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)  # fk: document_attachments.id (no model yet)
-  source_extraction_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)  # fk: document_extractions.id (no model yet)
+  source_document_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("document_attachments.id", name=conv("company_facts_source_document_id_fkey"), ondelete="SET NULL"), nullable=True
+  )
+  source_extraction_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("document_extractions.id", name=conv("company_facts_source_extraction_id_fkey"), ondelete="SET NULL"), nullable=True
+  )
   sources: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
   confidence: Mapped[Decimal] = mapped_column(Numeric(4, 3), nullable=False, server_default=text("1"))
   rationale: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -330,6 +335,10 @@ class CompanyFact(CompanyScoped, Model):
 
   approved_by_user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [CompanyFact.approved_by_user_id], lazy="raise")
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [CompanyFact.company_id], lazy="raise")
+  source_document: Mapped[DocumentAttachment | None] = relationship("DocumentAttachment", foreign_keys=lambda: [CompanyFact.source_document_id], lazy="raise")
+  source_extraction: Mapped[DocumentExtraction | None] = relationship(
+    "DocumentExtraction", foreign_keys=lambda: [CompanyFact.source_extraction_id], lazy="raise"
+  )
   supersedes: Mapped[CompanyFact | None] = relationship(
     "CompanyFact", remote_side=lambda: [CompanyFact.id], foreign_keys=lambda: [CompanyFact.supersedes_id], lazy="raise"
   )

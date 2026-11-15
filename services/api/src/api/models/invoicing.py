@@ -35,7 +35,10 @@ from sqlalchemy.sql.elements import conv
 from api.models.base import CompanyScoped, Model, TextEnum
 
 if TYPE_CHECKING:
+  from api.models.banking import CashAccount, Transaction
   from api.models.bookkeeping import JournalEntry
+  from api.models.documents import DocumentAttachment
+  from api.models.import_export import ProviderConsent
   from api.models.parties import Article, Customer
   from api.models.platform import Currency
   from api.models.salary import Employee
@@ -222,6 +225,12 @@ class EmployeeRecurringLine(CompanyScoped, Model):
 class Invoice(CompanyScoped, Model):
   __tablename__ = "invoices"
   __table_args__ = (
+    ForeignKeyConstraint(
+      ["payment_cash_account_id", "company_id"],
+      ["cash_accounts.id", "cash_accounts.company_id"],
+      name=conv("invoices_payment_cash_account_same_company"),
+      ondelete="SET NULL",
+    ),
     Index("idx_invoices_company_id", "company_id"),
     Index("idx_invoices_company_invoice_number", "company_id", "invoice_number", unique=True, postgresql_where=text("invoice_number IS NOT NULL")),
     Index("idx_invoices_converted_from_id", "converted_from_id", postgresql_where=text("converted_from_id IS NOT NULL")),
@@ -279,9 +288,7 @@ class Invoice(CompanyScoped, Model):
     Uuid, ForeignKey("invoices.id", name=conv("invoices_converted_from_id_fkey"), ondelete="SET NULL"), nullable=True
   )
   remaining_amount: Mapped[Decimal] = mapped_column(Numeric, nullable=False, server_default=text("0"))
-  company_id: Mapped[UUID] = mapped_column(
-    Uuid, ForeignKey("companies.id", name=conv("invoices_company_id_fkey"), ondelete="CASCADE"), nullable=False
-  )  # fk: cash_accounts.id,company_id (invoices_payment_cash_account_same_company) (no model yet)
+  company_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("companies.id", name=conv("invoices_company_id_fkey"), ondelete="CASCADE"), nullable=False)
   delivery_date: Mapped[date | None] = mapped_column(Date, nullable=True)
   deduction_total: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False, server_default=text("0"))
   deduction_personnummer_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -358,7 +365,7 @@ class Invoice(CompanyScoped, Model):
     Uuid,
     nullable=True,
     comment="Bank account (cash_accounts) this invoice asks the customer to pay to. NULL = the per-currency default. Editable while draft only.",
-  )  # fk: cash_accounts.id,company_id (invoices_payment_cash_account_same_company) (no model yet)
+  )
   payment_details: Mapped[Any | None] = mapped_column(
     JSONB,
     nullable=True,
@@ -395,6 +402,9 @@ class Invoice(CompanyScoped, Model):
   )
   customer: Mapped[Customer | None] = relationship("Customer", foreign_keys=lambda: [Invoice.customer_id], lazy="raise")
   journal_entry: Mapped[JournalEntry | None] = relationship("JournalEntry", foreign_keys=lambda: [Invoice.journal_entry_id], lazy="raise")
+  payment_cash_account: Mapped[CashAccount | None] = relationship(
+    "CashAccount", foreign_keys=lambda: [Invoice.payment_cash_account_id, Invoice.company_id], viewonly=True, lazy="raise"
+  )
   sales_order: Mapped[SalesOrder | None] = relationship("SalesOrder", foreign_keys=lambda: [Invoice.sales_order_id], lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [Invoice.user_id], lazy="raise")
   items: Mapped[list[InvoiceItem]] = relationship("InvoiceItem", foreign_keys=lambda: [InvoiceItem.invoice_id], back_populates="invoice", lazy="raise")
@@ -449,7 +459,9 @@ class InvoiceCompletionWork(CompanyScoped, Model):
     Uuid, ForeignKey("companies.id", name=conv("invoice_completion_work_company_id_fkey"), ondelete="CASCADE"), nullable=False
   )
   user_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", name=conv("invoice_completion_work_user_id_fkey"), ondelete="CASCADE"), nullable=False)
-  consent_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)  # fk: provider_consents.id (no model yet)
+  consent_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("provider_consents.id", name=conv("invoice_completion_work_consent_id_fkey"), ondelete="SET NULL"), nullable=True
+  )
   provider: Mapped[str] = mapped_column(Text, nullable=False)
   account_key: Mapped[str] = mapped_column(Text, nullable=False)
   scan_id: Mapped[UUID] = mapped_column(Uuid, nullable=False, server_default=text("gen_random_uuid()"))
@@ -467,6 +479,7 @@ class InvoiceCompletionWork(CompanyScoped, Model):
   block_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [InvoiceCompletionWork.company_id], lazy="raise")
+  consent: Mapped[ProviderConsent | None] = relationship("ProviderConsent", foreign_keys=lambda: [InvoiceCompletionWork.consent_id], lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [InvoiceCompletionWork.user_id], lazy="raise")
   entries: Mapped[list[InvoiceCompletionEntry]] = relationship(
     "InvoiceCompletionEntry", foreign_keys=lambda: [InvoiceCompletionEntry.company_id], back_populates="work", lazy="raise"
@@ -514,8 +527,11 @@ class InvoiceDelivery(CompanyScoped, Model):
   provider_message_id: Mapped[str | None] = mapped_column(Text, nullable=True)
   error_code: Mapped[str | None] = mapped_column(Text, nullable=True)
   document_attachment_id: Mapped[UUID | None] = mapped_column(
-    Uuid, nullable=True, comment="Exact PDF submitted as the email attachment. The FK and deletion trigger keep sent snapshots in the WORM archive."
-  )  # fk: document_attachments.id (no model yet)
+    Uuid,
+    ForeignKey("document_attachments.id", name=conv("invoice_deliveries_document_attachment_id_fkey"), ondelete="RESTRICT"),
+    nullable=True,
+    comment="Exact PDF submitted as the email attachment. The FK and deletion trigger keep sent snapshots in the WORM archive.",
+  )
   attachment_filename: Mapped[str | None] = mapped_column(Text, nullable=True)
   attachment_content_type: Mapped[str | None] = mapped_column(Text, nullable=True)
   attachment_sha256: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -554,6 +570,9 @@ class InvoiceDelivery(CompanyScoped, Model):
   )
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [InvoiceDelivery.company_id], lazy="raise")
+  document_attachment: Mapped[DocumentAttachment | None] = relationship(
+    "DocumentAttachment", foreign_keys=lambda: [InvoiceDelivery.document_attachment_id], lazy="raise"
+  )
   invoice: Mapped[Invoice] = relationship("Invoice", foreign_keys=lambda: [InvoiceDelivery.invoice_id], lazy="raise")
   user: Mapped[User | None] = relationship("User", foreign_keys=lambda: [InvoiceDelivery.user_id], lazy="raise")
 
@@ -625,6 +644,9 @@ class InvoiceItem(Model):
 class InvoicePayeeDefault(CompanyScoped, Model):
   __tablename__ = "invoice_payee_defaults"
   __table_args__ = (
+    ForeignKeyConstraint(
+      ["cash_account_id", "company_id"], ["cash_accounts.id", "cash_accounts.company_id"], name=conv("invoice_payee_defaults_same_company"), ondelete="CASCADE"
+    ),
     UniqueConstraint("company_id", "currency", name=conv("invoice_payee_defaults_company_id_currency_key")),
     Index("idx_invoice_payee_defaults_cash_account", "cash_account_id"),
   )
@@ -632,13 +654,16 @@ class InvoicePayeeDefault(CompanyScoped, Model):
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("gen_random_uuid()"))
   company_id: Mapped[UUID] = mapped_column(
     Uuid, ForeignKey("companies.id", name=conv("invoice_payee_defaults_company_id_fkey"), ondelete="CASCADE"), nullable=False
-  )  # fk: cash_accounts.id,company_id (invoice_payee_defaults_same_company) (no model yet)
+  )
   currency: Mapped[InvoicePayeeDefaultCurrency] = mapped_column(TextEnum(InvoicePayeeDefaultCurrency), nullable=False)
-  cash_account_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)  # fk: cash_accounts.id,company_id (invoice_payee_defaults_same_company) (no model yet)
+  cash_account_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [InvoicePayeeDefault.company_id], lazy="raise")
+  cash_account: Mapped[CashAccount] = relationship(
+    "CashAccount", foreign_keys=lambda: [InvoicePayeeDefault.cash_account_id, InvoicePayeeDefault.company_id], viewonly=True, lazy="raise"
+  )
 
 
 class InvoicePayment(CompanyScoped, Model):
@@ -662,7 +687,9 @@ class InvoicePayment(CompanyScoped, Model):
   journal_entry_id: Mapped[UUID | None] = mapped_column(
     Uuid, ForeignKey("journal_entries.id", name=conv("invoice_payments_journal_entry_id_fkey"), ondelete="SET NULL"), nullable=True
   )
-  transaction_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)  # fk: transactions.id (no model yet)
+  transaction_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("transactions.id", name=conv("invoice_payments_transaction_id_fkey"), ondelete="SET NULL"), nullable=True
+  )
   notes: Mapped[str | None] = mapped_column(Text, nullable=True)
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
   updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
@@ -676,6 +703,7 @@ class InvoicePayment(CompanyScoped, Model):
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [InvoicePayment.company_id], lazy="raise")
   invoice: Mapped[Invoice] = relationship("Invoice", foreign_keys=lambda: [InvoicePayment.invoice_id], back_populates="payments", lazy="raise")
   journal_entry: Mapped[JournalEntry | None] = relationship("JournalEntry", foreign_keys=lambda: [InvoicePayment.journal_entry_id], lazy="raise")
+  transaction: Mapped[Transaction | None] = relationship("Transaction", foreign_keys=lambda: [InvoicePayment.transaction_id], lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [InvoicePayment.user_id], lazy="raise")
 
 
@@ -824,7 +852,9 @@ class RotRutPayoutRequest(CompanyScoped, Model):
   requested_total: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
   decided_total: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
   file_name: Mapped[str] = mapped_column(Text, nullable=False)
-  file_document_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)  # fk: document_attachments.id (no model yet)
+  file_document_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("document_attachments.id", name=conv("rot_rut_payout_requests_file_document_id_fkey"), ondelete="SET NULL"), nullable=True
+  )
   settlement_journal_entry_id: Mapped[UUID | None] = mapped_column(
     Uuid, ForeignKey("journal_entries.id", name=conv("rot_rut_payout_requests_settlement_journal_entry_id_fkey"), ondelete="SET NULL"), nullable=True
   )
@@ -842,6 +872,9 @@ class RotRutPayoutRequest(CompanyScoped, Model):
   reclaimed_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [RotRutPayoutRequest.company_id], lazy="raise")
+  file_document: Mapped[DocumentAttachment | None] = relationship(
+    "DocumentAttachment", foreign_keys=lambda: [RotRutPayoutRequest.file_document_id], lazy="raise"
+  )
   reclaim_journal_entry: Mapped[JournalEntry | None] = relationship(
     "JournalEntry", foreign_keys=lambda: [RotRutPayoutRequest.reclaim_journal_entry_id], lazy="raise"
   )
