@@ -1,0 +1,804 @@
+table,key,status,notes
+db_objects,function:account_reconciliation_attachments_freeze,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:account_reconciliation_attachments_no_delete,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:api_keys_guard_jwt_writes,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:arkiv_findings_guard,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:assert_bank_anchor_journal,todo,kept in 0001_baseline for now (called by guard_cash_transaction_anchor); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:audit_cash_account_routing,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:audit_log_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:audit_sie_completed_chunk,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:bank_anchor_settlement_account,todo,kept in 0001_baseline for now (called by guard_cash_transaction_anchor); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:bank_connection_configuration_state,todo,kept in 0001_baseline for now (called by guard_bank_configuration_writer); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:block_annual_report_version_deletion,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:block_booked_mileage_trip_deletion,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:block_contradictory_invoice_denorm,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:block_document_deletion,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:block_migration_reset_source_company_mutation,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:block_migration_reset_source_journal_line_mutation,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:block_migration_reset_source_member_insert,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:block_migration_reset_source_mutation,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:block_migration_reset_source_rot_rut_item_mutation,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:block_migration_reset_source_vat_state_mutation,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:block_operation_terminal_delete,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:block_posted_depreciation_schedule_delete,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:block_sent_invoice_document_deletion,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:block_transaction_link_to_opening_balance,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:block_webhook_delivery_terminal_delete,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:calculate_retention_expiry,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:caller_can_write_company,todo,kept in 0001_baseline for now (called by enforce_company_writer_role_via_parent); disposition drop_rls_helper still to settle in 0.3c
+db_objects,function:caller_is_company_member,todo,kept in 0001_baseline for now (called by sie_active_repair_for_entry); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:caller_is_company_owner,todo,kept in 0001_baseline for now (called by enforce_company_owner_only_columns); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:caller_is_team_owner,todo,kept in 0001_baseline for now (called by enforce_team_member_role_transitions); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:cash_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:cash_transaction_is_movable,todo,kept in 0001_baseline for now (called by guard_bank_booking_context); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:check_journal_entry_balance,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:check_salary_day_hours_cap,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:cleanup_sandbox_user,todo,kept in 0001_baseline for now (called by guard_sie_execution_metadata); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:company_facts_guard,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:company_migration_reset_audit_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:date_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:dimension_retag_log_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:document_integrity_check_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_accrual_installment_immutability,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_annual_report_signature_version_state,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_annual_report_version_immutability,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_arsred_submission_immutability,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_asset_opening_after_depreciation,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_asset_post_disposal_immutability,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_booked_mileage_trip_immutability,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_company_invitation_role,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_company_lock_date,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_company_member_role_on_insert,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_company_member_role_transitions,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_company_owner_only_columns,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_company_settings_sandbox_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_company_writer_role,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_company_writer_role_via_parent,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_credit_note_total_within_original,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_depreciation_schedule_immutability,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_dimension_registry_guards,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_dimension_value_identity,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_dimension_value_retention,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_document_journal_entry_immutability,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_document_metadata_immutability,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_ef_no_owner_employee,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_first_of_month_for_subsequent_periods,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_invoice_delivery_immutability,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_invoice_email_recipient_settings_admin,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_journal_entry_immutability,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_journal_entry_insert_shape,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_journal_entry_line_immutability,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_opening_balance_immutability,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_opening_balances_lock,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_operation_immutability,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_ordinary_asset_depreciation_method,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_payment_company_consistency,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_pending_operations_immutability,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_pending_operations_input_frozen,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_pending_operations_no_delete,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_peppol_append_only,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_peppol_delivery_immutability,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_peppol_delivery_payload_hash,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_peppol_delivery_retention_basis,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_peppol_evidence_document_hash,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_peppol_inbound_immutability,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_period_lock,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_period_lock_documents,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_retention_journal_entries,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_rot_rut_request_reactivation,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_salary_payment_files_worm,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_sales_order_item_invoiced_qty,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_sales_order_item_quantity_floor,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_signed_signature_request_immutability,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_single_active_rot_rut_request,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_supplier_payment_batch_immutability,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_tax_assessment_notice_attribution,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_team_kind_ops_only,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_team_member_role_transitions,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_transactions_document_immutability,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_webhook_delivery_immutability,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:enforce_webshop_order_financial_freeze,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:erase_user_personal_data,todo,kept in 0001_baseline for now (called by guard_bank_configuration_writer); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:float4_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:float8_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:franvaro_audit_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:freeze_company_skill_kind,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:gbt_bit_compress,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_bit_consistent,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_bit_penalty,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_bit_picksplit,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_bit_same,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_bit_union,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_bool_compress,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_bool_consistent,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_bool_fetch,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_bool_penalty,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_bool_picksplit,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_bool_same,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_bool_union,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_bpchar_compress,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_bpchar_consistent,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_bytea_compress,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_bytea_consistent,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_bytea_penalty,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_bytea_picksplit,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_bytea_same,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_bytea_union,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_cash_compress,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_cash_consistent,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_cash_distance,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_cash_fetch,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_cash_penalty,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_cash_picksplit,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_cash_same,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_cash_union,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_date_compress,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_date_consistent,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_date_distance,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_date_fetch,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_date_penalty,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_date_picksplit,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_date_same,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_date_union,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_decompress,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_enum_compress,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_enum_consistent,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_enum_fetch,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_enum_penalty,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_enum_picksplit,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_enum_same,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_enum_union,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_float4_compress,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_float4_consistent,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_float4_distance,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_float4_fetch,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_float4_penalty,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_float4_picksplit,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_float4_same,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_float4_union,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_float8_compress,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_float8_consistent,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_float8_distance,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_float8_fetch,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_float8_penalty,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_float8_picksplit,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_float8_same,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_float8_union,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_inet_compress,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_inet_consistent,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_inet_penalty,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_inet_picksplit,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_inet_same,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_inet_union,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_int2_compress,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_int2_consistent,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_int2_distance,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_int2_fetch,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_int2_penalty,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_int2_picksplit,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_int2_same,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_int2_union,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_int4_compress,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_int4_consistent,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_int4_distance,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_int4_fetch,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_int4_penalty,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_int4_picksplit,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_int4_same,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_int4_union,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_int8_compress,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_int8_consistent,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_int8_distance,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_int8_fetch,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_int8_penalty,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_int8_picksplit,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_int8_same,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_int8_union,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_intv_compress,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_intv_consistent,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_intv_decompress,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_intv_distance,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_intv_fetch,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_intv_penalty,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_intv_picksplit,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_intv_same,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_intv_union,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_macad8_compress,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_macad8_consistent,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_macad8_fetch,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_macad8_penalty,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_macad8_picksplit,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_macad8_same,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_macad8_union,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_macad_compress,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_macad_consistent,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_macad_fetch,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_macad_penalty,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_macad_picksplit,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_macad_same,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_macad_union,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_numeric_compress,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_numeric_consistent,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_numeric_penalty,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_numeric_picksplit,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_numeric_same,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_numeric_union,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_oid_compress,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_oid_consistent,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_oid_distance,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_oid_fetch,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_oid_penalty,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_oid_picksplit,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_oid_same,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_oid_union,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_text_compress,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_text_consistent,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_text_penalty,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_text_picksplit,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_text_same,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_text_union,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_time_compress,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_time_consistent,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_time_distance,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_time_fetch,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_time_penalty,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_time_picksplit,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_time_same,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_time_union,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_timetz_compress,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_timetz_consistent,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_ts_compress,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_ts_consistent,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_ts_distance,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_ts_fetch,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_ts_penalty,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_ts_picksplit,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_ts_same,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_ts_union,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_tstz_compress,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_tstz_consistent,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_tstz_distance,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_uuid_compress,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_uuid_consistent,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_uuid_fetch,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_uuid_penalty,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_uuid_picksplit,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_uuid_same,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_uuid_union,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_var_decompress,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbt_var_fetch,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbtreekey16_in,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbtreekey16_out,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbtreekey2_in,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbtreekey2_out,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbtreekey32_in,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbtreekey32_out,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbtreekey4_in,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbtreekey4_out,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbtreekey8_in,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbtreekey8_out,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbtreekey_var_in,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gbtreekey_var_out,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:gen_random_bytes,todo,kept in 0001_baseline for now (used by table invoice_reminders); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:guard_bank_booking_context,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:guard_bank_configuration_writer,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:guard_bank_provider_session_claim,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:guard_bank_reconciliation_reference,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:guard_cash_transaction_anchor,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:guard_cash_transaction_binding,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:guard_community_feedback,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:guard_company_agent_knowledge,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:guard_company_sending_domain_tenant_write,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:guard_company_skill_change,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:guard_fiscal_period_tax_adjustment,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:guard_fiscal_period_tax_depreciation,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:guard_journal_entry_posted_cancel,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:guard_kontantmetod_cutoff_entry,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:guard_posted_entry_line_delete,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:guard_sie_company_lock_date,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:guard_sie_entry_provenance,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:guard_sie_execution_metadata,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:guard_sie_held_attachment,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:guard_sie_held_entry,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:guard_sie_held_lines,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:guard_sie_opening_balance_review,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:guard_sie_period_hold,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:guard_sie_read_lease,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:guard_sie_repair_item,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:int2_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:int4_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:int8_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:interval_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:invalidate_annual_report_signer_roster_confirmation,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:invoice_delivery_audit_state,todo,kept in 0001_baseline for now (called by write_invoice_delivery_audit); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:invoice_delivery_recipient_statuses_valid,todo,kept in 0001_baseline for now (used by table invoice_deliveries); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:invoices_converted_source_guard,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:invoices_quote_decision_guard,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:journal_entry_rattelse_log_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:jwt_caller_is_end_user,todo,kept in 0001_baseline for now (called by enforce_company_writer_role_via_parent); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:lock_bank_provider_session,todo,kept in 0001_baseline for now (called by guard_bank_provider_session_claim); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:lock_cash_account_company,todo,kept in 0001_baseline for now (called by guard_bank_reconciliation_reference); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:lock_cash_account_company,todo,kept in 0001_baseline for now (called by guard_bank_reconciliation_reference); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:lock_cash_history_for_journal_line,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:observe_cash_account_company,todo,kept in 0001_baseline for now (called by guard_cash_transaction_anchor); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:oid_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:payment_match_log_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:protect_migration_reset_source_archive,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:sales_orders_source_guard,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:set_bfl_retention_expiry,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:set_invoice_delivery_retention_expiry,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:sie_active_repair_for_entry,todo,kept in 0001_baseline for now (called by guard_sie_held_lines); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:skatteverket_audit_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:time_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:ts_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:tstz_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
+db_objects,function:update_updated_at_column,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:user_company_ids,todo,kept in 0001_baseline for now (called by caller_is_company_member); disposition drop_rls_helper still to settle in 0.3c
+db_objects,function:user_is_team_admin,todo,kept in 0001_baseline for now (called by enforce_team_member_role_transitions); disposition drop_rls_helper still to settle in 0.3c
+db_objects,function:user_role_in_company,todo,kept in 0001_baseline for now (called by enforce_company_member_role_transitions); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:uuid_generate_v4,todo,kept in 0001_baseline for now (used by table cash_accounts); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:validate_annual_report_company_links,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:validate_invoice_delivery_tenant,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:validate_journal_bank_anchors,todo,kept in 0001_baseline for now (called by guard_bank_booking_context); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:voucher_series_labels_valid,todo,kept in 0001_baseline for now (used by table company_settings); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:webhooks_verification_guard,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:write_audit_log,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:write_invoice_delivery_audit,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,function:write_sie_header_audit,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
+db_objects,trigger:account_dimension_rules.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:account_dimension_rules.audit_account_dimension_rules,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:account_dimension_rules.set_updated_at_account_dimension_rules,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:account_reconciliation_attachments.bank_reconciliation_reference_guard,done,0001_baseline (alembic_utils PGTrigger) -> guard_bank_reconciliation_reference
+db_objects,trigger:account_reconciliation_attachments.trg_account_reconciliation_attachments_freeze,done,0001_baseline (alembic_utils PGTrigger) -> account_reconciliation_attachments_freeze
+db_objects,trigger:account_reconciliation_attachments.trg_account_reconciliation_attachments_no_delete,done,0001_baseline (alembic_utils PGTrigger) -> account_reconciliation_attachments_no_delete
+db_objects,trigger:account_reconciliations.bank_reconciliation_reference_guard,done,0001_baseline (alembic_utils PGTrigger) -> guard_bank_reconciliation_reference
+db_objects,trigger:accrual_schedule_installments.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:accrual_schedule_installments.audit_accrual_installments,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:accrual_schedule_installments.enforce_accrual_installment_immutability,done,0001_baseline (alembic_utils PGTrigger) -> enforce_accrual_installment_immutability
+db_objects,trigger:accrual_schedule_installments.set_updated_at_accrual_installments,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:accrual_schedules.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:accrual_schedules.audit_accrual_schedules,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:accrual_schedules.set_updated_at_accrual_schedules,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:agent_atom_registry.agent_atom_registry_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:agent_conversations.agent_conversations_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:agent_memory.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:agent_memory.agent_memory_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:agent_profiles.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:agent_profiles.agent_profiles_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:agent_rate_counters.update_agent_rate_counters_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:agi_declarations.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:agi_declarations.agi_declarations_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:agi_declarations.agi_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:agreement_obligations.agreement_obligations_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:agreements.agreements_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:annual_report_profiles.annual_report_profiles_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:annual_report_profiles.audit_annual_report_profiles,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:annual_report_profiles.validate_annual_report_profiles_company_links,done,0001_baseline (alembic_utils PGTrigger) -> validate_annual_report_company_links
+db_objects,trigger:annual_report_validation_runs.audit_annual_report_validation_runs,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:annual_report_validation_runs.validate_annual_report_validation_company_links,done,0001_baseline (alembic_utils PGTrigger) -> validate_annual_report_company_links
+db_objects,trigger:annual_report_versions.audit_annual_report_versions,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:annual_report_versions.block_annual_report_version_deletion,done,0001_baseline (alembic_utils PGTrigger) -> block_annual_report_version_deletion
+db_objects,trigger:annual_report_versions.enforce_annual_report_version_immutability,done,0001_baseline (alembic_utils PGTrigger) -> enforce_annual_report_version_immutability
+db_objects,trigger:annual_report_versions.validate_annual_report_versions_company_links,done,0001_baseline (alembic_utils PGTrigger) -> validate_annual_report_company_links
+db_objects,trigger:api_keys.api_keys_guard_jwt_writes,done,0001_baseline (alembic_utils PGTrigger) -> api_keys_guard_jwt_writes
+db_objects,trigger:api_keys.audit_api_keys,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:api_keys.audit_api_keys_update,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:api_keys.set_updated_at_api_keys,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:app_releases.app_releases_immutable,done,0001_baseline (alembic_utils PGTrigger) -> audit_log_immutable
+db_objects,trigger:arkiv_findings.arkiv_findings_guard,done,0001_baseline (alembic_utils PGTrigger) -> arkiv_findings_guard
+db_objects,trigger:arsredovisning_narratives.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:arsredovisning_narratives.arsredovisning_narratives_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:arsredovisning_signature_requests.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:arsredovisning_signature_requests.arsredovisning_sigreq_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:arsredovisning_signature_requests.audit_arsredovisning_signature_requests,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:arsredovisning_signature_requests.enforce_annual_report_signature_version_state,done,0001_baseline (alembic_utils PGTrigger) -> enforce_annual_report_signature_version_state
+db_objects,trigger:arsredovisning_signature_requests.enforce_signed_signature_request_immutability,done,0001_baseline (alembic_utils PGTrigger) -> enforce_signed_signature_request_immutability
+db_objects,trigger:arsredovisning_signature_requests.invalidate_annual_report_signer_roster_confirmation,done,0001_baseline (alembic_utils PGTrigger) -> invalidate_annual_report_signer_roster_confirmation
+db_objects,trigger:arsredovisning_signature_requests.validate_arsredovisning_signature_version_links,done,0001_baseline (alembic_utils PGTrigger) -> validate_annual_report_company_links
+db_objects,trigger:arsredovisning_submissions.arsredovisning_submissions_block_migration_reset_source_mutatio,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:arsredovisning_submissions.audit_arsred_submissions,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:arsredovisning_submissions.enforce_arsred_submission_immutability,done,0001_baseline (alembic_utils PGTrigger) -> enforce_arsred_submission_immutability
+db_objects,trigger:arsredovisning_submissions.set_updated_at_arsred_submissions,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:arsredovisning_submissions.validate_arsredovisning_submission_version_links,done,0001_baseline (alembic_utils PGTrigger) -> validate_annual_report_company_links
+db_objects,trigger:articles.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:articles.audit_articles,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:articles.set_updated_at_articles,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:assets.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:assets.assets_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:assets.enforce_asset_opening_after_depreciation,done,0001_baseline (alembic_utils PGTrigger) -> enforce_asset_opening_after_depreciation
+db_objects,trigger:assets.enforce_asset_post_disposal_immutability,done,0001_baseline (alembic_utils PGTrigger) -> enforce_asset_post_disposal_immutability
+db_objects,trigger:assets.enforce_ordinary_asset_depreciation_method,done,0001_baseline (alembic_utils PGTrigger) -> enforce_ordinary_asset_depreciation_method
+db_objects,trigger:audit_log.audit_log_no_delete,done,0001_baseline (alembic_utils PGTrigger) -> audit_log_immutable
+db_objects,trigger:audit_log.audit_log_no_update,done,0001_baseline (alembic_utils PGTrigger) -> audit_log_immutable
+db_objects,trigger:bank_connections.bank_configuration_writer_guard,done,0001_baseline (alembic_utils PGTrigger) -> guard_bank_configuration_writer
+db_objects,trigger:bank_connections.bank_connections_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:bank_connections.bank_connections_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:bank_connections.bank_provider_session_claim_guard,done,0001_baseline (alembic_utils PGTrigger) -> guard_bank_provider_session_claim
+db_objects,trigger:bank_file_imports.audit_bank_file_imports,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:bank_file_imports.bank_file_imports_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:bank_file_imports.bank_file_imports_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:bank_session_revocations.update_bank_session_revocation_timestamp,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:bankid_enrichment.set_updated_at_bankid_enrichment,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:bankid_identities.bankid_identities_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:bokio_supplier_completion_entries.bokio_supplier_entries_audit,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:bokio_supplier_completion_entries.bokio_supplier_entries_updated,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:bokio_supplier_completion_work.bokio_supplier_work_audit,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:bokio_supplier_completion_work.bokio_supplier_work_updated,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:bolagsverket_subscriptions.set_updated_at_bolagsverket_subscriptions,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:booking_template_embeddings.booking_template_embeddings_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:booking_template_library.audit_booking_template_library,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:booking_template_library.btl_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:booking_template_usage.btu_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:brands.brands_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:calendar_feeds.calendar_feeds_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:capability_grants.set_updated_at_capability_grants,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:cash_accounts.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:cash_accounts.audit_cash_accounts_invoice_payee,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:cash_accounts.audit_cash_accounts_routing,done,0001_baseline (alembic_utils PGTrigger) -> audit_cash_account_routing
+db_objects,trigger:cash_accounts.audit_cash_accounts_voucher_series,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:cash_accounts.bank_configuration_writer_guard,done,0001_baseline (alembic_utils PGTrigger) -> guard_bank_configuration_writer
+db_objects,trigger:cash_accounts.cash_accounts_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:categorization_templates.audit_categorization_templates,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:categorization_templates.audit_categorization_templates_update,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:categorization_templates.categorization_templates_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:chart_of_accounts.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:chart_of_accounts.audit_chart_of_accounts,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:chart_of_accounts.chart_of_accounts_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:chat_sessions.chat_sessions_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:community_feedback.audit_community_feedback,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:community_feedback.guard_community_feedback,done,0001_baseline (alembic_utils PGTrigger) -> guard_community_feedback
+db_objects,trigger:community_feedback.set_updated_at_community_feedback,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:companies.companies_protect_migration_reset_source_archive,done,0001_baseline (alembic_utils PGTrigger) -> protect_migration_reset_source_archive
+db_objects,trigger:companies.companies_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:companies.enforce_company_owner_only_columns,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_owner_only_columns
+db_objects,trigger:companies.zz_companies_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_company_mutation
+db_objects,trigger:company_agent_knowledge.audit_company_agent_knowledge,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:company_agent_knowledge.guard_company_agent_knowledge,done,0001_baseline (alembic_utils PGTrigger) -> guard_company_agent_knowledge
+db_objects,trigger:company_agent_knowledge.set_updated_at_company_agent_knowledge,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:company_capability_config.set_updated_at_company_capability_config,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:company_facts.company_facts_guard,done,0001_baseline (alembic_utils PGTrigger) -> company_facts_guard
+db_objects,trigger:company_inbound_domains.audit_company_inbound_domains,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:company_inbound_domains.company_inbound_domains_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:company_inboxes.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:company_inboxes.company_inboxes_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:company_invitations.company_invitations_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:company_invitations.enforce_company_invitation_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_invitation_role
+db_objects,trigger:company_members.company_members_block_migration_reset_source_insert,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_member_insert
+db_objects,trigger:company_members.company_members_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:company_members.enforce_company_member_role_on_insert,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_member_role_on_insert
+db_objects,trigger:company_members.enforce_company_member_role_transitions,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_member_role_transitions
+db_objects,trigger:company_migration_resets.company_migration_resets_no_delete,done,0001_baseline (alembic_utils PGTrigger) -> company_migration_reset_audit_immutable
+db_objects,trigger:company_migration_resets.company_migration_resets_no_truncate,done,0001_baseline (alembic_utils PGTrigger) -> company_migration_reset_audit_immutable
+db_objects,trigger:company_migration_resets.company_migration_resets_no_update,done,0001_baseline (alembic_utils PGTrigger) -> company_migration_reset_audit_immutable
+db_objects,trigger:company_sending_domains.audit_company_sending_domains,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:company_sending_domains.company_sending_domains_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:company_sending_domains.guard_company_sending_domain_tenant_write,done,0001_baseline (alembic_utils PGTrigger) -> guard_company_sending_domain_tenant_write
+db_objects,trigger:company_settings.audit_company_settings,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:company_settings.company_settings_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:company_settings.company_settings_sandbox_immutable,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_settings_sandbox_immutable
+db_objects,trigger:company_settings.company_settings_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:company_settings.enforce_invoice_email_recipient_settings_admin,done,0001_baseline (alembic_utils PGTrigger) -> enforce_invoice_email_recipient_settings_admin
+db_objects,trigger:company_settings.guard_sie_company_lock_date,done,0001_baseline (alembic_utils PGTrigger) -> guard_sie_company_lock_date
+db_objects,trigger:company_skills.company_skills_audit,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:company_skills.company_skills_guard,done,0001_baseline (alembic_utils PGTrigger) -> guard_company_skill_change
+db_objects,trigger:company_skills.company_skills_kind_frozen,done,0001_baseline (alembic_utils PGTrigger) -> freeze_company_skill_kind
+db_objects,trigger:company_skills.company_skills_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:company_subscriptions.set_updated_at_company_subscriptions,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:connector_keys.set_updated_at_connector_keys,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:cost_centers.cost_centers_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:counterparty_aliases.audit_counterparty_aliases,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:counterparty_aliases.set_updated_at_counterparty_aliases,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:counterparty_directory.set_updated_at_counterparty_directory,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:customers.customers_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:customers.customers_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:deadlines.deadlines_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:depreciation_schedules.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:depreciation_schedules.audit_depreciation_schedule_release,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:depreciation_schedules.block_posted_depreciation_schedule_delete,done,0001_baseline (alembic_utils PGTrigger) -> block_posted_depreciation_schedule_delete
+db_objects,trigger:depreciation_schedules.depreciation_schedules_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:depreciation_schedules.enforce_depreciation_schedule_immutability,done,0001_baseline (alembic_utils PGTrigger) -> enforce_depreciation_schedule_immutability
+db_objects,trigger:dimension_retag_log.dimension_retag_log_immutable,done,0001_baseline (alembic_utils PGTrigger) -> dimension_retag_log_immutable
+db_objects,trigger:dimension_values.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:dimension_values.audit_dimension_values,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:dimension_values.dimension_values_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:dimension_values.enforce_dimension_value_identity,done,0001_baseline (alembic_utils PGTrigger) -> enforce_dimension_value_identity
+db_objects,trigger:dimension_values.enforce_dimension_value_retention,done,0001_baseline (alembic_utils PGTrigger) -> enforce_dimension_value_retention
+db_objects,trigger:dimensions.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:dimensions.audit_dimensions,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:dimensions.dimensions_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:dimensions.enforce_dimension_registry_guards,done,0001_baseline (alembic_utils PGTrigger) -> enforce_dimension_registry_guards
+db_objects,trigger:document_attachments.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:document_attachments.audit_document_attachments,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:document_attachments.block_document_deletion,done,0001_baseline (alembic_utils PGTrigger) -> block_document_deletion
+db_objects,trigger:document_attachments.block_sent_invoice_document_deletion,done,0001_baseline (alembic_utils PGTrigger) -> block_sent_invoice_document_deletion
+db_objects,trigger:document_attachments.document_attachments_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:document_attachments.document_attachments_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:document_attachments.enforce_document_journal_entry_immutability,done,0001_baseline (alembic_utils PGTrigger) -> enforce_document_journal_entry_immutability
+db_objects,trigger:document_attachments.enforce_document_metadata_immutability,done,0001_baseline (alembic_utils PGTrigger) -> enforce_document_metadata_immutability
+db_objects,trigger:document_attachments.enforce_period_lock_documents,done,0001_baseline (alembic_utils PGTrigger) -> enforce_period_lock_documents
+db_objects,trigger:document_attachments.guard_sie_held_document,done,0001_baseline (alembic_utils PGTrigger) -> guard_sie_held_attachment
+db_objects,trigger:document_integrity_checks.document_integrity_checks_no_update,done,0001_baseline (alembic_utils PGTrigger) -> document_integrity_check_immutable
+db_objects,trigger:document_jobs.document_jobs_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:employee_benefits.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:employee_benefits.employee_benefits_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:employee_opening_balances.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:employee_opening_balances.employee_opening_balances_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:employee_opening_balances.enforce_opening_balances_lock,done,0001_baseline (alembic_utils PGTrigger) -> enforce_opening_balances_lock
+db_objects,trigger:employee_recurring_lines.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:employee_recurring_lines.audit_employee_recurring_lines,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:employee_recurring_lines.set_updated_at_employee_recurring_lines,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:employee_vacation_balances.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:employee_vacation_balances.employee_vacation_balances_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:employees.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:employees.employees_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:employees.trg_enforce_ef_no_owner_employee,done,0001_baseline (alembic_utils PGTrigger) -> enforce_ef_no_owner_employee
+db_objects,trigger:event_log.event_log_no_update,done,0001_baseline (alembic_utils PGTrigger) -> audit_log_immutable
+db_objects,trigger:expense_claims.audit_expense_claims,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:expense_claims.set_updated_at_expense_claims,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:expense_payout_batches.audit_expense_payout_batches,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:expense_payout_batches.set_updated_at_expense_payout_batches,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:extension_data.audit_extension_data,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:extension_data.extension_data_block_migration_reset_source_authority_state,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_vat_state_mutation
+db_objects,trigger:extension_data.set_updated_at_extension_data,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:extension_toggles.extension_toggles_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:fiscal_period_tax_adjustments.audit_fiscal_period_tax_adjustments,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:fiscal_period_tax_adjustments.guard_fiscal_period_tax_adjustments,done,0001_baseline (alembic_utils PGTrigger) -> guard_fiscal_period_tax_adjustment
+db_objects,trigger:fiscal_period_tax_adjustments.set_updated_at_fiscal_period_tax_adjustments,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:fiscal_periods.audit_fiscal_periods,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:fiscal_periods.calculate_retention_expiry,done,0001_baseline (alembic_utils PGTrigger) -> calculate_retention_expiry
+db_objects,trigger:fiscal_periods.enforce_opening_balance_immutability,done,0001_baseline (alembic_utils PGTrigger) -> enforce_opening_balance_immutability
+db_objects,trigger:fiscal_periods.enforce_period_start_day,done,0001_baseline (alembic_utils PGTrigger) -> enforce_first_of_month_for_subsequent_periods
+db_objects,trigger:fiscal_periods.fiscal_periods_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:fiscal_periods.fiscal_periods_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:fiscal_periods.guard_fiscal_period_tax_depreciation,done,0001_baseline (alembic_utils PGTrigger) -> guard_fiscal_period_tax_depreciation
+db_objects,trigger:fiscal_periods.guard_sie_opening_balance_review,done,0001_baseline (alembic_utils PGTrigger) -> guard_sie_opening_balance_review
+db_objects,trigger:fiscal_periods.guard_sie_period_hold,done,0001_baseline (alembic_utils PGTrigger) -> guard_sie_period_hold
+db_objects,trigger:fiscal_periods.guard_sie_read_lease,done,0001_baseline (alembic_utils PGTrigger) -> guard_sie_read_lease
+db_objects,trigger:fiscal_periods.zz_set_bfl_retention_expiry,done,0001_baseline (alembic_utils PGTrigger) -> set_bfl_retention_expiry
+db_objects,trigger:idempotency_keys.idempotency_keys_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:inbox_rate_counters.update_inbox_rate_counters_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:invoice_completion_entries.invoice_completion_entries_audit,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:invoice_completion_entries.invoice_completion_entries_updated,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:invoice_completion_work.invoice_completion_work_audit,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:invoice_completion_work.invoice_completion_work_updated,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:invoice_deliveries.audit_invoice_delivery_metadata,done,0001_baseline (alembic_utils PGTrigger) -> write_invoice_delivery_audit
+db_objects,trigger:invoice_deliveries.enforce_invoice_delivery_delete_immutability,done,0001_baseline (alembic_utils PGTrigger) -> enforce_invoice_delivery_immutability
+db_objects,trigger:invoice_deliveries.enforce_invoice_delivery_update_immutability,done,0001_baseline (alembic_utils PGTrigger) -> enforce_invoice_delivery_immutability
+db_objects,trigger:invoice_deliveries.invoice_deliveries_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:invoice_deliveries.set_invoice_delivery_retention_expiry,done,0001_baseline (alembic_utils PGTrigger) -> set_invoice_delivery_retention_expiry
+db_objects,trigger:invoice_deliveries.set_updated_at_invoice_deliveries,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:invoice_deliveries.validate_invoice_delivery_tenant,done,0001_baseline (alembic_utils PGTrigger) -> validate_invoice_delivery_tenant
+db_objects,trigger:invoice_inbox_items.invoice_inbox_items_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:invoice_inbox_items.invoice_inbox_items_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:invoice_items.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role_via_parent
+db_objects,trigger:invoice_items.enforce_sales_order_item_invoiced_qty,done,0001_baseline (alembic_utils PGTrigger) -> enforce_sales_order_item_invoiced_qty
+db_objects,trigger:invoice_payee_defaults.audit_invoice_payee_defaults,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:invoice_payee_defaults.invoice_payee_defaults_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:invoice_payments.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:invoice_payments.cash_transaction_anchor_guard,done,0001_baseline (alembic_utils PGTrigger) -> guard_cash_transaction_anchor
+db_objects,trigger:invoice_payments.enforce_payment_company_consistency,done,0001_baseline (alembic_utils PGTrigger) -> enforce_payment_company_consistency
+db_objects,trigger:invoice_payments.update_invoice_payments_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:invoices.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:invoices.check_credit_note_total_within_original,done,0001_baseline (alembic_utils PGTrigger) -> enforce_credit_note_total_within_original
+db_objects,trigger:invoices.invoices_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:invoices.invoices_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:invoices.trg_invoices_converted_source_guard,done,0001_baseline (alembic_utils PGTrigger) -> invoices_converted_source_guard
+db_objects,trigger:invoices.trg_invoices_quote_decision_guard,done,0001_baseline (alembic_utils PGTrigger) -> invoices_quote_decision_guard
+db_objects,trigger:journal_entries.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:journal_entries.aa_enforce_journal_entry_insert_shape,done,0001_baseline (alembic_utils PGTrigger) -> enforce_journal_entry_insert_shape
+db_objects,trigger:journal_entries.audit_journal_entries,done,0001_baseline (alembic_utils PGTrigger) -> write_sie_header_audit
+db_objects,trigger:journal_entries.check_balance_on_post,done,0001_baseline (alembic_utils PGTrigger) -> check_journal_entry_balance
+db_objects,trigger:journal_entries.check_balance_on_posted_insert,done,0001_baseline (alembic_utils PGTrigger) -> check_journal_entry_balance
+db_objects,trigger:journal_entries.enforce_journal_entry_immutability,done,0001_baseline (alembic_utils PGTrigger) -> enforce_journal_entry_immutability
+db_objects,trigger:journal_entries.enforce_period_lock,done,0001_baseline (alembic_utils PGTrigger) -> enforce_period_lock
+db_objects,trigger:journal_entries.enforce_retention_journal_entries,done,0001_baseline (alembic_utils PGTrigger) -> enforce_retention_journal_entries
+db_objects,trigger:journal_entries.guard_bank_booking_context,done,0001_baseline (alembic_utils PGTrigger) -> guard_bank_booking_context
+db_objects,trigger:journal_entries.guard_posted_cancel,done,0001_baseline (alembic_utils PGTrigger) -> guard_journal_entry_posted_cancel
+db_objects,trigger:journal_entries.guard_sie_entry_provenance,done,0001_baseline (alembic_utils PGTrigger) -> guard_sie_entry_provenance
+db_objects,trigger:journal_entries.guard_sie_held_entry,done,0001_baseline (alembic_utils PGTrigger) -> guard_sie_held_entry
+db_objects,trigger:journal_entries.journal_entries_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:journal_entries.journal_entries_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:journal_entries.trg_enforce_company_lock_date,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_lock_date
+db_objects,trigger:journal_entry_lines.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role_via_parent
+db_objects,trigger:journal_entry_lines.audit_journal_entry_lines,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:journal_entry_lines.cash_history_journal_line_lock,done,0001_baseline (alembic_utils PGTrigger) -> lock_cash_history_for_journal_line
+db_objects,trigger:journal_entry_lines.enforce_journal_entry_line_immutability,done,0001_baseline (alembic_utils PGTrigger) -> enforce_journal_entry_line_immutability
+db_objects,trigger:journal_entry_lines.guard_posted_entry_line_delete,done,0001_baseline (alembic_utils PGTrigger) -> guard_posted_entry_line_delete
+db_objects,trigger:journal_entry_lines.guard_sie_held_lines,done,0001_baseline (alembic_utils PGTrigger) -> guard_sie_held_lines
+db_objects,trigger:journal_entry_lines.journal_entry_lines_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_journal_line_mutation
+db_objects,trigger:journal_entry_no_doc_required.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:journal_entry_no_doc_required.set_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:journal_entry_rattelse_log.journal_entry_rattelse_log_immutable,done,0001_baseline (alembic_utils PGTrigger) -> journal_entry_rattelse_log_immutable
+db_objects,trigger:kontantmetod_cutoff_entries.guard_kontantmetod_cutoff_entry,done,0001_baseline (alembic_utils PGTrigger) -> guard_kontantmetod_cutoff_entry
+db_objects,trigger:mail_connections.mail_connections_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:mapping_rules.audit_mapping_rules,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:mapping_rules.mapping_rules_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:mcp_tasks.mcp_tasks_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:migration_job_chunks.migration_job_chunks_updated,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:migration_jobs.migration_jobs_updated,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:migration_source_records.migration_source_records_audit,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:migration_source_records.migration_source_records_updated,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:mileage_trips.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:mileage_trips.audit_mileage_trips,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:mileage_trips.block_booked_mileage_trip_deletion,done,0001_baseline (alembic_utils PGTrigger) -> block_booked_mileage_trip_deletion
+db_objects,trigger:mileage_trips.enforce_booked_mileage_trip_immutability,done,0001_baseline (alembic_utils PGTrigger) -> enforce_booked_mileage_trip_immutability
+db_objects,trigger:mileage_trips.set_updated_at_mileage_trips,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:notification_settings.notification_settings_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:oauth_client_registrations.oauth_client_registrations_set_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:operations.block_operation_terminal_delete,done,0001_baseline (alembic_utils PGTrigger) -> block_operation_terminal_delete
+db_objects,trigger:operations.enforce_operation_immutability,done,0001_baseline (alembic_utils PGTrigger) -> enforce_operation_immutability
+db_objects,trigger:operations.operations_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:parties.audit_parties,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:parties.set_updated_at_parties,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:party_decisions.audit_party_decisions,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:party_facts.audit_party_facts,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:party_facts.set_updated_at_party_facts,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:party_identities.audit_party_identities,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:party_identities.set_updated_at_party_identities,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:payment_match_log.payment_match_log_no_delete,done,0001_baseline (alembic_utils PGTrigger) -> payment_match_log_immutable
+db_objects,trigger:payment_match_log.payment_match_log_no_update,done,0001_baseline (alembic_utils PGTrigger) -> payment_match_log_immutable
+db_objects,trigger:pending_operations.pending_operations_immutability,done,0001_baseline (alembic_utils PGTrigger) -> enforce_pending_operations_immutability
+db_objects,trigger:pending_operations.pending_operations_input_frozen,done,0001_baseline (alembic_utils PGTrigger) -> enforce_pending_operations_input_frozen
+db_objects,trigger:pending_operations.pending_operations_no_delete,done,0001_baseline (alembic_utils PGTrigger) -> enforce_pending_operations_no_delete
+db_objects,trigger:pending_operations.pending_operations_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:peppol_access.set_peppol_access_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:peppol_deliveries.enforce_peppol_delivery_immutability,done,0001_baseline (alembic_utils PGTrigger) -> enforce_peppol_delivery_immutability
+db_objects,trigger:peppol_deliveries.enforce_peppol_delivery_payload_hash,done,0001_baseline (alembic_utils PGTrigger) -> enforce_peppol_delivery_payload_hash
+db_objects,trigger:peppol_deliveries.enforce_peppol_delivery_retention_basis,done,0001_baseline (alembic_utils PGTrigger) -> enforce_peppol_delivery_retention_basis
+db_objects,trigger:peppol_delivery_events.enforce_peppol_delivery_events_append_only,done,0001_baseline (alembic_utils PGTrigger) -> enforce_peppol_append_only
+db_objects,trigger:peppol_delivery_evidence.enforce_peppol_delivery_evidence_append_only,done,0001_baseline (alembic_utils PGTrigger) -> enforce_peppol_append_only
+db_objects,trigger:peppol_delivery_evidence.enforce_peppol_evidence_document_hash,done,0001_baseline (alembic_utils PGTrigger) -> enforce_peppol_evidence_document_hash
+db_objects,trigger:peppol_inbound_documents.enforce_peppol_inbound_immutability,done,0001_baseline (alembic_utils PGTrigger) -> enforce_peppol_inbound_immutability
+db_objects,trigger:peppol_inbound_documents.set_peppol_inbound_documents_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:peppol_registrations.set_peppol_registrations_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:processing_history.processing_history_no_delete,done,0001_baseline (alembic_utils PGTrigger) -> audit_log_immutable
+db_objects,trigger:processing_history.processing_history_no_update,done,0001_baseline (alembic_utils PGTrigger) -> audit_log_immutable
+db_objects,trigger:profiles.profiles_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:projects.projects_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:provider_consent_tokens.update_provider_consent_tokens_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:provider_consents.update_provider_consents_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:receipts.receipts_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:receipts.receipts_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:recurring_invoice_schedule_items.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role_via_parent
+db_objects,trigger:recurring_invoice_schedules.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:recurring_invoice_schedules.recurring_invoice_schedules_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:register_import_runs.set_updated_at_register_import_runs,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:rot_rut_payout_request_items.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role_via_parent
+db_objects,trigger:rot_rut_payout_request_items.audit_rot_rut_payout_request_items,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:rot_rut_payout_request_items.enforce_single_active_rot_rut_request,done,0001_baseline (alembic_utils PGTrigger) -> enforce_single_active_rot_rut_request
+db_objects,trigger:rot_rut_payout_request_items.rot_rut_payout_request_items_block_migration_reset_source_mutat,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_rot_rut_item_mutation
+db_objects,trigger:rot_rut_payout_request_items.set_updated_at_rot_rut_payout_request_items,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:rot_rut_payout_requests.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:rot_rut_payout_requests.audit_rot_rut_payout_requests,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:rot_rut_payout_requests.enforce_rot_rut_request_reactivation,done,0001_baseline (alembic_utils PGTrigger) -> enforce_rot_rut_request_reactivation
+db_objects,trigger:rot_rut_payout_requests.rot_rut_payout_requests_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:rot_rut_payout_requests.set_updated_at_rot_rut_payout_requests,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:salary_absence_days.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:salary_absence_days.salary_absence_days_24h_cap,done,0001_baseline (alembic_utils PGTrigger) -> check_salary_day_hours_cap
+db_objects,trigger:salary_absence_days.salary_absence_days_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:salary_absence_franvaro_audit.franvaro_audit_no_delete,done,0001_baseline (alembic_utils PGTrigger) -> franvaro_audit_immutable
+db_objects,trigger:salary_absence_franvaro_audit.franvaro_audit_no_update,done,0001_baseline (alembic_utils PGTrigger) -> franvaro_audit_immutable
+db_objects,trigger:salary_line_items.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:salary_line_items.salary_line_items_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:salary_line_items.sli_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:salary_payment_files.enforce_salary_payment_files_worm,done,0001_baseline (alembic_utils PGTrigger) -> enforce_salary_payment_files_worm
+db_objects,trigger:salary_payment_files.salary_payment_files_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:salary_payroll_config.audit_salary_payroll_config,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:salary_payslip_deliveries.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:salary_payslip_deliveries.salary_payslip_deliveries_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:salary_payslip_links.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:salary_payslip_links.salary_payslip_links_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:salary_run_employees.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:salary_run_employees.salary_run_employees_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:salary_run_employees.sre_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:salary_runs.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:salary_runs.salary_runs_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:salary_runs.salary_runs_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:salary_worked_days.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:salary_worked_days.salary_worked_days_24h_cap,done,0001_baseline (alembic_utils PGTrigger) -> check_salary_day_hours_cap
+db_objects,trigger:salary_worked_days.salary_worked_days_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:sales_order_items.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:sales_order_items.enforce_sales_order_item_quantity_floor,done,0001_baseline (alembic_utils PGTrigger) -> enforce_sales_order_item_quantity_floor
+db_objects,trigger:sales_order_items.set_updated_at_sales_order_items,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:sales_orders.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:sales_orders.audit_sales_orders,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:sales_orders.set_updated_at_sales_orders,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:sales_orders.trg_sales_orders_source_guard,done,0001_baseline (alembic_utils PGTrigger) -> sales_orders_source_guard
+db_objects,trigger:sandbox_seed_attempts.sandbox_seed_attempts_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:shift_premium_rules.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:shift_premium_rules.shift_premium_rules_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:shopify_connections.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:shopify_connections.set_updated_at_shopify_connections,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:sie_account_mappings.sie_account_mappings_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:sie_duplicate_repair_items.guard_sie_repair_item,done,0001_baseline (alembic_utils PGTrigger) -> guard_sie_repair_item
+db_objects,trigger:sie_duplicate_repair_items.sie_repair_items_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:sie_import_chunks.audit_sie_completed_chunk,done,0001_baseline (alembic_utils PGTrigger) -> audit_sie_completed_chunk
+db_objects,trigger:sie_import_chunks.sie_chunks_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:sie_imports.audit_sie_imports_insert,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:sie_imports.audit_sie_imports_update,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:sie_imports.guard_sie_execution_metadata,done,0001_baseline (alembic_utils PGTrigger) -> guard_sie_execution_metadata
+db_objects,trigger:sie_imports.sie_imports_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:sie_imports.sie_imports_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:skattekonto_file_imports.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:skattekonto_file_imports.skattekonto_file_imports_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:skattekonto_file_imports.update_skattekonto_file_imports_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:skattekonto_rules.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:skattekonto_rules.skattekonto_rules_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:skattekonto_transactions.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:skattekonto_transactions.update_skattekonto_transactions_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:skatteverket_api_audit_log.skatteverket_api_audit_log_block_migration_reset_source_mutatio,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:skatteverket_api_audit_log.skv_audit_no_delete,done,0001_baseline (alembic_utils PGTrigger) -> skatteverket_audit_immutable
+db_objects,trigger:skatteverket_api_audit_log.skv_audit_no_update,done,0001_baseline (alembic_utils PGTrigger) -> skatteverket_audit_immutable
+db_objects,trigger:skatteverket_company_connections.update_skv_company_connections_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:skatteverket_tokens.update_skatteverket_tokens_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:stripe_connections.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:stripe_connections.set_updated_at_stripe_connections,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:stripe_payment_events.set_updated_at_stripe_payment_events,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:stripe_payment_events.stripe_payment_events_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:stripe_payouts.set_updated_at_stripe_payouts,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:stripe_payouts.stripe_payouts_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:supplier_invoice_items.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role_via_parent
+db_objects,trigger:supplier_invoice_items.audit_supplier_invoice_items,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:supplier_invoice_payments.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:supplier_invoice_payments.cash_transaction_anchor_guard,done,0001_baseline (alembic_utils PGTrigger) -> guard_cash_transaction_anchor
+db_objects,trigger:supplier_invoice_payments.enforce_payment_company_consistency,done,0001_baseline (alembic_utils PGTrigger) -> enforce_payment_company_consistency
+db_objects,trigger:supplier_invoices.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:supplier_invoices.audit_supplier_invoices,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:supplier_invoices.set_updated_at_supplier_invoices,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:supplier_invoices.supplier_invoices_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:supplier_payment_batch_items.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:supplier_payment_batch_items.audit_supplier_payment_batch_items,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:supplier_payment_batches.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:supplier_payment_batches.audit_supplier_payment_batches,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:supplier_payment_batches.enforce_supplier_payment_batch_immutability,done,0001_baseline (alembic_utils PGTrigger) -> enforce_supplier_payment_batch_immutability
+db_objects,trigger:supplier_payment_batches.set_updated_at_supplier_payment_batches,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:suppliers.audit_suppliers,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:suppliers.set_updated_at_suppliers,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:suppliers.suppliers_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:tax_assessment_notices.audit_tax_assessment_notices,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:tax_assessment_notices.enforce_tax_assessment_notice_attribution,done,0001_baseline (alembic_utils PGTrigger) -> enforce_tax_assessment_notice_attribution
+db_objects,trigger:tax_assessment_notices.set_updated_at_tax_assessment_notices,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:team_invitations.team_invitations_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:team_members.enforce_team_member_role_transitions,done,0001_baseline (alembic_utils PGTrigger) -> enforce_team_member_role_transitions
+db_objects,trigger:team_members.team_members_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:teams.enforce_team_kind_ops_only,done,0001_baseline (alembic_utils PGTrigger) -> enforce_team_kind_ops_only
+db_objects,trigger:teams.teams_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:transaction_assistant_reads.set_updated_at_transaction_assistant_reads,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:transaction_voucher_links.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:transaction_voucher_links.cash_transaction_anchor_guard,done,0001_baseline (alembic_utils PGTrigger) -> guard_cash_transaction_anchor
+db_objects,trigger:transaction_voucher_links.guard_sie_held_bank_link,done,0001_baseline (alembic_utils PGTrigger) -> guard_sie_held_attachment
+db_objects,trigger:transaction_voucher_links.transaction_voucher_links_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:transactions.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:transactions.cash_transaction_binding_guard,done,0001_baseline (alembic_utils PGTrigger) -> guard_cash_transaction_binding
+db_objects,trigger:transactions.check_transaction_link_not_opening_balance,done,0001_baseline (alembic_utils PGTrigger) -> block_transaction_link_to_opening_balance
+db_objects,trigger:transactions.enforce_transactions_document_immutability,done,0001_baseline (alembic_utils PGTrigger) -> enforce_transactions_document_immutability
+db_objects,trigger:transactions.guard_sie_held_bank_pointer,done,0001_baseline (alembic_utils PGTrigger) -> guard_sie_held_attachment
+db_objects,trigger:transactions.transactions_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:transactions.transactions_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:transactions.trg_block_contradictory_invoice_denorm,done,0001_baseline (alembic_utils PGTrigger) -> block_contradictory_invoice_denorm
+db_objects,trigger:user_preferences.user_preferences_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:vacation_year_closures.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:voucher_gap_explanations.set_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:voucher_sequences.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:voucher_sequences.voucher_sequences_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:voucher_sequences.voucher_sequences_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:webhook_deliveries.block_webhook_delivery_terminal_delete,done,0001_baseline (alembic_utils PGTrigger) -> block_webhook_delivery_terminal_delete
+db_objects,trigger:webhook_deliveries.enforce_webhook_delivery_immutability,done,0001_baseline (alembic_utils PGTrigger) -> enforce_webhook_delivery_immutability
+db_objects,trigger:webhook_deliveries.webhook_deliveries_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:webhooks.set_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:webhooks.webhooks_verification_guard,done,0001_baseline (alembic_utils PGTrigger) -> webhooks_verification_guard
+db_objects,trigger:webshop_orders.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:webshop_orders.enforce_webshop_order_financial_freeze,done,0001_baseline (alembic_utils PGTrigger) -> enforce_webshop_order_financial_freeze
+db_objects,trigger:webshop_orders.set_updated_at_webshop_orders,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:webshop_orders.webshop_orders_block_migration_reset_source_mutation,done,0001_baseline (alembic_utils PGTrigger) -> block_migration_reset_source_mutation
+db_objects,trigger:webshop_store_settings.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:webshop_store_settings.audit_webshop_store_settings,done,0001_baseline (alembic_utils PGTrigger) -> write_audit_log
+db_objects,trigger:webshop_store_settings.set_updated_at_webshop_store_settings,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:whatsapp_conversations.whatsapp_conversations_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:whatsapp_link_codes.whatsapp_link_codes_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:whatsapp_messages.whatsapp_messages_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:whatsapp_phone_links.whatsapp_phone_links_updated_at,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:woocommerce_connections.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:woocommerce_connections.set_updated_at_woocommerce_connections,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column
+db_objects,trigger:zettle_connections.aa_enforce_company_writer_role,done,0001_baseline (alembic_utils PGTrigger) -> enforce_company_writer_role
+db_objects,trigger:zettle_connections.set_updated_at_zettle_connections,done,0001_baseline (alembic_utils PGTrigger) -> update_updated_at_column

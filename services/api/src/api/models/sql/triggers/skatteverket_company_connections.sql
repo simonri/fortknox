@@ -1,0 +1,1 @@
+CREATE TRIGGER update_skv_company_connections_updated_at BEFORE UPDATE ON public.skatteverket_company_connections FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();

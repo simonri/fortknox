@@ -2,6 +2,8 @@ import asyncio
 from logging.config import fileConfig
 
 from alembic import context
+from alembic_utils.replaceable_entity import register_entities
+from api.models import sql as sql_entities
 from api.models.base import Model
 from api.settings import settings
 from sqlalchemy import pool
@@ -21,6 +23,7 @@ if config.config_file_name is not None:
 # from myapp import mymodel
 # target_metadata = mymodel.Base.metadata
 target_metadata = Model.metadata
+register_entities(sql_entities.entities())
 
 config.set_main_option("sqlalchemy.url", settings.get_postgres_dsn("asyncpg").replace("%", "%%"))
 
@@ -114,7 +117,7 @@ def do_run_migrations(connection) -> None:
     context.run_migrations()
 
 
-async def run_migrations_online() -> None:
+async def run_migrations_online_async() -> None:
   """Run migrations in 'online' mode.
 
   In this scenario we need to create an Engine
@@ -138,7 +141,16 @@ async def run_migrations_online() -> None:
   await connectable.dispose()
 
 
+def run_migrations_online() -> None:
+  # The test fixture runs the migrations on a connection of its own (config.attributes["connection"]).
+  connection = config.attributes.get("connection")
+  if connection is None:
+    asyncio.run(run_migrations_online_async())
+  else:
+    do_run_migrations(connection)
+
+
 if context.is_offline_mode():
   run_migrations_offline()
 else:
-  asyncio.run(run_migrations_online())
+  run_migrations_online()
