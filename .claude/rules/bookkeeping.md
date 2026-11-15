@@ -3,11 +3,14 @@ paths:
   - "services/api/src/api/bookkeeping/**"
   - "services/api/src/api/closing/**"
   - "services/api/src/api/reports/**"
+  - "services/api/src/api/tax/**"
   - "services/api/src/api/vat/**"
   - "services/api/src/api/invoicing/**"
   - "services/api/src/api/invoices/**"
   - "services/api/src/api/ledger/**"
   - "services/api/src/api/accounts/**"
+  - "services/api/src/api/dimensions/**"
+  - "services/api/src/api/currency/**"
   - "services/api/src/api/salary/**"
 ---
 
