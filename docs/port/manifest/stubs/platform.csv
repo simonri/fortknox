@@ -4,5 +4,9 @@ api.bookkeeping.service.inline_safe_mime_type,bookkeeping,platform.api.01,src/li
 api.bookkeeping.service.document_key_from_proxy_path,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:documentKeyFromProxyPath
 api.bookkeeping.service.resolve_upstream_storage_url,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:resolveUpstreamStorageUrl
 api.bookkeeping.service.read_body_with_cap,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:readBodyWithCap
-api.companies.service.require_company_id,tenancy,platform.api.01,src/lib/company/context.ts:requireCompanyId
+api.companies.service.get_active_company_id,tenancy,platform.api.01,src/lib/company/context.ts:getActiveCompanyId
 api.reports.service.record_app_release,reports,platform.api.01,src/lib/reports/app-releases.ts:recordAppRelease
+api.auth.service.require_write_permission,auth,platform.api.01,src/lib/auth/require-write.ts:requireWritePermission
+api.auth.service.is_company_admin,auth,platform.api.01,src/lib/auth/require-write.ts:isCompanyAdmin
+api.auth.service.company_admin_required_response,auth,platform.api.01,src/lib/auth/require-write.ts:companyAdminRequiredResponse
+api.sie.service.with_sie_period_read,import_export,platform.api.01,src/lib/import/sie-period-read.ts:withSIEPeriodRead

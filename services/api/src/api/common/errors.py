@@ -29,6 +29,10 @@ STRUCTURED_ERRORS: dict[str, StructuredErrorEntry] = {
   "INTERNAL_ERROR": StructuredErrorEntry(500, "Ett oväntat serverfel uppstod. Försök igen senare.", "Internal server error."),
   "VALIDATION_ERROR": StructuredErrorEntry(400, "Förfrågan innehåller ogiltiga uppgifter.", "Validation error."),
   "UNAUTHORIZED": StructuredErrorEntry(401, "Din session har gått ut. Logga in igen.", "Authentication required."),
+  "FORBIDDEN": StructuredErrorEntry(403, "Du har inte behörighet att utföra denna åtgärd.", "Insufficient permissions."),
+  "COMPANY_CONTEXT_MISSING": StructuredErrorEntry(
+    400, "Ingen aktiv företagskontext. Välj ett företag och försök igen.", "No active company context resolved for the request."
+  ),
   # Same-origin storage proxy (/storage): signed storage URLs served from the API's own host for agent sandboxes
   # that only reach the MCP host.
   "STORAGE_PROXY_UNSUPPORTED_PATH": StructuredErrorEntry(404, "Sökvägen stöds inte av lagringsproxyn.", "The storage proxy does not serve this path."),
@@ -72,13 +76,27 @@ def build_response(code: str, entry: StructuredErrorEntry, request_id: str | Non
 
 
 def error_response_from_code(
-  code: str, log: Logger | None = None, *, status: int | None = None, request_id: str | None = None, details: Any = None, reason: str | None = None
+  code: str,
+  log: Logger | None = None,
+  *,
+  status: int | None = None,
+  request_id: str | None = None,
+  details: Any = None,
+  reason: str | None = None,
+  message_sv: str | None = None,
+  message_en: str | None = None,
 ) -> JSONResponse:
-  """The envelope for a failure the route already knows (errorResponseFromCode)."""
+  """The envelope for a failure the route already knows (errorResponseFromCode). `message_sv`/`message_en` are a
+  sentence written for this failure, in place of the registry's."""
   entry = entry_for(code)
   http_status = status if status is not None else entry.http_status
   _log_at_level(log or structlog.get_logger(), http_status, code, reason or entry.message_en, request_id)
-  return build_response(code, StructuredErrorEntry(http_status, entry.message_sv, entry.message_en, entry.remediation, entry.retryable), request_id, details)
+  return build_response(
+    code,
+    StructuredErrorEntry(http_status, message_sv or entry.message_sv, message_en or entry.message_en, entry.remediation, entry.retryable),
+    request_id,
+    details,
+  )
 
 
 def error_response(error: BaseException, log: Logger | None = None, *, request_id: str | None = None, details: Any = None) -> JSONResponse:

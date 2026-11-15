@@ -59,7 +59,7 @@ src/app/api/assets/__tests__/dispose.test.ts,test,assets,4,112,todo,
 src/app/api/assets/__tests__/id.test.ts,test,assets,23,633,todo,
 src/app/api/assets/__tests__/opening-depreciation.test.ts,test,assets,9,220,todo,
 src/app/api/audit-trail/__tests__/audit-log.pg.test.ts,pg_test,platform,2,37,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 2/2
-src/app/api/audit-trail/__tests__/route.test.ts,test,platform,6,139,done,"services/api/src/api/tests/platform/test_audit_trail.py; cases 6/6; the 401 body is FastAPI's {detail} until withRouteContext/requireAuth (platform.api.03, auth) give Accounted's {error: Unauthorized}"
+src/app/api/audit-trail/__tests__/route.test.ts,test,platform,6,139,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 6/6 (the route runs through with_route_context: 401 {error: Unauthorized})
 src/app/api/auth/email-hook/__tests__/route.test.ts,test,auth,17,360,todo,
 src/app/api/auth/heartbeat/__tests__/route.test.ts,test,auth,8,217,todo,
 src/app/api/auth/password-reset/__tests__/route.test.ts,test,auth,5,101,todo,
@@ -1217,10 +1217,10 @@ src/lib/api/__tests__/content-disposition.test.ts,test,platform,14,114,done,serv
 src/lib/api/__tests__/idempotency.test.ts,test,platform,11,146,done,services/api/src/api/tests/platform/test_platform_idempotency.py; cases 11/11
 src/lib/api/__tests__/schemas-gron-teknik.test.ts,test,platform,11,126,todo,
 src/lib/api/__tests__/schemas.test.ts,test,platform,372,3577,todo,
-src/lib/api/__tests__/sparse-patch.test.ts,test,platform,28,274,todo,
-src/lib/api/__tests__/token-rate-limit.test.ts,test,platform,4,41,todo,
-src/lib/api/__tests__/validate.test.ts,test,platform,18,326,todo,
-src/lib/api/__tests__/with-route-context.test.ts,test,platform,14,250,todo,
+src/lib/api/__tests__/sparse-patch.test.ts,test,platform,28,274,done,services/api/src/api/tests/platform/test_sparse_patch.py; cases 28/28 (the in-process `undefined` case is a key with no value; it.each kept as one parametrized case each)
+src/lib/api/__tests__/token-rate-limit.test.ts,test,platform,4,41,done,services/api/src/api/tests/platform/test_token_rate_limit.py; cases 4/4
+src/lib/api/__tests__/validate.test.ts,test,platform,18,326,done,services/api/src/api/tests/platform/test_validate.py; cases 18/18; the getErrorMessage pass-through half of 'surfaces the actionable Swedish sentence' is a skipped test until platform.api.04 ports getErrorMessage
+src/lib/api/__tests__/with-route-context.test.ts,test,platform,14,250,done,"services/api/src/api/tests/platform/test_with_route_context.py; cases 14/14 (getActiveCompanyId, requireWritePermission, isCompanyAdmin, companyAdminRequiredResponse and withSIEPeriodRead are recorders over their PortStubs)"
 src/lib/api/v1/__tests__/actor-attribution.test.ts,test,public_api,4,154,todo,
 src/lib/api/v1/__tests__/discovery-base-url.test.ts,test,public_api,7,58,todo,
 src/lib/api/v1/__tests__/expand.test.ts,test,public_api,8,59,todo,

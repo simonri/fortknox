@@ -1238,13 +1238,13 @@ db_objects,table:woocommerce_connections,done,"services/api/src/api/models/websh
 db_objects,table:zettle_connections,done,"services/api/src/api/models/webshops.py, checked by test_models.py"
 tests,tests/pg/behandlingshistorik-audit-triggers.pg.test.ts,done,"services/api/src/api/tests/integrity/test_pg_behandlingshistorik_audit_triggers.py; cases 8/8; the app_releases case keeps its immutability checks and drops the RLS read/insert ones (no RLS, PLAN 4.1 step 4)"
 files,src/lib/money.ts,todo,"partial: roundOre (round_ore), ORE_ROUNDING_ACCOUNT, ORE_ROUNDING_SETTLEMENT_MAX in services/api/src/api/money.py with Node parity (tests/parity/platform/); the rest goes with platform.api.06"
-files,src/app/api/audit-trail/route.ts,done,services/api/src/api/audit/endpoints.py (GET /audit-trail); company context and getAuditLog are tenancy/bookkeeping stubs
+files,src/app/api/audit-trail/route.ts,done,services/api/src/api/audit/endpoints.py (GET /audit-trail under with_route_context); active company and getAuditLog are tenancy/bookkeeping stubs
 files,src/app/api/health/route.ts,done,"services/api/src/api/common/endpoints.py (GET /health, 5 s cache, single flight); the Supabase-config branch has no counterpart"
 files,src/app/api/idempotency/cleanup/cron/route.ts,replaced,"Dramatiq actor idempotency.cleanup in services/api/src/api/idempotency/jobs.py (30 * * * * UTC), PLAN 4.5"
 files,src/app/api/log/route.ts,done,services/api/src/api/common/endpoints.py (POST /log); per-/24 30/min limit as a rule in services/api/src/api/rate_limit.py
 files,src/app/api/storage/[...path]/route.ts,done,services/api/src/api/storage/endpoints.py (GET/HEAD/PUT/OPTIONS /storage/{path}); path resolution helpers are bookkeeping stubs
 files,src/app/api/version/route.ts,done,"services/api/src/api/common/endpoints.py (GET /version, FORTKNOX_RELEASE); recordAppRelease is a reports stub"
-files,src/instrumentation-client.ts,done,apps/web/src/lib/analytics/instrumentation-client.ts (initAnalytics); calling it at boot is web_shell's
+files,src/instrumentation-client.ts,done,apps/web/src/lib/analytics/instrumentation-client.ts (initAnalytics); called at module load in apps/web/src/router.tsx; /rl proxied by the Vite dev server; production /rl is a web_shell FOLLOWUP
 files,src/instrumentation.ts,done,"services/api/src/api/common/analytics/request_errors.py (PostHogRequestErrorMiddleware, wired in app.py); register() was a no-op"
 files,src/lib/ai/config.ts,done,services/api/src/api/ai/config.py (OpenRouter replaces Bedrock/Anthropic; legacy BEDROCK_* vars dropped)
 files,src/lib/ai/index.ts,done,services/api/src/api/ai/__init__.py (get_ai_service)
@@ -1268,7 +1268,7 @@ files,src/lib/api/idempotency.ts,done,"services/api/src/api/idempotency/service.
 files,src/lib/api/ip.ts,done,services/api/src/api/common/ip.py
 files,src/lib/api/private-no-store.ts,done,services/api/src/api/common/http.py
 files,src/app/api/audit-trail/__tests__/audit-log.pg.test.ts,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 2/2
-files,src/app/api/audit-trail/__tests__/route.test.ts,done,"services/api/src/api/tests/platform/test_audit_trail.py; cases 6/6; the 401 body is FastAPI's {detail} until withRouteContext/requireAuth (platform.api.03, auth) give Accounted's {error: Unauthorized}"
+files,src/app/api/audit-trail/__tests__/route.test.ts,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 6/6 (the route runs through with_route_context: 401 {error: Unauthorized})
 files,src/app/api/health/__tests__/route.test.ts,done,services/api/src/api/tests/platform/test_platform_probes.py; cases 3/3
 files,src/app/api/storage/__tests__/route.test.ts,done,"services/api/src/api/tests/platform/test_storage_proxy.py; cases 17/17; path resolution, mime check, key decode and body cap via test doubles until bookkeeping ports storage-proxy.ts (the upstream URL shape is the double's)"
 files,src/lib/ai/__tests__/anthropic-family.test.ts,done,services/api/src/api/tests/platform/test_ai_openrouter_service.py; cases 20/20 (request shapes as OpenRouter chat-completions literals)
@@ -1286,17 +1286,17 @@ files,src/lib/api/__tests__/content-disposition.test.ts,done,services/api/src/ap
 files,src/lib/api/__tests__/idempotency.test.ts,done,services/api/src/api/tests/platform/test_platform_idempotency.py; cases 11/11
 files,src/lib/api/__tests__/schemas-gron-teknik.test.ts,todo,subject src/lib/api/schemas.ts is chunk platform.api.02: port these cases with it
 files,src/lib/api/__tests__/schemas.test.ts,todo,subject src/lib/api/schemas.ts is chunk platform.api.02: port these cases with it
-files,src/lib/api/__tests__/sparse-patch.test.ts,todo,subject src/lib/api/sparse-patch.ts is chunk platform.api.03: port these cases with it
-files,src/lib/api/__tests__/token-rate-limit.test.ts,todo,subject src/lib/api/token-rate-limit.ts is chunk platform.api.03: port these cases with it
-files,src/lib/api/__tests__/validate.test.ts,todo,subject src/lib/api/validate.ts is chunk platform.api.03: port these cases with it (validateQuery's 400 shape is already in api/common/validate.py)
-files,src/lib/api/__tests__/with-route-context.test.ts,todo,subject src/lib/api/with-route-context.ts is chunk platform.api.03: port these cases with it
+files,src/lib/api/__tests__/sparse-patch.test.ts,done,services/api/src/api/tests/platform/test_sparse_patch.py; cases 28/28 (the in-process `undefined` case is a key with no value; it.each kept as one parametrized case each)
+files,src/lib/api/__tests__/token-rate-limit.test.ts,done,services/api/src/api/tests/platform/test_token_rate_limit.py; cases 4/4
+files,src/lib/api/__tests__/validate.test.ts,done,services/api/src/api/tests/platform/test_validate.py; cases 18/18; the getErrorMessage pass-through half of 'surfaces the actionable Swedish sentence' is a skipped test until platform.api.04 ports getErrorMessage
+files,src/lib/api/__tests__/with-route-context.test.ts,done,"services/api/src/api/tests/platform/test_with_route_context.py; cases 14/14 (getActiveCompanyId, requireWritePermission, isCompanyAdmin, companyAdminRequiredResponse and withSIEPeriodRead are recorders over their PortStubs)"
 files,src/lib/api/schemas.ts,todo,partial: AuditTrailQuerySchema in services/api/src/api/audit/schemas.py (ported early by platform.api.01); the rest goes with platform.api.02
-files,src/lib/api/validate.ts,todo,partial: validateQuery in services/api/src/api/common/validate.py (ported early by platform.api.01); the rest goes with platform.api.03
+files,src/lib/api/validate.ts,done,"services/api/src/api/common/validate.py: validate_body, validate_json, validate_query with Zod issue codes (ported early by platform.api.01)"
 files,src/lib/env/public-flags.ts,todo,partial: isSelfHosted as settings.is_self_hosted() (FORTKNOX_SELF_HOSTED) and apps/web/src/lib/analytics/enabled.ts (ported early by platform.api.01); the rest goes with platform.api.03
-files,src/lib/errors/structured-errors.ts,todo,"partial: INTERNAL_ERROR, UNKNOWN_ERROR, VALIDATION_ERROR, UNAUTHORIZED and STORAGE_PROXY_* in services/api/src/api/common/errors.py (ported early by platform.api.01); the rest goes with platform.api.05"
+files,src/lib/errors/structured-errors.ts,todo,"partial: INTERNAL_ERROR, UNKNOWN_ERROR, VALIDATION_ERROR, UNAUTHORIZED, FORBIDDEN, COMPANY_CONTEXT_MISSING and STORAGE_PROXY_* in services/api/src/api/common/errors.py (ported early by platform.api.01); the rest goes with platform.api.05"
 files,src/lib/errors/get-structured-error.ts,todo,"partial: errorResponseFromCode, buildResponse and errorResponse's INTERNAL_ERROR fallback in services/api/src/api/common/errors.py (ported early by platform.api.01); the dispatch goes with platform.api.04"
 tests,src/app/api/audit-trail/__tests__/audit-log.pg.test.ts,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 2/2
-tests,src/app/api/audit-trail/__tests__/route.test.ts,done,"services/api/src/api/tests/platform/test_audit_trail.py; cases 6/6; the 401 body is FastAPI's {detail} until withRouteContext/requireAuth (platform.api.03, auth) give Accounted's {error: Unauthorized}"
+tests,src/app/api/audit-trail/__tests__/route.test.ts,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 6/6 (the route runs through with_route_context: 401 {error: Unauthorized})
 tests,src/app/api/health/__tests__/route.test.ts,done,services/api/src/api/tests/platform/test_platform_probes.py; cases 3/3
 tests,src/app/api/storage/__tests__/route.test.ts,done,"services/api/src/api/tests/platform/test_storage_proxy.py; cases 17/17; path resolution, mime check, key decode and body cap via test doubles until bookkeeping ports storage-proxy.ts (the upstream URL shape is the double's)"
 tests,src/lib/ai/__tests__/anthropic-family.test.ts,done,services/api/src/api/tests/platform/test_ai_openrouter_service.py; cases 20/20
@@ -1323,3 +1323,11 @@ npm_deps,@ai-sdk/openai-compatible,replaced,services/api/src/api/ai/service.py (
 npm_deps,@anthropic-ai/bedrock-sdk,replaced,services/api/src/api/ai (OpenRouter anthropic/* models)
 npm_deps,posthog-js,done,apps/web (posthog-js)
 npm_deps,posthog-node,replaced,services/api (posthog python) in api/common/analytics/posthog_server.py
+tests,src/lib/api/__tests__/token-rate-limit.test.ts,done,services/api/src/api/tests/platform/test_token_rate_limit.py; cases 4/4
+tests,src/lib/api/__tests__/sparse-patch.test.ts,done,services/api/src/api/tests/platform/test_sparse_patch.py; cases 28/28 (the in-process `undefined` case is a key with no value; it.each kept as one parametrized case each)
+tests,src/lib/api/__tests__/validate.test.ts,done,services/api/src/api/tests/platform/test_validate.py; cases 18/18; the getErrorMessage pass-through half of 'surfaces the actionable Swedish sentence' is a skipped test until platform.api.04 ports getErrorMessage
+tests,src/lib/api/__tests__/with-route-context.test.ts,done,"services/api/src/api/tests/platform/test_with_route_context.py; cases 14/14 (getActiveCompanyId, requireWritePermission, isCompanyAdmin, companyAdminRequiredResponse and withSIEPeriodRead are recorders over their PortStubs)"
+files,src/lib/api/token-rate-limit.ts,done,services/api/src/api/common/token_rate_limit.py (ported early by platform.api.01)
+files,src/lib/api/sparse-patch.ts,done,services/api/src/api/common/sparse_patch.py on the Zod layer services/api/src/api/common/zod.py (ported early by platform.api.01)
+files,src/lib/api/with-route-context.ts,done,"services/api/src/api/common/route_context.py with_route_context (ported early by platform.api.01); auth via the request_user dependency, active company / write / admin guards / SIE lease are tenancy, auth and import_export stubs; requireAuth's MFA step-up is auth's (FOLLOWUPS)"
+files,src/lib/observability/timing-headers.ts,todo,partial: shouldExposeTimingHeaders as api.common.route_context.should_expose_timing_headers (FORTKNOX_EXPOSE_TIMING_HEADERS) (ported early by platform.api.01); the auth proxy headers go with platform.api.06

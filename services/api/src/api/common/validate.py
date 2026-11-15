@@ -1,38 +1,87 @@
-"""Query validation with the TS 400 shape (early part of lib/api/validate.ts: validateQuery; the rest arrives with
-platform.api.03).
+"""Request validation with Accounted's 400 shapes (port of lib/api/validate.ts, ported early by platform.api.01).
 
-    400 {"error": "Invalid query parameters", "type": "validation_error", "errors": [{field, message, code}]}
+    body:  400 {"error": "Valideringsfel: <field>: <message>. ...", "type": "validation_error", "errors": [...]}
+    JSON:  400 {"error": "Invalid JSON in request body", "type": "validation_error"}
+    query: 400 {"error": "Invalid query parameters", "type": "validation_error", "errors": [{field, message, code}]}
+
+`errors[]` carries Zod's issue codes (api.common.zod), which clients branch on. The 'Valideringsfel' lead-in of the
+body summary is load-bearing: getErrorMessage() recognizes it as an already-Swedish user message and passes it
+through, so a client that forwards `body.error` alone still shows the field message.
 """
 
+import json
 from typing import Any
 
-import structlog
+from fastapi import Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ValidationError
 from starlette.datastructures import QueryParams
 
+from api.common.zod import ZodIssue, ZodValidationError, parse
 from api.logging import Logger
 
-log: Logger = structlog.get_logger()
+# How many field issues the human-readable `error` summary names before truncating.
+SUMMARY_ISSUE_LIMIT = 3
 
 
-class QueryValidationFailed(Exception):
+class ValidationFailed(Exception):
+  """A request failed validation; `response` is the 400 to return."""
+
   def __init__(self, response: JSONResponse) -> None:
-    super().__init__("Invalid query parameters")
+    super().__init__("validation failed")
     self.response = response
 
 
-def _issues(error: ValidationError) -> list[dict[str, Any]]:
-  return [{"field": ".".join(str(part) for part in issue["loc"]), "message": issue["msg"], "code": issue["type"]} for issue in error.errors()]
+QueryValidationFailed = ValidationFailed
 
 
-def validate_query[M: BaseModel](params: QueryParams, model: type[M], *, operation: str | None = None) -> M:
-  """Object.fromEntries(searchParams): the last value of a repeated key wins. Raises QueryValidationFailed carrying
-  the 400 response."""
+def _errors(issues: list[ZodIssue]) -> list[dict[str, Any]]:
+  return [{"field": ".".join(str(p) for p in i.path), "message": i.message, "code": i.code} for i in issues]
+
+
+def summarize_issues(errors: list[dict[str, Any]]) -> str:
+  shown = [text for text in ((f"{e['field']}: {e['message']}" if e["field"] else e["message"]) for e in errors[:SUMMARY_ISSUE_LIMIT]) if text.strip()]
+  if not shown:
+    return "Valideringsfel: kontrollera fälten och försök igen."
+  hidden = len(errors) - SUMMARY_ISSUE_LIMIT
+  more = f" (+{hidden} till)" if hidden > 0 else ""
+  return f"Valideringsfel: {'. '.join(shown)}{more}"
+
+
+def _log_issues(log: Logger | None, operation: str | None, kind: str, issues: list[dict[str, Any]] | str) -> None:
+  if log is None:
+    return
+  if isinstance(issues, str):
+    log.warning("validation failed", operation=operation, kind=kind, reason=issues)
+  else:
+    log.warning("validation failed", operation=operation, kind=kind, issueCount=len(issues), issues=issues)
+
+
+def validate_json[T](raw: Any, schema: type[T] | Any, *, log: Logger | None = None, operation: str | None = None) -> T:
+  """validateBody's second half, for a body already parsed: the validated value, or ValidationFailed."""
+  try:
+    return parse(schema, raw)
+  except ZodValidationError as e:
+    errors = _errors(e.issues)
+    _log_issues(log, operation, "body", errors)
+    raise ValidationFailed(JSONResponse({"error": summarize_issues(errors), "type": "validation_error", "errors": errors}, status_code=400)) from e
+
+
+async def validate_body[T](request: Request, schema: type[T] | Any, *, log: Logger | None = None, operation: str | None = None) -> T:
+  """validateBody(request, schema): the validated body, or ValidationFailed carrying the 400."""
+  try:
+    body = json.loads(await request.body())
+  except ValueError as e:
+    _log_issues(log, operation, "json", "Invalid JSON in request body")
+    raise ValidationFailed(JSONResponse({"error": "Invalid JSON in request body", "type": "validation_error"}, status_code=400)) from e
+  return validate_json(body, schema, log=log, operation=operation)
+
+
+def validate_query[T](params: QueryParams, schema: type[T] | Any, *, log: Logger | None = None, operation: str | None = None) -> T:
+  """validateQuery: Object.fromEntries(searchParams), so the last value of a repeated key wins."""
   raw = dict(params.items())
   try:
-    return model.model_validate(raw)
-  except ValidationError as e:
-    errors = _issues(e)
-    log.warning("query validation failed", operation=operation, issueCount=len(errors), fields=[err["field"] for err in errors])
-    raise QueryValidationFailed(JSONResponse({"error": "Invalid query parameters", "type": "validation_error", "errors": errors}, status_code=400)) from e
+    return parse(schema, raw)
+  except ZodValidationError as e:
+    errors = _errors(e.issues)
+    _log_issues(log, operation, "query", errors)
+    raise ValidationFailed(JSONResponse({"error": "Invalid query parameters", "type": "validation_error", "errors": errors}, status_code=400)) from e

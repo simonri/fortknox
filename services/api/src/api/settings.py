@@ -33,6 +33,9 @@ class Settings(BaseSettings):
   # The deployed commit; empty outside a deploy.
   RELEASE: str = ""
   LOG_LEVEL: str = "DEBUG"
+  # "true" puts the per-phase Server-Timing header on responses in production too (Accounted's
+  # EXPOSE_TIMING_HEADERS, lib/observability/timing-headers.ts); outside production it is always on.
+  EXPOSE_TIMING_HEADERS: str = ""
 
   CORS_ORIGINS: list[str] = Field(
     default=[

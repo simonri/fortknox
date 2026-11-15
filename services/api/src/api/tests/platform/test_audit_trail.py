@@ -1,7 +1,8 @@
 """Ports of src/app/api/audit-trail/__tests__/route.test.ts and audit-log.pg.test.ts.
 
-The route test mocked the auth/company context and the audit service; here the request runs through the real auth
-dependency (overridden as the test user) and the tenancy and bookkeeping stubs are replaced per test.
+The route test mocked the auth/company context and the audit service; here the request runs through
+with_route_context with its auth dependency overridden as the test user, and the tenancy and bookkeeping stubs are
+replaced per test.
 """
 
 from typing import Any
@@ -10,8 +11,9 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 from api.audit import endpoints
-from api.auth.dependencies import verify_token
 from api.bookkeeping.service import AuditLogFilters
+from api.common.route_context import request_user
+from api.companies import service as companies_service
 from api.tests.fixtures.pg import insert_user, refused
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -36,10 +38,10 @@ class FakeAudit:
 def audit(monkeypatch: pytest.MonkeyPatch) -> FakeAudit:
   fake = FakeAudit()
 
-  async def require_company_id(session: AsyncSession, user_id: UUID) -> UUID:
+  async def get_active_company_id(session: AsyncSession, user_id: UUID) -> UUID:
     return COMPANY
 
-  monkeypatch.setattr(endpoints, "require_company_id", require_company_id)
+  monkeypatch.setattr(companies_service, "get_active_company_id", get_active_company_id)
   monkeypatch.setattr(endpoints, "get_audit_log", fake)
   return fake
 
@@ -47,13 +49,14 @@ def audit(monkeypatch: pytest.MonkeyPatch) -> FakeAudit:
 class TestGetAuditTrail:
   @pytest.mark.asyncio
   async def test_returns_401_when_not_authenticated(self, app: FastAPI, audit: FakeAudit) -> None:
-    override = app.dependency_overrides.pop(verify_token)
+    override = app.dependency_overrides.pop(request_user)
     try:
       async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as anonymous:
         response = await anonymous.get("/audit-trail")
     finally:
-      app.dependency_overrides[verify_token] = override
+      app.dependency_overrides[request_user] = override
     assert response.status_code == 401
+    assert response.json() == {"error": "Unauthorized"}
     assert audit.calls == []
 
   @pytest.mark.asyncio
