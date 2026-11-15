@@ -11,7 +11,7 @@ from uuid import UUID
 import pytest
 import pytest_asyncio
 from api.agent import service as agent_service
-from api.common.db.context import current_db_context
+from api.common.db.context import DBContext, current_db_context
 from api.rate_limit import inbox
 from api.rate_limit.agent import AgentLimitResult, agent_rate_limit_response_body, check_agent_rate_limit
 from api.rate_limit.inbox import check_inbox_upload_rate_limit
@@ -96,6 +96,11 @@ def own_sessions(session: AsyncSession) -> Any:
   return async_sessionmaker(bind=session.bind, expire_on_commit=False, join_transaction_mode="create_savepoint")
 
 
+def caller_ctx(session: AsyncSession) -> DBContext:
+  """The request session's context (as_user's user), which the quota's own session must be handed."""
+  return current_db_context(session) or DBContext()
+
+
 async def counts(session: AsyncSession, company_id: UUID) -> dict[str, int]:
   rows = await session.execute(text("SELECT window_kind, count FROM inbox_rate_counters WHERE company_id = :c"), {"c": company_id})
   return {row[0]: row[1] for row in rows}
@@ -105,7 +110,7 @@ class TestCheckInboxUploadRateLimit:
   @pytest.mark.asyncio
   async def test_returns_ok_true_when_the_quota_says_ok(self, session: AsyncSession, company: tuple[UUID, UUID]) -> None:
     _, company_id = company
-    result = await check_inbox_upload_rate_limit(own_sessions(session), company_id)
+    result = await check_inbox_upload_rate_limit(own_sessions(session), company_id, ctx=DBContext())
     assert result.ok is True
     assert result.scope is None
     assert await counts(session, company_id) == {"minute": 1, "day": 1}
@@ -116,7 +121,7 @@ class TestCheckInboxUploadRateLimit:
   ) -> None:
     _, company_id = company
     await fill_window(session, company_id, "minute", 30)
-    result = await check_inbox_upload_rate_limit(own_sessions(session), company_id)
+    result = await check_inbox_upload_rate_limit(own_sessions(session), company_id, ctx=DBContext())
     assert (result.ok, result.scope, result.retry_after_sec) == (False, "minute", 60)
     # The refused attempt is not counted.
     assert await counts(session, company_id) == {"minute": 30}
@@ -125,7 +130,7 @@ class TestCheckInboxUploadRateLimit:
   async def test_returns_ok_false_with_day_scope_when_the_day_window_is_hit(self, session: AsyncSession, company: tuple[UUID, UUID]) -> None:
     _, company_id = company
     await fill_window(session, company_id, "day", 500)
-    result = await check_inbox_upload_rate_limit(own_sessions(session), company_id)
+    result = await check_inbox_upload_rate_limit(own_sessions(session), company_id, ctx=DBContext())
     assert (result.ok, result.scope, result.retry_after_sec) == (False, "day", 3600)
     assert await counts(session, company_id) == {"minute": 0, "day": 500}
 
@@ -135,23 +140,23 @@ class TestCheckInboxUploadRateLimit:
     _, company_id = company
     stranger = await insert_user(session)
     async with as_user(session, stranger):
-      result = await check_inbox_upload_rate_limit(own_sessions(session), company_id, current_db_context(session))
+      result = await check_inbox_upload_rate_limit(own_sessions(session), company_id, ctx=caller_ctx(session))
     assert result.ok is True
     assert await counts(session, company_id) == {}
     with pytest.raises(inbox.QuotaUnauthorizedError):
       async with as_user(session, stranger):
-        await inbox.check_and_increment_inbox_quota(own_sessions(session), company_id, 30, 500, current_db_context(session))
+        await inbox.check_and_increment_inbox_quota(own_sessions(session), company_id, 30, 500, ctx=caller_ctx(session))
 
   @pytest.mark.asyncio
   async def test_passes_the_configured_minute_and_day_caps_to_the_quota(self, monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[tuple[Any, ...]] = []
 
-    async def check_and_increment_inbox_quota(sessionmaker: Any, company_id: Any, minute_max: int, day_max: int, ctx: Any = None) -> dict[str, Any]:
+    async def check_and_increment_inbox_quota(sessionmaker: Any, company_id: Any, minute_max: int, day_max: int, *, ctx: Any) -> dict[str, Any]:
       calls.append((company_id, minute_max, day_max))
       return {"ok": True}
 
     monkeypatch.setattr(inbox, "check_and_increment_inbox_quota", check_and_increment_inbox_quota)
-    await check_inbox_upload_rate_limit(None, "company-xyz")  # type: ignore[arg-type]
+    await check_inbox_upload_rate_limit(None, "company-xyz", ctx=DBContext())  # type: ignore[arg-type]
     assert calls == [("company-xyz", 30, 500)]
 
   @pytest.mark.asyncio
@@ -159,7 +164,7 @@ class TestCheckInboxUploadRateLimit:
     user_id, company_id = company
     await session.execute(text("INSERT INTO company_members (company_id, user_id, role) VALUES (:c, :u, 'owner')"), {"c": company_id, "u": user_id})
     async with as_user(session, user_id, company_id):
-      assert (await check_inbox_upload_rate_limit(own_sessions(session), company_id, current_db_context(session))).ok is True
+      assert (await check_inbox_upload_rate_limit(own_sessions(session), company_id, ctx=caller_ctx(session))).ok is True
     assert await counts(session, company_id) == {"minute": 1, "day": 1}
 
   @pytest.mark.asyncio
@@ -183,12 +188,12 @@ class TestCheckInboxUploadRateLimit:
         own.commit = commit  # type: ignore[method-assign]
         return own
 
-    assert (await check_inbox_upload_rate_limit(Recording(), company_id)).ok is True  # type: ignore[arg-type]
+    assert (await check_inbox_upload_rate_limit(Recording(), company_id, ctx=DBContext())).ok is True  # type: ignore[arg-type]
     assert commits == [True]
     await session.execute(text("UPDATE inbox_rate_counters SET count = 30 WHERE company_id = :c AND window_kind = 'minute'"), {"c": company_id})
-    assert (await check_inbox_upload_rate_limit(Recording(), company_id)).scope == "minute"  # type: ignore[arg-type]
+    assert (await check_inbox_upload_rate_limit(Recording(), company_id, ctx=DBContext())).scope == "minute"  # type: ignore[arg-type]
     assert commits == [True, True]
     stranger = await insert_user(session)
     async with as_user(session, stranger):
-      assert (await check_inbox_upload_rate_limit(Recording(), company_id, current_db_context(session))).ok is True  # type: ignore[arg-type]
+      assert (await check_inbox_upload_rate_limit(Recording(), company_id, ctx=caller_ctx(session))).ok is True  # type: ignore[arg-type]
     assert commits == [True, True]

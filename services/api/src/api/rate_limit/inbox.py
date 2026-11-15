@@ -58,7 +58,7 @@ _UNBUMP = text("""
 
 
 async def check_and_increment_inbox_quota(
-  sessionmaker: AsyncSessionMaker, company_id: UUID, minute_max: int, day_max: int, ctx: DBContext | None = None
+  sessionmaker: AsyncSessionMaker, company_id: UUID, minute_max: int, day_max: int, *, ctx: DBContext
 ) -> dict[str, Any]:
   """Atomic per-company minute and day quota. A caller with a user in its context must be a member of the company
   (42501 otherwise); one without (the inbound mail and WhatsApp paths, Accounted's service role) is trusted.
@@ -71,12 +71,12 @@ async def check_and_increment_inbox_quota(
   2026-11-15). A route that calls it with no signed-in user (the inbound mail and WhatsApp webhooks) does so as that
   trusted server path, as Accounted's service client did; the route decides who may reach it.
 
-  Runs in a session of its own from `sessionmaker` and commits there (the RPC's own transaction); `ctx` is the
-  caller's context (its user), which the membership check reads. Without one the session takes the ambient
-  `db_context`, as any session does."""
+  Runs in a session of its own from `sessionmaker` and commits there (the RPC's own transaction). `ctx` is the
+  caller's context, which the membership check reads; it is required because the fresh session does not carry the
+  request's user (Accounted's user-scoped client always did): a signed-in route passes the request session's
+  context, and only the trusted server paths (the webhooks) pass an empty `DBContext()`."""
   async with sessionmaker() as session:
-    if ctx is not None:
-      await set_session_context(session, ctx)
+    await set_session_context(session, ctx)
     result = await _check_and_increment(session, company_id, minute_max, day_max)
     await session.commit()
     return result
@@ -114,9 +114,9 @@ async def _check_and_increment(session: AsyncSession, company_id: UUID, minute_m
   return {"ok": True}
 
 
-async def check_inbox_upload_rate_limit(sessionmaker: AsyncSessionMaker, company_id: UUID, ctx: DBContext | None = None) -> InboxLimitResult:
+async def check_inbox_upload_rate_limit(sessionmaker: AsyncSessionMaker, company_id: UUID, *, ctx: DBContext) -> InboxLimitResult:
   try:
-    data = await check_and_increment_inbox_quota(sessionmaker, company_id, MINUTE_MAX, DAY_MAX, ctx)
+    data = await check_and_increment_inbox_quota(sessionmaker, company_id, MINUTE_MAX, DAY_MAX, ctx=ctx)
   except Exception as error:
     # Fail open on infra error: better to accept an upload than to 500 a real user because Postgres blipped.
     log.error(  # noqa: TRY400 - the TS console.error, no traceback
