@@ -286,3 +286,15 @@ class TestRegressionExplicitNullDetails:
     assert "details" not in envelope(error_response(Exception("boom"), LOG))["error"]
     assert envelope(error_response_from_code("NOT_FOUND", LOG, details=None))["error"]["details"] is None
     assert "details" not in envelope(error_response_from_code("NOT_FOUND", LOG))["error"]
+
+
+class TestRegressionPrototypeKeys:
+  # Deliberate deviation (DECISIONS 2026-11-15): the TS's `code in REGISTRY` on a plain object
+  # answers Object.prototype keys; the dict lookup does not.
+  @pytest.mark.parametrize("code", ["toString", "constructor", "__proto__", "hasOwnProperty", "valueOf"])
+  def test_object_prototype_keys_are_not_registered_codes(self, code: str) -> None:
+    from api.common.structured_errors import has_error_entry
+
+    assert code not in list_error_codes()
+    assert has_error_entry(code) is False
+    assert get_error_entry(code) is None
