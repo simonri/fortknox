@@ -257,10 +257,10 @@ async def invite_member(request: Request, ctx: RouteContext) -> Response:
         already = provision_error.code == "email_exists" or _ALREADY_REGISTERED.search(provision_error.message) is not None
         if not already:
           ctx.log.error("invitee auth provisioning failed", error=provision_error.message, to=mask_email(invite_email))
-          return JSONResponse(
-            {"error": get_error_message({"message": provision_error.message, "code": provision_error.code}, context="auth", status_code=502)},
-            status_code=502,
-          )
+          # As GoTrue's AuthApiError: an Error carrying the code.
+          error = Exception(provision_error.message)
+          error.code = provision_error.code  # type: ignore[attr-defined]
+          return JSONResponse({"error": get_error_message(error, context="auth", status_code=502)}, status_code=502)
       else:
         user_provisioned = True
 
