@@ -109,7 +109,7 @@ The document does not enforce anything. These do:
 
 - **Exhaustiveness** at `LEGAL_FORMS`: in Accounted a widened union did not compile until the profile existed (in Fortknox, see the port note on the registry above).
 - **Ratchet `literalLegalForm`** (Accounted: `scripts/checks/literal-legal-form.mjs`, run by `scripts/checks/no-new-antipatterns.mjs`, baseline in `antipatterns-baseline.json`; Fortknox: to be ported by the tooling module into `scripts/check.sh`): counts form-code string literals in comparisons, ternaries, defaults and single-string tags in non-test application code (Accounted scanned `src/lib/`, `src/app/`, `src/components/`, `src/extensions/`; the tooling module sets the Fortknox scope when it ports the check into `scripts/check.sh`), excluding tests and the forms package. Baseline is the count at implementation time (69 comparisons in Accounted, tags counted separately). It may only go down. The check fails on an increase.
-- **Ratchet on inline BAS literals in new files**, per-file like `providerHosts`: grandfathers the files that carry them today, fails a new file that introduces one outside the chart data.
+- **Ratchet on inline BAS literals in new files**, per-file like `providerHosts`: grandfathers the files that carry them today (176 in Accounted), fails a new file that introduces one outside the chart data.
 - **Real-Postgres test per form** (Accounted: `<form>-entity-type.pg.test.ts`): CHECK accepts the value, the three create services accept it, and the seeded chart contains the profile's equity accounts.
 - **This rule file**: `.claude/rules/legal-forms.md` loads for agents touching the affected paths and points here.
 

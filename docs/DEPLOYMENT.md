@@ -22,14 +22,21 @@ Two habits carry over from Accounted's guide:
 - Keep the VPS `.env` readable only by the deploy user (`chmod 600 .env`): it holds the database password, the credential encryption key and vendor secrets.
 - To roll back or hold a version, deploy a specific commit's images (`TAG=<sha>`); `latest` only moves after a deploy passed its health check.
 
+Accounted's kit also hardened its containers. Only the non-root user is carried (`USER appuser` in `services/api/Dockerfile`, `USER node` in `apps/web/Dockerfile`). The rest is not in Fortknox yet and is deferred to the tooling module, which owns the Dockerfiles, `docker-compose.prod.yml` and `deploy.yml` (`docs/port/FOLLOWUPS.md`, tooling):
+
+- **Base images pinned by digest.** Accounted pinned `node:22-alpine@sha256:...` and `alpine:3.24@sha256:...` in source and bumped the digests by hand when upstream shipped security updates. Fortknox's `FROM python:3.12-slim-bookworm` and `FROM node:26-slim` float.
+- **Least-privilege containers.** Accounted ran the app and the cron sidecar with `cap_drop: [ALL]`, `read_only: true` (writable `tmpfs` and volumes only where needed) and `security_opt: [no-new-privileges:true]`. `docker-compose.prod.yml` sets none of these on `api`, `worker` or `web`.
+- **No public host port.** Accounted bound the app to `127.0.0.1` so only the reverse proxy reached it. Fortknox's `api` and `web` publish no host ports and are reached only through Traefik on the shared network, which keeps the same property.
+- **Pin a deployed image by digest.** Accounted advised pinning `IMAGE_TAG` to a commit SHA or, for full integrity, to `<sha>@sha256:<digest>`. Fortknox's `TAG=<sha>` (above) covers the commit pin; a digest pin is part of the same follow-up.
+
 ## What replaced Accounted's self-hosting kit
 
 Accounted shipped a single Next.js image run against a Supabase project, with a supercronic sidecar calling cron routes over HTTP and an optional Caddy overlay. None of that applies to Fortknox:
 
 | Accounted | Fortknox |
 |---|---|
-| `docker/Dockerfile`, `docker/docker-entrypoint.sh` (`NEXT_PUBLIC_*` placeholders substituted into the bundle at start, read-only root, `next_runtime` volume) | `services/api/Dockerfile` and `apps/web/Dockerfile`; the web bundle reads its public settings at build time (`apps/web/vite.config.ts` `PUBLIC_ENV`) |
-| `docker/cron.Dockerfile`, `docker/crontab.self-hosted` (generated from `vercel.json`, `Authorization: Bearer $CRON_SECRET`) | the worker's scheduler; crons are in-process actors, so there is no `CRON_SECRET` and no cron HTTP surface |
+| `docker/Dockerfile`, `docker/docker-entrypoint.sh` (`NEXT_PUBLIC_*` placeholders substituted into the bundle at start, read-only root, `next_runtime` volume) | `services/api/Dockerfile` and `apps/web/Dockerfile`; the web bundle reads its public settings at build time (`apps/web/vite.config.ts` `PUBLIC_ENV`). Non-root user carried; digest-pinned base, read-only root and `cap_drop: ALL` not yet (see above) |
+| `docker/cron.Dockerfile`, `docker/crontab.self-hosted` (generated from `vercel.json`, `Authorization: Bearer $CRON_SECRET`; digest-pinned Alpine, checksum-verified supercronic, `nobody` user) | the worker's scheduler; crons are in-process actors, so there is no `CRON_SECRET`, no cron HTTP surface and no sidecar image. The worker runs from the API image, so it inherits that image's hardening and its gaps |
 | `docker/compose.caddy.yml`, `docker/Caddyfile` | Traefik on the VPS |
 | `docker/compose.build.yml`, `docker/compose.resources.yml` (Synology/Container Manager compatibility, CPU cap) | images built in CI by `deploy.yml`; one compose file, no overlays |
 | `docker/.env.example`, `docker/setup.sh` (Supabase prompts) | the two `.env.example` files and Infisical |
