@@ -1,5 +1,5 @@
 event,module,status,notes
-account.deleted,events,todo,
+account.deleted,events,done,services/api/src/api/events/types.py payload model; emitted by its owner module
 agent.feedback,agent,todo,
 agi.generated,salary,todo,
 agi.submitted,salary,todo,
@@ -43,9 +43,9 @@ mcp.tool_called,mcp,todo,
 mcp.tools_list_called,mcp,todo,
 mcp.workflow_completed,mcp,todo,
 mcp.workflow_started,mcp,todo,
-period.locked,events,todo,
-period.unlocked,events,todo,
-period.year_closed,events,todo,
+period.locked,events,done,services/api/src/api/events/types.py payload model; emitted by its owner module
+period.unlocked,events,done,services/api/src/api/events/types.py payload model; emitted by its owner module
+period.year_closed,events,done,services/api/src/api/events/types.py payload model; emitted by its owner module
 receipt.confirmed,documents,todo,
 receipt.extracted,documents,todo,
 receipt.matched,documents,todo,
@@ -64,8 +64,8 @@ skattekonto.balance.changed,tax,todo,
 skattekonto.connection.expired,tax,todo,
 skattekonto.synced,tax,todo,
 skattekonto.transaction.upcoming,tax,todo,
-stripe.connected,events,todo,
-stripe.disconnected,events,todo,
+stripe.connected,events,done,services/api/src/api/events/types.py payload model; emitted by its owner module
+stripe.disconnected,events,done,services/api/src/api/events/types.py payload model; emitted by its owner module
 supplier.created,parties,todo,
 supplier_invoice.approved,purchasing,todo,
 supplier_invoice.confirmed,purchasing,todo,

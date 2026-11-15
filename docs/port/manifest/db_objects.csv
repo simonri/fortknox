@@ -315,7 +315,7 @@ function:claim_bank_session_revocation,function,claim_bank_session_revocation,au
 function:claim_bokio_supplier_completion,function,claim_bokio_supplier_completion,parties,python_service,plpgsql secdef=t auth=t len=2035 triggers=,todo,
 function:claim_document_job_for,function,claim_document_job_for,documents,python_service,plpgsql secdef=t auth=f len=716 triggers=,todo,
 function:claim_document_jobs,function,claim_document_jobs,documents,python_service,plpgsql secdef=t auth=f len=915 triggers=,todo,
-function:claim_due_webhook_deliveries,function,claim_due_webhook_deliveries,events,python_service,plpgsql secdef=t auth=f len=1079 triggers=,todo,
+function:claim_due_webhook_deliveries,function,claim_due_webhook_deliveries,events,python_service,plpgsql secdef=t auth=f len=1079 triggers=,done,services/api/src/api/webhooks/repository.py claim_due_webhook_deliveries; services/api/src/api/tests/events/test_pg_delivery_queue.py
 function:claim_email_change_request,function,claim_email_change_request,channels,python_service,plpgsql secdef=t auth=t len=1039 triggers=,todo,disposition=python_service RPC called from app/api/account/email/route.ts; ported with the channels service
 function:claim_invoice_completion_work,function,claim_invoice_completion_work,invoicing,python_service,plpgsql secdef=f auth=f len=3211 triggers=,todo,disposition=python_service RPC of the arcim invoice-completion worker (invoice-completion-worker.ts); goes with the import_export worker port
 function:claim_provider_migration_job,function,claim_provider_migration_job,import_export,python_service,plpgsql secdef=f auth=f len=631 triggers=,todo,
@@ -782,7 +782,7 @@ function:record_peppol_delivery_event,function,record_peppol_delivery_event,pepp
 function:record_peppol_delivery_evidence,function,record_peppol_delivery_evidence,peppol,python_service,plpgsql secdef=t auth=f len=1943 triggers=,todo,
 function:record_sie_import_bank_sweep,function,record_sie_import_bank_sweep,import_export,python_service,plpgsql secdef=t auth=f len=563 triggers=,todo,
 function:record_sie_job_failure,function,record_sie_job_failure,import_export,python_service,plpgsql secdef=t auth=f len=749 triggers=,todo,disposition=python_service RPC called from lib/import/sie-job-worker.ts; ported with the import_export service
-function:recover_stuck_webhook_deliveries,function,recover_stuck_webhook_deliveries,events,python_service,plpgsql secdef=t auth=t len=2406 triggers=,todo,
+function:recover_stuck_webhook_deliveries,function,recover_stuck_webhook_deliveries,events,python_service,plpgsql secdef=t auth=t len=2406 triggers=,done,services/api/src/api/webhooks/repository.py recover_stuck_webhook_deliveries (service-role check gone: no database roles); services/api/src/api/tests/events/test_pg_delivery_queue.py
 function:redact_expired_invoice_delivery_pii,function,redact_expired_invoice_delivery_pii,invoicing,python_job,plpgsql secdef=t auth=f len=709 triggers=,todo,
 function:refresh_sales_order_completion,function,refresh_sales_order_completion,invoicing,python_service,plpgsql secdef=t auth=t len=2142 triggers=,todo,also kept in SQL in 0003_reviewed_functions (called by sales_order_completion_from_invoice_items); the python_service port stays todo
 function:release_bank_row_when_verifikat_deleted,function,release_bank_row_when_verifikat_deleted,bookkeeping,sql_integrity,plpgsql secdef=t auth=f len=1140 triggers=transaction_voucher_links.transaction_voucher_links_release_when_verifikat_deleted;transactions.transactions_release_when_verifikat_deleted,done,disposition=sql_integrity trigger releases a bank row's categorisation when its verifikat is gone (derived state on every delete path); in 0003_reviewed_functions
@@ -1972,11 +1972,11 @@ policy:voucher_gap_explanations.voucher_gap_explanations_update,policy,voucher_g
 policy:voucher_sequences.voucher_sequences_insert,policy,voucher_sequences.voucher_sequences_insert,bookkeeping,tenancy_scope_test,INSERT,todo,
 policy:voucher_sequences.voucher_sequences_select,policy,voucher_sequences.voucher_sequences_select,bookkeeping,tenancy_scope_test,SELECT,todo,
 policy:voucher_sequences.voucher_sequences_update,policy,voucher_sequences.voucher_sequences_update,bookkeeping,tenancy_scope_test,UPDATE,todo,
-policy:webhook_deliveries.webhook_deliveries_select,policy,webhook_deliveries.webhook_deliveries_select,events,tenancy_scope_test,SELECT,todo,
-policy:webhooks.Members can view company webhooks,policy,webhooks.Members can view company webhooks,events,tenancy_scope_test,SELECT,todo,
-policy:webhooks.webhooks_delete,policy,webhooks.webhooks_delete,events,tenancy_scope_test,DELETE,todo,
-policy:webhooks.webhooks_insert,policy,webhooks.webhooks_insert,events,tenancy_scope_test,INSERT,todo,
-policy:webhooks.webhooks_update,policy,webhooks.webhooks_update,events,tenancy_scope_test,UPDATE,todo,
+policy:webhook_deliveries.webhook_deliveries_select,policy,webhook_deliveries.webhook_deliveries_select,events,tenancy_scope_test,SELECT,todo,company-scoped: closed by the cross-tenant test of the v1 webhook routes (public_api) on tenancy's company_scope (PLAN 4.2); no events route reads or writes webhooks by company yet
+policy:webhooks.Members can view company webhooks,policy,webhooks.Members can view company webhooks,events,tenancy_scope_test,SELECT,todo,company-scoped: closed by the cross-tenant test of the v1 webhook routes (public_api) on tenancy's company_scope (PLAN 4.2); no events route reads or writes webhooks by company yet
+policy:webhooks.webhooks_delete,policy,webhooks.webhooks_delete,events,tenancy_scope_test,DELETE,todo,company-scoped: closed by the cross-tenant test of the v1 webhook routes (public_api) on tenancy's company_scope (PLAN 4.2); no events route reads or writes webhooks by company yet
+policy:webhooks.webhooks_insert,policy,webhooks.webhooks_insert,events,tenancy_scope_test,INSERT,todo,company-scoped: closed by the cross-tenant test of the v1 webhook routes (public_api) on tenancy's company_scope (PLAN 4.2); no events route reads or writes webhooks by company yet
+policy:webhooks.webhooks_update,policy,webhooks.webhooks_update,events,tenancy_scope_test,UPDATE,todo,company-scoped: closed by the cross-tenant test of the v1 webhook routes (public_api) on tenancy's company_scope (PLAN 4.2); no events route reads or writes webhooks by company yet
 policy:webshop_orders.members read webshop_orders,policy,webshop_orders.members read webshop_orders,webshops,tenancy_scope_test,SELECT,todo,
 policy:webshop_orders.members update webshop_orders,policy,webshop_orders.members update webshop_orders,webshops,tenancy_scope_test,UPDATE,todo,
 policy:webshop_store_settings.members insert webshop_store_settings,policy,webshop_store_settings.members insert webshop_store_settings,webshops,tenancy_scope_test,INSERT,todo,

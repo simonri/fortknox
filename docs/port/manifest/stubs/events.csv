@@ -1,0 +1,18 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.auth.service.extract_bearer_token,auth,events.api.01,src/lib/auth/api-keys.ts:extractBearerToken
+api.auth.service.validate_api_key,auth,events.api.01,src/lib/auth/api-keys.ts:validateApiKey
+api.auth.service.has_scope,auth,events.api.01,src/lib/auth/api-keys.ts:hasScope
+api.auth.service.ApiKeyValidated,auth,events.api.01,src/lib/auth/api-keys.ts:validateApiKey (result shape; class stub)
+api.documents.service.enqueue_document_job,documents,events.api.01,src/lib/documents/jobs/queue.ts:enqueueDocumentJob
+api.documents.service.reader_for_mime,documents,events.api.01,src/lib/documents/read/types.ts:readerForMime
+api.public_v1.service.API_V1_VERSION,public_api,events.api.01,src/lib/api/v1/version.ts:API_V1_VERSION (value copied verbatim)
+api.public_v1.service.run_v1,public_api,events.api.01,src/lib/api/v1/with-api-v1.ts:withApiV1
+api.public_v1.service.v1_error_response,public_api,events.api.01,src/lib/api/v1/errors.ts:v1ErrorResponse
+api.public_v1.service.v1_error_response_from_code,public_api,events.api.01,src/lib/api/v1/errors.ts:v1ErrorResponseFromCode
+api.public_v1.service.ok,public_api,events.api.01,src/lib/api/v1/response.ts:ok
+api.invoices.service.QVALIA_PROVIDER,invoicing,events.api.01,src/lib/invoices/transports/qvalia.ts:QVALIA_PROVIDER (value copied verbatim)
+api.invoices.service.QvaliaApiError,invoicing,events.api.01,src/lib/invoices/transports/qvalia.ts:QvaliaApiError (class stub)
+api.invoices.service.read_qvalia_config_from_env,invoicing,events.api.01,src/lib/invoices/transports/qvalia.ts:readQvaliaConfigFromEnv
+api.invoices.service.create_qvalia_transport,invoicing,events.api.01,src/lib/invoices/transports/qvalia.ts:createQvaliaTransport
+api.invoices.service.persist_verified_peppol_event,invoicing,events.api.01,src/lib/invoices/peppol-delivery.ts:persistVerifiedPeppolEvent
+api.invoices.service.persist_peppol_evidence,invoicing,events.api.01,src/lib/invoices/peppol-delivery.ts:persistPeppolEvidence

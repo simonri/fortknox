@@ -14,7 +14,7 @@ path,schedule,module,source,status,notes
 /api/documents/verify/cron,0 3 * * *,documents,vercel,todo,
 /api/documents/reanchor/cron,30 3 * * *,documents,vercel,todo,
 /api/sandbox/cleanup/cron,0 4 * * *,onboarding,vercel,todo,
-/api/events/cleanup/cron,0 2 * * *,events,vercel,todo,
+/api/events/cleanup/cron,0 2 * * *,events,vercel,replaced,"actor events.cleanup, CronTrigger 0 2 * * * UTC (services/api/src/api/events/jobs.py)"
 /api/extensions/cloud-backup/auto-sync/cron,0 * * * *,import_export,vercel,todo,
 /api/idempotency/cleanup/cron,30 * * * *,platform,vercel,replaced,"actor idempotency.cleanup, CronTrigger 30 * * * * UTC (services/api/src/api/idempotency/jobs.py)"
 /api/pending-operations/expire/cron,30 2 * * *,agent,vercel,todo,
@@ -22,7 +22,7 @@ path,schedule,module,source,status,notes
 /api/extensions/skatteverket/skattekonto/sync/cron,0 * * * *,skatteverket,vercel,todo,
 /api/extensions/skatteverket/agi/kvittenser/cron,*/15 * * * *,skatteverket,vercel,todo,
 /api/extensions/skatteverket/vat/kvittenser/cron,30 */2 * * *,skatteverket,vercel,todo,
-/api/webhooks/dispatch/cron,* * * * *,events,vercel,todo,
+/api/webhooks/dispatch/cron,* * * * *,events,vercel,replaced,"actor webhooks.dispatch, CronTrigger * * * * * UTC (services/api/src/api/webhooks/jobs.py)"
 /api/extensions/whatsapp-inbox/sweep/cron,* * * * *,channels,vercel,todo,
 /api/extensions/whatsapp-inbox/retention/cron,15 4 * * *,channels,vercel,todo,
 /api/extensions/invoice-inbox/sweep/cron,*/2 * * * *,purchasing,vercel,todo,
