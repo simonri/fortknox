@@ -5221,7 +5221,7 @@ src/lib/providers/with-provider-call.ts,lib,api,321,import_export,import_export.
 src/lib/rate-limits/__tests__/agent.test.ts,test,api,62,platform,platform.api.06,done,services/api/src/api/tests/platform/test_rate_limits.py; cases 7/7
 src/lib/rate-limits/__tests__/inbox.test.ts,test,api,59,platform,platform.api.06,done,services/api/src/api/tests/platform/test_rate_limits.py; cases 5/5; against the real counters
 src/lib/rate-limits/agent.ts,lib,api,56,platform,platform.api.06,done,services/api/src/api/rate_limit/agent.py; the RPC is the agent stub api.agent.service.check_and_increment_agent_quota
-src/lib/rate-limits/inbox.ts,lib,api,52,platform,platform.api.06,done,services/api/src/api/rate_limit/inbox.py with the check_and_increment_inbox_quota RPC ported (api/rate_limit.py became the package api/rate_limit/)
+src/lib/rate-limits/inbox.ts,lib,api,52,platform,platform.api.06,done,"services/api/src/api/rate_limit/inbox.py with the check_and_increment_inbox_quota RPC ported (api/rate_limit.py became the package api/rate_limit/). Trust rule: a caller with no user is trusted, the baseline's translation of auth.uid() IS NULL AND (service_role OR a non-authenticator connection) for the other RPCs (0003_reviewed_functions.sql, DECISIONS 2026-11-15); the anon-key caller it refused has no Fortknox counterpart, since only service code reaches the database"
 src/lib/receipt-hunt/__tests__/adjudicate.test.ts,test,api,121,purchasing,purchasing.api.04,todo,
 src/lib/receipt-hunt/__tests__/agent-worklist.test.ts,test,api,235,purchasing,purchasing.api.04,todo,
 src/lib/receipt-hunt/__tests__/document-claims.test.ts,test,api,48,purchasing,purchasing.api.04,todo,
@@ -5667,7 +5667,7 @@ src/lib/sandbox/__tests__/guard.test.ts,test,api,59,onboarding,onboarding.api.02
 src/lib/sandbox/ensure-agent.ts,lib,api,80,onboarding,onboarding.api.02,todo,
 src/lib/sandbox/guard.ts,lib,api,60,onboarding,onboarding.api.02,todo,
 src/lib/security/__tests__/csp.test.ts,test,api,215,platform,platform.api.06,done,services/api/src/api/tests/platform/test_csp.py; cases 14/14; Next's getScriptNonceFromHeader ported into the test as the oracle
-src/lib/security/__tests__/next-config-headers.test.ts,test,api,58,platform,platform.api.06,done,"services/api/src/api/tests/platform/test_next_config_headers.py; cases 3/3; the subject, next.config.ts poweredByHeader and headers(), is api.common.security.headers (ported by platform.api.06: the header table in Next's shape); applying it at the edge goes with web_shell (FOLLOWUPS)"
+src/lib/security/__tests__/next-config-headers.test.ts,test,api,58,platform,platform.api.06,done,"services/api/src/api/tests/platform/test_next_config_headers.py; cases 3/3; the subject, next.config.ts poweredByHeader and headers(), is api.common.security.headers (ported by platform.api.06 next to csp.py, whose STATIC_POLICY_SOURCE and builder it uses: next.config.ts has no files.csv row, so no other module owns it); applying it at the edge goes with web_shell (FOLLOWUPS)"
 src/lib/security/csp.ts,lib,api,207,platform,platform.api.06,done,"services/api/src/api/common/security/csp.py (directives verbatim; cspOriginsFromEnv reads FORTKNOX_API_BASE_URL/CSP_WS_URL/TURNSTILE_SITE_KEY where Accounted read the Supabase URLs; an empty CSP_WS_URL stays empty, as ??)"
 src/lib/settings/__tests__/mcp-connections.test.ts,test,api,47,tenancy,tenancy.api.04,todo,
 src/lib/settings/mcp-connections.ts,lib,api,52,tenancy,tenancy.api.04,todo,
