@@ -25,7 +25,7 @@ db_objects,function:block_sent_invoice_document_deletion,done,"0001_baseline (al
 db_objects,function:block_transaction_link_to_opening_balance,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:block_webhook_delivery_terminal_delete,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:calculate_retention_expiry,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
-db_objects,function:caller_can_write_company,todo,kept in 0001_baseline for now (called by enforce_company_writer_role_via_parent); disposition drop_rls_helper still to settle in 0.3c
+db_objects,function:caller_can_write_company,todo,kept in 0001_baseline for now (called by enforce_company_writer_role); disposition drop_rls_helper still to settle in 0.3c
 db_objects,function:caller_is_company_member,todo,kept in 0001_baseline for now (called by sie_active_repair_for_entry); disposition python_or_sql_review still to settle in 0.3c
 db_objects,function:caller_is_company_owner,todo,kept in 0001_baseline for now (called by enforce_company_owner_only_columns); disposition python_or_sql_review still to settle in 0.3c
 db_objects,function:caller_is_team_owner,todo,kept in 0001_baseline for now (called by enforce_team_member_role_transitions); disposition python_or_sql_review still to settle in 0.3c
@@ -33,7 +33,7 @@ db_objects,function:cash_dist,replaced,"btree_gist extension member, created by 
 db_objects,function:cash_transaction_is_movable,todo,kept in 0001_baseline for now (called by guard_bank_booking_context); disposition python_or_sql_review still to settle in 0.3c
 db_objects,function:check_journal_entry_balance,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:check_salary_day_hours_cap,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
-db_objects,function:cleanup_sandbox_user,todo,kept in 0001_baseline for now (called by guard_sie_execution_metadata); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:cleanup_sandbox_user,todo,kept in 0001_baseline for now (called by account_reconciliation_attachments_no_delete); disposition python_or_sql_review still to settle in 0.3c
 db_objects,function:company_facts_guard,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:company_migration_reset_audit_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:date_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
@@ -310,24 +310,24 @@ db_objects,function:int4_dist,replaced,"btree_gist extension member, created by 
 db_objects,function:int8_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
 db_objects,function:interval_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
 db_objects,function:invalidate_annual_report_signer_roster_confirmation,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
-db_objects,function:invoice_delivery_audit_state,todo,kept in 0001_baseline for now (called by write_invoice_delivery_audit); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:invoice_delivery_audit_state,todo,kept in 0001_baseline for now (called by enforce_invoice_delivery_immutability); disposition python_or_sql_review still to settle in 0.3c
 db_objects,function:invoice_delivery_recipient_statuses_valid,todo,kept in 0001_baseline for now (used by table invoice_deliveries); disposition python_or_sql_review still to settle in 0.3c
 db_objects,function:invoices_converted_source_guard,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:invoices_quote_decision_guard,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:journal_entry_rattelse_log_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
-db_objects,function:jwt_caller_is_end_user,todo,kept in 0001_baseline for now (called by enforce_company_writer_role_via_parent); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:jwt_caller_is_end_user,todo,kept in 0001_baseline for now (called by enforce_company_writer_role); disposition python_or_sql_review still to settle in 0.3c
 db_objects,function:lock_bank_provider_session,todo,kept in 0001_baseline for now (called by guard_bank_provider_session_claim); disposition python_or_sql_review still to settle in 0.3c
-db_objects,function:lock_cash_account_company,todo,kept in 0001_baseline for now (called by guard_bank_reconciliation_reference); disposition python_or_sql_review still to settle in 0.3c
-db_objects,function:lock_cash_account_company,todo,kept in 0001_baseline for now (called by guard_bank_reconciliation_reference); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:lock_cash_account_company,todo,kept in 0001_baseline for now (called by guard_bank_configuration_writer); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:lock_cash_account_company,todo,kept in 0001_baseline for now (called by guard_bank_configuration_writer); disposition python_or_sql_review still to settle in 0.3c
 db_objects,function:lock_cash_history_for_journal_line,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
-db_objects,function:observe_cash_account_company,todo,kept in 0001_baseline for now (called by guard_cash_transaction_anchor); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:observe_cash_account_company,todo,kept in 0001_baseline for now (called by guard_bank_booking_context); disposition python_or_sql_review still to settle in 0.3c
 db_objects,function:oid_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
 db_objects,function:payment_match_log_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:protect_migration_reset_source_archive,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:sales_orders_source_guard,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:set_bfl_retention_expiry,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:set_invoice_delivery_retention_expiry,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
-db_objects,function:sie_active_repair_for_entry,todo,kept in 0001_baseline for now (called by guard_sie_held_lines); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:sie_active_repair_for_entry,todo,kept in 0001_baseline for now (called by guard_sie_held_attachment); disposition python_or_sql_review still to settle in 0.3c
 db_objects,function:skatteverket_audit_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:time_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
 db_objects,function:ts_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"
@@ -335,7 +335,7 @@ db_objects,function:tstz_dist,replaced,"btree_gist extension member, created by 
 db_objects,function:update_updated_at_column,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:user_company_ids,todo,kept in 0001_baseline for now (called by caller_is_company_member); disposition drop_rls_helper still to settle in 0.3c
 db_objects,function:user_is_team_admin,todo,kept in 0001_baseline for now (called by enforce_team_member_role_transitions); disposition drop_rls_helper still to settle in 0.3c
-db_objects,function:user_role_in_company,todo,kept in 0001_baseline for now (called by enforce_company_member_role_transitions); disposition python_or_sql_review still to settle in 0.3c
+db_objects,function:user_role_in_company,todo,kept in 0001_baseline for now (called by enforce_company_member_role_on_insert); disposition python_or_sql_review still to settle in 0.3c
 db_objects,function:uuid_generate_v4,todo,kept in 0001_baseline for now (used by table cash_accounts); disposition python_or_sql_review still to settle in 0.3c
 db_objects,function:validate_annual_report_company_links,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:validate_invoice_delivery_tenant,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"

@@ -1,13 +1,24 @@
-from sqlalchemy import String
+from datetime import datetime
+from uuid import UUID
+
+from sqlalchemy import TIMESTAMP, Boolean, Text, Uuid, text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from api.models.base import RecordModel
+from api.common.utils import generate_uuid
+from api.models.base import Model
 
 
-class User(RecordModel):
+class User(Model):
+  """An account (replaces Supabase's auth.users). Erased accounts stay as tombstones for the foreign keys."""
+
   __tablename__ = "users"
 
-  auth0_sub: Mapped[str] = mapped_column(String(255), nullable=False, unique=True, index=True)
-  email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+  id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=generate_uuid, server_default=text("gen_random_uuid()"))
+  auth0_sub: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+  email: Mapped[str | None] = mapped_column(Text, nullable=True)
+  email_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+  has_password: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
   # IANA name reported by the user's own apps; lets agents work in local days.
-  timezone: Mapped[str | None] = mapped_column(String(64), nullable=True)
+  timezone: Mapped[str | None] = mapped_column(Text, nullable=True)
+  created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+  deleted_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)

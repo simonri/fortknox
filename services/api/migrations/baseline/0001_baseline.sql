@@ -20,11 +20,6 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA extensions;
 CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public;
 
 -- fortknox: sql prelude
-DO $$ BEGIN
-  EXECUTE format('ALTER DATABASE %I SET search_path TO "$user", public, extensions', current_database());
-END $$;
-
--- fortknox: sql prelude
 CREATE SCHEMA app;
 
 -- fortknox: sql prelude

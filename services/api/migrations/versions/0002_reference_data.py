@@ -34,11 +34,14 @@ TABLES = [
 
 def upgrade() -> None:
   bind = op.get_bind()
+  # The audit trigger on booking_template_library and salary_payroll_config records who seeded the rows.
+  bind.exec_driver_sql("SELECT set_config('app.actor_type', 'system', true), set_config('app.actor_label', '0002_reference_data', true)")
   for _kind, _name, sql in read_statements(STATEMENTS):
     bind.exec_driver_sql(sql)
 
 
 def downgrade() -> None:
   bind = op.get_bind()
+  bind.exec_driver_sql("SELECT set_config('gnubok.allow_delete', 'true', true)")
   for table in TABLES:
     bind.exec_driver_sql(f"DELETE FROM public.{table}")

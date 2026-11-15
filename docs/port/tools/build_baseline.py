@@ -72,10 +72,6 @@ PRELUDE = [
   "CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA extensions",
   "CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA extensions",
   "CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public",
-  # Supabase's roles run with extensions on the search path; new sessions on this database do too.
-  """DO $$ BEGIN
-  EXECUTE format('ALTER DATABASE %I SET search_path TO "$user", public, extensions', current_database());
-END $$""",
   "CREATE SCHEMA app",
   """CREATE TABLE public.users (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
@@ -259,14 +255,14 @@ def main() -> None:
   reason: dict[str, str] = {}
   for b in blocks:
     if b["type"] in STRUCTURAL:
-      for f in calls(b["sql"], known) - keep:
+      for f in sorted(calls(b["sql"], known) - keep):
         keep.add(f)
         reason[f] = f"used by {b['type'].lower()} {b['name']}"
-  todo = list(keep)
+  todo = sorted(keep)
   while todo:
-    f = todo.pop()
+    f = todo.pop(0)
     for b in functions[f]:
-      for g in calls(b["sql"].split(" AS $", 1)[-1], known) - keep - {f}:
+      for g in sorted(calls(b["sql"].split(" AS $", 1)[-1], known) - keep - {f}):
         keep.add(g)
         reason[g] = f"called by {f}"
         todo.append(g)
