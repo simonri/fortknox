@@ -77,7 +77,8 @@ async def list_companies(request: Request, route_session: DBSession, route_user:
   if isinstance(user, Response):
     return user
   owned_only = request.query_params.get("owned") == "true"
-  include_archived = request.query_params.get("archived") == "true"
+  # ?archived=true has no effect, as in Accounted: companies_select (id IN user_company_ids()) hid archived
+  # companies from the !inner join even when the route asked for them (FOLLOWUPS).
   try:
     async with route_session.begin_nested():
       rows = (
@@ -87,7 +88,7 @@ async def list_companies(request: Request, route_session: DBSession, route_user:
             FROM company_members cm JOIN companies c ON c.id = cm.company_id
             WHERE cm.user_id = :u
               {"AND cm.role = 'owner'" if owned_only else ""}
-              {"" if include_archived else "AND c.archived_at IS NULL"}
+              AND c.archived_at IS NULL
           """),
           {"u": user.id},
         )
@@ -368,7 +369,13 @@ async def delete_company(request: Request, route_session: DBSession, route_user:
     return JSONResponse({"error": "Endast ägaren kan radera ett företag."}, status_code=403)
 
   # 3. Only the name the UI displays is accepted: company_settings.company_name, else companies.name.
-  settings_name = (await session.execute(text("SELECT company_name FROM company_settings WHERE company_id = :c"), {"c": company_id})).scalar_one_or_none()
+  # A failed lookup falls back to companies.name, as Accounted ignored the error.
+  settings_name = None
+  try:
+    async with session.begin_nested():
+      settings_name = (await session.execute(text("SELECT company_name FROM company_settings WHERE company_id = :c"), {"c": company_id})).scalar_one_or_none()
+  except SQLAlchemyError:
+    settings_name = None
   display_name = (settings_name or company.name).strip()
   if body.confirm_name.strip() != display_name:
     return JSONResponse({"error": "Företagsnamnet stämmer inte överens."}, status_code=400)
@@ -384,9 +391,14 @@ async def delete_company(request: Request, route_session: DBSession, route_user:
     return JSONResponse({"error": "Kunde inte radera företaget."}, status_code=500)
 
   # 5. Clear the active-company preference if it pointed here.
-  await session.execute(
-    text("UPDATE user_preferences SET active_company_id = NULL WHERE user_id = :u AND active_company_id = :c"), {"u": user.id, "c": company_id}
-  )
+  # Accounted ignored a failure here: the archive stands.
+  try:
+    async with session.begin_nested():
+      await session.execute(
+        text("UPDATE user_preferences SET active_company_id = NULL WHERE user_id = :u AND active_company_id = :c"), {"u": user.id, "c": company_id}
+      )
+  except SQLAlchemyError:
+    pass
 
   # 6. Revoke the company's store connections. Non-fatal, but never silent; each revoke is audited.
   for table, nulled in STORE_CONNECTION_REVOKES:

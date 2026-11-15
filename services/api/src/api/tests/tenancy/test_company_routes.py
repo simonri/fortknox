@@ -221,6 +221,27 @@ class TestDeleteCompany:
     assert response.status_code == 200
     assert await scalar(session, "SELECT archived_at IS NOT NULL FROM companies WHERE id = :c", c=company)
 
+  async def test_falls_back_to_companies_name_when_the_settings_name_lookup_fails(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, seams: DeleteSeams
+  ) -> None:
+    # Not in Accounted's suite. route.ts ignored the company_settings error and compared against companies.name.
+    await session.execute(text("ALTER TABLE company_settings RENAME COLUMN company_name TO company_name_gone"))
+    response = await client.post(f"/company/{company}/delete", **delete_body())
+    assert response.status_code == 200
+    assert await scalar(session, "SELECT archived_at IS NOT NULL FROM companies WHERE id = :c", c=company)
+
+  async def test_still_archives_when_clearing_the_active_company_preference_fails(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, seams: DeleteSeams
+  ) -> None:
+    # Not in Accounted's suite. route.ts ignored the user_preferences update error; the archive stands.
+    await session.execute(text("CREATE FUNCTION pg_temp.refuse_pref() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'boom'; END $$"))
+    await session.execute(text("CREATE TRIGGER refuse_pref BEFORE UPDATE ON user_preferences FOR EACH ROW EXECUTE FUNCTION pg_temp.refuse_pref()"))
+    response = await client.post(f"/company/{company}/delete", **delete_body())
+    assert response.status_code == 200
+    assert await scalar(session, "SELECT archived_at IS NOT NULL FROM companies WHERE id = :c", c=company)
+    assert await scalar(session, "SELECT active_company_id FROM user_preferences WHERE user_id = :u", u=user.id) == company
+    assert len(seams.emitted) == 1
+
   async def test_ends_nothing_when_the_archive_itself_failed(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, seams: DeleteSeams) -> None:
     # The archive write fails in the database (Accounted's mock returned an error for the companies update).
     await session.execute(
@@ -442,8 +463,10 @@ class TestListCompanies:
     [
       ({}, {"owned", "member"}),
       ({"owned": "true"}, {"owned"}),
-      ({"archived": "true"}, {"owned", "member", "owned_archived", "member_archived"}),
-      ({"owned": "true", "archived": "true"}, {"owned", "owned_archived"}),
+      # companies_select (id IN user_company_ids()) hid archived companies from Accounted's !inner join, so
+      # ?archived=true never returned them.
+      ({"archived": "true"}, {"owned", "member"}),
+      ({"owned": "true", "archived": "true"}, {"owned"}),
     ],
   )
   async def test_lists_the_callers_companies_under_data_with_the_owned_and_archived_filters(
@@ -458,8 +481,6 @@ class TestListCompanies:
     by_id = {row["id"]: row for row in body["data"]}
     owned = by_id[str(companies["owned"])]
     assert owned == {"id": str(companies["owned"]), "name": "Ägt AB", "archived_at": None, "role": "owner"}
-    if "owned_archived" in expected:
-      assert by_id[str(companies["owned_archived"])]["archived_at"] == "2026-08-18T09:00:00+00:00"
     if "member" in expected:
       assert by_id[str(companies["member"])]["role"] == "member"
 

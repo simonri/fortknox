@@ -73,7 +73,8 @@ def _user_company_ids() -> str:
 
 
 def _user_team_ids() -> str:
-  return "(SELECT tm.team_id FROM team_members tm WHERE tm.user_id = :user_id)"
+  """Accounted's user_team_ids(): teams the user created, UNION teams the user is a member of."""
+  return "(SELECT t.id FROM teams t WHERE t.created_by = :user_id UNION SELECT tm.team_id FROM team_members tm WHERE tm.user_id = :user_id)"
 
 
 async def _json_body(request: Request) -> Any:
@@ -149,14 +150,15 @@ async def list_booking_templates(ctx: RouteContext) -> Response:
   # Scoped to the SELECTED company: system + this company + this company's team.
   scope = ["is_system = true", "company_id = :c"]
   if team_id is not None and is_uuid(str(team_id)):
-    scope.append("team_id = :t")
+    # btl_select: a team template is visible only to that team's members/creator (user_team_ids()).
+    scope.append(f"(team_id = :t AND team_id IN {_user_team_ids()})")
   try:
     async with session.begin_nested():
       templates = (
         (
           await session.execute(
             text(f"SELECT * FROM booking_template_library WHERE is_active = true AND ({' OR '.join(scope)}) ORDER BY category, name"),
-            {"c": ctx.company_id, "t": team_id},
+            {"c": ctx.company_id, "t": team_id, "user_id": ctx.user.id},
           )
         )
         .mappings()

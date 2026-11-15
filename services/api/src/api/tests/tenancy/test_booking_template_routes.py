@@ -104,6 +104,31 @@ class TestListBookingTemplates:
     assert response.status_code == 200
     assert all(t["is_hidden"] is False for t in response.json()["data"])
 
+  async def test_hides_the_team_templates_from_a_company_member_who_is_not_on_the_team(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User
+  ) -> None:
+    # Not in Accounted's suite. btl_select showed a team template only when team_id IN user_team_ids().
+    owner = await insert_user(session)
+    team_id = await new_team(session, owner, kind="byra")
+    company_id = await make_company(session, user, role="member", team_id=team_id)
+    own = await insert_template(session, company_id=company_id, name="Egen mall")
+    team_tpl = await insert_template(session, team_id=team_id, name="Byråmall")
+    response = await client.get("/settings/booking-templates")
+    assert response.status_code == 200
+    ids = {t["id"] for t in response.json()["data"]}
+    assert str(own) in ids
+    assert str(team_tpl) not in ids
+
+  async def test_shows_the_team_templates_to_the_team_creator_outside_team_members(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    # Not in Accounted's suite. user_team_ids() is teams.created_by UNION team_members.
+    team_id = await new_team(session, user, kind="byra")
+    await session.execute(text("DELETE FROM team_members WHERE team_id = :t AND user_id = :u"), {"t": team_id, "u": user.id})
+    await make_company(session, user, team_id=team_id)
+    team_tpl = await insert_template(session, team_id=team_id, name="Byråmall")
+    response = await client.get("/settings/booking-templates")
+    assert response.status_code == 200
+    assert str(team_tpl) in {t["id"] for t in response.json()["data"]}
+
   async def test_orders_used_templates_as_accounteds_comparator_does_then_unused_by_category_and_name(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID
   ) -> None:
@@ -182,6 +207,16 @@ class TestUpdateBookingTemplate:
     assert response.status_code == 200
     assert (await template(session, tpl))["name"] == "Nytt namn"
     assert company_id
+
+  async def test_updates_a_team_template_for_the_team_creator_outside_team_members(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    # Not in Accounted's suite. btl_update's user_team_ids() includes the teams the caller created.
+    team_id = await new_team(session, user)
+    await session.execute(text("DELETE FROM team_members WHERE team_id = :t AND user_id = :u"), {"t": team_id, "u": user.id})
+    await make_company(session, user, team_id=team_id)
+    tpl = await insert_template(session, team_id=team_id)
+    response = await client.put(f"/settings/booking-templates/{tpl}", json={"name": "Nytt namn"})
+    assert response.status_code == 200
+    assert (await template(session, tpl))["name"] == "Nytt namn"
 
   async def test_returns_404_for_another_teams_template(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     own_team = await new_team(session, user)
