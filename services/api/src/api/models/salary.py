@@ -12,7 +12,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from sqlalchemy import TIMESTAMP, Boolean, Date, ForeignKey, Index, Integer, Numeric, Text, Time, UniqueConstraint, Uuid, text
+from sqlalchemy import TIMESTAMP, Boolean, Date, ForeignKey, ForeignKeyConstraint, Index, Integer, Numeric, Text, Time, UniqueConstraint, Uuid, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql.elements import conv
@@ -21,6 +21,8 @@ from api.models.base import CompanyScoped, Model, TextEnum
 
 if TYPE_CHECKING:
   from api.models.bookkeeping import JournalEntry
+  from api.models.invoicing import EmployeeRecurringLine
+  from api.models.purchasing import ExpenseClaim
   from api.models.tenancy import Company
   from api.models.user import User
 
@@ -454,6 +456,12 @@ class SalaryAbsenceFranvaroAudit(Model):
 class SalaryLineItem(CompanyScoped, Model):
   __tablename__ = "salary_line_items"
   __table_args__ = (
+    ForeignKeyConstraint(
+      ["source_expense_claim_id", "company_id"],
+      ["expense_claims.id", "expense_claims.company_id"],
+      name=conv("salary_line_items_source_expense_claim_fkey"),
+      ondelete="RESTRICT",
+    ),
     Index("idx_salary_line_items_source_benefit", "source_benefit_id", postgresql_where=text("source_benefit_id IS NOT NULL")),
     Index("idx_salary_line_items_source_recurring_line", "source_recurring_line_id", postgresql_where=text("source_recurring_line_id IS NOT NULL")),
     Index("idx_sli_company", "company_id"),
@@ -465,9 +473,7 @@ class SalaryLineItem(CompanyScoped, Model):
   salary_run_employee_id: Mapped[UUID] = mapped_column(
     Uuid, ForeignKey("salary_run_employees.id", name=conv("salary_line_items_salary_run_employee_id_fkey"), ondelete="CASCADE"), nullable=False
   )
-  company_id: Mapped[UUID] = mapped_column(
-    Uuid, ForeignKey("companies.id", name=conv("salary_line_items_company_id_fkey"), ondelete="CASCADE"), nullable=False
-  )  # fk: expense_claims.id,company_id (salary_line_items_source_expense_claim_fkey) (no model yet)
+  company_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("companies.id", name=conv("salary_line_items_company_id_fkey"), ondelete="CASCADE"), nullable=False)
   item_type: Mapped[SalaryLineItemType] = mapped_column(TextEnum(SalaryLineItemType), nullable=False)
   description: Mapped[str] = mapped_column(Text, nullable=False)
   quantity: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
@@ -485,12 +491,14 @@ class SalaryLineItem(CompanyScoped, Model):
   source_benefit_id: Mapped[UUID | None] = mapped_column(
     Uuid, ForeignKey("employee_benefits.id", name=conv("salary_line_items_source_benefit_id_fkey")), nullable=True
   )
-  source_recurring_line_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)  # fk: employee_recurring_lines.id (no model yet)
+  source_recurring_line_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("employee_recurring_lines.id", name=conv("salary_line_items_source_recurring_line_id_fkey")), nullable=True
+  )
   source_expense_claim_id: Mapped[UUID | None] = mapped_column(
     Uuid,
     nullable=True,
     comment="The registered expense claim (utlägg) this expense_reimbursement line repays. Set by \"Lägg till öppna utlägg\"; the salary booking marks the claim paid with a payout batch that points at the salary verifikat.",
-  )  # fk: expense_claims.id,company_id (salary_line_items_source_expense_claim_fkey) (no model yet)
+  )
   calculation_source: Mapped[str | None] = mapped_column(
     Text,
     nullable=True,
@@ -517,6 +525,12 @@ class SalaryLineItem(CompanyScoped, Model):
     "SalaryRunEmployee", foreign_keys=lambda: [SalaryLineItem.salary_run_employee_id], back_populates="line_items", lazy="raise"
   )
   source_benefit: Mapped[EmployeeBenefit | None] = relationship("EmployeeBenefit", foreign_keys=lambda: [SalaryLineItem.source_benefit_id], lazy="raise")
+  source_expense_claim: Mapped[ExpenseClaim | None] = relationship(
+    "ExpenseClaim", foreign_keys=lambda: [SalaryLineItem.source_expense_claim_id, SalaryLineItem.company_id], viewonly=True, lazy="raise"
+  )
+  source_recurring_line: Mapped[EmployeeRecurringLine | None] = relationship(
+    "EmployeeRecurringLine", foreign_keys=lambda: [SalaryLineItem.source_recurring_line_id], lazy="raise"
+  )
 
 
 class SalaryPaymentFile(CompanyScoped, Model):

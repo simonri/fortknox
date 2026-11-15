@@ -20,7 +20,9 @@ from sqlalchemy.sql.elements import conv
 from api.models.base import CompanyScoped, Model, TextEnum, Vector
 
 if TYPE_CHECKING:
+  from api.models.invoicing import Invoice, InvoiceItem
   from api.models.ledger import Account
+  from api.models.purchasing import SupplierInvoice, SupplierInvoiceItem
   from api.models.tenancy import Company, Team
   from api.models.user import User
 
@@ -196,10 +198,18 @@ class AccrualSchedule(CompanyScoped, Model):
   user_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", name=conv("accrual_schedules_user_id_fkey"), ondelete="CASCADE"), nullable=False)
   company_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("companies.id", name=conv("accrual_schedules_company_id_fkey"), ondelete="CASCADE"), nullable=False)
   direction: Mapped[AccrualScheduleDirection] = mapped_column(TextEnum(AccrualScheduleDirection), nullable=False)
-  supplier_invoice_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)  # fk: supplier_invoices.id (no model yet)
-  supplier_invoice_item_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)  # fk: supplier_invoice_items.id (no model yet)
-  invoice_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)  # fk: invoices.id (no model yet)
-  invoice_item_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)  # fk: invoice_items.id (no model yet)
+  supplier_invoice_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("supplier_invoices.id", name=conv("accrual_schedules_supplier_invoice_id_fkey"), ondelete="RESTRICT"), nullable=True
+  )
+  supplier_invoice_item_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("supplier_invoice_items.id", name=conv("accrual_schedules_supplier_invoice_item_id_fkey"), ondelete="SET NULL"), nullable=True
+  )
+  invoice_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("invoices.id", name=conv("accrual_schedules_invoice_id_fkey"), ondelete="RESTRICT"), nullable=True
+  )
+  invoice_item_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("invoice_items.id", name=conv("accrual_schedules_invoice_item_id_fkey"), ondelete="SET NULL"), nullable=True
+  )
   balance_account: Mapped[str] = mapped_column(Text, nullable=False)
   target_account: Mapped[str] = mapped_column(Text, nullable=False)
   total_amount: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False)
@@ -217,7 +227,13 @@ class AccrualSchedule(CompanyScoped, Model):
   dimensions: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
 
   company: Mapped[Company] = relationship("Company", foreign_keys=lambda: [AccrualSchedule.company_id], lazy="raise")
+  invoice: Mapped[Invoice | None] = relationship("Invoice", foreign_keys=lambda: [AccrualSchedule.invoice_id], lazy="raise")
+  invoice_item: Mapped[InvoiceItem | None] = relationship("InvoiceItem", foreign_keys=lambda: [AccrualSchedule.invoice_item_id], lazy="raise")
   origin_journal_entry: Mapped[JournalEntry | None] = relationship("JournalEntry", foreign_keys=lambda: [AccrualSchedule.origin_journal_entry_id], lazy="raise")
+  supplier_invoice: Mapped[SupplierInvoice | None] = relationship("SupplierInvoice", foreign_keys=lambda: [AccrualSchedule.supplier_invoice_id], lazy="raise")
+  supplier_invoice_item: Mapped[SupplierInvoiceItem | None] = relationship(
+    "SupplierInvoiceItem", foreign_keys=lambda: [AccrualSchedule.supplier_invoice_item_id], lazy="raise"
+  )
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [AccrualSchedule.user_id], lazy="raise")
   installments: Mapped[list[AccrualScheduleInstallment]] = relationship(
     "AccrualScheduleInstallment", foreign_keys=lambda: [AccrualScheduleInstallment.schedule_id], back_populates="schedule", lazy="raise"

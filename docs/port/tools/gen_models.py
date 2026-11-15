@@ -64,19 +64,38 @@ COLLECTIONS = {
   ("employees", "benefits"): ("employee_benefits", "employee_id"),
   ("salary_runs", "employees"): ("salary_run_employees", "salary_run_id"),
   ("salary_run_employees", "line_items"): ("salary_line_items", "salary_run_employee_id"),
+  ("parties", "identities"): ("party_identities", "party_id"),
+  ("parties", "facts"): ("party_facts", "party_id"),
+  ("bokio_supplier_completion_work", "entries"): ("bokio_supplier_completion_entries", "company_id"),
+  ("invoices", "items"): ("invoice_items", "invoice_id"),
+  ("invoices", "payments"): ("invoice_payments", "invoice_id"),
+  ("invoice_completion_work", "entries"): ("invoice_completion_entries", "company_id"),
+  ("sales_orders", "items"): ("sales_order_items", "sales_order_id"),
+  ("recurring_invoice_schedules", "items"): ("recurring_invoice_schedule_items", "schedule_id"),
+  ("rot_rut_payout_requests", "items"): ("rot_rut_payout_request_items", "request_id"),
+  ("supplier_invoices", "items"): ("supplier_invoice_items", "supplier_invoice_id"),
+  ("supplier_invoices", "payments"): ("supplier_invoice_payments", "supplier_invoice_id"),
+  ("supplier_payment_batches", "items"): ("supplier_payment_batch_items", "batch_id"),
 }
 
 # (table, FK column) -> many-to-one attribute, where the derived name reads badly (event_type -> event_type_type).
 RELATION_NAMES = {
   ("processing_history", "event_type"): "event_type_definition",
+  ("articles", "currency"): "currency_definition",
+  ("sales_orders", "currency"): "currency_definition",
+  # The completion ledgers key their work row by company_id, so the derived name would be `company`.
+  ("bokio_supplier_completion_entries", "company_id"): "work",
+  ("invoice_completion_entries", "company_id"): "work",
 }
 
-# FKs that close a cycle between tables (journal_entries -> fiscal_periods -> journal_entries). They get use_alter,
+# FKs that close a cycle between tables (journal_entries -> fiscal_periods -> journal_entries, invoices -> sales_orders -> invoices). They get use_alter,
 # so metadata can sort the tables, and their relationships post_update, so a flush can insert both rows.
 CYCLE_BREAKERS = {
   "fiscal_periods_closing_entry_id_fkey",
   "fiscal_periods_opening_balance_entry_id_fkey",
   "fiscal_periods_opening_balance_review_entry_id_fkey",
+  # invoices.sales_order_id -> sales_orders.source_invoice_id -> invoices (an order made from an invoice, and back).
+  "sales_orders_source_invoice_id_fkey",
 }
 
 ON_ACTION = {"a": None, "r": "RESTRICT", "c": "CASCADE", "n": "SET NULL", "d": "SET DEFAULT"}
@@ -611,10 +630,14 @@ def relations_of(table: Table, fk_targets: set[str]) -> list[Relation]:
   (company_id), so their relationships are read-only."""
   colnames = {c.name for c in table.columns}
   out: list[Relation] = []
+  single = {(fk.columns[0], fk.ref_table) for fk in table.fks if len(fk.columns) == 1}
   for fk in table.fks:
     if fk.ref_table not in fk_targets:
       continue
     first = fk.columns[0]
+    # A same-company composite FK beside a plain FK on the same column (sales_order_items) adds no relationship.
+    if len(fk.columns) > 1 and (first, fk.ref_table) in single:
+      continue
     if len(fk.columns) == 1 and (table.name, first) in RELATION_NAMES:
       base = RELATION_NAMES[(table.name, first)]
     elif first.endswith("_id"):
@@ -666,6 +689,11 @@ MODULE_DOCS = {
   "salary": "Employees, salary runs, payslips, absence, vacation and AGI declarations (salary).",
   "assets": "Fixed assets and their depreciation schedules (assets).",
   "billing": "Company subscriptions and web push subscriptions (billing).",
+  "parties": "Customers, suppliers, articles and the party register with its identities, facts and aliases (parties).",
+  "invoicing": "Customer invoices, their items, payments, reminders and deliveries, sales orders, recurring invoices and ROT/RUT payout requests (invoicing).",
+  "purchasing": "Supplier invoices and payments, payment batches, the invoice inbox, expense claims and mileage trips (purchasing).",
+  "company_lookup": "Bolagsverket subscriptions and agreement acceptances (company_lookup).",
+  "skatteverket": "Skatteverket API connections, tokens and the API audit log (skatteverket).",
 }
 
 
