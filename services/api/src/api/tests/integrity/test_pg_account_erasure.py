@@ -283,6 +283,9 @@ class TestAccountErasure:
 
   async def test_erases_personal_data_revokes_consents_and_keeps_company_records(self, session: AsyncSession) -> None:
     user_id = await insert_user(session)
+    # The TS seeded auth.users.raw_user_meta_data before asserting it came back {}; its counterpart here is
+    # users.has_password (server default false), so set it true first or the tombstone assertion proves nothing.
+    await session.execute(text("UPDATE users SET has_password = true WHERE id = :u"), {"u": user_id})
     company_id = await insert_company(session, user_id, name="Erasure Test EF", entity_type="enskild_firma")
     await insert_company_member(session, company_id, user_id, "owner")
     fiscal_period_id = await insert_fiscal_period(session, user_id, company_id)

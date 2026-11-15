@@ -214,12 +214,22 @@ def js_str(value: Any) -> str:
   if isinstance(value, str):
     return value
   if isinstance(value, list | tuple):
-    return ",".join("" if v is None or v is UNDEFINED else js_str(v) for v in value)
+    return js_join(value, ",")
   if isinstance(value, BaseException):
     message = error_message(value)
     name = error_name(value)
     return f"{name}: {message}" if message else name
   return "[object Object]"
+
+
+def js_join(values: list[Any] | tuple[Any, ...], separator: str) -> str:
+  """`Array.prototype.join(separator)`: null and undefined elements join as the empty string."""
+  return separator.join("" if v is None or v is UNDEFINED else js_str(v) for v in values)
+
+
+def js_slice(value: str, end: int) -> str:
+  """`String.prototype.slice(0, end)`: counts UTF-16 code units, so a cut inside a surrogate pair keeps its high half."""
+  return value.encode("utf-16-le", "surrogatepass")[: end * 2].decode("utf-16-le", "surrogatepass")
 
 
 def js_record_get[V](record: Mapping[str, V], key: str) -> V | str | None:

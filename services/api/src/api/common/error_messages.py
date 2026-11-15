@@ -37,7 +37,9 @@ from api.common.js_error import (
   is_number,
   is_object,
   is_object_prototype_key,
+  js_join,
   js_record_get,
+  js_slice,
   js_str,
   js_trim,
   own_props,
@@ -509,7 +511,7 @@ def _structured_message(structured: Any, options: _Options) -> str | None:
         if not isinstance(item_message, str) or not js_trim(item_message):
           continue
         field_value = prop(issue, "field")
-        field = field_value[:120] if isinstance(field_value, str) else ""
+        field = js_slice(field_value, 120) if isinstance(field_value, str) else ""
         source_value = prop(issue, "sourceAccount")
         source = source_value if isinstance(source_value, str) and js_re(r"^\d{1,40}$").search(source_value) else None
         if item_message == ACCOUNT_NUMBER_MESSAGE:
@@ -532,7 +534,7 @@ def _structured_message(structured: Any, options: _Options) -> str | None:
           continue
         if _is_technical_leak(item_message):
           continue
-        text = item_message[:500]
+        text = js_slice(item_message, 500)
         messages.append(f"{field}: {text}" if field else text)
       if messages:
         remaining = len(messages) - 3
@@ -560,14 +562,14 @@ def _structured_message(structured: Any, options: _Options) -> str | None:
 
   account_numbers = prop(structured, "account_numbers")
   if code == "ACCOUNTS_NOT_IN_CHART" and is_array(account_numbers):
-    return f"Följande konton behöver aktiveras: {', '.join(js_str(n) for n in account_numbers)}"
+    return f"Följande konton behöver aktiveras: {js_join(account_numbers, ', ')}"
 
   # Name the accounts: every import entry routes class 9 amounts to 2999 itself (#3312), so this fires only for a
   # target someone chose in a mapping: point back at that choice, never at a page outside the user's flow.
   if code == "SIE_IMPORT_UNSUPPORTED_ACCOUNT_CLASS":
     accounts = prop(details, "account_numbers")
     if is_array(accounts) and len(accounts) > 0:
-      listed = ", ".join(js_str(a) for a in accounts)
+      listed = js_join(accounts, ", ")
       subject = f"Målkonto {listed} ligger" if len(accounts) == 1 else f"Målkontona {listed} ligger"
       return f"{subject} utanför 1000-8999 och kan inte ta emot belopp i balans- och resultatrapporterna. Välj ett konto i 1000-8999 i kontomappningen och försök igen (observationskonton i klass 9 hör hemma på 2999 OBS-konto)."
 

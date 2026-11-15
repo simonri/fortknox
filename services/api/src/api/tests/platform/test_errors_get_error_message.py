@@ -567,3 +567,33 @@ class TestRegressionGetResponseErrorMessageFallsBackWhenTheLookupRaises:
         return {"error": "x"}
 
     assert await em.get_response_error_message(Response()) == real(None, status_code=404, locale="sv")
+
+
+class TestJsStringSemantics:
+  """Array.prototype.join and String.prototype.slice as the TS ran them (expected values recorded from Node with
+  docs/port/tools/parity/run.mjs on src/lib/errors/get-error-message.ts getErrorMessage)."""
+
+  def test_accounts_not_in_chart_joins_null_and_undefined_as_empty(self) -> None:
+    from api.common.js_error import UNDEFINED
+
+    msg = get_error_message({"error": {"code": "ACCOUNTS_NOT_IN_CHART", "message": "...", "account_numbers": ["1930", None, UNDEFINED, "2641"]}})
+    assert msg == "Följande konton behöver aktiveras: 1930, , , 2641"
+
+  def test_sie_unsupported_account_class_joins_null_as_empty(self) -> None:
+    tail = " ligger utanför 1000-8999 och kan inte ta emot belopp i balans- och resultatrapporterna. Välj ett konto i 1000-8999 i kontomappningen och försök igen (observationskonton i klass 9 hör hemma på 2999 OBS-konto)."
+    two = get_error_message({"error": {"code": "SIE_IMPORT_UNSUPPORTED_ACCOUNT_CLASS", "message": "x", "details": {"account_numbers": [None, "9100"]}}})
+    assert two == "Målkontona , 9100" + tail
+    one = get_error_message({"error": {"code": "SIE_IMPORT_UNSUPPORTED_ACCOUNT_CLASS", "message": "x", "details": {"account_numbers": [None]}}})
+    assert one == "Målkonto " + tail
+
+  def test_validation_issue_field_and_message_cut_by_utf16_code_units(self) -> None:
+    emoji = "\U0001f600"
+    issue = {"field": "f" * 119 + emoji + "y", "message": "a" * 499 + emoji + "b"}
+    msg = get_error_message({"error": {"code": "VALIDATION_ERROR", "message": "Ogiltig data", "details": {"issues": [issue]}}})
+    assert msg == "f" * 119 + "\ud83d: " + "a" * 499 + "\ud83d"
+
+  def test_cut_field_no_longer_ends_with_target_account(self) -> None:
+    emoji = "\U0001f600"
+    issue = {"field": emoji * 59 + "z" + emoji + "targetAccount", "message": "Kontonummer måste vara 4 siffror"}
+    msg = get_error_message({"error": {"code": "VALIDATION_ERROR", "message": "Ogiltig data", "details": {"issues": [issue]}}})
+    assert msg == emoji * 59 + "z\ud83d: Kontonummer måste vara 4 siffror"

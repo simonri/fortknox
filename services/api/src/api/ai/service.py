@@ -26,7 +26,7 @@ import httpx
 import structlog
 
 from api.ai.config import DEFAULT_CLAUDE_MODEL, ResolvedAiConfig, capabilities_for
-from api.ai.errors import AiOutputError, AiRequestError
+from api.ai.errors import AiOutputError, AiRequestError, NoObjectGeneratedError, NoOutputGeneratedError
 from api.ai.json import extract_json_object, json_parse
 from api.ai.provider import AiProvider, to_provider_model_id
 from api.ai.rasterize_pdf import rasterize_pdf
@@ -209,6 +209,32 @@ def _secure_json_parse(text: str) -> Any:
   if _has_forbidden_prototype(value):
     raise ValueError("Object contains forbidden prototype property")
   return value
+
+
+def _step_text(response: dict[str, Any]) -> str:
+  """The step's text as the AI SDK's Output.object parses it: the content's text parts joined, untrimmed."""
+  content = (_choice(response).get("message") or {}).get("content")
+  if isinstance(content, str):
+    return content
+  if isinstance(content, list):
+    return "".join(part.get("text", "") for part in content if isinstance(part, dict) and part.get("type") == "text")
+  return ""
+
+
+def sdk_output_object(response: dict[str, Any]) -> Any:
+  """`result.output` of the AI SDK's generateText with `Output.object({ schema: jsonSchema(...) })` (ai 6.0.259).
+
+  The output is parsed only when the last step finished with 'stop' (the provider's finish_reason 'stop'; anything
+  else maps to length, content-filter, tool-calls or other); otherwise reading it throws NoOutputGeneratedError. A
+  'stop' text that secureJsonParse refuses throws NoObjectGeneratedError. jsonSchema() carries no validator, so the
+  parsed value is not checked against the schema."""
+  if _choice(response).get("finish_reason") != "stop":
+    raise NoOutputGeneratedError()
+  text = _step_text(response)
+  try:
+    return _secure_json_parse(text)
+  except (ValueError, RecursionError) as e:
+    raise NoObjectGeneratedError(text=text) from e
 
 
 def _sdk_tool_call(call: dict[str, Any], by_name: dict[str, AiToolDef]) -> _SdkToolCall:
@@ -452,7 +478,7 @@ class ChatCompletionsService:
           "response_format": {"type": "json_schema", "json_schema": {"name": "response", "schema": req.schema.json_schema, "strict": True}},
         }
       )
-      return GenerateStructuredResult(value=json_parse(text_of(response)), model=model, usage=self._usage_of(response))
+      return GenerateStructuredResult(value=sdk_output_object(response), model=model, usage=self._usage_of(response))
 
     # Prose JSON: ask for the shape in the prompt, then pull the first parseable object out of whatever the model
     # wrapped it in.
@@ -504,7 +530,9 @@ class ChatCompletionsService:
     response = await self._complete(payload)
     text = text_of(response)
     if strict:
-      text = js_stringify(json_parse(text))
+      # JSON.stringify(result.output) runs before the truncated spread, so a strict step that did not finish with
+      # 'stop' ('length' included) throws NoOutputGeneratedError here, as in the TS.
+      text = js_stringify(sdk_output_object(response))
     return ExtractionOk(
       text=text,
       model=model,

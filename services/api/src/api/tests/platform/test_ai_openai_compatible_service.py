@@ -9,6 +9,7 @@ import pytest
 from api.ai import rasterize_pdf as rasterize_module
 from api.ai import service as service_module
 from api.ai.config import read_ai_config
+from api.ai.errors import NoObjectGeneratedError, NoOutputGeneratedError
 from api.ai.rasterize_pdf import RasterizedPdf, RasterizeFailed
 from api.ai.service import ChatCompletionsService
 from api.ai.types import (
@@ -383,3 +384,51 @@ class TestSdkToolLoop:
     result = await service(backend).extract_from_document(request)
     assert result.ok is True
     assert backend.bodies[0]["response_format"] == {"type": "json_schema", "json_schema": {"name": "response", "schema": {"type": "object"}, "strict": True}}
+
+  # ai 6.0.259 generateText parses Output.object only when the last step finished with 'stop'; reading
+  # result.output otherwise throws NoOutputGeneratedError, and a 'stop' text that is not JSON throws
+  # NoObjectGeneratedError. In extractFromDocument JSON.stringify(result.output) runs before the truncated spread,
+  # so a strict 'length' answer throws rather than coming back truncated.
+  @pytest.mark.asyncio
+  @pytest.mark.parametrize("finish_reason", ["length", "content_filter", "tool_calls", "other", None])
+  async def test_strict_json_without_a_stop_finish_throws_no_output_generated(self, monkeypatch: pytest.MonkeyPatch, finish_reason: str | None) -> None:
+    monkeypatch.setattr(settings, "AI_STRICT_JSON", "true")
+    monkeypatch.setattr(settings, "AI_VISION", "false")
+    structured = GenerateStructuredRequest(
+      tier="heavy", prompt="Decide", max_tokens=100, schema=StructuredSchema(name="verdict", json_schema={"type": "object"})
+    )
+    extraction = ExtractFromDocumentRequest(
+      document=TextDocument(text="Total 100"), system=SYSTEM, instruction=INSTRUCTION, max_tokens=100, json_schema={"type": "object"}
+    )
+    for call in (lambda svc: svc.generate_structured(structured), lambda svc: svc.extract_from_document(extraction)):
+      fresh = FakeBackend()
+      fresh.queue(text_completion('{"total": 100}', finish_reason=finish_reason))  # type: ignore[arg-type]
+      with pytest.raises(NoOutputGeneratedError, match=r"^No output generated\.$"):
+        await call(service(fresh))
+
+  @pytest.mark.asyncio
+  @pytest.mark.parametrize("text", ['{"total": 1', "Sure! Here it is.", '{"__proto__": {"x": 1}}', ""])
+  async def test_strict_json_stop_with_unparseable_text_throws_no_object_generated(self, monkeypatch: pytest.MonkeyPatch, text: str) -> None:
+    monkeypatch.setattr(settings, "AI_STRICT_JSON", "true")
+    monkeypatch.setattr(settings, "AI_VISION", "false")
+    structured = GenerateStructuredRequest(
+      tier="heavy", prompt="Decide", max_tokens=100, schema=StructuredSchema(name="verdict", json_schema={"type": "object"})
+    )
+    extraction = ExtractFromDocumentRequest(
+      document=TextDocument(text="Total 100"), system=SYSTEM, instruction=INSTRUCTION, max_tokens=100, json_schema={"type": "object"}
+    )
+    for call in (lambda svc: svc.generate_structured(structured), lambda svc: svc.extract_from_document(extraction)):
+      fresh = FakeBackend()
+      fresh.queue(text_completion(text))
+      with pytest.raises(NoObjectGeneratedError, match=r"^No object generated: could not parse the response\.$"):
+        await call(service(fresh))
+
+  @pytest.mark.asyncio
+  async def test_strict_json_parses_the_untrimmed_step_text(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "AI_STRICT_JSON", "true")
+    fresh = FakeBackend()
+    fresh.queue(text_completion(' \n{"paired": false}\n'))
+    result = await service(fresh).generate_structured(
+      GenerateStructuredRequest(tier="heavy", prompt="Decide", max_tokens=100, schema=StructuredSchema(name="verdict", json_schema={"type": "object"}))
+    )
+    assert result.value == {"paired": False}
