@@ -14,6 +14,8 @@ jwt_caller_is_end_user, the member/team/company role guards via app.current_user
 
 - needs_stub: next_voucher_number, import_sie_journal_entries and commit_journal_entry (bookkeeping),
   create_document_version (documents).
+- 'refuses a direct posted header insert, accepts a draft' is split: the member's direct draft insert runs, the
+  posted-header refusal is in the strict xfail below.
 - strict xfail, expected values kept: the C refusals. enforce_journal_entry_insert_shape and the sequence and
   posted-line checks of enforce_journal_entry_immutability / enforce_journal_entry_line_immutability fire only for
   `current_user IN ('anon', 'authenticated')`, roles Fortknox does not have, so those statements are refused only by
@@ -224,14 +226,18 @@ INSERT_HEADER = """
 
 
 class TestCPostingIntegrityForDirectStatements:
+  # Accounted's 'refuses a direct posted header insert, accepts a draft' is split: the refusal is role-gated (strict
+  # xfail), the draft acceptance runs.
   @ROLE_GATED
-  async def test_refuses_a_direct_posted_header_insert_accepts_a_draft(self, session: AsyncSession) -> None:
+  async def test_refuses_a_direct_posted_header_insert(self, session: AsyncSession) -> None:
     roles = await seed_with_roles(session)
     async with as_user(session, roles.member):
       async with refused(session) as refusal:
         await returning(session, INSERT_HEADER, u=roles.member, c=roles.company_id, fp=roles.fiscal_period_id, n=4711, d="direct", status="posted")
     assert refusal.sqlstate == "42501"
 
+  async def test_accepts_a_direct_draft_header_insert(self, session: AsyncSession) -> None:
+    roles = await seed_with_roles(session)
     async with as_user(session, roles.member):
       rows = await returning(session, INSERT_HEADER, u=roles.member, c=roles.company_id, fp=roles.fiscal_period_id, n=0, d="draft", status="draft")
     assert len(rows) == 1

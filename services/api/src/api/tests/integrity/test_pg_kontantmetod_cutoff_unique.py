@@ -4,6 +4,8 @@ descriptions.
 
 - run: the concurrent live-marker race (two transactions that really overlap and commit, so on two raw connections to a
   scratch database of this module's own), the corporate-tax race guard, and the service role marking a valid pair.
+- 'refuses a vändning marker with no mirrored cut-off and takes it once there is one' is split: a member marking the
+  cut-off and then its mirrored vändning runs; its refusals are in the strict xfail below.
 - strict xfail, expected values kept: the two refusals of guard_kontantmetod_cutoff_entry. The guard returns early
   unless `current_user IN ('anon', 'authenticated', 'service_role')`, roles Fortknox does not have (PLAN 4.1 step 4),
   so its trusted-caller branch lets every marker through (FOLLOWUPS: the closing module's cut-off writer has to refuse
@@ -148,8 +150,10 @@ class TestKontantmetodCutoffMarkers:
       async with refused(session, "must reference a year_end journal entry"):
         await mark(session, seeded, "receivable", ordinary_id)
 
+  # Accounted's 'refuses a vändning marker with no mirrored cut-off and takes it once there is one' is split: the two
+  # refusals are role-gated (strict xfail), the member marking the cut-off and then its mirrored vändning runs.
   @ROLE_GATED
-  async def test_refuses_a_vandning_marker_with_no_mirrored_cut_off_and_takes_it_once_there_is_one(self, session: AsyncSession) -> None:
+  async def test_refuses_a_vandning_marker_with_no_mirrored_cut_off(self, session: AsyncSession) -> None:
     # What binds a marker to the cut-off writer without a shared secret: a vändning may only be marked when a marked
     # cut-off for the same period is its exact mirror.
     seeded = await seed_company(session)
@@ -164,11 +168,24 @@ class TestKontantmetodCutoffMarkers:
 
     async with as_user(session, seeded.user_id):
       await mark(session, seeded, "receivable", cutoff_id)
-      # Now the mirror exists, so the real vändning goes through ...
       await mark(session, seeded, "receivable_reversal", reversal_id)
-      # ... but an unrelated year-end entry still cannot ride along on it.
+      # An unrelated year-end entry cannot ride along on the real vändning.
       async with refused(session, "requires an already marked cut-off"):
         await mark(session, seeded, "payable_reversal", unrelated_id)
+
+  async def test_takes_a_vandning_marker_once_its_mirrored_cut_off_is_marked(self, session: AsyncSession) -> None:
+    seeded = await seed_company(session)
+    cutoff_id = await year_end_entry(session, seeded, 160, date(2026, 12, 31), "Avgränsning", [("1510", 1250, 0), ("2618", 0, 250), ("3001", 0, 1000)])
+    reversal_id = await year_end_entry(session, seeded, 161, date(2027, 1, 1), "Vändning", [("1510", 0, 1250), ("2618", 250, 0), ("3001", 1000, 0)])
+
+    async with as_user(session, seeded.user_id):
+      await mark(session, seeded, "receivable", cutoff_id)
+      # Now the mirror exists, so the real vändning goes through.
+      await mark(session, seeded, "receivable_reversal", reversal_id)
+    rows = await session.execute(
+      text("SELECT kind, journal_entry_id FROM kontantmetod_cutoff_entries WHERE company_id = :c ORDER BY kind"), {"c": seeded.company_id}
+    )
+    assert [tuple(row) for row in rows] == [("receivable", cutoff_id), ("receivable_reversal", reversal_id)]
 
   async def test_lets_the_service_role_the_mcp_commit_path_mark_a_valid_pair(self, session: AsyncSession) -> None:
     # The guard runs SECURITY INVOKER, so it has to work for a caller that bypasses tenancy as well as for a member
