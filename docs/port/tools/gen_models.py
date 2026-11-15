@@ -107,7 +107,8 @@ CYCLE_BREAKERS = {
   # A SIE import is created before the fiscal period and opening balance entry it books, which point back at it.
   "sie_imports_fiscal_period_id_fkey",
   "sie_imports_opening_balance_entry_id_fkey",
-  # A bank transaction exists before the receipt or supplier invoice matched to it; the back link is set on matching.
+  # Matching links a bank transaction and a receipt or supplier invoice both ways; the link set at matching time is the
+  # deferred one: the transaction's to its receipt, and the supplier invoice's to its paying transaction.
   "fk_transactions_receipt",
   "supplier_invoices_transaction_id_fkey",
 }
