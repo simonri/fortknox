@@ -115,7 +115,7 @@ For each decided function write a status row with notes "disposition=<sql_integr
     branch: "port/db-baseline",
     title: "0.3d integrity trigger tests",
     land: true,
-    prompt: `Do part (d) of task 0.3 in docs/port/PLAN.md: port the pg-real tests (${ACC}/tests/pg/*.pg.test.ts and their .sql fixtures) that exercise triggers and constraints that stay in SQL as pytest tests against the migrated DB: journal immutability and the sanctioned gnubok.allow_* paths, period lock, company lock date, balance on post (deferred constraint triggers), voucher number uniqueness, 7-year retention, document deletion block, audit log immutability and write_audit_log actor attribution through app.*, team-to-company membership sync. Mark the ported test files done in the status overlay with cases n/m. Done when those tests pass, schema_diff.sh is still clean and scripts/check.sh --full is green.`,
+    prompt: `Do part (d) of task 0.3 in docs/port/PLAN.md: port the pg-real tests (${ACC}/tests/pg/*.pg.test.ts and their .sql fixtures) that exercise triggers and constraints that stay in SQL as pytest tests against the migrated DB: journal immutability and the sanctioned gnubok.allow_* paths, period lock, company lock date, balance on post (deferred constraint triggers), voucher number uniqueness, 7-year retention, document deletion block, audit log immutability and write_audit_log actor attribution through app.*, team-to-company membership sync. Mark the ported test files done in the status overlay with cases n/m. Also make \`alembic check\` clean after \`upgrade head\`: fix the model drift left by 0.3b/0.3c (FKs whose ondelete is SET NULL (col), idx_salary_absence_days_franvaro_specnum, the users table comment, and anything else it reports). Done when those tests pass, alembic check is clean, schema_diff.sh is still clean and scripts/check.sh --full is green.`,
   },
   {
     phase: "Parity",
@@ -132,8 +132,8 @@ async function verifyAndFix(t, res) {
       `Adversarially verify Fortknox port task "${t.title}" on branch ${t.branch}. The task was:\n\n${t.prompt}\n\nThe executor reports: ${JSON.stringify(res)}\n\n${branchSetup(t.branch)} You are read-only: do not push. Check every deliverable named in the task yourself (open the files, run the commands and tests it names, scripts/check.sh --full). For batch tasks check only this batch plus the claimed remaining count. Return ok=true only if every deliverable exists and every check passes; otherwise list concrete problems.`,
       { label: `verify ${t.title}${round ? ` r${round}` : ""}`, phase: t.phase, schema: VERDICT, isolation: "worktree" },
     );
-    if (v?.ok) return res;
-    if (round === 2) return { ...res, done: false, problems: v ? v.problems : ["verifier died"] };
+    if (v?.ok) return { ...res, verified: true };
+    if (round === 2) return { ...res, done: false, verified: false, problems: v ? v.problems : ["verifier died"] };
     res =
       (await agent(
         `Fix Fortknox port task "${t.title}" on branch ${t.branch}. Task:\n\n${t.prompt}\n\nA verifier found:\n- ${(v ? v.problems : ["verifier died; re-run all checks"]).join("\n- ")}\n\n${branchSetup(t.branch)} Fix everything, commit, push. Return the structured result with merged=false.`,
@@ -153,7 +153,8 @@ async function runTask(t) {
     );
     if (!res) return { done: false, merged: false, problems: ["executor died"] };
     res = await verifyAndFix(t, res);
-    if (res.done === false && res.problems.length) return res;
+    // The verifier decides; executors sometimes report done=false for non-blocking follow-ups.
+    if (res.verified === false) return res;
     if (t.repeat && res.remaining === 0) break;
     if (t.repeat && i === runs - 1 && res.remaining > 0) {
       return { ...res, done: false, problems: [`${res.remaining} items left after ${runs} batches`] };
