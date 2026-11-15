@@ -17,6 +17,7 @@ SaaS subscription billing with Stripe (plans, checkout, portal, webhooks, trial 
 |---|---|---|---|---|
 | billing.api.01 | api | 8 | 815 | `src/app/api/billing/checkout/route.ts` .. `src/lib/stripe/subscription-sync.ts` |
 | billing.web.01 | web | 4 | 237 | `src/app/(dashboard)/settings/billing/page.tsx` .. `src/components/billing/UpgradeNote.tsx` |
+| billing.tests.01 | tests | 2 | 245 | `tests/pg/self-billing-invoice.pg.test.ts` .. `tests/pg/trial-suppression-byra.pg.test.ts` |
 
 ## DB objects by disposition
 

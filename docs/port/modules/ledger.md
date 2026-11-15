@@ -25,6 +25,7 @@ BAS 2026 chart of accounts (data, seeding per entity type, classifier, search, d
 | ledger.api.08 | api | 19 | 3212 | `src/lib/bookkeeping/currency-utils.ts` .. `src/lib/reference-data/seed.ts` |
 | ledger.script.01 | script | 2 | 432 | `scripts/generate-bas-account-numbers.ts` .. `scripts/generate-taxonomy-registry.ts` |
 | ledger.web.01 | web | 20 | 3364 | `src/app/(dashboard)/accounts/page.tsx` .. `src/lib/reference-data/hooks.ts` |
+| ledger.tests.01 | tests | 10 | 2838 | `tests/pg/account-dimension-rules.pg.test.ts` .. `tests/pg/sie-report-lease-concurrency.pg.test.ts` |
 
 ## DB objects by disposition
 

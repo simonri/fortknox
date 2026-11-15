@@ -16,6 +16,7 @@ VAT treatments and rutor, SKV 4700 declaration, periodisk sammanstallning, VAT s
 | chunk | layer | files | lines | first .. last |
 |---|---|---|---|---|
 | vat.api.01 | api | 15 | 2684 | `src/app/api/vat/validate/route.ts` .. `src/lib/vat/vies-client.ts` |
+| vat.tests.01 | tests | 2 | 752 | `tests/pg/committed-at-preservation.pg.test.ts` .. `tests/pg/vat-declaration-totals-rpc.pg.test.ts` |
 
 ## DB objects by disposition
 

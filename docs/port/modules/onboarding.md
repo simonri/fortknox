@@ -21,6 +21,7 @@ Onboarding journey (fiscal options, org number hint, duplicate gate), books onbo
 | onboarding.web.02 | web | 10 | 2979 | `src/components/onboarding/books/BooksJourney.tsx` .. `src/components/onboarding/books/steps/InsightStep.tsx` |
 | onboarding.web.03 | web | 20 | 3077 | `src/components/onboarding/books/steps/ProviderStep.tsx` .. `src/components/onboarding/journey/JourneyTrack.tsx` |
 | onboarding.web.04 | web | 6 | 2115 | `src/components/onboarding/journey/OnboardingJourney.tsx` .. `src/components/onboarding/onboarding-illustrations.ts` |
+| onboarding.tests.01 | tests | 4 | 2063 | `tests/pg/onboarding-books-summary-rpc.pg.test.ts` .. `tests/pg/sie-sandbox-cleanup.pg.test.ts` |
 
 ## DB objects by disposition
 

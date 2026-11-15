@@ -20,6 +20,7 @@ Auth0 login (replaces Supabase auth), MFA step-up policy, BankID identity links,
 | auth.api.03 | api | 12 | 2986 | `src/lib/auth/scopes.ts` .. `src/proxy.ts` |
 | auth.web.01 | web | 15 | 3271 | `src/app/(auth)/account/set-password/page.tsx` .. `src/components/auth/AuthPageSkeleton.tsx` |
 | auth.web.02 | web | 8 | 1577 | `src/components/auth/BankIdAuth.tsx` .. `src/lib/ui-state/client.ts` |
+| auth.tests.01 | tests | 13 | 2355 | `tests/pg/account-deletion-rpcs.pg.test.ts` .. `tests/proxy.test.ts` |
 
 ## DB objects by disposition
 

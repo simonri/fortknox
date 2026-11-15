@@ -29,6 +29,7 @@ Balance sheet, income statement, trial balance, general ledger, journal register
 | reports.web.03 | web | 15 | 3078 | `src/components/reports/BehandlingshistorikView.tsx` .. `src/components/reports/SemesterskuldView.tsx` |
 | reports.web.04 | web | 20 | 2292 | `src/components/reports/SkatteverketPanel.tsx` .. `src/components/reports/useRecentReports.ts` |
 | reports.web.05 | web | 1 | 3898 | `src/components/reports/views/index.tsx` .. `src/components/reports/views/index.tsx` |
+| reports.tests.01 | tests | 3 | 1283 | `tests/pg/kpi-report-aggregates-rpc.pg.test.ts` .. `tests/pg/ledger-usage-stats-rpc.pg.test.ts` |
 
 ## DB objects by disposition
 

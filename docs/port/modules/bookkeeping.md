@@ -36,6 +36,9 @@ Journal engine (draft/commit, atomic voucher numbers, balance), storno and inlin
 | bookkeeping.web.06 | web | 9 | 3323 | `src/components/bookkeeping/JournalEntryList.tsx` .. `src/components/bookkeeping/RattelseExplainer.tsx` |
 | bookkeeping.web.07 | web | 15 | 3380 | `src/components/bookkeeping/RecordateEntryDialog.tsx` .. `src/components/bookkeeping/year-end/AccrualsStep.tsx` |
 | bookkeeping.web.08 | web | 11 | 3398 | `src/components/bookkeeping/year-end/BokslutChecklist.tsx` .. `src/components/rules/rule-text.ts` |
+| bookkeeping.tests.01 | tests | 16 | 3129 | `tests/pg/accrual-schedules.pg.test.ts` .. `tests/pg/journal-entry-no-doc-required.pg.test.ts` |
+| bookkeeping.tests.02 | tests | 6 | 3427 | `tests/pg/journal-posted-cancel-gate.pg.test.ts` .. `tests/pg/underlag-attach-period-lock.pg.test.ts` |
+| bookkeeping.tests.03 | tests | 4 | 954 | `tests/pg/verifikat-without-documents-rpc.pg.test.ts` .. `tests/pg/voucher-series-standard-default.pg.test.ts` |
 
 ## DB objects by disposition
 

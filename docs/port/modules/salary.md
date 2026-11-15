@@ -30,6 +30,7 @@ Employees, payroll config, tax tables, salary runs lifecycle, line items, paysli
 | salary.web.02 | web | 7 | 3425 | `src/components/salary/AGIPanel.tsx` .. `src/components/salary/NewEmployeeDialog.tsx` |
 | salary.web.03 | web | 11 | 3469 | `src/components/salary/OpeningBalancesPanel.tsx` .. `src/components/salary/run/RunJournalPreview.tsx` |
 | salary.web.04 | web | 3 | 281 | `src/components/salary/run/RunKpiCards.tsx` .. `src/components/salary/run/types.ts` |
+| salary.tests.01 | tests | 9 | 1859 | `tests/pg/employee-vacation-balances.pg.test.ts` .. `tests/pg/salary-settings-p1.pg.test.ts` |
 
 ## DB objects by disposition
 

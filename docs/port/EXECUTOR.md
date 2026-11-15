@@ -33,6 +33,7 @@ scripts against its `.env.local`).
      - Some `src/lib` helpers are imported by components: formatters, client-side invoice math, label maps. Copy them into `apps/web/src/lib/<area>/` the first time a web chunk needs them, and record the extra target path in the file row's notes (`also web: <path>`).
    - **`script` layer** becomes a Typer command in `services/api/src/api/cli/` (or `scripts/*.py` for repo tooling).
    - **`package` layer** goes to `packages/<name>/`, with the base URL and branding changed to Fortknox. Wire identifiers stay unchanged (PLAN §1 decision 2).
+   - **`tests` layer** (test files whose subject the generator could not locate): find what each file tests (grep the TS imports). Port the test next to that subject's Python or web port. If the subject is not ported yet, port it as `needs_stub` tests against a stub in its owner module.
    - **`knowledge` layer:** copy or adapt into `docs/` or `.claude/` as PLAN §5 dev_knowledge says.
 4. **Port the tests.**
    - Every original test case gets a counterpart: same scenario, same expected values.
@@ -54,6 +55,13 @@ scripts against its `.env.local`).
    - For web changes, run `node_modules/.bin/tsc --noEmit` and vitest for the touched files.
 8. **Commit and push.** Commit with message `port(<module>): <chunk id> <short summary>` and push `port/<module>`.
 9. **Return** the structured result the workflow asks for: chunk, status, files closed/total, tests cases ported/original, new stubs, open issues.
+
+## Deciding
+
+You decide. There is no "awaiting user confirmation" state, and no row stays `todo` for sign-off.
+- Read `RULINGS.md` first: its rulings are binding.
+- When the plan doesn't settle a question, choose what best preserves Accounted's behavior, add a line to `DECISIONS.md`, close the row and continue.
+- The only exception is a change to a PLAN §1 decision. Record it in `DECISIONS.md` as `NEEDS USER:` and port the rest of the chunk.
 
 ## Rules that bite
 

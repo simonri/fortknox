@@ -36,6 +36,8 @@ Sales invoices (mixed VAT, PDF, send by email/Peppol, reminders and fees, credit
 | invoicing.web.05 | web | 6 | 3241 | `src/components/invoices/InvoiceReviewContent.tsx` .. `src/components/invoices/RotRutPayoutDialog.tsx` |
 | invoicing.web.06 | web | 16 | 3474 | `src/components/invoices/SendInvoiceDialog.tsx` .. `src/components/invoices/editor/SendConfirmDialog.tsx` |
 | invoicing.web.07 | web | 14 | 3296 | `src/components/invoices/editor/use-editor-previews.ts` .. `src/lib/invoices/list-variant.tsx` |
+| invoicing.tests.01 | tests | 19 | 3331 | `tests/pg/complete-invoice-rows-rpc.pg.test.ts` .. `tests/pg/rot-rut-link-payout-voucher.pg.test.ts` |
+| invoicing.tests.02 | tests | 5 | 1171 | `tests/pg/rot-rut-payout-requests.pg.test.ts` .. `tests/pg/supplier-credit-note-not-payable.pg.test.ts` |
 
 ## DB objects by disposition
 
