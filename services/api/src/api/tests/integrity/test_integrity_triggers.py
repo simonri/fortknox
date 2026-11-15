@@ -455,7 +455,7 @@ class TestWriteAuditLog:
 
   async def _audit(self, session: AsyncSession, table: str, record_id: UUID) -> list[tuple]:
     rows = await session.execute(
-      text("SELECT action, user_id, actor_id, actor_type, actor_label FROM audit_log WHERE table_name = :t AND record_id = :r ORDER BY created_at, ctid"),
+      text("SELECT action, user_id, actor_id, actor_type, actor_label FROM audit_log WHERE table_name = :t AND record_id = :r"),
       {"t": table, "r": record_id},
     )
     return [tuple(r) for r in rows]

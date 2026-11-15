@@ -21,7 +21,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from api.common.db import DBContext, set_session_context
-from sqlalchemy import text
+from sqlalchemy import Executable, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -48,6 +48,14 @@ DEFAULT_LINES = (Line("1930", debit_amount=1000), Line("3001", credit_amount=100
 
 async def scalar(session: AsyncSession, sql: str, **params: Any) -> Any:
   return (await session.execute(text(sql), params)).scalar_one_or_none()
+
+
+async def step(session: AsyncSession, statement: Executable, params: dict[str, Any] | None = None) -> None:
+  """One write in a subtransaction of its own. Accounted's tests made each write in a transaction of its own and
+  ordered audit_log by created_at; here the test is one transaction, so created_at (now()) ties. A subtransaction
+  gets the next xid, so `ORDER BY created_at, xmin::text::bigint` reads the audit rows in the order of the writes."""
+  async with session.begin_nested():
+    await session.execute(statement, params)
 
 
 async def insert_user(session: AsyncSession, user_id: UUID | None = None) -> UUID:

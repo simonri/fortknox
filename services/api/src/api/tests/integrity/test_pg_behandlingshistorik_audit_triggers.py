@@ -9,18 +9,18 @@ import json
 from uuid import UUID, uuid4
 
 import pytest
-from api.tests.fixtures.pg import as_user, insert_cash_account, insert_company, insert_company_member, insert_user, refused, scalar, set_active_company
+from api.tests.fixtures.pg import as_user, insert_cash_account, insert_company, insert_company_member, insert_user, refused, scalar, set_active_company, step
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
 
-# Accounted wrote each step in a transaction of its own and ordered by created_at. Here the whole test is one
-# transaction, so created_at ties; audit_log is append-only, so heap order (ctid) is the order of the writes.
+# Accounted wrote each step in a transaction of its own and ordered by created_at; the writes here go through
+# step() and the audit rows are read in their order (see api.tests.fixtures.pg.step).
 async def _audit_actions(session: AsyncSession, table: str, record_id: UUID) -> list[str]:
   rows = await session.execute(
-    text("SELECT action FROM audit_log WHERE table_name = :t AND record_id = :r ORDER BY created_at, ctid"), {"t": table, "r": record_id}
+    text("SELECT action FROM audit_log WHERE table_name = :t AND record_id = :r ORDER BY created_at, xmin::text::bigint"), {"t": table, "r": record_id}
   )
   return list(rows.scalars())
 
@@ -34,19 +34,20 @@ class TestBehandlingshistorikAuditTriggers:
   async def test_logs_mapping_rules_insert_update_and_delete_with_the_company_id(self, session: AsyncSession) -> None:
     user_id, company_id = await _company(session)
     rule_id = uuid4()
-    await session.execute(
+    await step(
+      session,
       text("""
         INSERT INTO mapping_rules (id, user_id, company_id, rule_name, rule_type, debit_account, credit_account)
         VALUES (:id, :u, :c, 'Kontorsmaterial', 'merchant_name', '6110', '1930')
       """),
       {"id": rule_id, "u": user_id, "c": company_id},
     )
-    await session.execute(text("UPDATE mapping_rules SET debit_account = '6540' WHERE id = :id"), {"id": rule_id})
-    await session.execute(text("DELETE FROM mapping_rules WHERE id = :id"), {"id": rule_id})
+    await step(session, text("UPDATE mapping_rules SET debit_account = '6540' WHERE id = :id"), {"id": rule_id})
+    await step(session, text("DELETE FROM mapping_rules WHERE id = :id"), {"id": rule_id})
     rows = await session.execute(
       text("""
         SELECT action, company_id, old_state->>'debit_account', new_state->>'debit_account' FROM audit_log
-        WHERE table_name = 'mapping_rules' AND record_id = :id ORDER BY created_at, ctid
+        WHERE table_name = 'mapping_rules' AND record_id = :id ORDER BY created_at, xmin::text::bigint
       """),
       {"id": rule_id},
     )
@@ -59,7 +60,8 @@ class TestBehandlingshistorikAuditTriggers:
   async def test_logs_categorization_templates_rule_changes_but_not_learning_only_updates(self, session: AsyncSession) -> None:
     user_id, company_id = await _company(session)
     template_id = uuid4()
-    await session.execute(
+    await step(
+      session,
       text("""
         INSERT INTO categorization_templates (id, user_id, company_id, counterparty_name, debit_account, credit_account)
         VALUES (:id, :u, :c, 'Spotify AB', '6540', '1930')
@@ -68,7 +70,8 @@ class TestBehandlingshistorikAuditTriggers:
     )
     # Learning on every booking: occurrence_count, confidence, last_seen_date and the aliases the learning path
     # merges in the same write.
-    await session.execute(
+    await step(
+      session,
       text("""
         UPDATE categorization_templates
         SET occurrence_count = occurrence_count + 1, confidence = 0.9, last_seen_date = CURRENT_DATE,
@@ -80,7 +83,8 @@ class TestBehandlingshistorikAuditTriggers:
     assert await _audit_actions(session, "categorization_templates", template_id) == ["INSERT"]
 
     # An account change arriving in the same write as learning columns is a behandlingsregel change and logs.
-    await session.execute(
+    await step(
+      session,
       text("""
         UPDATE categorization_templates
         SET occurrence_count = occurrence_count + 1, credit_account = '1931',
@@ -91,10 +95,10 @@ class TestBehandlingshistorikAuditTriggers:
     )
     assert await _audit_actions(session, "categorization_templates", template_id) == ["INSERT", "UPDATE"]
 
-    await session.execute(text("UPDATE categorization_templates SET debit_account = '6212' WHERE id = :id"), {"id": template_id})
+    await step(session, text("UPDATE categorization_templates SET debit_account = '6212' WHERE id = :id"), {"id": template_id})
     assert await _audit_actions(session, "categorization_templates", template_id) == ["INSERT", "UPDATE", "UPDATE"]
 
-    await session.execute(text("DELETE FROM categorization_templates WHERE id = :id"), {"id": template_id})
+    await step(session, text("DELETE FROM categorization_templates WHERE id = :id"), {"id": template_id})
     assert await _audit_actions(session, "categorization_templates", template_id) == ["INSERT", "UPDATE", "UPDATE", "DELETE"]
 
   async def test_logs_booking_template_library_changes_with_the_session_user_as_actor(self, session: AsyncSession) -> None:
@@ -105,7 +109,8 @@ class TestBehandlingshistorikAuditTriggers:
     await set_active_company(session, user_id, company_id)
     template_id = uuid4()
     async with as_user(session, user_id, company_id):
-      await session.execute(
+      await step(
+        session,
         text("""
           INSERT INTO booking_template_library (id, company_id, created_by, name, lines)
           VALUES (:id, :c, :u, 'Hyra', '[{"account":"5010","side":"debit"}]'::jsonb)
@@ -123,27 +128,28 @@ class TestBehandlingshistorikAuditTriggers:
     cash_account_id = await insert_cash_account(session, company_id, "1931")
 
     # Bank sync touches balance and name all day: no behandlingsregel, no row.
-    await session.execute(text("UPDATE cash_accounts SET balance = 250, name = 'Företagskort' WHERE id = :id"), {"id": cash_account_id})
+    await step(session, text("UPDATE cash_accounts SET balance = 250, name = 'Företagskort' WHERE id = :id"), {"id": cash_account_id})
     assert await _audit_actions(session, "cash_accounts", cash_account_id) == []
 
     # Giving the account its own verifikationsserie is a behandlingsregel, and so is clearing it back.
-    await session.execute(text("UPDATE cash_accounts SET voucher_series = 'M' WHERE id = :id"), {"id": cash_account_id})
-    await session.execute(text("UPDATE cash_accounts SET voucher_series = NULL WHERE id = :id"), {"id": cash_account_id})
+    await step(session, text("UPDATE cash_accounts SET voucher_series = 'M' WHERE id = :id"), {"id": cash_account_id})
+    await step(session, text("UPDATE cash_accounts SET voucher_series = NULL WHERE id = :id"), {"id": cash_account_id})
     rows = await session.execute(
       text("""
         SELECT action, company_id, old_state->>'voucher_series', new_state->>'voucher_series' FROM audit_log
-        WHERE table_name = 'cash_accounts' AND record_id = :id ORDER BY created_at, ctid
+        WHERE table_name = 'cash_accounts' AND record_id = :id ORDER BY created_at, xmin::text::bigint
       """),
       {"id": cash_account_id},
     )
     assert [tuple(r) for r in rows] == [("UPDATE", company_id, None, "M"), ("UPDATE", company_id, "M", None)]
 
     async with refused(session, r"(?i)check constraint"):
-      await session.execute(text("UPDATE cash_accounts SET voucher_series = 'ab' WHERE id = :id"), {"id": cash_account_id})
+      await step(session, text("UPDATE cash_accounts SET voucher_series = 'ab' WHERE id = :id"), {"id": cash_account_id})
 
   async def test_logs_the_global_payroll_constants_without_a_company(self, session: AsyncSession) -> None:
     config_id = uuid4()
-    await session.execute(
+    await step(
+      session,
       text("""
         INSERT INTO salary_payroll_config (
           id, config_year, avgifter_total, avgifter_alderspension, avgifter_sjukforsakring,
@@ -162,12 +168,12 @@ class TestBehandlingshistorikAuditTriggers:
       """),
       {"id": config_id},
     )
-    await session.execute(text("UPDATE salary_payroll_config SET prisbasbelopp = 61000 WHERE id = :id"), {"id": config_id})
+    await step(session, text("UPDATE salary_payroll_config SET prisbasbelopp = 61000 WHERE id = :id"), {"id": config_id})
     rows = (
       await session.execute(
         text("""
           SELECT action, company_id, new_state->>'prisbasbelopp' FROM audit_log
-          WHERE table_name = 'salary_payroll_config' AND record_id = :id ORDER BY created_at, ctid
+          WHERE table_name = 'salary_payroll_config' AND record_id = :id ORDER BY created_at, xmin::text::bigint
         """),
         {"id": config_id},
       )
@@ -178,15 +184,17 @@ class TestBehandlingshistorikAuditTriggers:
   async def test_logs_sie_imports_and_bank_file_imports_rows_including_the_undo_status_change(self, session: AsyncSession) -> None:
     user_id, company_id = await _company(session)
     sie_id, bank_id = uuid4(), uuid4()
-    await session.execute(
+    await step(
+      session,
       text("""
         INSERT INTO sie_imports (id, user_id, company_id, filename, file_hash, sie_type, status)
         VALUES (:id, :u, :c, 'bokio.se', :hash, 4, 'completed')
       """),
       {"id": sie_id, "u": user_id, "c": company_id, "hash": str(uuid4())},
     )
-    await session.execute(text("UPDATE sie_imports SET status = 'undone', replaced_at = now() WHERE id = :id"), {"id": sie_id})
-    await session.execute(
+    await step(session, text("UPDATE sie_imports SET status = 'undone', replaced_at = now() WHERE id = :id"), {"id": sie_id})
+    await step(
+      session,
       text("""
         INSERT INTO bank_file_imports (id, user_id, company_id, filename, file_hash, file_format)
         VALUES (:id, :u, :c, 'seb.csv', :hash, 'seb')
@@ -194,7 +202,7 @@ class TestBehandlingshistorikAuditTriggers:
       {"id": bank_id, "u": user_id, "c": company_id, "hash": str(uuid4())},
     )
     rows = await session.execute(
-      text("SELECT action, new_state->>'status' FROM audit_log WHERE table_name = 'sie_imports' AND record_id = :id ORDER BY created_at, ctid"),
+      text("SELECT action, new_state->>'status' FROM audit_log WHERE table_name = 'sie_imports' AND record_id = :id ORDER BY created_at, xmin::text::bigint"),
       {"id": sie_id},
     )
     assert [tuple(r) for r in rows] == [("INSERT", "completed"), ("UPDATE", "undone")]
@@ -204,18 +212,19 @@ class TestBehandlingshistorikAuditTriggers:
     """Accounted also checked that any signed-in user reads app_releases and only the service role writes it.
     Those are RLS policies, which Fortknox does not have (PLAN 4.1 step 4); the immutability is a trigger."""
     version = f"test-{uuid4().hex[:8]}"
-    await session.execute(text("INSERT INTO app_releases (version) VALUES (:v)"), {"v": version})
+    await step(session, text("INSERT INTO app_releases (version) VALUES (:v)"), {"v": version})
     assert await scalar(session, "SELECT version FROM app_releases WHERE version = :v", v=version) == version
     async with refused(session):
-      await session.execute(text("UPDATE app_releases SET source = 'edited' WHERE version = :v"), {"v": version})
+      await step(session, text("UPDATE app_releases SET source = 'edited' WHERE version = :v"), {"v": version})
     async with refused(session):
-      await session.execute(text("DELETE FROM app_releases WHERE version = :v"), {"v": version})
+      await step(session, text("DELETE FROM app_releases WHERE version = :v"), {"v": version})
 
   async def test_accepts_guard_bypassed_and_still_refuses_an_unknown_action(self, session: AsyncSession) -> None:
     """A guard overridden with force writes its own audit row (#2366); audit_log's CHECK on action must accept it."""
     user_id, company_id = await _company(session)
     invoice_id, journal_entry_id = uuid4(), uuid4()
-    await session.execute(
+    await step(
+      session,
       text("""
         INSERT INTO audit_log (user_id, company_id, action, table_name, record_id, actor_type, new_state, description)
         VALUES (:u, :c, 'GUARD_BYPASSED', 'supplier_invoices', :r, 'user', CAST(:state AS jsonb), 'Duplicate-payment guard bypassed with force')
@@ -246,7 +255,8 @@ class TestBehandlingshistorikAuditTriggers:
     assert [tuple(r) for r in rows] == [("GUARD_BYPASSED", "supplier_invoice_duplicate_payment", str(journal_entry_id))]
 
     async with refused(session, "audit_log_action_check"):
-      await session.execute(
+      await step(
+        session,
         text("INSERT INTO audit_log (user_id, company_id, action, table_name, record_id) VALUES (:u, :c, 'NOT_AN_ACTION', 'supplier_invoices', :r)"),
         {"u": user_id, "c": company_id, "r": uuid4()},
       )
