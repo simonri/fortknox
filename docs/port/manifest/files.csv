@@ -6669,23 +6669,23 @@ public/sw.template.js,asset,web,97,web_shell,web_shell.web.01,todo,
 .claude/skills/owasp-asvs-v5-compliance/references/foundational-chapters.md,skill,package,217,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/owasp-asvs-v5-compliance/references/foundational-chapters.md (verbatim copy)
 .claude/skills/owasp-asvs-v5-compliance/references/identity-chapters.md,skill,package,228,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/owasp-asvs-v5-compliance/references/identity-chapters.md (verbatim copy)
 .claude/skills/owasp-asvs-v5-compliance/references/platform-chapters.md,skill,package,278,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/owasp-asvs-v5-compliance/references/platform-chapters.md (verbatim copy)
-.claude/skills/owasp-asvs-v5-compliance/references/violations-and-tools.md,skill,package,492,dev_knowledge,dev_knowledge.package.05,todo,
-.claude/skills/soc2-cicd-compliance/SKILL.md,skill,package,173,dev_knowledge,dev_knowledge.package.05,todo,
-.claude/skills/soc2-cicd-compliance/references/canonical-documents.md,skill,package,146,dev_knowledge,dev_knowledge.package.05,todo,
-.claude/skills/soc2-cicd-compliance/references/common-criteria.md,skill,package,177,dev_knowledge,dev_knowledge.package.05,todo,
-.claude/skills/soc2-cicd-compliance/references/cross-framework.md,skill,package,93,dev_knowledge,dev_knowledge.package.05,todo,
-.claude/skills/soc2-cicd-compliance/references/optional-tsc.md,skill,package,112,dev_knowledge,dev_knowledge.package.05,todo,
-.claude/skills/soc2-cicd-compliance/references/violations-and-tools.md,skill,package,220,dev_knowledge,dev_knowledge.package.05,todo,
-.claude/skills/supabase-migration/SKILL.md,skill,package,130,dev_knowledge,dev_knowledge.package.05,todo,
-.claude/skills/supportmail-to-ticket/SKILL.md,skill,package,258,dev_knowledge,dev_knowledge.package.05,todo,
-.claude/skills/swedish-accounting-compliance/SKILL.md,skill,package,99,dev_knowledge,dev_knowledge.package.05,todo,
-.claude/skills/swedish-accounting-compliance/references/bas-kontoplan.md,skill,package,246,dev_knowledge,dev_knowledge.package.05,todo,
-.claude/skills/swedish-accounting-compliance/references/bfl-bfnar.md,skill,package,241,dev_knowledge,dev_knowledge.package.05,todo,
-.claude/skills/swedish-accounting-compliance/references/changes-2025-2026.md,skill,package,189,dev_knowledge,dev_knowledge.package.05,todo,
-.claude/skills/swedish-accounting-compliance/references/sie4.md,skill,package,200,dev_knowledge,dev_knowledge.package.05,todo,
-.claude/skills/swedish-accounting-compliance/references/skatteverket.md,skill,package,262,dev_knowledge,dev_knowledge.package.05,todo,
-.claude/skills/swedish-asset-accounting/SKILL.md,skill,package,69,dev_knowledge,dev_knowledge.package.05,todo,
-.claude/skills/swedish-asset-accounting/references/accounts-and-registry.md,skill,package,237,dev_knowledge,dev_knowledge.package.05,todo,
+.claude/skills/owasp-asvs-v5-compliance/references/violations-and-tools.md,skill,package,492,dev_knowledge,dev_knowledge.package.05,done,.claude/skills/owasp-asvs-v5-compliance/references/violations-and-tools.md (verbatim copy)
+.claude/skills/soc2-cicd-compliance/SKILL.md,skill,package,173,dev_knowledge,dev_knowledge.package.05,done,.claude/skills/soc2-cicd-compliance/SKILL.md (verbatim copy)
+.claude/skills/soc2-cicd-compliance/references/canonical-documents.md,skill,package,146,dev_knowledge,dev_knowledge.package.05,done,.claude/skills/soc2-cicd-compliance/references/canonical-documents.md (verbatim copy)
+.claude/skills/soc2-cicd-compliance/references/common-criteria.md,skill,package,177,dev_knowledge,dev_knowledge.package.05,done,.claude/skills/soc2-cicd-compliance/references/common-criteria.md (verbatim copy)
+.claude/skills/soc2-cicd-compliance/references/cross-framework.md,skill,package,93,dev_knowledge,dev_knowledge.package.05,done,.claude/skills/soc2-cicd-compliance/references/cross-framework.md (verbatim copy)
+.claude/skills/soc2-cicd-compliance/references/optional-tsc.md,skill,package,112,dev_knowledge,dev_knowledge.package.05,done,.claude/skills/soc2-cicd-compliance/references/optional-tsc.md (verbatim copy)
+.claude/skills/soc2-cicd-compliance/references/violations-and-tools.md,skill,package,220,dev_knowledge,dev_knowledge.package.05,done,.claude/skills/soc2-cicd-compliance/references/violations-and-tools.md (verbatim copy)
+.claude/skills/supabase-migration/SKILL.md,skill,package,130,dev_knowledge,dev_knowledge.package.05,replaced,.claude/skills/db-migration/SKILL.md: rewritten for Alembic + alembic_utils entities + CompanyScoped tenancy (no RLS/GRANTs/PostgREST per PLAN §4.1); kept the source_type CHECK rule and protected-trigger list
+.claude/skills/supportmail-to-ticket/SKILL.md,skill,package,258,dev_knowledge,dev_knowledge.package.05,dropped,Triages [Accounted support] Gmail threads into erp-mafia/accounted GitHub issues; targets Accounted's support infra
+.claude/skills/swedish-accounting-compliance/SKILL.md,skill,package,99,dev_knowledge,dev_knowledge.package.05,done,.claude/skills/swedish-accounting-compliance/SKILL.md (copied; rättelse RPC line -> Fortknox api.bookkeeping)
+.claude/skills/swedish-accounting-compliance/references/bas-kontoplan.md,skill,package,246,dev_knowledge,dev_knowledge.package.05,done,.claude/skills/swedish-accounting-compliance/references/bas-kontoplan.md (verbatim copy)
+.claude/skills/swedish-accounting-compliance/references/bfl-bfnar.md,skill,package,241,dev_knowledge,dev_knowledge.package.05,done,.claude/skills/swedish-accounting-compliance/references/bfl-bfnar.md (verbatim copy)
+.claude/skills/swedish-accounting-compliance/references/changes-2025-2026.md,skill,package,189,dev_knowledge,dev_knowledge.package.05,done,.claude/skills/swedish-accounting-compliance/references/changes-2025-2026.md (copied; Accounted branding -> Fortknox)
+.claude/skills/swedish-accounting-compliance/references/sie4.md,skill,package,200,dev_knowledge,dev_knowledge.package.05,done,.claude/skills/swedish-accounting-compliance/references/sie4.md (verbatim copy)
+.claude/skills/swedish-accounting-compliance/references/skatteverket.md,skill,package,262,dev_knowledge,dev_knowledge.package.05,done,.claude/skills/swedish-accounting-compliance/references/skatteverket.md (copied; Accounted branding -> Fortknox)
+.claude/skills/swedish-asset-accounting/SKILL.md,skill,package,69,dev_knowledge,dev_knowledge.package.05,done,.claude/skills/swedish-asset-accounting/SKILL.md (verbatim copy)
+.claude/skills/swedish-asset-accounting/references/accounts-and-registry.md,skill,package,237,dev_knowledge,dev_knowledge.package.05,done,.claude/skills/swedish-asset-accounting/references/accounts-and-registry.md (verbatim copy)
 .claude/skills/swedish-asset-accounting/references/depreciation.md,skill,package,160,dev_knowledge,dev_knowledge.package.06,todo,
 .claude/skills/swedish-asset-accounting/references/leasing-and-disposal.md,skill,package,209,dev_knowledge,dev_knowledge.package.06,todo,
 .claude/skills/swedish-cash-register/SKILL.md,skill,package,61,dev_knowledge,dev_knowledge.package.06,todo,
