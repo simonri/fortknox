@@ -1,5 +1,6 @@
-"""Display formatters from src/lib/utils.ts (formatCurrency, formatDate, getCompanyDisplayName), ported early by
-platform.api.03 for the mail templates, plus the `Intl.NumberFormat` decimal output they are built on.
+"""Display formatters from src/lib/utils.ts (formatCurrency, formatDate and getCompanyDisplayName ported early by
+platform.api.03 for the mail templates; formatDateTime, formatAmount, formatWholeKr, formatDateLong, swedishToday,
+formatOrgNumber and utcDateStamp by platform.api.06), plus the `Intl.NumberFormat` decimal output they are built on.
 
 Pinned against Node by tests/parity/platform/test_parity_intl.py:
 
@@ -15,6 +16,7 @@ import math
 import re
 from collections.abc import Mapping
 from datetime import UTC, date, datetime
+from zoneinfo import ZoneInfo
 from decimal import ROUND_HALF_UP, Context, Decimal
 from typing import Any, Literal
 
@@ -302,3 +304,89 @@ def get_company_display_name(settings: Mapping[str, Any] | None) -> str:
   """`settings.company_name?.trim() || ''`."""
   name = settings.get("company_name") if settings is not None else None
   return js_trim(name) if isinstance(name, str) else ""
+
+
+# ── The rest of src/lib/utils.ts (platform.api.06) ───────────────────────────────────────────────────────────
+
+
+def _epoch_ms(value: date | datetime | str | None) -> int | None:
+  """The instant a utils.ts formatter reads: date-fns parseISO for a string (UTC process zone), the instant of an
+  aware datetime, a naive datetime or a date as that wall-clock time in UTC. None for an Invalid Date."""
+  if isinstance(value, datetime):
+    aware = value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+    delta = aware - datetime(1970, 1, 1, tzinfo=UTC)
+    return delta.days * _MS_PER_DAY + delta.seconds * 1000 + delta.microseconds // 1000
+  if isinstance(value, date):
+    return _days_from_civil(value.year, value.month - 1, value.day) * _MS_PER_DAY
+  if not isinstance(value, str):
+    return None
+  return parse_iso_epoch_ms(value)
+
+
+def format_date_time(value: date | datetime | str | None) -> str:
+  """`yyyy-MM-dd HH:mm` for audit / metadata displays ("-" for a malformed value), in the process zone (UTC)."""
+  ms = _epoch_ms(value)
+  if ms is None:
+    return INVALID_DATE_PLACEHOLDER
+  day, in_day = divmod(ms, _MS_PER_DAY)
+  hours, rest = divmod(in_day, 3_600_000)
+  return f"{_format_ymd(*_civil_from_days(day))} {hours:02d}:{rest // 60_000:02d}"
+
+
+def format_amount(amount: Any) -> str:
+  """Bare amount, sv-SE grouping, exactly two decimals, no currency symbol: 1234.5 -> "1 234,50" (U+00A0)."""
+  return intl_decimal(amount, locale="sv-SE", minimum_fraction_digits=2, maximum_fraction_digits=2)
+
+
+def format_whole_kr(amount: Any) -> str:
+  """Whole-krona amount, sv-SE grouping, rounded: 1234.56 -> "1 235". Not for statutory output (that truncates)."""
+  return intl_decimal(amount, locale="sv-SE", minimum_fraction_digits=0, maximum_fraction_digits=0)
+
+
+# CLDR 47 (Node 26) month: 'short' and weekday: 'long' names.
+_SV_SHORT_MONTHS = ("jan.", "feb.", "mars", "apr.", "maj", "juni", "juli", "aug.", "sep.", "okt.", "nov.", "dec.")
+_EN_SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+_SV_WEEKDAYS = ("måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag", "söndag")
+_STOCKHOLM = ZoneInfo("Europe/Stockholm")
+
+
+def format_date_long(value: date | datetime | str | None, locale: str = "sv") -> str:
+  """Long-form date for metadata/audit contexts: "9 maj 2026" (sv, the default) or "May 9, 2026" (en); "-" for a
+  malformed value. In the process zone (UTC)."""
+  ms = _epoch_ms(value)
+  if ms is None:
+    return INVALID_DATE_PLACEHOLDER
+  year, month, day = _civil_from_days(ms // _MS_PER_DAY)
+  # Intl prints the era year for years before 1 (year 0 is 1 BC); date-fns parseISO only yields those for ±YYYYYY.
+  shown = year if year > 0 else 1 - year
+  if locale == "en":
+    return f"{_EN_SHORT_MONTHS[month - 1]} {day}, {shown}"
+  return f"{day} {_SV_SHORT_MONTHS[month - 1]} {shown}"
+
+
+def swedish_today(now: datetime | None = None) -> str:
+  """Today in Europe/Stockholm with its Swedish weekday, for the agent's system prompt: "2026-05-27 (onsdag)".
+  Date granularity on purpose (the prompt prefix is cached)."""
+  instant = now if now is not None else datetime.now(UTC)
+  if instant.tzinfo is None:
+    instant = instant.replace(tzinfo=UTC)
+  local = instant.astimezone(_STOCKHOLM)
+  return f"{local.year:04d}-{local.month:02d}-{local.day:02d} ({_SV_WEEKDAYS[local.weekday()]})"
+
+
+_NON_DIGIT = re.compile(r"[^0-9]")
+
+
+def format_org_number(org_number: str) -> str:
+  """XXXXXX-XXXX when the input holds exactly 10 digits (anything else stripped); otherwise the input unchanged."""
+  cleaned = _NON_DIGIT.sub("", org_number)
+  if len(cleaned) == 10:
+    return f"{cleaned[:6]}-{cleaned[6:]}"
+  return org_number
+
+
+def utc_date_stamp(value: datetime | date) -> str:
+  """UTC YYYYMMDD stamp (archive download filenames). The year is not padded, as `String(getUTCFullYear())`."""
+  if isinstance(value, datetime) and value.tzinfo is not None:
+    value = value.astimezone(UTC)
+  return f"{value.year}{value.month:02d}{value.day:02d}"

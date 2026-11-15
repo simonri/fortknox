@@ -50,3 +50,13 @@ def _salary_calculation_policy(value: Any) -> Any:
 # src/lib/salary/calculation-policy.ts:SalaryCalculationPolicySchema: a strict object of the payroll conventions with
 # their defaults. Validating a value raises PortStub until salary ports it.
 type SalaryCalculationPolicySchema = Annotated[dict[str, Any], BeforeValidator(_salary_calculation_policy)]
+
+
+def generate_ku10_xml(company: Any, employees: list[Any]) -> str:
+  """The KU10 kontrolluppgift file (Skatteverket KU 12.0 XSD) for the company and its employees."""
+  raise PortStub("src/lib/salary/ku/ku10-generator.ts:generateKU10Xml")
+
+
+def generate_agi_xml(company: Any, employees: list[Any], totals: Any, is_correction: bool = False) -> str:
+  """The AGI arbetsgivardeklaration XML for one period."""
+  raise PortStub("src/lib/salary/agi/xml-generator.ts:generateAGIXml")

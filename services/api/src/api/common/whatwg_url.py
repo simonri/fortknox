@@ -94,6 +94,39 @@ def url_hostname(value: str) -> str | None:
   return "".join(ch if 0x20 <= ord(ch) <= 0x7E else "".join(f"%{b:02X}" for b in ch.encode("utf-8", "surrogatepass")) for ch in host)
 
 
+_DEFAULT_PORTS = {"ftp": 21, "http": 80, "https": 443, "ws": 80, "wss": 443}
+
+
+def url_origin(value: str) -> str | None:
+  """`new URL(value).origin` ("https://host:8443", the default port left out), "null" for a scheme without a
+  tuple origin (file:, data:, opaque URLs), or None where `new URL(value)` throws. blob: URLs are not unwrapped."""
+  protocol = url_protocol(value)
+  if protocol is None:
+    return None
+  scheme = protocol[:-1]
+  if scheme not in _DEFAULT_PORTS:
+    return "null"
+  hostname = url_hostname(value) or ""
+  s = value.strip("".join(chr(c) for c in range(0x21))).replace("\t", "").replace("\n", "").replace("\r", "")
+  rest = s[s.index(":") + 1 :].lstrip("/\\")
+  end = next((k for k, ch in enumerate(rest) if ch in "/?#\\"), len(rest))
+  host_port = rest[:end]
+  host_port = host_port[host_port.rfind("@") + 1 :]
+  in_brackets = False
+  port = ""
+  for k, ch in enumerate(host_port):
+    if ch == "[":
+      in_brackets = True
+    elif ch == "]":
+      in_brackets = False
+    elif ch == ":" and not in_brackets:
+      port = host_port[k + 1 :]
+      break
+  if port and int(port) != _DEFAULT_PORTS[scheme]:
+    return f"{scheme}://{hostname}:{int(port)}"
+  return f"{scheme}://{hostname}"
+
+
 def _parse(raw: str) -> str:
   s = raw.strip("".join(chr(c) for c in range(0x21)))
   s = s.replace("\t", "").replace("\n", "").replace("\r", "")

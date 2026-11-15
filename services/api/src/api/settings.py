@@ -36,6 +36,18 @@ class Settings(BaseSettings):
   # "true" puts the per-phase Server-Timing header on responses in production too (Accounted's
   # EXPOSE_TIMING_HEADERS, lib/observability/timing-headers.ts); outside production it is always on.
   EXPOSE_TIMING_HEADERS: str = ""
+  # Observability sink tags (lib/observability/sink.ts): the release tag falls back to RELEASE, the environment tag
+  # to ENV (Accounted's OBSERVABILITY_RELEASE / OBSERVABILITY_ENVIRONMENT).
+  OBSERVABILITY_RELEASE: str = ""
+  OBSERVABILITY_ENVIRONMENT: str = ""
+  # Where /support/contact mail goes (lib/support.ts SUPPORT_RECIPIENT_EMAIL); empty falls back to the branding's
+  # support address.
+  SUPPORT_RECIPIENT_EMAIL: str = ""
+  # Content Security Policy origins (lib/security/csp.ts cspOriginsFromEnv): the WebSocket origin when it is not
+  # API_BASE_URL with http(s) made ws(s), and the Turnstile site key (Accounted's NEXT_PUBLIC_SUPABASE_WS_URL and
+  # NEXT_PUBLIC_TURNSTILE_SITE_KEY).
+  CSP_WS_URL: str = ""
+  TURNSTILE_SITE_KEY: str = ""
 
   CORS_ORIGINS: list[str] = Field(
     default=[

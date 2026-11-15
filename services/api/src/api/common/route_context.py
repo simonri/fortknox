@@ -36,11 +36,11 @@ from api.auth.dependencies import InvalidTokenError, authenticate_token
 from api.auth.schemas import UserInfo
 from api.common.db import DBContext, set_session_context
 from api.common.errors import error_response, error_response_from_code
+from api.common.observability.timing_headers import should_expose_timing_headers
 from api.companies import service as companies_service
 from api.logging import Logger
 from api.models.user import User
 from api.postgres import DBSession
-from api.settings import Environment, settings
 from api.sie import service as sie_service
 from api.users.service import user_service
 
@@ -73,14 +73,6 @@ async def request_user(credentials: Annotated[HTTPAuthorizationCredentials | Non
     return await authenticate_token(credentials.credentials.strip())
   except InvalidTokenError:
     return None
-
-
-def should_expose_timing_headers() -> bool:
-  """lib/observability/timing-headers.ts: production keeps the phases in the log line only, unless
-  EXPOSE_TIMING_HEADERS=true (the header tells any caller how the pipeline is built)."""
-  if settings.EXPOSE_TIMING_HEADERS == "true":
-    return True
-  return settings.ENV != Environment.production
 
 
 def _ms(start: float) -> int:

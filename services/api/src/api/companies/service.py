@@ -22,6 +22,11 @@ type EntityType = Literal["enskild_firma", "aktiebolag", "ideell_forening", "eko
 ENTITY_TYPES: tuple[EntityType, ...] = get_args(EntityType.__value__)
 
 
+def uses_personnummer_as_org_number(entity_type: EntityType) -> bool:
+  """The org number is the owner's personnummer only for an enskild firma."""
+  raise PortStub("src/lib/company/entity-type.ts:usesPersonnummerAsOrgNumber")
+
+
 @dataclass(frozen=True, slots=True)
 class BrandingConfig:
   """src/lib/branding/service.ts BrandingConfig: the platform's white-label values (defaults < env < override)."""

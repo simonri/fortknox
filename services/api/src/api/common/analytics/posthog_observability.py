@@ -1,6 +1,6 @@
 """PostHog adapter for the provider-agnostic observability sink (port of lib/analytics/posthog-observability.ts).
 
-Registering it (lib/init.ts: when analytics is enabled; the registry is lib/observability, platform.api.06) makes
+Registering it (api.common.observability.init, lib/init.ts: when analytics is enabled) makes
 every error-level log line and anything flagged `alert` land in PostHog Error Tracking, correlated with the log
 line's request context.
 
@@ -9,12 +9,10 @@ sources. capture_exception/capture_message are synchronous and never raise; flus
 either.
 """
 
-from typing import Any, Literal
+from typing import Any
 
 from api.common.analytics.posthog_server import aflush_analytics, get_posthog_server
-
-type ObservabilityLevel = Literal["error", "warn", "info", "debug"]
-type ObservabilityContext = dict[str, Any]
+from api.common.observability.sink import ObservabilityContext, ObservabilityLevel
 
 
 def _to_properties(context: ObservabilityContext, extra: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -60,7 +58,8 @@ class PostHogSink:
     except Exception:
       pass  # Contract: must not raise.
 
-  async def flush(self) -> bool:
+  async def flush(self, timeout_ms: int | None = None) -> bool:
+    """The TS adapter's flush() takes no timeout (the sink passes one and JS drops it); the drain is the client's."""
     try:
       await aflush_analytics()
       return True

@@ -19,6 +19,7 @@ from api.exception_handlers import add_exception_handlers
 from api.health import router as health_router
 from api.idempotency import IdempotencyMiddleware
 from api.logging import Logger
+from api.common.init import ensure_initialized
 from api.logging import configure as configure_logging
 from api.mcp.server import build_routes as build_mcp_routes
 from api.mcp.server import build_server as build_mcp_server
@@ -138,6 +139,7 @@ def create_app() -> FastAPI:
 
 configure_sentry()
 configure_logging()
+ensure_initialized()
 
 app = create_app()
 set_openapi_generator(app)
