@@ -14,19 +14,19 @@ For Swedish accounting-law questions, use the domain skills (`swedish-vat`, `swe
 
 ## Core services
 
-Accounted's `lib/core/` services and where they land (`docs/port/manifest/files.csv` has each file's chunk):
+Accounted's `lib/core/` services, all owned by the bookkeeping module (`api/bookkeeping/`; `docs/port/manifest/files.csv` has each file's chunk):
 
-- Period service (Accounted `lib/core/bookkeeping/period-service.ts`): fiscal period lifecycle (open, close, lock), in `api/bookkeeping/`
-- Year-end service (`lib/core/bookkeeping/year-end-service.ts`): year-end closing procedures, in `api/closing/`
+- Period service (Accounted `lib/core/bookkeeping/period-service.ts`): fiscal period lifecycle (open, close, lock)
+- Year-end service (`lib/core/bookkeeping/year-end-service.ts`): year-end closing procedures
 - Storno service (`lib/core/bookkeeping/storno-service.ts`): reversal/correction entries, `reverse_entry` / `correct_entry` in `api/bookkeeping/engine.py`
-- Audit service (`lib/core/audit/audit-service.ts`): audit trail and compliance logging, in `api/audit/`
-- Document service (`lib/core/documents/document-service.ts`): document attachment lifecycle (WORM storage with version chains), in `api/documents/`
+- Audit service (`lib/core/audit/audit-service.ts`): audit trail and compliance logging
+- Document service (`lib/core/documents/document-service.ts`): document attachment lifecycle (WORM storage with version chains)
 
 ## Key BAS Accounts
 
 `1510` Accounts receivable | `1930` Business bank account | `2013` Private withdrawals (EF) | `2440` Accounts payable | `2611`/`2621`/`2631` Output VAT 25%/12%/6% | `2641` Input VAT | `2645` Calculated input VAT (EU) | `2893` Shareholder loan (AB) | `3001`/`3002`/`3003` Revenue 25%/12%/6% | `3305`/`3308` Export/EU service revenue
 
-BAS data (Accounted `lib/bookkeeping/bas-data/`, owned by the accounts module): full BAS 2026 chart by class (1-8) + SRU mapping. Account numbers are **strings** (`'1930'`, never `1930`).
+BAS data (Accounted `lib/bookkeeping/bas-data/`, owned by the ledger module): full BAS 2026 chart by class (1-8) + SRU mapping. Account numbers are **strings** (`'1930'`, never `1930`).
 
 ## VAT Treatments
 
