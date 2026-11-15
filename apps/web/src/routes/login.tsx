@@ -1,44 +1,36 @@
-import { useAuth0 } from "@auth0/auth0-react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
-import { startLogin } from "@/providers/auth";
+import { useAuth } from "@/providers/auth";
 
 export const Route = createFileRoute("/login")({
   component: LoginPage,
 });
 
 function LoginPage() {
-  const { loginWithRedirect, isAuthenticated, isLoading, error } = useAuth0();
+  const { login, isAuthenticated, isLoading, error } = useAuth();
   const navigate = useNavigate();
-
-  useEffect(() => {
-    if (!isLoading && isAuthenticated) {
-      navigate({ to: "/" });
-    }
-  }, [isLoading, isAuthenticated, navigate]);
-
-  // In Electron, loginWithRedirect() opens the system browser and this window
-  // stays mounted, so an effect re-run would start a second OAuth transaction
-  // and invalidate the state of the one the user is completing. Fire once.
   const loginStarted = useRef(false);
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated && !error && !loginStarted.current) {
+    if (isLoading) return;
+    if (isAuthenticated) {
+      navigate({ to: "/" });
+    } else if (!error && !loginStarted.current) {
       loginStarted.current = true;
-      void startLogin(loginWithRedirect);
+      void login();
     }
-  }, [isLoading, isAuthenticated, error, loginWithRedirect]);
+  }, [isLoading, isAuthenticated, error, login, navigate]);
 
   if (error) {
     return (
       <div className="flex h-screen w-screen items-center justify-center bg-background">
-        <div className="flex flex-col items-center gap-4 max-w-md text-center">
-          <p className="text-13 text-white/70">Authentication error</p>
-          <p className="text-12 text-white/50">{error.message}</p>
+        <div className="flex max-w-md flex-col items-center gap-4 text-center">
+          <p className="text-13 text-foreground/70">Authentication error</p>
+          <p className="text-12 text-muted-foreground">{error.message}</p>
           <button
             type="button"
-            onClick={() => void startLogin(loginWithRedirect)}
-            className="text-12 text-white/60 underline"
+            onClick={() => void login()}
+            className="text-12 text-foreground/60 underline"
           >
             Try again
           </button>
@@ -50,8 +42,8 @@ function LoginPage() {
   return (
     <div className="flex h-screen w-screen items-center justify-center bg-background">
       <div className="flex flex-col items-center gap-4">
-        <div className="h-6 w-6 animate-spin rounded-full border-2 border-white/20 border-t-white" />
-        <p className="text-13 text-white/50">Signing in…</p>
+        <div className="h-6 w-6 animate-spin rounded-full border-2 border-foreground/20 border-t-foreground" />
+        <p className="text-13 text-muted-foreground">Signing in…</p>
       </div>
     </div>
   );

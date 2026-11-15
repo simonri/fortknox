@@ -12,11 +12,11 @@
   },
   "iconLibrary": "lucide",
   "aliases": {
-    "components": "@bessel/ui/components",
-    "hooks": "@bessel/ui/hooks",
-    "lib": "@bessel/ui/lib",
-    "utils": "@bessel/ui/lib/utils",
-    "ui": "@bessel/ui/components"
+    "components": "@fortknox/ui/components",
+    "hooks": "@fortknox/ui/hooks",
+    "lib": "@fortknox/ui/lib",
+    "utils": "@fortknox/ui/lib/utils",
+    "ui": "@fortknox/ui/components"
   },
   "registries": {}
 }

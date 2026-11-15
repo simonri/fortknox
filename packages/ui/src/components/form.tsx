@@ -1,5 +1,5 @@
-import { Label } from "@bessel/ui/components/label";
-import { cn } from "@bessel/ui/lib/utils";
+import { Label } from "@fortknox/ui/components/label";
+import { cn } from "@fortknox/ui/lib/utils";
 import type { Label as LabelPrimitive } from "radix-ui";
 import { Slot } from "radix-ui";
 import * as React from "react";

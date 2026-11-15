@@ -1,5 +1,5 @@
-import { type Button, buttonVariants } from "@bessel/ui/components/button";
-import { cn } from "@bessel/ui/lib/utils";
+import { type Button, buttonVariants } from "@fortknox/ui/components/button";
+import { cn } from "@fortknox/ui/lib/utils";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Lands this branch on master, one branch at a time: merges origin/master in, runs the full checks, pushes, waits
-# for the pull request's CI, merges it and waits for the deploy. Run it only when asked to merge.
+# for the pull request's CI, merges it and waits for the deploy (when deploy.yml runs on pushes to master; it is
+# dispatch-only until switch-on). Run it only when asked to merge.
 #
 #   scripts/land.sh    opens the pull request if there is none (title and body from the commits)
 set -euo pipefail
@@ -20,6 +21,16 @@ if [ -n "$(git status --porcelain)" ]; then
 fi
 
 step() { printf '\n== %s\n' "$*"; }
+
+# Whether deploy.yml runs on pushes (to master): a `push` key in its `on:` block, or `on: push` / `on: [push, ...]`.
+deploys_on_push() {
+  awk '
+    /^on:/ { if ($0 ~ /push/) found = 1; on = 1; next }
+    on && /^[^ #]/ { on = 0 }
+    on && /^  push:/ { found = 1 }
+    END { exit !found }
+  ' "$ROOT/.github/workflows/deploy.yml"
+}
 
 catch_up() {
   git fetch --quiet origin master
@@ -64,6 +75,11 @@ done
 step "Merging #$PR"
 "$GH" pr merge "$PR" --merge
 SHA="$("$GH" pr view "$PR" --json mergeCommit --jq .mergeCommit.oid)"
+
+if ! deploys_on_push; then
+  echo "Landed #$PR as ${SHA:0:7}. deploy.yml has no push trigger, so nothing deploys it."
+  exit 0
+fi
 
 step "Waiting for the deploy of ${SHA:0:7}"
 RUN=""

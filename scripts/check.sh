@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Checks what this branch changed since it left master: lint, format and types on the changed files, and a single
-# Alembic head. Fast enough to run on every stop (the Stop hook does), so no test suites unless --full.
+# Checks what this branch changed since it left master: lint, format and types on the changed files, and at most
+# one Alembic head. Fast enough to run on every stop (the Stop hook does), so no test suites unless --full.
 #
 #   scripts/check.sh           lint, format, types, migrations
 #   scripts/check.sh --full    also the affected tests and, when the API changed, the generated clients
@@ -84,7 +84,7 @@ if has '^services/api/migrations/'; then
   run "one alembic head" bash -c '
     cd services/api
     heads=$(uv run --quiet alembic heads)
-    if [ "$(printf "%s\n" "$heads" | grep -c .)" -ne 1 ]; then
+    if [ "$(printf "%s\n" "$heads" | grep -c .)" -gt 1 ]; then
       printf "More than one Alembic head:\n%s\nPoint your migration'"'"'s down_revision at master'"'"'s head.\n" "$heads" >&2
       exit 1
     fi'
@@ -100,23 +100,16 @@ if has '^(apps/web|packages)/.*\.(ts|tsx)$' && need_node "web types"; then
   run "web types" bash -c 'cd apps/web && node_modules/.bin/tsc --noEmit'
 fi
 
-if has '^apps/desktop/.*\.ts$' && need_node "desktop types"; then
-  run "desktop types" bash -c 'cd apps/desktop && node_modules/.bin/tsc --noEmit'
-fi
-
 if $FULL; then
   if has '^services/api/'; then
     # As CI does: master can carry a lint error the changed files don't show.
     run "ruff, whole API" bash -c 'cd services/api && uv run --quiet ruff check . && uv run --quiet ruff format --check .'
-    run "api tests" bash -c 'cd services/api && BESSEL_ENV=testing uv run --quiet python -m pytest . -q -n auto --maxprocesses=15 -p no:cacheprovider'
+    run "api tests" bash -c 'cd services/api && FORTKNOX_ENV=testing uv run --quiet python -m pytest . -q -n auto --maxprocesses=15 -p no:cacheprovider'
   fi
   if has '^(apps/web|packages)/' && need_node "web tests"; then
     mapfile -t WEB < <(matching '^(apps/web|packages)/.*\.(ts|tsx)$')
     WEB=("${WEB[@]/#/../../}")
     run "web tests" bash -c 'cd apps/web && node_modules/.bin/vitest related --run --passWithNoTests "$@"' _ "${WEB[@]}"
-  fi
-  if has '^apps/desktop/' && need_node "desktop tests"; then
-    run "desktop tests" bash -c 'cd apps/desktop && node_modules/.bin/vitest run'
   fi
   if has '^(services/api/src|scripts/generate_)' && need_node "generated clients"; then
     run "generated clients" scripts/check_clients.sh

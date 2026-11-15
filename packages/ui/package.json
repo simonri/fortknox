@@ -1,7 +1,8 @@
 {
-  "name": "@bessel/ui",
+  "name": "@fortknox/ui",
   "version": "0.1.0",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "sideEffects": false,
   "exports": {
     "./components/*": "./src/components/*.tsx",
@@ -44,7 +45,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@bessel/tsconfig": "workspace:*",
+    "@fortknox/tsconfig": "workspace:*",
     "@types/react": "^19.3.0",
     "shadcn": "^4.22.1",
     "typescript": "^7.0.2"

@@ -4,19 +4,10 @@ packages:
 
 allowBuilds:
   browser-tabs-lock: true
-  electron: true
-  electron-winstaller: true
   esbuild: true
   msw: true
-  node-pty: true
   sharp: true
   workerd: true
-
-# dbus-next only uses usocket as an optional accelerator. Its native ArrayBuffer
-# allocation is incompatible with Electron's V8 sandbox; Node's built-in Unix
-# socket implementation is portable and fully supports the session bus here.
-ignoredOptionalDependencies:
-  - usocket
 
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@1.4.0
@@ -28,8 +19,7 @@ overrides:
   vitest: 'catalog:'
   react: '19.3.1'
   react-dom: '19.3.1'
-  # Security floors for transitive dependencies (dbus-next's XML parser ships in the desktop app).
-  xml2js: '^0.6.2'
+  # Security floors for transitive dependencies.
   fast-uri: '^3.1.9'
   postcss-selector-parser@6: '^6.1.5'
 

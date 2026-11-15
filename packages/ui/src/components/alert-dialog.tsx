@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@bessel/ui/components/button";
-import { cn } from "@bessel/ui/lib/utils";
+import { Button } from "@fortknox/ui/components/button";
+import { cn } from "@fortknox/ui/lib/utils";
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui";
 import type * as React from "react";
 

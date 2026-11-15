@@ -6,7 +6,7 @@ from fastapi import Query
 from makefun import with_signature
 from sqlalchemy import Select
 
-from api.exceptions import BesselRequestValidationError
+from api.exceptions import FortknoxRequestValidationError
 
 type Sorting[PE] = tuple[PE, bool]
 
@@ -36,7 +36,7 @@ class _SortingGetter[PE: StrEnum]:
       try:
         parsed_sorting.append((self.sort_property_enum(criteria), desc))
       except ValueError:
-        raise BesselRequestValidationError(
+        raise FortknoxRequestValidationError(
           [
             {
               "loc": ("query", "sorting"),

@@ -13,7 +13,7 @@ import {
   isApiError,
   shouldRetryQuery,
 } from "@/lib/api-error";
-import { captureException } from "@/lib/sentry";
+import { captureException } from "@/lib/report-error";
 
 /** Server faults and requests the API rejected as malformed point at a bug
  *  rather than at the user or the network. */
@@ -53,9 +53,8 @@ export function makeQueryClient() {
         retry: shouldRetryQuery,
         // Consider data stale after 30 seconds
         staleTime: 30 * 1000,
-        // A desktop shell gains/loses focus constantly — refetching every
-        // stale query app-wide on each alt-tab is a refetch storm. Queries
-        // that genuinely want it (e.g. git status) opt back in.
+        // Refetching every stale query app-wide on each alt-tab is a refetch
+        // storm. Queries that genuinely want it opt back in.
         refetchOnWindowFocus: false,
       },
     },

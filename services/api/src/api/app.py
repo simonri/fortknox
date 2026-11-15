@@ -1,4 +1,3 @@
-import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, nullcontext
 from typing import TypedDict
@@ -9,8 +8,8 @@ from mcp.server.mcpserver import MCPServer
 from starlette.types import Scope
 
 from api import (
+  jobs,  # noqa: F401
   rate_limit,
-  tasks,  # noqa: F401
 )
 from api.api import router as api_router
 from api.common.db.postgres import AsyncEngine, AsyncSessionMaker, Engine, create_async_sessionmaker
@@ -22,8 +21,7 @@ from api.logging import Logger
 from api.logging import configure as configure_logging
 from api.mcp.server import build_routes as build_mcp_routes
 from api.mcp.server import build_server as build_mcp_server
-from api.memory.service import memory_service
-from api.middlewares import BodySizeLimitMiddleware, FlushEnqueuedWorkerJobsMiddleware, MinimumClientVersionMiddleware, RequestContextMiddleware
+from api.middlewares import BodySizeLimitMiddleware, FlushEnqueuedWorkerJobsMiddleware, RequestContextMiddleware
 from api.openapi import OPENAPI_PARAMETERS, set_openapi_generator
 from api.postgres import AsyncSessionMiddleware, create_async_engine, create_sync_engine
 from api.redis import Redis, create_redis
@@ -72,20 +70,9 @@ class State(TypedDict):
   redis: Redis
 
 
-async def _warm_up_memory_search(sessionmaker: AsyncSessionMaker) -> None:
-  """Loads the embedding model and brings every fact's meaning up to date, so the first search after a deploy or a
-  model change doesn't wait for either."""
-  try:
-    async with sessionmaker() as session:
-      await memory_service.embed_current_facts(session)
-      await session.commit()
-  except Exception:
-    log.exception("Warming up memory search failed; it will catch up on the first search")
-
-
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[State]:
-  log.info("Starting Bessel API")
+  log.info("Starting Fortknox API")
 
   async_engine = create_async_engine("app")
   async_sessionmaker = create_async_sessionmaker(async_engine)
@@ -94,11 +81,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[State]:
 
   redis = create_redis("app")
 
-  log.info("Bessel API started")
+  log.info("Fortknox API started")
   if settings.ENV == Environment.production and not settings.AUTH0_CLIENT_IDS:
     log.warning("AUTH0_CLIENT_IDS is empty: the web API accepts tokens from any application in the Auth0 tenant")
 
-  warm_up = asyncio.create_task(_warm_up_memory_search(async_sessionmaker)) if settings.MEMORY_EMBEDDING_MODEL else None
   mcp_server: MCPServer | None = app.state.mcp_server
   async with mcp_server.session_manager.run() if mcp_server else nullcontext():
     yield {
@@ -107,15 +93,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[State]:
       "sync_engine": sync_engine,
       "redis": redis,
     }
-  if warm_up is not None:
-    warm_up.cancel()
 
   await redis.close(True)
   await rate_limit.dispose_redis()
   await async_engine.dispose()
   sync_engine.dispose()
 
-  log.info("Bessel API stopped")
+  log.info("Fortknox API stopped")
 
 
 def create_app() -> FastAPI:
@@ -130,7 +114,6 @@ def create_app() -> FastAPI:
     app.add_middleware(FlushEnqueuedWorkerJobsMiddleware)
     app.add_middleware(AsyncSessionMiddleware)
 
-  app.add_middleware(MinimumClientVersionMiddleware)
   configure_cors(app)
   app.add_middleware(RequestContextMiddleware)
   # Outermost, so nothing has read a body before it is limited.

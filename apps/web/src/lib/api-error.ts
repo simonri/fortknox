@@ -1,4 +1,4 @@
-const API_ERROR = Symbol("bessel.apiError");
+const API_ERROR = Symbol("fortknox.apiError");
 const MAX_TRANSIENT_RETRIES = 2;
 
 /** An error thrown by the API client: the response body for a failed response,
@@ -9,7 +9,7 @@ export type ApiError = { status?: number; [API_ERROR]: true } & Record<
   unknown
 >;
 
-/** The `detail` message of a Bessel API error body, or `fallback` when there isn't one. */
+/** The `detail` message of a Fortknox API error body, or `fallback` when there isn't one. */
 export function errorDetail(error: unknown, fallback: string): string {
   if (error && typeof error === "object" && "detail" in error) {
     const detail = (error as { detail: unknown }).detail;
@@ -19,7 +19,7 @@ export function errorDetail(error: unknown, fallback: string): string {
 }
 
 /**
- * Whether a Bessel API error means the resource doesn't exist — by HTTP
+ * Whether a Fortknox API error means the resource doesn't exist — by HTTP
  * status when the error carries one, else by the `ResourceNotFound` body.
  */
 export function isNotFoundError(error: unknown): boolean {

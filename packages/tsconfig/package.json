@@ -1,7 +1,8 @@
 {
-  "name": "@bessel/tsconfig",
+  "name": "@fortknox/tsconfig",
   "version": "1.0.0",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "exports": {
     "./base.json": "./base.json",
     "./react-library.json": "./react-library.json"

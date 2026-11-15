@@ -1,9 +1,9 @@
 {
-  "extends": "@bessel/tsconfig/react-library.json",
+  "extends": "@fortknox/tsconfig/react-library.json",
   "compilerOptions": {
     "paths": {
       "@/*": ["./src/*"],
-      "@bessel/ui/*": ["./src/*"]
+      "@fortknox/ui/*": ["./src/*"]
     }
   },
   "include": ["src"],

@@ -1,4 +1,4 @@
-import { cn } from "@bessel/ui/lib/utils";
+import { cn } from "@fortknox/ui/lib/utils";
 import { Slider as SliderPrimitive } from "radix-ui";
 import * as React from "react";
 

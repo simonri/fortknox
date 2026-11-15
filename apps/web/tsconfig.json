@@ -4,7 +4,7 @@
   "compilerOptions": {
     "paths": {
       "@/*": ["./src/*"],
-      "@bessel/ui/*": ["../../packages/ui/src/*"]
+      "@fortknox/ui/*": ["../../packages/ui/src/*"]
     }
   }
 }

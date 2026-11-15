@@ -1,7 +1,7 @@
-import { Button } from "@bessel/ui/components/button";
-import { Input } from "@bessel/ui/components/input";
-import { Textarea } from "@bessel/ui/components/textarea";
-import { cn } from "@bessel/ui/lib/utils";
+import { Button } from "@fortknox/ui/components/button";
+import { Input } from "@fortknox/ui/components/input";
+import { Textarea } from "@fortknox/ui/components/textarea";
+import { cn } from "@fortknox/ui/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
 import type * as React from "react";
 

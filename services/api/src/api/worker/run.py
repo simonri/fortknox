@@ -1,7 +1,7 @@
-from api import tasks
+from api import jobs
 from api.logging import configure as configure_logging
 from api.worker import broker
 
 configure_logging()
 
-__all__ = ["broker", "tasks"]
+__all__ = ["broker", "jobs"]

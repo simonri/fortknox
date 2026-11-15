@@ -1,5 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-// The index route keeps the pathless app layout matched at `/`; AppLayout owns
-// the rendered shell and intentionally does not render a child outlet.
-export const Route = createFileRoute("/_app/")({});
+export const Route = createFileRoute("/_app/")({
+  component: Dashboard,
+});
+
+function Dashboard() {
+  return (
+    <div className="flex h-full items-center justify-center p-6">
+      <p className="text-13 text-muted-foreground">Nothing here yet.</p>
+    </div>
+  );
+}
