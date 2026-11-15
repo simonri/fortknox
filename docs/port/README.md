@@ -1,6 +1,6 @@
 # Accounted -> Fortknox port
 
-Everything needed to port every feature of Accounted (`/home/simon/dev/accounted`) onto this repo's stack
+Everything needed to port every feature of Accounted (`/home/simon/.cache/fortknox/accounted-src`) onto this repo's stack
 without further input.
 
 | File | What it is |
@@ -18,8 +18,12 @@ without further input.
 
 ## Running it
 
-In a Claude Code session at `/home/simon/dev/fortknox` with master pulled, and "Dynamic workflow size" raised in
-`/config`:
+Before the first run:
+
+1. Merge the `port/plan` PR into master, then run `git pull` in `/home/simon/dev/fortknox` (master tracks `origin/master` on `simonri/fortknox`; the old Bessel remote is kept as `bessel`).
+2. Check that `/home/simon/.cache/fortknox/accounted-src` exists. If it doesn't, recreate it with `rsync -a --exclude '.env*' --exclude node_modules /home/simon/dev/accounted/ ~/.cache/fortknox/accounted-src/` and check that it is at `b0b481b9d`.
+3. Raise "Dynamic workflow size" in `/config`. The default guideline is under 10 agents per workflow; the port needs roughly 600-900 agent runs in total.
+4. Start Claude Code in `/home/simon/dev/fortknox`, then run:
 
 ```
 Workflow({scriptPath: "/home/simon/dev/fortknox/docs/port/workflows/wave0_foundation.js"})
@@ -34,7 +38,7 @@ or regenerate args, since completed chunks are skipped.
 ## Regenerating the manifest
 
 ```
-python3 docs/port/tools/inventory.py --accounted /home/simon/dev/accounted --check
+python3 docs/port/tools/inventory.py --accounted /home/simon/.cache/fortknox/accounted-src --check
 ```
 
 The Accounted checkout this plan was generated from is `erp-mafia/accounted@b0b481b9d`. Pin it; don't pull it

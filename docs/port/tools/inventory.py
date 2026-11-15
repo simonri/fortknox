@@ -2,7 +2,7 @@
 """Generate the Accounted -> Fortknox coverage manifest.
 
 Usage:
-  python3 docs/port/tools/inventory.py --accounted /home/simon/dev/accounted [--check]
+  python3 docs/port/tools/inventory.py --accounted /home/simon/.cache/fortknox/accounted-src [--check]
 
 Reads the Accounted checkout and docs/port/schema/*.psv (DB objects dumped from a full migration
 replay, see docs/port/schema/README.md), assigns every item to a module from docs/port/modules.toml
@@ -268,7 +268,7 @@ def classify_function(fn: dict, rpc_names: set[str], trigger_fns: set[str], poli
 
 def main() -> int:
   ap = argparse.ArgumentParser()
-  ap.add_argument("--accounted", default="/home/simon/dev/accounted")
+  ap.add_argument("--accounted", default="/home/simon/.cache/fortknox/accounted-src")
   ap.add_argument("--check", action="store_true")
   ap.add_argument("--require-done", action="store_true")
   args = ap.parse_args()

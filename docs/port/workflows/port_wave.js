@@ -86,7 +86,7 @@ const verifyPrompt = (
   module,
   chunk,
   result,
-) => `Adversarially verify the port of chunk \`${chunk.id}\` (module \`${module}\`) of Accounted (/home/simon/dev/accounted) into Fortknox. The porter claims: ${JSON.stringify(result)}.
+) => `Adversarially verify the port of chunk \`${chunk.id}\` (module \`${module}\`) of Accounted (/home/simon/.cache/fortknox/accounted-src) into Fortknox. The porter claims: ${JSON.stringify(result)}.
 
 ${checkout(module)} Do not push anything; you are read-only.
 
@@ -148,6 +148,7 @@ async function runModule(mod) {
 const gatePrompt = (
   module,
   results,
+  index,
 ) => `Module gate for \`${module}\` of the Accounted -> Fortknox port. Chunk results: ${JSON.stringify(results.map((r) => ({ chunk: r.chunk, status: r.status, issues: r.issues })))}.
 
 ${checkout(module)}
@@ -155,7 +156,7 @@ ${checkout(module)}
 1. Run \`python3 docs/port/tools/inventory.py\` and list every row in docs/port/manifest/{files,routes,pages,mcp_tools,crons,events,tests,db_objects}.csv with module == ${module} whose status is still todo. Close those you can by porting them now (follow docs/port/EXECUTOR.md), others must be blocked by an open stub in manifest/stubs.csv owned by a later-wave module.
 2. Replace every PortStub owned by ${module} (manifest/stubs.csv owner_module == ${module}) with the real port and close those stubs with \`stubs\` rows in manifest/status/${module}.csv.
 3. Run the full module suite, scripts/check.sh --full and make check-clients; fix failures.
-4. For modules with web pages, start the API (port 8120) and web dev server (port 3021) with dev auth and use the run skill to load each of the module's pages (manifest/pages.csv) with a seeded company; fix pages that error.
+4. For modules with web pages, start the API (port ${8140 + index}) and web dev server (port ${3040 + index}) with dev auth and use the run skill to load each of the module's pages (manifest/pages.csv) with a seeded company; fix pages that error.
 5. If this is a wave-0 module, also deliver the cross-cutting pieces docs/port/PLAN.md section 4 assigns to it (platform: 4.3 money, 4.6; auth: 4.4; tenancy: 4.2 incl. CompanyScoped hook, unscoped guard and the generic cross-tenant test; events: 4.5 incl. all 45 crons wired to placeholder actors with stubs; web_shell: 4.7; integrations_core: 4.8) and meet the "Done when" column of its task in PLAN 7.3.
 6. Commit and push to port/${module}.
 Return ok=true only when steps 1-5 hold; otherwise list what remains.`;
@@ -164,9 +165,9 @@ const landPrompt = (
   module,
 ) => `Land branch port/${module} of Fortknox (${REPO}) into master. You are authorized to merge without asking (docs/port/PLAN.md 7.1).
 
-${checkout(module)}
+You are in a fresh worktree of ${REPO}. Run \`git fetch origin\` and \`git checkout -B port/${module} origin/port/${module}\` (scripts/land.sh needs a named branch, not a detached HEAD), then scripts/worktree-setup.sh.
 
-Merge origin/master into it. Resolve conflicts: generated files (services/api/openapi.json, packages/client/src) by taking either side and running \`make clients\`; manifest: generated CSVs by taking either side and rerunning \`python3 docs/port/tools/inventory.py\` (statuses live in manifest/status/<module>.csv, which do not conflict); Alembic by repointing this branch's first new revision's down_revision to master's head. Push, then run scripts/land.sh (it opens the PR, waits for CI, merges, waits for the deploy job if any). If CI fails, fix on the branch and rerun land.sh. Never force-push.`;
+Merge origin/master into it. Resolve conflicts: generated files (services/api/openapi.json, packages/client/src) by taking either side and running \`make clients\`; manifest: generated CSVs by taking either side and rerunning \`python3 docs/port/tools/inventory.py\` (statuses live in manifest/status/<module>.csv, which do not conflict); Alembic by repointing this branch's first new revision's down_revision to master's head. Push, then run scripts/land.sh (it opens the PR, waits for CI, merges, waits for the deploy job if any). If CI fails, fix on the branch and rerun land.sh. Never force-push. After it merged, run \`scripts/worktree-prune.sh --remove\` to remove finished worktrees.`;
 
 const modules = (args && args.modules) || [];
 if (!modules.length) {
@@ -180,10 +181,10 @@ log(
 const gated = await pipeline(
   modules,
   (mod) => runModule(mod),
-  async (done) => {
+  async (done, _mod, index) => {
     let verdict = null;
     for (let round = 0; round < 2; round++) {
-      verdict = await agent(gatePrompt(done.id, done.results), {
+      verdict = await agent(gatePrompt(done.id, done.results, index), {
         label: `gate ${done.id}${round ? " r1" : ""}`,
         phase: "Gate",
         schema: VERDICT,

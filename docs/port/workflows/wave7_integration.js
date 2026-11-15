@@ -34,7 +34,7 @@ const RESULT = {
 const setup = (branch) =>
   `You are in a fresh worktree of ${REPO}. \`git fetch origin\`; check out \`origin/${branch}\` detached if it exists, else \`origin/master\` detached. Push with \`git push origin HEAD:${branch}\` (never master, never force). Run scripts/worktree-setup.sh. Follow docs/port/PLAN.md and docs/port/EXECUTOR.md. Statuses go to docs/port/manifest/status/integration.csv.`;
 const landIt =
-  "When everything you were asked for holds: merge origin/master in, push, run scripts/land.sh (authorized by PLAN 7.1), fix CI until it merges.";
+  "When everything you were asked for holds: merge origin/master in, push, then create a local branch with the same name as the remote branch you pushed to (`git checkout -B <that branch>`; scripts/land.sh refuses a detached HEAD) and run scripts/land.sh (authorized by PLAN 7.1); fix CI until it merges, then run `scripts/worktree-prune.sh --remove`.";
 
 async function step(title, phaseName, branch, prompt, verify = true) {
   for (let round = 0; round < 3; round++) {

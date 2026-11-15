@@ -1,6 +1,6 @@
 # Accounted -> Fortknox port plan
 
-Port every feature of Accounted (`/home/simon/dev/accounted`, Next.js + Supabase, AGPL-3.0) onto Fortknox's
+Port every feature of Accounted (`/home/simon/.cache/fortknox/accounted-src`, Next.js + Supabase, AGPL-3.0) onto Fortknox's
 stack: Python/FastAPI API, Dramatiq + APScheduler worker, PostgreSQL, Redis, TanStack Start web app, all
 inherited from Bessel. No desktop, iOS, landing or monitor app.
 
@@ -318,6 +318,10 @@ Manifest status lives in per-module overlay files, `manifest/status/<module>.csv
 
 The user authorized autonomous execution on 2026-11-15. For this port, executors may open and merge PRs into `master` of `simonri/fortknox` through `scripts/land.sh` (CI must be green), without asking. The other rules still apply: never force-push, never push to the `bessel` remote, never rewrite pushed history.
 
+- The orchestrating session runs in the main checkout `/home/simon/dev/fortknox`. It may fast-forward master there and, in task 0.1, write the gitignored env files. All other work happens in worktrees.
+- Agents work on detached checkouts and push with `git push origin HEAD:port/<module>`. Only the landing agent creates the local branch (`git checkout -B`), because `land.sh` needs one.
+- The local dev stack is Fortknox's own compose project from task 0.1: Postgres 5442, Redis 6389 with 128 DBs, MinIO 9010, Mailpit 1035/8035. Never use the `api-db-1`/`api-redis-1` containers, which belong to the user's Bessel checkout at `/home/simon/dev/metron`.
+- The Accounted source is the pinned read-only copy at `/home/simon/.cache/fortknox/accounted-src` (rsync of `erp-mafia/accounted@b0b481b9d`, without env files). Nobody runs git or scripts in `/home/simon/dev/accounted`.
 - One branch per module: `port/<module>`, from `master` at wave start.
 - Chunks of one module run sequentially on that branch, each in its own worktree checkout of the branch, committing and pushing as they finish.
 - When a module's chunks are done and the module gate passes, the module agent merges `origin/master` in and runs `scripts/land.sh`.
@@ -353,9 +357,9 @@ Each module gate checks the "Done when" column below.
 
 | # | Task | Done when |
 |---|---|---|
-| 0.1 | **Strip and rename.** Apply §3.1-3.2: rename bessel to fortknox everywhere (package names, env prefix, compose, CI, images, docs, hooks), set README and CLAUDE.md to Fortknox, carry AGPL LICENSE and NOTICE. | `scripts/check.sh --full` is green, the API boots with zero domain modules, and the web app builds. |
+| 0.1 | **Strip and rename.** Apply §3.1-3.2: rename bessel to fortknox everywhere (package names, env prefix, compose, CI, images, docs, hooks), set README and CLAUDE.md to Fortknox, carry AGPL LICENSE and NOTICE. Set up Fortknox's own dev stack and credential-free env files. Make `deploy.yml` dispatch-only and have `land.sh` skip the deploy wait. Reset the API-compat baseline (`Breaking-API:` trailer). Make `worktree-prune.sh --remove` handle detached worktrees. | `scripts/check.sh --full` is green, the API boots with zero domain modules, and the web app builds. |
 | 0.2 | **dev_knowledge.** Port Accounted's hard rules, `.claude/rules`, the swedish-* skills and the legal-forms contract into Fortknox `CLAUDE.md` and `.claude/`. | Rules reference Python paths. |
-| 0.3 | **DB baseline (§4.1).** Users table, `app.*` shim, kept triggers and functions, models, seed, schema diff gate, and every `python_or_sql_review` disposition decided in `db_objects.csv`. | `alembic upgrade head` on an empty DB works, the schema diff is clean, and the integrity triggers are tested (ported pg tests for immutability, period lock, balance, retention, audit). |
+| 0.3 | **DB baseline (§4.1)**, run as four sequential tasks on one branch: 0.3a baseline SQL + `app.*` shim + schema gate; 0.3b models in batches of about 40 tables; 0.3c dispositions in batches of about 50 functions; 0.3d integrity-trigger tests, then land. Users table, `app.*` shim, kept triggers and functions, models, seed, schema diff gate, and every `python_or_sql_review` disposition decided in `db_objects.csv`. | `alembic upgrade head` on an empty DB works, the schema diff is clean, and the integrity triggers are tested (ported pg tests for immutability, period lock, balance, retention, audit). |
 | 0.4 | **Platform.** Money helpers + parity, errors (Swedish messages via `get-error-message` port), settings, storage (S3/MinIO), mailer (SMTP/Mailpit), OpenRouter AI client with fakes, idempotency, rate limits, audit actor plumbing, processing history, PDF rendering base, XML helpers, `api/lib/api` equivalents (validate body/query, sparse patch, content-disposition, pagination). | The platform test files listed in the manifest are ported and green. |
 | 0.5 | **Auth and tenancy (§4.2, §4.4).** Auth0 + dev mode, users, preferences, API keys, MFA policy, session timeouts, companies, members, invitations, teams, permissions, `CompanyScoped` hook and `unscoped` guard, generic cross-tenant test. | The auth and tenancy chunks are ported. |
 | 0.6 | **Events and jobs (§4.5).** Bus, registry, event_log, webhooks out, cron registry with all 45 schedules wired to placeholder actors that raise `PortStub` until their module lands. | Placeholders are registered in `stubs.csv`. |

@@ -1,7 +1,7 @@
 # Executor protocol (one chunk)
 
 You are porting one chunk of Accounted into Fortknox. Read `docs/port/PLAN.md` sections 1 and 4 first; they
-are binding. The Accounted source is at `/home/simon/dev/accounted` (read-only: never edit, commit or run
+are binding. The Accounted source is at `/home/simon/.cache/fortknox/accounted-src` (read-only: never edit, commit or run
 scripts against its `.env.local`).
 
 ## Inputs
@@ -30,6 +30,7 @@ scripts against its `.env.local`).
      - Copy JSX and Tailwind as they are.
      - Replace data access with `@fortknox/client` + TanStack Query, `next/*` with TanStack Router/Start equivalents, and `useTranslations` with use-intl (same keys).
      - Run `make clients` first if the API chunk added endpoints.
+     - Some `src/lib` helpers are imported by components: formatters, client-side invoice math, label maps. Copy them into `apps/web/src/lib/<area>/` the first time a web chunk needs them, and record the extra target path in the file row's notes (`also web: <path>`).
    - **`script` layer** becomes a Typer command in `services/api/src/api/cli/` (or `scripts/*.py` for repo tooling).
    - **`package` layer** goes to `packages/<name>/`, with the base URL and branding changed to Fortknox. Wire identifiers stay unchanged (PLAN §1 decision 2).
    - **`knowledge` layer:** copy or adapt into `docs/` or `.claude/` as PLAN §5 dev_knowledge says.
