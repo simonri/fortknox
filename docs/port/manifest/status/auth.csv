@@ -43,7 +43,7 @@ files,src/lib/auth/__tests__/cron.test.ts,done,services/api/src/api/tests/auth/t
 tests,src/lib/auth/__tests__/cron.test.ts,done,services/api/src/api/tests/auth/test_cron.py; cases 6/6
 files,src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts,done,"services/api/src/api/tests/auth/test_unlink_old_address_identities.py; cases 9/9 (identities in the identity provider, audit entry in the auth/audit log)"
 tests,src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts,done,"services/api/src/api/tests/auth/test_unlink_old_address_identities.py; cases 9/9 (identities in the identity provider, audit entry in the auth/audit log)"
-db_objects,function:unlink_old_address_identities,done,services/api/src/api/auth/email_change.py unlink_old_address_identities (GoTrue trigger replaced by an explicit call; DECISIONS 2026-11-15)
+db_objects,function:unlink_old_address_identities,done,disposition=python_service services/api/src/api/auth/email_change.py unlink_old_address_identities (GoTrue trigger replaced by an explicit call; DECISIONS 2026-11-15)
 stubs,api.auth.service.require_write_permission,done,implemented by auth.api.01
 stubs,api.auth.service.is_company_admin,done,implemented by auth.api.01
 stubs,api.auth.service.company_admin_required_response,done,implemented by auth.api.01
@@ -54,3 +54,28 @@ stubs,api.auth.service.CRON_REPORT_THROTTLE_MS,done,implemented by auth.api.01
 stubs,api.auth.service.should_report_cron_failure,done,implemented by auth.api.01
 stubs,api.auth.service.report_cron_success,done,implemented by auth.api.01
 stubs,api.auth.service.reset_cron_reporting_state,done,implemented by auth.api.01
+files,src/app/api/user/locale/route.ts,done,services/api/src/api/users/endpoints.py POST /user/locale
+files,src/app/api/user/preferences/route.ts,done,services/api/src/api/users/endpoints.py GET/PATCH /user/preferences
+files,src/app/api/user/profile/route.ts,done,services/api/src/api/users/endpoints.py POST /user/profile (user_metadata sync through api.auth.identity)
+files,src/app/api/user/ui-state/route.ts,done,services/api/src/api/users/endpoints.py POST /user/ui-state
+files,src/app/api/auth/heartbeat/route.ts,done,"services/api/src/api/auth/session_endpoints.py, registered on api.users.endpoints.router at GET/POST /auth/heartbeat"
+files,src/lib/auth/session-timeout.ts,done,services/api/src/api/auth/session_timeout.py (signed state in Redis per user+session; ported early by auth.api.01)
+routes,src/app/api/user/locale/route.ts,done,services/api/src/api/users/endpoints.py POST /user/locale
+routes,src/app/api/user/preferences/route.ts,done,services/api/src/api/users/endpoints.py GET PATCH /user/preferences
+routes,src/app/api/user/profile/route.ts,done,services/api/src/api/users/endpoints.py POST /user/profile
+routes,src/app/api/user/ui-state/route.ts,done,services/api/src/api/users/endpoints.py POST /user/ui-state
+routes,src/app/api/auth/heartbeat/route.ts,done,services/api/src/api/users/endpoints.py GET POST /auth/heartbeat
+files,src/app/api/user/preferences/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_user_routes.py; cases 12/12 (the cleared cookie is the cleared Redis timeout slot)
+tests,src/app/api/user/preferences/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_user_routes.py; cases 12/12 (the cleared cookie is the cleared Redis timeout slot)
+files,src/app/api/user/ui-state/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_user_routes.py; cases 20/20
+tests,src/app/api/user/ui-state/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_user_routes.py; cases 20/20
+files,src/lib/auth/__tests__/session-timeout.test.ts,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 22/22
+tests,src/lib/auth/__tests__/session-timeout.test.ts,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 22/22
+files,src/app/api/auth/heartbeat/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 8/8 (the cookie is the Redis slot)
+tests,src/app/api/auth/heartbeat/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 8/8 (the cookie is the Redis slot)
+db_objects,function:handle_new_user,done,disposition=python_service services/api/src/api/users/service.py get_or_create_by_sub inserts the profiles row (trigger on auth.users replaced)
+env,NEXT_PUBLIC_SESSION_TIMEOUT_FORCE_ALL,done,"FORTKNOX_SESSION_TIMEOUT_FORCE_ALL (api.settings, api.auth.session_timeout)"
+env,NEXT_PUBLIC_SESSION_IDLE_TIMEOUT_MS,done,"FORTKNOX_SESSION_IDLE_TIMEOUT_MS (api.settings, api.auth.session_timeout)"
+env,NEXT_PUBLIC_SESSION_ABSOLUTE_TIMEOUT_MS,done,"FORTKNOX_SESSION_ABSOLUTE_TIMEOUT_MS (api.settings, api.auth.session_timeout)"
+env,NEXT_PUBLIC_SESSION_WARNING_MS,done,"FORTKNOX_SESSION_WARNING_MS (api.settings, api.auth.session_timeout)"
+env,SESSION_TIMEOUT_SECRET,done,"FORTKNOX_SESSION_TIMEOUT_SECRET (api.settings, api.auth.session_timeout)"

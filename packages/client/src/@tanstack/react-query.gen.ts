@@ -8,23 +8,37 @@ import {
 
 import { client } from "../client.gen.js";
 import {
+  getHeartbeat,
   getMcpConnector,
   getMe,
+  getPreferences,
   health,
   healthz,
   listAuditTrail,
   type Options,
+  patchPreferences,
+  postHeartbeat,
+  setLocale,
+  setProfile,
+  setUiState,
   updateMe,
   version,
 } from "../sdk.gen.js";
 import type {
+  GetHeartbeatData,
   GetMcpConnectorData,
   GetMcpConnectorResponse,
   GetMeData,
   GetMeResponse,
+  GetPreferencesData,
   HealthData,
   HealthzData,
   ListAuditTrailData,
+  PatchPreferencesData,
+  PostHeartbeatData,
+  SetLocaleData,
+  SetProfileData,
+  SetUiStateData,
   UpdateMeData,
   UpdateMeError,
   UpdateMeResponse,
@@ -262,3 +276,168 @@ export const listAuditTrailOptions = (options?: Options<ListAuditTrailData>) =>
     },
     queryKey: listAuditTrailQueryKey(options),
   });
+
+/**
+ * Set the UI language
+ */
+export const setLocaleMutation = (
+  options?: Partial<Options<SetLocaleData>>,
+): UseMutationOptions<unknown, DefaultError, Options<SetLocaleData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SetLocaleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await setLocale({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getPreferencesQueryKey = (options?: Options<GetPreferencesData>) =>
+  createQueryKey("getPreferences", options);
+
+/**
+ * Get the user's UI preferences
+ */
+export const getPreferencesOptions = (options?: Options<GetPreferencesData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getPreferencesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getPreferences({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getPreferencesQueryKey(options),
+  });
+
+/**
+ * Update the user's UI preferences
+ */
+export const patchPreferencesMutation = (
+  options?: Partial<Options<PatchPreferencesData>>,
+): UseMutationOptions<unknown, DefaultError, Options<PatchPreferencesData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PatchPreferencesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await patchPreferences({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Set the user's display name
+ */
+export const setProfileMutation = (
+  options?: Partial<Options<SetProfileData>>,
+): UseMutationOptions<unknown, DefaultError, Options<SetProfileData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SetProfileData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await setProfile({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Merge the user's UI state
+ */
+export const setUiStateMutation = (
+  options?: Partial<Options<SetUiStateData>>,
+): UseMutationOptions<unknown, DefaultError, Options<SetUiStateData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SetUiStateData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await setUiState({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getHeartbeatQueryKey = (options?: Options<GetHeartbeatData>) =>
+  createQueryKey("getHeartbeat", options);
+
+/**
+ * Session timeout state
+ */
+export const getHeartbeatOptions = (options?: Options<GetHeartbeatData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getHeartbeatQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getHeartbeat({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getHeartbeatQueryKey(options),
+  });
+
+/**
+ * Record activity and return the session timeout state
+ */
+export const postHeartbeatMutation = (
+  options?: Partial<Options<PostHeartbeatData>>,
+): UseMutationOptions<unknown, DefaultError, Options<PostHeartbeatData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PostHeartbeatData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await postHeartbeat({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};

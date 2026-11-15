@@ -51,7 +51,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/assets,GET POST,src/app/api/assets/route.ts,assets,,route_context,yes,137,todo,
 /api/audit-trail,GET,src/app/api/audit-trail/route.ts,platform,,route_context,,30,done,GET /audit-trail (services/api/src/api/audit/endpoints.py)
 /api/auth/email-hook,POST,src/app/api/auth/email-hook/route.ts,auth,,custom,yes,280,todo,
-/api/auth/heartbeat,GET POST,src/app/api/auth/heartbeat/route.ts,auth,,custom,,145,todo,
+/api/auth/heartbeat,GET POST,src/app/api/auth/heartbeat/route.ts,auth,,custom,,145,done,services/api/src/api/users/endpoints.py GET POST /auth/heartbeat
 /api/auth/password-reset,POST,src/app/api/auth/password-reset/route.ts,auth,,route_context,,93,todo,
 /api/auth/signup,POST,src/app/api/auth/signup/route.ts,auth,,route_context,,135,todo,
 /api/billing/checkout,POST,src/app/api/billing/checkout/route.ts,billing,,route_context,,158,todo,
@@ -563,10 +563,10 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/transactions/bulk-book,POST,src/app/api/transactions/bulk-book/route.ts,banking,,route_context,yes,44,todo,
 /api/transactions,GET POST,src/app/api/transactions/route.ts,banking,,route_context,yes,172,todo,
 /api/transactions/suggest-categories,POST,src/app/api/transactions/suggest-categories/route.ts,banking,,route_context,,36,todo,
-/api/user/locale,POST,src/app/api/user/locale/route.ts,auth,,custom,,44,todo,
-/api/user/preferences,GET PATCH,src/app/api/user/preferences/route.ts,auth,,custom,,108,todo,
-/api/user/profile,POST,src/app/api/user/profile/route.ts,auth,,route_context,,66,todo,
-/api/user/ui-state,POST,src/app/api/user/ui-state/route.ts,auth,,custom,,112,todo,
+/api/user/locale,POST,src/app/api/user/locale/route.ts,auth,,custom,,44,done,services/api/src/api/users/endpoints.py POST /user/locale
+/api/user/preferences,GET PATCH,src/app/api/user/preferences/route.ts,auth,,custom,,108,done,services/api/src/api/users/endpoints.py GET PATCH /user/preferences
+/api/user/profile,POST,src/app/api/user/profile/route.ts,auth,,route_context,,66,done,services/api/src/api/users/endpoints.py POST /user/profile
+/api/user/ui-state,POST,src/app/api/user/ui-state/route.ts,auth,,custom,,112,done,services/api/src/api/users/endpoints.py POST /user/ui-state
 /api/v1/companies/[companyId]/accounts/[number],DELETE PATCH,src/app/api/v1/companies/[companyId]/accounts/[number]/route.ts,public_api,yes,custom,,13,todo,
 /api/v1/companies/[companyId]/accounts/activate,POST,src/app/api/v1/companies/[companyId]/accounts/activate/route.ts,public_api,yes,custom,,10,todo,
 /api/v1/companies/[companyId]/accounts/deactivate,POST,src/app/api/v1/companies/[companyId]/accounts/deactivate/route.ts,public_api,yes,custom,,10,todo,

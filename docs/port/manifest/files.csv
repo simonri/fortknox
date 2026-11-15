@@ -295,8 +295,8 @@ src/app/api/audit-trail/__tests__/route.test.ts,test,api,139,platform,platform.a
 src/app/api/audit-trail/route.ts,route,api,30,platform,platform.api.01,done,services/api/src/api/audit/endpoints.py (GET /audit-trail under with_route_context); active company and getAuditLog are tenancy/bookkeeping stubs
 src/app/api/auth/email-hook/__tests__/route.test.ts,test,api,360,auth,auth.api.01,todo,
 src/app/api/auth/email-hook/route.ts,route,api,280,auth,auth.api.01,todo,
-src/app/api/auth/heartbeat/__tests__/route.test.ts,test,api,217,auth,auth.api.01,todo,
-src/app/api/auth/heartbeat/route.ts,route,api,145,auth,auth.api.01,todo,
+src/app/api/auth/heartbeat/__tests__/route.test.ts,test,api,217,auth,auth.api.01,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 8/8 (the cookie is the Redis slot)
+src/app/api/auth/heartbeat/route.ts,route,api,145,auth,auth.api.01,done,"services/api/src/api/auth/session_endpoints.py, registered on api.users.endpoints.router at GET/POST /auth/heartbeat"
 src/app/api/auth/password-reset/__tests__/route.test.ts,test,api,101,auth,auth.api.01,todo,
 src/app/api/auth/password-reset/route.ts,route,api,93,auth,auth.api.01,todo,
 src/app/api/auth/signup/__tests__/route.test.ts,test,api,191,auth,auth.api.01,todo,
@@ -1257,12 +1257,12 @@ src/app/api/transactions/bulk-book/route.ts,route,api,44,banking,banking.api.02,
 src/app/api/transactions/route.ts,route,api,172,banking,banking.api.02,todo,
 src/app/api/transactions/suggest-categories/__tests__/route.test.ts,test,api,243,banking,banking.api.02,todo,
 src/app/api/transactions/suggest-categories/route.ts,route,api,36,banking,banking.api.02,todo,
-src/app/api/user/locale/route.ts,route,api,44,auth,auth.api.01,todo,
-src/app/api/user/preferences/__tests__/route.test.ts,test,api,155,auth,auth.api.01,todo,
-src/app/api/user/preferences/route.ts,route,api,108,auth,auth.api.01,todo,
-src/app/api/user/profile/route.ts,route,api,66,auth,auth.api.01,todo,
-src/app/api/user/ui-state/__tests__/route.test.ts,test,api,256,auth,auth.api.01,todo,
-src/app/api/user/ui-state/route.ts,route,api,112,auth,auth.api.01,todo,
+src/app/api/user/locale/route.ts,route,api,44,auth,auth.api.01,done,services/api/src/api/users/endpoints.py POST /user/locale
+src/app/api/user/preferences/__tests__/route.test.ts,test,api,155,auth,auth.api.01,done,services/api/src/api/tests/auth/test_user_routes.py; cases 12/12 (the cleared cookie is the cleared Redis timeout slot)
+src/app/api/user/preferences/route.ts,route,api,108,auth,auth.api.01,done,services/api/src/api/users/endpoints.py GET/PATCH /user/preferences
+src/app/api/user/profile/route.ts,route,api,66,auth,auth.api.01,done,services/api/src/api/users/endpoints.py POST /user/profile (user_metadata sync through api.auth.identity)
+src/app/api/user/ui-state/__tests__/route.test.ts,test,api,256,auth,auth.api.01,done,services/api/src/api/tests/auth/test_user_routes.py; cases 20/20
+src/app/api/user/ui-state/route.ts,route,api,112,auth,auth.api.01,done,services/api/src/api/users/endpoints.py POST /user/ui-state
 src/app/api/v1/companies/[companyId]/__tests__/cursor-pagination.test.ts,test,api,641,public_api,public_api.api.01,todo,
 src/app/api/v1/companies/[companyId]/accounts/[number]/route.ts,route,api,13,public_api,public_api.api.01,todo,
 src/app/api/v1/companies/[companyId]/accounts/__tests__/account-writes.test.ts,test,api,417,public_api,public_api.api.01,todo,
@@ -3499,9 +3499,9 @@ src/lib/auth/__tests__/safe-return-to.test.ts,test,api,85,auth,auth.api.01,done,
 src/lib/auth/__tests__/scope-catalog.test.ts,test,api,158,auth,auth.api.01,todo,
 src/lib/auth/__tests__/scopes.test.ts,test,api,47,auth,auth.api.01,todo,
 src/lib/auth/__tests__/session-timeout-shared.test.ts,test,api,71,auth,auth.api.01,done,apps/web/src/lib/auth/session-timeout-shared.test.ts; cases 6/6
-src/lib/auth/__tests__/session-timeout.test.ts,test,api,330,auth,auth.api.01,todo,
+src/lib/auth/__tests__/session-timeout.test.ts,test,api,330,auth,auth.api.01,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 22/22
 src/lib/auth/__tests__/turnstile.test.ts,test,api,143,auth,auth.api.01,todo,
-src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts,pg_test,api,266,platform,auth.api.01,todo,"blocked by open stub api.auth.service.unlink_old_address_identities (auth, wave 0 after platform): the GoTrue trigger it tests becomes auth's Auth0 email-change rule; chunk auth.api.01 ports it"
+src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts,pg_test,api,266,platform,auth.api.01,done,"services/api/src/api/tests/auth/test_unlink_old_address_identities.py; cases 9/9 (identities in the identity provider, audit entry in the auth/audit log)"
 src/lib/auth/__tests__/webmail-search.test.ts,test,api,78,auth,auth.api.01,todo,
 src/lib/auth/api-keys.ts,lib,api,365,auth,auth.api.01,todo,
 src/lib/auth/api-mfa-gate.ts,lib,api,49,auth,auth.api.01,done,services/api/src/api/auth/mfa_gate.py (Accounted's /api paths kept; api_path_skips_mfa_gate_internal for paths as FastAPI mounts them)
@@ -3532,7 +3532,7 @@ src/lib/auth/safe-return-to.ts,lib,api,46,auth,auth.api.02,done,services/api/src
 src/lib/auth/scope-catalog.ts,lib,api,584,auth,auth.api.02,todo,
 src/lib/auth/scopes.ts,lib,api,514,auth,auth.api.03,todo,
 src/lib/auth/session-timeout-shared.ts,lib,api,58,auth,auth.api.03,done,apps/web/src/lib/auth/session-timeout-shared.ts (the browser half; ported early by auth.api.01)
-src/lib/auth/session-timeout.ts,lib,api,404,auth,auth.api.03,todo,
+src/lib/auth/session-timeout.ts,lib,api,404,auth,auth.api.03,done,services/api/src/api/auth/session_timeout.py (signed state in Redis per user+session; ported early by auth.api.01)
 src/lib/auth/turnstile.ts,lib,api,49,auth,auth.api.03,todo,
 src/lib/auth/webmail-search.ts,lib,api,129,auth,auth.api.03,todo,
 src/lib/bank-sync/__tests__/bank-search.test.ts,test,api,129,banking,banking.api.05,todo,

@@ -5,6 +5,7 @@ from api.auth.endpoints import router as auth_router
 from api.common.endpoints import router as platform_router
 from api.mcp.endpoints import router as mcp_router
 from api.storage.endpoints import router as storage_router
+from api.users.endpoints import router as users_router
 
 router = APIRouter()
 
@@ -18,3 +19,4 @@ router.include_router(v1_router)
 router.include_router(platform_router)
 router.include_router(audit_router)
 router.include_router(storage_router)
+router.include_router(users_router)

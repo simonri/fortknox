@@ -9,16 +9,30 @@ import type {
   TDataShape,
 } from "./client/index.js";
 import type {
+  GetHeartbeatData,
+  GetHeartbeatResponses,
   GetMcpConnectorData,
   GetMcpConnectorResponses,
   GetMeData,
   GetMeResponses,
+  GetPreferencesData,
+  GetPreferencesResponses,
   HealthData,
   HealthResponses,
   HealthzData,
   HealthzResponses,
   ListAuditTrailData,
   ListAuditTrailResponses,
+  PatchPreferencesData,
+  PatchPreferencesResponses,
+  PostHeartbeatData,
+  PostHeartbeatResponses,
+  SetLocaleData,
+  SetLocaleResponses,
+  SetProfileData,
+  SetProfileResponses,
+  SetUiStateData,
+  SetUiStateResponses,
   UpdateMeData,
   UpdateMeErrors,
   UpdateMeResponses,
@@ -146,5 +160,103 @@ export const listAuditTrail = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/audit-trail",
+    ...options,
+  });
+
+/**
+ * Set the UI language
+ */
+export const setLocale = <ThrowOnError extends boolean = false>(
+  options?: Options<SetLocaleData, ThrowOnError>,
+): RequestResult<SetLocaleResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<SetLocaleResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/user/locale",
+    ...options,
+  });
+
+/**
+ * Get the user's UI preferences
+ */
+export const getPreferences = <ThrowOnError extends boolean = false>(
+  options?: Options<GetPreferencesData, ThrowOnError>,
+): RequestResult<GetPreferencesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetPreferencesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/user/preferences",
+    ...options,
+  });
+
+/**
+ * Update the user's UI preferences
+ */
+export const patchPreferences = <ThrowOnError extends boolean = false>(
+  options?: Options<PatchPreferencesData, ThrowOnError>,
+): RequestResult<PatchPreferencesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).patch<
+    PatchPreferencesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/user/preferences",
+    ...options,
+  });
+
+/**
+ * Set the user's display name
+ */
+export const setProfile = <ThrowOnError extends boolean = false>(
+  options?: Options<SetProfileData, ThrowOnError>,
+): RequestResult<SetProfileResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<SetProfileResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/user/profile",
+    ...options,
+  });
+
+/**
+ * Merge the user's UI state
+ */
+export const setUiState = <ThrowOnError extends boolean = false>(
+  options?: Options<SetUiStateData, ThrowOnError>,
+): RequestResult<SetUiStateResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<SetUiStateResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/user/ui-state",
+    ...options,
+  });
+
+/**
+ * Session timeout state
+ */
+export const getHeartbeat = <ThrowOnError extends boolean = false>(
+  options?: Options<GetHeartbeatData, ThrowOnError>,
+): RequestResult<GetHeartbeatResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<GetHeartbeatResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/auth/heartbeat",
+      ...options,
+    },
+  );
+
+/**
+ * Record activity and return the session timeout state
+ */
+export const postHeartbeat = <ThrowOnError extends boolean = false>(
+  options?: Options<PostHeartbeatData, ThrowOnError>,
+): RequestResult<PostHeartbeatResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    PostHeartbeatResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/auth/heartbeat",
     ...options,
   });

@@ -61,7 +61,7 @@ src/app/api/assets/__tests__/opening-depreciation.test.ts,test,assets,9,220,todo
 src/app/api/audit-trail/__tests__/audit-log.pg.test.ts,pg_test,platform,2,37,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 2/2
 src/app/api/audit-trail/__tests__/route.test.ts,test,platform,6,139,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 6/6 (the route runs through with_route_context: 401 {error: Unauthorized})
 src/app/api/auth/email-hook/__tests__/route.test.ts,test,auth,17,360,todo,
-src/app/api/auth/heartbeat/__tests__/route.test.ts,test,auth,8,217,todo,
+src/app/api/auth/heartbeat/__tests__/route.test.ts,test,auth,8,217,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 8/8 (the cookie is the Redis slot)
 src/app/api/auth/password-reset/__tests__/route.test.ts,test,auth,5,101,todo,
 src/app/api/auth/signup/__tests__/route.test.ts,test,auth,10,191,todo,
 src/app/api/billing/__tests__/checkout.test.ts,test,billing,17,354,todo,
@@ -502,8 +502,8 @@ src/app/api/transactions/__tests__/route.test.ts,test,banking,9,243,todo,
 src/app/api/transactions/batch-match-invoices/__tests__/route.test.ts,test,banking,5,131,todo,
 src/app/api/transactions/bulk-book/__tests__/route.test.ts,test,banking,18,676,todo,
 src/app/api/transactions/suggest-categories/__tests__/route.test.ts,test,banking,8,243,todo,
-src/app/api/user/preferences/__tests__/route.test.ts,test,auth,12,155,todo,
-src/app/api/user/ui-state/__tests__/route.test.ts,test,auth,20,256,todo,
+src/app/api/user/preferences/__tests__/route.test.ts,test,auth,12,155,done,services/api/src/api/tests/auth/test_user_routes.py; cases 12/12 (the cleared cookie is the cleared Redis timeout slot)
+src/app/api/user/ui-state/__tests__/route.test.ts,test,auth,20,256,done,services/api/src/api/tests/auth/test_user_routes.py; cases 20/20
 src/app/api/v1/companies/[companyId]/__tests__/cursor-pagination.test.ts,test,public_api,15,641,todo,
 src/app/api/v1/companies/[companyId]/accounts/__tests__/account-writes.test.ts,test,public_api,22,417,todo,
 src/app/api/v1/companies/[companyId]/accounts/__tests__/route.test.ts,test,public_api,6,257,todo,
@@ -1296,9 +1296,9 @@ src/lib/auth/__tests__/safe-return-to.test.ts,test,auth,14,85,done,services/api/
 src/lib/auth/__tests__/scope-catalog.test.ts,test,auth,14,158,todo,
 src/lib/auth/__tests__/scopes.test.ts,test,auth,8,47,todo,
 src/lib/auth/__tests__/session-timeout-shared.test.ts,test,auth,6,71,done,apps/web/src/lib/auth/session-timeout-shared.test.ts; cases 6/6
-src/lib/auth/__tests__/session-timeout.test.ts,test,auth,22,330,todo,
+src/lib/auth/__tests__/session-timeout.test.ts,test,auth,22,330,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 22/22
 src/lib/auth/__tests__/turnstile.test.ts,test,auth,8,143,todo,
-src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts,pg_test,platform,9,266,todo,"blocked by open stub api.auth.service.unlink_old_address_identities (auth, wave 0 after platform): the GoTrue trigger it tests becomes auth's Auth0 email-change rule; chunk auth.api.01 ports it"
+src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts,pg_test,platform,9,266,done,"services/api/src/api/tests/auth/test_unlink_old_address_identities.py; cases 9/9 (identities in the identity provider, audit entry in the auth/audit log)"
 src/lib/auth/__tests__/webmail-search.test.ts,test,auth,10,78,todo,
 src/lib/bank-sync/__tests__/bank-search.test.ts,test,banking,17,129,todo,
 src/lib/bank-sync/__tests__/ingest-route.test.ts,test,banking,5,38,todo,

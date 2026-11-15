@@ -1,4 +1,5 @@
 import structlog
+from sqlalchemy import text
 
 from api.common.db.postgres import AsyncSession
 from api.common.repository.get_or_create import get_or_create
@@ -32,6 +33,12 @@ class UserService:
     )
 
     if created:
+      # handle_new_user (db_objects: auth, python_service; Accounted's trigger on auth.users): every account has a
+      # profiles row, seeded with the address. full_name comes from POST /user/profile.
+      await session.execute(
+        text("INSERT INTO profiles (id, email, full_name) VALUES (:id, :email, NULL) ON CONFLICT (id) DO NOTHING"),
+        {"id": user.id, "email": email},
+      )
       log.info("Created new user", user_id=str(user.id))
     return user
 

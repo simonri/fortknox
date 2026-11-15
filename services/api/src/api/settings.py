@@ -158,6 +158,14 @@ class Settings(BaseSettings):
   # Shared secret for a scheduler that still calls in over HTTP (Accounted's CRON_SECRET, api.auth.cron); the
   # APScheduler/Dramatiq crons do not use it.
   CRON_SECRET: str = ""
+  # Session idle/absolute timeouts (api.auth.session_timeout; Accounted's NEXT_PUBLIC_SESSION_* and
+  # SESSION_TIMEOUT_SECRET). Kept as raw strings and parsed per call, as Accounted read process.env: a garbage value
+  # falls back to the default. Empty secret: the timeout state is never persisted, so the feature is off.
+  SESSION_IDLE_TIMEOUT_MS: str | None = None
+  SESSION_ABSOLUTE_TIMEOUT_MS: str | None = None
+  SESSION_WARNING_MS: str | None = None
+  SESSION_TIMEOUT_FORCE_ALL: str = ""
+  SESSION_TIMEOUT_SECRET: str = ""
 
   # PostHog (hosted only; api.common.analytics). The project token is public; the secret API key is not and only
   # signs identity hashes for PostHog Support.

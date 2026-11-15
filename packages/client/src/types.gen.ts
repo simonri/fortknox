@@ -197,3 +197,101 @@ export type ListAuditTrailResponses = {
    */
   200: unknown;
 };
+
+export type SetLocaleData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/user/locale";
+};
+
+export type SetLocaleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetPreferencesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/user/preferences";
+};
+
+export type GetPreferencesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PatchPreferencesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/user/preferences";
+};
+
+export type PatchPreferencesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SetProfileData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/user/profile";
+};
+
+export type SetProfileResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SetUiStateData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/user/ui-state";
+};
+
+export type SetUiStateResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetHeartbeatData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/auth/heartbeat";
+};
+
+export type GetHeartbeatResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PostHeartbeatData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/auth/heartbeat";
+};
+
+export type PostHeartbeatResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
