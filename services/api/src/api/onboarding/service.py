@@ -1,0 +1,24 @@
+"""Onboarding services. Stubs for the parts other modules need before onboarding is ported (PLAN 4.10)."""
+
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from api.common.port_stub import PortStub
+
+
+async def claim_sandbox_seed(session: AsyncSession, user_id: UUID) -> dict[str, Any]:
+  """The `claim_sandbox_seed()` RPC (db_objects: onboarding, python_service), for the calling user (auth.uid()).
+
+  Refuses a user who is not anonymous ('Sandbox requires an anonymous user', 42501). Answers `{status: 'busy'}`
+  while a running attempt is younger than 15 minutes, `{status: 'complete', company_id}` once seeded, and otherwise
+  archives the previous sandbox company (keeping its partial data), creates a fresh 'Sandlådan Konsult' sandbox
+  company and answers `{status: 'running', company_id, attempt_id}`."""
+  raise PortStub("function:claim_sandbox_seed")
+
+
+async def finish_sandbox_seed(session: AsyncSession, user_id: UUID, attempt_id: UUID, success: bool) -> bool:
+  """The `finish_sandbox_seed(p_attempt_id, p_success)` RPC (db_objects: onboarding, python_service): marks the
+  caller's running attempt complete or failed; False when no running attempt has that id."""
+  raise PortStub("function:finish_sandbox_seed")

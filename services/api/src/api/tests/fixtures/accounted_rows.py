@@ -1,9 +1,17 @@
-"""Row factories from Accounted's tests/helpers.ts (makeInvoice, makeCustomer, makeCompanySettings), ported early by
-platform.api.03 for the mail template tests. The defaults are copied verbatim: tests assert on them. Rows are plain
-dicts keyed by column, the shapes the TS types describe.
+"""Row factories from Accounted's tests/helpers.ts. makeInvoice, makeCustomer and makeCompanySettings were ported
+early by platform.api.03 for the mail template tests; the rest came with platform.knowledge.01. The defaults are
+copied verbatim: tests assert on them. Rows are plain dicts keyed by column, the shapes the TS types describe
+(api.common.shared_types). A whole JS number is an int here, a fractional one a Decimal, never a float.
+
+The rest of helpers.ts has no counterpart, because Fortknox tests run against real Postgres and the FastAPI app:
+the Supabase mocks (createMockSupabase, createQueuedMockSupabase, createTableMockSupabase) and NO_VERIFIED_FACTORS
+(Supabase MFA factors) give way to the `session` fixture (fixtures/database.py) and dev auth, and createMockRequest,
+parseJsonResponse and createMockRouteParams give way to the httpx `client` fixture (fixtures/base.py).
 """
 
 import itertools
+from datetime import date
+from decimal import Decimal
 from typing import Any
 
 _counter = itertools.count(1)
@@ -220,5 +228,334 @@ def make_company_settings(**overrides: Any) -> dict[str, Any]:
     "is_sandbox": False,
     "created_at": "2024-01-01T00:00:00Z",
     "updated_at": "2024-01-01T00:00:00Z",
+    **overrides,
+  }
+
+
+def make_receipt(**overrides: Any) -> dict[str, Any]:
+  return {
+    "id": _next_id(),
+    "user_id": "user-1",
+    "company_id": "company-1",
+    "image_url": "https://example.com/receipt.jpg",
+    "image_thumbnail_url": None,
+    "status": "confirmed",
+    "extraction_confidence": Decimal("0.95"),
+    "merchant_name": "ICA Maxi",
+    "merchant_org_number": None,
+    "merchant_vat_number": None,
+    "receipt_date": "2024-06-15",
+    "receipt_time": "14:30",
+    "total_amount": 299,
+    "currency": "SEK",
+    "vat_amount": Decimal("59.8"),
+    "is_restaurant": False,
+    "is_systembolaget": False,
+    "is_foreign_merchant": False,
+    "representation_persons": None,
+    "representation_purpose": None,
+    "representation_business_connection": None,
+    "source": "upload",
+    "email_from": None,
+    "matched_transaction_id": None,
+    "match_confidence": None,
+    "raw_extraction": None,
+    "created_at": "2024-06-15T14:30:00Z",
+    "updated_at": "2024-06-15T14:30:00Z",
+    **overrides,
+  }
+
+
+def make_transaction(**overrides: Any) -> dict[str, Any]:
+  return {
+    "id": _next_id(),
+    "user_id": "user-1",
+    "company_id": "company-1",
+    "bank_connection_id": None,
+    "cash_account_id": None,
+    "external_id": None,
+    "date": "2024-06-15",
+    "description": "ICA MAXI STOCKHOLM",
+    "original_description": "ICA MAXI STOCKHOLM",
+    "title_edited_at": None,
+    "amount": -299,
+    "currency": "SEK",
+    "amount_sek": None,
+    "exchange_rate": None,
+    "exchange_rate_date": None,
+    "category": "uncategorized",
+    "is_business": None,
+    "invoice_id": None,
+    "supplier_invoice_id": None,
+    "potential_invoice_id": None,
+    "potential_supplier_invoice_id": None,
+    "journal_entry_id": None,
+    "mcc_code": None,
+    "merchant_name": "ICA Maxi",
+    "transaction_method": None,
+    "bank_transaction_code": None,
+    "proprietary_bank_transaction_code": None,
+    "reconciliation_method": None,
+    "is_ignored": False,
+    "receipt_id": None,
+    "document_id": None,
+    "import_source": None,
+    "reference": None,
+    "counterparty_iban": None,
+    "counterparty_account": None,
+    "notes": None,
+    "created_at": "2024-06-15T14:30:00Z",
+    "updated_at": "2024-06-15T14:30:00Z",
+    **overrides,
+  }
+
+
+def make_fiscal_period(**overrides: Any) -> dict[str, Any]:
+  return {
+    "id": _next_id(),
+    "user_id": "user-1",
+    "company_id": "company-1",
+    "name": "FY 2024",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "is_closed": False,
+    "closed_at": None,
+    "locked_at": None,
+    "retention_expires_at": None,
+    "opening_balances_set": False,
+    "closing_entry_id": None,
+    "opening_balance_entry_id": None,
+    "previous_period_id": None,
+    "created_at": "2024-01-01T00:00:00Z",
+    "updated_at": "2024-01-01T00:00:00Z",
+    **overrides,
+  }
+
+
+def make_journal_entry(**overrides: Any) -> dict[str, Any]:
+  return {
+    "id": _next_id(),
+    "user_id": "user-1",
+    "company_id": "company-1",
+    "fiscal_period_id": "period-1",
+    "voucher_number": 1,
+    "voucher_series": "A",
+    "entry_date": "2024-06-15",
+    "description": "Test entry",
+    "source_type": "manual",
+    "source_id": None,
+    "source_voucher_series": None,
+    "source_voucher_number": None,
+    "status": "posted",
+    "committed_at": "2024-06-15T14:30:00Z",
+    "reversed_by_id": None,
+    "reverses_id": None,
+    "correction_of_id": None,
+    "attachment_urls": None,
+    "notes": None,
+    "commit_method": None,
+    "committed_actor_type": None,
+    "committed_actor_label": None,
+    "rubric_version": None,
+    "created_at": "2024-06-15T14:30:00Z",
+    "updated_at": "2024-06-15T14:30:00Z",
+    **overrides,
+  }
+
+
+def make_journal_entry_line(**overrides: Any) -> dict[str, Any]:
+  return {
+    "id": _next_id(),
+    "journal_entry_id": "entry-1",
+    "account_number": "1930",
+    "account_id": None,
+    "debit_amount": 0,
+    "credit_amount": 0,
+    "currency": "SEK",
+    "amount_in_currency": None,
+    "exchange_rate": None,
+    "line_description": None,
+    "tax_code": None,
+    "cost_center": None,
+    "project": None,
+    "sort_order": 0,
+    "created_at": "2024-06-15T14:30:00Z",
+    **overrides,
+  }
+
+
+def make_document_attachment(**overrides: Any) -> dict[str, Any]:
+  return {
+    "id": _next_id(),
+    "user_id": "user-1",
+    "company_id": "company-1",
+    "storage_path": "documents/user-1/file.pdf",
+    "file_name": "file.pdf",
+    "file_size_bytes": 1024,
+    "mime_type": "application/pdf",
+    "sha256_hash": "abc123",
+    "version": 1,
+    "original_id": None,
+    "superseded_by_id": None,
+    "is_current_version": True,
+    "uploaded_by": "user-1",
+    "upload_source": "file_upload",
+    "digitization_date": "2024-06-15T14:30:00Z",
+    "journal_entry_id": None,
+    "journal_entry_line_id": None,
+    "prev_version_hash": None,
+    "last_integrity_check_at": None,
+    "created_at": "2024-06-15T14:30:00Z",
+    "updated_at": "2024-06-15T14:30:00Z",
+    **overrides,
+  }
+
+
+def make_supplier(**overrides: Any) -> dict[str, Any]:
+  return {
+    "id": _next_id(),
+    "user_id": "user-1",
+    "company_id": "company-1",
+    "name": "Leverantör AB",
+    "supplier_type": "swedish_business",
+    "email": "info@leverantor.se",
+    "phone": None,
+    "address_line1": "Industrivägen 5",
+    "address_line2": None,
+    "postal_code": "123 45",
+    "city": "Göteborg",
+    "country": "SE",
+    "org_number": "5599887766",
+    "vat_number": None,
+    "bankgiro": "123-4567",
+    "plusgiro": None,
+    "bank_account": None,
+    "iban": None,
+    "bic": None,
+    "clearing_number": None,
+    "account_number": None,
+    "default_expense_account": "6200",
+    "default_payment_terms": 30,
+    "default_currency": "SEK",
+    "notes": None,
+    "created_at": "2024-01-01T00:00:00Z",
+    "updated_at": "2024-01-01T00:00:00Z",
+    **overrides,
+  }
+
+
+def make_supplier_invoice(**overrides: Any) -> dict[str, Any]:
+  return {
+    "id": _next_id(),
+    "user_id": "user-1",
+    "company_id": "company-1",
+    "supplier_id": "supplier-1",
+    "arrival_number": 1,
+    "supplier_invoice_number": "LF-001",
+    "invoice_date": "2024-06-01",
+    "due_date": "2024-07-01",
+    "received_date": "2024-06-02",
+    "delivery_date": None,
+    "status": "registered",
+    "approved_at": None,
+    "currency": "SEK",
+    "exchange_rate": None,
+    "exchange_rate_date": None,
+    "subtotal": 8000,
+    "subtotal_sek": None,
+    "vat_amount": 2000,
+    "vat_amount_sek": None,
+    "total": 10000,
+    "total_sek": None,
+    "ore_rounding": None,
+    "vat_treatment": "standard_25",
+    "reverse_charge": False,
+    "payment_reference": None,
+    "paid_at": None,
+    "paid_amount": 0,
+    "remaining_amount": 10000,
+    "is_credit_note": False,
+    "credited_invoice_id": None,
+    "registration_journal_entry_id": None,
+    "payment_journal_entry_id": None,
+    "transaction_id": None,
+    "document_id": None,
+    "paid_with_private_funds": False,
+    "bank_entered_at": None,
+    "notes": None,
+    "created_at": "2024-06-02T00:00:00Z",
+    "updated_at": "2024-06-02T00:00:00Z",
+    **overrides,
+  }
+
+
+def make_invoice_inbox_item(**overrides: Any) -> dict[str, Any]:
+  return {
+    "id": _next_id(),
+    "user_id": "user-1",
+    "company_id": "company-1",
+    "status": "received",
+    "source": "upload",
+    "email_from": None,
+    "email_subject": None,
+    "email_received_at": None,
+    "email_body_text": None,
+    "resend_email_id": None,
+    "resend_attachment_id": None,
+    "document_id": None,
+    "extracted_data": None,
+    "matched_supplier_id": None,
+    "created_supplier_invoice_id": None,
+    "matched_transaction_id": None,
+    "created_journal_entry_id": None,
+    "error_message": None,
+    "raw_email_payload": None,
+    "correlation_id": None,
+    "created_at": "2024-06-15T14:30:00Z",
+    "updated_at": "2024-06-15T14:30:00Z",
+    **overrides,
+  }
+
+
+def make_categorization_template(**overrides: Any) -> dict[str, Any]:
+  return {
+    "id": _next_id(),
+    "user_id": "user-1",
+    "company_id": "company-1",
+    "counterparty_name": "telia",
+    "counterparty_aliases": ["telia sverige ab"],
+    "debit_account": "6200",
+    "credit_account": "1930",
+    "vat_treatment": "standard_25",
+    "vat_account": "2641",
+    "category": "expense_telecom",
+    "occurrence_count": 5,
+    "confidence": Decimal("0.7"),
+    "last_seen_date": "2024-06-15",
+    "source": "user_approved",
+    "line_pattern": None,
+    "is_active": True,
+    "mode": "propose",
+    "corrections": 0,
+    "paused_at": None,
+    "created_at": "2024-01-01T00:00:00Z",
+    "updated_at": "2024-06-15T00:00:00Z",
+    **overrides,
+  }
+
+
+def make_sie_voucher(**overrides: Any) -> dict[str, Any]:
+  """makeSIEVoucher. The TS's `new Date(2024, 5, 15)` is local midnight of June 15, 2024; a SIE voucher carries a
+  calendar day, so it is a date here. SIE amounts are signed (debit positive)."""
+  return {
+    "series": "A",
+    "number": 1,
+    "date": date(2024, 6, 15),
+    "description": "Faktura",
+    "lines": [
+      {"account": "1930", "amount": -1000},
+      {"account": "6200", "amount": 800},
+      {"account": "2641", "amount": 200},
+    ],
     **overrides,
   }

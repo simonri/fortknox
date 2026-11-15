@@ -2549,14 +2549,14 @@ tests/pg/check-email-exists.pg.test.ts,pg_test,channels,7,91,todo,
 tests/pg/closing-entry-detach.pg.test.ts,pg_test,closing,8,268,todo,
 tests/pg/commit-method-provenance.pg.test.ts,pg_test,bookkeeping,3,63,todo,
 tests/pg/committed-at-preservation.pg.test.ts,pg_test,vat,11,282,todo,
-tests/pg/community-feedback.pg.test.ts,pg_test,agent,1,16,todo,
-tests/pg/community-publishing.pg.test.ts,pg_test,agent,1,16,todo,
-tests/pg/community-withdraw.pg.test.ts,pg_test,agent,1,16,todo,
-tests/pg/company-agent-knowledge.pg.test.ts,pg_test,tenancy,1,16,todo,
+tests/pg/community-feedback.pg.test.ts,pg_test,agent,1,16,done,"services/api/src/api/tests/integrity/test_pg_community_feedback.py; cases 1/1 (2 run, 1 needs_stub (community_item_stats), 1 strict xfail (frozen kind, role-gated trigger); RLS/grant parts dropped)"
+tests/pg/community-publishing.pg.test.ts,pg_test,agent,1,16,done,"services/api/src/api/tests/integrity/test_pg_community_publishing.py; cases 1/1 (1 run, 1 needs_stub (community_item_stats), 4 strict xfail (author review-note/approval guards, role-gated trigger))"
+tests/pg/community-withdraw.pg.test.ts,pg_test,agent,1,16,done,"services/api/src/api/tests/integrity/test_pg_community_withdraw.py; cases 1/1 (1 run, 3 strict xfail (publish notification, author withdrawal clearing the note: role-gated trigger))"
+tests/pg/company-agent-knowledge.pg.test.ts,pg_test,tenancy,1,16,done,"services/api/src/api/tests/integrity/test_pg_company_agent_knowledge.py; cases 1/1 (1 run; cross-company, viewer insert/delete and other-tenant RLS parts dropped)"
 tests/pg/company-inbound-domains.pg.test.ts,pg_test,tenancy,8,168,todo,
 tests/pg/company-migration-reset.pg.test.ts,pg_test,import_export,11,1208,todo,
 tests/pg/company-settings-admin-gate.pg.test.ts,pg_test,tenancy,6,103,todo,
-tests/pg/company-skills.pg.test.ts,pg_test,tenancy,1,16,todo,
+tests/pg/company-skills.pg.test.ts,pg_test,tenancy,1,16,done,"services/api/src/api/tests/integrity/test_pg_company_skills.py; cases 1/1 (2 run, 3 strict xfail (scope move, frozen text, forged review: role-gated trigger); RLS parts dropped)"
 tests/pg/complete-invoice-rows-rpc.pg.test.ts,pg_test,invoicing,10,362,todo,
 tests/pg/connector-keys.pg.test.ts,pg_test,mcp,7,142,todo,
 tests/pg/connector-proxy-ledger.pg.test.ts,pg_test,mcp,8,145,todo,
@@ -2646,7 +2646,7 @@ tests/pg/oauth-flows.pg.test.ts,pg_test,mcp,6,165,todo,
 tests/pg/oauth-used-codes-lockdown.pg.test.ts,pg_test,auth,4,54,todo,
 tests/pg/observed-parties-rpc.pg.test.ts,pg_test,parties,9,239,todo,
 tests/pg/onboarding-books-summary-rpc.pg.test.ts,pg_test,onboarding,10,318,todo,
-tests/pg/own-knowledge-in-flows.pg.test.ts,pg_test,platform,1,16,todo,
+tests/pg/own-knowledge-in-flows.pg.test.ts,pg_test,platform,1,16,done,"services/api/src/api/tests/integrity/test_pg_own_knowledge_in_flows.py; cases 1/1 (1 run, every assertion kept)"
 tests/pg/parties-phase0.pg.test.ts,pg_test,parties,3,36,todo,
 tests/pg/parties-substrate.pg.test.ts,pg_test,parties,9,266,todo,
 tests/pg/party-merge-undo.pg.test.ts,pg_test,parties,4,135,todo,
@@ -2704,7 +2704,7 @@ tests/pg/salary-run-payslip-sections-snapshot.pg.test.ts,pg_test,salary,7,244,to
 tests/pg/salary-settings-p1.pg.test.ts,pg_test,salary,4,75,todo,
 tests/pg/sales-orders.pg.test.ts,pg_test,invoicing,20,510,todo,
 tests/pg/sandbox-cleanup.pg.test.ts,pg_test,onboarding,28,1305,todo,
-tests/pg/sandbox-seed-attempts.pg.test.ts,pg_test,onboarding,1,16,todo,
+tests/pg/sandbox-seed-attempts.pg.test.ts,pg_test,onboarding,1,16,done,"services/api/src/api/tests/integrity/test_pg_sandbox_seed_attempts.py; cases 1/1 (whole scenario needs_stub (claim_sandbox_seed/finish_sandbox_seed, onboarding python_service); RLS parts dropped)"
 tests/pg/sandbox-teardown-coverage.pg.test.ts,pg_test,onboarding,4,284,todo,
 tests/pg/security-api-keys-provider-tokens.pg.test.ts,pg_test,import_export,10,248,todo,
 tests/pg/security-role-gates-and-posting-integrity.pg.test.ts,pg_test,platform,17,425,todo,

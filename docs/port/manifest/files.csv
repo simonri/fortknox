@@ -6117,14 +6117,14 @@ scripts/undo-year-end-closing.ts,script,script,533,bookkeeping,bookkeeping.scrip
 scripts/validate-ixbrl.mjs,script,script,114,closing,closing.script.01,todo,
 scripts/validate-packs.ts,script,script,203,bookkeeping,bookkeeping.script.01,todo,
 scripts/validate-registry.ts,script,script,279,tooling,,replaced,
-tests/fixtures/receipt-images/embedded-pdf.jpeg,doc,knowledge,0,platform,platform.knowledge.01,todo,
-tests/fixtures/receipt-images/receipt.heic,doc,knowledge,0,platform,platform.knowledge.01,todo,
-tests/fixtures/receipt-images/receipt.jpeg,doc,knowledge,0,platform,platform.knowledge.01,todo,
-tests/fixtures/receipt-images/receipt.png,doc,knowledge,0,platform,platform.knowledge.01,todo,
-tests/fixtures/receipt-images/receipt.webp,doc,knowledge,0,platform,platform.knowledge.01,todo,
-tests/fixtures/receipt-images.ts,doc,knowledge,17,platform,platform.knowledge.01,todo,
-tests/helpers.ts,doc,knowledge,939,platform,platform.knowledge.01,todo,"partial: makeInvoice, makeCustomer, makeCompanySettings in services/api/src/api/tests/fixtures/accounted_rows.py (ported early by platform.api.03); the rest goes with platform.knowledge.01"
-tests/pdf-text.ts,doc,knowledge,47,platform,platform.knowledge.01,todo,
+tests/fixtures/receipt-images/embedded-pdf.jpeg,doc,knowledge,0,platform,platform.knowledge.01,done,services/api/src/api/tests/fixtures/receipt_images/embedded-pdf.jpeg (bytes unchanged; sha256 pinned by services/api/src/api/tests/platform/test_test_helpers.py)
+tests/fixtures/receipt-images/receipt.heic,doc,knowledge,0,platform,platform.knowledge.01,done,services/api/src/api/tests/fixtures/receipt_images/receipt.heic (bytes unchanged; sha256 pinned by services/api/src/api/tests/platform/test_test_helpers.py)
+tests/fixtures/receipt-images/receipt.jpeg,doc,knowledge,0,platform,platform.knowledge.01,done,services/api/src/api/tests/fixtures/receipt_images/receipt.jpeg (bytes unchanged; sha256 pinned by services/api/src/api/tests/platform/test_test_helpers.py)
+tests/fixtures/receipt-images/receipt.png,doc,knowledge,0,platform,platform.knowledge.01,done,services/api/src/api/tests/fixtures/receipt_images/receipt.png (bytes unchanged; sha256 pinned by services/api/src/api/tests/platform/test_test_helpers.py)
+tests/fixtures/receipt-images/receipt.webp,doc,knowledge,0,platform,platform.knowledge.01,done,services/api/src/api/tests/fixtures/receipt_images/receipt.webp (bytes unchanged; sha256 pinned by services/api/src/api/tests/platform/test_test_helpers.py)
+tests/fixtures/receipt-images.ts,doc,knowledge,17,platform,platform.knowledge.01,done,"services/api/src/api/tests/fixtures/receipt_images.py (RECEIPT_IMAGE_FORMATS, receipt_image); 0 original test cases, checked by services/api/src/api/tests/platform/test_test_helpers.py"
+tests/helpers.ts,doc,knowledge,939,platform,platform.knowledge.01,done,"services/api/src/api/tests/fixtures/accounted_rows.py: every make* factory (makeInvoice, makeCustomer, makeCompanySettings ported early by platform.api.03; makeReceipt, makeTransaction, makeFiscalPeriod, makeJournalEntry, makeJournalEntryLine, makeDocumentAttachment, makeSupplier, makeSupplierInvoice, makeInvoiceInboxItem, makeCategorizationTemplate, makeSIEVoucher by platform.knowledge.01), defaults verbatim, fractional numbers as Decimal. Replaced: createMockSupabase/createQueuedMockSupabase/createTableMockSupabase and NO_VERIFIED_FACTORS by real Postgres (the session fixture) and dev auth; createMockRequest/parseJsonResponse/createMockRouteParams by the httpx client fixture"
+tests/pdf-text.ts,doc,knowledge,47,platform,platform.knowledge.01,done,"services/api/src/api/tests/fixtures/pdf_text.py pdf_text_strings (JS regex semantics kept: ASCII \b, `.` stops at CR/LF, odd hex nibble dropped); services/api/src/api/tests/platform/test_pdf_text_helper.py 9 cases recorded from the TS helper in Node; for WeasyPrint output the text path is pypdfium2 (PLAN 4.6)"
 tests/pg/account-deletion-rpcs.pg.test.ts,pg_test,api,184,auth,auth.tests,todo,
 tests/pg/account-dimension-rules.pg.test.ts,pg_test,api,232,ledger,ledger.tests,todo,
 tests/pg/account-erasure.pg.test.ts,pg_test,api,599,platform,platform.tests,todo,
@@ -6199,19 +6199,19 @@ tests/pg/check-email-exists.pg.test.ts,pg_test,api,91,channels,channels.tests,to
 tests/pg/closing-entry-detach.pg.test.ts,pg_test,api,268,closing,closing.tests,todo,
 tests/pg/commit-method-provenance.pg.test.ts,pg_test,api,63,bookkeeping,bookkeeping.tests,todo,
 tests/pg/committed-at-preservation.pg.test.ts,pg_test,api,282,vat,vat.tests,todo,
-tests/pg/community-feedback.pg.test.ts,pg_test,api,16,agent,platform.knowledge.01,todo,
-tests/pg/community-feedback.sql,doc,knowledge,141,platform,platform.knowledge.01,todo,
-tests/pg/community-publishing.pg.test.ts,pg_test,api,16,agent,platform.knowledge.01,todo,
-tests/pg/community-publishing.sql,doc,knowledge,71,platform,platform.knowledge.01,todo,
-tests/pg/community-withdraw.pg.test.ts,pg_test,api,16,agent,platform.knowledge.01,todo,
-tests/pg/community-withdraw.sql,doc,knowledge,114,platform,platform.knowledge.01,todo,
-tests/pg/company-agent-knowledge.pg.test.ts,pg_test,api,16,tenancy,platform.knowledge.01,todo,
-tests/pg/company-agent-knowledge.sql,doc,knowledge,88,platform,platform.knowledge.01,todo,
+tests/pg/community-feedback.pg.test.ts,pg_test,api,16,agent,platform.knowledge.01,done,"services/api/src/api/tests/integrity/test_pg_community_feedback.py; cases 1/1 (2 run, 1 needs_stub (community_item_stats), 1 strict xfail (frozen kind, role-gated trigger); RLS/grant parts dropped)"
+tests/pg/community-feedback.sql,doc,knowledge,141,platform,platform.knowledge.01,done,translated into services/api/src/api/tests/integrity/test_pg_community_feedback.py (the scenario of tests/pg/community-feedback.pg.test.ts)
+tests/pg/community-publishing.pg.test.ts,pg_test,api,16,agent,platform.knowledge.01,done,"services/api/src/api/tests/integrity/test_pg_community_publishing.py; cases 1/1 (1 run, 1 needs_stub (community_item_stats), 4 strict xfail (author review-note/approval guards, role-gated trigger))"
+tests/pg/community-publishing.sql,doc,knowledge,71,platform,platform.knowledge.01,done,translated into services/api/src/api/tests/integrity/test_pg_community_publishing.py (the scenario of tests/pg/community-publishing.pg.test.ts)
+tests/pg/community-withdraw.pg.test.ts,pg_test,api,16,agent,platform.knowledge.01,done,"services/api/src/api/tests/integrity/test_pg_community_withdraw.py; cases 1/1 (1 run, 3 strict xfail (publish notification, author withdrawal clearing the note: role-gated trigger))"
+tests/pg/community-withdraw.sql,doc,knowledge,114,platform,platform.knowledge.01,done,translated into services/api/src/api/tests/integrity/test_pg_community_withdraw.py (the scenario of tests/pg/community-withdraw.pg.test.ts)
+tests/pg/company-agent-knowledge.pg.test.ts,pg_test,api,16,tenancy,platform.knowledge.01,done,"services/api/src/api/tests/integrity/test_pg_company_agent_knowledge.py; cases 1/1 (1 run; cross-company, viewer insert/delete and other-tenant RLS parts dropped)"
+tests/pg/company-agent-knowledge.sql,doc,knowledge,88,platform,platform.knowledge.01,done,translated into services/api/src/api/tests/integrity/test_pg_company_agent_knowledge.py (the scenario of tests/pg/company-agent-knowledge.pg.test.ts)
 tests/pg/company-inbound-domains.pg.test.ts,pg_test,api,168,tenancy,tenancy.tests,todo,
 tests/pg/company-migration-reset.pg.test.ts,pg_test,api,1208,import_export,import_export.tests,todo,
 tests/pg/company-settings-admin-gate.pg.test.ts,pg_test,api,103,tenancy,tenancy.tests,todo,
-tests/pg/company-skills.pg.test.ts,pg_test,api,16,tenancy,platform.knowledge.01,todo,
-tests/pg/company-skills.sql,doc,knowledge,114,platform,platform.knowledge.01,todo,
+tests/pg/company-skills.pg.test.ts,pg_test,api,16,tenancy,platform.knowledge.01,done,"services/api/src/api/tests/integrity/test_pg_company_skills.py; cases 1/1 (2 run, 3 strict xfail (scope move, frozen text, forged review: role-gated trigger); RLS parts dropped)"
+tests/pg/company-skills.sql,doc,knowledge,114,platform,platform.knowledge.01,done,translated into services/api/src/api/tests/integrity/test_pg_company_skills.py (the scenario of tests/pg/company-skills.pg.test.ts)
 tests/pg/complete-invoice-rows-rpc.pg.test.ts,pg_test,api,362,invoicing,invoicing.tests,todo,
 tests/pg/connector-keys.pg.test.ts,pg_test,api,142,mcp,mcp.tests,todo,
 tests/pg/connector-proxy-ledger.pg.test.ts,pg_test,api,145,mcp,mcp.tests,todo,
@@ -6302,8 +6302,8 @@ tests/pg/oauth-flows.pg.test.ts,pg_test,api,165,mcp,mcp.tests,todo,
 tests/pg/oauth-used-codes-lockdown.pg.test.ts,pg_test,api,54,auth,auth.tests,todo,
 tests/pg/observed-parties-rpc.pg.test.ts,pg_test,api,239,parties,parties.tests,todo,
 tests/pg/onboarding-books-summary-rpc.pg.test.ts,pg_test,api,318,onboarding,onboarding.tests,todo,
-tests/pg/own-knowledge-in-flows.pg.test.ts,pg_test,api,16,platform,platform.knowledge.01,todo,
-tests/pg/own-knowledge-in-flows.sql,doc,knowledge,101,platform,platform.knowledge.01,todo,
+tests/pg/own-knowledge-in-flows.pg.test.ts,pg_test,api,16,platform,platform.knowledge.01,done,"services/api/src/api/tests/integrity/test_pg_own_knowledge_in_flows.py; cases 1/1 (1 run, every assertion kept)"
+tests/pg/own-knowledge-in-flows.sql,doc,knowledge,101,platform,platform.knowledge.01,done,translated into services/api/src/api/tests/integrity/test_pg_own_knowledge_in_flows.py (the scenario of tests/pg/own-knowledge-in-flows.pg.test.ts)
 tests/pg/parties-phase0.pg.test.ts,pg_test,api,36,parties,parties.tests,todo,
 tests/pg/parties-substrate.pg.test.ts,pg_test,api,266,parties,parties.tests,todo,
 tests/pg/party-merge-undo.pg.test.ts,pg_test,api,135,parties,parties.tests,todo,
@@ -6361,8 +6361,8 @@ tests/pg/salary-run-payslip-sections-snapshot.pg.test.ts,pg_test,api,244,salary,
 tests/pg/salary-settings-p1.pg.test.ts,pg_test,api,75,salary,salary.tests,todo,
 tests/pg/sales-orders.pg.test.ts,pg_test,api,510,invoicing,invoicing.tests,todo,
 tests/pg/sandbox-cleanup.pg.test.ts,pg_test,api,1305,onboarding,onboarding.tests,todo,
-tests/pg/sandbox-seed-attempts.pg.test.ts,pg_test,api,16,onboarding,platform.knowledge.01,todo,
-tests/pg/sandbox-seed-attempts.sql,doc,knowledge,71,platform,platform.knowledge.01,todo,
+tests/pg/sandbox-seed-attempts.pg.test.ts,pg_test,api,16,onboarding,platform.knowledge.01,done,"services/api/src/api/tests/integrity/test_pg_sandbox_seed_attempts.py; cases 1/1 (whole scenario needs_stub (claim_sandbox_seed/finish_sandbox_seed, onboarding python_service); RLS parts dropped)"
+tests/pg/sandbox-seed-attempts.sql,doc,knowledge,71,platform,platform.knowledge.01,done,translated into services/api/src/api/tests/integrity/test_pg_sandbox_seed_attempts.py (the scenario of tests/pg/sandbox-seed-attempts.pg.test.ts)
 tests/pg/sandbox-teardown-coverage.pg.test.ts,pg_test,api,284,onboarding,onboarding.tests,todo,
 tests/pg/security-api-keys-provider-tokens.pg.test.ts,pg_test,api,248,import_export,import_export.tests,todo,
 tests/pg/security-role-gates-and-posting-integrity.pg.test.ts,pg_test,api,425,platform,platform.tests,todo,
@@ -6372,7 +6372,7 @@ tests/pg/settlement-dimensions.pg.test.ts,pg_test,api,589,ledger,ledger.tests,to
 tests/pg/setup.ts,doc,knowledge,170,tooling,,replaced,
 tests/pg/shared-bank-renewal.pg.test.ts,pg_test,api,148,banking,banking.tests,todo,
 tests/pg/shopify-connections.pg.test.ts,pg_test,api,130,webshops,webshops.tests,todo,
-tests/pg/sie-client.ts,doc,knowledge,67,platform,platform.knowledge.01,todo,
+tests/pg/sie-client.ts,doc,knowledge,67,platform,platform.knowledge.01,replaced,"a Supabase-client shim (from/rpc/storage over a pg client, a savepoint per RPC) so SIE orchestration ran against real SQL; Fortknox services take the test's AsyncSession directly, and step()/refused() in fixtures/pg.py are the savepoints"
 tests/pg/sie-duplicate-repair.pg.test.ts,pg_test,api,155,import_export,import_export.tests,todo,
 tests/pg/sie-job-failure-retry-cap.pg.test.ts,pg_test,api,199,import_export,import_export.tests,todo,
 tests/pg/sie-legacy-import-dead-end.pg.test.ts,pg_test,api,298,import_export,import_export.tests,todo,
@@ -6381,17 +6381,17 @@ tests/pg/sie-repair-race.pg.test.ts,pg_test,api,53,import_export,import_export.t
 tests/pg/sie-report-lease-concurrency.pg.test.ts,pg_test,api,149,ledger,ledger.tests,todo,
 tests/pg/sie-rpc-statement-timeout.pg.test.ts,pg_test,api,13,import_export,import_export.tests,todo,
 tests/pg/sie-sandbox-cleanup.pg.test.ts,pg_test,api,156,onboarding,onboarding.tests,todo,
-tests/pg/sie-writer-fixture.ts,doc,knowledge,27,platform,platform.knowledge.01,todo,
+tests/pg/sie-writer-fixture.ts,doc,knowledge,27,platform,platform.knowledge.01,done,services/api/src/api/tests/fixtures/sie_writer.py sie_writer_entries (the batch/ordinal preparation; write_sie_job_entries is import_export's python_service); checked by services/api/src/api/tests/platform/test_test_helpers.py
 tests/pg/skattekonto-booking-invariants.pg.test.ts,pg_test,api,171,tax,tax.tests,todo,
 tests/pg/skatteverket-audit-system-calls.pg.test.ts,pg_test,api,82,skatteverket,skatteverket.tests,todo,
 tests/pg/skatteverket-company-connections.pg.test.ts,pg_test,api,140,skatteverket,skatteverket.tests,todo,
 tests/pg/skatteverket-tokens-per-company.pg.test.ts,pg_test,api,47,skatteverket,skatteverket.tests,todo,
-tests/pg/sql/bokio-supplier-completion.sql,doc,knowledge,194,platform,platform.knowledge.01,todo,
-tests/pg/sql/invoice-completion-progress.sql,doc,knowledge,190,platform,platform.knowledge.01,todo,
-tests/pg/sql/invoice-completion-recovery.sql,doc,knowledge,95,platform,platform.knowledge.01,todo,
-tests/pg/sql/provider-migration-adopt-by-number.sql,doc,knowledge,191,platform,platform.knowledge.01,todo,
-tests/pg/sql/provider-migration-credit-note-counts.sql,doc,knowledge,125,platform,platform.knowledge.01,todo,
-tests/pg/sql/provider-migration-jobs.sql,doc,knowledge,228,platform,platform.knowledge.01,todo,
+tests/pg/sql/bokio-supplier-completion.sql,doc,knowledge,194,platform,platform.knowledge.01,replaced,"the scenario of tests/pg/bokio-supplier-completion.pg.test.ts (parties, parties.tests), translated with that pg test against the Python services that replace its RPCs (all db_objects python_service); the script itself needs auth.users, Supabase roles and SQL RPCs Fortknox drops"
+tests/pg/sql/invoice-completion-progress.sql,doc,knowledge,190,platform,platform.knowledge.01,replaced,"the scenario of tests/pg/invoice-completion-progress.pg.test.ts (invoicing, invoicing.tests), translated with that pg test against the Python services that replace its RPCs (all db_objects python_service); the script itself needs auth.users, Supabase roles and SQL RPCs Fortknox drops"
+tests/pg/sql/invoice-completion-recovery.sql,doc,knowledge,95,platform,platform.knowledge.01,replaced,"the scenario of tests/pg/invoice-completion-recovery.pg.test.ts (invoicing, invoicing.tests), translated with that pg test against the Python services that replace its RPCs (all db_objects python_service); the script itself needs auth.users, Supabase roles and SQL RPCs Fortknox drops"
+tests/pg/sql/provider-migration-adopt-by-number.sql,doc,knowledge,191,platform,platform.knowledge.01,replaced,"the scenario of tests/pg/provider-migration-adopt-by-number.pg.test.ts (import_export, import_export.tests), translated with that pg test against the Python services that replace its RPCs (all db_objects python_service); the script itself needs auth.users, Supabase roles and SQL RPCs Fortknox drops"
+tests/pg/sql/provider-migration-credit-note-counts.sql,doc,knowledge,125,platform,platform.knowledge.01,replaced,"the scenario of tests/pg/provider-migration-credit-note-counts.pg.test.ts (invoicing, invoicing.tests), translated with that pg test against the Python services that replace its RPCs (all db_objects python_service); the script itself needs auth.users, Supabase roles and SQL RPCs Fortknox drops"
+tests/pg/sql/provider-migration-jobs.sql,doc,knowledge,228,platform,platform.knowledge.01,replaced,"the scenario of tests/pg/provider-migration-jobs.pg.test.ts (import_export, import_export.tests), translated with that pg test against the Python services that replace its RPCs (all db_objects python_service); the script itself needs auth.users, Supabase roles and SQL RPCs Fortknox drops"
 tests/pg/stripe-integration.pg.test.ts,pg_test,api,246,webshops,webshops.tests,todo,
 tests/pg/supplier-arrival-number.pg.test.ts,pg_test,api,146,purchasing,purchasing.tests,todo,
 tests/pg/supplier-credit-note-not-payable.pg.test.ts,pg_test,api,99,invoicing,invoicing.tests,todo,

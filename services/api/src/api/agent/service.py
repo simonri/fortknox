@@ -12,3 +12,10 @@ async def check_and_increment_agent_quota(session: AsyncSession, user_id: UUID |
   """The `check_and_increment_agent_quota` RPC (db_objects: agent, python_service): atomic per-user minute and day
   quota in agent_rate_counters, answering `{ok}` or `{ok: false, scope, retry_after_sec}`."""
   raise PortStub("function:check_and_increment_agent_quota")
+
+
+async def community_item_stats(session: AsyncSession) -> list[dict[str, Any]]:
+  """The `community_item_stats()` RPC (db_objects: agent, python_service): one row per live, top-level community atom
+  (atom_id, kind, author, author_shared, author_verified, votes, used_by, industries), ordered by atom_id. A published
+  submission's kind and author win over the atom's trigger_signals."""
+  raise PortStub("function:community_item_stats")

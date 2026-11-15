@@ -99,3 +99,6 @@ api.skatteverket.service.format_redovisare,skatteverket,platform.api.06,src/lib/
 api.salary.service.generate_ku10_xml,salary,platform.api.06,src/lib/salary/ku/ku10-generator.ts:generateKU10Xml (tests only)
 api.salary.service.generate_agi_xml,salary,platform.api.06,src/lib/salary/agi/xml-generator.ts:generateAGIXml (tests only)
 api.closing.service.run_preflight_checks,closing,platform.api.06,src/lib/bokslut/ixbrl/validate/rules.ts:runPreflightChecks (tests only)
+api.agent.service.community_item_stats,agent,platform.knowledge.01,"function:community_item_stats (RPC, db_objects python_service; tests only)"
+api.onboarding.service.claim_sandbox_seed,onboarding,platform.knowledge.01,"function:claim_sandbox_seed (RPC, db_objects python_service; tests only)"
+api.onboarding.service.finish_sandbox_seed,onboarding,platform.knowledge.01,"function:finish_sandbox_seed (RPC, db_objects python_service; tests only)"
