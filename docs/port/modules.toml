@@ -1,0 +1,456 @@
+# Target modules for the Accounted -> Fortknox port.
+#
+# Every Accounted source file, route, page, test, DB object, cron, MCP tool, event and pack is
+# assigned to exactly one module by docs/port/tools/inventory.py:
+#   * files: longest matching `paths` prefix (relative to the Accounted repo root) wins
+#   * DB objects, pg tests, crons, MCP tools: first module whose `keywords` regex matches the name,
+#     checked in file order (so specific modules come before broad ones)
+# A row that matches nothing is reported as UNMAPPED and fails `inventory.py --check`.
+#
+# wave: execution order. Modules in one wave run in parallel; a wave starts when the previous one
+# is green. `api` is the Python package under services/api/src/api/, `web` the route folder under
+# apps/web/src/routes/_app/.
+
+[[module]]
+id = "platform"
+wave = 0
+api = ["common", "money", "i18n", "storage", "mailer", "ai", "audit", "idempotency", "rate_limit"]
+summary = "Settings, logging, errors (Swedish messages), money/Decimal helpers, dates, HTTP client, S3 storage, SMTP mailer, OpenRouter AI client, audit log, idempotency, rate limits, analytics, observability, shared types."
+paths = [
+  "src/lib/api", "tests/pg",
+  "src/lib/env", "src/lib/logger.ts", "src/lib/utils.ts", "src/lib/money.ts", "src/lib/concurrency.ts",
+  "src/lib/dates", "src/lib/http", "src/lib/errors", "src/lib/observability", "src/lib/analytics",
+  "src/lib/security", "src/lib/rate-limits", "src/lib/init.ts", "src/lib/support.ts", "src/lib/xml",
+  "src/lib/pdf", "src/lib/ai", "src/lib/email", "src/lib/invariants", "src/lib/processing-history",
+  "src/lib/__tests__",
+  "src/types", "src/instrumentation.ts", "src/instrumentation-client.ts", "src/__tests__",
+  "src/app/api/health", "src/app/api/version", "src/app/api/log", "src/app/api/idempotency",
+  "src/app/api/storage", "src/app/api/audit-trail",
+  "tests/helpers.ts", "tests/pdf-text.ts", "tests/fixtures", "tests/stubs", "tests/schema",
+]
+keywords = '^(audit|idempotency|processing_|ai_model_prices|ai_usage|ai_cost|currencies|rate_limit|update_updated_at|event_log|log_)'
+
+[[module]]
+id = "auth"
+wave = 0
+api = ["auth", "users", "api_keys"]
+summary = "Auth0 login (replaces Supabase auth), MFA step-up policy, BankID identity links, session timeouts, API keys (gnubok_sk_ prefix kept), user profile, preferences, UI state, locale, account deletion and GDPR erasure."
+paths = [
+  "src/lib/auth", "src/lib/supabase", "src/proxy.ts", "src/app/(auth)", "src/app/api/auth",
+  "src/app/api/account", "src/app/api/user", "src/lib/ui-state", "src/components/auth",
+  "src/app/(dashboard)/settings/account", "src/app/(dashboard)/settings/security",
+  "src/app/(dashboard)/settings/api", "src/app/api/settings/api-keys", "tests/proxy.test.ts",
+]
+keywords = '(api_key|bankid|profiles?$|user_pref|user_ui|erase_user|account_deletion|account-deletion|account-erasure|mfa|session|oauth_used|^handle_new_user|auth)'
+
+[[module]]
+id = "tenancy"
+wave = 0
+api = ["companies", "teams"]
+summary = "Companies, legal-form capability profiles, members, invitations, teams, active company resolution (replaces RLS with scoped sessions), company settings, branding, white-label domains, entitlements."
+paths = [
+  "src/lib/company", "src/contexts", "src/lib/entitlements", "src/lib/branding", "src/lib/domains",
+  "src/lib/settings", "src/app/api/company", "src/app/api/team", "src/app/api/settings",
+  "src/app/companies", "src/app/invite", "src/app/(onboarding)/select-company",
+  "src/app/(dashboard)/settings", "src/components/settings", "src/components/branding",
+  "src/extensions/general/_example-branding", "src/app/api/byra", "src/lib/byra",
+  "src/app/(dashboard)/byra", "src/components/byra", "src/app/api/clients", "src/lib/clients",
+  "src/app/(dashboard)/clients", "src/lib/portfolio", "src/app/api/v1/portfolio",
+]
+keywords = '(compan|team|member|invitation|user_company_ids|current_active|white_label|branding|byra|client_|portfolio|entitlement|legal_form)'
+
+[[module]]
+id = "events"
+wave = 0
+api = ["events", "webhooks"]
+summary = "In-process event bus (CoreEvent union) + Dramatiq fan-out for async handlers, event_log with TTL, outgoing automation webhooks with signed delivery and retries, idempotent handlers."
+paths = ["src/lib/events", "src/app/api/events", "src/lib/webhooks", "src/app/api/webhooks", "src/app/api/v1/webhook-deliveries"]
+keywords = '(webhook|^event|_event$|claim_due)'
+
+[[module]]
+id = "web_shell"
+wave = 0
+web = ["__root", "_app"]
+summary = "TanStack Start app shell: Accounted design tokens and theme, layout, navigation, command palette, shadcn ui kit merged into @fortknox/ui, i18n (sv/en) runtime and both message catalogs, error pages, manifest, browser helpers, hooks."
+paths = [
+  "src/app/layout.tsx", "src/app/error.tsx", "src/app/global-error.tsx", "src/app/globals.css",
+  "src/app/manifest.ts", "src/components/ui", "src/components/common", "src/components/system",
+  "src/components/theme-provider.tsx", "src/components/ScrollbarReveal.tsx",
+  "src/components/AnalyticsIdentify.tsx", "src/lib/theme", "src/lib/navigation", "src/lib/browser",
+  "src/lib/hooks", "src/lib/lists", "src/i18n", "src/messages", "src/app/(dashboard)/layout.tsx",
+  "src/app/(dashboard)/loading.tsx", "src/app/(dashboard)/error.tsx", "src/app/(dashboard)/request-context.ts",
+  "src/app/(dashboard)/__tests__", "public",
+]
+keywords = '^$'
+
+[[module]]
+id = "integrations_core"
+wave = 0
+api = ["integrations"]
+summary = "Replacement for the extension system: per-company enable flags and settings (extension_data), integration registry for the settings UI, sector routing, credential encryption. Each former extension becomes a normal module in its own wave."
+paths = [
+  "src/lib/extensions", "src/extensions/registry.ts", "src/extensions/types.ts", "src/extensions/_generated",
+  "src/extensions/extensions.schema.json", "src/extensions/__tests__", "src/extensions/general/example-logger",
+  "src/app/api/extensions/ext", "src/app/api/extensions/[sector]", "src/app/api/extensions/route.ts",
+  "src/app/(dashboard)/extensions", "src/components/extensions", "src/extensions",
+  "extensions.config.json",
+]
+keywords = '(extension_data|extension_)'
+
+[[module]]
+id = "ledger"
+wave = 1
+api = ["accounts", "dimensions", "currency"]
+summary = "BAS 2026 chart of accounts (data, seeding per entity type, classifier, search, descriptions), account balances, dimensions (cost centers, projects, rules, retag), currencies and FX revaluation."
+paths = [
+  "src/lib/bookkeeping/bas-data", "src/lib/bookkeeping/bas-", "src/lib/bookkeeping/account-",
+  "src/lib/bookkeeping/chart-of-accounts-service.ts", "src/lib/bookkeeping/client-account-names.ts",
+  "src/lib/bookkeeping/dimension-", "src/lib/bookkeeping/use-bas-reference.ts",
+  "src/lib/bookkeeping/currency-", "src/lib/currency", "src/lib/dimensions", "src/lib/reference-data",
+  "src/app/api/bookkeeping/accounts", "src/app/api/bookkeeping/account-balances",
+  "src/app/api/dimensions", "src/app/api/currency", "src/app/(dashboard)/chart-of-accounts",
+  "src/app/(dashboard)/accounts", "src/app/(dashboard)/dimensions", "src/components/accounts",
+  "src/components/dimensions", "scripts/generate-bas-account-numbers.ts", "scripts/generate-taxonomy-registry.ts",
+]
+keywords = '(chart_of_accounts|account_usage|seed_chart|dimension|cost_center|^projects?|currenc|fx_|bas_)'
+
+[[module]]
+id = "bookkeeping"
+wave = 1
+api = ["bookkeeping"]
+summary = "Journal engine (draft/commit, atomic voucher numbers, balance), storno and inline rattelse, voucher series and gap explanations, fiscal periods and locks, entry generators, mapping engine, booking templates and packs, accruals, categorization rules, audit trail, no-doc-required, cash mismatch fix."
+paths = [
+  "src/lib/bookkeeping", "src/lib/core", "src/lib/packs", "src/lib/rules", "packs",
+  "src/app/api/bookkeeping", "src/app/api/rules", "src/app/(dashboard)/bookkeeping",
+  "src/app/(dashboard)/rules", "src/components/bookkeeping", "src/components/rules",
+  "scripts/validate-packs.ts", "scripts/undo-year-end-closing.ts",
+]
+keywords = '(journal|voucher|fiscal_period|period_lock|lock_date|rattelse|storno|correct_entry|commit_|balance|mapping_rule|booking_template|categorization_template|counterparty_template|accrual|immutab|retention|no_doc|verifikat|cash_mismatch|series)'
+
+[[module]]
+id = "documents"
+wave = 1
+api = ["documents"]
+summary = "WORM document archive (SHA-256, 7-year retention, no deletion when linked), uploads, HEIC conversion, document read/classify/extraction jobs (AI OCR), verify/reanchor crons, receipts and line items, document-extraction extension."
+paths = [
+  "src/lib/documents", "src/app/api/documents", "src/extensions/general/document-extraction",
+  "src/components/documents", "scripts/backfill-document-storage-paths.ts",
+]
+keywords = '(document|receipt|attachment|underlag|block_document)'
+
+[[module]]
+id = "parties"
+wave = 2
+api = ["customers", "suppliers", "parties", "articles"]
+summary = "Customers, suppliers, unified parties and resolver cron, articles (products/services), register import/export, counterparty matching."
+paths = [
+  "src/components/articles",
+  "src/lib/customers", "src/lib/suppliers", "src/lib/parties", "src/lib/articles",
+  "src/app/api/customers", "src/app/api/suppliers", "src/app/api/parties", "src/app/api/articles",
+  "src/app/api/export", "src/app/(dashboard)/customers", "src/app/(dashboard)/suppliers",
+  "src/app/(dashboard)/parties", "src/app/(dashboard)/articles", "src/components/customers",
+  "src/components/suppliers", "src/components/parties", "scripts/parties",
+  "scripts/repair-customer-personal-number-in-org-number.ts",
+]
+keywords = '(customer|supplier(?!_invoice|_payment)|part(y|ies)|article)'
+
+[[module]]
+id = "banking"
+wave = 2
+api = ["transactions", "cash_accounts", "open_banking"]
+summary = "Bank transactions, cash accounts and voucher series per account, bank file import, Enable Banking PSD2 (sync cron, health probe, consent), feed sync cursors, transaction booking and categorization, own-account detection."
+paths = [
+  "src/lib/transactions", "src/lib/cash-accounts", "src/lib/bank-sync", "src/lib/feed-sync",
+  "src/lib/payments", "src/extensions/general/enable-banking", "src/app/api/transactions",
+  "src/app/api/cash-accounts", "src/app/api/extensions/enable-banking", "src/app/api/connect/bank",
+  "src/app/(dashboard)/transactions", "src/components/transactions",
+  "src/app/(dashboard)/settings/banking", "scripts/heal-twin-cash-accounts.ts",
+  "scripts/repair-stranded-categorized-transactions.ts", "scripts/repair-svea-mirror-card-accounts.sql",
+]
+keywords = '(transaction|bank|cash_account|feed|payment_match|psd2|enable_banking|1930)'
+
+[[module]]
+id = "reconciliation"
+wave = 2
+api = ["reconciliation"]
+summary = "4-pass automatic bank matching, account reconciliations with attachments, statement reconciliation, AR/AP reconciliation, unlinked 1930 lines."
+paths = ["src/lib/reconciliation", "src/app/api/reconciliation", "src/app/(dashboard)/reconciliation", "src/components/reconciliation"]
+keywords = '(reconcil|match)'
+
+[[module]]
+id = "invoicing"
+wave = 3
+api = ["invoices", "sales_orders", "quotes"]
+summary = "Sales invoices (mixed VAT, PDF, send by email/Peppol, reminders and fees, credit notes, payments), recurring invoices cron, quotes, sales orders and delivery notes, ROT/RUT, public invoice-action page, invoice fonts/logo/templates."
+paths = [
+  "src/lib/invoices", "src/lib/sales-orders", "src/app/api/invoices", "src/app/api/sales-orders",
+  "src/app/api/rot-rut", "src/app/(dashboard)/invoices", "src/app/(dashboard)/quotes",
+  "src/app/(dashboard)/sales-orders", "src/app/(dashboard)/orders", "src/app/(public)/invoice-action",
+  "src/components/invoices", "src/components/orders", "src/components/sales-orders",
+]
+keywords = '(invoice(?!_inbox)|quote|sales_order|delivery_note|credit_note|rot_rut|reminder|recurring)'
+
+[[module]]
+id = "purchasing"
+wave = 3
+api = ["supplier_invoices", "expenses", "payment_files"]
+summary = "Supplier invoices (registration, arrival numbers, input VAT, payment tracking, overdue cron), invoice inbox (email/upload intake, sweep, underlag reconcile), supplier payment batches (pain.001 betalfil, bankgiro), expense claims, mileage, receipt hunt."
+paths = [
+  "src/lib/supplier-invoices", "src/lib/expenses", "src/lib/mileage", "src/lib/receipt-hunt",
+  "src/lib/bankgiro", "src/extensions/general/invoice-inbox", "src/app/api/supplier-invoices",
+  "src/app/api/expense-claims", "src/app/api/mileage", "src/app/api/receipt-hunt",
+  "src/app/api/extensions/invoice-inbox", "src/app/(dashboard)/supplier-invoices",
+  "src/app/(dashboard)/purchases", "src/app/(dashboard)/expenses", "src/app/(dashboard)/mileage",
+  "src/components/supplier-invoices", "src/components/purchases", "src/components/expenses",
+  "src/components/inbox",
+]
+keywords = '(supplier_invoice|supplier_payment|arrival_number|invoice_inbox|company_inbox|expense|mileage|receipt_hunt|bankgiro|pain001|overdue)'
+
+[[module]]
+id = "salary"
+wave = 3
+api = ["salary"]
+summary = "Employees, payroll config, tax tables, salary runs lifecycle, line items, payslips (PDF + tokenized public link), vacation balances and year closures, salary payment files, salary journal, AGI declarations."
+paths = [
+  "src/lib/salary", "src/app/api/salary", "src/app/api/payslip", "src/app/payslip",
+  "src/app/(dashboard)/salary", "src/components/salary", "scripts/salary", "scripts/import-tax-tables.ts",
+]
+keywords = '(salary|employee|payslip|payroll|vacation|agi|tax_table|semester)'
+
+[[module]]
+id = "assets"
+wave = 3
+api = ["assets"]
+summary = "Fixed asset register, depreciation schedules, overavskrivning, disposals."
+paths = ["src/app/api/assets", "src/app/(dashboard)/assets", "src/components/assets"]
+keywords = '(asset|depreciation|avskrivning)'
+
+[[module]]
+id = "vat"
+wave = 4
+api = ["vat"]
+summary = "VAT treatments and rutor, SKV 4700 declaration, periodisk sammanstallning, VAT settlement booking, filing gate, eSKD file, EU/export handling, VAT signals."
+paths = ["src/lib/vat", "src/app/api/vat", "src/components/vat"]
+keywords = '(vat|moms|ruta|eu_trade)'
+
+[[module]]
+id = "tax"
+wave = 4
+api = ["tax", "deadlines", "skattekonto"]
+summary = "Tax codes and rates, INK2, NE-bilaga, SRU export, tax deadlines and deadline status cron, ICS calendar feeds, skattekonto transactions/rules/file import, tax assessment notices, tax planning."
+paths = [
+  "src/lib/tax", "src/lib/deadlines", "src/lib/calendar", "src/extensions/general/calendar",
+  "src/app/api/tax-deadlines", "src/app/api/tax-assessment-notices", "src/app/api/deadlines",
+  "src/app/api/calendar", "src/app/(dashboard)/deadlines", "src/app/(dashboard)/skattekonto",
+  "src/components/deadlines", "src/components/skattekonto", "src/lib/reports/ink2",
+  "src/lib/reports/ne-bilaga", "src/lib/reports/sru", "src/lib/reports/sru-encoding.ts",
+]
+keywords = '(tax|deadline|calendar|skattekonto|ink2|ne_bilaga|sru|f_skatt)'
+
+[[module]]
+id = "skatteverket"
+wave = 4
+api = ["skatteverket"]
+summary = "Skatteverket APIs: OAuth/certificates, ombud sync, skattekonto sync, VAT and AGI submission and kvittens polling, connection health."
+paths = [
+  "src/lib/skatteverket", "src/extensions/general/skatteverket", "src/app/api/skatteverket",
+  "src/app/api/extensions/skatteverket", "src/app/api/connect/skv", "src/components/skatteverket",
+  "scripts/skv-cert-to-env.sh", "scripts/smoke-skv-ombud.ts",
+]
+keywords = '(skatteverket|skv|ombud|kvittens)'
+
+[[module]]
+id = "reports"
+wave = 4
+api = ["reports", "kpi"]
+summary = "Balance sheet, income statement, trial balance, general ledger, journal register, AR/AP ledgers, monthly breakdown, dimension P&L, cash flow (kassaflodesanalys), KPIs and preferences, continuity check, systemdokumentation, behandlingshistorik, full archive export, PDF/XLSX/CSV renderers."
+paths = [
+  "src/lib/reports", "src/app/api/reports", "src/app/api/kpi", "src/app/(dashboard)/reports",
+  "src/app/(dashboard)/kpi", "src/components/reports", "src/components/kpi", "src/lib/dashboard",
+  "src/components/dashboard",
+]
+keywords = '(report|kpi|ledger|trial|income_statement|balance_sheet|ai_cost_daily)'
+
+[[module]]
+id = "closing"
+wave = 4
+api = ["closing", "annual_report"]
+summary = "Bokslut and year-end closing (result appropriation, periodiseringsfond, bolagsskatt), annual report (arsredovisning) profiles, versions, validation runs, iXBRL, bokslutsbilagor."
+paths = [
+  "src/lib/bokslut", "src/app/(dashboard)/bokslut", "src/components/bokslut",
+  "scripts/validate-ixbrl.mjs", "scripts/repair-result-appropriation.ts",
+]
+keywords = '(year_end|bokslut|annual_report|arsredovisning|closing|result_appropriation)'
+
+[[module]]
+id = "import_export"
+wave = 5
+api = ["sie", "migration_providers", "backup"]
+summary = "SIE import (chunked jobs, worker cron, invariants cron, merge, opening balances) and export, register and bank-file import, provider migration (Fortnox, Bokio, Briox, BL, Visma), Arcim migration, cloud backup with auto-sync."
+paths = [
+  "src/lib/import", "src/lib/export", "src/lib/providers", "src/lib/onboarding-books",
+  "src/extensions/general/arcim-migration", "src/extensions/general/cloud-backup",
+  "src/app/api/import", "src/app/api/extensions/arcim-migration", "src/app/api/extensions/cloud-backup",
+  "src/app/(dashboard)/import", "src/components/import", "src/components/providers",
+  "scripts/sie-import", "scripts/provider-migration", "scripts/migrate-sie-files-to-company-paths.ts",
+  "scripts/parity-trial-balance-rpc.ts",
+]
+keywords = '(sie|import|export|provider|arcim|migration|backup|opening_balance)'
+
+[[module]]
+id = "peppol"
+wave = 5
+api = ["peppol"]
+summary = "Peppol BIS Billing 3 send/receive via Qvalia: registrations, deliveries, events, evidence, inbound polling into the supplier inbox, outbound status cron, delivery PII redaction."
+paths = ["src/app/api/peppol", "src/app/(dashboard)/settings/peppol", "src/components/peppol", "scripts/peppol"]
+keywords = '(peppol|qvalia)'
+
+[[module]]
+id = "webshops"
+wave = 5
+api = ["shopify", "woocommerce", "zettle", "stripe_payments", "webshop_orders"]
+summary = "Shopify, WooCommerce, Zettle order sync crons, Stripe payments/payouts sync (the stripe extension, not SaaS billing), webshop order booking."
+paths = [
+  "src/lib/webshop-orders", "src/extensions/general/shopify", "src/extensions/general/woocommerce",
+  "src/extensions/general/zettle", "src/extensions/general/stripe", "src/app/api/webshop-orders",
+  "src/app/api/extensions/shopify", "src/app/api/extensions/woocommerce", "src/app/api/extensions/zettle",
+  "src/app/api/extensions/stripe", "src/app/(dashboard)/settings/payments",
+]
+keywords = '(webshop|shopify|woocommerce|zettle|stripe_(?!subscription|customer|billing))'
+
+[[module]]
+id = "channels"
+wave = 5
+api = ["mail", "whatsapp", "push", "notifications"]
+summary = "Email extension (outbound templates), mail extension (connected mailboxes, mail search), WhatsApp inbox (link codes, conversations, sweep and retention crons), web push notifications, in-app notifications."
+paths = [
+  "src/extensions/general/email", "src/extensions/general/mail", "src/extensions/general/whatsapp-inbox",
+  "src/extensions/general/push-notifications", "src/lib/mail-search", "src/lib/notifications",
+  "src/app/api/extensions/whatsapp-inbox", "src/app/api/extensions/push-notifications",
+  "src/app/(dashboard)/settings/mail", "src/app/(dashboard)/settings/whatsapp",
+  "src/app/(dashboard)/settings/sending",
+]
+keywords = '(whatsapp|email_connection|mail|push|notification)'
+
+[[module]]
+id = "company_lookup"
+wave = 5
+api = ["company_lookup"]
+summary = "Bolagsverket and TIC lookups for org numbers, company data prefill."
+paths = ["src/lib/company-lookup", "src/extensions/general/bolagsverket", "src/extensions/general/tic", "scripts/scb"]
+keywords = '(bolagsverket|tic_|company_lookup|scb)'
+
+[[module]]
+id = "billing"
+wave = 5
+api = ["billing"]
+summary = "SaaS subscription billing with Stripe (plans, checkout, portal, webhooks, trial expiry), connect entitlements."
+paths = ["src/lib/stripe", "src/app/api/billing", "src/app/api/stripe", "src/components/billing", "src/app/api/connect/entitlements", "src/app/(dashboard)/settings/billing"]
+keywords = '(billing|subscription|stripe_customer|trial|plan)'
+
+[[module]]
+id = "onboarding"
+wave = 5
+api = ["onboarding"]
+summary = "Onboarding journey (fiscal options, org number hint, duplicate gate), books onboarding findings, AI status, initial setup, sandbox demo company and cleanup crons, sandbox journey pages."
+paths = [
+  "src/lib/onboarding", "src/lib/onboarding-journey", "src/lib/sandbox", "src/app/api/onboarding",
+  "src/app/api/sandbox", "src/app/(onboarding)", "src/app/(dashboard)/onboarding", "src/app/sandbox",
+  "src/components/onboarding",
+]
+keywords = '(onboarding|sandbox)'
+
+[[module]]
+id = "agent"
+wave = 6
+api = ["agent", "operations"]
+summary = "In-app AI agent: chat, conversations, memory, knowledge, skills and atom registry, categorize cron, feedback, AI handoff, agent panel, pending (staged) operations with approval and expiry, the operations layer shared with MCP, worklist and notices, community skills sync."
+paths = [
+  "scripts/.skill-body-manifest.json",
+  "src/lib/agent", "src/lib/agent-context", "src/lib/agent-panel", "src/lib/agent-skills", "src/lib/ai-handoff",
+  "src/lib/pending-operations", "src/lib/operations", "src/lib/worklist", "src/lib/notices",
+  "src/app/api/agent", "src/app/api/agents", "src/app/api/ai", "src/app/api/pending-operations",
+  "src/app/api/worklist", "src/app/api/notices", "src/app/api/skills", "src/app/api/community",
+  "src/app/api/v1/operations", "src/app/(dashboard)/chat", "src/app/(dashboard)/agent-knowledge",
+  "src/app/(dashboard)/pending", "src/app/(dashboard)/skills", "src/components/agent",
+  "src/components/agent-knowledge", "src/components/ai-handoff", "src/components/pending-operations",
+  "src/components/skills", "scripts/seed-agent-atom-registry.ts", "scripts/generate-skill-bodies.ts",
+  "scripts/skills-admin.ts", "scripts/sync-public-skills.ts", "scripts/backtest-categorize.ts",
+  "scripts/fit-categorize-calibration.ts", "scripts/smoke-ai.ts", "scripts/smoke-ai-provider.ts",
+]
+keywords = '(agent|pending_operation|atom|skill|community|worklist|notice|ai_|conversation|memory|categoriz)'
+
+[[module]]
+id = "arkiv"
+wave = 6
+api = ["arkiv"]
+summary = "Arkiv: company knowledge archive of agreements, facts, findings, brain, derive and lint crons, review, search, ask-document."
+paths = ["src/lib/arkiv", "src/app/api/arkiv", "src/app/(dashboard)/arkiv", "src/components/arkiv"]
+keywords = '(arkiv|agreement|fact|finding)'
+
+[[module]]
+id = "mcp"
+wave = 6
+api = ["mcp"]
+summary = "MCP server with all gnubok_* tools (accounted_* aliases), prompts, resources, widgets, tasks, staged-operation approval, OAuth via Auth0 (replaces mcp-oauth), connector status/sync, Connect contract, plus npm bridges (accounted-mcp, gnubok-mcp), CLI and Claude plugin."
+paths = [
+  "src/app/.well-known",
+  "src/extensions/general/mcp-server", "src/app/api/mcp-oauth", "src/app/api/connector",
+  "src/app/api/connect", "src/lib/connect", "packages", "scripts/issue-connector-key.ts",
+  "src/app/api/settings/oauth-clients",
+]
+keywords = '(mcp|oauth|connector|connect_)'
+
+[[module]]
+id = "public_api"
+wave = 6
+api = ["public_v1"]
+summary = "Versioned public REST API /api/v1 (companies, operations, health, openapi.json), API docs pages, llms.txt and llms-full.txt, accounted-api/cli skills, api-skill generator, user docs and help center content."
+paths = [
+  "src/lib/api/v1", "src/app/.well-known/skills",
+  "src/app/api/v1", "src/app/docs", "src/app/llms.txt", "src/app/llms-full.txt", "src/lib/docs",
+  "skills", "scripts/api-skill", "scripts/export-docs-to-website.mts", "scripts/check-docs-freshness.mts",
+  "src/app/(dashboard)/help", "src/components/docs",
+]
+keywords = '^$'
+
+[[module]]
+id = "workspace"
+wave = 6
+api = ["workspace"]
+summary = "Home dashboard (hem sections), support contact and support tooling, privacy/DPA pages, landing for clients, ui misc pages, e/ short links, community pages, KPI home widgets."
+paths = [
+  "src/lib/support",
+  "src/app/(dashboard)/page.tsx", "src/app/(dashboard)/hem-reads.ts", "src/app/(dashboard)/hem-sections.tsx",
+  "src/app/(dashboard)/e", "src/app/(public)", "src/app/api/support", "src/components/support",
+  "scripts/support",
+]
+keywords = '(support|dpa|privacy)'
+
+[[module]]
+id = "dev_knowledge"
+wave = 0
+api = []
+summary = "Accounted's engineering knowledge carried into Fortknox: hard rules, .claude rules and swedish-* skills, legal-forms contract, glossary, architecture, decisions worth keeping, compliance docs, LICENSE/NOTICE (AGPL)."
+paths = [
+  "src/README.md",".claude", "docs", "DECISIONS.md", "CLAUDE.md", "AGENTS.md", "LICENSE", "NOTICE", ".compliance", "README.md", "registry", "supabase", "docker", "skills/README.md"]
+keywords = '^$'
+
+# Files that are repository tooling for Accounted itself and are replaced by Fortknox's own tooling
+# (CI, guards, generators for the extension registry, Supabase-specific scripts). They are listed
+# in the manifest with disposition=replaced so that nothing is dropped silently.
+[[module]]
+id = "tooling"
+wave = 0
+api = []
+summary = "Accounted repo tooling replaced by Fortknox equivalents: ratchet guards, extension registry generator, crontab generator, branding injection, tool-pg harness, pg test coverage check, Supabase bootstrap."
+paths = [
+  "scripts/checks", "scripts/generate-extension-registry.ts", "scripts/generate-crontabs.ts",
+  "scripts/inject-public-branding.mjs", "scripts/tool-pg", "scripts/check-pg-test-coverage.mjs",
+  "scripts/create-extension.ts", "scripts/validate-registry.ts", "scripts/__tests__", "scripts/lib",
+  "scripts/README.md", "scripts/data", "scripts/migration", "scripts/self-host", "scripts/perf",
+  "scripts/swedish-compliance-review.mjs", "scripts/list-incomplete-jamkning.ts",
+  "scripts/backfill-has-password.ts", "scripts/repair-substring-reference-auto-links.sql",
+  "tests/tool-pg", "tests/pg/setup.ts", "tests/pg/fixtures.ts", "tests/pg/bootstrap.sql", "tests/pg/upgrade",
+]
+keywords = '^$'
