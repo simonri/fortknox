@@ -3,7 +3,8 @@ started events that never recorded their completion (inspect_historical_cash_twi
 them (report_historical_cash_twin_repairs).
 
 Both RPCs are python_service. report_historical_cash_twin_repairs is reports'; inspect_historical_cash_twin_repair is
-its helper and moves with it (PLAN 4.1 step 5; the manifest's module column says platform, DECISIONS 2026-11-15).
+its helper and moves with it (PLAN 4.1 step 5); its db_objects row's module is reports too, through the
+historical_cash_twin keyword in modules.toml (DECISIONS 2026-11-15).
 The cases also drive banking's promote_psd2_cash_account and plan_cash_account_twins and bookkeeping's
 commit_journal_entry, so every case waits for those ports (needs_stub) and calls them as the trusted server path the
 RPCs' service-role caller was.
