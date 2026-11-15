@@ -630,8 +630,7 @@ def render_group(module: str, group: list[Table], all_tables: dict[str, Table], 
       # registry resolves (chat_sessions.messages, whose ChatMessage lives in platform).
       fk_arg = f"lambda: {fk_cols}" if owner[child][0] == module else py(fk_cols)
       rel_lines.append(
-        f"  {attr}: Mapped[list[{child_cls}]] = relationship({py(child_cls)}, foreign_keys={fk_arg}, "
-        f"back_populates={py(rel_name)}{viewonly}, lazy=\"raise\")"
+        f"  {attr}: Mapped[list[{child_cls}]] = relationship({py(child_cls)}, foreign_keys={fk_arg}, back_populates={py(rel_name)}{viewonly}, lazy=\"raise\")"
       )
     if rel_lines:
       lines.append("")
