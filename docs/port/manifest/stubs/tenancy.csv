@@ -49,3 +49,14 @@ api.auth.service.hash_invite_token,auth,tenancy.api.02,src/lib/auth/invite-token
 api.public_v1.service.with_api_v1,public_api,tenancy.api.02,src/lib/api/v1/with-api-v1.ts:withApiV1 (mounts api.teams.portfolio.handle_portfolio_overview as GET /api/v1/portfolio/overview)
 api.public_v1.service.v1_validation_error,public_api,tenancy.api.02,src/lib/api/v1/errors.ts:v1ValidationError
 api.public_v1.service.ok,public_api,tenancy.api.02,src/lib/api/v1/response.ts:ok
+api.parties.service.is_legal_person_org_number,parties,tenancy.api.03,src/lib/parties/scb/org-number.ts:isLegalPersonOrgNumber
+api.parties.service.scb_lookup_by_org_number,parties,tenancy.api.03,"src/lib/parties/scb/client.ts:createScbClient(...).lookupByOrgNumber (with the ScbFact and ScbLookupResult dataclasses, map.ts ScbFact)"
+api.vat.service.is_valid_swedish_vat_number,vat,tenancy.api.03,src/lib/vat/vat-number.ts:isValidSwedishVatNumber
+api.vat.service.derive_swedish_vat_number,vat,tenancy.api.03,src/lib/vat/vat-number.ts:deriveSwedishVatNumber
+api.bookkeeping.service.parse_date_parts,bookkeeping,tenancy.api.03,src/lib/bookkeeping/validate-period-duration.ts:parseDateParts
+api.bookkeeping.service.validate_period_duration,bookkeeping,tenancy.api.03,src/lib/bookkeeping/validate-period-duration.ts:validatePeriodDuration
+api.bookkeeping.service.get_revenue_account,bookkeeping,tenancy.api.03,src/lib/bookkeeping/invoice-accounts.ts:getRevenueAccount
+api.bookkeeping.service.get_default_account_for_category,bookkeeping,tenancy.api.03,src/lib/bookkeeping/category-mapping.ts:getDefaultAccountForCategory
+api.payment_files.service.validate_bankgiro_number,purchasing,tenancy.api.03,src/lib/bankgiro/luhn.ts:validateBankgiroNumber
+api.onboarding.service.should_arm_books_gate,onboarding,tenancy.api.03,src/lib/onboarding/books-gate.ts:shouldArmBooksGate
+api.auth.service.is_email_on_brand_allowlist,auth,tenancy.api.03,src/lib/auth/brand-signup-gate.ts:isEmailOnBrandAllowlist

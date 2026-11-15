@@ -115,9 +115,6 @@ files,src/lib/byra/brand-access.ts,done,services/api/src/api/teams/byra.py requi
 files,src/lib/branding/team-brands.ts,done,services/api/src/api/companies/branding.py resolve_brands_for_teams (ported early by tenancy.api.01)
 files,src/lib/company/landing-server.ts,done,services/api/src/api/companies/landing.py resolve_landing_destination (ported early by tenancy.api.01)
 files,src/lib/domains/trusted-app-origin.ts,done,services/api/src/api/companies/trusted_origin.py (ported early by tenancy.api.01); canonical origin = FORTKNOX_FRONTEND_BASE_URL; Vercel deployment-own hosts dropped (no Vercel)
-files,src/lib/company/active-company.ts,todo,"partly ported early by tenancy.api.01: getActiveCompanyId + CompanyContextError in services/api/src/api/companies/active_company.py (one query, gated by the seat gate); resolveDormantCompanyIds left for tenancy.api.03"
-files,src/lib/company/home-domain.ts,todo,"partly ported early by tenancy.api.01: isCockpitLandingRole, resolveLandingPath in services/api/src/api/companies/landing.py; the partition/href helpers left for tenancy.api.03"
-files,src/lib/company/context.ts,todo,getActiveCompanyId (re-exported from active-company.ts) is in services/api/src/api/companies/active_company.py; the rest left for tenancy.api.03
 db_objects,function:company_multi_user_ok,done,services/api/src/api/companies/entitlements.py company_multi_user_ok (tenancy.api.01); tests/integrity/test_pg_multi_user_paywall.py runs
 db_objects,function:company_multi_user_state,done,services/api/src/api/companies/entitlements.py company_multi_user_state (tenancy.api.01); tests/integrity/test_pg_multi_user_paywall.py runs
 db_objects,function:resolve_active_company_gated,done,services/api/src/api/companies/active_company.py resolve_active_company_gated (tenancy.api.01); tests/integrity/test_pg_multi_user_paywall.py runs
@@ -200,7 +197,73 @@ files,src/lib/company/settings-service.ts,done,services/api/src/api/companies/se
 files,src/lib/portfolio/scope-utils.ts,done,services/api/src/api/teams/portfolio.py (ported early by tenancy.api.02); its tests stay with tenancy.api.04
 files,src/lib/portfolio/scope.ts,done,services/api/src/api/teams/portfolio.py resolve_company_scope (ported early by tenancy.api.02); its tests stay with tenancy.api.04
 files,src/lib/portfolio/overview.ts,done,services/api/src/api/teams/portfolio.py fetch_portfolio_overview and the filters (ported early by tenancy.api.02); its tests stay with tenancy.api.04
-files,src/lib/company/pending-invites.ts,todo,partly ported early by tenancy.api.02: acceptPendingTeamInviteByToken in services/api/src/api/companies/pending_invites.py; the rest left for tenancy.api.03
-files,src/lib/company/entity-type.ts,todo,"partly ported early by tenancy.api.01/02: ENTITY_TYPES, isEntityType, isEntityTypeCreatable, usesInk2, supportsAccountingFramework, usesPersonnummerAsOrgNumber, fiscalYearLockedToCalendar in services/api/src/api/companies/entity_type.py; the rest left for tenancy.api.03"
 stubs,api.companies.service.get_branding,done,ported: services/api/src/api/companies/branding_config.py
 chunks,tenancy.api.02,done,"all 38 rows closed; 176/176 cases ported (3 needs_stub on public_api's withApiV1); extra cases Accounted lacked: GET/PUT /settings (the save case needs_stub on tax's deadline generator), a non-uuid invite id, group_deadlines_by_company, the half-up hue rounding, the scope/overview over real rows, the empty key allowlist and String.prototype.trim pins (split_ids, scope-utils, filter_client_rows, hidden nav)"
+files,src/lib/company/actions.ts,done,"services/api/src/api/companies/create_company.py switch_company, create_company_from_onboarding (services returning the action shapes; the web chunk mounts them as mutations; arm_books_gate instead of the cookie)"
+files,src/lib/company/active-company.ts,done,services/api/src/api/companies/active_company.py (getActiveCompanyId by tenancy.api.01; resolve_dormant_company_ids)
+files,src/lib/company/company-picker.ts,done,services/api/src/api/companies/company_picker.py
+files,src/lib/company/compute-fiscal-period.ts,done,services/api/src/api/companies/company_helpers.py compute_fiscal_period (validatePeriodDuration is a bookkeeping stub)
+files,src/lib/company/connection-iban.ts,done,"services/api/src/api/companies/company_helpers.py unique_connection_iban, format_iban_groups"
+files,src/lib/company/context.ts,done,"services/api/src/api/companies/context.py (legacy gnubok-company-id cookie dropped, DECISIONS)"
+files,src/lib/company/create-company.ts,done,services/api/src/api/companies/create_company.py create_company_core with the creation RPCs
+files,src/lib/company/entity-type.ts,done,"services/api/src/api/companies/entity_type.py (every reader, over api.companies.forms)"
+files,src/lib/company/first-year-defaults.ts,done,"services/api/src/api/companies/company_helpers.py parse_start_month_day, derive_first_year_defaults"
+files,src/lib/company/fiscal-year.ts,done,"services/api/src/api/companies/company_helpers.py get_current/previous_fiscal_year_start, days_between"
+files,src/lib/company/forms/index.ts,done,"services/api/src/api/companies/forms.py LEGAL_FORMS, PLANNED_LEGAL_FORMS"
+files,src/lib/company/forms/se-aktiebolag.ts,done,services/api/src/api/companies/forms.py SE_AKTIEBOLAG
+files,src/lib/company/forms/se-ekonomisk-forening.ts,done,services/api/src/api/companies/forms.py SE_EKONOMISK_FORENING
+files,src/lib/company/forms/se-enskild-firma.ts,done,services/api/src/api/companies/forms.py SE_ENSKILD_FIRMA
+files,src/lib/company/forms/se-ideell-forening.ts,done,services/api/src/api/companies/forms.py SE_IDEELL_FORENING
+files,src/lib/company/forms/types.ts,done,"services/api/src/api/companies/forms.py LegalFormProfile and parts, PlannedLegalForm"
+files,src/lib/company/home-domain.ts,done,services/api/src/api/companies/home_domain.py (landing rules in landing.py by tenancy.api.01)
+files,src/lib/company/offers-payroll.ts,done,services/api/src/api/companies/company_helpers.py offers_payroll
+files,src/lib/company/onboarding-input.ts,done,"services/api/src/api/companies/onboarding_input.py CompanySetupSchema, plan_company_setup"
+files,src/lib/company/other-account-hint.ts,done,services/api/src/api/companies/other_account_hint.py
+files,src/lib/company/pending-invites.ts,done,"services/api/src/api/companies/pending_invites.py (team acceptance by tenancy.api.02; company-invite recovery, has_pending_invite_for_email)"
+files,src/lib/company/registered-office.ts,done,services/api/src/api/companies/registered_office.py (SCB is a parties stub)
+files,src/lib/company/snapshot-bank.ts,done,services/api/src/api/companies/company_helpers.py bankgiro_from_tic_snapshot (ported early by tenancy.api.03; validateBankgiroNumber is a purchasing stub)
+files,src/lib/company/tab-guard.ts,done,"apps/web/src/lib/company/tab-guard.ts, copied verbatim (browser logic; ported early by tenancy.api.03)"
+files,src/lib/company/__tests__/actions.test.ts,done,services/api/src/api/tests/tenancy/test_create_company.py; cases 21/21; server actions as services; the books-gate cookie is arm_books_gate; the rollback case asserts the FK-order deletes
+tests,src/lib/company/__tests__/actions.test.ts,done,services/api/src/api/tests/tenancy/test_create_company.py; cases 21/21; server actions as services; the books-gate cookie is arm_books_gate; the rollback case asserts the FK-order deletes
+files,src/lib/company/__tests__/company-picker.test.ts,done,services/api/src/api/tests/tenancy/test_company_picker.py; cases 14/14
+tests,src/lib/company/__tests__/company-picker.test.ts,done,services/api/src/api/tests/tenancy/test_company_picker.py; cases 14/14
+files,src/lib/company/__tests__/compute-fiscal-period.test.ts,done,services/api/src/api/tests/tenancy/test_company_helpers.py; cases 12/12
+tests,src/lib/company/__tests__/compute-fiscal-period.test.ts,done,services/api/src/api/tests/tenancy/test_company_helpers.py; cases 12/12
+files,src/lib/company/__tests__/connection-iban.test.ts,done,services/api/src/api/tests/tenancy/test_company_helpers.py; cases 10/10
+tests,src/lib/company/__tests__/connection-iban.test.ts,done,services/api/src/api/tests/tenancy/test_company_helpers.py; cases 10/10
+files,src/lib/company/__tests__/context.test.ts,done,"services/api/src/api/tests/tenancy/test_company_context.py; cases 22/25; 3 dropped: the 42501, zero-row and PGRST202 RPC fallbacks (Supabase plumbing, one query here); cookie assertions dropped with the legacy cookies"
+tests,src/lib/company/__tests__/context.test.ts,done,"services/api/src/api/tests/tenancy/test_company_context.py; cases 22/25; 3 dropped: the 42501, zero-row and PGRST202 RPC fallbacks (Supabase plumbing, one query here); cookie assertions dropped with the legacy cookies"
+files,src/lib/company/__tests__/create-company-team-authorization.pg.test.ts,done,services/api/src/api/tests/tenancy/test_create_company.py; cases 5/5
+tests,src/lib/company/__tests__/create-company-team-authorization.pg.test.ts,done,services/api/src/api/tests/tenancy/test_create_company.py; cases 5/5
+files,src/lib/company/__tests__/entity-type.test.ts,done,services/api/src/api/tests/tenancy/test_legal_forms.py; cases 15/15; the resolver-agreement half is its own needs_stub case on bookkeeping
+tests,src/lib/company/__tests__/entity-type.test.ts,done,services/api/src/api/tests/tenancy/test_legal_forms.py; cases 15/15; the resolver-agreement half is its own needs_stub case on bookkeeping
+files,src/lib/company/__tests__/first-year-defaults.test.ts,done,services/api/src/api/tests/tenancy/test_company_helpers.py; cases 9/9
+tests,src/lib/company/__tests__/first-year-defaults.test.ts,done,services/api/src/api/tests/tenancy/test_company_helpers.py; cases 9/9
+files,src/lib/company/__tests__/fiscal-year.test.ts,done,services/api/src/api/tests/tenancy/test_company_helpers.py; cases 9/9
+tests,src/lib/company/__tests__/fiscal-year.test.ts,done,services/api/src/api/tests/tenancy/test_company_helpers.py; cases 9/9
+files,src/lib/company/__tests__/home-domain.test.ts,done,services/api/src/api/tests/tenancy/test_home_domain.py; cases 23/23
+tests,src/lib/company/__tests__/home-domain.test.ts,done,services/api/src/api/tests/tenancy/test_home_domain.py; cases 23/23
+files,src/lib/company/__tests__/landing-server.test.ts,done,services/api/src/api/tests/tenancy/test_home_domain.py; cases 11/11
+tests,src/lib/company/__tests__/landing-server.test.ts,done,services/api/src/api/tests/tenancy/test_home_domain.py; cases 11/11
+files,src/lib/company/__tests__/legal-forms.test.ts,done,services/api/src/api/tests/tenancy/test_legal_forms.py; cases 10/10; the BAS reference case is needs_stub on ledger's get_bas_reference
+tests,src/lib/company/__tests__/legal-forms.test.ts,done,services/api/src/api/tests/tenancy/test_legal_forms.py; cases 10/10; the BAS reference case is needs_stub on ledger's get_bas_reference
+files,src/lib/company/__tests__/offers-payroll.test.ts,done,services/api/src/api/tests/tenancy/test_company_helpers.py; cases 3/3
+tests,src/lib/company/__tests__/offers-payroll.test.ts,done,services/api/src/api/tests/tenancy/test_company_helpers.py; cases 3/3
+files,src/lib/company/__tests__/onboarding-input.test.ts,done,services/api/src/api/tests/tenancy/test_onboarding_input.py; cases 20/20
+tests,src/lib/company/__tests__/onboarding-input.test.ts,done,services/api/src/api/tests/tenancy/test_onboarding_input.py; cases 20/20
+files,src/lib/company/__tests__/other-account-hint.test.ts,done,services/api/src/api/tests/tenancy/test_other_account_hint.py; cases 10/10
+tests,src/lib/company/__tests__/other-account-hint.test.ts,done,services/api/src/api/tests/tenancy/test_other_account_hint.py; cases 10/10
+files,src/lib/company/__tests__/pending-invites.test.ts,done,services/api/src/api/tests/tenancy/test_pending_invites.py; cases 24/24
+tests,src/lib/company/__tests__/pending-invites.test.ts,done,services/api/src/api/tests/tenancy/test_pending_invites.py; cases 24/24
+files,src/lib/company/__tests__/registered-office.test.ts,done,services/api/src/api/tests/tenancy/test_registered_office.py; cases 8/8
+tests,src/lib/company/__tests__/registered-office.test.ts,done,services/api/src/api/tests/tenancy/test_registered_office.py; cases 8/8
+files,src/lib/company/__tests__/snapshot-bank.test.ts,done,services/api/src/api/tests/tenancy/test_company_helpers.py; cases 13/13
+tests,src/lib/company/__tests__/snapshot-bank.test.ts,done,services/api/src/api/tests/tenancy/test_company_helpers.py; cases 13/13
+tests,src/lib/company/__tests__/tab-guard.test.ts,done,apps/web/src/lib/company/tab-guard.test.ts (vitest); cases 25/25
+files,src/lib/company/__tests__/tab-guard.test.ts,done,apps/web/src/lib/company/tab-guard.test.ts (vitest); cases 25/25
+db_objects,function:create_company_with_owner,done,services/api/src/api/companies/create_company.py create_company_with_owner (tenancy.api.03); test_create_company.py
+db_objects,function:create_company_for_user,done,services/api/src/api/companies/create_company.py create_company_for_user (tenancy.api.03)
+db_objects,function:create_company_for_brand_signup,done,services/api/src/api/companies/create_company.py create_company_for_brand_signup (tenancy.api.03); tests/integrity/test_pg_brand_signup_allowlist.py runs
+db_objects,function:sync_team_to_company,done,services/api/src/api/companies/create_company.py sync_team_to_company (tenancy.api.03)
+stubs,api.companies.service.create_company_for_brand_signup,done,ported: services/api/src/api/companies/create_company.py
+chunks,tenancy.api.03,done,all 42 rows closed plus snapshot-bank.ts and tab-guard.ts ported early from tenancy.api.04; 264/267 cases ported (3 context RPC-fallback cases dropped as Supabase plumbing; 2 cross-module halves needs_stub)
