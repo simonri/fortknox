@@ -16,7 +16,8 @@
 #   - Traefik running on the external `web` network
 # ==============================================================================
 
-name: fortknox
+# Not "fortknox": that is the local dev stack (services/api/compose.yml), which a shared name would orphan.
+name: fortknox-prod
 
 x-db-env: &db_env
   FORTKNOX_POSTGRES_USER: ${FORTKNOX_POSTGRES_USER}
