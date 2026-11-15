@@ -185,9 +185,7 @@ class TestLoggerSink:
     assert "800101-1234" not in dumped(events[0])
 
   def test_strips_a_personnummer_from_context_values_and_from_the_error_message(self, events: list[dict[str, Any]], console: list[Any]) -> None:
-    create_logger("m").error(
-      "rot/rut lookup failed", error_with("no customer with 19800101-1234"), {"note": "belongs to 800101-1234", "companyId": UUID}
-    )
+    create_logger("m").error("rot/rut lookup failed", error_with("no customer with 19800101-1234"), {"note": "belongs to 800101-1234", "companyId": UUID})
     assert events[0]["context"]["note"] == "[REDACTED]"
     assert events[0]["error"]["message"] == "[REDACTED]"
     assert events[0]["context"]["companyId"] == UUID

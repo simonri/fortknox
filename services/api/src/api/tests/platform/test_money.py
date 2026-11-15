@@ -8,16 +8,7 @@ import math
 from decimal import Decimal
 
 import pytest
-from api.money import (
-  ORE_ROUNDING_ACCOUNT,
-  ORE_TOLERANCE,
-  equal_ore,
-  is_zero_ore,
-  round_ore,
-  round_ore_double,
-  sum_ore,
-  truncate_to_whole_kronor,
-)
+from api.money import ORE_ROUNDING_ACCOUNT, ORE_TOLERANCE, equal_ore, is_zero_ore, round_ore, round_ore_double, sum_ore, truncate_to_whole_kronor
 
 
 def is_negative_zero(value: Decimal) -> bool:
