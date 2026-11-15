@@ -335,7 +335,7 @@ mcp.tests.01,mcp,tests,6,5,831,tests/pg/connector-keys.pg.test.ts,tests/pg/oauth
 onboarding.tests.01,onboarding,tests,5,4,2063,tests/pg/onboarding-books-summary-rpc.pg.test.ts,tests/pg/sie-sandbox-cleanup.pg.test.ts,todo,
 parties.tests.01,parties,tests,2,13,1984,tests/pg/articles.pg.test.ts,tests/pg/underlag-customer-invoice-reference.pg.test.ts,todo,
 peppol.tests.01,peppol,tests,5,6,1348,tests/pg/peppol-access.pg.test.ts,tests/pg/peppol-stage-as-actor.pg.test.ts,todo,
-platform.tests.01,platform,tests,0,14,3408,tests/pg/account-erasure.pg.test.ts,tests/pg/full-archive-coverage.pg.test.ts,done,"14 of 14 file rows closed (12 done, 2 dropped: bas2026 backfill, default-privileges); cases 83/122 ported (33 of them needs_stub), 39 dropped under PLAN 4.1 step 4 or as data backfill; anonymize_user_account ported to api.common.account_erasure"
+platform.tests.01,platform,tests,0,14,3408,tests/pg/account-erasure.pg.test.ts,tests/pg/full-archive-coverage.pg.test.ts,done,"14 of 14 file rows closed (12 done, 2 dropped: bas2026 backfill, default-privileges); cases 83/122 ported (22 of them needs_stub; the 11 full-archive coverage cases run on the api.reports.full_archive_export value stub), 39 dropped under PLAN 4.1 step 4 or as data backfill; anonymize_user_account ported to api.common.account_erasure"
 platform.tests.02,platform,tests,0,15,3420,tests/pg/gl_lines_rpc_tenant_guard.pg.test.ts,tests/pg/targeted-fk-indexes.pg.test.ts,todo,
 platform.tests.03,platform,tests,0,2,1069,tests/pg/utlagg-via-lon.pg.test.ts,tests/schema/no-phantom-columns.test.ts,todo,
 purchasing.tests.01,purchasing,tests,3,12,3402,tests/pg/attach-supplier-invoice-settlement-voucher.pg.test.ts,tests/pg/supplier-invoice-vat-rate-fraction.pg.test.ts,todo,
