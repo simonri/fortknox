@@ -90,3 +90,11 @@ async def resolve_brand_for_team(team_id: UUID | str) -> Brand | None:
 async def has_capability(session: AsyncSession, company_id: UUID | str, capability: str) -> bool:
   """Whether the company currently holds an entitlement capability (src/lib/entitlements/keys.ts CAPABILITY)."""
   raise PortStub("src/lib/entitlements/has-capability.ts:hasCapability")
+
+
+async def create_company_for_brand_signup(session: AsyncSession, user_id: UUID, name: str, entity_type: str, brand_id: UUID) -> UUID:
+  """The `create_company_for_brand_signup(p_user_id, p_name, p_entity_type, p_brand_id)` RPC (db_objects: tenancy,
+  python_service), called by the server only (src/lib/company/actions.ts): creates the company on the brand's byrå
+  team for a user whose lowercased email is on the brand's signup allowlist, with the user as owner (team sync adds
+  the byrå). Refuses an unknown user or brand (23503) and a user not on the allowlist (42501); returns the id."""
+  raise PortStub("function:create_company_for_brand_signup")

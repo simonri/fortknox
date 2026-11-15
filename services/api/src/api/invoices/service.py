@@ -7,6 +7,9 @@ The constants are stubs too: their values are copied verbatim from the TS so tha
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Literal, get_args
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
 
@@ -148,3 +151,17 @@ def describe_missing_invoice_payment_account(currency: str) -> dict[str, str]:
   """{"sv", "en"}: what is missing for an invoice in `currency` (bankgiro/plusgiro/Swish for SEK, an IBAN account
   for a foreign currency)."""
   raise PortStub("src/lib/invoices/payment-accounts.ts:describeMissingInvoicePaymentAccount")
+
+
+async def peek_next_invoice_number(session: AsyncSession, company_id: UUID, document_type: str = "invoice") -> str:
+  """The `peek_next_invoice_number(p_company_id, p_document_type)` RPC (db_objects: invoicing, python_service; called by
+  src/app/api/invoices/next-number/route.ts): previews the next invoice number without consuming it ('F001' for a
+  fresh company with prefix F). A caller with a user in its context must be a member of the company (42501)."""
+  raise PortStub("function:peek_next_invoice_number")
+
+
+async def generate_delivery_note_number(session: AsyncSession, company_id: UUID) -> str:
+  """The `generate_delivery_note_number(p_company_id)` RPC (db_objects: invoicing, python_service; called by
+  src/app/api/invoices/route.ts): allocates the next delivery-note number, `FS-<year>NNN`. A caller with a user in its
+  context must be a member of the company (42501)."""
+  raise PortStub("function:generate_delivery_note_number")

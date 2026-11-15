@@ -297,3 +297,9 @@ def is_bookkeeping_error(err: Any) -> bool:
 def bookkeeping_error_response(err: Any) -> Any:
   """The legacy structured response for a typed bookkeeping error (bookkeepingErrorResponse), None for any other."""
   raise PortStub("src/lib/bookkeeping/errors.ts:bookkeepingErrorResponse")
+
+
+async def commit_journal_entry(session: AsyncSession, company_id: UUID, entry_id: UUID) -> dict[str, Any]:
+  """The `commit_journal_entry(p_company_id, p_entry_id)` RPC (db_objects: bookkeeping, python_service; the engine's
+  commit_entry, PLAN 4.3): posts a draft with the next voucher number of its series."""
+  raise PortStub("function:commit_journal_entry")

@@ -6127,7 +6127,7 @@ tests/helpers.ts,doc,knowledge,939,platform,platform.knowledge.01,done,"services
 tests/pdf-text.ts,doc,knowledge,47,platform,platform.knowledge.01,done,"services/api/src/api/tests/fixtures/pdf_text.py pdf_text_strings (JS regex semantics kept: ASCII \b, `.` stops at CR/LF, odd hex nibble dropped); services/api/src/api/tests/platform/test_pdf_text_helper.py 9 cases recorded from the TS helper in Node; for WeasyPrint output the text path is pypdfium2 (PLAN 4.6)"
 tests/pg/account-deletion-rpcs.pg.test.ts,pg_test,api,184,auth,auth.tests.01,todo,
 tests/pg/account-dimension-rules.pg.test.ts,pg_test,api,232,ledger,ledger.tests.01,todo,
-tests/pg/account-erasure.pg.test.ts,pg_test,api,599,platform,platform.tests.01,todo,
+tests/pg/account-erasure.pg.test.ts,pg_test,api,599,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_account_erasure.py; cases 4/5 (4 run: the FK ratchet now over FKs to public.users with Accounted's ERASED/RETAINED lists unchanged, the erase_user_personal_data reach check, and both behavioural cases through api.common.account_erasure.anonymize_user_account, ported by this chunk; auth.users assertions read the users tombstone, the auth.identities/refresh_tokens/sessions ones are dropped as Auth0's; 'cannot be executed by anon, authenticated or service_role' dropped under PLAN 4.1 step 4; plus a guards test of the port)"
 tests/pg/account-reconciliation-attachments.pg.test.ts,pg_test,api,188,documents,documents.tests.01,todo,
 tests/pg/account-reconciliations.pg.test.ts,pg_test,api,151,reconciliation,reconciliation.tests.01,todo,
 tests/pg/account-usage-counts-rpc.pg.test.ts,pg_test,api,185,ledger,ledger.tests.01,todo,
@@ -6170,7 +6170,7 @@ tests/pg/bank-session-revocation.pg.test.ts,pg_test,api,146,auth,auth.tests.01,t
 tests/pg/bank-supersede.pg.test.ts,pg_test,api,235,banking,banking.tests.01,todo,
 tests/pg/bank-sync-result.pg.test.ts,pg_test,api,279,banking,banking.tests.01,todo,
 tests/pg/bankid-consumed-sessions.pg.test.ts,pg_test,api,99,auth,auth.tests.01,todo,
-tests/pg/bas2026-retired-12xx-labels.pg.test.ts,pg_test,api,171,platform,platform.tests.01,todo,
+tests/pg/bas2026-retired-12xx-labels.pg.test.ts,pg_test,api,171,platform,platform.tests.01,dropped,"cases 0/6; all 6 run the one-time data backfill migration 20260908120449_backfill_bas2026_retired_12xx_labels.sql over existing production charts; Fortknox starts fresh with no ETL (PLAN 1 Data) and its baseline is schema-only, so the migration has no counterpart (DECISIONS 2026-11-15)"
 tests/pg/behandlingshistorik-audit-triggers.pg.test.ts,pg_test,api,307,platform,platform.tests.01,done,services/api/src/api/tests/integrity/test_pg_behandlingshistorik_audit_triggers.py; cases 8/8 (the tests row was closed when it was ported; this closes the file row to match)
 tests/pg/bfl-retention-expiry.pg.test.ts,pg_test,api,160,bookkeeping,bookkeeping.tests.01,todo,
 tests/pg/bokio-supplier-completion.pg.test.ts,pg_test,api,14,parties,parties.tests.01,todo,
@@ -6178,8 +6178,8 @@ tests/pg/bokslut-checklist-items.pg.test.ts,pg_test,api,113,closing,closing.test
 tests/pg/booking-template-hidden.pg.test.ts,pg_test,api,196,bookkeeping,bookkeeping.tests.01,todo,
 tests/pg/booking-template-pack-slug.pg.test.ts,pg_test,api,97,bookkeeping,bookkeeping.tests.01,todo,
 tests/pg/bootstrap.sql,doc,knowledge,80,tooling,,replaced,
-tests/pg/brand-signup-allowlist.pg.test.ts,pg_test,api,336,platform,platform.tests.01,todo,
-tests/pg/brands.pg.test.ts,pg_test,api,237,platform,platform.tests.01,todo,
+tests/pg/brand-signup-allowlist.pg.test.ts,pg_test,api,336,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_brand_signup_allowlist.py; cases 9/12 (5 run: signup_mode default/CHECK, allowlist CHECK/unique/cascade; 4 needs_stub api.companies.service.create_company_for_brand_signup; 3 dropped under PLAN 4.1 step 4: the two RLS cases, which become api/companies/permissions.py checks with the brand_signup_allowlist policy rows left open for tenancy, and 'not executable by authenticated sessions')"
+tests/pg/brands.pg.test.ts,pg_test,api,237,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_brands.py; cases 9/11 (9 run: defaults, team cascade, unique team/domain, hex/hostname/status CHECKs; the 2 RLS cases dropped under PLAN 4.1 step 4, policy row brands.brands_select left open for tenancy)"
 tests/pg/bulk-book-dimensions.pg.test.ts,pg_test,api,219,ledger,ledger.tests.01,todo,
 tests/pg/bulk-book-mixed-currency.pg.test.ts,pg_test,api,240,ledger,ledger.tests.01,todo,
 tests/pg/bulk-book-transactions-service-actor.pg.test.ts,pg_test,api,198,banking,banking.tests.01,todo,
@@ -6189,9 +6189,9 @@ tests/pg/cash-account-promotion.pg.test.ts,pg_test,api,317,banking,banking.tests
 tests/pg/cash-account-twin-heal.pg.test.ts,pg_test,api,418,banking,banking.tests.02,todo,
 tests/pg/cash-accounts-invoice-payee.pg.test.ts,pg_test,api,307,banking,banking.tests.02,todo,
 tests/pg/cash-accounts-routing-audit.pg.test.ts,pg_test,api,347,banking,banking.tests.02,todo,
-tests/pg/cash-history-observers.pg.test.ts,pg_test,api,151,platform,platform.tests.01,todo,
+tests/pg/cash-history-observers.pg.test.ts,pg_test,api,151,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_cash_history_observers.py; cases 9/9 (manifest counts 7: its counter misses it.each<Writer>(...)); 17 runnable instances, the coordination cases on two raw connections to a module-scoped scratch database copied from the template; the anon EXECUTE half of the nonexistent-company case dropped under PLAN 4.1 step 4"
 tests/pg/cash-transaction-anchors.pg.test.ts,pg_test,api,260,banking,banking.tests.02,todo,
-tests/pg/cash-twin-historical-recovery.pg.test.ts,pg_test,api,198,platform,platform.tests.01,todo,
+tests/pg/cash-twin-historical-recovery.pg.test.ts,pg_test,api,198,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_cash_twin_historical_recovery.py; cases 17/18, all needs_stub (api.reports.service.inspect_historical_cash_twin_repair/report_historical_cash_twin_repairs, api.cash_accounts.service.promote_psd2_cash_account/plan_cash_account_twins, api.bookkeeping.service.commit_journal_entry); 'denies both historical report functions to anon/authenticated' dropped under PLAN 4.1 step 4"
 tests/pg/categorization-templates-learning.pg.test.ts,pg_test,api,70,bookkeeping,bookkeeping.tests.01,todo,
 tests/pg/categorization-templates-rules-ladder.pg.test.ts,pg_test,api,86,bookkeeping,bookkeeping.tests.01,todo,
 tests/pg/categorize-calibration-samples.pg.test.ts,pg_test,api,112,agent,agent.tests.01,todo,
@@ -6217,14 +6217,14 @@ tests/pg/connector-keys.pg.test.ts,pg_test,api,142,mcp,mcp.tests.01,todo,
 tests/pg/connector-proxy-ledger.pg.test.ts,pg_test,api,145,mcp,mcp.tests.01,todo,
 tests/pg/counterparty-aliases.pg.test.ts,pg_test,api,62,parties,parties.tests.01,todo,
 tests/pg/create-company-for-user.pg.test.ts,pg_test,api,153,tenancy,tenancy.tests.01,todo,
-tests/pg/credential-columns.pg.test.ts,pg_test,api,348,platform,platform.tests.01,todo,
+tests/pg/credential-columns.pg.test.ts,pg_test,api,348,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_credential_columns.py; cases 3/11 (3 run: dashboard head count, calendar_feeds session write, every secret reads back on the server path); the 8 column-grant/role cases dropped under PLAN 4.1 step 4, the withheld-credential invariant moves to API response schemas (FOLLOWUPS)"
 tests/pg/credit-note-amount-cap.pg.test.ts,pg_test,api,349,invoicing,invoicing.tests.01,todo,
 tests/pg/credit-note-creation-guards.pg.test.ts,pg_test,api,91,invoicing,invoicing.tests.01,todo,
 tests/pg/customers-personal-number-ciphertext.pg.test.ts,pg_test,api,153,parties,parties.tests.01,todo,
 tests/pg/dashboard-nav-flags-rpc.pg.test.ts,pg_test,api,111,platform,platform.tests.01,done,services/api/src/api/tests/integrity/test_pg_dashboard_nav_flags_rpc.py; cases 6/7 (6 run against api.common.dashboard_nav_flags; the RLS case runs against caller_is_company_member; 'grants EXECUTE to authenticated but not anon' dropped under PLAN 4.1 step 4)
 tests/pg/db-advisor-lockdowns.pg.test.ts,pg_test,api,113,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_db_advisor_lockdowns.py; cases 2/6 (2 run: cached exchange-rate read, duplicate index dropped; the 4 RLS/grant/storage.objects cases dropped under PLAN 4.1 step 4: no anon/authenticated roles, no Supabase storage schema)"
-tests/pg/default-privileges.pg.test.ts,pg_test,api,218,platform,platform.tests.01,todo,
-tests/pg/definer-function-grants.pg.test.ts,pg_test,api,371,platform,platform.tests.01,todo,
+tests/pg/default-privileges.pg.test.ts,pg_test,api,218,platform,platform.tests.01,dropped,"cases 0/6; all 6 assert Supabase's default ACL for anon/authenticated/service_role and supabase/bootstrap.sql; Fortknox has no API roles or grants (PLAN 4.1 step 4) and no bootstrap.sql (Alembic builds the schema), so nothing is left to test (DECISIONS 2026-11-15)"
+tests/pg/definer-function-grants.pg.test.ts,pg_test,api,371,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_definer_function_grants.py; cases 3/9 (2 run against api.rate_limit.inbox: non-member refused, member and server path counted; 1 needs_stub: the trusted server path still numbers, api.invoices.service.peek_next_invoice_number/generate_delivery_note_number and api.supplier_invoices.service.get_next_arrival_number); 6 dropped under PLAN 4.1 step 4: the 3 grant ratchets and the 3 anon-shaped-caller refusals (no anon caller; a user-less caller is the trusted server path, DECISIONS 2026-11-15)"
 tests/pg/delete-last-voucher-ib.pg.test.ts,pg_test,api,157,bookkeeping,bookkeeping.tests.01,todo,
 tests/pg/depreciation-schedule-storno-release.pg.test.ts,pg_test,api,294,assets,assets.tests.01,todo,
 tests/pg/detach-underlag-duplicate.pg.test.ts,pg_test,api,260,documents,documents.tests.01,todo,
@@ -6249,7 +6249,7 @@ tests/pg/expense-payout-batch-rpc.pg.test.ts,pg_test,api,426,purchasing,purchasi
 tests/pg/extension-wrappers.pg.test.ts,pg_test,api,197,integrations_core,integrations_core.tests.01,todo,
 tests/pg/fiscal-period-tax-adjustments.pg.test.ts,pg_test,api,201,bookkeeping,bookkeeping.tests.01,todo,
 tests/pg/fixtures.ts,doc,knowledge,360,tooling,,replaced,
-tests/pg/full-archive-coverage.pg.test.ts,pg_test,api,203,platform,platform.tests.01,todo,
+tests/pg/full-archive-coverage.pg.test.ts,pg_test,api,203,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_full_archive_coverage.py; cases 11/11, all needs_stub api.reports.full_archive_export.MASTER_DATA_DUMP_TABLES (imported inside each test)"
 tests/pg/get_account_gl_lines_for_matching.pg.test.ts,pg_test,api,558,reconciliation,reconciliation.tests.01,todo,
 tests/pg/get_unlinked_1930_lines.pg.test.ts,pg_test,api,209,banking,banking.tests.02,todo,
 tests/pg/gl-lines-voucher-links.pg.test.ts,pg_test,api,222,bookkeeping,bookkeeping.tests.01,todo,
