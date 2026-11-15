@@ -84,6 +84,21 @@ def unauthorized_response() -> JSONResponse:
   return JSONResponse({"error": "Unauthorized"}, status_code=401)
 
 
+async def authenticate_session_user(session: AsyncSession, route_user: UserInfo | None) -> User | None:
+  """The session-auth step of requireAuth, shared by with_route_context and the routes that opt out of the wrapper
+  (GET /events' session branch): the token's user loaded or created by its subject and set as the transaction
+  context the audit triggers read. None when there is no authenticated user; the caller answers its own 401.
+
+  Every session-authenticated route goes through here, so the AAL2/step-up check auth adds lands on all of them at
+  once. Never load the user by hand in a route."""
+  if route_user is None:
+    return None
+  user = await user_service.get_or_create_by_sub(session, route_user.sub, route_user.email)
+  await set_session_context(session, DBContext(user_id=user.id))
+  # AAL2 / MFA step-up (requireAuth's assurance check) goes here when auth ports it.
+  return user
+
+
 def with_route_context(
   operation: str,
   *,
@@ -109,13 +124,12 @@ def with_route_context(
       err_log = log
       try:
         auth_start = time.perf_counter()
-        if route_user is None:
+        user = await authenticate_session_user(route_session, route_user)
+        if user is None:
           log.warning("auth failed", status=401)
           response = unauthorized_response()
           response.headers["X-Request-Id"] = request_id
           return response
-        user = await user_service.get_or_create_by_sub(route_session, route_user.sub, route_user.email)
-        await set_session_context(route_session, DBContext(user_id=user.id))
         auth_ms = _ms(auth_start)
         user_log = log.bind(userId=str(user.id))
         err_log = user_log

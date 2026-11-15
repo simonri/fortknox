@@ -22,12 +22,11 @@ from api.common.api_schemas.periods import EventsQuerySchema
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response_from_code
 from api.common.js_error import UNDEFINED
-from api.common.route_context import request_user, unauthorized_response
+from api.common.route_context import authenticate_session_user, request_user, unauthorized_response
 from api.common.validate import ValidationFailed, validate_query
 from api.companies import service as companies_service
 from api.logging import Logger
 from api.postgres import DBSession
-from api.users.service import user_service
 from api.webhooks.handler import minimise_payload
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
@@ -80,9 +79,11 @@ async def list_events(request: Request, session: DBSession, route_user: Annotate
     # Guard 3: a test key reads its own bound company, labelled (there is no write to simulate).
     key_mode = validated.mode
   else:
-    if route_user is None:
+    # requireAuth's session step, shared with with_route_context (user, transaction context, and the AAL2 check
+    # once auth ports it).
+    user = await authenticate_session_user(session, route_user)
+    if user is None:
       return unauthorized_response()
-    user = await user_service.get_or_create_by_sub(session, route_user.sub, route_user.email)
     user_id = user.id
 
   # The key's bound company, else the active company. A user (or a companyless key) without one fails closed.

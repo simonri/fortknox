@@ -116,6 +116,29 @@ class TestAuth:
     assert "x-gnubok-mode" not in response.headers
 
   @pytest.mark.asyncio
+  async def test_the_session_branch_goes_through_the_shared_session_auth_step(
+    self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    # requireAuth in the TS: the same step with_route_context runs (and the AAL2 check once auth ports it), never a
+    # user loaded by hand. It leaves the user as the transaction context.
+    from api.common import route_context
+    from api.events import endpoints
+
+    calls: list[Any] = []
+    shared = route_context.authenticate_session_user
+
+    async def spy(route_session: AsyncSession, route_user: Any) -> Any:
+      user = await shared(route_session, route_user)
+      calls.append(user)
+      return user
+
+    monkeypatch.setattr(endpoints, "authenticate_session_user", spy)
+    response = await client.get("/events")
+    assert response.status_code == 200
+    assert len(calls) == 1 and calls[0] is not None
+    assert (await session.execute(text("SELECT current_setting('app.user_id', true)"))).scalar() == str(calls[0].id)
+
+  @pytest.mark.asyncio
   async def test_returns_events_with_api_key_auth(self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth) -> None:
     await add_events(session, auth.tenant, SAMPLE)
     use_key(auth)
