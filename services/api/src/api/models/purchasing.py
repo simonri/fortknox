@@ -22,6 +22,7 @@ from api.models.base import CompanyScoped, Model, TextEnum
 if TYPE_CHECKING:
   from api.models.banking import Transaction
   from api.models.bookkeeping import JournalEntry
+  from api.models.channels import WhatsappMessage
   from api.models.documents import DocumentAttachment
   from api.models.parties import Supplier
   from api.models.salary import Employee, SalaryRun
@@ -322,7 +323,9 @@ class InvoiceInboxItem(CompanyScoped, Model):
     Uuid, ForeignKey("journal_entries.id", name=conv("invoice_inbox_items_created_journal_entry_id_fkey"), ondelete="SET NULL"), nullable=True
   )
   extraction_skipped: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
-  whatsapp_message_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)  # fk: whatsapp_messages.id (no model yet)
+  whatsapp_message_id: Mapped[UUID | None] = mapped_column(
+    Uuid, ForeignKey("whatsapp_messages.id", name=conv("invoice_inbox_items_whatsapp_message_id_fkey"), ondelete="SET NULL"), nullable=True
+  )
   channel_context: Mapped[Any | None] = mapped_column(JSONB, nullable=True)
   kind_hint: Mapped[InvoiceInboxItemKindHint | None] = mapped_column(
     TextEnum(InvoiceInboxItemKindHint),
@@ -347,6 +350,7 @@ class InvoiceInboxItem(CompanyScoped, Model):
   matched_supplier: Mapped[Supplier | None] = relationship("Supplier", foreign_keys=lambda: [InvoiceInboxItem.matched_supplier_id], lazy="raise")
   matched_transaction: Mapped[Transaction | None] = relationship("Transaction", foreign_keys=lambda: [InvoiceInboxItem.matched_transaction_id], lazy="raise")
   user: Mapped[User] = relationship("User", foreign_keys=lambda: [InvoiceInboxItem.user_id], lazy="raise")
+  whatsapp_message: Mapped[WhatsappMessage | None] = relationship("WhatsappMessage", foreign_keys=lambda: [InvoiceInboxItem.whatsapp_message_id], lazy="raise")
 
 
 class MileageTrip(CompanyScoped, Model):

@@ -48,6 +48,16 @@ from .bookkeeping import (
   VoucherGapExplanation,
   VoucherSequence,
 )
+from .channels import (
+  EmailChangeRequest,
+  MailConnection,
+  NotificationLog,
+  NotificationSetting,
+  WhatsappLinkCode,
+  WhatsappMessage,
+  WhatsappPhoneLink,
+  WhatsappSenderRateCounter,
+)
 from .closing import (
   AnnualReportProfile,
   AnnualReportValidationRun,
@@ -109,6 +119,7 @@ from .invoicing import (
   SalesOrderItem,
 )
 from .ledger import Account, AccountDimensionRule, CostCenter, Dimension, DimensionRetagLog, DimensionValue, Project
+from .mcp import ConnectorConnection, ConnectorKey, ConnectorPeppolSubmission, ConnectorUpstreamCounter, ConnectorUsageEvent, McpTask, OAuthFlow
 from .onboarding import SandboxSeedAttempt
 from .parties import (
   Article,
@@ -197,6 +208,17 @@ from .tenancy import (
   TeamMember,
 )
 from .user import User
+from .webshops import (
+  ShopifyConnection,
+  StripeConnection,
+  StripePaymentEvent,
+  StripePayout,
+  StripeWebhookEvent,
+  WebshopOrder,
+  WebshopStoreSetting,
+  WoocommerceConnection,
+  ZettleConnection,
+)
 
 __all__ = [
   "Account",
@@ -272,6 +294,11 @@ __all__ = [
   "CompanySettings",
   "CompanySkill",
   "CompanySubscription",
+  "ConnectorConnection",
+  "ConnectorKey",
+  "ConnectorPeppolSubmission",
+  "ConnectorUpstreamCounter",
+  "ConnectorUsageEvent",
   "CostCenter",
   "CounterpartyAlias",
   "CounterpartyDirectory",
@@ -289,6 +316,7 @@ __all__ = [
   "DocumentJob",
   "DocumentLink",
   "DocumentPage",
+  "EmailChangeRequest",
   "Employee",
   "EmployeeBenefit",
   "EmployeeOpeningBalance",
@@ -320,7 +348,9 @@ __all__ = [
   "JournalEntryRattelseLog",
   "KnowledgeDocument",
   "KontantmetodCutoffEntry",
+  "MailConnection",
   "MappingRule",
+  "McpTask",
   "MeteredEvent",
   "MigrationJob",
   "MigrationJobChunk",
@@ -328,7 +358,10 @@ __all__ = [
   "MileageTrip",
   "Model",
   "NoticeDismissal",
+  "NotificationLog",
+  "NotificationSetting",
   "OAuthClientRegistration",
+  "OAuthFlow",
   "OAuthUsedCode",
   "Operation",
   "Party",
@@ -373,6 +406,7 @@ __all__ = [
   "SalesOrderItem",
   "SandboxSeedAttempt",
   "ShiftPremiumRule",
+  "ShopifyConnection",
   "SieAccountMapping",
   "SieDuplicateRepairItem",
   "SieImport",
@@ -384,6 +418,10 @@ __all__ = [
   "SkatteverketApiAuditLog",
   "SkatteverketCompanyConnection",
   "SkatteverketToken",
+  "StripeConnection",
+  "StripePaymentEvent",
+  "StripePayout",
+  "StripeWebhookEvent",
   "Supplier",
   "SupplierInvoice",
   "SupplierInvoiceItem",
@@ -405,5 +443,13 @@ __all__ = [
   "VoucherSequence",
   "Webhook",
   "WebhookDelivery",
+  "WebshopOrder",
+  "WebshopStoreSetting",
   "WhatsappConversation",
+  "WhatsappLinkCode",
+  "WhatsappMessage",
+  "WhatsappPhoneLink",
+  "WhatsappSenderRateCounter",
+  "WoocommerceConnection",
+  "ZettleConnection",
 ]

@@ -72,11 +72,11 @@ table:company_sending_domains,table,company_sending_domains,tenancy,sqlalchemy_m
 table:company_settings,table,company_settings,tenancy,sqlalchemy_model,129 cols,done,"services/api/src/api/models/tenancy.py, checked by test_models.py"
 table:company_skills,table,company_skills,tenancy,sqlalchemy_model,22 cols,done,"services/api/src/api/models/tenancy.py, checked by test_models.py"
 table:company_subscriptions,table,company_subscriptions,billing,sqlalchemy_model,9 cols,done,"services/api/src/api/models/billing.py, checked by test_models.py"
-table:connector_connections,table,connector_connections,mcp,sqlalchemy_model,14 cols,todo,
-table:connector_keys,table,connector_keys,mcp,sqlalchemy_model,23 cols,todo,
-table:connector_peppol_submissions,table,connector_peppol_submissions,mcp,sqlalchemy_model,7 cols,todo,
-table:connector_upstream_counters,table,connector_upstream_counters,mcp,sqlalchemy_model,5 cols,todo,
-table:connector_usage_events,table,connector_usage_events,mcp,sqlalchemy_model,7 cols,todo,
+table:connector_connections,table,connector_connections,mcp,sqlalchemy_model,14 cols,done,"services/api/src/api/models/mcp.py, checked by test_models.py"
+table:connector_keys,table,connector_keys,mcp,sqlalchemy_model,23 cols,done,"services/api/src/api/models/mcp.py, checked by test_models.py"
+table:connector_peppol_submissions,table,connector_peppol_submissions,mcp,sqlalchemy_model,7 cols,done,"services/api/src/api/models/mcp.py, checked by test_models.py"
+table:connector_upstream_counters,table,connector_upstream_counters,mcp,sqlalchemy_model,5 cols,done,"services/api/src/api/models/mcp.py, checked by test_models.py"
+table:connector_usage_events,table,connector_usage_events,mcp,sqlalchemy_model,7 cols,done,"services/api/src/api/models/mcp.py, checked by test_models.py"
 table:cost_centers,table,cost_centers,ledger,sqlalchemy_model,8 cols,done,"services/api/src/api/models/ledger.py, checked by test_models.py"
 table:counterparty_aliases,table,counterparty_aliases,parties,sqlalchemy_model,21 cols,done,"services/api/src/api/models/parties.py, checked by test_models.py"
 table:counterparty_directory,table,counterparty_directory,parties,sqlalchemy_model,13 cols,done,"services/api/src/api/models/parties.py, checked by test_models.py"
@@ -94,7 +94,7 @@ table:document_integrity_checks,table,document_integrity_checks,documents,sqlalc
 table:document_jobs,table,document_jobs,documents,sqlalchemy_model,14 cols,done,"services/api/src/api/models/documents.py, checked by test_models.py"
 table:document_links,table,document_links,documents,sqlalchemy_model,17 cols,done,"services/api/src/api/models/documents.py, checked by test_models.py"
 table:document_pages,table,document_pages,documents,sqlalchemy_model,12 cols,done,"services/api/src/api/models/documents.py, checked by test_models.py"
-table:email_change_requests,table,email_change_requests,channels,sqlalchemy_model,3 cols,todo,
+table:email_change_requests,table,email_change_requests,channels,sqlalchemy_model,3 cols,done,"services/api/src/api/models/channels.py, checked by test_models.py"
 table:employee_benefits,table,employee_benefits,salary,sqlalchemy_model,13 cols,done,"services/api/src/api/models/salary.py, checked by test_models.py"
 table:employee_opening_balances,table,employee_opening_balances,import_export,sqlalchemy_model,22 cols,done,"services/api/src/api/models/import_export.py, checked by test_models.py"
 table:employee_recurring_lines,table,employee_recurring_lines,invoicing,sqlalchemy_model,14 cols,done,"services/api/src/api/models/invoicing.py, checked by test_models.py"
@@ -126,19 +126,19 @@ table:journal_entry_no_doc_required,table,journal_entry_no_doc_required,bookkeep
 table:journal_entry_rattelse_log,table,journal_entry_rattelse_log,bookkeeping,sqlalchemy_model,15 cols,done,"services/api/src/api/models/bookkeeping.py, checked by test_models.py"
 table:knowledge_documents,table,knowledge_documents,documents,sqlalchemy_model,9 cols,done,"services/api/src/api/models/documents.py, checked by test_models.py"
 table:kontantmetod_cutoff_entries,table,kontantmetod_cutoff_entries,platform,sqlalchemy_model,6 cols,done,"services/api/src/api/models/platform.py, checked by test_models.py"
-table:mail_connections,table,mail_connections,channels,sqlalchemy_model,18 cols,todo,
+table:mail_connections,table,mail_connections,channels,sqlalchemy_model,18 cols,done,"services/api/src/api/models/channels.py, checked by test_models.py"
 table:mapping_rules,table,mapping_rules,bookkeeping,sqlalchemy_model,28 cols,done,"services/api/src/api/models/bookkeeping.py, checked by test_models.py"
-table:mcp_tasks,table,mcp_tasks,mcp,sqlalchemy_model,14 cols,todo,
+table:mcp_tasks,table,mcp_tasks,mcp,sqlalchemy_model,14 cols,done,"services/api/src/api/models/mcp.py, checked by test_models.py"
 table:metered_events,table,metered_events,platform,sqlalchemy_model,7 cols,done,"services/api/src/api/models/platform.py, checked by test_models.py"
 table:migration_job_chunks,table,migration_job_chunks,import_export,sqlalchemy_model,15 cols,done,"services/api/src/api/models/import_export.py, checked by test_models.py"
 table:migration_jobs,table,migration_jobs,import_export,sqlalchemy_model,20 cols,done,"services/api/src/api/models/import_export.py, checked by test_models.py"
 table:migration_source_records,table,migration_source_records,import_export,sqlalchemy_model,11 cols,done,"services/api/src/api/models/import_export.py, checked by test_models.py"
 table:mileage_trips,table,mileage_trips,purchasing,sqlalchemy_model,22 cols,done,"services/api/src/api/models/purchasing.py, checked by test_models.py"
 table:notice_dismissals,table,notice_dismissals,agent,sqlalchemy_model,4 cols,done,"services/api/src/api/models/agent.py, checked by test_models.py"
-table:notification_log,table,notification_log,channels,sqlalchemy_model,8 cols,todo,
-table:notification_settings,table,notification_settings,channels,sqlalchemy_model,17 cols,todo,
+table:notification_log,table,notification_log,channels,sqlalchemy_model,8 cols,done,"services/api/src/api/models/channels.py, checked by test_models.py"
+table:notification_settings,table,notification_settings,channels,sqlalchemy_model,17 cols,done,"services/api/src/api/models/channels.py, checked by test_models.py"
 table:oauth_client_registrations,table,oauth_client_registrations,tenancy,sqlalchemy_model,7 cols,done,"services/api/src/api/models/tenancy.py, checked by test_models.py"
-table:oauth_flows,table,oauth_flows,mcp,sqlalchemy_model,16 cols,todo,
+table:oauth_flows,table,oauth_flows,mcp,sqlalchemy_model,16 cols,done,"services/api/src/api/models/mcp.py, checked by test_models.py"
 table:oauth_used_codes,table,oauth_used_codes,auth,sqlalchemy_model,2 cols,done,"services/api/src/api/models/auth.py, checked by test_models.py"
 table:operations,table,operations,platform,sqlalchemy_model,13 cols,done,"services/api/src/api/models/platform.py, checked by test_models.py"
 table:parties,table,parties,parties,sqlalchemy_model,16 cols,done,"services/api/src/api/models/parties.py, checked by test_models.py"
@@ -183,7 +183,7 @@ table:sales_order_items,table,sales_order_items,invoicing,sqlalchemy_model,19 co
 table:sales_orders,table,sales_orders,invoicing,sqlalchemy_model,25 cols,done,"services/api/src/api/models/invoicing.py, checked by test_models.py"
 table:sandbox_seed_attempts,table,sandbox_seed_attempts,onboarding,sqlalchemy_model,7 cols,done,"services/api/src/api/models/onboarding.py, checked by test_models.py"
 table:shift_premium_rules,table,shift_premium_rules,platform,sqlalchemy_model,15 cols,done,"services/api/src/api/models/platform.py, checked by test_models.py"
-table:shopify_connections,table,shopify_connections,webshops,sqlalchemy_model,16 cols,todo,
+table:shopify_connections,table,shopify_connections,webshops,sqlalchemy_model,16 cols,done,"services/api/src/api/models/webshops.py, checked by test_models.py"
 table:sie_account_mappings,table,sie_account_mappings,import_export,sqlalchemy_model,10 cols,done,"services/api/src/api/models/import_export.py, checked by test_models.py"
 table:sie_duplicate_repair_items,table,sie_duplicate_repair_items,import_export,sqlalchemy_model,14 cols,done,"services/api/src/api/models/import_export.py, checked by test_models.py"
 table:sie_import_chunks,table,sie_import_chunks,import_export,sqlalchemy_model,13 cols,done,"services/api/src/api/models/import_export.py, checked by test_models.py"
@@ -195,10 +195,10 @@ table:skattekonto_transactions,table,skattekonto_transactions,tax,sqlalchemy_mod
 table:skatteverket_api_audit_log,table,skatteverket_api_audit_log,skatteverket,sqlalchemy_model,13 cols,done,"services/api/src/api/models/skatteverket.py, checked by test_models.py"
 table:skatteverket_company_connections,table,skatteverket_company_connections,skatteverket,sqlalchemy_model,16 cols,done,"services/api/src/api/models/skatteverket.py, checked by test_models.py"
 table:skatteverket_tokens,table,skatteverket_tokens,skatteverket,sqlalchemy_model,13 cols,done,"services/api/src/api/models/skatteverket.py, checked by test_models.py"
-table:stripe_connections,table,stripe_connections,webshops,sqlalchemy_model,17 cols,todo,
-table:stripe_payment_events,table,stripe_payment_events,webshops,sqlalchemy_model,16 cols,todo,
-table:stripe_payouts,table,stripe_payouts,webshops,sqlalchemy_model,16 cols,todo,
-table:stripe_webhook_events,table,stripe_webhook_events,webshops,sqlalchemy_model,3 cols,todo,
+table:stripe_connections,table,stripe_connections,webshops,sqlalchemy_model,17 cols,done,"services/api/src/api/models/webshops.py, checked by test_models.py"
+table:stripe_payment_events,table,stripe_payment_events,webshops,sqlalchemy_model,16 cols,done,"services/api/src/api/models/webshops.py, checked by test_models.py"
+table:stripe_payouts,table,stripe_payouts,webshops,sqlalchemy_model,16 cols,done,"services/api/src/api/models/webshops.py, checked by test_models.py"
+table:stripe_webhook_events,table,stripe_webhook_events,webshops,sqlalchemy_model,3 cols,done,"services/api/src/api/models/webshops.py, checked by test_models.py"
 table:supplier_invoice_items,table,supplier_invoice_items,purchasing,sqlalchemy_model,19 cols,done,"services/api/src/api/models/purchasing.py, checked by test_models.py"
 table:supplier_invoice_payments,table,supplier_invoice_payments,purchasing,sqlalchemy_model,14 cols,done,"services/api/src/api/models/purchasing.py, checked by test_models.py"
 table:supplier_invoices,table,supplier_invoices,purchasing,sqlalchemy_model,41 cols,done,"services/api/src/api/models/purchasing.py, checked by test_models.py"
@@ -219,15 +219,15 @@ table:voucher_gap_explanations,table,voucher_gap_explanations,bookkeeping,sqlalc
 table:voucher_sequences,table,voucher_sequences,bookkeeping,sqlalchemy_model,8 cols,done,"services/api/src/api/models/bookkeeping.py, checked by test_models.py"
 table:webhook_deliveries,table,webhook_deliveries,events,sqlalchemy_model,18 cols,done,"services/api/src/api/models/events.py, checked by test_models.py"
 table:webhooks,table,webhooks,events,sqlalchemy_model,20 cols,done,"services/api/src/api/models/events.py, checked by test_models.py"
-table:webshop_orders,table,webshop_orders,webshops,sqlalchemy_model,41 cols,todo,
-table:webshop_store_settings,table,webshop_store_settings,webshops,sqlalchemy_model,8 cols,todo,
+table:webshop_orders,table,webshop_orders,webshops,sqlalchemy_model,41 cols,done,"services/api/src/api/models/webshops.py, checked by test_models.py"
+table:webshop_store_settings,table,webshop_store_settings,webshops,sqlalchemy_model,8 cols,done,"services/api/src/api/models/webshops.py, checked by test_models.py"
 table:whatsapp_conversations,table,whatsapp_conversations,agent,sqlalchemy_model,12 cols,done,"services/api/src/api/models/agent.py, checked by test_models.py"
-table:whatsapp_link_codes,table,whatsapp_link_codes,channels,sqlalchemy_model,7 cols,todo,
-table:whatsapp_messages,table,whatsapp_messages,channels,sqlalchemy_model,22 cols,todo,
-table:whatsapp_phone_links,table,whatsapp_phone_links,channels,sqlalchemy_model,14 cols,todo,
-table:whatsapp_sender_rate_counters,table,whatsapp_sender_rate_counters,channels,sqlalchemy_model,5 cols,todo,
-table:woocommerce_connections,table,woocommerce_connections,webshops,sqlalchemy_model,21 cols,todo,
-table:zettle_connections,table,zettle_connections,webshops,sqlalchemy_model,18 cols,todo,
+table:whatsapp_link_codes,table,whatsapp_link_codes,channels,sqlalchemy_model,7 cols,done,"services/api/src/api/models/channels.py, checked by test_models.py"
+table:whatsapp_messages,table,whatsapp_messages,channels,sqlalchemy_model,22 cols,done,"services/api/src/api/models/channels.py, checked by test_models.py"
+table:whatsapp_phone_links,table,whatsapp_phone_links,channels,sqlalchemy_model,14 cols,done,"services/api/src/api/models/channels.py, checked by test_models.py"
+table:whatsapp_sender_rate_counters,table,whatsapp_sender_rate_counters,channels,sqlalchemy_model,5 cols,done,"services/api/src/api/models/channels.py, checked by test_models.py"
+table:woocommerce_connections,table,woocommerce_connections,webshops,sqlalchemy_model,21 cols,done,"services/api/src/api/models/webshops.py, checked by test_models.py"
+table:zettle_connections,table,zettle_connections,webshops,sqlalchemy_model,18 cols,done,"services/api/src/api/models/webshops.py, checked by test_models.py"
 function:account_reconciliation_attachments_freeze,function,account_reconciliation_attachments_freeze,documents,sql_integrity,plpgsql secdef=f auth=f len=1282 triggers=account_reconciliation_attachments.trg_account_reconciliation_attachments_freeze,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 function:account_reconciliation_attachments_no_delete,function,account_reconciliation_attachments_no_delete,documents,sql_integrity,plpgsql secdef=f auth=f len=607 triggers=account_reconciliation_attachments.trg_account_reconciliation_attachments_no_delete,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 function:acknowledge_sie_opening_balance_review,function,acknowledge_sie_opening_balance_review,import_export,python_service,plpgsql secdef=t auth=f len=2048 triggers=,todo,

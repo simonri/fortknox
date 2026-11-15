@@ -52,6 +52,7 @@ CLASS_NAMES = {
   "journal_entry_no_doc_required": "JournalEntryNoDocRequired",
   "journal_entry_rattelse_log": "JournalEntryRattelseLog",
   "oauth_client_registrations": "OAuthClientRegistration",
+  "oauth_flows": "OAuthFlow",
   "oauth_used_codes": "OAuthUsedCode",
 }
 
@@ -87,6 +88,7 @@ COLLECTIONS = {
   ("agreements", "obligations"): ("agreement_obligations", "agreement_id"),
   ("annual_report_versions", "validation_runs"): ("annual_report_validation_runs", "version_id"),
   ("peppol_deliveries", "events"): ("peppol_delivery_events", "delivery_id"),
+  ("whatsapp_conversations", "messages"): ("whatsapp_messages", "conversation_id"),
 }
 
 # (table, FK column) -> many-to-one attribute, where the derived name reads badly (event_type -> event_type_type).
@@ -120,6 +122,9 @@ CYCLE_BREAKERS = {
   # deferred one: the transaction's to its receipt, and the supplier invoice's to its paying transaction.
   "fk_transactions_receipt",
   "supplier_invoices_transaction_id_fkey",
+  # An inbound WhatsApp message is stored before the inbox item filed from it (which points at the message); the
+  # message is then linked to its item, so the message side is the deferred one.
+  "whatsapp_messages_inbox_item_id_fkey",
 }
 
 ON_ACTION = {"a": None, "r": "RESTRICT", "c": "CASCADE", "n": "SET NULL", "d": "SET DEFAULT"}
@@ -737,6 +742,14 @@ MODULE_DOCS = {
   "import_export": "SIE imports, chunks, account mappings and duplicate repairs, bank file imports, provider migrations and register imports (import_export).",
   "tax": "Deadlines, calendar feeds and the skattekonto with its file imports, rules and transactions (tax).",
   "integrations_core": "Extension toggles and their per-company data (integrations_core).",
+  "agent": "Agents, their conversations, messages, memory and atom registry, pending operations and WhatsApp conversations (agent).",
+  "auth": "Profiles and preferences, API keys, BankID identities and sessions, chat sessions and used OAuth codes (auth).",
+  "closing": "Annual report profiles, versions, validation runs and submissions, and the bokslut checklist (closing).",
+  "arkiv": "Agreements and their obligations, findings, graph snapshots and usage (arkiv).",
+  "peppol": "Peppol access, registrations, deliveries with their events and evidence, and alerts (peppol).",
+  "webshops": "Shopify, WooCommerce, Zettle and Stripe connections, Stripe payouts and events, and webshop orders (webshops).",
+  "channels": "Mail connections, notifications and their settings, email change requests and the WhatsApp phone links and messages (channels).",
+  "mcp": "Connector keys, connections, usage and upstream counters, Peppol submissions, MCP tasks and OAuth flows (mcp).",
 }
 
 
