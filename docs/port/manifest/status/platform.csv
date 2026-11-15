@@ -318,7 +318,6 @@ db_objects,function:journal_entry_rattelse_log_immutable,done,"0001_baseline (al
 db_objects,function:jwt_caller_is_end_user,todo,kept in 0001_baseline for now (called by enforce_company_writer_role); disposition python_or_sql_review still to settle in 0.3c
 db_objects,function:lock_bank_provider_session,todo,kept in 0001_baseline for now (called by guard_bank_provider_session_claim); disposition python_or_sql_review still to settle in 0.3c
 db_objects,function:lock_cash_account_company,todo,kept in 0001_baseline for now (called by guard_bank_configuration_writer); disposition python_or_sql_review still to settle in 0.3c
-db_objects,function:lock_cash_account_company,todo,kept in 0001_baseline for now (called by guard_bank_configuration_writer); disposition python_or_sql_review still to settle in 0.3c
 db_objects,function:lock_cash_history_for_journal_line,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:observe_cash_account_company,todo,kept in 0001_baseline for now (called by guard_bank_booking_context); disposition python_or_sql_review still to settle in 0.3c
 db_objects,function:oid_dist,replaced,"btree_gist extension member, created by CREATE EXTENSION btree_gist"

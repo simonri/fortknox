@@ -20,9 +20,18 @@ triggers whose function is kept. Policies and RLS go. Supabase auth references a
 session context (REWRITES, PATCHES). The build fails if a kept object still mentions auth.*, request.jwt.* or
 gnubok.actor_*.
 
-Until 0.3 lands, the baseline is regenerated whenever a disposition changes (task 0.3c). Once revision
-0001_baseline is on master it is frozen: later changes are new revisions, made by editing the live entity
-files and running `alembic revision --autogenerate`.
+Revision 0001_baseline holds what the inventory's own dispositions keep. Task 0.3c settles each
+python_or_sql_review function with a `disposition=<d> <reason>` note in manifest/status/platform.csv (d is
+sql_integrity, sql_keep, python_service, python_event_handler or drop). The functions it keeps in SQL, with
+their callees and triggers, go in revision 0003_reviewed_functions
+(services/api/migrations/baseline/0003_reviewed_functions.sql), so 0001 does not change. Triggers of functions
+decided python_* or drop are documented removals for schema_diff.py; triggers still undecided are listed in
+schema_diff_pending.txt. platform.csv is merged, not overwritten: decided rows and rows of other manifest tables
+are kept as written.
+
+Until 0.3 lands, 0003 is regenerated whenever a decision changes. Once the revisions are on master they are
+frozen: later changes are new revisions, made by editing the live entity files and running
+`alembic revision --autogenerate`.
 """
 
 from __future__ import annotations
@@ -47,6 +56,9 @@ BASELINE_DIR = API / "migrations" / "baseline"
 LIVE_DIR = API / "src" / "api" / "models" / "sql"
 
 KEPT_DISPOSITIONS = {"sql_integrity", "sql_keep"}
+DECISIONS = KEPT_DISPOSITIONS | {"python_service", "python_event_handler", "drop"}
+DECIDED = re.compile(r"disposition=([a-z_]+)\b")
+REVIEW_REVISION = "0003_reviewed_functions"
 MARKER = "-- fortknox:"
 
 # The session context that replaces Supabase's JWT (PLAN 4.1 step 3). Each setting is unset or '' outside a
@@ -241,45 +253,87 @@ def statement(kind: str, name: str, sql: str) -> str:
 class Analysis:
   blocks: list[dict]
   rows: list[dict]
-  disposition: dict[str, str]
-  keep: set[str]
+  disposition: dict[str, str]  # effective: a 0.3c decision wins over the inventory's classification
+  decided: dict[str, str]  # 0.3c decisions from platform.csv
+  keep: set[str]  # every function kept in SQL (0001 and 0003)
+  base_keep: set[str]  # the functions of 0001_baseline
   reason: dict[str, str]
   trigger_fn: dict[str, str]
-  kept_triggers: set[str]
+  kept_triggers: set[str]  # every trigger kept (0001 and 0003)
+  base_triggers: set[str]  # the triggers of 0001_baseline
+  removed_triggers: set[str]  # triggers whose function was decided python_* or drop
+
+
+def read_status() -> list[dict]:
+  if not STATUS_CSV.exists():
+    return []
+  with STATUS_CSV.open() as f:
+    return list(csv.DictReader(f))
+
+
+def decisions(status: list[dict]) -> dict[str, str]:
+  """The 0.3c decisions: function name -> disposition, from `disposition=<d>` notes in platform.csv."""
+  out: dict[str, str] = {}
+  for r in status:
+    m = DECIDED.match(r.get("notes") or "")
+    if r["table"] == "db_objects" and r["key"].startswith("function:") and m:
+      if m.group(1) not in DECISIONS:
+        raise SystemExit(f"{r['key']}: unknown disposition {m.group(1)!r}")
+      out[r["key"].removeprefix("function:")] = m.group(1)
+  return out
 
 
 def analyse() -> Analysis:
   """Which functions and triggers the baseline keeps, and why each function beyond the kept dispositions is in."""
   blocks = parse_dump(SCHEMA_SQL.read_text())
   rows = list(csv.DictReader(DB_OBJECTS.open()))
-  disposition = {r["name"]: r["disposition"] for r in rows if r["type"] == "function"}
+  decided = decisions(read_status())
+  listed = {r["name"]: r["disposition"] for r in rows if r["type"] == "function"}
+  # inventory.py writes a decision into the disposition column; 0001 is built as if it were still undecided.
+  original = {n: ("python_or_sql_review" if n in decided else d) for n, d in listed.items()}
+  disposition = {n: decided.get(n, d) for n, d in listed.items()}
+  for n, d in decided.items():
+    if n in listed and listed[n] not in ("python_or_sql_review", d):
+      raise SystemExit(f"function:{n}: decided {d} but db_objects.csv says {listed[n]}, not python_or_sql_review")
 
   functions: dict[str, list[dict]] = defaultdict(list)
   for b in blocks:
     if b["type"] == "FUNCTION":
       functions[fn_name(b)].append(b)
   known = set(functions)
-
-  keep = {n for n in known if disposition.get(n) in KEPT_DISPOSITIONS}
   reason: dict[str, str] = {}
+
+  def close(keep: set[str]) -> set[str]:
+    todo = sorted(keep)
+    while todo:
+      f = todo.pop(0)
+      for b in functions[f]:
+        for g in sorted(calls(b["sql"].split(" AS $", 1)[-1], known) - keep - {f}):
+          keep.add(g)
+          reason[g] = f"called by {f}"
+          todo.append(g)
+    return keep
+
+  base_keep = {n for n in known if original.get(n) in KEPT_DISPOSITIONS}
   for b in blocks:
     if b["type"] in STRUCTURAL:
-      for f in sorted(calls(b["sql"], known) - keep):
-        keep.add(f)
+      for f in sorted(calls(b["sql"], known) - base_keep):
+        base_keep.add(f)
         reason[f] = f"used by {b['type'].lower()} {b['name']}"
-  todo = sorted(keep)
-  while todo:
-    f = todo.pop(0)
-    for b in functions[f]:
-      for g in sorted(calls(b["sql"].split(" AS $", 1)[-1], known) - keep - {f}):
-        keep.add(g)
-        reason[g] = f"called by {f}"
-        todo.append(g)
+  base_keep = close(base_keep)
+  keep = close(set(base_keep) | {n for n in known if disposition.get(n) in KEPT_DISPOSITIONS})
+
+  for n in sorted(keep):
+    if decided.get(n, "sql_integrity") not in KEPT_DISPOSITIONS:
+      raise SystemExit(f"function:{n}: decided {decided[n]}, but kept SQL needs it ({reason.get(n)})")
 
   trigger_fn = {b["name"]: TRIGGER_FN.search(b["sql"]).group(1) for b in blocks if b["type"] == "TRIGGER"}
   kept_triggers = {t for t, f in trigger_fn.items() if f in keep}
+  base_triggers = {t for t, f in trigger_fn.items() if f in base_keep}
+  removed_triggers = {t for t, f in trigger_fn.items() if f in decided and f not in keep}
 
-  return Analysis(blocks, rows, disposition, keep, reason, trigger_fn, kept_triggers)
+  return Analysis(blocks, rows, disposition, decided, keep, base_keep, reason, trigger_fn, kept_triggers,
+                  base_triggers, removed_triggers)
 
 
 def main() -> None:
@@ -288,10 +342,11 @@ def main() -> None:
   args = parser.parse_args()
 
   a = analyse()
-  blocks, rows, keep, reason = a.blocks, a.rows, a.keep, a.reason
-  trigger_fn, kept_triggers = a.trigger_fn, a.kept_triggers
+  blocks, keep, base_keep = a.blocks, a.keep, a.base_keep
+  trigger_fn, kept_triggers, base_triggers = a.trigger_fn, a.kept_triggers, a.base_triggers
 
   baseline: list[str] = [statement("sql", "prelude", s) for s in PRELUDE]
+  reviewed: list[str] = []
   baseline += [statement("function", re.search(r"app\.(\w+)", s).group(1), s) for s in APP_FUNCTIONS]
   live_functions: dict[str, list[str]] = defaultdict(list)
   live_triggers: dict[str, list[str]] = defaultdict(list)
@@ -306,20 +361,21 @@ def main() -> None:
       if fn_name(b) not in keep:
         continue
       sql = rewrite(sql, fn_name(b))
-      baseline.append(statement("function", fn_name(b), sql))
+      (baseline if fn_name(b) in base_keep else reviewed).append(statement("function", fn_name(b), sql))
       live_functions["public." + fn_name(b)].append(sql)
     elif kind == "TRIGGER":
       if name not in kept_triggers:
         continue
       sql = rewrite(sql, name)
-      baseline.append(statement("trigger", name.replace(" ", "."), sql))
+      (baseline if name in base_triggers else reviewed).append(statement("trigger", name.replace(" ", "."), sql))
       live_triggers[name.split(" ")[0]].append(sql)
     elif kind == "COMMENT":
       if name.startswith("FUNCTION ") and name.split(" ", 1)[1].split("(")[0] not in keep:
         continue
       if name.startswith("SCHEMA "):
         continue
-      baseline.append(statement("sql", name.replace(" ", "_"), rewrite(sql, name)))
+      in_review = name.startswith("FUNCTION ") and name.split(" ", 1)[1].split("(")[0] not in base_keep
+      (reviewed if in_review else baseline).append(statement("sql", name.replace(" ", "_"), rewrite(sql, name)))
     elif kind in STRUCTURAL:
       baseline.append(statement("sql", name.replace(" ", "."), rewrite(sql, name)))
     else:
@@ -330,19 +386,20 @@ def main() -> None:
   outputs: dict[Path, str] = {
     BASELINE_DIR / "0001_baseline.sql": baseline_header("0001_baseline") + "\n".join(baseline),
     BASELINE_DIR / "0002_reference_data.sql": baseline_header("0002_reference_data") + "\n".join(seed),
+    BASELINE_DIR / f"{REVIEW_REVISION}.sql": baseline_header(REVIEW_REVISION) + "\n".join(reviewed),
   }
   for name, defs in live_functions.items():
     outputs[LIVE_DIR / "functions" / f"{name}.sql"] = "\n\n".join(d.strip().rstrip(";") + ";" for d in defs) + "\n"
   for table, defs in live_triggers.items():
     outputs[LIVE_DIR / "triggers" / f"{table}.sql"] = "\n\n".join(d.strip().rstrip(";") + ";" for d in defs) + "\n"
 
-  omitted = sorted(t for t in trigger_fn if t not in kept_triggers)
+  omitted = sorted(t for t in trigger_fn if t not in kept_triggers and t not in a.removed_triggers)
   outputs[PENDING_TXT] = (
     "# Triggers left out of the baseline because their function is python_or_sql_review and nothing kept calls it.\n"
     "# Task 0.3c decides each; schema_diff.sh allows these to be missing until then. Generated by build_baseline.py.\n"
     + "".join(f"{t.replace(' ', '.')} {trigger_fn[t]}\n" for t in omitted)
   )
-  outputs[STATUS_CSV] = status_csv(rows, keep, reason, kept_triggers, trigger_fn, blocks)
+  outputs[STATUS_CSV] = status_csv(a)
 
   stale = []
   for path, content in outputs.items():
@@ -361,10 +418,13 @@ def main() -> None:
     sys.exit("out of date: " + ", ".join(str(p.relative_to(REPO)) for p in stale))
 
   extra = sorted(n for n in keep if a.disposition.get(n) not in KEPT_DISPOSITIONS)
-  print(f"functions kept: {len(keep)} ({len(extra)} beyond sql_integrity/sql_keep), triggers kept: "
-        f"{len(kept_triggers)}/{len(trigger_fn)}")
+  print(f"functions kept: {len(keep)} ({len(keep - base_keep)} in {REVIEW_REVISION}; {len(extra)} beyond "
+        f"sql_integrity/sql_keep), triggers kept: {len(kept_triggers)}/{len(trigger_fn)}, removed with their "
+        f"function: {len(a.removed_triggers)}, pending: {len(omitted)}")
   for f in extra:
-    print(f"  {f} [{a.disposition.get(f)}] {reason[f]}")
+    print(f"  {f} [{a.disposition.get(f)}] {a.reason[f]}")
+  undecided = sorted(n for n, d in a.disposition.items() if d == "python_or_sql_review")
+  print(f"python_or_sql_review functions still undecided: {len(undecided)}")
 
 
 def baseline_header(revision: str) -> str:
@@ -372,26 +432,49 @@ def baseline_header(revision: str) -> str:
           f"-- schema snapshot. Each statement follows a '{MARKER} <kind> <name>' line.\n\n")
 
 
-def status_csv(rows, keep, reason, kept_triggers, trigger_fn, blocks) -> str:
-  dump_functions = {b["name"].split("(")[0] for b in blocks if b["type"] == "FUNCTION"}
-  out = [("table", "key", "status", "notes")]
-  for r in rows:
+def status_csv(a: Analysis) -> str:
+  """platform.csv: the rows for functions and triggers this script owns, merged into the file as it stands.
+
+  A row with a `disposition=` note is kept as written, with its status set from the decision; rows of other
+  manifest tables (models, ...) are kept unchanged."""
+  existing = read_status()
+  by_key = {(r["table"], r["key"]): r for r in existing}
+  dump_functions = {b["name"].split("(")[0] for b in a.blocks if b["type"] == "FUNCTION"}
+  out: list[tuple[str, str, str, str]] = []
+  for r in a.rows:
+    key = r["key"]
     if r["type"] == "function":
       name = r["name"]
-      if name not in dump_functions:
-        out.append(("db_objects", r["key"], "replaced", "btree_gist extension member, created by CREATE EXTENSION btree_gist"))
-      elif name in keep and r["disposition"] in KEPT_DISPOSITIONS:
-        out.append(("db_objects", r["key"], "done", "0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"))
-      elif name in keep:
-        note = f"kept in 0001_baseline for now ({reason[name]}); disposition {r['disposition']} still to settle in 0.3c"
-        out.append(("db_objects", r["key"], "todo", note))
+      if name in a.decided:
+        d = a.decided[name]
+        status = "done" if d in KEPT_DISPOSITIONS else ("dropped" if d == "drop" else "todo")
+        out.append(("db_objects", key, status, by_key[("db_objects", key)]["notes"]))
+      elif name not in dump_functions:
+        out.append(("db_objects", key, "replaced", "btree_gist extension member, created by CREATE EXTENSION btree_gist"))
+      elif name in a.base_keep and a.disposition[name] in KEPT_DISPOSITIONS:
+        out.append(("db_objects", key, "done", "0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"))
+      elif name in a.keep:
+        where = "0001_baseline" if name in a.base_keep else REVIEW_REVISION
+        note = f"kept in {where} for now ({a.reason[name]}); disposition {r['disposition']} still to settle in 0.3c"
+        out.append(("db_objects", key, "todo", note))
     elif r["type"] == "trigger":
       table, trigger = r["name"].split(".", 1) if "." in r["name"] else (None, r["name"])
-      key = f"{table} {trigger}" if table else r["name"]
-      if key in kept_triggers:
-        out.append(("db_objects", r["key"], "done", f"0001_baseline (alembic_utils PGTrigger) -> {trigger_fn[key]}"))
-  lines = []
-  for row in out:
+      tkey = f"{table} {trigger}" if table else r["name"]
+      fn = a.trigger_fn.get(tkey)
+      if tkey in a.base_triggers:
+        out.append(("db_objects", key, "done", f"0001_baseline (alembic_utils PGTrigger) -> {fn}"))
+      elif tkey in a.kept_triggers:
+        out.append(("db_objects", key, "done", f"{REVIEW_REVISION} (alembic_utils PGTrigger) -> {fn}"))
+      elif tkey in a.removed_triggers:
+        d = a.decided[fn]
+        status = "dropped" if d == "drop" else "todo"
+        out.append(("db_objects", key, status, f"follows {fn} (disposition={d}): not in SQL, goes with the function"))
+  seen: set[tuple[str, str]] = set()
+  lines = [",".join(("table", "key", "status", "notes"))]
+  for row in out + [(r["table"], r["key"], r["status"], r["notes"]) for r in existing]:
+    if (row[0], row[1]) in seen:
+      continue
+    seen.add((row[0], row[1]))
     lines.append(",".join(csv_field(v) for v in row))
   return "\n".join(lines) + "\n"
 

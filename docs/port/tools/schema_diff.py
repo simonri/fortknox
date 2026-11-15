@@ -10,6 +10,7 @@ extensions. A difference is allowed only when it is a documented removal or addi
 
   - functions the baseline does not keep (ported to Python, pg_cron jobs, RLS helpers, undecided review rows),
     per docs/port/manifest/db_objects.csv as read by build_baseline.py;
+  - triggers whose function 0.3c decided python_service, python_event_handler or drop (they leave SQL with it);
   - triggers whose function is still python_or_sql_review (schema_diff_pending.txt, until task 0.3c);
   - the additions and rewrites in schema_diff.allow (users, the app schema, alembic_version).
 
@@ -140,6 +141,8 @@ def compare(ref_db: str, new_db: str) -> int:
   failures: list[str] = []
   removed_functions: dict[str, int] = {}
   pending_seen = 0
+  removed_triggers = {t.replace(" ", ".") for t in analysis.removed_triggers}
+  removed_trigger_seen = 0
 
   for line in sorted(ref - new):
     kind, rest = line.split(" ", 1)
@@ -149,6 +152,9 @@ def compare(ref_db: str, new_db: str) -> int:
         disposition = analysis.disposition.get(name, "?")
         removed_functions[disposition] = removed_functions.get(disposition, 0) + 1
         continue
+    if kind == "trigger" and rest.split(" ")[0].removeprefix("public.") in removed_triggers:
+      removed_trigger_seen += 1
+      continue
     if kind == "trigger" and rest.split(" ")[0].removeprefix("public.") in pending:
       pending_seen += 1
       continue
@@ -176,6 +182,7 @@ def compare(ref_db: str, new_db: str) -> int:
 
   print(f"compared {len(ref)} reference and {len(new)} Fortknox catalog lines")
   print("documented removals: " + ", ".join(f"{n} {d} functions" for d, n in sorted(removed_functions.items())))
+  print(f"triggers removed with their function (0.3c decisions): {removed_trigger_seen}")
   print(f"pending 0.3c: {pending_seen} triggers on undecided python_or_sql_review functions (schema_diff_pending.txt)")
   if failures:
     print(f"\n{len(failures)} undocumented differences (- only in Accounted, + only in Fortknox):")
