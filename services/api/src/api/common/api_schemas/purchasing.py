@@ -16,16 +16,18 @@ from api.common.api_schemas._shared import (
 )
 from api.common.api_schemas.enums import CurrencySchema, VatTreatmentSchema
 from api.common.api_schemas.invoices import OptionalIsoDateOrEmpty
-from api.common.zod import OMIT, RefineCtx, ZBool, ZCoerceInt, ZNumber, ZodModel, ZString, gt, gte, lte, max_len, min_len, refine, trim, zod_refine
+from api.common.zod import OMIT, RefineCtx, ZBool, ZCoerceInt, ZMoney, ZNumber, ZodModel, ZString, gt, gte, lte, max_len, min_len, refine, trim, zod_refine
 from api.dimensions.service import DimensionsBagSchema
-from api.money import js_round2
+from api.money import Number, js_round2, to_double
 from api.vat.service import default_vat_rate_for_treatment, treatment_deducts_input_vat
 
 
-def _line_total(amount: float | None, quantity: float | None, unit_price: float | None) -> float:
+def _line_total(amount: Number | None, quantity: float | None, unit_price: Number | None) -> float:
+  # Refinements see the doubles Zod compared (api.common.zod.ZMoney): this is the TS's double arithmetic, and the
+  # amounts become Decimal only in the parsed object.
   if amount is not None:
-    return amount
-  return (quantity if quantity is not None else 1) * (unit_price if unit_price is not None else 0)
+    return to_double(amount)
+  return (quantity if quantity is not None else 1) * (to_double(unit_price) if unit_price is not None else 0)
 
 
 def _round2(value: float) -> float:
@@ -35,11 +37,11 @@ def _round2(value: float) -> float:
 
 class CreateSupplierInvoiceItemSchema(ZodModel):
   description: Annotated[ZString, min_len(1, "Item description is required")]
-  amount: ZNumber = OMIT
+  amount: ZMoney = OMIT
   account_number: AccountNumber
   vat_rate: VatRateDecimal = OMIT
   # Manual VAT override, booked as is to 2641/2645.
-  vat_amount: Annotated[ZNumber, gte(0)] = OMIT
+  vat_amount: Annotated[ZMoney, gte(0)] = OMIT
   # Self-assessed rate for omvänd skattskyldighet (ML 6 kap 34 §).
   reverse_charge_rate: Annotated[ZNumber, refine(lambda r: r in (0.06, 0.12, 0.25), "reverse_charge_rate must be 0.06, 0.12, or 0.25")] = OMIT
   # Särskild löneskatt på pensionskostnader: a self-balancing 7533 D / 2514 K pair at 24.26 %.
@@ -47,7 +49,7 @@ class CreateSupplierInvoiceItemSchema(ZodModel):
   vat_code: ZString = OMIT
   quantity: ZNumber = OMIT
   unit: ZString = OMIT
-  unit_price: ZNumber = OMIT
+  unit_price: ZMoney = OMIT
   accrual_period_start: IsoDate | None = None
   accrual_period_end: IsoDate | None = None
   accrual_balance_account: PrepaidExpenseAccount | None = None
@@ -60,7 +62,7 @@ class CreateSupplierInvoiceItemSchema(ZodModel):
       line_total = _line_total(self.amount, self.quantity, self.unit_price)
       vat_rate = self.vat_rate if self.vat_rate is not None else 0.25
       # 1-öre tolerance covers POS rounding.
-      if not self.vat_amount <= _round2(line_total * vat_rate) + 0.01:
+      if not to_double(self.vat_amount) <= _round2(line_total * vat_rate) + 0.01:
         ctx.add("vat_amount cannot exceed line_total × vat_rate", ["vat_amount"])
     validate_accrual_period(self.accrual_period_start, self.accrual_period_end, ctx)
     if (self.accrual_period_start or self.accrual_period_end) and _line_total(self.amount, self.quantity, self.unit_price) <= 0:
@@ -109,7 +111,7 @@ class CreateSupplierInvoiceSchema(ZodModel):
         continue
       if item.vat_amount is None or item.vat_rate is not None:
         continue
-      if item.vat_amount > _round2(line_total * treatment_rate) + 0.01:
+      if to_double(item.vat_amount) > _round2(line_total * treatment_rate) + 0.01:
         from api.common.js_json import js_number
 
         ctx.add(f"vat_amount cannot exceed line_total × the vat_treatment rate ({js_number(treatment_rate)})", ["items", index, "vat_amount"])
@@ -139,11 +141,11 @@ class _SupplierPaymentLine(ZodModel):
 
 
 class MarkSupplierInvoicePaidSchema(ZodModel):
-  amount: Annotated[ZNumber, gt(0)] = OMIT
+  amount: Annotated[ZMoney, gt(0)] = OMIT
   payment_date: IsoDate = OMIT
-  exchange_rate_difference: ZNumber = OMIT
+  exchange_rate_difference: ZMoney = OMIT
   # #2955: the SEK that actually left the payment account, for a foreign-currency invoice.
-  amount_sek: Annotated[ZNumber, gt(0)] = OMIT
+  amount_sek: Annotated[ZMoney, gt(0)] = OMIT
   notes: ZString = OMIT
   force: ZBool = OMIT
   payment_account: AccountNumber = OMIT
@@ -182,7 +184,7 @@ class PreviewSupplierPaymentBatchSchema(ZodModel):
 
 class SupplierPaymentBatchItemInputSchema(ZodModel):
   supplier_invoice_id: Uuid
-  amount: Annotated[ZNumber, gt(0)] = OMIT
+  amount: Annotated[ZMoney, gt(0)] = OMIT
   payment_date: IsoDate = OMIT
 
 

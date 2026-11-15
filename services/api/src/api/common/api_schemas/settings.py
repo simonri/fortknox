@@ -22,6 +22,7 @@ from api.common.zod import (
   RefineCtx,
   ZBool,
   ZInt,
+  ZMoney,
   ZNumber,
   ZodModel,
   ZString,
@@ -245,9 +246,9 @@ class UpdateSettingsSchema(ZodModel):
   tax_contact_phone: Annotated[ZString, max_len(40)] | None = None
   tax_contact_email: Annotated[ZString, _or_empty(email_format().func)] | None = None
   fiscal_year_start_month: Annotated[ZInt, gte(1), lte(12)] = OMIT
-  preliminary_tax_monthly: ZNumber | None = None
+  preliminary_tax_monthly: ZMoney | None = None
   # Share capital per Bolagsverket (annual report aktiekapital note).
-  aktiekapital: Annotated[ZNumber, int_check("Aktiekapital anges i hela kronor"), gt(0, "Aktiekapital måste vara större än 0")] | None = None
+  aktiekapital: Annotated[ZMoney, int_check("Aktiekapital anges i hela kronor"), gt(0, "Aktiekapital måste vara större än 0")] | None = None
   antal_aktier: Annotated[ZNumber, int_check("Antal aktier måste vara ett heltal"), gt(0, "Antal aktier måste vara större än 0")] | None = None
   employer_registered: ZBool | None = None
   employer_seasonal: ZBool = OMIT
@@ -316,7 +317,7 @@ class UpdateSettingsSchema(ZodModel):
   reminder_text_overrides: ReminderTextOverridesSchema | None = None
   reminder_fee_enabled: ZBool = OMIT
   reminder_fee_amount: Annotated[
-    ZNumber,
+    ZMoney,
     gte(0, "Påminnelseavgift kan inte vara negativ"),
     lte(60, "Lagstadgad maxgräns för påminnelseavgift är 60 kr (Lag 1981:739)"),
   ] = OMIT

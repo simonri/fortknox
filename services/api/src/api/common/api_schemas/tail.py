@@ -23,6 +23,7 @@ from api.common.zod import (
   ZBool,
   ZCoerceInt,
   ZInt,
+  ZMoney,
   ZNumber,
   ZodModel,
   ZString,
@@ -78,8 +79,8 @@ class ByraBrandUpdateSchema(ZodModel):
 
 class _ExpenseClaimLine(ZodModel):
   account_number: AccountNumber
-  debit_amount: Annotated[ZNumber, gte(0)] = 0
-  credit_amount: Annotated[ZNumber, gte(0)] = 0
+  debit_amount: Annotated[ZMoney, gte(0)] = 0
+  credit_amount: Annotated[ZMoney, gte(0)] = 0
   line_description: Annotated[ZString, trim(), max_len(300)] | None = None
   dimensions: DimensionsBagSchema = OMIT
 
@@ -99,11 +100,11 @@ class CreateExpenseClaimSchema(ZodModel):
   description: Annotated[ZString, trim(), min_len(1), max_len(300)]
   expense_date: SaneIsoDate
   # Gross incl VAT, in `currency`.
-  amount: Annotated[ZNumber, gt(0)]
+  amount: Annotated[ZMoney, gt(0)]
   # Deductible VAT part of `amount`, in `currency`.
-  vat_amount: Annotated[ZNumber, gte(0)] = 0
+  vat_amount: Annotated[ZMoney, gte(0)] = 0
   currency: CurrencySchema = "SEK"
-  exchange_rate: Annotated[ZNumber, gt(0)] = OMIT
+  exchange_rate: Annotated[ZMoney, gt(0)] = OMIT
   expense_account: Annotated[AccountNumber, refine(lambda a: _RESULT_ACCOUNT.match(a) is not None, "Kostnadskontot måste vara ett resultatkonto (klass 4-8)")]
   employee_id: Uuid | None = None
   claimant_name: Annotated[ZString, trim(), max_len(200)] = OMIT
@@ -273,7 +274,7 @@ type _BankFileFormatId = Literal[
 class _BankFileRow(ZodModel):
   date: IsoDate
   description: Annotated[ZString, max_len(1000)]
-  amount: ZNumber
+  amount: ZMoney
   currency: Annotated[ZString, max_len(8)] | None = None
   # Passed through untouched: camt.053/Wise external_ids are derived from it.
   raw_line: Annotated[ZString, max_len(4000)] | None = None
@@ -289,7 +290,7 @@ class BankFileCheckDuplicatesSchema(ZodModel):
 class _SkattekontoRow(ZodModel):
   transaktionsdatum: IsoDate
   transaktionstext: Annotated[ZString, min_len(1), max_len(500)]
-  belopp: ZNumber
+  belopp: ZMoney
 
 
 class SkattekontoFileExecuteSchema(ZodModel):
@@ -299,7 +300,7 @@ class SkattekontoFileExecuteSchema(ZodModel):
   filename: Annotated[ZString, min_len(1), max_len(255)]
   file_hash: Annotated[ZString, regex(r"^[0-9a-f]{64}$")]
   variant: Literal["csv", "skv"]
-  closing_saldo: ZNumber | None = None
+  closing_saldo: ZMoney | None = None
 
 
 # ── Company migration reset, fiscal year reset, notices ──────────────────────────────────────────────────────
@@ -362,7 +363,7 @@ class SalesOrderItemSchema(ZodModel):
   description: Annotated[ZString, max_len(2000)]
   quantity: Annotated[ZNumber, gte(0)]
   unit: Annotated[ZString, max_len(32)]
-  unit_price: ZNumber
+  unit_price: ZMoney
   discount_percent: Annotated[ZNumber, gte(0), lte(100)] | None = None
   vat_rate: Annotated[ZNumber, gte(0), lte(100)] = OMIT
   article_id: Uuid | None = None

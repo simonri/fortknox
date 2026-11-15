@@ -14,6 +14,9 @@ What the TS clients and tests rely on, and pydantic does differently out of the 
   `\\d`/`\\w`/`\\b` but a Unicode `\\s`, and its `$` is the end of input. pydantic-core's Rust regex
   (`Field(pattern=...)`) is Unicode-aware and has no lookaround, so it is not used for ported patterns.
 - `zod_output` is what `.parse()` returns: absent optional keys are absent, defaults are present.
+- Money (`ZMoney`) is validated as the double Zod saw, and every check and refinement compares that double; the
+  parsed object holds it as a Decimal (`api.money.from_double`, the shortest round-trip digits), converted once
+  when the outermost parse finishes (`ZodModel._zod_money`), so services get Decimal amounts (PLAN Money).
 """
 
 import math
@@ -22,8 +25,9 @@ import types
 from collections.abc import Callable, Sequence
 from contextvars import ContextVar
 from dataclasses import dataclass, field
+from decimal import Decimal
 from functools import cache
-from typing import Annotated, Any, ClassVar, Literal, NoReturn, Union, get_args, get_origin
+from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Literal, NoReturn, Union, get_args, get_origin
 
 from pydantic import (
   AfterValidator,
@@ -42,6 +46,7 @@ from pydantic.fields import FieldInfo
 from pydantic_core import InitErrorDetails, PydanticCustomError
 
 from api.common.port_stub import PortStub
+from api.money import from_double
 
 type ZodCode = Literal[
   "invalid_type", "too_small", "too_big", "invalid_format", "invalid_value", "not_multiple_of", "unrecognized_keys", "invalid_union", "custom"
@@ -139,6 +144,20 @@ class ZodModel(BaseModel):
       _raise(type(self).__name__, errors)
     return self
 
+  # Declared last, so it wraps this class's field validation, refinements and _zod_object_checks (a subclass's own
+  # `mode="after"` transforms run outside it, on the converted object).
+  @model_validator(mode="wrap")
+  @classmethod
+  def _zod_money(cls, data: Any, handler: Callable[[Any], Any]) -> Any:
+    token = _DEPTH.set(_DEPTH.get() + 1)
+    try:
+      obj = handler(data)
+    finally:
+      _DEPTH.reset(token)
+    if _DEPTH.get() == 0:
+      _money_model(obj)
+    return obj
+
   @classmethod
   def _zod_partial(cls, data: dict[str, Any]) -> Any:
     """The object as Zod's refinements see it after a continuable field failure: each field's parsed value, the
@@ -152,6 +171,53 @@ class ZodModel(BaseModel):
         if value is not UNDEFINED:
           values[name] = value
     return cls.model_construct(_fields_set=set(values), **values)
+
+
+# How many ZodModel/parse validations enclose the current one: amounts become Decimal when the outermost ends, so
+# every refinement (an enclosing object's too) compares the doubles Zod compared.
+_DEPTH: ContextVar[int] = ContextVar("_ZOD_DEPTH", default=0)
+
+
+def is_money(tp: Any) -> bool:
+  """Whether `tp` (through Annotated, type aliases and an Optional) is a `ZMoney` scalar."""
+  if get_origin(tp) is Annotated:
+    base, *meta = get_args(tp)
+    return any(m is MONEY for m in meta) or is_money(base)
+  if hasattr(tp, "__value__"):
+    return is_money(tp.__value__)
+  origin = get_origin(tp)
+  if origin is not None and hasattr(origin, "__value__"):
+    return is_money(origin.__value__)
+  return any(is_money(member) for member in _union_members(tp))
+
+
+def _to_money(tp: Any, value: Any) -> Any:
+  """`value` (validated as `tp`) with its amounts as Decimal: models, arrays and records walked."""
+  if isinstance(value, BaseModel):
+    _money_model(value)
+    return value
+  if isinstance(value, bool) or value is None:
+    return value
+  if isinstance(value, int | float):
+    return from_double(float(value)) if is_money(tp) else value
+  if isinstance(value, list | dict):
+    base = _base(tp)
+    args = get_args(base)
+    if isinstance(value, list) and get_origin(base) in (list, tuple):
+      return [_to_money(args[0] if args else Any, item) for item in value]
+    if isinstance(value, dict) and get_origin(base) is dict:
+      return {k: _to_money(args[1] if len(args) == 2 else Any, v) for k, v in value.items()}
+  return value
+
+
+def _money_model(obj: Any) -> None:
+  if not isinstance(obj, BaseModel):
+    return
+  for name, info in type(obj).model_fields.items():
+    value = getattr(obj, name, None)
+    converted = _to_money(_field_type(info), value)
+    if converted is not value:
+      object.__setattr__(obj, name, converted)
 
 
 def zod_refine[F: Callable[..., Any]](fn: F) -> F:
@@ -644,6 +710,26 @@ type ZString = Annotated[str, Strict()]
 type ZCoerceNumber = Annotated[float, BeforeValidator(_coerce_number), Strict(), AfterValidator(_not_nan)]
 type ZCoerceInt = Annotated[float, BeforeValidator(_coerce_number), Strict(), AfterValidator(_not_nan), _check(_js_int), _check(_safe_int)]
 type ZNumber = Annotated[float, Strict(), AfterValidator(_finite)]
+
+
+class _Money:
+  """Metadata marking a number as an amount (`ZMoney`)."""
+
+  __slots__ = ()
+
+  def __repr__(self) -> str:
+    return "MONEY"
+
+
+MONEY = _Money()
+
+# An amount: z.number() while validating (its checks and the object's refinements see the double JS compared), a
+# Decimal in the parsed object. Statically it is the Decimal the caller reads; a refinement that does arithmetic on
+# it next to a double goes through `api.money.to_double`, which is the identity on the double it holds at that point.
+if TYPE_CHECKING:
+  type ZMoney = Decimal
+else:
+  type ZMoney = Annotated[float, Strict(), AfterValidator(_finite), MONEY]
 type ZInt = Annotated[int, BeforeValidator(_integral), Strict(), _check(_safe_int)]
 type ZBool = Annotated[bool, Strict()]
 
@@ -1298,11 +1384,15 @@ def parse(schema: Any, raw: Any) -> Any:
   try:
     if _is_model(schema):
       return schema.model_validate(raw)
+    depth = _DEPTH.set(_DEPTH.get() + 1)
     try:
-      return _adapter(schema).validate_python(raw)
+      value = _adapter(schema).validate_python(raw)
     except ValidationError as e:
       # A ZodModel continues its own fields' checks; a bare schema's chain is continued here.
       _raise("parse", _continue_checks(schema, e.errors(include_url=False), raw))
+    finally:
+      _DEPTH.reset(depth)
+    return _to_money(schema, value) if _DEPTH.get() == 0 else value
   except ValidationError as e:
     raise ZodValidationError(issues_of(e, schema), skipped) from e
   finally:
@@ -1347,7 +1437,10 @@ __all__ = [
   "ZCoerceInt",
   "ZCoerceNumber",
   "ZInt",
+  "MONEY",
+  "ZMoney",
   "ZNumber",
+  "is_money",
   "ZString",
   "ZodIssue",
   "ZodModel",

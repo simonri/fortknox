@@ -9,7 +9,25 @@ from pydantic import Field
 from api.common.api_schemas._shared import AccountNumber, IsoDate, TimeString, Uuid
 from api.common.invariants.zod import FiscalYearSchema
 from api.common.js_json import js_key_order, js_number, js_to_number
-from api.common.zod import OMIT, RefineCtx, ZBool, ZInt, ZNumber, ZodModel, ZString, gt, gte, int_check, js_trim, lte, max_len, min_len, regex, zod_refine
+from api.common.zod import (
+  OMIT,
+  RefineCtx,
+  ZBool,
+  ZInt,
+  ZMoney,
+  ZNumber,
+  ZodModel,
+  ZString,
+  gt,
+  gte,
+  int_check,
+  js_trim,
+  lte,
+  max_len,
+  min_len,
+  regex,
+  zod_refine,
+)
 from api.common.zod import email as email_format
 from api.dimensions.service import DimensionsBagSchema
 from api.salary.service import validate_employee_bank_account, validate_jamkning
@@ -115,6 +133,7 @@ type _SemestertillaggRate = Annotated[ZNumber, gte(0), lte(0.05)]
 # Kollektivavtal semesterlön rate as a fraction; null = statutory 12 %.
 type _VacationPayRate = Annotated[ZNumber, gte(0.12), lte(0.3)]
 type _NonNegative = Annotated[ZNumber, gte(0)]
+type _NonNegativeAmount = Annotated[ZMoney, gte(0)]
 
 
 class EmployeeSchemaBase(ZodModel):
@@ -131,8 +150,8 @@ class EmployeeSchemaBase(ZodModel):
   hours_per_week: _HoursPerWeek = 40
   workdays_per_week: _WorkdaysPerWeek = 5
   salary_type: SalaryTypeSchema = "monthly"
-  monthly_salary: _NonNegative = OMIT
-  hourly_rate: _NonNegative = OMIT
+  monthly_salary: _NonNegativeAmount = OMIT
+  hourly_rate: _NonNegativeAmount = OMIT
   tax_table_number: _TaxTable = OMIT
   tax_column: _TaxColumn = 1
   tax_municipality: Annotated[ZString, max_len(100)] = OMIT
@@ -199,8 +218,8 @@ class UpdateEmployeeSchema(ZodModel):
   hours_per_week: _HoursPerWeek = OMIT
   workdays_per_week: _WorkdaysPerWeek = OMIT
   salary_type: SalaryTypeSchema = OMIT
-  monthly_salary: _NonNegative | None = None
-  hourly_rate: _NonNegative | None = None
+  monthly_salary: _NonNegativeAmount | None = None
+  hourly_rate: _NonNegativeAmount | None = None
   tax_table_number: _TaxTable | None = None
   tax_column: _TaxColumn = OMIT
   tax_municipality: Annotated[ZString, max_len(100)] | None = None
@@ -260,9 +279,9 @@ BENEFIT_PERIOD_ORDER_MESSAGE = '"Gäller till" måste vara samma dag som eller e
 class CreateEmployeeBenefitSchema(ZodModel):
   benefit_type: EmployeeBenefitTypeSchema
   description: Annotated[ZString, min_len(1), max_len(200)]
-  monthly_value: _NonNegative = OMIT
+  monthly_value: _NonNegativeAmount = OMIT
   # Bike benefit: the annual market value; the server computes monthly_value = max(0, annual - 3000) / 12.
-  annual_market_value: _NonNegative = OMIT
+  annual_market_value: _NonNegativeAmount = OMIT
   valid_from: IsoDate
   valid_to: IsoDate = OMIT
   metadata: dict[ZString, Any] = OMIT
@@ -284,8 +303,8 @@ class CreateEmployeeBenefitSchema(ZodModel):
 
 class UpdateEmployeeBenefitSchema(ZodModel):
   description: Annotated[ZString, min_len(1), max_len(200)] = OMIT
-  monthly_value: _NonNegative = OMIT
-  annual_market_value: _NonNegative = OMIT
+  monthly_value: _NonNegativeAmount = OMIT
+  annual_market_value: _NonNegativeAmount = OMIT
   valid_from: IsoDate = OMIT
   valid_to: IsoDate | None = None
   metadata: dict[ZString, Any] = OMIT
@@ -310,7 +329,7 @@ RECURRING_LINE_PERIOD_ORDER_MESSAGE = '"Gäller till" måste vara samma dag som 
 class CreateEmployeeRecurringLineSchema(ZodModel):
   item_type: RecurringLineItemTypeSchema
   description: Annotated[ZString, min_len(1), max_len(200)]
-  amount: ZNumber
+  amount: ZMoney
   account_number: AccountNumber = OMIT
   valid_from: IsoDate
   valid_to: IsoDate = OMIT
@@ -333,7 +352,7 @@ class UpdateEmployeeRecurringLineSchema(ZodModel):
   """item_type is not patchable: changing kind means delete + recreate."""
 
   description: Annotated[ZString, min_len(1), max_len(200)] = OMIT
-  amount: ZNumber = OMIT
+  amount: ZMoney = OMIT
   account_number: AccountNumber | None = None
   valid_from: IsoDate = OMIT
   valid_to: IsoDate | None = None
@@ -385,8 +404,8 @@ class CreateSalaryLineItemSchema(ZodModel):
   item_type: _ManualSalaryLineItemType
   description: Annotated[ZString, min_len(1), max_len(500)]
   quantity: ZNumber = OMIT
-  unit_price: ZNumber = OMIT
-  amount: ZNumber
+  unit_price: ZMoney = OMIT
+  amount: ZMoney
   is_taxable: ZBool = True
   is_avgift_basis: ZBool = True
   is_vacation_basis: ZBool = True
@@ -406,8 +425,8 @@ class UpdateSalaryLineItemSchema(ZodModel):
   item_type: _ManualSalaryLineItemType = OMIT
   description: Annotated[ZString, min_len(1), max_len(500)] = OMIT
   quantity: ZNumber = OMIT
-  unit_price: ZNumber = OMIT
-  amount: ZNumber = OMIT
+  unit_price: ZMoney = OMIT
+  amount: ZMoney = OMIT
   is_taxable: ZBool = True
   is_avgift_basis: ZBool = True
   is_vacation_basis: ZBool = True
@@ -468,15 +487,15 @@ def _utf16_prefix(value: str, units: int) -> str:
 
 class _OpeningBalancesFields(ZodModel):
   cutover_date: IsoDate
-  ytd_gross: _NonNegative = 0
-  ytd_tax: _NonNegative = 0
+  ytd_gross: _NonNegativeAmount = 0
+  ytd_tax: _NonNegativeAmount = 0
   # Explicit null = the previous system could not export historical net pay ("Underlag saknas").
-  ytd_net: _NonNegative | None = 0
+  ytd_net: _NonNegativeAmount | None = 0
   vacation_paid_days_remaining: _Days40 = 0
   vacation_days_taken_this_year: _Days40 = 0
   vacation_saved_days_by_year: dict[FiscalYearSchema, _Days40] = Field(default_factory=_empty_dict)
-  opening_semester_liability: _NonNegative = 0
-  opening_semester_liability_avgifter: _NonNegative = 0
+  opening_semester_liability: _NonNegativeAmount = 0
+  opening_semester_liability_avgifter: _NonNegativeAmount = 0
   karens_periods_adjustment: Annotated[ZInt, gte(0), lte(10)] = 0
   # The day the vacation pools are struck per; omitted/null = the day before cutover_date.
   vacation_as_of_date: IsoDate | None = None
@@ -484,7 +503,7 @@ class _OpeningBalancesFields(ZodModel):
   vacation_advance_days_remaining: _Days40 = 0
   vacation_extra_paid_days_remaining: _Days40 = 0
   # Förskottsskuld in SEK (Semesterlagen 29 a §), report only.
-  opening_advance_vacation_debt: _NonNegative = 0
+  opening_advance_vacation_debt: _NonNegativeAmount = 0
 
   @zod_refine
   def _refine(self) -> Any:
@@ -592,7 +611,7 @@ class UnderlagImportPreviewSchema(ZodModel):
 
 # Upper bound on per-employee override values (10 MSEK catches an extra zero).
 SALARY_OVERRIDE_MAX = 10_000_000
-type _Override = Annotated[ZNumber, gte(0), lte(SALARY_OVERRIDE_MAX)]
+type _Override = Annotated[ZMoney, gte(0), lte(SALARY_OVERRIDE_MAX)]
 
 
 class SalaryEmployeeOverrideSchema(ZodModel):
@@ -602,7 +621,7 @@ class SalaryEmployeeOverrideSchema(ZodModel):
   # Per-run monthly salary while the run is a draft; 0 is an intentional nollkörning, no reason needed.
   monthly_salary: _Override = OMIT
   # Skatteavdrag in whole kronor (SFF 2011:1261 22 kap. 1 §).
-  tax_withheld_override: Annotated[ZNumber, int_check("Skatteavdrag anges i hela kronor (öretal bortfaller)"), gte(0), lte(SALARY_OVERRIDE_MAX)] | None = None
+  tax_withheld_override: Annotated[ZMoney, int_check("Skatteavdrag anges i hela kronor (öretal bortfaller)"), gte(0), lte(SALARY_OVERRIDE_MAX)] | None = None
   avgifter_amount_override: _Override | None = None
   avgifter_basis_override: _Override | None = None
   reason: Annotated[ZString, min_len(1), max_len(500)] | None = None

@@ -22,7 +22,7 @@ from api.common.zod import (
   RefineCtx,
   ZBool,
   ZCoerceInt,
-  ZNumber,
+  ZMoney,
   ZodModel,
   ZString,
   gt,
@@ -51,7 +51,7 @@ class CreateTransactionSchema(ZodModel):
 
   date: SaneIsoDate
   description: Annotated[ZString, min_len(1, "Description is required"), max_len(500)]
-  amount: Annotated[ZNumber, refine(lambda n: n != 0, "Amount must not be zero")]
+  amount: Annotated[ZMoney, refine(lambda n: n != 0, "Amount must not be zero")]
   currency: CurrencySchema
   category: TransactionCategorySchema = OMIT
   notes: Annotated[ZString, max_len(2000)] = OMIT
@@ -63,7 +63,7 @@ class CategorizeTransactionSchema(ZodModel):
   template_id: ZString = OMIT
   vat_treatment: VatTreatmentSchema = OMIT
   # The underlag's actual moms, in the transaction's currency.
-  vat_amount: Annotated[ZNumber, gt(0)] = OMIT
+  vat_amount: Annotated[ZMoney, gt(0)] = OMIT
   account_override: AccountNumber = OMIT
   counterparty_template_id: Uuid = OMIT
   dimensions: DimensionsBagSchema = OMIT
@@ -210,7 +210,7 @@ class BulkBookInboxSchema(ZodModel):
   item_ids: Annotated[list[Uuid], min_len(1, "Minst ett underlag krävs"), max_len(200, "Högst 200 underlag per bokföring")]
   category: TransactionCategorySchema
   vat_treatment: Annotated[VatTreatmentSchema | None, transform(_undefined_if_none)] = OMIT
-  vat_amount: Annotated[Annotated[ZNumber, gt(0)] | None, transform(_undefined_if_none)] = OMIT
+  vat_amount: Annotated[Annotated[ZMoney, gt(0)] | None, transform(_undefined_if_none)] = OMIT
   notes: Annotated[Annotated[ZString, max_len(2000)] | None, transform(_undefined_if_none)] = OMIT
   allow_duplicate: Annotated[ZBool | None, transform(_undefined_if_none)] = OMIT
   dimensions: Annotated[DimensionsBagSchema | None, transform(_undefined_if_none)] = OMIT
@@ -327,13 +327,13 @@ _POSITIVE_ALLOCATION = gt(0, "Allocation amount must be greater than 0")
 class _CustomerAllocation(ZodModel):
   kind: Literal["customer_invoice"]
   invoice_id: Uuid
-  amount: Annotated[ZNumber, _POSITIVE_ALLOCATION]
+  amount: Annotated[ZMoney, _POSITIVE_ALLOCATION]
 
 
 class _SupplierAllocation(ZodModel):
   kind: Literal["supplier_invoice"]
   supplier_invoice_id: Uuid
-  amount: Annotated[ZNumber, _POSITIVE_ALLOCATION]
+  amount: Annotated[ZMoney, _POSITIVE_ALLOCATION]
 
 
 class MatchBatchSchema(ZodModel):

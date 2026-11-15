@@ -7,14 +7,14 @@ from pydantic import WrapValidator
 
 from api.bookkeeping.service import count_calendar_months
 from api.common.invariants.zod import AccountNumberSchema, IsoDateSchema, SaneIsoDateSchema
-from api.common.zod import UNDEFINED, OneOf, RefineCtx, ZNumber, ZString, email, gt, gte, js_trim, lt, max_len, regex, trim, union_branch, uuid, zod_issue
+from api.common.zod import UNDEFINED, OneOf, RefineCtx, ZMoney, ZString, email, gt, gte, js_trim, lt, max_len, regex, trim, union_branch, uuid, zod_issue
 from api.invoices.service import INVOICE_POSTING_ACCOUNT_REGEX, MAX_INVOICE_EMAIL_COPY_RECIPIENTS
 
 type Uuid = Annotated[ZString, uuid()]
 type IsoDate = IsoDateSchema
 type SaneIsoDate = SaneIsoDateSchema
 type AccountNumber = AccountNumberSchema
-type NonNegativeAmount = Annotated[ZNumber, gte(0)]
+type NonNegativeAmount = Annotated[ZMoney, gte(0)]
 
 
 def _same(value: Any, option: Any) -> bool:
@@ -63,7 +63,7 @@ SINGLE_SIDED_LINE_MESSAGE = "En verifikationsrad kan inte ha både debet och kre
 
 # SEK per one unit of a foreign currency; mirrors the `rate > 0 AND rate < 100000` CHECKs.
 type ExchangeRate = Annotated[
-  ZNumber,
+  ZMoney,
   gt(0, "Växelkursen måste vara större än 0"),
   lt(
     100000,

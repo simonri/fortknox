@@ -13,7 +13,7 @@ from api.common.api_schemas._shared import (
   one_of,
 )
 from api.common.api_schemas.enums import JournalEntrySourceTypeSchema
-from api.common.zod import OMIT, RefineCtx, ZBool, ZCoerceInt, ZInt, ZNumber, ZodModel, ZString, gt, gte, lte, max_len, min_len, regex, trim, zod_refine
+from api.common.zod import OMIT, RefineCtx, ZBool, ZCoerceInt, ZInt, ZMoney, ZodModel, ZString, gt, gte, lte, max_len, min_len, regex, trim, zod_refine
 from api.dimensions.service import DIMENSION_RULE_POLICY, DimensionRuleType, DimensionsBagSchema, rule_value_problem
 
 _VOUCHER_SERIES = regex(r"^[A-Z]$", "Verifikationsserie måste vara en bokstav A-Z")
@@ -35,8 +35,8 @@ class CreateJournalEntryLineSchema(_SingleSidedLine):
   credit_amount: NonNegativeAmount = 0
   line_description: ZString = OMIT
   currency: ZString = OMIT
-  amount_in_currency: ZNumber = OMIT
-  exchange_rate: Annotated[ZNumber, gt(0)] = OMIT
+  amount_in_currency: ZMoney = OMIT
+  exchange_rate: Annotated[ZMoney, gt(0)] = OMIT
   tax_code: ZString = OMIT
   # SIE dimension map {sie_dim_no: object_code}; wins per key over the cost_center/project aliases.
   dimensions: DimensionsBagSchema = OMIT
@@ -56,7 +56,7 @@ class BankBookingContextSchema(ZodModel):
   target_cash_account_id: Uuid = OMIT
   settlement_account: AccountNumber
   date: IsoDate
-  amount: ZNumber
+  amount: ZMoney
   currency: Annotated[ZString, regex(r"^[A-Z]{3}$")]
 
 

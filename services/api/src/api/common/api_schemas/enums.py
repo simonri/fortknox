@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 
 from api.common.api_schemas._shared import IsoDate, SaneIsoDate, Uuid, has_any_value
 from api.common.shared_types import Currency, InvoiceQrMode
-from api.common.zod import OMIT, RefineCtx, ZBool, ZInt, ZNumber, ZodModel, ZString, gt, gte, min_len, regex, zod_refine
+from api.common.zod import OMIT, RefineCtx, ZBool, ZInt, ZMoney, ZodModel, ZString, gt, gte, min_len, regex, zod_refine
 from api.companies.service import EntityType
 
 # z.enum(ENTITY_TYPES) (company/entity-type.ts, a tenancy stub until tenancy is ported).
@@ -17,9 +17,9 @@ class K3ComponentSchema(ZodModel):
   """Single K3 component (BFNAR 2012:1 ch.17.4, komponentavskrivning)."""
 
   name: Annotated[ZString, min_len(1, "Komponentens namn krävs.")]
-  cost: Annotated[ZNumber, gt(0, "Anskaffningsvärdet måste vara större än 0.")]
+  cost: Annotated[ZMoney, gt(0, "Anskaffningsvärdet måste vara större än 0.")]
   useful_life_months: Annotated[ZInt, gt(0, "Nyttjandeperioden måste vara ett positivt heltal månader.")]
-  salvage_value: Annotated[ZNumber, gte(0)] = OMIT
+  salvage_value: Annotated[ZMoney, gte(0)] = OMIT
 
 
 type CustomerTypeSchema = Literal["individual", "swedish_business", "eu_business", "non_eu_business"]

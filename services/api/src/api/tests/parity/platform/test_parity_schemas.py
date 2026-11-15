@@ -5,6 +5,7 @@ parsed data as JSON text, and every issue's code, path and message, in order).""
 
 import importlib
 import pkgutil
+from decimal import Decimal
 from typing import Any
 
 import api.common.api_schemas as api_schemas
@@ -12,6 +13,7 @@ from api.common.api_schemas.invoices import _is_https_url
 from api.common.js_json import js_stringify, json_parse
 from api.common.port_stub import PortStub
 from api.common.zod import js_trim, safe_parse, url, zod_output
+from api.money import to_double
 from pydantic import BaseModel
 
 _MODULES = [importlib.import_module(f"api.common.api_schemas.{m.name}") for m in pkgutil.iter_modules(api_schemas.__path__)]
@@ -35,11 +37,23 @@ def _schema(name: str) -> Any:
   raise KeyError(name)
 
 
+def _doubles(value: Any) -> Any:
+  """The parsed data as Zod's JSON numbers: an amount (a Decimal of the double's shortest digits, ZMoney) is that
+  double again, losslessly."""
+  if isinstance(value, Decimal):
+    return to_double(value)
+  if isinstance(value, list):
+    return [_doubles(v) for v in value]
+  if isinstance(value, dict):
+    return {k: _doubles(v) for k, v in value.items()}
+  return value
+
+
 def _zod_issues(name: str, body: str) -> tuple[dict[str, Any], tuple[tuple[str, str], ...]]:
   """safe_parse as the oracle records it, and the refinements that stopped early (ZodValidationError.skipped)."""
   result = safe_parse(_schema(name), json_parse(body))
   if result.success:
-    return {"success": True, "data": js_stringify(zod_output(result.data)), "issues": []}, ()
+    return {"success": True, "data": js_stringify(_doubles(zod_output(result.data))), "issues": []}, ()
   assert result.error is not None
   issues = [{"code": i.code, "path": list(i.path), "message": i.message} for i in result.error.issues]
   return {"success": False, "data": None, "issues": issues}, result.error.skipped

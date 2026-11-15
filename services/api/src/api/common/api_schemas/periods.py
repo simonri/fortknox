@@ -39,6 +39,7 @@ from api.common.zod import (
   ZBool,
   ZCoerceInt,
   ZInt,
+  ZMoney,
   ZNumber,
   ZodModel,
   ZString,
@@ -182,7 +183,7 @@ class PruneAccountsSchema(ZodModel):
 
 class _BankLinkAllocation(ZodModel):
   journal_entry_id: Uuid
-  amount: ZNumber
+  amount: ZMoney
 
 
 class BankLinkSchema(ZodModel):

@@ -27,6 +27,7 @@ from api.common.zod import (
   RefineCtx,
   ZBool,
   ZInt,
+  ZMoney,
   ZNumber,
   ZodModel,
   ZString,
@@ -87,7 +88,7 @@ class CreateInvoiceItemSchema(ZodModel):
   description: Annotated[ZString, max_len(2000)]
   quantity: ZNumber
   unit: ZString
-  unit_price: ZNumber
+  unit_price: ZMoney
   discount_percent: Annotated[ZNumber, gte(0), lte(100)] | None = None
   vat_rate: Annotated[ZNumber, gte(0), lte(100)] = OMIT
   article_id: Uuid | None = None
@@ -292,6 +293,10 @@ def _sane_or_empty(value: str) -> str:
 type PreviewDate = Annotated[ZString, AfterValidator(_sane_or_empty), transform(_or_none)] | None
 
 
+def _zero_if_none(value: Any) -> Any:
+  return 0 if value is None else value
+
+
 def _none() -> None:
   return None
 
@@ -303,7 +308,8 @@ class PreviewInvoiceItemSchema(ZodModel):
   description: Annotated[ZString, max_len(2000)] | None = Field(default="")
   quantity: ZNumber | None = Field(default=0)
   unit: Annotated[ZString, max_len(64)] | None = Field(default="")
-  unit_price: ZNumber | None = Field(default=0)
+  # Field-level, so the default is an amount when the parse converts amounts (a model transform runs after that).
+  unit_price: Annotated[ZMoney | None, transform(_zero_if_none)] = Field(default=0)
   discount_percent: Annotated[ZNumber, gte(0), lte(100)] | None = None
   vat_rate: Annotated[ZNumber, gte(0), lte(100)] | None = None
   deduction_type: DeductionTypeSchema | None = None
@@ -316,7 +322,7 @@ class PreviewInvoiceItemSchema(ZodModel):
   @model_validator(mode="after")
   def _defaults(self) -> "PreviewInvoiceItemSchema":
     # .nullish().transform(v => v ?? default): an explicit null reads as the default too.
-    for name, default in (("description", ""), ("quantity", 0), ("unit", ""), ("unit_price", 0)):
+    for name, default in (("description", ""), ("quantity", 0), ("unit", "")):
       if getattr(self, name) is None:
         object.__setattr__(self, name, default)
     return self
@@ -388,7 +394,7 @@ class RotRutRequestPatchSchema(ZodModel):
 
 class RotRutSettleSchema(ZodModel):
   payment_date: IsoDate
-  amount: Annotated[ZNumber, gt(0)] = OMIT
+  amount: Annotated[ZMoney, gt(0)] = OMIT
   bank_account: Annotated[ZString, regex(r"^19\d{2}$", "Bankkontot måste vara ett BAS 19xx-konto")] = OMIT
 
 
@@ -488,7 +494,7 @@ class SelfBillingInvoiceItemSchema(ZodModel):
   description: Annotated[ZString, min_len(1, "Item description is required")]
   quantity: Annotated[ZNumber, gt(0, "Quantity must be positive")]
   unit: Annotated[ZString, min_len(1, "Unit is required")] = "st"
-  unit_price: ZNumber
+  unit_price: ZMoney
   vat_rate: VatRatePercent = OMIT
 
 
@@ -512,7 +518,7 @@ class RecurringScheduleItemSchema(ZodModel):
   description: Annotated[ZString, max_len(2000)]
   quantity: ZNumber
   unit: ZString = "st"
-  unit_price: ZNumber
+  unit_price: ZMoney
   # Swedish VAT rates per ML 17 kap 24§ p.9; null = the customer's default rate.
   vat_rate: VatRatePercent | None = None
   dimensions: DimensionsBagSchema = OMIT
@@ -626,7 +632,7 @@ class MarkInvoicePaidLineSchema(_PaymentLine):
 
 class MarkInvoicePaidSchema(ZodModel):
   payment_date: IsoDate = OMIT
-  exchange_rate_difference: ZNumber = OMIT
+  exchange_rate_difference: ZMoney = OMIT
   notes: ZString = OMIT
   lines: Annotated[list[MarkInvoicePaidLineSchema], min_len(2)] = OMIT
   # Bypass the duplicate-payment guard after the user reviewed the candidates.
