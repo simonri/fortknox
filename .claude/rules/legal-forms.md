@@ -1,13 +1,18 @@
 ---
 paths:
+  - "services/api/src/api/tenancy/**"
   - "services/api/src/api/companies/**"
+  - "services/api/src/api/teams/**"
   - "services/api/src/api/company_lookup/**"
   - "services/api/src/api/bookkeeping/**"
   - "services/api/src/api/reports/**"
   - "services/api/src/api/tax/**"
   - "services/api/src/api/closing/**"
+  - "services/api/src/api/import_export/**"
   - "services/api/src/api/sie/**"
   - "services/api/src/api/migration_providers/**"
+  - "services/api/src/api/backup/**"
+  - "services/api/src/api/onboarding/**"
   - "apps/web/src/components/onboarding/**"
   - "apps/web/src/components/bookkeeping/year-end/**"
 ---
