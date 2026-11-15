@@ -1,0 +1,312 @@
+table,key,status,notes
+files,src/README.md,done,services/api/src/api/README.md (rewritten for the Python package layout)
+chunks,dev_knowledge.api.01,done,
+files,.claude/skills/gdpr-cicd-compliance/SKILL.md,done,.claude/skills/gdpr-cicd-compliance/SKILL.md (verbatim copy)
+files,.claude/skills/gdpr-cicd-compliance/references/agentic-prompts.md,done,.claude/skills/gdpr-cicd-compliance/references/agentic-prompts.md (verbatim copy)
+files,.claude/skills/gdpr-cicd-compliance/references/breach-notification.md,done,.claude/skills/gdpr-cicd-compliance/references/breach-notification.md (verbatim copy)
+files,.claude/skills/gdpr-cicd-compliance/references/canonical-documents.md,done,.claude/skills/gdpr-cicd-compliance/references/canonical-documents.md (verbatim copy)
+files,.claude/skills/gdpr-cicd-compliance/references/cross-framework-mapping.md,done,.claude/skills/gdpr-cicd-compliance/references/cross-framework-mapping.md (verbatim copy)
+files,.claude/skills/gdpr-cicd-compliance/references/dsar-api-patterns.md,done,.claude/skills/gdpr-cicd-compliance/references/dsar-api-patterns.md (verbatim copy)
+files,.claude/skills/gdpr-cicd-compliance/references/gdpr-articles.md,done,.claude/skills/gdpr-cicd-compliance/references/gdpr-articles.md (verbatim copy)
+files,.claude/skills/gdpr-cicd-compliance/references/limitations.md,done,.claude/skills/gdpr-cicd-compliance/references/limitations.md (verbatim copy)
+files,.claude/skills/gdpr-cicd-compliance/references/tool-orchestration.md,done,.claude/skills/gdpr-cicd-compliance/references/tool-orchestration.md (verbatim copy)
+files,.claude/skills/gdpr-cicd-compliance/references/transfers-schrems-ii.md,done,.claude/skills/gdpr-cicd-compliance/references/transfers-schrems-ii.md (verbatim copy)
+files,.claude/skills/gdpr-cicd-compliance/references/verification-tiers.md,done,.claude/skills/gdpr-cicd-compliance/references/verification-tiers.md (verbatim copy)
+files,.claude/skills/gdpr-cicd-compliance/references/violation-patterns.md,done,.claude/skills/gdpr-cicd-compliance/references/violation-patterns.md (verbatim copy)
+files,.claude/skills/industry/README.md,done,.claude/skills/industry/README.md (verbatim copy)
+files,.claude/skills/industry/bygg-hantverk/SKILL.md,done,.claude/skills/industry/bygg-hantverk/SKILL.md (verbatim copy)
+files,.claude/skills/industry/bygg-hantverk/references/kollektivavtal.md,done,.claude/skills/industry/bygg-hantverk/references/kollektivavtal.md (verbatim copy)
+files,.claude/skills/industry/bygg-hantverk/references/momsregler.md,done,.claude/skills/industry/bygg-hantverk/references/momsregler.md (verbatim copy)
+files,.claude/skills/industry/bygg-hantverk/references/pagaende-arbeten.md,done,.claude/skills/industry/bygg-hantverk/references/pagaende-arbeten.md (verbatim copy)
+files,.claude/skills/industry/bygg-hantverk/references/praxis.md,done,.claude/skills/industry/bygg-hantverk/references/praxis.md (verbatim copy)
+files,.claude/skills/industry/bygg-hantverk/references/rot-faktura-exempel.md,done,.claude/skills/industry/bygg-hantverk/references/rot-faktura-exempel.md (verbatim copy)
+files,.claude/skills/industry/e-handel/SKILL.md,done,.claude/skills/industry/e-handel/SKILL.md (verbatim copy)
+files,.claude/skills/industry/e-handel/references/dac7-rapportering.md,done,.claude/skills/industry/e-handel/references/dac7-rapportering.md (verbatim copy)
+files,.claude/skills/industry/e-handel/references/dropshipping-kedjetransaktioner.md,done,.claude/skills/industry/e-handel/references/dropshipping-kedjetransaktioner.md (verbatim copy)
+files,.claude/skills/industry/e-handel/references/kollektivavtal-lager-e-handel.md,done,.claude/skills/industry/e-handel/references/kollektivavtal-lager-e-handel.md (verbatim copy)
+files,.claude/skills/industry/e-handel/references/konsumentratt.md,done,.claude/skills/industry/e-handel/references/konsumentratt.md (verbatim copy)
+files,.claude/skills/create-extension/SKILL.md,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
+files,.claude/skills/create-extension/references/api-routes.md,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
+files,.claude/skills/create-extension/references/event-handlers.md,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
+files,.claude/skills/create-extension/references/extension-interface.md,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
+files,.claude/skills/create-extension/references/manifest-format.md,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
+files,.claude/skills/create-extension/references/services-patterns.md,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
+files,.claude/skills/create-extension/references/testing.md,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
+files,.claude/skills/create-extension/references/workspace-ui.md,dropped,"Fortknox has no extension system (PLAN §1, §4.8): former extensions are modules; scripts/create-extension.ts is replaced too"
+chunks,dev_knowledge.package.01,done,
+files,.claude/skills/industry/e-handel/references/marketplace-deemed-supplier.md,done,.claude/skills/industry/e-handel/references/marketplace-deemed-supplier.md (verbatim copy)
+files,.claude/skills/industry/e-handel/references/oss-ioss-mekanik.md,done,.claude/skills/industry/e-handel/references/oss-ioss-mekanik.md (verbatim copy)
+files,.claude/skills/industry/e-handel/references/payment-providers.md,done,.claude/skills/industry/e-handel/references/payment-providers.md (verbatim copy)
+files,.claude/skills/industry/e-handel/references/skv-stallningstaganden-katalog.md,done,.claude/skills/industry/e-handel/references/skv-stallningstaganden-katalog.md (verbatim copy)
+files,.claude/skills/industry/e-handel/references/vouchers-presentkort.md,done,.claude/skills/industry/e-handel/references/vouchers-presentkort.md (verbatim copy)
+files,.claude/skills/industry/konsult-it/SKILL.md,done,.claude/skills/industry/konsult-it/SKILL.md (verbatim copy)
+files,.claude/skills/industry/konsult-it/references/3-12-rules.md,done,.claude/skills/industry/konsult-it/references/3-12-rules.md (verbatim copy)
+files,.claude/skills/industry/konsult-it/references/consultant-vs-employee.md,done,.claude/skills/industry/konsult-it/references/consultant-vs-employee.md (verbatim copy)
+files,.claude/skills/industry/konsult-it/references/cross-border-payroll.md,done,.claude/skills/industry/konsult-it/references/cross-border-payroll.md (verbatim copy)
+files,.claude/skills/industry/konsult-it/references/electronic-services-classification.md,done,.claude/skills/industry/konsult-it/references/electronic-services-classification.md (verbatim copy)
+files,.claude/skills/industry/konsult-it/references/invoice-templates.md,done,.claude/skills/industry/konsult-it/references/invoice-templates.md (verbatim copy)
+files,.claude/skills/industry/konsult-it/references/software-capitalization.md,done,.claude/skills/industry/konsult-it/references/software-capitalization.md (verbatim copy)
+files,.claude/skills/industry/reklambyra-marknadsforing/SKILL.md,done,.claude/skills/industry/reklambyra-marknadsforing/SKILL.md (verbatim copy)
+files,.claude/skills/industry/restaurang-cafe/SKILL.md,done,.claude/skills/industry/restaurang-cafe/SKILL.md (verbatim copy)
+files,.claude/skills/industry/restaurang-cafe/references/drift-och-personal.md,done,.claude/skills/industry/restaurang-cafe/references/drift-och-personal.md (verbatim copy)
+files,.claude/skills/industry/restaurang-cafe/references/moms-och-forsaljning.md,done,.claude/skills/industry/restaurang-cafe/references/moms-och-forsaljning.md (verbatim copy)
+files,.claude/skills/industry/software-saas-ai/SKILL.md,done,.claude/skills/industry/software-saas-ai/SKILL.md (verbatim copy)
+files,.claude/skills/industry/vard-halsa/SKILL.md,done,.claude/skills/industry/vard-halsa/SKILL.md (verbatim copy)
+files,.claude/skills/industry/vard-halsa/references/blandad-verksamhet-vard.md,done,.claude/skills/industry/vard-halsa/references/blandad-verksamhet-vard.md (verbatim copy)
+chunks,dev_knowledge.package.02,done,
+files,.claude/skills/industry/vard-halsa/references/momsfri-vard.md,done,.claude/skills/industry/vard-halsa/references/momsfri-vard.md (verbatim copy)
+files,.claude/skills/iso-27001-2022-compliance/SKILL.md,done,.claude/skills/iso-27001-2022-compliance/SKILL.md (verbatim copy)
+files,.claude/skills/iso-27001-2022-compliance/references/agentic-prompts.md,done,.claude/skills/iso-27001-2022-compliance/references/agentic-prompts.md (verbatim copy)
+files,.claude/skills/iso-27001-2022-compliance/references/annex-a-controls.md,done,.claude/skills/iso-27001-2022-compliance/references/annex-a-controls.md (verbatim copy)
+files,.claude/skills/iso-27001-2022-compliance/references/cross-framework-mapping.md,done,.claude/skills/iso-27001-2022-compliance/references/cross-framework-mapping.md (verbatim copy)
+files,.claude/skills/iso-27001-2022-compliance/references/isms-clauses.md,done,.claude/skills/iso-27001-2022-compliance/references/isms-clauses.md (verbatim copy)
+files,.claude/skills/iso-27001-2022-compliance/references/legacy-mapping.md,done,.claude/skills/iso-27001-2022-compliance/references/legacy-mapping.md (verbatim copy)
+files,.claude/skills/iso-27001-2022-compliance/references/limitations.md,done,.claude/skills/iso-27001-2022-compliance/references/limitations.md (verbatim copy)
+files,.claude/skills/iso-27001-2022-compliance/references/new-controls-2022.md,done,.claude/skills/iso-27001-2022-compliance/references/new-controls-2022.md (verbatim copy)
+files,.claude/skills/iso-27001-2022-compliance/references/tool-orchestration.md,done,.claude/skills/iso-27001-2022-compliance/references/tool-orchestration.md (verbatim copy)
+files,.claude/skills/iso-27001-2022-compliance/references/violation-patterns.md,done,.claude/skills/iso-27001-2022-compliance/references/violation-patterns.md (verbatim copy)
+files,.claude/skills/loop-design-scan/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
+files,.claude/skills/loop-docs-freshness/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
+files,.claude/skills/loop-feedback-triage/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
+files,.claude/skills/loop-ignite/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
+files,.claude/skills/loop-issue-triage/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
+files,.claude/skills/loop-pr-ci-triage/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
+files,.claude/skills/loop-regeluppdat/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
+files,.claude/skills/loop-skill-review/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
+files,.claude/skills/loop-vercel-errors/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
+files,.claude/skills/loop-verify/SKILL.md,dropped,"Loop skill driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
+files,.claude/skills/modifier/README.md,done,.claude/skills/modifier/README.md (verbatim copy)
+files,.claude/skills/modifier/holding-ab/SKILL.md,done,.claude/skills/modifier/holding-ab/SKILL.md (verbatim copy)
+files,.claude/skills/modifier/holding-ab/references/312-holding.md,done,.claude/skills/modifier/holding-ab/references/312-holding.md (verbatim copy)
+files,.claude/skills/modifier/holding-ab/references/aktieagartillskott.md,done,.claude/skills/modifier/holding-ab/references/aktieagartillskott.md (verbatim copy)
+files,.claude/skills/modifier/holding-ab/references/koncernbidrag.md,done,.claude/skills/modifier/holding-ab/references/koncernbidrag.md (verbatim copy)
+chunks,dev_knowledge.package.03,done,
+files,.claude/skills/modifier/holding-ab/references/kupongskatt-cfc.md,done,".claude/skills/modifier/holding-ab/references/kupongskatt-cfc.md (verbatim copy)"
+files,.claude/skills/modifier/holding-ab/references/moms-holdingbolag.md,done,".claude/skills/modifier/holding-ab/references/moms-holdingbolag.md (verbatim copy)"
+files,.claude/skills/modifier/holding-ab/references/naringsbetingade-andelar.md,done,".claude/skills/modifier/holding-ab/references/naringsbetingade-andelar.md (verbatim copy)"
+files,.claude/skills/modifier/holding-ab/references/omstrukturering.md,done,".claude/skills/modifier/holding-ab/references/omstrukturering.md (verbatim copy)"
+files,.claude/skills/modifier/holding-ab/references/ranteavdrag.md,done,".claude/skills/modifier/holding-ab/references/ranteavdrag.md (verbatim copy)"
+files,.claude/skills/modifier/mixed-verksamhet/SKILL.md,done,".claude/skills/modifier/mixed-verksamhet/SKILL.md (verbatim copy)"
+files,.claude/skills/modifier/mixed-verksamhet/references/fordelningsnyckel-metoder.md,done,".claude/skills/modifier/mixed-verksamhet/references/fordelningsnyckel-metoder.md (verbatim copy)"
+files,.claude/skills/modifier/mixed-verksamhet/references/frivillig-skattskyldighet-fastighet.md,done,".claude/skills/modifier/mixed-verksamhet/references/frivillig-skattskyldighet-fastighet.md (verbatim copy)"
+files,.claude/skills/modifier/mixed-verksamhet/references/holdingbolag-avdragsratt.md,done,".claude/skills/modifier/mixed-verksamhet/references/holdingbolag-avdragsratt.md (verbatim copy)"
+files,.claude/skills/modifier/mixed-verksamhet/references/jamkning-mechanics.md,done,".claude/skills/modifier/mixed-verksamhet/references/jamkning-mechanics.md (verbatim copy)"
+files,.claude/skills/modifier/single-shareholder-ab-fmb/SKILL.md,done,".claude/skills/modifier/single-shareholder-ab-fmb/SKILL.md (copied; Accounted branding -> Fortknox)"
+files,.claude/skills/openapi-to-skill/SKILL.md,done,".claude/skills/openapi-to-skill/SKILL.md (pointer copied; install line -> simonri/fortknox; canonical skills/openapi-to-skill lands with public_api.package.09)"
+files,.claude/skills/oss-license-compliance/SKILL.md,done,".claude/skills/oss-license-compliance/SKILL.md (verbatim copy)"
+files,.claude/skills/oss-license-compliance/references/agentic-prompts.md,done,".claude/skills/oss-license-compliance/references/agentic-prompts.md (verbatim copy)"
+files,.claude/skills/oss-license-compliance/references/compatibility-and-copyleft.md,done,".claude/skills/oss-license-compliance/references/compatibility-and-copyleft.md (verbatim copy)"
+files,.claude/skills/oss-license-compliance/references/cross-framework-mapping.md,done,".claude/skills/oss-license-compliance/references/cross-framework-mapping.md (verbatim copy)"
+files,.claude/skills/oss-license-compliance/references/scanners-and-tooling.md,done,".claude/skills/oss-license-compliance/references/scanners-and-tooling.md (verbatim copy)"
+files,.claude/skills/oss-license-compliance/references/spdx-and-detection.md,done,".claude/skills/oss-license-compliance/references/spdx-and-detection.md (verbatim copy)"
+files,.claude/skills/oss-license-compliance/references/violation-patterns.md,done,".claude/skills/oss-license-compliance/references/violation-patterns.md (verbatim copy)"
+files,.claude/skills/owasp-asvs-v5-compliance/SKILL.md,done,".claude/skills/owasp-asvs-v5-compliance/SKILL.md (verbatim copy)"
+files,.claude/skills/owasp-asvs-v5-compliance/references/canonical-documents.md,done,".claude/skills/owasp-asvs-v5-compliance/references/canonical-documents.md (verbatim copy)"
+files,.claude/skills/owasp-asvs-v5-compliance/references/cross-framework.md,done,".claude/skills/owasp-asvs-v5-compliance/references/cross-framework.md (verbatim copy)"
+files,.claude/skills/owasp-asvs-v5-compliance/references/foundational-chapters.md,done,".claude/skills/owasp-asvs-v5-compliance/references/foundational-chapters.md (verbatim copy)"
+files,.claude/skills/owasp-asvs-v5-compliance/references/identity-chapters.md,done,".claude/skills/owasp-asvs-v5-compliance/references/identity-chapters.md (verbatim copy)"
+files,.claude/skills/owasp-asvs-v5-compliance/references/platform-chapters.md,done,".claude/skills/owasp-asvs-v5-compliance/references/platform-chapters.md (verbatim copy)"
+chunks,dev_knowledge.package.04,done,
+files,.claude/skills/owasp-asvs-v5-compliance/references/violations-and-tools.md,done,".claude/skills/owasp-asvs-v5-compliance/references/violations-and-tools.md (verbatim copy)"
+files,.claude/skills/soc2-cicd-compliance/SKILL.md,done,".claude/skills/soc2-cicd-compliance/SKILL.md (verbatim copy)"
+files,.claude/skills/soc2-cicd-compliance/references/canonical-documents.md,done,".claude/skills/soc2-cicd-compliance/references/canonical-documents.md (verbatim copy)"
+files,.claude/skills/soc2-cicd-compliance/references/common-criteria.md,done,".claude/skills/soc2-cicd-compliance/references/common-criteria.md (verbatim copy)"
+files,.claude/skills/soc2-cicd-compliance/references/cross-framework.md,done,".claude/skills/soc2-cicd-compliance/references/cross-framework.md (verbatim copy)"
+files,.claude/skills/soc2-cicd-compliance/references/optional-tsc.md,done,".claude/skills/soc2-cicd-compliance/references/optional-tsc.md (verbatim copy)"
+files,.claude/skills/soc2-cicd-compliance/references/violations-and-tools.md,done,".claude/skills/soc2-cicd-compliance/references/violations-and-tools.md (verbatim copy)"
+files,.claude/skills/supabase-migration/SKILL.md,replaced,".claude/skills/db-migration/SKILL.md: rewritten for Alembic + alembic_utils entities + CompanyScoped tenancy (no RLS/GRANTs/PostgREST per PLAN §4.1); kept the source_type CHECK rule and protected-trigger list"
+files,.claude/skills/supportmail-to-ticket/SKILL.md,dropped,"Triages [Accounted support] Gmail threads into erp-mafia/accounted GitHub issues; targets Accounted's support infra"
+files,.claude/skills/swedish-accounting-compliance/SKILL.md,done,".claude/skills/swedish-accounting-compliance/SKILL.md (copied; rättelse RPC line -> Fortknox api.bookkeeping)"
+files,.claude/skills/swedish-accounting-compliance/references/bas-kontoplan.md,done,".claude/skills/swedish-accounting-compliance/references/bas-kontoplan.md (verbatim copy)"
+files,.claude/skills/swedish-accounting-compliance/references/bfl-bfnar.md,done,".claude/skills/swedish-accounting-compliance/references/bfl-bfnar.md (verbatim copy)"
+files,.claude/skills/swedish-accounting-compliance/references/changes-2025-2026.md,done,".claude/skills/swedish-accounting-compliance/references/changes-2025-2026.md (copied; Accounted branding -> Fortknox)"
+files,.claude/skills/swedish-accounting-compliance/references/sie4.md,done,".claude/skills/swedish-accounting-compliance/references/sie4.md (verbatim copy)"
+files,.claude/skills/swedish-accounting-compliance/references/skatteverket.md,done,".claude/skills/swedish-accounting-compliance/references/skatteverket.md (copied; Accounted branding -> Fortknox)"
+files,.claude/skills/swedish-asset-accounting/SKILL.md,done,".claude/skills/swedish-asset-accounting/SKILL.md (verbatim copy)"
+files,.claude/skills/swedish-asset-accounting/references/accounts-and-registry.md,done,".claude/skills/swedish-asset-accounting/references/accounts-and-registry.md (verbatim copy)"
+chunks,dev_knowledge.package.05,done,
+files,.claude/skills/swedish-asset-accounting/references/depreciation.md,done,.claude/skills/swedish-asset-accounting/references/depreciation.md (copied; Accounted branding -> Fortknox)
+files,.claude/skills/swedish-asset-accounting/references/leasing-and-disposal.md,done,.claude/skills/swedish-asset-accounting/references/leasing-and-disposal.md (verbatim copy)
+files,.claude/skills/swedish-cash-register/SKILL.md,done,.claude/skills/swedish-cash-register/SKILL.md (verbatim copy)
+files,.claude/skills/swedish-cash-register/references/cash-bookkeeping.md,done,.claude/skills/swedish-cash-register/references/cash-bookkeeping.md (verbatim copy)
+files,.claude/skills/swedish-cash-register/references/kassaregister.md,done,.claude/skills/swedish-cash-register/references/kassaregister.md (verbatim copy)
+files,.claude/skills/swedish-daily-bookkeeping/SKILL.md,done,.claude/skills/swedish-daily-bookkeeping/SKILL.md (verbatim copy)
+files,.claude/skills/swedish-daily-bookkeeping/references/cost-types-and-underlag.md,done,.claude/skills/swedish-daily-bookkeeping/references/cost-types-and-underlag.md (verbatim copy)
+files,.claude/skills/swedish-daily-bookkeeping/references/foreign-purchases.md,done,.claude/skills/swedish-daily-bookkeeping/references/foreign-purchases.md (verbatim copy)
+files,.claude/skills/swedish-daily-bookkeeping/references/payment-providers.md,done,.claude/skills/swedish-daily-bookkeeping/references/payment-providers.md (verbatim copy)
+files,.claude/skills/swedish-daily-bookkeeping/references/skattekonto-and-owner.md,done,.claude/skills/swedish-daily-bookkeeping/references/skattekonto-and-owner.md (verbatim copy)
+files,.claude/skills/swedish-e-invoicing/SKILL.md,done,.claude/skills/swedish-e-invoicing/SKILL.md (copied; Accounted branding -> Fortknox)
+files,.claude/skills/swedish-e-invoicing/references/consumer-and-b2c.md,done,.claude/skills/swedish-e-invoicing/references/consumer-and-b2c.md (verbatim copy)
+files,.claude/skills/swedish-e-invoicing/references/european-mandates.md,done,.claude/skills/swedish-e-invoicing/references/european-mandates.md (verbatim copy)
+files,.claude/skills/swedish-e-invoicing/references/implementation-guide.md,done,.claude/skills/swedish-e-invoicing/references/implementation-guide.md (verbatim copy)
+chunks,dev_knowledge.package.06,done,
+files,.claude/skills/swedish-e-invoicing/references/legal-and-regulatory.md,done,.claude/skills/swedish-e-invoicing/references/legal-and-regulatory.md (verbatim copy)
+files,.claude/skills/swedish-e-invoicing/references/market-provider-pricing.md,done,.claude/skills/swedish-e-invoicing/references/market-provider-pricing.md (copied; Accounted branding -> Fortknox)
+files,.claude/skills/swedish-e-invoicing/references/peppol-bis-billing.md,done,.claude/skills/swedish-e-invoicing/references/peppol-bis-billing.md (verbatim copy)
+files,.claude/skills/swedish-e-invoicing/references/peppol-network.md,done,.claude/skills/swedish-e-invoicing/references/peppol-network.md (verbatim copy)
+files,.claude/skills/swedish-e-invoicing/references/swedish-cius-and-specifics.md,done,.claude/skills/swedish-e-invoicing/references/swedish-cius-and-specifics.md (verbatim copy)
+files,.claude/skills/swedish-ef-skatteplanering/SKILL.md,done,.claude/skills/swedish-ef-skatteplanering/SKILL.md (verbatim copy)
+files,.claude/skills/swedish-ef-skatteplanering/references/ackumulerad-inkomst.md,done,.claude/skills/swedish-ef-skatteplanering/references/ackumulerad-inkomst.md (verbatim copy)
+files,.claude/skills/swedish-ef-skatteplanering/references/aktiv-passiv-naringsverksamhet.md,done,.claude/skills/swedish-ef-skatteplanering/references/aktiv-passiv-naringsverksamhet.md (verbatim copy)
+files,.claude/skills/swedish-ef-skatteplanering/references/ef-vs-ab-breakeven.md,done,.claude/skills/swedish-ef-skatteplanering/references/ef-vs-ab-breakeven.md (verbatim copy)
+files,.claude/skills/swedish-ef-skatteplanering/references/egenavgifter-sgi-pgi-jsa.md,done,.claude/skills/swedish-ef-skatteplanering/references/egenavgifter-sgi-pgi-jsa.md (verbatim copy)
+files,.claude/skills/swedish-ef-skatteplanering/references/ersattningsfond.md,done,.claude/skills/swedish-ef-skatteplanering/references/ersattningsfond.md (verbatim copy)
+files,.claude/skills/swedish-ef-skatteplanering/references/inkomstuppdelning-familj.md,done,.claude/skills/swedish-ef-skatteplanering/references/inkomstuppdelning-familj.md (verbatim copy)
+files,.claude/skills/swedish-ef-skatteplanering/references/kvittning-underskott.md,done,.claude/skills/swedish-ef-skatteplanering/references/kvittning-underskott.md (verbatim copy)
+files,.claude/skills/swedish-ef-skatteplanering/references/ne-bilaga-fields.md,done,.claude/skills/swedish-ef-skatteplanering/references/ne-bilaga-fields.md (verbatim copy)
+files,.claude/skills/swedish-ef-skatteplanering/references/periodiseringsfond-expansionsfond-ef.md,done,.claude/skills/swedish-ef-skatteplanering/references/periodiseringsfond-expansionsfond-ef.md (verbatim copy)
+chunks,dev_knowledge.package.07,done,
+files,.claude/skills/swedish-ef-skatteplanering/references/rantefordelning-planning.md,done,.claude/skills/swedish-ef-skatteplanering/references/rantefordelning-planning.md (verbatim copy)
+files,.claude/skills/swedish-ef-skatteplanering/references/rates-and-thresholds.md,done,.claude/skills/swedish-ef-skatteplanering/references/rates-and-thresholds.md (verbatim copy)
+files,.claude/skills/swedish-financial-reporting/SKILL.md,done,.claude/skills/swedish-financial-reporting/SKILL.md (verbatim copy)
+files,.claude/skills/swedish-financial-reporting/references/arsredovisning-structure.md,done,.claude/skills/swedish-financial-reporting/references/arsredovisning-structure.md (verbatim copy)
+files,.claude/skills/swedish-financial-reporting/references/bolagsverket-filing.md,done,.claude/skills/swedish-financial-reporting/references/bolagsverket-filing.md (verbatim copy)
+files,.claude/skills/swedish-financial-reporting/references/ink2-form-logic.md,done,.claude/skills/swedish-financial-reporting/references/ink2-form-logic.md (verbatim copy)
+files,.claude/skills/swedish-inventory/SKILL.md,done,.claude/skills/swedish-inventory/SKILL.md (verbatim copy)
+files,.claude/skills/swedish-inventory/references/stock-bookkeeping.md,done,.claude/skills/swedish-inventory/references/stock-bookkeeping.md (verbatim copy)
+files,.claude/skills/swedish-inventory/references/valuation.md,done,.claude/skills/swedish-inventory/references/valuation.md (verbatim copy)
+files,.claude/skills/swedish-invoice-compliance/SKILL.md,done,.claude/skills/swedish-invoice-compliance/SKILL.md (copied; Accounted branding -> Fortknox)
+files,.claude/skills/swedish-invoice-compliance/references/decision-trees.md,done,.claude/skills/swedish-invoice-compliance/references/decision-trees.md (copied; Accounted branding -> Fortknox)
+files,.claude/skills/swedish-invoice-compliance/references/invoice-rules.md,done,.claude/skills/swedish-invoice-compliance/references/invoice-rules.md (verbatim copy)
+files,.claude/skills/swedish-payroll/SKILL.md,done,.claude/skills/swedish-payroll/SKILL.md (verbatim copy)
+files,.claude/skills/swedish-payroll/references/agi-filing.md,done,.claude/skills/swedish-payroll/references/agi-filing.md (verbatim copy)
+files,.claude/skills/swedish-payroll/references/bas-7xxx.md,done,.claude/skills/swedish-payroll/references/bas-7xxx.md (verbatim copy)
+files,.claude/skills/swedish-payroll/references/benefits.md,done,.claude/skills/swedish-payroll/references/benefits.md (verbatim copy)
+files,.claude/skills/swedish-payroll/references/deductions-lonevaxling.md,done,.claude/skills/swedish-payroll/references/deductions-lonevaxling.md (verbatim copy)
+files,.claude/skills/swedish-payroll/references/f-skatt.md,done,.claude/skills/swedish-payroll/references/f-skatt.md (verbatim copy)
+files,.claude/skills/swedish-payroll/references/ob-overtime.md,done,".claude/skills/swedish-payroll/references/ob-overtime.md (copied; engine path -> api.salary, Math.round -> js_round2)"
+files,.claude/skills/swedish-payroll/references/sick-pay.md,done,.claude/skills/swedish-payroll/references/sick-pay.md (verbatim copy)
+files,.claude/skills/swedish-payroll/references/social-charges.md,done,.claude/skills/swedish-payroll/references/social-charges.md (verbatim copy)
+files,.claude/skills/swedish-payroll/references/tax-tables.md,done,.claude/skills/swedish-payroll/references/tax-tables.md (verbatim copy)
+files,.claude/skills/swedish-payroll/references/travel-expenses.md,done,.claude/skills/swedish-payroll/references/travel-expenses.md (verbatim copy)
+files,.claude/skills/swedish-payroll/references/vacation-pay.md,done,.claude/skills/swedish-payroll/references/vacation-pay.md (verbatim copy)
+files,.claude/skills/swedish-project-accounting/SKILL.md,done,.claude/skills/swedish-project-accounting/SKILL.md (verbatim copy)
+chunks,dev_knowledge.package.08,done,
+files,.claude/skills/swedish-project-accounting/references/accounts-and-entries.md,done,.claude/skills/swedish-project-accounting/references/accounts-and-entries.md (verbatim copy)
+files,.claude/skills/swedish-project-accounting/references/implementation-patterns.md,done,.claude/skills/swedish-project-accounting/references/implementation-patterns.md (verbatim copy)
+files,.claude/skills/swedish-project-accounting/references/k2-k3-revenue-recognition.md,done,.claude/skills/swedish-project-accounting/references/k2-k3-revenue-recognition.md (verbatim copy)
+files,.claude/skills/swedish-project-accounting/references/sie4-project-dimensions.md,done,.claude/skills/swedish-project-accounting/references/sie4-project-dimensions.md (verbatim copy)
+files,.claude/skills/swedish-project-accounting/references/tax-and-grants.md,done,.claude/skills/swedish-project-accounting/references/tax-and-grants.md (verbatim copy)
+files,.claude/skills/swedish-sie-import-export/SKILL.md,done,.claude/skills/swedish-sie-import-export/SKILL.md (verbatim copy)
+files,.claude/skills/swedish-sie-import-export/references/bas-sru.md,done,.claude/skills/swedish-sie-import-export/references/bas-sru.md (verbatim copy)
+files,.claude/skills/swedish-sie-import-export/references/encoding.md,done,.claude/skills/swedish-sie-import-export/references/encoding.md (verbatim copy)
+files,.claude/skills/swedish-sie-import-export/references/migration-and-audit-trail.md,done,.claude/skills/swedish-sie-import-export/references/migration-and-audit-trail.md (verbatim copy)
+files,.claude/skills/swedish-sie-import-export/references/record-types.md,done,.claude/skills/swedish-sie-import-export/references/record-types.md (verbatim copy)
+files,.claude/skills/swedish-sie-import-export/references/validation-rules.md,done,.claude/skills/swedish-sie-import-export/references/validation-rules.md (verbatim copy)
+files,.claude/skills/swedish-sru-filing/SKILL.md,done,.claude/skills/swedish-sru-filing/SKILL.md (verbatim copy)
+files,.claude/skills/swedish-sru-filing/references/file-format.md,done,.claude/skills/swedish-sru-filing/references/file-format.md (copied; #PROGRAM example branding accounted -> fortknox)
+files,.claude/skills/swedish-sru-filing/references/sru-codes.md,done,.claude/skills/swedish-sru-filing/references/sru-codes.md (copied; Accounted lib/reports/ink2 paths -> services/api/src/api/tax)
+files,.claude/skills/swedish-tax-planning/SKILL.md,done,.claude/skills/swedish-tax-planning/SKILL.md (verbatim copy)
+chunks,dev_knowledge.package.09,done,
+files,.claude/skills/swedish-tax-planning/references/312-regler.md,done,.claude/skills/swedish-tax-planning/references/312-regler.md (verbatim copy)
+files,.claude/skills/swedish-tax-planning/references/kapitalforsakring.md,done,.claude/skills/swedish-tax-planning/references/kapitalforsakring.md (verbatim copy)
+files,.claude/skills/swedish-tax-planning/references/koncernbidrag.md,done,.claude/skills/swedish-tax-planning/references/koncernbidrag.md (verbatim copy)
+files,.claude/skills/swedish-tax-planning/references/overavskrivningar.md,done,.claude/skills/swedish-tax-planning/references/overavskrivningar.md (verbatim copy)
+files,.claude/skills/swedish-tax-planning/references/periodiseringsfond.md,done,.claude/skills/swedish-tax-planning/references/periodiseringsfond.md (verbatim copy)
+files,.claude/skills/swedish-tax-planning/references/ranteavdragsbegransningar.md,done,.claude/skills/swedish-tax-planning/references/ranteavdragsbegransningar.md (verbatim copy)
+files,.claude/skills/swedish-tax-planning/references/strategy-and-interactions.md,done,.claude/skills/swedish-tax-planning/references/strategy-and-interactions.md (verbatim copy)
+files,.claude/skills/swedish-vat/SKILL.md,done,.claude/skills/swedish-vat/SKILL.md (verbatim copy)
+files,.claude/skills/swedish-vat/references/vat-compliance-reference.md,done,.claude/skills/swedish-vat/references/vat-compliance-reference.md (verbatim copy)
+files,.claude/skills/swedish-year-end-closing/SKILL.md,done,.claude/skills/swedish-year-end-closing/SKILL.md (verbatim copy)
+files,.claude/skills/swedish-year-end-closing/references/closing-process.md,done,.claude/skills/swedish-year-end-closing/references/closing-process.md (copied; Accounted -> Fortknox in 2013 owner-tax note)
+files,.claude/skills/swedish-year-end-closing/references/journal-entries.md,done,.claude/skills/swedish-year-end-closing/references/journal-entries.md (verbatim copy)
+files,.claude/skills/swedish-year-end-closing/references/k1-forenklat-arsbokslut.md,done,.claude/skills/swedish-year-end-closing/references/k1-forenklat-arsbokslut.md (verbatim copy)
+files,.claude/skills/swedish-year-end-closing/references/k2-vs-k3.md,done,.claude/skills/swedish-year-end-closing/references/k2-vs-k3.md (verbatim copy)
+files,.claude/skills/swedish-year-end-closing/references/legal-framework.md,done,.claude/skills/swedish-year-end-closing/references/legal-framework.md (verbatim copy)
+files,.claude/skills/swedish-year-end-closing/references/pitfalls-and-rates.md,done,.claude/skills/swedish-year-end-closing/references/pitfalls-and-rates.md (verbatim copy)
+files,.claude/skills/swedish-year-end-closing/references/reporting-and-filing.md,done,.claude/skills/swedish-year-end-closing/references/reporting-and-filing.md (verbatim copy)
+files,.claude/skills/swedish-year-end-closing/references/tax-calculations.md,done,.claude/skills/swedish-year-end-closing/references/tax-calculations.md (verbatim copy)
+chunks,dev_knowledge.package.10,done,
+files,.claude/loops.md,dropped,"Loop playbook for the loop-* skills (dropped in package.03) driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)"
+files,.claude/rules/api-routes.md,done,".claude/rules/api-routes.md (withRouteContext pattern rewritten for FastAPI RequestContext dependencies, endpoint map minus /api, crons as actors)"
+files,.claude/rules/bookkeeping.md,done,".claude/rules/bookkeeping.md (BAS/VAT/rutor facts verbatim; paths: globs cover module dirs (invoicing, ledger, tax for INK2/NE/SRU mapping) and the briefs' target packages (invoices, accounts, dimensions, currency))"
+files,.claude/rules/database.md,done,".claude/rules/database.md (Alembic + CompanyScoped instead of RLS/GRANT/NOTIFY pgrst; RPCs listed as Python services; /db-migration skill)"
+files,.claude/rules/design.md,done,"DESIGN.md (replaces Bessel's per PLAN §4.7, paths to packages/ui and apps/web) + .claude/rules/design.md pointer"
+files,.claude/rules/i18n.md,done,".claude/rules/i18n.md (next-intl -> use-intl, apps/web/src/messages, stays-Swedish table mapped to api modules, paths: include api/tax for INK2/NE/SRU; getErrorMessage owned by platform.api.04 API side)"
+files,.claude/rules/legal-forms.md,done,".claude/rules/legal-forms.md (paths: globs cover module dirs (tenancy, import_export, onboarding) and the briefs' target packages (companies, teams, sie, migration_providers, backup, deadlines, annual_report); literalLegalForm ratchet -> scripts/check.sh via tooling)"
+files,.claude/rules/mcp-server.md,done,".claude/rules/mcp-server.md (api/mcp; own OAuth 2.1 server -> Auth0 DCR per PLAN §4.4; gnubok_*/accounted_* kept)"
+files,.claude/workflows/design-scan.js,dropped,"Workflow that only feeds the dropped loop-design-scan skill (findings filed as Accounted GitHub issues); targets Accounted's infra"
+files,.compliance/Data_Classification_Handling.md,done,".compliance/Data_Classification_Handling.md (copied; product name -> Fortknox, carried-from note, dashes -> colons)"
+files,.compliance/authorization-policy.md,done,".compliance/authorization-policy.md (copied; product name -> Fortknox, owner -> placeholder, carried-from note)"
+files,.compliance/config.yml,done,.compliance/config.yml (copied; product name -> Fortknox)
+files,.compliance/customer-agreement-data-use-clause.md,done,".compliance/customer-agreement-data-use-clause.md (copied; product name -> Fortknox, carried-from note)"
+files,.compliance/dpia-invoice-delivery-history.md,done,".compliance/dpia-invoice-delivery-history.md (copied; product name -> Fortknox, carried-from note)"
+files,.compliance/dsar_runbook.md,done,".compliance/dsar_runbook.md (copied, carried-from note)"
+files,.compliance/evidence/supabase-staging-2026-07-22.md,dropped,"Deployment evidence of Accounted's Supabase staging migrations; not true for Fortknox"
+files,.compliance/ropa.yaml,done,".compliance/ropa.yaml (copied; product/controller -> Fortknox, header note: vendors to re-review before switch-on)"
+files,CLAUDE.md,done,"CLAUDE.md (merged: hard rules 1-7 verbatim with Python paths, prohibitions, When Uncertain, First Principles, Definition of Done, Domain architecture, rules index, Decision Log)"
+files,AGENTS.md,done,"AGENTS.md (pointer file with Fortknox rule paths; Accounted operator-specific Codex constraints dropped: one person's Supabase/Docker environment)"
+chunks,dev_knowledge.knowledge.01,done,
+files,docs/LEGAL-FORMS.md,done,"docs/LEGAL-FORMS.md (contract, rules, non-goals verbatim; carried-from note with Accounted -> Fortknox path map; supported-surfaces table rewritten to the owning modules' api packages)"
+files,docs/PEPPOL_FOUNDATION.md,done,"docs/PEPPOL_FOUNDATION.md (verbatim below a carried-from note mapping paths/routes/crons to invoicing, peppol, tenancy and events; Qvalia contract stays Accounted's)"
+files,docs/README.md,done,docs/README.md (rewritten as the Fortknox documentation index; links only docs that exist)
+files,docs/DOCKER.md,replaced,"docs/DEPLOYMENT.md: Accounted's Supabase + Next.js image + supercronic/Caddy guide replaced by the Bessel VPS pattern (docker-compose.prod.yml, Traefik, GHCR, deploy.yml); still-true habits carried; container hardening (digest-pinned bases, cap_drop ALL, read_only, no-new-privileges, digest image pin) recorded in DEPLOYMENT.md as deferred to tooling: FOLLOWUPS"
+files,docs/SELF-HOSTING.md,replaced,"docs/DEPLOYMENT.md: Supabase/Synology/Caddy sections dropped; preserved behaviors with owners (invites without mail and with AUTH_SIGNUPS_DISABLED, ai_unconfigured, session timeouts, SMTP TLS-required + LAN escapes, From header/sending domain, VAPID+HTTPS push, private WORM 50 MB documents store, no-op crons, DB health check), Enable Banking/Skatteverket own-credential facts and connector behavior incl. SKV canary token refresh carried; single-provider AI/Resend/Sentry/signup notes listed as dropped; mailer STARTTLS gap in FOLLOWUPS"
+files,docs/EXTENSIONS.md,replaced,"PLAN §1 (Extensions: flatten into modules) and §4.8: no build-time extension registry or generator (static-import rule dropped); per-company extension_data flags (integrations_core). Core boundary carried as a CLAUDE.md rule (no imports from former-extension packages incl. api.mcp, only via api.integrations, correct with nothing enabled); the FORTKNOX_INTEGRATIONS_ENABLED= CI run and the check.sh import guard do not exist yet: FOLLOWUPS (integrations_core, tooling)"
+files,docker/.env.example,replaced,"services/api/.env.example, apps/web/.env.example and Infisical via run.sh (docs/DEPLOYMENT.md)"
+files,docker/Caddyfile,replaced,Traefik on the VPS (docker-compose.prod.yml labels; docs/DEPLOYMENT.md)
+files,docker/Dockerfile,replaced,"services/api/Dockerfile and apps/web/Dockerfile (docs/DEPLOYMENT.md); non-root USER carried, digest-pinned base and compose cap_drop/read_only/no-new-privileges deferred to tooling: FOLLOWUPS"
+files,docker/compose.build.yml,replaced,Images built in CI by .github/workflows/deploy.yml; one compose file (docs/DEPLOYMENT.md)
+files,docker/compose.caddy.yml,replaced,Traefik routers in docker-compose.prod.yml (docs/DEPLOYMENT.md)
+files,docker/compose.resources.yml,replaced,Synology/Container Manager CPU-cap overlay; Fortknox runs one compose file on its VPS (docker-compose.prod.yml)
+files,docker/cron.Dockerfile,replaced,"Worker APScheduler + Dramatiq actors (services/api/src/api/worker/) run from the API image, no sidecar; per-cron ports owned by each module's crons.csv rows; digest-pinned base and least-privilege compose settings deferred to tooling: FOLLOWUPS, docs/DEPLOYMENT.md"
+files,docker/crontab.self-hosted,replaced,Worker cron table (services/api/src/api/worker/scheduler.py); schedules carried per cron in crons.csv by the owning modules
+files,docker/docker-entrypoint.sh,replaced,NEXT_PUBLIC_* placeholder injection not needed: web public settings are build-time (apps/web/vite.config.ts PUBLIC_ENV); services/api/Dockerfile and apps/web/Dockerfile
+files,docker/extensions.self-hosted.json,replaced,Per-company extension_data enable flags (PLAN §4.8; integrations_core)
+files,docker/setup.sh,replaced,Supabase credential prompt script; Fortknox secrets come from Infisical (run.sh) or the VPS .env (docs/DEPLOYMENT.md)
+files,DECISIONS.md,done,"DECISIONS.md (fresh Fortknox log, same convention) + docs/decisions/accounted.md (Accounted's 2026-09-01..2026-10-03 entries verbatim, carried-from note) + docs/decisions/accounted-2026-08.md (Accounted's docs/decisions/2026-08.md verbatim; no files.csv row because inventory skips docs/decisions/, FOLLOWUPS)"
+files,LICENSE,done,"LICENSE (AGPL-3.0, identical to Accounted's; carried in wave 0, b5b88f74)"
+files,NOTICE,done,"NOTICE (Fortknox header + Accounted's notice verbatim; carried in wave 0, b5b88f74)"
+files,README.md,done,"README.md (Fortknox README from wave 0, b5b88f74; Accounted's Supabase/Vercel self-host, badges and contribution sections not carried; links docs/README.md and docs/DEPLOYMENT.md)"
+chunks,dev_knowledge.knowledge.02,done,
+files,docs/SOVEREIGN.md,replaced,"docs/DEPLOYMENT.md ""Backups and the seven-year archive"": nightly + yearly COMPLIANCE Object Lock archive, quiesced yearly set, encryption-key escrow (pgsodium root key counterpart: every application-layer key protecting stored data, PERSONNUMMER_ENCRYPTION_KEY first, then BANKID_, FORTKNOX_CREDENTIALS_, SHOPIFY_/WOOCOMMERCE_/ZETTLE_CREDENTIALS_, SKATTEVERKET_TOKEN_, MAIL_TOKEN_, WHATSAPP_PHONE_ENCRYPTION_KEY and the cloud-backup refresh-token key, which Accounted derived from SUPABASE_SERVICE_ROLE_KEY and import_export names), restore drill carried as requirements (no backup job yet: FOLLOWUPS tooling); Supabase self-host gotchas, Swedish provider comparison, Berget/evroc AI (OpenRouter, PLAN §1), Coolify and Accounted's dependency list dropped"
+files,docs/WHITELABEL.md,done,"docs/WHITELABEL.md (env table, MUST-NOT-change identifiers, outside-branding list, custom-domain guard and Host trust rule, verification checklist verbatim; carried-from note maps branding/domains to tenancy.api.02/.04, GoTrue to Auth0, Resend to SMTP; fork quick start, upstream sync workflow, conflict avoidance and Supabase project id not carried)"
+files,docs/architecture.md,done,"docs/architecture.md (rewritten for Fortknox: FastAPI/Dramatiq/Alembic, engine-only journal writes, SQL integrity triggers + sanctioned() flags, RequestContext/CompanyScoped instead of RLS, Decimal/js_round2, flattened integrations, Auth0 MCP OAuth, events bus, repository map, pytest/parity testing)"
+files,docs/assets/README.md,dropped,"Accounted's GitHub social-preview artwork notes; Accounted wordmark and accounted.se, Fortknox's repo is private"
+files,docs/assets/social-preview.png,dropped,"Accounted-branded GitHub social preview (wordmark, accounted.se)"
+files,docs/assets/social-preview.svg,dropped,"Accounted-branded GitHub social preview source (wordmark, accounted.se)"
+files,docs/glossary.md,done,"docs/glossary.md (terms and _Avoid_ lines unchanged; product Fortknox, canonical domain app.fortknox.example placeholder, RLS -> CompanyScoped, crons as actors)"
+files,docs/operations/provider-migration-jobs.md,done,docs/operations/provider-migration-jobs.md (verbatim below a carried-from note mapping arcim-migration/routes/crons/RPCs/settings to import_export migration_providers; staging and rollout sections marked history)
+files,docs/operations/sie-import-backbone.md,done,"docs/operations/sie-import-backbone.md (verbatim below a carried-from note mapping to import_export sie, crons as actors, flags as FORTKNOX_* settings; legacy writer retired in 20260911140532; cutover, staging, repair and IO sections marked history)"
+files,docs/plans/bokio-supplier-completion.md,done,docs/plans/bokio-supplier-completion.md (verbatim below a carried-from note mapping to import_export migration_providers; rollout paragraph marked history)
+files,docs/reference/README.md,done,"docs/reference/README.md (verbatim + consumers: ledger.script.01 taxonomy generator, closing iXBRL golden tests)"
+files,docs/reference/bokslut/exempel/k2/faststalld-arsredovisning-exempel-1-rev20240214.xhtml,done,"docs/reference/bokslut/exempel/k2/faststalld-arsredovisning-exempel-1-rev20240214.xhtml (byte-identical copy, sha256 checked)"
+files,docs/reference/bokslut/taxonomi/dokumentation/k2-ab-arsredovisning-elementlista-2024-09-12_rev20250312_sv.xlsx,done,"docs/reference/bokslut/taxonomi/dokumentation/k2-ab-arsredovisning-elementlista-2024-09-12_rev20250312_sv.xlsx (byte-identical copy, sha256 checked)"
+files,docs/reference/bokslut/taxonomi/dokumentation/tuple-innehallsmodell-arsredovisning-k2-2024-09-12.xlsx,done,"docs/reference/bokslut/taxonomi/dokumentation/tuple-innehallsmodell-arsredovisning-k2-2024-09-12.xlsx (byte-identical copy, sha256 checked)"
+files,docs/reference/bokslut/taxonomi/taxonomi-paket-2024-09-12_rev20250312.zip,done,"docs/reference/bokslut/taxonomi/taxonomi-paket-2024-09-12_rev20250312.zip (byte-identical copy, sha256 checked)"
+files,docs/research/bostadsrattsforening-support-research.md,done,"docs/research/bostadsrattsforening-support-research.md (verbatim below a carried-from note: Accounted state as history, legal-form code is tenancy's)"
+files,docs/research/ekonomisk-forening-support-design.md,done,"docs/research/ekonomisk-forening-support-design.md (verbatim below a carried-from note: Accounted state as history, legal-form code is tenancy's)"
+files,docs/security/auth-abuse-protection.md,done,"docs/security/auth-abuse-protection.md (verbatim below a note: Turnstile code is auth.api.03/auth.web.02, Auth0 Universal Login replaces Supabase Auth CAPTCHA so the auth port decides per form; secret handling, rollout states and rollback order carried)"
+files,docs/security/authorization-policy.md,done,"docs/security/authorization-policy.md (verbatim below a note: RPCs -> Python services with RequestContext actor, service-level gates, sanctioned() flags, grants as history; SIE bulk-delete pair retired in 20260911140532, reset eligibility superseded by 20260826150000: FOLLOWUPS import_export)"
+files,docs/security/logging-and-observability.md,done,"docs/security/logging-and-observability.md (redaction contract verbatim as a requirement on platform.api.06; pipeline section rewritten for api.logging + api.sentry, Accounted's kept as history; key-only Sentry scrubber gap: FOLLOWUPS platform)"
+files,docs/skills-v2-implementation.md,done,"docs/skills-v2-implementation.md (What is available, Implementation decisions, first principles verbatim for the agent module; session state, worktree, verification evidence, try-locally and activation sections not carried)"
+files,docs/support/company-migration-reset.md,done,"docs/support/company-migration-reset.md (verbatim below a note mapping RPCs to import_export Python services, routes to tenancy, deployment section to Alembic history)"
+files,supabase/bootstrap.sql,replaced,Supabase legacy default-privilege bootstrap for migration replay; Fortknox has one Alembic baseline and no anon/authenticated/service_role roles or grants (PLAN §4.1 step 4; docs/DEPLOYMENT.md)
+files,registry/README.md,done,"registry/README.md (verbatim below a note: input of the agent module's community skills flow (skills-admin, discovery); gnubok.se website sync and validate:registry not in Fortknox)"
+files,registry/authors/_template.mdx,done,registry/authors/_template.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/authors/alimpolat.mdx,done,registry/authors/alimpolat.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/authors/erp-mafia.mdx,done,registry/authors/erp-mafia.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/authors/gnubok.mdx,done,registry/authors/gnubok.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/_template.mdx,done,registry/entries/_template.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/bank-statement-sheet-mcp.mdx,done,registry/entries/bank-statement-sheet-mcp.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/daglig-runway-till-slack.mdx,done,registry/entries/daglig-runway-till-slack.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/gnubok-mcp.mdx,done,registry/entries/gnubok-mcp.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/kvartalsmoms-pa-12-minuter.mdx,done,registry/entries/kvartalsmoms-pa-12-minuter.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/leverantorsfaktura-fran-inbox.mdx,done,registry/entries/leverantorsfaktura-fran-inbox.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/manadsbokslut-pa-en-fika.mdx,done,registry/entries/manadsbokslut-pa-en-fika.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/periodiseringsfond-strategi.mdx,done,registry/entries/periodiseringsfond-strategi.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/revisorpaket-sie.mdx,done,registry/entries/revisorpaket-sie.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/runway-fran-huvudboken.mdx,done,registry/entries/runway-fran-huvudboken.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/skatteverket-arbetsgivardeklaration.mdx,done,registry/entries/skatteverket-arbetsgivardeklaration.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/swedish-accounting-compliance.mdx,done,registry/entries/swedish-accounting-compliance.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/swedish-asset-accounting.mdx,done,registry/entries/swedish-asset-accounting.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/swedish-financial-reporting.mdx,done,registry/entries/swedish-financial-reporting.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/swedish-invoice-compliance.mdx,done,registry/entries/swedish-invoice-compliance.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/swedish-payroll.mdx,done,registry/entries/swedish-payroll.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/swedish-project-accounting.mdx,done,registry/entries/swedish-project-accounting.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/swedish-sie-import-export.mdx,done,registry/entries/swedish-sie-import-export.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/swedish-sru-filing.mdx,done,registry/entries/swedish-sru-filing.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/swedish-tax-planning.mdx,done,registry/entries/swedish-tax-planning.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/swedish-vat.mdx,done,registry/entries/swedish-vat.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+files,registry/entries/swedish-year-end-closing.mdx,done,registry/entries/swedish-year-end-closing.mdx (verbatim copy; community registry read by agent's skills-admin and discovery)
+chunks,dev_knowledge.knowledge.03,done,
