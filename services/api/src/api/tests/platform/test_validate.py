@@ -144,6 +144,12 @@ class TestValidateBody:
     assert body == {"error": "Invalid JSON in request body", "type": "validation_error"}
 
   @pytest.mark.asyncio
+  async def test_refuses_a_body_nested_deeper_than_the_parser_recurses_with_400_not_500(self) -> None:
+    status, body = await refused_body(json_request(raw=b"[" * 100_000 + b"]" * 100_000), TestSchema)
+    assert status == 400
+    assert body == {"error": "Invalid JSON in request body", "type": "validation_error"}
+
+  @pytest.mark.asyncio
   async def test_reports_all_validation_errors_not_just_the_first(self) -> None:
     _, body = await refused_body(json_request({}), TestSchema)
     assert len(body["errors"]) >= 2

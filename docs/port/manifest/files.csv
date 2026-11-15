@@ -3158,12 +3158,12 @@ src/instrumentation-client.ts,lib,api,92,platform,platform.api.01,done,apps/web/
 src/instrumentation.ts,lib,api,60,platform,platform.api.01,done,"services/api/src/api/common/analytics/request_errors.py (PostHogRequestErrorMiddleware, wired in app.py); register() was a no-op"
 src/lib/__tests__/concurrency.test.ts,test,api,64,platform,auth.api.01,done,services/api/src/api/tests/platform/test_concurrency.py; cases 8/8 (ported early by platform.api.03 with src/lib/concurrency.ts)
 src/lib/__tests__/cron-reporting.test.ts,test,api,271,platform,auth.api.01,todo,
-src/lib/__tests__/format.test.ts,test,api,80,platform,auth.api.01,todo,
-src/lib/__tests__/logger-sink.test.ts,test,api,254,platform,auth.api.01,todo,
-src/lib/__tests__/logger.test.ts,test,api,93,platform,auth.api.01,todo,
-src/lib/__tests__/money.test.ts,test,api,185,platform,auth.api.01,todo,
+src/lib/__tests__/format.test.ts,test,api,80,platform,auth.api.01,done,services/api/src/api/tests/platform/test_format.py; cases 12/12
+src/lib/__tests__/logger-sink.test.ts,test,api,254,platform,auth.api.01,done,services/api/src/api/tests/platform/test_logger_ts.py; cases 15/15
+src/lib/__tests__/logger.test.ts,test,api,93,platform,auth.api.01,done,services/api/src/api/tests/platform/test_logger_ts.py; cases 8/8
+src/lib/__tests__/money.test.ts,test,api,185,platform,auth.api.01,done,"services/api/src/api/tests/platform/test_money.py; cases 22/22 (2 needs_stub: the lib/bokslut/rounding re-export waits on api.closing.service.round_ore, the BAS catalogue lookup of ORE_ROUNDING_ACCOUNT on api.accounts.service.get_bas_reference; the constant itself runs)"
 src/lib/__tests__/resolve-account.test.ts,test,api,85,platform,auth.api.01,todo,
-src/lib/__tests__/utils.test.ts,test,api,74,platform,auth.api.01,todo,
+src/lib/__tests__/utils.test.ts,test,api,74,platform,auth.api.01,done,services/api/src/api/tests/platform/test_format.py; cases 10/10
 src/lib/__tests__/whole-krona-drift.test.ts,test,api,145,platform,auth.api.01,todo,
 src/lib/agent/__tests__/fiscal-years.test.ts,test,api,67,agent,agent.api.04,todo,
 src/lib/agent/ask/__tests__/ask-service.test.ts,test,api,173,agent,agent.api.04,todo,
@@ -3332,7 +3332,7 @@ src/lib/ai/meter.ts,lib,api,109,platform,platform.api.01,done,services/api/src/a
 src/lib/ai/provider.ts,lib,api,165,platform,platform.api.01,done,"services/api/src/api/ai/provider.py: openrouter | openai-compatible (Bedrock and the direct Anthropic API replaced by OpenRouter, PLAN 1)"
 src/lib/ai/rasterize-pdf.ts,lib,api,88,platform,platform.api.01,done,services/api/src/api/ai/rasterize_pdf.py (pdftoppm)
 src/lib/ai/services/anthropic-family.ts,lib,api,284,platform,platform.api.01,replaced,"services/api/src/api/ai/service.py ChatCompletionsService on OpenRouter (forced tool choice, bounded tool loop, cached system block), PLAN 1 vendors"
-src/lib/ai/services/openai-compatible.ts,lib,api,255,platform,platform.api.01,replaced,"services/api/src/api/ai/service.py ChatCompletionsService over httpx, the shared chat-completions loop (DECISIONS 2026-11-15 AI backends). Differs from the AI SDK loop: up to max_steps+1 model calls ending with a forced tool_choice 'none' turn (stopWhen stepCountIs(4) made at most maxSteps calls with no forced final turn); a tool error with an empty message becomes 'Tool failed' (TS kept ''); the native PDF part defaults its filename to 'document.pdf' (TS omitted it)"
+src/lib/ai/services/openai-compatible.ts,lib,api,255,platform,platform.api.01,replaced,"services/api/src/api/ai/service.py ChatCompletionsService over httpx, the shared chat-completions loop (DECISIONS 2026-11-15 AI backends). Differs from the AI SDK loop: up to max_steps+1 model calls ending with a forced tool_choice 'none' turn (stopWhen stepCountIs(4) made at most maxSteps calls with no forced final turn); the native PDF part defaults its filename to 'document.pdf' (TS omitted it). Both recorded in DECISIONS 2026-11-15, not confirmed by the user"
 src/lib/ai/types.ts,lib,api,205,platform,platform.api.01,done,services/api/src/api/ai/types.py
 src/lib/ai-handoff/__tests__/prompt.test.ts,test,api,31,agent,agent.api.06,todo,
 src/lib/ai-handoff/prompt.ts,lib,api,40,agent,agent.api.06,todo,
@@ -6432,7 +6432,7 @@ tests/pg/whatsapp-channel.pg.test.ts,pg_test,api,345,channels,channels.tests,tod
 tests/pg/woocommerce-connections.pg.test.ts,pg_test,api,372,webshops,webshops.tests,todo,
 tests/pg/zettle-connections.pg.test.ts,pg_test,api,161,webshops,webshops.tests,todo,
 tests/proxy.test.ts,test,api,270,auth,auth.tests,todo,
-tests/schema/no-phantom-columns.test.ts,test,api,671,platform,platform.tests,todo,
+tests/schema/no-phantom-columns.test.ts,test,api,671,platform,platform.tests,replaced,"its 24 cases test schema-guard.ts (replaced by platform.knowledge.02): the Supabase query-chain scanner and the migration-replay parser; SQLAlchemy models, real-Postgres tests and the schema_diff gate cover phantom columns, and the full-archive contract case goes with tests/pg/full-archive-coverage.pg.test.ts (PLAN 6.1)"
 tests/schema/schema-guard.ts,doc,knowledge,1650,platform,platform.knowledge.02,replaced,"a TS-AST + migration-replay phantom-column detector for Supabase query builders, needed because createQueuedMockSupabase let any column resolve (a test helper, not doc/knowledge); Fortknox queries go through SQLAlchemy models (attribute errors at import), every DB test runs on real Postgres, and the schema_diff gate (PLAN 4.1) checks models against the baseline. Raw text() SQL is the remaining gap, logged in docs/port/FOLLOWUPS.md. Its companion tests/schema/no-phantom-columns.test.ts (platform.tests) loses its subject"
 tests/stubs/server-only.ts,doc,knowledge,14,platform,platform.knowledge.02,dropped,vitest alias for Next.js's build-time server-only guard; the TanStack/Vite web app has no server-only package and the server code is Python
 tests/tool-pg/client.ts,doc,knowledge,105,tooling,,replaced,

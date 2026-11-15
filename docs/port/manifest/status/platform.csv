@@ -1253,7 +1253,7 @@ files,src/lib/ai/meter.ts,done,services/api/src/api/ai/meter.py (contextvar scop
 files,src/lib/ai/provider.ts,done,"services/api/src/api/ai/provider.py: openrouter | openai-compatible (Bedrock and the direct Anthropic API replaced by OpenRouter, PLAN 1)"
 files,src/lib/ai/rasterize-pdf.ts,done,services/api/src/api/ai/rasterize_pdf.py (pdftoppm)
 files,src/lib/ai/services/anthropic-family.ts,replaced,"services/api/src/api/ai/service.py ChatCompletionsService on OpenRouter (forced tool choice, bounded tool loop, cached system block), PLAN 1 vendors"
-files,src/lib/ai/services/openai-compatible.ts,replaced,"services/api/src/api/ai/service.py ChatCompletionsService over httpx, the shared chat-completions loop (DECISIONS 2026-11-15 AI backends). Differs from the AI SDK loop: up to max_steps+1 model calls ending with a forced tool_choice 'none' turn (stopWhen stepCountIs(4) made at most maxSteps calls with no forced final turn); a tool error with an empty message becomes 'Tool failed' (TS kept ''); the native PDF part defaults its filename to 'document.pdf' (TS omitted it)"
+files,src/lib/ai/services/openai-compatible.ts,replaced,"services/api/src/api/ai/service.py ChatCompletionsService over httpx, the shared chat-completions loop (DECISIONS 2026-11-15 AI backends). Differs from the AI SDK loop: up to max_steps+1 model calls ending with a forced tool_choice 'none' turn (stopWhen stepCountIs(4) made at most maxSteps calls with no forced final turn); the native PDF part defaults its filename to 'document.pdf' (TS omitted it). Both recorded in DECISIONS 2026-11-15, not confirmed by the user"
 files,src/lib/ai/types.ts,done,services/api/src/api/ai/types.py
 files,src/lib/analytics/enabled.ts,done,services/api/src/api/common/analytics/enabled.py; also web: apps/web/src/lib/analytics/enabled.ts
 files,src/lib/analytics/identity-hash.ts,done,services/api/src/api/common/analytics/identity_hash.py
@@ -1533,3 +1533,16 @@ files,tests/schema/schema-guard.ts,replaced,"a TS-AST + migration-replay phantom
 files,tests/stubs/server-only.ts,dropped,"vitest alias for Next.js's build-time server-only guard; the TanStack/Vite web app has no server-only package and the server code is Python"
 npm_deps,server-only,dropped,"Next.js build-time server/client guard; apps/web is a Vite SPA and server code lives in services/api"
 chunks,platform.knowledge.02,done,"2 of 2 file rows closed: schema-guard.ts replaced (SQLAlchemy models, real-Postgres tests, schema_diff gate; raw text() SQL gap in FOLLOWUPS), server-only.ts dropped (Next.js build guard). No test rows in the chunk"
+files,src/lib/__tests__/format.test.ts,done,services/api/src/api/tests/platform/test_format.py; cases 12/12
+tests,src/lib/__tests__/format.test.ts,done,services/api/src/api/tests/platform/test_format.py; cases 12/12
+files,src/lib/__tests__/utils.test.ts,done,services/api/src/api/tests/platform/test_format.py; cases 10/10
+tests,src/lib/__tests__/utils.test.ts,done,services/api/src/api/tests/platform/test_format.py; cases 10/10
+files,src/lib/__tests__/logger.test.ts,done,services/api/src/api/tests/platform/test_logger_ts.py; cases 8/8
+tests,src/lib/__tests__/logger.test.ts,done,services/api/src/api/tests/platform/test_logger_ts.py; cases 8/8
+files,src/lib/__tests__/logger-sink.test.ts,done,services/api/src/api/tests/platform/test_logger_ts.py; cases 15/15
+tests,src/lib/__tests__/logger-sink.test.ts,done,services/api/src/api/tests/platform/test_logger_ts.py; cases 15/15
+files,src/lib/__tests__/money.test.ts,done,"services/api/src/api/tests/platform/test_money.py; cases 22/22 (2 needs_stub: the lib/bokslut/rounding re-export waits on api.closing.service.round_ore, the BAS catalogue lookup of ORE_ROUNDING_ACCOUNT on api.accounts.service.get_bas_reference; the constant itself runs)"
+tests,src/lib/__tests__/money.test.ts,done,"services/api/src/api/tests/platform/test_money.py; cases 22/22 (2 needs_stub: api.closing.service.round_ore, api.accounts.service.get_bas_reference)"
+files,tests/schema/no-phantom-columns.test.ts,replaced,"its 24 cases test schema-guard.ts (replaced by platform.knowledge.02): the Supabase query-chain scanner and the migration-replay parser; SQLAlchemy models, real-Postgres tests and the schema_diff gate cover phantom columns, and the full-archive contract case goes with tests/pg/full-archive-coverage.pg.test.ts (PLAN 6.1)"
+tests,tests/schema/no-phantom-columns.test.ts,replaced,cases 0/24: Supabase-only scanner and parser cases (schema-guard.ts replaced by platform.knowledge.02)
+chunks,platform.api.01,todo,"all file rows closed. Waiting on the user (DECISIONS 2026-11-15, not confirmed): the storage-proxy constants STORAGE_PROXY_ROUTE/OPAQUE_DOCUMENT_CSP in api.bookkeeping.service, and the two remaining openai-compatible loop differences (max_steps+1 calls with a forced final turn, default PDF filename). Gate fix round: storage proxy maps any upstream send failure to STORAGE_PROXY_UPSTREAM_UNAVAILABLE, validate_body answers a too-deep body with the 400, an empty tool-error message stays empty"

@@ -167,7 +167,7 @@ async def _proxy(request: Request, session: DBSession, method: Method) -> Respon
   client = upstream_client()
   try:
     upstream = await client.send(client.build_request(method, resolved.url, headers=headers, content=body), stream=True)
-  except httpx.HTTPError as e:
+  except Exception as e:  # fetch() rejecting for any reason (bad URL included) is STORAGE_PROXY_UPSTREAM_UNAVAILABLE
     await client.aclose()
     log.exception("storage proxy upstream request failed", method=method, error=str(e))
     return _with_cors(error_response_from_code("STORAGE_PROXY_UPSTREAM_UNAVAILABLE", log))

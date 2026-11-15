@@ -285,6 +285,18 @@ class TestGenerateTextReadOnlyToolLoop:
     assert result.text == "Kunde inte hämta momsrapporten just nu."
 
   @pytest.mark.asyncio
+  async def test_keeps_an_empty_tool_error_message_empty_as_err_message_did(self, backend: FakeBackend) -> None:
+    async def execute(args: dict[str, Any]) -> Any:
+      raise RuntimeError()
+
+    backend.queue(
+      text_completion(None, finish_reason="tool_calls", tool_calls=[tool_call("tu", "t", {})], usage={"prompt_tokens": 1, "completion_tokens": 1}),
+      text_completion("ok", usage={"prompt_tokens": 1, "completion_tokens": 1}),
+    )
+    await service(backend).generate_text(GenerateTextRequest(tier="assistant", prompt="x", max_tokens=10, tools=[tool("t", execute)]))
+    assert json.loads(backend.bodies[1]["messages"][2]["content"]) == {"error": ""}
+
+  @pytest.mark.asyncio
   async def test_feeds_back_money_and_dates_as_json_stringify_saw_them(self, backend: FakeBackend) -> None:
     async def execute(args: dict[str, Any]) -> Any:
       return {"amount": Decimal("12345.50"), "period_end": date(2026, 7, 31)}

@@ -70,7 +70,7 @@ async def validate_body[T](request: Request, schema: type[T] | Any, *, log: Logg
   """validateBody(request, schema): the validated body, or ValidationFailed carrying the 400."""
   try:
     body = json_parse(await request.body())
-  except ValueError as e:
+  except (ValueError, RecursionError) as e:  # json.loads recurses where V8 does not: refuse rather than 500
     _log_issues(log, operation, "json", "Invalid JSON in request body")
     raise ValidationFailed(JSONResponse({"error": "Invalid JSON in request body", "type": "validation_error"}, status_code=400)) from e
   return validate_json(body, schema, log=log, operation=operation)

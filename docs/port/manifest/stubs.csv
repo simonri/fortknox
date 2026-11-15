@@ -102,3 +102,5 @@ api.closing.service.run_preflight_checks,closing,platform.api.06,src/lib/bokslut
 api.agent.service.community_item_stats,agent,platform.knowledge.01,"function:community_item_stats (RPC, db_objects python_service; tests only)",todo,
 api.onboarding.service.claim_sandbox_seed,onboarding,platform.knowledge.01,"function:claim_sandbox_seed (RPC, db_objects python_service; tests only)",todo,
 api.onboarding.service.finish_sandbox_seed,onboarding,platform.knowledge.01,"function:finish_sandbox_seed (RPC, db_objects python_service; tests only)",todo,
+api.accounts.service.get_bas_reference,ledger,auth.api.01,src/lib/bookkeeping/bas-reference.ts:getBASReference,todo,
+api.closing.service.round_ore,closing,auth.api.01,src/lib/bokslut/rounding.ts:roundOre,todo,

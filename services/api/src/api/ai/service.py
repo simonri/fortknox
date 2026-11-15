@@ -262,7 +262,7 @@ class ChatCompletionsService:
             # made of the Supabase rows.
             content = js_stringify(to_js_value(out))
         except Exception as e:
-          content = js_stringify({"error": str(e) or "Tool failed"})
+          content = js_stringify({"error": str(e)})  # err.message: an empty message stays empty
         messages.append({"role": "tool", "tool_call_id": call.get("id"), "content": bound_tool_result(content)})
 
     # Spent the step budget without a final answer: one more turn that cannot call tools. The tools stay declared:

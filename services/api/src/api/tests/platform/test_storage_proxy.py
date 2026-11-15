@@ -322,6 +322,14 @@ class TestStorageProxy:
     assert json.loads(response.content)["error"]["code"] == "STORAGE_PROXY_UPSTREAM_UNAVAILABLE"
 
   @pytest.mark.asyncio
+  async def test_reports_any_upstream_send_failure_as_502_not_only_http_errors(self, client: httpx.AsyncClient, storage: Storage) -> None:
+    storage.response = RuntimeError("fetch failed")
+    response = await client.get("/storage/sign/documents/co-1/a.pdf?token=t")
+    assert response.status_code == 502
+    assert json.loads(response.content)["error"]["code"] == "STORAGE_PROXY_UPSTREAM_UNAVAILABLE"
+    assert response.headers["access-control-allow-origin"]
+
+  @pytest.mark.asyncio
   async def test_answers_cors_preflight(self, client: httpx.AsyncClient) -> None:
     response = await client.options("/storage/upload/sign/documents/co-1/a.pdf")
     assert response.status_code == 204

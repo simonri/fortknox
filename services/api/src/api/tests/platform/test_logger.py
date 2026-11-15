@@ -1,7 +1,7 @@
 """api.common.logger: the record builder, the sink bridge and the structlog processor.
 
-Accounted's own logger tests (src/lib/__tests__/logger.test.ts, logger-sink.test.ts) belong to chunk auth.api.01 and
-are ported there; these pin what this chunk's port adds: forwarding happens even when console output is suppressed,
+Accounted's own logger tests (src/lib/__tests__/logger.test.ts, logger-sink.test.ts) are ported in test_logger_ts.py;
+these pin what this chunk's port adds: forwarding happens even when console output is suppressed,
 stdout drops stacks in production only, and direct structlog calls get the same redaction and forwarding.
 """
 

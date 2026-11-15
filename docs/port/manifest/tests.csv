@@ -1132,12 +1132,12 @@ src/extensions/general/zettle/__tests__/settings-actions.test.ts,test,webshops,1
 src/i18n/__tests__/message-keys.test.ts,test,web_shell,2,102,todo,
 src/lib/__tests__/concurrency.test.ts,test,platform,8,64,done,services/api/src/api/tests/platform/test_concurrency.py; cases 8/8 (ported early by platform.api.03)
 src/lib/__tests__/cron-reporting.test.ts,test,platform,18,271,todo,
-src/lib/__tests__/format.test.ts,test,platform,12,80,todo,
-src/lib/__tests__/logger-sink.test.ts,test,platform,15,254,todo,
-src/lib/__tests__/logger.test.ts,test,platform,8,93,todo,
-src/lib/__tests__/money.test.ts,test,platform,22,185,todo,
+src/lib/__tests__/format.test.ts,test,platform,12,80,done,services/api/src/api/tests/platform/test_format.py; cases 12/12
+src/lib/__tests__/logger-sink.test.ts,test,platform,15,254,done,services/api/src/api/tests/platform/test_logger_ts.py; cases 15/15
+src/lib/__tests__/logger.test.ts,test,platform,8,93,done,services/api/src/api/tests/platform/test_logger_ts.py; cases 8/8
+src/lib/__tests__/money.test.ts,test,platform,22,185,done,"services/api/src/api/tests/platform/test_money.py; cases 22/22 (2 needs_stub: api.closing.service.round_ore, api.accounts.service.get_bas_reference)"
 src/lib/__tests__/resolve-account.test.ts,test,platform,6,85,todo,
-src/lib/__tests__/utils.test.ts,test,platform,10,74,todo,
+src/lib/__tests__/utils.test.ts,test,platform,10,74,done,services/api/src/api/tests/platform/test_format.py; cases 10/10
 src/lib/__tests__/whole-krona-drift.test.ts,test,platform,9,145,todo,
 src/lib/agent/__tests__/fiscal-years.test.ts,test,agent,4,67,todo,
 src/lib/agent/ask/__tests__/ask-service.test.ts,test,agent,11,173,todo,
@@ -2763,5 +2763,5 @@ tests/pg/whatsapp-channel.pg.test.ts,pg_test,channels,14,345,todo,
 tests/pg/woocommerce-connections.pg.test.ts,pg_test,webshops,12,372,todo,
 tests/pg/zettle-connections.pg.test.ts,pg_test,webshops,7,161,todo,
 tests/proxy.test.ts,test,auth,16,270,todo,
-tests/schema/no-phantom-columns.test.ts,test,platform,24,671,todo,
+tests/schema/no-phantom-columns.test.ts,test,platform,24,671,replaced,cases 0/24: Supabase-only scanner and parser cases (schema-guard.ts replaced by platform.knowledge.02)
 tests/tool-pg/query-grammar.tool.test.ts,tool_test,tooling,3,171,replaced,

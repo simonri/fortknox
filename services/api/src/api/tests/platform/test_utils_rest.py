@@ -1,6 +1,6 @@
 """The rest of src/lib/utils.ts and lib/support.ts, lib/xml/escape.ts and lib/init.ts as ported by platform.api.06
 (their formatters are pinned against Node in tests/parity/platform/test_parity_utils.py; Accounted's utils.test.ts
-belongs to chunk auth.api.01)."""
+is ported in test_format.py)."""
 
 import asyncio
 from typing import Any
