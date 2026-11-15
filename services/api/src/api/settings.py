@@ -146,6 +146,8 @@ class Settings(BaseSettings):
   SMTP_PASSWORD: str = ""
   SMTP_USE_TLS: bool = False
   MAIL_FROM: str = "Fortknox <noreply@fortknox.example>"
+  # The shared inbound mail domain (Accounted's RESEND_INBOUND_DOMAIN); no tenant may send as it or a subdomain.
+  MAIL_INBOUND_DOMAIN: str = ""
 
   # Uploaded files (attachments, invoices) go to an S3-compatible bucket
   # (MinIO in the local stack); without one, development and tests use a
@@ -186,7 +188,9 @@ class Settings(BaseSettings):
 
   def is_self_hosted(self) -> bool:
     """Port of lib/env/public-flags.ts isSelfHosted (flagEnabled: on only for the exact string "true")."""
-    return self.SELF_HOSTED == "true"
+    from api.common.public_flags import flag_enabled
+
+    return flag_enabled(self.SELF_HOSTED)
 
   def storage_configured(self) -> bool:
     return all((self.STORAGE_ENDPOINT_URL, self.STORAGE_BUCKET, self.STORAGE_ACCESS_KEY_ID, self.STORAGE_SECRET_ACCESS_KEY))

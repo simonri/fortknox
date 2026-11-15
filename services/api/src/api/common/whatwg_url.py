@@ -356,3 +356,90 @@ def _ipv6(s: str) -> None:
     piece += 1
   if compress is None and piece != 8:
     raise _Failure
+
+
+# ── url.domainToASCII ────────────────────────────────────────────────────────────────────────────────────────
+
+
+def domain_to_ascii(domain: str) -> str:
+  """Node's `url.domainToASCII(domain)`: the hostname a `ws:` URL ends up with after setting its hostname to
+  `domain`, or "" when the setter fails.
+
+  The setter stops at the first '/', '?', '#' or '\\' (a special URL's delimiters) and fails on a ':' outside
+  brackets or an empty host. An IPv4 host comes back serialized ("0x7f.1" is "127.0.0.1"), an IPv6 literal in its
+  compressed form, a domain lowercased and UTS #46 mapped ("blåbär.se" is "xn--blbr-noae.se").
+  """
+  end = next((k for k, ch in enumerate(domain) if ch in "/?#\\"), len(domain))
+  value = domain[:end]
+  in_brackets = False
+  for ch in value:
+    if ch == "[":
+      in_brackets = True
+    elif ch == "]":
+      in_brackets = False
+    elif ch == ":" and not in_brackets:
+      return ""
+  if value == "":
+    return ""
+  try:
+    if value.startswith("["):
+      if not value.endswith("]"):
+        return ""
+      _ipv6(value[1:-1])
+      return f"[{_ipv6_serialize(value[1:-1])}]"
+    decoded = _percent_decode(value.encode("utf-8", "surrogatepass")).decode("utf-8", "replace")
+    ascii_domain = _domain_to_ascii(decoded)
+    if any(ch in _FORBIDDEN_DOMAIN for ch in ascii_domain):
+      return ""
+    if _ends_in_number(ascii_domain):
+      _ipv4(ascii_domain)
+      return _ipv4_serialize(ascii_domain)
+    return ascii_domain
+  except _Failure:
+    return ""
+
+
+def _ipv4_serialize(value: str) -> str:
+  parts = value.split(".")
+  if parts[-1] == "" and len(parts) > 1:
+    parts.pop()
+  numbers = [n for n in (_ipv4_number(p) for p in parts) if n is not None]
+  ipv4 = numbers[-1]
+  for i, n in enumerate(numbers[:-1]):
+    ipv4 += n * 256 ** (3 - i)
+  return ".".join(str((ipv4 >> shift) & 0xFF) for shift in (24, 16, 8, 0))
+
+
+def _ipv6_serialize(value: str) -> str:
+  import ipaddress
+
+  try:
+    packed = ipaddress.IPv6Address(value).packed
+  except ValueError:
+    # A literal the WHATWG parser takes but Python does not (none known); keep it as typed.
+    return value.lower()
+  pieces = [int.from_bytes(packed[i : i + 2], "big") for i in range(0, 16, 2)]
+  # The first longest run of two or more zero pieces is compressed to "::".
+  best_start, best_len, k = -1, 1, 0
+  while k < 8:
+    if pieces[k] == 0:
+      run = k
+      while run < 8 and pieces[run] == 0:
+        run += 1
+      if run - k > best_len:
+        best_start, best_len = k, run - k
+      k = run
+    else:
+      k += 1
+  out = ""
+  k = 0
+  while k < 8:
+    if k == best_start:
+      out += "::" if k == 0 else ":"
+      k += best_len
+      continue
+    out += format(pieces[k], "x")
+    if k < 7:
+      out += ":"
+    k += 1
+  return out

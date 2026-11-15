@@ -33,3 +33,23 @@ export function jsonString(s: string): string {
 export function decodeUriComponent(s: string): string {
   return decodeURIComponent(s);
 }
+
+/**
+ * `new Intl.NumberFormat(locale, {style: 'decimal', minimumFractionDigits, maximumFractionDigits}).format(x)`: the
+ * mail templates' customer amounts (invoice-templates.ts formatCurrencyForCustomer) and the reminder interest rate
+ * (`toLocaleString('sv-SE', ...)`). Python: `api.common.format.intl_decimal`.
+ */
+export function intlDecimal(locale: string, min: number, max: number, x: number): string {
+  return new Intl.NumberFormat(locale, { style: 'decimal', minimumFractionDigits: min, maximumFractionDigits: max }).format(x);
+}
+
+/** `url.domainToASCII(s)` (node:url). Python: `api.common.whatwg_url.domain_to_ascii`. */
+export async function domainToAscii(s: string): Promise<string> {
+  const { domainToASCII } = await import('node:url');
+  return domainToASCII(s);
+}
+
+/** `Buffer.from(s, 'base64')` as hex. Python: `api.mailer.standard_webhook.node_base64_decode(s).hex()`. */
+export function base64DecodeHex(s: string): string {
+  return Buffer.from(s, 'base64').toString('hex');
+}

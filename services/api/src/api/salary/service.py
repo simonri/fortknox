@@ -29,6 +29,18 @@ def validate_employee_bank_account(clearing_raw: str | None, account_raw: str | 
   raise PortStub("src/lib/salary/payment/bank-account.ts:validateEmployeeBankAccount")
 
 
+@dataclass(frozen=True, slots=True)
+class PayslipLinkEmail:
+  subject: str
+  html: str
+  text: str
+
+
+def build_payslip_link_email(*, employee_first_name: str, company_name: str, period_year: int, period_month: int, payment_date: str, url: str) -> PayslipLinkEmail:
+  """The payslip link mail (Swedish, no salary data, no attachment: just the secure link)."""
+  raise PortStub("src/lib/salary/payslips/email-template.ts:buildPayslipLinkEmail")
+
+
 def _salary_calculation_policy(value: Any) -> Any:
   raise PortStub("src/lib/salary/calculation-policy.ts:SalaryCalculationPolicySchema")
 

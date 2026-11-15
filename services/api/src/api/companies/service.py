@@ -1,5 +1,6 @@
 """Company services. Stubs for the parts other modules need before tenancy is ported (PLAN 4.10)."""
 
+from dataclasses import dataclass, field
 from typing import Literal, get_args
 from uuid import UUID
 
@@ -19,3 +20,68 @@ async def get_active_company_id(session: AsyncSession, user_id: UUID) -> UUID | 
 # EntityTypeSchema are derived from it.
 type EntityType = Literal["enskild_firma", "aktiebolag", "ideell_forening", "ekonomisk_forening"]
 ENTITY_TYPES: tuple[EntityType, ...] = get_args(EntityType.__value__)
+
+
+@dataclass(frozen=True, slots=True)
+class BrandingConfig:
+  """src/lib/branding/service.ts BrandingConfig: the platform's white-label values (defaults < env < override)."""
+
+  app_name: str
+  app_description: str
+  legal_entity: str
+  support_email: str
+  privacy_email: str
+  security_email: str
+  auth_email_from: str
+  app_url: str
+  logo_path: str
+  favicon_path: str
+  apple_touch_icon_path: str
+  pwa_icon_base_path: str
+  theme_color: str
+  manifest_theme_color: str
+  manifest_background_color: str
+  hidden_nav_hrefs: list[str] = field(default_factory=list)
+  nav_density: Literal["standard", "slim"] = "standard"
+
+
+def get_branding() -> BrandingConfig:
+  """The platform branding (app name, support addresses, app URL, ...), read at call time."""
+  raise PortStub("src/lib/branding/service.ts:getBranding")
+
+
+@dataclass(frozen=True, slots=True)
+class Brand:
+  """src/lib/branding/resolve.ts Brand: the camelcase mirror of a public.brands row (a byrå team's white label)."""
+
+  id: str
+  team_id: str
+  domain: str
+  app_name: str
+  logo_url: str | None
+  brand_color: str
+  chrome_color: str | None
+  font_key: str
+  support_email: str
+  auth_email_from: str | None
+  sender_domain: str | None
+  sender_domain_status: Literal["unverified", "pending", "verified", "failed"]
+  resend_domain_id: str | None
+  signup_mode: Literal["open", "invite_only"] = "open"
+  favicon_url: str | None = None
+
+
+async def resolve_brand_for_company(company_id: UUID | str) -> Brand | None:
+  """The brand outbound artifacts for `company_id` carry (companies.team_id -> brands.team_id), or None for a
+  brandless company. Host-independent and cron-safe."""
+  raise PortStub("src/lib/branding/resolve.ts:resolveBrandForCompany")
+
+
+async def resolve_brand_for_team(team_id: UUID | str) -> Brand | None:
+  """The brand of a byrå team, or None for a brandless team."""
+  raise PortStub("src/lib/branding/resolve.ts:resolveBrandForTeam")
+
+
+async def has_capability(session: AsyncSession, company_id: UUID | str, capability: str) -> bool:
+  """Whether the company currently holds an entitlement capability (src/lib/entitlements/keys.ts CAPABILITY)."""
+  raise PortStub("src/lib/entitlements/has-capability.ts:hasCapability")

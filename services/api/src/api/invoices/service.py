@@ -4,6 +4,7 @@ The constants are stubs too: their values are copied verbatim from the TS so tha
 (lib/api/schemas.ts) import; the invoicing executor replaces them with the real port and closes the stub rows.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Literal, get_args
 
@@ -95,3 +96,44 @@ def mentions_period_placeholder(texts: list[str | None]) -> bool:
 def parse_custom_issuance_lines(raw_body: Any) -> dict[str, Any]:
   """The user-edited issuance lines of mark-sent/send: {ok: true, lines} or {ok: false, error, details}."""
   raise PortStub("src/lib/invoices/issuance-custom-lines.ts:parseCustomIssuanceLines")
+
+
+@dataclass(frozen=True, slots=True)
+class AmountToPay:
+  """rounding.ts AmountToPay: the öre-rounded display total, whether a ROT/RUT deduction applies, and what the
+  customer owes (`to_pay`)."""
+
+  rounding: Any
+  deduction_applies: bool
+  to_pay: Any
+
+
+def get_amount_to_pay(invoice: Mapping[str, Any], company: Mapping[str, Any] | None) -> AmountToPay:
+  """The amount the customer is asked to pay: getDisplayTotal, then minus the ROT/RUT deduction (fakturamodellen)."""
+  raise PortStub("src/lib/invoices/rounding.ts:getAmountToPay")
+
+
+def company_with_invoice_payment_account(company: Mapping[str, Any], currency: str | None, payment_details: Any) -> Mapping[str, Any]:
+  """The company settings with the payment-account fields of the invoice's currency (a EUR invoice never prints the
+  SEK account)."""
+  raise PortStub("src/lib/invoices/payment-accounts.ts:companyWithInvoicePaymentAccount")
+
+
+def customer_greeting_name(customer: Mapping[str, Any]) -> str:
+  """The name a customer mail greets ("Hej Erik,"): a person's first name, a business's name, or ""."""
+  raise PortStub("src/lib/invoices/customer-greeting-name.ts:customerGreetingName")
+
+
+@dataclass(frozen=True, slots=True)
+class InvoicePaymentRow:
+  """payment-rows.ts InvoicePaymentRow; `emphasis` marks the reference the customer copies into the bank."""
+
+  key: str
+  label: str
+  value: str
+  emphasis: bool | None = None
+
+
+def build_invoice_payment_rows(*, company: Mapping[str, Any], invoice: Mapping[str, Any], lang: Literal["sv", "en"]) -> list[InvoicePaymentRow]:
+  """The PDF payment box's rows (same order, budget and labels), shared with the invoice and reminder mails."""
+  raise PortStub("src/lib/invoices/payment-rows.ts:buildInvoicePaymentRows")
