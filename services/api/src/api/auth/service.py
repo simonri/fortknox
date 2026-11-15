@@ -32,6 +32,27 @@ def company_admin_required_response(log: Logger, request_id: str) -> JSONRespons
   raise PortStub("src/lib/auth/require-write.ts:companyAdminRequiredResponse")
 
 
+# src/lib/auth/cron.ts:CRON_REPORT_THROTTLE_MS (stub: value copied verbatim so its test imports; auth owns it).
+CRON_REPORT_THROTTLE_MS = 15 * 60 * 1000
+
+
+def should_report_cron_failure(
+  *, consecutive_failures: int, last_report_at: float | None, threshold: int | None = None, throttle_ms: float | None = None, now: float | None = None
+) -> bool:
+  """Pure predicate: report once the streak reaches the threshold (default 1), at most once per throttle window."""
+  raise PortStub("src/lib/auth/cron.ts:shouldReportCronFailure")
+
+
+def report_cron_success(operation: str, kind: str = "run") -> None:
+  """Clear the failure streak of (operation, kind), so the next outage reports at once."""
+  raise PortStub("src/lib/auth/cron.ts:reportCronSuccess")
+
+
+def reset_cron_reporting_state() -> None:
+  """Forget every streak and throttle (tests)."""
+  raise PortStub("src/lib/auth/cron.ts:resetCronReportingState")
+
+
 def report_cron_failure(
   operation: str,
   *,

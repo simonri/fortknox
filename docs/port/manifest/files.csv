@@ -1,6 +1,6 @@
 path,kind,layer,lines,module,chunk,status,notes
 src/README.md,lib,api,17,dev_knowledge,dev_knowledge.api.01,todo,
-src/__tests__/proxy.test.ts,test,api,211,platform,auth.api.01,todo,"blocked by open stub api.auth.service.proxy_csp_headers (auth, wave 0 after platform): it tests src/proxy.ts (auth.api.03), the edge proxy's CSP nonce; chunk auth.api.01 ports it with its subject (the CSP builder itself is api.common.security.csp, tested in tests/platform/test_csp.py)"
+src/__tests__/proxy.test.ts,test,api,211,platform,auth.api.01,done,"services/api/src/api/tests/platform/test_proxy_csp.py; cases 9/9 (the matcher spelling and the 36-path partition run over api.common.security csp/headers; the per-request nonce cases needs_stub api.auth.service.proxy_csp_headers, src/proxy.ts being auth.api.03's)"
 src/app/(auth)/account/set-password/page.tsx,page,web,180,auth,auth.web.01,todo,
 src/app/(auth)/auth/callback/__tests__/bankid-pending.test.ts,test,api,257,auth,auth.api.01,todo,
 src/app/(auth)/auth/callback/__tests__/email-change-status.test.ts,test,api,99,auth,auth.api.01,todo,
@@ -3157,7 +3157,7 @@ src/i18n/request.ts,lib,api,13,web_shell,web_shell.api.01,todo,
 src/instrumentation-client.ts,lib,api,92,platform,platform.api.01,done,apps/web/src/lib/analytics/instrumentation-client.ts (initAnalytics); called at module load in apps/web/src/router.tsx; /rl proxied by the Vite dev server; production /rl is a web_shell FOLLOWUP
 src/instrumentation.ts,lib,api,60,platform,platform.api.01,done,"services/api/src/api/common/analytics/request_errors.py (PostHogRequestErrorMiddleware, wired in app.py); register() was a no-op"
 src/lib/__tests__/concurrency.test.ts,test,api,64,platform,auth.api.01,done,services/api/src/api/tests/platform/test_concurrency.py; cases 8/8 (ported early by platform.api.03 with src/lib/concurrency.ts)
-src/lib/__tests__/cron-reporting.test.ts,test,api,271,platform,auth.api.01,todo,"blocked by open stubs api.auth.service.report_cron_failure / verify_cron_secret (auth, wave 0 after platform): it tests src/lib/auth/cron.ts (auth.api.02); chunk auth.api.01 ports it"
+src/lib/__tests__/cron-reporting.test.ts,test,api,271,platform,auth.api.01,done,"services/api/src/api/tests/platform/test_cron_reporting.py; cases 18/18, needs_stub api.auth.service report_cron_failure/report_cron_success/should_report_cron_failure/reset_cron_reporting_state/verify_cron_secret (src/lib/auth/cron.ts, auth.api.02); events captured with api.common.observability"
 src/lib/__tests__/format.test.ts,test,api,80,platform,auth.api.01,done,services/api/src/api/tests/platform/test_format.py; cases 12/12
 src/lib/__tests__/logger-sink.test.ts,test,api,254,platform,auth.api.01,done,services/api/src/api/tests/platform/test_logger_ts.py; cases 15/15
 src/lib/__tests__/logger.test.ts,test,api,93,platform,auth.api.01,done,services/api/src/api/tests/platform/test_logger_ts.py; cases 8/8

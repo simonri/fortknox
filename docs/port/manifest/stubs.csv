@@ -151,3 +151,7 @@ api.auth.service.report_cron_failure,auth,auth.api.01,src/lib/auth/cron.ts:repor
 api.auth.service.verify_cron_secret,auth,auth.api.01,src/lib/auth/cron.ts:verifyCronSecret (tested by src/lib/__tests__/cron-reporting.test.ts),todo,
 api.auth.service.proxy_csp_headers,auth,auth.api.01,src/proxy.ts:proxy (its CSP nonce half; tested by src/__tests__/proxy.test.ts),todo,
 api.auth.service.unlink_old_address_identities,auth,auth.api.01,function:unlink_old_address_identities (db_objects platform/python_service; the GoTrue trigger's rule on Auth0; tested by src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts),todo,
+api.auth.service.CRON_REPORT_THROTTLE_MS,auth,auth.api.01,"src/lib/auth/cron.ts:CRON_REPORT_THROTTLE_MS (stub: value copied verbatim, 15 min)",todo,
+api.auth.service.should_report_cron_failure,auth,auth.api.01,src/lib/auth/cron.ts:shouldReportCronFailure,todo,
+api.auth.service.report_cron_success,auth,auth.api.01,src/lib/auth/cron.ts:reportCronSuccess,todo,
+api.auth.service.reset_cron_reporting_state,auth,auth.api.01,src/lib/auth/cron.ts:resetCronReportingState,todo,

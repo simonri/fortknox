@@ -1,5 +1,5 @@
 file,kind,module,cases,lines,status,notes
-src/__tests__/proxy.test.ts,test,platform,9,211,todo,"blocked by open stub api.auth.service.proxy_csp_headers (auth, wave 0 after platform): it tests src/proxy.ts (auth.api.03), the edge proxy's CSP nonce; chunk auth.api.01 ports it with its subject (the CSP builder itself is api.common.security.csp, tested in tests/platform/test_csp.py)"
+src/__tests__/proxy.test.ts,test,platform,9,211,done,"services/api/src/api/tests/platform/test_proxy_csp.py; cases 9/9 (the matcher spelling and the 36-path partition run over api.common.security csp/headers; the per-request nonce cases needs_stub api.auth.service.proxy_csp_headers, src/proxy.ts being auth.api.03's)"
 src/app/(auth)/auth/callback/__tests__/bankid-pending.test.ts,test,auth,8,257,todo,
 src/app/(auth)/auth/callback/__tests__/email-change-status.test.ts,test,auth,4,99,todo,
 src/app/(auth)/auth/callback/__tests__/email-change-stock-links.test.ts,test,auth,8,147,todo,
@@ -1131,7 +1131,7 @@ src/extensions/general/zettle/__tests__/order-sync.test.ts,test,webshops,22,305,
 src/extensions/general/zettle/__tests__/settings-actions.test.ts,test,webshops,1,27,todo,
 src/i18n/__tests__/message-keys.test.ts,test,web_shell,2,102,todo,
 src/lib/__tests__/concurrency.test.ts,test,platform,8,64,done,services/api/src/api/tests/platform/test_concurrency.py; cases 8/8 (ported early by platform.api.03)
-src/lib/__tests__/cron-reporting.test.ts,test,platform,18,271,todo,"blocked by open stubs api.auth.service.report_cron_failure / verify_cron_secret (auth, wave 0 after platform): it tests src/lib/auth/cron.ts (auth.api.02); chunk auth.api.01 ports it"
+src/lib/__tests__/cron-reporting.test.ts,test,platform,18,271,done,"services/api/src/api/tests/platform/test_cron_reporting.py; cases 18/18, needs_stub api.auth.service report_cron_failure/report_cron_success/should_report_cron_failure/reset_cron_reporting_state/verify_cron_secret (src/lib/auth/cron.ts, auth.api.02); events captured with api.common.observability"
 src/lib/__tests__/format.test.ts,test,platform,12,80,done,services/api/src/api/tests/platform/test_format.py; cases 12/12
 src/lib/__tests__/logger-sink.test.ts,test,platform,15,254,done,services/api/src/api/tests/platform/test_logger_ts.py; cases 15/15
 src/lib/__tests__/logger.test.ts,test,platform,8,93,done,services/api/src/api/tests/platform/test_logger_ts.py; cases 8/8
