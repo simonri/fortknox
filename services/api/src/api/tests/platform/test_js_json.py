@@ -100,3 +100,12 @@ class TestJsonParse:
   def test_decodes_body_bytes_as_fetch_does(self) -> None:
     assert json_parse(b'\xef\xbb\xbf{"a": "\xc3\xa5"}') == {"a": "\u00e5"}
     assert json_parse(b'"\xff"') == "\ufffd"
+
+
+class TestHashRequestKeyOrder:
+  def test_sorts_integer_like_keys_as_strings_as_canonical_json_does(self) -> None:
+    # hashRequest({'10': 1, '9': 2, a: {'2': 0, '10': 1}}) in Node: canonicalJson sorts Object.keys() as strings,
+    # so '10' precedes '9' there, unlike JSON.stringify's own order.
+    from api.idempotency.service import hash_request
+
+    assert hash_request({"10": 1, "9": 2, "a": {"2": 0, "10": 1}}) == "b202f866452c3b2d95d92a7d86e70fa33d97a7f2018f18bf13ce5473b77859ac"
