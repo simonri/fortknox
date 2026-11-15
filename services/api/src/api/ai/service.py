@@ -110,6 +110,23 @@ def usage_of(response: dict[str, Any]) -> AiUsage:
   )
 
 
+def sdk_usage_of(response: dict[str, Any]) -> AiUsage:
+  """Usage as @ai-sdk/openai-compatible 2.0.69 reported it (convertOpenAICompatibleChatUsage): with a usage object,
+  missing token counts are 0 and cache writes are never reported; without one, everything is unknown."""
+  usage = response.get("usage")
+  if not isinstance(usage, dict):
+    return AiUsage(input_tokens=None, output_tokens=None, cache_creation_input_tokens=None, cache_read_input_tokens=None)
+  details = usage.get("prompt_tokens_details") or {}
+  read = details.get("cached_tokens")
+  prompt, completion = usage.get("prompt_tokens"), usage.get("completion_tokens")
+  return AiUsage(
+    input_tokens=prompt if prompt is not None else 0,
+    output_tokens=completion if completion is not None else 0,
+    cache_creation_input_tokens=None,
+    cache_read_input_tokens=read if read is not None else 0,
+  )
+
+
 def _choice(response: dict[str, Any]) -> dict[str, Any]:
   try:
     choice = response["choices"][0]
@@ -208,7 +225,7 @@ def _sdk_tool_call(call: dict[str, Any], by_name: dict[str, AiToolDef]) -> _SdkT
   if name not in by_name:
     try:
       parsed: Any = _secure_json_parse(raw)
-    except ValueError:
+    except (ValueError, RecursionError):
       parsed = raw
     error = f"Model tried to call unavailable tool '{name}'. Available tools: {', '.join(by_name)}."
     return _SdkToolCall(call_id, name, parsed, error)
@@ -216,9 +233,9 @@ def _sdk_tool_call(call: dict[str, Any], by_name: dict[str, AiToolDef]) -> _SdkT
     return _SdkToolCall(call_id, name, {}, None)
   try:
     return _SdkToolCall(call_id, name, _secure_json_parse(raw), None)
-  except ValueError as e:
+  except (ValueError, RecursionError) as e:
     # InvalidToolInputError(JSONParseError(cause)). The cause is V8's SyntaxError message in the TS; Python's parser
-    # words it differently (DECISIONS).
+    # words it differently (DECISIONS). Arguments nested past Python's recursion limit, which V8 parses, land here too.
     error = f"Invalid input for tool {name}: JSON parsing failed: Text: {raw}.\nError message: {e}"
     return _SdkToolCall(call_id, name, raw, error)
 
@@ -282,6 +299,9 @@ class ChatCompletionsService:
       raise AiOutputError("Malformed completion response")
     return body
 
+  def _usage_of(self, response: dict[str, Any]) -> AiUsage:
+    return usage_of(response) if self._claude else sdk_usage_of(response)
+
   def _system(self, system: str | None) -> list[dict[str, Any]]:
     return [{"role": "system", "content": system}] if system else []
 
@@ -293,7 +313,7 @@ class ChatCompletionsService:
     # prompt alone (+ the caller's snapshot).
     if not req.tools or not self._capabilities.tool_use:
       response = await self._complete({"model": model, "max_tokens": req.max_tokens, "messages": messages})
-      return GenerateTextResult(text=text_of(response), model=model, usage=usage_of(response))
+      return GenerateTextResult(text=text_of(response), model=model, usage=self._usage_of(response))
 
     tools = [_function_tool(t.name, t.description, t.json_schema) for t in req.tools]
     by_name: dict[str, AiToolDef] = {t.name: t for t in req.tools}
@@ -362,7 +382,7 @@ class ChatCompletionsService:
       message = _choice(response).get("message") or {}
       calls = [_sdk_tool_call(call, by_name) for call in message.get("tool_calls") or []]
       if not calls:
-        return GenerateTextResult(text=text_of(response), model=model, usage=usage_of(response))
+        return GenerateTextResult(text=text_of(response), model=model, usage=self._usage_of(response))
 
       content = message.get("content")
       text = content if isinstance(content, str) else ""
@@ -389,13 +409,14 @@ class ChatCompletionsService:
           continue
         try:
           out = await by_name[c.name].execute(c.input if c.input is not None else {})
-          outputs.append((c.call_id, js_stringify(to_js_value(out))))  # `result ?? null`, serialized as JSON
+          # `result ?? null`: a string is fed back as text, anything else as its JSON.
+          outputs.append((c.call_id, out if isinstance(out, str) else js_stringify(to_js_value(out))))
         except Exception as e:
           outputs.append((c.call_id, str(e)))  # error-text: getErrorMessage(err), the message as is
       messages.extend({"role": "tool", "tool_call_id": call_id, "content": text} for call_id, text in outputs)
 
       if step == max_steps:  # stepCountIs: steps.length === maxSteps
-        return GenerateTextResult(text=text_of(response), model=model, usage=usage_of(response))
+        return GenerateTextResult(text=text_of(response), model=model, usage=self._usage_of(response))
 
   async def generate_structured(self, req: GenerateStructuredRequest) -> GenerateStructuredResult:
     model = self.model_for(req.tier)
@@ -426,7 +447,7 @@ class ChatCompletionsService:
           "response_format": {"type": "json_schema", "json_schema": {"name": req.schema.name, "schema": req.schema.json_schema, "strict": True}},
         }
       )
-      return GenerateStructuredResult(value=json_parse(text_of(response)), model=model, usage=usage_of(response))
+      return GenerateStructuredResult(value=json_parse(text_of(response)), model=model, usage=self._usage_of(response))
 
     # Prose JSON: ask for the shape in the prompt, then pull the first parseable object out of whatever the model
     # wrapped it in.
@@ -441,7 +462,7 @@ class ChatCompletionsService:
         "messages": [{"role": "system", "content": f"{req.system}\n\n{schema_hint}" if req.system else schema_hint}, {"role": "user", "content": req.prompt}],
       }
     )
-    return GenerateStructuredResult(value=json_parse(extract_json_object(text_of(response))), model=model, usage=usage_of(response))
+    return GenerateStructuredResult(value=json_parse(extract_json_object(text_of(response))), model=model, usage=self._usage_of(response))
 
   async def _build_user_content(self, document: AiDocumentInput, instruction: str) -> tuple[list[dict[str, Any]], int | None] | ExtractionSkipped:
     if isinstance(document, TextDocument):
@@ -481,7 +502,7 @@ class ChatCompletionsService:
     return ExtractionOk(
       text=text,
       model=model,
-      usage=usage_of(response),
+      usage=self._usage_of(response),
       pages_rasterized=pages_rasterized or None,
       truncated=_choice(response).get("finish_reason") == "length",
     )

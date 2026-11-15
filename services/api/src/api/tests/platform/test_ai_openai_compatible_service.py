@@ -333,3 +333,38 @@ class TestSdkToolLoop:
     monkeypatch.setattr(settings, "AI_PDF_MODE", "native")
     await service(backend).extract_from_document(extract(PdfDocument(data=b"%PDF")))
     assert backend.bodies[0]["messages"][1]["content"][0]["file"]["filename"] == "document.pdf"
+
+  @pytest.mark.asyncio
+  async def test_feeds_back_a_string_result_as_text_not_json(self, backend: FakeBackend) -> None:
+    async def execute(args: dict[str, Any]) -> Any:
+      return "Resultat: 12 345 kr"
+
+    backend.queue(text_completion(None, finish_reason="tool_calls", tool_calls=[tool_call("c1", "report", {})]), text_completion("ok"))
+    await service(backend).generate_text(tools_request(execute))
+    assert backend.bodies[1]["messages"][-1]["content"] == "Resultat: 12 345 kr"
+
+  @pytest.mark.asyncio
+  async def test_arguments_nested_past_the_recursion_limit_are_an_invalid_call_not_a_crash(self, backend: FakeBackend) -> None:
+    async def execute(args: dict[str, Any]) -> Any:
+      raise AssertionError("not executed")
+
+    deep = "[" * 100_000 + "]" * 100_000
+    backend.queue(
+      text_completion(None, finish_reason="tool_calls", tool_calls=[{"id": "c1", "type": "function", "function": {"name": "report", "arguments": deep}}]),
+      text_completion("ok"),
+    )
+    result = await service(backend).generate_text(tools_request(execute))
+    assert result.text == "ok"
+    assert backend.bodies[1]["messages"][-1]["content"].startswith("Invalid input for tool report: JSON parsing failed: Text: [[[")
+
+  @pytest.mark.asyncio
+  async def test_reports_usage_as_the_sdk_converted_it(self, backend: FakeBackend) -> None:
+    # convertOpenAICompatibleChatUsage: missing counts are 0 under a usage object, cache writes are never reported.
+    backend.queue(text_completion("hej", usage={"prompt_tokens": 5, "prompt_tokens_details": {"cache_write_tokens": 3}}))
+    usage = (await service(backend).generate_text(GenerateTextRequest(tier="assistant", prompt="Hej", max_tokens=5))).usage
+    assert (usage.input_tokens, usage.output_tokens, usage.cache_creation_input_tokens, usage.cache_read_input_tokens) == (5, 0, None, 0)
+    no_usage = text_completion("hej")
+    del no_usage["usage"]
+    backend.queue(no_usage)
+    usage = (await service(backend).generate_text(GenerateTextRequest(tier="assistant", prompt="Hej", max_tokens=5))).usage
+    assert (usage.input_tokens, usage.output_tokens, usage.cache_creation_input_tokens, usage.cache_read_input_tokens) == (None, None, None, None)
