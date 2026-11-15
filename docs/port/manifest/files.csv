@@ -3758,7 +3758,7 @@ src/lib/bookkeeping/__tests__/reminder-fee-entries.test.ts,test,api,160,bookkeep
 src/lib/bookkeeping/__tests__/rot-rut-entries.test.ts,test,api,125,bookkeeping,bookkeeping.api.02,todo,
 src/lib/bookkeeping/__tests__/settlement-account.test.ts,test,api,290,bookkeeping,bookkeeping.api.02,todo,
 src/lib/bookkeeping/__tests__/slp-lines.test.ts,test,api,67,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/source-type-constraint.pg.test.ts,pg_test,api,38,platform,bookkeeping.api.02,todo,
+src/lib/bookkeeping/__tests__/source-type-constraint.pg.test.ts,pg_test,api,38,platform,bookkeeping.api.02,done,services/api/src/api/tests/integrity/test_pg_journal_entries_source_type_check.py (module gate); cases 2/2 (the it.each over JournalEntrySourceTypeSchema runs per source type: 30 parametrized cases plus the unknown-value refusal)
 src/lib/bookkeeping/__tests__/sru-mapping.test.ts,test,api,78,bookkeeping,bookkeeping.api.02,todo,
 src/lib/bookkeeping/__tests__/suggest-fiscal-period.test.ts,test,api,145,bookkeeping,bookkeeping.api.02,todo,
 src/lib/bookkeeping/__tests__/supplier-bank-match-entry.test.ts,test,api,152,bookkeeping,bookkeeping.api.02,todo,

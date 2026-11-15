@@ -1444,7 +1444,7 @@ src/lib/bookkeeping/__tests__/reminder-fee-entries.test.ts,test,bookkeeping,7,16
 src/lib/bookkeeping/__tests__/rot-rut-entries.test.ts,test,bookkeeping,7,125,todo,
 src/lib/bookkeeping/__tests__/settlement-account.test.ts,test,bookkeeping,20,290,todo,
 src/lib/bookkeeping/__tests__/slp-lines.test.ts,test,bookkeeping,8,67,todo,
-src/lib/bookkeeping/__tests__/source-type-constraint.pg.test.ts,pg_test,platform,2,38,todo,
+src/lib/bookkeeping/__tests__/source-type-constraint.pg.test.ts,pg_test,platform,2,38,done,services/api/src/api/tests/integrity/test_pg_journal_entries_source_type_check.py; cases 2/2
 src/lib/bookkeeping/__tests__/sru-mapping.test.ts,test,bookkeeping,3,78,todo,
 src/lib/bookkeeping/__tests__/suggest-fiscal-period.test.ts,test,bookkeeping,20,145,todo,
 src/lib/bookkeeping/__tests__/supplier-bank-match-entry.test.ts,test,bookkeeping,4,152,todo,
