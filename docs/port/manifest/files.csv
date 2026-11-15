@@ -6700,21 +6700,21 @@ public/sw.template.js,asset,web,97,web_shell,web_shell.web.01,todo,
 .claude/skills/swedish-e-invoicing/references/consumer-and-b2c.md,skill,package,115,dev_knowledge,dev_knowledge.package.06,done,.claude/skills/swedish-e-invoicing/references/consumer-and-b2c.md (verbatim copy)
 .claude/skills/swedish-e-invoicing/references/european-mandates.md,skill,package,129,dev_knowledge,dev_knowledge.package.06,done,.claude/skills/swedish-e-invoicing/references/european-mandates.md (verbatim copy)
 .claude/skills/swedish-e-invoicing/references/implementation-guide.md,skill,package,209,dev_knowledge,dev_knowledge.package.06,done,.claude/skills/swedish-e-invoicing/references/implementation-guide.md (verbatim copy)
-.claude/skills/swedish-e-invoicing/references/legal-and-regulatory.md,skill,package,161,dev_knowledge,dev_knowledge.package.07,todo,
-.claude/skills/swedish-e-invoicing/references/market-provider-pricing.md,skill,package,139,dev_knowledge,dev_knowledge.package.07,todo,
-.claude/skills/swedish-e-invoicing/references/peppol-bis-billing.md,skill,package,245,dev_knowledge,dev_knowledge.package.07,todo,
-.claude/skills/swedish-e-invoicing/references/peppol-network.md,skill,package,290,dev_knowledge,dev_knowledge.package.07,todo,
-.claude/skills/swedish-e-invoicing/references/swedish-cius-and-specifics.md,skill,package,315,dev_knowledge,dev_knowledge.package.07,todo,
-.claude/skills/swedish-ef-skatteplanering/SKILL.md,skill,package,81,dev_knowledge,dev_knowledge.package.07,todo,
-.claude/skills/swedish-ef-skatteplanering/references/ackumulerad-inkomst.md,skill,package,236,dev_knowledge,dev_knowledge.package.07,todo,
-.claude/skills/swedish-ef-skatteplanering/references/aktiv-passiv-naringsverksamhet.md,skill,package,122,dev_knowledge,dev_knowledge.package.07,todo,
-.claude/skills/swedish-ef-skatteplanering/references/ef-vs-ab-breakeven.md,skill,package,283,dev_knowledge,dev_knowledge.package.07,todo,
-.claude/skills/swedish-ef-skatteplanering/references/egenavgifter-sgi-pgi-jsa.md,skill,package,359,dev_knowledge,dev_knowledge.package.07,todo,
-.claude/skills/swedish-ef-skatteplanering/references/ersattningsfond.md,skill,package,224,dev_knowledge,dev_knowledge.package.07,todo,
-.claude/skills/swedish-ef-skatteplanering/references/inkomstuppdelning-familj.md,skill,package,215,dev_knowledge,dev_knowledge.package.07,todo,
-.claude/skills/swedish-ef-skatteplanering/references/kvittning-underskott.md,skill,package,286,dev_knowledge,dev_knowledge.package.07,todo,
-.claude/skills/swedish-ef-skatteplanering/references/ne-bilaga-fields.md,skill,package,49,dev_knowledge,dev_knowledge.package.07,todo,
-.claude/skills/swedish-ef-skatteplanering/references/periodiseringsfond-expansionsfond-ef.md,skill,package,275,dev_knowledge,dev_knowledge.package.07,todo,
+.claude/skills/swedish-e-invoicing/references/legal-and-regulatory.md,skill,package,161,dev_knowledge,dev_knowledge.package.07,done,.claude/skills/swedish-e-invoicing/references/legal-and-regulatory.md (verbatim copy)
+.claude/skills/swedish-e-invoicing/references/market-provider-pricing.md,skill,package,139,dev_knowledge,dev_knowledge.package.07,done,.claude/skills/swedish-e-invoicing/references/market-provider-pricing.md (copied; Accounted branding -> Fortknox)
+.claude/skills/swedish-e-invoicing/references/peppol-bis-billing.md,skill,package,245,dev_knowledge,dev_knowledge.package.07,done,.claude/skills/swedish-e-invoicing/references/peppol-bis-billing.md (verbatim copy)
+.claude/skills/swedish-e-invoicing/references/peppol-network.md,skill,package,290,dev_knowledge,dev_knowledge.package.07,done,.claude/skills/swedish-e-invoicing/references/peppol-network.md (verbatim copy)
+.claude/skills/swedish-e-invoicing/references/swedish-cius-and-specifics.md,skill,package,315,dev_knowledge,dev_knowledge.package.07,done,.claude/skills/swedish-e-invoicing/references/swedish-cius-and-specifics.md (verbatim copy)
+.claude/skills/swedish-ef-skatteplanering/SKILL.md,skill,package,81,dev_knowledge,dev_knowledge.package.07,done,.claude/skills/swedish-ef-skatteplanering/SKILL.md (verbatim copy)
+.claude/skills/swedish-ef-skatteplanering/references/ackumulerad-inkomst.md,skill,package,236,dev_knowledge,dev_knowledge.package.07,done,.claude/skills/swedish-ef-skatteplanering/references/ackumulerad-inkomst.md (verbatim copy)
+.claude/skills/swedish-ef-skatteplanering/references/aktiv-passiv-naringsverksamhet.md,skill,package,122,dev_knowledge,dev_knowledge.package.07,done,.claude/skills/swedish-ef-skatteplanering/references/aktiv-passiv-naringsverksamhet.md (verbatim copy)
+.claude/skills/swedish-ef-skatteplanering/references/ef-vs-ab-breakeven.md,skill,package,283,dev_knowledge,dev_knowledge.package.07,done,.claude/skills/swedish-ef-skatteplanering/references/ef-vs-ab-breakeven.md (verbatim copy)
+.claude/skills/swedish-ef-skatteplanering/references/egenavgifter-sgi-pgi-jsa.md,skill,package,359,dev_knowledge,dev_knowledge.package.07,done,.claude/skills/swedish-ef-skatteplanering/references/egenavgifter-sgi-pgi-jsa.md (verbatim copy)
+.claude/skills/swedish-ef-skatteplanering/references/ersattningsfond.md,skill,package,224,dev_knowledge,dev_knowledge.package.07,done,.claude/skills/swedish-ef-skatteplanering/references/ersattningsfond.md (verbatim copy)
+.claude/skills/swedish-ef-skatteplanering/references/inkomstuppdelning-familj.md,skill,package,215,dev_knowledge,dev_knowledge.package.07,done,.claude/skills/swedish-ef-skatteplanering/references/inkomstuppdelning-familj.md (verbatim copy)
+.claude/skills/swedish-ef-skatteplanering/references/kvittning-underskott.md,skill,package,286,dev_knowledge,dev_knowledge.package.07,done,.claude/skills/swedish-ef-skatteplanering/references/kvittning-underskott.md (verbatim copy)
+.claude/skills/swedish-ef-skatteplanering/references/ne-bilaga-fields.md,skill,package,49,dev_knowledge,dev_knowledge.package.07,done,.claude/skills/swedish-ef-skatteplanering/references/ne-bilaga-fields.md (verbatim copy)
+.claude/skills/swedish-ef-skatteplanering/references/periodiseringsfond-expansionsfond-ef.md,skill,package,275,dev_knowledge,dev_knowledge.package.07,done,.claude/skills/swedish-ef-skatteplanering/references/periodiseringsfond-expansionsfond-ef.md (verbatim copy)
 .claude/skills/swedish-ef-skatteplanering/references/rantefordelning-planning.md,skill,package,248,dev_knowledge,dev_knowledge.package.08,todo,
 .claude/skills/swedish-ef-skatteplanering/references/rates-and-thresholds.md,skill,package,95,dev_knowledge,dev_knowledge.package.08,todo,
 .claude/skills/swedish-financial-reporting/SKILL.md,skill,package,57,dev_knowledge,dev_knowledge.package.08,todo,
