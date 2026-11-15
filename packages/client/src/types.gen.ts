@@ -155,3 +155,45 @@ export type GetMcpConnectorResponses = {
 
 export type GetMcpConnectorResponse =
   GetMcpConnectorResponses[keyof GetMcpConnectorResponses];
+
+export type HealthData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/health";
+};
+
+export type HealthResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type VersionData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/version";
+};
+
+export type VersionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListAuditTrailData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/audit-trail";
+};
+
+export type ListAuditTrailResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};

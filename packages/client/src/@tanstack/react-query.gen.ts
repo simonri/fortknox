@@ -10,19 +10,25 @@ import { client } from "../client.gen.js";
 import {
   getMcpConnector,
   getMe,
+  health,
   healthz,
+  listAuditTrail,
   type Options,
   updateMe,
+  version,
 } from "../sdk.gen.js";
 import type {
   GetMcpConnectorData,
   GetMcpConnectorResponse,
   GetMeData,
   GetMeResponse,
+  HealthData,
   HealthzData,
+  ListAuditTrailData,
   UpdateMeData,
   UpdateMeError,
   UpdateMeResponse,
+  VersionData,
 } from "../types.gen.js";
 
 export type QueryKey<TOptions extends Options> = [
@@ -171,4 +177,88 @@ export const getMcpConnectorOptions = (
       return data;
     },
     queryKey: getMcpConnectorQueryKey(options),
+  });
+
+export const healthQueryKey = (options?: Options<HealthData>) =>
+  createQueryKey("health", options);
+
+/**
+ * Public health check
+ *
+ * Public health check (no auth). Cached for 5 s so flood traffic does not hammer Postgres.
+ */
+export const healthOptions = (options?: Options<HealthData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof healthQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await health({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: healthQueryKey(options),
+  });
+
+export const versionQueryKey = (options?: Options<VersionData>) =>
+  createQueryKey("version", options);
+
+/**
+ * Build version probe
+ *
+ * The commit the API was built from, so a deploy can be verified from outside ("is the fix live?"); empty off a
+ * deploy. Never cached.
+ *
+ * Side effect (behandlingshistorik, BFNAR 2013:2 p. 9.16): the first request a new build answers dates that version
+ * in `app_releases`. Every open tab polls this route, so a new deploy is registered within seconds; it runs after the
+ * response, and the recorder is a guarded no-op afterwards.
+ */
+export const versionOptions = (options?: Options<VersionData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof versionQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await version({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: versionQueryKey(options),
+  });
+
+export const listAuditTrailQueryKey = (options?: Options<ListAuditTrailData>) =>
+  createQueryKey("listAuditTrail", options);
+
+/**
+ * Audit trail
+ */
+export const listAuditTrailOptions = (options?: Options<ListAuditTrailData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listAuditTrailQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listAuditTrail({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listAuditTrailQueryKey(options),
   });

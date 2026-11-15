@@ -198,7 +198,7 @@ async def _proxy(request: Request, session: DBSession, method: Method) -> Respon
     return response
 
   async def chunks() -> AsyncIterator[bytes]:
-    async for chunk in upstream.aiter_raw():
+    async for chunk in upstream.aiter_bytes():
       yield chunk
 
   return StreamingResponse(chunks(), status_code=upstream.status_code, headers=response_headers, background=BackgroundTask(close))

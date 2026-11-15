@@ -121,6 +121,70 @@
           }
         }
       }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Public health check",
+        "description": "Public health check (no auth). Cached for 5 s so flood traffic does not hammer Postgres.",
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/version": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Build version probe",
+        "description": "The commit the API was built from, so a deploy can be verified from outside (\"is the fix live?\"); empty off a\ndeploy. Never cached.\n\nSide effect (behandlingshistorik, BFNAR 2013:2 p. 9.16): the first request a new build answers dates that version\nin `app_releases`. Every open tab polls this route, so a new deploy is registered within seconds; it runs after the\nresponse, and the recorder is a guarded no-op afterwards.",
+        "operationId": "version",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/audit-trail": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Audit trail",
+        "operationId": "list_audit_trail",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {

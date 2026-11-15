@@ -64,8 +64,8 @@ MAX_BODY_BYTES = 32 * 1024 * 1024
 # Paths allowed a larger body than MAX_BODY_BYTES, such as a bulk import.
 _LARGE_BODY_PATHS: dict[str, int] = {}
 # Path prefixes allowed a larger body. The storage proxy's signed uploads have a 50 MB cap of their own, answered
-# with its own envelope (STORAGE_PROXY_BODY_TOO_LARGE), so this limit sits just above it.
-_LARGE_BODY_PREFIXES: dict[str, int] = {"/storage/upload/": 50 * 1024 * 1024 + 1}
+# with its own envelope (STORAGE_PROXY_BODY_TOO_LARGE), so this backstop sits above it.
+_LARGE_BODY_PREFIXES: dict[str, int] = {"/storage/upload/": 64 * 1024 * 1024}
 
 
 def body_limit(path: str) -> int:

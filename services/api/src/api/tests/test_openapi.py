@@ -7,6 +7,11 @@ from fastapi.routing import APIRoute
 from httpx import AsyncClient
 
 
+_V1_MODULES = {"auth", "mcp"}
+# Modules whose every route is left out of the schema on purpose: the storage proxy relays bytes for agent sandboxes.
+_UNDOCUMENTED_MODULES = {"storage"}
+
+
 def _endpoint_module_routes() -> dict[str, list[APIRoute]]:
   routes: dict[str, list[APIRoute]] = {}
   for path in Path(api.__file__).parent.glob("*/endpoints.py"):
@@ -24,7 +29,12 @@ async def test_openapi_schema_documents_every_endpoint_module(client: AsyncClien
   modules = _endpoint_module_routes()
   assert {"auth", "mcp"} <= set(modules)
   for name, routes in modules.items():
-    expected = {(f"/v1{route.path}", method) for route in routes for method in route.methods or ()}
+    if name in _UNDOCUMENTED_MODULES:
+      assert not routes, f"{name} is listed as undocumented but has schema routes"
+      continue
+    # Bessel's modules sit under /v1 (api.api.v1_router); Accounted's internal routes at their own paths.
+    prefix = "/v1" if name in _V1_MODULES else ""
+    expected = {(f"{prefix}{route.path}", method) for route in routes for method in route.methods or ()}
     assert expected, name
     assert expected <= documented, f"{name} endpoints missing from the schema: {sorted(expected - documented)}"
 
