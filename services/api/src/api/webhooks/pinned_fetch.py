@@ -170,7 +170,7 @@ async def _send(transport: httpx.AsyncBaseTransport, request: httpx.Request, ini
     chunks: list[bytes] = []
     total = 0
     truncated = False
-    async for chunk in response.aiter_raw():
+    async for chunk in response.stream:  # type: ignore[union-attr]
       if total + len(chunk) > init.max_response_bytes:
         remaining = init.max_response_bytes - total
         if remaining > 0:
