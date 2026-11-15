@@ -415,7 +415,7 @@ db_objects,function:time_dist,done,"disposition=sql_keep btree_gist extension me
 db_objects,function:trg_mirror_invoice_payee_defaults,done,"disposition=sql_integrity trigger keeps the company_settings invoice payee projection in step with cash_accounts and invoice_payee_defaults (derived state, no TS caller); in 0003_reviewed_functions"
 db_objects,function:ts_dist,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"
 db_objects,function:tstz_dist,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"
-db_objects,function:unlink_old_address_identities,dropped,"disposition=drop its trigger was on auth.users and it edits GoTrue's auth.identities; Auth0 owns linked identities, nothing to port"
+db_objects,function:unlink_old_address_identities,todo,disposition=python_service its trigger was on auth.users and it edits GoTrue's auth.identities; the auth module's email-change flow must unlink Auth0 social identities whose email was the old address (the security rule this function enforced)
 db_objects,function:update_updated_at_column,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:user_company_ids,todo,kept in 0001_baseline for now (called by caller_is_company_member); disposition drop_rls_helper still to settle in 0.3c
 db_objects,function:user_is_company_admin,todo,also kept in SQL in 0003_reviewed_functions (called by cash_accounts_payee_admin_only); the python_service port stays todo
@@ -427,7 +427,7 @@ db_objects,function:validate_invoice_delivery_tenant,done,"0001_baseline (alembi
 db_objects,function:validate_journal_bank_anchors,done,disposition=sql_integrity helper of kept trigger guard_bank_booking_context (no TS caller); in 0001_baseline
 db_objects,function:voucher_series_labels_valid,done,disposition=sql_integrity used by a CHECK constraint on company_settings (no TS caller); in 0001_baseline
 db_objects,function:webhooks_verification_guard,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
-db_objects,function:woocommerce_browser_confirmation_server_only,done,disposition=sql_integrity guard: an end-user request cannot set browser_confirmed_at or activate a WooCommerce connection; in 0003_reviewed_functions
+db_objects,function:woocommerce_browser_confirmation_server_only,done,"disposition=sql_integrity guard: an end-user request cannot set browser_confirmed_at or activate a WooCommerce connection; after the app.* rewrite it fires whenever app.user_id is set, so the Python server path that confirms must run without a user in context (as Supabase's service role did); in 0003_reviewed_functions"
 db_objects,function:write_audit_log,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:write_invoice_delivery_audit,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:write_sie_header_audit,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
