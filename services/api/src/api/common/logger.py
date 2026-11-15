@@ -244,4 +244,3 @@ def observability_processor(_logger: Any, method_name: str, event_dict: MutableM
   else:
     capture_message(message, "error" if is_error else _SINK_LEVEL_OF.get(level, "info"), context)  # type: ignore[arg-type]
   return event_dict
-

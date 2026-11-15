@@ -7,8 +7,8 @@ from typing import Any
 import httpx
 import pytest
 from api.common.safe_fetch import SafeFetchDeps, SafeFetchOptions, UnsafeUrlError, is_unsafe_url_error, read_body_with_cap, safe_fetch
-from api.webhooks.service import DnsResolvers, WebhookUrlValidationError, WebhookUrlValidationOk
 from api.common.whatwg_url import url_hostname
+from api.webhooks.service import DnsResolvers, WebhookUrlValidationError, WebhookUrlValidationOk
 
 
 class Recorder:
@@ -30,9 +30,7 @@ class Recorder:
 
 
 def ok_validator(addresses: list[str] | None = None) -> Recorder:
-  return Recorder(
-    answer=lambda raw_url, opts: WebhookUrlValidationOk(hostname=url_hostname(raw_url) or "", resolved_addresses=addresses or ["203.0.113.10"])
-  )
+  return Recorder(answer=lambda raw_url, opts: WebhookUrlValidationOk(hostname=url_hostname(raw_url) or "", resolved_addresses=addresses or ["203.0.113.10"]))
 
 
 def refusing_validator(reason: str, detail: str = "nope") -> Recorder:
@@ -55,7 +53,10 @@ class TestSafeFetch:
     response = httpx.Response(200, content=b"ok")
     fetch_impl = Recorder(result=response)
     result = await safe_fetch(
-      "https://shop.example.se/wp-json/", {"headers": {"Accept": "application/json"}}, SafeFetchOptions(), SafeFetchDeps(validate_url=validate_url, fetch_impl=fetch_impl)
+      "https://shop.example.se/wp-json/",
+      {"headers": {"Accept": "application/json"}},
+      SafeFetchOptions(),
+      SafeFetchDeps(validate_url=validate_url, fetch_impl=fetch_impl),
     )
     assert result is response
     assert calls == [("https://shop.example.se/wp-json/", None)]
@@ -66,7 +67,10 @@ class TestSafeFetch:
     fetch_impl = Recorder()
     with pytest.raises(UnsafeUrlError) as info:
       await safe_fetch(
-        "https://internal.example/", {}, SafeFetchOptions(), SafeFetchDeps(validate_url=refusing_validator("private_address", "10.0.0.4 is private"), fetch_impl=fetch_impl)
+        "https://internal.example/",
+        {},
+        SafeFetchOptions(),
+        SafeFetchDeps(validate_url=refusing_validator("private_address", "10.0.0.4 is private"), fetch_impl=fetch_impl),
       )
     assert is_unsafe_url_error(info.value)
     assert info.value.reason == "private_address"
@@ -175,7 +179,10 @@ class TestSafeFetch:
     # Different port is a different origin: back to the strict path.
     with pytest.raises(UnsafeUrlError) as other_port:
       await safe_fetch(
-        "http://192.168.1.50:9000/x.png", {}, SafeFetchOptions(trusted_origins=["http://192.168.1.50:8000"]), SafeFetchDeps(validate_url=validate_url, fetch_impl=fetch_impl)
+        "http://192.168.1.50:9000/x.png",
+        {},
+        SafeFetchOptions(trusted_origins=["http://192.168.1.50:8000"]),
+        SafeFetchDeps(validate_url=validate_url, fetch_impl=fetch_impl),
       )
     assert other_port.value.reason == "private_address"
 

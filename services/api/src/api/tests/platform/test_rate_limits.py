@@ -91,7 +91,7 @@ async def fill_window(session: AsyncSession, company_id: UUID, kind: str, count:
 
 async def counts(session: AsyncSession, company_id: UUID) -> dict[str, int]:
   rows = await session.execute(text("SELECT window_kind, count FROM inbox_rate_counters WHERE company_id = :c"), {"c": company_id})
-  return {kind: count for kind, count in rows}
+  return {row[0]: row[1] for row in rows}
 
 
 class TestCheckInboxUploadRateLimit:
@@ -104,7 +104,9 @@ class TestCheckInboxUploadRateLimit:
     assert await counts(session, company_id) == {"minute": 1, "day": 1}
 
   @pytest.mark.asyncio
-  async def test_returns_ok_false_with_minute_scope_and_retry_after_when_the_minute_window_is_hit(self, session: AsyncSession, company: tuple[UUID, UUID]) -> None:
+  async def test_returns_ok_false_with_minute_scope_and_retry_after_when_the_minute_window_is_hit(
+    self, session: AsyncSession, company: tuple[UUID, UUID]
+  ) -> None:
     _, company_id = company
     await fill_window(session, company_id, "minute", 30)
     result = await check_inbox_upload_rate_limit(session, company_id)

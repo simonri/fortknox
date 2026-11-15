@@ -59,7 +59,9 @@ class TestRecords:
 
 class TestSinkBridge:
   def test_forwards_error_records_with_the_bound_context(self, sink: FakeSink) -> None:
-    create_logger("test/module", {"requestId": "req_1"}).error("could not save entry", error_with("insert failed", code="23505"), {"operation": "journal.commit"})
+    create_logger("test/module", {"requestId": "req_1"}).error(
+      "could not save entry", error_with("insert failed", code="23505"), {"operation": "journal.commit"}
+    )
     (event,) = sink.events
     assert event["kind"] == "exception"
     assert event["error"]["code"] == "23505"

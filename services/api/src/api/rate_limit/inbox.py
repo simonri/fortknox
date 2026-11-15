@@ -92,7 +92,9 @@ async def check_inbox_upload_rate_limit(session: AsyncSession, company_id: UUID)
     data = await check_and_increment_inbox_quota(session, company_id, MINUTE_MAX, DAY_MAX)
   except Exception as error:
     # Fail open on infra error: better to accept an upload than to 500 a real user because Postgres blipped.
-    log.error("[inbox-rate-limit] RPC failed:", error=repr(error))
+    log.error(  # noqa: TRY400 - the TS console.error, no traceback
+      "[inbox-rate-limit] RPC failed:", error=repr(error)
+    )
     return InboxLimitResult(ok=True)
   result = data or {"ok": True}
   return InboxLimitResult(ok=result["ok"], scope=result.get("scope"), retry_after_sec=result.get("retry_after_sec"))

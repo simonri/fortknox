@@ -37,16 +37,11 @@ def pdf_amount(amount: object) -> str:
 
 # ECMAScript's date-time string format, which is what `new Date(string)` parses without falling back to V8's legacy
 # parser: YYYY or ±YYYYYY, optional -MM and -DD, optional THH:mm[:ss[.sss]] and a zone (Z or ±HH:mm).
-_JS_DATE = re.compile(
-  r"([+-]\d{6}|\d{4})(?:-(\d{2})(?:-(\d{2}))?)?"
-  r"(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:\d{2})?)?"
-)
+_JS_DATE = re.compile(r"([+-]\d{6}|\d{4})(?:-(\d{2})(?:-(\d{2}))?)?(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:\d{2})?)?")
 # The numeric forms V8's legacy fallback reads that the reports' callers can produce: Postgres' text timestamps
 # ("2026-06-30 12:00:00.123+00"), lower-case t/z, ±HH / ±HHMM zones, unpadded month and day, surrounding blanks.
 _LEGACY_DATE = re.compile(
-  r"\s*(\d{4,6})-(\d{1,2})-(\d{1,2})"
-  r"(?:([Tt]|\s+)(\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.(\d+))?)?)?"
-  r"\s*(?:([Zz])|([+-])(\d{2})(?::?(\d{2}))?)?\s*"
+  r"\s*(\d{4,6})-(\d{1,2})-(\d{1,2})(?:([Tt]|\s+)(\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.(\d+))?)?)?\s*(?:([Zz])|([+-])(\d{2})(?::?(\d{2}))?)?\s*"
 )
 _MS_PER_DAY = 86_400_000
 _MAX_TIME = 8.64e15

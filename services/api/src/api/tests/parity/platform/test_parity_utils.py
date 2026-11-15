@@ -5,15 +5,7 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
-from api.common.format import (
-  format_amount,
-  format_date_long,
-  format_date_time,
-  format_org_number,
-  format_whole_kr,
-  swedish_today,
-  utc_date_stamp,
-)
+from api.common.format import format_amount, format_date_long, format_date_time, format_org_number, format_whole_kr, swedish_today, utc_date_stamp
 from api.common.invariants.org_number import format_org_number_display
 from api.common.invariants.uuid import is_uuid
 from api.common.observability.redact import redact_string

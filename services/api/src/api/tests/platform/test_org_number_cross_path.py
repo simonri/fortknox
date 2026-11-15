@@ -18,7 +18,14 @@ EQUIVALENT_FORMS = ["5560125790", "556012-5790", "556012 5790", "165560125790"]
 TEN_DIGIT_FORMS = ["5560125790", "556012-5790", "556012 5790"]
 
 STUBS = pytest.mark.needs_stub(
-  "api.skatteverket.service.format_redovisare, api.salary.service.generate_ku10_xml, api.salary.service.generate_agi_xml, api.closing.service.run_preflight_checks"
+  ", ".join(
+    [
+      "api.skatteverket.service.format_redovisare",
+      "api.salary.service.generate_ku10_xml",
+      "api.salary.service.generate_agi_xml",
+      "api.closing.service.run_preflight_checks",
+    ]
+  )
 )
 
 

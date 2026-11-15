@@ -37,7 +37,9 @@ async def check_agent_rate_limit(session: AsyncSession, user_id: UUID | str) -> 
   except Exception as error:
     # Fail open on infra error: the limiter is defense in depth; better to serve a real user than to 429 them
     # because the RPC blipped.
-    log.error("[agent-rate-limit] RPC failed:", error=repr(error))
+    log.error(  # noqa: TRY400 - the TS console.error, no traceback
+      "[agent-rate-limit] RPC failed:", error=repr(error)
+    )
     return AgentLimitResult(ok=True)
   result = data or {"ok": True}
   return AgentLimitResult(ok=result["ok"], scope=result.get("scope"), retry_after_sec=result.get("retry_after_sec"))

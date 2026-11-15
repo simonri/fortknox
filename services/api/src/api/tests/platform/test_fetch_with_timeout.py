@@ -90,7 +90,9 @@ class TestFetchWithTimeout:
     monkeypatch.setattr(fetch_module, "fetch", hanging_fetch(lambda reason: named_error("aborted by caller", "AbortError")))
     task = asyncio.ensure_future(
       fetch_with_timeout(
-        "https://example.test/", {"method": "POST", "signal": external.signal}, FetchWithTimeoutOptions(timeout_ms=10_000, description="caller-cancelable fetch")
+        "https://example.test/",
+        {"method": "POST", "signal": external.signal},
+        FetchWithTimeoutOptions(timeout_ms=10_000, description="caller-cancelable fetch"),
       )
     )
     await asyncio.sleep(0)

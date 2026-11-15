@@ -14,12 +14,12 @@ from api import (
 from api.api import router as api_router
 from api.common.analytics.request_errors import PostHogRequestErrorMiddleware
 from api.common.db.postgres import AsyncEngine, AsyncSessionMaker, Engine, create_async_sessionmaker
+from api.common.init import ensure_initialized
 from api.cors import CORSConfig, CORSMatcherMiddleware
 from api.exception_handlers import add_exception_handlers
 from api.health import router as health_router
 from api.idempotency import IdempotencyMiddleware
 from api.logging import Logger
-from api.common.init import ensure_initialized
 from api.logging import configure as configure_logging
 from api.mcp.server import build_routes as build_mcp_routes
 from api.mcp.server import build_server as build_mcp_server

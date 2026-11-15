@@ -118,7 +118,7 @@ def _is_redirect_response(res: Any) -> bool:
 async def _discard_body(res: Any) -> None:
   try:
     await res.aclose()
-  except Exception:  # noqa: S110 - best-effort socket cleanup; the response is being refused anyway
+  except Exception:
     pass
 
 

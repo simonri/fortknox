@@ -25,9 +25,20 @@ from api.settings import settings
 CSP_NONCE_HEADER = "x-nonce"
 """Request header that carries the per-request nonce from the edge proxy to the routes that render HTML."""
 
-PROXY_MATCHER_EXCLUSIONS = (
-  "_next/static|_next/image|favicon.ico|\\.well-known|rl/|sw\\.js|sw-register\\.js|manifest\\.json|"
-  "manifest\\.webmanifest|icons/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|js|json)$"
+PROXY_MATCHER_EXCLUSIONS = "|".join(
+  [
+    "_next/static",
+    "_next/image",
+    "favicon.ico",
+    "\\.well-known",
+    "rl/",
+    "sw\\.js",
+    "sw-register\\.js",
+    "manifest\\.json",
+    "manifest\\.webmanifest",
+    "icons/",
+    ".*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|js|json)$",
+  ]
 )
 """The paths Accounted's proxy matcher excluded, as the body of its negative lookahead (kept for the edge port)."""
 

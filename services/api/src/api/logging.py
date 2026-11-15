@@ -14,6 +14,7 @@ def observability_processor(logger: Any, method_name: str, event_dict: Any) -> A
 
   return processor(logger, method_name, event_dict)
 
+
 Logger = structlog.stdlib.BoundLogger
 
 

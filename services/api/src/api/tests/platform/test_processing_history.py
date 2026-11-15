@@ -120,5 +120,7 @@ class TestOwnTransactionVariants:
   async def test_batch_validates_every_payload_and_actor_before_writing(self, session: AsyncSession, company_id: UUID) -> None:
     sessionmaker = async_sessionmaker(bind=session.bind, expire_on_commit=False, join_transaction_mode="create_savepoint")
     with pytest.raises(ValueError, match="actor.label contains PII"):
-      await append_processing_history_batch(sessionmaker, [base_input(company_id), base_input(company_id, actor={"type": "user", "id": str(uuid4()), "label": "800101-1234"})])
+      await append_processing_history_batch(
+        sessionmaker, [base_input(company_id), base_input(company_id, actor={"type": "user", "id": str(uuid4()), "label": "800101-1234"})]
+      )
     assert (await session.execute(text("SELECT count(*) FROM processing_history WHERE company_id = :c"), {"c": company_id})).scalar_one() == 0

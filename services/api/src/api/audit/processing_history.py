@@ -131,28 +131,28 @@ def _iso(value: datetime) -> str:
   return utc.strftime("%Y-%m-%dT%H:%M:%S.") + f"{utc.microsecond // 1000:03d}Z"
 
 
-def _row(input: AppendEventInput, event_id: UUID) -> dict[str, Any]:
+def _row(event: AppendEventInput, event_id: UUID) -> dict[str, Any]:
   return {
     "event_id": event_id,
-    "company_id": input.company_id,
-    "correlation_id": input.correlation_id,
-    "causation_id": input.causation_id,
-    "aggregate_type": str(input.aggregate_type),
-    "aggregate_id": input.aggregate_id,
-    "event_type": input.event_type,
-    "payload": dict(input.payload),
-    "payload_schema_version": input.payload_schema_version if input.payload_schema_version is not None else 1,
-    "actor": dict(input.actor),
-    "rubric_version": input.rubric_version,
-    "occurred_at": _iso(input.occurred_at),
+    "company_id": event.company_id,
+    "correlation_id": event.correlation_id,
+    "causation_id": event.causation_id,
+    "aggregate_type": str(event.aggregate_type),
+    "aggregate_id": event.aggregate_id,
+    "event_type": event.event_type,
+    "payload": dict(event.payload),
+    "payload_schema_version": event.payload_schema_version if event.payload_schema_version is not None else 1,
+    "actor": dict(event.actor),
+    "rubric_version": event.rubric_version,
+    "occurred_at": _iso(event.occurred_at),
   }
 
 
-def prepare_processing_history_row(input: AppendEventInput) -> dict[str, Any]:
+def prepare_processing_history_row(event: AppendEventInput) -> dict[str, Any]:
   """The validated event row, for a write that goes into an atomic business operation of its own."""
-  _assert_payload_pii_safe(input.payload)
-  _assert_actor_pii_safe(input.actor)
-  return _row(input, uuid4())
+  _assert_payload_pii_safe(event.payload)
+  _assert_actor_pii_safe(event.actor)
+  return _row(event, uuid4())
 
 
 def _db_values(row: dict[str, Any]) -> dict[str, Any]:
@@ -164,25 +164,25 @@ def _db_message(error: DBAPIError) -> str:
   return fields["message"] if fields else str(error.orig)
 
 
-async def append_processing_history_with_session(session: AsyncSession, input: AppendEventInput) -> UUID:
+async def append_processing_history_with_session(session: AsyncSession, event: AppendEventInput) -> UUID:
   """Append one event on the caller's session (in a savepoint). Returns the event id, generated client-side for
   causation chaining."""
-  row = prepare_processing_history_row(input)
+  row = prepare_processing_history_row(event)
   try:
     async with session.begin_nested():
       await session.execute(insert(ProcessingHistory).values(**_db_values(row)))
   except DBAPIError as error:
-    raise RuntimeError(f"Failed to append processing_history event {input.event_type}: {_db_message(error)}") from error
+    raise RuntimeError(f"Failed to append processing_history event {event.event_type}: {_db_message(error)}") from error
   return row["event_id"]
 
 
 type SessionMaker = Callable[[], AbstractAsyncContextManager[AsyncSession]]
 
 
-async def append_processing_history(sessionmaker: SessionMaker, input: AppendEventInput) -> UUID:
+async def append_processing_history(sessionmaker: SessionMaker, event: AppendEventInput) -> UUID:
   """Append one event in a transaction of its own (Accounted's service-role client)."""
   async with sessionmaker() as session:
-    event_id = await append_processing_history_with_session(session, input)
+    event_id = await append_processing_history_with_session(session, event)
     await session.commit()
   return event_id
 
