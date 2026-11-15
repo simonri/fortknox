@@ -5890,7 +5890,7 @@ src/lib/webhooks/pinned-fetch.ts,lib,api,275,events,events.api.01,done,"services
 src/lib/webhooks/public-events.ts,lib,api,135,events,events.api.01,done,services/api/src/api/webhooks/public_events.py
 src/lib/webhooks/signing.ts,lib,api,156,events,events.api.01,done,services/api/src/api/webhooks/signing.py
 src/lib/webhooks/url-guard.ts,lib,api,184,events,events.api.02,done,"ported early by events.api.01: services/api/src/api/webhooks/service.py (resolve4/resolve6 through dnspython dns.asyncresolver, search=False, as c-ares; IP literals answered as c-ares: ENOTFOUND / EBADNAME)"
-src/lib/webhooks/verification.ts,lib,api,569,events,events.api.02,done,"ported early by events.api.01: services/api/src/api/webhooks/verification.py; WEBHOOK_VERIFICATION_RESPONSE_FIELDS is WebhookVerificationResponseFields (ZodModel mixin for the v1 webhook routes), pinned by tests/parity/events/webhook_verification_response_fields.expected.json.gz (events.api.02 fix round)"
+src/lib/webhooks/verification.ts,lib,api,569,events,events.api.02,done,"ported early by events.api.01: services/api/src/api/webhooks/verification.py; WEBHOOK_VERIFICATION_RESPONSE_FIELDS is WebhookVerificationResponseFields (ZodModel mixin for the v1 webhook routes), pinned by tests/parity/events/webhook_verification_response_fields.expected.json.gz (events.api.02 fix round); timestamps floored to milliseconds as a JS Date (_now, caller now, cooldown last), events.api.02 fix round 2"
 src/lib/webshop-orders/__tests__/booking-lines.test.ts,test,api,425,webshops,webshops.api.05,todo,
 src/lib/webshop-orders/__tests__/ensure-accounts.test.ts,test,api,177,webshops,webshops.api.05,todo,
 src/lib/webshop-orders/__tests__/ingest.test.ts,test,api,448,webshops,webshops.api.05,todo,

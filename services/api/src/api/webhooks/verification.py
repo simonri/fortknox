@@ -97,8 +97,14 @@ class WebhookVerificationResponseFields(ZodModel):
   verification_next_attempt_at: ZString | None
 
 
+def _floor_ms(value: datetime) -> datetime:
+  """Truncate to whole milliseconds, the precision of a JS Date (and of `new Date(str)` reading a stored value)."""
+  return value.replace(microsecond=(value.microsecond // 1000) * 1000)
+
+
 def _now() -> datetime:
-  return datetime.now(UTC)
+  """`new Date()`: millisecond precision, so every timestamp written holds the same instant its toISOString() names."""
+  return _floor_ms(datetime.now(UTC))
 
 
 def _as_datetime(value: datetime | str | None) -> datetime | None:
@@ -373,7 +379,7 @@ async def attempt_webhook_verification(
   pinned_fetch_impl: PinnedFetch | None = None,
 ) -> VerificationOutcome:
   """Run one handshake against the webhook's current URL and record the result."""
-  now = now or _now()
+  now = _floor_ms(now) if now is not None else _now()
   verdict = await _handshake(webhook, now, pinned_fetch_impl)
   return await _record(session, webhook, actor, now, verdict)
 
@@ -441,7 +447,7 @@ async def run_due_verifications(
 
   The claims are committed before any request goes out. The handshakes run in parallel; their results are recorded one
   after another on `session` (an AsyncSession is not concurrency-safe), each committed."""
-  now = now or _now()
+  now = _floor_ms(now) if now is not None else _now()
   summary = VerificationSweepSummary()
 
   try:
@@ -531,7 +537,7 @@ async def verify_webhook_now(
   already verified one without contacting it, and allows one attempt per webhook per MANUAL_VERIFY_COOLDOWN_SECONDS:
   the cooldown is claimed with a conditional UPDATE (committed before the request), so two concurrent calls cannot both
   reach the endpoint."""
-  now = now or _now()
+  now = _floor_ms(now) if now is not None else _now()
   row = (
     await session.execute(
       text(f"SELECT {_VERIFIABLE}, active, disabled_at, verified_at, verification_last_attempt_at FROM webhooks WHERE company_id = :company_id AND id = :id"),
@@ -550,7 +556,8 @@ async def verify_webhook_now(
   cooldown = timedelta(seconds=MANUAL_VERIFY_COOLDOWN_SECONDS)
   last: datetime | None = m["verification_last_attempt_at"]
   if last is not None:
-    since_last = now - last
+    # Whole milliseconds on both sides, as `now.getTime() - new Date(last).getTime()`.
+    since_last = now - _floor_ms(last)
     if since_last < cooldown:
       remaining_ms = (cooldown - since_last) / timedelta(milliseconds=1)
       return ManualVerificationResult("cooldown", retry_after_seconds=max(1, math.ceil(remaining_ms / 1000)))

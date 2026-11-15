@@ -199,6 +199,19 @@ class TestAttemptWebhookVerification:
     )
 
   @pytest.mark.asyncio
+  async def test_audit_row_holds_the_same_instant_as_the_stored_verified_at(self, session: AsyncSession, tenant: Tenant) -> None:
+    # TS writes verified_at and the audit row's new_state.verified_at from the one now.toISOString(): a sub-millisecond
+    # `now` is floored, as a JS Date holds it, so the column and the audit row agree.
+    webhook = await make_webhook(session, tenant)
+    now = NOW + timedelta(microseconds=123_456)
+    outcome = await attempt_webhook_verification(session, webhook, CronActor(), now=now, pinned_fetch_impl=Receiver())
+    assert outcome == OutcomeVerified(verified_at=NOW + timedelta(milliseconds=123))
+    row = await webhook_row(session, webhook.id)
+    [audit] = await audit_rows(session, webhook.id)
+    assert audit.new_state == {"webhook_url": URL, "verified_at": "2026-10-01T10:00:00.123Z"}
+    assert row.verified_at == datetime.fromisoformat(audit.new_state["verified_at"]) == row.verification_last_attempt_at
+
+  @pytest.mark.asyncio
   async def test_records_a_failure_and_schedules_the_next_automatic_attempt(self, session: AsyncSession, tenant: Tenant) -> None:
     webhook = await make_webhook(session, tenant)
     await session.execute(text("UPDATE webhooks SET verification_attempts = 2 WHERE id = :id"), {"id": webhook.id})
@@ -288,6 +301,32 @@ class TestRunDueVerifications:
     assert (await webhook_row(session, webhook.id)).verification_next_attempt_at == NOW + timedelta(seconds=300)
 
   @pytest.mark.asyncio
+  async def test_stores_timestamps_at_millisecond_precision(self, session: AsyncSession, tenant: Tenant) -> None:
+    # The cron calls run_due_verifications without `now` (jobs.py): the default clock is a JS Date's, whole
+    # milliseconds, for the claim, the lease and the recorded outcome alike.
+    verified = await make_webhook(session, tenant)
+    failing = await make_webhook(session, tenant, url="https://other.example.com/hook")
+    leased: list[Any] = []
+
+    async def receiver(url: str, init: PinnedFetchInit) -> Any:
+      if url == URL:
+        return await Receiver()(url, init)
+      leased.append(await webhook_row(session, failing.id))
+      return ok(500, "")
+
+    await session.execute(
+      text("UPDATE webhooks SET verification_next_attempt_at = now() - interval '1 minute' WHERE id IN (:a, :b)"), {"a": verified.id, "b": failing.id}
+    )
+    summary = await run_due_verifications(session, pinned_fetch_impl=receiver)
+    assert (summary.verified, summary.failed) == (1, 1)
+    [lease_row] = leased
+    v = await webhook_row(session, verified.id)
+    f = await webhook_row(session, failing.id)
+    stamps = [lease_row.verification_next_attempt_at, lease_row.verification_last_attempt_at, v.verified_at, v.verification_last_attempt_at]
+    stamps += [f.verification_last_attempt_at, f.verification_next_attempt_at]
+    assert all(t is not None and t.microsecond % 1000 == 0 for t in stamps), stamps
+
+  @pytest.mark.asyncio
   async def test_does_nothing_when_no_handshake_is_due(self, session: AsyncSession, tenant: Tenant) -> None:
     webhook = await make_webhook(session, tenant)
     await session.execute(
@@ -329,6 +368,30 @@ class TestVerifyWebhookNow:
     assert await self.call(session, tenant, webhook.id, receiver) == ManualVerificationResult(
       "cooldown", retry_after_seconds=MANUAL_VERIFY_COOLDOWN_SECONDS - 3
     )
+    assert receiver.calls == []
+
+  @pytest.mark.asyncio
+  async def test_measures_the_cooldown_in_whole_milliseconds(self, session: AsyncSession, tenant: Tenant) -> None:
+    # TS: now.getTime() - new Date(last).getTime(). A stored last attempt 900 microseconds past a millisecond reads as
+    # that millisecond, so exactly ten seconds later the cooldown is over (microsecond arithmetic would say 9.9991 s).
+    # The compare-and-set still matches on the exact stored value.
+    webhook = await make_webhook(session, tenant)
+    last = NOW - timedelta(seconds=MANUAL_VERIFY_COOLDOWN_SECONDS) + timedelta(microseconds=900)
+    await session.execute(text("UPDATE webhooks SET verification_last_attempt_at = :t WHERE id = :id"), {"t": last, "id": webhook.id})
+    receiver = Receiver()
+    assert (await self.call(session, tenant, webhook.id, receiver)).kind == "verified"
+    assert len(receiver.calls) == 1
+    row = await webhook_row(session, webhook.id)
+    assert row.verified_at == row.verification_last_attempt_at == NOW
+
+  @pytest.mark.asyncio
+  async def test_rounds_the_seconds_left_up_from_whole_milliseconds(self, session: AsyncSession, tenant: Tenant) -> None:
+    # sinceLast = 1000 ms (not 999.1): ceil((10000 - 1000) / 1000) = 9.
+    webhook = await make_webhook(session, tenant)
+    last = NOW - timedelta(seconds=1) + timedelta(microseconds=900)
+    await session.execute(text("UPDATE webhooks SET verification_last_attempt_at = :t WHERE id = :id"), {"t": last, "id": webhook.id})
+    receiver = Receiver()
+    assert await self.call(session, tenant, webhook.id, receiver) == ManualVerificationResult("cooldown", retry_after_seconds=9)
     assert receiver.calls == []
 
   @pytest.mark.asyncio

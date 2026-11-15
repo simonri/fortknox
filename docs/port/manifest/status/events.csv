@@ -35,8 +35,8 @@ tests,src/lib/webhooks/__tests__/signing.test.ts,done,services/api/src/api/tests
 files,src/lib/webhooks/__tests__/signing.test.ts,done,services/api/src/api/tests/events/test_signing_and_catalogue.py; cases 10/10 (fixed vectors)
 tests,src/lib/webhooks/__tests__/verification-gates.test.ts,done,"services/api/src/api/tests/events/test_dispatcher.py (TestFanOutGate, TestDispatchGate); cases 5/5"
 files,src/lib/webhooks/__tests__/verification-gates.test.ts,done,"services/api/src/api/tests/events/test_dispatcher.py (TestFanOutGate, TestDispatchGate); cases 5/5"
-tests,src/lib/webhooks/__tests__/verification.test.ts,done,services/api/src/api/tests/events/test_verification.py; cases 24/24 (real webhooks rows)
-files,src/lib/webhooks/__tests__/verification.test.ts,done,services/api/src/api/tests/events/test_verification.py; cases 24/24 (real webhooks rows)
+tests,src/lib/webhooks/__tests__/verification.test.ts,done,services/api/src/api/tests/events/test_verification.py; cases 24/24 (real webhooks rows), plus 4 millisecond-precision tests
+files,src/lib/webhooks/__tests__/verification.test.ts,done,services/api/src/api/tests/events/test_verification.py; cases 24/24 (real webhooks rows), plus 4 millisecond-precision tests
 tests,src/lib/webhooks/__tests__/webhook-triggers.pg.test.ts,done,services/api/src/api/tests/events/test_pg_webhook_triggers.py; cases 13/13
 files,src/lib/webhooks/__tests__/webhook-triggers.pg.test.ts,done,services/api/src/api/tests/events/test_pg_webhook_triggers.py; cases 13/13
 tests,src/lib/webhooks/__tests__/webhook-verification.pg.test.ts,done,"services/api/src/api/tests/events/test_pg_webhook_triggers.py; cases 7/10; dropped 3 (client-role grants and the guard's role branch: no client database roles, PLAN 4.1 step 4)"
@@ -58,7 +58,7 @@ files,src/lib/webhooks/pinned-fetch.ts,done,"services/api/src/api/webhooks/pinne
 files,src/lib/webhooks/public-events.ts,done,services/api/src/api/webhooks/public_events.py
 files,src/lib/webhooks/signing.ts,done,services/api/src/api/webhooks/signing.py
 files,src/lib/webhooks/url-guard.ts,done,"ported early by events.api.01: services/api/src/api/webhooks/service.py (resolve4/resolve6 through dnspython dns.asyncresolver, search=False, as c-ares; IP literals answered as c-ares: ENOTFOUND / EBADNAME)"
-files,src/lib/webhooks/verification.ts,done,"ported early by events.api.01: services/api/src/api/webhooks/verification.py; WEBHOOK_VERIFICATION_RESPONSE_FIELDS is WebhookVerificationResponseFields (ZodModel mixin for the v1 webhook routes), pinned by tests/parity/events/webhook_verification_response_fields.expected.json.gz (events.api.02 fix round)"
+files,src/lib/webhooks/verification.ts,done,"ported early by events.api.01: services/api/src/api/webhooks/verification.py; WEBHOOK_VERIFICATION_RESPONSE_FIELDS is WebhookVerificationResponseFields (ZodModel mixin for the v1 webhook routes), pinned by tests/parity/events/webhook_verification_response_fields.expected.json.gz (events.api.02 fix round); timestamps floored to milliseconds as a JS Date (_now, caller now, cooldown last), events.api.02 fix round 2"
 routes,src/app/api/events/cleanup/cron/route.ts,replaced,Dramatiq actor events.cleanup (services/api/src/api/events/jobs.py)
 routes,src/app/api/events/route.ts,done,GET /events (services/api/src/api/events/endpoints.py)
 routes,src/app/api/v1/webhook-deliveries/[id]/retry/route.ts,done,"POST /v1 and /api/v1 webhook-deliveries/{id}/retry (services/api/src/api/webhooks/endpoints.py), behind the public_v1.run_v1 stub"
