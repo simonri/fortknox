@@ -800,7 +800,7 @@ function:remove_team_member_from_companies,function,remove_team_member_from_comp
 function:renew_shared_bank_connection,function,renew_shared_bank_connection,banking,python_service,plpgsql secdef=f auth=f len=6352 triggers=,todo,
 function:repair_stranded_transactions,function,repair_stranded_transactions,banking,python_service,plpgsql secdef=f auth=f len=3479 triggers=,todo,
 function:repair_supplier_invoice_counter_items,function,repair_supplier_invoice_counter_items,purchasing,drop,plpgsql secdef=f auth=f len=6128 triggers=,dropped,"disposition=drop one-off repair of supplier_invoice_items rows stored on 244x before migration 20260928150100 (service_role, no TS or SQL caller); the baseline's CHECK supplier_invoice_items_not_payable_account rejects every new such row, so a Fortknox DB has nothing to repair"
-function:replace_api_key_allowlist,function,replace_api_key_allowlist,auth,python_service,plpgsql secdef=t auth=f len=3719 triggers=,todo,
+function:replace_api_key_allowlist,function,replace_api_key_allowlist,auth,python_service,plpgsql secdef=t auth=f len=3719 triggers=,done,disposition=python_service services/api/src/api/api_keys/service.py replace_api_key_allowlist
 function:replace_period_opening_balance_link,function,replace_period_opening_balance_link,import_export,python_service,plpgsql secdef=t auth=t len=928 triggers=,todo,
 function:replace_sie_import,function,replace_sie_import,import_export,python_service,plpgsql secdef=t auth=t len=5965 triggers=,todo,
 function:replace_sie_import_job,function,replace_sie_import_job,import_export,python_service,plpgsql secdef=t auth=f len=1548 triggers=,todo,disposition=python_service RPC called from lib/import/sie-jobs.ts; ported with the import_export service

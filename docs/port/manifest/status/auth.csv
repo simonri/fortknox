@@ -90,3 +90,12 @@ files,src/lib/auth/__tests__/scopes.test.ts,done,services/api/src/api/tests/auth
 tests,src/lib/auth/__tests__/scopes.test.ts,done,services/api/src/api/tests/auth/test_scope_catalog.py; cases 8/8
 db_objects,function:validate_and_increment_api_key,done,disposition=python_service services/api/src/api/api_keys/service.py validate_and_increment_api_key (row lock FOR UPDATE + the fixed one-minute window on the row)
 db_objects,function:create_api_key_with_allowlist,done,disposition=python_service services/api/src/api/api_keys/service.py create_api_key_with_allowlist
+files,src/app/api/settings/api-keys/route.ts,done,services/api/src/api/api_keys/endpoints.py GET/POST /settings/api-keys
+files,src/app/api/settings/api-keys/[id]/route.ts,done,services/api/src/api/api_keys/endpoints.py DELETE/PATCH /settings/api-keys/{key_id}
+routes,src/app/api/settings/api-keys/route.ts,done,services/api/src/api/api_keys/endpoints.py GET POST /settings/api-keys
+routes,src/app/api/settings/api-keys/[id]/route.ts,done,services/api/src/api/api_keys/endpoints.py DELETE PATCH /settings/api-keys/{key_id}
+files,src/app/api/settings/api-keys/__tests__/route.test.ts,done,"services/api/src/api/tests/auth/test_api_keys_route.py; cases 33/33 (the two identical GET 401 cases as one; tenancy's company picker as doubles, api_key_routes.py)"
+tests,src/app/api/settings/api-keys/__tests__/route.test.ts,done,"services/api/src/api/tests/auth/test_api_keys_route.py; cases 33/33 (the two identical GET 401 cases as one; tenancy's company picker as doubles, api_key_routes.py)"
+files,src/app/api/settings/api-keys/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_api_key_route.py; cases 30/30 (+1 for DELETE)
+tests,src/app/api/settings/api-keys/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_api_key_route.py; cases 30/30 (+1 for DELETE)
+db_objects,function:replace_api_key_allowlist,done,disposition=python_service services/api/src/api/api_keys/service.py replace_api_key_allowlist

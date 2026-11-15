@@ -1099,10 +1099,10 @@ src/app/api/sandbox/seed/salary-vouchers.ts,lib,api,248,onboarding,onboarding.ap
 src/app/api/sandbox/seed/salary.ts,lib,api,791,onboarding,onboarding.api.01,todo,
 src/app/api/sandbox/seed/vat-deadline.ts,lib,api,33,onboarding,onboarding.api.01,todo,
 src/app/api/settings/__tests__/route.test.ts,test,api,1151,tenancy,auth.api.01,todo,
-src/app/api/settings/api-keys/[id]/__tests__/route.test.ts,test,api,518,auth,auth.api.01,todo,
-src/app/api/settings/api-keys/[id]/route.ts,route,api,279,auth,auth.api.01,todo,
-src/app/api/settings/api-keys/__tests__/route.test.ts,test,api,772,auth,auth.api.01,todo,
-src/app/api/settings/api-keys/route.ts,route,api,362,auth,auth.api.01,todo,
+src/app/api/settings/api-keys/[id]/__tests__/route.test.ts,test,api,518,auth,auth.api.01,done,services/api/src/api/tests/auth/test_api_key_route.py; cases 30/30 (+1 for DELETE)
+src/app/api/settings/api-keys/[id]/route.ts,route,api,279,auth,auth.api.01,done,services/api/src/api/api_keys/endpoints.py DELETE/PATCH /settings/api-keys/{key_id}
+src/app/api/settings/api-keys/__tests__/route.test.ts,test,api,772,auth,auth.api.01,done,"services/api/src/api/tests/auth/test_api_keys_route.py; cases 33/33 (the two identical GET 401 cases as one; tenancy's company picker as doubles, api_key_routes.py)"
+src/app/api/settings/api-keys/route.ts,route,api,362,auth,auth.api.01,done,services/api/src/api/api_keys/endpoints.py GET/POST /settings/api-keys
 src/app/api/settings/booking-templates/[id]/__tests__/route.test.ts,test,api,284,tenancy,tenancy.api.01,todo,
 src/app/api/settings/booking-templates/[id]/hide/__tests__/route.test.ts,test,api,198,tenancy,tenancy.api.01,todo,
 src/app/api/settings/booking-templates/[id]/hide/route.ts,route,api,82,tenancy,tenancy.api.01,todo,

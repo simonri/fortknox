@@ -426,8 +426,8 @@ src/app/api/sandbox/seed/__tests__/salary.test.ts,test,onboarding,27,569,todo,
 src/app/api/sandbox/seed/__tests__/staging.test.ts,test,onboarding,1,125,todo,
 src/app/api/sandbox/seed/__tests__/vat-deadline.test.ts,test,onboarding,2,20,todo,
 src/app/api/settings/__tests__/route.test.ts,test,tenancy,50,1151,todo,
-src/app/api/settings/api-keys/[id]/__tests__/route.test.ts,test,auth,30,518,todo,
-src/app/api/settings/api-keys/__tests__/route.test.ts,test,auth,33,772,todo,
+src/app/api/settings/api-keys/[id]/__tests__/route.test.ts,test,auth,30,518,done,services/api/src/api/tests/auth/test_api_key_route.py; cases 30/30 (+1 for DELETE)
+src/app/api/settings/api-keys/__tests__/route.test.ts,test,auth,33,772,done,"services/api/src/api/tests/auth/test_api_keys_route.py; cases 33/33 (the two identical GET 401 cases as one; tenancy's company picker as doubles, api_key_routes.py)"
 src/app/api/settings/booking-templates/[id]/__tests__/route.test.ts,test,tenancy,14,284,todo,
 src/app/api/settings/booking-templates/[id]/hide/__tests__/route.test.ts,test,tenancy,11,198,todo,
 src/app/api/settings/booking-templates/__tests__/route.test.ts,test,tenancy,3,104,todo,

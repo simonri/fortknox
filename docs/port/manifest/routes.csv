@@ -481,8 +481,8 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/sales-orders,GET POST,src/app/api/sales-orders/route.ts,invoicing,,route_context,yes,62,todo,
 /api/sandbox/cleanup/cron,GET,src/app/api/sandbox/cleanup/cron/route.ts,onboarding,,custom,,104,todo,
 /api/sandbox/seed,POST,src/app/api/sandbox/seed/route.ts,onboarding,,route_context,yes,1109,todo,
-/api/settings/api-keys/[id],DELETE PATCH,src/app/api/settings/api-keys/[id]/route.ts,auth,,route_context,,279,todo,
-/api/settings/api-keys,GET POST,src/app/api/settings/api-keys/route.ts,auth,,route_context,,362,todo,
+/api/settings/api-keys/[id],DELETE PATCH,src/app/api/settings/api-keys/[id]/route.ts,auth,,route_context,,279,done,services/api/src/api/api_keys/endpoints.py DELETE PATCH /settings/api-keys/{key_id}
+/api/settings/api-keys,GET POST,src/app/api/settings/api-keys/route.ts,auth,,route_context,,362,done,services/api/src/api/api_keys/endpoints.py GET POST /settings/api-keys
 /api/settings/booking-templates/[id]/hide,DELETE POST,src/app/api/settings/booking-templates/[id]/hide/route.ts,tenancy,,route_context,,82,todo,
 /api/settings/booking-templates/[id],PUT,src/app/api/settings/booking-templates/[id]/route.ts,tenancy,,route_context,,94,todo,
 /api/settings/booking-templates/[id]/touch,POST,src/app/api/settings/booking-templates/[id]/touch/route.ts,tenancy,,route_context,,38,todo,
