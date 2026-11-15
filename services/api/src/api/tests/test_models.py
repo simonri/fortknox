@@ -7,6 +7,7 @@ table marked done must have its model.
 
 import csv
 import re
+import warnings
 from collections import Counter, defaultdict
 from pathlib import Path
 from uuid import uuid4
@@ -14,10 +15,11 @@ from uuid import uuid4
 import pytest
 from api.models import Account, Company, Model, User
 from api.models.base import CompanyScoped, TextEnum
-from api.models.ledger import AccountAccountType, AccountNormalBalance, AccountPlanType
+from api.models.ledger import AccountNormalBalance, AccountPlanType, AccountType
 from api.models.tenancy import CompanyEntityType
 from sqlalchemy import Column, ForeignKeyConstraint, Index, Table, UniqueConstraint, select, text
 from sqlalchemy.dialects import postgresql
+from sqlalchemy.exc import SAWarning
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import configure_mappers
 
@@ -91,8 +93,12 @@ def _mapped_tables() -> Counter[str]:
 
 class TestModelRegistry:
   def test_mappers_configure_and_tables_sort(self) -> None:
-    configure_mappers()
-    assert len(Model.metadata.sorted_tables) == len(TABLES)
+    # SQLAlchemy only warns about an FK cycle (add the FK to CYCLE_BREAKERS in gen_models.py) or overlapping
+    # relationships; either would misorder or double-write a flush.
+    with warnings.catch_warnings():
+      warnings.simplefilter("error", SAWarning)
+      configure_mappers()
+      assert len(Model.metadata.sorted_tables) == len(TABLES)
 
   def test_each_table_has_one_model(self) -> None:
     twice = {t: n for t, n in _mapped_tables().items() if n > 1}
@@ -189,7 +195,7 @@ class TestModelsMatchTheDatabase:
       account_number="1930",
       account_name="Företagskonto",
       account_class=1,
-      account_type=AccountAccountType.ASSET,
+      account_type=AccountType.ASSET,
       normal_balance="debit",
     )
     session.add(account)

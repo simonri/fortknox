@@ -24,7 +24,7 @@ if TYPE_CHECKING:
   from api.models.user import User
 
 
-class AccountAccountType(StrEnum):
+class AccountType(StrEnum):
   ASSET = "asset"
   EQUITY = "equity"
   LIABILITY = "liability"
@@ -43,7 +43,7 @@ class AccountPlanType(StrEnum):
   FULL_BAS = "full_bas"
 
 
-class AccountDimensionRuleRuleType(StrEnum):
+class AccountDimensionRuleType(StrEnum):
   REQUIRED = "required"
   DEFAULT = "default"
   FIXED = "fixed"
@@ -65,7 +65,7 @@ class Account(CompanyScoped, Model):
   account_name: Mapped[str] = mapped_column(Text, nullable=False)
   account_class: Mapped[int] = mapped_column(Integer, nullable=False)
   account_group: Mapped[str | None] = mapped_column(Text, nullable=True)
-  account_type: Mapped[AccountAccountType] = mapped_column(TextEnum(AccountAccountType), nullable=False)
+  account_type: Mapped[AccountType] = mapped_column(TextEnum(AccountType), nullable=False)
   normal_balance: Mapped[AccountNormalBalance] = mapped_column(TextEnum(AccountNormalBalance), nullable=False)
   plan_type: Mapped[AccountPlanType | None] = mapped_column(TextEnum(AccountPlanType), nullable=True, server_default=text("'k1'::text"))
   is_active: Mapped[bool | None] = mapped_column(Boolean, nullable=True, server_default=text("true"))
@@ -126,7 +126,7 @@ class AccountDimensionRule(CompanyScoped, Model):
   )
   account_number: Mapped[str] = mapped_column(Text, nullable=False)
   dimension_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
-  rule_type: Mapped[AccountDimensionRuleRuleType] = mapped_column(TextEnum(AccountDimensionRuleRuleType), nullable=False)
+  rule_type: Mapped[AccountDimensionRuleType] = mapped_column(TextEnum(AccountDimensionRuleType), nullable=False)
   value_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
   is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
   created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))

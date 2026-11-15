@@ -82,7 +82,7 @@ class FiscalPeriodOpeningBalanceReviewReason(StrEnum):
   UNDO = "undo"
 
 
-class FiscalPeriodTaxAdjustmentAdjustmentType(StrEnum):
+class FiscalPeriodTaxAdjustmentType(StrEnum):
   NON_DEDUCTIBLE_EXPENSE = "non_deductible_expense"
   NON_TAXABLE_INCOME = "non_taxable_income"
   DEFICIT_CARRYFORWARD = "deficit_carryforward"
@@ -169,7 +169,7 @@ class JournalEntryRattelseLogSource(StrEnum):
   SIE_IMPORT = "sie_import"
 
 
-class MappingRuleRuleType(StrEnum):
+class MappingRuleType(StrEnum):
   MCC_CODE = "mcc_code"
   MERCHANT_NAME = "merchant_name"
   DESCRIPTION_PATTERN = "description_pattern"
@@ -527,7 +527,7 @@ class FiscalPeriodTaxAdjustment(CompanyScoped, Model):
   fiscal_period_id: Mapped[UUID] = mapped_column(
     Uuid, ForeignKey("fiscal_periods.id", name=conv("fiscal_period_tax_adjustments_fiscal_period_id_fkey"), ondelete="RESTRICT"), nullable=False
   )
-  adjustment_type: Mapped[FiscalPeriodTaxAdjustmentAdjustmentType] = mapped_column(TextEnum(FiscalPeriodTaxAdjustmentAdjustmentType), nullable=False)
+  adjustment_type: Mapped[FiscalPeriodTaxAdjustmentType] = mapped_column(TextEnum(FiscalPeriodTaxAdjustmentType), nullable=False)
   source: Mapped[FiscalPeriodTaxAdjustmentSource] = mapped_column(TextEnum(FiscalPeriodTaxAdjustmentSource), nullable=False)
   source_key: Mapped[str] = mapped_column(Text, nullable=False)
   description: Mapped[str] = mapped_column(Text, nullable=False)
@@ -853,7 +853,7 @@ class MappingRule(CompanyScoped, Model):
   id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, nullable=False, server_default=text("uuid_generate_v4()"))
   user_id: Mapped[UUID | None] = mapped_column(Uuid, ForeignKey("users.id", name=conv("mapping_rules_user_id_fkey"), ondelete="CASCADE"), nullable=True)
   rule_name: Mapped[str] = mapped_column(Text, nullable=False)
-  rule_type: Mapped[MappingRuleRuleType] = mapped_column(TextEnum(MappingRuleRuleType), nullable=False)
+  rule_type: Mapped[MappingRuleType] = mapped_column(TextEnum(MappingRuleType), nullable=False)
   priority: Mapped[int | None] = mapped_column(Integer, nullable=True, server_default=text("100"))
   mcc_codes: Mapped[list[int] | None] = mapped_column(ARRAY(Integer), nullable=True)
   merchant_pattern: Mapped[str | None] = mapped_column(Text, nullable=True)

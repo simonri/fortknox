@@ -124,6 +124,14 @@ def pascal(name: str) -> str:
   return "".join(p[:1].upper() + p[1:] for p in re.split(r"[_\W]+", name) if p)
 
 
+def enum_name(cls: str, column: str) -> str:
+  """Class name + column, without repeating a word: Account.account_type -> AccountType, not AccountAccountType."""
+  last = re.findall(r"[A-Z][a-z0-9]*", cls)[-1].lower()
+  if column.startswith(last + "_"):
+    column = column[len(last) + 1 :]
+  return f"{cls}{pascal(column)}"
+
+
 def class_name(table: str) -> str:
   if table in CLASS_NAMES:
     return CLASS_NAMES[table]
@@ -440,7 +448,7 @@ def render_group(module: str, group: list[Table], all_tables: dict[str, Table], 
     cls = class_name(table.name)
     for col in table.columns:
       if col.name in table.enums:
-        col.enum = f"{cls}{pascal(col.name)}"
+        col.enum = enum_name(cls, col.name)
         imp.add("enum", "StrEnum")
         members = "\n".join(f"  {member_name(v)} = {py(v)}" for v in table.enums[col.name])
         enums_out.append(f"class {col.enum}(StrEnum):\n{members}")
