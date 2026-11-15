@@ -26,3 +26,21 @@ async def plan_cash_account_twins(session: AsyncSession, company_id: UUID) -> di
   """The `plan_cash_account_twins(p_company_id)` RPC (db_objects: banking, python_service; called by
   src/lib/cash-accounts/heal-twins.ts): the twin groups a heal would merge, `{groups: [...]}`."""
   raise PortStub("function:plan_cash_account_twins")
+
+
+async def heal_cash_account_twins(
+  session: AsyncSession, company_id: UUID, expected_fingerprint: str, operation_id: UUID, actor: dict[str, Any]
+) -> dict[str, Any]:
+  """The `heal_cash_account_twins(p_company_id, p_expected_fingerprint, p_operation_id, p_actor)` RPC (db_objects:
+  banking, python_service; called by src/lib/cash-accounts/heal-twins.ts) with its helpers capture_cash_twin_expected_state,
+  check_cash_twin_expected_state and cash_repair_state_hash (db_objects platform, python_service; helpers move with the
+  RPC, PLAN 4.1 step 5): merges the twin groups plan_cash_account_twins reports, refusing when the fingerprint no
+  longer matches."""
+  raise PortStub("function:heal_cash_account_twins")
+
+
+async def verify_cash_account_twin_repair(session: AsyncSession, company_id: UUID, operation_id: UUID) -> dict[str, Any]:
+  """The `verify_cash_account_twin_repair(p_company_id, p_operation_id)` RPC (db_objects: banking, python_service): checks
+  a finished heal against its captured expected state (check_cash_twin_expected_state, cash_repair_state_hash,
+  inspect_cash_account_routing)."""
+  raise PortStub("function:verify_cash_account_twin_repair")

@@ -16,7 +16,7 @@ from api.idempotency import (
 )
 from api.idempotency import service as idempotency_service
 from api.models.platform import IdempotencyKey
-from api.tests.fixtures.pg import Seeded, scalar, seed_company
+from api.tests.fixtures.pg import Seeded, insert_company_member, insert_user, scalar, seed_company
 from sqlalchemy import insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -101,6 +101,17 @@ class TestCheckIdempotencyKey:
     other = await seed_company(session)
     await _insert_key(session, seeded, request_hash="hash-1", expires_in=timedelta(minutes=1))
     assert await check_idempotency_key(session, seeded.user_id, other.company_id, "key-1", "hash-1") is None
+
+  @pytest.mark.asyncio
+  async def test_never_reads_another_users_key(self, session: AsyncSession) -> None:
+    # The policy idempotency_keys_select_own (auth.uid() = user_id): a member of the same company sending the same key
+    # neither gets the other user's cached response nor a reuse error for a different body.
+    seeded = await seed_company(session)
+    colleague = await insert_user(session)
+    await insert_company_member(session, seeded.company_id, colleague, "admin")
+    await _insert_key(session, seeded, request_hash="hash-1", expires_in=timedelta(minutes=1))
+    assert await check_idempotency_key(session, colleague, seeded.company_id, "key-1", "hash-1") is None
+    assert await check_idempotency_key(session, colleague, seeded.company_id, "key-1", "hash-other") is None
 
 
 class TestStoreIdempotencyResponse:

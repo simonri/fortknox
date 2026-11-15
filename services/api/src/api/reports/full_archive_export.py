@@ -12,7 +12,12 @@ its author decides its place in the backup.
 
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Final
+from typing import Final, Literal
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from api.common.port_stub import PortStub
 
 
 @dataclass(frozen=True, slots=True)
@@ -273,3 +278,27 @@ ARCHIVE_EXCLUDED_TABLES: Final = MappingProxyType(
     "zettle_connections": "Zettle connection state (encrypted OAuth refresh token)",
   }
 )
+
+
+type ArchiveScope = Literal["period", "all"]
+
+
+@dataclass(frozen=True, slots=True)
+class ArchiveSizeEstimate:
+  total_bytes: int
+  document_bytes: int
+  document_count: int
+
+
+async def estimate_archive_size(session: AsyncSession, company_id: UUID, scope: ArchiveScope, period_id: UUID | None = None) -> ArchiveSizeEstimate:
+  """Pre-flight size of the archive zip (src/lib/reports/full-archive-export.ts:estimateArchiveSize): the documents'
+  bytes plus the fixed overhead of the SIE file and reports. The MCP tool gnubok_audit_package (mcp_tools platform)
+  answers its estimate_only path from this."""
+  raise PortStub("src/lib/reports/full-archive-export.ts:estimateArchiveSize")
+
+
+async def generate_full_archive(session: AsyncSession, company_id: UUID, *, scope: ArchiveScope, period_id: UUID | None = None, include_documents: bool = True) -> bytes:
+  """The säkerhetsbackup / revisionspaket zip (src/lib/reports/full-archive-export.ts:generateFullArchive): SIE-4,
+  reports, receipts, audit log and voucher gaps for one fiscal period (scope 'period') or everything (scope 'all'),
+  under a SIE period-read lease."""
+  raise PortStub("src/lib/reports/full-archive-export.ts:generateFullArchive")
