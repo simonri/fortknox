@@ -6774,12 +6774,12 @@ public/sw.template.js,asset,web,97,web_shell,web_shell.web.01,todo,
 .claude/skills/swedish-year-end-closing/references/reporting-and-filing.md,skill,package,183,dev_knowledge,dev_knowledge.package.10,done,.claude/skills/swedish-year-end-closing/references/reporting-and-filing.md (verbatim copy)
 .claude/skills/swedish-year-end-closing/references/tax-calculations.md,skill,package,131,dev_knowledge,dev_knowledge.package.10,done,.claude/skills/swedish-year-end-closing/references/tax-calculations.md (verbatim copy)
 .claude/workflows/design-scan.js,doc,knowledge,119,dev_knowledge,dev_knowledge.knowledge.01,dropped,Workflow that only feeds the dropped loop-design-scan skill (findings filed as Accounted GitHub issues); targets Accounted's infra
-docs/DOCKER.md,doc,knowledge,347,dev_knowledge,dev_knowledge.knowledge.02,todo,
-docs/EXTENSIONS.md,doc,knowledge,303,dev_knowledge,dev_knowledge.knowledge.02,todo,
-docs/LEGAL-FORMS.md,doc,knowledge,142,dev_knowledge,dev_knowledge.knowledge.02,todo,
-docs/PEPPOL_FOUNDATION.md,doc,knowledge,168,dev_knowledge,dev_knowledge.knowledge.02,todo,
-docs/README.md,doc,knowledge,54,dev_knowledge,dev_knowledge.knowledge.02,todo,
-docs/SELF-HOSTING.md,doc,knowledge,695,dev_knowledge,dev_knowledge.knowledge.02,todo,
+docs/DOCKER.md,doc,knowledge,347,dev_knowledge,dev_knowledge.knowledge.02,replaced,"docs/DEPLOYMENT.md: Accounted's Supabase + Next.js image + supercronic/Caddy guide replaced by the Bessel VPS pattern (docker-compose.prod.yml, Traefik, GHCR, deploy.yml); still-true habits carried"
+docs/EXTENSIONS.md,doc,knowledge,303,dev_knowledge,dev_knowledge.knowledge.02,replaced,PLAN §1 (Extensions: flatten into modules) and §4.8: no build-time extension registry; per-company extension_data flags (integrations_core); core-runs-with-zero-integrations kept as the FORTKNOX_INTEGRATIONS_ENABLED= CI run
+docs/LEGAL-FORMS.md,doc,knowledge,142,dev_knowledge,dev_knowledge.knowledge.02,done,"docs/LEGAL-FORMS.md (contract, rules, non-goals verbatim; carried-from note with Accounted -> Fortknox path map; supported-surfaces table rewritten to the owning modules' api packages)"
+docs/PEPPOL_FOUNDATION.md,doc,knowledge,168,dev_knowledge,dev_knowledge.knowledge.02,done,"docs/PEPPOL_FOUNDATION.md (verbatim below a carried-from note mapping paths/routes/crons to invoicing, peppol, tenancy and events; Qvalia contract stays Accounted's)"
+docs/README.md,doc,knowledge,54,dev_knowledge,dev_knowledge.knowledge.02,done,docs/README.md (rewritten as the Fortknox documentation index; links only docs that exist)
+docs/SELF-HOSTING.md,doc,knowledge,695,dev_knowledge,dev_knowledge.knowledge.02,replaced,"docs/DEPLOYMENT.md: Supabase/Synology/Caddy/storage sections dropped; preserved behaviors (invites without mail, ai_unconfigured, session timeouts), Enable Banking/Skatteverket own-credential facts and connector behavior carried"
 docs/SOVEREIGN.md,doc,knowledge,171,dev_knowledge,dev_knowledge.knowledge.03,todo,
 docs/WHITELABEL.md,doc,knowledge,218,dev_knowledge,dev_knowledge.knowledge.03,todo,
 docs/architecture.md,doc,knowledge,165,dev_knowledge,dev_knowledge.knowledge.03,todo,
@@ -6830,17 +6830,17 @@ registry/entries/swedish-sru-filing.mdx,doc,knowledge,0,dev_knowledge,dev_knowle
 registry/entries/swedish-tax-planning.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
 registry/entries/swedish-vat.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
 registry/entries/swedish-year-end-closing.mdx,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.03,todo,
-docker/.env.example,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.02,todo,
-docker/Caddyfile,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.02,todo,
-docker/Dockerfile,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.02,todo,
-docker/compose.build.yml,doc,knowledge,10,dev_knowledge,dev_knowledge.knowledge.02,todo,
-docker/compose.caddy.yml,doc,knowledge,51,dev_knowledge,dev_knowledge.knowledge.02,todo,
-docker/compose.resources.yml,doc,knowledge,8,dev_knowledge,dev_knowledge.knowledge.02,todo,
-docker/cron.Dockerfile,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.02,todo,
-docker/crontab.self-hosted,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.02,todo,
-docker/docker-entrypoint.sh,doc,knowledge,163,dev_knowledge,dev_knowledge.knowledge.02,todo,
-docker/extensions.self-hosted.json,doc,knowledge,1,dev_knowledge,dev_knowledge.knowledge.02,todo,
-docker/setup.sh,doc,knowledge,84,dev_knowledge,dev_knowledge.knowledge.02,todo,
+docker/.env.example,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.02,replaced,"services/api/.env.example, apps/web/.env.example and Infisical via run.sh (docs/DEPLOYMENT.md)"
+docker/Caddyfile,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.02,replaced,Traefik on the VPS (docker-compose.prod.yml labels; docs/DEPLOYMENT.md)
+docker/Dockerfile,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.02,replaced,services/api/Dockerfile and apps/web/Dockerfile (docs/DEPLOYMENT.md)
+docker/compose.build.yml,doc,knowledge,10,dev_knowledge,dev_knowledge.knowledge.02,replaced,Images built in CI by .github/workflows/deploy.yml; one compose file (docs/DEPLOYMENT.md)
+docker/compose.caddy.yml,doc,knowledge,51,dev_knowledge,dev_knowledge.knowledge.02,replaced,Traefik routers in docker-compose.prod.yml (docs/DEPLOYMENT.md)
+docker/compose.resources.yml,doc,knowledge,8,dev_knowledge,dev_knowledge.knowledge.02,replaced,Synology/Container Manager CPU-cap overlay; Fortknox runs one compose file on its VPS (docker-compose.prod.yml)
+docker/cron.Dockerfile,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.02,replaced,Worker APScheduler + Dramatiq actors (services/api/src/api/worker/); per-cron ports owned by each module's crons.csv rows
+docker/crontab.self-hosted,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.02,replaced,Worker cron table (services/api/src/api/worker/scheduler.py); schedules carried per cron in crons.csv by the owning modules
+docker/docker-entrypoint.sh,doc,knowledge,163,dev_knowledge,dev_knowledge.knowledge.02,replaced,NEXT_PUBLIC_* placeholder injection not needed: web public settings are build-time (apps/web/vite.config.ts PUBLIC_ENV); services/api/Dockerfile and apps/web/Dockerfile
+docker/extensions.self-hosted.json,doc,knowledge,1,dev_knowledge,dev_knowledge.knowledge.02,replaced,Per-company extension_data enable flags (PLAN §4.8; integrations_core)
+docker/setup.sh,doc,knowledge,84,dev_knowledge,dev_knowledge.knowledge.02,replaced,Supabase credential prompt script; Fortknox secrets come from Infisical (run.sh) or the VPS .env (docs/DEPLOYMENT.md)
 .compliance/Data_Classification_Handling.md,doc,knowledge,144,dev_knowledge,dev_knowledge.knowledge.01,done,".compliance/Data_Classification_Handling.md (copied; product name -> Fortknox, carried-from note, dashes -> colons)"
 .compliance/authorization-policy.md,doc,knowledge,237,dev_knowledge,dev_knowledge.knowledge.01,done,".compliance/authorization-policy.md (copied; product name -> Fortknox, owner -> placeholder, carried-from note)"
 .compliance/config.yml,doc,knowledge,20,dev_knowledge,dev_knowledge.knowledge.01,done,.compliance/config.yml (copied; product name -> Fortknox)
@@ -6850,9 +6850,9 @@ docker/setup.sh,doc,knowledge,84,dev_knowledge,dev_knowledge.knowledge.02,todo,
 .compliance/evidence/supabase-staging-2026-07-22.md,doc,knowledge,16,dev_knowledge,dev_knowledge.knowledge.01,dropped,Deployment evidence of Accounted's Supabase staging migrations; not true for Fortknox
 .compliance/ropa.yaml,doc,knowledge,986,dev_knowledge,dev_knowledge.knowledge.01,done,".compliance/ropa.yaml (copied; product/controller -> Fortknox, header note: vendors to re-review before switch-on)"
 extensions.config.json,doc,knowledge,1,integrations_core,integrations_core.knowledge.01,todo,
-DECISIONS.md,doc,knowledge,1228,dev_knowledge,dev_knowledge.knowledge.02,todo,
+DECISIONS.md,doc,knowledge,1228,dev_knowledge,dev_knowledge.knowledge.02,done,"DECISIONS.md (fresh Fortknox log, same convention) + docs/decisions/accounted.md (Accounted's 2026-09-01..2026-10-03 entries verbatim, carried-from note)"
 CLAUDE.md,doc,knowledge,122,dev_knowledge,dev_knowledge.knowledge.01,done,"CLAUDE.md (merged: hard rules 1-7 verbatim with Python paths, prohibitions, When Uncertain, First Principles, Definition of Done, Domain architecture, rules index, Decision Log)"
 AGENTS.md,doc,knowledge,37,dev_knowledge,dev_knowledge.knowledge.01,done,AGENTS.md (pointer file with Fortknox rule paths; Accounted operator-specific Codex constraints dropped: one person's Supabase/Docker environment)
-LICENSE,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.02,todo,
-NOTICE,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.02,todo,
-README.md,doc,knowledge,108,dev_knowledge,dev_knowledge.knowledge.02,todo,
+LICENSE,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.02,done,"LICENSE (AGPL-3.0, identical to Accounted's; carried in wave 0, b5b88f74)"
+NOTICE,doc,knowledge,0,dev_knowledge,dev_knowledge.knowledge.02,done,"NOTICE (Fortknox header + Accounted's notice verbatim; carried in wave 0, b5b88f74)"
+README.md,doc,knowledge,108,dev_knowledge,dev_knowledge.knowledge.02,done,"README.md (Fortknox README from wave 0, b5b88f74; Accounted's Supabase/Vercel self-host, badges and contribution sections not carried; links docs/README.md and docs/DEPLOYMENT.md)"

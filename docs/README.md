@@ -1,0 +1,38 @@
+# Documentation
+
+This directory explains how to understand, develop, operate and extend Fortknox. User and API documentation is served by the app itself (`/docs`, `llms.txt`), ported by the public_api module.
+
+## Find your starting point
+
+| I want to... | Start here |
+| --- | --- |
+| Run Fortknox locally | [README](../README.md#development) |
+| Deploy or operate it | [Deployment and operator notes](DEPLOYMENT.md) |
+| Understand the rules the code must keep | [CLAUDE.md](../CLAUDE.md) (hard rules 1-7) and [`.claude/rules/`](../.claude/rules/) |
+| Follow or run the port from Accounted | [Port plan](port/PLAN.md) and [how the port runs](port/README.md) |
+| Connect Claude | [README](../README.md#connect-claude-mcp) |
+
+## Architecture and domain
+
+- [Legal forms](LEGAL-FORMS.md): capability profiles and the cross-surface support contract.
+- [Peppol foundation](PEPPOL_FOUNDATION.md): e-invoicing design and the Qvalia access-point facts.
+- [Design system](../DESIGN.md): tokens, components and layout.
+- [Swedish domain skills](../.claude/skills/): `swedish-*` accounting, tax, payroll and reporting knowledge, plus the industry and modifier packs.
+
+## Hosting and operations
+
+- [Deployment and operator notes](DEPLOYMENT.md): the production compose project, what replaced Accounted's self-hosting kit, and vendor credential facts.
+- [Switch-on checklist](port/PLAN.md#9-switch-on-checklist-the-users-part): what the user flips on.
+
+## Security and policies
+
+- [Company authorization policy](../.compliance/authorization-policy.md): membership and shared-resource decisions.
+- [Data classification and handling](../.compliance/Data_Classification_Handling.md), [DSAR runbook](../.compliance/dsar_runbook.md), [records of processing](../.compliance/ropa.yaml).
+- [Compliance configuration](../.compliance/config.yml).
+
+## Project history
+
+- [Decision log](../DECISIONS.md): Fortknox decisions, with [Accounted's log](decisions/accounted.md) kept verbatim.
+- [Port decisions](port/DECISIONS.md) and [follow-ups](port/FOLLOWUPS.md): deviations from the plan and Accounted bugs ported as-is.
+
+Agent contributors should start with [AGENTS.md](../AGENTS.md) and [CLAUDE.md](../CLAUDE.md). Keep setup commands in the hosting guides and architectural rules in their source documents; link to them instead of maintaining duplicate instructions.
