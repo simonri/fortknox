@@ -1271,20 +1271,20 @@ src/lib/arkiv/lint/__tests__/run.test.ts,test,arkiv,5,136,todo,
 src/lib/articles/__tests__/currency-scope.test.ts,test,parties,11,78,todo,
 src/lib/articles/__tests__/sort.test.ts,test,parties,8,71,todo,
 src/lib/auth/__tests__/api-keys.test.ts,test,auth,49,576,todo,
-src/lib/auth/__tests__/api-mfa-gate.test.ts,test,auth,6,47,todo,
-src/lib/auth/__tests__/bankid.test.ts,test,auth,16,131,todo,
+src/lib/auth/__tests__/api-mfa-gate.test.ts,test,auth,6,47,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
+src/lib/auth/__tests__/bankid.test.ts,test,auth,16,131,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 16/16
 src/lib/auth/__tests__/brand-signup-gate.test.ts,test,auth,20,317,todo,
 src/lib/auth/__tests__/browser-session-cookies.test.ts,test,auth,7,73,todo,
-src/lib/auth/__tests__/classify-auth-error.test.ts,test,auth,5,61,todo,
+src/lib/auth/__tests__/classify-auth-error.test.ts,test,auth,5,61,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 5/5
 src/lib/auth/__tests__/consume-invite-cookie.test.ts,test,auth,23,316,todo,
 src/lib/auth/__tests__/cron.test.ts,test,auth,6,64,todo,
 src/lib/auth/__tests__/email-change-claim.pg.test.ts,pg_test,channels,10,176,todo,
-src/lib/auth/__tests__/generated-password.test.ts,test,auth,10,178,todo,
+src/lib/auth/__tests__/generated-password.test.ts,test,auth,10,178,done,services/api/src/api/tests/auth/test_generated_password.py; cases 10/10
 src/lib/auth/__tests__/gotrue-providers.test.ts,test,auth,20,267,todo,
-src/lib/auth/__tests__/has-password.test.ts,test,auth,6,31,todo,
-src/lib/auth/__tests__/invite-tokens.test.ts,test,auth,7,54,todo,
-src/lib/auth/__tests__/login-method.test.ts,test,auth,4,36,todo,
-src/lib/auth/__tests__/mfa.test.ts,test,auth,10,78,todo,
+src/lib/auth/__tests__/has-password.test.ts,test,auth,6,31,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
+src/lib/auth/__tests__/invite-tokens.test.ts,test,auth,7,54,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 7/7
+src/lib/auth/__tests__/login-method.test.ts,test,auth,4,36,done,apps/web/src/lib/auth/login-method.test.ts; cases 4/4
+src/lib/auth/__tests__/mfa.test.ts,test,auth,10,78,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 10/10
 src/lib/auth/__tests__/oauth-allowlist.test.ts,test,auth,22,312,todo,
 src/lib/auth/__tests__/oauth-codes.test.ts,test,auth,11,145,todo,
 src/lib/auth/__tests__/oauth-flow-binding.test.ts,test,auth,12,216,todo,
@@ -1292,10 +1292,10 @@ src/lib/auth/__tests__/oauth-flows.test.ts,test,auth,22,368,todo,
 src/lib/auth/__tests__/rate-limit-http.test.ts,test,auth,11,198,todo,
 src/lib/auth/__tests__/require-auth.test.ts,test,auth,26,427,todo,
 src/lib/auth/__tests__/require-write.test.ts,test,auth,20,261,todo,
-src/lib/auth/__tests__/safe-return-to.test.ts,test,auth,14,85,todo,
+src/lib/auth/__tests__/safe-return-to.test.ts,test,auth,14,85,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 14/14
 src/lib/auth/__tests__/scope-catalog.test.ts,test,auth,14,158,todo,
 src/lib/auth/__tests__/scopes.test.ts,test,auth,8,47,todo,
-src/lib/auth/__tests__/session-timeout-shared.test.ts,test,auth,6,71,todo,
+src/lib/auth/__tests__/session-timeout-shared.test.ts,test,auth,6,71,done,apps/web/src/lib/auth/session-timeout-shared.test.ts; cases 6/6
 src/lib/auth/__tests__/session-timeout.test.ts,test,auth,22,330,todo,
 src/lib/auth/__tests__/turnstile.test.ts,test,auth,8,143,todo,
 src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts,pg_test,platform,9,266,todo,"blocked by open stub api.auth.service.unlink_old_address_identities (auth, wave 0 after platform): the GoTrue trigger it tests becomes auth's Auth0 email-change rule; chunk auth.api.01 ports it"

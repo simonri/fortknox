@@ -1,2 +1,33 @@
 table,key,status,notes
 tests,tests/pg/api-key-audit-noise.pg.test.ts,done,"services/api/src/api/tests/integrity/test_pg_api_key_audit_noise.py; cases 1/1; the telemetry UPDATEs of validate_and_increment_api_key (python_service, auth) stand in for the RPC"
+files,src/lib/auth/api-mfa-gate.ts,done,services/api/src/api/auth/mfa_gate.py (Accounted's /api paths kept; api_path_skips_mfa_gate_internal for paths as FastAPI mounts them)
+files,src/lib/auth/bankid.ts,done,services/api/src/api/auth/bankid.py
+files,src/lib/auth/bankid-flags.ts,done,services/api/src/api/auth/bankid.py is_bankid_enabled (FORTKNOX_BANKID_ENABLED)
+files,src/lib/auth/mfa.ts,done,services/api/src/api/auth/mfa.py (ported early by auth.api.01)
+files,src/lib/auth/has-password.ts,done,services/api/src/api/auth/passwords.py user_has_password (ported early by auth.api.01)
+files,src/lib/auth/generated-password.ts,done,services/api/src/api/auth/passwords.py generate_auth_password (ported early by auth.api.01)
+files,src/lib/auth/invite-tokens.ts,done,services/api/src/api/auth/invite_tokens.py (ported early by auth.api.01)
+files,src/lib/auth/safe-return-to.ts,done,services/api/src/api/auth/safe_return_to.py (ported early by auth.api.01)
+files,src/lib/auth/classify-auth-error.ts,done,services/api/src/api/auth/classify_auth_error.py (ported early by auth.api.01)
+files,src/lib/auth/login-method.ts,done,apps/web/src/lib/auth/login-method.ts (the browser cookie hint; ported early by auth.api.01)
+files,src/lib/auth/session-timeout-shared.ts,done,apps/web/src/lib/auth/session-timeout-shared.ts (the browser half; ported early by auth.api.01)
+files,src/lib/auth/__tests__/mfa.test.ts,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 10/10
+tests,src/lib/auth/__tests__/mfa.test.ts,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 10/10
+files,src/lib/auth/__tests__/api-mfa-gate.test.ts,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
+tests,src/lib/auth/__tests__/api-mfa-gate.test.ts,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
+files,src/lib/auth/__tests__/bankid.test.ts,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 16/16
+tests,src/lib/auth/__tests__/bankid.test.ts,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 16/16
+files,src/lib/auth/__tests__/has-password.test.ts,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
+tests,src/lib/auth/__tests__/has-password.test.ts,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
+files,src/lib/auth/__tests__/invite-tokens.test.ts,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 7/7
+tests,src/lib/auth/__tests__/invite-tokens.test.ts,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 7/7
+files,src/lib/auth/__tests__/safe-return-to.test.ts,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 14/14
+tests,src/lib/auth/__tests__/safe-return-to.test.ts,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 14/14
+files,src/lib/auth/__tests__/classify-auth-error.test.ts,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 5/5
+tests,src/lib/auth/__tests__/classify-auth-error.test.ts,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 5/5
+files,src/lib/auth/__tests__/generated-password.test.ts,done,services/api/src/api/tests/auth/test_generated_password.py; cases 10/10
+tests,src/lib/auth/__tests__/generated-password.test.ts,done,services/api/src/api/tests/auth/test_generated_password.py; cases 10/10
+files,src/lib/auth/__tests__/login-method.test.ts,done,apps/web/src/lib/auth/login-method.test.ts; cases 4/4
+tests,src/lib/auth/__tests__/login-method.test.ts,done,apps/web/src/lib/auth/login-method.test.ts; cases 4/4
+files,src/lib/auth/__tests__/session-timeout-shared.test.ts,done,apps/web/src/lib/auth/session-timeout-shared.test.ts; cases 6/6
+tests,src/lib/auth/__tests__/session-timeout-shared.test.ts,done,apps/web/src/lib/auth/session-timeout-shared.test.ts; cases 6/6

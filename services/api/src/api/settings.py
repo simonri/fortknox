@@ -140,6 +140,21 @@ class Settings(BaseSettings):
   # Self-hosted deployment (Accounted's NEXT_PUBLIC_SELF_HOSTED): disables forced MFA, session timeouts, analytics
   # and the entitlement paywall, and lifts the hosted upload ceiling. On only for exactly "true" (flagEnabled).
   SELF_HOSTED: str = ""
+  # Hosted only: users without a verified factor must enrol one (Accounted's NEXT_PUBLIC_REQUIRE_MFA, lib/auth/mfa.ts).
+  # A user who has a factor is stepped up to AAL2 whatever this says. On only for exactly "true".
+  REQUIRE_MFA: str = ""
+  # BankID through TIC's Identity API (Accounted's NEXT_PUBLIC_BANKID_ENABLED; never on a self-hosted deployment),
+  # and the 32-byte hex AES-256-GCM key personnummer are encrypted with in bankid_identities.personal_number_enc.
+  BANKID_ENABLED: str = ""
+  BANKID_ENCRYPTION_KEY: str = ""
+  # The namespace of the custom claims the Auth0 post-login Action adds to access tokens (app_metadata, the
+  # authentication methods), as Auth0 requires for non-standard claims.
+  AUTH0_CLAIMS_NAMESPACE: str = "https://fortknox.example/"
+  # Auth0 Management API (machine-to-machine app with read:users, update:users, delete:users and the
+  # authentication-method scopes): password and email writes, bans, factor lookups. Empty: the in-memory identity
+  # provider, which development and tests use.
+  AUTH0_MGMT_CLIENT_ID: str = ""
+  AUTH0_MGMT_CLIENT_SECRET: str = ""
 
   # PostHog (hosted only; api.common.analytics). The project token is public; the secret API key is not and only
   # signs identity hashes for PostHog Support.
