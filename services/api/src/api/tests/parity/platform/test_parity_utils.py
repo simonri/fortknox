@@ -9,7 +9,6 @@ from api.common.format import format_amount, format_date_long, format_date_time,
 from api.common.invariants.org_number import format_org_number_display
 from api.common.invariants.uuid import is_uuid
 from api.common.observability.redact import redact_string
-from api.common.pdf import number_text
 from api.common.pdf.number_text import format_date_sv, pdf_amount, pdf_number_text
 from api.common.utils import is_valid_exchange_rate
 from api.common.xml import escape_xml
@@ -47,25 +46,13 @@ def test_sum_ore_adds_in_doubles_left_to_right() -> None:
   assert sum_ore([Decimal("0.1"), Decimal("0.2")]) == Decimal("0.3")
 
 
-def test_format_date_sv_matches_node_on_the_ported_grammar(parity_fixture) -> None:
-  """`new Date(iso)` is ported for the ECMAScript format and the numeric Y-M-D forms of V8's legacy parser (what the
-  report templates pass: stored dates, toISOString(), Postgres text timestamps). The rest of the legacy grammar
-  ('2' is 2001-02-01, '879' is year 879, '2026-001') is not (FOLLOWUPS): those inputs read as Invalid Date here, and
-  the number of them Node does read as a date is pinned so the gap cannot grow unnoticed."""
-  fixture = parity_fixture("platform/format_date_sv.expected.json.gz")
-  mismatches: list[str] = []
-  gap = 0
-  for case in fixture.cases:
-    (value,) = case.args
-    got = format_date_sv(value)
-    if value and not (number_text._JS_DATE.fullmatch(value) or number_text._LEGACY_DATE.fullmatch(value)):
-      gap += case.result != "Invalid Date"
-      if got != "Invalid Date":
-        mismatches.append(f"{value!r}: outside the ported grammar but parsed as {got!r}")
-      continue
-    if got != case.result:
-      mismatches.append(f"{value!r}: expected {case.result!r}, got {got!r}")
+@pytest.mark.parametrize("name", ["format_date_sv", "format_date_sv_legacy"])
+def test_format_date_sv_matches_node(name: str, parity_fixture) -> None:
+  """`new Date(iso)` is V8's whole date parser (the ES5 format and the legacy grammar), so every recorded input, the
+  seeded ISO-shaped corpus and the legacy one (slash dates, month and day names, AM/PM, zone names, offsets), gives
+  Node's answer."""
+  fixture = parity_fixture(f"platform/{name}.expected.json.gz")
+  mismatches = [
+    f"{case.args[0]!r}: expected {case.result!r}, got {format_date_sv(case.args[0])!r}" for case in fixture.cases if format_date_sv(case.args[0]) != case.result
+  ]
   assert mismatches == []
-  # 101 seeded, plus four appended: two full-width / Arabic-Indic years (V8's legacy parser skips them and reads
-  # 2001-01-01), a trailing U+001C, which it skips, and "2026\n", a bare year.
-  assert gap == 105

@@ -10,7 +10,13 @@ a hostname check passed. This is the one place such fetches go through:
      legitimately be a private address on a self-hosted install), EVERY A/AAAA record of the hostname must be
      publicly routable and the scheme https: `validate_webhook_url` from the webhook dispatcher (events), so there
      is one definition of "safe address". IP-literal hostnames are classified directly, without DNS.
-  3. Redirects are never followed: `redirect: 'manual'` is forced and any 3xx (or an opaque redirect) is a
+  3. The transport must connect where the check looked. The TS handed `rawUrl` to Node's fetch, which parses it
+     with the same WHATWG parser the check used; httpx parses some authorities differently (a backslash ends a
+     special URL's authority in WHATWG but not in httpx, so `https://trusted.internal\\@169.254.169.254/` is
+     trusted.internal to the check and the metadata address to httpx; numeric and percent-encoded IPv4 forms such
+     as `http://2130706433/` are 127.0.0.1 to WHATWG and an unresolvable name to httpx). A URL whose scheme, host
+     or port httpx reads differently from WHATWG is refused as `invalid_url` before any check or connect.
+  4. Redirects are never followed: `redirect: 'manual'` is forced and any 3xx (or an opaque redirect) is a
      refusal, not a response.
 
 The DNS-rebinding window between validation and connect stays, as in Accounted (a caller that needs pinning uses
@@ -100,6 +106,32 @@ def _literal_resolvers(hostname: str) -> DnsResolvers | None:
   return DnsResolvers(resolve4=literal, resolve6=no_records) if family == 4 else DnsResolvers(resolve4=no_records, resolve6=literal)
 
 
+_DEFAULT_PORTS = {"http": 80, "https": 443}
+
+
+def _same_host(whatwg_host: str, httpx_host: str) -> bool:
+  bare = whatwg_host[1:-1] if whatwg_host.startswith("[") and whatwg_host.endswith("]") else whatwg_host
+  try:
+    return ipaddress.ip_address(bare) == ipaddress.ip_address(httpx_host)
+  except ValueError:
+    return bare == httpx_host
+
+
+def _transport_agrees(raw_url: str, scheme: str, hostname: str) -> bool:
+  """Whether httpx would connect to the scheme, host and port that WHATWG (Node's parser, the one the check reads)
+  gives for `raw_url`."""
+  try:
+    parsed = httpx.URL(raw_url)
+    httpx_host = parsed.raw_host.decode("ascii").lower()
+  except (httpx.InvalidURL, UnicodeError, ValueError, TypeError):
+    return False
+  origin = url_origin(raw_url) or ""
+  authority = origin.split("://", 1)[1] if "://" in origin else ""
+  whatwg_port = int(authority.rsplit(":", 1)[1]) if not authority.endswith("]") and ":" in authority else _DEFAULT_PORTS[scheme]
+  httpx_port = parsed.port if parsed.port is not None else _DEFAULT_PORTS.get(parsed.scheme)
+  return parsed.scheme == scheme and httpx_port == whatwg_port and _same_host(hostname, httpx_host)
+
+
 def _is_trusted_origin(origin: str, trusted_origins: Sequence[str]) -> bool:
   if not trusted_origins:
     return False
@@ -142,6 +174,8 @@ async def safe_fetch(
   if protocol not in ("https:", "http:"):
     raise UnsafeUrlError("unsupported_scheme", f"Only http(s) URLs can be fetched (got {protocol}).")
   hostname = url_hostname(raw_url) or ""
+  if not _transport_agrees(raw_url, protocol[:-1], hostname):
+    raise UnsafeUrlError("invalid_url", "The URL's host or port reads differently to the HTTP client than to the URL parser.")
 
   if not _is_trusted_origin(url_origin(raw_url) or "", options.trusted_origins):
     validation = await validate_url(raw_url, _literal_resolvers(hostname))

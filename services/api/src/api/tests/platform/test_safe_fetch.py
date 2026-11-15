@@ -247,3 +247,67 @@ class TestReadBodyWithCap:
     big = httpx.Response(200, content=bytes(11))
     big.headers.pop("content-length")
     assert await read_body_with_cap(big, 10) is None
+
+
+def mock_transport_fetch(connected: list[tuple[str, str, int | None]]) -> Any:
+  """A fetch_impl over httpx with a MockTransport: it parses the URL exactly as the real transport does and records
+  the scheme, host and port the request would have connected to."""
+
+  def handler(request: httpx.Request) -> httpx.Response:
+    connected.append((request.url.scheme, request.url.raw_host.decode(), request.url.port))
+    return httpx.Response(200, content=b"ok")
+
+  async def fetch_impl(url: str, init: Any) -> httpx.Response:
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+      return await client.get(url)
+
+  return fetch_impl
+
+
+class TestRegressionParserDifferential:
+  """Fortknox regression: the check reads the URL with the WHATWG parser (as Node's fetch did), and httpx parses
+  some authorities differently. Such a URL is refused before validation and before any connect."""
+
+  @pytest.mark.asyncio
+  @pytest.mark.parametrize(
+    ("raw_url", "trusted"),
+    [
+      ("https://trusted.internal\\@169.254.169.254/latest/meta-data", ["https://trusted.internal"]),
+      ("https://example.com\\@169.254.169.254/", []),
+      ("http://good.com\\.evil.com/", []),
+      ("http://2130706433/", ["http://127.0.0.1"]),
+      ("http://0x7f.1/", []),
+      ("http://%31%32%37.0.0.1/", []),
+      # Same host, different port: the trusted origin's port is 8000, httpx would connect to 6379.
+      ("http://192.168.1.50:8000\\@192.168.1.50:6379/", ["http://192.168.1.50:8000"]),
+    ],
+  )
+  async def test_refuses_a_url_whose_host_or_port_httpx_reads_differently(self, raw_url: str, trusted: list[str]) -> None:
+    connected: list[tuple[str, str, int | None]] = []
+    validate_url = ok_validator()
+    with pytest.raises(UnsafeUrlError) as info:
+      await safe_fetch(
+        raw_url, {}, SafeFetchOptions(trusted_origins=trusted), SafeFetchDeps(validate_url=validate_url, fetch_impl=mock_transport_fetch(connected))
+      )
+    assert info.value.reason == "invalid_url"
+    assert validate_url.calls == []
+    assert connected == []
+
+  @pytest.mark.asyncio
+  @pytest.mark.parametrize(
+    ("raw_url", "expected"),
+    [
+      ("https://user:pw@shop.example.se/", ("https", "shop.example.se", None)),
+      ("https://blåbär.se/", ("https", "xn--blbr-noae.se", None)),
+      ("https://EXAMPLE.com:443/", ("https", "example.com", None)),
+      ("http://shop.example.se:8080/x?q=\\y", ("http", "shop.example.se", 8080)),
+      ("https://[::1]/", ("https", "::1", None)),
+    ],
+  )
+  async def test_still_fetches_urls_both_parsers_agree_on(self, raw_url: str, expected: tuple[str, str, int | None]) -> None:
+    connected: list[tuple[str, str, int | None]] = []
+    validate_url = ok_validator()
+    response = await safe_fetch(raw_url, {}, SafeFetchOptions(), SafeFetchDeps(validate_url=validate_url, fetch_impl=mock_transport_fetch(connected)))
+    assert response.status_code == 200
+    assert len(validate_url.calls) == 1
+    assert connected == [expected]

@@ -5036,7 +5036,7 @@ src/lib/payments/pain001-supplier.ts,lib,api,363,banking,banking.api.06,todo,
 src/lib/payments/supplier-payee.ts,lib,api,145,banking,banking.api.06,todo,
 src/lib/payments/swish.ts,lib,api,51,banking,banking.api.06,todo,
 src/lib/pdf/__tests__/number-text.test.ts,test,api,44,platform,platform.api.06,done,services/api/src/api/tests/platform/test_pdf_number_text.py; cases 5/5
-src/lib/pdf/number-text.ts,lib,api,60,platform,platform.api.06,done,"services/api/src/api/common/pdf/number_text.py (formatDateSv's new Date(): the ECMAScript format plus V8's numeric legacy Y-M-D forms, ASCII digits and V8's blanks only; FOLLOWUPS)"
+src/lib/pdf/number-text.ts,lib,api,60,platform,platform.api.06,done,"services/api/src/api/common/pdf/number_text.py (formatDateSv's new Date() is V8's whole DateParser, the ES5 format and the legacy grammar, pinned against Node by tests/parity/platform format_date_sv and format_date_sv_legacy)"
 src/lib/pending-operations/__tests__/account-and-note-executors.test.ts,test,api,392,agent,agent.api.11,todo,
 src/lib/pending-operations/__tests__/actor-and-risk.pg.test.ts,pg_test,api,334,platform,agent.api.11,todo,
 src/lib/pending-operations/__tests__/asset-executors.test.ts,test,api,333,agent,agent.api.11,todo,

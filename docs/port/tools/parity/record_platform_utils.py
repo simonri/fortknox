@@ -21,6 +21,7 @@ src/lib/utils.ts, the PDF number guard, XML escaping, PII redaction and the UUID
 | pdf_number_text.expected.json.gz               | src/lib/pdf/number-text.ts#pdfNumberText          | api.common.pdf.number_text.pdf_number_text   |
 | pdf_amount.expected.json.gz                    | src/lib/pdf/number-text.ts#pdfAmount              | api.common.pdf.number_text.pdf_amount        |
 | format_date_sv.expected.json.gz                | src/lib/pdf/number-text.ts#formatDateSv           | api.common.pdf.number_text.format_date_sv    |
+| format_date_sv_legacy.expected.json.gz         | src/lib/pdf/number-text.ts#formatDateSv           | api.common.pdf.number_text.format_date_sv    |
 | escape_xml.expected.json.gz                    | src/lib/xml/escape.ts#escapeXml                   | api.common.xml.escape_xml                    |
 | redact_string.expected.json.gz                 | src/lib/observability/redact.ts#redactString      | api.common.observability.redact.redact_string |
 | is_uuid.expected.json.gz                       | src/lib/invariants/uuid.ts#isUuid                 | api.common.invariants.uuid.is_uuid           |
@@ -41,6 +42,7 @@ HERE = Path(__file__).resolve().parent
 RUN = HERE / "run.mjs"
 PLATFORM = HERE.parents[3] / "services/api/src/api/tests/parity/platform"
 SEED = 20261206
+LEGACY_SEED = 20261115
 
 
 def encode(x: object) -> object:
@@ -119,6 +121,53 @@ def date_strings(rng: random.Random, n: int) -> list[str]:
     "2026-01-01T12:00Z ", "2026-01-01T12:00 +01:00", " 2026-01-01T12:00", "2026-1-1T12:00", "2026-01-01T1:2",
     "20260-01-01T12:00", "2026-01-01T12:00:0", "2026-01-01t12:00:00+0100", "2026-01-01T12:00:00 z",
   ]
+
+
+def legacy_date_strings(rng: random.Random, n: int) -> list[str]:
+  """V8's legacy date grammar (what `new Date(s)` reads past the ES5 format): slash and dot dates, month and day
+  names, AM/PM, GMT/UTC/UT/Z and the US zone names, ±H/±HH/±HHMM/±HH:MM offsets, parenthesised comments, two-digit
+  years, garbage words, and the seeded mix of their tokens. Its own rng, so the other fixtures stay byte-identical."""
+  out = [
+    "2026/06/03", "2026/6/3", "06/03/2026", "6/3/26", "6/3/99", "6/3/50", "6/3/49", "31/12/2026", "2026.06.03",
+    "2026-06-30 12:00:00 +2", "2026-06-30 12:00:00 -2", "2026-06-30 23:00:00 +12", "2026-06-30 12:00:00 GMT",
+    "2026-06-30 12:00:00 UTC", "2026-06-30 12:00:00 UT", "2026-06-30 12:00:00 Z", "2026-06-30 12:00:00 EST",
+    "2026-06-30 23:00:00 PDT", "2026-06-30 12:00:00 GMT+0200", "2026-06-30 12:00:00 GMT-08:00", "2026-06-30 12:00:00 GMT+123",
+    "2026-06-30 12:00:00 GMT+12345", "Tue Jun 30 2026", "Tue Jun 30 2026 12:00:00 GMT+0200 (Central European Summer Time)",
+    "Jun 30 2026", "30 Jun 2026", "June 30, 2026", "30 June 2026 10:00 PM", "Jun 30 2026 12:00 AM", "Jun 30 2026 12:00 PM",
+    "Jun 30 2026 13:00 PM", "Jun 30", "Junk 30 2026", "Jun-30-2026", "30-Jun-2026", "2026 Jun 30", "Thu, 01 Jan 1970 00:00:00 GMT",
+    "Mon, 15 Nov 2026 08:12:31 +0000", "2026-06-30 (comment) 12:00", "(x) 2026-06-30", "2026-06-30 (unterminated",
+    "2026-06-30 ((nested) more) 10:00", "foo 2026-06-30", "foo2026-06-30", "2026-06-30 foo", "2026-06-30)", "2026-06-30 12:00 )",
+    "2026-06-30 12::", "2026-06-30 12:30:45.5", "2026-06-30 12:30:45.1234567891", "2026-06-30 12.30", "12:00 2026-06-30",
+    "2026-06-30T12:00:00 GMT", "2026-06-30 T12:00", "2", "879", "2026-001", "1975-", "-000000", "-000000-01-01",
+    "+002026-06-30 10:00", "2026-06-30 24:00", "2026-06-30 24:00:01", "2026-06-30 12:60", "2026-06-30 12:00:60",
+    "0/0/0", "13/1/2026", "1/32/2026", "2026/02/30", "2026-02-30 10:00", "1 2 3 4", "Z 2026-06-30", "UTC+2 2026-06-30",
+    "2026-06-30 12:00 am", "2026-06-30 0:00 am", "2026-06-30 12 pm", "pm 2026-06-30", "Dec 25, 1995 13:30 GMT+0100",
+    " 2026-06-30", "2026-06-30 ", "2026-06-30 12:00", "2026\x1c06\x1c30", "2026-06-30\x00", "(\x00) 2026-06-30",
+  ]
+  months = ["Jan", "feb", "MAR", "April", "may", "June", "Jul", "aug", "Sept", "October", "nov", "December"]
+  days = ["Mon", "tue", "Wednesday", "", "Fri,"]
+  zones = ["", " GMT", " UTC", " Z", " z", " EST", " cdt", " PST", " +2", " -0530", " +05:30", " GMT+1", " UTC-0800", " (CET)"]
+  seps = ["/", "-", ".", " ", ", "]
+  while len(out) < n:
+    y = rng.choice([rng.randint(1900, 2100), rng.randint(0, 99), rng.randint(1, 9999)])
+    m = rng.randint(0, 13)
+    d = rng.randint(0, 32)
+    sep = rng.choice(seps)
+    time = rng.choice(["", f" {rng.randint(0, 25)}:{rng.randint(0, 61):02d}", f" {rng.randint(0, 25)}:{rng.randint(0, 61):02d}:{rng.randint(0, 61):02d}"])
+    if time and rng.random() < 0.2:
+      time += rng.choice([" AM", " PM", " am", "pm"])
+    zone = rng.choice(zones) if time or rng.random() < 0.3 else ""
+    shape = rng.random()
+    if shape < 0.3:
+      date = f"{y}{sep}{m}{sep}{d}"
+    elif shape < 0.55:
+      date = f"{m}{sep}{d}{sep}{y}"
+    elif shape < 0.8:
+      date = f"{rng.choice(days)} {rng.choice(months)} {d} {y}".strip()
+    else:
+      date = f"{d} {rng.choice(months)}{rng.choice(['', ','])} {y}"
+    out.append(f"{date}{time}{zone}")
+  return out
 
 
 def instants(rng: random.Random, n: int) -> list[dict[str, str]]:
@@ -246,6 +295,8 @@ def main() -> None:
     record("src/lib/pdf/number-text.ts", "pdfNumberText", [[s] for s in number_texts(rng, 2_000)], PLATFORM / "pdf_number_text.expected.json.gz", t)
     record("src/lib/pdf/number-text.ts", "pdfAmount", [[v] for v in money[:5_000]], PLATFORM / "pdf_amount.expected.json.gz", t)
     record("src/lib/pdf/number-text.ts", "formatDateSv", [[s] for s in dates], PLATFORM / "format_date_sv.expected.json.gz", t)
+    legacy = legacy_date_strings(random.Random(LEGACY_SEED), 3_000)
+    record("src/lib/pdf/number-text.ts", "formatDateSv", [[s] for s in legacy], PLATFORM / "format_date_sv_legacy.expected.json.gz", t)
     record("src/lib/xml/escape.ts", "escapeXml", [[s] for s in xml_strings(rng, 1_000)], PLATFORM / "escape_xml.expected.json.gz", t)
     record("src/lib/observability/redact.ts", "redactString", [[s] for s in pii_strings(rng, 5_000)], PLATFORM / "redact_string.expected.json.gz", t)
     record("src/lib/invariants/uuid.ts", "isUuid", [[s] for s in uuid_strings(rng, 1_000)], PLATFORM / "is_uuid.expected.json.gz", t)
