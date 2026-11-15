@@ -54,7 +54,15 @@ _UNBUMP = text("""
 
 async def check_and_increment_inbox_quota(session: AsyncSession, company_id: UUID, minute_max: int, day_max: int) -> dict[str, Any]:
   """Atomic per-company minute and day quota. A caller with a user in its context must be a member of the company
-  (42501 otherwise); one without (the inbound mail and WhatsApp paths, Accounted's service role) is trusted."""
+  (42501 otherwise); one without (the inbound mail and WhatsApp paths, Accounted's service role) is trusted.
+
+  The RPC trusted a caller with no auth.uid() only as service_role or on a direct (non-authenticator) connection,
+  which refused the one other uid-less caller it had: an anon-key client calling it through PostgREST. Fortknox has
+  no such caller: the database is reached only through this service code, as the schema owner, so every caller
+  is Accounted's trusted server path, and the uid-less rule reduces to `app.current_user_id() IS NULL`. That is the
+  translation the baseline uses for the other numbering and quota RPCs (0003_reviewed_functions.sql, DECISIONS
+  2026-11-15). A route that calls it with no signed-in user (the inbound mail and WhatsApp webhooks) does so as that
+  trusted server path, as Accounted's service client did; the route decides who may reach it."""
   async with session.begin_nested():
     keys = (
       await session.execute(

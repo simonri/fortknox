@@ -3,6 +3,7 @@
 import re
 
 import pytest
+from api.common.security import csp as csp_module
 from api.common.security.csp import (
   CSP_NONCE_HEADER,
   CspOrigins,
@@ -12,6 +13,7 @@ from api.common.security.csp import (
   proxy_owns_content_security_policy,
   request_csp_nonce,
 )
+from api.settings import Settings
 
 
 def previous_policy(origins: CspOrigins, is_dev: bool) -> str:
@@ -190,3 +192,12 @@ class TestCspOriginsFromEnv:
   def test_reads_the_settings_without_an_argument(self) -> None:
     origins = csp_origins_from_env()
     assert origins.supabase_ws_url.startswith(("ws://", "wss://"))
+
+  def test_keeps_an_explicitly_empty_realtime_origin_from_the_settings(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    # `NEXT_PUBLIC_SUPABASE_WS_URL ?? derived`: an empty value is kept, only an unset one is derived.
+    monkeypatch.setenv("FORTKNOX_CSP_WS_URL", "")
+    assert Settings().CSP_WS_URL == ""
+    monkeypatch.setattr(csp_module.settings, "CSP_WS_URL", "")
+    assert csp_origins_from_env().supabase_ws_url == ""
+    monkeypatch.setattr(csp_module.settings, "CSP_WS_URL", None)
+    assert csp_origins_from_env().supabase_ws_url.startswith(("ws://", "wss://"))

@@ -66,4 +66,6 @@ def test_format_date_sv_matches_node_on_the_ported_grammar(parity_fixture) -> No
     if got != case.result:
       mismatches.append(f"{value!r}: expected {case.result!r}, got {got!r}")
   assert mismatches == []
-  assert gap == 101
+  # 101 seeded, plus four appended: two full-width / Arabic-Indic years (V8's legacy parser skips them and reads
+  # 2001-01-01), a trailing U+001C, which it skips, and "2026\n", a bare year.
+  assert gap == 105

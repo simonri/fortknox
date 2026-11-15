@@ -118,7 +118,13 @@ def date_strings(rng: random.Random, n: int) -> list[str]:
       out.append(f"{base}T{rng.randint(0, 24):02d}:{rng.randint(0, 60):02d}:{rng.randint(0, 59):02d}{zone}")
     else:
       out.append(base.replace("-", "") if rng.random() < 0.5 else base[: rng.randint(0, len(base))])
-  return out
+  # Appended after the seeded loop so the rng draws (and every later fixture) stay as they were: non-ASCII digits,
+  # which Python's \d and int() read and date-fns does not, and line terminators, which Python's `$` and `.` treat
+  # differently.
+  return out + [
+    "２０２６-01-01", "٢٠٢٦-01-01", "2026-01-01T１２:00", "2026-01-0１", "2026-0１-01", "2026-01-01T12:00:00+0１:00",
+    "2026-01-01\n", "2026-01-01T12:00\n", "2026-01-01T12:00Z\n", "2026-01-01T12:00+01:00\n", "2026\n", "2026-01-01\u2028",
+  ]
 
 
 def domains(rng: random.Random, n: int) -> list[str]:

@@ -973,6 +973,11 @@ _TYPE_NAMES = {
 }
 
 
+def received_type(value: Any) -> str:
+  """What Zod's invalid_type message says it received ("string", "number", "NaN", "array", "null", ...)."""
+  return _received(value)
+
+
 def _received(value: Any) -> str:
   if value is None:
     return "null"

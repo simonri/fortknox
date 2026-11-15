@@ -20,6 +20,7 @@ from decimal import ROUND_HALF_UP, Context, Decimal
 from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
+from api.common.js_regex import js_re
 from api.common.zod import js_trim
 
 type NumberLocale = Literal["sv-SE", "en-US"]
@@ -118,13 +119,16 @@ INVALID_DATE_PLACEHOLDER = "-"
 _MS_PER_DAY = 86_400_000
 _MAX_TIME = 8.64e15  # the ECMAScript Date range, in ms either side of the epoch
 
-_DATE_TIME_DELIMITER = re.compile(r"[T ]")
-_TIME_ZONE_DELIMITER = re.compile(r"[Z ]", re.IGNORECASE)
-_TIMEZONE = re.compile(r"([Z+-].*)$")
-_YEAR = re.compile(r"^(?:(\d{4}|[+-]\d{6})|(\d{2}|[+-]\d{4})$)")
-_DATE = re.compile(r"^-?(?:(\d{3})|(\d{2})(?:-?(\d{2}))?|W(\d{2})(?:-?(\d{1}))?|)$")
-_TIME = re.compile(r"^(\d{2}(?:[.,]\d*)?)(?::?(\d{2}(?:[.,]\d*)?))?(?::?(\d{2}(?:[.,]\d*)?))?$")
-_ZONE = re.compile(r"^([+-])(\d{2})(?::?(\d{2}))?$")
+# date-fns' patterns verbatim, compiled with JS semantics (api.common.js_regex): `\d` is ASCII only (Python's takes
+# any Unicode digit, which int() then reads), `.` stops at a line terminator and `$` is the end of input (Python's
+# also matches before a final \n).
+_DATE_TIME_DELIMITER = js_re(r"[T ]")
+_TIME_ZONE_DELIMITER = js_re(r"[Z ]", "i")
+_TIMEZONE = js_re(r"([Z+-].*)$")
+_YEAR = js_re(r"^(?:(\d{4}|[+-]\d{6})|(\d{2}|[+-]\d{4})$)")
+_DATE = js_re(r"^-?(?:(\d{3})|(\d{2})(?:-?(\d{2}))?|W(\d{2})(?:-?(\d{1}))?|)$")
+_TIME = js_re(r"^(\d{2}(?:[.,]\d*)?)(?::?(\d{2}(?:[.,]\d*)?))?(?::?(\d{2}(?:[.,]\d*)?))?$")
+_ZONE = js_re(r"^([+-])(\d{2})(?::?(\d{2}))?$")
 _DAYS_IN_MONTHS = [31, None, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
 

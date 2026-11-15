@@ -3,7 +3,8 @@
 Accounted's `ensureInitialized()` did six things on the first request of a cold start. In Fortknox:
 
 - validate the environment: `api.settings` (pydantic settings, validated at import; the Supabase and CRON_SECRET
-  variables have no counterpart, and the extension variables are each module's own settings);
+  variables have no counterpart). The log-only warning about missing extension variables is kept here
+  (`missing_extension_environment`), with Fortknox's names for them;
 - wire the extension context factory and load extensions: gone, former extensions are modules (PLAN 4.8);
 - register the core event handlers (supplier invoice, event log, document read, webhooks): each module's
   `handlers.py`, imported by `api.events.registry` at import time (PLAN 4.5), which removes the "forgot
@@ -14,17 +15,55 @@ Accounted's `ensureInitialized()` did six things on the first request of a cold 
 `ensure_initialized()` is called once by the API app and by the worker at startup. Idempotent.
 """
 
+import os
+
 from api.common.analytics.enabled import is_analytics_enabled
 from api.common.analytics.posthog_observability import posthog_sink
+from api.common.logger import create_logger
 from api.common.observability.sink import register_observability_sink
+from api.settings import settings
+
+log = create_logger("init")
 
 _initialized = False
+
+REQUIRED_EXTENSION_VARS: tuple[tuple[str, ...], ...] = (
+  # Each entry is one logical requirement, met when ANY of its names is set (the _PRODUCTION variants first, as
+  # Enable Banking's JWT signer reads them).
+  ("FORTKNOX_ENABLE_BANKING_APP_ID_PRODUCTION", "FORTKNOX_ENABLE_BANKING_APP_ID"),
+  ("FORTKNOX_ENABLE_BANKING_PRIVATE_KEY_PRODUCTION", "FORTKNOX_ENABLE_BANKING_PRIVATE_KEY"),
+  # AI features: Accounted's AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY (Bedrock); the OpenRouter key here (DECISIONS
+  # 2026-11-15, AI backends).
+  ("FORTKNOX_OPENROUTER_API_KEY",),
+  # WhatsApp inbox (Meta Cloud API, phone PII at rest).
+  ("FORTKNOX_WHATSAPP_ACCESS_TOKEN",),
+  ("FORTKNOX_WHATSAPP_PHONE_NUMBER_ID",),
+  ("FORTKNOX_WHATSAPP_APP_SECRET",),
+  ("FORTKNOX_WHATSAPP_VERIFY_TOKEN",),
+  ("FORTKNOX_WHATSAPP_PHONE_HASH_KEY",),
+  ("FORTKNOX_WHATSAPP_PHONE_ENCRYPTION_KEY",),
+)
+
+
+def _is_set(name: str) -> bool:
+  """Set in the process environment, or in the settings (a declared field, or an extra the env file carried)."""
+  field = name.removeprefix("FORTKNOX_")
+  extra = settings.model_extra or {}
+  return bool(os.environ.get(name) or getattr(settings, field, None) or extra.get(field.lower()) or extra.get(name.lower()))
+
+
+def missing_extension_environment() -> list[str]:
+  """The requirements of REQUIRED_EXTENSION_VARS none of whose names is set, each as "A or B"."""
+  return [" or ".join(aliases) for aliases in REQUIRED_EXTENSION_VARS if not any(_is_set(name) for name in aliases)]
 
 
 def ensure_initialized() -> None:
   global _initialized
   if _initialized:
     return
+  missing = missing_extension_environment()
+  if missing:
+    log.warn(f"Missing extension environment variables (extensions needing them may not work): {', '.join(missing)}")
   # Turns api.common.observability from a no-op into PostHog Error Tracking. Gated, so with no token (core, CI,
   # self-hosted) the sink stays the no-op and PostHog is never constructed and never contacted.
   if is_analytics_enabled():

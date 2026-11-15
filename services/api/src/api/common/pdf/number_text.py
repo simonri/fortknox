@@ -36,20 +36,30 @@ def pdf_amount(amount: object) -> str:
 
 
 # ECMAScript's date-time string format, which is what `new Date(string)` parses without falling back to V8's legacy
-# parser: YYYY or ±YYYYYY, optional -MM and -DD, optional THH:mm[:ss[.sss]] and a zone (Z or ±HH:mm).
-_JS_DATE = re.compile(r"([+-]\d{6}|\d{4})(?:-(\d{2})(?:-(\d{2}))?)?(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:\d{2})?)?")
+# parser: YYYY or ±YYYYYY, optional -MM and -DD, optional THH:mm[:ss[.sss]] and a zone (Z or ±HH:mm). Digits are ASCII
+# only ([0-9], not Python's Unicode \d): V8 reads no other digit.
+_JS_DATE = re.compile(
+  r"([+-][0-9]{6}|[0-9]{4})(?:-([0-9]{2})(?:-([0-9]{2}))?)?(?:T([0-9]{2}):([0-9]{2})(?::([0-9]{2})(?:\.([0-9]+))?)?(Z|[+-][0-9]{2}:[0-9]{2})?)?"
+)
+# The blanks V8's date parser skips: JS WhiteSpace plus \n and \r, but not U+2028/U+2029 (pinned against Node; Python's
+# \s differs in both directions: it takes U+001C-U+001F and U+0085, and not U+FEFF).
+_V8_SPACE = "[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000\ufeff]"
 # The numeric forms V8's legacy fallback reads that the reports' callers can produce: Postgres' text timestamps
 # ("2026-06-30 12:00:00.123+00"), lower-case t/z, ±HH / ±HHMM zones, unpadded month and day, surrounding blanks.
 _LEGACY_DATE = re.compile(
-  r"\s*(\d{4,6})-(\d{1,2})-(\d{1,2})(?:([Tt]|\s+)(\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.(\d+))?)?)?\s*(?:([Zz])|([+-])(\d{2})(?::?(\d{2}))?)?\s*"
+  rf"{_V8_SPACE}*([0-9]{{4,6}})-([0-9]{{1,2}})-([0-9]{{1,2}})"
+  + rf"(?:([Tt]|{_V8_SPACE}+)([0-9]{{1,2}}):([0-9]{{1,2}})(?::([0-9]{{1,2}})(?:\.([0-9]+))?)?)?"
+  + rf"{_V8_SPACE}*(?:([Zz])|([+-])([0-9]{{2}})(?::?([0-9]{{2}}))?)?{_V8_SPACE}*"
 )
+# With a T (either case) V8 reads only the padded ISO shape: a four-digit year, two-digit fields, no blanks anywhere.
+_LEGACY_T_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:\.[0-9]+)?)?(?:[Zz]|[+-][0-9]{2}:?[0-9]{2})?")
 _MS_PER_DAY = 86_400_000
 _MAX_TIME = 8.64e15
 
 
 def _legacy_parse_ms(value: str) -> int | None:
   m = _LEGACY_DATE.fullmatch(value)
-  if not m:
+  if not m or (m.group(4) in ("T", "t") and not _LEGACY_T_DATE.fullmatch(value)):
     return None
   year, month, day = int(m.group(1)), int(m.group(2)), int(m.group(3))
   if not 1 <= month <= 12 or not 1 <= day <= 31:

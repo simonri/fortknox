@@ -38,7 +38,7 @@ def test_intl_decimal_matches_node(parity_fixture, assert_parity) -> None:
 
 def test_format_date_matches_ts(parity_fixture, assert_parity) -> None:
   fixture = parity_fixture("platform/format_date.expected.json.gz")
-  assert len(fixture.cases) == 3_000
+  assert len(fixture.cases) == 3_012  # 3 000 seeded and 12 non-ASCII digit / line terminator cases
   assert_parity(format_date, fixture)
 
 

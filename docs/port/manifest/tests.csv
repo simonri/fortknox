@@ -2319,7 +2319,7 @@ src/lib/sales-orders/__tests__/write.test.ts,test,invoicing,23,512,todo,
 src/lib/sandbox/__tests__/ensure-agent.test.ts,test,onboarding,4,36,todo,
 src/lib/sandbox/__tests__/guard.test.ts,test,onboarding,6,59,todo,
 src/lib/security/__tests__/csp.test.ts,test,platform,14,215,done,services/api/src/api/tests/platform/test_csp.py; cases 14/14; Next's getScriptNonceFromHeader ported into the test as the oracle
-src/lib/security/__tests__/next-config-headers.test.ts,test,platform,3,58,todo,0/3: no subject until the edge headers are ported (see the files row)
+src/lib/security/__tests__/next-config-headers.test.ts,test,platform,3,58,done,cases 3/3
 src/lib/settings/__tests__/mcp-connections.test.ts,test,tenancy,7,47,todo,
 src/lib/skatteverket/__tests__/bank-counterpart.test.ts,test,skatteverket,14,143,todo,
 src/lib/skatteverket/__tests__/format.test.ts,test,skatteverket,5,30,todo,

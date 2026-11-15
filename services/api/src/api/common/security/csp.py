@@ -77,7 +77,7 @@ def csp_origins_from_env(env: Mapping[str, str | None] | None = None) -> CspOrig
   if env is None:
     env = {
       "FORTKNOX_API_BASE_URL": settings.API_BASE_URL,
-      "FORTKNOX_CSP_WS_URL": settings.CSP_WS_URL or None,
+      "FORTKNOX_CSP_WS_URL": settings.CSP_WS_URL,
       "FORTKNOX_TURNSTILE_SITE_KEY": settings.TURNSTILE_SITE_KEY,
     }
   api_url = env.get("FORTKNOX_API_BASE_URL") or ""

@@ -46,7 +46,7 @@ class Settings(BaseSettings):
   # Content Security Policy origins (lib/security/csp.ts cspOriginsFromEnv): the WebSocket origin when it is not
   # API_BASE_URL with http(s) made ws(s), and the Turnstile site key (Accounted's NEXT_PUBLIC_SUPABASE_WS_URL and
   # NEXT_PUBLIC_TURNSTILE_SITE_KEY).
-  CSP_WS_URL: str = ""
+  CSP_WS_URL: str | None = None  # unset derives it; an explicit empty value stays empty, as `??` keeps ''
   TURNSTILE_SITE_KEY: str = ""
 
   CORS_ORIGINS: list[str] = Field(

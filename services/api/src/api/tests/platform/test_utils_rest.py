@@ -3,10 +3,12 @@
 belongs to chunk auth.api.01)."""
 
 import asyncio
+from typing import Any
 
 import pytest
 from api.common import init
 from api.common.analytics.posthog_observability import posthog_sink
+from api.common.logger import create_test_logger
 from api.common.observability import sink
 from api.common.support import get_support_recipient_email
 from api.common.utils import TimeoutAfterError, chunk, with_timeout
@@ -81,3 +83,32 @@ class TestEnsureInitialized:
     init.ensure_initialized()
     assert sink.get_observability_sink() is posthog_sink
     sink.reset_observability_sink()
+
+  def test_warns_once_about_missing_extension_variables(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    for aliases in init.REQUIRED_EXTENSION_VARS:
+      for name in aliases:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(settings, "OPENROUTER_API_KEY", "")
+    monkeypatch.setenv("FORTKNOX_ENABLE_BANKING_APP_ID", "app")  # the base name meets the _PRODUCTION requirement
+    monkeypatch.setenv("FORTKNOX_WHATSAPP_ACCESS_TOKEN", "token")
+    records: list[Any] = []
+    monkeypatch.setattr(init, "log", create_test_logger("init", records))
+    monkeypatch.setattr(init, "_initialized", False)
+    monkeypatch.setattr(init, "is_analytics_enabled", lambda: False)
+    init.ensure_initialized()
+    init.ensure_initialized()
+    missing = [
+      "FORTKNOX_ENABLE_BANKING_PRIVATE_KEY_PRODUCTION or FORTKNOX_ENABLE_BANKING_PRIVATE_KEY",
+      "FORTKNOX_OPENROUTER_API_KEY",
+      "FORTKNOX_WHATSAPP_PHONE_NUMBER_ID",
+      "FORTKNOX_WHATSAPP_APP_SECRET",
+      "FORTKNOX_WHATSAPP_VERIFY_TOKEN",
+      "FORTKNOX_WHATSAPP_PHONE_HASH_KEY",
+      "FORTKNOX_WHATSAPP_PHONE_ENCRYPTION_KEY",
+    ]
+    message = "Missing extension environment variables (extensions needing them may not work): " + ", ".join(missing)
+    assert [(r["level"], r["msg"]) for r in records] == [("warn", message)]
+
+    for aliases in init.REQUIRED_EXTENSION_VARS:
+      monkeypatch.setenv(aliases[0], "x")
+    assert init.missing_extension_environment() == []

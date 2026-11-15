@@ -108,7 +108,17 @@ def date_strings(rng: random.Random, n: int) -> list[str]:
       out.append(f"{base}T{rng.randint(0, 24):02d}:{rng.randint(0, 60):02d}:{rng.randint(0, 59):02d}{zone}")
     else:
       out.append(base.replace("-", "") if rng.random() < 0.5 else base[: rng.randint(0, len(base))])
-  return out
+  # Appended after the seeded loop so the rng draws (and every later fixture) stay as they were. Non-ASCII digits,
+  # which Python's \d and int() read and JS does not; line terminators, which Python's `$` and `.` treat differently;
+  # the blanks V8's date parser skips (JS WhiteSpace, \n, \r) and the ones it does not; blanks around a T time.
+  return out + [
+    "２０２６-01-01", "٢٠٢٦-01-01", "2026-01-01T１２:00", "2026-01-0１", "2026-0１-01", "2026-01-01T12:00:00+0１:00",
+    "2026-01-01 １２:00", "2026-01-01\n", "2026-01-01T12:00\n", "2026-01-01T12:00Z\n", "2026-01-01T12:00+01:00\n", "2026\n",
+    "2026-01-01\u00a0", "\u00a02026-01-01", "\ufeff2026-01-01", "2026-01-01\u3000", "2026-01-01\u2028", "2026-01-01\x85",
+    "2026-01-01\x1c", "2026-01-01\t12:00", "2026-01-01 12:00:00+00\x85", "2026-01-01 12:00 ", "2026-01-01T12:00 ",
+    "2026-01-01T12:00Z ", "2026-01-01T12:00 +01:00", " 2026-01-01T12:00", "2026-1-1T12:00", "2026-01-01T1:2",
+    "20260-01-01T12:00", "2026-01-01T12:00:0", "2026-01-01t12:00:00+0100", "2026-01-01T12:00:00 z",
+  ]
 
 
 def instants(rng: random.Random, n: int) -> list[dict[str, str]]:
@@ -221,7 +231,10 @@ def main() -> None:
     record("src/lib/utils.ts", "formatAmount", [[v] for v in money[:10_000]], PLATFORM / "format_amount.expected.json.gz", t)
     record("src/lib/utils.ts", "formatWholeKr", [[v] for v in money[:10_000]], PLATFORM / "format_whole_kr.expected.json.gz", t)
     record("src/lib/utils.ts", "formatDateTime", [[s] for s in dates], PLATFORM / "format_date_time.expected.json.gz", t)
-    record("src/lib/utils.ts", "formatDateLong", [[s, rng.choice(["sv", "en", "de"])] for s in dates], PLATFORM / "format_date_long.expected.json.gz", t)
+    # The seeded locale draw covers the first 3 000 dates only, so the appended cases leave the rng where it was.
+    long_cases = [[s, rng.choice(["sv", "en", "de"])] for s in dates[:3_000]]
+    long_cases += [[s, ["sv", "en", "de"][i % 3]] for i, s in enumerate(dates[3_000:])]
+    record("src/lib/utils.ts", "formatDateLong", long_cases, PLATFORM / "format_date_long.expected.json.gz", t)
     moments = instants(rng, 2_000)
     record("src/lib/utils.ts", "swedishToday", [[m] for m in moments], PLATFORM / "swedish_today.expected.json.gz", t)
     record("src/lib/utils.ts", "utcDateStamp", [[m] for m in moments], PLATFORM / "utc_date_stamp.expected.json.gz", t)

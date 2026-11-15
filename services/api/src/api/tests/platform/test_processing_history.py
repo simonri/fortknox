@@ -94,6 +94,16 @@ class TestAppendProcessingHistoryWithSession:
       await append_processing_history_with_session(session, base_input(company_id, payload={"note": "900101-1234"}))
     assert (await session.execute(text("SELECT count(*) FROM processing_history"))).scalar_one() == before
 
+  @pytest.mark.parametrize(
+    ("payload", "received"),
+    [("x", "string"), (1, "number"), (1.5, "number"), (float("nan"), "NaN"), (True, "boolean"), (None, "null"), ([], "array"), ([1], "array")],
+  )
+  def test_names_a_non_record_payload_as_zod_does(self, payload: Any, received: str) -> None:
+    # Unreachable for typed callers; Zod's wording recorded from piiSafePayload.parse in Node.
+    with pytest.raises(ZodValidationError) as caught:
+      prepare_processing_history_row(base_input(CORRELATION, payload=payload))
+    assert [issue.message for issue in caught.value.issues] == [f"Invalid input: expected record, received {received}"]
+
   @pytest.mark.asyncio
   async def test_accepts_a_payload_of_uuids_counts_and_booleans(self, session: AsyncSession, company_id: UUID) -> None:
     event_id = await append_processing_history_with_session(

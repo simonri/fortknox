@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.js_error import database_error_fields
 from api.common.js_regex import js_re
-from api.common.zod import ZodIssue, ZodValidationError
+from api.common.zod import ZodIssue, ZodValidationError, received_type
 from api.models.platform import ProcessingHistory, ProcessingHistoryAggregateType
 
 # ── Event type catalog ─────────────────────────────────────────────────────────────────────────────────────────
@@ -95,7 +95,7 @@ def _contains_pii(value: Any) -> bool:
 def _assert_payload_pii_safe(payload: Mapping[str, Any]) -> None:
   """`piiSafePayload.parse(payload)`: z.record(z.string(), z.unknown()).refine(no PII), a ZodError otherwise."""
   if not isinstance(payload, Mapping):
-    raise ZodValidationError([ZodIssue("invalid_type", (), "Invalid input: expected record, received " + type(payload).__name__)])
+    raise ZodValidationError([ZodIssue("invalid_type", (), "Invalid input: expected record, received " + received_type(payload))])
   if _contains_pii(payload):
     raise ZodValidationError([ZodIssue("custom", (), PAYLOAD_PII_MESSAGE)])
 

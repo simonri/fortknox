@@ -4494,7 +4494,7 @@ src/lib/import/suppliers/parser.ts,lib,api,218,import_export,import_export.api.1
 src/lib/import/suppliers/types.ts,lib,api,102,import_export,import_export.api.12,todo,
 src/lib/import/theater-model.ts,lib,api,145,import_export,import_export.api.12,todo,
 src/lib/import/types.ts,lib,api,613,import_export,import_export.api.12,todo,
-src/lib/init.ts,lib,api,108,platform,platform.api.06,done,"services/api/src/api/common/init.py ensure_initialized (registers the PostHog sink when analytics is enabled; called by api.app and the worker). Env validation is api.settings, handler registration api.events.registry (PLAN 4.5), extensions are modules (PLAN 4.8), Peppol transport registration goes with invoicing"
+src/lib/init.ts,lib,api,108,platform,platform.api.06,done,"services/api/src/api/common/init.py ensure_initialized (registers the PostHog sink when analytics is enabled, warns once about missing extension variables under their FORTKNOX_ names, the OpenRouter key standing in for the AWS keys; called by api.app and the worker). Env validation is api.settings, handler registration api.events.registry (PLAN 4.5), extensions are modules (PLAN 4.8), Peppol transport registration goes with invoicing"
 src/lib/invariants/README.md,lib,api,51,platform,platform.api.06,done,services/api/src/api/common/invariants/README.md
 src/lib/invariants/__tests__/formats.test.ts,test,api,94,platform,platform.api.06,done,services/api/src/api/tests/platform/test_invariants.py; cases 10/10
 src/lib/invariants/__tests__/org-number-cross-path.test.ts,test,api,188,platform,platform.api.06,done,"services/api/src/api/tests/platform/test_org_number_cross_path.py; cases 7/7; all 7 needs_stub (skatteverket formatRedovisare, salary KU10/AGI generators, closing iXBRL preflight)"
@@ -5036,7 +5036,7 @@ src/lib/payments/pain001-supplier.ts,lib,api,363,banking,banking.api.06,todo,
 src/lib/payments/supplier-payee.ts,lib,api,145,banking,banking.api.06,todo,
 src/lib/payments/swish.ts,lib,api,51,banking,banking.api.06,todo,
 src/lib/pdf/__tests__/number-text.test.ts,test,api,44,platform,platform.api.06,done,services/api/src/api/tests/platform/test_pdf_number_text.py; cases 5/5
-src/lib/pdf/number-text.ts,lib,api,60,platform,platform.api.06,done,services/api/src/api/common/pdf/number_text.py (formatDateSv's new Date(): the ECMAScript format plus V8's numeric legacy Y-M-D forms; FOLLOWUPS)
+src/lib/pdf/number-text.ts,lib,api,60,platform,platform.api.06,done,"services/api/src/api/common/pdf/number_text.py (formatDateSv's new Date(): the ECMAScript format plus V8's numeric legacy Y-M-D forms, ASCII digits and V8's blanks only; FOLLOWUPS)"
 src/lib/pending-operations/__tests__/account-and-note-executors.test.ts,test,api,392,agent,agent.api.11,todo,
 src/lib/pending-operations/__tests__/actor-and-risk.pg.test.ts,pg_test,api,334,platform,agent.api.11,todo,
 src/lib/pending-operations/__tests__/asset-executors.test.ts,test,api,333,agent,agent.api.11,todo,
@@ -5667,8 +5667,8 @@ src/lib/sandbox/__tests__/guard.test.ts,test,api,59,onboarding,onboarding.api.02
 src/lib/sandbox/ensure-agent.ts,lib,api,80,onboarding,onboarding.api.02,todo,
 src/lib/sandbox/guard.ts,lib,api,60,onboarding,onboarding.api.02,todo,
 src/lib/security/__tests__/csp.test.ts,test,api,215,platform,platform.api.06,done,services/api/src/api/tests/platform/test_csp.py; cases 14/14; Next's getScriptNonceFromHeader ported into the test as the oracle
-src/lib/security/__tests__/next-config-headers.test.ts,test,api,58,platform,platform.api.06,todo,"subject is Accounted's next.config.ts headers() (X-Powered-By off, the static CSP rule, the security-header catch-all), which has no Fortknox counterpart yet: the web app is served as static files (apps/web Dockerfile, serve -s) and the edge headers belong with the web_shell/edge port (FOLLOWUPS). 0/3 cases"
-src/lib/security/csp.ts,lib,api,207,platform,platform.api.06,done,services/api/src/api/common/security/csp.py (directives verbatim; cspOriginsFromEnv reads FORTKNOX_API_BASE_URL/CSP_WS_URL/TURNSTILE_SITE_KEY where Accounted read the Supabase URLs)
+src/lib/security/__tests__/next-config-headers.test.ts,test,api,58,platform,platform.api.06,done,"services/api/src/api/tests/platform/test_next_config_headers.py; cases 3/3; the subject, next.config.ts poweredByHeader and headers(), is api.common.security.headers (ported by platform.api.06: the header table in Next's shape); applying it at the edge goes with web_shell (FOLLOWUPS)"
+src/lib/security/csp.ts,lib,api,207,platform,platform.api.06,done,"services/api/src/api/common/security/csp.py (directives verbatim; cspOriginsFromEnv reads FORTKNOX_API_BASE_URL/CSP_WS_URL/TURNSTILE_SITE_KEY where Accounted read the Supabase URLs; an empty CSP_WS_URL stays empty, as ??)"
 src/lib/settings/__tests__/mcp-connections.test.ts,test,api,47,tenancy,tenancy.api.04,todo,
 src/lib/settings/mcp-connections.ts,lib,api,52,tenancy,tenancy.api.04,todo,
 src/lib/skatteverket/__tests__/bank-counterpart.test.ts,test,api,143,skatteverket,skatteverket.api.05,todo,
