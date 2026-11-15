@@ -9,10 +9,14 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
+
+# First: api.common.invariants (imported below through the entitlements) reads EntityType and
+# uses_personnummer_as_org_number from this module while it is still initializing.
+from api.companies.entity_type import ENTITY_TYPES, EntityType, uses_personnummer_as_org_number
+# isort: split
 from api.companies.active_company import CompanyContextError, GatedActiveCompany, get_active_company_id, resolve_active_company_gated
 from api.companies.branding import Brand, clear_brand_cache, resolve_brand_for_company, resolve_brand_for_team
 from api.companies.entitlements import MultiUserState, company_multi_user_ok, company_multi_user_state
-from api.companies.entity_type import ENTITY_TYPES, EntityType, uses_personnummer_as_org_number
 
 __all__ = [
   "ENTITY_TYPES",

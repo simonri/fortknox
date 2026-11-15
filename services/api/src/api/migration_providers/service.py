@@ -46,3 +46,18 @@ class FortnoxClient:
 
   async def get(self, access_token: str, path: str) -> Any:
     raise PortStub("src/lib/providers/fortnox/client.ts:FortnoxClient.get")
+
+
+async def get_company_migration_reset_eligibility(session: Any, company_id: Any) -> dict[str, Any]:
+  """The `get_company_migration_reset_eligibility(p_company_id)` RPC (db_objects: import_export, python_service): the
+  owner-only, fail-closed eligibility preview, `{ok: true, eligibility}` or `{ok: false, code, details}`."""
+  raise PortStub("function:get_company_migration_reset_eligibility")
+
+
+async def reset_company_for_migration(
+  session: Any, company_id: Any, *, confirmed_name: str, reason: str, confirm_no_filed_declarations: bool, confirm_retained_archive: bool
+) -> dict[str, Any]:
+  """The `reset_company_for_migration(...)` RPC (db_objects: import_export, python_service): archives the source
+  company and creates a clean replacement atomically. `{ok: true, reset_id, source_company_id,
+  replacement_company_id, archived_at, counts}` or `{ok: false, code, details}`."""
+  raise PortStub("function:reset_company_for_migration")

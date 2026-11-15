@@ -1,6 +1,7 @@
 """Auth services. Stubs for the parts other modules need before auth.api.02 ports src/lib/auth (PLAN 4.10)."""
 
 from dataclasses import dataclass
+from datetime import datetime
 from uuid import UUID
 
 from fastapi.responses import JSONResponse
@@ -95,3 +96,27 @@ async def unlink_old_address_identities(session: AsyncSession, user_id: UUID, ol
   user confirmed the change), and the unlink is audit-logged. Tested by src/lib/auth/__tests__/
   unlink-old-address-identities.pg.test.ts (chunk auth.api.01)."""
   raise PortStub("function:unlink_old_address_identities")
+
+
+def generate_invite_token() -> tuple[str, str]:
+  """(token, sha256 hash): a `gnubok_inv_` token; only the hash is stored. auth.api.01 ports it as
+  api.auth.invite_tokens.generate_invite_token."""
+  raise PortStub("src/lib/auth/invite-tokens.ts:generateInviteToken")
+
+
+def get_invite_expiry() -> datetime:
+  """Seven days from now (api.auth.invite_tokens.get_invite_expiry)."""
+  raise PortStub("src/lib/auth/invite-tokens.ts:getInviteExpiry")
+
+
+@dataclass(frozen=True, slots=True)
+class ProvisionError:
+  code: str | None
+  message: str
+
+
+async def provision_invited_user(email: str, redirect_to: str) -> ProvisionError | None:
+  """GoTrue's auth.admin.inviteUserByEmail, for a deployment whose public signup is off: creates the invitee's
+  account and mails a set-password link landing on `redirect_to`. The error (code, message) on failure, None on
+  success. Fortknox provisions through Auth0."""
+  raise PortStub("@supabase/auth-js:auth.admin.inviteUserByEmail")

@@ -19,3 +19,9 @@ async def community_item_stats(session: AsyncSession) -> list[dict[str, Any]]:
   (atom_id, kind, author, author_shared, author_verified, votes, used_by, industries), ordered by atom_id. A published
   submission's kind and author win over the atom's trigger_signals."""
   raise PortStub("function:community_item_stats")
+
+
+def session_failure_response(outcome: Any, log: Any, request_id: str) -> Any:
+  """src/lib/operations/session.ts sessionFailureResponse: an operation's failure in the dashboard's error envelope
+  (errorResponse for a thrown error, else errorResponseFromCode with its code, details and messageSv)."""
+  raise PortStub("src/lib/operations/session.ts:sessionFailureResponse")

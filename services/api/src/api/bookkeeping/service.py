@@ -1,12 +1,13 @@
 """Bookkeeping services. Stubs for the parts other modules need before bookkeeping is ported (PLAN 4.10)."""
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Literal
+from typing import Annotated, Any, ClassVar, Literal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
+from api.common.zod import OMIT, ZNumber, ZodModel, ZString, gte, lte, min_len, regex
 
 
 @dataclass(frozen=True, slots=True)
@@ -391,3 +392,76 @@ async def cancel_orphaned_entry(
   storno-service.ts): the only path that moves a posted verifikat to cancelled (it sets the flag guard_posted_cancel
   reads). It writes journal_entries, so it is the engine's (PLAN 4.3, DECISIONS 2026-11-15)."""
   raise PortStub("function:cancel_orphaned_entry")
+
+
+# ── Booking templates, counterparty matcher, entry lines, file magic, packs (stubs for tenancy.api.01) ─────────
+
+# src/lib/packs/schema.ts PACK_CATEGORIES / PACK_ENTITY_TYPES / PACK_LINE_TYPES (stub values copied verbatim; the
+# booking_template_library CHECK constraints mirror them).
+type BookingTemplateCategory = Literal["eu_trade", "tax_account", "private_transfer", "salary", "representation", "year_end", "vat", "financial", "other"]
+type BookingTemplateEntityType = Literal["all", "enskild_firma", "aktiebolag", "ideell_forening", "ekonomisk_forening"]
+type BookingTemplateLineType = Literal["business", "vat", "settlement"]
+
+
+class BookingTemplateLineSchema(ZodModel):
+  """src/lib/bookkeeping/booking-template-schemas.ts BookingTemplateLineSchema (stub: copied verbatim so the tenancy
+  booking-template routes validate; bookkeeping owns it)."""
+
+  account: Annotated[ZString, regex(r"^\d{4}$")]
+  label: Annotated[ZString, min_len(1)]
+  side: Literal["debit", "credit"]
+  type: BookingTemplateLineType
+  ratio: Annotated[ZNumber, gte(0), lte(10)] = OMIT
+  vat_rate: Annotated[ZNumber, gte(0), lte(1)] = OMIT
+
+
+@dataclass(frozen=True, slots=True)
+class CounterpartyTemplateMatch:
+  """src/lib/bookkeeping/counterparty-templates.ts CounterpartyTemplateMatch."""
+
+  template: dict[str, Any]
+  match_method: Literal["exact_alias", "exact_normalized", "token_subset", "fuzzy"]
+  confidence: float
+
+
+async def find_counterparty_template(session: AsyncSession, company_id: UUID, transaction: dict[str, Any]) -> CounterpartyTemplateMatch | None:
+  """The tiered matcher (alias / normalized / token-subset / fuzzy) over the company's active categorization
+  templates for one transaction; it reads only `merchant_name or description` and `id`."""
+  raise PortStub("src/lib/bookkeeping/counterparty-templates.ts:findCounterpartyTemplate")
+
+
+async def fetch_entry_lines(
+  session: AsyncSession,
+  *,
+  company_id: UUID,
+  statuses: list[str],
+  since: str | None = None,
+  account_numbers: list[str] | None = None,
+) -> list[dict[str, Any]]:
+  """src/lib/bookkeeping/entry-lines.ts fetchEntryLines, as its callers use it: the lines (account_number at least)
+  of the company's journal entries with a status in `statuses` and entry_date >= `since`, limited to
+  `account_numbers`, paged past the row cap."""
+  raise PortStub("src/lib/bookkeeping/entry-lines.ts:fetchEntryLines")
+
+
+def detect_file_magic(content: bytes) -> str | None:
+  """The file's type by its magic bytes (PNG, ZIP, OLE, RTF, JPEG, WebP, HEIC/HEIF, PDF with preamble), or None.
+  Never the client-declared Content-Type."""
+  raise PortStub("src/lib/core/documents/document-service.ts:detectFileMagic")
+
+
+@dataclass(frozen=True, slots=True)
+class PackSyncResult:
+  """src/lib/packs/sync.ts PackSyncResult: slugs per outcome; non-empty `errors` means nothing was written."""
+
+  inserted: list[str]
+  updated: list[str]
+  unchanged: list[str]
+  retired: list[str]
+  errors: list[str]
+  dry_run: bool = False
+
+
+async def sync_system_packs(session: AsyncSession, *, dry_run: bool = False) -> PackSyncResult:
+  """Reconcile the system booking templates with `packs/*.yaml`; idempotent (a matching database writes nothing)."""
+  raise PortStub("src/lib/packs/sync.ts:syncSystemPacks")
