@@ -1,0 +1,4714 @@
+"""Port of Accounted's shared types (src/types/index.ts, imported there as `@/types`).
+
+Every export of the TS file has a counterpart here under the same name:
+
+- A string union is a PEP 695 `type X = Literal[...]` alias. A union derived from a const tuple (`(typeof X)[number]`)
+  is spelled once as the Literal, and the tuple is derived from it with `get_args`, in the TS order.
+- An interface, or an object type alias, is a `TypedDict`: these are the JSON and row shapes the TS passes around,
+  not validators (request validation lives in api.common.api_schemas). `?` is `NotRequired`, `| null` is `| None`,
+  `extends` is TypedDict inheritance, an inline object type is a TypedDict named <Owner><Field> declared just above
+  its owner, and `Partial<Record<K, V>>` / `Record<K, V>` are `dict[K, V]`. A field named after a Python keyword
+  (`class`) uses the functional TypedDict syntax.
+- TS `number` is `Decimal` (money, rates, quantities, scores; Numeric in the DB) or `int` where the value is a count,
+  an ordinal, a day/month/year number or an Integer column; never `float`, except the assistant panel's pixel
+  geometry (AgentPanelFloatRect, AgentPanelState.dock_width).
+- The four runtime values (COMPANY_MIGRATION_RESET_COUNT_KEYS, CURRENCIES, FOREIGN_CURRENCIES, INVOICE_QR_MODES,
+  TRANSACTION_METHODS, VAT_RUTA_LABELS) are pinned to the TS by tests/parity/platform/test_parity_shared_types.py,
+  which also pins every union's values and every object type's keys against the TS compiler's view of the file.
+
+Types the TS imports from other modules' files (`import('@/lib/...')`) come from their owner packages.
+"""
+
+from __future__ import annotations
+
+from decimal import Decimal
+from typing import Any, Literal, NotRequired, TypedDict, get_args
+
+from api.vat.service import AccountVatBox, AccountVatTreatment
+
+# Entity types (legal forms). Every form-dependent fact lives in one profile
+# per form under lib/company/forms/ (docs/LEGAL-FORMS.md); call sites read a
+# capability through lib/company/entity-type.ts and never compare the form to
+# a string. Adding a member here fails compilation until the profile exists.
+type EntityType = Literal["enskild_firma", "aktiebolag", "ideell_forening", "ekonomisk_forening"]
+
+
+# Swedish accounting framework. K2 (BFNAR 2016:10) is the default simplified
+# ruleset for smaller AB; K3 (BFNAR 2012:1) is the principles-based ruleset
+# required for medium-to-large AB and permitted voluntarily for smaller ones.
+# Only meaningful for legal forms that prepare an annual report. Eligibility
+# for a specific framework is resolved through lib/company/entity-type.ts.
+type AccountingFramework = Literal["k2", "k3"]
+
+
+# Company role for multi-tenant access
+type CompanyRole = Literal["owner", "admin", "member", "viewer"]
+
+
+# Team (consulting firm grouping). 'personal' teams are the implicit
+# one-per-user grouping; 'byra' teams are ops-created accounting-firm
+# tenants (WL-08) with invites, a brand, and cockpit access.
+class Team(TypedDict):
+  id: str
+  name: str
+  kind: Literal["personal", "byra"]
+  created_by: str
+  created_at: str
+  updated_at: str
+
+
+# Company (multi-tenant identity)
+class Company(TypedDict):
+  id: str
+  name: str
+  org_number: str | None
+  entity_type: EntityType
+  accounting_framework: AccountingFramework
+  created_by: str
+  team_id: str | None
+  archived_at: str | None
+  created_at: str
+  updated_at: str
+  # Denormalised from company_settings onto the active company in the
+  # dashboard layout so context consumers (e.g. the settings rail) can tell
+  # whether the company is a registered employer without an extra fetch.
+  # Optional because it isn't a column on `companies`. #782
+  pays_salaries: NotRequired[bool]
+
+
+# Company membership
+class CompanyMember(TypedDict):
+  id: str
+  company_id: str
+  user_id: str
+  role: CompanyRole
+  invited_by: str | None
+  joined_at: str
+  created_at: str
+  updated_at: str
+
+
+type CompanyMigrationResetCountKey = Literal[
+  "journal_entries",
+  "journal_entry_lines",
+  "committed_import_entries",
+  "transactions",
+  "fiscal_periods",
+  "documents",
+  "voucher_sequences",
+  "sie_imports",
+  "bank_file_imports",
+  "skattekonto_file_imports",
+  "customers",
+  "suppliers",
+  "invoices",
+  "supplier_invoices",
+  "bank_connections",
+]
+COMPANY_MIGRATION_RESET_COUNT_KEYS: tuple[CompanyMigrationResetCountKey, ...] = get_args(CompanyMigrationResetCountKey.__value__)
+
+
+type CompanyMigrationResetBlockerCode = Literal[
+  "company_not_found",
+  "company_already_archived",
+  "migration_window_expired",
+  "sandbox_company",
+  "locked_or_closed_periods",
+  "authority_submission_detected",
+  "live_bank_connections",
+  "imports_in_progress",
+  "active_integrations_or_schedules",
+  "background_work_in_progress",
+]
+
+
+class CompanyMigrationResetBlocker(TypedDict):
+  code: CompanyMigrationResetBlockerCode
+  count: int
+
+
+class CompanyMigrationResetEligibility(TypedDict):
+  eligible: bool
+  display_name: str
+  created_at: str
+  window_ends_at: str
+  counts: dict[CompanyMigrationResetCountKey, int]
+  blockers: list[CompanyMigrationResetBlocker]
+
+
+class CompanyMigrationResetRpcResult(TypedDict):
+  ok: bool
+  code: NotRequired[str]
+  details: NotRequired[Any]
+  eligibility: NotRequired[CompanyMigrationResetEligibility]
+  reset_id: NotRequired[str]
+  source_company_id: NotRequired[str]
+  replacement_company_id: NotRequired[str]
+  archived_at: NotRequired[str]
+  counts: NotRequired[dict[CompanyMigrationResetCountKey, int]]
+
+
+# Fiscal-year reset (issue #1883): guarded hard-delete of one OPEN fiscal
+# year's vouchers. Mirrors the migration-reset envelope shapes above.
+type FiscalYearResetBlockerCode = Literal[
+  "period_closed",
+  "period_locked",
+  "company_lock_date",
+  "year_end_state",
+  "arsredovisning_state",
+  "next_year_dependency",
+  "vat_declared",
+  "agi_declared",
+  "rot_rut_state",
+  "cross_year_reference",
+  "retained_import_history",
+  "unfinished_import",
+]
+
+
+class FiscalYearResetBlocker(TypedDict):
+  code: FiscalYearResetBlockerCode
+  count: NotRequired[int]
+  date: NotRequired[str]
+
+
+class FiscalYearResetEligibilityPeriod(TypedDict):
+  id: str
+  name: str
+  period_start: str
+  period_end: str
+
+
+class FiscalYearResetEligibilityCounts(TypedDict):
+  vouchers: int
+  documents_to_detach: int
+
+
+class FiscalYearResetEligibilityNextPeriod(TypedDict):
+  id: str
+  name: str
+  has_opening_balances: bool
+
+
+class FiscalYearResetEligibility(TypedDict):
+  eligible: bool
+  blockers: list[FiscalYearResetBlocker]
+  period: FiscalYearResetEligibilityPeriod
+  counts: FiscalYearResetEligibilityCounts
+  # The following räkenskapsår, when one exists. Its own opening balances
+  # are never touched by the reset and are disclosed, not treated as a
+  # dependency (migration 20260904163000).
+  next_period: FiscalYearResetEligibilityNextPeriod | None
+
+
+class FiscalYearResetRpcResult(TypedDict):
+  ok: bool
+  code: NotRequired[str]
+  eligible: NotRequired[bool]
+  blockers: NotRequired[list[FiscalYearResetBlocker]]
+  period: NotRequired[FiscalYearResetEligibilityPeriod]
+  counts: NotRequired[FiscalYearResetEligibilityCounts]
+  next_period: NotRequired[FiscalYearResetEligibilityNextPeriod | None]
+  deleted: NotRequired[int]
+  detached_documents: NotRequired[int]
+  period_name: NotRequired[str]
+
+
+class UserUiStateTxColumns(TypedDict):
+  hidden: NotRequired[list[str]]
+
+
+# Shape of user_preferences.ui_state. All fields optional: the bag grows
+# as UI surfaces add preferences (UI migration plan PR 2/3). Stored bags may
+# still carry retired keys (shell, nav_collapsed, nav_folds) from the old
+# Standard layout; nothing reads them.
+class UserUiState(TypedDict):
+  # Split-button last-used create modes, keyed per surface (plan PR 3/4),
+  # e.g. create_mode.bookkeeping = 'mall'.
+  create_mode: NotRequired[dict[str, str]]
+  # Assistant panel geometry (components/agent/AgentSheet): docked width,
+  # undocked floating rect, and which of the two modes is active. Client
+  # re-clamps to the current viewport on read, so stale sizes from another
+  # screen are safe.
+  agent_panel: NotRequired[AgentPanelState]
+  # One-time expired-trial dialog acknowledgement, keyed per company
+  # (companyId -> ISO timestamp of the ack). Lives on the user so each
+  # member of a company sees the notice once.
+  trial_expired_ack: NotRequired[dict[str, str]]
+  # Transaktioner column visibility (lib/transactions/columns-v2).
+  tx_columns: NotRequired[UserUiStateTxColumns]
+
+
+type AgentPanelMode = Literal["docked", "floating"]
+
+
+# Viewport pixels of the undocked assistant window.
+class AgentPanelFloatRect(TypedDict):
+  x: float
+  y: float
+  w: float
+  h: float
+
+
+class AgentPanelState(TypedDict):
+  mode: NotRequired[AgentPanelMode]
+  dock_width: NotRequired[float]
+  float: NotRequired[AgentPanelFloatRect]
+
+
+# Transaction categories
+type TransactionCategory = Literal[
+  "income_services",
+  "income_products",
+  "income_other",
+  "expense_equipment",
+  "expense_software",
+  "expense_travel",
+  "expense_office",
+  "expense_marketing",
+  "expense_professional_services",
+  "expense_education",
+  "expense_representation",
+  "expense_consumables",
+  "expense_vehicle",
+  "expense_telecom",
+  "expense_bank_fees",
+  "expense_card_fees",
+  "expense_currency_exchange",
+  "expense_other",
+  "private",
+  "uncategorized",
+]
+
+
+# Customer types for VAT handling
+type CustomerType = Literal["individual", "swedish_business", "eu_business", "non_eu_business"]
+
+
+# Invoice status
+type InvoiceStatus = Literal["draft", "sent", "paid", "partially_paid", "overdue", "cancelled", "credited"]
+
+
+# Invoice document type
+type InvoiceDocumentType = Literal["invoice", "proforma", "delivery_note", "quote"]
+
+
+# Offert decision. Lives in invoices.quote_status for document_type 'quote'
+# only; the lifecycle column `status` keeps meaning draft / sent / cancelled.
+# "expired" is never stored: derive it with isQuoteExpired() (lib/invoices/quote-status.ts).
+type QuoteStatus = Literal["open", "accepted", "declined"]
+
+
+# Supplier types
+type SupplierType = Literal["swedish_business", "eu_business", "non_eu_business"]
+
+
+# Supplier invoice status
+# 'reversed' marks a credit note whose journal entry was storno-reversed via
+# "Ångra kreditering". The row is preserved (BFL 7 kap) rather than hard-deleted.
+type SupplierInvoiceStatus = Literal["registered", "approved", "paid", "partially_paid", "overdue", "disputed", "credited", "reversed"]
+
+
+# VAT treatment
+type VatTreatment = Literal["standard_25", "reduced_12", "reduced_6", "reverse_charge", "export", "exempt"]
+
+
+# Accounting method (bokföringsmetod)
+type AccountingMethod = Literal["accrual", "cash"]
+
+
+# Moms reporting period
+type MomsPeriod = Literal["monthly", "quarterly", "yearly"]
+
+
+type TaxFilingMethod = Literal["electronic", "paper"]
+
+
+# Reconciliation method
+type ReconciliationMethod = Literal["auto_exact", "auto_date_range", "auto_reference", "auto_fuzzy", "manual"]
+
+
+# Processing history (behandlingshistorik): event-driven audit trail per BFNAR 2013:2 kap 8
+type ProcessingHistoryActorType = Literal["user", "system", "llm", "cron", "api_key"]
+
+
+class ProcessingHistoryActor(TypedDict):
+  type: ProcessingHistoryActorType
+  id: str
+  label: NotRequired[str]
+
+
+type ProcessingHistoryAggregateType = Literal[
+  "Document", "BankTransaction", "MatchProposal", "Verifikation", "CounterpartyTemplate", "Period", "Migration", "System", "Invoice", "SupplierInvoice"
+]
+
+
+# Bank connection status
+# 'pending_selection' = PSD2 consent granted, awaiting user to pick which
+# accounts to actually sync. No transactions are pulled in this state.
+type BankConnectionStatus = Literal["pending", "pending_selection", "active", "expired", "revoked", "error"]
+
+
+# Currency types
+#
+# Currencies the app can book. Single source for every TS list: the Zod
+# schema, the form dropdowns, the MCP tool schemas and the Riksbanken series
+# map all derive from this tuple. Must match the seed of public.currencies
+# (supabase/migrations) and the SERIES_IDS map in lib/currency/riksbanken.ts;
+# lib/currency/__tests__/currencies.test.ts pins both.
+type Currency = Literal["SEK", "EUR", "USD", "GBP", "NOK", "DKK", "CHF"]
+CURRENCIES: tuple[Currency, ...] = get_args(Currency.__value__)
+
+
+# Currencies that need an exchange rate to reach SEK.
+FOREIGN_CURRENCIES: tuple[Currency, ...] = tuple(c for c in CURRENCIES if c != "SEK")
+
+
+# The one payment QR code an invoice PDF prints (migration 20261004004343).
+# company_settings.invoice_qr_mode is the company default; invoices.qr_mode
+# overrides it per invoice (null inherits). auto = Swish to a private
+# customer when usable, else the bank-app QR, else Swish, else the payment
+# link; an explicit mode that cannot be printed prints none
+# (lib/invoices/payment-qr.ts says why). Must match the CHECK constraints.
+type InvoiceQrMode = Literal["auto", "bank_app", "swish", "payment_link", "none"]
+INVOICE_QR_MODES: tuple[InvoiceQrMode, ...] = get_args(InvoiceQrMode.__value__)
+
+
+class InvoicePaymentAccount(TypedDict):
+  bank_name: str | None
+  clearing_number: str | None
+  account_number: str | None
+  bankgiro: str | None
+  plusgiro: str | None
+  swish: str | None
+  iban: str | None
+  bic: str | None
+  # Foreign non-IBAN routing: ABA routing number (USD), sort code (GBP),
+  # BSB (AUD) or a comparable national bank code. Only meaningful together
+  # with foreign_account_number + bic on a non-SEK account.
+  bank_code: NotRequired[str | None]
+  # Foreign account number for non-IBAN countries (US/UK/AU/CA style).
+  foreign_account_number: NotRequired[str | None]
+
+
+# Editable invoice email texts (standard invoices only; sv + en).
+# Missing / whitespace-only fields fall back to the hardcoded defaults in
+# lib/email/invoice-templates.ts. Supports the fixed placeholder set
+# {fakturanummer} {kundnamn} {förnamn} {företag} {förfallodatum} {belopp}.
+class InvoiceEmailTextOverrides(TypedDict):
+  subject: NotRequired[str]
+  greeting: NotRequired[str]
+  body: NotRequired[str]
+  signoff: NotRequired[str]
+
+
+class InvoiceEmailTexts(TypedDict):
+  sv: NotRequired[InvoiceEmailTextOverrides]
+  en: NotRequired[InvoiceEmailTextOverrides]
+
+
+# Editable reminder email texts per reminder level (Swedish only, matching
+# the reminder templates). Missing / whitespace-only fields fall back to the
+# defaults in lib/email/reminder-templates.ts (REMINDER_EMAIL_DEFAULT_TEXTS).
+# Supports the fixed placeholder set {fakturanummer} {kundnamn} {förnamn}
+# {företag} {fakturadatum} {förfallodatum} {belopp} {dagar}. TEXT only:
+# reminder fee and interest math are unaffected (Lag 1981:739 caps the
+# påminnelseavgift at 60 kr; the 450 kr förseningsersättning is out of scope).
+class ReminderTextOverride(TypedDict):
+  subject: NotRequired[str]
+  body: NotRequired[str]
+
+
+class ReminderTextOverrides(TypedDict):
+  level_1: NotRequired[ReminderTextOverride]
+  level_2: NotRequired[ReminderTextOverride]
+  level_3: NotRequired[ReminderTextOverride]
+
+
+type InvoiceFontFamily = Literal["Helvetica", "Times-Roman", "Courier", "Source Sans 3", "Source Serif 4", "Custom"]
+
+
+# Company Settings
+class CompanySettings(TypedDict):
+  id: str
+  user_id: str
+  company_id: str
+  # Entity info
+  entity_type: EntityType
+  company_name: str | None
+  org_number: str | None
+  # Address
+  address_line1: str | None
+  address_line2: str | None
+  postal_code: str | None
+  city: str | None
+  country: str
+  # Säte: the municipality the company is registered in (SCB Säteskommun
+  # at creation). Printed as säte in the annual report; not the postal
+  # town, which is `city`. Null until known.
+  registered_office: NotRequired[str | None]
+  # Contact
+  phone: str | None
+  email: str | None
+  website: str | None
+  # Tax registration
+  pays_salaries: bool
+  # null = never attested; deadline generation falls back to pays_salaries.
+  employer_registered: NotRequired[bool | None]
+  employer_seasonal: NotRequired[bool]
+  f_skatt: bool
+  vat_registered: bool
+  vat_number: str | None
+  moms_period: MomsPeriod | None
+  periodisk_sammanstallning_period: Literal["monthly", "quarterly"]
+  vat_taxable_base_over_40m: bool
+  vat_has_eu_trade: bool
+  vat_filing_method: TaxFilingMethod
+  periodisk_sammanstallning_enabled: bool
+  periodisk_sammanstallning_filing_method: TaxFilingMethod
+  # Annual kontrolluppgifter (KU10/KU20/KU31) reminder, due 31 January.
+  kontrolluppgifter_enabled: bool
+  # Begäran om utbetalning reminder (ROT/RUT and grön teknik), due 31
+  # January after the payment year (Lag 2009:194 8 § for ROT/RUT; the same
+  # 31 January rule for grön teknik per Skatteverket). Rows are only
+  # generated for years that actually have paid deduction invoices. The
+  # column name is kept for wire stability.
+  rot_rut_enabled: bool
+  # Long-tail deadlines, explicit opt-in only ("Fler deadlines" in tax
+  # settings). OSS/IOSS are EU-law deadlines that never move to the next
+  # banking day.
+  oss_enabled: bool
+  ioss_enabled: bool
+  intrastat_enabled: bool
+  punktskatt_enabled: bool
+  fyllnadsinbetalning_enabled: bool
+  # Tax contact (SKV-filings, periodisk sammanställning, AGI, etc.)
+  tax_contact_name: str | None
+  tax_contact_phone: str | None
+  tax_contact_email: str | None
+  # Fiscal year
+  fiscal_year_start_month: int  # 1-12
+  # Transient first-year fields (used during onboarding, not persisted in DB)
+  is_first_fiscal_year: NotRequired[bool]
+  first_year_start: NotRequired[str]
+  first_year_end: NotRequired[str]
+  # Preliminary tax
+  preliminary_tax_monthly: Decimal | None
+  # Share capital per Bolagsverket (aktiekapital note in the annual report).
+  # Kvotvärde is derived as aktiekapital / antal_aktier, never stored.
+  aktiekapital: NotRequired[Decimal | None]
+  antal_aktier: NotRequired[int | None]
+  # Bank details for invoices
+  bank_name: str | None
+  clearing_number: str | None
+  account_number: str | None
+  bankgiro: str | None
+  plusgiro: str | None
+  swish: str | None
+  iban: str | None
+  bic: str | None
+  # Foreign non-IBAN routing, only ever populated on the render-time copy
+  # produced by companyWithInvoicePaymentAccount (never a DB column).
+  bank_code: NotRequired[str | None]
+  foreign_account_number: NotRequired[str | None]
+  # Invoice payment instructions keyed by the currency they can receive.
+  # Legacy bank fields above remain the SEK fallback for older companies.
+  invoice_payment_accounts: NotRequired[dict[Currency, InvoicePaymentAccount]]
+  # Accounting method
+  accounting_method: AccountingMethod
+  # #967: when true (accrual only), registering supplier invoices / sending
+  # customer invoices does NOT book them; booking is a separate explicit step.
+  defer_invoice_booking: NotRequired[bool]
+  # Invoice settings
+  invoice_prefix: str | None
+  next_invoice_number: int
+  # Starting ankomstnummer for the supplier-invoice (leverantorsfaktura)
+  # series. Acts as a floor: get_next_arrival_number returns
+  # GREATEST(MAX(arrival_number)+1, next_arrival_number). Defaults to 1.
+  next_arrival_number: int
+  next_delivery_note_number: int
+  # Offert series (OF-nnn), allocated at insert by generate_quote_number.
+  next_quote_number: int
+  invoice_default_days: int
+  invoice_default_notes: str | None
+  # Default "Vår referens": pre-fills the per-invoice our_reference field.
+  default_our_reference: str | None
+  # Bookkeeping lock
+  bookkeeping_locked_through: str | None
+  auto_lock_period_days: int | None
+  # Voucher series
+  default_voucher_series: str
+  # Per-source-type default voucher series map. Keys are
+  # JournalEntrySourceType values; values are single uppercase letters A-Z.
+  # Resolved by `lib/bookkeeping/voucher-series-resolver.ts`. Defaults to
+  # all "A" entries; users can override per source via the bookkeeping
+  # settings UI.
+  default_voucher_series_per_source_type: dict[JournalEntrySourceType, str]
+  # Company-defined display names per series letter ({"L": "Lön"}). Keys are
+  # single uppercase letters A-Z, values 1 to 40 characters. Resolved by
+  # `voucherSeriesLabel()` in `lib/bookkeeping/voucher-series-resolver.ts`,
+  # which falls back to the Swedish presets. Display only: the booking
+  # engine never reads it.
+  voucher_series_labels: dict[str, str]
+  # Most recently picked BAS account for supplier invoice payments: used to
+  # default the mark-paid dialog so repeat payments don't force re-picking.
+  last_supplier_payment_account: str | None
+  # Invoice PDF settings
+  ore_rounding: bool
+  invoice_show_ocr: bool
+  invoice_show_bankgiro: bool
+  invoice_show_plusgiro: bool
+  invoice_show_swish: bool
+  # Superseded by invoice_qr_mode: still accepted by the settings APIs, no
+  # longer read when rendering an invoice.
+  invoice_show_payment_qr: bool
+  # The one payment QR code invoices print (default 'auto'); invoices.qr_mode
+  # overrides it per invoice.
+  invoice_qr_mode: InvoiceQrMode
+  invoice_show_logo: bool
+  invoice_show_company_name: bool
+  invoice_company_name_position: Literal["header", "footer"]
+  invoice_late_fee_text: str | None
+  invoice_credit_terms_text: str | None
+  # Opt-in for the invoice payment-link feature (default false): shows the
+  # payment-link field in the invoice editor and enables automatic Stripe
+  # payment links on send. Enforced server-side in
+  # lib/extensions/payment-links.ts, not just in the UI.
+  invoice_payment_links_enabled: bool
+  # Invoice branding (per-company colors, font, optional header/footer text).
+  # Defaults preserve the legacy hardcoded palette so unbranded companies
+  # render identically to the pre-branding template.
+  invoice_primary_color: str  # hex #RRGGBB, default '#1a1a1a'
+  invoice_accent_color: str  # hex #RRGGBB, default '#666666'
+  invoice_font_family: InvoiceFontFamily
+  invoice_custom_font_path: str | None
+  invoice_custom_font_name: str | None
+  invoice_header_text: str | None
+  invoice_footer_text: str | None
+  # Editable invoice email texts. null = all defaults.
+  invoice_email_texts: InvoiceEmailTexts | None
+  # Fixed invoice-email recipients. null and [] both mean no fixed copies
+  # (the company-email fallback ended with migration 20260914110000).
+  invoice_email_cc_addresses: NotRequired[list[str] | None]
+  invoice_email_bcc_addresses: NotRequired[list[str] | None]
+  # Reply-To for customer-facing invoice mail. null falls back to the company
+  # email, then to the sending user (resolveInvoiceReplyTo).
+  invoice_email_reply_to: NotRequired[str | None]
+  # Automation
+  send_invoice_reminders: bool
+  reminder_days_level_1: int
+  reminder_days_level_2: int
+  reminder_days_level_3: int
+  # Editable reminder email texts per level. null = all defaults.
+  reminder_text_overrides: ReminderTextOverrides | None
+  # Reminder surcharges (dröjsmålsränta + lagstadgad påminnelseavgift)
+  reminder_fee_enabled: bool
+  reminder_fee_amount: Decimal
+  reminder_interest_rate_override: Decimal | None
+  # Logo
+  logo_url: str | None
+  # Onboarding
+  onboarding_step: int
+  onboarding_complete: bool
+  initial_setup_path: NotRequired[InitialSetupPath | None]
+  initial_setup_completed_at: NotRequired[str | None]
+  initial_setup_dismissed_at: NotRequired[str | None]
+  # Sector
+  sector_slug: str | None
+  # Dimensions (kostnadsställe/projekt): UI-visibility toggle only, never
+  # load-bearing for correctness. Free tier (founder decision 2026-07-02).
+  dimensions_enabled: bool
+  # Körjournal (mileage log): UI-visibility toggle only, never load-bearing
+  # for correctness. The nav row also shows when mileage_trips rows exist.
+  mileage_enabled: bool
+  # Kundorder (sales orders): UI-visibility toggle only, never load-bearing
+  # for correctness (the /sales-orders pages and APIs work regardless).
+  sales_orders_enabled: bool
+  # Invoice document type toggles (migration 20260912190000): hide the
+  # optional invoice kinds from the UI for companies that never use them.
+  # Default true. UI-visibility only, never load-bearing for correctness:
+  # existing documents stay listed and the API/MCP work regardless.
+  quotes_enabled: bool
+  proforma_enabled: bool
+  recurring_invoices_enabled: bool
+  self_billing_enabled: bool
+  # Per-company counter behind generate_sales_order_number (OR-<n>).
+  next_sales_order_number: NotRequired[int]
+  # Salary payments (migration 20260508120000 + 20260703190000).
+  # preferred_payment_format defaults to 'pain001' — Bankgirot Lön is
+  # retired by the banks during 2026.
+  preferred_payment_format: Literal["bg_lb", "pain001"]
+  salary_pay_day: int
+  salary_default_bank: Literal["swedbank", "seb", "handelsbanken", "nordea", "other"] | None
+  # Öresavrundning (migration 20260813143000): round each net payout up to
+  # whole kronor; the 0-99 öre diff books on 3740 via a derived line item.
+  salary_net_rounding: bool
+  # Payslip sections on the copy the employee receives (migration
+  # 20260930200000): Arbetsgivarkostnad and Beräkningsunderlag. Default true;
+  # the employer's own view always prints both (build-payslip-data).
+  salary_payslip_show_employer_cost: bool
+  salary_payslip_show_breakdown: bool
+  # Avvikelseperiod (migration 20260918120000): the month a new salary run
+  # reads absence and worked days from. 'previous_month' is the common
+  # Swedish setup (innevarande månads lön, föregående månads avvikelser).
+  salary_deviation_period: Literal["same_month", "previous_month"]
+  # Semesterår basis (migration 20260713122000): 'calendar' (Jan to Dec, the
+  # default) or 'statutory_apr_mar' (Semesterlagen 3 §). Cannot change while
+  # open vacation-ledger rows exist.
+  salary_vacation_year_basis: Literal["calendar", "statutory_apr_mar"]
+  # Calculation conventions (migration 20260919120100): jsonb validated by
+  # SalaryCalculationPolicySchema (lib/salary/calculation-policy.ts). The
+  # column default is {} = every convention at its default = the historical
+  # engine; the API stores the full object.
+  salary_calculation_policy: NotRequired[dict[str, Any]]  # Partial<SalaryCalculationPolicy> (lib/salary/calculation-policy.ts, salary)
+  # Sandbox
+  is_sandbox: bool
+  # Timestamps
+  created_at: str
+  updated_at: str
+
+
+# Bank Connection
+class BankConnection(TypedDict):
+  id: str
+  user_id: str
+  company_id: str
+  bank_name: str
+  provider: str
+  # Enable Banking specific
+  session_id: str | None
+  authorization_id: str | None
+  # Account info
+  accounts_data: list[BankAccount]
+  # Status
+  status: BankConnectionStatus
+  # PSD2 PSU type chosen at authorization. Reused on reconnect so consent
+  # renewals keep the account type that actually worked. NULL on legacy rows.
+  psu_type: Literal["personal", "business"] | None
+  # Consent
+  consent_expires: str | None
+  last_synced_at: str | None
+  error_message: str | None
+  # Initial-sync metadata. initial_sync_completed_at gates the cron's
+  # first-sync 90-day backfill path independently of last_synced_at, so
+  # a manual "Sync now" doesn't permanently lose the deep backfill window.
+  # The returned-date columns power the "we requested X but got Y" UI when
+  # an ASPSP truncates history below the requested window.
+  initial_sync_completed_at: str | None
+  initial_sync_requested_from: str | None
+  initial_sync_returned_min_date: str | None
+  initial_sync_returned_max_date: str | None
+  initial_sync_lookback_days: int | None
+  created_at: str
+  updated_at: str
+
+
+class BankAccount(TypedDict):
+  uid: str  # Enable Banking account UID
+  iban: str | None
+  name: str | None
+  currency: Currency
+  balance: Decimal | None
+  balance_updated_at: NotRequired[str | None]
+
+
+# Cash account: first-class entity for ledger-account routing decisions.
+# Backed by the cash_accounts table; bank_connections.accounts_data remains
+# the source for PSD2 sync metadata + UI display until a follow-up migration
+# drops it 30 days after this PR.
+type CashAccountSource = Literal["enable_banking", "manual", "sie_import"]
+
+
+# What a customer pays to. Lives on cash_accounts (migration 20260904010000)
+# and is the single source for the payee printed on customer invoices; the
+# per-currency map on company_settings is a trigger-maintained mirror of the
+# default account per currency.
+class CashAccountPayeeFields(TypedDict):
+  # The bank name printed with the payment details. Not the bank the account
+  # belongs to: that is bank_connections.bank_name, read through
+  # lib/cash-accounts/labels.ts. A backfill or an admin may put a payee on
+  # another account than the one it names.
+  bank_name: str | None
+  clearing_number: str | None
+  account_number: str | None
+  bankgiro: str | None
+  plusgiro: str | None
+  swish: str | None
+  iban: str | None
+  bic: str | None
+  bank_code: str | None
+  foreign_account_number: str | None
+
+
+class CashAccount(CashAccountPayeeFields):
+  id: str
+  company_id: str
+  bank_connection_id: str | None
+  external_uid: str | None  # PSD2 StoredAccount.uid
+  # Raw BBAN from the bank connection (Swedish: clearing + account number,
+  # no separator). Prefill only; clearing_number/account_number print.
+  bban: str | None
+  # The IBAN printed on customer invoices. Separate from `iban` (the bank's
+  # identity of the account, written by every sync and used to re-pair on
+  # reconnect) so a sync never rewrites an invoice instruction.
+  payee_iban: str | None
+  # True when the account may be printed as the payee on customer invoices.
+  invoice_payee: bool
+  name: str | None
+  currency: str  # 3-char ISO; broader than Currency union to
+  # tolerate future currencies without DB-driven enum drift
+  ledger_account: str
+  balance: Decimal | None
+  available_balance: Decimal | None
+  balance_updated_at: str | None
+  enabled: bool
+  is_primary: bool
+  source: CashAccountSource
+  # Optional verifikationsserie (single letter) for entries booked from this
+  # account. null = follow company_settings.default_voucher_series_per_source_type.
+  # See 20260902121420_cash_accounts_voucher_series.sql.
+  voucher_series: str | None
+  created_at: str
+  updated_at: str
+
+
+# Which cash account an invoice in `currency` prints as payee when the
+# invoice does not choose one itself. One account may be the default for
+# several currencies (a SEK account with an IBAN is the usual EUR payee).
+class InvoicePayeeDefault(TypedDict):
+  id: str
+  company_id: str
+  currency: Currency
+  cash_account_id: str
+  created_at: str
+  updated_at: str
+
+
+# Closed vocabulary for HOW money moved (the payment rail), classified at
+# ingest by classifyTransactionMethod() (lib/transactions/transaction-method.ts).
+# Mirrored by the transactions_transaction_method_check DB constraint
+# (migration 20260808090000): keep the three in sync when adding a value.
+type TransactionMethod = Literal[
+  "card",
+  "transfer",
+  "bankgiro",
+  "plusgiro",
+  "swish",
+  "autogiro",
+  "e_invoice",
+  "international",
+  "deposit",
+  "withdrawal",
+  "salary",
+  "fee",
+  "interest",
+  "adjustment",
+]
+TRANSACTION_METHODS: tuple[TransactionMethod, ...] = get_args(TransactionMethod.__value__)
+
+
+# Transaction
+class Transaction(TypedDict):
+  id: str
+  user_id: str
+  company_id: str
+  # Source
+  bank_connection_id: str | None
+  external_id: str | None  # For deduplication
+  # The cash account (cash_accounts row) this transaction settled on. Drives
+  # per-account bank reconciliation isolation and the correct bank leg when
+  # booking. Null on legacy/unresolved rows: callers fall back to currency.
+  # See 20260606120000_transactions_cash_account_id.sql.
+  cash_account_id: str | None
+  # Details
+  date: str
+  description: str  # Mutable working title: user-editable while unbooked (see PATCH /api/transactions/[id])
+  # Bank/PSD2 description captured at ingest, normalized (empty/whitespace and
+  # the legacy "Unknown" sentinel map to the Swedish neutral). Never overwritten
+  # by user title edits; source for the dedup bridge and the "restore original"
+  # action. Null only for rows predating the column.
+  original_description: str | None
+  # Set when the user has overridden the title; null = still the bank original.
+  title_edited_at: str | None
+  amount: Decimal  # Positive = income, negative = expense
+  currency: Currency
+  # For non-SEK transactions
+  amount_sek: Decimal | None
+  exchange_rate: Decimal | None
+  exchange_rate_date: str | None
+  # Categorization
+  category: TransactionCategory
+  is_business: bool | None  # null = uncategorized
+  # Linked invoice (for matching)
+  invoice_id: str | None
+  # Linked supplier invoice (for matching)
+  supplier_invoice_id: str | None
+  # Potential invoice match (suggested, not confirmed)
+  potential_invoice_id: str | None
+  # Potential supplier invoice match (suggested, not confirmed)
+  potential_supplier_invoice_id: str | None
+  # Potential ROT/RUT payout-request match (suggested, not confirmed): the
+  # open begäran whose Skatteverket payout this income row appears to be.
+  # Optional: rows fetched before migration 20260904020000 lack the column.
+  potential_rot_rut_payout_request_id: NotRequired[str | None]
+  # Potential journal-entry match (suggested by the reconciliation sweep, not
+  # confirmed). All three set together, or all null; cleared by DB triggers
+  # when the row is booked/ignored or the entry is consumed/reversed.
+  potential_journal_entry_id: NotRequired[str | None]
+  potential_match_method: NotRequired[str | None]
+  potential_match_confidence: NotRequired[Decimal | None]
+  # Bookkeeping
+  journal_entry_id: str | None
+  mcc_code: int | None
+  merchant_name: str | None
+  # Payment rail classified at ingest (or by the 20260808090100 backfill);
+  # null = unclassifiable from the source data.
+  transaction_method: TransactionMethod | None
+  # Raw PSD2 transaction-type codes, verbatim provider evidence for the
+  # classification (previously dropped at insert). Null for non-PSD2 sources.
+  bank_transaction_code: str | None
+  proprietary_bank_transaction_code: str | None
+  # Receipt link
+  receipt_id: str | None
+  # Inbox/upload document pinned to this transaction (pre-categorization).
+  # Propagates to document_attachments.journal_entry_id on categorize.
+  document_id: str | None
+  # Reconciliation
+  reconciliation_method: ReconciliationMethod | None
+  # User has chosen to suppress this transaction from the bank reconciliation
+  # view without booking it. See migration
+  # 20260529140000_transactions_is_ignored.sql for the rationale.
+  is_ignored: bool
+  # Import tracking
+  import_source: str | None
+  # The bank_file_imports batch that inserted this row (bank-file CSV/CAMT
+  # import paths only). NULL for PSD2/manual/MCP rows and rows imported
+  # before migration 20260820071500. Scope key for undo_bank_file_import.
+  # Optional like the other late-added columns: older fixtures/readers
+  # predate it.
+  bank_file_import_id: NotRequired[str | None]
+  reference: str | None  # OCR number, Bankgiro reference
+  # Counterparty identification from PSD2 (creditor for outflows, debtor for
+  # inflows). The own-account transfer detector matches `counterparty_iban`
+  # against cash_accounts.iban for the same company. `counterparty_account`
+  # is the BG/PG/BBAN fallback for Swedish domestic transfers without IBAN.
+  counterparty_iban: str | None
+  counterparty_account: str | None
+  # Notes
+  notes: str | None
+  created_at: str
+  updated_at: str
+
+
+# Bank File Import (tracking table for file-based imports)
+# 'undone' = the batch's unbooked transactions were bulk-deleted via
+# undo_bank_file_import; a re-import of the same file reuses the row
+# (upsert on company_id + file_hash) and moves it back to 'processing'.
+type BankFileImportStatus = Literal["pending", "processing", "completed", "failed", "undone"]
+
+
+# Customer
+class Customer(TypedDict):
+  id: str
+  user_id: str
+  company_id: str
+  # Basic info
+  name: str
+  customer_type: CustomerType
+  # User-assigned customer number (kundnummer) shown on invoices.
+  # Free text, no uniqueness enforced in v1.
+  customer_number: str | None
+  # Contact
+  contact_person: str | None
+  email: str | None
+  phone: str | None
+  invoice_email_cc_addresses: list[str] | None
+  invoice_email_bcc_addresses: list[str] | None
+  # Address
+  address_line1: str | None
+  address_line2: str | None
+  postal_code: str | None
+  city: str | None
+  # ISO 3166-1 alpha-2 ('SE', 'DE'). Rows from before 2026-09 that the backfill could not map may still hold a name.
+  country: str
+  # Tax info
+  org_number: str | None
+  vat_number: str | None
+  vat_number_validated: bool
+  vat_number_validated_at: str | None
+  personal_number: str | None
+  # Language for customer-facing invoice PDF and email
+  language: Literal["sv", "en"]
+  # Payment
+  default_payment_terms: int  # Days
+  # Notes
+  notes: str | None
+  created_at: str
+  updated_at: str
+
+
+# Supplier
+class Supplier(TypedDict):
+  id: str
+  user_id: str
+  company_id: str
+  name: str
+  supplier_type: SupplierType
+  email: str | None
+  phone: str | None
+  address_line1: str | None
+  address_line2: str | None
+  postal_code: str | None
+  city: str | None
+  # ISO 3166-1 alpha-2 ('SE', 'DE'). Rows from before 2026-09 that the backfill could not map may still hold a name.
+  country: str
+  org_number: str | None
+  vat_number: str | None
+  bankgiro: str | None
+  plusgiro: str | None
+  bank_account: str | None
+  iban: str | None
+  bic: str | None
+  clearing_number: str | None
+  account_number: str | None
+  default_expense_account: str | None
+  default_payment_terms: int
+  default_currency: str
+  notes: str | None
+  created_at: str
+  updated_at: str
+
+
+# Supplier payment batch (betalfil): an immutable snapshot of payment
+# instructions handed to the bank as a file. Generating or downloading a
+# batch books nothing; settlement stays in mark-paid / bank matching.
+type SupplierPaymentBatchFormat = Literal["pain001", "bg_lb"]
+
+
+type SupplierPaymentBatchStatus = Literal["created", "cancelled"]
+
+
+class SupplierPaymentBatchDebtor(TypedDict):
+  name: str
+  org_number: str
+  iban: str
+  bic: str
+  # Absent on batches created before the Swedbank MIG fixes (2026-08-10).
+  bankgiro: NotRequired[str | None]
+  # Company town for Dbtr/PstlAdr; absent on pre-TownName-fix batches.
+  city: NotRequired[str | None]
+
+
+class SupplierPaymentBatch(TypedDict):
+  id: str
+  company_id: str
+  user_id: str
+  format: SupplierPaymentBatchFormat
+  status: SupplierPaymentBatchStatus
+  currency: str
+  total_amount: Decimal
+  item_count: int
+  # pain.001 MsgId, fixed at creation; re-downloads reuse it verbatim.
+  msg_id: str
+  debtor_snapshot: SupplierPaymentBatchDebtor
+  file_generated_at: str | None
+  download_count: int
+  cancelled_at: str | None
+  cancelled_by: str | None
+  created_at: str
+  updated_at: str
+
+
+type SupplierPaymentBatchPayeeType = Literal["bankgiro", "plusgiro", "bank_account"]
+
+
+type SupplierPaymentBatchReferenceType = Literal["ocr", "invoice_number"]
+
+
+class SupplierPaymentBatchItem(TypedDict):
+  id: str
+  batch_id: str
+  company_id: str
+  supplier_invoice_id: str
+  amount: Decimal
+  payment_date: str
+  payee_type: SupplierPaymentBatchPayeeType
+  payee_bankgiro: str | None
+  payee_plusgiro: str | None
+  payee_clearing: str | None
+  payee_account: str | None
+  payee_name: str
+  # Supplier town at creation; feeds Cdtr/PstlAdr/TwnNm on IBAN-debited payments.
+  payee_city: str | None
+  reference_type: SupplierPaymentBatchReferenceType
+  reference: str
+  created_at: str
+
+
+# Kundorder (sales order): the non-ledger document between agreement and
+# invoice. Never books. Four-state header machine; delivery and invoicing
+# progress are derived per line (see SalesOrderItem.invoiced_qty).
+type SalesOrderStatus = Literal["draft", "confirmed", "completed", "cancelled"]
+
+
+# Derived per-axis progress: none / partial / full.
+type SalesOrderProgress = Literal["none", "partial", "full"]
+
+
+class SalesOrder(TypedDict):
+  id: str
+  company_id: str
+  user_id: str
+  customer_id: str | None
+  # OR-<n>, allocated at creation by generate_sales_order_number.
+  order_number: str | None
+  status: SalesOrderStatus
+  # Proforma or quote (offert) the order was converted from, if any.
+  source_invoice_id: str | None
+  order_date: str
+  requested_delivery_date: str | None
+  # Latest registered delivery date across all lines (display only; invoices use per-line dates).
+  last_delivery_date: str | None
+  # Customer facts the lines were VAT-validated under; invoicing refuses when they changed.
+  customer_type_snapshot: NotRequired[CustomerType | None]
+  customer_vat_validated_snapshot: NotRequired[bool | None]
+  currency: str
+  subtotal: Decimal
+  vat_amount: Decimal
+  total: Decimal
+  your_reference: str | None
+  our_reference: str | None
+  notes: str | None
+  default_dimensions: dict[str, str]
+  confirmed_at: str | None
+  completed_at: str | None
+  cancelled_at: str | None
+  created_at: str
+  updated_at: str
+  # Embeds / derived (list + detail responses)
+  customer: NotRequired[Customer | None]
+  items: NotRequired[list[SalesOrderItem]]
+  delivery_progress: NotRequired[SalesOrderProgress]
+  invoicing_progress: NotRequired[SalesOrderProgress]
+
+
+class SalesOrderItem(TypedDict):
+  id: str
+  company_id: str
+  sales_order_id: str
+  sort_order: int
+  line_type: Literal["product", "text"]
+  description: str
+  quantity: Decimal
+  # Stored: registered by the user via the deliver action.
+  delivered_qty: Decimal
+  # Latest delivery date registered for this line (null until delivered).
+  last_delivery_date: NotRequired[str | None]
+  unit: str
+  unit_price: Decimal
+  discount_percent: Decimal
+  vat_rate: Decimal
+  # NET of discount, order currency.
+  line_total: Decimal
+  article_id: str | None
+  revenue_account: str | None
+  dimensions: dict[str, str]
+  created_at: str
+  updated_at: str
+  # Derived from linked invoice_items on non-cancelled, non-credited invoices.
+  invoiced_qty: NotRequired[Decimal]
+  # quantity - invoiced_qty (never negative).
+  remaining_qty: NotRequired[Decimal]
+
+
+class SalesOrderItemInput(TypedDict):
+  id: NotRequired[str]
+  line_type: NotRequired[Literal["product", "text"]]
+  description: str
+  quantity: Decimal
+  unit: str
+  unit_price: Decimal
+  discount_percent: NotRequired[Decimal | None]
+  vat_rate: NotRequired[Decimal]
+  article_id: NotRequired[str | None]
+  revenue_account: NotRequired[str | None]
+  dimensions: NotRequired[dict[str, str]]
+
+
+# Article (artikelregister): reusable invoice-line preset. NON-INVENTORY:
+# no stock fields and no inventory postings, by deliberate design.
+type ArticleType = Literal["vara", "tjanst"]
+
+
+class Article(TypedDict):
+  id: str
+  company_id: str
+  user_id: str
+  # Auto-numbered per company (generate_article_number RPC); user-overridable.
+  article_number: str | None
+  name: str
+  # English benämning for English-language invoices.
+  name_en: str | None
+  type: ArticleType
+  unit: str
+  # Always stored EXCLUDING VAT.
+  price_excl_vat: Decimal
+  # Default line VAT rate as an integer percent: 25 | 12 | 6 | 0.
+  vat_rate: Decimal
+  # Default price currency (ISO 4217 code from the currencies table);
+  # pre-fills the invoice currency when added.
+  currency: str
+  # Optional BAS class 1-3 posting account override. null = derive from VAT treatment.
+  revenue_account: str | None
+  # Margin/display only: never posted to the ledger.
+  cost_price: Decimal | None
+  ean: str | None
+  # ROT/RUT arbetstypskod (tjänst only); pre-fills the invoice line.
+  housework_type: str | None
+  notes: str | None
+  # Soft-delete flag. Inactive articles are hidden from pickers but keep history.
+  active: bool
+  created_at: str
+  updated_at: str
+
+
+class CreateArticleInput(TypedDict):
+  name: str
+  type: NotRequired[ArticleType]
+  unit: NotRequired[str]
+  price_excl_vat: Decimal
+  vat_rate: NotRequired[Decimal]
+  currency: NotRequired[str]
+  revenue_account: NotRequired[str | None]
+  cost_price: NotRequired[Decimal | None]
+  ean: NotRequired[str | None]
+  housework_type: NotRequired[str | None]
+  name_en: NotRequired[str | None]
+  notes: NotRequired[str | None]
+  # Optional manual article number; omit to auto-generate.
+  article_number: NotRequired[str | None]
+
+
+# Supplier Invoice
+class SupplierInvoice(TypedDict):
+  id: str
+  user_id: str
+  company_id: str
+  supplier_id: str
+  arrival_number: int
+  supplier_invoice_number: str
+  invoice_date: str
+  due_date: str
+  received_date: str
+  delivery_date: str | None
+  status: SupplierInvoiceStatus
+  # When the invoice was attested. The overdue cron collapses 'registered' and
+  # 'approved' into 'overdue', so this is the only durable attest marker: use
+  # it, not the status, to tell whether approval has happened.
+  approved_at: str | None
+  currency: str
+  exchange_rate: Decimal | None
+  exchange_rate_date: str | None
+  subtotal: Decimal
+  subtotal_sek: Decimal | None
+  vat_amount: Decimal
+  vat_amount_sek: Decimal | None
+  total: Decimal
+  total_sek: Decimal | None
+  # Per-invoice öresavrundning override (display-only). null = off.
+  ore_rounding: bool | None
+  vat_treatment: VatTreatment
+  reverse_charge: bool
+  payment_reference: str | None
+  paid_at: str | None
+  paid_amount: Decimal
+  remaining_amount: Decimal
+  is_credit_note: bool
+  credited_invoice_id: str | None
+  registration_journal_entry_id: str | None
+  payment_journal_entry_id: str | None
+  transaction_id: str | None
+  document_id: str | None
+  # Owner paid out-of-pocket; AP step is bypassed and the expense is booked
+  # directly against 2893 (AB) or 2018 (EF). Status is set to 'paid' at
+  # creation and mark-paid is rejected by the existing status guard.
+  paid_with_private_funds: bool
+  # "Inlagd i banken" (#2220): the user entered this payment in the internet
+  # bank by hand; money not yet gone. A mellanlage between attesterad and
+  # betald, never a status. Cleared by a DB trigger when a payment lands.
+  bank_entered_at: str | None
+  notes: str | None
+  # Default dimensions bag ({sie_dim_no: code}, e.g. {"1":"KS01","6":"P001"})
+  # applied to every generated journal line; item-level `dimensions` merge on
+  # top of it for the expense lines (dimensions PR7). Stored as jsonb
+  # DEFAULT '{}'. Optional in TS for pre-migration fixtures.
+  default_dimensions: NotRequired[dict[str, str]]
+  created_at: str
+  updated_at: str
+  # Relations (populated when fetched)
+  supplier: NotRequired[Supplier]
+  items: NotRequired[list[SupplierInvoiceItem]]
+  payments: NotRequired[list[SupplierInvoicePayment]]
+
+
+# Supplier Invoice Item
+class SupplierInvoiceItem(TypedDict):
+  id: str
+  supplier_invoice_id: str
+  sort_order: int
+  description: str
+  quantity: Decimal
+  unit: str
+  unit_price: Decimal
+  line_total: Decimal
+  account_number: str
+  vat_code: str | None
+  vat_rate: Decimal
+  vat_amount: Decimal
+  # Self-assessed VAT rate for omvänd skattskyldighet (0.06/0.12/0.25), null
+  # for non-RC lines. The supplier charges no VAT so vat_rate stays 0; this
+  # rate drives the fiktiv-moms + basbelopp booking. See the booking engine.
+  reverse_charge_rate: Decimal | None
+  # Periodisering (förutbetald kostnad): when set, the registration entry
+  # debits accrual_balance_account (17xx) instead of account_number, and an
+  # accrual_schedules row dissolves the net amount monthly over the period.
+  # VAT is never deferred. Both dates set together or not at all.
+  accrual_period_start: NotRequired[str | None]
+  accrual_period_end: NotRequired[str | None]
+  accrual_balance_account: NotRequired[str | None]
+  # Per-item dimensions bag, merged over the invoice's default_dimensions on
+  # the expense line this item books to (dimensions PR7). jsonb DEFAULT '{}'.
+  dimensions: NotRequired[dict[str, str]]
+  # Särskild löneskatt på pensionskostnader: when true the booking engine
+  # injects a self-balancing 7533 D / 2514 K pair at 24.26 % of line_total
+  # (lib/bookkeeping/slp-lines.ts). Only valid on 741x pension-premium
+  # accounts. Optional in TS for pre-migration fixtures.
+  apply_slp: NotRequired[bool]
+  created_at: str
+
+
+# Supplier Invoice Payment (partial payments)
+class SupplierInvoicePayment(TypedDict):
+  id: str
+  supplier_invoice_id: str
+  payment_date: str
+  amount: Decimal
+  currency: str
+  exchange_rate: Decimal | None
+  exchange_rate_difference: Decimal
+  journal_entry_id: str | None
+  transaction_id: str | None
+  notes: str | None
+  created_at: str
+
+
+# Invoice Payment (partial payments)
+class InvoicePayment(TypedDict):
+  id: str
+  user_id: str
+  company_id: str
+  invoice_id: str
+  payment_date: str
+  amount: Decimal
+  currency: str
+  exchange_rate: Decimal | None
+  exchange_rate_difference: Decimal
+  journal_entry_id: str | None
+  transaction_id: str | None
+  notes: str | None
+  created_at: str
+
+
+# Invoice
+class Invoice(TypedDict):
+  id: str
+  user_id: str
+  company_id: str
+  customer_id: str
+  # Invoice number (auto-generated at first send; null while draft)
+  invoice_number: str | None
+  # Dates
+  invoice_date: str
+  due_date: str
+  delivery_date: str | None
+  # Status
+  status: InvoiceStatus
+  # Currency
+  currency: Currency
+  # Exchange rate (if non-SEK)
+  exchange_rate: Decimal | None
+  exchange_rate_date: str | None
+  # Amounts
+  subtotal: Decimal
+  subtotal_sek: Decimal | None
+  vat_amount: Decimal
+  vat_amount_sek: Decimal | None
+  total: Decimal
+  total_sek: Decimal | None
+  # Per-invoice öresavrundning override (display-only). null = inherit company_settings.ore_rounding.
+  ore_rounding: bool | None
+  # VAT
+  vat_treatment: VatTreatment
+  vat_rate: Decimal
+  moms_ruta: str | None  # For Swedish VAT reporting (05, 39, 40, etc.)
+  # Per-invoice treatment (#2906, migration 20260927223000): what the invoice
+  # itself states about its supply, validated by resolveInvoiceVatRules. Null
+  # = the customer decides. delivery_country is where the GOODS were
+  # transported (ISO alpha-2); under an export / reverse_charge header it
+  # books the goods accounts 3105 / 3108 instead of the services ones
+  # 3305 / 3308. Optional in TS for pre-migration fixtures.
+  vat_treatment_override: NotRequired[Literal["standard", "export", "reverse_charge"] | None]
+  delivery_country: NotRequired[str | None]
+  # Reference
+  your_reference: str | None
+  our_reference: str | None
+  # Fakturamärkning: buyer-required marking (cost center, project, PO label),
+  # separate from your_reference (Er referens = contact person). Printed on
+  # the PDF and mapped to Peppol BT-10 BuyerReference when set. Optional in
+  # TS for pre-migration fixtures.
+  invoice_marking: NotRequired[str | None]
+  # Optional online payment link (pasted by the user, e.g. a Stripe Payment
+  # Link). Rendered as a "Betala online" button in the invoice email and as a
+  # QR code + link on the PDF. Never copied to derived documents (credit
+  # notes, conversions, recurring invoices). Optional in TS for pre-migration
+  # fixtures.
+  payment_link_url: NotRequired[str | None]
+  # Stripe Payment Link id (plink_...) when the link above was auto-created by
+  # the Stripe extension; NULL for manually pasted links. Deterministic
+  # matching key for checkout.session.completed events and the handle used to
+  # deactivate the link on credit/paid.
+  stripe_payment_link_id: NotRequired[str | None]
+  # Per-invoice opt-out for automatic payment link creation on send.
+  payment_link_auto: NotRequired[bool]
+  # Per-invoice payee (migration 20260904011000): the bank account this
+  # invoice asks the customer to pay to (null = the per-currency default),
+  # and its payee fields frozen when chosen and refreshed at issue. Issued
+  # invoices print from payment_details; the resolver falls back to the
+  # company default when it is null.
+  payment_cash_account_id: NotRequired[str | None]
+  payment_details: NotRequired[InvoicePaymentAccount | None]
+  # Per-invoice QR code choice (migration 20261004004343); null inherits
+  # company_settings.invoice_qr_mode. Optional in TS for pre-migration fixtures.
+  qr_mode: NotRequired[InvoiceQrMode | None]
+  # Notes
+  notes: str | None
+  # Reverse charge text (auto-added for EU B2B)
+  reverse_charge_text: str | None
+  # Credit note reference
+  credited_invoice_id: str | None
+  # Document type (invoice, proforma, delivery_note, quote)
+  document_type: InvoiceDocumentType
+  # Conversion tracking (proforma / quote -> invoice)
+  converted_from_id: str | None
+  # Quotes (offert) only. valid_until is the authoritative expiry date
+  # (due_date mirrors it because the column is NOT NULL); quote_status is
+  # NULL on every other document type. Optional in TS for pre-migration
+  # fixtures.
+  valid_until: NotRequired[str | None]
+  quote_status: NotRequired[QuoteStatus | None]
+  quote_decided_at: NotRequired[str | None]
+  # Kundorder this invoice was created from (sales_orders.id). Header-level
+  # provenance only; the per-line link is invoice_items.sales_order_item_id.
+  sales_order_id: NotRequired[str | None]
+  # Self-billing received (mottagen självfaktura, ML 17 kap 15§). When
+  # `is_self_billed` is true the customer issued the invoice on our behalf;
+  # for us it is a sale. The counterparty's number lives in
+  # `external_invoice_number` and our own `invoice_number` stays null so we
+  # never consume our löpnummerserie (BFL 5 kap 6§).
+  is_self_billed: NotRequired[bool]
+  external_invoice_number: NotRequired[str | None]
+  self_billing_agreement_ref: NotRequired[str | None]
+  received_date: NotRequired[str | None]
+  # Verifikation produced when the invoice was booked (registration entry).
+  # Lets the payment flow detect an already-booked sale and clear 1510 rather
+  # than re-recognising revenue.
+  journal_entry_id: NotRequired[str | None]
+  # Payment tracking
+  paid_at: str | None
+  paid_amount: Decimal | None
+  remaining_amount: Decimal
+  # ROT/RUT-avdrag claim info. `deduction_total` is the sum of the per-item
+  # deduction_amount and equals the 1513 debit on the verifikation. The
+  # personnummer is stored only as AES-256-GCM ciphertext + the last four
+  # digits (PII isolation). All three fields are null/0 on invoices with
+  # no ROT/RUT lines. Optional in TypeScript to keep legacy fixtures
+  # (pre-migration) valid: treat undefined the same as 0/null.
+  deduction_total: NotRequired[Decimal]
+  deduction_personnummer_encrypted: NotRequired[str | None]
+  deduction_personnummer_last4: NotRequired[str | None]
+  # The part of `deduction_total` Skatteverket refused and that was moved
+  # back onto the customer by a rot_rut_reclaim voucher (debit 1510 / credit
+  # 1513). The document keeps its printed deduction; the customer share is
+  # total - deduction_total + deduction_reclaimed_total (customer-share.ts).
+  # NOT NULL DEFAULT 0 in the schema; optional here for legacy fixtures.
+  deduction_reclaimed_total: NotRequired[Decimal]
+  # Default dimensions bag ({sie_dim_no: code}) applied to every journal line
+  # generated from this invoice (issuance, payment, credit); item-level
+  # `dimensions` merge on top for the revenue lines (dimensions PR7).
+  # jsonb DEFAULT '{}'. Optional in TS for pre-migration fixtures.
+  default_dimensions: NotRequired[dict[str, str]]
+  created_at: str
+  updated_at: str
+  # Relations (populated when fetched)
+  customer: NotRequired[Customer]
+  items: NotRequired[list[InvoiceItem]]
+  payments: NotRequired[list[InvoicePayment]]
+
+
+type InvoiceDeliveryChannel = Literal["email", "manual"]
+
+
+type InvoiceDeliveryStatus = Literal["preparing", "pending", "sent", "failed", "marked_sent"]
+
+
+# Delivery outcome reported by the email provider after the send itself
+# succeeded. The delivery keeps an aggregate outcome and, when the provider
+# identifies affected recipients, outcomes keyed by stable To/CC positions.
+# `null` means no report has arrived yet.
+type InvoiceDeliveryProviderStatus = Literal["delayed", "delivered", "complained", "bounced", "failed", "suppressed"]
+
+
+class InvoiceDeliveryRecipientStatus(TypedDict):
+  status: InvoiceDeliveryProviderStatus
+  status_at: str
+
+
+# PII-free recipient references. `to:1` is the first immutable To address and
+# `cc:1` the first immutable CC address. BCC recipients are never exposed.
+# Keys are the TS template literals `to:${number}` | `cc:${number}`.
+type InvoiceDeliveryRecipientStatuses = dict[str, InvoiceDeliveryRecipientStatus]
+
+
+class InvoiceDelivery(TypedDict):
+  id: str
+  company_id: str
+  user_id: str | None
+  invoice_id: str
+  channel: InvoiceDeliveryChannel
+  status: InvoiceDeliveryStatus
+  to_addresses: list[str]
+  cc_addresses: list[str]
+  bcc_addresses: list[str]
+  reply_to: str | None
+  from_name: str | None
+  subject: str | None
+  body_text: str | None
+  body_html: str | None
+  provider: str | None
+  provider_message_id: str | None
+  provider_status: InvoiceDeliveryProviderStatus | None
+  provider_status_at: str | None
+  provider_status_detail: str | None
+  provider_recipient_statuses: InvoiceDeliveryRecipientStatuses
+  error_code: str | None
+  document_attachment_id: str | None
+  attachment_filename: str | None
+  attachment_content_type: str | None
+  attachment_sha256: str | None
+  sent_at: str | None
+  failed_at: str | None
+  retention_expires_at: str
+  pii_redacted_at: str | None
+  created_at: str
+  updated_at: str
+
+
+# The skattereduktion an invoice line can carry (invoice_items.deduction_type,
+# rot_rut_payout_requests.deduction_type). ROT and RUT are the two husavdrag
+# Skatteverket handles in "Rot och rut: företag"; gron_teknik is the separate
+# skattereduktion för grön teknik (e-tjänst "Grön teknik: företag"). The
+# rot_rut_* table, route and column names are kept for wire stability.
+# Runtime list, labels and rates: lib/invoices/rot-rut-rules.ts.
+type DeductionType = Literal["rot", "rut", "gron_teknik"]
+
+
+# Invoice Item
+class InvoiceItem(TypedDict):
+  id: str
+  invoice_id: str
+  # Order
+  sort_order: int
+  # Line kind. 'product' is a normal billable line; 'text' is a free-text or
+  # blank spacer row that carries only a description: no amounts, excluded from
+  # totals and bookkeeping. Optional in TS for legacy rows (defaults to
+  # 'product' in Postgres).
+  line_type: NotRequired[Literal["product", "text"]]
+  # Description
+  description: str
+  # Quantity
+  quantity: Decimal
+  unit: str  # 'st', 'tim', 'dag', etc.
+  # Price
+  unit_price: Decimal
+  # Percentage discount on the line (0-100). line_total and vat_amount are
+  # stored NET of this discount (lib/invoices/line-amounts.ts). Optional in
+  # TS for pre-migration fixtures; treat undefined the same as 0.
+  discount_percent: NotRequired[Decimal]
+  # Calculated (net of discount_percent)
+  line_total: Decimal
+  # Per-line VAT
+  vat_rate: Decimal
+  vat_amount: Decimal
+  # Article linkage. `article_id` is a soft back-reference to the source
+  # article (for the "Affärshändelser" history view); `revenue_account` is the
+  # BAS class 1-3 posting account frozen-copied from the article at line-create time.
+  # null `revenue_account` preserves the legacy "derive from VAT treatment"
+  # booking in generatePerRateLines().
+  article_id: NotRequired[str | None]
+  revenue_account: NotRequired[str | None]
+  # Kundorder line this invoice line was created from. The order line's
+  # invoiced quantity is DERIVED from these links (never stored), so an
+  # edit that drops the link would free the quantity for double invoicing:
+  # every write path round-trips it.
+  sales_order_item_id: NotRequired[str | None]
+  # Periodisering (förutbetald intäkt): when set, the revenue entry credits
+  # accrual_balance_account (29xx) instead of the line's revenue account, and
+  # an accrual_schedules row dissolves the net amount monthly over the
+  # period. Output VAT is never deferred. Both dates set together or not at
+  # all. Not combinable with ROT/RUT or text lines.
+  accrual_period_start: NotRequired[str | None]
+  accrual_period_end: NotRequired[str | None]
+  accrual_balance_account: NotRequired[str | None]
+  # Skattereduktion (ROT/RUT-avdrag, or grön teknik). When `deduction_type`
+  # is set, the system computes `deduction_amount` from the rules in
+  # lib/invoices/rot-rut-rules.ts and posts the receivable to BAS 1513
+  # (Skatteverket). The whole flagged line is the base: ROT/RUT flag labour
+  # lines only, grön teknik flags labour and material lines.
+  #
+  # All fields are optional in TypeScript even though Postgres has
+  # defaults: legacy rows pulled before the schema change carry
+  # `undefined` in JS land, and many existing test fixtures predate the
+  # ROT/RUT migration. Treat undefined the same as null/0 throughout.
+  deduction_type: NotRequired[DeductionType | None]
+  deduction_amount: NotRequired[Decimal]
+  labor_hours: NotRequired[Decimal | None]
+  # Skatteverket arbetstypskod (e.g. 'BYGG', 'STAD', 'INSTALLATION_SOLCELLER').
+  # See ROT_WORK_TYPES / RUT_WORK_TYPES / GRON_TEKNIK_WORK_TYPES. For grön
+  # teknik it also decides the rate (15 or 50 %).
+  work_type: NotRequired[str | None]
+  # Fastighetsbeteckning. Required for ROT and grön teknik, optional for RUT.
+  housing_designation: NotRequired[str | None]
+  # Lägenhetsnummer. Optional, used for ROT in flerbostadshus.
+  apartment_number: NotRequired[str | None]
+  # Bostadsrättsföreningens orgnr. ROT i bostadsrätt reports lägenhetsnummer
+  # + BRF orgnr instead of fastighetsbeteckning (Begaran.xsd: BrfOrgNr).
+  brf_org_number: NotRequired[str | None]
+  # Per-item dimensions bag, merged over the invoice's default_dimensions on
+  # the revenue line this item books to (dimensions PR7). jsonb DEFAULT '{}'.
+  dimensions: NotRequired[dict[str, str]]
+  created_at: str
+
+
+# Rot/rut payout request (begäran om utbetalning, Skatteverkets husavdragstjänst).
+# One row per generated HUS XML file; items link the invoices whose 1513
+# receivable the file requests. See lib/invoices/rot-rut-file.ts.
+type RotRutPayoutRequestStatus = Literal["generated", "submitted", "paid", "partially_paid", "rejected", "cancelled"]
+
+
+# Recurring Invoice Schedule (template + monthly cadence)
+type RecurringInvoiceScheduleStatus = Literal["active", "paused"]
+
+
+class RecurringInvoiceSchedule(TypedDict):
+  id: str
+  company_id: str
+  user_id: str
+  customer_id: str
+  name: str
+  # Day-of-month anchor, 1-31. Clamped to last day of month in shorter
+  # months (handled by computeNextRunDate).
+  day_of_month: int
+  # Months between runs: 1 = monthly, 3 = quarterly, 6 = half-yearly,
+  # 12 = yearly. next_run_date is the month anchor the interval advances from.
+  interval_months: int
+  # Whole hour (0-23) in Europe/Stockholm time at which the schedule sends.
+  # The hourly cron only fires schedules matching the current Stockholm hour.
+  send_hour: int
+  payment_terms_days: int
+  currency: Currency
+  your_reference: str | None
+  our_reference: str | None
+  # May use {månad}, {år}, {periodstart} ... (lib/invoices/recurring-placeholders.ts),
+  # substituted when the invoice is spawned.
+  notes: str | None
+  # First day of the billing period the next generated invoice covers;
+  # advanced by interval_months after every run. null = no period.
+  period_start: NotRequired[str | None]
+  # Dimension bag {sie_dim_no: code} copied onto every generated invoice's
+  # default_dimensions at spawn time.
+  default_dimensions: NotRequired[dict[str, str]]
+  auto_send: bool
+  status: RecurringInvoiceScheduleStatus
+  next_run_date: str
+  last_run_at: str | None
+  last_invoice_id: str | None
+  last_run_warning: str | None
+  generated_count: int
+  created_at: str
+  updated_at: str
+  # Relations
+  customer: NotRequired[Customer]
+  items: NotRequired[list[RecurringInvoiceScheduleItem]]
+
+
+class RecurringInvoiceScheduleItem(TypedDict):
+  id: str
+  schedule_id: str
+  sort_order: int
+  # 'text' = free-text/blank row copied onto the invoice as a text row
+  # (description only, no amounts). Rows from before the column default to
+  # 'product'.
+  line_type: NotRequired[Literal["product", "text"]]
+  description: str
+  quantity: Decimal
+  unit: str
+  unit_price: Decimal
+  # null = inherit customer's default VAT rate at spawn time
+  vat_rate: Decimal | None
+  # Per-item bag copied onto the generated invoice_items.dimensions; merges
+  # over the schedule default on that item's revenue line.
+  dimensions: NotRequired[dict[str, str]]
+  created_at: str
+
+
+# Form types for creating/updating
+class CreateCustomerInput(TypedDict):
+  name: str
+  customer_type: CustomerType
+  customer_number: NotRequired[str | None]
+  contact_person: NotRequired[str | None]
+  email: NotRequired[str]
+  phone: NotRequired[str]
+  invoice_email_cc_addresses: NotRequired[list[str] | None]
+  invoice_email_bcc_addresses: NotRequired[list[str] | None]
+  address_line1: NotRequired[str]
+  address_line2: NotRequired[str]
+  postal_code: NotRequired[str]
+  city: NotRequired[str]
+  country: NotRequired[str]
+  org_number: NotRequired[str]
+  vat_number: NotRequired[str]
+  personal_number: NotRequired[str | None]
+  language: NotRequired[Literal["sv", "en"]]
+  default_payment_terms: NotRequired[int]
+  notes: NotRequired[str]
+
+
+class CreateSupplierInput(TypedDict):
+  name: str
+  supplier_type: SupplierType
+  email: NotRequired[str]
+  phone: NotRequired[str]
+  address_line1: NotRequired[str]
+  address_line2: NotRequired[str]
+  postal_code: NotRequired[str]
+  city: NotRequired[str]
+  country: NotRequired[str]
+  org_number: NotRequired[str]
+  vat_number: NotRequired[str]
+  bankgiro: NotRequired[str]
+  plusgiro: NotRequired[str]
+  bank_account: NotRequired[str]
+  iban: NotRequired[str]
+  bic: NotRequired[str]
+  clearing_number: NotRequired[str]
+  account_number: NotRequired[str]
+  default_expense_account: NotRequired[str]
+  default_payment_terms: NotRequired[int]
+  default_currency: NotRequired[str]
+  notes: NotRequired[str]
+
+
+class CreateTransactionInput(TypedDict):
+  date: str
+  description: str
+  amount: Decimal
+  currency: Currency
+  category: NotRequired[TransactionCategory]
+  is_business: NotRequired[bool]
+  notes: NotRequired[str]
+
+
+# API Response types
+class ApiResponse[T](TypedDict):
+  data: NotRequired[T]
+  error: NotRequired[str]
+
+
+class ArchiveEstimate(TypedDict):
+  total_bytes: int
+  document_bytes: int
+  document_count: int
+  size_limit_bytes: int
+  within_limit: bool
+
+
+# VAT validation response
+class VatValidationResult(TypedDict):
+  valid: bool
+  name: NotRequired[str]
+  address: NotRequired[str]
+  country_code: NotRequired[str]
+  vat_number: NotRequired[str]
+  error: NotRequired[str]
+  # VIES gave no verdict (member state down or throttled): not "invalid".
+  unavailable: NotRequired[bool]
+
+
+# Exchange rate response
+class ExchangeRate(TypedDict):
+  currency: Currency
+  rate: Decimal
+  date: str
+
+
+# ============================================================
+# BAS Kontoplan & Bookkeeping Types
+# ============================================================
+# Risk levels for mapping rules
+type RiskLevel = Literal["NONE", "LOW", "MEDIUM", "HIGH", "VERY_HIGH"]
+
+
+# Account types
+type AccountType = Literal["asset", "equity", "liability", "revenue", "expense", "untaxed_reserves"]
+
+
+type NormalBalance = Literal["debit", "credit"]
+
+
+type PlanType = Literal["k1", "full_bas"]
+
+
+# Journal entry source
+type JournalEntrySourceType = Literal[
+  "manual",
+  "bank_transaction",
+  "invoice_created",
+  "invoice_paid",
+  "invoice_cash_payment",
+  "credit_note",
+  "salary_payment",
+  "opening_balance",
+  "year_end",
+  "storno",
+  "correction",
+  "import",
+  "system",
+  "inbox_item",
+  "supplier_invoice_registered",
+  "supplier_invoice_paid",
+  "supplier_invoice_cash_payment",
+  "supplier_invoice_privately_paid",
+  "supplier_credit_note",
+  "currency_revaluation",
+  "reminder_fee",
+  "accrual",
+  "result_appropriation",
+  "rot_rut_payout",
+  "vat_settlement",
+  "stripe_payout",
+  "webshop_order",
+  "expense_claim",
+  "expense_payout",
+  "rot_rut_reclaim",
+]
+
+
+# Journal entry status
+type JournalEntryStatus = Literal["draft", "posted", "reversed", "cancelled"]
+
+
+# Mapping rule type
+type MappingRuleType = Literal["mcc_code", "merchant_name", "description_pattern", "amount_threshold", "combined"]
+
+
+# BAS Account
+class BASAccount(TypedDict):
+  id: str
+  user_id: str
+  company_id: str
+  account_number: str
+  account_name: str
+  account_class: int
+  account_group: str
+  account_type: AccountType
+  normal_balance: NormalBalance
+  plan_type: PlanType
+  is_active: bool
+  is_system_account: bool
+  default_vat_code: str | None
+  # Per-account default VAT rate for booking lines (0/0.06/0.12/0.25).
+  # null = no default (line keeps its own rate). Öresavrundning (3740) = 0.
+  default_vat_rate: Decimal | None
+  default_vat_treatment: AccountVatTreatment | None
+  # Momsruta override for 26xx VAT accounts; null = BAS mapping by number.
+  vat_box: AccountVatBox | None
+  description: str | None
+  sru_code: str | None
+  k2_excluded: bool
+  sort_order: int
+  created_at: str
+  updated_at: str
+
+
+# Fiscal Period (Räkenskapsår)
+class FiscalPeriod(TypedDict):
+  id: str
+  user_id: str
+  company_id: str
+  name: str
+  period_start: str
+  period_end: str
+  is_closed: bool
+  closed_at: str | None
+  # Closed via "klarmarkera": the bokslut was done in a previous bookkeeping
+  # system, so the period is closed here without a closing entry of its own.
+  # Optional: rows predate the column on some cached readers.
+  closed_externally: NotRequired[bool]
+  locked_at: str | None
+  retention_expires_at: str | None
+  opening_balances_set: bool
+  closing_entry_id: str | None
+  opening_balance_entry_id: str | None
+  opening_balance_review_import_id: NotRequired[str | None]
+  opening_balance_review_token: NotRequired[str | None]
+  opening_balance_review_entry_id: NotRequired[str | None]
+  opening_balance_review_reason: NotRequired[Literal["import", "undo"] | None]
+  previous_period_id: str | None
+  tax_depreciation_method: NotRequired[Literal["rakenskapsenlig", "restvarde"] | None]
+  tax_depreciation_rule: NotRequired[Literal["huvudregel_30", "kompletteringsregel_20"] | None]
+  tax_depreciation_opening_value: NotRequired[Decimal | None]
+  tax_depreciation_base: NotRequired[Decimal | None]
+  tax_depreciation_deduction: NotRequired[Decimal | None]
+  tax_depreciation_closing_value: NotRequired[Decimal | None]
+  tax_depreciation_calculation: NotRequired[dict[str, Any] | None]
+  created_at: str
+  updated_at: str
+
+
+# Journal Entry (Verifikation)
+class JournalEntry(TypedDict):
+  id: str
+  user_id: str
+  company_id: str
+  fiscal_period_id: str
+  voucher_number: int
+  voucher_series: str
+  entry_date: str
+  description: str
+  source_type: JournalEntrySourceType
+  source_id: str | None
+  status: JournalEntryStatus
+  committed_at: str | None
+  reversed_by_id: str | None
+  reverses_id: str | None
+  correction_of_id: str | None
+  attachment_urls: list[str] | None
+  notes: str | None
+  commit_method: str | None
+  # WHO relayed the commit; complements commit_method = HOW. Stamped at
+  # commit time since migration 20260619120000. actor_type is NULL or one of
+  # 'user' | 'api_key' | 'mcp_oauth' | 'cron' | 'system' | 'agent_chat'
+  # (the DB CHECK is the authority); actor_label is a credential snapshot
+  # (e.g. the API key name).
+  committed_actor_type: str | None
+  committed_actor_label: str | None
+  rubric_version: str | None
+  source_voucher_series: str | None
+  source_voucher_number: int | None
+  created_at: str
+  updated_at: str
+  # Relations
+  lines: NotRequired[list[JournalEntryLine]]
+  # Set by list_fiscal_period_entries_with_related when the entry was
+  # returned as a follow-up from a different fiscal period than the one
+  # being viewed. Absent from plain PostgREST responses.
+  out_of_period: NotRequired[bool]
+
+
+# Journal Entry Line
+class JournalEntryLine(TypedDict):
+  id: str
+  journal_entry_id: str
+  account_number: str
+  account_id: str | None
+  debit_amount: Decimal
+  credit_amount: Decimal
+  currency: str
+  amount_in_currency: Decimal | None
+  exchange_rate: Decimal | None
+  line_description: str | None
+  tax_code: str | None
+  # SIE dimension map {sie_dim_no: object_code}, e.g. {"1":"KS01","6":"P001"}.
+  # Source of truth; cost_center/project mirror keys '1'/'6'. Optional so
+  # pre-migration fixtures and partial selects stay type-valid.
+  dimensions: NotRequired[dict[str, str]]
+  cost_center: str | None
+  project: str | None
+  sort_order: int
+  created_at: str
+
+
+# ── Periodisering (accrual schedules) ─────────────────────────
+# One schedule per deferred invoice line: the net amount sits on a 17xx/29xx
+# interim account and dissolves to the P&L account via monthly 'accrual'
+# entries. See lib/bookkeeping/accruals/.
+type AccrualDirection = Literal["expense", "revenue"]
+
+
+type AccrualScheduleStatus = Literal["active", "completed", "cancelled"]
+
+
+type AccrualInstallmentStatus = Literal["pending", "posted", "cancelled"]
+
+
+class AccrualSchedule(TypedDict):
+  id: str
+  user_id: str
+  company_id: str
+  direction: AccrualDirection
+  supplier_invoice_id: str | None
+  supplier_invoice_item_id: str | None
+  invoice_id: str | None
+  invoice_item_id: str | None
+  # Interim balance account (17xx for expense, 29xx for revenue) and the
+  # P&L account each installment dissolves to. Strings, like all accounts.
+  balance_account: str
+  target_account: str
+  # Net SEK amount as booked (ex VAT). Always equals the sum of installments.
+  total_amount: Decimal
+  period_start: str
+  period_end: str
+  months: int
+  origin_journal_entry_id: str | None
+  # Dissolution entries are never dated before this (= origin entry date).
+  posting_floor_date: str
+  status: AccrualScheduleStatus
+  description: str | None
+  # Dimensions bag ({sie_dim_no: object_code}) copied from the origin line
+  # (invoice default_dimensions merged with the item bag); carried onto both
+  # dissolution lines. jsonb DEFAULT '{}'. Optional in TS for pre-migration
+  # fixtures.
+  dimensions: NotRequired[dict[str, str]]
+  created_at: str
+  updated_at: str
+  # Relations
+  installments: NotRequired[list[AccrualScheduleInstallment]]
+
+
+class AccrualScheduleInstallment(TypedDict):
+  id: str
+  user_id: str
+  company_id: str
+  schedule_id: str
+  # First day of the calendar month the installment belongs to.
+  period_month: str
+  amount: Decimal
+  status: AccrualInstallmentStatus
+  journal_entry_id: str | None
+  posted_at: str | None
+  last_error: str | None
+  created_at: str
+  updated_at: str
+
+
+# Mapping Rule
+class MappingRule(TypedDict):
+  id: str
+  user_id: str | None
+  company_id: str | None
+  rule_name: str
+  rule_type: MappingRuleType
+  priority: int
+  # Matching
+  mcc_codes: list[int] | None
+  merchant_pattern: str | None
+  description_pattern: str | None
+  amount_min: Decimal | None
+  amount_max: Decimal | None
+  # Targets
+  debit_account: str | None
+  credit_account: str | None
+  vat_treatment: str | None
+  vat_debit_account: str | None
+  vat_credit_account: str | None
+  # Risk
+  risk_level: RiskLevel
+  default_private: bool
+  requires_review: bool
+  confidence_score: Decimal
+  # Capitalization
+  capitalization_threshold: Decimal | None
+  capitalized_debit_account: str | None
+  # Source tracking
+  source: Literal["auto", "user_description", "system"]
+  user_description: str | None
+  template_id: str | None
+  # Meta
+  is_active: bool
+  created_at: str
+  updated_at: str
+
+
+# Mapping engine result
+class MappingResult(TypedDict):
+  rule: MappingRule | None
+  template_id: NotRequired[str]
+  debit_account: str
+  credit_account: str
+  risk_level: RiskLevel
+  confidence: Decimal
+  requires_review: bool
+  default_private: bool
+  vat_lines: list[VatJournalLine]
+  all_lines_complete: NotRequired[bool]  # when true, vat_lines contains ALL non-settlement lines
+  description: str
+  # Set when a matched counterparty template's learned direction contradicts
+  # the transaction sign (e.g. an incoming refund matching an expense-learned
+  # template). The result is mirrored and review-gated, and must never be
+  # learned back into the template (it would flip the learned accounts).
+  direction_mismatch: NotRequired[bool]
+  # Dimensions bag applied to the business (expense/revenue) lines of the
+  # generated entry: a single-pair counterparty template's learned bag or an
+  # explicit categorize param (dimensions PR7). Bank/VAT lines stay untagged.
+  # With all_lines_complete it can only be the explicit param (a pattern's
+  # learned bags live on its lines), and it overrides the bag of every
+  # business_line per key.
+  dimensions: NotRequired[dict[str, str]]
+
+
+# VAT journal line (auto-generated)
+class VatJournalLine(TypedDict):
+  account_number: str
+  debit_amount: Decimal
+  credit_amount: Decimal
+  description: str
+  # Set on business-type lines materialized from a LinePatternEntry that
+  # carries dimensions (dimensions PR7); VAT/tax lines stay untagged.
+  dimensions: NotRequired[dict[str, str]]
+  # Set on the lines materialized from a business-type LinePatternEntry: the
+  # lines an explicit categorize bag tags (buildTransactionEntryLines). VAT,
+  # tax and rounding lines never carry it.
+  business_line: NotRequired[bool]
+
+
+# Categorization template source
+type CategorizationTemplateSource = Literal["sie_import", "user_approved", "sni_default", "auto_learned", "ai_corrected"]
+
+
+# Multi-line booking pattern entry
+class LinePatternEntry(TypedDict):
+  account: str
+  type: Literal["business", "vat", "tax"]
+  side: Literal["debit", "credit"]
+  ratio: NotRequired[Decimal]  # proportion of NON-VAT amount (business + tax ratios sum to ~1.0)
+  vat_rate: NotRequired[Decimal]  # applied to FULL amount via rate/(1+rate) (vat type only)
+  # Dimensions bag ({sie_dim_no: code}) learned from the source vouchers'
+  # lines; applied to the materialized line on booking (dimensions PR7).
+  # Only preserved by learning when every occurrence agrees.
+  dimensions: NotRequired[dict[str, str]]
+
+
+# Per-tenant counterparty-based categorization template
+class CategorizationTemplate(TypedDict):
+  id: str
+  # Pre-multi-tenant relic: nullable since 20260711100000 and never written
+  # by the learning path anymore. Scoping is company_id.
+  user_id: str | None
+  company_id: str
+  counterparty_name: str
+  counterparty_aliases: list[str]
+  debit_account: str
+  credit_account: str
+  vat_treatment: VatTreatment | None
+  vat_account: str | None
+  category: TransactionCategory | None
+  line_pattern: list[LinePatternEntry] | None
+  # Bag {sie_dim_no: code} learned from the latest tagged booking; applied to
+  # the business line on the legacy single-line template path (line_pattern
+  # entries carry their own bags on the multi-line path).
+  default_dimensions: NotRequired[dict[str, str]]
+  occurrence_count: int
+  confidence: Decimal
+  last_seen_date: str | None
+  source: CategorizationTemplateSource
+  is_active: bool
+  # Rules ladder (migration 20260907120000): mode is kept in step with
+  # is_active by a trigger; corrections counts changed proposals.
+  mode: Literal["proposed", "propose", "auto", "paused"]
+  corrections: int
+  paused_at: str | None
+  created_at: str
+  updated_at: str
+
+
+# Booking template library categories
+type BookingTemplateCategory = Literal["eu_trade", "tax_account", "private_transfer", "salary", "representation", "year_end", "vat", "financial", "other"]
+
+
+# Booking template library line
+class BookingTemplateLibraryLine(TypedDict):
+  account: str
+  label: str
+  side: Literal["debit", "credit"]
+  type: Literal["business", "vat", "settlement"]
+  ratio: NotRequired[Decimal]
+  vat_rate: NotRequired[Decimal]
+
+
+# Booking template library entry (system, team, or company-scoped)
+class BookingTemplateLibrary(TypedDict):
+  id: str
+  company_id: str | None
+  team_id: str | None
+  created_by: str | None
+  name: str
+  description: str
+  category: BookingTemplateCategory
+  entity_type: Literal["all"] | EntityType
+  lines: list[BookingTemplateLibraryLine]
+  is_system: bool
+  is_active: bool
+  created_at: str
+  updated_at: str
+
+
+# Report types
+class TrialBalanceRow(TypedDict):
+  account_number: str
+  account_name: str
+  account_class: int
+  opening_debit: Decimal
+  opening_credit: Decimal
+  period_debit: Decimal
+  period_credit: Decimal
+  closing_debit: Decimal
+  closing_credit: Decimal
+
+
+class IncomeStatementSectionRow(TypedDict):
+  account_number: str
+  account_name: str
+  amount: Decimal
+
+
+class IncomeStatementSection(TypedDict):
+  title: str
+  rows: list[IncomeStatementSectionRow]
+  subtotal: Decimal
+
+
+class IncomeStatementReportDefinitions(TypedDict):
+  accounts: str
+  definition: str
+
+
+class IncomeStatementReportPeriod(TypedDict):
+  start: str
+  end: str
+
+
+class IncomeStatementReport(TypedDict):
+  revenue_sections: list[IncomeStatementSection]
+  total_revenue: Decimal
+  expense_sections: list[IncomeStatementSection]
+  total_expenses: Decimal
+  financial_sections: list[IncomeStatementSection]
+  total_financial: Decimal
+  net_result: Decimal
+  # The statutory lines below are always set by buildIncomeStatementFromRows,
+  # the one builder. Optional so report fixtures and hand-built reports
+  # elsewhere need not carry them: no consumer computes with them.
+  #
+  # Nettoomsättning, BAS 3000-3799, before bokslut entries like every figure
+  # here (definitions.basis). See lib/reports/income-definitions.ts.
+  nettoomsattning: NotRequired[Decimal]
+  # BAS 3800-3899.
+  aktiverat_arbete: NotRequired[Decimal]
+  # BAS 3900-3999.
+  ovriga_rorelseintakter: NotRequired[Decimal]
+  # Operating result before finansiella poster: total_revenue - total_expenses.
+  rorelseresultat: NotRequired[Decimal]
+  # Which accounts each figure sums, returned so callers never guess.
+  definitions: NotRequired[dict[str, IncomeStatementReportDefinitions]]
+  period: IncomeStatementReportPeriod
+
+
+class BalanceSheetSectionRow(TypedDict):
+  account_number: str
+  account_name: str
+  amount: Decimal
+
+
+class BalanceSheetSection(TypedDict):
+  title: str
+  rows: list[BalanceSheetSectionRow]
+  subtotal: Decimal
+
+
+# A non-latest fiscal year whose P&L (class 3-8) does not net to zero —
+# its result was never transferred to equity (omföring av årets resultat
+# saknas). Every later period that derives its opening balance from prior
+# class 1-2 lines inherits exactly this residual as a balance-sheet
+# differens.
+class UntransferredResult(TypedDict):
+  fiscal_period_id: str
+  period_name: str
+  # Class 3-8 net (credit-positive = profit), rounded to öre.
+  pl_net: Decimal
+
+
+# Server-built explanation for an unbalanced balance report. The message is
+# Swedish (user-facing domain messages are Swedish) and names the exact
+# fiscal years whose results were never moved to equity.
+class BalanceImbalanceDiagnosis(TypedDict):
+  differens: Decimal
+  untransferred_results: list[UntransferredResult]
+  message: str
+
+
+class BalanceSheetReportPeriod(TypedDict):
+  start: str
+  end: str
+
+
+class BalanceSheetReport(TypedDict):
+  asset_sections: list[BalanceSheetSection]
+  total_assets: Decimal
+  equity_liability_sections: list[BalanceSheetSection]
+  total_equity_liabilities: Decimal
+  period: BalanceSheetReportPeriod
+  # Present only when the report does not balance.
+  imbalance_diagnosis: NotRequired[BalanceImbalanceDiagnosis]
+
+
+# Highest POSTED voucher number per series inside a reported window.
+#
+# Reconciliation aid, not statutory (BFL does not require it). Deliberately the
+# last posted number, not `voucher_sequences.last_number`: the sequence counter
+# is an allocation high-water mark that can sit ahead of the books.
+class LatestVoucherPerSeries(TypedDict):
+  series: str
+  last_number: int
+
+
+class ResultatrapportRow(TypedDict):
+  account_number: str
+  account_name: str
+  current_period: Decimal
+  prior_period: Decimal
+
+
+ResultatrapportGroup = TypedDict(
+  "ResultatrapportGroup",
+  {
+    "class": int,
+    "class_label": str,
+    "rows": list[ResultatrapportRow],
+    "subtotal_current": Decimal,
+    "subtotal_prior": Decimal,
+  },
+)
+
+
+class ResultatrapportReportPeriod(TypedDict):
+  start: str
+  end: str
+
+
+class ResultatrapportReportPriorPeriod(TypedDict):
+  start: str
+  end: str
+
+
+class ResultatrapportReport(TypedDict):
+  groups: list[ResultatrapportGroup]
+  net_result_current: Decimal
+  net_result_prior: Decimal
+  period: ResultatrapportReportPeriod
+  prior_period: ResultatrapportReportPriorPeriod | None
+  # Omitted when the window holds no posted vouchers, or the report is dimension-filtered.
+  latest_vouchers: NotRequired[list[LatestVoucherPerSeries]]
+
+
+# Resultat per projekt/kostnadsställe: value-as-column P&L matrix over one
+# SIE dimension. `code: null` marks the "(Utan dimension)" residual bucket,
+# which is computed as Totalt − tagged columns so every row sums exactly to
+# its resultatrapport counterpart.
+class DimensionPnlColumn(TypedDict):
+  code: str | None
+  name: str | None
+
+
+class DimensionPnlRow(TypedDict):
+  account_number: str
+  account_name: str
+  values: list[Decimal]
+  total: Decimal
+
+
+DimensionPnlGroup = TypedDict(
+  "DimensionPnlGroup",
+  {
+    "class": int,
+    "class_label": str,
+    "rows": list[DimensionPnlRow],
+    "subtotals": list[Decimal],
+    "subtotal_total": Decimal,
+  },
+)
+
+
+class DimensionPnlReportDimension(TypedDict):
+  sie_dim_no: str
+  name: str
+
+
+class DimensionPnlReportPeriod(TypedDict):
+  start: str
+  end: str
+
+
+class DimensionPnlReport(TypedDict):
+  dimension: DimensionPnlReportDimension
+  columns: list[DimensionPnlColumn]
+  groups: list[DimensionPnlGroup]
+  net_per_column: list[Decimal]
+  net_total: Decimal
+  period: DimensionPnlReportPeriod
+
+
+class BalansrapportRow(TypedDict):
+  account_number: str
+  account_name: str
+  ib: Decimal
+  ub: Decimal
+  period_change: Decimal
+
+
+# A balance-sheet heading in the Balansrapport (Anläggningstillgångar,
+# Kortfristiga skulder, ...). A heading holds either account rows or
+# subsections, never both; its subtotals are the sum of what it holds.
+class BalansrapportSection(TypedDict):
+  # K2 section key (lib/bokslut/ixbrl/k2-mapper.ts K2_BR_LAYOUT), or 'unclassified'.
+  key: str
+  label: str
+  # "Summa <label>", the line under the section.
+  total_label: str
+  # What to do about the section's accounts; set only on 'unclassified'.
+  note: NotRequired[str]
+  rows: list[BalansrapportRow]
+  sections: list[BalansrapportSection]
+  subtotal_ib: Decimal
+  subtotal_change: Decimal
+  subtotal_ub: Decimal
+
+
+BalansrapportGroup = TypedDict(
+  "BalansrapportGroup",
+  {
+    "class": int,
+    "class_label": str,
+    # Every account of the class, under its ÅRL heading.
+    "sections": list[BalansrapportSection],
+    "subtotal_ib": Decimal,
+    "subtotal_change": Decimal,
+    "subtotal_ub": Decimal,
+  },
+)
+
+
+class BalansrapportReportPeriod(TypedDict):
+  start: str
+  end: str
+
+
+class BalansrapportReport(TypedDict):
+  groups: list[BalansrapportGroup]
+  total_assets_ub: Decimal
+  total_equity_liabilities_ub: Decimal
+  beraknat_resultat: Decimal
+  is_balanced: bool
+  period: BalansrapportReportPeriod
+  # Present only when the underlying trial balance does not balance.
+  imbalance_diagnosis: NotRequired[BalanceImbalanceDiagnosis]
+  # Omitted when the window holds no posted vouchers.
+  latest_vouchers: NotRequired[list[LatestVoucherPerSeries]]
+
+
+class SIEExportOptions(TypedDict):
+  fiscal_period_id: str
+  company_name: str
+  org_number: str | None
+  program_name: NotRequired[str]
+  # When true, omit year-end closing verifikat (source_type = 'year_end')
+  # from #VER and from #RES/#UB calculations. Use when handing the file
+  # to systems (e.g. eDeklarera) that do their own closing: including
+  # our closing entry would zero out the P&L accounts.
+  exclude_year_end_closing: NotRequired[bool]
+
+
+# Input types for creating entries
+class BankBookingContext(TypedDict):
+  transaction_id: str
+  cash_account_id: str | None
+  # Explicit sibling move, committed atomically with the voucher.
+  target_cash_account_id: NotRequired[str]
+  settlement_account: str
+  date: str
+  amount: Decimal
+  currency: str
+
+
+class CreateJournalEntryInput(TypedDict):
+  fiscal_period_id: str
+  entry_date: str
+  description: str
+  source_type: JournalEntrySourceType
+  source_id: NotRequired[str]
+  voucher_series: NotRequired[str]
+  notes: NotRequired[str]
+  # Bank-source state used to build the lines, revalidated before posting.
+  bank_booking_context: NotRequired[list[BankBookingContext]]
+  lines: list[CreateJournalEntryLineInput]
+
+
+class CreateJournalEntryLineInput(TypedDict):
+  account_number: str
+  debit_amount: Decimal
+  credit_amount: Decimal
+  line_description: NotRequired[str]
+  currency: NotRequired[str]
+  amount_in_currency: NotRequired[Decimal]
+  exchange_rate: NotRequired[Decimal]
+  tax_code: NotRequired[str]
+  # SIE dimension map {sie_dim_no: object_code}. Wins per key over the
+  # deprecated cost_center/project aliases (normalizeLineDimensions).
+  dimensions: NotRequired[dict[str, str]]
+  # @deprecated alias for dimensions['1']: kept for API/MCP compatibility
+  cost_center: NotRequired[str]
+  # @deprecated alias for dimensions['6']: kept for API/MCP compatibility
+  project: NotRequired[str]
+
+
+# ── Pending Operations ────────────────────────────────────────
+type PendingOperationType = Literal[
+  "categorize_transaction",
+  "arkiv_propose_fact",
+  "create_customer",
+  "update_customer",
+  "update_company_settings",
+  "create_article",
+  "update_article",
+  "create_sales_order",
+  "transition_sales_order",
+  "register_sales_order_delivery",
+  "create_invoice_from_sales_order",
+  "create_account",
+  "update_account",
+  "create_supplier",
+  "create_invoice",
+  "mark_invoice_paid",
+  "send_invoice",
+  "mark_invoice_sent",
+  "match_transaction_invoice",
+  "close_period",
+  "lock_period",
+  "unlock_period",
+  "set_opening_balances",
+  "run_year_end",
+  "post_kontantmetod_cutoff",
+  "run_currency_revaluation",
+  "import_sie",
+  "undo_sie_import",
+  "explain_voucher_gap",
+  "uncategorize_transaction",
+  "attach_document_to_transaction",
+  "link_document_to_voucher",
+  "link_documents_to_vouchers",
+  "create_transaction",
+  "approve_supplier_invoice",
+  "credit_supplier_invoice",
+  "create_supplier_invoice_from_inbox",
+  "credit_invoice",
+  "convert_invoice",
+  "delete_draft_invoice",
+  "update_invoice",
+  "create_recurring_schedule",
+  "update_recurring_schedule",
+  "create_voucher",
+  "correct_entry",
+  "reverse_entry",
+  "set_voucher_note",
+  "ignore_transaction",
+  "post_annual_depreciation",
+  "create_salary_run",
+  "generate_agi",
+  "log_mileage_trip",
+  "book_mileage_period",
+  "link_invoice_voucher",
+  "link_supplier_invoice_voucher",
+  "match_batch_allocate",
+  "bulk_book_transactions",
+  "bulk_book_inbox_items",
+  "link_transaction_journal_entry",
+  "reconciliation_match",
+  "reconciliation_unmatch",
+  "reconciliation_signoff",
+  "reconciliation_residual",
+  "book_skattekonto_row",
+  "book_skattekonto_rows",
+  "submit_vat_declaration",
+  "submit_agi",
+  "create_dimension_value",
+  "create_dimension",
+  "update_dimension",
+  "delete_dimension",
+  "create_dimension_rule",
+  "update_dimension_rule",
+  "delete_dimension_rule",
+  "send_invoice_peppol",
+  "register_peppol_participant",
+  "request_peppol_access",
+  "update_arsredovisning_narrative",
+  "update_arsredovisning_compliance",
+  "create_arsredovisning_version",
+  "add_arsredovisning_signature",
+  "set_opening_balances_manual",
+  "correct_opening_balances",
+  "split_opening_balances_per_project",
+  "delete_supplier_invoice",
+  "uncredit_supplier_invoice",
+  "update_supplier_invoice_item_account",
+  "delete_document",
+  "delete_inbox_item",
+  "detach_document_from_transaction",
+  "unmatch_inbox_item_transaction",
+  "undo_bank_import",
+  "correct_entry_metadata",
+  "correct_entry_lines_inline",
+  "redate_entry",
+  "mark_no_document_required",
+  "book_vat_settlement",
+  "send_payslips",
+  "revert_salary_run",
+  "unapprove_salary_run",
+  "attach_salary_expense_claims",
+  "create_supplier_payment_batch",
+  "cancel_supplier_payment_batch",
+  "book_invoice",
+  "bulk_book_invoices",
+  "book_supplier_invoice",
+  "create_expense_claim",
+  "delete_expense_claim",
+  "record_expense_payout",
+  "match_expense_payout",
+  "create_cash_account",
+  "update_cash_account",
+  "set_primary_cash_account",
+  "set_invoice_payee_default",
+  "create_fiscal_period",
+  "update_fiscal_period",
+  "close_fiscal_period_external",
+  "reopen_fiscal_period_external",
+  "delete_account",
+  "activate_accounts",
+  "deactivate_accounts",
+  "update_company_tax_profile",
+  "update_bookkeeping_lock",
+  "retag_line_dimensions",
+  "update_payslip_line",
+  "set_run_salary",
+  "update_salary_run",
+  "register_absence",
+  "create_employee",
+  "update_employee",
+  "set_employee_opening_balances",
+  "book_salary_run",
+  "delete_absence",
+  "vacation_year_close",
+  "settle_rot_rut_payout",
+  "link_rot_rut_payout_voucher",
+  "create_asset",
+  "update_asset",
+  "dispose_asset",
+  "mark_vat_period_filed",
+  "unmark_vat_period_filed",
+  "add_salary_run_employee",
+  "remove_salary_run_employee",
+  "add_payslip_line",
+  "delete_payslip_line",
+  "mark_salary_run_paid",
+  "correct_salary_run",
+  "set_worked_days",
+  "delete_worked_days",
+  "add_employee_benefit",
+  "update_employee_benefit",
+  "delete_employee_benefit",
+  "add_employee_recurring_line",
+  "update_employee_recurring_line",
+  "delete_employee_recurring_line",
+  "delete_employee",
+]
+
+
+# 'failed_partial' (issue #842, DB CHECK widened in 20260722134114): terminal
+# state for ops whose executor posted an irreversible side-effect (voucher,
+# credit note) and then failed a later step. Not re-committable, not pending
+# work; result_data.posted_ids carries the ids of what WAS posted.
+type PendingOperationStatus = Literal["pending", "committing", "committed", "rejected", "failed_partial"]
+
+
+# 'agent_chat' = the in-app AI chat (DB CHECK widened in migration
+# 20260519090000_actor_type_agent_chat).
+type PendingOperationActorType = Literal["user", "api_key", "mcp_oauth", "cron", "agent_chat"]
+
+
+type PendingOperationRiskLevel = Literal["low", "medium", "high"]
+
+
+class PendingOperationAgentMetadataSkillRetrieval(TypedDict):
+  slug: str
+  retrieved_at: str
+  body_hash: NotRequired[str]
+  version: NotRequired[int]
+
+
+class PendingOperationAgentMetadata(TypedDict):
+  skills_loaded: NotRequired[list[str]]
+  skill_retrievals: NotRequired[list[PendingOperationAgentMetadataSkillRetrieval]]
+  skills_provenance: NotRequired[Literal["no_session", "unavailable", "recent_session", "recent_session_truncated"]]
+  conversation_id: NotRequired[str]
+  intent_id: NotRequired[str]
+  model: NotRequired[str]
+  model_version: NotRequired[str]
+  prompt_hash: NotRequired[str]
+  atoms_loaded: NotRequired[list[str]]
+  approved_by_user_id: NotRequired[str]
+
+
+type PendingOperationRejectionCategory = Literal["wrong_category", "wrong_amount", "duplicate", "wrong_period", "other"]
+
+
+class PendingOperation(TypedDict):
+  id: str
+  user_id: str
+  company_id: str
+  operation_type: PendingOperationType
+  status: PendingOperationStatus
+  title: str
+  params: dict[str, Any]
+  preview_data: dict[str, Any]
+  result_data: dict[str, Any] | None
+  # Stream 2 Phase 1: actor model
+  actor_type: PendingOperationActorType
+  actor_id: str | None
+  actor_label: str | None
+  risk_level: PendingOperationRiskLevel
+  # Stream 2 Phase 3: agent provenance (populated by chat loop, NULL for user-staged)
+  agent_metadata: PendingOperationAgentMetadata | None
+  # Stream 2 Phase 4: structured rejection so the agent can learn from "no"
+  rejection_category: PendingOperationRejectionCategory | None
+  rejection_reason: str | None
+  # Set by accounted_stage_across_companies: every operation staged in one
+  # cross-company call shares the id. NULL for every other staging path.
+  batch_id: NotRequired[str | None]
+  created_at: str
+  resolved_at: str | None
+  updated_at: str
+
+
+# Onboarding progress for new user checklist
+class OnboardingProgress(TypedDict):
+  hasCustomers: bool
+  hasInvoices: bool
+  hasBankConnected: bool
+  hasSIEImport: bool
+  # True when the active user has a stored Skatteverket OAuth token.
+  hasSkatteverketConnected: bool
+  # True when the company has ever received an item in the document inbox.
+  hasInboxItems: bool
+
+
+type InitialSetupPath = Literal["migration", "bank", "fresh"]
+
+
+class InitialSetupState(TypedDict):
+  path: InitialSetupPath | None
+  completedAt: str | None
+  dismissedAt: str | None
+
+
+# ============================================================
+# Calendar & Deadline Types
+# ============================================================
+# Calendar view mode
+type CalendarViewMode = Literal["month", "week", "day"]
+
+
+# Payment calendar day (for invoice due date tracking)
+class PaymentCalendarDay(TypedDict):
+  date: str
+  invoices: list[Invoice]
+  totalExpected: Decimal
+  overdueCount: int
+
+
+# Tax deadline types (Swedish Skatteverket)
+type TaxDeadlineType = Literal[
+  "moms_monthly",
+  "moms_quarterly",
+  "moms_yearly",
+  "f_skatt",
+  "arbetsgivardeklaration",
+  "skatteinbetalning",
+  "inkomstdeklaration_ef",
+  "inkomstdeklaration_ab",
+  "inkomstdeklaration_ekonomisk_forening",
+  "arsredovisning",
+  "arsredovisning_ekonomisk_forening",
+  "arsstamma",
+  "foreningsstamma",
+  "periodisk_sammanstallning",
+  "kontrolluppgifter",
+  "rot_rut_begaran",
+  "oss_quarterly",
+  "ioss_monthly",
+  "intrastat_monthly",
+  "punktskatt_monthly",
+  "fyllnadsinbetalning",
+  "kvarskatt",
+]
+
+
+type TaxAssessmentDecisionType = Literal["final", "reassessment"]
+
+
+class TaxAssessmentNoticeFiscalPeriod(TypedDict):
+  """Pick<FiscalPeriod, 'id' | 'name' | 'period_start' | 'period_end'>."""
+
+  id: str
+  name: str
+  period_start: str
+  period_end: str
+
+
+class TaxAssessmentNotice(TypedDict):
+  id: str
+  company_id: str
+  user_id: str | None
+  fiscal_period_id: str
+  decision_type: TaxAssessmentDecisionType
+  decision_date: str
+  payment_due_date: str
+  archived_at: str | None
+  created_at: str
+  updated_at: str
+  fiscal_period: NotRequired[TaxAssessmentNoticeFiscalPeriod]
+
+
+# Deadline status workflow
+type DeadlineStatus = Literal["upcoming", "action_needed", "in_progress", "submitted", "confirmed", "overdue"]
+
+
+# Deadline source
+type DeadlineSource = Literal["system", "user"]
+
+
+# Deadline types
+type DeadlineType = Literal["delivery", "invoicing", "report", "tax", "other"]
+
+
+type DeadlinePriority = Literal["critical", "important", "normal"]
+
+
+class DeadlineSourceDocument(TypedDict):
+  file_name: str
+
+
+# Deadline record
+class Deadline(TypedDict):
+  id: str
+  user_id: str
+  company_id: str
+  title: str
+  due_date: str
+  due_time: str | None
+  deadline_type: DeadlineType
+  priority: DeadlinePriority
+  is_completed: bool
+  completed_at: str | None
+  customer_id: str | None
+  is_auto_generated: bool
+  notes: str | None
+  created_at: str
+  updated_at: str
+  # Tax deadline fields
+  tax_deadline_type: TaxDeadlineType | None
+  tax_period: str | None
+  source: DeadlineSource
+  reminder_offsets: list[int] | None
+  status: DeadlineStatus
+  status_changed_at: str
+  # Durable opt-out for system deadlines: hidden everywhere, never
+  # recreated by the generator or the backfill cron.
+  dismissed_at: str | None
+  linked_report_type: str | None
+  linked_report_period: dict[str, Any] | None
+  tax_assessment_notice_id: str | None
+  # Arkiv: set on deadlines derived from a document (an agreement's notice
+  # or end date); source_key is the idempotency key of the derivation.
+  source_document_id: str | None
+  source_key: str | None
+  # Relations
+  customer: NotRequired[Customer]
+  source_document: NotRequired[DeadlineSourceDocument | None]
+
+
+# ============================================================
+# Push Notification Types
+# ============================================================
+# Notification settings per user
+class NotificationSettings(TypedDict):
+  id: str
+  user_id: str
+  tax_deadlines_enabled: bool
+  invoice_reminders_enabled: bool
+  quiet_start: str  # time format "HH:MM"
+  quiet_end: str  # time format "HH:MM"
+  email_enabled: bool
+  push_enabled: bool
+  period_locked_enabled: bool
+  period_year_closed_enabled: bool
+  invoice_sent_enabled: bool
+  receipt_extracted_enabled: bool
+  receipt_matched_enabled: bool
+  missing_underlag_enabled: bool
+  email_digest_enabled: bool
+  created_at: str
+  updated_at: str
+
+
+# Notification type for logging
+type NotificationType = Literal[
+  "tax_deadline",
+  "invoice_due",
+  "invoice_overdue",
+  "period_locked",
+  "period_year_closed",
+  "receipt_extracted",
+  "receipt_matched",
+  "invoice_sent",
+  "missing_underlag",
+  "skv_kvittens",
+  "skv_connection_expired",
+  "bookkeeping_digest",
+]
+
+
+# ============================================================
+# Calendar Feed Types (ICS)
+# ============================================================
+# Calendar feed for Apple Calendar / Google Calendar sync
+class CalendarFeed(TypedDict):
+  id: str
+  user_id: str
+  company_id: str
+  feed_token: str
+  is_active: bool
+  include_tax_deadlines: bool
+  include_invoices: bool
+  last_accessed_at: str | None
+  access_count: int
+  created_at: str
+  updated_at: str
+
+
+# ============================================================
+# Invoice Inbox Types
+# ============================================================
+# 'processing' is the staged-upload in-flight state: the row exists (instant
+# receipt ack) but AI extraction has not landed yet; extracted_data is NULL
+# until the deferred worker (or the sweep cron) flips it to 'received'.
+type InboxItemStatus = Literal["received", "processing", "error"]
+
+
+type InboxItemSource = Literal["email", "upload", "whatsapp", "mail_hunt", "peppol"]
+
+
+type CompanyInboxStatus = Literal["active", "deprecated", "blocked"]
+
+
+class CompanyInbox(TypedDict):
+  id: str
+  company_id: str
+  local_part: str
+  status: CompanyInboxStatus
+  slug_seed: str
+  created_at: str
+  updated_at: str
+  deprecated_at: str | None
+
+
+type CompanyInboundDomainStatus = Literal["pending", "verified", "failed"]
+
+
+# A DNS record the user must publish to verify their custom inbound domain
+# (verbatim from the Resend domains API).
+class InboundDomainDnsRecord(TypedDict):
+  record: str
+  name: str
+  value: str
+  type: str
+  ttl: str
+  status: str
+  priority: NotRequired[int]
+
+
+class CompanyInboundDomain(TypedDict):
+  id: str
+  company_id: str
+  domain: str
+  status: CompanyInboundDomainStatus
+  resend_domain_id: str | None
+  dns_records: list[InboundDomainDnsRecord] | None
+  verified_at: str | None
+  last_checked_at: str | None
+  created_at: str
+  updated_at: str
+
+
+type CompanySendingDomainStatus = Literal["pending", "verified", "failed"]
+
+
+# A DNS record the user must publish to verify their custom sending domain
+# (verbatim from the Resend domains API; same shape as the inbound records).
+type SendingDomainDnsRecord = InboundDomainDnsRecord
+
+
+# Opt-in per-company sender identity for invoice email. Only a row with
+# status = 'verified' AND enabled = true changes the From header; everything
+# else falls back to the platform sender.
+class CompanySendingDomain(TypedDict):
+  id: str
+  company_id: str
+  domain: str
+  status: CompanySendingDomainStatus
+  sender_local_part: str
+  sender_name: str | None
+  enabled: bool
+  resend_domain_id: str | None
+  dns_records: list[SendingDomainDnsRecord] | None
+  verified_at: str | None
+  last_checked_at: str | None
+  created_at: str
+  updated_at: str
+
+
+class InvoiceInboxItem(TypedDict):
+  id: str
+  user_id: str
+  company_id: str
+  status: InboxItemStatus
+  source: InboxItemSource
+  email_from: str | None
+  email_subject: str | None
+  email_received_at: str | None
+  email_body_text: str | None
+  resend_email_id: str | None
+  resend_attachment_id: str | None
+  # Declared kind: the +lev / +ver plus-address tag (migration 20260901210000),
+  # the type Arkiv queued it as, or a person's type in Dokument. Wins over
+  # extracted_data.documentKind in the inbox UI.
+  kind_hint: NotRequired[Literal["supplier_invoice", "receipt"] | None]
+  document_id: str | None
+  extracted_data: dict[str, Any] | None
+  matched_supplier_id: str | None
+  created_supplier_invoice_id: str | None
+  matched_transaction_id: str | None
+  created_journal_entry_id: str | None
+  error_message: str | None
+  raw_email_payload: dict[str, Any] | None
+  # WhatsApp channel (migration 20260802092000). whatsapp_message_id links
+  # back to the delivering chat message; channel_context holds verified
+  # human answers from the chat (kept OUT of extracted_data on purpose:
+  # retry-extraction overwrites that container wholesale).
+  whatsapp_message_id: NotRequired[str | None]
+  channel_context: NotRequired[InboxChannelContext | None]
+  # Audit chain (processing_history correlation)
+  correlation_id: str | None
+  created_at: str
+  updated_at: str
+  # Relations (populated when fetched)
+  document: NotRequired[DocumentAttachment]
+  supplier: NotRequired[Supplier]
+  supplier_invoice: NotRequired[SupplierInvoice]
+
+
+class InboxChannelContextRepresentationParticipant(TypedDict):
+  name: str
+  company: str | None
+
+
+class InboxChannelContextRepresentation(TypedDict):
+  participants: list[InboxChannelContextRepresentationParticipant]
+  purpose: str | None
+  event_date: str | None
+  raw_answer: str
+  answered_at: str
+  # True when the user answered `nej` (or the LLM read a denial): the
+  # receipt is NOT representation and the question is settled.
+  denied: NotRequired[bool]
+
+
+class InboxChannelContextContextAnswer(TypedDict):
+  raw_answer: str
+  answered_at: str
+
+
+class InboxChannelContextQuality(TypedDict):
+  resend_requested_at: str
+  resent: NotRequired[bool]
+  # Set on the OLD item when a re-sent, sharper file created a fresh item
+  # (WORM archive + anchored-doc invariant forbid swapping the document
+  # out from under the original).
+  superseded: NotRequired[bool]
+
+
+class InboxChannelContextPendingQuestion(TypedDict):
+  type: Literal["representation", "context", "resend"]
+  asked_at: str
+  status: Literal["open", "answered", "moved_to_app"]
+
+
+# Chat-sourced context attached to an inbox item. `raw_answer` + timestamps
+# double as the Skatteverket representation documentation trail.
+class InboxChannelContext(TypedDict):
+  # Which intake wrote this. 'mail_hunt' rows carry the mail_* fields below;
+  # everything else on this type belongs to the WhatsApp branch and is absent
+  # on them.
+  channel: Literal["whatsapp", "mail_hunt", "peppol"]
+  # Set by lib/invoices/peppol-inbox-delivery.ts: provenance of a received e-invoice.
+  peppol_provider: NotRequired[str | None]
+  # The provider's id for the received document (Qvalia integrationId).
+  peppol_document_id: NotRequired[str | None]
+  peppol_document_type: NotRequired[Literal["Invoice", "CreditNote"] | None]
+  peppol_sender_endpoint: NotRequired[str | None]
+  # Archived exact UBL XML, when the inbox document is a rendering (embedded PDF) instead.
+  peppol_xml_document_id: NotRequired[str | None]
+  # Set by lib/receipt-hunt/ingest.ts: which mailbox the receipt came out of.
+  mail_mailbox: NotRequired[str | None]
+  mail_provider: NotRequired[Literal["gmail", "microsoft"] | None]
+  mail_subject: NotRequired[str | None]
+  mail_from: NotRequired[str | None]
+  mail_received_at: NotRequired[str | None]
+  caption: NotRequired[str | None]
+  company_selected_via: NotRequired[Literal["button", "list", "numbered", "pin", "default", "single"]]
+  representation: NotRequired[InboxChannelContextRepresentation]
+  user_note: NotRequired[str | None]
+  # What the user actually typed when answering a context question, kept
+  # next to the LLM paraphrase in user_note. The paraphrase is what renders;
+  # this is the durable human answer, mirroring the representation branch
+  # (whatsapp_messages.body_text is purged at 90 days, so it is no trail).
+  context_answer: NotRequired[InboxChannelContextContextAnswer]
+  quality: NotRequired[InboxChannelContextQuality]
+  pending_question: NotRequired[InboxChannelContextPendingQuestion]
+
+
+# ============================================================
+# WhatsApp Channel Types (migrations 20260802090000/091000)
+# ============================================================
+class WhatsAppPhoneLink(TypedDict):
+  id: str
+  user_id: str
+  phone_hash: str
+  phone_enc: str
+  phone_masked: str
+  wa_profile_name: str | None
+  default_company_id: str | None
+  last_company_id: str | None
+  verified_at: str
+  revoked_at: str | None
+  muted_at: str | None
+  last_message_at: str | None
+  created_at: str
+  updated_at: str
+
+
+type WhatsAppConversationState = Literal["idle", "awaiting_company", "awaiting_representation", "awaiting_context", "awaiting_resend"]
+
+
+class WhatsAppConversation(TypedDict):
+  id: str
+  phone_link_id: str
+  state: WhatsAppConversationState
+  context: dict[str, Any]
+  company_id: str | None
+  service_window_expires_at: str | None
+  debounce_until: str | None
+  pending_ack: bool
+  last_inbound_at: str | None
+  last_outbound_at: str | None
+  created_at: str
+  updated_at: str
+
+
+type WhatsAppMessageProcessingStatus = Literal["received", "processing", "done", "skipped", "error"]
+
+
+class WhatsAppMessage(TypedDict):
+  id: str
+  direction: Literal["inbound", "outbound"]
+  wamid: str | None
+  sender_phone_hash: str | None
+  phone_link_id: str | None
+  conversation_id: str | None
+  message_type: str
+  body_text: str | None
+  media_id: str | None
+  media_mime: str | None
+  media_sha256: str | None
+  media_filename: str | None
+  raw_payload: dict[str, Any] | None
+  processing_status: WhatsAppMessageProcessingStatus
+  attempts: int
+  error_message: str | None
+  inbox_item_id: str | None
+  delivery_status: str | None
+  correlation_id: str | None
+  # When a combined burst ack (M4/M5) covered this ingested row.
+  # NULL = not yet acked (the burst winner's work queue).
+  acked_at: str | None
+  created_at: str
+  updated_at: str
+
+
+# ============================================================
+# Receipt Types
+# ============================================================
+# Receipt extraction status
+type ReceiptStatus = Literal["pending", "processing", "extracted", "confirmed", "error"]
+
+
+# Receipt record
+class Receipt(TypedDict):
+  id: str
+  user_id: str
+  company_id: str
+  # Image storage
+  image_url: str
+  image_thumbnail_url: str | None
+  # Extraction status
+  status: ReceiptStatus
+  extraction_confidence: Decimal | None
+  # Extracted header data
+  merchant_name: str | None
+  merchant_org_number: str | None
+  merchant_vat_number: str | None
+  receipt_date: str | None
+  receipt_time: str | None
+  total_amount: Decimal | None
+  currency: str
+  vat_amount: Decimal | None
+  # Special flags
+  is_restaurant: bool
+  is_systembolaget: bool
+  is_foreign_merchant: bool
+  # Restaurant representation data
+  representation_persons: int | None
+  representation_purpose: str | None
+  representation_business_connection: str | None
+  # Source tracking (for email-originated receipts)
+  source: Literal["upload", "camera", "email"]
+  email_from: str | None
+  # Transaction matching
+  matched_transaction_id: str | None
+  match_confidence: Decimal | None
+  # Raw extraction data
+  raw_extraction: ReceiptExtractionResult | None
+  created_at: str
+  updated_at: str
+  # Relations (populated when fetched)
+  line_items: NotRequired[list[ReceiptLineItem]]
+  matched_transaction: NotRequired[Transaction]
+
+
+# Receipt line item record
+class ReceiptLineItem(TypedDict):
+  id: str
+  receipt_id: str
+  # Extracted data
+  description: str
+  quantity: Decimal
+  unit_price: Decimal | None
+  line_total: Decimal
+  vat_rate: Decimal | None
+  vat_amount: Decimal | None
+  # Classification
+  is_business: bool | None
+  category: TransactionCategory | None
+  bas_account: str | None
+  # Confidence
+  extraction_confidence: Decimal | None
+  suggested_category: str | None
+  sort_order: int
+  created_at: str
+
+
+class ReceiptExtractionResultMerchant(TypedDict):
+  name: str | None
+  orgNumber: str | None
+  vatNumber: str | None
+  isForeign: bool
+
+
+class ReceiptExtractionResultReceipt(TypedDict):
+  date: str | None
+  time: str | None
+  currency: str
+
+
+class ReceiptExtractionResultTotals(TypedDict):
+  subtotal: Decimal | None
+  vatAmount: Decimal | None
+  total: Decimal | None
+
+
+class ReceiptExtractionResultFlags(TypedDict):
+  isRestaurant: bool
+  isSystembolaget: bool
+  isForeignMerchant: bool
+
+
+# AI extraction result from Claude Vision
+class ReceiptExtractionResult(TypedDict):
+  merchant: ReceiptExtractionResultMerchant
+  receipt: ReceiptExtractionResultReceipt
+  lineItems: list[ExtractedLineItem]
+  totals: ReceiptExtractionResultTotals
+  flags: ReceiptExtractionResultFlags
+  confidence: Decimal
+  suggestedTemplateId: NotRequired[str]
+
+
+# Extracted line item from AI
+class ExtractedLineItem(TypedDict):
+  description: str
+  quantity: Decimal
+  unitPrice: Decimal | None
+  lineTotal: Decimal
+  vatRate: Decimal | None
+  suggestedCategory: str | None
+  suggestedTemplateId: NotRequired[str]
+  confidence: NotRequired[Decimal]
+
+
+# ============================================================
+# VAT Declaration Types (Momsdeklaration)
+# ============================================================
+# VAT period type
+type VatPeriodType = MomsPeriod
+
+
+# VAT declaration rutor (boxes) according to SKV 4700
+# Complete set of all 30 boxes in the momsdeklaration form.
+class VatDeclarationRutor(TypedDict):
+  # Momspliktig försäljning (taxable sales basis, all rates combined)
+  ruta05: Decimal  # Momspliktig försäljning (excl. ruta 06, 07, 08)
+  ruta06: Decimal  # Momspliktiga uttag (always 0 for most users)
+  ruta07: Decimal  # Vinstmarginalbeskattning (always 0 for most users)
+  ruta08: Decimal  # Hyresinkomster frivillig beskattning (always 0 for most users)
+  # Utgående moms (Output VAT per rate)
+  ruta10: Decimal  # Utgående moms 25%
+  ruta11: Decimal  # Utgående moms 12%
+  ruta12: Decimal  # Utgående moms 6%
+  # Inköp vid omvänd skattskyldighet (reverse charge purchase bases)
+  ruta20: Decimal  # Inköp av varor från annat EU-land
+  ruta21: Decimal  # Inköp av tjänster från annat EU-land
+  ruta22: Decimal  # Inköp av tjänster från land utanför EU
+  ruta23: Decimal  # Inköp av varor i Sverige (construction reverse charge goods)
+  ruta24: Decimal  # Övriga inköp av tjänster i Sverige (domestic reverse charge)
+  # Utgående moms omvänd skattskyldighet (self-assessed output VAT on reverse charge)
+  ruta30: Decimal  # Utgående moms 25% omvänd skattskyldighet
+  ruta31: Decimal  # Utgående moms 12% omvänd skattskyldighet
+  ruta32: Decimal  # Utgående moms 6% omvänd skattskyldighet
+  # EU och export försäljning
+  ruta35: Decimal  # Varuförsäljning till annat EU-land
+  ruta36: Decimal  # Varuförsäljning utanför EU (export)
+  ruta37: Decimal  # Mellanmans inköp vid trepartshandel
+  ruta38: Decimal  # Mellanmans försäljning vid trepartshandel
+  ruta39: Decimal  # Försäljning av tjänster till annat EU-land (reverse charge)
+  ruta40: Decimal  # Övrig försäljning av tjänster utomlands
+  ruta41: Decimal  # Försäljning med omvänd skattskyldighet (Sverige)
+  ruta42: Decimal  # Övrig momsfri försäljning m.m.
+  # Ingående moms (Input VAT)
+  ruta48: Decimal  # Ingående moms att dra av
+  # Moms att betala eller få tillbaka
+  ruta49: Decimal  # Moms att betala (positive) eller återfå (negative)
+  # Import (via Tullverket)
+  ruta50: Decimal  # Beskattningsunderlag vid import
+  ruta60: Decimal  # Utgående moms 25% import
+  ruta61: Decimal  # Utgående moms 12% import
+  ruta62: Decimal  # Utgående moms 6% import
+
+
+# A revenue (class 3) account whose period balance reaches no ruta on the
+# momsdeklaration. `amount` is the net credit balance (credit minus debit),
+# rounded to öre: negative for a net debit such as a lämnad rabatt.
+class VatRevenueAccountWithoutRuta(TypedDict):
+  account_number: str
+  account_name: str
+  amount: Decimal
+
+
+class VatDeclarationPeriod(TypedDict):
+  type: VatPeriodType
+  year: int
+  period: int  # 1-12 for monthly, 1-4 for quarterly, 1 for yearly
+  start: str  # YYYY-MM-DD
+  end: str  # YYYY-MM-DD
+
+
+class VatDeclarationRcInputAccountTotals(TypedDict):
+  debit: Decimal
+  credit: Decimal
+
+
+class VatDeclarationRcBasisByRate(TypedDict):
+  r25: Decimal
+  r12: Decimal
+  r6: Decimal
+
+
+class VatDeclarationBreakdownInvoices(TypedDict):
+  ruta05: Decimal
+  ruta06: Decimal
+  ruta07: Decimal
+  ruta10: Decimal
+  ruta11: Decimal
+  ruta12: Decimal
+  ruta39: Decimal
+  ruta40: Decimal
+  # Per-rate base amounts for UI display
+  base25: Decimal
+  base12: Decimal
+  base6: Decimal
+
+
+class VatDeclarationBreakdownTransactions(TypedDict):
+  ruta48: Decimal  # Ingående moms from categorized expenses
+
+
+class VatDeclarationBreakdownReceipts(TypedDict):
+  ruta48: Decimal  # Ingående moms from receipts
+
+
+class VatDeclarationBreakdownReverseCharge(TypedDict):
+  ruta20: Decimal
+  ruta21: Decimal
+  ruta22: Decimal
+  ruta23: Decimal
+  ruta24: Decimal
+  ruta30: Decimal
+  ruta31: Decimal
+  ruta32: Decimal
+
+
+class VatDeclarationBreakdown(TypedDict):
+  invoices: VatDeclarationBreakdownInvoices
+  transactions: VatDeclarationBreakdownTransactions
+  receipts: VatDeclarationBreakdownReceipts
+  reverseCharge: VatDeclarationBreakdownReverseCharge
+
+
+# VAT declaration response
+class VatDeclaration(TypedDict):
+  period: VatDeclarationPeriod
+  rutor: VatDeclarationRutor
+  # Period debit/credit totals for the two reverse-charge INPUT VAT accounts,
+  # keyed by account number: 2645 (beräknad ingående moms på förvärv från
+  # utlandet) and 2647 (ingående moms, omvänd betalningsskyldighet i Sverige).
+  #
+  # Carried so a caller that reads the declaration over HTTP can hand
+  # `runVatDeclarationChecks` its optional per-account totals and get the sharp
+  # RC_INPUT_VAT_MISMATCH comparison (rutor 30-32 against 2645/2647) instead of
+  # the ruta 48 fallback, which ordinary debiterad ingående moms on 2641 masks.
+  # Only this pair travels, not the whole totals map: the check reads nothing
+  # else, and the response stays small rather than publishing every VAT account
+  # balance in the period.
+  #
+  # Optional because it crosses a JSON boundary. A client parsing a response
+  # from an older deploy must fall back to the ruta 48 form instead of reading
+  # absent accounts as zero, which would invert the check into a false alarm.
+  # Rebuild the map with `rcInputTotalsFromDeclaration()`
+  # (lib/reports/vat-declaration.ts), never by hand.
+  rcInputAccountTotals: NotRequired[dict[str, VatDeclarationRcInputAccountTotals]]
+  # Net debit balance of the reverse-charge BASIS accounts (44xx/45xx),
+  # grouped per momssats: r25/r12/r6. Carried so a caller that reads the
+  # declaration over HTTP can hand `withRcBasisGapFindings` its downgrade
+  # evidence (lib/reports/vat-filing-gate.ts): rutor 20-24 are partitioned by
+  # purchase type, not rate, so the per-rate identity against rutor 30-32 is
+  # only computable from these account-level figures.
+  #
+  # Optional because it crosses a JSON boundary: a client parsing a response
+  # from an older deploy must keep the blocking per-voucher behavior rather
+  # than fabricate zeros, which would read as "no basis booked at any rate"
+  # and block correct periods. Produced by `rcBasisTotalsByRate()`, never by
+  # hand.
+  rcBasisByRate: NotRequired[VatDeclarationRcBasisByRate]
+  # Class 3 accounts with a balance in the period that the declaration puts in
+  # no ruta: no momskod, no momssats and no fixed BAS ruta (#3387). Carried so
+  # a caller that reads the declaration over HTTP can hand
+  # `runVatDeclarationChecks` the input for REVENUE_ACCOUNT_WITHOUT_RUTA.
+  # Produced by `revenueAccountsWithoutRuta()` (lib/reports/vat-declaration.ts),
+  # never by hand.
+  #
+  # Optional because it crosses a JSON boundary: absent on a response from an
+  # older deploy, and then the check stays silent rather than guessing.
+  revenueAccountsWithoutRuta: NotRequired[list[VatRevenueAccountWithoutRuta]]
+  # Supporting data
+  invoiceCount: int
+  transactionCount: int
+  # Breakdown by source
+  breakdown: VatDeclarationBreakdown
+
+
+# Labels for VAT rutor
+VAT_RUTA_LABELS: dict[str, str] = {
+  "ruta05": "Momspliktig försäljning",
+  "ruta06": "Momspliktiga uttag",
+  "ruta07": "Vinstmarginalbeskattning",
+  "ruta08": "Hyresinkomster (frivillig beskattning)",
+  "ruta10": "Utgående moms 25%",
+  "ruta11": "Utgående moms 12%",
+  "ruta12": "Utgående moms 6%",
+  "ruta20": "Inköp av varor från annat EU-land",
+  "ruta21": "Inköp av tjänster från annat EU-land",
+  "ruta22": "Inköp av tjänster från land utanför EU",
+  "ruta23": "Inköp av varor i Sverige",
+  "ruta24": "Övriga inköp av tjänster i Sverige",
+  "ruta30": "Utgående moms 25% (omvänd skattskyldighet)",
+  "ruta31": "Utgående moms 12% (omvänd skattskyldighet)",
+  "ruta32": "Utgående moms 6% (omvänd skattskyldighet)",
+  "ruta35": "Varuförsäljning till annat EU-land",
+  "ruta36": "Varuförsäljning utanför EU (export)",
+  "ruta37": "Mellanmans inköp vid trepartshandel",
+  "ruta38": "Mellanmans försäljning vid trepartshandel",
+  "ruta39": "Försäljning av tjänster till EU-land",
+  "ruta40": "Övrig försäljning av tjänster utomlands",
+  "ruta41": "Försäljning med omvänd skattskyldighet (Sverige)",
+  "ruta42": "Övrig momsfri försäljning m.m.",
+  "ruta48": "Ingående moms att dra av",
+  "ruta49": "Moms att betala/återfå",
+  "ruta50": "Beskattningsunderlag vid import",
+  "ruta60": "Utgående moms 25% import",
+  "ruta61": "Utgående moms 12% import",
+  "ruta62": "Utgående moms 6% import",
+}
+
+
+# ============================================================
+# Event Payload Placeholder Types
+# ============================================================
+# Credit note is an invoice with a credited_invoice_id
+class CreditNote(Invoice):
+  credited_invoice_id: str
+
+
+# ============================================================
+# Document Archive Types
+# ============================================================
+type DocumentUploadSource = Literal["camera", "file_upload", "email", "e_invoice", "scan", "api", "system", "whatsapp", "mail_hunt"]
+
+
+class DocumentAttachment(TypedDict):
+  id: str
+  user_id: str
+  company_id: str
+  storage_path: str
+  file_name: str
+  file_size_bytes: int | None
+  mime_type: str | None
+  sha256_hash: str
+  version: int
+  original_id: str | None
+  superseded_by_id: str | None
+  is_current_version: bool
+  uploaded_by: str | None
+  upload_source: DocumentUploadSource | None
+  digitization_date: str | None
+  journal_entry_id: str | None
+  journal_entry_line_id: str | None
+  prev_version_hash: str | None
+  last_integrity_check_at: str | None
+  created_at: str
+  updated_at: str
+
+
+# ============================================================
+# Audit Log Types
+# ============================================================
+type AuditAction = Literal[
+  "INSERT",
+  "UPDATE",
+  "DELETE",
+  "COMMIT",
+  "REVERSE",
+  "CORRECT",
+  "LOCK_PERIOD",
+  "CLOSE_PERIOD",
+  "DOCUMENT_DELETE_BLOCKED",
+  "RETENTION_BLOCK",
+  "SECURITY_EVENT",
+  "INTEGRITY_FAILURE",
+  "COMMITTED_AT_OVERRIDE",
+  "RESET_SNAPSHOT",
+  "GUARD_BYPASSED",
+]
+
+
+class AuditLogEntry(TypedDict):
+  id: str
+  # Nullable in the database and genuinely null in practice: write_audit_log()
+  # falls back to auth.uid(), which is NULL for a service-role or global write
+  # (the company-less salary_payroll_config rows are the standing example).
+  user_id: str | None
+  company_id: str | None
+  action: AuditAction
+  table_name: str | None
+  record_id: str | None
+  actor_id: str | None
+  actor_type: Literal["user", "api_key", "mcp_oauth", "cron", "agent_chat", "system"] | None
+  actor_label: str | None
+  old_state: dict[str, Any] | None
+  new_state: dict[str, Any] | None
+  description: str | None
+  created_at: str
+
+
+# ============================================================
+# Voucher Gap Detection
+# ============================================================
+class VoucherGap(TypedDict):
+  gap_start: int
+  gap_end: int
+  series: str
+
+
+class SequenceMismatch(TypedDict):
+  series: str
+  sequenceCounter: int
+  actualMax: int
+
+
+# ============================================================
+# Year-End Closing Types (Årsbokslut)
+# ============================================================
+#
+# Stable machine codes for year-end readiness blockers. One code per
+# blockers.push site in validateYearEndReadiness: the wizard matches on
+# these to attach remediation links, so codes must never be renamed once
+# shipped. The Swedish message stays the display text.
+type YearEndBlockerCode = Literal[
+  "PERIOD_NOT_FOUND",
+  "PERIOD_NOT_ENDED",
+  "PERIOD_ALREADY_CLOSED",
+  "PERIOD_LOCKED",
+  "CLOSING_ENTRY_EXISTS",
+  "DRAFT_ENTRIES",
+  "UNEXPLAINED_VOUCHER_GAP",
+  "SEQUENCE_COUNTER_BEHIND",
+  "TRIAL_BALANCE_UNBALANCED",
+  "CONTINUITY_MISMATCH",
+  "NEXT_PERIOD_HAS_IB",
+  "KONTANTMETOD_CUTOFF_REQUIRED",
+  "KONTANTMETOD_CUTOFF_CHECK_FAILED",
+  "UNBOOKED_TRANSACTIONS",
+  "UNBOOKED_CHECK_FAILED",
+  "PRIOR_RESULT_NOT_DISPOSED",
+  "PRIOR_RESULT_OVER_DISPOSED",
+]
+
+
+class YearEndBlocker(TypedDict):
+  code: YearEndBlockerCode
+  # Swedish, user-facing: bokslut is a stays-Swedish surface.
+  message: str
+
+
+class YearEndValidation(TypedDict):
+  ready: bool
+  # Blocking errors with stable machine codes.
+  blockers: list[YearEndBlocker]
+  # Blocker messages only; mirrors `blockers`. Kept so existing consumers
+  # of the string list (v1 compliance check, MCP tool) stay unchanged.
+  errors: list[str]
+  warnings: list[str]
+  draftCount: int
+  voucherGaps: list[VoucherGap]
+  unexplainedGaps: list[VoucherGap]
+  sequenceMismatches: list[SequenceMismatch]
+  trialBalanceBalanced: bool
+  # Bank transactions in the period with no verifikat (untriaged +
+  # business-confirmed-but-unbooked). Blocking: lockPeriod refuses to lock
+  # over them, so surfacing the count here stops executeYearEndClosing from
+  # aborting mid-flow at the lock step. Optional: absent on the early
+  # period-not-found return.
+  unbookedTransactionCount: NotRequired[int]
+
+
+class YearEndPreviewResultAccountSummary(TypedDict):
+  account_number: str
+  account_name: str
+  amount: Decimal
+
+
+class YearEndPreview(TypedDict):
+  netResult: Decimal
+  closingAccount: str
+  closingAccountName: str
+  closingLines: list[CreateJournalEntryLineInput]
+  resultAccountSummary: list[YearEndPreviewResultAccountSummary]
+  currencyRevaluation: CurrencyRevaluationPreview | None
+  # True when an aktiebolag is about to close a profit year with no tax
+  # account (89xx except 8999) among the accounts being closed. Advisory
+  # only, never a blocker: zero tax is legitimate with underskottsavdrag.
+  bolagsskattMissing: bool
+  # The second verifikat the close books: the omföring of the result off the
+  # result account in the next period. Null when the form closes straight
+  # into equity (enskild firma), when there is no result to move, and inside
+  # the close itself (which books it instead).
+  resultAppropriation: ResultAppropriationPreview | None
+
+
+# The year-open omföring av föregående års resultat that executeYearEndClosing
+# books in the next period (step 11), estimated before the close by the same
+# rule (planResultAppropriation). Snake_case like the other preview rows: MCP
+# returns it verbatim.
+class ResultAppropriationPreview(TypedDict):
+  # The form's result account the result leaves (aktiebolag 2099, ideell förening 2069).
+  from_account: str
+  # Where it is carried (aktiebolag 2098, ideell förening 2068).
+  to_account: str
+  # Estimated, öre-rounded; 0 when skipped. What the result account will
+  # carry into the next period (its balance now plus this year's result,
+  # balansdagen FX revaluation included) less what a disposition already
+  # booked there moved. Later bookings in the year change it.
+  amount: Decimal
+  # profit: debit from_account, credit to_account; loss: the reverse.
+  direction: Literal["profit", "loss"]
+  # The next period's first day.
+  entry_date: str
+  # Why no omföring will be booked, null when one will: already_disposed =
+  # dispositions booked by hand in the next period moved all of it (PostHog
+  # PH 108); already_booked = a live omföring is already there.
+  skipped_reason: Literal["already_disposed", "already_booked"] | None
+  # Verifikat in the next period that already moved part or all of it.
+  disposed_by: list[str]
+
+
+class YearEndResult(TypedDict):
+  closingEntry: JournalEntry
+  nextPeriod: FiscalPeriod
+  openingBalanceEntry: JournalEntry
+  revaluationEntry: JournalEntry | None
+  # Year-open omföring av föregående års resultat (Dr 2099 / Cr 2098) posted
+  # into the new period so 2099 "Årets resultat" starts the year at zero.
+  # Aktiebolag only; null for enskild firma or when 2099 carried no balance.
+  # The further disposition 2098 → 2091/2898 is the stämma's decision and is
+  # intentionally left to a separate step.
+  resultAppropriationEntry: JournalEntry | None
+  # True when the year-open omföring (2099 → 2098) was attempted but threw.
+  # The close + IB are already valid and immutable, so the failure is
+  # non-fatal to the year-end itself, but it leaves 2099 carrying the prior
+  # result into the new period, which is non-compliant. Surfaced so the UI can
+  # alert the user (and an alertable log line fires server-side); the
+  # retroactive catch-up script (scripts/repair-result-appropriation.ts) then
+  # posts the missing omföring. False on success or when there was nothing to do.
+  resultAppropriationFailed: bool
+  # IB/UB reconciliation per balance sheet account, computed after the
+  # opening balances are posted. Surfaced to the UI's ResultStep so the
+  # user can verify continuity before navigating away. Always within
+  # ORE_TOLERANCE, otherwise executeYearEndClosing would have thrown.
+  continuity: NotRequired[ContinuityCheckResult]
+
+
+# ============================================================
+# Asset Register Types (Anläggningsregister)
+# ============================================================
+type AssetCategory = Literal["immaterial", "building", "land_improvement", "machinery", "equipment", "vehicle", "computer", "other_tangible"]
+
+
+# Read type includes historical per-asset tax-method values retained on
+# disposed rows. New and active assets may only be written as linear.
+type DepreciationMethod = Literal["linear", "declining_balance_30", "declining_balance_20", "restvardesavskrivning_25"]
+
+
+type WritableDepreciationMethod = Literal["linear"]
+
+
+type AssetDisposalType = Literal["sale", "scrap", "business_transfer"]
+
+
+type AssetJamkningDirection = Literal["increase", "decrease", "none", "transferred"]
+
+
+# K3 component (BFNAR 2012:1 ch 17.4: komponentavskrivning). When a
+# substantial asset (typically real estate) has significant components with
+# materially different useful lives, K3 reporting requires each component to
+# be depreciated on its own life rather than treating the asset as a single
+# unit. Components are stored as an array on `Asset.k3_components`; when
+# non-null, the depreciation engine routes through `computeComponentDepreciation`
+# and sums per-component linear depreciation (with the same pro-ration logic
+# as the asset-level linear method).
+#
+# Validation (enforced in `lib/bokslut/assets/k3-components.ts`):
+#   - sum(components.cost) === asset.acquisition_cost (±1 kr tolerance)
+#   - every component: cost > 0, useful_life_months > 0
+#   - salvage_value (if present) ≤ component cost
+#   - non-empty array when set to non-null
+#
+# Salvage_value defaults to 0 when omitted.
+class K3Component(TypedDict):
+  name: str
+  cost: Decimal
+  useful_life_months: int
+  salvage_value: NotRequired[Decimal]
+
+
+class Asset(TypedDict):
+  id: str
+  user_id: str
+  company_id: str
+  name: str
+  category: AssetCategory
+  acquisition_date: str
+  acquisition_cost: Decimal
+  salvage_value: Decimal
+  useful_life_months: int
+  depreciation_method: DepreciationMethod
+  bas_asset_account: str
+  bas_accumulated_account: str
+  bas_expense_account: str
+  # Deprecated legacy field. New tax depreciation is pooled per fiscal
+  # period and ordinary per-asset depreciation is linear.
+  restvarde_target: Decimal | None
+  disposed_at: str | None
+  disposed_proceeds: Decimal | None
+  # How the asset left the register. Null for legacy disposal records.
+  disposal_type: NotRequired[AssetDisposalType | None]
+  # Posted voucher that atomically completed the disposal.
+  disposal_journal_entry_id: NotRequired[str | None]
+  # Output VAT on disposal proceeds (ML 3 kap 3 § / 7 kap 3 §). Defaults to
+  # 0: only nonzero when the sale was momspliktig. The VAT account
+  # (2611/2621/2631) is derived from disposed_vat_treatment.
+  disposed_proceeds_vat: Decimal
+  # VAT treatment applied to disposal proceeds. Null for legacy disposals
+  # without VAT data. Constrained by DB CHECK to the same enum as
+  # VatTreatment.
+  disposed_vat_treatment: VatTreatment | None
+  # Absolute input VAT adjustment under ML (2023:200), chapter 15.
+  jamkning_amount: Decimal
+  # Remaining months in the korrigeringstid at disposal date. Audit
+  # metadata only: the booking sits on the journal entry.
+  jamkning_remaining_months: int | None
+  # Total korrigeringstid in months: 60 (lös egendom) or 120 (fastighet /
+  # markanläggning). Audit metadata.
+  jamkning_total_months: int | None
+  # Original input VAT that was deducted at acquisition. Audit metadata
+  # the user supplies (or the system derives from the supplier invoice).
+  jamkning_original_input_vat: Decimal | None
+  # Current-law adjustment metadata. Old month fields remain for legacy rows.
+  jamkning_direction: NotRequired[AssetJamkningDirection | None]
+  jamkning_remaining_years: NotRequired[int | None]
+  jamkning_total_years: NotRequired[int | None]
+  jamkning_original_deduction_percent: NotRequired[Decimal | None]
+  jamkning_new_deduction_percent: NotRequired[Decimal | None]
+  # K3 component depreciation (BFNAR 2012:1 ch.17.4). When non-null, the
+  # depreciation engine sums per-component linear depreciation instead of
+  # applying `depreciation_method` to the asset as a whole. Null for K2
+  # companies (the API rejects writes for accounting_framework='k2').
+  k3_components: list[K3Component] | None
+  # Ackumulerad avskrivning booked before the asset entered Accounted (a
+  # previous system), stated per `opening_depreciation_date`. Never posted
+  # by Accounted: the amount is already in the imported 12x9 balance. The
+  # engine counts it as depreciation on the books through that date and
+  # plans the rest from there. 0 with a null date for assets bought while
+  # on Accounted. NUMERIC arrives as a string from PostgREST. Optional on
+  # the type so rows read before the column existed stay valid.
+  opening_accumulated_depreciation: NotRequired[Decimal | str | None]
+  opening_depreciation_date: NotRequired[str | None]
+  notes: str | None
+  created_at: str
+  updated_at: str
+
+
+# ============================================================
+# IB/UB Continuity Check Types (Avstämning ingående/utgående balans)
+# ============================================================
+class ContinuityDiscrepancy(TypedDict):
+  account_number: str
+  account_name: str
+  previous_ub_net: Decimal
+  current_ib_net: Decimal
+  difference: Decimal
+
+
+class ContinuityCheckResult(TypedDict):
+  valid: bool
+  period_name: str
+  previous_period_name: str | None
+  discrepancies: list[ContinuityDiscrepancy]
+  checked_accounts: int
+
+
+# ============================================================
+# Currency Revaluation Types (Omvärdering utländsk valuta)
+# ============================================================
+class RevaluationItem(TypedDict):
+  type: Literal["receivable", "payable"]
+  source_id: str
+  reference: str
+  currency: Currency
+  amount_in_currency: Decimal
+  original_rate: Decimal
+  closing_rate: Decimal
+  original_sek: Decimal
+  closing_sek: Decimal
+  difference_sek: Decimal
+
+
+class CurrencyRevaluationPreview(TypedDict):
+  items: list[RevaluationItem]
+  lines: list[CreateJournalEntryLineInput]
+  closingRates: dict[str, Decimal]
+  totalGain: Decimal
+  totalLoss: Decimal
+  netEffect: Decimal
+
+
+class CurrencyRevaluationResult(TypedDict):
+  entry: JournalEntry
+  preview: CurrencyRevaluationPreview
+
+
+# ============================================================
+# Invoice Reminder Types (Betalningspåminnelser)
+# ============================================================
+# Response type from customer action
+type ReminderResponseType = Literal["marked_paid", "disputed"]
+
+
+# Invoice reminder record
+class InvoiceReminder(TypedDict):
+  id: str
+  invoice_id: str
+  user_id: str
+  company_id: str
+  reminder_level: Literal[1, 2, 3]
+  sent_at: str
+  email_to: str
+  response_type: ReminderResponseType | None
+  response_at: str | None
+  action_token: str
+  action_token_used: bool
+  created_at: str
+  # Dröjsmålsränta + lagstadgad påminnelseavgift (Räntelagen §6, Lag 1981:739)
+  interest_amount: Decimal
+  interest_rate: Decimal | None
+  interest_from_date: str | None
+  interest_days: int | None
+  reminder_fee: Decimal
+  fee_journal_entry_id: str | None
+
+
+# ============================================================
+# Transaction Ingestion Types (re-exported for extension use)
+# ============================================================
+# Normalized transaction input for the generic ingestion pipeline
+class RawTransaction(TypedDict):
+  date: str
+  description: str
+  amount: Decimal
+  currency: str
+  external_id: str
+  mcc_code: NotRequired[int | None]
+  merchant_name: NotRequired[str | None]
+  reference: NotRequired[str | None]
+  bank_connection_id: NotRequired[str | None]
+  import_source: NotRequired[str]
+  # Counterparty IBAN from PSD2 (creditor for outflows, debtor for inflows).
+  # Used by the own-account transfer detector: when this matches another
+  # cash_accounts row for the same company, both legs auto-book as a transfer.
+  counterparty_iban: NotRequired[str | None]
+  # Bankgiro / Plusgiro / BBAN fallback when no IBAN is available (typical
+  # for Swedish domestic transfers). Kept distinct from IBAN so matching
+  # doesn't accidentally collide BG numbers with IBAN strings.
+  counterparty_account: NotRequired[str | None]
+  # Payment rail the source already knows structurally (e.g. the Stripe feed's
+  # balance-transaction type). Beats every ingest-side heuristic; leave unset
+  # to let classifyTransactionMethod() derive it from codes/description/MCC.
+  transaction_method: NotRequired[TransactionMethod | None]
+  # ISO 20022 bank transaction code from PSD2, verbatim (e.g. PMNT-CCRD-POSD).
+  bank_transaction_code: NotRequired[str | None]
+  # ASPSP-proprietary transaction code from PSD2, verbatim.
+  proprietary_bank_transaction_code: NotRequired[str | None]
+
+
+# Internal bank-fetch context. Its token is revalidated within each database write.
+class BankIngestRoute(TypedDict):
+  connectionId: str
+  sessionId: str
+  accountUid: str
+  cashAccountId: str
+  ledgerAccount: str
+  currency: str
+  token: str
+
+
+# Options for the transaction ingestion pipeline
+class IngestOptions(TypedDict):
+  # Required by the PSD2 extension; manual and file imports do not provide this.
+  bankRoute: NotRequired[BankIngestRoute]
+  # Skip auto-categorization (mapping engine + journal entry creation).
+  # Reconciliation and invoice matching still run.
+  # Used when SIE-imported entries overlap the sync date range
+  # to prevent double-booking.
+  skipAutoCategorization: NotRequired[bool]
+  # Override the default settlement account (1930) for bank transactions.
+  # Used when importing to a secondary bank account (e.g., 1931).
+  settlementAccount: NotRequired[str]
+  # Only INSERT transactions + dedup. Skip reconciliation, invoice matching,
+  # supplier matching, and auto-categorization. For viewer imports.
+  rawInsertOnly: NotRequired[bool]
+  # The bank_file_imports batch id to stamp on every inserted row
+  # (transactions.bank_file_import_id). Set by the bank-file import paths
+  # so "undo this import" can scope its bulk delete to exactly this batch.
+  # Omitted by every other caller (PSD2 sync, MCP): those rows stay NULL.
+  bankFileImportId: NotRequired[str]
+
+
+class IngestResultFirstError(TypedDict):
+  message: str
+  code: NotRequired[str | None]
+  details: NotRequired[str | None]
+  hint: NotRequired[str | None]
+
+
+# Result of the transaction ingestion pipeline
+class IngestResult(TypedDict):
+  imported: int
+  duplicates: int
+  reconciled: int
+  auto_categorized: int
+  auto_matched_invoices: int
+  errors: int
+  transaction_ids: list[str]
+  # First insert error encountered, surfaced for debugging. Optional.
+  first_error: NotRequired[IngestResultFirstError]
+  # SHADOW-MODE counter: rows that an enforcing same-feed scope-drift dedup rule
+  # WOULD have treated as re-imports (IBAN-drift re-imports the external_id
+  # check misses). These are still imported: the field only measures how often
+  # the rule would fire, so it can be validated on real data before enforcement.
+  shadow_scope_drift_candidates: NotRequired[int]
+  # SHADOW-MODE counter: rows that an enforcing date-drift dedup rule WOULD have
+  # treated as re-imports: a twin with the same öre and an account-compatible,
+  # bridging (or cross-channel count-symmetric) match one day away, which the
+  # exact-date content bridge misses. Still imported; the field only measures
+  # how often the rule would fire, for validation before any enforcement.
+  shadow_date_drift_candidates: NotRequired[int]
+
+
+# ── Webshop orders (Orders page; synced by the woocommerce/shopify/zettle extensions) ──
+type WebshopPlatform = Literal["woocommerce", "shopify", "zettle"]
+
+
+type WebshopOrderRowType = Literal["order", "refund"]
+
+
+# One VAT rate bucket of an order, in the order's currency.
+class WebshopVatBreakdownLine(TypedDict):
+  # Percent as a number (25, 12, 6, 0).
+  rate: Decimal
+  net: Decimal
+  tax: Decimal
+
+
+# One order line, in the order's currency.
+class WebshopOrderLineItem(TypedDict):
+  name: str
+  quantity: Decimal
+  total: Decimal
+  total_tax: Decimal
+  # Percent; null when the rate could not be resolved from tax_lines.
+  vat_rate: Decimal | None
+
+
+# Row shape of public.webshop_orders.
+class WebshopOrder(TypedDict):
+  id: str
+  company_id: str
+  user_id: str
+  platform: WebshopPlatform
+  # Normalized store host(+path); the identity frozen into external_id.
+  store_scope: str
+  store_label: str | None
+  # Soft pointer to the platform's *_connections row (no FK).
+  connection_id: str | None
+  row_type: WebshopOrderRowType
+  parent_order_id: str | None
+  # Frozen feed scheme: woo_{scope}_order_{id} / woo_{scope}_refund_{id}.
+  external_id: str
+  platform_order_id: str
+  order_number: str
+  # Raw platform status (pending/processing/completed/refunded/...).
+  status: str
+  is_paid: bool
+  order_date: str
+  paid_date: str | None
+  currency: str
+  # Gross incl. tax and shipping; negative on refund rows.
+  total: Decimal
+  total_tax: Decimal
+  # Null until the FX rate resolves; booking is blocked while null.
+  total_sek: Decimal | None
+  exchange_rate: Decimal | None
+  vat_breakdown: list[WebshopVatBreakdownLine]
+  line_items: list[WebshopOrderLineItem]
+  customer_name: str | None
+  customer_company: str | None
+  customer_email: str | None
+  # Best effort; must be user-confirmed before use in legal fields.
+  customer_orgnr: str | None
+  # Billing country, ISO 3166-1 alpha-2; drives the export/EU 0%-sale hint.
+  customer_country: str | None
+  payment_method: str | None
+  payment_method_title: str | None
+  gateway_reference: str | None
+  # Order rows: informational sum of refunds seen so far.
+  refunded_total: Decimal
+  journal_entry_id: str | None
+  invoice_id: str | None
+  # Same money event already imported by the legacy transactions feed.
+  legacy_transaction_id: str | None
+  # Financial delta arrived from the store after booking froze this row.
+  remote_changed_after_freeze: bool
+  # User marked the row as booked/handled outside the integration.
+  manually_booked_at: str | None
+  manually_booked_by: str | None
+  # Optional informational reference to the existing verifikat.
+  manually_booked_journal_entry_id: str | None
+  created_at: str
+  updated_at: str
+
+
+class WebshopPaymentMethodPolicyBook(TypedDict):
+  mode: Literal["book"]
+  account: str
+
+
+class WebshopPaymentMethodPolicyInvoice(TypedDict):
+  mode: Literal["invoice"]
+
+
+# Per-payment-method booking policy in webshop_store_settings.
+type WebshopPaymentMethodPolicy = WebshopPaymentMethodPolicyBook | WebshopPaymentMethodPolicyInvoice
+
+
+# Row shape of public.webshop_store_settings.
+class WebshopStoreSettings(TypedDict):
+  id: str
+  company_id: str
+  user_id: str
+  platform: WebshopPlatform
+  store_scope: str
+  payment_method_account_map: dict[str, WebshopPaymentMethodPolicy]
+  created_at: str
+  updated_at: str
+
+
+# ── Invoice extraction (used by invoice-inbox extension and core utils) ──
+type ExtractedDocumentKind = Literal["receipt", "supplier_invoice", "credit_note", "government_letter", "other"]
+
+
+type ExtractedPaymentMethod = Literal["card", "swish", "cash", "invoice", "other"]
+
+
+type ExtractedMerchantCategory = Literal["restaurant", "cafe", "taxi", "parking", "fuel", "grocery", "hotel", "other"]
+
+
+type ExtractedLegibility = Literal["good", "partial", "unreadable"]
+
+
+class InvoiceExtractionResultPayment(TypedDict):
+  method: ExtractedPaymentMethod | None
+  cardLast4: str | None
+
+
+class InvoiceExtractionResultSupplier(TypedDict):
+  name: str | None
+  orgNumber: str | None
+  vatNumber: str | None
+  address: str | None
+  bankgiro: str | None
+  plusgiro: str | None
+  # Payment details for a foreign supplier; read since 2026-09 so a betalfil can carry it.
+  iban: NotRequired[str | None]
+  bic: NotRequired[str | None]
+
+
+class InvoiceExtractionResultInvoice(TypedDict):
+  invoiceNumber: str | None
+  invoiceDate: str | None
+  dueDate: str | None
+  paymentReference: str | None
+  currency: str
+  # Service/coverage window the invoice charges for: drives the
+  # periodisering prefill. Optional: extractions from before the field
+  # existed lack it.
+  servicePeriodStart: NotRequired[str | None]
+  servicePeriodEnd: NotRequired[str | None]
+  # On a credit note: the number of the invoice it credits (ML 17 kap
+  # 22 § requires the reference). Optional: older readings lack it.
+  creditedInvoiceNumber: NotRequired[str | None]
+
+
+class InvoiceExtractionResultTotals(TypedDict):
+  subtotal: Decimal | None
+  vatAmount: Decimal | None
+  total: Decimal | None
+  # Öresavrundning line on Swedish receipts; negative when rounded down.
+  roundingAmount: NotRequired[Decimal | None]
+
+
+class InvoiceExtractionResultPages(TypedDict):
+  total: Decimal
+  analyzed: int
+
+
+class InvoiceExtractionResult(TypedDict):
+  # Classification fields (2026-08): optional because extractions stored
+  # before they existed lack them. They route UI emphasis and clarifying
+  # questions only: never bookings.
+  documentKind: NotRequired[ExtractedDocumentKind | None]
+  merchantCategory: NotRequired[ExtractedMerchantCategory | None]
+  legibility: NotRequired[ExtractedLegibility | None]
+  purchaseTime: NotRequired[str | None]
+  payment: NotRequired[InvoiceExtractionResultPayment | None]
+  supplier: InvoiceExtractionResultSupplier
+  invoice: InvoiceExtractionResultInvoice
+  lineItems: list[ExtractedInvoiceLineItem]
+  totals: InvoiceExtractionResultTotals
+  vatBreakdown: list[VatBreakdownItem]
+  # Amounts visible on non-invoice documents (bankintyg, avtal, contracts)
+  # with no invoice-style total. Matching hint only, never booked. Optional:
+  # extractions from before the field existed lack it.
+  prominentAmounts: NotRequired[list[ProminentAmount]]
+  # 'prominent' = totals.total was promoted from the document's single
+  # prominent amount (promoteSingleProminentAmount), not read off an invoice.
+  # Matching treats such a total as fallback-grade; cleared when a user edits
+  # totals.total.
+  totalSource: NotRequired[Literal["prominent"] | None]
+  confidence: Decimal
+  suggestedTemplateId: NotRequired[str]
+  # Set by the caller (not the model) when a long PDF was sliced before
+  # extraction: fields were read from `analyzed` of `total` pages (the first
+  # pages plus the last, where totals usually sit).
+  pages: NotRequired[InvoiceExtractionResultPages]
+
+
+class ExtractedInvoiceLineItem(TypedDict):
+  description: str
+  quantity: Decimal
+  unitPrice: Decimal | None
+  lineTotal: Decimal
+  vatRate: Decimal | None
+  accountSuggestion: str | None
+  suggestedTemplateId: NotRequired[str]
+
+
+class VatBreakdownItem(TypedDict):
+  rate: Decimal
+  base: Decimal
+  amount: Decimal
+
+
+# One amount printed on a non-invoice document, with the document's own label.
+class ProminentAmount(TypedDict):
+  amount: Decimal
+  label: str | None
+
+
+class KPIReportMonth(TypedDict):
+  label: str
+  income: Decimal
+  expenses: Decimal
+  net: Decimal
+
+
+class KPIReportPeriod(TypedDict):
+  start: str
+  end: str
+
+
+class KPIReportExpenseComposition(TypedDict):
+  class4: Decimal
+  class5: Decimal
+  class6: Decimal
+  class7: Decimal
+
+
+class KPIReportTopExpenseAccount(TypedDict):
+  account_number: str
+  account_name: str
+  total: Decimal
+
+
+class KPIReportTopSupplier(TypedDict):
+  supplier_id: str
+  supplier_name: str
+  total: Decimal
+
+
+# KPI Report
+class KPIReport(TypedDict):
+  netResult: Decimal  # SEK
+  cashPosition: Decimal  # SEK (sum of 19xx account balances)
+  outstandingReceivables: Decimal  # SEK
+  overdueReceivables: Decimal  # SEK
+  vatLiability: Decimal  # SEK, ruta 49 (positive = owe, negative = refund)
+  totalRevenue: Decimal  # SEK
+  totalExpenses: Decimal  # SEK
+  grossMargin: Decimal | None  # percentage, null if no revenue
+  expenseRatio: Decimal | None  # percentage, null if no revenue
+  avgPaymentDays: Decimal | None  # days, null if fewer than 5 paid invoices
+  periodComplete: bool  # whether selected period is closed/complete
+  months: list[KPIReportMonth]
+  period: KPIReportPeriod
+  expenseComposition: KPIReportExpenseComposition
+  # Top expense accounts (BAS classes 4-7) for the period, largest first.
+  topExpenseAccounts: list[KPIReportTopExpenseAccount]
+  topSuppliers: list[KPIReportTopSupplier]
+  # Foreign-currency supplier invoices excluded from `topSuppliers` because
+  # they had neither a SEK total nor an exchange rate. Same contract as
+  # `unconverted_fx_count` on the supplier ledger: excluded rows are counted,
+  # not silently dropped.
+  topSuppliersUnconvertedFxCount: int
+
+
+class KPIPreferences(TypedDict):
+  visibleKpis: list[str]
+  kpiOrder: list[str]
+  accountOverrides: dict[str, list[str]]
+  # The month-by-month table (income, expenses, net) under the panes. A
+  # boolean rather than a KPI_DEFINITIONS id on purpose: every stored row
+  # already carries a complete kpiOrder, which would hide a new id (#2196).
+  showMonthlyTable: bool
+
+
+# ============================================================
+# Salary Module Types (Lönehantering)
+# ============================================================
+type EmploymentType = Literal["employee", "company_owner", "board_member"]
+
+
+type SalaryType = Literal["monthly", "hourly"]
+
+
+type FSkattStatus = Literal["a_skatt", "f_skatt", "fa_skatt", "not_verified"]
+
+
+type VacationRule = Literal["procentregeln", "sammaloneregeln", "none", "semesterersattning"]
+
+
+type SalaryRunStatus = Literal["draft", "review", "approved", "paid", "booked", "corrected"]
+
+
+type SalaryLineItemType = Literal[
+  "monthly_salary",
+  "hourly_salary",
+  "overtime",
+  "overtime_50",
+  "overtime_100",
+  "ob_weekday_evening",
+  "ob_weekend",
+  "ob_night",
+  "ob_holiday",
+  "bonus",
+  "commission",
+  "gross_deduction_pension",
+  "gross_deduction_other",
+  "benefit_car",
+  "benefit_housing",
+  "benefit_meals",
+  "benefit_wellness",
+  "benefit_bike",
+  "benefit_other",
+  "sick_karens",
+  "sick_day2_14",
+  "sick_day15_plus",
+  "vab",
+  "parental_leave",
+  "unpaid_leave",
+  "vacation",
+  "semesterersattning",
+  "traktamente_taxfree",
+  "traktamente_taxable",
+  "mileage_taxfree",
+  "mileage_taxable",
+  "expense_reimbursement",
+  "net_deduction_advance",
+  "net_deduction_union",
+  "net_deduction_benefit_payment",
+  "net_deduction_other",
+  "oresavrundning",
+  "correction",
+  "other",
+]
+
+
+type ShiftPremiumItemType = Literal["overtime_50", "overtime_100", "ob_weekday_evening", "ob_weekend", "ob_night", "ob_holiday"]
+
+
+class ShiftPremiumRule(TypedDict):
+  id: str
+  company_id: str
+  name: str
+  applies_to_all_employees: bool
+  applies_to_employee_ids: list[str]
+  # ISO weekday array: 1 = Monday … 7 = Sunday.
+  day_of_week: list[int]
+  # 'HH:MM' or 'HH:MM:SS' (PostgreSQL TIME).
+  start_time: str
+  # 'HH:MM' or 'HH:MM:SS'. End values <= start mean the window wraps midnight.
+  end_time: str
+  premium_percent: Decimal
+  item_type: ShiftPremiumItemType
+  priority: int
+  is_active: bool
+  created_at: str
+  updated_at: str
+  created_by: str | None
+
+
+class Employee(TypedDict):
+  id: str
+  company_id: str
+  user_id: str
+  first_name: str
+  last_name: str
+  personnummer: str
+  personnummer_last4: str
+  employment_type: EmploymentType
+  employment_start: str
+  employment_end: str | None
+  employment_degree: Decimal
+  salary_type: SalaryType
+  monthly_salary: Decimal | None
+  hourly_rate: Decimal | None
+  tax_table_number: int | None
+  tax_column: int
+  tax_municipality: str | None
+  jamkning_percentage: Decimal | None
+  jamkning_valid_from: str | None
+  jamkning_valid_to: str | None
+  is_sidoinkomst: bool
+  f_skatt_status: FSkattStatus
+  f_skatt_verified_at: str | None
+  clearing_number: str | None
+  bank_account_number: str | None
+  vacation_rule: VacationRule
+  vacation_days_per_year: int
+  vacation_days_saved: int
+  semestertillagg_rate: Decimal
+  # Kollektivavtal semesterlön rate (0.135 = 13.5 %); null = statutory.
+  vacation_pay_rate: Decimal | None
+  # Arbetsschema-lite: weekly schedule driving the hourly/daily divisors
+  # (173/21 at the defaults). employment_degree keeps prorating base salary;
+  # these ONLY drive divisors.
+  hours_per_week: Decimal
+  workdays_per_week: Decimal
+  email: str | None
+  phone: str | None
+  address_line1: str | None
+  postal_code: str | None
+  city: str | None
+  specification_number: int | None
+  vaxa_stod_eligible: bool
+  vaxa_stod_start: str | None
+  vaxa_stod_end: str | None
+  # Dimensions PR8: bag ({sie_dim_no: code}) applied to this employee's P&L
+  # cost lines when a salary run is booked. jsonb DEFAULT '{}'. Optional in
+  # TS for pre-migration fixtures.
+  default_dimensions: NotRequired[dict[str, str]]
+  is_active: bool
+  created_at: str
+  updated_at: str
+
+
+# An employee as returned by the read surfaces (`/api/salary/employees`,
+# `/api/salary/employees/{id}`, `/api/salary/runs/{id}`,
+# `/api/salary/runs/{id}/employees/{employeeId}`) and by the v1 REST write
+# responses.
+#
+# `personnummer` is deliberately ABSENT: the column holds AES-256-GCM
+# ciphertext, and the display form is carried under the separate, read-only
+# `personnummer_masked` key. Returning the mask under the writable key name
+# would let a client that reads an object and writes it back post the mask
+# into the encrypt path, so the two names never collide by construction.
+# Omit<Employee, 'personnummer'> & { personnummer_masked: string }, spelled out.
+class EmployeeMasked(TypedDict):
+  id: str
+  company_id: str
+  user_id: str
+  first_name: str
+  last_name: str
+  personnummer_last4: str
+  employment_type: EmploymentType
+  employment_start: str
+  employment_end: str | None
+  employment_degree: Decimal
+  salary_type: SalaryType
+  monthly_salary: Decimal | None
+  hourly_rate: Decimal | None
+  tax_table_number: int | None
+  tax_column: int
+  tax_municipality: str | None
+  jamkning_percentage: Decimal | None
+  jamkning_valid_from: str | None
+  jamkning_valid_to: str | None
+  is_sidoinkomst: bool
+  f_skatt_status: FSkattStatus
+  f_skatt_verified_at: str | None
+  clearing_number: str | None
+  bank_account_number: str | None
+  vacation_rule: VacationRule
+  vacation_days_per_year: int
+  vacation_days_saved: int
+  semestertillagg_rate: Decimal
+  # Kollektivavtal semesterlön rate (0.135 = 13.5 %); null = statutory.
+  vacation_pay_rate: Decimal | None
+  # Arbetsschema-lite: weekly schedule driving the hourly/daily divisors
+  # (173/21 at the defaults). employment_degree keeps prorating base salary;
+  # these ONLY drive divisors.
+  hours_per_week: Decimal
+  workdays_per_week: Decimal
+  email: str | None
+  phone: str | None
+  address_line1: str | None
+  postal_code: str | None
+  city: str | None
+  specification_number: int | None
+  vaxa_stod_eligible: bool
+  vaxa_stod_start: str | None
+  vaxa_stod_end: str | None
+  # Dimensions PR8: bag ({sie_dim_no: code}) applied to this employee's P&L
+  # cost lines when a salary run is booked. jsonb DEFAULT '{}'. Optional in
+  # TS for pre-migration fixtures.
+  default_dimensions: NotRequired[dict[str, str]]
+  is_active: bool
+  created_at: str
+  updated_at: str
+  personnummer_masked: str
+
+
+class SalaryRun(TypedDict):
+  id: str
+  company_id: str
+  user_id: str
+  period_year: int
+  period_month: int
+  payment_date: str
+  # Avvikelseperiod snapshotted at creation; null on both = the pay month.
+  deviation_period_start: str | None
+  deviation_period_end: str | None
+  status: SalaryRunStatus
+  voucher_series: str
+  total_gross: Decimal
+  total_tax: Decimal
+  total_net: Decimal
+  total_avgifter: Decimal
+  total_vacation_accrual: Decimal
+  total_employer_cost: Decimal
+  salary_entry_id: str | None
+  avgifter_entry_id: str | None
+  vacation_entry_id: str | None
+  agi_generated_at: str | None
+  agi_submitted_at: str | None
+  payment_file_format: Literal["bg_lb", "pain001"] | None
+  payment_file_generated_at: str | None
+  calculation_params: dict[str, Any] | None
+  approved_by: str | None
+  approved_at: str | None
+  paid_at: str | None
+  booked_at: str | None
+  booked_by: str | None
+  notes: str | None
+  is_correction: bool
+  corrects_run_id: str | None
+  # Payslip sections the employee copy was issued with (migration
+  # 20260930200000). All null until the payslips first go to employees;
+  # written once (lib/salary/payslips/section-snapshot).
+  payslip_sections_issued_at: str | None
+  payslip_show_employer_cost: bool | None
+  payslip_show_breakdown: bool | None
+  created_at: str
+  updated_at: str
+  # Relations
+  employees: NotRequired[list[SalaryRunEmployee]]
+
+
+class SalaryRunEmployee(TypedDict):
+  id: str
+  salary_run_id: str
+  employee_id: str
+  company_id: str
+  employment_degree: Decimal
+  monthly_salary: Decimal
+  salary_type: str
+  hours_worked: Decimal | None
+  gross_salary: Decimal
+  gross_deductions: Decimal
+  benefit_values: Decimal
+  taxable_income: Decimal
+  tax_withheld: Decimal
+  tax_withheld_override: Decimal | None
+  net_deductions: Decimal
+  net_salary: Decimal
+  avgifter_rate: Decimal
+  avgifter_amount: Decimal
+  avgifter_amount_override: Decimal | None
+  avgifter_basis: Decimal
+  avgifter_basis_override: Decimal | None
+  override_reason: str | None
+  vacation_accrual: Decimal
+  vacation_accrual_avgifter: Decimal
+  tax_table_number: int | None
+  tax_column: int | None
+  tax_table_year: int | None
+  sick_days: Decimal
+  vab_days: Decimal
+  parental_days: Decimal
+  vacation_days_taken: Decimal
+  calculation_breakdown: dict[str, Any] | None
+  ytd_gross: Decimal
+  ytd_tax: Decimal
+  # null = unknown: the cutover opening balance had no historical net
+  # (migration 20260919130000); the payslip prints "Underlag saknas".
+  ytd_net: Decimal | None
+  created_at: str
+  updated_at: str
+  # Relations
+  employee: NotRequired[Employee]
+  line_items: NotRequired[list[SalaryLineItem]]
+
+
+class SalaryLineItem(TypedDict):
+  id: str
+  salary_run_employee_id: str
+  company_id: str
+  item_type: SalaryLineItemType
+  description: str
+  quantity: Decimal | None
+  unit_price: Decimal | None
+  amount: Decimal
+  is_taxable: bool
+  is_avgift_basis: bool
+  is_vacation_basis: bool
+  is_gross_deduction: bool
+  is_net_deduction: bool
+  account_number: str | None
+  sort_order: int
+  # The registered utlägg an expense_reimbursement line repays (#2331).
+  source_expense_claim_id: NotRequired[str | None]
+  # Engångsskatt percentage (migration 20260919120200); null = taxed by the monthly table.
+  one_off_tax_percent: NotRequired[Decimal | None]
+  # Engine provenance (migration 20260919120000): 'vacation_compensation' on the
+  # semesterersättning row run-calculation derives; null on manual rows.
+  calculation_source: NotRequired[Literal["vacation_compensation"] | None]
+  # Which vacation pool a vacation line draws from (migration 20260919130100);
+  # null = paid. Only on item_type 'vacation'.
+  vacation_category: NotRequired[Literal["paid", "extra_paid", "saved", "unpaid", "advance"] | None]
+  # Origin year (YYYY) of the sparade dagar a 'saved' line consumes; null = oldest first.
+  vacation_saved_year: NotRequired[str | None]
+  created_at: str
+  updated_at: str
+
+
+# A `pending_operations` row a chat conversation staged and nobody has answered
+# yet, as returned by GET /api/agent/conversations/[id] and by the /chat/[id]
+# server page.
+#
+# Approval cards ride on streamed events that are never persisted, so this is
+# what lets a resumed thread show its still-open proposal instead of silently
+# dropping it. `operation_type` is the bare action name as stored
+# ('categorize_transaction'), not the prefixed MCP tool name.
+class StoredStagedOperation(TypedDict):
+  id: str
+  operation_type: str
+  title: NotRequired[str | None]
+  risk_level: NotRequired[str | None]
+  preview_data: NotRequired[Any]
+  params: NotRequired[dict[str, Any] | None]
+
+
+# ============================================================
+# Körjournal (mileage trips)
+# ============================================================
+type MileageVehicleType = Literal["own_car", "company_car_fossil", "company_car_electric"]
+
+
+type MileageTripStatus = Literal["draft", "booked"]
+
+
+# A `mileage_trips` row: one business trip in the körjournal.
+class MileageTrip(TypedDict):
+  id: str
+  company_id: str
+  user_id: str
+  employee_id: str | None
+  trip_date: str
+  vehicle_type: MileageVehicleType
+  vehicle_registration: str | None
+  odometer_start: int | None
+  odometer_end: int | None
+  distance_km: Decimal
+  from_location: str
+  to_location: str
+  purpose: str
+  visited: str | None
+  is_round_trip: bool
+  status: MileageTripStatus
+  journal_entry_id: str | None
+  salary_run_id: str | None
+  notes: str | None
+  created_via: Literal["manual", "mcp", "import"]
+  created_at: str
+  updated_at: str
+
+
+class CreateMileageTripInput(TypedDict):
+  trip_date: str
+  vehicle_type: NotRequired[MileageVehicleType]
+  vehicle_registration: NotRequired[str | None]
+  odometer_start: NotRequired[int | None]
+  odometer_end: NotRequired[int | None]
+  distance_km: Decimal
+  from_location: str
+  to_location: str
+  purpose: str
+  visited: NotRequired[str | None]
+  is_round_trip: NotRequired[bool]
+  employee_id: NotRequired[str | None]
+  notes: NotRequired[str | None]
+  created_via: NotRequired[Literal["manual", "mcp", "import"]]
+
+
+# Per-vehicle-type aggregation of draft trips for a period.
+class MileagePeriodSummary(TypedDict):
+  vehicle_type: MileageVehicleType
+  trip_count: int
+  total_km: Decimal
+  total_mil: Decimal
+  rate_per_mil: Decimal
+  amount: Decimal
