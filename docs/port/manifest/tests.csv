@@ -441,8 +441,8 @@ src/app/api/settings/oauth-clients/[id]/__tests__/route.test.ts,test,mcp,4,86,to
 src/app/api/settings/oauth-clients/__tests__/route.test.ts,test,mcp,3,85,todo,
 src/app/api/settings/peppol/__tests__/route.test.ts,test,tenancy,16,338,done,services/api/src/api/tests/tenancy/test_peppol_routes.py; cases 16/16 (14 needs_stub on invoicing's Peppol services (incl. the 6-row it.each); maxDuration became a no-platform-timeout note)
 src/app/api/settings/peppol/access/__tests__/route.test.ts,test,tenancy,9,181,done,services/api/src/api/tests/tenancy/test_peppol_routes.py; cases 9/9 (8 needs_stub on invoicing's peppol access service/schema)
-src/app/api/settings/rot-rut-signal/__tests__/route.test.ts,test,tenancy,4,85,todo,
-src/app/api/settings/vacation-year-basis/__tests__/route.test.ts,test,tenancy,4,61,todo,
+src/app/api/settings/rot-rut-signal/__tests__/route.test.ts,test,tenancy,4,85,done,services/api/src/api/tests/tenancy/test_settings_core_routes.py; cases 4/4
+src/app/api/settings/vacation-year-basis/__tests__/route.test.ts,test,tenancy,4,61,done,services/api/src/api/tests/tenancy/test_settings_core_routes.py; cases 4/4
 src/app/api/skatteverket/tax-payments/[period]/mark-paid/__tests__/route.test.ts,test,skatteverket,5,99,todo,
 src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.test.ts,test,skatteverket,8,221,todo,
 src/app/api/skills/__tests__/routes.test.ts,test,agent,36,264,todo,
@@ -473,11 +473,11 @@ src/app/api/support/contact/__tests__/route.test.ts,test,workspace,15,238,todo,
 src/app/api/tax-assessment-notices/__tests__/route.test.ts,test,tax,7,164,todo,
 src/app/api/tax-deadlines/cron/__tests__/route.test.ts,test,tax,3,96,todo,
 src/app/api/tax-deadlines/generate/__tests__/route.test.ts,test,tax,5,106,todo,
-src/app/api/team/accept/__tests__/route.test.ts,test,tenancy,14,311,todo,
-src/app/api/team/invite/[id]/__tests__/route.test.ts,test,tenancy,13,246,todo,
-src/app/api/team/invite/__tests__/route.test.ts,test,tenancy,13,327,todo,
-src/app/api/team/members/[id]/__tests__/route.test.ts,test,tenancy,18,241,todo,
-src/app/api/team/members/__tests__/route.test.ts,test,tenancy,8,220,todo,
+src/app/api/team/accept/__tests__/route.test.ts,test,tenancy,14,311,done,services/api/src/api/tests/tenancy/test_team_routes.py; cases 14/14
+src/app/api/team/invite/[id]/__tests__/route.test.ts,test,tenancy,13,246,done,services/api/src/api/tests/tenancy/test_team_routes.py; cases 13/13 (plus a non-uuid id case)
+src/app/api/team/invite/__tests__/route.test.ts,test,tenancy,13,327,done,services/api/src/api/tests/tenancy/test_team_routes.py; cases 13/13
+src/app/api/team/members/[id]/__tests__/route.test.ts,test,tenancy,18,241,done,services/api/src/api/tests/tenancy/test_team_routes.py; cases 18/18
+src/app/api/team/members/__tests__/route.test.ts,test,tenancy,8,220,done,services/api/src/api/tests/tenancy/test_team_routes.py; cases 8/8
 src/app/api/transactions/[id]/__tests__/route.test.ts,test,banking,20,375,todo,
 src/app/api/transactions/[id]/attach-document/__tests__/route.test.ts,test,banking,24,420,todo,
 src/app/api/transactions/[id]/book/__tests__/route.test.ts,test,banking,31,930,todo,
@@ -616,7 +616,7 @@ src/app/api/v1/companies/[companyId]/webhooks/__tests__/verification-routes.test
 src/app/api/v1/companies/__tests__/create.test.ts,test,public_api,9,221,todo,
 src/app/api/v1/companies/__tests__/route.test.ts,test,public_api,9,257,todo,
 src/app/api/v1/operations/[id]/__tests__/route.test.ts,test,agent,8,193,todo,
-src/app/api/v1/portfolio/overview/__tests__/route.test.ts,test,tenancy,12,324,todo,
+src/app/api/v1/portfolio/overview/__tests__/route.test.ts,test,tenancy,12,324,done,services/api/src/api/tests/tenancy/test_portfolio_overview.py; cases 12/12 (3 needs_stub on api.public_v1.service.with_api_v1: the 401/401/403 auth cases; it.each counted once)
 src/app/api/v1/webhook-deliveries/[id]/retry/__tests__/route.test.ts,test,events,14,443,todo,
 src/app/api/vat/validate/__tests__/route.test.ts,test,vat,10,228,todo,
 src/app/api/webhooks/dispatch/cron/__tests__/route.test.ts,test,events,4,133,todo,
@@ -1475,17 +1475,17 @@ src/lib/bookkeeping/accruals/__tests__/dissolution-dimension-exemption.test.ts,t
 src/lib/bookkeeping/accruals/__tests__/from-invoices.test.ts,test,bookkeeping,4,182,todo,
 src/lib/bookkeeping/accruals/__tests__/service.test.ts,test,bookkeeping,26,660,todo,
 src/lib/bookkeeping/handlers/__tests__/supplier-invoice-handler.test.ts,test,bookkeeping,5,199,todo,
-src/lib/branding/__tests__/brand-style.test.ts,test,tenancy,13,147,todo,
-src/lib/branding/__tests__/fonts.test.ts,test,tenancy,4,33,todo,
-src/lib/branding/__tests__/public-brand.test.ts,test,tenancy,4,86,todo,
-src/lib/branding/__tests__/resolve.test.ts,test,tenancy,21,237,todo,
-src/lib/branding/__tests__/service.test.ts,test,tenancy,13,148,todo,
+src/lib/branding/__tests__/brand-style.test.ts,test,tenancy,13,147,done,services/api/src/api/tests/tenancy/test_branding.py; cases 13/13 (getContrastRatio via a test copy while invoicing's stub stands)
+src/lib/branding/__tests__/fonts.test.ts,test,tenancy,4,33,done,services/api/src/api/tests/tenancy/test_branding.py; cases 4/4
+src/lib/branding/__tests__/public-brand.test.ts,test,tenancy,4,86,done,services/api/src/api/tests/tenancy/test_branding.py; cases 4/4
+src/lib/branding/__tests__/resolve.test.ts,test,tenancy,21,237,done,services/api/src/api/tests/tenancy/test_branding.py; cases 21/21 (real brands rows; query counting through a session wrapper)
+src/lib/branding/__tests__/service.test.ts,test,tenancy,13,148,done,"services/api/src/api/tests/tenancy/test_branding.py; cases 13/13 (defaults are Fortknox's, so the default-value expectations are rebranded)"
 src/lib/browser/__tests__/action-failure.test.ts,test,web_shell,7,95,todo,
 src/lib/browser/__tests__/copy-to-clipboard.test.ts,test,web_shell,6,62,todo,
 src/lib/browser/__tests__/deferred-tab.test.ts,test,web_shell,7,96,todo,
 src/lib/browser/__tests__/download-file.test.ts,test,web_shell,10,243,todo,
 src/lib/browser/__tests__/post-action.test.ts,test,web_shell,9,157,todo,
-src/lib/byra/__tests__/kpi-aggregate.test.ts,test,tenancy,20,185,todo,
+src/lib/byra/__tests__/kpi-aggregate.test.ts,test,tenancy,20,185,done,services/api/src/api/tests/tenancy/test_byra_aggregates.py; cases 20/20
 src/lib/calendar/__tests__/ics-generator.test.ts,test,tax,2,70,todo,
 src/lib/calendar/__tests__/utils.test.ts,test,tax,5,57,todo,
 src/lib/cash-accounts/__tests__/configuration.test.ts,test,banking,11,102,todo,
@@ -1496,7 +1496,7 @@ src/lib/cash-accounts/__tests__/ledger-slots.test.ts,test,banking,7,49,todo,
 src/lib/cash-accounts/__tests__/orphaned-ledgers.test.ts,test,banking,59,946,todo,
 src/lib/cash-accounts/__tests__/primary.test.ts,test,banking,6,72,todo,
 src/lib/cash-accounts/__tests__/service.test.ts,test,banking,69,1039,todo,
-src/lib/clients/__tests__/aggregate.test.ts,test,tenancy,15,215,todo,
+src/lib/clients/__tests__/aggregate.test.ts,test,tenancy,15,215,done,services/api/src/api/tests/tenancy/test_byra_aggregates.py; cases 15/15 (daysUntilDeadline faked while tax's stub stands)
 src/lib/company/__tests__/actions.test.ts,test,tenancy,21,650,todo,
 src/lib/company/__tests__/company-picker.test.ts,test,tenancy,14,165,todo,
 src/lib/company/__tests__/compute-fiscal-period.test.ts,test,tenancy,12,137,todo,

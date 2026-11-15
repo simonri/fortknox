@@ -198,6 +198,62 @@ export type ListAuditTrailResponses = {
   200: unknown;
 };
 
+export type RotRutSignalData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/rot-rut-signal";
+};
+
+export type RotRutSignalResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetSettingsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings";
+};
+
+export type GetSettingsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateSettingsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings";
+};
+
+export type UpdateSettingsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type VacationYearBasisData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/vacation-year-basis";
+};
+
+export type VacationYearBasisResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListMembersData = {
   body?: never;
   path?: never;
@@ -997,6 +1053,178 @@ export type AddSignupAccessData = {
 };
 
 export type AddSignupAccessResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetInviteInfoData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/team/accept";
+};
+
+export type GetInviteInfoResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type AcceptInviteData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/team/accept";
+};
+
+export type AcceptInviteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type InviteToTeamData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/team/invite";
+};
+
+export type InviteToTeamResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RevokeTeamInviteData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/team/invite/{id}";
+};
+
+export type RevokeTeamInviteErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RevokeTeamInviteError =
+  RevokeTeamInviteErrors[keyof RevokeTeamInviteErrors];
+
+export type RevokeTeamInviteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ResendTeamInviteData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/team/invite/{id}";
+};
+
+export type ResendTeamInviteErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ResendTeamInviteError =
+  ResendTeamInviteErrors[keyof ResendTeamInviteErrors];
+
+export type ResendTeamInviteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListTeamMembersData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/team/members";
+};
+
+export type ListTeamMembersResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RemoveTeamMemberData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/team/members/{id}";
+};
+
+export type RemoveTeamMemberErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RemoveTeamMemberError =
+  RemoveTeamMemberErrors[keyof RemoveTeamMemberErrors];
+
+export type RemoveTeamMemberResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateTeamMemberRoleData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/team/members/{id}";
+};
+
+export type UpdateTeamMemberRoleErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateTeamMemberRoleError =
+  UpdateTeamMemberRoleErrors[keyof UpdateTeamMemberRoleErrors];
+
+export type UpdateTeamMemberRoleResponses = {
   /**
    * Successful Response
    */

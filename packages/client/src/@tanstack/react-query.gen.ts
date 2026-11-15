@@ -8,6 +8,7 @@ import {
 
 import { client } from "../client.gen.js";
 import {
+  acceptInvite,
   addSignupAccess,
   checkOrgNumber,
   clientsLanding,
@@ -23,15 +24,18 @@ import {
   exportBookingTemplates,
   getByraBrand,
   getCurrentCompany,
+  getInviteInfo,
   getMcpConnector,
   getMe,
   getPeppol,
+  getSettings,
   getSignupAccess,
   health,
   healthz,
   hideBookingTemplate,
   importBookingTemplates,
   inviteMember,
+  inviteToTeam,
   kuSignal,
   listAuditTrail,
   listBookingTemplates,
@@ -39,6 +43,7 @@ import {
   listCompanies,
   listCounterpartyTemplates,
   listMembers,
+  listTeamMembers,
   migrationResetArchive,
   migrationResetExecute,
   migrationResetPreview,
@@ -49,21 +54,29 @@ import {
   registerPeppol,
   removeMember,
   removeSignupAccess,
+  removeTeamMember,
   renameCounterpartyTemplate,
   requestPeppolAccess,
   resendInvite,
+  resendTeamInvite,
   revokeInvite,
+  revokeTeamInvite,
+  rotRutSignal,
   searchCompanies,
   touchBookingTemplate,
   unhideBookingTemplate,
   updateBookingTemplate,
   updateMe,
+  updateSettings,
+  updateTeamMemberRole,
   uploadByraLogo,
   uploadInvoiceFont,
   uploadLogo,
+  vacationYearBasis,
   version,
 } from "../sdk.gen.js";
 import type {
+  AcceptInviteData,
   AddSignupAccessData,
   CheckOrgNumberData,
   ClientsLandingData,
@@ -80,11 +93,13 @@ import type {
   ExportBookingTemplatesData,
   GetByraBrandData,
   GetCurrentCompanyData,
+  GetInviteInfoData,
   GetMcpConnectorData,
   GetMcpConnectorResponse,
   GetMeData,
   GetMeResponse,
   GetPeppolData,
+  GetSettingsData,
   GetSignupAccessData,
   HealthData,
   HealthzData,
@@ -92,6 +107,7 @@ import type {
   HideBookingTemplateError,
   ImportBookingTemplatesData,
   InviteMemberData,
+  InviteToTeamData,
   KuSignalData,
   ListAuditTrailData,
   ListBookingTemplatesData,
@@ -99,6 +115,7 @@ import type {
   ListCompaniesData,
   ListCounterpartyTemplatesData,
   ListMembersData,
+  ListTeamMembersData,
   MigrationResetArchiveData,
   MigrationResetArchiveError,
   MigrationResetExecuteData,
@@ -112,12 +129,19 @@ import type {
   RemoveMemberData,
   RemoveMemberError,
   RemoveSignupAccessData,
+  RemoveTeamMemberData,
+  RemoveTeamMemberError,
   RenameCounterpartyTemplateData,
   RequestPeppolAccessData,
   ResendInviteData,
   ResendInviteError,
+  ResendTeamInviteData,
+  ResendTeamInviteError,
   RevokeInviteData,
   RevokeInviteError,
+  RevokeTeamInviteData,
+  RevokeTeamInviteError,
+  RotRutSignalData,
   SearchCompaniesData,
   TouchBookingTemplateData,
   TouchBookingTemplateError,
@@ -128,9 +152,13 @@ import type {
   UpdateMeData,
   UpdateMeError,
   UpdateMeResponse,
+  UpdateSettingsData,
+  UpdateTeamMemberRoleData,
+  UpdateTeamMemberRoleError,
   UploadByraLogoData,
   UploadInvoiceFontData,
   UploadLogoData,
+  VacationYearBasisData,
   VersionData,
 } from "../types.gen.js";
 
@@ -364,6 +392,107 @@ export const listAuditTrailOptions = (options?: Options<ListAuditTrailData>) =>
       return data;
     },
     queryKey: listAuditTrailQueryKey(options),
+  });
+
+export const rotRutSignalQueryKey = (options?: Options<RotRutSignalData>) =>
+  createQueryKey("rotRutSignal", options);
+
+/**
+ * Whether invoices carry ROT/RUT deductions
+ */
+export const rotRutSignalOptions = (options?: Options<RotRutSignalData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof rotRutSignalQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await rotRutSignal({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: rotRutSignalQueryKey(options),
+  });
+
+export const getSettingsQueryKey = (options?: Options<GetSettingsData>) =>
+  createQueryKey("getSettings", options);
+
+/**
+ * The company settings
+ */
+export const getSettingsOptions = (options?: Options<GetSettingsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getSettingsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSettings({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSettingsQueryKey(options),
+  });
+
+/**
+ * Save the company settings
+ */
+export const updateSettingsMutation = (
+  options?: Partial<Options<UpdateSettingsData>>,
+): UseMutationOptions<unknown, DefaultError, Options<UpdateSettingsData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<UpdateSettingsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateSettings({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const vacationYearBasisQueryKey = (
+  options?: Options<VacationYearBasisData>,
+) => createQueryKey("vacationYearBasis", options);
+
+/**
+ * Whether the vacation-year basis may change
+ */
+export const vacationYearBasisOptions = (
+  options?: Options<VacationYearBasisData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof vacationYearBasisQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await vacationYearBasis({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: vacationYearBasisQueryKey(options),
   });
 
 export const listMembersQueryKey = (options?: Options<ListMembersData>) =>
@@ -1552,6 +1681,213 @@ export const addSignupAccessMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await addSignupAccess({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getInviteInfoQueryKey = (options?: Options<GetInviteInfoData>) =>
+  createQueryKey("getInviteInfo", options);
+
+/**
+ * Invite info for an invite token (public)
+ */
+export const getInviteInfoOptions = (options?: Options<GetInviteInfoData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getInviteInfoQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getInviteInfo({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getInviteInfoQueryKey(options),
+  });
+
+/**
+ * Accept a company or byrå-team invitation
+ */
+export const acceptInviteMutation = (
+  options?: Partial<Options<AcceptInviteData>>,
+): UseMutationOptions<unknown, DefaultError, Options<AcceptInviteData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<AcceptInviteData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await acceptInvite({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Invite a consultant to a byrå team
+ */
+export const inviteToTeamMutation = (
+  options?: Partial<Options<InviteToTeamData>>,
+): UseMutationOptions<unknown, DefaultError, Options<InviteToTeamData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<InviteToTeamData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await inviteToTeam({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Revoke a pending byrå-team invitation
+ */
+export const revokeTeamInviteMutation = (
+  options?: Partial<Options<RevokeTeamInviteData>>,
+): UseMutationOptions<
+  unknown,
+  RevokeTeamInviteError,
+  Options<RevokeTeamInviteData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RevokeTeamInviteError,
+    Options<RevokeTeamInviteData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await revokeTeamInvite({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Re-send a pending byrå-team invitation
+ */
+export const resendTeamInviteMutation = (
+  options?: Partial<Options<ResendTeamInviteData>>,
+): UseMutationOptions<
+  unknown,
+  ResendTeamInviteError,
+  Options<ResendTeamInviteData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ResendTeamInviteError,
+    Options<ResendTeamInviteData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await resendTeamInvite({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listTeamMembersQueryKey = (
+  options?: Options<ListTeamMembersData>,
+) => createQueryKey("listTeamMembers", options);
+
+/**
+ * The roster of one of the caller's teams
+ */
+export const listTeamMembersOptions = (
+  options?: Options<ListTeamMembersData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listTeamMembersQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listTeamMembers({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listTeamMembersQueryKey(options),
+  });
+
+/**
+ * Remove a member from a byrå team
+ */
+export const removeTeamMemberMutation = (
+  options?: Partial<Options<RemoveTeamMemberData>>,
+): UseMutationOptions<
+  unknown,
+  RemoveTeamMemberError,
+  Options<RemoveTeamMemberData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RemoveTeamMemberError,
+    Options<RemoveTeamMemberData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await removeTeamMember({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Change a byrå team member's role
+ */
+export const updateTeamMemberRoleMutation = (
+  options?: Partial<Options<UpdateTeamMemberRoleData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateTeamMemberRoleError,
+  Options<UpdateTeamMemberRoleData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateTeamMemberRoleError,
+    Options<UpdateTeamMemberRoleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateTeamMemberRole({
         ...options,
         ...fnOptions,
         throwOnError: true,

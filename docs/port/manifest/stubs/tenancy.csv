@@ -31,3 +31,21 @@ api.mail.service.check_email_exists,channels,tenancy.api.01,"function:check_emai
 api.accounts.service.seed_chart_of_accounts,ledger,tenancy.api.01,"function:seed_chart_of_accounts (db_objects python_service, called by correct_company_entity_type)"
 api.deadlines.service.days_until_deadline,tax,tenancy.api.01,src/lib/deadlines/status-engine.ts:daysUntilDeadline
 api.deadlines.service.ACTION_NEEDED_THRESHOLD_DAYS,tax,tenancy.api.01,"src/lib/deadlines/status-engine.ts:ACTION_NEEDED_THRESHOLD_DAYS (value stub, pinned by tests/tenancy/test_owner_value_stubs.py)"
+api.invoices.service.get_contrast_ratio,invoicing,tenancy.api.02,src/lib/invoices/contrast-check.ts:getContrastRatio
+api.reports.service.fetch_kpi_aggregates,reports,tenancy.api.02,src/lib/reports/kpi-aggregates.ts:fetchKpiAggregates
+api.reports.service.build_opening_balances,reports,tenancy.api.02,src/lib/reports/kpi-aggregates.ts:buildOpeningBalances
+api.reports.service.build_trial_balance_rows,reports,tenancy.api.02,src/lib/reports/kpi-aggregates.ts:buildTrialBalanceRows
+api.reports.service.calculate_cash_position,reports,tenancy.api.02,src/lib/reports/kpi.ts:calculateCashPosition
+api.reports.service.calculate_vat_liability,reports,tenancy.api.02,src/lib/reports/kpi.ts:calculateVatLiability
+api.migration_providers.service.compute_prior_opening_balances,import_export,tenancy.api.02,"function:compute_prior_opening_balances (RPC, db_objects python_service)"
+api.deadlines.service.has_tax_relevant_fields,tax,tenancy.api.02,src/lib/tax/deadline-generator.ts:hasTaxRelevantFields
+api.deadlines.service.should_regenerate_tax_deadlines,tax,tenancy.api.02,src/lib/tax/deadline-generator.ts:shouldRegenerateTaxDeadlines
+api.deadlines.service.to_deadline_settings,tax,tenancy.api.02,src/lib/tax/deadline-generator.ts:toDeadlineSettings
+api.deadlines.service.regenerate_tax_deadlines_for_user,tax,tenancy.api.02,src/lib/tax/deadline-generator.ts:regenerateTaxDeadlinesForUser
+api.cash_accounts.service.propagate_legacy_payee_write,banking,tenancy.api.02,src/lib/cash-accounts/invoice-payee.ts:propagateLegacyPayeeWrite
+api.dimensions.service.import_existing_dimension_codes,ledger,tenancy.api.02,src/lib/dimensions/import-existing.ts:importExistingDimensionCodes
+api.agent.service.require_company_admin,agent,tenancy.api.02,src/lib/operations/access.ts:requireCompanyAdmin
+api.auth.service.hash_invite_token,auth,tenancy.api.02,src/lib/auth/invite-tokens.ts:hashInviteToken
+api.public_v1.service.with_api_v1,public_api,tenancy.api.02,src/lib/api/v1/with-api-v1.ts:withApiV1 (mounts api.teams.portfolio.handle_portfolio_overview as GET /api/v1/portfolio/overview)
+api.public_v1.service.v1_validation_error,public_api,tenancy.api.02,src/lib/api/v1/errors.ts:v1ValidationError
+api.public_v1.service.ok,public_api,tenancy.api.02,src/lib/api/v1/response.ts:ok

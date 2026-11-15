@@ -499,9 +499,9 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/settings/oauth-clients,GET POST,src/app/api/settings/oauth-clients/route.ts,mcp,,route_context,,90,todo,
 /api/settings/peppol/access,POST,src/app/api/settings/peppol/access/route.ts,tenancy,,route_context,yes,39,done,services/api/src/api/companies/peppol_endpoints.py; the Peppol services are invoicing stubs (POST /settings/peppol/access)
 /api/settings/peppol,DELETE GET POST,src/app/api/settings/peppol/route.ts,tenancy,,route_context,yes,149,done,services/api/src/api/companies/peppol_endpoints.py; the Peppol services are invoicing stubs (GET/POST/DELETE /settings/peppol)
-/api/settings/rot-rut-signal,GET,src/app/api/settings/rot-rut-signal/route.ts,tenancy,,route_context,,31,todo,
-/api/settings,GET PUT,src/app/api/settings/route.ts,tenancy,,route_context,,87,todo,
-/api/settings/vacation-year-basis,GET,src/app/api/settings/vacation-year-basis/route.ts,tenancy,,route_context,,20,todo,
+/api/settings/rot-rut-signal,GET,src/app/api/settings/rot-rut-signal/route.ts,tenancy,,route_context,,31,done,services/api/src/api/companies/company_settings_endpoints.py (GET /settings/rot-rut-signal)
+/api/settings,GET PUT,src/app/api/settings/route.ts,tenancy,,route_context,,87,done,"services/api/src/api/companies/company_settings_endpoints.py (GET/PUT /settings) over services/api/src/api/companies/settings_service.py; a save reaches tax's deadline-generator stubs (and banking/ledger/agent stubs for payment fields, dimensions, member doors)"
+/api/settings/vacation-year-basis,GET,src/app/api/settings/vacation-year-basis/route.ts,tenancy,,route_context,,20,done,services/api/src/api/companies/company_settings_endpoints.py (GET /settings/vacation-year-basis)
 /api/skatteverket/tax-payments/[period]/mark-paid,POST,src/app/api/skatteverket/tax-payments/[period]/mark-paid/route.ts,skatteverket,,route_context,yes,57,todo,
 /api/skatteverket/tax-payments/[period]/payment-file,GET,src/app/api/skatteverket/tax-payments/[period]/payment-file/route.ts,skatteverket,,route_context,yes,259,todo,
 /api/skatteverket/tax-payments/[period],GET,src/app/api/skatteverket/tax-payments/[period]/route.ts,skatteverket,,route_context,yes,42,todo,
@@ -536,11 +536,11 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/tax-assessment-notices,GET POST,src/app/api/tax-assessment-notices/route.ts,tax,,route_context,,126,todo,
 /api/tax-deadlines/cron,GET,src/app/api/tax-deadlines/cron/route.ts,tax,,custom,,67,todo,
 /api/tax-deadlines/generate,POST,src/app/api/tax-deadlines/generate/route.ts,tax,,route_context,,53,todo,
-/api/team/accept,GET POST,src/app/api/team/accept/route.ts,tenancy,,custom,,232,todo,
-/api/team/invite/[id],DELETE POST,src/app/api/team/invite/[id]/route.ts,tenancy,,custom,yes,177,todo,
-/api/team/invite,POST,src/app/api/team/invite/route.ts,tenancy,,route_context,yes,216,todo,
-/api/team/members/[id],DELETE PATCH,src/app/api/team/members/[id]/route.ts,tenancy,,route_context,,223,todo,
-/api/team/members,GET,src/app/api/team/members/route.ts,tenancy,,route_context,,173,todo,
+/api/team/accept,GET POST,src/app/api/team/accept/route.ts,tenancy,,custom,,232,done,"services/api/src/api/teams/team_endpoints.py (GET/POST /team/accept); hashInviteToken is an auth stub, check_email_exists a channels stub"
+/api/team/invite/[id],DELETE POST,src/app/api/team/invite/[id]/route.ts,tenancy,,custom,yes,177,done,services/api/src/api/teams/team_endpoints.py (POST/DELETE /team/invite/{id})
+/api/team/invite,POST,src/app/api/team/invite/route.ts,tenancy,,route_context,yes,216,done,services/api/src/api/teams/team_endpoints.py (POST /team/invite)
+/api/team/members/[id],DELETE PATCH,src/app/api/team/members/[id]/route.ts,tenancy,,route_context,,223,done,services/api/src/api/teams/team_endpoints.py (PATCH/DELETE /team/members/{id})
+/api/team/members,GET,src/app/api/team/members/route.ts,tenancy,,route_context,,173,done,services/api/src/api/teams/team_endpoints.py (GET /team/members)
 /api/transactions/[id]/attach-document,DELETE POST,src/app/api/transactions/[id]/attach-document/route.ts,banking,,route_context,yes,70,todo,
 /api/transactions/[id]/book,POST,src/app/api/transactions/[id]/book/route.ts,banking,,route_context,yes,312,todo,
 /api/transactions/[id]/cash-account,PATCH,src/app/api/transactions/[id]/cash-account/route.ts,banking,,route_context,,56,todo,
@@ -790,7 +790,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/v1/health,GET,src/app/api/v1/health/route.ts,public_api,yes,custom,,61,todo,
 /api/v1/openapi.json,GET,src/app/api/v1/openapi.json/route.ts,public_api,yes,custom,,23,todo,
 /api/v1/operations/[id],GET,src/app/api/v1/operations/[id]/route.ts,agent,yes,custom,,158,todo,
-/api/v1/portfolio/overview,GET,src/app/api/v1/portfolio/overview/route.ts,tenancy,yes,custom,,324,todo,
+/api/v1/portfolio/overview,GET,src/app/api/v1/portfolio/overview/route.ts,tenancy,yes,custom,,324,done,"services/api/src/api/teams/portfolio.py handle_portfolio_overview (query validation, scope, overview, snake_case data); mounting under /api/v1 through withApiV1 is public_api's stub api.public_v1.service.with_api_v1"
 /api/v1/webhook-deliveries/[id]/retry,POST,src/app/api/v1/webhook-deliveries/[id]/retry/route.ts,events,yes,custom,,237,todo,
 /api/vat/validate,POST,src/app/api/vat/validate/route.ts,vat,,route_context,,38,todo,
 /api/version,GET,src/app/api/version/route.ts,platform,,custom,,31,done,GET /version (services/api/src/api/common/endpoints.py)

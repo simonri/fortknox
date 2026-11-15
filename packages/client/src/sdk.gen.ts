@@ -9,6 +9,8 @@ import type {
   TDataShape,
 } from "./client/index.js";
 import type {
+  AcceptInviteData,
+  AcceptInviteResponses,
   AddSignupAccessData,
   AddSignupAccessResponses,
   CheckOrgNumberData,
@@ -40,12 +42,16 @@ import type {
   GetByraBrandResponses,
   GetCurrentCompanyData,
   GetCurrentCompanyResponses,
+  GetInviteInfoData,
+  GetInviteInfoResponses,
   GetMcpConnectorData,
   GetMcpConnectorResponses,
   GetMeData,
   GetMeResponses,
   GetPeppolData,
   GetPeppolResponses,
+  GetSettingsData,
+  GetSettingsResponses,
   GetSignupAccessData,
   GetSignupAccessResponses,
   HealthData,
@@ -59,6 +65,8 @@ import type {
   ImportBookingTemplatesResponses,
   InviteMemberData,
   InviteMemberResponses,
+  InviteToTeamData,
+  InviteToTeamResponses,
   KuSignalData,
   KuSignalResponses,
   ListAuditTrailData,
@@ -73,6 +81,8 @@ import type {
   ListCounterpartyTemplatesResponses,
   ListMembersData,
   ListMembersResponses,
+  ListTeamMembersData,
+  ListTeamMembersResponses,
   MigrationResetArchiveData,
   MigrationResetArchiveErrors,
   MigrationResetArchiveResponses,
@@ -95,6 +105,9 @@ import type {
   RemoveMemberResponses,
   RemoveSignupAccessData,
   RemoveSignupAccessResponses,
+  RemoveTeamMemberData,
+  RemoveTeamMemberErrors,
+  RemoveTeamMemberResponses,
   RenameCounterpartyTemplateData,
   RenameCounterpartyTemplateResponses,
   RequestPeppolAccessData,
@@ -102,9 +115,17 @@ import type {
   ResendInviteData,
   ResendInviteErrors,
   ResendInviteResponses,
+  ResendTeamInviteData,
+  ResendTeamInviteErrors,
+  ResendTeamInviteResponses,
   RevokeInviteData,
   RevokeInviteErrors,
   RevokeInviteResponses,
+  RevokeTeamInviteData,
+  RevokeTeamInviteErrors,
+  RevokeTeamInviteResponses,
+  RotRutSignalData,
+  RotRutSignalResponses,
   SearchCompaniesData,
   SearchCompaniesResponses,
   TouchBookingTemplateData,
@@ -119,12 +140,19 @@ import type {
   UpdateMeData,
   UpdateMeErrors,
   UpdateMeResponses,
+  UpdateSettingsData,
+  UpdateSettingsResponses,
+  UpdateTeamMemberRoleData,
+  UpdateTeamMemberRoleErrors,
+  UpdateTeamMemberRoleResponses,
   UploadByraLogoData,
   UploadByraLogoResponses,
   UploadInvoiceFontData,
   UploadInvoiceFontResponses,
   UploadLogoData,
   UploadLogoResponses,
+  VacationYearBasisData,
+  VacationYearBasisResponses,
   VersionData,
   VersionResponses,
 } from "./types.gen.js";
@@ -249,6 +277,64 @@ export const listAuditTrail = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/audit-trail",
+    ...options,
+  });
+
+/**
+ * Whether invoices carry ROT/RUT deductions
+ */
+export const rotRutSignal = <ThrowOnError extends boolean = false>(
+  options?: Options<RotRutSignalData, ThrowOnError>,
+): RequestResult<RotRutSignalResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<RotRutSignalResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/settings/rot-rut-signal",
+      ...options,
+    },
+  );
+
+/**
+ * The company settings
+ */
+export const getSettings = <ThrowOnError extends boolean = false>(
+  options?: Options<GetSettingsData, ThrowOnError>,
+): RequestResult<GetSettingsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<GetSettingsResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings",
+    ...options,
+  });
+
+/**
+ * Save the company settings
+ */
+export const updateSettings = <ThrowOnError extends boolean = false>(
+  options?: Options<UpdateSettingsData, ThrowOnError>,
+): RequestResult<UpdateSettingsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).put<
+    UpdateSettingsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings",
+    ...options,
+  });
+
+/**
+ * Whether the vacation-year basis may change
+ */
+export const vacationYearBasis = <ThrowOnError extends boolean = false>(
+  options?: Options<VacationYearBasisData, ThrowOnError>,
+): RequestResult<VacationYearBasisResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    VacationYearBasisResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/vacation-year-basis",
     ...options,
   });
 
@@ -995,5 +1081,145 @@ export const addSignupAccess = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/clients/signup-access",
+    ...options,
+  });
+
+/**
+ * Invite info for an invite token (public)
+ */
+export const getInviteInfo = <ThrowOnError extends boolean = false>(
+  options?: Options<GetInviteInfoData, ThrowOnError>,
+): RequestResult<GetInviteInfoResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetInviteInfoResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/team/accept", ...options });
+
+/**
+ * Accept a company or byrå-team invitation
+ */
+export const acceptInvite = <ThrowOnError extends boolean = false>(
+  options?: Options<AcceptInviteData, ThrowOnError>,
+): RequestResult<AcceptInviteResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    AcceptInviteResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/team/accept",
+    ...options,
+  });
+
+/**
+ * Invite a consultant to a byrå team
+ */
+export const inviteToTeam = <ThrowOnError extends boolean = false>(
+  options?: Options<InviteToTeamData, ThrowOnError>,
+): RequestResult<InviteToTeamResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    InviteToTeamResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/team/invite",
+    ...options,
+  });
+
+/**
+ * Revoke a pending byrå-team invitation
+ */
+export const revokeTeamInvite = <ThrowOnError extends boolean = false>(
+  options: Options<RevokeTeamInviteData, ThrowOnError>,
+): RequestResult<
+  RevokeTeamInviteResponses,
+  RevokeTeamInviteErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    RevokeTeamInviteResponses,
+    RevokeTeamInviteErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/team/invite/{id}",
+    ...options,
+  });
+
+/**
+ * Re-send a pending byrå-team invitation
+ */
+export const resendTeamInvite = <ThrowOnError extends boolean = false>(
+  options: Options<ResendTeamInviteData, ThrowOnError>,
+): RequestResult<
+  ResendTeamInviteResponses,
+  ResendTeamInviteErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ResendTeamInviteResponses,
+    ResendTeamInviteErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/team/invite/{id}",
+    ...options,
+  });
+
+/**
+ * The roster of one of the caller's teams
+ */
+export const listTeamMembers = <ThrowOnError extends boolean = false>(
+  options?: Options<ListTeamMembersData, ThrowOnError>,
+): RequestResult<ListTeamMembersResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListTeamMembersResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/team/members",
+    ...options,
+  });
+
+/**
+ * Remove a member from a byrå team
+ */
+export const removeTeamMember = <ThrowOnError extends boolean = false>(
+  options: Options<RemoveTeamMemberData, ThrowOnError>,
+): RequestResult<
+  RemoveTeamMemberResponses,
+  RemoveTeamMemberErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    RemoveTeamMemberResponses,
+    RemoveTeamMemberErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/team/members/{id}",
+    ...options,
+  });
+
+/**
+ * Change a byrå team member's role
+ */
+export const updateTeamMemberRole = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateTeamMemberRoleData, ThrowOnError>,
+): RequestResult<
+  UpdateTeamMemberRoleResponses,
+  UpdateTeamMemberRoleErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateTeamMemberRoleResponses,
+    UpdateTeamMemberRoleErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/team/members/{id}",
     ...options,
   });
