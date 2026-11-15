@@ -36,13 +36,9 @@ EXPECTED = (
   IndexSpec("event_log", "idx_event_log_company_sequence", "company_id", None),
   IndexSpec("sie_imports", "idx_sie_imports_opening_balance_entry", "opening_balance_entry_id", "(opening_balance_entry_id IS NOT NULL)"),
   IndexSpec("skattekonto_transactions", "idx_skattekonto_transactions_je", "journal_entry_id", "(journal_entry_id IS NOT NULL)"),
-  IndexSpec(
-    "skattekonto_transactions", "idx_skattekonto_transactions_suggested_je", "suggested_journal_entry_id", "(suggested_journal_entry_id IS NOT NULL)"
-  ),
+  IndexSpec("skattekonto_transactions", "idx_skattekonto_transactions_suggested_je", "suggested_journal_entry_id", "(suggested_journal_entry_id IS NOT NULL)"),
   IndexSpec("supplier_invoices", "idx_supplier_invoices_payment_je", "payment_journal_entry_id", "(payment_journal_entry_id IS NOT NULL)"),
-  IndexSpec(
-    "supplier_invoices", "idx_supplier_invoices_registration_je", "registration_journal_entry_id", "(registration_journal_entry_id IS NOT NULL)"
-  ),
+  IndexSpec("supplier_invoices", "idx_supplier_invoices_registration_je", "registration_journal_entry_id", "(registration_journal_entry_id IS NOT NULL)"),
   IndexSpec("supplier_invoices", "idx_supplier_invoices_transaction_id", "transaction_id", "(transaction_id IS NOT NULL)"),
   IndexSpec("transactions", "idx_transactions_potential_journal_entry", "potential_journal_entry_id", "(potential_journal_entry_id IS NOT NULL)"),
   IndexSpec("transactions", "idx_transactions_invoice_id", "invoice_id", "(invoice_id IS NOT NULL)"),
@@ -50,9 +46,7 @@ EXPECTED = (
   IndexSpec("invoices", "idx_invoices_credited_invoice_id", "credited_invoice_id", "(credited_invoice_id IS NOT NULL)"),
   IndexSpec("document_attachments", "idx_document_attachments_superseded_by_id", "superseded_by_id", "(superseded_by_id IS NOT NULL)"),
   IndexSpec("document_attachments", "idx_document_attachments_uploaded_by", "uploaded_by", None),
-  IndexSpec(
-    "invoice_inbox_items", "idx_inbox_items_created_supplier_invoice", "created_supplier_invoice_id", "(created_supplier_invoice_id IS NOT NULL)"
-  ),
+  IndexSpec("invoice_inbox_items", "idx_inbox_items_created_supplier_invoice", "created_supplier_invoice_id", "(created_supplier_invoice_id IS NOT NULL)"),
   IndexSpec("invoice_inbox_items", "idx_inbox_items_matched_supplier", "matched_supplier_id", "(matched_supplier_id IS NOT NULL)"),
   IndexSpec("invoice_inbox_items", "idx_inbox_items_document_id", "document_id", None),
   IndexSpec("deadlines", "idx_deadlines_customer_id", "customer_id", "(customer_id IS NOT NULL)"),

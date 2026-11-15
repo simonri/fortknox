@@ -34,7 +34,7 @@ async def outcome(session: AsyncSession, call: Any) -> BaseException | None:
     async with session.begin_nested() as probe:
       await call()
       await probe.rollback()
-  except Exception as error:  # noqa: BLE001 - the probe returns whatever the RPC raised
+  except Exception as error:
     return error
   return None
 
@@ -50,7 +50,9 @@ async def insert_posted_manual_ib(session: AsyncSession, seeded: Seeded) -> UUID
     {"id": entry_id, "u": seeded.user_id, "c": seeded.company_id, "fp": seeded.fiscal_period_id, "n": 1 + uuid4().int % 100000},
   )
   await session.execute(
-    text("INSERT INTO journal_entry_lines (journal_entry_id, account_number, debit_amount, credit_amount) VALUES (:id, '1930', 5000, 0), (:id, '2099', 0, 5000)"),
+    text(
+      "INSERT INTO journal_entry_lines (journal_entry_id, account_number, debit_amount, credit_amount) VALUES (:id, '1930', 5000, 0), (:id, '2099', 0, 5000)"
+    ),
     {"id": entry_id},
   )
   await session.execute(text("UPDATE journal_entries SET status = 'posted' WHERE id = :id"), {"id": entry_id})

@@ -32,7 +32,7 @@ pytestmark = pytest.mark.asyncio
 
 ROLE_GATED = pytest.mark.xfail(
   strict=True,
-  reason="guard_kontantmetod_cutoff_entry refuses this only for current_user IN ('anon', 'authenticated', 'service_role') (no such roles in Fortknox; FOLLOWUPS)",
+  reason="guard_kontantmetod_cutoff_entry refuses this only for current_user IN ('anon', 'authenticated', 'service_role') (no such roles; FOLLOWUPS)",
 )
 
 INSERT_MARKER = text("""

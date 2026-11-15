@@ -88,9 +88,7 @@ class TestRecordBokioUpload:
 
     async with as_user(session, seed.user_id):
       await record(session, seed, "up-1", document_id)
-      assert await upload_mappings(session, seed.company_id) == [
-        {"source_id": "up-1", "target_id": str(document_id), "account_key": PROVIDER_COMPANY_ID}
-      ]
+      assert await upload_mappings(session, seed.company_id) == [{"source_id": "up-1", "target_id": str(document_id), "account_key": PROVIDER_COMPANY_ID}]
 
   async def test_is_idempotent_for_the_same_upload_and_document(self, session: AsyncSession) -> None:
     # A re-run skip records it again.

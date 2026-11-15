@@ -366,16 +366,20 @@ async def insert_posted_bank_journal_entry(
   """Accounted's insertPostedBankJournalEntry: a bank_transaction verifikat whose bank_booking_context is a real
   snapshot of its (same-company) source transaction, as application posting writes it."""
   rows = (
-    await session.execute(
-      text("""
+    (
+      await session.execute(
+        text("""
         SELECT t.id AS transaction_id, t.cash_account_id, t.date::text AS date, t.amount::float8 AS amount,
                COALESCE(t.currency, 'SEK') AS currency,
                public.bank_anchor_settlement_account(t.company_id, t.cash_account_id, t.currency) AS settlement_account
           FROM transactions t WHERE t.id = :t AND t.company_id = :c
       """),
-      {"t": transaction_id, "c": seeded.company_id},
+        {"t": transaction_id, "c": seeded.company_id},
+      )
     )
-  ).mappings().all()
+    .mappings()
+    .all()
+  )
   if len(rows) != 1:
     raise AssertionError("Expected one same-company bank fixture source")
   return await insert_posted_journal_entry(

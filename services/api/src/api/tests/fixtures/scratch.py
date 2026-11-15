@@ -9,9 +9,8 @@ import asyncio
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from sqlalchemy import create_engine, text
-
 from api.tests.fixtures.database import _create_from_template, _url, get_database_url
+from sqlalchemy import create_engine, text
 
 
 @contextmanager

@@ -312,7 +312,9 @@ async def next_voucher_number(session: AsyncSession, company_id: UUID, fiscal_pe
   raise PortStub("function:next_voucher_number")
 
 
-async def import_sie_journal_entries(session: AsyncSession, company_id: UUID, user_id: UUID, fiscal_period_id: UUID, entries: list[dict[str, Any]]) -> dict[str, Any]:
+async def import_sie_journal_entries(
+  session: AsyncSession, company_id: UUID, user_id: UUID, fiscal_period_id: UUID, entries: list[dict[str, Any]]
+) -> dict[str, Any]:
   """The `import_sie_journal_entries(p_company_id, p_user_id, p_fiscal_period_id, p_entries)` RPC (db_objects:
   bookkeeping, python_service): post a batch of imported verifikat. A caller without write access to the company (a
   viewer) is refused with sqlstate 42501."""
@@ -329,7 +331,9 @@ async def get_fiscal_year_reset_eligibility(session: AsyncSession, company_id: U
   raise PortStub("function:get_fiscal_year_reset_eligibility")
 
 
-async def reset_fiscal_year(session: AsyncSession, company_id: UUID, period_id: UUID, confirmed_name: str | None, user_id: UUID | None = None) -> dict[str, Any]:
+async def reset_fiscal_year(
+  session: AsyncSession, company_id: UUID, period_id: UUID, confirmed_name: str | None, user_id: UUID | None = None
+) -> dict[str, Any]:
   """The `reset_fiscal_year(p_company_id, p_period_id, p_confirmed_name, p_user_id)` RPC (db_objects: bookkeeping
   after DECISIONS 2026-11-15, python_service; migrations 20260825150000, 20260904163000): delete every verifikat of
   an eligible open year (all statuses and source types), detach its documents, flip its SIE imports to undone, reset

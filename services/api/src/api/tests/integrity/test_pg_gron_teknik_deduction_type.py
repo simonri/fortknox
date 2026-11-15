@@ -101,9 +101,7 @@ class TestGronTeknikDeductionKind:
     invoice_id = await seed_invoice(session, user_id, company_id)
 
     item_id = await insert_item(session, invoice_id, "gron_teknik", "INSTALLATION_SOLCELLER")
-    stored = (
-      await session.execute(text("SELECT deduction_type, work_type, deduction_amount FROM invoice_items WHERE id = :id"), {"id": item_id})
-    ).one()
+    stored = (await session.execute(text("SELECT deduction_type, work_type, deduction_amount FROM invoice_items WHERE id = :id"), {"id": item_id})).one()
     assert (stored.deduction_type, stored.work_type) == ("gron_teknik", "INSTALLATION_SOLCELLER")
     assert stored.deduction_amount == Decimal(1875)
 

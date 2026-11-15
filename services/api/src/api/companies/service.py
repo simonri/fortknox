@@ -140,5 +140,3 @@ async def resolve_active_company_gated(session: AsyncSession, grace_days: int) -
   the multi-user paywall; has_locked_membership reports that nothing resolved because of that gate, used_fallback that
   the preference was not used (the caller writes the answer back)."""
   raise PortStub("function:resolve_active_company_gated")
-
-

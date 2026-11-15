@@ -80,6 +80,6 @@ class TestCommitJournalEntryTenantGuard:
 
     outsider = await insert_user(session)
     async with as_user(session, outsider):
-      with pytest.raises(Exception, match="^CASH_ACCOUNT_COMPANY_WRITE_DENIED$") as raised:  # noqa: PT011 - the RPC's error, read by its sqlstate
+      with pytest.raises(Exception, match="^CASH_ACCOUNT_COMPANY_WRITE_DENIED$") as raised:
         await commit_journal_entry(session, seeded.company_id, entry_id)
     assert getattr(raised.value, "sqlstate", None) == "42501"

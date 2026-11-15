@@ -214,9 +214,7 @@ class TestResetFiscalYearEligibilityGuards:
     assert result["deleted"] == 1
 
     assert await entry_count(session, seeded.company_id, next_id) == 1
-    row = (
-      await session.execute(text("SELECT opening_balance_entry_id, opening_balances_set FROM fiscal_periods WHERE id = :id"), {"id": next_id})
-    ).one()
+    row = (await session.execute(text("SELECT opening_balance_entry_id, opening_balances_set FROM fiscal_periods WHERE id = :id"), {"id": next_id})).one()
     assert (row.opening_balance_entry_id, row.opening_balances_set) == (next_ib_id, True)
 
   async def test_allows_a_later_year_that_carries_no_dependency_yet(self, session: AsyncSession) -> None:

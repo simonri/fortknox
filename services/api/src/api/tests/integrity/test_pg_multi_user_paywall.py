@@ -13,12 +13,7 @@ withUserContext is as_user.
 from uuid import UUID
 
 import pytest
-from api.companies.service import (
-  GatedActiveCompany,
-  company_multi_user_ok,
-  company_multi_user_state,
-  resolve_active_company_gated,
-)
+from api.companies.service import GatedActiveCompany, company_multi_user_ok, company_multi_user_state, resolve_active_company_gated
 from api.tests.fixtures.pg import as_user, insert_company, insert_company_member, insert_user, scalar
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession

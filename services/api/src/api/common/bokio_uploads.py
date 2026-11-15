@@ -141,4 +141,3 @@ async def record_bokio_upload(session: AsyncSession, company_id: UUID, consent_i
           """),
           {"c": company_id, "id": candidate.id, "d": document_ids[0], "actor": actor_id},
         )
-

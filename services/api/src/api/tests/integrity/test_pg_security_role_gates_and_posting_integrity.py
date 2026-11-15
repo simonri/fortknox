@@ -52,7 +52,7 @@ pytestmark = pytest.mark.asyncio
 
 ROLE_GATED = pytest.mark.xfail(
   strict=True,
-  reason="the journal insert-shape, voucher-sequence and posted-line checks fire only for current_user IN ('anon', 'authenticated') (no such roles in Fortknox; FOLLOWUPS)",
+  reason="the journal insert-shape, voucher-sequence and posted-line checks fire only for current_user IN ('anon', 'authenticated') (FOLLOWUPS)",
 )
 
 
@@ -102,7 +102,7 @@ class TestAViewerRoleCannotWrite:
   async def test_blocks_a_viewer_burning_voucher_numbers_through_next_voucher_number(self, session: AsyncSession) -> None:
     roles = await seed_with_roles(session)
     async with as_user(session, roles.viewer):
-      with pytest.raises(Exception) as raised:  # noqa: PT011 - the RPC's error, read by its sqlstate
+      with pytest.raises(Exception) as raised:
         await next_voucher_number(session, roles.company_id, roles.fiscal_period_id, "A")
     assert getattr(raised.value, "sqlstate", None) == "42501"
 
@@ -125,7 +125,7 @@ class TestAViewerRoleCannotWrite:
       }
     ]
     async with as_user(session, roles.viewer):
-      with pytest.raises(Exception) as raised:  # noqa: PT011 - the RPC's error, read by its sqlstate
+      with pytest.raises(Exception) as raised:
         await import_sie_journal_entries(session, roles.company_id, roles.viewer, roles.fiscal_period_id, entries)
     assert getattr(raised.value, "sqlstate", None) == "42501"
 
@@ -260,9 +260,7 @@ class TestCPostingIntegrityForDirectStatements:
     seeded = await seed_company(session)
     async with as_user(session, seeded.user_id):
       number = await next_voucher_number(session, seeded.company_id, seeded.fiscal_period_id, "A")
-      rows = await returning(
-        session, INSERT_HEADER, u=seeded.user_id, c=seeded.company_id, fp=seeded.fiscal_period_id, n=number, d="reversal", status="draft"
-      )
+      rows = await returning(session, INSERT_HEADER, u=seeded.user_id, c=seeded.company_id, fp=seeded.fiscal_period_id, n=number, d="reversal", status="draft")
       entry_id = rows[0]["id"]
       await session.execute(
         text("""
@@ -302,12 +300,14 @@ class TestDDocumentRpcs:
     )
 
     async with as_user(session, roles.viewer):
-      with pytest.raises(Exception) as viewer:  # noqa: PT011 - the RPC's error, read by its sqlstate
-        await create_document_version(session, roles.viewer, doc_id, f"documents/{roles.company_id}/{roles.viewer}/2.pdf", "v2.pdf", 11, "application/pdf", "b" * 64)
+      with pytest.raises(Exception) as viewer:
+        await create_document_version(
+          session, roles.viewer, doc_id, f"documents/{roles.company_id}/{roles.viewer}/2.pdf", "v2.pdf", 11, "application/pdf", "b" * 64
+        )
     assert getattr(viewer.value, "sqlstate", None) == "42501"
 
     async with as_user(session, roles.member):
-      with pytest.raises(Exception) as foreign:  # noqa: PT011 - the RPC's error, read by its sqlstate
+      with pytest.raises(Exception) as foreign:
         await create_document_version(session, roles.member, doc_id, f"documents/{uuid4()}/x/2.pdf", "v2.pdf", 11, "application/pdf", "c" * 64)
     assert getattr(foreign.value, "sqlstate", None) == "42501"
 
