@@ -17,7 +17,7 @@ from api.common.utils import utc_now
 from api.idempotency import jobs as idempotency_jobs
 from api.idempotency import store_idempotency_response
 from api.models.platform import IdempotencyKey
-from api.settings import settings
+from api.settings import Environment, settings
 from api.tests.fixtures.pg import scalar, seed_company
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -116,7 +116,10 @@ class LogSpy:
   def __init__(self) -> None:
     self.lines: list[tuple[str, dict[str, Any]]] = []
 
-  def warning(self, message: str, **fields: Any) -> None:
+  def warn(self, message: str, *args: Any) -> None:
+    fields: dict[str, Any] = {}
+    for arg in args:
+      fields.update(arg)
     self.lines.append((message, fields))
 
 
@@ -150,6 +153,27 @@ class TestPostLog:
     # The production renderer writes the line as ASCII JSON, so the surrogate cannot break the write either.
     line = structlog.processors.JSONRenderer()(None, "warning", {"event": "client onboarding error", "extra": {"s": "\ud800"}})
     assert '"\\ud800"' in str(line)
+
+  @pytest.mark.asyncio
+  async def test_redacts_client_pii_in_the_logger_itself_without_the_structlog_processor(
+    self, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    # The route depends on lib/logger.ts redacting message and extra. create_logger does that while building the
+    # record, before the structlog chain (and its observability_processor) ever sees it: capture at that boundary.
+    from api.common import logger as logger_module
+
+    monkeypatch.setattr(settings, "ENV", Environment.development)
+    emitted: list[dict[str, Any]] = []
+    monkeypatch.setattr(logger_module, "_emit", emitted.append)
+    response = await client.post(
+      "/log", json={"message": "fel för 19900101-1234 anna@example.se", "extra": {"token": "abc", "note": "SE45 5000 0000 0583 9825 7466"}}
+    )
+    assert response.json() == {"ok": True}
+    ((record,),) = [(r,) for r in emitted]
+    assert (record["level"], record["module"], record["msg"]) == ("warn", "onboarding-client", "client onboarding error")
+    assert "19900101-1234" not in record["clientMessage"] and "anna@example.se" not in record["clientMessage"]
+    assert record["extra"]["token"] == "[REDACTED]"
+    assert "5000" not in record["extra"]["note"]
 
   @pytest.mark.asyncio
   async def test_coerces_a_malformed_shape_instead_of_rejecting_it(self, client: httpx.AsyncClient, client_log: LogSpy) -> None:

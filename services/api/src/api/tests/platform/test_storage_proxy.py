@@ -71,6 +71,7 @@ def storage(monkeypatch: pytest.MonkeyPatch) -> Storage:
   fake = Storage()
   monkeypatch.setattr(endpoints, "resolve_upstream_storage_url", resolve)
   monkeypatch.setattr(endpoints, "inline_safe_mime_type", inline_safe)
+  monkeypatch.setattr(endpoints, "opaque_document_csp", lambda: OPAQUE_CSP)
   monkeypatch.setattr(endpoints, "document_key_from_proxy_path", document_key)
   monkeypatch.setattr(endpoints, "read_body_with_cap", read_with_cap)
   monkeypatch.setattr(endpoints, "upstream_client", lambda: httpx.AsyncClient(transport=httpx.MockTransport(fake.handler)))

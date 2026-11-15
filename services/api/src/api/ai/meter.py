@@ -5,7 +5,6 @@ from collections.abc import Awaitable, Callable
 from contextvars import ContextVar
 from dataclasses import asdict, dataclass
 
-import structlog
 from sqlalchemy import insert
 
 from api.ai.types import (
@@ -23,12 +22,12 @@ from api.ai.types import (
   GenerateTextResult,
 )
 from api.common.db.postgres import AsyncSessionMaker
-from api.logging import Logger
+from api.common.logger import create_logger
 from api.models.platform import AiUsageEvent
 from api.money import js_math_round
 from api.settings import settings
 
-log: Logger = structlog.get_logger()
+log = create_logger("ai-meter")
 
 # AsyncLocalStorage in the TS: the label for model calls made a few layers down by code that doesn't know the
 # company (the page reader, the party reader). A label on the request itself wins.
@@ -107,7 +106,7 @@ async def record_ai_usage(row: AiUsageRow, sessionmaker: AsyncSessionMaker | Non
       await session.execute(insert(AiUsageEvent).values(**asdict(row)))
       await session.commit()
   except Exception as e:
-    log.warning("ai usage not recorded", feature=row.feature, reason=str(e))
+    log.warn("ai usage not recorded", {"feature": row.feature, "reason": str(e)})
 
 
 class MeteredAiService:

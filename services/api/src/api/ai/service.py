@@ -9,13 +9,17 @@ Two backends, one wire format:
   BYO quirks: PDFs rasterized by default, AI_VISION=false skips images and PDFs honestly, JSON in prose unless
   AI_STRICT_JSON opts into response_format json_schema.
 
-Both run the same bounded read-only tool loop (the Anthropic family's hand-written one; the AI SDK ran the
-OpenAI-compatible loop in Accounted).
+Each keeps its own bounded read-only tool loop: OpenRouter the Anthropic family's hand-written one (max_steps turns,
+then a forced text-only turn), the OpenAI-compatible endpoint the AI SDK's `stopWhen: stepCountIs(maxSteps)` loop
+that Accounted ran it through (`_sdk_tool_loop`).
 """
 
 import base64
 import json
+import secrets
+import string
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 import httpx
@@ -137,7 +141,8 @@ def _data_url(media_type: str, data: bytes) -> str:
 
 def document_content(document: AiDocumentInput, instruction: str) -> list[dict[str, Any]]:
   """User content parts for one document + trailing instruction (buildAnthropicDocumentContent): a pure function
-  of the two. A PDF goes as a native file part."""
+  of the two. A PDF goes as a native file part. Without a file name it is "document.pdf": the TS omitted `filename`
+  on the openai-compatible path and @ai-sdk/openai-compatible 2.0.69 then sent `part.filename ?? "document.pdf"`."""
   tail = {"type": "text", "text": instruction}
   match document:
     case TextDocument(text=text):
@@ -154,6 +159,68 @@ def _function_tool(name: str, description: str | None, parameters: dict[str, Any
     function["description"] = description
   function["parameters"] = parameters
   return {"type": "function", "function": function}
+
+
+@dataclass(frozen=True, slots=True)
+class _SdkToolCall:
+  call_id: str
+  name: str
+  input: Any
+  error: str | None  # set on an invalid call (unknown tool, unparseable arguments): the text fed back instead
+
+
+_ID_ALPHABET = string.digits + string.ascii_letters
+
+
+def _has_forbidden_prototype(value: Any) -> bool:
+  """secure-json-parse's check (the SDK's secureJsonParse): a `__proto__` key, or a `constructor` object holding
+  `prototype`, anywhere in the parsed value."""
+  if isinstance(value, list):
+    return any(_has_forbidden_prototype(v) for v in value)
+  if not isinstance(value, dict):
+    return False
+  if "__proto__" in value:
+    return True
+  ctor = value.get("constructor")
+  if isinstance(ctor, dict) and "prototype" in ctor:
+    return True
+  return any(_has_forbidden_prototype(v) for v in value.values())
+
+
+def _secure_json_parse(text: str) -> Any:
+  value = json_parse(text)
+  if _has_forbidden_prototype(value):
+    raise ValueError("Object contains forbidden prototype property")
+  return value
+
+
+def _sdk_tool_call(call: dict[str, Any], by_name: dict[str, AiToolDef]) -> _SdkToolCall:
+  """One tool call of a response as the SDK's parseToolCall reads it (no repair function, schemas without validate)."""
+  function = call.get("function") or {}
+  name = function.get("name")
+  name = name if isinstance(name, str) else ""
+  raw = function.get("arguments")
+  raw = raw if isinstance(raw, str) else ""
+  call_id = call.get("id")
+  if not isinstance(call_id, str):
+    call_id = "".join(secrets.choice(_ID_ALPHABET) for _ in range(16))  # the provider's generateId()
+
+  if name not in by_name:
+    try:
+      parsed: Any = _secure_json_parse(raw)
+    except ValueError:
+      parsed = raw
+    error = f"Model tried to call unavailable tool '{name}'. Available tools: {', '.join(by_name)}."
+    return _SdkToolCall(call_id, name, parsed, error)
+  if raw.strip() == "":
+    return _SdkToolCall(call_id, name, {}, None)
+  try:
+    return _SdkToolCall(call_id, name, _secure_json_parse(raw), None)
+  except ValueError as e:
+    # InvalidToolInputError(JSONParseError(cause)). The cause is V8's SyntaxError message in the TS; Python's parser
+    # words it differently (DECISIONS).
+    error = f"Invalid input for tool {name}: JSON parsing failed: Text: {raw}.\nError message: {e}"
+    return _SdkToolCall(call_id, name, raw, error)
 
 
 def http_client(base_url: str, headers: dict[str, str]) -> httpx.AsyncClient:
@@ -228,11 +295,14 @@ class ChatCompletionsService:
       response = await self._complete({"model": model, "max_tokens": req.max_tokens, "messages": messages})
       return GenerateTextResult(text=text_of(response), model=model, usage=usage_of(response))
 
-    # Bounded read-only tool loop: the model asks for a report, we run it, feed the JSON back, repeat up to
-    # max_steps model turns, then answer.
     tools = [_function_tool(t.name, t.description, t.json_schema) for t in req.tools]
     by_name: dict[str, AiToolDef] = {t.name: t for t in req.tools}
     max_steps = req.max_steps if req.max_steps is not None else DEFAULT_MAX_STEPS
+    if not self._claude:
+      return await self._sdk_tool_loop(model, messages, tools, by_name, max_steps, req.max_tokens)
+
+    # Bounded read-only tool loop (anthropic-family.ts): the model asks for a report, we run it, feed the JSON back,
+    # repeat up to max_steps model turns, then answer.
     usage = EMPTY_USAGE
 
     for _ in range(max_steps):
@@ -270,6 +340,62 @@ class ChatCompletionsService:
     # sanctioned "answer in text" knob.
     final = await self._complete({"model": model, "max_tokens": req.max_tokens, "tools": tools, "tool_choice": "none", "messages": messages})
     return GenerateTextResult(text=text_of(final), model=model, usage=_add_usage(usage, usage_of(final)))
+
+  async def _sdk_tool_loop(
+    self, model: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]], by_name: dict[str, AiToolDef], max_steps: int, max_tokens: int
+  ) -> GenerateTextResult:
+    """openai-compatible.ts ran the loop through the AI SDK (ai 6.0.259, @ai-sdk/openai-compatible 2.0.69):
+    `generateText({ tools, stopWhen: stepCountIs(maxSteps) })`. This is that loop on the wire:
+    - a step is one model call; the tools it asks for run, and the loop goes on while the step asked for tools
+      (whatever its finish_reason) and fewer than max_steps steps ran. At most max_steps calls, no forced final turn:
+      a budget spent on tool calls returns the last step's (possibly empty) text;
+    - the result's text and usage are the final step's (the SDK's `result.text` / `result.usage`);
+    - an unknown tool or unparseable arguments is an invalid tool call: not executed, its error message fed back;
+    - a tool that throws feeds back its error message as plain text (getErrorMessage), a result its JSON;
+    - the assistant turn is rebuilt the way the provider converts it back (arguments re-serialized from the parsed
+      input, content null beside tool calls when empty, reasoning carried as reasoning_content);
+    - tool results are fed back whole (no bound_tool_result cap)."""
+    step = 0
+    while True:
+      step += 1
+      response = await self._complete({"model": model, "max_tokens": max_tokens, "tools": tools, "messages": messages})
+      message = _choice(response).get("message") or {}
+      calls = [_sdk_tool_call(call, by_name) for call in message.get("tool_calls") or []]
+      if not calls:
+        return GenerateTextResult(text=text_of(response), model=model, usage=usage_of(response))
+
+      content = message.get("content")
+      text = content if isinstance(content, str) else ""
+      reasoning = message.get("reasoning_content")
+      if reasoning is None:
+        reasoning = message.get("reasoning")
+      assistant: dict[str, Any] = {"role": "assistant", "content": text or None}
+      if isinstance(reasoning, str) and reasoning:
+        assistant["reasoning_content"] = reasoning
+      assistant["tool_calls"] = [
+        {
+          "id": c.call_id,
+          "type": "function",
+          "function": {"name": c.name, "arguments": js_stringify({} if c.error is not None and not isinstance(c.input, dict | list | None) else c.input)},
+        }
+        for c in calls
+      ]
+      messages.append(assistant)
+
+      # Invalid calls' errors first, then the executed calls' outputs in call order (the SDK's clientToolOutputs).
+      outputs: list[tuple[str, str]] = [(c.call_id, c.error) for c in calls if c.error is not None]
+      for c in calls:
+        if c.error is not None:
+          continue
+        try:
+          out = await by_name[c.name].execute(c.input if c.input is not None else {})
+          outputs.append((c.call_id, js_stringify(to_js_value(out))))  # `result ?? null`, serialized as JSON
+        except Exception as e:
+          outputs.append((c.call_id, str(e)))  # error-text: getErrorMessage(err), the message as is
+      messages.extend({"role": "tool", "tool_call_id": call_id, "content": text} for call_id, text in outputs)
+
+      if step == max_steps:  # stepCountIs: steps.length === maxSteps
+        return GenerateTextResult(text=text_of(response), model=model, usage=usage_of(response))
 
   async def generate_structured(self, req: GenerateStructuredRequest) -> GenerateStructuredResult:
     model = self.model_for(req.tier)

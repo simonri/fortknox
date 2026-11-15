@@ -13,6 +13,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.js_json import js_stringify, json_parse
+from api.common.logger import create_logger
 from api.common.port_stub import PortStub
 from api.logging import Logger
 from api.postgres import DBSession
@@ -21,8 +22,10 @@ from api.settings import settings
 
 router = APIRouter(tags=["platform"])
 
-health_log: Logger = structlog.get_logger("health")
-client_log: Logger = structlog.get_logger("onboarding-client")
+# lib/logger.ts createLogger: the record (clientMessage and extra included) is PII-redacted by the logger itself.
+health_log = create_logger("health")
+client_log = create_logger("onboarding-client")
+version_log: Logger = structlog.get_logger("version")
 
 
 def app_version() -> str | None:
@@ -61,9 +64,9 @@ async def _run_health_check(session: AsyncSession) -> tuple[dict[str, Any], int]
     cause = getattr(orig, "__cause__", None) or orig
     code = getattr(cause, "sqlstate", None)
     if code is not None:
-      health_log.error("Database health check failed", errCode=code, errMessage=str(cause))
+      health_log.error("Database health check failed", {"errCode": code, "errMessage": str(cause)})
     else:
-      health_log.error("Health check unexpected error", errName=type(e).__name__, errMessage=str(e), errCode=None)
+      health_log.error("Health check unexpected error", {"errName": type(e).__name__, "errMessage": str(e), "errCode": None})
     return _health_body("unhealthy"), 503
   return _health_body("healthy"), 200
 
@@ -107,7 +110,7 @@ async def _record_release(version: str) -> None:
   try:
     await record_app_release(version)
   except PortStub:
-    health_log.debug("app release not recorded: reports is not ported yet", version=version)
+    version_log.debug("app release not recorded: reports is not ported yet", version=version)
 
 
 @router.get("/version", summary="Build version probe")
@@ -162,9 +165,9 @@ async def client_log_sink(request: Request) -> JSONResponse:
         extra = None
 
     # warn, never error: this is client-supplied telemetry (mostly form validation misses), and client input must
-    # not be able to emit error-level lines. PII in message and extra is the logger's to redact (lib/logger.ts REDACT_KEYS,
-    # ported with platform.api.06).
-    client_log.warning("client onboarding error", clientMessage=message, **({"extra": extra} if has_extra else {}))
+    # not be able to emit error-level lines. Through create_logger, so message and extra are PII-redacted
+    # (lib/logger.ts REDACT_KEYS) by the logger itself before they reach the logs.
+    client_log.warn("client onboarding error", {"clientMessage": message, **({"extra": extra} if has_extra else {})})
     return JSONResponse({"ok": True})
   except Exception:
     return JSONResponse({"ok": False}, status_code=400)

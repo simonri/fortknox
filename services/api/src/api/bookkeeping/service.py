@@ -27,11 +27,8 @@ async def get_audit_log(session: AsyncSession, company_id: UUID, filters: AuditL
   raise PortStub("src/lib/core/audit/audit-service.ts:getAuditLog")
 
 
-# Same-origin storage proxy (lib/core/documents/storage-proxy.ts). The constants are data the route serves; the
-# functions resolve the proxied path back to the upstream object URL and are bookkeeping's to port (the S3 form of
-# Supabase's signed object URLs is decided there).
-STORAGE_PROXY_ROUTE = "/storage"
-OPAQUE_DOCUMENT_CSP = "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:"
+# Same-origin storage proxy (lib/core/documents/storage-proxy.ts): bookkeeping's to port (the S3 form of Supabase's
+# signed object URLs is decided there).
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,6 +36,11 @@ class StorageProxyResolution:
   ok: bool
   url: str | None = None
   reason: Literal["unsupported_path", "missing_token", "storage_unconfigured"] | None = None
+
+
+def opaque_document_csp() -> str:
+  """OPAQUE_DOCUMENT_CSP: the CSP every document served as an opaque attachment carries."""
+  raise PortStub("src/lib/core/documents/storage-proxy.ts:OPAQUE_DOCUMENT_CSP")
 
 
 def inline_safe_mime_type(mime_type: str | None) -> str | None:

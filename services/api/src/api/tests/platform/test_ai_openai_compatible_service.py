@@ -26,7 +26,7 @@ from api.ai.types import (
   TextDocument,
 )
 from api.settings import settings
-from api.tests.platform.ai_fakes import FakeBackend, clean_ai_settings, text_completion
+from api.tests.platform.ai_fakes import FakeBackend, clean_ai_settings, text_completion, tool_call
 
 SYSTEM = "You extract fields."
 INSTRUCTION = "Extract the fields per the schema. JSON only."
@@ -229,3 +229,107 @@ class TestOpenAiCompatibleService:
 
 def test_rasterize_module_is_the_one_the_service_uses() -> None:
   assert service_module.rasterize_pdf is rasterize_module.rasterize_pdf
+
+
+# ── The AI SDK tool loop (generateText + stopWhen: stepCountIs(maxSteps)) ──────────────────────────────────────────
+# Not cases of openai-compatible.test.ts (it mocked the SDK): these pin the SDK behaviour the replaced file relied on,
+# read from ai 6.0.259 / @ai-sdk/openai-compatible 2.0.69 (the versions Accounted pinned).
+
+
+def tools_request(execute: Any, max_steps: int = 2, name: str = "report") -> GenerateTextRequest:
+  return GenerateTextRequest(
+    tier="assistant", prompt="Hur går det?", max_tokens=50, tools=[AiToolDef(name, "d", {"type": "object"}, execute)], max_steps=max_steps
+  )
+
+
+class TestSdkToolLoop:
+  @pytest.mark.asyncio
+  async def test_makes_at_most_max_steps_calls_without_a_forced_final_turn(self, backend: FakeBackend) -> None:
+    ran: list[Any] = []
+
+    async def execute(args: dict[str, Any]) -> Any:
+      ran.append(args)
+      return {"n": len(ran)}
+
+    backend.queue(
+      text_completion(
+        "tänker", finish_reason="tool_calls", tool_calls=[tool_call("c1", "report", {"y": 1})], usage={"prompt_tokens": 10, "completion_tokens": 1}
+      ),
+      text_completion(None, finish_reason="tool_calls", tool_calls=[tool_call("c2", "report", {"y": 2})], usage={"prompt_tokens": 20, "completion_tokens": 2}),
+    )
+    result = await service(backend).generate_text(tools_request(execute))
+    assert len(backend.requests) == 2
+    assert all("tool_choice" not in body for body in backend.bodies)
+    # The last step's tools still ran (the SDK executes before it checks the stop condition).
+    assert ran == [{"y": 1}, {"y": 2}]
+    # The final step's text and usage, not a sum across steps.
+    assert result.text == ""
+    assert (result.usage.input_tokens, result.usage.output_tokens) == (20, 2)
+
+  @pytest.mark.asyncio
+  async def test_continues_on_tool_calls_whatever_the_finish_reason(self, backend: FakeBackend) -> None:
+    async def execute(args: dict[str, Any]) -> Any:
+      return None
+
+    backend.queue(
+      text_completion("", finish_reason="stop", tool_calls=[tool_call("c1", "report", {})]),
+      text_completion("  Klart.  "),
+    )
+    result = await service(backend).generate_text(tools_request(execute, max_steps=4))
+    assert len(backend.requests) == 2
+    assert result.text == "Klart."
+    second = backend.bodies[1]["messages"]
+    assert second[-2] == {
+      "role": "assistant",
+      "content": None,
+      "tool_calls": [{"id": "c1", "type": "function", "function": {"name": "report", "arguments": "{}"}}],
+    }
+    assert second[-1] == {"role": "tool", "tool_call_id": "c1", "content": "null"}
+
+  @pytest.mark.asyncio
+  async def test_feeds_back_a_thrown_error_as_its_plain_message(self, backend: FakeBackend) -> None:
+    async def execute(args: dict[str, Any]) -> Any:
+      raise RuntimeError("Rapporten kunde inte hämtas")
+
+    backend.queue(text_completion(None, finish_reason="tool_calls", tool_calls=[tool_call("c1", "report", {})]), text_completion("ok"))
+    await service(backend).generate_text(tools_request(execute))
+    assert backend.bodies[1]["messages"][-1] == {"role": "tool", "tool_call_id": "c1", "content": "Rapporten kunde inte hämtas"}
+
+  @pytest.mark.asyncio
+  async def test_an_unknown_tool_or_bad_arguments_is_an_invalid_call_fed_back_first(self, backend: FakeBackend) -> None:
+    ran: list[Any] = []
+
+    async def execute(args: dict[str, Any]) -> Any:
+      ran.append(args)
+      return {"ok": True}
+
+    bad = {"id": "c2", "type": "function", "function": {"name": "report", "arguments": "{nope"}}
+    backend.queue(
+      text_completion("Jag kollar.", finish_reason="tool_calls", tool_calls=[tool_call("c0", "report", {"a": 1}), tool_call("c1", "missing", {"q": 1}), bad]),
+      text_completion("ok"),
+    )
+    await service(backend).generate_text(tools_request(execute))
+    assert ran == [{"a": 1}]
+    messages = backend.bodies[1]["messages"]
+    assert messages[-4]["content"] == "Jag kollar."
+    assert [c["function"]["arguments"] for c in messages[-4]["tool_calls"]] == ['{"a":1}', '{"q":1}', "{}"]
+    assert [m["tool_call_id"] for m in messages[-3:]] == ["c1", "c2", "c0"]
+    assert messages[-3]["content"] == "Model tried to call unavailable tool 'missing'. Available tools: report."
+    assert messages[-2]["content"].startswith("Invalid input for tool report: JSON parsing failed: Text: {nope.\nError message: ")
+    assert messages[-1]["content"] == '{"ok":true}'
+
+  @pytest.mark.asyncio
+  async def test_feeds_a_large_result_back_whole(self, backend: FakeBackend) -> None:
+    async def execute(args: dict[str, Any]) -> Any:
+      return {"rows": "x" * 50_000}
+
+    backend.queue(text_completion(None, finish_reason="tool_calls", tool_calls=[tool_call("c1", "report", {})]), text_completion("ok"))
+    await service(backend).generate_text(tools_request(execute))
+    assert len(backend.bodies[1]["messages"][-1]["content"]) == len('{"rows":""}') + 50_000
+
+  @pytest.mark.asyncio
+  async def test_a_pdf_without_a_file_name_goes_as_document_pdf(self, backend: FakeBackend, monkeypatch: pytest.MonkeyPatch) -> None:
+    # @ai-sdk/openai-compatible: `filename: part.filename ?? "document.pdf"`.
+    monkeypatch.setattr(settings, "AI_PDF_MODE", "native")
+    await service(backend).extract_from_document(extract(PdfDocument(data=b"%PDF")))
+    assert backend.bodies[0]["messages"][1]["content"][0]["file"]["filename"] == "document.pdf"

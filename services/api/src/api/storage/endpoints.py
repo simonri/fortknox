@@ -8,7 +8,7 @@ and this handler forwards them to storage unchanged.
 What the browser is told about the bytes is NOT taken from storage. The object's Content-Type and
 Content-Disposition are whatever the uploader declared on PUT, and the proxy serves anonymous visitors on our
 origin: relaying them would let an HTML or SVG upload run scripts with our origin's authority. Downloads are
-therefore served as opaque attachments (application/octet-stream + OPAQUE_DOCUMENT_CSP) unless the object is a
+therefore served as opaque attachments (application/octet-stream + the opaque document CSP) unless the object is a
 document whose DB-validated mime type is natively inline-safe (PDF, raster images), in which case that type is
 served.
 
@@ -27,17 +27,11 @@ from typing import Literal
 
 import httpx
 import structlog
-from api.bookkeeping.service import (
-  OPAQUE_DOCUMENT_CSP,
-  STORAGE_PROXY_ROUTE,
-  document_key_from_proxy_path,
-  inline_safe_mime_type,
-  read_body_with_cap,
-  resolve_upstream_storage_url,
-)
+from api.bookkeeping.service import document_key_from_proxy_path, inline_safe_mime_type, opaque_document_csp, read_body_with_cap, resolve_upstream_storage_url
 from api.common.content_disposition import content_disposition, decode_uri_component
 from api.common.errors import error_response_from_code
 from api.common.js_json import js_to_number
+from api.common.logger import create_logger
 from api.logging import Logger
 from api.postgres import DBSession
 from api.storage.repository import DocumentRow, find_document_by_storage_path
@@ -47,7 +41,13 @@ from starlette.responses import Response, StreamingResponse
 
 router = APIRouter(tags=["storage"])
 
-log: Logger = structlog.get_logger("api/storage-proxy")
+log = create_logger("api/storage-proxy")
+# error_response_from_code logs the error envelope through structlog (its own convention), under the same name.
+errors_log: Logger = structlog.get_logger("api/storage-proxy")
+
+# The route's own path: src/app/api/storage/[...path] minus `/api`. lib/core/documents/storage-proxy.ts
+# STORAGE_PROXY_ROUTE (bookkeeping's, the prefix it rewrites signed URLs onto) must name this same path.
+ROUTE = "/storage"
 
 # Above every caller's own cap (MCP upload 10 MB, document max 10 MB).
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
@@ -85,7 +85,7 @@ def _object_path_of(request: Request) -> str:
   """Everything after `/storage/`, still percent-encoded as received."""
   raw = request.scope.get("raw_path")
   pathname = raw.decode("latin-1") if raw else request.url.path
-  prefix = f"{STORAGE_PROXY_ROUTE}/"
+  prefix = f"{ROUTE}/"
   return pathname[len(prefix) :] if pathname.startswith(prefix) else ""
 
 
@@ -100,7 +100,7 @@ async def _lookup_served_document(session: DBSession, object_path: str) -> tuple
     async with session.begin_nested():
       row: DocumentRow | None = await find_document_by_storage_path(session, key)
   except Exception as e:
-    log.warning("storage proxy document lookup failed", message=str(e))
+    log.warn("storage proxy document lookup failed", {"message": str(e)})
     return None, None
   if row is None:
     return None, None
@@ -129,7 +129,7 @@ async def _served_content_headers(session: DBSession, object_path: str, query: l
   return {
     "Content-Type": "application/octet-stream",
     "Content-Disposition": content_disposition("attachment", name),
-    "Content-Security-Policy": OPAQUE_DOCUMENT_CSP,
+    "Content-Security-Policy": opaque_document_csp(),
   }
 
 
@@ -140,7 +140,7 @@ def _rejected(reason: str | None) -> Response:
     code = "STORAGE_PROXY_TOKEN_REQUIRED"
   else:
     code = "STORAGE_PROXY_UNCONFIGURED"
-  return _with_cors(error_response_from_code(code, log))
+  return _with_cors(error_response_from_code(code, errors_log))
 
 
 async def _proxy(request: Request, session: DBSession, method: Method) -> Response:
@@ -156,12 +156,12 @@ async def _proxy(request: Request, session: DBSession, method: Method) -> Respon
   if method == "PUT":
     declared = js_to_number(request.headers.get("content-length", "0"))
     if math.isfinite(declared) and declared > MAX_UPLOAD_BYTES:
-      return _with_cors(error_response_from_code("STORAGE_PROXY_BODY_TOO_LARGE", log))
+      return _with_cors(error_response_from_code("STORAGE_PROXY_BODY_TOO_LARGE", errors_log))
     # Stream with a cap: the declared length is advisory (absent or wrong), and the token is only validated upstream,
     # so never buffer an unbounded body before measuring it.
     body = await read_body_with_cap(request.stream(), MAX_UPLOAD_BYTES)
     if body is None:
-      return _with_cors(error_response_from_code("STORAGE_PROXY_BODY_TOO_LARGE", log))
+      return _with_cors(error_response_from_code("STORAGE_PROXY_BODY_TOO_LARGE", errors_log))
     headers.setdefault("content-type", "application/octet-stream")
 
   client = upstream_client()
@@ -169,8 +169,8 @@ async def _proxy(request: Request, session: DBSession, method: Method) -> Respon
     upstream = await client.send(client.build_request(method, resolved.url, headers=headers, content=body), stream=True)
   except Exception as e:  # fetch() rejecting for any reason (bad URL included) is STORAGE_PROXY_UPSTREAM_UNAVAILABLE
     await client.aclose()
-    log.exception("storage proxy upstream request failed", method=method, error=str(e))
-    return _with_cors(error_response_from_code("STORAGE_PROXY_UPSTREAM_UNAVAILABLE", log))
+    log.error("storage proxy upstream request failed", e, {"method": method})  # noqa: TRY400 (create_logger, not logging)
+    return _with_cors(error_response_from_code("STORAGE_PROXY_UPSTREAM_UNAVAILABLE", errors_log))
 
   response_headers = dict(CORS_HEADERS)
   for name in RESPONSE_HEADERS_FORWARDED:
@@ -204,21 +204,21 @@ async def _proxy(request: Request, session: DBSession, method: Method) -> Respon
   return StreamingResponse(chunks(), status_code=upstream.status_code, headers=response_headers, background=BackgroundTask(close))
 
 
-@router.get(f"{STORAGE_PROXY_ROUTE}/{{path:path}}", include_in_schema=False)
+@router.get(f"{ROUTE}/{{path:path}}", include_in_schema=False)
 async def storage_get(request: Request, session: DBSession, path: str) -> Response:
   return await _proxy(request, session, "GET")
 
 
-@router.head(f"{STORAGE_PROXY_ROUTE}/{{path:path}}", include_in_schema=False)
+@router.head(f"{ROUTE}/{{path:path}}", include_in_schema=False)
 async def storage_head(request: Request, session: DBSession, path: str) -> Response:
   return await _proxy(request, session, "HEAD")
 
 
-@router.put(f"{STORAGE_PROXY_ROUTE}/{{path:path}}", include_in_schema=False)
+@router.put(f"{ROUTE}/{{path:path}}", include_in_schema=False)
 async def storage_put(request: Request, session: DBSession, path: str) -> Response:
   return await _proxy(request, session, "PUT")
 
 
-@router.options(f"{STORAGE_PROXY_ROUTE}/{{path:path}}", include_in_schema=False)
+@router.options(f"{ROUTE}/{{path:path}}", include_in_schema=False)
 async def storage_options(path: str) -> Response:
   return Response(status_code=204, headers=CORS_HEADERS)
