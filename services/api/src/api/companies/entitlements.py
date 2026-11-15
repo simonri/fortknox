@@ -169,4 +169,3 @@ async def is_membership_active(session: AsyncSession, company_id: UUID | str, ro
     return True
   access = await get_multi_user_state(session, company_id)
   return not is_membership_dormant(role, access.state)
-

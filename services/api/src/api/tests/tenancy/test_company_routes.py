@@ -108,7 +108,9 @@ class TestDeleteCompany:
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, seams: DeleteSeams
   ) -> None:
     company_id = await make_company(session, user, name="Gammalt namn")
-    await session.execute(text("INSERT INTO company_settings (company_id, user_id, company_name) VALUES (:c, :u, 'Nytt namn')"), {"c": company_id, "u": user.id})
+    await session.execute(
+      text("INSERT INTO company_settings (company_id, user_id, company_name) VALUES (:c, :u, 'Nytt namn')"), {"c": company_id, "u": user.id}
+    )
     response = await client.post(f"/company/{company_id}/delete", **delete_body("Nytt namn"))
     assert response.status_code == 200
 
@@ -116,17 +118,23 @@ class TestDeleteCompany:
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, seams: DeleteSeams
   ) -> None:
     company_id = await make_company(session, user, name="Gammalt namn")
-    await session.execute(text("INSERT INTO company_settings (company_id, user_id, company_name) VALUES (:c, :u, 'Nytt namn')"), {"c": company_id, "u": user.id})
+    await session.execute(
+      text("INSERT INTO company_settings (company_id, user_id, company_name) VALUES (:c, :u, 'Nytt namn')"), {"c": company_id, "u": user.id}
+    )
     response = await client.post(f"/company/{company_id}/delete", **delete_body("Gammalt namn"))
     assert response.status_code == 400
 
-  async def test_returns_403_when_caller_is_member_but_not_owner(self, client: httpx.AsyncClient, session: AsyncSession, user: User, seams: DeleteSeams) -> None:
+  async def test_returns_403_when_caller_is_member_but_not_owner(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, seams: DeleteSeams
+  ) -> None:
     company_id = await make_company(session, user, role="member")
     response = await client.post(f"/company/{company_id}/delete", **delete_body())
     assert response.status_code == 403
     assert response.json() == {"error": "Endast ägaren kan radera ett företag."}
 
-  async def test_returns_404_when_company_is_already_archived(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, seams: DeleteSeams) -> None:
+  async def test_returns_404_when_company_is_already_archived(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, seams: DeleteSeams
+  ) -> None:
     await session.execute(text("UPDATE companies SET archived_at = '2026-01-01T00:00:00Z' WHERE id = :c"), {"c": company})
     response = await client.post(f"/company/{company}/delete", **delete_body())
     assert response.status_code == 404
@@ -212,9 +220,7 @@ class TestDeleteCompany:
     assert response.status_code == 200
     assert await scalar(session, "SELECT archived_at IS NOT NULL FROM companies WHERE id = :c", c=company)
 
-  async def test_ends_nothing_when_the_archive_itself_failed(
-    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, seams: DeleteSeams
-  ) -> None:
+  async def test_ends_nothing_when_the_archive_itself_failed(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, seams: DeleteSeams) -> None:
     # The archive write fails in the database (Accounted's mock returned an error for the companies update).
     await session.execute(
       text("""
@@ -274,7 +280,9 @@ def ekonomisk_forening_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 async def set_form(session: AsyncSession, company_id: UUID, entity_type: str, framework: str) -> None:
-  await session.execute(text("UPDATE companies SET entity_type = :e, accounting_framework = :f WHERE id = :c"), {"e": entity_type, "f": framework, "c": company_id})
+  await session.execute(
+    text("UPDATE companies SET entity_type = :e, accounting_framework = :f WHERE id = :c"), {"e": entity_type, "f": framework, "c": company_id}
+  )
 
 
 @pytest.mark.usefixtures("ekonomisk_forening_enabled")
@@ -514,9 +522,7 @@ class TestCompanySearch:
     from api.company_lookup import service as company_lookup
 
     monkeypatch.setattr(endpoints.company_lookup, "to_company_suggestion", company_lookup.to_company_suggestion)
-    scb.result = ScbSearchResult(
-      [candidate(), candidate(org_number="8001011234", name="ANDERSSON, ANNA", legal_form_code="10", city="Lund")], truncated=False
-    )
+    scb.result = ScbSearchResult([candidate(), candidate(org_number="8001011234", name="ANDERSSON, ANNA", legal_form_code="10", city="Lund")], truncated=False)
     response = await client.get("/company/search", params={"q": "Testbrand"})
     assert response.status_code == 200
     assert scb.calls == [("Testbrand", True)]
@@ -746,7 +752,9 @@ class TestMigrationResetArchive:
     assert response.headers["Cache-Control"] == "private, no-store"
     assert archive.estimate_calls == []
 
-  async def test_returns_403_to_a_non_owner_replacement_member(self, client: httpx.AsyncClient, session: AsyncSession, user: User, archive: FakeArchive) -> None:
+  async def test_returns_403_to_a_non_owner_replacement_member(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, archive: FakeArchive
+  ) -> None:
     company_id = await make_company(session, user, role="admin")
     response = await client.get(f"/company/{company_id}/migration-reset/archive")
     assert response.status_code == 403
@@ -844,4 +852,3 @@ class TestMigrationResetArchive:
     assert response.status_code == 500
     assert response.json()["error"]["code"] == "COMPANY_RESET_FAILED"
     assert response.headers["Cache-Control"] == "private, no-store"
-

@@ -51,7 +51,7 @@ async def resolve_landing_destination(session: AsyncSession, user_id: UUID, host
       ).all()
   except Exception as e:
     # Degrading to '/' is safe but must not be silent: a persistent failure would look like "no byrå membership".
-    log.error("[landing-server] byra membership query failed", e)
+    log.error("[landing-server] byra membership query failed", e)  # noqa: TRY400 - logged as console.error did
     return "/"
 
   byra_team_ids = [row.team_id for row in rows if is_cockpit_landing_role(row.role)]

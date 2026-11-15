@@ -9,7 +9,7 @@ a viewer (or non-member) is refused writes, and the admin gate passes owners and
 
 from dataclasses import dataclass, field
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
@@ -63,7 +63,14 @@ def write_guards(monkeypatch: pytest.MonkeyPatch) -> Guards:
 
 
 async def make_company(
-  session: AsyncSession, owner: User | UUID, *, name: str = "Acme AB", role: str = "owner", entity_type: str = "aktiebolag", active: bool = True, team_id: UUID | None = None
+  session: AsyncSession,
+  owner: User | UUID,
+  *,
+  name: str = "Acme AB",
+  role: str = "owner",
+  entity_type: str = "aktiebolag",
+  active: bool = True,
+  team_id: UUID | None = None,
 ) -> UUID:
   """A company with `owner` as a member in `role`, made the user's active company unless active=False."""
   user_id = owner.id if isinstance(owner, User) else owner
@@ -78,3 +85,15 @@ async def make_company(
 async def company(session: AsyncSession, user: User) -> UUID:
   """The test user's active company, which they own."""
   return await make_company(session, user)
+
+
+async def new_team(session: AsyncSession, member: User | UUID, *, kind: str = "personal", role: str = "owner", name: str = "Byrån") -> UUID:
+  """A team (`kind` personal or byra) with `member` in `role`."""
+  user_id = member.id if isinstance(member, User) else member
+  team_id = uuid4()
+  await session.execute(text("INSERT INTO teams (id, name, created_by, kind) VALUES (:id, :n, :u, :k)"), {"id": team_id, "n": name, "u": user_id, "k": kind})
+  await session.execute(
+    text("INSERT INTO team_members (team_id, user_id, role) VALUES (:t, :u, :r) ON CONFLICT (team_id, user_id) DO UPDATE SET role = EXCLUDED.role"),
+    {"t": team_id, "u": user_id, "r": role},
+  )
+  return team_id

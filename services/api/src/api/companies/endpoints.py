@@ -1,3 +1,4 @@
+# ruff: noqa: A002, TRY400, E501 (the `id` path parameter keeps Accounted's [id]; failures are logged with their message as the TS did; Swedish messages stay on one line)
 """Company routes (ports of src/app/api/company/**/route.ts, tenancy.api.01):
 
   GET    /company                              the caller's companies (owned / archived filters)
@@ -159,9 +160,7 @@ async def search_companies(request: Request, route_session: DBSession, route_use
   try:
     result = await parties.scb_search_by_name(q, include_sole_traders=True)
     suggestions = [company_lookup.to_company_suggestion(c) for c in result.candidates[: company_lookup.COMPANY_SUGGEST_MAX]]
-    return JSONResponse(
-      {"data": {"suggestions": suggestions, "truncated": result.truncated or len(result.candidates) > company_lookup.COMPANY_SUGGEST_MAX}}
-    )
+    return JSONResponse({"data": {"suggestions": suggestions, "truncated": result.truncated or len(result.candidates) > company_lookup.COMPANY_SUGGEST_MAX}})
   except Exception as err:
     search_log.warn(
       "scb search failed",
@@ -210,9 +209,7 @@ ENTITY_TYPE_CHANGE_ERRORS: dict[str, tuple[int, str]] = {
 
 
 async def _company_row(ctx: RouteContext) -> dict[str, Any] | None:
-  row = (
-    await ctx.session.execute(text("SELECT id, accounting_framework, entity_type FROM companies WHERE id = :c"), {"c": ctx.company_id})
-  ).one_or_none()
+  row = (await ctx.session.execute(text("SELECT id, accounting_framework, entity_type FROM companies WHERE id = :c"), {"c": ctx.company_id})).one_or_none()
   return {"id": str(row.id), "accounting_framework": row.accounting_framework, "entity_type": row.entity_type} if row else None
 
 
@@ -230,9 +227,7 @@ async def patch_current_company(request: Request, ctx: RouteContext) -> Response
   updates: dict[str, Any] = {}
 
   if wants_framework or wants_entity_type:
-    company = (
-      await ctx.session.execute(text("SELECT entity_type, accounting_framework FROM companies WHERE id = :c"), {"c": ctx.company_id})
-    ).one_or_none()
+    company = (await ctx.session.execute(text("SELECT entity_type, accounting_framework FROM companies WHERE id = :c"), {"c": ctx.company_id})).one_or_none()
     if company is None:
       return JSONResponse({"error": "Företaget kunde inte hittas"}, status_code=404)
     # Judge the (form, framework) pair the row will hold after this request, not the form it holds now.
@@ -255,9 +250,7 @@ async def patch_current_company(request: Request, ctx: RouteContext) -> Response
     assert body.entity_type is not None
     # A correction may only land on a form a new company could be created as.
     if not is_entity_type_creatable(body.entity_type):
-      return JSONResponse(
-        {"error": ENTITY_TYPE_CHANGE_ERRORS["ENTITY_TYPE_CHANGE_UNSUPPORTED"][1], "code": "ENTITY_TYPE_CHANGE_UNSUPPORTED"}, status_code=400
-      )
+      return JSONResponse({"error": ENTITY_TYPE_CHANGE_ERRORS["ENTITY_TYPE_CHANGE_UNSUPPORTED"][1], "code": "ENTITY_TYPE_CHANGE_UNSUPPORTED"}, status_code=400)
     try:
       async with ctx.session.begin_nested():
         result = await entity_type_change.correct_company_entity_type(
@@ -277,7 +270,9 @@ async def patch_current_company(request: Request, ctx: RouteContext) -> Response
 
   try:
     async with ctx.session.begin_nested():
-      await ctx.session.execute(text("UPDATE companies SET accounting_framework = :f WHERE id = :c"), {"f": updates["accounting_framework"], "c": ctx.company_id})
+      await ctx.session.execute(
+        text("UPDATE companies SET accounting_framework = :f WHERE id = :c"), {"f": updates["accounting_framework"], "c": ctx.company_id}
+      )
       row = await _company_row(ctx)
   except SQLAlchemyError as e:
     return JSONResponse({"error": _error_text(e)}, status_code=500)
@@ -321,7 +316,11 @@ async def _insert_audit(session: DBSession, values: dict[str, Any]) -> None:
         INSERT INTO audit_log (user_id, company_id, action, table_name, record_id, actor_id, old_state, new_state, description)
         VALUES (:user_id, :company_id, :action, :table_name, :record_id, :actor_id, CAST(:old_state AS jsonb), CAST(:new_state AS jsonb), :description)
       """),
-      {**values, "old_state": json.dumps(values.get("old_state")) if values.get("old_state") is not None else None, "new_state": json.dumps(values["new_state"])},
+      {
+        **values,
+        "old_state": json.dumps(values.get("old_state")) if values.get("old_state") is not None else None,
+        "new_state": json.dumps(values["new_state"]),
+      },
     )
 
 
@@ -341,9 +340,7 @@ async def delete_company(request: Request, route_session: DBSession, route_user:
   # 1. The company must exist and be active (read regardless of membership; membership is enforced below).
   try:
     async with session.begin_nested():
-      company = (
-        await session.execute(text("SELECT id, name, archived_at FROM companies WHERE id = CAST(:c AS uuid)"), {"c": company_id_text})
-      ).one_or_none()
+      company = (await session.execute(text("SELECT id, name, archived_at FROM companies WHERE id = CAST(:c AS uuid)"), {"c": company_id_text})).one_or_none()
   except SQLAlchemyError as e:
     log.error("Failed to fetch company", {"companyId": company_id_text, "error": str(e)})
     return JSONResponse({"error": "Kunde inte hämta företag."}, status_code=500)
@@ -554,9 +551,7 @@ async def migration_reset_archive(request: Request, ctx: RouteContext, id: str) 
 
   async def reset_link() -> Any:
     return (
-      await session.execute(
-        text("SELECT source_company_id, created_at FROM company_migration_resets WHERE replacement_company_id = :c"), {"c": ctx.company_id}
-      )
+      await session.execute(text("SELECT source_company_id, created_at FROM company_migration_resets WHERE replacement_company_id = :c"), {"c": ctx.company_id})
     ).one_or_none()
 
   try:
@@ -592,9 +587,7 @@ async def migration_reset_archive(request: Request, ctx: RouteContext, id: str) 
   try:
     async with session.begin_nested():
       replacement_role = await owner_role()
-      source_archived_at = (
-        await session.execute(text("SELECT archived_at FROM companies WHERE id = :s"), {"s": reset.source_company_id})
-      ).scalar_one_or_none()
+      source_archived_at = (await session.execute(text("SELECT archived_at FROM companies WHERE id = :s"), {"s": reset.source_company_id})).scalar_one_or_none()
   except SQLAlchemyError as e:
     ctx.log.error("failed to verify retained migration source", error=repr(e))
     return private_no_store(error_response_from_code("INTERNAL_ERROR", ctx.log, request_id=ctx.request_id))
@@ -650,5 +643,3 @@ async def migration_reset_archive(request: Request, ctx: RouteContext, id: str) 
       "migration reset source archive generation failed", error=repr(e), userId=str(ctx.user.id), companyId=str(ctx.company_id), sourceCompanyId=str(source_id)
     )
     return private_no_store(error_response_from_code("COMPANY_RESET_FAILED", ctx.log, request_id=ctx.request_id))
-
-

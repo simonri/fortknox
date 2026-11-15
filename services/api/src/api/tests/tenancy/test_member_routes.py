@@ -221,9 +221,7 @@ class TestInvite:
     # The raw token never reaches the log.
     assert "tok-plain" not in warned
 
-  async def test_503s_when_the_brand_lookup_fails_instead_of_mailing_a_canonical_link(
-    self, client: httpx.AsyncClient, company: UUID, mail: Mail
-  ) -> None:
+  async def test_503s_when_the_brand_lookup_fails_instead_of_mailing_a_canonical_link(self, client: httpx.AsyncClient, company: UUID, mail: Mail) -> None:
     mail.brand_hosts = None
     response = await invite(client, {"email": "client@example.com"}, BRAND_URL)
     assert response.status_code == 503
@@ -250,7 +248,9 @@ class TestInvite:
     assert response.json()["data"]["user_provisioned"] is False
     assert mail.provision_calls == []
 
-  async def test_flag_on_and_account_exists_skips_provisioning(self, client: httpx.AsyncClient, company: UUID, mail: Mail, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_flag_on_and_account_exists_skips_provisioning(
+    self, client: httpx.AsyncClient, company: UUID, mail: Mail, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
     monkeypatch.setenv("FORTKNOX_AUTH_SIGNUPS_DISABLED", "true")
     mail.email_exists = True
     response = await invite(client, {"email": "client@example.com"})
@@ -385,9 +385,7 @@ class TestResendInvite:
     assert (await invite_row(session, invite_id)).token_hash == "hash-old"
     assert mail.sent == []
 
-  async def test_returns_409_when_the_invitation_is_no_longer_pending(
-    self, client: httpx.AsyncClient, session: AsyncSession, user: User, mail: Mail
-  ) -> None:
+  async def test_returns_409_when_the_invitation_is_no_longer_pending(self, client: httpx.AsyncClient, session: AsyncSession, user: User, mail: Mail) -> None:
     company_id = await make_company(session, user, role="admin")
     invite_id = await pending_invite(session, company_id, user, status="accepted")
     response = await client.post(f"/company/members/invite/{invite_id}")
@@ -443,9 +441,7 @@ class TestResendInvite:
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, fresh_token: Mail
   ) -> None:
     invite_id = await pending_invite(session, company, user)
-    await session.execute(
-      text("CREATE FUNCTION pg_temp.refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'boom'; END $$")
-    )
+    await session.execute(text("CREATE FUNCTION pg_temp.refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'boom'; END $$"))
     await session.execute(text("CREATE TRIGGER refuse BEFORE UPDATE ON company_invitations FOR EACH ROW EXECUTE FUNCTION pg_temp.refuse()"))
     response = await client.post(f"/company/members/invite/{invite_id}")
     assert response.status_code == 500
@@ -469,7 +465,9 @@ class TestRevokeInvite:
     response = await anonymous(app, "DELETE", f"/company/members/invite/{uuid4()}")
     assert response.status_code == 401
 
-  async def test_returns_403_for_a_caller_who_is_not_owner_or_admin(self, client: httpx.AsyncClient, session: AsyncSession, user: User, write_guards: Any) -> None:
+  async def test_returns_403_for_a_caller_who_is_not_owner_or_admin(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, write_guards: Any
+  ) -> None:
     # Accounted used a viewer behind a mocked write gate; the real gate refuses a viewer earlier, so a member (past
     # the write gate, short of owner/admin) reaches the route's own role check.
     company_id = await make_company(session, user, role="member")

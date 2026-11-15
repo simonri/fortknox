@@ -13,6 +13,7 @@ from api.common.port_stub import PortStub
 # First: api.common.invariants (imported below through the entitlements) reads EntityType and
 # uses_personnummer_as_org_number from this module while it is still initializing.
 from api.companies.entity_type import ENTITY_TYPES, EntityType, uses_personnummer_as_org_number
+
 # isort: split
 from api.companies.active_company import CompanyContextError, GatedActiveCompany, get_active_company_id, resolve_active_company_gated
 from api.companies.branding import Brand, clear_brand_cache, resolve_brand_for_company, resolve_brand_for_team
@@ -99,5 +100,3 @@ async def create_company_for_brand_signup(session: AsyncSession, user_id: UUID, 
   team for a user whose lowercased email is on the brand's signup allowlist, with the user as owner (team sync adds
   the byrå). Refuses an unknown user or brand (23503) and a user not on the allowlist (42501); returns the id."""
   raise PortStub("function:create_company_for_brand_signup")
-
-

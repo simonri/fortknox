@@ -1,3 +1,4 @@
+# ruff: noqa: A002 (the `id` path parameter keeps Accounted's [id])
 """Company member and invitation routes (ports of src/app/api/company/members/**/route.ts, tenancy.api.01):
 
   GET    /company/members              members and pending invitations of the active company
@@ -226,7 +227,9 @@ async def invite_member(request: Request, ctx: RouteContext) -> Response:
     return JSONResponse({"error": "Denna person är redan medlem."}, status_code=409)
 
   existing = (
-    await session.execute(text("SELECT id, status FROM company_invitations WHERE company_id = :c AND email = :e LIMIT 2"), {"c": ctx.company_id, "e": invite_email})
+    await session.execute(
+      text("SELECT id, status FROM company_invitations WHERE company_id = :c AND email = :e LIMIT 2"), {"c": ctx.company_id, "e": invite_email}
+    )
   ).all()
   # .single(): anything but exactly one row reads as none.
   existing_invite = existing[0] if len(existing) == 1 else None
@@ -399,7 +402,9 @@ async def revoke_invite(ctx: RouteContext, id: str) -> Response:
     return JSONResponse({"error": "Inbjudan är inte väntande."}, status_code=400)
   try:
     async with ctx.session.begin_nested():
-      await ctx.session.execute(text("UPDATE company_invitations SET status = 'revoked' WHERE id = :id AND company_id = :c"), {"id": loaded.id, "c": ctx.company_id})
+      await ctx.session.execute(
+        text("UPDATE company_invitations SET status = 'revoked' WHERE id = :id AND company_id = :c"), {"id": loaded.id, "c": ctx.company_id}
+      )
   except Exception:
     return JSONResponse({"error": "Kunde inte återkalla inbjudan."}, status_code=500)
   return JSONResponse({"data": {"revoked": id}})

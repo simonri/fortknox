@@ -27,7 +27,6 @@ from api.common.db.postgres import AsyncSessionMaker
 from api.settings import settings
 
 
-
 @dataclass(frozen=True, slots=True)
 class Brand:
   """Brand: the mirror of a public.brands row (a byrå team's white label)."""

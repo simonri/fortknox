@@ -56,9 +56,7 @@ async def correct_company_entity_type(
     return {"ok": True, "changed": False, "entity_type": entity_type}
 
   # Serialise corrections of the same company and prove the books are empty.
-  await session.execute(
-    text("SELECT pg_advisory_xact_lock(hashtextextended('correct_company_entity_type:' || CAST(:c AS text), 0))"), {"c": company_id}
-  )
+  await session.execute(text("SELECT pg_advisory_xact_lock(hashtextextended('correct_company_entity_type:' || CAST(:c AS text), 0))"), {"c": company_id})
   await session.execute(text("SELECT 1 FROM chart_of_accounts WHERE company_id = :c FOR UPDATE"), {"c": company_id})
 
   entries = await _count(session, "SELECT count(*) FROM journal_entries WHERE company_id = :c", company_id)
