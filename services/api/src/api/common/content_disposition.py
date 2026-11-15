@@ -53,7 +53,7 @@ def content_disposition(type_: Literal["inline", "attachment"], filename: str) -
   return f"{type_}; filename=\"{fallback}\"; filename*=UTF-8''{encoded}"
 
 
-def _decode_uri_component(value: str) -> str:
+def decode_uri_component(value: str) -> str:
   """decodeURIComponent, which throws (ValueError here) on a malformed escape or invalid UTF-8."""
   if _BAD_PERCENT.search(value):
     raise ValueError("malformed percent escape")
@@ -74,7 +74,7 @@ def content_disposition_filename(header: str | None) -> str | None:
   extended = _EXTENDED.search(header)
   if extended and extended.group(1):
     try:
-      return _decode_uri_component(extended.group(1))
+      return decode_uri_component(extended.group(1))
     except ValueError:
       pass  # Fall through to the ASCII quoted-string form.
   quoted = _QUOTED.search(header)

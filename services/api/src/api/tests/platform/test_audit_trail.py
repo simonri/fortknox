@@ -72,6 +72,14 @@ class TestGetAuditTrail:
     assert audit.calls == []
 
   @pytest.mark.asyncio
+  async def test_takes_only_ascii_digits_in_a_date_filter(self, client: httpx.AsyncClient, audit: FakeAudit) -> None:
+    # ISO_DATE_RE has no u flag: \d is [0-9] in JS, and fullwidth digits are refused.
+    response = await client.get("/audit-trail", params={"from_date": "２０２４-01-01"})
+    assert response.status_code == 400
+    assert response.json()["errors"][0]["field"] == "from_date"
+    assert audit.calls == []
+
+  @pytest.mark.asyncio
   async def test_caps_the_page_size_at_200(self, client: httpx.AsyncClient, audit: FakeAudit) -> None:
     assert (await client.get("/audit-trail", params={"page_size": "201"})).status_code == 400
     assert (await client.get("/audit-trail", params={"page_size": "200"})).status_code == 200

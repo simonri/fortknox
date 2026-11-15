@@ -45,7 +45,7 @@ from api.ai.types import (
   PdfDocument,
   TextDocument,
 )
-from api.common.js_json import js_stringify
+from api.common.js_json import js_stringify, to_js_value
 from api.logging import Logger
 from api.settings import settings
 
@@ -258,7 +258,9 @@ class ChatCompletionsService:
             except ValueError:
               args = {}
             out = await definition.execute(args if isinstance(args, dict) else {})
-            content = js_stringify(out)
+            # A report returns money as Decimal and dates as date/datetime; the TS loop fed back what JSON.stringify
+            # made of the Supabase rows.
+            content = js_stringify(to_js_value(out))
         except Exception as e:
           content = js_stringify({"error": str(e) or "Tool failed"})
         messages.append({"role": "tool", "tool_call_id": call.get("id"), "content": bound_tool_result(content)})

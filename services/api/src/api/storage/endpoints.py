@@ -24,7 +24,6 @@ relays any key.
 import math
 from collections.abc import AsyncIterator
 from typing import Literal
-from urllib.parse import unquote
 
 import httpx
 import structlog
@@ -36,7 +35,7 @@ from api.bookkeeping.service import (
   read_body_with_cap,
   resolve_upstream_storage_url,
 )
-from api.common.content_disposition import content_disposition
+from api.common.content_disposition import content_disposition, decode_uri_component
 from api.common.errors import error_response_from_code
 from api.common.js_json import js_to_number
 from api.logging import Logger
@@ -109,11 +108,12 @@ async def _lookup_served_document(session: DBSession, object_path: str) -> tuple
 
 
 def _file_name_from_object_path(object_path: str) -> str:
-  """Last segment of the object key, decoded, as the filename of last resort."""
+  """Last segment of the object key, decoded, as the filename of last resort. A malformed escape anywhere makes
+  decodeURIComponent throw, and the raw segment is used whole."""
   last = object_path.split("/")[-1]
   try:
-    return unquote(last, errors="strict") or "download"
-  except UnicodeDecodeError:
+    return decode_uri_component(last) or "download"
+  except ValueError:
     return last or "download"
 
 

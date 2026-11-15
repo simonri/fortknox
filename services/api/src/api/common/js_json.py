@@ -7,33 +7,36 @@ Differences from `json.dumps` that matter: no spaces, non-ASCII left as is, numb
 import json
 import math
 import re
+from datetime import UTC, date, datetime
+from decimal import Decimal
 from typing import Any
+from uuid import UUID
+
+from pydantic import BaseModel
 
 
 def js_number(value: int | float) -> str:
-  """Number.prototype.toString for a finite double (an int is printed as the double it would be in JS)."""
+  """Number.prototype.toString for a JSON number. An int is first made the double JSON.parse would make of it (an
+  integer too large for a double is Infinity, printed `null` as JSON.stringify does)."""
   if isinstance(value, bool):
     return "true" if value else "false"
   if isinstance(value, int):
-    value = float(value) if abs(value) >= 2**53 else value
-    if isinstance(value, int):
-      return str(value)
+    try:
+      value = float(value)
+    except OverflowError:
+      return "null"
   if not math.isfinite(value):
     return "null"
   if value == 0:
     return "0"
-  if value.is_integer() and abs(value) < 1e21:
-    return str(int(value))
-  text = repr(value)  # shortest round-trip digits, as JS
-  mantissa, _, exponent = text.partition("e")
-  if not exponent:
-    return text
-  exp = int(exponent)
-  digits = mantissa.replace(".", "").replace("-", "").rstrip("0") or "0"
+  # repr gives the shortest round-trip digits, as JS does; only the layout differs.
+  parts = Decimal(repr(abs(value))).as_tuple()
+  digits = "".join(map(str, parts.digits)).rstrip("0")
+  exp = int(parts.exponent) + len(parts.digits) - 1  # power of ten of the first digit
   sign = "-" if value < 0 else ""
-  # JS switches to exponent form only below 1e-6 or at/above 1e21; repr does so earlier (1e16).
+  # JS uses exponent form only below 1e-6 or at/above 1e21.
   if -7 < exp < 21:
-    point = exp + 1  # position of the decimal point after the first digit
+    point = exp + 1  # digits before the decimal point
     if point <= 0:
       return f"{sign}0.{'0' * -point}{digits}"
     if point >= len(digits):
@@ -43,8 +46,13 @@ def js_number(value: int | float) -> str:
   return f"{sign}{lead}{'.' + rest if rest else ''}e{'+' if exp > 0 else '-'}{abs(exp)}"
 
 
+_LONE_SURROGATE = re.compile("[\ud800-\udfff]")
+
+
 def js_string(value: str) -> str:
-  return json.dumps(value, ensure_ascii=False)
+  """JSON.stringify of a string: non-ASCII kept, a lone surrogate written as a lowercase `\\udXXX` escape
+  (well-formed JSON.stringify, ES2019), so the result always encodes as UTF-8."""
+  return _LONE_SURROGATE.sub(lambda m: f"\\u{ord(m.group()):04x}", json.dumps(value, ensure_ascii=False))
 
 
 def js_stringify(value: Any) -> str:
@@ -62,6 +70,31 @@ def js_stringify(value: Any) -> str:
   if isinstance(value, dict):
     return "{" + ",".join(f"{js_string(str(k))}:{js_stringify(v)}" for k, v in value.items()) + "}"
   raise TypeError(f"Not a JSON value: {type(value).__name__}")
+
+
+def to_js_value(value: Any) -> Any:
+  """The JSON value the TS saw for a Python service result: Decimal (a Postgres numeric) is a JS number, a date
+  is 'YYYY-MM-DD' (Postgres date over PostgREST), a datetime is Date.prototype.toISOString (UTC, milliseconds,
+  'Z'; a naive one is taken as UTC), a UUID its string, a pydantic model its JSON dump. Containers are converted
+  recursively; anything else is left for js_stringify to accept or refuse."""
+  if isinstance(value, bool | int | float | str) or value is None:
+    return value
+  if isinstance(value, Decimal):
+    return float(value)
+  if isinstance(value, datetime):
+    utc = value.astimezone(UTC) if value.tzinfo else value
+    return utc.strftime("%Y-%m-%dT%H:%M:%S.") + f"{utc.microsecond // 1000:03d}Z"
+  if isinstance(value, date):
+    return value.isoformat()
+  if isinstance(value, UUID):
+    return str(value)
+  if isinstance(value, BaseModel):
+    return to_js_value(value.model_dump(mode="python"))
+  if isinstance(value, dict):
+    return {str(k): to_js_value(v) for k, v in value.items()}
+  if isinstance(value, list | tuple):
+    return [to_js_value(v) for v in value]
+  return value
 
 
 _JS_WHITESPACE = " \t\n\v\f\r                 　﻿"

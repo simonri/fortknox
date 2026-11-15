@@ -212,6 +212,13 @@ class TestStorageProxy:
     assert response.headers["content-disposition"] == "attachment; filename=\"1700_audit 2026.zip\"; filename*=UTF-8''1700_audit%202026.zip"
     assert response.headers["content-security-policy"] == OPAQUE_CSP
 
+  def test_falls_back_to_the_raw_key_segment_when_it_does_not_percent_decode(self) -> None:
+    # decodeURIComponent throws on any malformed escape, so the TS keeps the whole segment undecoded.
+    assert endpoints._file_name_from_object_path("x/a%zz%C3%A5.pdf") == "a%zz%C3%A5.pdf"
+    assert endpoints._file_name_from_object_path("x/a%C3.pdf") == "a%C3.pdf"
+    assert endpoints._file_name_from_object_path("x/a%C3%A5.pdf") == "aå.pdf"
+    assert endpoints._file_name_from_object_path("x/") == "download"
+
   @pytest.mark.asyncio
   async def test_fails_closed_to_the_opaque_default_when_the_document_lookup_errors_or_throws(
     self, client: httpx.AsyncClient, session: AsyncSession, storage: Storage, monkeypatch: pytest.MonkeyPatch

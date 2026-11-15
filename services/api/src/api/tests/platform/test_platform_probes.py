@@ -2,6 +2,7 @@
 idempotency cleanup cron (their routes had no tests in Accounted)."""
 
 import json
+import time
 from collections.abc import Iterator
 from datetime import timedelta
 from typing import Any
@@ -146,6 +147,14 @@ class TestPostLog:
     assert [fields for _, fields in client_log.lines] == [{"clientMessage": "client onboarding error"}, {"clientMessage": "client onboarding error"}]
 
   @pytest.mark.asyncio
+  async def test_caps_an_extra_holding_a_lone_surrogate(self, client: httpx.AsyncClient, client_log: LogSpy) -> None:
+    # JSON.stringify writes a lone surrogate as an ASCII \ud800 escape (6 code units), so the cap still applies.
+    body = '{"message": "m", "extra": {"s": "' + "\\ud800" * 1400 + '"}}'
+    response = await client.post("/log", content=body.encode(), headers={"content-type": "application/json"})
+    assert response.json() == {"ok": True}
+    assert client_log.lines[0][1]["extra"] == {"truncated": True}
+
+  @pytest.mark.asyncio
   async def test_answers_400_for_a_body_that_is_not_json(self, client: httpx.AsyncClient, client_log: LogSpy) -> None:
     response = await client.post("/log", content=b"not json", headers={"content-type": "application/json"})
     assert response.status_code == 400
@@ -180,6 +189,10 @@ class TestClientLogRateLimit:
     await rate_limit.on_blocked(12)({"type": "http", "path": "/log", "headers": []}, receive, send)
     assert sent[0]["status"] == 429
     assert (b"retry-after", b"12") in sent[0]["headers"]
+    assert (b"x-ratelimit-limit", b"30") in sent[0]["headers"]
+    assert (b"x-ratelimit-remaining", b"0") in sent[0]["headers"]
+    reset = int(dict(sent[0]["headers"])[b"x-ratelimit-reset"])
+    assert int(time.time()) + 12 <= reset <= int(time.time()) + 14
     assert json.loads(sent[1]["body"]) == {"error": "För många förfrågningar. Försök igen om en stund."}
 
 

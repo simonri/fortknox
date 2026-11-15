@@ -1,5 +1,7 @@
 import hashlib
 import ipaddress
+import math
+import time
 from collections.abc import Sequence
 
 from ratelimit import RateLimitMiddleware, Rule
@@ -63,6 +65,7 @@ def client_ip(scope: Scope) -> str | None:
 # The unauthenticated client telemetry sink (POST /log) is counted per /24 (IPv6 /48): enough to bound log flooding
 # from one network without keeping the full address (Accounted's checkRateLimit prefix 'client-log').
 CLIENT_LOG_PATH = "/log"
+CLIENT_LOG_LIMIT_PER_MINUTE = 30
 
 
 async def _authenticate(scope: Scope) -> tuple[str, RateLimitGroup]:
@@ -82,7 +85,7 @@ async def _authenticate(scope: Scope) -> tuple[str, RateLimitGroup]:
 # First matching pattern wins, so costly endpoints come before the catch-all.
 _PRODUCTION_RULES: dict[str, Sequence[Rule]] = {
   # 30 a minute per /24, as Accounted's /api/log.
-  r"^/log$": [Rule(group=RateLimitGroup.default, minute=30, zone="client-log")],
+  r"^/log$": [Rule(group=RateLimitGroup.default, minute=CLIENT_LOG_LIMIT_PER_MINUTE, zone="client-log")],
   # Per access token (see _authenticate): a conversation's tool calls come in bursts.
   r"^/mcp$": [Rule(group=RateLimitGroup.default, minute=120, hour=2000, zone="mcp")],
   "^/v1": [
@@ -103,7 +106,16 @@ def on_blocked(retry_after: int) -> ASGIApp:
 
   async def blocked(scope: Scope, receive: Receive, send: Send) -> None:
     if scope.get("path") == CLIENT_LOG_PATH:
-      response = JSONResponse({"error": TOO_MANY_REQUESTS_SV}, status_code=429, headers={"Retry-After": str(max(1, retry_after))})
+      # checkRateLimit's headers (lib/auth/rate-limit-http.ts): Reset is the window end in epoch seconds, and a
+      # blocked request has nothing left.
+      wait = max(1, retry_after)
+      headers = {
+        "Retry-After": str(wait),
+        "X-RateLimit-Limit": str(CLIENT_LOG_LIMIT_PER_MINUTE),
+        "X-RateLimit-Remaining": "0",
+        "X-RateLimit-Reset": str(math.ceil(time.time() + wait)),
+      }
+      response = JSONResponse({"error": TOO_MANY_REQUESTS_SV}, status_code=429, headers=headers)
       await response(scope, receive, send)
       return
     await send({"type": "http.response.start", "status": 429, "headers": [(b"retry-after", str(retry_after).encode("ascii"))]})

@@ -8,6 +8,8 @@ system block, the document part, the instruction, forced tool choice, the bounde
 import base64
 import json
 from collections.abc import Iterator
+from datetime import date
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -281,6 +283,18 @@ class TestGenerateTextReadOnlyToolLoop:
     # Chat completions has no is_error flag: the error travels in the tool message itself.
     assert "report timeout" in json.loads(tool_result["content"])["error"]
     assert result.text == "Kunde inte hämta momsrapporten just nu."
+
+  @pytest.mark.asyncio
+  async def test_feeds_back_money_and_dates_as_json_stringify_saw_them(self, backend: FakeBackend) -> None:
+    async def execute(args: dict[str, Any]) -> Any:
+      return {"amount": Decimal("12345.50"), "period_end": date(2026, 7, 31)}
+
+    backend.queue(
+      text_completion(None, finish_reason="tool_calls", tool_calls=[tool_call("tu", "t", {})], usage={"prompt_tokens": 1, "completion_tokens": 1}),
+      text_completion("Ok.", usage={"prompt_tokens": 1, "completion_tokens": 1}),
+    )
+    await service(backend).generate_text(GenerateTextRequest(tier="assistant", prompt="x", max_tokens=10, tools=[tool("t", execute)]))
+    assert backend.bodies[1]["messages"][2]["content"] == '{"amount":12345.5,"period_end":"2026-07-31"}'
 
   @pytest.mark.asyncio
   async def test_answers_an_unknown_tool_with_the_swedish_refusal(self, backend: FakeBackend) -> None:

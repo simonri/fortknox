@@ -35,8 +35,9 @@ def _coerce_number(value: Any) -> Any:
 
 
 type CoercedInt = Annotated[int, BeforeValidator(_coerce_number), Field(strict=True)]
-# isoDateSchema: shape only (lib/invariants ISO_DATE_RE), message 'Expected YYYY-MM-DD'.
-type IsoDate = Annotated[str, Field(pattern=r"^\d{4}-\d{2}-\d{2}$")]
+# isoDateSchema: shape only (lib/invariants ISO_DATE_RE), message 'Expected YYYY-MM-DD'. [0-9], not \d: the JS
+# regex has no u flag, so only ASCII digits match, while pydantic-core's \d matches any Unicode digit.
+type IsoDate = Annotated[str, Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")]
 
 
 class AuditTrailQuery(BaseModel):

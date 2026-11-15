@@ -1,5 +1,6 @@
 """Port of src/lib/api/__tests__/idempotency.test.ts, against the migrated database instead of a Supabase mock."""
 
+import json
 from datetime import timedelta
 from uuid import uuid4
 
@@ -41,6 +42,16 @@ class TestHashRequest:
 
     expected = hashlib.sha256('{"a":1,"b":"x","c":[1.5,true,null],"ö":"å"}'.encode()).hexdigest()
     assert hash_request({"ö": "å", "c": [1.5, True, None], "b": "x", "a": 1.0}) == expected
+
+  def test_hashes_a_lone_surrogate_as_json_stringify_escapes_it(self) -> None:
+    # Node: createHash('sha256').update(JSON.stringify({a: '\ud800'})).digest('hex')
+    assert hash_request(json.loads('{"a":"\\ud800"}')) == "89f8ca88ea20e6cd48ed0ab6b731b66377cab0c8fb9a7187ea96ac6813ed24e4"
+
+  def test_prints_large_integers_as_the_double_js_parses(self) -> None:
+    # JSON.parse makes 2**60 a double, which JSON.stringify prints as 1152921504606847000.
+    import hashlib
+
+    assert hash_request(json.loads('{"n":1152921504606846976}')) == hashlib.sha256(b'{"n":1152921504606847000}').hexdigest()
 
 
 async def _insert_key(session: AsyncSession, seeded: Seeded, *, request_hash: str, expires_in: timedelta) -> None:
