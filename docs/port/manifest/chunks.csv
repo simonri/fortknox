@@ -13,7 +13,7 @@ dev_knowledge.package.05,dev_knowledge,package,0,17,3344,.claude/skills/owasp-as
 dev_knowledge.package.06,dev_knowledge,package,0,14,3370,.claude/skills/swedish-asset-accounting/references/depreciation.md,.claude/skills/swedish-e-invoicing/references/implementation-guide.md,done,
 dev_knowledge.package.07,dev_knowledge,package,0,15,3280,.claude/skills/swedish-e-invoicing/references/legal-and-regulatory.md,.claude/skills/swedish-ef-skatteplanering/references/periodiseringsfond-expansionsfond-ef.md,done,
 dev_knowledge.package.08,dev_knowledge,package,0,25,3388,.claude/skills/swedish-ef-skatteplanering/references/rantefordelning-planning.md,.claude/skills/swedish-project-accounting/SKILL.md,done,
-dev_knowledge.package.09,dev_knowledge,package,0,15,3390,.claude/skills/swedish-project-accounting/references/accounts-and-entries.md,.claude/skills/swedish-tax-planning/SKILL.md,todo,
+dev_knowledge.package.09,dev_knowledge,package,0,15,3390,.claude/skills/swedish-project-accounting/references/accounts-and-entries.md,.claude/skills/swedish-tax-planning/SKILL.md,done,
 dev_knowledge.package.10,dev_knowledge,package,0,18,2661,.claude/skills/swedish-tax-planning/references/312-regler.md,.claude/skills/swedish-year-end-closing/references/tax-calculations.md,todo,
 dev_knowledge.knowledge.01,dev_knowledge,knowledge,0,19,2471,.claude/loops.md,CLAUDE.md,todo,
 dev_knowledge.knowledge.02,dev_knowledge,knowledge,0,21,3362,DECISIONS.md,docs/SELF-HOSTING.md,todo,
