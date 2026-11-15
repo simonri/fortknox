@@ -167,8 +167,8 @@ files,src/app/api/team/members/__tests__/route.test.ts,done,services/api/src/api
 tests,src/app/api/team/members/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_team_routes.py; cases 8/8
 files,src/app/api/team/members/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_team_routes.py; cases 18/18
 tests,src/app/api/team/members/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_team_routes.py; cases 18/18
-files,src/app/api/v1/portfolio/overview/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_portfolio_overview.py; cases 12/12 (3 needs_stub on api.public_v1.service.with_api_v1: the 401/401/403 auth cases; it.each counted once)
-tests,src/app/api/v1/portfolio/overview/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_portfolio_overview.py; cases 12/12 (3 needs_stub on api.public_v1.service.with_api_v1: the 401/401/403 auth cases; it.each counted once)
+files,src/app/api/v1/portfolio/overview/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_portfolio_overview.py; cases 12/12 (the 401/401/403 auth cases needs_stub on api.public_v1.service.with_api_v1 through GET /api/v1/portfolio/overview with real api_keys rows; the 400/200 envelope assertions needs_stub on v1_validation_error / ok; it.each counted once)
+tests,src/app/api/v1/portfolio/overview/__tests__/route.test.ts,done,services/api/src/api/tests/tenancy/test_portfolio_overview.py; cases 12/12 (the 401/401/403 auth cases needs_stub on api.public_v1.service.with_api_v1 through GET /api/v1/portfolio/overview with real api_keys rows; the 400/200 envelope assertions needs_stub on v1_validation_error / ok; it.each counted once)
 files,src/lib/branding/__tests__/brand-style.test.ts,done,services/api/src/api/tests/tenancy/test_branding.py; cases 13/13 (getContrastRatio via a test copy while invoicing's stub stands)
 tests,src/lib/branding/__tests__/brand-style.test.ts,done,services/api/src/api/tests/tenancy/test_branding.py; cases 13/13 (getContrastRatio via a test copy while invoicing's stub stands)
 files,src/lib/branding/__tests__/fonts.test.ts,done,services/api/src/api/tests/tenancy/test_branding.py; cases 4/4
@@ -183,13 +183,13 @@ files,src/lib/byra/__tests__/kpi-aggregate.test.ts,done,services/api/src/api/tes
 tests,src/lib/byra/__tests__/kpi-aggregate.test.ts,done,services/api/src/api/tests/tenancy/test_byra_aggregates.py; cases 20/20
 files,src/lib/clients/__tests__/aggregate.test.ts,done,services/api/src/api/tests/tenancy/test_byra_aggregates.py; cases 15/15 (daysUntilDeadline faked while tax's stub stands)
 tests,src/lib/clients/__tests__/aggregate.test.ts,done,services/api/src/api/tests/tenancy/test_byra_aggregates.py; cases 15/15 (daysUntilDeadline faked while tax's stub stands)
-files,src/lib/branding/brand-style.ts,done,services/api/src/api/companies/brand_style.py; getContrastRatio is an invoicing stub
+files,src/lib/branding/brand-style.ts,done,services/api/src/api/companies/brand_style.py; getContrastRatio is an invoicing stub; parity tests/parity/tenancy (hexToHslTriplet, buildBrandVarsCss)
 files,src/lib/branding/fonts.ts,done,services/api/src/api/companies/branding_config.py get_brand_font_pair
 files,src/lib/branding/public-brand.ts,done,"services/api/src/api/companies/branding_config.py to_public_brand, merge_client_branding"
 files,src/lib/branding/request-brand.ts,done,"services/api/src/api/companies/branding.py resolve_request_brand(host), get_request_app_name(host); BRAND_DEV_DOMAIN = FORTKNOX_BRAND_DEV_DOMAIN"
 files,src/lib/branding/resolve.ts,done,"services/api/src/api/companies/branding.py (resolvers and cache by tenancy.api.01; derive_chrome_color, get_effective_chrome, hsl_to_hex, is_brand_color_accessible by tenancy.api.02)"
 files,src/lib/branding/service.ts,done,services/api/src/api/companies/branding_config.py get_branding/register_branding_service (Fortknox defaults; env tier = FORTKNOX_BRANDING_* settings)
-files,src/lib/byra/kpi-aggregate.ts,done,services/api/src/api/teams/kpi.py
+files,src/lib/byra/kpi-aggregate.ts,done,services/api/src/api/teams/kpi.py; parity tests/parity/tenancy (sumBuckets, resultMargin, mergeMonthlySeries, resolvePeriodPreset)
 files,src/lib/byra/kpi-overview.ts,done,"services/api/src/api/teams/kpi.py fetch_byra_kpi_overview; the KPI aggregates and kpi.ts calculators are reports stubs, compute_prior_opening_balances an import_export stub"
 files,src/lib/clients/aggregate.ts,done,"services/api/src/api/teams/aggregate.py (tenancy.api.01 part plus group_deadlines_by_company, filter_client_rows, DEADLINES_PER_COMPANY_CAP)"
 files,src/lib/clients/fetch-client-overview.ts,done,"services/api/src/api/teams/byra.py getByraMembership, fetchClientOverview, fetchOverviewRowsForCompanies incl. includeDeadlines (ported early by tenancy.api.01, completed by tenancy.api.02; grouped SQL instead of PostgREST chunks); daysUntilDeadline is a tax stub"

@@ -13,6 +13,7 @@ import math
 import re
 from dataclasses import dataclass
 
+from api.common.zod import js_trim
 from api.companies.branding import get_effective_chrome, hsl_to_hex, is_brand_color_accessible
 from api.money import js_math_round
 
@@ -30,7 +31,7 @@ def _hex_to_hsl(hex_color: str) -> _Hsl | None:
   """None (not an error) for anything that is not a 6-digit hex color."""
   if not isinstance(hex_color, str):
     return None
-  trimmed = hex_color.strip()
+  trimmed = js_trim(hex_color)
   if not _HEX_COLOR_RE.fullmatch(trimmed):
     return None
   value = trimmed[1:]

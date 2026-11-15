@@ -183,8 +183,12 @@ async def _accept_company_invite(session: DBSession, user: Any, invite: Any) -> 
     return JSONResponse({"error": "Inbjudan är ogiltig."}, status_code=400)
 
   if invite.expires_at < datetime.now(UTC):
-    async with session.begin_nested():
-      await session.execute(text("UPDATE company_invitations SET status = 'expired' WHERE id = :id"), {"id": invite.id})
+    # The TS ignored the update's returned error: the answer is 410 either way.
+    try:
+      async with session.begin_nested():
+        await session.execute(text("UPDATE company_invitations SET status = 'expired' WHERE id = :id"), {"id": invite.id})
+    except SQLAlchemyError:
+      pass
     return JSONResponse({"error": "Inbjudan har gått ut."}, status_code=410)
 
   if (user.email or "").lower() != invite.email.lower() or user.email is None:
@@ -214,8 +218,12 @@ async def _accept_company_invite(session: DBSession, user: Any, invite: Any) -> 
   except SQLAlchemyError as e:
     log.error("[team/accept] failed to set active company", e)  # noqa: TRY400 - console.error, as the TS logged it
 
-  async with session.begin_nested():
-    await session.execute(text("UPDATE company_invitations SET status = 'accepted' WHERE id = :id"), {"id": invite.id})
+  # The membership exists; the TS ignored the status update's returned error.
+  try:
+    async with session.begin_nested():
+      await session.execute(text("UPDATE company_invitations SET status = 'accepted' WHERE id = :id"), {"id": invite.id})
+  except SQLAlchemyError:
+    pass
 
   return JSONResponse({"data": {"type": "company", "companyId": str(invite.company_id)}})
 
@@ -478,7 +486,12 @@ async def list_team_members(request: Request, route_session: DBSession, route_us
 
   team_name = mine.t_name
   if not team_name:
-    team_name = (await session.execute(text("SELECT name FROM teams WHERE id = :t"), {"t": team_id})).scalar_one_or_none()
+    # A failed read is null, as the TS's ignored error was.
+    try:
+      async with session.begin_nested():
+        team_name = (await session.execute(text("SELECT name FROM teams WHERE id = :t"), {"t": team_id})).scalar_one_or_none()
+    except SQLAlchemyError:
+      team_name = None
 
   try:
     async with session.begin_nested():
@@ -491,14 +504,33 @@ async def list_team_members(request: Request, route_session: DBSession, route_us
   user_ids = [m.user_id for m in members]
   emails: dict[Any, str | None] = {}
   if user_ids:
-    profiles = (
-      await session.execute(text("SELECT id, email FROM profiles WHERE id IN :ids").bindparams(bindparam("ids", expanding=True)), {"ids": user_ids})
-    ).all()
-    emails = {p.id: p.email for p in profiles}
+    # A failed profiles read leaves every email empty, as the TS's ignored error did.
+    try:
+      async with session.begin_nested():
+        profiles = (
+          await session.execute(text("SELECT id, email FROM profiles WHERE id IN :ids").bindparams(bindparam("ids", expanding=True)), {"ids": user_ids})
+        ).all()
+      emails = {p.id: p.email for p in profiles}
+    except SQLAlchemyError:
+      emails = {}
 
   # Pending invitations: only on byrå teams for callers who may manage them; everyone else gets [].
   invitations: list[dict[str, Any]] = []
   if can_invite:
+    # A failed read is [] (`inviteRows ?? []` over the TS's ignored error), never a failed request.
+    try:
+      async with session.begin_nested():
+        invite_rows = (
+          await session.execute(
+            text("""
+              SELECT id, email, role, status, created_at, expires_at FROM team_invitations
+              WHERE team_id = :t AND status = 'pending' ORDER BY created_at ASC
+            """),
+            {"t": team_id},
+          )
+        ).all()
+    except SQLAlchemyError:
+      invite_rows = []
     invitations = [
       {
         "id": str(i.id),
@@ -508,15 +540,7 @@ async def list_team_members(request: Request, route_session: DBSession, route_us
         "created_at": _db_iso(i.created_at),
         "expires_at": _db_iso(i.expires_at),
       }
-      for i in (
-        await session.execute(
-          text("""
-            SELECT id, email, role, status, created_at, expires_at FROM team_invitations
-            WHERE team_id = :t AND status = 'pending' ORDER BY created_at ASC
-          """),
-          {"t": team_id},
-        )
-      ).all()
+      for i in invite_rows
     ]
 
   return JSONResponse(

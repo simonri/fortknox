@@ -1598,7 +1598,7 @@ src/app/api/v1/health/route.ts,route,api,61,public_api,public_api.api.11,todo,
 src/app/api/v1/openapi.json/route.ts,route,api,23,public_api,public_api.api.11,todo,
 src/app/api/v1/operations/[id]/__tests__/route.test.ts,test,api,193,agent,agent.api.02,todo,
 src/app/api/v1/operations/[id]/route.ts,route,api,158,agent,agent.api.02,todo,
-src/app/api/v1/portfolio/overview/__tests__/route.test.ts,test,api,324,tenancy,tenancy.api.02,done,services/api/src/api/tests/tenancy/test_portfolio_overview.py; cases 12/12 (3 needs_stub on api.public_v1.service.with_api_v1: the 401/401/403 auth cases; it.each counted once)
+src/app/api/v1/portfolio/overview/__tests__/route.test.ts,test,api,324,tenancy,tenancy.api.02,done,services/api/src/api/tests/tenancy/test_portfolio_overview.py; cases 12/12 (the 401/401/403 auth cases needs_stub on api.public_v1.service.with_api_v1 through GET /api/v1/portfolio/overview with real api_keys rows; the 400/200 envelope assertions needs_stub on v1_validation_error / ok; it.each counted once)
 src/app/api/v1/portfolio/overview/route.ts,route,api,324,tenancy,tenancy.api.02,done,"services/api/src/api/teams/portfolio.py handle_portfolio_overview (query validation, scope, overview, snake_case data); mounting under /api/v1 through withApiV1 is public_api's stub api.public_v1.service.with_api_v1"
 src/app/api/v1/webhook-deliveries/[id]/retry/__tests__/route.test.ts,test,api,443,events,events.api.01,todo,
 src/app/api/v1/webhook-deliveries/[id]/retry/route.ts,route,api,237,events,events.api.01,todo,
@@ -3895,7 +3895,7 @@ src/lib/branding/__tests__/public-brand.test.ts,test,api,86,tenancy,tenancy.api.
 src/lib/branding/__tests__/resolve.test.ts,test,api,237,tenancy,tenancy.api.02,done,services/api/src/api/tests/tenancy/test_branding.py; cases 21/21 (real brands rows; query counting through a session wrapper)
 src/lib/branding/__tests__/service.test.ts,test,api,148,tenancy,tenancy.api.02,done,"services/api/src/api/tests/tenancy/test_branding.py; cases 13/13 (defaults are Fortknox's, so the default-value expectations are rebranded)"
 src/lib/branding/brand-context.tsx,lib,web,44,tenancy,tenancy.web.07,todo,
-src/lib/branding/brand-style.ts,lib,api,211,tenancy,tenancy.api.02,done,services/api/src/api/companies/brand_style.py; getContrastRatio is an invoicing stub
+src/lib/branding/brand-style.ts,lib,api,211,tenancy,tenancy.api.02,done,services/api/src/api/companies/brand_style.py; getContrastRatio is an invoicing stub; parity tests/parity/tenancy (hexToHslTriplet
 src/lib/branding/fonts.ts,lib,api,70,tenancy,tenancy.api.02,done,services/api/src/api/companies/branding_config.py get_brand_font_pair
 src/lib/branding/public-brand.ts,lib,api,69,tenancy,tenancy.api.02,done,"services/api/src/api/companies/branding_config.py to_public_brand, merge_client_branding"
 src/lib/branding/request-brand.ts,lib,api,50,tenancy,tenancy.api.02,done,"services/api/src/api/companies/branding.py resolve_request_brand(host), get_request_app_name(host); BRAND_DEV_DOMAIN = FORTKNOX_BRAND_DEV_DOMAIN"
@@ -3915,7 +3915,7 @@ src/lib/browser/panel-request.ts,lib,api,112,web_shell,web_shell.api.01,todo,
 src/lib/browser/post-action.ts,lib,api,74,web_shell,web_shell.api.01,todo,
 src/lib/byra/__tests__/kpi-aggregate.test.ts,test,api,185,tenancy,tenancy.api.02,done,services/api/src/api/tests/tenancy/test_byra_aggregates.py; cases 20/20
 src/lib/byra/brand-access.ts,lib,api,41,tenancy,tenancy.api.02,done,services/api/src/api/teams/byra.py require_byra_brand_access (ported early by tenancy.api.01)
-src/lib/byra/kpi-aggregate.ts,lib,api,224,tenancy,tenancy.api.02,done,services/api/src/api/teams/kpi.py
+src/lib/byra/kpi-aggregate.ts,lib,api,224,tenancy,tenancy.api.02,done,services/api/src/api/teams/kpi.py; parity tests/parity/tenancy (sumBuckets
 src/lib/byra/kpi-overview.ts,lib,api,294,tenancy,tenancy.api.02,done,"services/api/src/api/teams/kpi.py fetch_byra_kpi_overview; the KPI aggregates and kpi.ts calculators are reports stubs, compute_prior_opening_balances an import_export stub"
 src/lib/calendar/__tests__/ics-generator.test.ts,test,api,70,tax,tax.api.01,todo,
 src/lib/calendar/__tests__/utils.test.ts,test,api,57,tax,tax.api.01,todo,

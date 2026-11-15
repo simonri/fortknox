@@ -752,3 +752,136 @@ class TestRemoveTeamMember:
     assert await target_role(session, target) is None
     # The BEFORE DELETE sync trigger removed the team-sourced company membership.
     assert await one(session, "SELECT 1 FROM company_members WHERE company_id = :c AND user_id = :u", c=client_company, u=target_user) is None
+
+
+# ── Failure branches: the TS got a supabase error back (never a throw) and ignored it ────────────────────────────
+
+
+def fail_sql(monkeypatch: pytest.MonkeyPatch, fragment: str) -> list[str]:
+  """Make every statement whose SQL contains `fragment` fail as a database error would; returns the failed SQL."""
+  from sqlalchemy.exc import OperationalError
+
+  failed: list[str] = []
+  original = AsyncSession.execute
+
+  async def execute(self: AsyncSession, statement: Any, *args: Any, **kwargs: Any) -> Any:
+    sql = str(statement)
+    if fragment in sql:
+      failed.append(sql)
+      raise OperationalError(sql, {}, Exception("injected failure"))
+    return await original(self, statement, *args, **kwargs)
+
+  monkeypatch.setattr(AsyncSession, "execute", execute)
+  return failed
+
+
+class TestIgnoredDatabaseErrors:
+  async def test_an_expired_company_invite_answers_410_when_marking_it_expired_fails(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    owner = await add_user(session, "owner@acme.se")
+    company_id = await make_company(session, owner, active=False)
+    await add_company_invite(session, company_id, owner, expires_at=PAST)
+    failed = fail_sql(monkeypatch, "UPDATE company_invitations SET status = 'expired'")
+    response = await client.post("/team/accept", json={"token": "abc"})
+    assert failed
+    assert response.status_code == 410
+    assert response.json()["error"] == "Inbjudan har gått ut."
+
+  async def test_a_company_invite_is_accepted_when_marking_it_accepted_fails(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    owner = await add_user(session, "owner@acme.se")
+    company_id = await make_company(session, owner, active=False)
+    invite_id = await add_company_invite(session, company_id, owner, email="test@example.com")
+    failed = fail_sql(monkeypatch, "UPDATE company_invitations SET status = 'accepted'")
+    response = await client.post("/team/accept", json={"token": "abc"})
+    assert failed
+    assert response.status_code == 200
+    assert response.json()["data"] == {"type": "company", "companyId": str(company_id)}
+    assert await one(session, "SELECT 1 FROM company_members WHERE company_id = :c AND user_id = :u", c=company_id, u=user.id) is not None
+    assert (await one(session, "SELECT status FROM company_invitations WHERE id = :i", i=invite_id)).status == "pending"
+
+  async def test_team_members_answers_no_invitations_when_their_read_fails(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    team_id = await byra_with_caller(session, user)
+    await add_team_invite(session, team_id, user.id, email="ny@byra.se")
+    failed = fail_sql(monkeypatch, "FROM team_invitations")
+    response = await client.get("/team/members")
+    assert failed
+    assert response.status_code == 200
+    assert response.json()["data"]["invitations"] == []
+    assert response.json()["data"]["canInvite"] is True
+
+  async def test_team_members_answers_empty_emails_when_the_profiles_read_fails(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await byra_with_caller(session, user)
+    failed = fail_sql(monkeypatch, "FROM profiles WHERE id IN")
+    response = await client.get("/team/members")
+    assert failed
+    assert response.status_code == 200
+    assert [m["email"] for m in response.json()["data"]["members"]] == [""]
+
+  async def byra_invite(self, session: AsyncSession, **invite: Any) -> tuple[UUID, UUID, UUID]:
+    admin = await add_user(session, "admin@byra.se")
+    team_id = await add_team(session, admin)
+    await add_member(session, team_id, admin, "owner")
+    invite_id = await add_team_invite(session, team_id, admin, email="test@example.com", **invite)
+    return admin, team_id, invite_id
+
+  async def test_a_team_invite_reads_as_invalid_when_its_read_fails(
+    self, client: httpx.AsyncClient, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await self.byra_invite(session)
+    failed = fail_sql(monkeypatch, "FROM team_invitations ti LEFT JOIN teams")
+    response = await client.post("/team/accept", json={"token": "abc"})
+    assert failed
+    assert response.status_code == 400
+    assert response.json()["error"] == "Inbjudan är ogiltig."
+
+  async def test_an_expired_team_invite_answers_410_when_marking_it_expired_fails(
+    self, client: httpx.AsyncClient, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await self.byra_invite(session, expires_at=PAST)
+    failed = fail_sql(monkeypatch, "UPDATE team_invitations SET status = 'expired'")
+    response = await client.post("/team/accept", json={"token": "abc"})
+    assert failed
+    assert response.status_code == 410
+
+  async def test_a_team_invite_is_accepted_when_the_preferences_read_fails(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    admin, team_id, _ = await self.byra_invite(session)
+    client_company = await make_company(session, admin, active=False, team_id=team_id)
+    failed = fail_sql(monkeypatch, "SELECT active_company_id FROM user_preferences")
+    response = await client.post("/team/accept", json={"token": "abc"})
+    assert failed
+    assert response.status_code == 200
+    assert response.json()["data"] == {"type": "team", "teamId": str(team_id), "teamName": "Siffran AB"}
+    # No preferences read reads as no active company, so the team's first company is set, as in the TS.
+    # (Read back under another spelling: the injected failure still matches the route's own query.)
+    assert (await one(session, "SELECT active_company_id AS id FROM user_preferences WHERE user_id = :u", u=user.id)).id == client_company
+
+  async def test_a_team_invite_is_accepted_when_the_first_company_read_fails(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    admin, team_id, _ = await self.byra_invite(session)
+    await make_company(session, admin, active=False, team_id=team_id)
+    failed = fail_sql(monkeypatch, "FROM companies WHERE team_id = :t AND archived_at IS NULL")
+    response = await client.post("/team/accept", json={"token": "abc"})
+    assert failed
+    assert response.status_code == 200
+    assert await active_company(session, user.id) is None
+
+  async def test_a_team_invite_is_accepted_when_marking_it_accepted_fails(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    _, team_id, invite_id = await self.byra_invite(session)
+    failed = fail_sql(monkeypatch, "UPDATE team_invitations SET status = 'accepted'")
+    response = await client.post("/team/accept", json={"token": "abc"})
+    assert failed
+    assert response.status_code == 200
+    assert (await one(session, "SELECT role FROM team_members WHERE team_id = :t AND user_id = :u", t=team_id, u=user.id)).role == "member"
+    assert (await one(session, "SELECT status FROM team_invitations WHERE id = :i", i=invite_id)).status == "pending"

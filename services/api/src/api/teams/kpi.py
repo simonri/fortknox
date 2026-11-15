@@ -5,8 +5,8 @@ and the fetch layer: per client company the P&L buckets of the fiscal periods in
 current period's closing balances, through the reports module's KPI aggregates (one read per company and period).
 
 Clients can have different fiscal years, so the cross-client axis is CALENDAR months. Balance-side numbers (cash,
-VAT) are as of the current fiscal period, never range-filtered. Amounts are rounded to the öre with round_ore, as
-roundOre did; the margin is a percent with two decimals (Math.round idiom).
+VAT) are as of the current fiscal period, never range-filtered. Amounts are summed in doubles and rounded to the öre as
+roundOre did (round_ore_double); the margin is a percent with two decimals (Math.round idiom).
 """
 
 import functools
@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.common.logger import create_logger
 from api.common.port_stub import PortStub
 from api.migration_providers import service as migration
-from api.money import js_math_round, round_ore, to_double
+from api.money import from_double, js_math_round, round_ore_double, to_double
 from api.reports import service as reports
 from api.teams import byra
 
@@ -126,12 +126,19 @@ class RangeSums:
 
 
 def sum_buckets(buckets: list[MonthBucket]) -> RangeSums:
-  """A company's in-range buckets summed into revenue, expenses and result, each rounded to the öre."""
-  income = sum((Decimal(str(b.income)) for b in buckets), Decimal(0))
-  expenses = sum((Decimal(str(b.expenses)) for b in buckets), Decimal(0))
-  revenue = round_ore(income)
-  rounded = round_ore(expenses)
-  return RangeSums(revenue=revenue, expenses=rounded, result=round_ore(revenue - rounded))
+  """A company's in-range buckets summed into revenue, expenses and result, each rounded to the öre.
+
+  The TS adds the bucket doubles left to right and rounds the double sum (a sum such as 2.67 + 0.005 lands below the
+  half öre in doubles), so the sums are taken in doubles here too; the result is roundOre of the difference of the two
+  rounded doubles (parity/tenancy/kpi_sum_buckets)."""
+  income = 0.0
+  expenses = 0.0
+  for b in buckets:
+    income += to_double(b.income)
+    expenses += to_double(b.expenses)
+  revenue = round_ore_double(income)
+  rounded = round_ore_double(expenses)
+  return RangeSums(revenue=from_double(revenue), expenses=from_double(rounded), result=from_double(round_ore_double(revenue - rounded)))
 
 
 def result_margin(revenue: Decimal | float | int, result: Decimal | float | int) -> float | None:
@@ -149,20 +156,21 @@ def merge_monthly_series(buckets: list[MonthBucket], range_: KpiRange) -> list[d
   from_idx, to_idx = _month_index(from_year, from_month0), _month_index(to_year, to_month0)
   if to_idx < from_idx:
     return []
-  sums = {idx: [Decimal(0), Decimal(0)] for idx in range(from_idx, to_idx + 1)}
+  # Doubles added in bucket order, as the TS's `+=` (parity/tenancy/kpi_merge_monthly_series).
+  sums = {idx: [0.0, 0.0] for idx in range(from_idx, to_idx + 1)}
   for b in buckets:
     target = sums.get(_month_index(b.year, b.month0))
     if target is None:
       continue
-    target[0] += Decimal(str(b.income))
-    target[1] += Decimal(str(b.expenses))
+    target[0] += to_double(b.income)
+    target[1] += to_double(b.expenses)
   spans_years = from_year != to_year
   months: list[dict[str, Any]] = []
   for idx in range(from_idx, to_idx + 1):
     year, month0 = idx // 12, idx % 12
     label = f"{MONTH_LABELS[month0]} {str(year)[-2:]}" if spans_years else MONTH_LABELS[month0]
     income, expenses = sums[idx]
-    months.append({"label": label, "income": round_ore(income), "expenses": round_ore(expenses)})
+    months.append({"label": label, "income": from_double(round_ore_double(income)), "expenses": from_double(round_ore_double(expenses))})
   return months
 
 

@@ -27,6 +27,7 @@ from sqlalchemy import bindparam, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.db.postgres import AsyncSessionMaker
+from api.common.zod import js_trim
 from api.money import js_math_round
 from api.settings import settings
 
@@ -125,7 +126,7 @@ def _map_row(row: Any) -> Brand:
 
 def normalize_host(host: str) -> str:
   """A Host header value in the shape stored in brands.domain: lowercase hostname, no port, no trailing dot."""
-  h = host.strip().lower()
+  h = js_trim(host).lower()
   colon = h.find(":")
   if colon != -1:
     h = h[:colon]
@@ -303,9 +304,10 @@ def _clamp(value: float, low: float, high: float) -> float:
 
 def hex_to_hsl(hex_color: str) -> tuple[float, float, float]:
   """(h in degrees, s and l as 0-1 fractions); raises ValueError("Invalid hex color: ...") on anything but #rrggbb."""
-  if not HEX_COLOR_RE.fullmatch(hex_color.strip()):
+  trimmed = js_trim(hex_color)
+  if not HEX_COLOR_RE.fullmatch(trimmed):
     raise ValueError(f"Invalid hex color: {hex_color}")
-  value = hex_color.strip()[1:]
+  value = trimmed[1:]
   r = int(value[0:2], 16) / 255
   g = int(value[2:4], 16) / 255
   b = int(value[4:6], 16) / 255
@@ -373,6 +375,7 @@ def is_brand_color_accessible(hex_color: str) -> bool:
   error."""
   from api.invoices import service as invoices
 
-  if not HEX_COLOR_RE.fullmatch(hex_color.strip()):
+  trimmed = js_trim(hex_color)
+  if not HEX_COLOR_RE.fullmatch(trimmed):
     return False
-  return invoices.get_contrast_ratio("#ffffff", hex_color.strip()) >= 4.5
+  return invoices.get_contrast_ratio("#ffffff", trimmed) >= 4.5

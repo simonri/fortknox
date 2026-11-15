@@ -46,16 +46,21 @@ async def accept_pending_team_invite_by_token(session: AsyncSession, user_id: An
     return TeamInviteAcceptOutcome("invalid")
   try:
     token_hash = auth_service.hash_invite_token(token)
-    rows = (
-      await session.execute(
-        text("""
-          SELECT ti.id, ti.team_id, ti.email, ti.role, ti.status, ti.expires_at, t.name AS team_name, t.kind AS team_kind
-          FROM team_invitations ti LEFT JOIN teams t ON t.id = ti.team_id
-          WHERE ti.token_hash = :h LIMIT 2
-        """),
-        {"h": token_hash},
-      )
-    ).all()
+    # A failed read is no row (the TS ignored the returned error): 'invalid'.
+    try:
+      async with session.begin_nested():
+        rows = (
+          await session.execute(
+            text("""
+              SELECT ti.id, ti.team_id, ti.email, ti.role, ti.status, ti.expires_at, t.name AS team_name, t.kind AS team_kind
+              FROM team_invitations ti LEFT JOIN teams t ON t.id = ti.team_id
+              WHERE ti.token_hash = :h LIMIT 2
+            """),
+            {"h": token_hash},
+          )
+        ).all()
+    except SQLAlchemyError:
+      rows = []
     # .single(): anything but exactly one row reads as none.
     invite = rows[0] if len(rows) == 1 else None
 
@@ -64,8 +69,12 @@ async def accept_pending_team_invite_by_token(session: AsyncSession, user_id: An
       return TeamInviteAcceptOutcome("invalid")
 
     if invite.expires_at < datetime.now(UTC):
-      async with session.begin_nested():
-        await session.execute(text("UPDATE team_invitations SET status = 'expired' WHERE id = :id"), {"id": invite.id})
+      # The TS ignored the update's returned error: 'expired' either way.
+      try:
+        async with session.begin_nested():
+          await session.execute(text("UPDATE team_invitations SET status = 'expired' WHERE id = :id"), {"id": invite.id})
+      except SQLAlchemyError:
+        pass
       return TeamInviteAcceptOutcome("expired")
 
     if user_email.lower() != invite.email.lower():
@@ -89,13 +98,22 @@ async def accept_pending_team_invite_by_token(session: AsyncSession, user_id: An
       return TeamInviteAcceptOutcome("error")
 
     # Point a company-less user at one of the team's companies; an existing active company is never hijacked.
-    active = (await session.execute(text("SELECT active_company_id FROM user_preferences WHERE user_id = :u"), {"u": user_id})).scalar_one_or_none()
+    # Failed reads are null (the TS ignored their returned errors): no active company, no first company.
+    try:
+      async with session.begin_nested():
+        active = (await session.execute(text("SELECT active_company_id FROM user_preferences WHERE user_id = :u"), {"u": user_id})).scalar_one_or_none()
+    except SQLAlchemyError:
+      active = None
     if not active:
-      first_company = (
-        await session.execute(
-          text("SELECT id FROM companies WHERE team_id = :t AND archived_at IS NULL ORDER BY created_at ASC LIMIT 1"), {"t": invite.team_id}
-        )
-      ).scalar_one_or_none()
+      try:
+        async with session.begin_nested():
+          first_company = (
+            await session.execute(
+              text("SELECT id FROM companies WHERE team_id = :t AND archived_at IS NULL ORDER BY created_at ASC LIMIT 1"), {"t": invite.team_id}
+            )
+          ).scalar_one_or_none()
+      except SQLAlchemyError:
+        first_company = None
       if first_company is not None:
         try:
           async with session.begin_nested():
@@ -109,8 +127,12 @@ async def accept_pending_team_invite_by_token(session: AsyncSession, user_id: An
         except SQLAlchemyError as e:
           log.error("[pending-invites] failed to set active company", e)  # noqa: TRY400 - console.error, as the TS logged it
 
-    async with session.begin_nested():
-      await session.execute(text("UPDATE team_invitations SET status = 'accepted' WHERE id = :id"), {"id": invite.id})
+    # The membership exists; the TS ignored the status update's returned error.
+    try:
+      async with session.begin_nested():
+        await session.execute(text("UPDATE team_invitations SET status = 'accepted' WHERE id = :id"), {"id": invite.id})
+    except SQLAlchemyError:
+      pass
 
     return TeamInviteAcceptOutcome("accepted", team_id=str(invite.team_id), team_name=invite.team_name)
   except PortStub:
