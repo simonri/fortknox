@@ -79,3 +79,14 @@ env,NEXT_PUBLIC_SESSION_IDLE_TIMEOUT_MS,done,"FORTKNOX_SESSION_IDLE_TIMEOUT_MS (
 env,NEXT_PUBLIC_SESSION_ABSOLUTE_TIMEOUT_MS,done,"FORTKNOX_SESSION_ABSOLUTE_TIMEOUT_MS (api.settings, api.auth.session_timeout)"
 env,NEXT_PUBLIC_SESSION_WARNING_MS,done,"FORTKNOX_SESSION_WARNING_MS (api.settings, api.auth.session_timeout)"
 env,SESSION_TIMEOUT_SECRET,done,"FORTKNOX_SESSION_TIMEOUT_SECRET (api.settings, api.auth.session_timeout)"
+files,src/lib/auth/api-keys.ts,done,services/api/src/api/api_keys/service.py
+files,src/lib/auth/scope-catalog.ts,done,services/api/src/api/api_keys/scope_catalog.py (values generated from the TS module; ported early by auth.api.01)
+files,src/lib/auth/scopes.ts,done,services/api/src/api/api_keys/scopes.py (values generated from the TS module; ported early by auth.api.01)
+files,src/lib/auth/__tests__/api-keys.test.ts,done,services/api/src/api/tests/auth/test_api_keys.py; cases 49/49 (+4 for the RPC port on Postgres)
+tests,src/lib/auth/__tests__/api-keys.test.ts,done,services/api/src/api/tests/auth/test_api_keys.py; cases 49/49 (+4 for the RPC port on Postgres)
+files,src/lib/auth/__tests__/scope-catalog.test.ts,done,services/api/src/api/tests/auth/test_scope_catalog.py; cases 14/14 (2 read apps/web/src/messages and skip until a web chunk copies the catalogues)
+tests,src/lib/auth/__tests__/scope-catalog.test.ts,done,services/api/src/api/tests/auth/test_scope_catalog.py; cases 14/14 (2 read apps/web/src/messages and skip until a web chunk copies the catalogues)
+files,src/lib/auth/__tests__/scopes.test.ts,done,services/api/src/api/tests/auth/test_scope_catalog.py; cases 8/8
+tests,src/lib/auth/__tests__/scopes.test.ts,done,services/api/src/api/tests/auth/test_scope_catalog.py; cases 8/8
+db_objects,function:validate_and_increment_api_key,done,disposition=python_service services/api/src/api/api_keys/service.py validate_and_increment_api_key (row lock FOR UPDATE + the fixed one-minute window on the row)
+db_objects,function:create_api_key_with_allowlist,done,disposition=python_service services/api/src/api/api_keys/service.py create_api_key_with_allowlist

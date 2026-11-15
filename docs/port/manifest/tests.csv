@@ -1270,7 +1270,7 @@ src/lib/arkiv/lint/__tests__/checks.test.ts,test,arkiv,12,213,todo,
 src/lib/arkiv/lint/__tests__/run.test.ts,test,arkiv,5,136,todo,
 src/lib/articles/__tests__/currency-scope.test.ts,test,parties,11,78,todo,
 src/lib/articles/__tests__/sort.test.ts,test,parties,8,71,todo,
-src/lib/auth/__tests__/api-keys.test.ts,test,auth,49,576,todo,
+src/lib/auth/__tests__/api-keys.test.ts,test,auth,49,576,done,services/api/src/api/tests/auth/test_api_keys.py; cases 49/49 (+4 for the RPC port on Postgres)
 src/lib/auth/__tests__/api-mfa-gate.test.ts,test,auth,6,47,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
 src/lib/auth/__tests__/bankid.test.ts,test,auth,16,131,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 16/16
 src/lib/auth/__tests__/brand-signup-gate.test.ts,test,auth,20,317,todo,
@@ -1293,8 +1293,8 @@ src/lib/auth/__tests__/rate-limit-http.test.ts,test,auth,11,198,todo,
 src/lib/auth/__tests__/require-auth.test.ts,test,auth,26,427,done,"services/api/src/api/tests/auth/test_require_auth.py; cases 26/26 (the getClaims/getUser fallback cases as Auth0 JWT pinning and outage cases, DECISIONS 2026-11-15)"
 src/lib/auth/__tests__/require-write.test.ts,test,auth,20,261,done,services/api/src/api/tests/auth/test_require_write.py; cases 20/20
 src/lib/auth/__tests__/safe-return-to.test.ts,test,auth,14,85,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 14/14
-src/lib/auth/__tests__/scope-catalog.test.ts,test,auth,14,158,todo,
-src/lib/auth/__tests__/scopes.test.ts,test,auth,8,47,todo,
+src/lib/auth/__tests__/scope-catalog.test.ts,test,auth,14,158,done,services/api/src/api/tests/auth/test_scope_catalog.py; cases 14/14 (2 read apps/web/src/messages and skip until a web chunk copies the catalogues)
+src/lib/auth/__tests__/scopes.test.ts,test,auth,8,47,done,services/api/src/api/tests/auth/test_scope_catalog.py; cases 8/8
 src/lib/auth/__tests__/session-timeout-shared.test.ts,test,auth,6,71,done,apps/web/src/lib/auth/session-timeout-shared.test.ts; cases 6/6
 src/lib/auth/__tests__/session-timeout.test.ts,test,auth,22,330,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 22/22
 src/lib/auth/__tests__/turnstile.test.ts,test,auth,8,143,todo,
