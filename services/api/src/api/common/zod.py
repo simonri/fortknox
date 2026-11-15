@@ -34,8 +34,10 @@ from pydantic import (
   BaseModel,
   BeforeValidator,
   ConfigDict,
+  PlainSerializer,
   PlainValidator,
   PydanticUserError,
+  SerializationInfo,
   Strict,
   TypeAdapter,
   ValidationError,
@@ -46,7 +48,7 @@ from pydantic.fields import FieldInfo
 from pydantic_core import InitErrorDetails, PydanticCustomError
 
 from api.common.port_stub import PortStub
-from api.money import from_double
+from api.money import from_double, to_double
 
 type ZodCode = Literal[
   "invalid_type", "too_small", "too_big", "invalid_format", "invalid_value", "not_multiple_of", "unrecognized_keys", "invalid_union", "custom"
@@ -723,13 +725,21 @@ class _Money:
 
 MONEY = _Money()
 
+
+def _money_out(value: Any, info: SerializationInfo) -> Any:
+  """model_dump: the Decimal as is; JSON: the number Zod's output carried (lossless for a from_double value)."""
+  if info.mode_is_json() and isinstance(value, Decimal):
+    return to_double(value)
+  return value
+
+
 # An amount: z.number() while validating (its checks and the object's refinements see the double JS compared), a
 # Decimal in the parsed object. Statically it is the Decimal the caller reads; a refinement that does arithmetic on
 # it next to a double goes through `api.money.to_double`, which is the identity on the double it holds at that point.
 if TYPE_CHECKING:
   type ZMoney = Decimal
 else:
-  type ZMoney = Annotated[float, Strict(), AfterValidator(_finite), MONEY]
+  type ZMoney = Annotated[float, Strict(), AfterValidator(_finite), MONEY, PlainSerializer(_money_out)]
 type ZInt = Annotated[int, BeforeValidator(_integral), Strict(), _check(_safe_int)]
 type ZBool = Annotated[bool, Strict()]
 

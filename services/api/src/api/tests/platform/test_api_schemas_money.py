@@ -4,6 +4,7 @@ to end), while Zod's checks and the object's refinements still compare the doubl
 import importlib
 import pkgutil
 import re
+import warnings
 from decimal import Decimal
 from typing import Annotated, Any
 
@@ -12,6 +13,8 @@ import pytest
 from api.common.api_schemas.invoices import PreviewInvoiceItemSchema
 from api.common.api_schemas.journal import CreateJournalEntryLineSchema, CreateJournalEntrySchema
 from api.common.api_schemas.salary import OpeningBalancesFieldsSchema
+from api.common.api_schemas.settings import UpdateSettingsSchema
+from api.common.sparse_patch import sparse_patch_body
 from api.common.zod import RefineCtx, ZMoney, ZNumber, ZodModel, gte, is_money, parse, safe_parse, zod_output, zod_refine
 from api.tests.platform.api_schemas_helpers import journal_entry, journal_entry_line
 from pydantic import BaseModel
@@ -93,6 +96,19 @@ class TestParsedAmountsAreDecimal:
     assert line.exchange_rate == Decimal("11.45")
     assert all(type(v) is Decimal for v in (line.debit_amount, line.credit_amount, line.amount_in_currency, line.exchange_rate))
     assert zod_output(line)["debit_amount"] == Decimal("1234.56")
+
+  def test_a_sparse_patch_body_holds_decimals(self) -> None:
+    patch = parse(sparse_patch_body(UpdateSettingsSchema), {"reminder_fee_amount": 50.5, "fiscal_year_start_month": 7})
+    assert patch == {"reminder_fee_amount": Decimal("50.5"), "fiscal_year_start_month": 7}
+    assert type(patch["reminder_fee_amount"]) is Decimal
+
+  def test_dumps_keep_the_decimal_and_json_carries_the_number(self) -> None:
+    line = parse(CreateJournalEntryLineSchema, {"account_number": "1930", "debit_amount": 0.1})
+    with warnings.catch_warnings():
+      warnings.simplefilter("error")
+      assert line.model_dump()["debit_amount"] == Decimal("0.1")
+      assert line.model_dump(mode="json")["debit_amount"] == 0.1
+      assert '"debit_amount":0.1,' in line.model_dump_json()
 
   def test_absent_optional_amounts_stay_absent(self) -> None:
     line = parse(CreateJournalEntryLineSchema, {"account_number": "1930", "debit_amount": 5})
