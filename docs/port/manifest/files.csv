@@ -6417,7 +6417,7 @@ tests/pg/underlag-attach-period-lock.pg.test.ts,pg_test,api,132,bookkeeping,book
 tests/pg/underlag-customer-invoice-reference.pg.test.ts,pg_test,api,227,parties,parties.tests.01,todo,
 tests/pg/upgrade/assert.sql,doc,knowledge,85,tooling,,replaced,
 tests/pg/upgrade/seed.sql,doc,knowledge,178,tooling,,replaced,
-tests/pg/utlagg-via-lon.pg.test.ts,pg_test,api,398,platform,platform.tests.03,todo,
+tests/pg/utlagg-via-lon.pg.test.ts,pg_test,api,398,platform,platform.tests.03,done,"services/api/src/api/tests/integrity/test_pg_utlagg_via_lon.py; cases 8/8 (4 run: one payslip line per claim, tenant-scoped composite FK, ON DELETE RESTRICT on booked and draft runs; 4 needs_stub api.expenses.service.settle_expense_claims_via_salary_run)"
 tests/pg/vat-declaration-totals-rpc.pg.test.ts,pg_test,api,470,vat,vat.tests.01,todo,
 tests/pg/vat-ruta-drilldown-reconcile.pg.test.ts,pg_test,api,358,reconciliation,reconciliation.tests.01,todo,
 tests/pg/vat-skattekonto-counter-entries.pg.test.ts,pg_test,api,336,tax,tax.tests.01,todo,

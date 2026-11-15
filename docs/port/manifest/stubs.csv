@@ -135,3 +135,4 @@ api.bookkeeping.service.reset_fiscal_year,bookkeeping,platform.tests.02,"functio
 api.documents.service.create_document_version,documents,platform.tests.02,"function:create_document_version (RPC, db_objects python_service)",todo,
 api.sie.service.mark_entry_as_opening_balance,import_export,platform.tests.02,"function:mark_entry_as_opening_balance (RPC, db_objects python_service)",todo,
 api.supplier_invoices.service.rotate_company_inbox,purchasing,platform.tests.02,"function:rotate_company_inbox (RPC, db_objects python_service)",todo,
+api.expenses.service.settle_expense_claims_via_salary_run,purchasing,platform.tests.03,"function:settle_expense_claims_via_salary_run (RPC, db_objects python_service; src/lib/salary/book-run.ts)",todo,

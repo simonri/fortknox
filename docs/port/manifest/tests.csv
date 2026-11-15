@@ -2748,7 +2748,7 @@ tests/pg/trial-balance-aggregates-rpc.pg.test.ts,pg_test,bookkeeping,28,959,todo
 tests/pg/trial-suppression-byra.pg.test.ts,pg_test,billing,6,143,todo,
 tests/pg/underlag-attach-period-lock.pg.test.ts,pg_test,bookkeeping,5,132,done,services/api/src/api/tests/integrity/test_pg_underlag_attach_period_lock.py; cases 5/5
 tests/pg/underlag-customer-invoice-reference.pg.test.ts,pg_test,parties,8,227,todo,
-tests/pg/utlagg-via-lon.pg.test.ts,pg_test,platform,8,398,todo,
+tests/pg/utlagg-via-lon.pg.test.ts,pg_test,platform,8,398,done,services/api/src/api/tests/integrity/test_pg_utlagg_via_lon.py; cases 8/8 (4 run; 4 needs_stub api.expenses.service.settle_expense_claims_via_salary_run)
 tests/pg/vat-declaration-totals-rpc.pg.test.ts,pg_test,vat,11,470,todo,
 tests/pg/vat-ruta-drilldown-reconcile.pg.test.ts,pg_test,reconciliation,6,358,todo,
 tests/pg/vat-skattekonto-counter-entries.pg.test.ts,pg_test,tax,9,336,todo,
