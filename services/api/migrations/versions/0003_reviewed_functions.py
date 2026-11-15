@@ -36,6 +36,8 @@ def upgrade() -> None:
 
 def downgrade() -> None:
   # Triggers first, then the functions they run.
+  # Reverse creation order; the stable sort then moves triggers to the front.
   statements = [s for s in read_statements(STATEMENTS) if s[0] != "sql"]
-  for kind, _name, sql in sorted(reversed(statements), key=lambda s: s[0] != "trigger"):
+  statements.reverse()
+  for kind, _name, sql in sorted(statements, key=lambda s: s[0] != "trigger"):
     op.drop_entity(entity(kind, sql))
