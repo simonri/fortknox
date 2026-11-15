@@ -3480,7 +3480,7 @@ src/lib/auth/__tests__/brand-signup-gate.test.ts,test,api,317,auth,auth.api.01,t
 src/lib/auth/__tests__/browser-session-cookies.test.ts,test,api,73,auth,auth.api.01,todo,
 src/lib/auth/__tests__/classify-auth-error.test.ts,test,api,61,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 5/5
 src/lib/auth/__tests__/consume-invite-cookie.test.ts,test,api,316,auth,auth.api.01,todo,
-src/lib/auth/__tests__/cron.test.ts,test,api,64,auth,auth.api.01,todo,
+src/lib/auth/__tests__/cron.test.ts,test,api,64,auth,auth.api.01,done,services/api/src/api/tests/auth/test_cron.py; cases 6/6
 src/lib/auth/__tests__/email-change-claim.pg.test.ts,pg_test,api,176,channels,auth.api.01,todo,
 src/lib/auth/__tests__/generated-password.test.ts,test,api,178,auth,auth.api.01,done,services/api/src/api/tests/auth/test_generated_password.py; cases 10/10
 src/lib/auth/__tests__/gotrue-providers.test.ts,test,api,267,auth,auth.api.01,todo,
@@ -3493,8 +3493,8 @@ src/lib/auth/__tests__/oauth-codes.test.ts,test,api,145,auth,auth.api.01,todo,
 src/lib/auth/__tests__/oauth-flow-binding.test.ts,test,api,216,auth,auth.api.01,todo,
 src/lib/auth/__tests__/oauth-flows.test.ts,test,api,368,auth,auth.api.01,todo,
 src/lib/auth/__tests__/rate-limit-http.test.ts,test,api,198,auth,auth.api.01,todo,
-src/lib/auth/__tests__/require-auth.test.ts,test,api,427,auth,auth.api.01,todo,
-src/lib/auth/__tests__/require-write.test.ts,test,api,261,auth,auth.api.01,todo,
+src/lib/auth/__tests__/require-auth.test.ts,test,api,427,auth,auth.api.01,done,"services/api/src/api/tests/auth/test_require_auth.py; cases 26/26 (the getClaims/getUser fallback cases as Auth0 JWT pinning and outage cases, DECISIONS 2026-11-15)"
+src/lib/auth/__tests__/require-write.test.ts,test,api,261,auth,auth.api.01,done,services/api/src/api/tests/auth/test_require_write.py; cases 20/20
 src/lib/auth/__tests__/safe-return-to.test.ts,test,api,85,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 14/14
 src/lib/auth/__tests__/scope-catalog.test.ts,test,api,158,auth,auth.api.01,todo,
 src/lib/auth/__tests__/scopes.test.ts,test,api,47,auth,auth.api.01,todo,
@@ -3509,10 +3509,10 @@ src/lib/auth/bankid-flags.ts,lib,api,19,auth,auth.api.01,done,services/api/src/a
 src/lib/auth/bankid.ts,lib,api,141,auth,auth.api.01,done,services/api/src/api/auth/bankid.py
 src/lib/auth/brand-signup-gate.ts,lib,api,224,auth,auth.api.02,todo,
 src/lib/auth/browser-session-cookies.ts,lib,api,114,auth,auth.api.02,todo,
-src/lib/auth/claims.ts,lib,api,48,auth,auth.api.02,todo,
+src/lib/auth/claims.ts,lib,api,48,auth,auth.api.02,done,services/api/src/api/auth/dependencies.py user_info_from_claims (Auth0 namespaced claims; pinning is decode_access_token's issuer/audience check; ported early by auth.api.01)
 src/lib/auth/classify-auth-error.ts,lib,api,62,auth,auth.api.02,done,services/api/src/api/auth/classify_auth_error.py (ported early by auth.api.01)
 src/lib/auth/consume-invite-cookie.ts,lib,api,195,auth,auth.api.02,todo,
-src/lib/auth/cron.ts,lib,api,263,auth,auth.api.02,todo,
+src/lib/auth/cron.ts,lib,api,263,auth,auth.api.02,done,"services/api/src/api/auth/cron.py, re-exported from api.auth.service (ported early by auth.api.01)"
 src/lib/auth/generated-password.ts,lib,api,92,auth,auth.api.02,done,services/api/src/api/auth/passwords.py generate_auth_password (ported early by auth.api.01)
 src/lib/auth/gotrue-providers.ts,lib,api,206,auth,auth.api.02,todo,
 src/lib/auth/has-password.ts,lib,api,20,auth,auth.api.02,done,services/api/src/api/auth/passwords.py user_has_password (ported early by auth.api.01)
@@ -3526,8 +3526,8 @@ src/lib/auth/oauth-flow-crypto.ts,lib,api,35,auth,auth.api.02,todo,
 src/lib/auth/oauth-flows.ts,lib,api,369,auth,auth.api.02,todo,
 src/lib/auth/protected-resource-metadata.ts,lib,api,46,auth,auth.api.02,todo,
 src/lib/auth/rate-limit-http.ts,lib,api,142,auth,auth.api.02,todo,
-src/lib/auth/require-auth.ts,lib,api,149,auth,auth.api.02,todo,
-src/lib/auth/require-write.ts,lib,api,184,auth,auth.api.02,todo,
+src/lib/auth/require-auth.ts,lib,api,149,auth,auth.api.02,done,services/api/src/api/auth/require_auth.py (ported early by auth.api.01)
+src/lib/auth/require-write.ts,lib,api,184,auth,auth.api.02,done,"services/api/src/api/auth/service.py require_write_permission, is_company_admin, company_admin_required_response, get_company_role (ported early by auth.api.01)"
 src/lib/auth/safe-return-to.ts,lib,api,46,auth,auth.api.02,done,services/api/src/api/auth/safe_return_to.py (ported early by auth.api.01)
 src/lib/auth/scope-catalog.ts,lib,api,584,auth,auth.api.02,todo,
 src/lib/auth/scopes.ts,lib,api,514,auth,auth.api.03,todo,

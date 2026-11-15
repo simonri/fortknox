@@ -127,11 +127,31 @@ async def authenticate_token(token: str) -> UserInfo:
   client_id = payload.get("azp") or payload.get("client_id")
   if settings.AUTH0_CLIENT_IDS and client_id not in settings.AUTH0_CLIENT_IDS:
     raise InvalidTokenError(f"Token issued to an unknown application: {client_id}")
+  return user_info_from_claims(payload)
+
+
+def user_info_from_claims(payload: dict[str, Any]) -> UserInfo:
+  """Verified access-token claims to the user the API acts for. The post-login Action adds the namespaced claims
+  (FORTKNOX_AUTH0_CLAIMS_NAMESPACE): app_metadata, amr and the Auth0 session id; `amr` containing "mfa" is the
+  AAL2 session Accounted read from Supabase's `aal` claim."""
+  ns = settings.AUTH0_CLAIMS_NAMESPACE
+
+  def claim(name: str) -> Any:
+    return payload.get(f"{ns}{name}", payload.get(name))
+
+  app_metadata = claim("app_metadata")
+  amr = claim("amr")
+  session_id = claim("session_id") or payload.get("sid")
+  auth_time = claim("auth_time")
   return UserInfo(
     sub=payload["sub"],
-    email=payload.get("email"),
-    name=payload.get("name"),
-    picture=payload.get("picture"),
+    email=claim("email"),
+    name=claim("name"),
+    picture=claim("picture"),
+    app_metadata=app_metadata if isinstance(app_metadata, dict) else {},
+    aal=("aal2" if "mfa" in amr else "aal1") if isinstance(amr, list) else claim("aal") if isinstance(claim("aal"), str) else None,
+    session_id=session_id if isinstance(session_id, str) else None,
+    auth_time=auth_time if isinstance(auth_time, int) else None,
   )
 
 

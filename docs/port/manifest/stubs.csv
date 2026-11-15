@@ -7,9 +7,9 @@ api.bookkeeping.service.read_body_with_cap,bookkeeping,platform.api.01,src/lib/c
 api.bookkeeping.service.opaque_document_csp,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:OPAQUE_DOCUMENT_CSP,todo,
 api.companies.service.get_active_company_id,tenancy,platform.api.01,src/lib/company/context.ts:getActiveCompanyId,todo,
 api.reports.service.record_app_release,reports,platform.api.01,src/lib/reports/app-releases.ts:recordAppRelease,todo,
-api.auth.service.require_write_permission,auth,platform.api.01,src/lib/auth/require-write.ts:requireWritePermission,todo,
-api.auth.service.is_company_admin,auth,platform.api.01,src/lib/auth/require-write.ts:isCompanyAdmin,todo,
-api.auth.service.company_admin_required_response,auth,platform.api.01,src/lib/auth/require-write.ts:companyAdminRequiredResponse,todo,
+api.auth.service.require_write_permission,auth,platform.api.01,src/lib/auth/require-write.ts:requireWritePermission,done,implemented by auth.api.01
+api.auth.service.is_company_admin,auth,platform.api.01,src/lib/auth/require-write.ts:isCompanyAdmin,done,implemented by auth.api.01
+api.auth.service.company_admin_required_response,auth,platform.api.01,src/lib/auth/require-write.ts:companyAdminRequiredResponse,done,implemented by auth.api.01
 api.sie.service.with_sie_period_read,import_export,platform.api.01,src/lib/import/sie-period-read.ts:withSIEPeriodRead,todo,
 api.vat.service.normalize_vat_number,vat,platform.api.02,src/lib/vat/vat-number.ts:normalizeVatNumber,todo,
 api.vat.service.default_vat_rate_for_treatment,vat,platform.api.02,src/lib/vat/supplier-invoice-line-checks.ts:defaultVatRateForTreatment,todo,
@@ -147,11 +147,11 @@ api.cash_accounts.service.heal_cash_account_twins,banking,platform.tests.01,"fun
 api.cash_accounts.service.verify_cash_account_twin_repair,banking,platform.tests.01,"function:verify_cash_account_twin_repair (RPC, db_objects python_service)",todo,
 api.reports.full_archive_export.estimate_archive_size,reports,mcp.api.04,src/lib/reports/full-archive-export.ts:estimateArchiveSize (with the ArchiveSizeEstimate dataclass; needed by mcp_tools gnubok_audit_package),todo,
 api.reports.full_archive_export.generate_full_archive,reports,mcp.api.04,src/lib/reports/full-archive-export.ts:generateFullArchive (needed by mcp_tools gnubok_audit_package),todo,
-api.auth.service.report_cron_failure,auth,auth.api.01,src/lib/auth/cron.ts:reportCronFailure (tested by src/lib/__tests__/cron-reporting.test.ts),todo,
-api.auth.service.verify_cron_secret,auth,auth.api.01,src/lib/auth/cron.ts:verifyCronSecret (tested by src/lib/__tests__/cron-reporting.test.ts),todo,
+api.auth.service.report_cron_failure,auth,auth.api.01,src/lib/auth/cron.ts:reportCronFailure (tested by src/lib/__tests__/cron-reporting.test.ts),done,implemented by auth.api.01
+api.auth.service.verify_cron_secret,auth,auth.api.01,src/lib/auth/cron.ts:verifyCronSecret (tested by src/lib/__tests__/cron-reporting.test.ts),done,implemented by auth.api.01
 api.auth.service.proxy_csp_headers,auth,auth.api.01,src/proxy.ts:proxy (its CSP nonce half; tested by src/__tests__/proxy.test.ts),todo,
-api.auth.service.unlink_old_address_identities,auth,auth.api.01,function:unlink_old_address_identities (db_objects platform/python_service; the GoTrue trigger's rule on Auth0; tested by src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts),todo,
-api.auth.service.CRON_REPORT_THROTTLE_MS,auth,auth.api.01,"src/lib/auth/cron.ts:CRON_REPORT_THROTTLE_MS (stub: value copied verbatim, 15 min)",todo,
-api.auth.service.should_report_cron_failure,auth,auth.api.01,src/lib/auth/cron.ts:shouldReportCronFailure,todo,
-api.auth.service.report_cron_success,auth,auth.api.01,src/lib/auth/cron.ts:reportCronSuccess,todo,
-api.auth.service.reset_cron_reporting_state,auth,auth.api.01,src/lib/auth/cron.ts:resetCronReportingState,todo,
+api.auth.service.unlink_old_address_identities,auth,auth.api.01,function:unlink_old_address_identities (db_objects platform/python_service; the GoTrue trigger's rule on Auth0; tested by src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts),done,implemented by auth.api.01
+api.auth.service.CRON_REPORT_THROTTLE_MS,auth,auth.api.01,"src/lib/auth/cron.ts:CRON_REPORT_THROTTLE_MS (stub: value copied verbatim, 15 min)",done,implemented by auth.api.01
+api.auth.service.should_report_cron_failure,auth,auth.api.01,src/lib/auth/cron.ts:shouldReportCronFailure,done,implemented by auth.api.01
+api.auth.service.report_cron_success,auth,auth.api.01,src/lib/auth/cron.ts:reportCronSuccess,done,implemented by auth.api.01
+api.auth.service.reset_cron_reporting_state,auth,auth.api.01,src/lib/auth/cron.ts:resetCronReportingState,done,implemented by auth.api.01

@@ -1277,7 +1277,7 @@ src/lib/auth/__tests__/brand-signup-gate.test.ts,test,auth,20,317,todo,
 src/lib/auth/__tests__/browser-session-cookies.test.ts,test,auth,7,73,todo,
 src/lib/auth/__tests__/classify-auth-error.test.ts,test,auth,5,61,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 5/5
 src/lib/auth/__tests__/consume-invite-cookie.test.ts,test,auth,23,316,todo,
-src/lib/auth/__tests__/cron.test.ts,test,auth,6,64,todo,
+src/lib/auth/__tests__/cron.test.ts,test,auth,6,64,done,services/api/src/api/tests/auth/test_cron.py; cases 6/6
 src/lib/auth/__tests__/email-change-claim.pg.test.ts,pg_test,channels,10,176,todo,
 src/lib/auth/__tests__/generated-password.test.ts,test,auth,10,178,done,services/api/src/api/tests/auth/test_generated_password.py; cases 10/10
 src/lib/auth/__tests__/gotrue-providers.test.ts,test,auth,20,267,todo,
@@ -1290,8 +1290,8 @@ src/lib/auth/__tests__/oauth-codes.test.ts,test,auth,11,145,todo,
 src/lib/auth/__tests__/oauth-flow-binding.test.ts,test,auth,12,216,todo,
 src/lib/auth/__tests__/oauth-flows.test.ts,test,auth,22,368,todo,
 src/lib/auth/__tests__/rate-limit-http.test.ts,test,auth,11,198,todo,
-src/lib/auth/__tests__/require-auth.test.ts,test,auth,26,427,todo,
-src/lib/auth/__tests__/require-write.test.ts,test,auth,20,261,todo,
+src/lib/auth/__tests__/require-auth.test.ts,test,auth,26,427,done,"services/api/src/api/tests/auth/test_require_auth.py; cases 26/26 (the getClaims/getUser fallback cases as Auth0 JWT pinning and outage cases, DECISIONS 2026-11-15)"
+src/lib/auth/__tests__/require-write.test.ts,test,auth,20,261,done,services/api/src/api/tests/auth/test_require_write.py; cases 20/20
 src/lib/auth/__tests__/safe-return-to.test.ts,test,auth,14,85,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 14/14
 src/lib/auth/__tests__/scope-catalog.test.ts,test,auth,14,158,todo,
 src/lib/auth/__tests__/scopes.test.ts,test,auth,8,47,todo,

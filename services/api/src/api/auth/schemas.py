@@ -1,3 +1,4 @@
+from typing import Any
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -11,6 +12,15 @@ class UserInfo(Schema):
   email: str | None = None
   name: str | None = None
   picture: str | None = None
+  # The verified token's snapshot of the account's server-side flags (Auth0 app_metadata, added to the access token
+  # by the post-login Action): has_password, bankid_linked, bankid_pending, mfa_exempt_until. Like Accounted's JWT
+  # app_metadata it can be one token lifetime stale.
+  app_metadata: dict[str, Any] = Field(default_factory=dict)
+  # 'aal2' when the session passed a second factor (amr contains "mfa"), else 'aal1'; None when unknown.
+  aal: str | None = None
+  # The Auth0 session the token belongs to (session timeouts key on it), and when the user authenticated.
+  session_id: str | None = None
+  auth_time: int | None = None
 
 
 class MeResponse(Schema):

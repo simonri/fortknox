@@ -31,3 +31,26 @@ files,src/lib/auth/__tests__/login-method.test.ts,done,apps/web/src/lib/auth/log
 tests,src/lib/auth/__tests__/login-method.test.ts,done,apps/web/src/lib/auth/login-method.test.ts; cases 4/4
 files,src/lib/auth/__tests__/session-timeout-shared.test.ts,done,apps/web/src/lib/auth/session-timeout-shared.test.ts; cases 6/6
 tests,src/lib/auth/__tests__/session-timeout-shared.test.ts,done,apps/web/src/lib/auth/session-timeout-shared.test.ts; cases 6/6
+files,src/lib/auth/require-auth.ts,done,services/api/src/api/auth/require_auth.py (ported early by auth.api.01)
+files,src/lib/auth/claims.ts,done,services/api/src/api/auth/dependencies.py user_info_from_claims (Auth0 namespaced claims; pinning is decode_access_token's issuer/audience check; ported early by auth.api.01)
+files,src/lib/auth/require-write.ts,done,"services/api/src/api/auth/service.py require_write_permission, is_company_admin, company_admin_required_response, get_company_role (ported early by auth.api.01)"
+files,src/lib/auth/cron.ts,done,"services/api/src/api/auth/cron.py, re-exported from api.auth.service (ported early by auth.api.01)"
+files,src/lib/auth/__tests__/require-auth.test.ts,done,"services/api/src/api/tests/auth/test_require_auth.py; cases 26/26 (the getClaims/getUser fallback cases as Auth0 JWT pinning and outage cases, DECISIONS 2026-11-15)"
+tests,src/lib/auth/__tests__/require-auth.test.ts,done,"services/api/src/api/tests/auth/test_require_auth.py; cases 26/26 (the getClaims/getUser fallback cases as Auth0 JWT pinning and outage cases, DECISIONS 2026-11-15)"
+files,src/lib/auth/__tests__/require-write.test.ts,done,services/api/src/api/tests/auth/test_require_write.py; cases 20/20
+tests,src/lib/auth/__tests__/require-write.test.ts,done,services/api/src/api/tests/auth/test_require_write.py; cases 20/20
+files,src/lib/auth/__tests__/cron.test.ts,done,services/api/src/api/tests/auth/test_cron.py; cases 6/6
+tests,src/lib/auth/__tests__/cron.test.ts,done,services/api/src/api/tests/auth/test_cron.py; cases 6/6
+files,src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts,done,"services/api/src/api/tests/auth/test_unlink_old_address_identities.py; cases 9/9 (identities in the identity provider, audit entry in the auth/audit log)"
+tests,src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts,done,"services/api/src/api/tests/auth/test_unlink_old_address_identities.py; cases 9/9 (identities in the identity provider, audit entry in the auth/audit log)"
+db_objects,function:unlink_old_address_identities,done,services/api/src/api/auth/email_change.py unlink_old_address_identities (GoTrue trigger replaced by an explicit call; DECISIONS 2026-11-15)
+stubs,api.auth.service.require_write_permission,done,implemented by auth.api.01
+stubs,api.auth.service.is_company_admin,done,implemented by auth.api.01
+stubs,api.auth.service.company_admin_required_response,done,implemented by auth.api.01
+stubs,api.auth.service.report_cron_failure,done,implemented by auth.api.01
+stubs,api.auth.service.verify_cron_secret,done,implemented by auth.api.01
+stubs,api.auth.service.unlink_old_address_identities,done,implemented by auth.api.01
+stubs,api.auth.service.CRON_REPORT_THROTTLE_MS,done,implemented by auth.api.01
+stubs,api.auth.service.should_report_cron_failure,done,implemented by auth.api.01
+stubs,api.auth.service.report_cron_success,done,implemented by auth.api.01
+stubs,api.auth.service.reset_cron_reporting_state,done,implemented by auth.api.01

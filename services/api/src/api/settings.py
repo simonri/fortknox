@@ -155,6 +155,9 @@ class Settings(BaseSettings):
   # provider, which development and tests use.
   AUTH0_MGMT_CLIENT_ID: str = ""
   AUTH0_MGMT_CLIENT_SECRET: str = ""
+  # Shared secret for a scheduler that still calls in over HTTP (Accounted's CRON_SECRET, api.auth.cron); the
+  # APScheduler/Dramatiq crons do not use it.
+  CRON_SECRET: str = ""
 
   # PostHog (hosted only; api.common.analytics). The project token is public; the secret API key is not and only
   # signs identity hashes for PostHog Support.
