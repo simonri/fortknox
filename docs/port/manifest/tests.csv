@@ -2639,7 +2639,7 @@ tests/pg/mcp-oauth-rotation-grace.pg.test.ts,pg_test,mcp,10,270,todo,
 tests/pg/mcp-tasks.pg.test.ts,pg_test,mcp,4,109,todo,
 tests/pg/migration-reset-onboarded-backfill.pg.test.ts,pg_test,import_export,5,204,todo,
 tests/pg/multi-user-paywall.pg.test.ts,pg_test,platform,16,312,todo,
-tests/pg/normalize-country-code.pg.test.ts,pg_test,platform,5,81,todo,
+tests/pg/normalize-country-code.pg.test.ts,pg_test,platform,5,81,done,services/api/src/api/tests/integrity/test_pg_normalize_country_code.py; cases 5/5 (3 needs_stub: api.vat.service.normalize_country_code)
 tests/pg/notice-dismissals.pg.test.ts,pg_test,agent,7,193,todo,
 tests/pg/null-safe-tenant-guards.pg.test.ts,pg_test,platform,3,76,todo,
 tests/pg/oauth-flows.pg.test.ts,pg_test,mcp,6,165,todo,
