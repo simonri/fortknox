@@ -58,7 +58,6 @@ class TestValidateWebhookUrl:
     # A hard failure in one family does not matter when the other resolved.
     assert (await validate_webhook_url("https://ok.example/h", resolvers(["93.184.216.34"], RuntimeError("SERVFAIL")))).ok is True
 
-
   # Node's c-ares resolve4/resolve6 never read an IP literal as an address: a dotted quad is not found (ENOTFOUND) and
   # an IPv6 literal is a bad name (EBADNAME, a hard failure). The default resolvers answer before any lookup.
   @pytest.mark.asyncio

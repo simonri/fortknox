@@ -13,7 +13,7 @@ from api.common.logger import Logger
 from api.common.port_stub import PortStub
 
 # src/lib/api/v1/version.ts:API_V1_VERSION (stub: value copied verbatim; public_api owns it). Pinned by
-# tests/events/test_webhooks_handler.py against the TS literal.
+# tests/parity/events/test_parity_events.py against the recorded TS value.
 API_V1_VERSION = "2026-05-12"
 
 

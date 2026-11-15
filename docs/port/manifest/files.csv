@@ -5886,10 +5886,10 @@ src/lib/webhooks/__tests__/webhook-verification.pg.test.ts,pg_test,api,297,event
 src/lib/webhooks/dispatch-kick.ts,lib,api,135,events,events.api.01,done,"services/api/src/api/webhooks/dispatch_kick.py, actor webhooks.dispatch_kick in services/api/src/api/webhooks/jobs.py"
 src/lib/webhooks/dispatcher.ts,lib,api,923,events,events.api.01,done,"services/api/src/api/webhooks/dispatcher.py, RPCs in services/api/src/api/webhooks/repository.py"
 src/lib/webhooks/handler.ts,lib,api,181,events,events.api.01,done,services/api/src/api/webhooks/handler.py; registered by services/api/src/api/events/registry.py
-src/lib/webhooks/pinned-fetch.ts,lib,api,275,events,events.api.01,done,"services/api/src/api/webhooks/pinned_fetch.py (httpx, sni_hostname)"
+src/lib/webhooks/pinned-fetch.ts,lib,api,275,events,events.api.01,done,"services/api/src/api/webhooks/pinned_fetch.py (httpx, sni_hostname; request target from api.common.whatwg_url url_pathname + url_search, pinned by tests/parity/events)"
 src/lib/webhooks/public-events.ts,lib,api,135,events,events.api.01,done,services/api/src/api/webhooks/public_events.py
 src/lib/webhooks/signing.ts,lib,api,156,events,events.api.01,done,services/api/src/api/webhooks/signing.py
-src/lib/webhooks/url-guard.ts,lib,api,184,events,events.api.02,done,ported early by events.api.01: services/api/src/api/webhooks/service.py
+src/lib/webhooks/url-guard.ts,lib,api,184,events,events.api.02,done,ported early by events.api.01: services/api/src/api/webhooks/service.py (IP literals answered as c-ares: ENOTFOUND / EBADNAME)
 src/lib/webhooks/verification.ts,lib,api,569,events,events.api.02,done,ported early by events.api.01: services/api/src/api/webhooks/verification.py
 src/lib/webshop-orders/__tests__/booking-lines.test.ts,test,api,425,webshops,webshops.api.05,todo,
 src/lib/webshop-orders/__tests__/ensure-accounts.test.ts,test,api,177,webshops,webshops.api.05,todo,

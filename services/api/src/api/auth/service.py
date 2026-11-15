@@ -104,7 +104,8 @@ type ApiKeyMode = Literal["live", "test"]
 
 @dataclass(frozen=True, slots=True)
 class ApiKeyValidated:
-  """validateApiKey's success shape (src/lib/auth/api-keys.ts)."""
+  """validateApiKey's success shape (src/lib/auth/api-keys.ts). Pinned to the TS type by
+  tests/parity/events/test_parity_events.py."""
 
   user_id: UUID
   company_id: UUID | None

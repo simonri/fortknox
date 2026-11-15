@@ -19,7 +19,7 @@ from typing import Literal
 
 import httpx
 
-from api.common.whatwg_url import url_hostname, url_origin, url_protocol
+from api.common.whatwg_url import url_hostname, url_origin, url_pathname, url_protocol, url_search
 from api.webhooks import service as url_guard
 from api.webhooks.service import WebhookUrlValidationResult
 
@@ -99,11 +99,18 @@ def _port_of(raw_url: str) -> int:
   return int(authority.rsplit(":", 1)[1])
 
 
-def _path_and_search(raw_url: str) -> str:
+def _path_and_search(raw_url: str) -> str | None:
+  """`parsed.pathname + parsed.search` from the same WHATWG parse as the hostname and port (ruling 8: never a second
+  parser's reading of the URL), or None when it does not parse. The result is ASCII with httpx's own path and query
+  escapes already applied, so httpx sends it unchanged."""
   try:
-    return httpx.URL(raw_url).raw_path.decode("ascii") or "/"
-  except (httpx.InvalidURL, UnicodeError, ValueError):
-    return "/"
+    pathname = url_pathname(raw_url)
+    search = url_search(raw_url)
+  except ValueError:  # not a special URL: only https reaches here past the guard
+    return None
+  if pathname is None or search is None:
+    return None
+  return pathname + search
 
 
 async def pinned_https_fetch(raw_url: str, init: PinnedFetchInit, deps: PinnedFetchDeps | None = None) -> PinnedFetchResult:
@@ -123,6 +130,10 @@ async def pinned_https_fetch(raw_url: str, init: PinnedFetchInit, deps: PinnedFe
   if not pinned_address:
     return PinnedTransportError(detail="No resolved address from validateWebhookUrl", pinned_address=None)
 
+  path_and_search = _path_and_search(raw_url)
+  if path_and_search is None:
+    return PinnedUnsafeUrl(reason="invalid_url", detail="URL did not parse.")
+
   hostname = url_hostname(raw_url) or ""
   port = _port_of(raw_url)
   # RFC 7230 5.4: the port is left out of Host when it is the scheme default.
@@ -132,7 +143,7 @@ async def pinned_https_fetch(raw_url: str, init: PinnedFetchInit, deps: PinnedFe
 
   request = httpx.Request(
     init.method,
-    f"https://{ip_host}:{port}{_path_and_search(raw_url)}",
+    f"https://{ip_host}:{port}{path_and_search}",
     headers={**init.headers, "host": host_header},
     content=init.body.encode("utf-8") if init.body else None,
     extensions={

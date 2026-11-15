@@ -70,6 +70,34 @@ class TestPinnedHttpsFetch:
     assert request.headers["host"] == "example.com:8443"
 
   @pytest.mark.asyncio
+  @pytest.mark.parametrize(
+    ("url", "target"),
+    [
+      # new URL turns '\\' into '/' in a special URL's path (Node: '/a/b?x=1').
+      ("https://h.example/a\\b?x=1", "/a/b?x=1"),
+      ("https://h.example", "/"),
+      ("https://h.example/a/%2e%2E/b/./c?#frag", "/b/c"),
+      ("https://h.example/ä b\"<>^`{}|?q=ä '\"<>`{}|^", "/%C3%A4%20b%22%3C%3E%5E%60%7B%7D|?q=%C3%A4%20%27%22%3C%3E`{}|^"),
+      ("https://h.example/[x]%zz?[y]%", "/[x]%zz?[y]%"),
+    ],
+  )
+  async def test_sends_new_urls_pathname_and_search_as_the_request_target(self, url: str, target: str) -> None:
+    rec = Recorder(lambda r: httpx.Response(204))
+    result = await pinned_https_fetch(url, init(), PinnedFetchDeps(validate_url=validator(["203.0.113.42"]), transport=rec.transport()))
+    assert result.kind == "ok"
+    [request] = rec.requests
+    assert request.url.raw_path.decode("ascii") == target
+
+  @pytest.mark.asyncio
+  async def test_refuses_a_url_whose_path_does_not_parse_without_opening_a_socket(self) -> None:
+    rec = Recorder(lambda r: httpx.Response(200))
+    # A guard double that lets a non-special URL through: the path has no WHATWG reading the transport may use.
+    result = await pinned_https_fetch("foo://h.example/a", init(), PinnedFetchDeps(validate_url=validator(["203.0.113.42"]), transport=rec.transport()))
+    assert result.kind == "unsafe_url"
+    assert (result.reason, result.detail) == ("invalid_url", "URL did not parse.")  # type: ignore[union-attr]
+    assert rec.requests == []
+
+  @pytest.mark.asyncio
   async def test_returns_unsafe_url_when_validation_rejects_the_hostname(self) -> None:
     rec = Recorder(lambda r: httpx.Response(200))
 

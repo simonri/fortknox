@@ -54,10 +54,10 @@ files,src/lib/events/types.ts,done,"services/api/src/api/events/types.py (84 pyd
 files,src/lib/webhooks/dispatch-kick.ts,done,"services/api/src/api/webhooks/dispatch_kick.py, actor webhooks.dispatch_kick in services/api/src/api/webhooks/jobs.py"
 files,src/lib/webhooks/dispatcher.ts,done,"services/api/src/api/webhooks/dispatcher.py, RPCs in services/api/src/api/webhooks/repository.py"
 files,src/lib/webhooks/handler.ts,done,services/api/src/api/webhooks/handler.py; registered by services/api/src/api/events/registry.py
-files,src/lib/webhooks/pinned-fetch.ts,done,"services/api/src/api/webhooks/pinned_fetch.py (httpx, sni_hostname)"
+files,src/lib/webhooks/pinned-fetch.ts,done,"services/api/src/api/webhooks/pinned_fetch.py (httpx, sni_hostname; request target from api.common.whatwg_url url_pathname + url_search, pinned by tests/parity/events)"
 files,src/lib/webhooks/public-events.ts,done,services/api/src/api/webhooks/public_events.py
 files,src/lib/webhooks/signing.ts,done,services/api/src/api/webhooks/signing.py
-files,src/lib/webhooks/url-guard.ts,done,ported early by events.api.01: services/api/src/api/webhooks/service.py
+files,src/lib/webhooks/url-guard.ts,done,"ported early by events.api.01: services/api/src/api/webhooks/service.py (IP literals answered as c-ares: ENOTFOUND / EBADNAME)"
 files,src/lib/webhooks/verification.ts,done,ported early by events.api.01: services/api/src/api/webhooks/verification.py
 routes,src/app/api/events/cleanup/cron/route.ts,replaced,Dramatiq actor events.cleanup (services/api/src/api/events/jobs.py)
 routes,src/app/api/events/route.ts,done,GET /events (services/api/src/api/events/endpoints.py)

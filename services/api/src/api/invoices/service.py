@@ -169,7 +169,8 @@ async def generate_delivery_note_number(session: AsyncSession, company_id: UUID)
 
 # ── Peppol transport and delivery records (needed by events.api.01, POST /webhooks/peppol/qvalia) ──────────────────
 
-# src/lib/invoices/transports/qvalia.ts:QVALIA_PROVIDER (stub: value copied verbatim; invoicing owns it).
+# src/lib/invoices/transports/qvalia.ts:QVALIA_PROVIDER (stub: value copied verbatim; invoicing owns it). Pinned, with
+# QvaliaApiError, by tests/parity/events/test_parity_events.py.
 QVALIA_PROVIDER = "qvalia"
 
 
