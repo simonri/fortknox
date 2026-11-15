@@ -13,6 +13,7 @@ from sqlalchemy import text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.auth.callback import router as auth_callback_router
 from api.auth.email_hook import router as auth_email_hook_router
 from api.auth.require_auth import OptionalUserInfo, require_auth
 from api.auth.session_endpoints import get_heartbeat, post_heartbeat
@@ -226,4 +227,5 @@ router.add_api_route("/account/password", set_password, methods=["POST"], summar
 # The anonymous auth routes (signup, password reset) and the post-login/auth-mail routes (api.auth).
 router.include_router(auth_flow_router)
 router.include_router(auth_email_hook_router)
+router.include_router(auth_callback_router)
 router.add_api_route("/account/email", change_email, methods=["POST"], summary="Request a login-address change", tags=["account"])

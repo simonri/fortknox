@@ -122,15 +122,15 @@ files,src/app/api/account/delete/__tests__/route.test.ts,done,services/api/src/a
 tests,src/app/api/account/delete/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_account_routes.py; cases 10/10 (real erasure; the ban is the Auth0 user deletion, +6 for the erasure follow-ups)
 files,src/app/api/account/password/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_account_routes.py; cases 9/9 (GoTrue's AAL2 guard on a change is the route's own check)
 tests,src/app/api/account/password/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_account_routes.py; cases 9/9 (GoTrue's AAL2 guard on a change is the route's own check)
-files,src/app/(auth)/auth/callback/route.ts,todo,"GoTrue flow; Auth0 Universal Login (PLAN 4.4) takes the sign-in itself, the surviving behavior needs an Auth0 Action -> API endpoint design: BankID-pending promotion, invite acceptance (consume-invite-cookie), email-change status and the landing destination must move to a post-login endpoint the web callback calls"
-files,src/app/(auth)/auth/callback/__tests__/route.test.ts,todo,with the callback route (see its row)
-tests,src/app/(auth)/auth/callback/__tests__/route.test.ts,todo,with the callback route (see its row)
-files,src/app/(auth)/auth/callback/__tests__/bankid-pending.test.ts,todo,with the callback route (see its row)
-tests,src/app/(auth)/auth/callback/__tests__/bankid-pending.test.ts,todo,with the callback route (see its row)
-files,src/app/(auth)/auth/callback/__tests__/email-change-status.test.ts,todo,with the callback route (see its row)
-tests,src/app/(auth)/auth/callback/__tests__/email-change-status.test.ts,todo,with the callback route (see its row)
-files,src/app/(auth)/auth/callback/__tests__/email-change-stock-links.test.ts,todo,with the callback route (see its row)
-tests,src/app/(auth)/auth/callback/__tests__/email-change-stock-links.test.ts,todo,with the callback route (see its row)
+files,src/app/(auth)/auth/callback/route.ts,done,"services/api/src/api/auth/callback.py POST /auth/callback: the post-login step the web /auth/callback page calls after Auth0's redirect (email-change status, BankID-pending promotion, recovery/invite routing, MFA step-up, invite acceptance, silent team, safe_return_to landing); answers {redirect, set_cookies, delete_cookies}"
+files,src/app/(auth)/auth/callback/__tests__/route.test.ts,done,"services/api/src/api/tests/auth/test_auth_callback.py; cases 18/18 (a verified/exchanged link is a request with the verified token, a rejected one a request without it)"
+tests,src/app/(auth)/auth/callback/__tests__/route.test.ts,done,"services/api/src/api/tests/auth/test_auth_callback.py; cases 18/18 (a verified/exchanged link is a request with the verified token, a rejected one a request without it)"
+files,src/app/(auth)/auth/callback/__tests__/bankid-pending.test.ts,done,services/api/src/api/tests/auth/test_auth_callback.py; cases 8/8 (real bankid_identities rows; GoTrue's admin user as the in-memory identity provider)
+tests,src/app/(auth)/auth/callback/__tests__/bankid-pending.test.ts,done,services/api/src/api/tests/auth/test_auth_callback.py; cases 8/8 (real bankid_identities rows; GoTrue's admin user as the in-memory identity provider)
+files,src/app/(auth)/auth/callback/__tests__/email-change-status.test.ts,done,services/api/src/api/tests/auth/test_auth_callback.py; cases 4/4 (the API's own DB-held change and its two tokens)
+tests,src/app/(auth)/auth/callback/__tests__/email-change-status.test.ts,done,services/api/src/api/tests/auth/test_auth_callback.py; cases 4/4 (the API's own DB-held change and its two tokens)
+files,src/app/(auth)/auth/callback/__tests__/email-change-stock-links.test.ts,done,services/api/src/api/tests/auth/test_auth_callback.py; cases 8/8
+tests,src/app/(auth)/auth/callback/__tests__/email-change-stock-links.test.ts,done,services/api/src/api/tests/auth/test_auth_callback.py; cases 8/8
 files,src/app/(auth)/reset-password/invite-handoff.ts,done,apps/web/src/lib/auth/invite-handoff.ts (browser code with apps/web/src/lib/auth/mfa.ts mfaStepUpApplies; the /reset-password page calling it lands with auth.web.01)
 files,src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,done,"apps/web/src/lib/auth/invite-handoff.test.ts; cases 13/19 (the 5 page-wiring cases and the per-locale wording case read reset-password/page.tsx and the message catalogues, which auth.web.01 ports and tests)"
 tests,src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,done,"apps/web/src/lib/auth/invite-handoff.test.ts; cases 13/19 (the 5 page-wiring cases and the per-locale wording case read reset-password/page.tsx and the message catalogues, which auth.web.01 ports and tests)"
@@ -173,3 +173,4 @@ routes,src/app/api/auth/signup/route.ts,done,services/api/src/api/auth/signup.py
 routes,src/app/api/auth/password-reset/route.ts,done,services/api/src/api/auth/signup.py POST /auth/password-reset
 routes,src/app/api/auth/email-hook/route.ts,done,services/api/src/api/auth/email_hook.py POST /auth/email-hook
 routes,src/app/api/account/email/route.ts,done,services/api/src/api/users/account_email.py POST /account/email
+routes,src/app/(auth)/auth/callback/route.ts,done,services/api/src/api/auth/callback.py POST /auth/callback (the web page keeps GET /auth/callback and calls it)
