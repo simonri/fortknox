@@ -6715,31 +6715,31 @@ public/sw.template.js,asset,web,97,web_shell,web_shell.web.01,todo,
 .claude/skills/swedish-ef-skatteplanering/references/kvittning-underskott.md,skill,package,286,dev_knowledge,dev_knowledge.package.07,done,.claude/skills/swedish-ef-skatteplanering/references/kvittning-underskott.md (verbatim copy)
 .claude/skills/swedish-ef-skatteplanering/references/ne-bilaga-fields.md,skill,package,49,dev_knowledge,dev_knowledge.package.07,done,.claude/skills/swedish-ef-skatteplanering/references/ne-bilaga-fields.md (verbatim copy)
 .claude/skills/swedish-ef-skatteplanering/references/periodiseringsfond-expansionsfond-ef.md,skill,package,275,dev_knowledge,dev_knowledge.package.07,done,.claude/skills/swedish-ef-skatteplanering/references/periodiseringsfond-expansionsfond-ef.md (verbatim copy)
-.claude/skills/swedish-ef-skatteplanering/references/rantefordelning-planning.md,skill,package,248,dev_knowledge,dev_knowledge.package.08,todo,
-.claude/skills/swedish-ef-skatteplanering/references/rates-and-thresholds.md,skill,package,95,dev_knowledge,dev_knowledge.package.08,todo,
-.claude/skills/swedish-financial-reporting/SKILL.md,skill,package,57,dev_knowledge,dev_knowledge.package.08,todo,
-.claude/skills/swedish-financial-reporting/references/arsredovisning-structure.md,skill,package,247,dev_knowledge,dev_knowledge.package.08,todo,
-.claude/skills/swedish-financial-reporting/references/bolagsverket-filing.md,skill,package,153,dev_knowledge,dev_knowledge.package.08,todo,
-.claude/skills/swedish-financial-reporting/references/ink2-form-logic.md,skill,package,295,dev_knowledge,dev_knowledge.package.08,todo,
-.claude/skills/swedish-inventory/SKILL.md,skill,package,57,dev_knowledge,dev_knowledge.package.08,todo,
-.claude/skills/swedish-inventory/references/stock-bookkeeping.md,skill,package,341,dev_knowledge,dev_knowledge.package.08,todo,
-.claude/skills/swedish-inventory/references/valuation.md,skill,package,381,dev_knowledge,dev_knowledge.package.08,todo,
-.claude/skills/swedish-invoice-compliance/SKILL.md,skill,package,56,dev_knowledge,dev_knowledge.package.08,todo,
-.claude/skills/swedish-invoice-compliance/references/decision-trees.md,skill,package,114,dev_knowledge,dev_knowledge.package.08,todo,
-.claude/skills/swedish-invoice-compliance/references/invoice-rules.md,skill,package,471,dev_knowledge,dev_knowledge.package.08,todo,
-.claude/skills/swedish-payroll/SKILL.md,skill,package,116,dev_knowledge,dev_knowledge.package.08,todo,
-.claude/skills/swedish-payroll/references/agi-filing.md,skill,package,62,dev_knowledge,dev_knowledge.package.08,todo,
-.claude/skills/swedish-payroll/references/bas-7xxx.md,skill,package,96,dev_knowledge,dev_knowledge.package.08,todo,
-.claude/skills/swedish-payroll/references/benefits.md,skill,package,99,dev_knowledge,dev_knowledge.package.08,todo,
-.claude/skills/swedish-payroll/references/deductions-lonevaxling.md,skill,package,56,dev_knowledge,dev_knowledge.package.08,todo,
-.claude/skills/swedish-payroll/references/f-skatt.md,skill,package,27,dev_knowledge,dev_knowledge.package.08,todo,
-.claude/skills/swedish-payroll/references/ob-overtime.md,skill,package,80,dev_knowledge,dev_knowledge.package.08,todo,
-.claude/skills/swedish-payroll/references/sick-pay.md,skill,package,52,dev_knowledge,dev_knowledge.package.08,todo,
-.claude/skills/swedish-payroll/references/social-charges.md,skill,package,57,dev_knowledge,dev_knowledge.package.08,todo,
-.claude/skills/swedish-payroll/references/tax-tables.md,skill,package,48,dev_knowledge,dev_knowledge.package.08,todo,
-.claude/skills/swedish-payroll/references/travel-expenses.md,skill,package,77,dev_knowledge,dev_knowledge.package.08,todo,
-.claude/skills/swedish-payroll/references/vacation-pay.md,skill,package,47,dev_knowledge,dev_knowledge.package.08,todo,
-.claude/skills/swedish-project-accounting/SKILL.md,skill,package,56,dev_knowledge,dev_knowledge.package.08,todo,
+.claude/skills/swedish-ef-skatteplanering/references/rantefordelning-planning.md,skill,package,248,dev_knowledge,dev_knowledge.package.08,done,.claude/skills/swedish-ef-skatteplanering/references/rantefordelning-planning.md (verbatim copy)
+.claude/skills/swedish-ef-skatteplanering/references/rates-and-thresholds.md,skill,package,95,dev_knowledge,dev_knowledge.package.08,done,.claude/skills/swedish-ef-skatteplanering/references/rates-and-thresholds.md (verbatim copy)
+.claude/skills/swedish-financial-reporting/SKILL.md,skill,package,57,dev_knowledge,dev_knowledge.package.08,done,.claude/skills/swedish-financial-reporting/SKILL.md (verbatim copy)
+.claude/skills/swedish-financial-reporting/references/arsredovisning-structure.md,skill,package,247,dev_knowledge,dev_knowledge.package.08,done,.claude/skills/swedish-financial-reporting/references/arsredovisning-structure.md (verbatim copy)
+.claude/skills/swedish-financial-reporting/references/bolagsverket-filing.md,skill,package,153,dev_knowledge,dev_knowledge.package.08,done,.claude/skills/swedish-financial-reporting/references/bolagsverket-filing.md (verbatim copy)
+.claude/skills/swedish-financial-reporting/references/ink2-form-logic.md,skill,package,295,dev_knowledge,dev_knowledge.package.08,done,.claude/skills/swedish-financial-reporting/references/ink2-form-logic.md (verbatim copy)
+.claude/skills/swedish-inventory/SKILL.md,skill,package,57,dev_knowledge,dev_knowledge.package.08,done,.claude/skills/swedish-inventory/SKILL.md (verbatim copy)
+.claude/skills/swedish-inventory/references/stock-bookkeeping.md,skill,package,341,dev_knowledge,dev_knowledge.package.08,done,.claude/skills/swedish-inventory/references/stock-bookkeeping.md (verbatim copy)
+.claude/skills/swedish-inventory/references/valuation.md,skill,package,381,dev_knowledge,dev_knowledge.package.08,done,.claude/skills/swedish-inventory/references/valuation.md (verbatim copy)
+.claude/skills/swedish-invoice-compliance/SKILL.md,skill,package,56,dev_knowledge,dev_knowledge.package.08,done,.claude/skills/swedish-invoice-compliance/SKILL.md (copied; Accounted branding -> Fortknox)
+.claude/skills/swedish-invoice-compliance/references/decision-trees.md,skill,package,114,dev_knowledge,dev_knowledge.package.08,done,.claude/skills/swedish-invoice-compliance/references/decision-trees.md (copied; Accounted branding -> Fortknox)
+.claude/skills/swedish-invoice-compliance/references/invoice-rules.md,skill,package,471,dev_knowledge,dev_knowledge.package.08,done,.claude/skills/swedish-invoice-compliance/references/invoice-rules.md (verbatim copy)
+.claude/skills/swedish-payroll/SKILL.md,skill,package,116,dev_knowledge,dev_knowledge.package.08,done,.claude/skills/swedish-payroll/SKILL.md (verbatim copy)
+.claude/skills/swedish-payroll/references/agi-filing.md,skill,package,62,dev_knowledge,dev_knowledge.package.08,done,.claude/skills/swedish-payroll/references/agi-filing.md (verbatim copy)
+.claude/skills/swedish-payroll/references/bas-7xxx.md,skill,package,96,dev_knowledge,dev_knowledge.package.08,done,.claude/skills/swedish-payroll/references/bas-7xxx.md (verbatim copy)
+.claude/skills/swedish-payroll/references/benefits.md,skill,package,99,dev_knowledge,dev_knowledge.package.08,done,.claude/skills/swedish-payroll/references/benefits.md (verbatim copy)
+.claude/skills/swedish-payroll/references/deductions-lonevaxling.md,skill,package,56,dev_knowledge,dev_knowledge.package.08,done,.claude/skills/swedish-payroll/references/deductions-lonevaxling.md (verbatim copy)
+.claude/skills/swedish-payroll/references/f-skatt.md,skill,package,27,dev_knowledge,dev_knowledge.package.08,done,.claude/skills/swedish-payroll/references/f-skatt.md (verbatim copy)
+.claude/skills/swedish-payroll/references/ob-overtime.md,skill,package,80,dev_knowledge,dev_knowledge.package.08,done,".claude/skills/swedish-payroll/references/ob-overtime.md (copied; engine path -> api.salary, Math.round -> js_round2)"
+.claude/skills/swedish-payroll/references/sick-pay.md,skill,package,52,dev_knowledge,dev_knowledge.package.08,done,.claude/skills/swedish-payroll/references/sick-pay.md (verbatim copy)
+.claude/skills/swedish-payroll/references/social-charges.md,skill,package,57,dev_knowledge,dev_knowledge.package.08,done,.claude/skills/swedish-payroll/references/social-charges.md (verbatim copy)
+.claude/skills/swedish-payroll/references/tax-tables.md,skill,package,48,dev_knowledge,dev_knowledge.package.08,done,.claude/skills/swedish-payroll/references/tax-tables.md (verbatim copy)
+.claude/skills/swedish-payroll/references/travel-expenses.md,skill,package,77,dev_knowledge,dev_knowledge.package.08,done,.claude/skills/swedish-payroll/references/travel-expenses.md (verbatim copy)
+.claude/skills/swedish-payroll/references/vacation-pay.md,skill,package,47,dev_knowledge,dev_knowledge.package.08,done,.claude/skills/swedish-payroll/references/vacation-pay.md (verbatim copy)
+.claude/skills/swedish-project-accounting/SKILL.md,skill,package,56,dev_knowledge,dev_knowledge.package.08,done,.claude/skills/swedish-project-accounting/SKILL.md (verbatim copy)
 .claude/skills/swedish-project-accounting/references/accounts-and-entries.md,skill,package,273,dev_knowledge,dev_knowledge.package.09,todo,
 .claude/skills/swedish-project-accounting/references/implementation-patterns.md,skill,package,538,dev_knowledge,dev_knowledge.package.09,todo,
 .claude/skills/swedish-project-accounting/references/k2-k3-revenue-recognition.md,skill,package,268,dev_knowledge,dev_knowledge.package.09,todo,
