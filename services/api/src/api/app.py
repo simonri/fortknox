@@ -12,6 +12,7 @@ from api import (
   rate_limit,
 )
 from api.api import router as api_router
+from api.auth.session_gate import SessionGateRefusal, session_gate_refusal_handler
 from api.common.analytics.request_errors import PostHogRequestErrorMiddleware
 from api.common.db.postgres import AsyncEngine, AsyncSessionMaker, Engine, create_async_sessionmaker
 from api.common.init import ensure_initialized
@@ -123,6 +124,7 @@ def create_app() -> FastAPI:
   # Outermost, so nothing has read a body before it is limited.
   app.add_middleware(BodySizeLimitMiddleware)
   add_exception_handlers(app)
+  app.add_exception_handler(SessionGateRefusal, session_gate_refusal_handler)
 
   app.include_router(health_router)
   app.include_router(api_router)

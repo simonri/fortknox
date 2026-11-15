@@ -162,6 +162,33 @@ async def resolve_active_company_gated(session: AsyncSession, grace_days: int) -
 
 
 @dataclass(frozen=True, slots=True)
+class ActiveCompany:
+  """A `resolve_active_company()` row."""
+
+  company_id: UUID | None
+  locale: str | None
+  used_fallback: bool
+
+
+async def resolve_active_company(session: AsyncSession) -> ActiveCompany | None:
+  """The `resolve_active_company()` RPC (db_objects: tenancy, python_service): the session user's active company,
+  the preference (user_preferences.active_company_id) when it is a membership of a non-archived company, else the
+  oldest such membership; the preference row's locale; used_fallback when the preference was missing, null or stale
+  (the caller writes the answer back). None for no session user (Accounted: zero rows for a NULL auth.uid())."""
+  raise PortStub("function:resolve_active_company")
+
+
+# src/lib/entitlements/multi-user-state.ts:MULTI_USER_GRACE_DAYS (stub value, copied verbatim; tenancy replaces it
+# with the real port).
+MULTI_USER_GRACE_DAYS = 20
+
+
+def is_multi_user_enforced() -> bool:
+  """Whether the multi-user seat gate is armed: never on self-hosted, else MULTI_USER_SEAT_GATE == 'true'."""
+  raise PortStub("src/lib/entitlements/multi-user.ts:isMultiUserEnforced")
+
+
+@dataclass(frozen=True, slots=True)
 class PickerCompany:
   """src/lib/company/company-picker.ts PickerCompany: a live membership as the company pickers list it."""
 

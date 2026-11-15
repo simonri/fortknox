@@ -18,6 +18,7 @@ from api.auth.callback import router as auth_callback_router
 from api.auth.email_hook import router as auth_email_hook_router
 from api.auth.require_auth import OptionalUserInfo, require_auth
 from api.auth.session_endpoints import get_heartbeat, post_heartbeat
+from api.auth.session_gate import SESSION_GATE_PATH, post_session_gate
 from api.auth.session_timeout import session_timeout_store
 from api.auth.signup import router as auth_flow_router
 from api.common.error_messages import get_error_message
@@ -220,6 +221,8 @@ async def set_ui_state(request: Request, session: DBSession, info: OptionalUserI
 # router of user-scoped routes at Accounted's paths minus /api.
 router.add_api_route("/auth/heartbeat", get_heartbeat, methods=["GET"], summary="Session timeout state", tags=["auth"])
 router.add_api_route("/auth/heartbeat", post_heartbeat, methods=["POST"], summary="Record activity and return the session timeout state", tags=["auth"])
+# The auth session gate's page branches (src/lib/supabase/middleware.ts) for a navigation the web app is about to make.
+router.add_api_route(SESSION_GATE_PATH, post_session_gate, methods=["POST"], summary="Session gate verdict for a page navigation", tags=["auth"])
 
 # Account deletion and the password write path (api.users.account), user-scoped like the routes above.
 router.add_api_route("/account/delete", delete_account, methods=["POST"], summary="Delete the caller's account", tags=["account"])

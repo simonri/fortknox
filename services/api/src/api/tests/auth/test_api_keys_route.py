@@ -362,6 +362,7 @@ class TestMfaStepUp:
     idp.add_user("auth0|test-user", "test@example.com", factors=[Factor(id="f1", factor_type="totp", status="verified")])
     res = await post(client, {"name": "k", "scopes": ["reports:read"]})
     assert res.status_code == 403
-    assert res.json() == {"error": "MFA verification required"}
+    # The session gate (Accounted's proxy) refuses the AAL1 web session before the route's own require_auth does.
+    assert res.json() == {"error": "MFA-verifiering krävs."}
     assert "x-request-id" in res.headers
     assert routes.creates == []

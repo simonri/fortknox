@@ -12,7 +12,7 @@ from typing import Any
 import httpx
 import pytest
 import pytest_asyncio
-from api.auth import session_endpoints
+from api.auth import session_endpoints, session_gate
 from api.auth.identity import InMemoryIdentityProvider
 from api.auth.schemas import UserInfo
 from api.auth.session_timeout import (
@@ -244,7 +244,15 @@ class TestHeartbeat:
     res = await hb.get("/auth/heartbeat")
     assert res.status_code == 401
     assert res.headers["x-session-timeout-reason"] == "absolute"
-    assert res.json() == {"error": {"code": "SESSION_EXPIRED", "reason": "absolute"}}
+    # The session gate (Accounted's proxy) runs in front of every API route and answers first, with its own body.
+    assert res.json() == {
+      "error": {
+        "code": "SESSION_EXPIRED",
+        "message": "Sessionen har upphört av säkerhetsskäl.",
+        "message_en": "The session expired for security reasons.",
+        "reason": "absolute",
+      }
+    }
     assert res.headers["cache-control"] == "no-store"
 
   @pytest.mark.asyncio
@@ -291,6 +299,8 @@ class TestHeartbeat:
       return None
 
     monkeypatch.setattr(session_endpoints, "fetch_auto_logout_preference", failed)
+    # The session gate in front reads the same preference (Accounted's proxy did too) and fails the same way.
+    monkeypatch.setattr(session_gate, "fetch_auto_logout_preference", failed)
     res = await hb.get("/auth/heartbeat")
     assert res.status_code == 200
     assert res.json()["data"]["enabled"] is False

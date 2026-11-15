@@ -20,3 +20,8 @@ api.mail.service.sync_profile_email,channels,auth.api.01,function:sync_profile_e
 api.companies.service.update_company_settings,tenancy,auth.api.01,src/lib/company/settings-service.ts:updateCompanySettings (behind PUT /settings, src/app/api/settings/route.ts; the needs_stub cases of its route test)
 api.companies.service.regenerate_tax_deadlines_for_user,tenancy,auth.api.01,src/lib/tax/deadline-generator.ts:regenerateTaxDeadlinesForUser (the seam update_company_settings calls and test_settings_route.py replaces with a recorder; tenancy points it at tax's port)
 api.companies.service.count_open_vacation_balances,tenancy,auth.api.01,src/lib/company/settings-service.ts:checkVacationBasisChange (the open employee_vacation_balances count; the seam test_settings_route.py replaces to make the guard fail closed)
+api.companies.service.resolve_active_company,tenancy,auth.api.03,"function:resolve_active_company (RPC, db_objects python_service; with the ActiveCompany dataclass; the session gate's ungated active-company resolution)"
+api.companies.service.is_multi_user_enforced,tenancy,auth.api.03,src/lib/entitlements/multi-user.ts:isMultiUserEnforced
+api.companies.service.MULTI_USER_GRACE_DAYS,tenancy,auth.api.03,src/lib/entitlements/multi-user-state.ts:MULTI_USER_GRACE_DAYS (value stub)
+api.onboarding.service.decide_books_gate,onboarding,auth.api.03,src/lib/onboarding/books-gate.ts:decideBooksGate (with the BooksGateDecision dataclass)
+api.onboarding.service.BOOKS_GATE_COOKIE,onboarding,auth.api.03,src/lib/onboarding/books-gate.ts:BOOKS_GATE_COOKIE (value stub)
