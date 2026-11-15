@@ -134,7 +134,8 @@ async def resolve_company_scope(
 ) -> ResolvedCompanyScope:
   """The membership-checked, capped company list of a cross-company read. `restrict_to` (an API key's company
   allowlist) narrows the memberships before any selector; never widens them."""
-  restrict = {i.lower() for i in restrict_to} if restrict_to else None
+  # JS truthiness: an empty allowlist ([]) is an allowlist that admits nothing.
+  restrict = {i.lower() for i in restrict_to} if restrict_to is not None else None
   memberships = (
     await session.execute(
       text("""
@@ -386,7 +387,7 @@ async def portfolio_overview_data(session: AsyncSession, user_id: Any, parsed: P
   if parsed.exclude:
     scope_kwargs["exclude"] = parsed.exclude
   # Per-key company allowlist: a restricted key never sees a company it was not issued for.
-  if allowed_company_ids:
+  if allowed_company_ids is not None:
     scope_kwargs["restrict_to"] = allowed_company_ids
   scope = await resolve_company_scope(session, user_id, **scope_kwargs)
   overview = await fetch_portfolio_overview(session, scope, parsed.filters)

@@ -240,3 +240,11 @@ class TestPortfolioScopeAndOverview:
     assert overview.summary["companies"] == 2
     assert overview.summary["matched"] == 1
     assert overview.summary["action_needed"] == 1
+
+  async def test_an_empty_key_allowlist_admits_no_company(self, session: AsyncSession, user: User) -> None:
+    acme: UUID = await make_company(session, user, name="Acme AB")
+    scope = await portfolio.resolve_company_scope(session, user.id, companies="all", restrict_to=[])
+    assert scope.companies == []
+    explicit = await portfolio.resolve_company_scope(session, user.id, companies=[str(acme)], restrict_to=[])
+    assert explicit.companies == []
+    assert explicit.unresolved == [str(acme)]

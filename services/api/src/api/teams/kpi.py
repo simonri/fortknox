@@ -20,6 +20,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.logger import create_logger
+from api.common.port_stub import PortStub
 from api.migration_providers import service as migration
 from api.money import js_math_round, round_ore, to_double
 from api.reports import service as reports
@@ -286,6 +287,8 @@ async def fetch_byra_kpi_overview(
     try:
       async with session.begin_nested():
         numbers.append(await _fetch_company_numbers(session, client["companyId"], periods_by_company.get(client["companyId"], []), range_, today_iso))
+    except PortStub:
+      raise
     except Exception as err:
       log.error("byra-kpi client fetch failed", err, {"companyId": client["companyId"], "operation": "byra.kpi_overview"})  # noqa: TRY400
       numbers.append(_CompanyNumbers())

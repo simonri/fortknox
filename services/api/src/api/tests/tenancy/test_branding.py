@@ -506,6 +506,10 @@ class TestHexToHslTriplet:
   def test_accepts_uppercase_hex_and_surrounding_whitespace(self) -> None:
     assert hex_to_hsl_triplet(" #2563EB ") == "221 83% 53%"
 
+  def test_rounds_an_exact_half_up_as_math_round_does(self) -> None:
+    """Not a TS case: #000528's hue is exactly 232.5, which Math.round takes to 233 (Python's round would give 232)."""
+    assert hex_to_hsl_triplet("#000528") == "233 100% 8%"
+
   def test_returns_none_for_anything_that_is_not_a_6_digit_hex_color(self) -> None:
     for value in ("#fff", "#12345", "2563eb", "blue", ""):
       assert hex_to_hsl_triplet(value) is None
