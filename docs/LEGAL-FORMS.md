@@ -9,7 +9,7 @@
 > | `src/messages/*.json` | `apps/web/src/messages/{sv,en}.json` |
 > | `src/lib/bookkeeping/bas-data` | the ledger module's BAS data in `services/api/src/api/accounts/` |
 > | `<form>-entity-type.pg.test.ts` (pg-real) | a pytest per form in the tenancy module's tests (`services/api/src/api/tests/`), against real Postgres |
-> | `scripts/checks/no-new-antipatterns.mjs` + `literal-legal-form.mjs`, `npm run check:guards` | the tooling module's port into `scripts/check.sh` |
+> | `scripts/checks/no-new-antipatterns.mjs` + `literal-legal-form.mjs`, `npm run check:guards` | `scripts/check.sh`, once the tooling module ports the guard (not there yet) |
 > | `NEXT_PUBLIC_*` creation flag | a public web build-time variable (`FORTKNOX_*`, listed in `apps/web/vite.config.ts` `PUBLIC_ENV`) |
 > | SQL `supported_entity_types()`, `seed_chart_of_accounts`, `correct_company_entity_type` | Python services (`db_objects.csv` disposition `python_service`): workspace, ledger and tenancy modules |
 
@@ -27,7 +27,7 @@ Accounted's `src/lib/company/entity-type.ts` already held the form-dependent fac
 - `seed_chart_of_accounts` re-declared in full in seven migrations.
 - 1,582 distinct BAS account literals in 176 files. That is the jurisdiction weld, not the form weld, but every form change adds a few.
 
-The port carries these sites over as they are (PLAN §1 decision 1), so the same numbers describe Fortknox until the slices below shrink them.
+These counts are Accounted's at adoption. The port carries the literal sites over as they are (PLAN §1 decision 1); the ported ratchet's baseline, not these numbers, is the authority for Fortknox.
 
 ## The rule
 
@@ -87,7 +87,7 @@ export interface LegalFormProfile {
 }
 ```
 
-- The forms registry exports `LEGAL_FORMS`, a mapping from every `EntityType` to its `LegalFormProfile` (Accounted: `Record<EntityType, LegalFormProfile>` in `src/lib/company/forms/index.ts`). The mapping keeps exhaustiveness at the one place it belongs: profile construction. In Python a unit test asserts its keys equal `ENTITY_TYPES`, since the type checker cannot.
+- The forms registry exports `LEGAL_FORMS`, a mapping from every `EntityType` to its `LegalFormProfile` (Accounted: `Record<EntityType, LegalFormProfile>` in `src/lib/company/forms/index.ts`). The mapping keeps exhaustiveness at the one place it belongs: profile construction. (Port note, not Accounted's text: Python has no compile-time equivalent, so the tenancy port needs a test that the mapping's keys equal `ENTITY_TYPES`.)
 - The entity-type module keeps `ENTITY_TYPES`, `parse_entity_type`, `resolve_company_entity_type` and the flag helpers. Its fact functions (`result_closing_accounts`, `owner_settlement_account`, `prepares_arsredovisning`, `fiscal_year_locked_to_calendar`, `uses_personnummer_as_org_number`, `default_accounting_method`, `simplified_year_end_regelverk`, and the seven from #2652) become one-line readers of the profile and stay exported, so existing callers keep working.
 - `by_entity_type` is not used outside the forms package.
 - The registry is keyed by `(jurisdiction, code)` from the first day. `jurisdiction` is the literal type `'SE'` until a second country exists. No DB column, no API change, no migration now: the 2026-08-25 jurisdiction analysis owns that step.
@@ -100,15 +100,15 @@ export interface LegalFormProfile {
 2. **Data is tagged by capability, form lists only when the law is form-specific.** A booking template, pack, report or deadline that applies to every employer says `requires: 'employer'`; one that needs an owner says `requires: 'hasOwners'`. A list of form codes is allowed only when the rule is genuinely about that form (an AB-only aktiekapital template), and it is an array, never a single string.
 3. **Copy is form-neutral by default.** Write "företaget" and "verksamheten" where the law does not differ. Where it does, read the word from `profile.glossary`. No new `_ef` / `_ab` key pairs in `apps/web/src/messages/*.json`.
 4. **Account numbers come from the profile or the chart data.** New code does not add inline BAS literals for equity, settlement or result accounts; it reads them from the profile. Other account literals follow the existing chart data path (the port of `getBASReference()`).
-5. **SQL stays thin.** The three CHECK constraints keep validating through `supported_entity_types()`; a new form appends one value in one migration. The chart seed moves from a re-declared function to a `chart_seed_accounts(entity_type, …)` table read by one generic function when the next form is scheduled, so a form becomes an INSERT, not a seventh copy. (In Fortknox the seed is a Python service in the ledger module, so a form already costs one data entry there, not a migration.)
+5. **SQL stays thin.** The three CHECK constraints keep validating through `supported_entity_types()`; a new form appends one value in one migration. The chart seed moves from a re-declared function to a `chart_seed_accounts(entity_type, …)` table read by one generic function when the next form is scheduled, so a form becomes an INSERT, not a seventh copy.
 6. **Presentation may order forms.** The onboarding picker shows aktiebolag and enskild firma as the two primary cards and every other form under "Förening eller annan form", each marked creatable or coming soon from the registry. That is the only place a form name is a UI concern, and it is data-driven.
 
 ## Enforcement
 
 The document does not enforce anything. These do:
 
-- **Exhaustiveness** at `LEGAL_FORMS`: in Accounted a widened union did not compile until the profile existed; in Fortknox the registry unit test fails until it does.
-- **Ratchet `literalLegalForm`** (Accounted: `scripts/checks/literal-legal-form.mjs`, run by `scripts/checks/no-new-antipatterns.mjs`, baseline in `antipatterns-baseline.json`; Fortknox: the tooling module's port in `scripts/check.sh`): counts form-code string literals in comparisons, ternaries, defaults and single-string tags in non-test application code (Accounted scanned `src/lib/`, `src/app/`, `src/components/`, `src/extensions/`; Fortknox scans `services/api/src/api/` and `apps/web/src/`), excluding tests and the forms package. Baseline is the count at implementation time (69 comparisons in Accounted, tags counted separately). It may only go down. The check fails on an increase.
+- **Exhaustiveness** at `LEGAL_FORMS`: in Accounted a widened union did not compile until the profile existed (in Fortknox, see the port note on the registry above).
+- **Ratchet `literalLegalForm`** (Accounted: `scripts/checks/literal-legal-form.mjs`, run by `scripts/checks/no-new-antipatterns.mjs`, baseline in `antipatterns-baseline.json`; Fortknox: to be ported by the tooling module into `scripts/check.sh`): counts form-code string literals in comparisons, ternaries, defaults and single-string tags in non-test application code (Accounted scanned `src/lib/`, `src/app/`, `src/components/`, `src/extensions/`; the tooling module sets the Fortknox scope when it ports the check into `scripts/check.sh`), excluding tests and the forms package. Baseline is the count at implementation time (69 comparisons in Accounted, tags counted separately). It may only go down. The check fails on an increase.
 - **Ratchet on inline BAS literals in new files**, per-file like `providerHosts`: grandfathers the files that carry them today, fails a new file that introduces one outside the chart data.
 - **Real-Postgres test per form** (Accounted: `<form>-entity-type.pg.test.ts`): CHECK accepts the value, the three create services accept it, and the seeded chart contains the profile's equity accounts.
 - **This rule file**: `.claude/rules/legal-forms.md` loads for agents touching the affected paths and points here.
