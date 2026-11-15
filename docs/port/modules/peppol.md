@@ -18,6 +18,7 @@ Peppol BIS Billing 3 send/receive via Qvalia: registrations, deliveries, events,
 | peppol.api.01 | api | 2 | 148 | `src/app/api/peppol/inbound/cron/route.ts` .. `src/app/api/peppol/outbound/status/cron/route.ts` |
 | peppol.script.01 | script | 2 | 344 | `scripts/peppol/access.ts` .. `scripts/peppol/qvalia-probe.ts` |
 | peppol.web.01 | web | 1 | 5 | `src/app/(dashboard)/settings/peppol/page.tsx` .. `src/app/(dashboard)/settings/peppol/page.tsx` |
+| peppol.tests.01 | tests | 6 | 1348 | `tests/pg/peppol-access.pg.test.ts` .. `tests/pg/peppol-stage-as-actor.pg.test.ts` |
 
 ## DB objects by disposition
 

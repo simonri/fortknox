@@ -25,6 +25,9 @@ Settings, logging, errors (Swedish messages), money/Decimal helpers, dates, HTTP
 | platform.api.08 | api | 1 | 149 | `src/types/skatteverket.ts` .. `src/types/skatteverket.ts` |
 | platform.knowledge.01 | knowledge | 23 | 2820 | `tests/fixtures/receipt-images.ts` .. `tests/pg/sql/provider-migration-jobs.sql` |
 | platform.knowledge.02 | knowledge | 2 | 1664 | `tests/schema/schema-guard.ts` .. `tests/stubs/server-only.ts` |
+| platform.tests.01 | tests | 14 | 3408 | `tests/pg/account-erasure.pg.test.ts` .. `tests/pg/full-archive-coverage.pg.test.ts` |
+| platform.tests.02 | tests | 15 | 3420 | `tests/pg/gl_lines_rpc_tenant_guard.pg.test.ts` .. `tests/pg/targeted-fk-indexes.pg.test.ts` |
+| platform.tests.03 | tests | 2 | 1069 | `tests/pg/utlagg-via-lon.pg.test.ts` .. `tests/schema/no-phantom-columns.test.ts` |
 
 ## DB objects by disposition
 

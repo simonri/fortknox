@@ -21,6 +21,7 @@ Shopify, WooCommerce, Zettle order sync crons, Stripe payments/payouts sync (the
 | webshops.api.04 | api | 15 | 3232 | `src/extensions/general/woocommerce/lib/order-sync.ts` .. `src/extensions/general/zettle/types.ts` |
 | webshops.api.05 | api | 5 | 1414 | `src/lib/webshop-orders/book-order.ts` .. `src/lib/webshop-orders/types.ts` |
 | webshops.web.01 | web | 6 | 2682 | `src/app/(dashboard)/settings/payments/page.tsx` .. `src/lib/webshop-orders/order-underlag.tsx` |
+| webshops.tests.01 | tests | 5 | 1413 | `tests/pg/shopify-connections.pg.test.ts` .. `tests/pg/zettle-connections.pg.test.ts` |
 
 ## DB objects by disposition
 

@@ -23,6 +23,7 @@ Skatteverket APIs: OAuth/certificates, ombud sync, skattekonto sync, VAT and AGI
 | skatteverket.api.06 | api | 11 | 1408 | `src/lib/skatteverket/format.ts` .. `src/lib/skatteverket/sync-order.ts` |
 | skatteverket.script.01 | script | 2 | 333 | `scripts/skv-cert-to-env.sh` .. `scripts/smoke-skv-ombud.ts` |
 | skatteverket.web.01 | web | 1 | 144 | `src/components/skatteverket/ombud-appoint.ts` .. `src/components/skatteverket/ombud-appoint.ts` |
+| skatteverket.tests.01 | tests | 3 | 269 | `tests/pg/skatteverket-audit-system-calls.pg.test.ts` .. `tests/pg/skatteverket-tokens-per-company.pg.test.ts` |
 
 ## DB objects by disposition
 

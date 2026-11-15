@@ -265,7 +265,7 @@ When a chunk needs a function owned by a module that is not ported yet, the exec
 1. It adds a typed stub in the owning module: `api/<owner>/service.py`, with the original signature, body `raise PortStub("<ts file>:<export>")`.
 2. It adds a row to `docs/port/manifest/stubs/<needing module>.csv` (stub, owner module, needed by chunk, TS source). `inventory.py` unions these into `manifest/stubs.csv`.
 
-The owner module's executor replaces the stub with the real port. The owner closes the stub with a `stubs` row in its status overlay (`manifest/status/<module>.csv`). Wave 7 fails while `stubs.csv` has open rows or `PortStub` occurs in code. Tests that need a stub's behavior mark it `@pytest.mark.needs_stub("<stub>")`, and wave 7 unskips and runs them.
+Stubs may also be values or classes when something must import them before the owner lands (RULINGS.md, 2026-11-15). The owner module's executor replaces the stub with the real port. The owner closes the stub with a `stubs` row in its status overlay (`manifest/status/<module>.csv`). Wave 7 fails while `stubs.csv` has open rows or `PortStub` occurs in code. Tests that need a stub's behavior mark it `@pytest.mark.needs_stub("<stub>")`, and wave 7 unskips and runs them.
 
 ## 5. Module details that are easy to miss
 

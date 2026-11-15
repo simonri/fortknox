@@ -25,6 +25,7 @@ Bokslut and year-end closing (result appropriation, periodiseringsfond, bolagssk
 | closing.api.08 | api | 14 | 2906 | `src/lib/bokslut/ixbrl/taxonomy/registry.ts` .. `src/lib/bokslut/types.ts` |
 | closing.script.01 | script | 2 | 390 | `scripts/repair-result-appropriation.ts` .. `scripts/validate-ixbrl.mjs` |
 | closing.web.01 | web | 2 | 1522 | `src/components/bokslut/AnnualReportStudio.tsx` .. `src/components/bokslut/DigitalInlamning.tsx` |
+| closing.tests.01 | tests | 5 | 1728 | `tests/pg/annual-report-versions.pg.test.ts` .. `tests/pg/vat-totals-closing-entry.pg.test.ts` |
 
 ## DB objects by disposition
 
