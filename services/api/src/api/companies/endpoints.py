@@ -95,7 +95,9 @@ async def list_companies(request: Request, route_session: DBSession, route_user:
   except SQLAlchemyError as e:
     return JSONResponse({"error": _error_text(e)}, status_code=500)
   return JSONResponse(
-    jsonable_encoder([{"id": r.id, "name": r.name, "archived_at": r.archived_at.isoformat() if r.archived_at else None, "role": r.role} for r in rows])
+    jsonable_encoder(
+      {"data": [{"id": r.id, "name": r.name, "archived_at": r.archived_at.isoformat() if r.archived_at else None, "role": r.role} for r in rows]}
+    )
   )
 
 

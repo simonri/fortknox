@@ -138,4 +138,4 @@ stubs,api.companies.service.resolve_active_company_gated,done,ported: services/a
 env,NEXT_PUBLIC_IDEELL_FORENING_ENABLED,replaced,"FORTKNOX_IDEELL_FORENING_ENABLED (api.settings IDEELL_FORENING_ENABLED), read by api.companies.entity_type.is_entity_type_creatable"
 env,NEXT_PUBLIC_EKONOMISK_FORENING_ENABLED,replaced,"FORTKNOX_EKONOMISK_FORENING_ENABLED (api.settings EKONOMISK_FORENING_ENABLED), read by api.companies.entity_type.is_entity_type_creatable"
 env,AUTH_SIGNUPS_DISABLED,replaced,"FORTKNOX_AUTH_SIGNUPS_DISABLED (api.settings AUTH_SIGNUPS_DISABLED), read by POST /company/members/invite"
-chunks,tenancy.api.01,done,"all 54 rows closed; 245/245 cases ported (23 needs_stub, on other modules' stubs)"
+chunks,tenancy.api.01,done,"all 54 rows closed; 245/245 cases ported (23 needs_stub, on other modules' stubs); fix round added 13 cases Accounted lacked (GET /company filters, template MRU order, hide scope, company_settings member writes)"

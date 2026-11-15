@@ -19,6 +19,7 @@ from api.bookkeeping import service as bookkeeping
 from api.common.route_context import request_user
 from api.companies import jobs as company_jobs
 from api.models.user import User
+from api.tests.fixtures.pg import insert_user
 from api.tests.tenancy.conftest import make_company, new_team
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -102,6 +103,29 @@ class TestListBookingTemplates:
     response = await client.get("/settings/booking-templates")
     assert response.status_code == 200
     assert all(t["is_hidden"] is False for t in response.json()["data"])
+
+  async def test_orders_used_templates_as_accounteds_comparator_does_then_unused_by_category_and_name(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID
+  ) -> None:
+    # Not in Accounted's suite. Its comparator (`if (bUsed > aUsed) return -1`) puts the used templates oldest
+    # first, whatever its comment says; node gave [old, new, none] for these rows.
+    unused_b = await insert_template(session, company_id=company, name="B oanvänd", category="other")
+    newer = await insert_template(session, company_id=company, name="Ny", category="other")
+    older = await insert_template(session, company_id=company, name="Gammal", category="other")
+    unused_a = await insert_template(session, company_id=company, name="A oanvänd", category="other")
+    unused_bank = await insert_template(session, company_id=company, name="Z bank", category="financial")
+    for template_id, used_at in ((newer, "2026-06-01T10:00:00.123456Z"), (older, "2026-01-01T10:00:00Z")):
+      await session.execute(
+        text("INSERT INTO booking_template_usage (template_id, company_id, last_used_at) VALUES (:t, :c, CAST(CAST(:at AS text) AS timestamptz))"),
+        {"t": template_id, "c": company, "at": used_at},
+      )
+    response = await client.get("/settings/booking-templates")
+    assert response.status_code == 200
+    ids = [t["id"] for t in response.json()["data"] if t["company_id"] == str(company)]
+    assert ids == [str(older), str(newer), str(unused_bank), str(unused_a), str(unused_b)]
+    by_id = {t["id"]: t for t in response.json()["data"]}
+    assert by_id[str(older)]["last_used_at"] == "2026-01-01T10:00:00+00:00"
+    assert by_id[str(unused_a)]["last_used_at"] is None
 
 
 # ── PUT /settings/booking-templates/{id} ─────────────────────────────────────────────────────────────────────
@@ -237,6 +261,18 @@ class TestHideBookingTemplate:
     response = await client.post(f"/settings/booking-templates/{tpl}/hide")
     assert response.status_code == 400
     assert response.json() == {"error": "Only system templates can be hidden"}
+    assert await hidden_rows(session, tpl) == []
+
+  async def test_returns_404_for_a_template_of_a_company_the_caller_does_not_belong_to(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID
+  ) -> None:
+    # Not in Accounted's suite: btl_select hid the row, so the route never revealed that the id exists.
+    stranger = await insert_user(session)
+    foreign = await make_company(session, stranger, name="Någon annans AB", active=False)
+    tpl = await insert_template(session, company_id=foreign)
+    response = await client.post(f"/settings/booking-templates/{tpl}/hide")
+    assert response.status_code == 404
+    assert response.json() == {"error": "Template not found"}
     assert await hidden_rows(session, tpl) == []
 
   async def test_returns_500_when_the_upsert_fails(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:

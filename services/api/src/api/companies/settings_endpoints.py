@@ -17,6 +17,7 @@ Accounted scoped these reads and writes with RLS (btl_*, bth_*, btu_*, categoriz
 those policies held are explicit here: the caller's non-archived memberships and team memberships.
 """
 
+import functools
 import json
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -165,14 +166,14 @@ async def list_booking_templates(ctx: RouteContext) -> Response:
     return _db_error(e)
 
   # A failing usage or hidden lookup is non-fatal: default ordering, nothing hidden.
-  usage: dict[str, str] = {}
+  usage: dict[str, datetime] = {}
   hidden: set[str] = set()
   try:
     async with session.begin_nested():
       for row in (
         await session.execute(text("SELECT template_id, last_used_at FROM booking_template_usage WHERE company_id = :c"), {"c": ctx.company_id})
       ).all():
-        usage[str(row.template_id)] = row.last_used_at.isoformat()
+        usage[str(row.template_id)] = row.last_used_at
   except SQLAlchemyError:
     usage = {}
   try:
@@ -184,11 +185,25 @@ async def list_booking_templates(ctx: RouteContext) -> Response:
   except SQLAlchemyError:
     hidden = set()
 
-  decorated = [{**_row(t), "last_used_at": usage.get(str(t["id"])), "is_hidden": str(t["id"]) in hidden} for t in templates]
+  # Accounted's comparator, ported as written (its comment says most-recent first; its code orders used templates
+  # oldest first, FOLLOWUPS): used before unused, used ones by ascending last_used_at, ties and the unused ones keep
+  # their category/name order (stable sort). The datetimes are compared, not their text.
+  def by_usage(a: Any, b: Any) -> int:
+    a_used, b_used = usage.get(str(a["id"])), usage.get(str(b["id"]))
+    if a_used and b_used:
+      if b_used > a_used:
+        return -1
+      if b_used < a_used:
+        return 1
+      return 0
+    if a_used:
+      return -1
+    if b_used:
+      return 1
+    return 0
 
-  # Stable sort: used templates first, most recent first; the rest keep their category/name order. ISO timestamps
-  # are fixed-width, so plain string comparison orders them (Python's sort stays stable under reverse=True).
-  decorated.sort(key=lambda t: t["last_used_at"] or "", reverse=True)
+  ordered = sorted(templates, key=functools.cmp_to_key(by_usage))
+  decorated = [{**_row(t), "last_used_at": _value(usage.get(str(t["id"]))), "is_hidden": str(t["id"]) in hidden} for t in ordered]
   return JSONResponse({"data": decorated})
 
 
@@ -328,7 +343,15 @@ async def hide_booking_template(ctx: RouteContext, id: str) -> Response:
   try:
     async with session.begin_nested():
       template = (
-        await session.execute(text("SELECT id, is_system, is_active FROM booking_template_library WHERE id = CAST(:id AS uuid)"), {"id": id})
+        await session.execute(
+          # btl_select: a template of a company or team the caller does not belong to is not found.
+          text(f"""
+            SELECT id, is_system, is_active FROM booking_template_library
+            WHERE id = CAST(:id AS uuid)
+              AND (is_system OR company_id IN {_user_company_ids()} OR team_id IN {_user_team_ids()})
+          """),
+          {"id": id, "user_id": ctx.user.id},
+        )
       ).one_or_none()
   except SQLAlchemyError as e:
     return _db_error(e)
@@ -671,11 +694,13 @@ async def _form_file(request: Request) -> UploadFile | None:
 
 
 async def _update_font_settings(ctx: RouteContext, values: dict[str, Any]) -> Literal["ok", "missing"]:
+  # company_settings_update is owner/admin only (user_is_company_admin): a member's update matches no row, which
+  # Accounted's .single() reported as PGRST116, so "missing".
   row = (
     await ctx.session.execute(
       text("""
         UPDATE company_settings SET invoice_font_family = :family, invoice_custom_font_path = :path, invoice_custom_font_name = :name
-        WHERE company_id = :c RETURNING company_id
+        WHERE company_id = :c AND public.user_is_company_admin(company_id) RETURNING company_id
       """),
       {**values, "c": ctx.company_id},
     )
@@ -779,9 +804,14 @@ async def upload_logo(request: Request, ctx: RouteContext) -> Response:
     return JSONResponse({"error": f"Uppladdning misslyckades: {get_error_message(e)}"}, status_code=500)
 
   logo_url = public_files.public_url(LOGOS_BUCKET, storage_path)
+  # company_settings_update is owner/admin only (user_is_company_admin): a member's update writes nothing and,
+  # as in Accounted, still answers 200.
   try:
     async with ctx.session.begin_nested():
-      await ctx.session.execute(text("UPDATE company_settings SET logo_url = :u WHERE company_id = :c"), {"u": logo_url, "c": ctx.company_id})
+      await ctx.session.execute(
+        text("UPDATE company_settings SET logo_url = :u WHERE company_id = :c AND public.user_is_company_admin(company_id)"),
+        {"u": logo_url, "c": ctx.company_id},
+      )
   except SQLAlchemyError:
     return JSONResponse({"error": "Kunde inte uppdatera inställningar"}, status_code=500)
   return JSONResponse({"data": {"logo_url": logo_url}})
@@ -795,5 +825,7 @@ async def delete_logo(ctx: RouteContext) -> Response:
     existing = await public_files.list_names(LOGOS_BUCKET, str(ctx.company_id))
     if existing:
       await public_files.remove(LOGOS_BUCKET, [f"{ctx.company_id}/{name}" for name in existing])
-  await ctx.session.execute(text("UPDATE company_settings SET logo_url = NULL WHERE company_id = :c"), {"c": ctx.company_id})
+  await ctx.session.execute(
+    text("UPDATE company_settings SET logo_url = NULL WHERE company_id = :c AND public.user_is_company_admin(company_id)"), {"c": ctx.company_id}
+  )
   return JSONResponse({"data": {"logo_url": None}})

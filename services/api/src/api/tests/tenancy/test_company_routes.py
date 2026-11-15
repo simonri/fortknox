@@ -414,6 +414,56 @@ def luhn_check(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_while_stubbed(monkeypatch, payment_files, "luhn_validate", luhn, "0")
 
 
+# ── GET /company ─────────────────────────────────────────────────────────────────────────────────────────────
+
+
+class TestListCompanies:
+  """Not in Accounted's suite. route.ts answered { data: companies } and the danger zone reads `.data`."""
+
+  async def make_four(self, session: AsyncSession, user: User) -> dict[str, UUID]:
+    companies = {
+      "owned": await make_company(session, user, name="Ägt AB", active=False),
+      "member": await make_company(session, user, name="Medlem AB", role="member", active=False),
+      "owned_archived": await make_company(session, user, name="Ägt arkiverat AB", active=False),
+      "member_archived": await make_company(session, user, name="Medlem arkiverat AB", role="member", active=False),
+    }
+    for key in ("owned_archived", "member_archived"):
+      await session.execute(text("UPDATE companies SET archived_at = '2026-08-18T09:00:00Z' WHERE id = :c"), {"c": companies[key]})
+    # Someone else's company never appears.
+    other = await insert_user(session)
+    await make_company(session, other, name="Någon annans AB", active=False)
+    return companies
+
+  async def test_returns_401_when_unauthenticated(self, app: FastAPI) -> None:
+    assert (await anonymous(app, "GET", "/company")).status_code == 401
+
+  @pytest.mark.parametrize(
+    ("params", "expected"),
+    [
+      ({}, {"owned", "member"}),
+      ({"owned": "true"}, {"owned"}),
+      ({"archived": "true"}, {"owned", "member", "owned_archived", "member_archived"}),
+      ({"owned": "true", "archived": "true"}, {"owned", "owned_archived"}),
+    ],
+  )
+  async def test_lists_the_callers_companies_under_data_with_the_owned_and_archived_filters(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, params: dict[str, str], expected: set[str]
+  ) -> None:
+    companies = await self.make_four(session, user)
+    response = await client.get("/company", params=params)
+    assert response.status_code == 200
+    body = response.json()
+    assert set(body) == {"data"}
+    assert {row["id"] for row in body["data"]} == {str(companies[key]) for key in expected}
+    by_id = {row["id"]: row for row in body["data"]}
+    owned = by_id[str(companies["owned"])]
+    assert owned == {"id": str(companies["owned"]), "name": "Ägt AB", "archived_at": None, "role": "owner"}
+    if "owned_archived" in expected:
+      assert by_id[str(companies["owned_archived"])]["archived_at"] == "2026-08-18T09:00:00+00:00"
+    if "member" in expected:
+      assert by_id[str(companies["member"])]["role"] == "member"
+
+
 @pytest.mark.usefixtures("luhn_check")
 class TestCheckOrgNumber:
   async def test_returns_401_when_unauthenticated(self, app: FastAPI) -> None:

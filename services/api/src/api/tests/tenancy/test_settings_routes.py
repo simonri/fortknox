@@ -559,3 +559,76 @@ class TestLogo:
     assert response.status_code == 200
     [name] = stored("logos", company)
     assert name.endswith(".webp")
+
+
+# ── company_settings is owner/admin only (company_settings_update: user_is_company_admin) ────────────────────
+# Not in Accounted's suites: its RLS let a member's update match no row, so these answers are Accounted's.
+
+
+async def member_company(session: AsyncSession, user: User) -> UUID:
+  company_id = await make_company(session, user, role="member")
+  await with_settings(session, company_id, user)
+  return company_id
+
+
+async def font_row(session: AsyncSession, company_id: UUID) -> tuple[Any, ...]:
+  sql = "SELECT invoice_font_family, invoice_custom_font_path, invoice_custom_font_name FROM company_settings WHERE company_id = :c"
+  return tuple((await session.execute(text(sql), {"c": company_id})).one())
+
+
+async def set_logo_url(session: AsyncSession, company_id: UUID, url: str) -> None:
+  await session.execute(text("UPDATE company_settings SET logo_url = :u WHERE company_id = :c"), {"u": url, "c": company_id})
+
+
+@pytest.mark.usefixtures("font_files", "file_magic")
+class TestCompanySettingsAdminOnly:
+  async def test_invoice_font_upload_by_a_member_answers_404_and_removes_the_file(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    company_id = await member_company(session, user)
+    before = await font_row(session, company_id)
+    response = await client.post("/settings/invoice-font", **font_upload())
+    assert response.status_code == 404
+    assert response.json() == {"error": "Inställningarna hittades inte."}
+    assert stored("invoice-fonts", company_id) == []
+    assert await font_row(session, company_id) == before
+
+  async def test_invoice_font_delete_by_a_member_answers_404_and_keeps_the_font(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    company_id = await member_company(session, user)
+    path = f"{company_id}/invoice-font-1.ttf"
+    await session.execute(
+      text("""
+        UPDATE company_settings SET invoice_font_family = 'Custom', invoice_custom_font_path = :p, invoice_custom_font_name = 'brand.ttf'
+        WHERE company_id = :c
+      """),
+      {"p": path, "c": company_id},
+    )
+    response = await client.delete("/settings/invoice-font")
+    assert response.status_code == 404
+    assert response.json() == {"error": "Inställningarna hittades inte."}
+    assert await font_row(session, company_id) == ("Custom", path, "brand.ttf")
+
+  async def test_invoice_font_upload_by_an_admin_is_written(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    company_id = await make_company(session, user, role="admin")
+    await with_settings(session, company_id, user)
+    assert (await client.post("/settings/invoice-font", **font_upload())).status_code == 200
+    assert (await font_row(session, company_id))[0] == "Custom"
+
+  async def test_logo_upload_by_a_member_answers_200_without_writing_the_url(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    company_id = await member_company(session, user)
+    await set_logo_url(session, company_id, "https://old.example/logo.png")
+    response = await client.post("/settings/logo", **logo_upload(with_magic(PNG_MAGIC)))
+    assert response.status_code == 200
+    assert await logo_url(session, company_id) == "https://old.example/logo.png"
+
+  async def test_logo_delete_by_a_member_answers_200_without_clearing_the_url(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    company_id = await member_company(session, user)
+    await set_logo_url(session, company_id, "https://old.example/logo.png")
+    response = await client.delete("/settings/logo")
+    assert response.status_code == 200
+    assert response.json() == {"data": {"logo_url": None}}
+    assert await logo_url(session, company_id) == "https://old.example/logo.png"
+
+  async def test_logo_delete_by_an_owner_clears_the_url(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    await with_settings(session, company, user)
+    await set_logo_url(session, company, "https://old.example/logo.png")
+    assert (await client.delete("/settings/logo")).status_code == 200
+    assert await logo_url(session, company) is None
