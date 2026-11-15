@@ -19,7 +19,7 @@ from collections.abc import Mapping
 from decimal import Decimal
 from typing import Any
 
-from api.common.zod import UNDEFINED, js_trim
+from api.common.zod import UNDEFINED, Undefined, js_trim
 
 # What `record[key]` answers on a plain object without that own key, for each own property of Object.prototype, as
 # String() reads it (the mappers interpolate it, or the caller passes it to encodeURIComponent). Pinned against Node
@@ -46,6 +46,7 @@ _OBJECT_PROTOTYPE_STRINGS: dict[str, str] = {
 
 __all__ = [
   "UNDEFINED",
+  "Undefined",
   "as_js",
   "database_error_fields",
   "error_message",
@@ -55,6 +56,7 @@ __all__ = [
   "is_error",
   "is_number",
   "is_object",
+  "is_object_prototype_key",
   "is_string",
   "js_record_get",
   "js_str",
@@ -223,7 +225,14 @@ def js_str(value: Any) -> str:
 def js_record_get[V](record: Mapping[str, V], key: str) -> V | str | None:
   """`record[key]` on a TS plain-object record: the own entry, else what Object.prototype answers for the key (as its
   String()), else None (undefined). PLAN §1 decision 1 keeps that prototype-key quirk where a mapper interpolates the
-  value; where it would read a field off it, the port records the deviation instead (DECISIONS.md)."""
+  value; where a mapper reads a field off the member instead, it checks `is_object_prototype_key` and reproduces the
+  undefined the TS reads (DECISIONS 2026-11-15, platform.api.04 prototype keys)."""
   if key in record:
     return record[key]
   return _OBJECT_PROTOTYPE_STRINGS.get(key)
+
+
+def is_object_prototype_key(key: Any) -> bool:
+  """Whether `record[key]` on a TS plain-object record without that own key answers an Object.prototype member (always
+  truthy: a function, or Object.prototype itself for '__proto__'). Any field read off that member is undefined."""
+  return isinstance(key, str) and key in _OBJECT_PROTOTYPE_STRINGS

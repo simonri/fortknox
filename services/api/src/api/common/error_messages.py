@@ -29,12 +29,14 @@ from api.common.format import format_currency
 from api.common.invariants.account_number import ACCOUNT_NUMBER_MESSAGE
 from api.common.js_error import (
   UNDEFINED,
+  Undefined,
   as_js,
   error_message,
   is_array,
   is_error,
   is_number,
   is_object,
+  is_object_prototype_key,
   js_record_get,
   js_str,
   js_trim,
@@ -72,7 +74,10 @@ def _match_foreign_key_refusal(code: str, message: str, locale: ErrorLocale) -> 
   refusal = foreign_key_refusal({"code": code, "message": message})
   if refusal is None or refusal.message_sv is None:
     return None
-  return refusal.message_en if locale == "en" else refusal.message_sv
+  text = refusal.message_en if locale == "en" else refusal.message_sv
+  # UNDEFINED for a constraint named after an Object.prototype key (the TS returns undefined; the caller's truthiness
+  # check reads it as no match).
+  return text if isinstance(text, str) else None
 
 
 # Postgres error codes -> localized messages
@@ -681,13 +686,14 @@ _FIXED_CODE_MESSAGES: dict[str, str] = {
 }
 
 
-def get_error_message(error: Any, *, context: ErrorContext | None = None, status_code: int | None = None, locale: ErrorLocale = "sv") -> str:
+def get_error_message(error: Any, *, context: ErrorContext | None = None, status_code: int | None = None, locale: ErrorLocale = "sv") -> str | Undefined:
   """A user-friendly (Swedish by default) message for a raw error: an API response body, an exception, a string or
-  anything else."""
+  anything else. UNDEFINED where the TS returned undefined: an object whose `code` is an Object.prototype key
+  ('constructor', 'toString', ...) and that no earlier step answers (PLAN §1 decision 1, ported quirk)."""
   return _get_error_message(error, _Options(context, status_code, locale))
 
 
-def _get_error_message(error: Any, options: _Options) -> str:
+def _get_error_message(error: Any, options: _Options) -> str | Undefined:
   locale = options.locale
   error = as_js(error)
 
@@ -765,11 +771,13 @@ def _get_error_message(error: Any, options: _Options) -> str:
     if zod_message:
       return zod_message
 
-    # Postgres error code. An Object.prototype key ('toString', 'constructor', ...) is truthy here in the TS and
-    # getErrorMessage returns undefined; the port keeps its str return and falls through (DECISIONS 2026-11-15,
-    # pinned by test_parity_errors' prototype-key cases).
+    # Postgres error code. An Object.prototype key ('toString', 'constructor', ...) is truthy here in the TS too, and
+    # pick() reads `sv`/`en` off the prototype member: getErrorMessage returns undefined (PLAN §1 decision 1, ported
+    # quirk; DECISIONS 2026-11-15, pinned against Node by test_parity_errors_prototype_keys.py).
     if isinstance(code, str) and code in _POSTGRES_ERROR_MAP:
       return _pick(_POSTGRES_ERROR_MAP[code], locale)
+    if is_object_prototype_key(code):
+      return UNDEFINED
 
     # Known error patterns (e.g. locked period triggers)
     for field in ("error", "message"):
@@ -925,7 +933,7 @@ def get_provider_resource_forbidden_message(reason: str | None = None, locale: E
   return f'{base} {_pick(_PROVIDER_REASON_PREFIX, locale)}: "{detail}"' if detail else base
 
 
-async def get_response_error_message(response: Any, context: ErrorContext | None = None, locale: ErrorLocale | None = None) -> str:
+async def get_response_error_message(response: Any, context: ErrorContext | None = None, locale: ErrorLocale | None = None) -> str | Undefined:
   """A user-friendly message for an HTTP response (an httpx.Response): its parsed body plus its status."""
   status = getattr(response, "status_code", None)
   # Both the parse and the message lookup sit inside the TS's try: either failing falls back to the status message.

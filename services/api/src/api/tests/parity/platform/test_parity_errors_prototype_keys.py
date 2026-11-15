@@ -2,32 +2,35 @@
 docs/port/tools/parity/record_platform_errors.py from the *Raw exports of errors_oracle.ts).
 
 A TS `Record<string, T>` lookup on a plain object answers Object.prototype's members for keys such as 'constructor'
-or 'toString'. PLAN §1 decision 1 keeps those quirks; each case here is either ported (equal to Node) or one of the
-deviations DECISIONS.md records (2026-11-15, platform.api.04 prototype keys), which the test pins explicitly:
+or 'toString'. PLAN §1 decision 1 keeps those quirks (DECISIONS 2026-11-15, platform.api.04 prototype keys), so every
+case here equals Node except the ones RULINGS 2026-11-15 ruling 5 exempts:
 
-- ported: getBankConnectionErrorMessage's BANK_CONNECTION_ERROR_MAP lookup (`js_record_get`, the String() of the
-  member), refusal.ts SWEDISH_TYPE, and the TypeError getErrorMessage throws for a null `issues`/`errors` entry or a
+- getBankConnectionErrorMessage's BANK_CONNECTION_ERROR_MAP lookup (`js_record_get`, the String() of the member),
+  refusal.ts SWEDISH_TYPE, and the TypeError getErrorMessage throws for a null `issues`/`errors` entry or a
   non-array `issue.path`.
-- recorded deviation (b): `POSTGRES_ERROR_MAP[obj.code]` for a prototype key makes getErrorMessage return undefined
-  (getStructuredError's message_sv with it); the port falls through to the generic fallback.
-- recorded deviation (d): MAPPED_REFUSALS[constraint] for a constraint named after a prototype key gives a refusal
-  whose code/sv/en/register/remediation are undefined; the port reads it as unmapped (RECORD_STILL_REFERENCED).
-- RULINGS 2026-11-15 ruling 5: an Error whose code is a prototype key passes hasErrorEntry in the TS; the port's
-  has_error_entry answers False.
+- `POSTGRES_ERROR_MAP[obj.code]` for a prototype key: getErrorMessage returns undefined (UNDEFINED), and
+  getStructuredError's message_sv is undefined with it (a key to_dict leaves out, as JSON.stringify does).
+- `MAPPED_REFUSALS[constraint]` for a constraint named after a prototype key: a refusal whose code, register,
+  message_sv, message_en and remediation are undefined, through getStructuredError (message_sv from the 23503 floor)
+  and errorResponse (an INTERNAL_ERROR entry under an undefined code).
+- Ruling 5 (has_error_entry is an own-key lookup): an Error whose code is a prototype key passes hasErrorEntry in
+  the TS, which answers its message through the structured branch. The port's has_error_entry answers False, so the
+  Error takes the unregistered-code path, which ends at the POSTGRES_ERROR_MAP step above: UNDEFINED.
 """
 
+import json
 from typing import Any
 
 import pytest
 from api.common.error_messages import get_bank_connection_error_message, get_error_message
-from api.common.errors import get_structured_error
+from api.common.errors import error_response, get_structured_error
 from api.common.foreign_key_refusal import foreign_key_refusal
-from api.common.js_error import _OBJECT_PROTOTYPE_STRINGS, error_with, js_record_get
+from api.common.js_error import _OBJECT_PROTOTYPE_STRINGS, UNDEFINED, error_with, js_record_get
 from api.common.refusal import zod_error_field_issues
 from api.common.zod import ZodIssue, ZodValidationError
 from api.tests.parity.conftest import Throws, load_parity
 
-_GENERIC = {"sv": "Något gick fel. Försök igen.", "en": "Something went wrong. Please try again."}
+_JS_UNDEFINED = {"str": "undefined", "type": "undefined"}
 _PROTO_KEYS = frozenset(_OBJECT_PROTOTYPE_STRINGS)
 
 
@@ -40,6 +43,13 @@ def _revive(value: Any) -> Any:
 
 def _proto_code(value: Any) -> bool:
   return isinstance(value, dict) and value.get("code") in _PROTO_KEYS
+
+
+def _refused_prototype_constraint(value: Any) -> bool:
+  """A 23503 refused delete whose constraint is named after a prototype key (directly, nested or as an Error)."""
+  inner = value.get("error") if isinstance(value, dict) and isinstance(value.get("error"), dict) else value
+  message = inner.get("$error", inner.get("message")) if isinstance(inner, dict) else None
+  return isinstance(message, str) and any(f'constraint "{key}"' in message for key in _PROTO_KEYS)
 
 
 def test_record_get_matches_node_and_covers_every_prototype_key() -> None:
@@ -63,8 +73,8 @@ def test_bank_connection_prototype_keys_match_node() -> None:
 
 def test_get_error_message_prototype_keys_and_null_entries() -> None:
   fixture = load_parity("platform/errors_proto_message.expected.json.gz")
-  assert len(fixture.cases) == 120
-  kinds = {"ported": 0, "throws": 0, "deviation_b": 0, "ruling_5": 0}
+  assert len(fixture.cases) == 198
+  kinds = {"string": 0, "throws": 0, "undefined": 0, "ruling_5": 0, "refused_prototype_constraint": 0}
   for case in fixture.cases:
     value, options = case.args
     locale = options.get("locale", "sv")
@@ -74,26 +84,28 @@ def test_get_error_message_prototype_keys_and_null_entries() -> None:
       kinds["throws"] += 1
       continue
     got = get_error_message(_revive(value), locale=locale)
-    if case.result["type"] == "undefined":
-      # Deviation (b): the TS returns undefined, the port the generic fallback.
-      assert _proto_code(value) and "$error" not in value, case.args
-      assert got == _GENERIC[locale], case.args
-      kinds["deviation_b"] += 1
-    elif isinstance(value, dict) and "$error" in value and _proto_code(value):
-      # Ruling 5: the TS reads the Error through its structured branch (hasErrorEntry is true for a prototype key)
-      # and answers the message; the port's has_error_entry is False and it takes the plain fallback.
+    if isinstance(value, dict) and "$error" in value and _proto_code(value):
+      # Ruling 5: the TS answers the Error's message through its structured branch; the port's has_error_entry is
+      # False, and the unregistered-code path ends at the POSTGRES_ERROR_MAP step, which is undefined for the key.
       assert case.result["str"] == value["$error"], case.args
-      assert got == _GENERIC[locale], case.args
+      assert got is UNDEFINED, case.args
       kinds["ruling_5"] += 1
-    else:
-      assert got == case.result["str"], case.args
-      kinds["ported"] += 1
-  assert kinds == {"ported": 32, "throws": 16, "deviation_b": 48, "ruling_5": 24}
+      continue
+    if case.result["type"] == "undefined":
+      # POSTGRES_ERROR_MAP[obj.code] is the prototype member; pick() reads undefined off it.
+      assert _proto_code(value), case.args
+      assert got is UNDEFINED, case.args
+      kinds["undefined"] += 1
+      continue
+    assert got == case.result["str"], case.args
+    kinds["refused_prototype_constraint" if _refused_prototype_constraint(value) else "string"] += 1
+  assert kinds == {"string": 38, "throws": 16, "undefined": 48, "ruling_5": 24, "refused_prototype_constraint": 72}
 
 
 def test_get_structured_error_prototype_keys_and_null_entries() -> None:
   fixture = load_parity("platform/errors_proto_structured.expected.json.gz")
-  assert len(fixture.cases) == 60
+  assert len(fixture.cases) == 99
+  undefined_message_sv = 0
   for case in fixture.cases:
     (value,) = case.args
     if isinstance(case.result, Throws):
@@ -104,15 +116,34 @@ def test_get_structured_error_prototype_keys_and_null_entries() -> None:
     expected = dict(case.result)
     assert expected.pop("retryable") == {"str": "false", "type": "boolean"}
     assert got.pop("retryable") is False
-    if isinstance(expected["message_sv"], dict):
-      # Deviation (b): getErrorMessage's undefined becomes message_sv; the port has the generic sentence.
-      assert expected["message_sv"] == {"str": "undefined", "type": "undefined"} and _proto_code(value), case.args
-      expected["message_sv"] = _GENERIC["sv"]
-    elif "$error" in value and _proto_code(value):
-      # Ruling 5, as in get_error_message above.
-      assert expected["message_sv"] == value["$error"]
-      expected["message_sv"] = _GENERIC["sv"]
+    if "$error" in value and _proto_code(value):
+      # Ruling 5, as in get_error_message above: the TS's message_sv is the Error's message, the port's undefined.
+      assert expected.pop("message_sv") == value["$error"], case.args
+      expected["message_sv"] = _JS_UNDEFINED
+    # An undefined field is a key JSON.stringify drops; to_dict leaves it out.
+    expected = {key: v for key, v in expected.items() if v != _JS_UNDEFINED}
+    if "message_sv" not in expected:
+      undefined_message_sv += 1
+    if _refused_prototype_constraint(value):
+      assert set(expected) == {"message_sv"}, case.args
+    remediation = expected.get("remediation")
+    if isinstance(remediation, dict) and remediation.get("type") == "object":
+      # Recorded as typeof plus String(); the port's remediation is the dict itself.
+      assert isinstance(got.get("remediation"), dict), case.args
+      expected["remediation"] = got["remediation"]
     assert got == expected, case.args
+  # 24 plain objects with a prototype-key code (POSTGRES_ERROR_MAP) and 12 Errors under ruling 5.
+  assert undefined_message_sv == 36
+
+
+def test_error_response_refused_delete_on_prototype_constraint_names() -> None:
+  fixture = load_parity("platform/errors_proto_error_response.expected.json.gz")
+  assert len(fixture.cases) == 39
+  for case in fixture.cases:
+    (value,) = case.args
+    response = error_response(_revive(value))
+    assert response.status_code == case.result["status"], case.args
+    assert json.loads(bytes(response.body)) == case.result["body"], case.args
 
 
 def test_foreign_key_refusal_prototype_constraint_names() -> None:
@@ -127,14 +158,15 @@ def test_foreign_key_refusal_prototype_constraint_names() -> None:
     assert result["referencedBy"] == {"str": "child_t", "type": "string"}
     assert refusal.referenced_by == "child_t"
     if constraint in _PROTO_KEYS:
-      # Deviation (d): every mapped field is undefined in the TS; the port reads the constraint as unmapped.
+      # MAPPED_REFUSALS[constraint] is the prototype member: every field read off it is undefined.
       for key in ("code", "register", "message_sv", "message_en", "remediation"):
-        assert result[key] == {"str": "undefined", "type": "undefined"}, (constraint, key)
+        assert result[key] == _JS_UNDEFINED, (constraint, key)
+        assert getattr(refusal, key) is UNDEFINED, (constraint, key)
     else:
       assert result["code"]["str"] == "RECORD_STILL_REFERENCED"
       assert result["message_en"]["str"] == refusal.message_en
-    assert refusal.code == "RECORD_STILL_REFERENCED"
-    assert refusal.message_sv is None and refusal.register is None
+      assert refusal.code == "RECORD_STILL_REFERENCED"
+      assert refusal.message_sv is None and refusal.register is None
 
 
 def test_refusal_swedish_type_matches_node() -> None:

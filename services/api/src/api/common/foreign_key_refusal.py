@@ -32,7 +32,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from api.common.error_entry import StructuredErrorRemediation
-from api.common.js_error import as_js, is_object, js_trim, prop
+from api.common.js_error import UNDEFINED, Undefined, as_js, is_object, is_object_prototype_key, js_trim, prop
 
 type ForeignKeyRefusalCode = Literal[
   "JOURNAL_ENTRY_DELETE_BLOCKED_BY_REGISTER",
@@ -65,14 +65,18 @@ class _MappedRefusal:
 
 @dataclass(frozen=True, slots=True)
 class ForeignKeyRefusal:
-  code: ForeignKeyRefusalCode
+  """The TS ForeignKeyRefusal. Every field but referenced_by is UNDEFINED for a constraint named after an
+  Object.prototype key, as `MAPPED_REFUSALS[constraint]` reads them off the prototype member (PLAN §1 decision 1,
+  ported quirk); readers treat UNDEFINED as the TS did (`??`, truthiness, a key JSON.stringify drops)."""
+
+  code: ForeignKeyRefusalCode | Undefined
   # The table whose rows still point at the one being deleted.
   referenced_by: str | None
-  register: ForeignKeyRefusalRegister | None
+  register: ForeignKeyRefusalRegister | None | Undefined
   # The sentence for a person. None when unmapped: the caller's 23503 floor applies.
-  message_sv: str | None
-  message_en: str
-  remediation: StructuredErrorRemediation
+  message_sv: str | None | Undefined
+  message_en: str | Undefined
+  remediation: StructuredErrorRemediation | Undefined
 
 
 _STORNO: StructuredErrorRemediation = {
@@ -187,8 +191,11 @@ def foreign_key_refusal(err: Any) -> ForeignKeyRefusal | None:
   if match is None:
     return None
   constraint, referenced_by = match.group(1), match.group(2)
-  # A constraint named after an Object.prototype key would map to a refusal with undefined code/sv/en in the TS; the
-  # port reads it as unmapped (DECISIONS 2026-11-15: no such constraint exists in the schema).
+  # `MAPPED_REFUSALS[constraint]` on a constraint named after an Object.prototype key ('constructor', 'toString', ...)
+  # is the truthy prototype member, and every field read off it is undefined (PLAN §1 decision 1, ported quirk;
+  # DECISIONS 2026-11-15, pinned against Node by test_parity_errors_prototype_keys.py).
+  if is_object_prototype_key(constraint):
+    return ForeignKeyRefusal(UNDEFINED, referenced_by, UNDEFINED, UNDEFINED, UNDEFINED, UNDEFINED)
   mapped = _MAPPED_REFUSALS.get(constraint)
   if mapped is not None:
     return ForeignKeyRefusal(mapped.code, referenced_by, mapped.register, mapped.sv, mapped.en, mapped.remediation)

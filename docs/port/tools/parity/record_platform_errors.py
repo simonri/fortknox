@@ -17,8 +17,9 @@
 | errors_structured.expected.json.gz       | structuredError (getStructuredError)                | api.common.errors.get_structured_error       |
 | errors_fk_refusal.expected.json.gz       | fkRefusal (foreignKeyRefusal)                       | api.common.foreign_key_refusal               |
 | errors_bank_connection.expected.json.gz  | bankConnection (getBankConnectionErrorMessage, ...) | api.common.error_messages                    |
-| errors_proto_*.expected.json.gz          | the *Raw exports: Object.prototype keys through the | api.common.js_error.js_record_get and the    |
-|                                          | plain-object lookups (PLAN §1 decision 1)           | mappers above                                |
+| errors_proto_*.expected.json.gz          | the *Raw exports: Object.prototype keys through the | api.common.js_error.js_record_get, the       |
+|                                          | plain-object lookups (PLAN §1 decision 1), and      | mappers above and api.common.errors          |
+|                                          | errorResponseRaw (errorResponse's status and body)  | .error_response                              |
 | stub_error_classes.expected.json.gz      | bookkeeping_errors_oracle.ts errorClasses           | the stub classes in api.bookkeeping.service  |
 | stub_bookkeeping_database_error_code...  | bookkeeping_errors_oracle.ts bookkeepingDatabase... | and api.dimensions.service (RULINGS ruling 1)|
 
@@ -445,6 +446,13 @@ def record_prototype_keys(tmp: Path) -> None:
     {"errors": ["text", 5]},
     {"$error": "boom", "issues": [None]},
   ]
+  # A refused delete on a constraint named after a prototype key (MAPPED_REFUSALS[constraint]), downstream of
+  # foreignKeyRefusal: getErrorMessage's 23503 floor, getStructuredError's refusal branch and errorResponse.
+  refused: list[object] = []
+  for key in [*keys, "x_fkey"]:
+    message = f'update or delete on table "parent_t" violates foreign key constraint "{key}" on table "child_t"'
+    refused += [{"code": "23503", "message": message}, {"error": {"code": "23503", "message": message}}, {"$error": message, "code": "23503"}]
+  values += refused
   options: list[dict] = [{}, {"locale": "en"}]
   node("errorMessageRaw", [[v, o] for v in values for o in options], PLATFORM / "errors_proto_message.expected.json.gz", tmp)
   node("structuredErrorRaw", [[v] for v in values], PLATFORM / "errors_proto_structured.expected.json.gz", tmp)
@@ -454,6 +462,7 @@ def record_prototype_keys(tmp: Path) -> None:
     message = f'update or delete on table "parent_t" violates foreign key constraint "{key}" on table "child_t"'
     fk += [[{"code": "23503", "message": message}]]
   node("fkRefusalRaw", fk, PLATFORM / "errors_proto_fk_refusal.expected.json.gz", tmp)
+  node("errorResponseRaw", [[v] for v in refused], PLATFORM / "errors_proto_error_response.expected.json.gz", tmp)
 
   expected = [*keys, "string", "number", "int", "boolean", "object", "array", "date", "bigint", "nan"]
   node("invalidTypeFieldIssues", [[e] for e in expected], PLATFORM / "errors_proto_refusal.expected.json.gz", tmp)

@@ -13,7 +13,10 @@ import {
   isSwedishUserMessage,
   looksLikeUserFacingSwedish,
 } from "@/lib/errors/get-error-message";
-import { getStructuredError } from "@/lib/errors/get-structured-error";
+import {
+  errorResponse,
+  getStructuredError,
+} from "@/lib/errors/get-structured-error";
 import { zodErrorFieldIssues } from "@/lib/errors/refusal";
 import {
   conflictCode,
@@ -158,4 +161,13 @@ export function fkRefusalRaw(value: unknown): Record<string, unknown> | null {
   return Object.fromEntries(
     Object.entries(result).map(([k, v]) => [k, raw(v)]),
   );
+}
+
+/** errorResponse's status and JSON body, with a logger that drops every line. */
+export async function errorResponseRaw(
+  value: unknown,
+): Promise<{ status: number; body: unknown }> {
+  const silent = { error: () => {}, warn: () => {} };
+  const res = errorResponse(revive(value), silent);
+  return { status: res.status, body: await res.json() };
 }

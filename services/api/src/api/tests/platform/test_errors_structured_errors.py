@@ -386,8 +386,9 @@ class TestErrorResponseTypedErrorContract:
 
 
 class TestRegressionPrototypeKeys:
-  # Not the TS behavior, NOT confirmed by the user (FOLLOWUPS, DECISIONS 2026-11-15): the TS's `code in REGISTRY` on a
-  # plain object answers Object.prototype keys; the dict lookup does not.
+  # Not the TS behavior, approved by RULINGS 2026-11-15 ruling 5 (a narrow exception to PLAN §1 decision 1; FOLLOWUPS,
+  # DECISIONS 2026-11-15): the TS's `code in REGISTRY` on a plain object answers Object.prototype keys; the dict
+  # lookup does not.
   @pytest.mark.parametrize("code", ["toString", "constructor", "__proto__", "hasOwnProperty", "valueOf"])
   def test_object_prototype_keys_are_not_registered_codes(self, code: str) -> None:
     from api.common.structured_errors import has_error_entry

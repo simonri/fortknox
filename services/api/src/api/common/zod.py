@@ -577,6 +577,8 @@ class _Undefined:
 
 
 UNDEFINED: Any = _Undefined()
+# The type of UNDEFINED, for a return or field that can be JS `undefined` (kept apart from None, `null`).
+type Undefined = _Undefined
 
 
 def transform(fn: Callable[[Any], Any]) -> AfterValidator:
@@ -1439,6 +1441,7 @@ def zod_output(value: Any) -> Any:
 __all__ = [
   "OMIT",
   "UNDEFINED",
+  "Undefined",
   "RefineCtx",
   "transform",
   "SafeParseResult",

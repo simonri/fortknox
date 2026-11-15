@@ -29,7 +29,7 @@ from pydantic import ValidationError
 from api.common.error_entry import StructuredErrorEntry, StructuredErrorRemediation
 from api.common.error_messages import get_error_message
 from api.common.foreign_key_refusal import foreign_key_refusal
-from api.common.js_error import UNDEFINED, as_js, error_message, error_name, is_array, is_error, is_number, is_object, js_str, js_trim, prop
+from api.common.js_error import UNDEFINED, Undefined, as_js, error_message, error_name, is_array, is_error, is_number, is_object, js_str, js_trim, prop
 from api.common.js_regex import js_re
 from api.common.refusal import field_validation_error, zod_error_field_issues
 from api.common.structured_errors import conflict_code, get_error_entry
@@ -52,21 +52,25 @@ __all__ = [
 
 @dataclass(frozen=True, slots=True)
 class StructuredError:
-  code: str
-  message_sv: str
-  message_en: str
+  # UNDEFINED where the TS object held undefined: message_sv when get_error_message returned it, and code, message_en
+  # and remediation for a refused delete on a constraint named after an Object.prototype key (PLAN §1 decision 1,
+  # ported quirks). to_dict drops those keys, as JSON.stringify does.
+  code: str | Undefined
+  message_sv: str | Undefined
+  message_en: str | Undefined
   # ALWAYS present. True: transient, the identical request may succeed after a short backoff. False: permanent for
   # these inputs. From the registry entry when the code declares it, otherwise inferred by _is_transient_failure.
   retryable: bool
-  remediation: StructuredErrorRemediation | None = None
+  remediation: StructuredErrorRemediation | None | Undefined = None
 
   def to_dict(self) -> dict[str, Any]:
-    """The TS object: {code, message_sv, message_en, remediation?, retryable}."""
+    """The TS object as JSON.stringify writes it: {code, message_sv, message_en, remediation?, retryable}, without the
+    keys whose value is undefined."""
     out: dict[str, Any] = {"code": self.code, "message_sv": self.message_sv, "message_en": self.message_en}
     if self.remediation is not None:
       out["remediation"] = self.remediation
     out["retryable"] = self.retryable
-    return out
+    return {key: value for key, value in out.items() if value is not UNDEFINED}
 
 
 # Postgres SQLSTATEs that indicate a transient condition: the same statement can succeed on retry without any input
@@ -266,7 +270,7 @@ def get_structured_error(error: Any, *, attempted_scope: str | None = None, tool
   if refusal is not None:
     return StructuredError(
       code=refusal.code,
-      message_sv=refusal.message_sv if refusal.message_sv is not None else get_error_message(error),
+      message_sv=get_error_message(error) if refusal.message_sv is None or refusal.message_sv is UNDEFINED else refusal.message_sv,
       message_en=refusal.message_en,
       remediation=refusal.remediation,
       retryable=False,
@@ -333,8 +337,13 @@ def _log_at_level(log: Logger, status: int, message: str, error: Any, **fields: 
     log.error(message, **fields)
 
 
-def entry_for(code: str) -> StructuredErrorEntry:
-  return get_error_entry(code) or get_error_entry("INTERNAL_ERROR") or StructuredErrorEntry(500, "Något gick fel. Försök igen.", "Internal server error.")
+def entry_for(code: str | Undefined) -> StructuredErrorEntry:
+  # An UNDEFINED code (see build_response) is REGISTRY[undefined], i.e. REGISTRY['undefined']: not registered.
+  return (
+    (get_error_entry(code) if isinstance(code, str) else None)
+    or get_error_entry("INTERNAL_ERROR")
+    or StructuredErrorEntry(500, "Något gick fel. Försök igen.", "Internal server error.")
+  )
 
 
 def _postgres_code_to_structured(code: str) -> str | None:
@@ -424,7 +433,7 @@ def error_response(
         refusal.code,
         replace(
           entry,
-          message_sv=refusal.message_sv if refusal.message_sv is not None else entry.message_sv,
+          message_sv=entry.message_sv if refusal.message_sv is None or refusal.message_sv is UNDEFINED else refusal.message_sv,
           message_en=refusal.message_en,
           remediation=refusal.remediation,
         ),
@@ -523,9 +532,10 @@ def _extract_bookkeeping_details(err: Any) -> tuple[str, Any]:
   return "INTERNAL_ERROR", UNDEFINED
 
 
-def build_response(code: str, entry: StructuredErrorEntry, request_id: str | None, details: Any, *, authored_message: bool = False) -> JSONResponse:
+def build_response(code: str | Undefined, entry: StructuredErrorEntry, request_id: str | None, details: Any, *, authored_message: bool = False) -> JSONResponse:
   """The envelope response. `authored_message`: the messages on `entry` were written for THIS failure rather than
-  looked up from the registry, so nothing may replace them."""
+  looked up from the registry, so nothing may replace them. A code or message that is UNDEFINED (a refused delete on
+  a constraint named after an Object.prototype key) is left out of the body, as JSON.stringify leaves it out."""
   error: dict[str, Any] = {"code": code, "message": entry.message_sv, "message_en": entry.message_en}
   if entry.remediation:
     error["remediation"] = entry.remediation
@@ -540,7 +550,7 @@ def build_response(code: str, entry: StructuredErrorEntry, request_id: str | Non
   if not authored_message and code == "VALIDATION_ERROR" and is_array(prop(details, "issues")):
     error["message"] = get_error_message(body, locale="sv")
     error["message_en"] = get_error_message(body, locale="en")
-  response = JSONResponse(body, status_code=entry.http_status)
+  response = JSONResponse(_strip_undefined(body), status_code=entry.http_status)
   if request_id:
     response.headers["X-Request-Id"] = request_id
   return response
