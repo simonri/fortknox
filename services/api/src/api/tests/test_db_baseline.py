@@ -6,11 +6,13 @@ from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
+from api.auth.schemas import UserInfo
 from api.common.db import DBContext, db_context, sanctioned, set_session_context
 from api.common.db.postgres import create_async_engine
 from api.models import sql as sql_entities
 from api.settings import settings
 from api.tests.fixtures.database import get_database_url
+from api.users.dependencies import get_current_db_user
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
@@ -76,6 +78,10 @@ class TestSessionContext:
     async with AsyncSession(engine) as s, s.begin():
       assert await _context(s) == (None, None, None, None)
 
+  async def test_an_authenticated_request_acts_as_its_user(self, session: AsyncSession) -> None:
+    user = await get_current_db_user(UserInfo(sub="auth0|context-test", email="kim@example.se"), session)
+    assert await _context(session) == (user.id, None, None, None)
+
   async def test_audit_rows_record_the_actor(self, session: AsyncSession) -> None:
     user_id, company_id = await _company(session)
     await set_session_context(session, DBContext(user_id=user_id, company_id=company_id, actor_type="mcp_oauth", actor_label="Claude"))
@@ -122,6 +128,19 @@ class TestSanctioned:
     async with sanctioned(session, "gnubok.sandbox_cleanup"):
       assert (await session.execute(delete, {"c": company_id})).rowcount == 1
 
+  async def test_a_refused_write_keeps_the_triggers_message(self, session: AsyncSession) -> None:
+    _, company_id = await _company(session)
+    await session.execute(
+      text("""
+        INSERT INTO dimension_retag_log (company_id, journal_entry_id, line_id, old_dimensions, new_dimensions, reason)
+        VALUES (:c, :e, :l, '{}', '{}', 'test')
+      """),
+      {"c": company_id, "e": uuid4(), "l": uuid4()},
+    )
+    with pytest.raises(DBAPIError, match="oföränderlig"):
+      async with sanctioned(session, "gnubok.sandbox_cleanup"):
+        await session.execute(text("UPDATE dimension_retag_log SET reason = 'changed' WHERE company_id = :c"), {"c": company_id})
+
 
 @pytest.mark.asyncio
 class TestBaselineSchema:
@@ -134,6 +153,20 @@ class TestBaselineSchema:
     rows = await session.execute(text("SELECT p.proname, pg_get_functiondef(p.oid)" + OWN_FUNCTIONS))
     offending = [name for name, body in rows if re.search(r"\bauth\.[a-z_]+|request\.jwt|gnubok\.actor_", body)]
     assert offending == []
+
+  async def test_every_function_body_compiles(self, session: AsyncSession) -> None:
+    """The baseline creates functions with check_function_bodies off; the rewritten bodies must still be valid."""
+    await session.execute(
+      text("""
+        DO $$ DECLARE r record; BEGIN
+          PERFORM set_config('check_function_bodies', 'on', true);
+          FOR r IN SELECT p.oid, l.lanvalidator FROM pg_proc p JOIN pg_language l ON l.oid = p.prolang
+                   WHERE p.pronamespace::regnamespace::text IN ('public', 'app') AND l.lanvalidator <> 0
+                     AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
+          LOOP EXECUTE format('SELECT %s(%s)', r.lanvalidator::regproc, r.oid); END LOOP;
+        END $$
+      """)
+    )
 
   async def test_live_entities_match_the_database(self, session: AsyncSession) -> None:
     functions = await session.execute(text("SELECT count(*)" + OWN_FUNCTIONS))

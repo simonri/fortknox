@@ -12,7 +12,7 @@ Permission flags that the ported RPCs used to set (`gnubok.allow_delete` and the
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Iterator
-from contextlib import asynccontextmanager, contextmanager
+from contextlib import asynccontextmanager, contextmanager, suppress
 from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -119,8 +119,13 @@ async def sanctioned(session: AsyncSession, *flags: str, sie_repair_job: UUID | 
   try:
     yield
     await session.flush()
-  finally:
-    await _set_local(session, dict.fromkeys(values, ""))
+  except BaseException:
+    # The transaction may be aborted, and its rollback clears the flags anyway; the caller needs the original
+    # error (a trigger's message), not the reset's. A savepoint rollback inside the block leaves it alive, so try.
+    with suppress(Exception):
+      await _set_local(session, dict.fromkeys(values, ""))
+    raise
+  await _set_local(session, dict.fromkeys(values, ""))
 
 
 async def _set_local(session: AsyncSession, values: dict[str, str]) -> None:

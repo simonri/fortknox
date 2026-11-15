@@ -38,6 +38,10 @@ def include_object(obj_, name, type_, reflected, compare_to):
   Exclude PostGIS TIGER geocoder tables from migrations.
   These tables are managed by the postgis_tiger_geocoder extension.
   """
+  # Extensions and the ai_cost_daily view come from 0001_baseline as plain SQL (alembic_utils' PGView would drop
+  # its WITH options); change them in a hand-written revision.
+  if type_ in ("extension", "view"):
+    return False
   if type_ == "table":
     # Exclude PostGIS TIGER geocoder tables
     tiger_tables = {
