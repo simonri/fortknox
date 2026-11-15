@@ -48,6 +48,9 @@ class Settings(BaseSettings):
   # NEXT_PUBLIC_TURNSTILE_SITE_KEY).
   CSP_WS_URL: str | None = None  # unset derives it; an explicit empty value stays empty, as `??` keeps ''
   TURNSTILE_SITE_KEY: str = ""
+  # Turnstile secret (Accounted kept it in Supabase Auth): POST /auth/signup and /auth/password-reset verify the
+  # browser's token with it before calling Auth0. Empty: the check is off (api.auth.turnstile).
+  TURNSTILE_SECRET_KEY: str = ""
 
   CORS_ORIGINS: list[str] = Field(
     default=[

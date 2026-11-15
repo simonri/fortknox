@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.auth.require_auth import OptionalUserInfo, require_auth
 from api.auth.session_endpoints import get_heartbeat, post_heartbeat
 from api.auth.session_timeout import session_timeout_store
+from api.auth.signup import router as auth_flow_router
 from api.common.error_messages import get_error_message
 from api.common.js_json import json_parse
 from api.common.zod import safe_parse, zod_output
@@ -219,3 +220,6 @@ router.add_api_route("/auth/heartbeat", post_heartbeat, methods=["POST"], summar
 # Account deletion and the password write path (api.users.account), user-scoped like the routes above.
 router.add_api_route("/account/delete", delete_account, methods=["POST"], summary="Delete the caller's account", tags=["account"])
 router.add_api_route("/account/password", set_password, methods=["POST"], summary="Set or change the caller's password", tags=["account"])
+
+# The anonymous auth routes (signup, password reset) and the post-login/auth-mail routes (api.auth).
+router.include_router(auth_flow_router)

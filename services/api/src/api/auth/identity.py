@@ -95,6 +95,21 @@ class IdentityProvider(Protocol):
     the address can sign up again (Accounted's erasure wiped all of these from auth.users)."""
     ...
 
+  async def signup(self, email: str, password: str, *, redirect_to: str) -> SignupStatus:
+    """Create an email+password account that must confirm its address (Auth0 /dbconnections/signup; GoTrue's
+    signUp). 'duplicate' for an address that already has an account (GoTrue's obfuscated answer), 'session' never on
+    Auth0 (a signup is never signed in at once). `redirect_to` is where the confirmation link lands; it rides along
+    for the confirmation mail (user_metadata.signup_redirect_to on Auth0)."""
+    ...
+
+  async def send_password_reset(self, email: str, *, redirect_to: str) -> None:
+    """Send a password recovery mail (Auth0 /dbconnections/change_password; GoTrue's resetPasswordForEmail). An
+    unknown address is not an error."""
+    ...
+
+
+type SignupStatus = Literal["session", "duplicate", "confirmation_sent"]
+
 
 @dataclass
 class InMemoryIdentityProvider:
@@ -104,6 +119,8 @@ class InMemoryIdentityProvider:
   users: dict[str, IdentityUser] = field(default_factory=dict)
   calls: list[tuple[str, str, dict[str, Any]]] = field(default_factory=list)
   fail: dict[str, BaseException] = field(default_factory=dict)
+  # Forces signup's answer (e.g. "session" for an auto-confirming provider); None: decided from the stored users.
+  signup_status: SignupStatus | None = None
 
   def add_user(self, sub: str, email: str | None = None, **kwargs: Any) -> IdentityUser:
     user = IdentityUser(sub=sub, email=email, **kwargs)
@@ -173,6 +190,18 @@ class InMemoryIdentityProvider:
   async def delete_user(self, sub: str) -> None:
     self._check("delete_user", sub, {})
     self.users.pop(sub, None)
+
+  async def signup(self, email: str, password: str, *, redirect_to: str) -> SignupStatus:
+    self._check("signup", email, {"password": password, "redirect_to": redirect_to})
+    if self.signup_status is not None:
+      return self.signup_status
+    if any(u.email and u.email.lower() == email.lower() for u in self.users.values()):
+      return "duplicate"
+    self.add_user(new_sub(), email, password=password, user_metadata={"signup_redirect_to": redirect_to})
+    return "confirmation_sent"
+
+  async def send_password_reset(self, email: str, *, redirect_to: str) -> None:
+    self._check("send_password_reset", email, {"redirect_to": redirect_to})
 
   def calls_to(self, method: str) -> list[tuple[str, dict[str, Any]]]:
     return [(sub, args) for name, sub, args in self.calls if name == method]
@@ -282,6 +311,54 @@ class Auth0ManagementProvider:
 
   async def unlink_identity(self, sub: str, provider: str, user_id: str) -> None:
     await self._request("DELETE", f"/users/{_quote(sub)}/identities/{_quote(provider)}/{_quote(user_id)}")
+
+  async def _authentication(self, path: str, body: dict[str, Any]) -> httpx.Response:
+    """A call to Auth0's public Authentication API on behalf of the web application (no Management token)."""
+    from api.settings import settings
+
+    client_id = settings.AUTH0_CLIENT_IDS[0] if settings.AUTH0_CLIENT_IDS else ""
+    async with httpx.AsyncClient(timeout=10.0) as client:
+      return await client.post(f"{self._base}{path}", json={"client_id": client_id, "connection": DATABASE_CONNECTION, **body})
+
+  async def signup(self, email: str, password: str, *, redirect_to: str) -> SignupStatus:
+    response = await self._authentication("/dbconnections/signup", {"email": email, "password": password, "user_metadata": {"signup_redirect_to": redirect_to}})
+    if response.status_code < 400:
+      return "confirmation_sent"
+    error = _auth0_signup_error(response)
+    if error is None:
+      return "duplicate"
+    raise error
+
+  async def send_password_reset(self, email: str, *, redirect_to: str) -> None:
+    # Auth0 answers 200 ("We've just sent you an email...") for unknown addresses too. The recovery link's landing
+    # (redirect_to) is the custom email provider Action's to set (FOLLOWUPS); this endpoint carries no redirect.
+    response = await self._authentication("/dbconnections/change_password", {"email": email})
+    if response.status_code >= 400:
+      raise _auth0_error(response)
+
+
+# Auth0's database connection, GoTrue's email+password provider.
+DATABASE_CONNECTION = "Username-Password-Authentication"
+
+
+def _auth0_signup_error(response: httpx.Response) -> IdentityError | None:
+  """Auth0's /dbconnections/signup refusal in GoTrue's vocabulary, or None for its answer to an address that already
+  has an account (code invalid_signup / user_exists), which GoTrue obfuscated as a user without identities."""
+  try:
+    payload = response.json()
+  except ValueError:
+    payload = {}
+  code = str(payload.get("code") or "")
+  if code in ("invalid_signup", "user_exists"):
+    return None
+  message = str(payload.get("description") or payload.get("message") or response.text or "Signup failed")
+  if code in ("invalid_password", "password_strength_error", "password_dictionary_error", "password_no_user_info_error"):
+    return IdentityError(message, code="weak_password", status=422)
+  if response.status_code == 429 or code == "too_many_attempts":
+    return IdentityError(message, code="over_request_rate_limit", status=429)
+  if code in ("bad.email", "invalid_email"):
+    return IdentityError(message, code="email_address_invalid", status=400)
+  return _auth0_error(response)
 
 
 def _quote(value: str) -> str:

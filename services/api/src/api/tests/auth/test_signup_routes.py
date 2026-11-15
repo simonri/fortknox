@@ -1,0 +1,190 @@
+"""Accounted's src/app/api/auth/signup/__tests__/route.test.ts and password-reset/__tests__/route.test.ts against
+POST /auth/signup and POST /auth/password-reset, over the real app.
+
+GoTrue's signUp/resetPasswordForEmail are the in-memory identity provider (Auth0's /dbconnections/signup and
+/change_password in production); evaluateBrandSignupGate is a recorder where the TS mocked it; tenancy's
+resolveBrandResultByHost is the double with app.testbrand.example registered. "Forwards the captcha token" becomes
+"verifies it with Cloudflare before calling the provider" (Auth0 verifies none), with siteverify as a recorder.
+"""
+
+from typing import Any
+from urllib.parse import quote
+
+import httpx
+import pytest
+from api.auth import signup as signup_module
+from api.auth import turnstile
+from api.auth.brand_signup_gate import BrandSignupGateResult
+from api.auth.identity import IdentityError, InMemoryIdentityProvider
+from api.settings import settings
+from api.tests.auth.tenancy_doubles import Tenancy, make_brand
+
+pytestmark = pytest.mark.asyncio
+
+VALID = {"email": "kund@example.com", "password": "Str0ng!Pass"}
+
+
+class Gate:
+  def __init__(self) -> None:
+    self.result = BrandSignupGateResult(allowed=True, brand=None, via="no_brand")
+    self.calls: list[dict[str, Any]] = []
+
+  async def __call__(self, session: Any, *, host: str | None, email: str, invite_token: str | None = None) -> BrandSignupGateResult:
+    self.calls.append({"host": host, "email": email, "invite_token": invite_token})
+    return self.result
+
+
+class Captcha:
+  def __init__(self) -> None:
+    self.forms: list[dict[str, str]] = []
+    self.answer: dict[str, Any] = {"success": True}
+
+  async def __call__(self, form: dict[str, str]) -> dict[str, Any]:
+    self.forms.append(form)
+    return self.answer
+
+
+@pytest.fixture
+def gate(monkeypatch: pytest.MonkeyPatch) -> Gate:
+  recorder = Gate()
+  monkeypatch.setattr(signup_module, "evaluate_brand_signup_gate", recorder)
+  return recorder
+
+
+@pytest.fixture
+def captcha(monkeypatch: pytest.MonkeyPatch) -> Captcha:
+  recorder = Captcha()
+  monkeypatch.setattr(turnstile, "siteverify", recorder)
+  monkeypatch.setattr(settings, "TURNSTILE_SECRET_KEY", "")
+  return recorder
+
+
+@pytest.fixture(autouse=True)
+def env(tenancy: Tenancy, idp: InMemoryIdentityProvider, captcha: Captcha) -> Tenancy:
+  tenancy.canonical = "https://app.accounted.se"
+  tenancy.brands["app.testbrand.example"] = make_brand(domain="app.testbrand.example")
+  return tenancy
+
+
+async def post(client: httpx.AsyncClient, path: str, body: dict[str, Any], headers: dict[str, str] | None = None) -> httpx.Response:
+  return await client.post(path, json=body, headers=headers or {})
+
+
+class TestSignup:
+  async def test_400s_on_invalid_body(self, client: httpx.AsyncClient, gate: Gate, idp: InMemoryIdentityProvider) -> None:
+    res = await post(client, "/auth/signup", {"email": "not-an-email", "password": "x"})
+    assert res.status_code == 400
+    assert idp.calls_to("signup") == []
+
+  async def test_403s_with_signup_not_allowed_when_the_gate_blocks(self, client: httpx.AsyncClient, gate: Gate, idp: InMemoryIdentityProvider) -> None:
+    gate.result = BrandSignupGateResult(allowed=False, brand=make_brand())
+    res = await post(client, "/auth/signup", VALID, {"host": "app.testbrand.example"})
+    assert res.status_code == 403
+    assert res.json()["error"]["code"] == "signup_not_allowed"
+    assert idp.calls_to("signup") == []
+
+  async def test_503s_when_the_brand_lookup_errors_without_creating_an_account(
+    self, client: httpx.AsyncClient, gate: Gate, idp: InMemoryIdentityProvider
+  ) -> None:
+    gate.result = BrandSignupGateResult(allowed=False, brand=None, lookup_failed=True)
+    res = await post(client, "/auth/signup", VALID, {"host": "app.testbrand.example"})
+    assert res.status_code == 503
+    assert res.json()["error"]["code"] == "brand_lookup_failed"
+    assert idp.calls_to("signup") == []
+
+  async def test_feeds_the_gate_the_forwarded_host_normalized_email_and_invite_cookie(self, client: httpx.AsyncClient, gate: Gate) -> None:
+    await post(
+      client,
+      "/auth/signup",
+      {**VALID, "email": "  Kund@Example.COM "},
+      {"host": "internal", "x-forwarded-host": "app.testbrand.example", "cookie": "gnubok-invite-token=gnubok_inv_x"},
+    )
+    assert gate.calls == [{"host": "app.testbrand.example", "email": "kund@example.com", "invite_token": "gnubok_inv_x"}]
+
+  async def test_signs_up_with_a_confirmation_callback_on_the_originating_host(
+    self, client: httpx.AsyncClient, gate: Gate, idp: InMemoryIdentityProvider
+  ) -> None:
+    res = await post(client, "/auth/signup", VALID, {"x-forwarded-host": "app.testbrand.example", "x-forwarded-proto": "https"})
+    assert res.status_code == 200
+    assert res.json()["data"]["status"] == "confirmation_sent"
+    assert idp.calls_to("signup") == [("kund@example.com", {"password": "Str0ng!Pass", "redirect_to": "https://app.testbrand.example/auth/callback"})]
+
+  async def test_verifies_the_captcha_token_and_forwards_a_safe_next_path(
+    self, client: httpx.AsyncClient, gate: Gate, idp: InMemoryIdentityProvider, captcha: Captcha, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    monkeypatch.setattr(settings, "TURNSTILE_SECRET_KEY", "turnstile-secret")
+    await post(client, "/auth/signup", {**VALID, "captchaToken": "tok", "next": "/api/mcp-oauth/authorize?x=1"}, {"host": "app.accounted.se"})
+    assert [(form["secret"], form["response"]) for form in captcha.forms] == [("turnstile-secret", "tok")]
+    [(_, args)] = idp.calls_to("signup")
+    assert args["redirect_to"] == "https://app.accounted.se/auth/callback?next=" + quote("/api/mcp-oauth/authorize?x=1", safe="")
+    # A refused token never reaches the provider, with GoTrue's code.
+    captcha.answer = {"success": False, "error-codes": ["invalid-input-response"]}
+    res = await post(client, "/auth/signup", {**VALID, "email": "ny@example.com", "captchaToken": "bad"}, {"host": "app.accounted.se"})
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "captcha_failed"
+    assert len(idp.calls_to("signup")) == 1
+
+  async def test_drops_an_unsafe_next_path_instead_of_forwarding_it(self, client: httpx.AsyncClient, gate: Gate, idp: InMemoryIdentityProvider) -> None:
+    await post(client, "/auth/signup", {**VALID, "next": "https://evil.example.com/phish"}, {"host": "app.accounted.se"})
+    [(_, args)] = idp.calls_to("signup")
+    assert args["redirect_to"] == "https://app.accounted.se/auth/callback"
+
+  async def test_maps_a_provider_error_to_the_canonical_envelope(self, client: httpx.AsyncClient, gate: Gate, idp: InMemoryIdentityProvider) -> None:
+    idp.fail["signup"] = IdentityError("Password is too weak", code="weak_password", status=422)
+    res = await post(client, "/auth/signup", VALID, {"host": "app.accounted.se"})
+    assert res.status_code == 422
+    assert res.json()["error"]["code"] == "weak_password"
+    assert res.json()["error"]["message"]
+
+  async def test_reports_duplicate_for_the_existing_account_answer(self, client: httpx.AsyncClient, gate: Gate, idp: InMemoryIdentityProvider) -> None:
+    idp.add_user("auth0|existing", "kund@example.com")
+    res = await post(client, "/auth/signup", VALID, {"host": "app.accounted.se"})
+    assert res.json()["data"]["status"] == "duplicate"
+
+  async def test_reports_session_for_auto_confirmed_signups(self, client: httpx.AsyncClient, gate: Gate, idp: InMemoryIdentityProvider) -> None:
+    idp.signup_status = "session"
+    res = await post(client, "/auth/signup", VALID, {"host": "app.accounted.se"})
+    assert res.json()["data"]["status"] == "session"
+
+
+class TestPasswordReset:
+  @pytest.fixture(autouse=True)
+  def canonical(self, tenancy: Tenancy) -> None:
+    tenancy.canonical = "https://app.accounted.test"
+
+  async def test_400s_on_invalid_body(self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider) -> None:
+    res = await post(client, "/auth/password-reset", {"email": "not-an-email"})
+    assert res.status_code == 400
+    assert idp.calls_to("send_password_reset") == []
+
+  async def test_sends_the_recovery_callback_on_a_registered_brand_host(
+    self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider, captcha: Captcha, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    monkeypatch.setattr(settings, "TURNSTILE_SECRET_KEY", "turnstile-secret")
+    res = await post(
+      client, "/auth/password-reset", {"email": "  Kund@Example.COM ", "captchaToken": "tok"}, {"host": "internal", "x-forwarded-host": "app.testbrand.example"}
+    )
+    assert res.status_code == 200
+    assert res.json()["data"]["status"] == "sent"
+    assert idp.calls_to("send_password_reset") == [("kund@example.com", {"redirect_to": "https://app.testbrand.example/auth/callback?next=/reset-password"})]
+    assert [form["response"] for form in captcha.forms] == ["tok"]
+
+  async def test_falls_back_to_the_canonical_callback_for_an_unregistered_host(self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider) -> None:
+    await post(client, "/auth/password-reset", {"email": "kund@example.com"}, {"host": "attacker.test"})
+    assert idp.calls_to("send_password_reset") == [("kund@example.com", {"redirect_to": "https://app.accounted.test/auth/callback?next=/reset-password"})]
+
+  async def test_503s_when_the_brand_lookup_errors_without_calling_the_provider(
+    self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider, tenancy: Tenancy
+  ) -> None:
+    tenancy.lookup_failed_hosts.add("app.testbrand.example")
+    res = await post(client, "/auth/password-reset", {"email": "kund@example.com"}, {"host": "app.testbrand.example"})
+    assert res.status_code == 503
+    assert res.json()["error"]["code"] == "brand_lookup_failed"
+    assert idp.calls_to("send_password_reset") == []
+
+  async def test_maps_a_provider_error_to_the_canonical_envelope_with_its_status(self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider) -> None:
+    idp.fail["send_password_reset"] = IdentityError("rate limit", code="over_email_send_rate_limit", status=429)
+    res = await post(client, "/auth/password-reset", {"email": "kund@example.com"}, {"host": "app.accounted.test"})
+    assert res.status_code == 429
+    assert res.json()["error"]["code"] == "over_email_send_rate_limit"
+    assert res.json()["error"]["message"]

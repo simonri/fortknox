@@ -1,0 +1,152 @@
+"""Anonymous auth routes: POST /auth/signup and POST /auth/password-reset (ports of src/app/api/auth/signup/route.ts
+and password-reset/route.ts).
+
+Signup: email+password account creation, server-side so the invite-only brand-domain gate (brand_signup_gate) cannot
+be bypassed. Accounted called GoTrue's signUp; Fortknox calls Auth0's /dbconnections/signup through the identity
+provider, after verifying the Turnstile token itself (GoTrue verified it; Auth0 does not). The confirmation link lands
+on the originating host's /auth/callback (resolved through tenancy's trusted-app-origin), with a same-origin `next`.
+Auth0's answer for an address that already has an account maps to status 'duplicate', as GoTrue's obfuscated one did.
+
+Password reset: a recovery mail whose callback is resolved against the brands table; an unknown address answers 200
+like a known one. A failed brands lookup is a 503 on both routes, never a canonical fallback.
+
+Anonymous by design: no session exists at signup or reset time. Errors use the canonical envelope with GoTrue's code
+and a Swedish/English message from get_error_message, at the provider's status (400 when it has none).
+"""
+
+from typing import Annotated, Any
+from urllib.parse import urlencode
+
+import structlog
+from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse
+from pydantic import BeforeValidator
+
+from api.auth.brand_signup_gate import evaluate_brand_signup_gate, read_invite_token_from_cookie_header
+from api.auth.identity import IdentityError, identity_provider
+from api.auth.safe_return_to import safe_return_to
+from api.auth.turnstile import verify_turnstile
+from api.common.error_messages import get_error_message
+from api.common.validate import ValidationFailed, validate_body
+from api.common.zod import ZodModel, ZString, email, max_len, min_len, trim
+from api.companies import service as companies_service
+from api.companies.service import BrandLookupFailedError
+from api.postgres import DBSession
+
+signup_log = structlog.get_logger("auth-signup")
+reset_log = structlog.get_logger("auth-password-reset")
+
+router = APIRouter(tags=["auth"])
+
+
+def _lower(value: Any) -> Any:
+  return value.lower() if isinstance(value, str) else value
+
+
+# z.string().trim().toLowerCase().max(320).pipe(z.string().email()); before validators run last-listed first.
+type NormalizedEmail = Annotated[ZString, BeforeValidator(_lower), trim(), max_len(320), email()]
+
+
+class SignupBody(ZodModel):
+  email: NormalizedEmail
+  password: Annotated[ZString, min_len(8), max_len(256)]
+  captchaToken: Annotated[ZString, max_len(4096)] | None = None
+  # Post-signup resume path (MCP OAuth consent); same-origin enforced.
+  next: Annotated[ZString, max_len(2048)] | None = None
+
+
+class PasswordResetBody(ZodModel):
+  email: NormalizedEmail
+  captchaToken: Annotated[ZString, max_len(4096)] | None = None
+
+
+BRAND_LOOKUP_FAILED = {
+  "error": {
+    "code": "brand_lookup_failed",
+    "message": "Tillfälligt fel. Försök igen om en stund.",
+    "message_en": "Temporary error. Please try again shortly.",
+  }
+}
+
+
+def _forwarded_host(request: Request) -> str:
+  return request.headers.get("x-forwarded-host") or request.headers.get("host") or ""
+
+
+def _client_ip(request: Request) -> str | None:
+  from api.rate_limit import client_ip
+
+  return client_ip(request.scope)
+
+
+def _auth_error(error: IdentityError) -> JSONResponse:
+  sv = get_error_message(error, context="auth", locale="sv")
+  en = get_error_message(error, context="auth", locale="en")
+  return JSONResponse(
+    {"error": {"code": error.code or "auth_error", "message": sv, "message_en": en}},
+    status_code=error.status if error.status and error.status >= 400 else 400,
+  )
+
+
+@router.post("/auth/signup", summary="Create an email+password account")
+async def signup(request: Request, session: DBSession) -> JSONResponse:
+  try:
+    body = await validate_body(request, SignupBody)
+  except ValidationFailed as failed:
+    return failed.response
+
+  host = _forwarded_host(request)
+  # The invite cookie is set by /invite/[token] before it redirects to /register.
+  invite_token = read_invite_token_from_cookie_header(request.headers.get("cookie"))
+
+  gate = await evaluate_brand_signup_gate(session, host=host, email=body.email, invite_token=invite_token)
+  if not gate.allowed and gate.lookup_failed:
+    return JSONResponse(BRAND_LOOKUP_FAILED, status_code=503)
+  if not gate.allowed:
+    return JSONResponse(
+      {
+        "error": {
+          "code": "signup_not_allowed",
+          "message": "Registrering på den här domänen kräver inbjudan.",
+          "message_en": "Signing up on this domain requires an invitation.",
+        }
+      },
+      status_code=403,
+    )
+
+  # Confirmation links land on the ORIGINATING host, resolved through the brands registry.
+  callback = f"{await companies_service.resolve_trusted_app_origin(host)}/auth/callback"
+  next_path = safe_return_to(body.next, "/")
+  if next_path != "/":
+    callback = f"{callback}?{urlencode({'next': next_path})}"
+
+  try:
+    await verify_turnstile(body.captchaToken, _client_ip(request))
+    status = await identity_provider().signup(body.email, body.password, redirect_to=callback)
+  except IdentityError as error:
+    signup_log.warning("signUp rejected", status=error.status, code=error.code)
+    return _auth_error(error)
+
+  return JSONResponse({"data": {"status": status}})
+
+
+@router.post("/auth/password-reset", summary="Request a password recovery mail")
+async def password_reset(request: Request) -> JSONResponse:
+  try:
+    body = await validate_body(request, PasswordResetBody)
+  except ValidationFailed as failed:
+    return failed.response
+
+  try:
+    redirect_to = await companies_service.build_password_reset_redirect_to(companies_service.request_host(request.headers, str(request.url)))
+  except BrandLookupFailedError:
+    return JSONResponse(BRAND_LOOKUP_FAILED, status_code=503)
+
+  try:
+    await verify_turnstile(body.captchaToken, _client_ip(request))
+    await identity_provider().send_password_reset(body.email, redirect_to=redirect_to)
+  except IdentityError as error:
+    reset_log.warning("resetPasswordForEmail rejected", status=error.status, code=error.code)
+    return _auth_error(error)
+
+  return JSONResponse({"data": {"status": "sent"}})
