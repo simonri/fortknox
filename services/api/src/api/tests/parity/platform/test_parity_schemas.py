@@ -19,6 +19,10 @@ _MODULES = [importlib.import_module(f"api.common.api_schemas.{m.name}") for m in
 # Bodies whose validation reaches another module's PortStub (a transform or refinement of a body that passes its
 # fields). Each one parses exactly once its owner ports the stub; the bound only ever goes down.
 _STUB_BLOCKED_MAX = 62
+_STUB_PARTIAL_MAX = 0
+_NEAR_VALID_SUCCESSES_MIN = 3_444
+_NEAR_VALID_STUB_BLOCKED_MAX = 1_320
+_NEAR_VALID_STUB_PARTIAL_MAX = 6
 
 
 def _schema(name: str) -> Any:
@@ -28,13 +32,48 @@ def _schema(name: str) -> Any:
   raise KeyError(name)
 
 
-def _zod_issues(name: str, body: str) -> dict[str, Any]:
+def _zod_issues(name: str, body: str) -> tuple[dict[str, Any], tuple[tuple[str, str], ...]]:
+  """safe_parse as the oracle records it, and the refinements that stopped early (ZodValidationError.skipped)."""
   result = safe_parse(_schema(name), json_parse(body))
   if result.success:
-    return {"success": True, "data": js_stringify(zod_output(result.data)), "issues": []}
+    return {"success": True, "data": js_stringify(zod_output(result.data)), "issues": []}, ()
   assert result.error is not None
   issues = [{"code": i.code, "path": list(i.path), "message": i.message} for i in result.error.issues]
-  return {"success": False, "data": None, "issues": issues}
+  return {"success": False, "data": None, "issues": issues}, result.error.skipped
+
+
+def _subsequence(part: list[Any], whole: list[Any]) -> bool:
+  it = iter(whole)
+  return all(any(item == other for other in it) for item in part)
+
+
+def _compare(fixture: Any) -> dict[str, Any]:
+  """Every recorded body through the port. A body that reaches an unported stub counts as blocked: on a valid
+  body the stub raises (`blocked`); on a failed one the refinement that reached it stops early and keeps the issues
+  it added (`stub_partial`), which must be Zod's issues in Zod's order with only the stub's share missing."""
+  mismatches: list[Any] = []
+  blocked = stub_partial = successes = 0
+  error_skips: list[Any] = []
+  for i, case in enumerate(fixture.cases):
+    name, body = case.args
+    successes += bool(case.result["success"])
+    try:
+      ported, skipped = _zod_issues(name, body)
+    except PortStub:
+      blocked += 1
+      continue
+    error_skips += [(i, name, fn) for reason, fn in skipped if reason == "error"]
+    if any(reason == "stub" for reason, _ in skipped) and ported != case.result:
+      stub_partial += 1
+      if not (ported["success"] is False and case.result["success"] is False and _subsequence(ported["issues"], case.result["issues"])):
+        mismatches.append((i, name, body[:200], case.result, ported))
+      continue
+    if ported != case.result:
+      mismatches.append((i, name, body[:200], case.result, ported))
+  assert not mismatches[:5], f"{len(mismatches)} bodies differ"
+  # A refinement that cannot read a partial object is a Python-only divergence (Zod's refinement ran to the end).
+  assert not error_skips[:5]
+  return {"blocked": blocked, "stub_partial": stub_partial, "successes": successes}
 
 
 def _zod_url_ok(value: str) -> bool:
@@ -108,17 +147,19 @@ def test_owner_constants_match_the_ts(parity_fixture) -> None:
 
 def test_safe_parse_matches_zod_issue_for_issue(parity_fixture) -> None:
   fixture = parity_fixture("platform/schema_issues.expected.json.gz")
-  assert len(fixture.cases) == 4_033
-  mismatches = []
-  blocked = 0
-  for i, case in enumerate(fixture.cases):
-    name, body = case.args
-    try:
-      ported = _zod_issues(name, body)
-    except PortStub:
-      blocked += 1
-      continue
-    if ported != case.result:
-      mismatches.append((i, name, body[:200], case.result, ported))
-  assert not mismatches[:5], f"{len(mismatches)} bodies differ"
-  assert blocked <= _STUB_BLOCKED_MAX
+  assert len(fixture.cases) == 4_065
+  counts = _compare(fixture)
+  assert counts["blocked"] <= _STUB_BLOCKED_MAX
+  assert counts["stub_partial"] <= _STUB_PARTIAL_MAX
+
+
+def test_safe_parse_matches_zod_on_near_valid_bodies(parity_fixture) -> None:
+  """Bodies one value away from one Zod accepts (nearValid in schemas_oracle.ts): every leaf at the edges of the
+  checks (2**53 and past it, 1e21, -1e300, a fraction, '', '  ', 'x x x ', an impossible date, null, absent)."""
+  fixture = parity_fixture("platform/schema_near_valid.expected.json.gz")
+  assert len(fixture.cases) == 8_295
+  counts = _compare(fixture)
+  # The success path stays pinned: this many recorded bodies parse in Zod (most schemas have one).
+  assert counts["successes"] >= _NEAR_VALID_SUCCESSES_MIN
+  assert counts["blocked"] <= _NEAR_VALID_STUB_BLOCKED_MAX
+  assert counts["stub_partial"] <= _NEAR_VALID_STUB_PARTIAL_MAX

@@ -8,7 +8,7 @@ from pydantic import Field
 
 from api.common.api_schemas._shared import AccountNumber, IsoDate, TimeString, Uuid
 from api.common.invariants.zod import FiscalYearSchema
-from api.common.js_json import js_key_order
+from api.common.js_json import js_key_order, js_number, js_to_number
 from api.common.zod import OMIT, RefineCtx, ZBool, ZInt, ZNumber, ZodModel, ZString, gt, gte, int_check, js_trim, lte, max_len, min_len, regex, zod_refine
 from api.common.zod import email as email_format
 from api.dimensions.service import DimensionsBagSchema
@@ -461,6 +461,11 @@ def _empty_dict() -> dict[str, float]:
   return {}
 
 
+def _utf16_prefix(value: str, units: int) -> str:
+  """String#slice(0, units): the first UTF-16 code units (a split surrogate pair stays a lone surrogate)."""
+  return value.encode("utf-16-le", "surrogatepass")[: 2 * units].decode("utf-16-le", "surrogatepass")
+
+
 class _OpeningBalancesFields(ZodModel):
   cutover_date: IsoDate
   ytd_gross: _NonNegative = 0
@@ -488,7 +493,8 @@ class _OpeningBalancesFields(ZodModel):
       ctx.add("vacation_as_of_date kan inte ligga efter cutover_date", ["vacation_as_of_date"])
     if not self.cutover_date.endswith("-01"):
       ctx.add("cutover_date måste vara den första dagen i en månad", ["cutover_date"])
-    cutover_year = int(self.cutover_date[:4])
+    # Number(slice(0, 4)): NaN or 0 when cutover_date failed its format, as Zod still runs this refinement then.
+    cutover_year = js_to_number(_utf16_prefix(self.cutover_date, 4))
     current_year = dt.date.today().year
     if cutover_year < current_year - 1 or cutover_year > current_year:
       ctx.add("cutover_date måste ligga i innevarande eller föregående år", ["cutover_date"])
@@ -497,10 +503,10 @@ class _OpeningBalancesFields(ZodModel):
     # Sparade dagar: max 5 years back, never the cutover year itself.
     # Object.keys: the year keys in JS's order (integer-like keys ascending), not insertion order.
     for year_key in js_key_order(self.vacation_saved_days_by_year):
-      origin_year = int(year_key)
+      origin_year = js_to_number(year_key)
       if origin_year < cutover_year - 5 or origin_year > cutover_year - 1:
         ctx.add(
-          f"Sparade dagar för {year_key}: ursprungsåret måste ligga inom 5 år före cutover ({cutover_year - 5}-{cutover_year - 1})",
+          f"Sparade dagar för {year_key}: ursprungsåret måste ligga inom 5 år före cutover ({js_number(cutover_year - 5)}-{js_number(cutover_year - 1)})",
           ["vacation_saved_days_by_year", year_key],
         )
     ctx.done()

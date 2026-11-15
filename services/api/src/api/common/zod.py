@@ -20,6 +20,7 @@ import math
 import re
 import types
 from collections.abc import Callable, Sequence
+from contextvars import ContextVar
 from dataclasses import dataclass
 from functools import cache
 from typing import Annotated, Any, ClassVar, Literal, NoReturn, Union, get_args, get_origin
@@ -58,9 +59,15 @@ class ZodIssue:
 
 
 class ZodValidationError(Exception):
-  def __init__(self, issues: list[ZodIssue]) -> None:
+  """`skipped`: the refinements of an already failed body that stopped early (`_run_refines`), as
+  `(reason, refinement)` with reason "stub" (it reached an unported PortStub) or "error" (it could not read the
+  partial object). The issues they added before stopping are kept; the ones they would have added after are not, so
+  `issues` is then a prefix-preserving subset of Zod's."""
+
+  def __init__(self, issues: list[ZodIssue], skipped: Sequence[tuple[str, str]] = ()) -> None:
     super().__init__("; ".join(i.message for i in issues))
     self.issues = issues
+    self.skipped = tuple(skipped)
 
 
 @dataclass(frozen=True, slots=True)
@@ -231,24 +238,37 @@ def _raise(title: str, errors: list[Any]) -> NoReturn:
   )
 
 
+# The RefineCtx objects a running refinement created (so a refinement that stops early keeps the issues it added).
+_REFINE_CTXS: ContextVar[list["RefineCtx"] | None] = ContextVar("_REFINE_CTXS", default=None)
+# The refinements of the current parse that stopped early (ZodValidationError.skipped).
+_SKIPPED: ContextVar[list[tuple[str, str]] | None] = ContextVar("_SKIPPED", default=None)
+
+
 def _run_refines(obj: Any, refines: Sequence[Callable[[Any], Any]], *, partial: bool) -> list[Any]:
   errors: list[Any] = []
   for fn in refines:
+    created: list[RefineCtx] = []
+    token = _REFINE_CTXS.set(created)
     try:
       fn(obj)
     except ValidationError as e:
       errors += e.errors(include_url=False)
     except PydanticCustomError as e:
       errors.append({"type": e.type, "loc": (), "msg": e.message(), "input": None, "ctx": e.context})
-    except (AttributeError, TypeError, KeyError, IndexError, ValueError):
-      # A refinement that cannot read the partial object (a value only a passing check guarantees) is skipped.
+    except (AttributeError, TypeError, KeyError, IndexError, ValueError, PortStub) as e:
+      # On a body that already failed, a refinement that stops early keeps the issues it added before it stopped:
+      # it reached another module's unported code (PortStub: the 400 stands either way, the rest of its issues come
+      # once the owner ports the function, DECISIONS), or it read a value only a passing check guarantees. Zod
+      # would have run it to the end; the parse records it in ZodValidationError.skipped.
       if not partial:
         raise
-    except PortStub:
-      # On a body that already failed, a refinement that reaches another module's unported code is skipped: the
-      # 400 stands either way, it lists that refinement's issues once the owner ports the function (DECISIONS).
-      if not partial:
-        raise
+      for ctx in created:
+        errors += ctx.errors()
+      skipped = _SKIPPED.get()
+      if skipped is not None:
+        skipped.append(("stub" if isinstance(e, PortStub) else "error", getattr(fn, "__qualname__", repr(fn))))
+    finally:
+      _REFINE_CTXS.reset(token)
   return errors
 
 
@@ -496,6 +516,13 @@ class RefineCtx:
 
   def __init__(self) -> None:
     self.issues: list[tuple[str, str, tuple[str | int, ...]]] = []
+    created = _REFINE_CTXS.get()
+    if created is not None:
+      created.append(self)
+
+  def errors(self) -> list[dict[str, Any]]:
+    """The issues added so far, as ValidationError.errors() entries."""
+    return [{"type": code, "loc": path, "msg": message, "input": None, "ctx": {"zod_path": []}} for code, message, path in self.issues]
 
   def add(self, message: str, path: Sequence[str | int] = (), code: str = "custom") -> None:
     self.issues.append((code, message, tuple(path)))
@@ -588,12 +615,30 @@ def _js_int(value: float) -> int:
   return int(value)
 
 
+MAX_SAFE_INTEGER = 2**53 - 1
+
+
+def _unsafe_int(value: float, message: str | None = None) -> None:
+  """The rest of Zod 4's .int() (format safeint): an integer outside Number.isSafeInteger is a continuable
+  too_big/too_small with origin int, so the field's own .min/.max still report after it. An exact Python int above
+  2**53 is one JS would have rounded to an unsafe number too."""
+  if value > MAX_SAFE_INTEGER:
+    raise zod_issue("too_big", message or f"Too big: expected int to be <={MAX_SAFE_INTEGER}")
+  if value < -MAX_SAFE_INTEGER:
+    raise zod_issue("too_small", message or f"Too small: expected int to be >={-MAX_SAFE_INTEGER}")
+
+
+def _safe_int(value: Any) -> Any:
+  _unsafe_int(value)
+  return value
+
+
 type ZString = Annotated[str, Strict()]
 # z.coerce.number() and z.coerce.number().int() (query strings).
 type ZCoerceNumber = Annotated[float, BeforeValidator(_coerce_number), Strict(), AfterValidator(_not_nan)]
-type ZCoerceInt = Annotated[float, BeforeValidator(_coerce_number), Strict(), AfterValidator(_not_nan), _check(_js_int)]
+type ZCoerceInt = Annotated[float, BeforeValidator(_coerce_number), Strict(), AfterValidator(_not_nan), _check(_js_int), _check(_safe_int)]
 type ZNumber = Annotated[float, Strict(), AfterValidator(_finite)]
-type ZInt = Annotated[int, BeforeValidator(_integral), Strict()]
+type ZInt = Annotated[int, BeforeValidator(_integral), Strict(), _check(_safe_int)]
 type ZBool = Annotated[bool, Strict()]
 
 
@@ -720,6 +765,8 @@ def int_check(message: str | None = None) -> AfterValidator:
   def check(value: Any) -> Any:
     if isinstance(value, float) and not value.is_integer():
       raise zod_issue("invalid_type", message or "Invalid input: expected int, received number")
+    # The safe-integer range of the same check: its issue takes the check's own message too.
+    _unsafe_int(value, message)
     return int(value) if isinstance(value, float) else value
 
   return _check(check)
@@ -1221,6 +1268,8 @@ def parse(schema: Any, raw: Any) -> Any:
   custom = getattr(schema, "zod_parse", None)
   if callable(custom) and not _is_model(schema):
     return custom(raw)
+  skipped: list[tuple[str, str]] = []
+  token = _SKIPPED.set(skipped)
   try:
     if _is_model(schema):
       return schema.model_validate(raw)
@@ -1230,7 +1279,9 @@ def parse(schema: Any, raw: Any) -> Any:
       # A ZodModel continues its own fields' checks; a bare schema's chain is continued here.
       _raise("parse", _continue_checks(schema, e.errors(include_url=False), raw))
   except ValidationError as e:
-    raise ZodValidationError(issues_of(e, schema)) from e
+    raise ZodValidationError(issues_of(e, schema), skipped) from e
+  finally:
+    _SKIPPED.reset(token)
 
 
 def safe_parse(schema: Any, raw: Any) -> SafeParseResult[Any]:

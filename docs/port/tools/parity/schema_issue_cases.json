@@ -226,12 +226,12 @@
   {
     "schema": "OpeningBalancesFieldsSchema",
     "body": {
-      "cutover_date": "2025-01-01",
+      "cutover_date": "2000-01-01",
       "vacation_saved_days_by_year": {
-        "2020": 1,
-        "2010": 2,
-        "2019": 3,
-        "2005": 4
+        "1995": 1,
+        "1985": 2,
+        "1999": 3,
+        "1980": 4
       }
     }
   },
@@ -342,5 +342,177 @@
       "additional_cc": ["c@d.se"]
     }
   },
-  { "schema": "UpdateCustomerSchema", "body": {} }
+  { "schema": "UpdateCustomerSchema", "body": {} },
+  { "schema": "ArticleColumnOverridesSchema", "body": { "name_col": 1e21 } },
+  {
+    "schema": "ArticleColumnOverridesSchema",
+    "body": { "name_col": 0, "article_number_col": 1e21 }
+  },
+  {
+    "schema": "ArticleColumnOverridesSchema",
+    "body": { "name_col": 0, "name_en_col": 1e21 }
+  },
+  {
+    "schema": "ArticleColumnOverridesSchema",
+    "body": { "name_col": 0, "type_col": 1e21 }
+  },
+  {
+    "schema": "ArticleColumnOverridesSchema",
+    "body": { "name_col": 0, "unit_col": 1e21 }
+  },
+  {
+    "schema": "ArticleColumnOverridesSchema",
+    "body": { "name_col": 0, "price_col": 1e21 }
+  },
+  {
+    "schema": "ArticleColumnOverridesSchema",
+    "body": { "name_col": 0, "currency_col": 1e21 }
+  },
+  {
+    "schema": "ArticleColumnOverridesSchema",
+    "body": { "name_col": 0, "vat_rate_col": 1e21 }
+  },
+  {
+    "schema": "ArticleColumnOverridesSchema",
+    "body": { "name_col": 0, "revenue_account_col": 1e21 }
+  },
+  {
+    "schema": "ArticleColumnOverridesSchema",
+    "body": { "name_col": 0, "cost_price_col": 1e21 }
+  },
+  {
+    "schema": "ArticleColumnOverridesSchema",
+    "body": { "name_col": 0, "ean_col": 1e21 }
+  },
+  {
+    "schema": "ArticleColumnOverridesSchema",
+    "body": { "name_col": 0, "housework_type_col": 1e21 }
+  },
+  {
+    "schema": "K3ComponentSchema",
+    "body": { "name": "A", "cost": 100, "useful_life_months": 9007199254740993 }
+  },
+  {
+    "schema": "K3ComponentSchema",
+    "body": { "name": "A", "cost": 100, "useful_life_months": 9007199254740991 }
+  },
+  {
+    "schema": "SaveGapExplanationSchema",
+    "body": {
+      "fiscal_period_id": "8b7a9f3e-1d2c-4b5a-9e8f-7d6c5b4a3e2d",
+      "gap_start": 1e21,
+      "gap_end": 2,
+      "explanation": "x"
+    }
+  },
+  {
+    "schema": "SaveGapExplanationSchema",
+    "body": {
+      "fiscal_period_id": "8b7a9f3e-1d2c-4b5a-9e8f-7d6c5b4a3e2d",
+      "gap_start": 1,
+      "gap_end": 1e21,
+      "explanation": "x"
+    }
+  },
+  {
+    "schema": "SaveGapExplanationSchema",
+    "body": {
+      "fiscal_period_id": "8b7a9f3e-1d2c-4b5a-9e8f-7d6c5b4a3e2d",
+      "gap_start": -1e300,
+      "gap_end": 2,
+      "explanation": "x"
+    }
+  },
+  {
+    "schema": "CreateSalaryRunSchema",
+    "body": {
+      "period_year": 1e21,
+      "period_month": 1e21,
+      "payment_date": "2025-01-25"
+    }
+  },
+  {
+    "schema": "CreateSalaryRunSchema",
+    "body": {
+      "period_year": -9007199254740992,
+      "period_month": 9007199254740992,
+      "payment_date": "2025-01-25"
+    }
+  },
+  {
+    "schema": "MarkVatFilingSchema",
+    "body": {
+      "period_type": "monthly",
+      "year": 1e21,
+      "period": 1e21,
+      "filed_on": "2025-02-12"
+    }
+  },
+  {
+    "schema": "VatFilingPeriodSchema",
+    "body": { "period_type": "monthly", "year": "1e21", "period": -1e300 }
+  },
+  {
+    "schema": "VatDeclarationQuerySchema",
+    "body": {
+      "periodType": "monthly",
+      "year": "1e21",
+      "period": "9007199254740993"
+    }
+  },
+  {
+    "schema": "CreateRecurringScheduleObjectSchema",
+    "body": {
+      "customer_id": "8b7a9f3e-1d2c-4b5a-9e8f-7d6c5b4a3e2d",
+      "name": "M",
+      "day_of_month": 1e21,
+      "items": []
+    }
+  },
+  {
+    "schema": "UpdateSettingsSchema",
+    "body": { "aktiekapital": 1e21, "antal_aktier": -1e300 }
+  },
+  { "schema": "OpeningBalancesFieldsSchema", "body": { "cutover_date": "" } },
+  { "schema": "OpeningBalancesFieldsSchema", "body": { "cutover_date": "  " } },
+  {
+    "schema": "OpeningBalancesFieldsSchema",
+    "body": { "cutover_date": "x x x " }
+  },
+  {
+    "schema": "OpeningBalancesFieldsSchema",
+    "body": { "cutover_date": "", "vacation_saved_days_by_year": { "2019": 1 } }
+  },
+  {
+    "schema": "OpeningBalancesItemSchema",
+    "body": {
+      "employee_id": "8b7a9f3e-1d2c-4b5a-9e8f-7d6c5b4a3e2d",
+      "cutover_date": ""
+    }
+  },
+  {
+    "schema": "OpeningBalancesItemSchema",
+    "body": {
+      "employee_id": "8b7a9f3e-1d2c-4b5a-9e8f-7d6c5b4a3e2d",
+      "cutover_date": "x x x "
+    }
+  },
+  {
+    "schema": "CreateRecurringScheduleSchema",
+    "body": {
+      "customer_id": "8b7a9f3e-1d2c-4b5a-9e8f-7d6c5b4a3e2d",
+      "name": "M",
+      "day_of_month": 3,
+      "items": []
+    }
+  },
+  {
+    "schema": "CreateEmployeeSchema",
+    "body": {
+      "first_name": "A",
+      "last_name": "B",
+      "personnummer": "Test",
+      "employment_start": "Test"
+    }
+  }
 ]

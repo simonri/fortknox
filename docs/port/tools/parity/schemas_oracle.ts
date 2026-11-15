@@ -129,3 +129,218 @@ export function ownerConstants(): unknown {
     PERSONAL_NUMBER_INPUT_RE: PERSONAL_NUMBER_INPUT_RE.source,
   };
 }
+
+// ── Near-valid bodies ───────────────────────────────────────────────────────────────────────────────────────
+
+type Issue = {
+  code: string;
+  path: PropertyKey[];
+  message: string;
+  expected?: string;
+  values?: unknown[];
+  origin?: string;
+  minimum?: number | bigint;
+  maximum?: number | bigint;
+  inclusive?: boolean;
+};
+
+const UUID = "8b7a9f3e-1d2c-4b5a-9e8f-7d6c5b4a3e2d";
+// Values that pass a common check of the TS schemas (formats, account numbers, codes, dates in the past).
+const STRINGS = [
+  "Test",
+  UUID,
+  "2025-01-15",
+  "2025-01-01",
+  "2025-01-31",
+  "1930",
+  "3001",
+  "SEK",
+  "a@b.se",
+  "https://example.com",
+  "x",
+  "199001011234",
+  "5566778899",
+  "556677-8899",
+  "SE556677889901",
+  "12:00",
+  "2025-01",
+  "2025",
+  "rot",
+  "manual",
+  "monthly",
+  "NDEASESS",
+  "SE4550000000058398257466",
+  "1234-5678",
+  "12345",
+  "Test AB",
+  "1",
+  "0",
+  "A",
+]; // prettier-ignore
+const NUMBERS = [1, 100, 0, 2025, 12, 25, 1930, 0.5];
+
+function candidates(issue: Issue, current: unknown): unknown[] {
+  if (issue.code === "invalid_value" && issue.values) return issue.values;
+  if (issue.code === "invalid_type") {
+    switch (issue.expected) {
+      case "string":
+        return STRINGS;
+      case "number":
+      case "int":
+        return NUMBERS;
+      case "boolean":
+        return [true, false];
+      case "object":
+      case "record":
+        return [{}];
+      case "array":
+        return [[], [{}], [{}, {}], [UUID], ["Test"]];
+    }
+  }
+  if (issue.code === "too_small" && typeof issue.minimum === "number") {
+    const min = issue.minimum;
+    if (issue.origin === "string") return ["x".repeat(min), "1".repeat(min)];
+    if (issue.origin === "array")
+      return [
+        Array.from({ length: min }, () =>
+          Array.isArray(current) && current.length ? current[0] : {},
+        ),
+      ];
+    return [issue.inclusive ? min : min + 1, Math.ceil(min) + 1, ...NUMBERS];
+  }
+  if (issue.code === "too_big" && typeof issue.maximum === "number") {
+    const max = issue.maximum;
+    if (issue.origin === "string")
+      return [typeof current === "string" ? current.slice(0, max) : "x"];
+    if (issue.origin === "array")
+      return [Array.isArray(current) ? current.slice(0, max) : []];
+    return [issue.inclusive ? max : max - 1, 1, 0];
+  }
+  return [...STRINGS, ...NUMBERS, true, false, [], [{}], {}, null];
+}
+
+function getAt(body: unknown, path: PropertyKey[]): unknown {
+  let cur = body as Record<PropertyKey, unknown> | undefined;
+  for (const p of path)
+    cur = cur && typeof cur === "object" ? (cur[p] as typeof cur) : undefined;
+  return cur;
+}
+
+function setAt(body: unknown, path: PropertyKey[], value: unknown): unknown {
+  if (!path.length) return value;
+  const [head, ...rest] = path;
+  const base: Record<PropertyKey, unknown> =
+    body && typeof body === "object"
+      ? Array.isArray(body)
+        ? ([...body] as unknown as Record<PropertyKey, unknown>)
+        : { ...(body as Record<PropertyKey, unknown>) }
+      : typeof head === "number"
+        ? ([] as unknown as Record<PropertyKey, unknown>)
+        : {};
+  base[head] = setAt(base[head], rest, value);
+  return base;
+}
+
+function issuesOf(schema: AnySchema, body: unknown): Issue[] {
+  const r = schema.safeParse(JSON.parse(JSON.stringify(body)));
+  return r.success ? [] : (r.error!.issues as Issue[]);
+}
+
+/** A body `schemas[name]` accepts (or the closest one found), by greedy repair from `{}`: fix the first issue the
+ * schema reports that some candidate value reduces, with the candidate that leaves the fewest issues; then give
+ * each object key it left out the first candidate the schema still accepts. Returns {body, success}, the body as
+ * JSON text so its key order survives. `seed` (JSON text) is where the repair starts. Deterministic: no randomness, no clock beyond the schemas' own. */
+function under(prefix: PropertyKey[]): (issue: Issue) => boolean {
+  return (issue) =>
+    issue.path.length > prefix.length &&
+    prefix.every((p, i) => issue.path[i] === p);
+}
+
+/** Greedy repair of the issues `only` selects. A candidate object or array is first repaired inside itself
+ * (`depth` levels), so `[{}]` for a required line array counts with its lines' fields filled. */
+function repair(
+  schema: AnySchema,
+  start: unknown,
+  only: (issue: Issue) => boolean,
+  depth: number,
+): { body: unknown; issues: Issue[] } {
+  let body = start;
+  let issues = issuesOf(schema, body);
+  for (let step = 0; step < 80; step++) {
+    const open = issues.filter(only);
+    if (!open.length) break;
+    let improved = false;
+    for (const issue of open) {
+      // An object-level issue ("give at least one field"): try each key the body lacks.
+      const shape = issue.path.length ? null : shapeOf(schema);
+      const tries: [PropertyKey[], unknown][] = [];
+      if (shape) {
+        for (const key of Object.keys(shape))
+          if (body && typeof body === "object" && !(key in body))
+            for (const c of candidates(
+              { code: "custom", path: [], message: "" },
+              undefined,
+            ))
+              tries.push([[key], c]);
+      } else if (issue.path.length) {
+        for (const c of candidates(issue, getAt(body, issue.path)))
+          tries.push([issue.path, c]);
+      }
+      let best: { body: unknown; issues: Issue[] } | null = null;
+      for (const [path, c] of tries) {
+        let next = setAt(body, path, c);
+        let found = issuesOf(schema, next);
+        if (depth > 0 && c && typeof c === "object")
+          ({ body: next, issues: found } = repair(
+            schema,
+            next,
+            under(path),
+            depth - 1,
+          ));
+        // Progress: fewer issues, or as many with this issue gone (a value that satisfies it and trips another).
+        const gone = !found.some(
+          (f) =>
+            f.message === issue.message &&
+            f.path.join("\u0000") === issue.path.join("\u0000"),
+        );
+        const better =
+          found.length < issues.length ||
+          (found.length === issues.length && gone && path === issue.path);
+        if (better && (!best || found.length < best.issues.length))
+          best = { body: next, issues: found };
+      }
+      if (best) {
+        ({ body, issues } = best);
+        improved = true;
+        break;
+      }
+    }
+    if (!improved) break;
+  }
+  return { body, issues };
+}
+
+export function nearValid(name: string, seed = "{}"): unknown {
+  const schema = (schemas as Record<string, unknown>)[name] as AnySchema;
+  let { body, issues } = repair(schema, JSON.parse(seed), () => true, 3);
+  const shape = shapeOf(schema);
+  if (
+    !issues.length &&
+    shape &&
+    body &&
+    typeof body === "object" &&
+    !Array.isArray(body)
+  ) {
+    for (const key of Object.keys(shape)) {
+      if (key in (body as object)) continue;
+      for (const c of [...STRINGS, ...NUMBERS, true, false, [{}], {}, []]) {
+        const next = setAt(body, [key], c);
+        if (!issuesOf(schema, next).length) {
+          body = next;
+          break;
+        }
+      }
+    }
+  }
+  return { body: JSON.stringify(body), success: !issues.length };
+}
