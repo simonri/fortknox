@@ -4,7 +4,11 @@ The constants are stubs too: their values are copied verbatim from the TS so tha
 (lib/api/schemas.ts) import; the vat executor replaces them with the real port and closes the stub rows.
 """
 
-from typing import Literal, get_args
+from datetime import date
+from typing import Any, Literal, get_args
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
 
@@ -93,3 +97,24 @@ def default_country_for_party(party_type: str, vat_number: str | None = None) ->
 
 def check_country_consistency(*, party_type: str, country: str | None, vat_number: str | None = None) -> CountryConsistencyIssue | None:
   raise PortStub("src/lib/vat/country-codes.ts:checkCountryConsistency")
+
+
+async def get_vat_ruta_source_lines(
+  session: AsyncSession,
+  company_id: UUID,
+  start: date,
+  end: date,
+  accounts: list[str],
+  ruta_accounts: list[str],
+  net_accounts: list[str],
+  cursor_date: date | None = None,
+  cursor_voucher_number: int | None = None,
+  cursor_entry_id: UUID | None = None,
+  cursor_line_id: UUID | None = None,
+  limit: int = 501,
+) -> list[dict[str, Any]]:
+  """The `get_vat_ruta_source_lines(...)` RPC (db_objects: vat, python_service): the momsdeklaration ruta drill-down,
+  keyset-paged by (entry_date, voucher_number, journal_entry_id, line_id), each row with line_id, journal_entry_id,
+  voucher_number, voucher_series, entry_date, description, debit_amount and credit_amount; settlement-shaped entries
+  (ruta_accounts/net_accounts, 20260828172003) are dropped as in the filed figure."""
+  raise PortStub("function:get_vat_ruta_source_lines")

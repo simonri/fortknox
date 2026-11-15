@@ -1,6 +1,7 @@
 """Company services. Stubs for the parts other modules need before tenancy is ported (PLAN 4.10)."""
 
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Literal, get_args
 from uuid import UUID
 
@@ -98,3 +99,46 @@ async def create_company_for_brand_signup(session: AsyncSession, user_id: UUID, 
   team for a user whose lowercased email is on the brand's signup allowlist, with the user as owner (team sync adds
   the byrå). Refuses an unknown user or brand (23503) and a user not on the allowlist (42501); returns the id."""
   raise PortStub("function:create_company_for_brand_signup")
+
+
+async def company_multi_user_ok(session: AsyncSession, company_id: UUID, grace_days: int) -> bool:
+  """The `company_multi_user_ok(p_company_id, p_grace_days)` RPC (db_objects: tenancy, python_service; migrations
+  20260901081417, 20260901091752): true while a company- or team-scoped `multi_user` capability grant is active or
+  lapsed less than the grace window ago (grace_days clamped to 20). False for a signed-in caller that is not a member
+  of the company."""
+  raise PortStub("function:company_multi_user_ok")
+
+
+@dataclass(frozen=True, slots=True)
+class MultiUserState:
+  """A `company_multi_user_state` row: state is 'entitled' | 'grace' | 'frozen', or None for a non-member caller."""
+
+  state: Literal["entitled", "grace", "frozen"] | None
+  grace_ends_at: datetime | None
+
+
+async def company_multi_user_state(session: AsyncSession, company_id: UUID, grace_days: int) -> MultiUserState:
+  """The `company_multi_user_state(p_company_id, p_grace_days)` RPC (db_objects: tenancy, python_service;
+  20260901083726): entitled while a grant is active, grace (with the deadline) after a lapse inside the window, frozen
+  past it or with no grant at all. A signed-in non-member gets (None, None)."""
+  raise PortStub("function:company_multi_user_state")
+
+
+@dataclass(frozen=True, slots=True)
+class GatedActiveCompany:
+  """A `resolve_active_company_gated` row."""
+
+  company_id: UUID | None
+  locale: str | None
+  used_fallback: bool
+  has_locked_membership: bool
+
+
+async def resolve_active_company_gated(session: AsyncSession, grace_days: int) -> GatedActiveCompany | None:
+  """The `resolve_active_company_gated(p_grace_days)` RPC (db_objects: tenancy, python_service): the session user's
+  active company (preference first, then a fallback membership) skipping non-owner memberships in companies frozen by
+  the multi-user paywall; has_locked_membership reports that nothing resolved because of that gate, used_fallback that
+  the preference was not used (the caller writes the answer back)."""
+  raise PortStub("function:resolve_active_company_gated")
+
+

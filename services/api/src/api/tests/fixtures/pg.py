@@ -209,25 +209,33 @@ async def _insert_header(
   source_id: UUID | None,
   reverses_id: UUID | None = None,
   committed_by: UUID | None = None,
+  fiscal_period_id: UUID | None = None,
+  legacy_import: bool = False,
+  bank_booking_context: Sequence[dict[str, Any]] = (),
 ) -> UUID:
   entry_id = uuid4()
-  # The import fixture batch (SIE provenance guard): an import-sourced entry names the import it came from.
-  batch = await _import_batch(session, seeded.company_id, seeded.user_id) if source_type == "import" else None
+  # The import fixture batch (SIE provenance guard): an import-sourced entry names the import it came from. A legacy
+  # import (Accounted's legacyImport: explicit pre-backbone data) has none, so the provenance guard is off for it.
+  batch = await _import_batch(session, seeded.company_id, seeded.user_id) if source_type == "import" and not legacy_import else None
+  if legacy_import:
+    await session.execute(text("ALTER TABLE journal_entries DISABLE TRIGGER guard_sie_entry_provenance"))
   await session.execute(
     text("""
       INSERT INTO journal_entries
         (id, user_id, company_id, fiscal_period_id, voucher_number, voucher_series, entry_date, description,
-         source_type, source_id, status, reverses_id, committed_by, import_batch_id, source_ordinal, source_content_hash)
+         source_type, source_id, status, reverses_id, committed_by, import_batch_id, source_ordinal, source_content_hash,
+         bank_booking_context)
       VALUES (:id, :u, :c, :fp, :number, :series, :entry_date, :description, :source_type, :source_id, 'draft',
               :reverses_id, :committed_by, :batch,
               CASE WHEN CAST(:batch AS uuid) IS NOT NULL THEN 0 END,
-              CASE WHEN CAST(:batch AS uuid) IS NOT NULL THEN repeat('a', 64) END)
+              CASE WHEN CAST(:batch AS uuid) IS NOT NULL THEN repeat('a', 64) END,
+              CAST(:bank_booking_context AS jsonb))
     """),
     {
       "id": entry_id,
       "u": user_id or seeded.user_id,
       "c": seeded.company_id,
-      "fp": seeded.fiscal_period_id,
+      "fp": fiscal_period_id or seeded.fiscal_period_id,
       "number": voucher_number,
       "series": voucher_series,
       "entry_date": entry_date,
@@ -237,8 +245,11 @@ async def _insert_header(
       "reverses_id": reverses_id,
       "committed_by": committed_by,
       "batch": batch,
+      "bank_booking_context": json.dumps(list(bank_booking_context), default=str),
     },
   )
+  if legacy_import:
+    await session.execute(text("ALTER TABLE journal_entries ENABLE TRIGGER guard_sie_entry_provenance"))
   return entry_id
 
 
@@ -279,6 +290,8 @@ async def insert_draft_journal_entry(
   source_type: str = "manual",
   source_id: UUID | None = None,
   committed_by: UUID | None = None,
+  fiscal_period_id: UUID | None = None,
+  legacy_import: bool = False,
 ) -> UUID:
   """A draft header without lines. voucher_number 0 is the placeholder the engine overwrites on commit."""
   return await _insert_header(
@@ -292,6 +305,8 @@ async def insert_draft_journal_entry(
     source_type=source_type,
     source_id=source_id,
     committed_by=committed_by,
+    fiscal_period_id=fiscal_period_id,
+    legacy_import=legacy_import,
   )
 
 
@@ -313,6 +328,9 @@ async def insert_posted_journal_entry(
   source_type: str = "manual",
   source_id: UUID | None = None,
   reverses_id: UUID | None = None,
+  fiscal_period_id: UUID | None = None,
+  legacy_import: bool = False,
+  bank_booking_context: Sequence[dict[str, Any]] = (),
 ) -> UUID:
   """A draft, its lines, then draft -> posted, with every accounting guard on (as Accounted's fixture)."""
   entry_id = await _insert_header(
@@ -326,10 +344,51 @@ async def insert_posted_journal_entry(
     source_type=source_type,
     source_id=source_id,
     reverses_id=reverses_id,
+    fiscal_period_id=fiscal_period_id,
+    legacy_import=legacy_import,
+    bank_booking_context=bank_booking_context,
   )
   await insert_lines(session, entry_id, lines)
   await post(session, entry_id)
   return entry_id
+
+
+async def insert_posted_bank_journal_entry(
+  session: AsyncSession,
+  seeded: Seeded,
+  *,
+  transaction_id: UUID,
+  voucher_number: int,
+  lines: Sequence[Line] = DEFAULT_LINES,
+  entry_date: date = date(2026, 6, 1),
+  description: str = "Test entry",
+) -> UUID:
+  """Accounted's insertPostedBankJournalEntry: a bank_transaction verifikat whose bank_booking_context is a real
+  snapshot of its (same-company) source transaction, as application posting writes it."""
+  rows = (
+    await session.execute(
+      text("""
+        SELECT t.id AS transaction_id, t.cash_account_id, t.date::text AS date, t.amount::float8 AS amount,
+               COALESCE(t.currency, 'SEK') AS currency,
+               public.bank_anchor_settlement_account(t.company_id, t.cash_account_id, t.currency) AS settlement_account
+          FROM transactions t WHERE t.id = :t AND t.company_id = :c
+      """),
+      {"t": transaction_id, "c": seeded.company_id},
+    )
+  ).mappings().all()
+  if len(rows) != 1:
+    raise AssertionError("Expected one same-company bank fixture source")
+  return await insert_posted_journal_entry(
+    session,
+    seeded,
+    voucher_number=voucher_number,
+    lines=lines,
+    entry_date=entry_date,
+    description=description,
+    source_type="bank_transaction",
+    source_id=transaction_id,
+    bank_booking_context=[dict(rows[0])],
+  )
 
 
 async def commit_checks(session: AsyncSession) -> None:
