@@ -122,3 +122,43 @@ files,src/app/api/account/delete/__tests__/route.test.ts,done,services/api/src/a
 tests,src/app/api/account/delete/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_account_routes.py; cases 10/10 (real erasure; the ban is the Auth0 block)
 files,src/app/api/account/password/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_account_routes.py; cases 9/9 (GoTrue's AAL2 guard on a change is the route's own check)
 tests,src/app/api/account/password/__tests__/route.test.ts,done,services/api/src/api/tests/auth/test_account_routes.py; cases 9/9 (GoTrue's AAL2 guard on a change is the route's own check)
+files,src/app/(auth)/auth/callback/route.ts,todo,"GoTrue flow; Auth0 Universal Login (PLAN 4.4) takes the sign-in itself, the surviving behavior needs an Auth0 Action -> API endpoint design: BankID-pending promotion, invite acceptance (consume-invite-cookie), email-change status and the landing destination must move to a post-login endpoint the web callback calls"
+files,src/app/(auth)/auth/callback/__tests__/route.test.ts,todo,with the callback route (see its row)
+tests,src/app/(auth)/auth/callback/__tests__/route.test.ts,todo,with the callback route (see its row)
+files,src/app/(auth)/auth/callback/__tests__/bankid-pending.test.ts,todo,with the callback route (see its row)
+tests,src/app/(auth)/auth/callback/__tests__/bankid-pending.test.ts,todo,with the callback route (see its row)
+files,src/app/(auth)/auth/callback/__tests__/email-change-status.test.ts,todo,with the callback route (see its row)
+tests,src/app/(auth)/auth/callback/__tests__/email-change-status.test.ts,todo,with the callback route (see its row)
+files,src/app/(auth)/auth/callback/__tests__/email-change-stock-links.test.ts,todo,with the callback route (see its row)
+tests,src/app/(auth)/auth/callback/__tests__/email-change-stock-links.test.ts,todo,with the callback route (see its row)
+files,src/app/(auth)/reset-password/invite-handoff.ts,todo,invite cookie hand-off after a password reset; ports with consume-invite-cookie and the callback
+files,src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,todo,with invite-handoff.ts
+tests,src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,todo,with invite-handoff.ts
+files,src/app/api/account/email/route.ts,todo,secure email change: Auth0 changes the address at once where GoTrue waited for both confirmations; needs a pending-change design (claim_email_change_request is channels') before porting
+files,src/app/api/account/email/__tests__/route.test.ts,todo,with account/email
+tests,src/app/api/account/email/__tests__/route.test.ts,todo,with account/email
+files,src/app/api/auth/email-hook/route.ts,todo,"GoTrue flow; Auth0 Universal Login (PLAN 4.4) takes the sign-in itself, the surviving behavior needs an Auth0 Action -> API endpoint design: can become the endpoint an Auth0 custom email provider Action posts to (platform has the auth templates and Standard Webhooks)"
+files,src/app/api/auth/email-hook/__tests__/route.test.ts,todo,with the email hook
+tests,src/app/api/auth/email-hook/__tests__/route.test.ts,todo,with the email hook
+files,src/app/api/auth/password-reset/route.ts,todo,"GoTrue flow; Auth0 Universal Login (PLAN 4.4) takes the sign-in itself, the surviving behavior needs an Auth0 Action -> API endpoint design: Auth0 /dbconnections/change_password through api.auth.identity, with brand host resolution (tenancy's trusted-app-origin) and a server-side Turnstile check (GoTrue verified the captcha, Auth0 does not)"
+files,src/app/api/auth/password-reset/__tests__/route.test.ts,todo,with password-reset
+tests,src/app/api/auth/password-reset/__tests__/route.test.ts,todo,with password-reset
+files,src/app/api/auth/signup/route.ts,todo,"GoTrue flow; Auth0 Universal Login (PLAN 4.4) takes the sign-in itself, the surviving behavior needs an Auth0 Action -> API endpoint design: Auth0 /dbconnections/signup through api.auth.identity behind brand-signup-gate, Turnstile verified server-side, Auth0's duplicate answer mapped to status 'duplicate'"
+files,src/app/api/auth/signup/__tests__/route.test.ts,todo,with signup
+tests,src/app/api/auth/signup/__tests__/route.test.ts,todo,with signup
+files,src/lib/auth/__tests__/brand-signup-gate.test.ts,todo,subject brand-signup-gate.ts (auth.api.02) ports with signup; needs tenancy's brand resolution stubs
+tests,src/lib/auth/__tests__/brand-signup-gate.test.ts,todo,subject brand-signup-gate.ts (auth.api.02) ports with signup; needs tenancy's brand resolution stubs
+files,src/lib/auth/__tests__/consume-invite-cookie.test.ts,todo,subject consume-invite-cookie.ts (auth.api.02) ports with the callback
+tests,src/lib/auth/__tests__/consume-invite-cookie.test.ts,todo,subject consume-invite-cookie.ts (auth.api.02) ports with the callback
+files,src/lib/auth/__tests__/oauth-flow-binding.test.ts,todo,"subject oauth-flow-binding.ts (auth.api.02) is used by the integration OAuth callbacks (Stripe, Zettle, Enable Banking, WooCommerce); not MCP-only, so it is ported, not replaced"
+tests,src/lib/auth/__tests__/oauth-flow-binding.test.ts,todo,"subject oauth-flow-binding.ts (auth.api.02) is used by the integration OAuth callbacks (Stripe, Zettle, Enable Banking, WooCommerce); not MCP-only, so it is ported, not replaced"
+files,src/lib/auth/__tests__/oauth-flows.test.ts,todo,"subject oauth-flows.ts + oauth-flow-crypto.ts (auth.api.02), used by the Skatteverket and Zettle integrations; needs tenancy's resolveBrandByHost stub"
+tests,src/lib/auth/__tests__/oauth-flows.test.ts,todo,"subject oauth-flows.ts + oauth-flow-crypto.ts (auth.api.02), used by the Skatteverket and Zettle integrations; needs tenancy's resolveBrandByHost stub"
+files,src/lib/auth/__tests__/rate-limit-http.test.ts,todo,"subject rate-limit-http.ts (auth.api.02, Upstash): port onto Redis with platform's api.rate_limit"
+tests,src/lib/auth/__tests__/rate-limit-http.test.ts,todo,"subject rate-limit-http.ts (auth.api.02, Upstash): port onto Redis with platform's api.rate_limit"
+files,src/lib/auth/__tests__/turnstile.test.ts,todo,"5 unit cases are a direct copy into apps/web/src/lib/auth; 3 contract cases read the login/register/sandbox pages, Docker and the message catalogues, which land with auth.web.01"
+tests,src/lib/auth/__tests__/turnstile.test.ts,todo,"5 unit cases are a direct copy into apps/web/src/lib/auth; 3 contract cases read the login/register/sandbox pages, Docker and the message catalogues, which land with auth.web.01"
+files,src/lib/auth/__tests__/email-change-claim.pg.test.ts,todo,claim_email_change_request is a channels row (db_objects); ports with account/email
+tests,src/lib/auth/__tests__/email-change-claim.pg.test.ts,todo,claim_email_change_request is a channels row (db_objects); ports with account/email
+files,src/app/api/settings/__tests__/route.test.ts,todo,subject src/app/api/settings/route.ts is tenancy's (company settings); port with that route as tenancy ports it
+tests,src/app/api/settings/__tests__/route.test.ts,todo,subject src/app/api/settings/route.ts is tenancy's (company settings); port with that route as tenancy ports it

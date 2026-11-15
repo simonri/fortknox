@@ -2,11 +2,11 @@ path,kind,layer,lines,module,chunk,status,notes
 src/README.md,lib,api,17,dev_knowledge,dev_knowledge.api.01,done,services/api/src/api/README.md (rewritten for the Python package layout)
 src/__tests__/proxy.test.ts,test,api,211,platform,auth.api.01,done,"services/api/src/api/tests/platform/test_proxy_csp.py; cases 9/9 (the matcher spelling and the 36-path partition run over api.common.security csp/headers; the per-request nonce cases needs_stub api.auth.service.proxy_csp_headers, src/proxy.ts being auth.api.03's)"
 src/app/(auth)/account/set-password/page.tsx,page,web,180,auth,auth.web.01,todo,
-src/app/(auth)/auth/callback/__tests__/bankid-pending.test.ts,test,api,257,auth,auth.api.01,todo,
-src/app/(auth)/auth/callback/__tests__/email-change-status.test.ts,test,api,99,auth,auth.api.01,todo,
-src/app/(auth)/auth/callback/__tests__/email-change-stock-links.test.ts,test,api,147,auth,auth.api.01,todo,
-src/app/(auth)/auth/callback/__tests__/route.test.ts,test,api,388,auth,auth.api.01,todo,
-src/app/(auth)/auth/callback/route.ts,route,api,525,auth,auth.api.01,todo,
+src/app/(auth)/auth/callback/__tests__/bankid-pending.test.ts,test,api,257,auth,auth.api.01,todo,with the callback route (see its row)
+src/app/(auth)/auth/callback/__tests__/email-change-status.test.ts,test,api,99,auth,auth.api.01,todo,with the callback route (see its row)
+src/app/(auth)/auth/callback/__tests__/email-change-stock-links.test.ts,test,api,147,auth,auth.api.01,todo,with the callback route (see its row)
+src/app/(auth)/auth/callback/__tests__/route.test.ts,test,api,388,auth,auth.api.01,todo,with the callback route (see its row)
+src/app/(auth)/auth/callback/route.ts,route,api,525,auth,auth.api.01,todo,"GoTrue flow; Auth0 Universal Login (PLAN 4.4) takes the sign-in itself, the surviving behavior needs an Auth0 Action -> API endpoint design: BankID-pending promotion, invite acceptance (consume-invite-cookie), email-change status and the landing destination must move to a post-login endpoint the web callback calls"
 src/app/(auth)/auth/email-change/page.tsx,page,web,97,auth,auth.web.01,todo,
 src/app/(auth)/loading.tsx,layout,web,5,auth,auth.web.01,todo,
 src/app/(auth)/login/__tests__/password-reset-redirect.test.ts,test,api,20,auth,auth.web.01,todo,
@@ -17,8 +17,8 @@ src/app/(auth)/mfa/verify/page.tsx,page,web,251,auth,auth.web.01,todo,
 src/app/(auth)/register/__tests__/invite-email-prefill.test.ts,test,api,199,auth,auth.web.01,todo,
 src/app/(auth)/register/page.tsx,page,web,14,auth,auth.web.01,todo,
 src/app/(auth)/register/register-client.tsx,component,web,988,auth,auth.web.01,todo,
-src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,test,api,365,auth,auth.api.01,todo,
-src/app/(auth)/reset-password/invite-handoff.ts,lib,api,135,auth,auth.api.01,todo,
+src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,test,api,365,auth,auth.api.01,todo,with invite-handoff.ts
+src/app/(auth)/reset-password/invite-handoff.ts,lib,api,135,auth,auth.api.01,todo,invite cookie hand-off after a password reset; ports with consume-invite-cookie and the callback
 src/app/(auth)/reset-password/page.tsx,page,web,351,auth,auth.web.01,todo,
 src/app/(dashboard)/__tests__/detail-loading-states.test.ts,test,api,41,web_shell,auth.web.01,todo,
 src/app/(dashboard)/accounts/page.tsx,page,web,22,ledger,ledger.web.01,todo,
@@ -203,8 +203,8 @@ src/app/.well-known/oauth-protected-resource/route.ts,route,api,12,mcp,mcp.api.0
 src/app/.well-known/skills/index.json/route.ts,route,api,40,public_api,public_api.api.01,todo,
 src/app/api/account/delete/__tests__/route.test.ts,test,api,268,auth,auth.api.01,done,services/api/src/api/tests/auth/test_account_routes.py; cases 10/10 (real erasure; the ban is the Auth0 block)
 src/app/api/account/delete/route.ts,route,api,148,auth,auth.api.01,done,"services/api/src/api/users/account.py delete_account, POST /account/delete (event and mail-grant seams are stubs of events and channels)"
-src/app/api/account/email/__tests__/route.test.ts,test,api,425,auth,auth.api.01,todo,
-src/app/api/account/email/route.ts,route,api,190,auth,auth.api.01,todo,
+src/app/api/account/email/__tests__/route.test.ts,test,api,425,auth,auth.api.01,todo,with account/email
+src/app/api/account/email/route.ts,route,api,190,auth,auth.api.01,todo,secure email change: Auth0 changes the address at once where GoTrue waited for both confirmations; needs a pending-change design (claim_email_change_request is channels') before porting
 src/app/api/account/password/__tests__/route.test.ts,test,api,304,auth,auth.api.01,done,services/api/src/api/tests/auth/test_account_routes.py; cases 9/9 (GoTrue's AAL2 guard on a change is the route's own check)
 src/app/api/account/password/route.ts,route,api,119,auth,auth.api.01,done,"services/api/src/api/users/account.py set_password, POST /account/password"
 src/app/api/agent/__tests__/conversations.test.ts,test,api,176,agent,agent.api.01,todo,
@@ -293,14 +293,14 @@ src/app/api/assets/route.ts,route,api,137,assets,assets.api.01,todo,
 src/app/api/audit-trail/__tests__/audit-log.pg.test.ts,pg_test,api,37,platform,platform.api.01,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 2/2
 src/app/api/audit-trail/__tests__/route.test.ts,test,api,139,platform,platform.api.01,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 6/6 (the route runs through with_route_context: 401 {error: Unauthorized})
 src/app/api/audit-trail/route.ts,route,api,30,platform,platform.api.01,done,services/api/src/api/audit/endpoints.py (GET /audit-trail under with_route_context); active company and getAuditLog are tenancy/bookkeeping stubs
-src/app/api/auth/email-hook/__tests__/route.test.ts,test,api,360,auth,auth.api.01,todo,
-src/app/api/auth/email-hook/route.ts,route,api,280,auth,auth.api.01,todo,
+src/app/api/auth/email-hook/__tests__/route.test.ts,test,api,360,auth,auth.api.01,todo,with the email hook
+src/app/api/auth/email-hook/route.ts,route,api,280,auth,auth.api.01,todo,"GoTrue flow; Auth0 Universal Login (PLAN 4.4) takes the sign-in itself, the surviving behavior needs an Auth0 Action -> API endpoint design: can become the endpoint an Auth0 custom email provider Action posts to (platform has the auth templates and Standard Webhooks)"
 src/app/api/auth/heartbeat/__tests__/route.test.ts,test,api,217,auth,auth.api.01,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 8/8 (the cookie is the Redis slot)
 src/app/api/auth/heartbeat/route.ts,route,api,145,auth,auth.api.01,done,"services/api/src/api/auth/session_endpoints.py, registered on api.users.endpoints.router at GET/POST /auth/heartbeat"
-src/app/api/auth/password-reset/__tests__/route.test.ts,test,api,101,auth,auth.api.01,todo,
-src/app/api/auth/password-reset/route.ts,route,api,93,auth,auth.api.01,todo,
-src/app/api/auth/signup/__tests__/route.test.ts,test,api,191,auth,auth.api.01,todo,
-src/app/api/auth/signup/route.ts,route,api,135,auth,auth.api.01,todo,
+src/app/api/auth/password-reset/__tests__/route.test.ts,test,api,101,auth,auth.api.01,todo,with password-reset
+src/app/api/auth/password-reset/route.ts,route,api,93,auth,auth.api.01,todo,"GoTrue flow; Auth0 Universal Login (PLAN 4.4) takes the sign-in itself, the surviving behavior needs an Auth0 Action -> API endpoint design: Auth0 /dbconnections/change_password through api.auth.identity, with brand host resolution (tenancy's trusted-app-origin) and a server-side Turnstile check (GoTrue verified the captcha, Auth0 does not)"
+src/app/api/auth/signup/__tests__/route.test.ts,test,api,191,auth,auth.api.01,todo,with signup
+src/app/api/auth/signup/route.ts,route,api,135,auth,auth.api.01,todo,"GoTrue flow; Auth0 Universal Login (PLAN 4.4) takes the sign-in itself, the surviving behavior needs an Auth0 Action -> API endpoint design: Auth0 /dbconnections/signup through api.auth.identity behind brand-signup-gate, Turnstile verified server-side, Auth0's duplicate answer mapped to status 'duplicate'"
 src/app/api/billing/__tests__/checkout.test.ts,test,api,354,billing,billing.api.01,todo,
 src/app/api/billing/__tests__/invoices.test.ts,test,api,173,billing,billing.api.01,todo,
 src/app/api/billing/__tests__/portal.test.ts,test,api,222,billing,billing.api.01,todo,
@@ -1098,7 +1098,7 @@ src/app/api/sandbox/seed/route.ts,route,api,1109,onboarding,onboarding.api.01,to
 src/app/api/sandbox/seed/salary-vouchers.ts,lib,api,248,onboarding,onboarding.api.01,todo,
 src/app/api/sandbox/seed/salary.ts,lib,api,791,onboarding,onboarding.api.01,todo,
 src/app/api/sandbox/seed/vat-deadline.ts,lib,api,33,onboarding,onboarding.api.01,todo,
-src/app/api/settings/__tests__/route.test.ts,test,api,1151,tenancy,auth.api.01,todo,
+src/app/api/settings/__tests__/route.test.ts,test,api,1151,tenancy,auth.api.01,todo,subject src/app/api/settings/route.ts is tenancy's (company settings); port with that route as tenancy ports it
 src/app/api/settings/api-keys/[id]/__tests__/route.test.ts,test,api,518,auth,auth.api.01,done,services/api/src/api/tests/auth/test_api_key_route.py; cases 30/30 (+1 for DELETE)
 src/app/api/settings/api-keys/[id]/route.ts,route,api,279,auth,auth.api.01,done,services/api/src/api/api_keys/endpoints.py DELETE/PATCH /settings/api-keys/{key_id}
 src/app/api/settings/api-keys/__tests__/route.test.ts,test,api,772,auth,auth.api.01,done,"services/api/src/api/tests/auth/test_api_keys_route.py; cases 33/33 (the two identical GET 401 cases as one; tenancy's company picker as doubles, api_key_routes.py)"
@@ -3476,12 +3476,12 @@ src/lib/articles/validate-revenue-account.ts,lib,api,70,parties,parties.api.01,t
 src/lib/auth/__tests__/api-keys.test.ts,test,api,576,auth,auth.api.01,done,services/api/src/api/tests/auth/test_api_keys.py; cases 49/49 (+4 for the RPC port on Postgres)
 src/lib/auth/__tests__/api-mfa-gate.test.ts,test,api,47,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
 src/lib/auth/__tests__/bankid.test.ts,test,api,131,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 16/16
-src/lib/auth/__tests__/brand-signup-gate.test.ts,test,api,317,auth,auth.api.01,todo,
+src/lib/auth/__tests__/brand-signup-gate.test.ts,test,api,317,auth,auth.api.01,todo,subject brand-signup-gate.ts (auth.api.02) ports with signup; needs tenancy's brand resolution stubs
 src/lib/auth/__tests__/browser-session-cookies.test.ts,test,api,73,auth,auth.api.01,replaced,cases 0/7: the sb-* cookie hygiene has no Auth0 counterpart (the SPA SDK's session is not in document.cookie)
 src/lib/auth/__tests__/classify-auth-error.test.ts,test,api,61,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 5/5
-src/lib/auth/__tests__/consume-invite-cookie.test.ts,test,api,316,auth,auth.api.01,todo,
+src/lib/auth/__tests__/consume-invite-cookie.test.ts,test,api,316,auth,auth.api.01,todo,subject consume-invite-cookie.ts (auth.api.02) ports with the callback
 src/lib/auth/__tests__/cron.test.ts,test,api,64,auth,auth.api.01,done,services/api/src/api/tests/auth/test_cron.py; cases 6/6
-src/lib/auth/__tests__/email-change-claim.pg.test.ts,pg_test,api,176,channels,auth.api.01,todo,
+src/lib/auth/__tests__/email-change-claim.pg.test.ts,pg_test,api,176,channels,auth.api.01,todo,claim_email_change_request is a channels row (db_objects); ports with account/email
 src/lib/auth/__tests__/generated-password.test.ts,test,api,178,auth,auth.api.01,done,services/api/src/api/tests/auth/test_generated_password.py; cases 10/10
 src/lib/auth/__tests__/gotrue-providers.test.ts,test,api,267,auth,auth.api.01,replaced,cases 0/20: GoTrue /auth/v1/settings has no Fortknox caller; the provider list is the Auth0 tenant's connection configuration
 src/lib/auth/__tests__/has-password.test.ts,test,api,31,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
@@ -3490,9 +3490,9 @@ src/lib/auth/__tests__/login-method.test.ts,test,api,36,auth,auth.api.01,done,ap
 src/lib/auth/__tests__/mfa.test.ts,test,api,78,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 10/10
 src/lib/auth/__tests__/oauth-allowlist.test.ts,test,api,312,auth,auth.api.01,replaced,cases 0/22: the MCP OAuth client registration allowlist is Auth0's (PLAN 4.4 Auth0 DCR); nothing in Fortknox registers MCP clients
 src/lib/auth/__tests__/oauth-codes.test.ts,test,api,145,auth,auth.api.01,done,services/api/src/api/tests/auth/test_oauth_codes.py; cases 11/11
-src/lib/auth/__tests__/oauth-flow-binding.test.ts,test,api,216,auth,auth.api.01,todo,
-src/lib/auth/__tests__/oauth-flows.test.ts,test,api,368,auth,auth.api.01,todo,
-src/lib/auth/__tests__/rate-limit-http.test.ts,test,api,198,auth,auth.api.01,todo,
+src/lib/auth/__tests__/oauth-flow-binding.test.ts,test,api,216,auth,auth.api.01,todo,"subject oauth-flow-binding.ts (auth.api.02) is used by the integration OAuth callbacks (Stripe, Zettle, Enable Banking, WooCommerce); not MCP-only, so it is ported, not replaced"
+src/lib/auth/__tests__/oauth-flows.test.ts,test,api,368,auth,auth.api.01,todo,"subject oauth-flows.ts + oauth-flow-crypto.ts (auth.api.02), used by the Skatteverket and Zettle integrations; needs tenancy's resolveBrandByHost stub"
+src/lib/auth/__tests__/rate-limit-http.test.ts,test,api,198,auth,auth.api.01,todo,"subject rate-limit-http.ts (auth.api.02, Upstash): port onto Redis with platform's api.rate_limit"
 src/lib/auth/__tests__/require-auth.test.ts,test,api,427,auth,auth.api.01,done,"services/api/src/api/tests/auth/test_require_auth.py; cases 26/26 (the getClaims/getUser fallback cases as Auth0 JWT pinning and outage cases, DECISIONS 2026-11-15)"
 src/lib/auth/__tests__/require-write.test.ts,test,api,261,auth,auth.api.01,done,services/api/src/api/tests/auth/test_require_write.py; cases 20/20
 src/lib/auth/__tests__/safe-return-to.test.ts,test,api,85,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 14/14
@@ -3500,7 +3500,7 @@ src/lib/auth/__tests__/scope-catalog.test.ts,test,api,158,auth,auth.api.01,done,
 src/lib/auth/__tests__/scopes.test.ts,test,api,47,auth,auth.api.01,done,services/api/src/api/tests/auth/test_scope_catalog.py; cases 8/8
 src/lib/auth/__tests__/session-timeout-shared.test.ts,test,api,71,auth,auth.api.01,done,apps/web/src/lib/auth/session-timeout-shared.test.ts; cases 6/6
 src/lib/auth/__tests__/session-timeout.test.ts,test,api,330,auth,auth.api.01,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 22/22
-src/lib/auth/__tests__/turnstile.test.ts,test,api,143,auth,auth.api.01,todo,
+src/lib/auth/__tests__/turnstile.test.ts,test,api,143,auth,auth.api.01,todo,"5 unit cases are a direct copy into apps/web/src/lib/auth; 3 contract cases read the login/register/sandbox pages, Docker and the message catalogues, which land with auth.web.01"
 src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts,pg_test,api,266,platform,auth.api.01,done,"services/api/src/api/tests/auth/test_unlink_old_address_identities.py; cases 9/9 (identities in the identity provider, audit entry in the auth/audit log)"
 src/lib/auth/__tests__/webmail-search.test.ts,test,api,78,auth,auth.api.01,done,apps/web/src/lib/auth/webmail-search.test.ts; cases 10/10
 src/lib/auth/api-keys.ts,lib,api,365,auth,auth.api.01,done,services/api/src/api/api_keys/service.py
