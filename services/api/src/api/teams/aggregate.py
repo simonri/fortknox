@@ -10,6 +10,7 @@ import re
 from collections.abc import Callable, Iterable
 from typing import Any, Literal
 
+from api.common.zod import js_trim
 from api.deadlines import service as deadlines
 
 type DeadlineUrgency = Literal["overdue", "action_needed", "upcoming"]
@@ -91,7 +92,7 @@ def group_deadlines_by_company(
 def filter_client_rows(rows: list[dict[str, Any]], query: str) -> list[dict[str, Any]]:
   """Case-insensitive free-text filter on name and org number; digits also match the org number's digits, so
   "5560-1257" finds "5560125790"."""
-  q = query.strip().lower()
+  q = js_trim(query).lower()
   if not q:
     return rows
   q_digits = re.sub(r"[^0-9]", "", q)

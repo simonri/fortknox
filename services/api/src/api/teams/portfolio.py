@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.common.dates import add_days_iso, today_iso_stockholm
 from api.common.invariants.uuid import is_uuid
 from api.common.logger import create_logger
-from api.common.zod import OMIT, RefineCtx, ZCoerceInt, ZodModel, ZodValidationError, ZString, gte, lte, parse, zod_refine
+from api.common.zod import OMIT, RefineCtx, ZCoerceInt, ZodModel, ZodValidationError, ZString, gte, js_trim, lte, parse, zod_refine
 from api.public_v1 import service as public_v1
 from api.teams import byra
 
@@ -32,7 +32,7 @@ log = create_logger("portfolio/scope")
 
 def normalize_company_id(raw: str) -> str | None:
   """Lower-cased UUID for map lookups; None when the value is not UUID-shaped."""
-  value = raw.strip()
+  value = js_trim(raw)
   return value.lower() if is_uuid(value) else None
 
 
@@ -43,7 +43,7 @@ def select_explicit_companies(requested: list[str], accessible: dict[str, Any]) 
   unresolved: list[str] = []
   seen: set[str] = set()
   for raw in requested:
-    trimmed = raw.strip()
+    trimmed = js_trim(raw)
     if not trimmed:
       continue
     key = normalize_company_id(trimmed) or trimmed
@@ -62,7 +62,7 @@ def exclude_companies(companies: list[Any], exclude: list[str] | None) -> list[A
   """The companies minus the excluded ids (case-insensitive on the UUID)."""
   if not exclude:
     return list(companies)
-  drop = {i.strip().lower() for i in exclude}
+  drop = {js_trim(i).lower() for i in exclude}
   return [c for c in companies if c.company_id.lower() not in drop]
 
 
@@ -325,7 +325,7 @@ def split_ids(raw: str | None) -> list[str]:
   """ "a, b,,c" to ['a', 'b', 'c']: trimmed, empty fragments dropped."""
   if not raw:
     return []
-  return [i.strip() for i in raw.split(",") if i.strip()]
+  return [t for t in (js_trim(i) for i in raw.split(",")) if t]
 
 
 @dataclass(frozen=True, slots=True)

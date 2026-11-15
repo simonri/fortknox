@@ -17,6 +17,7 @@ import dataclasses
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+from api.common.zod import js_trim
 from api.companies.branding import Brand
 from api.settings import settings
 
@@ -113,7 +114,7 @@ def _settings_overrides() -> dict[str, Any]:
     if value:
       o[key] = value
   if settings.BRANDING_HIDDEN_NAV:
-    hrefs = [s.strip() for s in settings.BRANDING_HIDDEN_NAV.split(",") if s.strip()]
+    hrefs = [t for t in (js_trim(s) for s in settings.BRANDING_HIDDEN_NAV.split(",")) if t]
     if hrefs:
       o["hidden_nav_hrefs"] = hrefs
   if settings.BRANDING_NAV_DENSITY in ("slim", "standard"):

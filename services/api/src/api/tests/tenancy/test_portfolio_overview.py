@@ -14,6 +14,7 @@ import hashlib
 import re
 import secrets
 from datetime import date, timedelta
+from types import SimpleNamespace
 from typing import Any
 from uuid import UUID
 
@@ -29,8 +30,12 @@ from api.teams.portfolio import (
   PortfolioOverviewFilters,
   ResolvedCompanyScope,
   ScopedCompany,
+  exclude_companies,
+  normalize_company_id,
   parse_portfolio_query,
   portfolio_overview_data,
+  select_explicit_companies,
+  split_ids,
 )
 from api.tests.tenancy.conftest import fake_while_stubbed, make_company, new_team
 from sqlalchemy import text
@@ -199,6 +204,23 @@ class TestPortfolioOverview:
     assert result[0]["path"] == ["companies"]
     assert "acme" in result[0]["message"]
     assert issue_fields({"exclude": "nope"}) == ["exclude"]
+
+  def test_trims_ids_as_string_prototype_trim_does(self) -> None:
+    """Not a TS case: pins splitIds / scope-utils to String.prototype.trim. JS strips a BOM, so the id is valid;
+    it keeps U+001C and U+0085 (str.strip would drop them), so the id stays malformed."""
+    assert split_ids(f"\ufeff{COMPANY_A}\ufeff, ,\u00a0") == [COMPANY_A]
+    assert parsed({"companies": f"{COMPANY_A}\ufeff"}).selector == [COMPANY_A]
+    for junk in ("\x1c", "\x85"):
+      assert split_ids(f"{COMPANY_A}{junk}") == [f"{COMPANY_A}{junk}"]
+      assert issue_fields({"companies": f"{COMPANY_A}{junk}"}) == ["companies"]
+      assert issue_fields({"exclude": f"{junk}{COMPANY_A}"}) == ["exclude"]
+    assert normalize_company_id(f"\ufeff{COMPANY_A.upper()}") == COMPANY_A.lower()
+    assert normalize_company_id(f"{COMPANY_A}\x1d") is None
+    company = SimpleNamespace(company_id=COMPANY_A)
+    assert select_explicit_companies([f"\ufeff{COMPANY_A}"], {COMPANY_A.lower(): company}) == ([company], [])
+    assert select_explicit_companies([f"{COMPANY_A}\x85"], {COMPANY_A.lower(): company}) == ([], [f"{COMPANY_A}\x85"])
+    assert exclude_companies([company], [f"\ufeff{COMPANY_A}"]) == []
+    assert exclude_companies([company], [f"{COMPANY_A}\x1e"]) == [company]
 
   def test_returns_400_when_team_true_is_combined_with_an_explicit_companies_list(self) -> None:
     assert issue_fields({"team": "true", "companies": COMPANY_A}) == ["team"]

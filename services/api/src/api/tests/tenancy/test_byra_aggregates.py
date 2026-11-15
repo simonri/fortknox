@@ -153,6 +153,12 @@ class TestFilterClientRows:
   def test_returns_nothing_on_a_miss(self) -> None:
     assert filter_client_rows(self.rows, "gamma") == []
 
+  def test_trims_the_query_as_string_prototype_trim_does(self) -> None:
+    """Not a TS case: JS trim strips a BOM but keeps U+001C..U+001F and U+0085, which str.strip would drop."""
+    assert [r["companyId"] for r in filter_client_rows(self.rows, "\ufeffalfa\u3000")] == ["a"]
+    assert filter_client_rows(self.rows, "\x1calfa") == []
+    assert filter_client_rows(self.rows, "alfa\x85") == []
+
 
 class TestGroupDeadlinesByCompany:
   """Not a TS case (groupDeadlinesByCompany had none in aggregate.test.ts): pins the order, the tie-break and the cap."""

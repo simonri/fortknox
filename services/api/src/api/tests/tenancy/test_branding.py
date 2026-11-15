@@ -147,6 +147,11 @@ class TestBrandingService:
     env("BRANDING_HIDDEN_NAV", " /salary , ,/customers, ")
     assert get_branding().hidden_nav_hrefs == ["/salary", "/customers"]
 
+  def test_trims_hidden_nav_hrefs_as_string_prototype_trim_does(self, env: Any) -> None:
+    """Not a TS case: JS trim strips a BOM and keeps U+001F / U+0085, which str.strip would drop."""
+    env("BRANDING_HIDDEN_NAV", "\ufeff/salary\ufeff,\x1f/customers,/invoices\x85")
+    assert get_branding().hidden_nav_hrefs == ["/salary", "\x1f/customers", "/invoices\x85"]
+
   def test_empty_hidden_nav_keeps_default_empty_list(self, env: Any) -> None:
     env("BRANDING_HIDDEN_NAV", "")
     assert get_branding().hidden_nav_hrefs == []
