@@ -18,7 +18,8 @@ from api.common.api_schemas._shared import (
   literal_or,
   validate_accrual_period,
 )
-from api.common.api_schemas.enums import INVOICE_QR_MODES, CurrencySchema, InvoiceDocumentTypeSchema, InvoiceQrModeSchema, QuoteStatusSchema
+from api.common.api_schemas.enums import CurrencySchema, InvoiceDocumentTypeSchema, InvoiceQrModeSchema, QuoteStatusSchema
+from api.common.shared_types import INVOICE_QR_MODES
 from api.common.whatwg_url import url_protocol
 from api.common.zod import (
   OMIT,

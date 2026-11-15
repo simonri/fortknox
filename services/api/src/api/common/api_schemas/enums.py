@@ -1,8 +1,9 @@
 """Enum schemas of lib/api/schemas.ts (matching types/index.ts), with the small objects declared among them."""
 
-from typing import Annotated, Literal, get_args
+from typing import Annotated, Literal
 
 from api.common.api_schemas._shared import IsoDate, SaneIsoDate, Uuid, has_any_value
+from api.common.shared_types import Currency, InvoiceQrMode
 from api.common.zod import OMIT, RefineCtx, ZBool, ZInt, ZNumber, ZodModel, ZString, gt, gte, min_len, regex, zod_refine
 from api.companies.service import EntityType
 
@@ -26,9 +27,8 @@ type SupplierTypeSchema = Literal["swedish_business", "eu_business", "non_eu_bus
 type InvoiceDocumentTypeSchema = Literal["invoice", "proforma", "delivery_note", "quote"]
 type VatTreatmentSchema = Literal["standard_25", "reduced_12", "reduced_6", "reverse_charge", "export", "exempt"]
 type AccountingMethodSchema = Literal["accrual", "cash"]
-type CurrencySchema = Literal["SEK", "EUR", "USD", "GBP", "NOK", "DKK", "CHF"]
-# types/index.ts CURRENCIES (ported early by platform.api.02), z.enum(CURRENCIES) above.
-CURRENCIES: tuple[str, ...] = get_args(CurrencySchema.__value__)
+# z.enum(CURRENCIES) (types/index.ts: api.common.shared_types).
+type CurrencySchema = Currency
 
 type TransactionCategorySchema = Literal[
   "income_services",
@@ -211,7 +211,6 @@ type MomsPeriodSchema = Literal["monthly", "quarterly", "yearly"]
 type PsPeriodTypeSchema = Literal["monthly", "quarterly"]
 type TaxFilingMethodSchema = Literal["electronic", "paper"]
 type DocumentUploadSourceSchema = Literal["camera", "file_upload", "email", "e_invoice", "scan", "api", "system"]
-type InvoiceQrModeSchema = Literal["auto", "bank_app", "swish", "payment_link", "none"]
-# types/index.ts INVOICE_QR_MODES (ported early by platform.api.02), z.enum(INVOICE_QR_MODES) above.
-INVOICE_QR_MODES: tuple[str, ...] = get_args(InvoiceQrModeSchema.__value__)
+# z.enum(INVOICE_QR_MODES) (types/index.ts: api.common.shared_types).
+type InvoiceQrModeSchema = InvoiceQrMode
 type QuoteStatusSchema = Literal["open", "accepted", "declined"]

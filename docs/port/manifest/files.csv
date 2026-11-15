@@ -5920,7 +5920,7 @@ src/messages/en.json,messages,web,12527,web_shell,web_shell.web.04,todo,
 src/messages/sv.json,messages,web,12527,web_shell,web_shell.web.05,todo,
 src/proxy.ts,lib,api,189,auth,auth.api.03,todo,
 src/types/globals.d.ts,lib,api,1,platform,platform.api.06,dropped,TypeScript ambient `declare module '*.css'`; nothing to port in Python
-src/types/index.ts,lib,api,4790,platform,platform.api.07,todo,partial: CURRENCIES and INVOICE_QR_MODES in services/api/src/api/common/api_schemas/enums.py (ported early by platform.api.02); the rest goes with platform.api.07
+src/types/index.ts,lib,api,4790,platform,platform.api.07,done,"services/api/src/api/common/shared_types.py: all 258 exported types (string unions as Literal aliases, interfaces as TypedDicts, number as Decimal or int, DECISIONS 2026-11-15) and the six runtime values; CURRENCIES and INVOICE_QR_MODES moved here from api_schemas/enums.py, whose CurrencySchema/InvoiceQrModeSchema now alias them; AccountVatTreatment/AccountVatBox imported from api.vat; parity: tests/parity/platform/test_parity_shared_types.py (runtime values in order, every union's values and every object type's keys, optionality, nullability and kinds against the TS compiler)"
 src/types/skatteverket.ts,lib,api,149,platform,platform.api.08,todo,
 packages/accounted-cli/README.md,package,package,92,mcp,mcp.package.01,todo,
 packages/accounted-cli/__tests__/browser.test.ts,test,api,33,mcp,mcp.package.01,todo,

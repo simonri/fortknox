@@ -63,8 +63,6 @@ type ProcessingHistoryEventType = Literal[
 ]
 PROCESSING_EVENT_TYPES: tuple[ProcessingHistoryEventType, ...] = get_args(ProcessingHistoryEventType.__value__)
 
-type ProcessingHistoryActorType = Literal["user", "system", "llm", "cron", "api_key"]
-"""src/types/index.ts ProcessingHistoryActor.type; the actor is the jsonb `{type, id, label?}`."""
 
 # ── PII validator ─────────────────────────────────────────────────────────────────────────────────────────────
 # Personnummer / samordningsnummer (YYMMDD-NNNN or YYMMDDNNNN, 6+4 digits) and the 12-digit variant (YYYYMMDD-NNNN)

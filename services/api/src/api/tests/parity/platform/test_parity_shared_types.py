@@ -1,0 +1,105 @@
+"""src/types/index.ts against the TS compiler (fixtures from docs/port/tools/parity/record_platform_types.py): the
+file's runtime values in their TS order, and for every exported type the union's values, or the object type's keys
+with each key's optionality, nullability, kinds (string, number, boolean, array, object, any) and literal values."""
+
+import collections.abc
+import json
+import types
+import typing
+from decimal import Decimal
+from typing import Any, Literal, TypeAliasType, TypeVar, Union, get_args, get_origin
+
+import api.common.shared_types as shared_types
+import pytest
+
+
+def _flatten(tp: Any) -> list[Any]:
+  if isinstance(tp, TypeAliasType):
+    return _flatten(tp.__value__)
+  origin = get_origin(tp)
+  if isinstance(origin, TypeAliasType):
+    return _flatten(origin.__value__)
+  if origin in (Union, types.UnionType):
+    return [p for arg in get_args(tp) for p in _flatten(arg)]
+  return [tp]
+
+
+def _describe(tp: Any) -> dict[str, Any]:
+  kinds: set[str] = set()
+  literals: set[str] = set()
+  nullable = False
+  for part in _flatten(tp):
+    origin = get_origin(part)
+    if part is None or part is type(None):
+      nullable = True
+    elif origin is Literal:
+      literals.update(json.dumps(v) for v in get_args(part))
+    elif part is str:
+      kinds.add("string")
+    elif part in (int, Decimal, float):
+      kinds.add("number")
+    elif part is bool:
+      kinds.add("boolean")
+    elif part is Any or isinstance(part, TypeVar):
+      kinds.add("any")
+    elif origin in (list, tuple) or part in (list, tuple):
+      kinds.add("array")
+    elif origin in (dict, collections.abc.Callable) or typing.is_typeddict(origin or part):
+      kinds.add("object")
+    else:
+      kinds.add(f"other:{part!r}")
+  return {"kinds": sorted(kinds), "literals": sorted(literals), "nullable": nullable}
+
+
+def _shape(obj: Any) -> dict[str, Any]:
+  if isinstance(obj, TypeAliasType) and typing.is_typeddict(obj.__value__):
+    obj = obj.__value__
+  if typing.is_typeddict(obj):
+    hints = typing.get_type_hints(obj, vars(shared_types))
+    return {"props": {k: {"optional": k in obj.__optional_keys__, **_describe(hint)} for k, hint in hints.items()}}
+  return _describe(obj)
+
+
+def _expected_shapes(parity_fixture) -> dict[str, Any]:
+  return parity_fixture("platform/shared_types_shapes.expected.json.gz").cases[0].result
+
+
+def test_runtime_values_match_the_ts(parity_fixture) -> None:
+  expected = parity_fixture("platform/shared_types_values.expected.json.gz").cases[0].result
+  ported = {
+    "COMPANY_MIGRATION_RESET_COUNT_KEYS": list(shared_types.COMPANY_MIGRATION_RESET_COUNT_KEYS),
+    "CURRENCIES": list(shared_types.CURRENCIES),
+    "FOREIGN_CURRENCIES": list(shared_types.FOREIGN_CURRENCIES),
+    "INVOICE_QR_MODES": list(shared_types.INVOICE_QR_MODES),
+    "TRANSACTION_METHODS": list(shared_types.TRANSACTION_METHODS),
+    # Entries: the label map's key order is the rutor order the VAT pages print.
+    "VAT_RUTA_LABELS": [list(entry) for entry in shared_types.VAT_RUTA_LABELS.items()],
+  }
+  assert ported == expected
+
+
+def test_every_ts_type_is_exported(parity_fixture) -> None:
+  missing = sorted(name for name in _expected_shapes(parity_fixture) if not hasattr(shared_types, name))
+  assert missing == []
+
+
+def test_type_shapes_match_the_ts(parity_fixture) -> None:
+  expected = _expected_shapes(parity_fixture)
+  wrong = {name: (_shape(getattr(shared_types, name)), want) for name, want in expected.items() if _shape(getattr(shared_types, name)) != want}
+  assert wrong == {}
+
+
+@pytest.mark.parametrize("name", ["COMPANY_MIGRATION_RESET_COUNT_KEYS", "CURRENCIES", "INVOICE_QR_MODES", "TRANSACTION_METHODS"])
+def test_const_tuples_derive_from_their_union(name: str) -> None:
+  """The TS types are `(typeof X)[number]`: the tuple and its Literal are one spelling."""
+  alias = {
+    "COMPANY_MIGRATION_RESET_COUNT_KEYS": shared_types.CompanyMigrationResetCountKey,
+    "CURRENCIES": shared_types.Currency,
+    "INVOICE_QR_MODES": shared_types.InvoiceQrMode,
+    "TRANSACTION_METHODS": shared_types.TransactionMethod,
+  }[name]
+  assert getattr(shared_types, name) == get_args(alias.__value__)
+
+
+def test_foreign_currencies_are_every_currency_but_sek() -> None:
+  assert shared_types.FOREIGN_CURRENCIES == tuple(c for c in shared_types.CURRENCIES if c != "SEK")
