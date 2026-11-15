@@ -60,6 +60,15 @@ COLLECTIONS = {
   ("dimensions", "values"): ("dimension_values", "dimension_id"),
   ("teams", "members"): ("team_members", "team_id"),
   ("webhooks", "deliveries"): ("webhook_deliveries", "webhook_id"),
+  ("assets", "depreciation_schedules"): ("depreciation_schedules", "asset_id"),
+  ("employees", "benefits"): ("employee_benefits", "employee_id"),
+  ("salary_runs", "employees"): ("salary_run_employees", "salary_run_id"),
+  ("salary_run_employees", "line_items"): ("salary_line_items", "salary_run_employee_id"),
+}
+
+# (table, FK column) -> many-to-one attribute, where the derived name reads badly (event_type -> event_type_type).
+RELATION_NAMES = {
+  ("processing_history", "event_type"): "event_type_definition",
 }
 
 # FKs that close a cycle between tables (journal_entries -> fiscal_periods -> journal_entries). They get use_alter,
@@ -112,7 +121,7 @@ class Table:
 
 
 def singular(word: str) -> str:
-  for suffix, repl in (("ies", "y"), ("sses", "ss"), ("ses", "s"), ("xes", "x"), ("ches", "ch"), ("shes", "sh")):
+  for suffix, repl in (("ies", "y"), ("eases", "ease"), ("sses", "ss"), ("ses", "s"), ("xes", "x"), ("ches", "ch"), ("shes", "sh")):
     if word.endswith(suffix):
       return word[: -len(suffix)] + repl
   if word.endswith("s") and not word.endswith("ss"):
@@ -606,7 +615,9 @@ def relations_of(table: Table, fk_targets: set[str]) -> list[Relation]:
     if fk.ref_table not in fk_targets:
       continue
     first = fk.columns[0]
-    if first.endswith("_id"):
+    if len(fk.columns) == 1 and (table.name, first) in RELATION_NAMES:
+      base = RELATION_NAMES[(table.name, first)]
+    elif first.endswith("_id"):
       base = first[:-3]
     elif fk.ref_table == "users":
       base = f"{first}_user"
@@ -651,6 +662,10 @@ MODULE_DOCS = {
   "events": "Outgoing webhooks and their deliveries (events).",
   "reconciliation": "Account reconciliations (reconciliation).",
   "onboarding": "Sandbox seeding (onboarding).",
+  "platform": "Shared platform tables: activity and audit logs, operations, idempotency, currencies and exchange rates, brands, AI usage and metering (platform).",
+  "salary": "Employees, salary runs, payslips, absence, vacation and AGI declarations (salary).",
+  "assets": "Fixed assets and their depreciation schedules (assets).",
+  "billing": "Company subscriptions and web push subscriptions (billing).",
 }
 
 
