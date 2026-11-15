@@ -223,7 +223,8 @@ class TestOpenAiCompatibleService:
     result = await svc.generate_structured(
       GenerateStructuredRequest(tier="heavy", prompt="Decide", max_tokens=100, schema=StructuredSchema(name="verdict", json_schema={"type": "object"}))
     )
-    assert backend.bodies[0]["response_format"] == {"type": "json_schema", "json_schema": {"name": "verdict", "schema": {"type": "object"}, "strict": True}}
+    # Output.object({ schema }) has no name: @ai-sdk/openai-compatible 2.0.69 sends `responseFormat.name ?? "response"`.
+    assert backend.bodies[0]["response_format"] == {"type": "json_schema", "json_schema": {"name": "response", "schema": {"type": "object"}, "strict": True}}
     assert result.value == {"paired": True}
 
 
@@ -296,7 +297,7 @@ class TestSdkToolLoop:
     assert backend.bodies[1]["messages"][-1] == {"role": "tool", "tool_call_id": "c1", "content": "Rapporten kunde inte hämtas"}
 
   @pytest.mark.asyncio
-  async def test_an_unknown_tool_or_bad_arguments_is_an_invalid_call_fed_back_first(self, backend: FakeBackend) -> None:
+  async def test_an_unknown_tool_or_bad_arguments_is_an_invalid_call_fed_back_in_call_order(self, backend: FakeBackend) -> None:
     ran: list[Any] = []
 
     async def execute(args: dict[str, Any]) -> Any:
@@ -313,10 +314,11 @@ class TestSdkToolLoop:
     messages = backend.bodies[1]["messages"]
     assert messages[-4]["content"] == "Jag kollar."
     assert [c["function"]["arguments"] for c in messages[-4]["tool_calls"]] == ['{"a":1}', '{"q":1}', "{}"]
-    assert [m["tool_call_id"] for m in messages[-3:]] == ["c1", "c2", "c0"]
-    assert messages[-3]["content"] == "Model tried to call unavailable tool 'missing'. Available tools: report."
-    assert messages[-2]["content"].startswith("Invalid input for tool report: JSON parsing failed: Text: {nope.\nError message: ")
-    assert messages[-1]["content"] == '{"ok":true}'
+    # toResponseMessages sorts tool results into the assistant turn's tool-call order (sortToolResultContentByToolCallOrder).
+    assert [m["tool_call_id"] for m in messages[-3:]] == ["c0", "c1", "c2"]
+    assert messages[-3]["content"] == '{"ok":true}'
+    assert messages[-2]["content"] == "Model tried to call unavailable tool 'missing'. Available tools: report."
+    assert messages[-1]["content"].startswith("Invalid input for tool report: JSON parsing failed: Text: {nope.\nError message: ")
 
   @pytest.mark.asyncio
   async def test_feeds_a_large_result_back_whole(self, backend: FakeBackend) -> None:
@@ -368,3 +370,16 @@ class TestSdkToolLoop:
     backend.queue(no_usage)
     usage = (await service(backend).generate_text(GenerateTextRequest(tier="assistant", prompt="Hej", max_tokens=5))).usage
     assert (usage.input_tokens, usage.output_tokens, usage.cache_creation_input_tokens, usage.cache_read_input_tokens) == (None, None, None, None)
+
+  @pytest.mark.asyncio
+  async def test_strict_json_extraction_names_the_schema_response(self, backend: FakeBackend, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Output.object({ schema }) has no name: @ai-sdk/openai-compatible 2.0.69 sends `responseFormat.name ?? "response"`.
+    monkeypatch.setattr(settings, "AI_STRICT_JSON", "true")
+    monkeypatch.setattr(settings, "AI_VISION", "false")
+    backend.queue(text_completion('{"total": 100}'))
+    request = ExtractFromDocumentRequest(
+      document=TextDocument(text="Total 100"), system=SYSTEM, instruction=INSTRUCTION, max_tokens=100, json_schema={"type": "object"}
+    )
+    result = await service(backend).extract_from_document(request)
+    assert result.ok is True
+    assert backend.bodies[0]["response_format"] == {"type": "json_schema", "json_schema": {"name": "response", "schema": {"type": "object"}, "strict": True}}

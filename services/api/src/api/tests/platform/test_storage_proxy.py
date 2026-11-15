@@ -225,6 +225,8 @@ class TestStorageProxy:
     self, client: httpx.AsyncClient, session: AsyncSession, storage: Storage, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     storage.response = upstream(b"%PDF-1.4 bytes")
+    warned: list[str] = []
+    monkeypatch.setattr(endpoints.log, "warn", lambda message, *args: warned.append(message))
 
     async def errored(session: AsyncSession, key: str) -> Any:
       await session.execute(text("SELECT * FROM no_such_table"))
@@ -234,6 +236,7 @@ class TestStorageProxy:
     assert response.status_code == 200
     assert response.headers["content-type"] == "application/octet-stream"
     assert response.headers["content-security-policy"] == OPAQUE_CSP
+    assert warned == ["storage proxy document lookup failed"]
 
     async def thrown(session: AsyncSession, key: str) -> Any:
       raise ConnectionError("network")
@@ -243,6 +246,22 @@ class TestStorageProxy:
     assert response.status_code == 200
     assert response.headers["content-type"] == "application/octet-stream"
     assert response.headers["content-security-policy"] == OPAQUE_CSP
+    assert warned == ["storage proxy document lookup failed", "storage proxy document lookup threw"]
+
+    # inlineSafeMimeType ran inside the TS try: a throw there also falls back to the opaque default.
+    async def found(session: AsyncSession, key: str) -> Any:
+      return endpoints.DocumentRow(mime_type="application/pdf", file_name="kvitto.pdf")
+
+    def broken(mime_type: str | None) -> str | None:
+      raise ValueError("bad mime")
+
+    monkeypatch.setattr(endpoints, "find_document_by_storage_path", found)
+    monkeypatch.setattr(endpoints, "inline_safe_mime_type", broken)
+    response = await client.get("/storage/sign/documents/co-1/user-1/kvitto.pdf?token=t")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/octet-stream"
+    assert response.headers["content-security-policy"] == OPAQUE_CSP
+    assert warned[-1] == "storage proxy document lookup threw"
 
   @pytest.mark.asyncio
   async def test_does_not_consult_the_database_when_storage_rejects_the_token(self, client: httpx.AsyncClient, storage: Storage, lookups: list[str]) -> None:

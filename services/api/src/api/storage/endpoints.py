@@ -36,6 +36,7 @@ from api.logging import Logger
 from api.postgres import DBSession
 from api.storage.repository import DocumentRow, find_document_by_storage_path
 from fastapi import APIRouter, Request
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.background import BackgroundTask
 from starlette.responses import Response, StreamingResponse
 
@@ -97,14 +98,19 @@ async def _lookup_served_document(session: DBSession, object_path: str) -> tuple
   if not key:
     return None, None
   try:
-    async with session.begin_nested():
-      row: DocumentRow | None = await find_document_by_storage_path(session, key)
+    try:
+      async with session.begin_nested():
+        row: DocumentRow | None = await find_document_by_storage_path(session, key)
+    except SQLAlchemyError as e:
+      # The query itself errored (the TS's `{ error }` from Supabase).
+      log.warn("storage proxy document lookup failed", {"message": str(e)})
+      return None, None
+    if row is None:
+      return None, None
+    return inline_safe_mime_type(row.mime_type), row.file_name
   except Exception as e:
-    log.warn("storage proxy document lookup failed", {"message": str(e)})
+    log.warn("storage proxy document lookup threw", {"message": str(e)})
     return None, None
-  if row is None:
-    return None, None
-  return inline_safe_mime_type(row.mime_type), row.file_name
 
 
 def _file_name_from_object_path(object_path: str) -> str:

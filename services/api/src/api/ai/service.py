@@ -371,6 +371,7 @@ class ChatCompletionsService:
       a budget spent on tool calls returns the last step's (possibly empty) text;
     - the result's text and usage are the final step's (the SDK's `result.text` / `result.usage`);
     - an unknown tool or unparseable arguments is an invalid tool call: not executed, its error message fed back;
+    - one tool message per call, in the assistant turn's tool-call order (invalid and executed calls interleaved);
     - a tool that throws feeds back its error message as plain text (getErrorMessage), a result its JSON;
     - the assistant turn is rebuilt the way the provider converts it back (arguments re-serialized from the parsed
       input, content null beside tool calls when empty, reasoning carried as reasoning_content);
@@ -402,10 +403,13 @@ class ChatCompletionsService:
       ]
       messages.append(assistant)
 
-      # Invalid calls' errors first, then the executed calls' outputs in call order (the SDK's clientToolOutputs).
-      outputs: list[tuple[str, str]] = [(c.call_id, c.error) for c in calls if c.error is not None]
+      # One tool message per call, in the assistant turn's call order: the SDK collects invalid calls' errors before
+      # the executed calls' outputs, but toResponseMessages sorts the tool results back into tool-call order
+      # (sortToolResultContentByToolCallOrder).
+      outputs: list[tuple[str, str]] = []
       for c in calls:
         if c.error is not None:
+          outputs.append((c.call_id, c.error))
           continue
         try:
           out = await by_name[c.name].execute(c.input if c.input is not None else {})
@@ -444,7 +448,8 @@ class ChatCompletionsService:
           "model": model,
           "max_tokens": req.max_tokens,
           "messages": [*self._system(req.system), {"role": "user", "content": req.prompt}],
-          "response_format": {"type": "json_schema", "json_schema": {"name": req.schema.name, "schema": req.schema.json_schema, "strict": True}},
+          # Output.object({ schema }) carries no name; @ai-sdk/openai-compatible sends `responseFormat.name ?? "response"`.
+          "response_format": {"type": "json_schema", "json_schema": {"name": "response", "schema": req.schema.json_schema, "strict": True}},
         }
       )
       return GenerateStructuredResult(value=json_parse(text_of(response)), model=model, usage=self._usage_of(response))
@@ -493,7 +498,8 @@ class ChatCompletionsService:
     payload: dict[str, Any] = {"model": model, "max_tokens": req.max_tokens, "messages": messages}
     strict = not self._claude and self._cfg.strict_json and req.json_schema is not None
     if strict:
-      payload["response_format"] = {"type": "json_schema", "json_schema": {"name": "extraction", "schema": req.json_schema, "strict": True}}
+      # Output.object({ schema }) carries no name; @ai-sdk/openai-compatible sends `responseFormat.name ?? "response"`.
+      payload["response_format"] = {"type": "json_schema", "json_schema": {"name": "response", "schema": req.json_schema, "strict": True}}
 
     response = await self._complete(payload)
     text = text_of(response)
