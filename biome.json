@@ -23,6 +23,7 @@
       "!**/.next",
       "!packages/email/.react-email",
       "!**/*.gen.ts",
+      "!docs/port/workflows",
       "!**/.venv",
       "!**/htmlcov",
       "!apps/ios/**/*.xcassets",
