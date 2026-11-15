@@ -1,0 +1,358 @@
+"""Whether `new URL(input)` parses, and with which scheme: the failure paths of the WHATWG URL Standard's basic URL
+parser (no base URL), as Node's URL implements them.
+
+Only what decides success is ported: scheme, authority, host and port. Path, query and fragment never make the
+parser fail, so they are skipped. Hosts go through the Standard's host parser: IPv6 literals, opaque hosts of
+non-special schemes, percent-decoding, UTS #46 domain-to-ASCII (`CheckHyphens=false`, `CheckBidi=true`,
+`CheckJoiners=true`, `UseSTD3ASCIIRules=false`, `Transitional_Processing=false`, `VerifyDnsLength=false`; the
+mapping table, ContextJ and Bidi rules come from the `idna` package), the forbidden domain code points and the IPv4
+parser for hosts that end in a number. Pinned against Node by tests/parity/platform/whatwg_url.
+"""
+
+import unicodedata
+
+import idna.core as _idna
+
+_SPECIAL = {"ftp", "file", "http", "https", "ws", "wss"}
+_FORBIDDEN_HOST = set("\x00\t\n\r #/:<>?@[\\]^|")
+_FORBIDDEN_DOMAIN = _FORBIDDEN_HOST | {chr(c) for c in range(0x20)} | {"%", "\x7f"}
+_HEX = set("0123456789abcdefABCDEF")
+_DIGITS = set("0123456789")
+_ALPHA = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")
+_SCHEME_CHARS = _ALPHA | _DIGITS | set("+-.")
+
+
+class _Failure(Exception):
+  pass
+
+
+def url_protocol(value: str) -> str | None:
+  """`new URL(value).protocol` ("https:"), or None where `new URL(value)` throws."""
+  try:
+    return _parse(value) + ":"
+  except _Failure:
+    return None
+
+
+def url_parses(value: str) -> bool:
+  return url_protocol(value) is not None
+
+
+def _parse(raw: str) -> str:
+  s = raw.strip("".join(chr(c) for c in range(0x21)))
+  s = s.replace("\t", "").replace("\n", "").replace("\r", "")
+  if not s or s[0] not in _ALPHA:
+    raise _Failure
+  i = 0
+  while i < len(s) and s[i] in _SCHEME_CHARS:
+    i += 1
+  if i == len(s) or s[i] != ":":
+    raise _Failure
+  scheme = s[:i].lower()
+  rest = s[i + 1 :]
+  special = scheme in _SPECIAL
+  if scheme == "file":
+    _file(rest)
+  elif special:
+    j = 0
+    while j < len(rest) and rest[j] in "/\\":
+      j += 1
+    _authority(rest[j:], special=True)
+  elif rest.startswith("//"):
+    _authority(rest[2:], special=False)
+  return scheme
+
+
+def _authority(rest: str, *, special: bool) -> None:
+  stops = "/?#\\" if special else "/?#"
+  end = next((k for k, ch in enumerate(rest) if ch in stops), len(rest))
+  authority = rest[:end]
+  at = authority.rfind("@")
+  host_port = authority if at < 0 else authority[at + 1 :]
+  if at >= 0 and host_port == "":
+    raise _Failure
+  # Host state: a ':' outside brackets starts the port.
+  in_brackets = False
+  colon = -1
+  for k, ch in enumerate(host_port):
+    if ch == "[":
+      in_brackets = True
+    elif ch == "]":
+      in_brackets = False
+    elif ch == ":" and not in_brackets:
+      colon = k
+      break
+  host = host_port if colon < 0 else host_port[:colon]
+  if host == "":
+    if special or colon >= 0:
+      raise _Failure
+    return
+  _host(host, opaque=not special)
+  if colon >= 0:
+    port = host_port[colon + 1 :]
+    if any(ch not in _DIGITS for ch in port):
+      raise _Failure
+    if port and int(port) > 65535:
+      raise _Failure
+
+
+def _file(rest: str) -> None:
+  if not rest or rest[0] not in "/\\":
+    return
+  if len(rest) < 2 or rest[1] not in "/\\":
+    return
+  body = rest[2:]
+  end = next((k for k, ch in enumerate(body) if ch in "/\\?#"), len(body))
+  host = body[:end]
+  if host == "" or (len(host) == 2 and host[0] in _ALPHA and host[1] in ":|"):
+    return
+  _host(host, opaque=False)
+
+
+def _host(value: str, *, opaque: bool) -> None:
+  if value.startswith("["):
+    if not value.endswith("]"):
+      raise _Failure
+    _ipv6(value[1:-1])
+    return
+  if opaque:
+    if any(ch in _FORBIDDEN_HOST for ch in value):
+      raise _Failure
+    return
+  domain = _percent_decode(value.encode("utf-8", "surrogatepass")).decode("utf-8", "replace")
+  ascii_domain = _domain_to_ascii(domain)
+  if any(ch in _FORBIDDEN_DOMAIN for ch in ascii_domain):
+    raise _Failure
+  if _ends_in_number(ascii_domain):
+    _ipv4(ascii_domain)
+
+
+def _percent_decode(data: bytes) -> bytes:
+  out = bytearray()
+  i = 0
+  while i < len(data):
+    b = data[i]
+    if b == 0x25 and i + 2 < len(data) and chr(data[i + 1]) in _HEX and chr(data[i + 2]) in _HEX:
+      out.append(int(data[i + 1 : i + 3], 16))
+      i += 3
+      continue
+    out.append(b)
+    i += 1
+  return bytes(out)
+
+
+# ── UTS #46 ToASCII ──────────────────────────────────────────────────────────────────────────────────────────
+
+
+def _domain_to_ascii(domain: str) -> str:
+  # Node (Ada) lowercases an all-ASCII domain and stops there, xn-- labels included ("xn--$" passes); only a
+  # domain with a non-ASCII code point goes through UTS #46.
+  if domain.isascii():
+    result = domain.lower()
+  else:
+    result = _uts46_to_ascii(domain)
+  if result == "":
+    raise _Failure
+  return result
+
+
+def _uts46_to_ascii(domain: str) -> str:
+  try:
+    mapped = _idna.uts46_remap(domain, std3_rules=False)
+  except _idna.IDNAError as e:
+    raise _Failure from e
+  labels = mapped.split(".")
+  decoded: list[str] = []
+  for label in labels:
+    if label[:4].lower() == "xn--":
+      if not label.isascii():
+        raise _Failure
+      try:
+        uni = label[4:].encode("ascii").decode("punycode")
+      except (UnicodeError, ValueError) as e:
+        raise _Failure from e
+      if uni == "" or uni.isascii():
+        raise _Failure
+      _check_label(uni, from_punycode=True)
+      decoded.append(uni)
+    else:
+      _check_label(label, from_punycode=False)
+      decoded.append(label)
+  # The Bidi rule is applied to each label that has a right-to-left character (Node does not hold the other
+  # labels of a Bidi domain name to RFC 5893's LTR rules).
+  for label in decoded:
+    if not _bidi_ok(label):
+      raise _Failure
+  out: list[str] = []
+  for original, label in zip(labels, decoded, strict=True):
+    if label.isascii():
+      out.append(original if original[:4].lower() == "xn--" else label)
+      continue
+    try:
+      out.append("xn--" + label.encode("punycode").decode("ascii"))
+    except UnicodeError as e:
+      raise _Failure from e
+  return ".".join(out)
+
+
+def _status(cp: int) -> str:
+  import bisect
+
+  from idna.uts46data import uts46_starts, uts46_statuses
+
+  i = cp if cp < 256 else bisect.bisect_right(uts46_starts, cp) - 1
+  return uts46_statuses[i]
+
+
+def _check_label(label: str, *, from_punycode: bool) -> None:
+  if not label:
+    return
+  if unicodedata.normalize("NFC", label) != label:
+    raise _Failure
+  if label[:4].lower() == "xn--":
+    raise _Failure
+  if unicodedata.category(label[0]).startswith("M"):
+    raise _Failure
+  for pos, ch in enumerate(label):
+    cp = ord(ch)
+    if from_punycode and _status(cp) not in (_idna._STATUS_VALID, _idna._STATUS_DEVIATION):
+      raise _Failure
+    if cp in (0x200C, 0x200D):
+      try:
+        ok = _idna.valid_contextj(label, pos)
+      except ValueError:
+        ok = False
+      if not ok:
+        raise _Failure
+
+
+def _bidi_ok(label: str) -> bool:
+  try:
+    return bool(_idna.check_bidi(label))
+  except _idna.IDNAError:
+    return False
+
+
+# ── IPv4 / IPv6 ──────────────────────────────────────────────────────────────────────────────────────────────
+
+
+def _ends_in_number(value: str) -> bool:
+  parts = value.split(".")
+  if parts[-1] == "":
+    if len(parts) == 1:
+      return False
+    parts.pop()
+  last = parts[-1]
+  if last and all(ch in _DIGITS for ch in last):
+    return True
+  return _ipv4_number(last) is not None
+
+
+def _ipv4_number(part: str) -> int | None:
+  if part == "":
+    return None
+  radix = 10
+  if part[:2] in ("0x", "0X"):
+    part, radix = part[2:], 16
+  elif len(part) > 1 and part[0] == "0":
+    part, radix = part[1:], 8
+  if part == "":
+    return 0
+  allowed = {10: _DIGITS, 8: set("01234567"), 16: _HEX}[radix]
+  if any(ch not in allowed for ch in part):
+    return None
+  return int(part, radix)
+
+
+def _ipv4(value: str) -> None:
+  parts = value.split(".")
+  if parts[-1] == "" and len(parts) > 1:
+    parts.pop()
+  if len(parts) > 4:
+    raise _Failure
+  numbers: list[int] = []
+  for part in parts:
+    n = _ipv4_number(part)
+    if n is None:
+      raise _Failure
+    numbers.append(n)
+  if any(n > 255 for n in numbers[:-1]):
+    raise _Failure
+  if numbers[-1] >= 256 ** (5 - len(numbers)):
+    raise _Failure
+
+
+def _ipv6(s: str) -> None:
+  address = [0] * 8
+  piece = 0
+  compress: int | None = None
+  p = 0
+
+  def c(k: int = 0) -> str:
+    return s[p + k] if p + k < len(s) else ""
+
+  if c() == ":":
+    if c(1) != ":":
+      raise _Failure
+    p += 2
+    piece += 1
+    compress = piece
+  while c() != "":
+    if piece == 8:
+      raise _Failure
+    if c() == ":":
+      if compress is not None:
+        raise _Failure
+      p += 1
+      piece += 1
+      compress = piece
+      continue
+    value = length = 0
+    while length < 4 and c() != "" and c() in _HEX:
+      value = value * 16 + int(c(), 16)
+      p += 1
+      length += 1
+    if c() == ".":
+      if length == 0:
+        raise _Failure
+      p -= length
+      if piece > 6:
+        raise _Failure
+      seen = 0
+      while c() != "":
+        v4: int | None = None
+        if seen > 0:
+          if c() == "." and seen < 4:
+            p += 1
+          else:
+            raise _Failure
+        if c() == "" or c() not in _DIGITS:
+          raise _Failure
+        while c() != "" and c() in _DIGITS:
+          n = int(c())
+          if v4 is None:
+            v4 = n
+          elif v4 == 0:
+            raise _Failure
+          else:
+            v4 = v4 * 10 + n
+          if v4 > 255:
+            raise _Failure
+          p += 1
+        address[piece] = address[piece] * 0x100 + (v4 or 0)
+        seen += 1
+        if seen in (2, 4):
+          piece += 1
+      if seen != 4:
+        raise _Failure
+      break
+    if c() == ":":
+      p += 1
+      if c() == "":
+        raise _Failure
+    elif c() != "":
+      raise _Failure
+    address[piece] = value
+    piece += 1
+  if compress is None and piece != 8:
+    raise _Failure

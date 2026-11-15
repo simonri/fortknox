@@ -4,7 +4,7 @@ bank and skattekonto file import, migration reset, notices, brand signup, sales 
 import re
 from typing import Annotated, Any, Literal
 
-from pydantic import AfterValidator, Field, model_validator
+from pydantic import AfterValidator, Field
 
 from api.common.api_schemas._shared import (
   SINGLE_SIDED_LINE_MESSAGE,
@@ -17,7 +17,26 @@ from api.common.api_schemas._shared import (
   one_of,
 )
 from api.common.api_schemas.enums import CurrencySchema
-from api.common.zod import OMIT, RefineCtx, ZBool, ZCoerceInt, ZInt, ZNumber, ZodModel, ZString, gt, gte, lte, max_len, min_len, refine, regex, trim
+from api.common.zod import (
+  OMIT,
+  RefineCtx,
+  ZBool,
+  ZCoerceInt,
+  ZInt,
+  ZNumber,
+  ZodModel,
+  ZString,
+  gt,
+  gte,
+  js_trim,
+  lte,
+  max_len,
+  min_len,
+  refine,
+  regex,
+  trim,
+  zod_refine,
+)
 from api.common.zod import email as email_format
 from api.dimensions.service import DimensionsBagSchema
 
@@ -64,7 +83,7 @@ class _ExpenseClaimLine(ZodModel):
   line_description: Annotated[ZString, trim(), max_len(300)] | None = None
   dimensions: DimensionsBagSchema = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _single_side(self) -> "_ExpenseClaimLine":
     ctx = RefineCtx()
     if not is_single_sided_line(self):
@@ -95,12 +114,12 @@ class CreateExpenseClaimSchema(ZodModel):
   # Advanced booking: full verifikat lines in claim currency (balance is checked in the service).
   lines: Annotated[list[_ExpenseClaimLine], min_len(2), max_len(20)] = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "CreateExpenseClaimSchema":
     ctx = RefineCtx()
     if self.lines is None and self.vat_amount >= self.amount:
       ctx.add("Momsen måste vara mindre än totalbeloppet.", ["vat_amount"])
-    if not self.employee_id and not (self.claimant_name or "").strip():
+    if not self.employee_id and not js_trim(self.claimant_name or ""):
       ctx.add("Ange vem utlägget avser: välj anställd eller skriv ett namn.", ["claimant_name"])
     ctx.done()
     return self
@@ -136,12 +155,12 @@ class CreateMileageTripSchema(ZodModel):
   employee_id: Uuid | None = None
   notes: Annotated[ZString, trim(), max_len(1000)] | None = None
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "CreateMileageTripSchema":
     ctx = RefineCtx()
     if self.odometer_start is not None and self.odometer_end is not None and not self.odometer_end > self.odometer_start:
       ctx.add("Mätarställning vid ankomst måste vara högre än vid start")
-    if not (self.vehicle_type == "own_car" or (self.vehicle_registration or "").strip()):
+    if not (self.vehicle_type == "own_car" or js_trim(self.vehicle_registration or "")):
       ctx.add("Ange registreringsnummer för förmånsbilen")
     ctx.done()
     return self
@@ -162,7 +181,7 @@ class UpdateMileageTripSchema(ZodModel):
   employee_id: Uuid | None = None
   notes: Annotated[ZString, trim(), max_len(1000)] | None = None
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "UpdateMileageTripSchema":
     ctx = RefineCtx()
     if not self.model_fields_set:
@@ -178,7 +197,7 @@ class _MileagePeriod(ZodModel):
   from_: SaneIsoDate = Field(alias="from")
   to: SaneIsoDate
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> Any:
     ctx = RefineCtx()
     if not self.from_ <= self.to:
@@ -196,10 +215,17 @@ class BookMileagePeriodSchema(_MileagePeriod):
   employee_id: Uuid = OMIT
 
 
-class MileageSalaryPushSchema(_MileagePeriod):
+class _MileageSalaryPushTarget(ZodModel):
   run_id: Uuid
   employee_id: Uuid
+
+
+class _MileageSalaryPushTail(ZodModel):
   include_unassigned: ZBool = True
+
+
+class MileageSalaryPushSchema(_MileageSalaryPushTail, _MileagePeriod, _MileageSalaryPushTarget):
+  pass
 
 
 class MileageDistanceQuerySchema(ZodModel):
@@ -343,12 +369,12 @@ class SalesOrderItemSchema(ZodModel):
   revenue_account: InvoicePostingAccount | None = None
   dimensions: DimensionsBagSchema = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "SalesOrderItemSchema":
     if self.line_type == "text":
       return self
     ctx = RefineCtx()
-    if not self.description.strip():
+    if not js_trim(self.description):
       ctx.add("Beskrivning krävs", ["description"])
     ctx.done()
     return self
@@ -488,7 +514,7 @@ class PartyAliasActionSchema(ZodModel):
   action: Literal["rename", "not_same"]
   name: Annotated[ZString, trim(), min_len(1), max_len(200)] = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "PartyAliasActionSchema":
     ctx = RefineCtx()
     if self.action == "rename" and not self.name:

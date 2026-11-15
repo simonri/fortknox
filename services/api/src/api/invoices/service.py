@@ -5,7 +5,7 @@ The constants are stubs too: their values are copied verbatim from the TS so tha
 """
 
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
 from api.common.port_stub import PortStub
 
@@ -16,14 +16,15 @@ MAX_INVOICE_EMAIL_COPY_RECIPIENTS = 20 - 1
 INVOICE_POSTING_ACCOUNT_REGEX = r"^[123]\d{3}$"
 
 # src/lib/invoices/invoice-vat-override.ts:INVOICE_VAT_TREATMENT_OVERRIDES (stub: value copied verbatim)
-INVOICE_VAT_TREATMENT_OVERRIDES = ("standard", "export", "reverse_charge")
 type InvoiceVatTreatmentOverride = Literal["standard", "export", "reverse_charge"]
+INVOICE_VAT_TREATMENT_OVERRIDES: tuple[InvoiceVatTreatmentOverride, ...] = get_args(InvoiceVatTreatmentOverride.__value__)
 
 # src/lib/invoices/rot-rut-rules.ts (stubs: values copied verbatim)
-DEDUCTION_TYPES = ("rot", "rut", "gron_teknik")
 type DeductionType = Literal["rot", "rut", "gron_teknik"]
-HUS_DEDUCTION_TYPES = ("rot", "rut")
+DEDUCTION_TYPES: tuple[DeductionType, ...] = get_args(DeductionType.__value__)
+
 type HusDeductionType = Literal["rot", "rut"]
+HUS_DEDUCTION_TYPES: tuple[HusDeductionType, ...] = get_args(HusDeductionType.__value__)
 ARTICLE_HOUSEWORK_TYPE_VALUES: tuple[str, ...] = (
   "ROT",
   "RUT",

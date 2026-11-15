@@ -2,7 +2,7 @@
 
 from typing import Annotated, Any, Literal
 
-from pydantic import ConfigDict, Field, model_validator
+from pydantic import ConfigDict, Field
 
 from api.common.api_schemas._shared import (
   SINGLE_SIDED_LINE_MESSAGE,
@@ -17,7 +17,25 @@ from api.common.api_schemas._shared import (
 )
 from api.common.api_schemas.enums import CurrencySchema, TransactionCategorySchema, VatTreatmentSchema
 from api.common.api_schemas.journal import CreateJournalEntryLineSchema
-from api.common.zod import OMIT, RefineCtx, ZBool, ZCoerceInt, ZNumber, ZodModel, ZString, gt, gte, lte, max_len, min_len, refine, regex, transform, trim
+from api.common.zod import (
+  OMIT,
+  RefineCtx,
+  ZBool,
+  ZCoerceInt,
+  ZNumber,
+  ZodModel,
+  ZString,
+  gt,
+  gte,
+  lte,
+  max_len,
+  min_len,
+  refine,
+  regex,
+  transform,
+  trim,
+  zod_refine,
+)
 from api.dimensions.service import DimensionsBagSchema
 
 _VOUCHER_SERIES = regex(r"^[A-Z]$", "Verifikationsserie måste vara en bokstav A-Z")
@@ -57,7 +75,7 @@ class CategorizeTransactionSchema(ZodModel):
   expected_duplicate_transaction_id: Uuid = OMIT
   expected_duplicate_journal_entry_id: Uuid = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "CategorizeTransactionSchema":
     ctx = RefineCtx()
     if self.force and not self.expected_duplicate_transaction_id and not self.expected_duplicate_journal_entry_id:
@@ -76,7 +94,7 @@ class BookTransactionSchema(ZodModel):
   expected_duplicate_transaction_id: Uuid = OMIT
   expected_duplicate_journal_entry_id: Uuid = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "BookTransactionSchema":
     ctx = RefineCtx()
     if self.force and not self.expected_duplicate_transaction_id and not self.expected_duplicate_journal_entry_id:
@@ -210,7 +228,7 @@ class _PaymentLine(ZodModel):
 
 
 class _SingleSidedPaymentLine(_PaymentLine):
-  @model_validator(mode="after")
+  @zod_refine
   def _single_side(self) -> "_SingleSidedPaymentLine":
     ctx = RefineCtx()
     if not is_single_sided_line(self):
@@ -228,7 +246,7 @@ class MatchInvoiceSchema(ZodModel):
   # Caller-supplied SEK rate when Riksbanken has none for the date.
   manual_exchange_rate: ExchangeRate = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "MatchInvoiceSchema":
     ctx = RefineCtx()
     if self.force and not self.expected_journal_entry_id:
@@ -259,7 +277,7 @@ class _ManualLine(ZodModel):
   line_description: Annotated[ZString, max_len(200)] = OMIT
   dimensions: DimensionsBagSchema = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _single_side(self) -> "_ManualLine":
     ctx = RefineCtx()
     if not is_single_sided_line(self):
@@ -280,7 +298,7 @@ class BulkBookSchema(ZodModel):
   default_dimensions: DimensionsBagSchema = OMIT
   force: ZBool = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "BulkBookSchema":
     ctx = RefineCtx()
     has_existing = bool(self.existing_journal_entry_id)
@@ -329,7 +347,7 @@ class MatchBatchSchema(ZodModel):
   force: ZBool = OMIT
   expected_journal_entry_ids: Annotated[list[Uuid], max_len(10)] = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "MatchBatchSchema":
     ctx = RefineCtx()
     if self.force and not self.expected_journal_entry_ids:
@@ -351,7 +369,7 @@ class MatchRotRutPayoutSchema(ZodModel):
   request_id: Uuid = OMIT
   request_ids: Annotated[list[Uuid], min_len(1), max_len(10)] = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "MatchRotRutPayoutSchema":
     ctx = RefineCtx()
     if (1 if self.request_id else 0) + (1 if self.request_ids is not None else 0) != 1:

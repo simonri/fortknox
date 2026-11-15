@@ -1,6 +1,5 @@
 """Invoice, rot/rut, article, self-billing and recurring schedule schemas of lib/api/schemas.ts."""
 
-import re
 from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, Field, model_validator
@@ -19,7 +18,8 @@ from api.common.api_schemas._shared import (
   literal_or,
   validate_accrual_period,
 )
-from api.common.api_schemas.enums import CurrencySchema, InvoiceDocumentTypeSchema, InvoiceQrModeSchema, QuoteStatusSchema
+from api.common.api_schemas.enums import INVOICE_QR_MODES, CurrencySchema, InvoiceDocumentTypeSchema, InvoiceQrModeSchema, QuoteStatusSchema
+from api.common.whatwg_url import url_protocol
 from api.common.zod import (
   OMIT,
   UNDEFINED,
@@ -31,13 +31,18 @@ from api.common.zod import (
   ZString,
   gt,
   gte,
+  js_trim,
   lte,
   max_len,
   min_len,
+  refine,
   regex,
+  run_checks,
   transform,
+  union_branch,
   uuid,
   zod_issue,
+  zod_refine,
 )
 from api.dimensions.service import DimensionsBagSchema
 from api.invoices.service import (
@@ -45,6 +50,9 @@ from api.invoices.service import (
   DEDUCTION_LINE_ERRORS,
   MAX_INVOICE_EMAIL_COPY_RECIPIENTS,
   PERIOD_PLACEHOLDER_REQUIRES_START_MESSAGE,
+  DeductionType,
+  HusDeductionType,
+  InvoiceVatTreatmentOverride,
   compute_line_net,
   deduction_line_issues,
   mentions_period_placeholder,
@@ -52,9 +60,10 @@ from api.invoices.service import (
 )
 from api.vat.service import is_assigned_country_code, normalize_country_code
 
-type DeductionTypeSchema = Literal["rot", "rut", "gron_teknik"]
-type HusDeductionTypeSchema = Literal["rot", "rut"]
-type InvoiceVatTreatmentOverrideSchema = Literal["standard", "export", "reverse_charge"]
+# z.enum(DEDUCTION_TYPES), z.enum(HUS_DEDUCTION_TYPES), z.enum(INVOICE_VAT_TREATMENT_OVERRIDES): the owner's aliases.
+type DeductionTypeSchema = DeductionType
+type HusDeductionTypeSchema = HusDeductionType
+type InvoiceVatTreatmentOverrideSchema = InvoiceVatTreatmentOverride
 
 _BRF_ORG_NUMBER = regex(r"^(\d{6}-?\d{4}|16\d{10})$", "Ogiltigt organisationsnummer (10 siffror, ev. med bindestreck)").func
 _uuid_check = uuid().func
@@ -96,7 +105,7 @@ class CreateInvoiceItemSchema(ZodModel):
   accrual_balance_account: DeferredRevenueAccount | None = None
   dimensions: DimensionsBagSchema = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "CreateInvoiceItemSchema":
     ctx = RefineCtx()
     validate_accrual_period(self.accrual_period_start, self.accrual_period_end, ctx)
@@ -112,7 +121,7 @@ class CreateInvoiceItemSchema(ZodModel):
       if compute_line_net(self.quantity, self.unit_price, self.discount_percent) <= 0:
         ctx.add("Endast rader med positivt belopp kan periodiseras", ["accrual_period_start"])
     if self.line_type != "text":
-      if len(self.description.strip()) == 0:
+      if len(js_trim(self.description)) == 0:
         ctx.add("Item description is required", ["description"])
       if self.quantity <= 0:
         ctx.add("Quantity must be positive", ["quantity"])
@@ -122,6 +131,7 @@ class CreateInvoiceItemSchema(ZodModel):
     return self
 
 
+@union_branch
 def _iso_or_empty(value: str) -> str:
   if value == "":
     return value
@@ -166,42 +176,33 @@ class InvoiceVatOverrideShape(ZodModel):
 
 
 def _is_https_url(value: str) -> bool:
-  """new URL(v).protocol === 'https:' (a WHATWG parse that needs a host for the special https scheme)."""
-  from urllib.parse import urlsplit
-
-  trimmed = value.strip("\x00\x01\x02\x03\x04\x05\x06\x07\x08\t\n\x0b\x0c\r\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f ")
-  if not re.match(r"^https:", trimmed, re.IGNORECASE):
-    return False
-  try:
-    parts = urlsplit(re.sub(r"^https:[\\/]*", "https://", trimmed, flags=re.IGNORECASE))
-    return bool(parts.hostname)
-  except ValueError:
-    return False
+  """new URL(v).protocol === 'https:' (false where new URL throws)."""
+  return url_protocol(value) == "https:"
 
 
+@union_branch
 def _payment_link(value: str) -> str:
   if value == "":
     return value
-  max_len(2048).func(value)
-  if not _is_https_url(value):
-    raise zod_issue("custom", "Ogiltig betalningslänk (måste vara en https-adress)")
-  return value
+  return run_checks(value, max_len(2048), refine(_is_https_url, "Ogiltig betalningslänk (måste vara en https-adress)"))
 
 
+@union_branch
 def _external_invoice_number(value: str) -> str:
   if value == "":
     return value
-  min_len(1).func(value)
-  return max_len(64).func(value)
+  return run_checks(value, min_len(1), max_len(64))
 
 
+@union_branch
 def _uuid_or_empty(value: str) -> str:
   return literal_or(_uuid_check)(value)
 
 
+# CreateInvoiceBaseSchema in three parts so that save_as_draft keeps its place in the key order (a model's fields
+# come in reverse MRO order): the fields before it, save_as_draft, and the fields after it. UpdateInvoiceSchema is
+# the same without the middle part (its .omit).
 class _InvoiceHeaderFields(ZodModel):
-  """CreateInvoiceBaseSchema without save_as_draft (UpdateInvoiceSchema's .omit)."""
-
   customer_id: Uuid
   invoice_date: IsoDate
   due_date: IsoDate
@@ -221,6 +222,14 @@ class _InvoiceHeaderFields(ZodModel):
   deduction_housing_designation: Annotated[ZString, max_len(128)] = OMIT
   deduction_apartment_number: Annotated[ZString, max_len(25)] = OMIT
   deduction_brf_org_number: Annotated[ZString, AfterValidator(literal_or(_BRF_ORG_NUMBER)), transform(_or_undefined)] = OMIT
+
+
+class _InvoiceSaveAsDraft(ZodModel):
+  # Save as an unnumbered draft: no F-series number and no invoice.created event until finalized.
+  save_as_draft: ZBool = OMIT
+
+
+class _InvoiceTailFields(ZodModel):
   ore_rounding: ZBool = OMIT
   default_dimensions: DimensionsBagSchema = OMIT
   is_self_billed: ZBool = OMIT
@@ -240,22 +249,22 @@ def refine_quote_fields(document_type: str | None, valid_until: str | None, ctx:
     ctx.add("Giltig till (valid_until) krävs för en offert.", ["valid_until"])
 
 
-class _InvoiceRefinements(_InvoiceHeaderFields):
-  @model_validator(mode="after")
+class _InvoiceRefinements(ZodModel):
+  @zod_refine
   def _refine(self) -> Any:
+    invoice: Any = self
     ctx = RefineCtx()
-    refine_rot_rut_line_completeness(self.document_type, self.items, ctx)
-    refine_quote_fields(self.document_type, self.valid_until, ctx)
+    refine_rot_rut_line_completeness(invoice.document_type, invoice.items, ctx)
+    refine_quote_fields(invoice.document_type, invoice.valid_until, ctx)
     ctx.done()
     return self
 
 
-class CreateInvoiceSchema(_InvoiceRefinements):
-  # Save as an unnumbered draft: no F-series number and no invoice.created event until finalized.
-  save_as_draft: ZBool = OMIT
+class CreateInvoiceSchema(_InvoiceTailFields, _InvoiceSaveAsDraft, _InvoiceHeaderFields, _InvoiceRefinements):
+  pass
 
 
-class UpdateInvoiceSchema(_InvoiceRefinements):
+class UpdateInvoiceSchema(_InvoiceTailFields, _InvoiceHeaderFields, _InvoiceRefinements):
   """Edit an existing DRAFT invoice in place: CreateInvoiceSchema minus save_as_draft."""
 
 
@@ -267,6 +276,7 @@ class CreateCreditNoteSchema(ZodModel):
 # ── Preview ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 
+@union_branch
 def _sane_or_empty(value: str) -> str:
   if value == "":
     return value
@@ -312,7 +322,7 @@ class PreviewInvoiceItemSchema(ZodModel):
 
 
 def _qr_mode_or_empty(value: Any) -> Any:
-  if value == "" or value in ("auto", "bank_app", "swish", "payment_link", "none"):
+  if value == "" or (isinstance(value, str) and value in INVOICE_QR_MODES):
     return value or None
   raise zod_issue("invalid_union", "Invalid input")
 
@@ -357,7 +367,7 @@ class InvoiceEmailOverrideShape(ZodModel):
   email_body: Annotated[ZString, max_len(INVOICE_EMAIL_BODY_MAX_LENGTH)] | None = None
 
 
-class InvoiceEmailPreviewSchema(InvoicePreviewSchema, InvoiceEmailOverrideShape):
+class InvoiceEmailPreviewSchema(InvoiceEmailOverrideShape, InvoicePreviewSchema):
   """POST /invoices/preview-email: the preview draft plus this send's own texts."""
 
 
@@ -419,7 +429,7 @@ type ArticleTypeSchema = Literal["vara", "tjanst"]
 def _housework_type(value: str | None) -> Any:
   if value is None:
     return value
-  if value.strip() == "":
+  if js_trim(value) == "":
     return None
   normalized = normalize_housework_type(value)
   if not normalized:
@@ -506,16 +516,16 @@ class RecurringScheduleItemSchema(ZodModel):
   vat_rate: VatRatePercent | None = None
   dimensions: DimensionsBagSchema = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "RecurringScheduleItemSchema":
     if self.line_type == "text":
       return self
     ctx = RefineCtx()
-    if len(self.description.strip()) == 0:
+    if len(js_trim(self.description)) == 0:
       ctx.add("Item description is required", ["description"])
     if self.quantity <= 0:
       ctx.add("Quantity must be positive", ["quantity"])
-    if len(self.unit.strip()) == 0:
+    if len(js_trim(self.unit)) == 0:
       ctx.add("Unit is required", ["unit"])
     ctx.done()
     return self
@@ -552,7 +562,7 @@ def refine_create_recurring_schedule(data: CreateRecurringScheduleObjectSchema, 
 
 
 class CreateRecurringScheduleSchema(CreateRecurringScheduleObjectSchema):
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "CreateRecurringScheduleSchema":
     ctx = RefineCtx()
     refine_create_recurring_schedule(self, ctx)
@@ -584,7 +594,7 @@ def refine_update_recurring_schedule(data: UpdateRecurringScheduleObjectSchema, 
 
 
 class UpdateRecurringScheduleSchema(UpdateRecurringScheduleObjectSchema):
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "UpdateRecurringScheduleSchema":
     ctx = RefineCtx()
     refine_update_recurring_schedule(self, ctx)
@@ -604,7 +614,7 @@ class _PaymentLine(ZodModel):
 
 
 class MarkInvoicePaidLineSchema(_PaymentLine):
-  @model_validator(mode="after")
+  @zod_refine
   def _single_side(self) -> "MarkInvoicePaidLineSchema":
     ctx = RefineCtx()
     if not is_single_sided_line(self):
@@ -631,11 +641,13 @@ class InvoicesBulkBookSchema(ZodModel):
   ids: Annotated[list[Uuid], min_len(1), max_len(200)]
 
 
-class SendInvoiceSchema(MarkInvoiceSentSchema, InvoiceEmailOverrideShape):
+class _SendInvoiceCopies(ZodModel):
   additional_cc: InvoiceEmailAddressList = OMIT
   additional_bcc: InvoiceEmailAddressList = OMIT
 
-  @model_validator(mode="after")
+
+class SendInvoiceSchema(InvoiceEmailOverrideShape, _SendInvoiceCopies, MarkInvoiceSentSchema):
+  @zod_refine
   def _refine(self) -> "SendInvoiceSchema":
     ctx = RefineCtx()
     if len(self.additional_cc or []) + len(self.additional_bcc or []) > MAX_INVOICE_EMAIL_COPY_RECIPIENTS:

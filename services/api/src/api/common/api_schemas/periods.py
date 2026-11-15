@@ -5,7 +5,7 @@ import datetime as dt
 from typing import Annotated, Any, Literal
 from zoneinfo import ZoneInfo
 
-from pydantic import AfterValidator, Field, TypeAdapter, model_validator
+from pydantic import AfterValidator, Field, TypeAdapter
 
 from api.audit.schemas import AuditTrailQuery as AuditTrailQuerySchema
 from api.common.api_schemas._shared import (
@@ -33,7 +33,27 @@ from api.common.api_schemas.enums import (
 from api.common.api_schemas.invoices import ArticleTypeSchema
 from api.common.api_schemas.journal import InlineRattelseLineSchema
 from api.common.api_schemas.parties import _country_code
-from api.common.zod import OMIT, RefineCtx, ZBool, ZCoerceInt, ZInt, ZNumber, ZodModel, ZString, gt, gte, lte, max_len, min_len, refine, regex, transform, trim
+from api.common.zod import (
+  OMIT,
+  RefineCtx,
+  ZBool,
+  ZCoerceInt,
+  ZInt,
+  ZNumber,
+  ZodModel,
+  ZString,
+  gt,
+  gte,
+  js_trim,
+  lte,
+  max_len,
+  min_len,
+  refine,
+  regex,
+  transform,
+  trim,
+  zod_refine,
+)
 from api.vat.service import COUNTRY_CONSISTENCY_MESSAGES, AccountVatBox, AccountVatTreatment, check_country_consistency
 
 __all__ = ["AuditTrailQuerySchema"]
@@ -53,7 +73,7 @@ class CreateFiscalPeriodSchema(ZodModel):
   period_start: IsoDate
   period_end: IsoDate
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "CreateFiscalPeriodSchema":
     ctx = RefineCtx()
     if not self.period_start < self.period_end:
@@ -87,7 +107,7 @@ class _VatFilingPeriod(ZodModel):
   year: Annotated[ZCoerceInt, gte(2000), lte(2100)]
   period: Annotated[ZCoerceInt, gte(1), lte(12)]
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine_period(self) -> Any:
     ctx = RefineCtx()
     if self.period_type == "quarterly" and self.period > 4:
@@ -148,7 +168,7 @@ class PruneAccountsSchema(ZodModel):
   dry_run: ZBool
   account_numbers: Annotated[list[Annotated[ZString, min_len(1), max_len(10)]], max_len(2000)] = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "PruneAccountsSchema":
     ctx = RefineCtx()
     if not (self.dry_run or len(self.account_numbers or []) > 0):
@@ -172,7 +192,7 @@ class BankLinkSchema(ZodModel):
   allocations: Annotated[list[_BankLinkAllocation], min_len(2), max_len(50)] = OMIT
   account_number: AccountNumber = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "BankLinkSchema":
     ctx = RefineCtx()
     ok = (self.allocations is None) if self.journal_entry_id else (self.allocations is not None)
@@ -219,9 +239,7 @@ _ACCOUNT_LIST = TypeAdapter(Annotated[list[AccountNumber], min_len(1), max_len(5
 
 
 def _account_list(value: str) -> list[str]:
-  from api.common.zod import _JS_WS
-
-  return _ACCOUNT_LIST.validate_python([part for part in (a.strip(_JS_WS) for a in value.split(",")) if part])
+  return _ACCOUNT_LIST.validate_python([part for part in (js_trim(a) for a in value.split(",")) if part])
 
 
 def _not_future(day: str) -> bool:
@@ -249,9 +267,7 @@ class PaginationQuerySchema(ZodModel):
 
 
 def _split_types(value: str) -> list[str]:
-  from api.common.zod import _JS_WS
-
-  return [part for part in (t.strip(_JS_WS) for t in value.split(",")) if part]
+  return [part for part in (js_trim(t) for t in value.split(",")) if part]
 
 
 class EventsQuerySchema(ZodModel):
@@ -322,7 +338,7 @@ class _OpeningBalanceLine(ZodModel):
   debit_amount: NonNegativeAmount
   credit_amount: NonNegativeAmount
 
-  @model_validator(mode="after")
+  @zod_refine
   def _single_side(self) -> "_OpeningBalanceLine":
     ctx = RefineCtx()
     if not is_single_sided_line(self):
@@ -349,7 +365,7 @@ class OpeningBalanceCorrectInlineSchema(ZodModel):
   new_lines: Annotated[list[InlineRattelseLineSchema], max_len(100)] = []
   cascade: ZBool = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "OpeningBalanceCorrectInlineSchema":
     ctx = RefineCtx()
     if not self.strike_line_ids and not self.new_lines:
@@ -391,7 +407,7 @@ class ImportedCustomerRowSchema(ZodModel):
   notes: ZString | None
   confirmed_duplicate_of: Uuid | None = Field(default_factory=_none)
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "ImportedCustomerRowSchema":
     # Repeated from the preview so a hand-built request cannot import an EU business with country SE (#2025).
     ctx = RefineCtx()

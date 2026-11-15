@@ -34,6 +34,7 @@ dependencies = [
   # IANA timezones for user settings, independent of the image having system tzdata.
   "tzdata>=2025.2",
   "posthog>=6",
+  "idna>=3.10",
 ]
 
 [dependency-groups]

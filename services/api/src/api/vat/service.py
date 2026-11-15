@@ -4,29 +4,12 @@ The constants are stubs too: their values are copied verbatim from the TS so tha
 (lib/api/schemas.ts) import; the vat executor replaces them with the real port and closes the stub rows.
 """
 
-from typing import Literal
+from typing import Literal, get_args
 
 from api.common.port_stub import PortStub
 
-# src/lib/vat/account-vat-treatment.ts:ACCOUNT_VAT_TREATMENTS (stub: value copied verbatim)
-ACCOUNT_VAT_TREATMENTS = (
-  "standard_25",
-  "reduced_12",
-  "reduced_6",
-  "exempt",
-  "reverse_charge_domestic",
-  "reverse_charge_eu_goods",
-  "reverse_charge_eu_services",
-  "reverse_charge_non_eu_services",
-  "export_goods",
-  "export_services",
-  "vmb",
-  "rental_voluntary",
-  "oss",
-  "triangulation_eu_goods",
-  "own_use",
-  "import_goods",
-)
+# src/lib/vat/account-vat-treatment.ts:ACCOUNT_VAT_TREATMENTS (stub: value copied verbatim). The alias is the one
+# spelling; the tuple and the request schemas are derived from it.
 type AccountVatTreatment = Literal[
   "standard_25",
   "reduced_12",
@@ -45,10 +28,11 @@ type AccountVatTreatment = Literal[
   "own_use",
   "import_goods",
 ]
+ACCOUNT_VAT_TREATMENTS: tuple[AccountVatTreatment, ...] = get_args(AccountVatTreatment.__value__)
 
 # src/lib/vat/account-vat-box.ts:ACCOUNT_VAT_BOXES (stub: value copied verbatim)
-ACCOUNT_VAT_BOXES = ("10", "11", "12", "30", "31", "32", "60", "61", "62", "48")
 type AccountVatBox = Literal["10", "11", "12", "30", "31", "32", "60", "61", "62", "48"]
+ACCOUNT_VAT_BOXES: tuple[AccountVatBox, ...] = get_args(AccountVatBox.__value__)
 
 type CountryConsistencyIssue = Literal[
   "SWEDISH_BUSINESS_REQUIRES_SE",

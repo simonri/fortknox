@@ -7,7 +7,7 @@ from pydantic import AfterValidator, model_validator
 from api.common.api_schemas._shared import UNDEFINED, AccountNumber, InvoiceEmailAddressList, empty_as_null, empty_as_undefined, set_field
 from api.common.api_schemas.enums import CurrencySchema, CustomerTypeSchema, SupplierTypeSchema
 from api.common.invariants.org_number import org_number_key
-from api.common.zod import OMIT, RefineCtx, ZInt, ZodModel, ZString, gte, lte, max_len, min_len, regex, transform, trim, zod_issue
+from api.common.zod import OMIT, RefineCtx, ZInt, ZodModel, ZString, gte, js_trim, lte, max_len, min_len, regex, transform, trim, zod_issue, zod_refine
 from api.common.zod import email as email_format
 from api.customers.service import (
   PERSONAL_NUMBER_INPUT_RE,
@@ -64,8 +64,8 @@ class CreateCustomerSchema(ZodModel):
   default_payment_terms: _PaymentTerms = OMIT
   notes: ZString = OMIT
 
-  @model_validator(mode="after")
-  def _refine_and_transform(self) -> "CreateCustomerSchema":
+  @zod_refine
+  def _refine(self) -> None:
     ctx = RefineCtx()
     if self.personal_number and self.customer_type != "individual":
       ctx.add("Personal number is only allowed for individual customers", ["personal_number"])
@@ -102,8 +102,11 @@ class CreateCustomerSchema(ZodModel):
     if _too_many_copies(self.invoice_email_cc_addresses, self.invoice_email_bcc_addresses):
       ctx.add(_COPY_RECIPIENTS_MESSAGE, ["invoice_email_cc_addresses"])
     ctx.done()
+
+  @model_validator(mode="after")
+  def _transform(self) -> "CreateCustomerSchema":
     # .transform: the resolved country, and an individual's personnummer submitted as org_number moved into
-    # personal_number.
+    # personal_number. Runs on a valid object only (after the refinement), as Zod's pipe does.
     set_field(self, "country", self.country if self.country is not None else default_country_for_party(self.customer_type, self.vat_number) or "SE")
     if org_number_holds_personal_number(self.customer_type, self.org_number):
       rerouted = self.personal_number or normalize_rerouted_personal_number(self.org_number)  # type: ignore[arg-type]
@@ -135,7 +138,7 @@ class UpdateCustomerSchema(ZodModel):
   default_payment_terms: _PaymentTerms = OMIT
   notes: ZString = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "UpdateCustomerSchema":
     ctx = RefineCtx()
     if _too_many_copies(self.invoice_email_cc_addresses, self.invoice_email_bcc_addresses):
@@ -146,9 +149,7 @@ class UpdateCustomerSchema(ZodModel):
 
 def _supplier_org_number(value: str) -> str:
   """suppliers.org_number is stored as the 10-digit key (#2391); a foreign or unrecognised value as typed."""
-  from api.common.zod import _JS_WS
-
-  return org_number_key(value) or value.strip(_JS_WS)
+  return org_number_key(value) or js_trim(value)
 
 
 type _SupplierEmail = Annotated[ZString, email_format("Invalid email address")]

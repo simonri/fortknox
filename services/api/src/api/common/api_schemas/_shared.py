@@ -3,11 +3,11 @@
 from collections.abc import Callable, Iterable
 from typing import Annotated, Any
 
-from pydantic import BeforeValidator, WrapValidator
+from pydantic import WrapValidator
 
 from api.bookkeeping.service import count_calendar_months
 from api.common.invariants.zod import AccountNumberSchema, IsoDateSchema, SaneIsoDateSchema
-from api.common.zod import UNDEFINED, RefineCtx, ZNumber, ZString, email, gt, gte, lt, max_len, regex, trim, uuid, zod_issue
+from api.common.zod import UNDEFINED, OneOf, RefineCtx, ZNumber, ZString, email, gt, gte, js_trim, lt, max_len, regex, trim, union_branch, uuid, zod_issue
 from api.invoices.service import INVOICE_POSTING_ACCOUNT_REGEX, MAX_INVOICE_EMAIL_COPY_RECIPIENTS
 
 type Uuid = Annotated[ZString, uuid()]
@@ -24,9 +24,10 @@ def _same(value: Any, option: Any) -> bool:
   return value == option
 
 
-def one_of(options: Iterable[Any], message: str = "Invalid input", code: str = "invalid_union") -> BeforeValidator:
+def one_of(options: Iterable[Any], message: str = "Invalid input", code: str = "invalid_union") -> OneOf:
   """z.union([z.literal(a), z.literal(b), ...]): every option failing is Zod's invalid_union "Invalid input" (or the
-  union's own `error`)."""
+  union's own `error`). z.enum/z.literal with `{ error }` pass code "invalid_value". A missing key or a wrong type
+  gets the same issue (api.common.zod.issues_of reads it off the OneOf)."""
   values = tuple(options)
 
   def check(value: Any) -> Any:
@@ -35,13 +36,14 @@ def one_of(options: Iterable[Any], message: str = "Invalid input", code: str = "
         return option
     raise zod_issue(code, message)
 
-  return BeforeValidator(check)
+  return OneOf(check, values, message, code)
 
 
 def literal_or(predicate: Callable[[Any], Any], literal: Any = "") -> Callable[[Any], Any]:
   """A field validator for z.union([<schema>, z.literal(literal)]): the literal passes as itself, anything else
   goes through `predicate` (which raises the schema's own issue, as Zod surfaces the one non-aborted branch)."""
 
+  @union_branch
   def check(value: Any) -> Any:
     if value == literal and type(value) is type(literal):
       return value
@@ -110,9 +112,7 @@ def validate_accrual_period(start: str | None, end: str | None, ctx: RefineCtx) 
 
 
 def _blank(value: Any) -> bool:
-  from api.common.zod import _JS_WS
-
-  return isinstance(value, str) and value.strip(_JS_WS) == ""
+  return isinstance(value, str) and js_trim(value) == ""
 
 
 def empty_as_undefined() -> WrapValidator:

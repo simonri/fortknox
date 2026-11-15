@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, ConfigDict, model_validator
+from pydantic import AfterValidator, ConfigDict
 
 from api.common.api_schemas._shared import InvoiceEmailAddress, InvoiceEmailAddressList, Uuid
 from api.common.api_schemas.enums import (
@@ -35,7 +35,9 @@ from api.common.zod import (
   regex,
   transform,
   trim,
+  union_branch,
   zod_issue,
+  zod_refine,
 )
 from api.common.zod import email as email_format
 from api.invoices.service import MAX_INVOICE_EMAIL_COPY_RECIPIENTS, NON_IBAN_CURRENCIES
@@ -48,7 +50,7 @@ _WHITESPACE = compile_js_regex(r"\s")
 
 def _or_empty(check: Callable[[str], str]) -> AfterValidator:
   """<schema>.nullable().optional().or(z.literal('')): '' passes as itself."""
-  return AfterValidator(lambda v: v if v == "" else check(v))
+  return AfterValidator(union_branch(lambda v: v if v == "" else check(v)))
 
 
 def _regex_or_empty(pattern: str, message: str) -> AfterValidator:
@@ -146,7 +148,7 @@ class UpdateCashAccountFieldsSchema(InvoicePaymentAccountSchema):
 
 
 class UpdateCashAccountSchema(UpdateCashAccountFieldsSchema):
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "UpdateCashAccountSchema":
     ctx = RefineCtx()
     if not self.model_fields_set:
@@ -270,7 +272,7 @@ class UpdateSettingsSchema(ZodModel):
   default_our_reference: Annotated[ZString, max_len(200)] | None = None
   phone: ZString = OMIT
   email: Annotated[ZString, _or_empty(email_format().func)] = OMIT
-  website: ZString = OMIT
+  website: Annotated[ZString, _or_empty(lambda v: v)] = OMIT  # z.string().optional().or(z.literal(""))
   pays_salaries: ZBool = OMIT
   sector_slug: ZString | None = None
   bookkeeping_locked_through: Annotated[ZString, regex(ISO_DATE_RE, ISO_DATE_MESSAGE_SV)] | None = None
@@ -345,7 +347,7 @@ class UpdateSettingsSchema(ZodModel):
   salary_deviation_period: Literal["same_month", "previous_month"] = OMIT
   salary_vacation_year_basis: Literal["calendar", "statutory_apr_mar"] = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "UpdateSettingsSchema":
     ctx = RefineCtx()
     if len(self.invoice_email_cc_addresses or []) + len(self.invoice_email_bcc_addresses or []) > MAX_INVOICE_EMAIL_COPY_RECIPIENTS:

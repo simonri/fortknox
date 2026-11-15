@@ -1,0 +1,346 @@
+[
+  { "schema": "CompanyMigrationResetSchema", "body": {} },
+  {
+    "schema": "CompanyMigrationResetSchema",
+    "body": {
+      "confirm_name": "Bolaget AB",
+      "reason": "kort",
+      "confirm_no_filed_declarations": "yes",
+      "confirm_backup_downloaded": 1
+    }
+  },
+  {
+    "schema": "CompanyMigrationResetSchema",
+    "body": {
+      "confirm_name": "  ",
+      "reason": "En tillräckligt lång motivering här",
+      "confirm_no_filed_declarations": false
+    }
+  },
+  {
+    "schema": "CompanyMigrationResetSchema",
+    "body": { "confirm_name": 5, "reason": null }
+  },
+  {
+    "schema": "MatchBatchSchema",
+    "body": {
+      "allocations": [{ "kind": "nope", "invoice_id": "x", "amount": 1 }]
+    }
+  },
+  {
+    "schema": "MatchBatchSchema",
+    "body": { "allocations": [{ "invoice_id": "x", "amount": 1 }] }
+  },
+  {
+    "schema": "MatchBatchSchema",
+    "body": {
+      "allocations": [
+        { "kind": "customer_invoice", "invoice_id": "x", "amount": 0 }
+      ]
+    }
+  },
+  {
+    "schema": "MatchBatchSchema",
+    "body": {
+      "allocations": [
+        {
+          "kind": "customer_invoice",
+          "invoice_id": "8b7a9f3e-1d2c-4b5a-9e8f-7d6c5b4a3e2d",
+          "amount": 1
+        },
+        {
+          "kind": "supplier_invoice",
+          "supplier_invoice_id": "8b7a9f3e-1d2c-4b5a-9e8f-7d6c5b4a3e2d",
+          "amount": -1
+        }
+      ]
+    }
+  },
+  { "schema": "MatchBatchSchema", "body": { "allocations": [5] } },
+  {
+    "schema": "WebshopStoreSettingsUpdateSchema",
+    "body": {
+      "platform": "shopify",
+      "store_scope": "s",
+      "payment_method_account_map": { "card": { "mode": "bad" } }
+    }
+  },
+  {
+    "schema": "WebshopStoreSettingsUpdateSchema",
+    "body": {
+      "platform": "shopify",
+      "store_scope": "s",
+      "payment_method_account_map": {
+        "card": { "account": "1930" },
+        "swish": { "mode": "book", "account": "12" }
+      }
+    }
+  },
+  {
+    "schema": "WebshopStoreSettingsUpdateSchema",
+    "body": {
+      "platform": "shopify",
+      "store_scope": "",
+      "payment_method_account_map": { "": { "mode": "invoice" } }
+    }
+  },
+  {
+    "schema": "CreateInvoiceItemSchema",
+    "body": {
+      "description": "﻿",
+      "quantity": 1,
+      "unit": "st",
+      "unit_price": 100,
+      "vat_rate": 25
+    }
+  },
+  {
+    "schema": "CreateInvoiceItemSchema",
+    "body": {
+      "description": "\u001c",
+      "quantity": 1,
+      "unit": "st",
+      "unit_price": 100,
+      "vat_rate": 25
+    }
+  },
+  {
+    "schema": "CreateInvoiceItemSchema",
+    "body": {
+      "description": "",
+      "quantity": -1,
+      "unit": "st",
+      "unit_price": 100,
+      "vat_rate": 25
+    }
+  },
+  { "schema": "HouseworkTypeSchema", "body": "﻿" },
+  { "schema": "HouseworkTypeSchema", "body": "   " },
+  { "schema": "HouseworkTypeSchema", "body": "" },
+  {
+    "schema": "RecurringScheduleItemSchema",
+    "body": {
+      "description": "﻿",
+      "quantity": 1,
+      "unit": "﻿",
+      "unit_price": 1,
+      "vat_rate": 25
+    }
+  },
+  {
+    "schema": "RecurringScheduleItemSchema",
+    "body": {
+      "description": "\u001d",
+      "quantity": 1,
+      "unit": "\u001f",
+      "unit_price": 1,
+      "vat_rate": 25
+    }
+  },
+  {
+    "schema": "CreateExpenseClaimSchema",
+    "body": {
+      "claimant_name": "﻿",
+      "description": "Lunch",
+      "expense_date": "2025-03-01",
+      "amount": 100
+    }
+  },
+  {
+    "schema": "CreateExpenseClaimSchema",
+    "body": {
+      "claimant_name": "\u001c",
+      "description": "Lunch",
+      "expense_date": "2025-03-01",
+      "amount": 100
+    }
+  },
+  {
+    "schema": "CreateMileageTripSchema",
+    "body": {
+      "trip_date": "2025-03-01",
+      "vehicle_type": "company_car",
+      "vehicle_registration": "﻿",
+      "distance_km": 10,
+      "from_location": "A",
+      "to_location": "B",
+      "purpose": "Kund"
+    }
+  },
+  {
+    "schema": "CreateMileageTripSchema",
+    "body": {
+      "trip_date": "2025-03-01",
+      "vehicle_type": "company_car",
+      "vehicle_registration": "\u001e",
+      "distance_km": 10,
+      "from_location": "A",
+      "to_location": "B",
+      "purpose": "Kund"
+    }
+  },
+  {
+    "schema": "CreateSalesOrderSchema",
+    "body": {
+      "customer_id": "8b7a9f3e-1d2c-4b5a-9e8f-7d6c5b4a3e2d",
+      "order_date": "2025-03-01",
+      "items": [
+        {
+          "description": "﻿",
+          "quantity": 1,
+          "unit": "st",
+          "unit_price": 10,
+          "vat_rate": 25
+        }
+      ]
+    }
+  },
+  {
+    "schema": "CreateSalesOrderSchema",
+    "body": {
+      "customer_id": "8b7a9f3e-1d2c-4b5a-9e8f-7d6c5b4a3e2d",
+      "order_date": "2025-03-01",
+      "items": [
+        {
+          "description": "\u001c",
+          "quantity": 1,
+          "unit": "st",
+          "unit_price": 10,
+          "vat_rate": 25
+        }
+      ]
+    }
+  },
+  {
+    "schema": "SalaryEmployeeOverrideSchema",
+    "body": { "tax_withheld_override": 100, "reason": "﻿" }
+  },
+  {
+    "schema": "SalaryEmployeeOverrideSchema",
+    "body": { "tax_withheld_override": 100, "reason": "\u001c" }
+  },
+  {
+    "schema": "SalaryEmployeeOverrideSchema",
+    "body": { "tax_withheld_override": 100.5, "reason": "" }
+  },
+  {
+    "schema": "OpeningBalancesFieldsSchema",
+    "body": {
+      "cutover_date": "2025-01-01",
+      "vacation_saved_days_by_year": {
+        "2020": 1,
+        "2010": 2,
+        "2019": 3,
+        "2005": 4
+      }
+    }
+  },
+  {
+    "schema": "BookMileagePeriodSchema",
+    "body": {
+      "from": "2025-13-01",
+      "to": "2024-01-01",
+      "entry_date": "2025-01-31"
+    }
+  },
+  {
+    "schema": "BookMileagePeriodSchema",
+    "body": { "from": "2025-02-01", "to": "2024-01-01", "entry_date": "x" }
+  },
+  {
+    "schema": "MileageSalaryPushSchema",
+    "body": {
+      "run_id": "8b7a9f3e-1d2c-4b5a-9e8f-7d6c5b4a3e2d",
+      "employee_id": "nope",
+      "from": "2025-02-01",
+      "to": "2024-01-01"
+    }
+  },
+  {
+    "schema": "MileageSalaryPushSchema",
+    "body": {
+      "run_id": "8b7a9f3e-1d2c-4b5a-9e8f-7d6c5b4a3e2d",
+      "employee_id": "8b7a9f3e-1d2c-4b5a-9e8f-7d6c5b4a3e2d",
+      "from": "2025-01-01",
+      "to": "2025-01-31"
+    }
+  },
+  {
+    "schema": "CreateJournalEntryLineSchema",
+    "body": {
+      "account_number": "1930",
+      "debit_amount": 10,
+      "credit_amount": 10,
+      "cost_center": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "schema": "CreateJournalEntryLineSchema",
+    "body": { "account_number": "19", "debit_amount": -1, "credit_amount": 10 }
+  },
+  {
+    "schema": "CreateJournalEntrySchema",
+    "body": {
+      "lines": [
+        { "account_number": "1930", "debit_amount": 100 },
+        { "account_number": "3001", "credit_amount": 100 }
+      ],
+      "description": "Försäljning",
+      "entry_date": "2025-03-01",
+      "fiscal_period_id": "8b7a9f3e-1d2c-4b5a-9e8f-7d6c5b4a3e2d",
+      "source_type": "manual"
+    }
+  },
+  {
+    "schema": "CreateJournalEntrySchema",
+    "body": {
+      "lines": [{ "account_number": "1930" }],
+      "description": "",
+      "entry_date": "2025-03-01",
+      "fiscal_period_id": "nope",
+      "source_type": "nope",
+      "voucher_series": "aa"
+    }
+  },
+  {
+    "schema": "CreateApiJournalEntrySchema",
+    "body": {
+      "source_type": 5,
+      "fiscal_period_id": "8b7a9f3e-1d2c-4b5a-9e8f-7d6c5b4a3e2d",
+      "entry_date": "2025-03-01",
+      "description": "x",
+      "lines": []
+    }
+  },
+  {
+    "schema": "CreateDashboardJournalEntrySchema",
+    "body": {
+      "source_type": "storno",
+      "fiscal_period_id": "8b7a9f3e-1d2c-4b5a-9e8f-7d6c5b4a3e2d",
+      "entry_date": "2025-03-01",
+      "description": "x",
+      "lines": []
+    }
+  },
+  {
+    "schema": "CreateDashboardJournalEntrySchema",
+    "body": {
+      "fiscal_period_id": "8b7a9f3e-1d2c-4b5a-9e8f-7d6c5b4a3e2d",
+      "entry_date": "2025-03-01",
+      "description": "x",
+      "lines": [
+        { "account_number": "1930", "debit_amount": 1 },
+        { "account_number": "3001", "credit_amount": 1 }
+      ]
+    }
+  },
+  {
+    "schema": "SendInvoiceSchema",
+    "body": {
+      "email_body": "hej",
+      "additional_bcc": ["a@b.se"],
+      "additional_cc": ["c@d.se"]
+    }
+  },
+  { "schema": "UpdateCustomerSchema", "body": {} }
+]

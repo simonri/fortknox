@@ -22,11 +22,25 @@ import types
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import cache
-from typing import Annotated, Any, Literal, Union, get_args, get_origin
+from typing import Annotated, Any, ClassVar, Literal, NoReturn, Union, get_args, get_origin
 
-from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, PydanticUserError, Strict, TypeAdapter, ValidationError, model_validator
+from pydantic import (
+  AfterValidator,
+  BaseModel,
+  BeforeValidator,
+  ConfigDict,
+  PlainValidator,
+  PydanticUserError,
+  Strict,
+  TypeAdapter,
+  ValidationError,
+  WrapValidator,
+  model_validator,
+)
 from pydantic.fields import FieldInfo
 from pydantic_core import InitErrorDetails, PydanticCustomError
+
+from api.common.port_stub import PortStub
 
 type ZodCode = Literal[
   "invalid_type", "too_small", "too_big", "invalid_format", "invalid_value", "not_multiple_of", "unrecognized_keys", "invalid_union", "custom"
@@ -64,17 +78,391 @@ def zod_issue(code: str, message: str, *, path: Sequence[str | int] = ()) -> Pyd
 
 class ZodModel(BaseModel):
   """z.object(): unknown keys stripped, no coercion. A field whose transform returned `UNDEFINED` (Zod's
-  `.transform(v => v || undefined)`) reads as None and is absent from the parse output, as the key is in Zod's."""
+  `.transform(v => v || undefined)`) reads as None and is absent from the parse output, as the key is in Zod's.
+
+  Zod 4 keeps going where pydantic stops, and ZodModel follows it:
+  - A field's checks (`_Check`: .min, .max, .regex, .refine, ...) all run: after one fails, the later ones still
+    report their issues (a transform or a type failure ends the chain).
+  - The object's refinements (`@zod_refine` methods, .refine/.superRefine) run after a field failed with a
+    continuable issue (a check, not a type, enum or union failure), on the values the fields parsed to so far,
+    and their issues follow the field issues. They all run, in declaration order, base class first.
+  - Transforms (plain `@model_validator(mode="after")` methods) run only on a fully valid object, after the
+    refinements, as Zod's pipe aborts on any issue.
+  """
 
   model_config = ConfigDict(strict=True, extra="ignore")
+  __zod_refines__: ClassVar[tuple[Callable[[Any], Any], ...]] = ()
+
+  @classmethod
+  def __pydantic_init_subclass__(cls, **kwargs: Any) -> None:
+    super().__pydantic_init_subclass__(**kwargs)
+    names: dict[str, None] = {}
+    for klass in reversed(cls.__mro__):
+      for name, value in vars(klass).items():
+        if getattr(value, "__zod_refine__", False):
+          names.setdefault(name, None)
+    cls.__zod_refines__ = tuple(getattr(cls, name) for name in names if getattr(getattr(cls, name), "__zod_refine__", False))
+
+  # Declared first, so it wraps the field validation only: it sees field issues, never a refinement's.
+  @model_validator(mode="wrap")
+  @classmethod
+  def _zod_fields(cls, data: Any, handler: Callable[[Any], Any]) -> Any:
+    try:
+      return handler(data)
+    except ValidationError as e:
+      errors = _continue_checks(cls, e.errors(include_url=False), data)
+      if cls.__zod_refines__ and isinstance(data, dict) and all(_continuable(err) for err in errors):
+        errors += _run_refines(cls._zod_partial(data), cls.__zod_refines__, partial=True)
+      _raise(cls.__name__, errors)
 
   @model_validator(mode="after")
-  def _drop_undefined(self) -> Any:
+  def _zod_object_checks(self) -> Any:
     for name in list(self.model_fields_set):
       if getattr(self, name, None) is UNDEFINED:
         object.__setattr__(self, name, None)
         self.model_fields_set.discard(name)
+    errors = _run_refines(self, type(self).__zod_refines__, partial=False)
+    if errors:
+      _raise(type(self).__name__, errors)
     return self
+
+  @classmethod
+  def _zod_partial(cls, data: dict[str, Any]) -> Any:
+    """The object as Zod's refinements see it after a continuable field failure: each field's parsed value, the
+    value a failed check saw for a failed field (nested objects and arrays built the same way), defaults for
+    absent keys."""
+    values: dict[str, Any] = {}
+    for name, info in cls.model_fields.items():
+      key = info.alias or name
+      if key in data:
+        value = _partial(_field_type(info), data[key])
+        if value is not UNDEFINED:
+          values[name] = value
+    return cls.model_construct(_fields_set=set(values), **values)
+
+
+def zod_refine[F: Callable[..., Any]](fn: F) -> F:
+  """A .refine()/.superRefine() on a ZodModel (an instance method that raises through RefineCtx)."""
+  fn.__zod_refine__ = True  # type: ignore[attr-defined]
+  return fn
+
+
+class _Check(AfterValidator):
+  """A Zod check on a field (.min, .max, .regex, .email, .refine, ...). Its issue carries the check (`zod_check`)
+  and the value it saw (`zod_value`), so ZodModel can run the checks after it and the object's refinements."""
+
+
+def _check(fn: Callable[[Any], Any], *, length: bool = False) -> AfterValidator:
+  """`length`: a .min/.max/.length check, which Zod runs on anything with a length even after the value failed its
+  type (the check's `when`), so a string given for an array still reports the array's bounds."""
+
+  def run(value: Any) -> Any:
+    try:
+      return fn(value)
+    except PydanticCustomError as e:
+      ctx = dict(e.context or {})
+      ctx["zod_check"] = id(check)
+      ctx["zod_value"] = value
+      raise PydanticCustomError(e.type, e.message_template, ctx) from None
+
+  check = _Check(run)
+  object.__setattr__(check, "length_check", length)
+  return check
+
+
+def union_branch[F: Callable[..., Any]](fn: F) -> F:
+  """Marks a field validator that is a z.union (`<schema>.or(z.literal(''))`): a wrong type or a missing key is
+  the union's invalid_union "Invalid input", not the first branch's type issue."""
+  fn.__zod_union__ = True  # type: ignore[attr-defined]
+  return fn
+
+
+def _is_union_branch(item: Any) -> bool:
+  return isinstance(item, AfterValidator) and getattr(item.func, "__zod_union__", False)
+
+
+class OneOf(BeforeValidator):
+  """z.union of literals / z.enum / z.literal with the schema's own issue (`one_of` in api_schemas._shared). Zod
+  raises that issue for a missing key and a wrong type too, not only for a value outside the options."""
+
+  def __init__(self, func: Callable[[Any], Any], options: tuple[Any, ...], message: str, code: str) -> None:
+    super().__init__(func)
+    object.__setattr__(self, "options", options)
+    object.__setattr__(self, "message", message)
+    object.__setattr__(self, "code", code)
+
+
+# Pydantic error types that stand for a Zod check failure (continuable); everything else (a type, literal, enum,
+# union or key failure) aborts the object's refinements.
+_CONTINUABLE = {
+  "too_small",
+  "too_big",
+  "invalid_format",
+  "not_multiple_of",
+  "custom",
+  "string_too_short",
+  "string_too_long",
+  "too_short",
+  "too_long",
+  "greater_than",
+  "greater_than_equal",
+  "less_than",
+  "less_than_equal",
+  "string_pattern_mismatch",
+  "multiple_of",
+  "value_error",
+  "assertion_error",
+}
+
+
+def _continuable(err: Any) -> bool:
+  # .int() is the one check whose issue aborts (continue: false): its invalid_type stops the field's chain and
+  # the object's refinements, as a type failure does.
+  return err["type"] in _CONTINUABLE and "[key]" not in err["loc"]
+
+
+def _raise(title: str, errors: list[Any]) -> NoReturn:
+  raise ValidationError.from_exception_data(
+    title,
+    [
+      InitErrorDetails(type=PydanticCustomError(err["type"], err["msg"], dict(err.get("ctx") or {})), loc=tuple(err["loc"]), input=err.get("input"))
+      for err in errors
+    ],
+  )
+
+
+def _run_refines(obj: Any, refines: Sequence[Callable[[Any], Any]], *, partial: bool) -> list[Any]:
+  errors: list[Any] = []
+  for fn in refines:
+    try:
+      fn(obj)
+    except ValidationError as e:
+      errors += e.errors(include_url=False)
+    except PydanticCustomError as e:
+      errors.append({"type": e.type, "loc": (), "msg": e.message(), "input": None, "ctx": e.context})
+    except (AttributeError, TypeError, KeyError, IndexError, ValueError):
+      # A refinement that cannot read the partial object (a value only a passing check guarantees) is skipped.
+      if not partial:
+        raise
+    except PortStub:
+      # On a body that already failed, a refinement that reaches another module's unported code is skipped: the
+      # 400 stands either way, it lists that refinement's issues once the owner ports the function (DECISIONS).
+      if not partial:
+        raise
+  return errors
+
+
+def _field_type(info: FieldInfo) -> Any:
+  return Annotated[info.annotation, *info.metadata] if info.metadata else info.annotation
+
+
+@cache
+def _field_adapter(tp: Any) -> TypeAdapter[Any]:
+  try:
+    return TypeAdapter(tp, config=ConfigDict(strict=True))
+  except PydanticUserError:
+    return TypeAdapter(tp)
+
+
+def _partial(tp: Any, raw: Any) -> Any:
+  try:
+    return _field_adapter(tp).validate_python(raw)
+  except ValidationError as e:
+    errors = e.errors(include_url=False)
+  own = [err for err in errors if not [p for p in err["loc"] if not (isinstance(p, str) and _is_tag(p))]]
+  if own and all("zod_value" in (err.get("ctx") or {}) for err in own):
+    return own[0]["ctx"]["zod_value"]
+  base = _base(tp)
+  if _is_model(base) and issubclass(base, ZodModel) and isinstance(raw, dict):
+    return base._zod_partial(raw)
+  origin = get_origin(base)
+  if origin in (list, tuple) and isinstance(raw, list):
+    args = get_args(base)
+    return [_partial(args[0] if args else Any, item) for item in raw]
+  if origin is dict and isinstance(raw, dict):
+    args = get_args(base)
+    return {k: _partial(args[1] if len(args) == 2 else Any, v) for k, v in raw.items()}
+  member = _union_member(base, raw)
+  if member is not None:
+    return _partial(member, raw)
+  return raw
+
+
+def _base(tp: Any) -> Any:
+  """`tp` without Annotated, type aliases and an Optional's None."""
+  tp = _strip_annotated(tp)[0]
+  tp = _non_none(tp)
+  return _strip_annotated(tp)[0]
+
+
+def _union_members(tp: Any) -> list[Any]:
+  if get_origin(tp) in (Union, types.UnionType):
+    return [a for a in get_args(tp) if a is not type(None)]
+  return []
+
+
+def _union_member(tp: Any, raw: Any) -> Any:
+  """The model of a union of models a dict input belongs to (by a Literal field's value, as a tag selects it)."""
+  if not isinstance(raw, dict):
+    return None
+  for member in _union_members(tp):
+    model = _base(member)
+    if not _is_model(model):
+      continue
+    for name, info in model.model_fields.items():
+      values = _literal_values(info.annotation)
+      if values is not None and raw.get(info.alias or name) in values:
+        return member
+  return None
+
+
+def _applied(tp: Any) -> list[Any]:
+  """The metadata of a scalar type in the order pydantic applies it (inner Annotated levels first)."""
+  if get_origin(tp) is Annotated:
+    base, *meta = get_args(tp)
+    return [*_applied(base), *meta]
+  if hasattr(tp, "__value__"):
+    return _applied(tp.__value__)
+  origin = get_origin(tp)
+  if origin is not None and hasattr(origin, "__value__"):
+    return _applied(origin.__value__)
+  members = _union_members(tp)
+  if len(members) == 1:
+    return _applied(members[0])
+  return []
+
+
+def _chain_at(root: Any, loc: Sequence[Any]) -> list[Any] | None:
+  """The check chain of the scalar at `loc` below `root` (a model's own fields, through arrays and records), or
+  None where the walk reaches a nested object (whose own ZodModel continued its checks)."""
+  tp = root
+  parts = [p for p in loc if not (isinstance(p, str) and _is_tag(p))]
+  for i, part in enumerate(parts):
+    base = _base(tp)
+    if _is_model(base):
+      if i > 0 or not isinstance(part, str):
+        return None
+      info = base.model_fields.get(part) or next((f for f in base.model_fields.values() if f.alias == part), None)
+      if info is None:
+        return None
+      tp = _field_type(info)
+      continue
+    origin = get_origin(base)
+    if origin in (list, tuple, set, frozenset) and isinstance(part, int):
+      args = get_args(base)
+      tp = args[0] if args else Any
+      continue
+    if origin is dict:
+      args = get_args(base)
+      tp = args[1] if len(args) == 2 else Any
+      continue
+    return None
+  if _is_model(_base(tp)):
+    return None
+  return _applied(tp)
+
+
+def _length_checks_after_type_failure(root: Any, err: Any) -> list[Any]:
+  chain = _chain_at(root, err["loc"])
+  if not chain or any(_is_union_branch(item) or isinstance(item, OneOf) for item in chain):
+    return []
+  out: list[Any] = []
+  for item in chain:
+    if isinstance(item, _Check):
+      if not getattr(item, "length_check", False):
+        continue
+      try:
+        item.func(err["input"])
+      except PydanticCustomError as e:
+        out.append({"type": e.type, "loc": err["loc"], "msg": e.message(), "input": err["input"], "ctx": e.context})
+    elif isinstance(item, AfterValidator | PlainValidator):
+      break
+  return out
+
+
+def _continue_checks(root: Any, errors: list[Any], data: Any) -> list[Any]:
+  """Zod runs a field's later checks after one failed: append their issues after the failed check's. An array
+  whose items failed still runs its own .min/.max (pydantic skips them once an item failed)."""
+  return _container_checks(root, _field_checks(root, errors), data)
+
+
+def _clean(loc: Sequence[Any]) -> tuple[Any, ...]:
+  return tuple(p for p in loc if not (isinstance(p, str) and _is_tag(p)))
+
+
+def _container_checks(root: Any, errors: list[Any], data: Any) -> list[Any]:
+  model = _is_model(_base(root))
+  failed_items: dict[tuple[Any, ...], int] = {}  # container loc -> index of its last error
+  whole: set[tuple[Any, ...]] = set()
+  for i, err in enumerate(errors):
+    loc = _clean(err["loc"])
+    prefix = loc[:1] if model else ()
+    if len(loc) > len(prefix) and isinstance(loc[len(prefix)], int) and "[key]" not in loc:
+      failed_items[prefix] = i
+    elif loc == prefix:
+      whole.add(prefix)
+  inserts: dict[int, list[Any]] = {}
+  for prefix, last in failed_items.items():
+    if prefix in whole:
+      continue
+    if model:
+      info = _base(root).model_fields.get(prefix[0]) or next((f for f in _base(root).model_fields.values() if f.alias == prefix[0]), None)
+      raw = data.get(prefix[0]) if isinstance(data, dict) else None
+      chain = _applied(_field_type(info)) if info is not None else []
+    else:
+      raw, chain = data, _applied(root)
+    if not isinstance(raw, list):
+      continue
+    extra: list[Any] = []
+    for item in chain:
+      if isinstance(item, _Check):
+        try:
+          item.func(raw)
+        except PydanticCustomError as e:
+          extra.append({"type": e.type, "loc": prefix, "msg": e.message(), "input": raw, "ctx": e.context})
+      elif isinstance(item, AfterValidator | PlainValidator):
+        break
+    if extra:
+      inserts[last] = extra
+  if not inserts:
+    return errors
+  out: list[Any] = []
+  for i, err in enumerate(errors):
+    out.append(err)
+    out += inserts.get(i, [])
+  return out
+
+
+def _field_checks(root: Any, errors: list[Any]) -> list[Any]:
+  out: list[Any] = []
+  for err in errors:
+    out.append(err)
+    ctx = err.get("ctx") or {}
+    if err["type"] in _TYPE_NAMES and isinstance(err.get("input"), str | list):
+      out += _length_checks_after_type_failure(root, err)
+      continue
+    if "zod_check" not in ctx or not _continuable(err):
+      continue
+    chain = _chain_at(root, err["loc"])
+    if not chain:
+      continue
+    at = next((i for i, item in enumerate(chain) if id(item) == ctx["zod_check"]), None)
+    if at is None:
+      continue
+    value = ctx["zod_value"]
+    for item in chain[at + 1 :]:
+      if isinstance(item, _Check):
+        try:
+          value = item.func(value)
+        except PydanticCustomError as e:
+          out.append({"type": e.type, "loc": err["loc"], "msg": e.message(), "input": err.get("input"), "ctx": e.context})
+          if e.type not in _CONTINUABLE:
+            break
+      elif isinstance(item, BeforeValidator | WrapValidator) or not isinstance(item, AfterValidator | PlainValidator):
+        continue  # ran before the chain (Before), wraps it (Wrap), or is not a validator (Strict, a message)
+      else:
+        break  # a transform: Zod's pipe stops at the first issue
+  return out
 
 
 class _Undefined:
@@ -162,7 +550,26 @@ def _coerce_number(value: Any) -> Any:
     return js_to_number(value)
   if isinstance(value, int):
     return float(value)
+  if isinstance(value, list | dict):
+    return js_to_number(_js_string_of(value))
   return value
+
+
+def _js_string_of(value: Any) -> str:
+  """String(value) of a parsed JSON value, as ToPrimitive gives it to Number()."""
+  from api.common.js_json import js_number
+
+  if value is None:
+    return ""
+  if isinstance(value, bool):
+    return "true" if value else "false"
+  if isinstance(value, int | float):
+    return js_number(value)
+  if isinstance(value, str):
+    return value
+  if isinstance(value, list):
+    return ",".join("" if v is None else _js_string_of(v) for v in value)
+  return "[object Object]"
 
 
 # Zod 4.4.3 (Accounted's lockfile) reports ±Infinity as "received number"; later Zod releases say "received
@@ -184,7 +591,7 @@ def _js_int(value: float) -> int:
 type ZString = Annotated[str, Strict()]
 # z.coerce.number() and z.coerce.number().int() (query strings).
 type ZCoerceNumber = Annotated[float, BeforeValidator(_coerce_number), Strict(), AfterValidator(_not_nan)]
-type ZCoerceInt = Annotated[float, BeforeValidator(_coerce_number), Strict(), AfterValidator(_not_nan), AfterValidator(_js_int)]
+type ZCoerceInt = Annotated[float, BeforeValidator(_coerce_number), Strict(), AfterValidator(_not_nan), _check(_js_int)]
 type ZNumber = Annotated[float, Strict(), AfterValidator(_finite)]
 type ZInt = Annotated[int, BeforeValidator(_integral), Strict()]
 type ZBool = Annotated[bool, Strict()]
@@ -243,7 +650,7 @@ def min_len(n: int, message: str | None = None) -> AfterValidator:
       raise zod_issue("too_small", message or _too_small(n, True, value))
     return value
 
-  return AfterValidator(check)
+  return _check(check, length=True)
 
 
 def max_len(n: int, message: str | None = None) -> AfterValidator:
@@ -252,7 +659,7 @@ def max_len(n: int, message: str | None = None) -> AfterValidator:
       raise zod_issue("too_big", message or _too_big(n, True, value))
     return value
 
-  return AfterValidator(check)
+  return _check(check, length=True)
 
 
 def length(n: int, message: str | None = None) -> AfterValidator:
@@ -264,7 +671,7 @@ def length(n: int, message: str | None = None) -> AfterValidator:
       raise zod_issue("too_small", message or _too_small(n, True, value))
     return value
 
-  return AfterValidator(check)
+  return _check(check, length=True)
 
 
 def gte(n: float, message: str | None = None) -> AfterValidator:
@@ -275,7 +682,7 @@ def gte(n: float, message: str | None = None) -> AfterValidator:
       raise zod_issue("too_small", message or _too_small(n, True, value))
     return value
 
-  return AfterValidator(check)
+  return _check(check)
 
 
 def gt(n: float, message: str | None = None) -> AfterValidator:
@@ -286,7 +693,7 @@ def gt(n: float, message: str | None = None) -> AfterValidator:
       raise zod_issue("too_small", message or _too_small(n, False, value))
     return value
 
-  return AfterValidator(check)
+  return _check(check)
 
 
 def lte(n: float, message: str | None = None) -> AfterValidator:
@@ -295,7 +702,7 @@ def lte(n: float, message: str | None = None) -> AfterValidator:
       raise zod_issue("too_big", message or _too_big(n, True, value))
     return value
 
-  return AfterValidator(check)
+  return _check(check)
 
 
 def lt(n: float, message: str | None = None) -> AfterValidator:
@@ -304,7 +711,7 @@ def lt(n: float, message: str | None = None) -> AfterValidator:
       raise zod_issue("too_big", message or _too_big(n, False, value))
     return value
 
-  return AfterValidator(check)
+  return _check(check)
 
 
 def int_check(message: str | None = None) -> AfterValidator:
@@ -315,7 +722,7 @@ def int_check(message: str | None = None) -> AfterValidator:
       raise zod_issue("invalid_type", message or "Invalid input: expected int, received number")
     return int(value) if isinstance(value, float) else value
 
-  return AfterValidator(check)
+  return _check(check)
 
 
 def multiple_of(n: float, message: str | None = None) -> AfterValidator:
@@ -332,7 +739,7 @@ def multiple_of(n: float, message: str | None = None) -> AfterValidator:
       raise zod_issue("not_multiple_of", message or f"Invalid number: must be a multiple of {_n(n)}")
     return value
 
-  return AfterValidator(check)
+  return _check(check)
 
 
 # JS's \s (with or without the u flag): Unicode White_Space plus BOM, not Python's ASCII-only class.
@@ -397,7 +804,25 @@ def regex(pattern: str, message: str | None = None, *, ignore_case: bool = False
       raise zod_issue("invalid_format", message or f"Invalid string: must match pattern /{pattern}/")
     return value
 
-  return AfterValidator(check)
+  return _check(check)
+
+
+def run_checks(value: Any, *checks: AfterValidator) -> Any:
+  """Several checks of one schema inside a hand-written validator (a union branch): all of them run and report,
+  as Zod's do, until one aborts."""
+  issues: list[PydanticCustomError] = []
+  for check in checks:
+    try:
+      value = check.func(value)
+    except PydanticCustomError as e:
+      issues.append(e)
+      if e.type not in _CONTINUABLE:
+        break
+  if len(issues) == 1:
+    raise issues[0]
+  if issues:
+    raise ValidationError.from_exception_data("checks", [InitErrorDetails(type=e, loc=(), input=value) for e in issues])
+  return value
 
 
 def refine[T](predicate: Callable[[T], bool], message: str = "Invalid input", *, code: str = "custom") -> AfterValidator:
@@ -408,7 +833,7 @@ def refine[T](predicate: Callable[[T], bool], message: str = "Invalid input", *,
       raise zod_issue(code, message)
     return value
 
-  return AfterValidator(check)
+  return _check(check)
 
 
 # Zod 4's formats.
@@ -427,7 +852,7 @@ def uuid(message: str | None = None) -> AfterValidator:
       raise zod_issue("invalid_format", message or "Invalid UUID")
     return value
 
-  return AfterValidator(check)
+  return _check(check)
 
 
 def guid(message: str | None = None) -> AfterValidator:
@@ -436,7 +861,7 @@ def guid(message: str | None = None) -> AfterValidator:
       raise zod_issue("invalid_format", message or "Invalid GUID")
     return value
 
-  return AfterValidator(check)
+  return _check(check)
 
 
 def email(message: str | None = None) -> AfterValidator:
@@ -447,32 +872,34 @@ def email(message: str | None = None) -> AfterValidator:
       raise zod_issue("invalid_format", message or "Invalid email address")
     return value
 
-  return AfterValidator(check)
+  return _check(check)
 
 
 def url(message: str | None = None) -> AfterValidator:
-  """z.string().url(): WHATWG URL parse with a scheme and a host."""
-  from urllib.parse import urlsplit
+  """z.string().url(): `new URL(value.trim())` must not throw (any scheme)."""
+  from api.common.whatwg_url import url_parses
 
   def check(value: str) -> str:
-    try:
-      parts = urlsplit(value.strip())
-      ok = bool(parts.scheme) and bool(re.match(r"^[A-Za-z][A-Za-z0-9+.\-]*$", parts.scheme)) and bool(parts.netloc or parts.path)
-    except ValueError:
-      ok = False
-    if not ok:
+    if not url_parses(js_trim(value)):
       raise zod_issue("invalid_format", message or "Invalid URL")
     return value
 
-  return AfterValidator(check)
+  return _check(check)
+
+
+# String.prototype.trim's characters: WhiteSpace (with U+FEFF) and LineTerminator. Python's str.strip() differs:
+# it strips U+001C-U+001F and U+0085 and keeps U+FEFF (pinned against Node by parity/platform/js_trim).
+_JS_WS = " \t\n\v\f\r\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
+
+
+def js_trim(value: str) -> str:
+  """String.prototype.trim()."""
+  return value.strip(_JS_WS)
 
 
 def trim() -> BeforeValidator:
   """.trim(): runs before the string's checks. A non-string is left for the type check."""
-  return BeforeValidator(lambda v: v.strip(_JS_WS) if isinstance(v, str) else v)
-
-
-_JS_WS = " \t\n\v\f\r                 　﻿"
+  return BeforeValidator(lambda v: js_trim(v) if isinstance(v, str) else v)
 
 
 # ── Issues ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -480,12 +907,12 @@ _JS_WS = " \t\n\v\f\r                 　﻿"
 _TYPE_NAMES = {
   "string_type": "string",
   "float_type": "number",
-  "int_type": "int",
+  "int_type": "number",
   "bool_type": "boolean",
   "list_type": "array",
   "tuple_type": "array",
   "set_type": "set",
-  "dict_type": "object",
+  "dict_type": "record",
   "model_type": "object",
   "model_attributes_type": "object",
   "dataclass_type": "object",
@@ -534,33 +961,74 @@ def _non_none(tp: Any) -> Any:
   return tp
 
 
-def _resolve(tp: Any, loc: Sequence[str | int]) -> tuple[Any, list[Any], FieldInfo | None]:
-  """The annotation and metadata at `loc` inside `tp` (best effort; unknown shapes stop the walk)."""
+def _resolve(tp: Any, raw_loc: Sequence[str | int]) -> tuple[list[str | int], Any, list[Any], bool]:
+  """Walk pydantic's error location through `tp`: Zod's path (pydantic's validator tags and the member tag of a
+  union of objects dropped), the annotation and metadata there (None where the walk lost the type), and whether
+  the error is about a record's key (pydantic's '[key]')."""
+  path: list[str | int] = []
   meta: list[Any] = []
-  info: FieldInfo | None = None
-  for part in loc:
+  key_error = False
+  for part in raw_loc:
+    if isinstance(part, str) and _is_tag(part):
+      continue
+    if part == "[key]":
+      key_error = True
+      continue
+    if tp is None:
+      path.append(part)
+      continue
     tp, more = _strip_annotated(tp)
     tp = _non_none(tp)
-    tp, more2 = _strip_annotated(tp)
-    if isinstance(tp, type) and issubclass(tp, BaseModel) and isinstance(part, str):
+    tp, _ = _strip_annotated(tp)
+    members = _union_members(tp)
+    if members and all(_is_model(_base(m)) for m in members) and isinstance(part, str):
+      # A union of objects: pydantic names the member it validated against (the tag, or the class name).
+      member = next((m for m in members if part in _member_tags(_base(m))), None)
+      if member is not None:
+        tp, meta = member, []
+        continue
+    path.append(part)
+    if _is_model(tp) and isinstance(part, str):
       found = tp.model_fields.get(part) or next((f for f in tp.model_fields.values() if f.alias == part), None)
-      if found is None:
-        return None, [], None
-      info = found
-      tp, meta = found.annotation, list(found.metadata)
+      tp, meta = (found.annotation, list(found.metadata)) if found is not None else (None, [])
       continue
     origin = get_origin(tp)
     if origin in (list, tuple, set, frozenset, Sequence) and isinstance(part, int):
       args = get_args(tp)
-      tp, meta, info = (args[0] if args else Any), [], None
+      tp, meta = (args[0] if args else Any), []
       continue
     if origin is dict:
       args = get_args(tp)
-      tp, meta, info = (args[1] if len(args) == 2 else Any), [], None
+      tp, meta = (args[1] if len(args) == 2 else Any), []
       continue
-    return None, [], None
+    tp, meta = None, []
+  if tp is None:
+    return path, None, [], key_error
   tp, more = _strip_annotated(tp)
-  return tp, [*meta, *more], info
+  members = _union_members(tp)
+  if len(members) == 1:  # `X | None`: X's own metadata (a check, a OneOf, a union branch) is the field's
+    tp, inner = _strip_annotated(members[0])
+    more = [*more, *inner]
+  return path, tp, [*meta, *more], key_error
+
+
+def _discriminator_tags(tp: Any, discriminator: str) -> list[Any]:
+  """The options of a discriminated union, in declaration order (Zod's message lists them)."""
+  tags: list[Any] = []
+  for member in _union_members(_base(tp)) if tp is not None else []:
+    model = _base(member)
+    info = model.model_fields.get(discriminator) if _is_model(model) else None
+    if info is not None:
+      tags += _literal_values(info.annotation) or []
+  return tags
+
+
+def _member_tags(model: Any) -> set[Any]:
+  """The tags pydantic may put in a location for a union member: its Literal field values and its class name."""
+  tags: set[Any] = {model.__name__}
+  for info in model.model_fields.values():
+    tags.update(_literal_values(info.annotation) or [])
+  return tags
 
 
 def _expected_name(tp: Any) -> str:
@@ -568,17 +1036,22 @@ def _expected_name(tp: Any) -> str:
   tp = _strip_annotated(tp)[0]
   if tp is str:
     return "string"
+  members = _union_members(tp)
+  if members and all(_is_model(_base(m)) or get_origin(_base(m)) is dict for m in members):
+    return "object"
   if tp is bool:
     return "boolean"
   if tp is int:
-    return "int"
+    return "number"  # z.number().int(): the type is number, .int() is a check
   if tp is float:
     return "number"
   if get_origin(tp) is Literal:
     return "literal"
   if get_origin(tp) in (list, tuple):
     return "array"
-  if isinstance(tp, type) and issubclass(tp, BaseModel) or get_origin(tp) is dict or tp is dict:
+  if get_origin(tp) is dict or tp is dict:
+    return "record"
+  if isinstance(tp, type) and issubclass(tp, BaseModel):
     return "object"
   return "unknown"
 
@@ -603,14 +1076,45 @@ def _json(value: Any) -> str:
 def issues_of(error: ValidationError, schema: Any = None) -> list[ZodIssue]:
   """Zod issues for a pydantic ValidationError raised by validating against `schema`."""
   out: list[ZodIssue] = []
-  for err in error.errors(include_url=False):
+  errors = error.errors(include_url=False)
+  failed_keys = [tuple(err["loc"][: list(err["loc"]).index("[key]")]) for err in errors if "[key]" in err["loc"]]
+  for err in errors:
     kind = err["type"]
-    loc: list[str | int] = [p for p in err["loc"] if isinstance(p, int) or not _is_tag(p)]
+    if "[key]" not in err["loc"] and any(tuple(err["loc"][: len(k)]) == k for k in failed_keys):
+      continue
     ctx = err.get("ctx") or {}
-    tp, meta, _ = _resolve(schema, loc) if schema is not None else (None, [], None)
+    raw_loc = list(err["loc"])
+    if schema is not None:
+      loc, tp, meta, key_error = _resolve(schema, raw_loc)
+    else:
+      loc, tp, meta, key_error = [p for p in raw_loc if isinstance(p, int) or not (_is_tag(p) or p == "[key]")], None, [], "[key]" in raw_loc
+    if key_error:
+      # z.record: a key failing its schema is one invalid_key issue at the key, whatever the key schema said.
+      issue = ZodIssue("invalid_key", loc, "Invalid key in record")
+      if not out or out[-1] != issue:
+        out.append(issue)
+      continue
     type_message = next((m.message for m in meta if isinstance(m, TypeMessage)), None)
+    one_of = next((m for m in meta if isinstance(m, OneOf)), None)
+    if one_of is not None and (kind == "missing" or kind in _TYPE_NAMES or kind in ("literal_error", "enum")):
+      # A union/enum/literal's own `error` covers a missing key and a wrong type too.
+      out.append(ZodIssue(one_of.code, loc, one_of.message))
+      continue
+    if (kind == "missing" or kind in _TYPE_NAMES) and any(_is_union_branch(m) for m in meta):
+      out.append(ZodIssue("invalid_union", loc, "Invalid input"))
+      continue
+    if kind in ("union_tag_invalid", "union_tag_not_found"):
+      # z.discriminatedUnion with no matching option: reported at the discriminator key.
+      discriminator = str(ctx.get("discriminator", "")).strip("'\"")
+      tags = [f"'{tag}'" for tag in _discriminator_tags(tp, discriminator)]
+      out.append(ZodIssue("invalid_union", [*loc, discriminator], "Invalid discriminator value. Expected " + " | ".join(tags)))
+      continue
     if kind in _ZOD_CODES:
       out.append(ZodIssue(kind, [*loc, *ctx.get("zod_path", [])], err["msg"]))
+      continue
+    if kind == "missing" and any(isinstance(m, BeforeValidator) and m.func is _coerce_number for m in meta):
+      # z.coerce.number() of a missing key is Number(undefined): NaN.
+      out.append(ZodIssue("invalid_type", loc, "Invalid input: expected number, received NaN"))
       continue
     if kind == "missing":
       expected = _expected_name(tp) if tp is not None else "unknown"
@@ -620,9 +1124,13 @@ def issues_of(error: ValidationError, schema: Any = None) -> list[ZodIssue]:
       else:
         out.append(ZodIssue("invalid_type", loc, type_message or f"Invalid input: expected {expected}, received undefined"))
       continue
+    if kind == "int_type" and isinstance(err.get("input"), float):
+      # A fraction for z.number().int(): the number passed its type, .int() failed (and aborted).
+      out.append(ZodIssue("invalid_type", loc, type_message or "Invalid input: expected int, received number"))
+      continue
     if kind in _TYPE_NAMES or kind in ("int_from_float", "int_parsing", "float_parsing", "bool_parsing", "string_sub_type"):
-      expected = _TYPE_NAMES.get(kind, "int" if kind.startswith("int") else "number" if kind.startswith("float") else "boolean")
-      if expected == "object" and tp is not None and _expected_name(tp) != "object":
+      expected = _TYPE_NAMES.get(kind, "int" if kind == "int_from_float" else "number" if kind.startswith(("int", "float")) else "boolean")
+      if expected in ("object", "record") and tp is not None and _expected_name(tp) != "unknown":
         expected = _expected_name(tp)
       out.append(ZodIssue("invalid_type", loc, type_message or f"Invalid input: expected {expected}, received {_received(err.get('input'))}"))
       continue
@@ -653,9 +1161,6 @@ def issues_of(error: ValidationError, schema: Any = None) -> list[ZodIssue]:
     if kind == "extra_forbidden":
       out.append(ZodIssue("unrecognized_keys", loc[:-1], f'Unrecognized key: "{loc[-1]}"'))
       continue
-    if kind in ("union_tag_invalid", "union_tag_not_found"):
-      out.append(ZodIssue("invalid_union", loc, "Invalid input"))
-      continue
     if kind in ("value_error", "assertion_error"):
       message = str(ctx.get("error") or err["msg"]).removeprefix("Value error, ").removeprefix("Assertion failed, ")
       out.append(ZodIssue("custom", loc, message))
@@ -670,6 +1175,11 @@ def _collection(value: Any) -> Any:
 
 
 def _options_message(values: list[Any]) -> str:
+  if all(isinstance(v, str) for v in values):
+    # z.enum([...]) keeps its options as an object's keys: integer-like ones come first, ascending.
+    from api.common.js_json import js_key_order
+
+    values = js_key_order(dict.fromkeys(values))
   if len(values) == 1:
     return f"Invalid input: expected {_json(values[0])}"
   return "Invalid option: expected one of " + "|".join(_json(v) for v in values)
@@ -714,7 +1224,11 @@ def parse(schema: Any, raw: Any) -> Any:
   try:
     if _is_model(schema):
       return schema.model_validate(raw)
-    return _adapter(schema).validate_python(raw)
+    try:
+      return _adapter(schema).validate_python(raw)
+    except ValidationError as e:
+      # A ZodModel continues its own fields' checks; a bare schema's chain is continued here.
+      _raise("parse", _continue_checks(schema, e.errors(include_url=False), raw))
   except ValidationError as e:
     raise ZodValidationError(issues_of(e, schema)) from e
 
@@ -779,8 +1293,10 @@ __all__ = [
   "compile_js_regex",
   "js_regex",
   "regex",
+  "run_checks",
   "safe_parse",
   "trim",
+  "js_trim",
   "url",
   "uuid",
   "zod_issue",

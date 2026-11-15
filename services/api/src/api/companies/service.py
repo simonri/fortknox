@@ -1,5 +1,6 @@
 """Company services. Stubs for the parts other modules need before tenancy is ported (PLAN 4.10)."""
 
+from typing import Literal, get_args
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,5 +15,7 @@ async def get_active_company_id(session: AsyncSession, user_id: UUID) -> UUID | 
 
 
 # src/lib/company/entity-type.ts:ENTITY_TYPES (stub: value copied verbatim so request schemas built on it import;
-# tenancy replaces it with the real port)
-ENTITY_TYPES = ("enskild_firma", "aktiebolag", "ideell_forening", "ekonomisk_forening")
+# tenancy replaces it with the real port). The alias is the one spelling; the tuple and lib/api/schemas.ts's
+# EntityTypeSchema are derived from it.
+type EntityType = Literal["enskild_firma", "aktiebolag", "ideell_forening", "ekonomisk_forening"]
+ENTITY_TYPES: tuple[EntityType, ...] = get_args(EntityType.__value__)

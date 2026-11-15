@@ -2,8 +2,6 @@
 
 from typing import Annotated, Literal
 
-from pydantic import model_validator
-
 from api.common.api_schemas._shared import (
   SINGLE_SIDED_LINE_MESSAGE,
   AccountNumber,
@@ -18,7 +16,7 @@ from api.common.api_schemas._shared import (
 )
 from api.common.api_schemas.enums import CurrencySchema, VatTreatmentSchema
 from api.common.api_schemas.invoices import OptionalIsoDateOrEmpty
-from api.common.zod import OMIT, RefineCtx, ZBool, ZCoerceInt, ZNumber, ZodModel, ZString, gt, gte, lte, max_len, min_len, refine, trim
+from api.common.zod import OMIT, RefineCtx, ZBool, ZCoerceInt, ZNumber, ZodModel, ZString, gt, gte, lte, max_len, min_len, refine, trim, zod_refine
 from api.dimensions.service import DimensionsBagSchema
 from api.money import js_round2
 from api.vat.service import default_vat_rate_for_treatment, treatment_deducts_input_vat
@@ -55,7 +53,7 @@ class CreateSupplierInvoiceItemSchema(ZodModel):
   accrual_balance_account: PrepaidExpenseAccount | None = None
   dimensions: DimensionsBagSchema = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "CreateSupplierInvoiceItemSchema":
     ctx = RefineCtx()
     if self.vat_amount is not None:
@@ -93,7 +91,7 @@ class CreateSupplierInvoiceSchema(ZodModel):
   default_dimensions: DimensionsBagSchema = OMIT
   items: Annotated[list[CreateSupplierInvoiceItemSchema], min_len(1, "At least one item is required")]
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "CreateSupplierInvoiceSchema":
     # The invoice's vat_treatment decides the rate a line without vat_rate books at (issue #2553).
     ctx = RefineCtx()
@@ -131,7 +129,7 @@ class _SupplierPaymentLine(ZodModel):
   line_description: ZString = OMIT
   dimensions: DimensionsBagSchema = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _single_side(self) -> "_SupplierPaymentLine":
     ctx = RefineCtx()
     if not is_single_sided_line(self):

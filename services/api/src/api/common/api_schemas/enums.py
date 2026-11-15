@@ -1,18 +1,13 @@
 """Enum schemas of lib/api/schemas.ts (matching types/index.ts), with the small objects declared among them."""
 
-from typing import Annotated, Literal
-
-from pydantic import model_validator
+from typing import Annotated, Literal, get_args
 
 from api.common.api_schemas._shared import IsoDate, SaneIsoDate, Uuid, has_any_value
-from api.common.zod import OMIT, RefineCtx, ZBool, ZInt, ZNumber, ZodModel, ZString, gt, gte, min_len, regex
+from api.common.zod import OMIT, RefineCtx, ZBool, ZInt, ZNumber, ZodModel, ZString, gt, gte, min_len, regex, zod_refine
+from api.companies.service import EntityType
 
-# types/index.ts CURRENCIES and INVOICE_QR_MODES (ported early by platform.api.02).
-CURRENCIES = ("SEK", "EUR", "USD", "GBP", "NOK", "DKK", "CHF")
-INVOICE_QR_MODES = ("auto", "bank_app", "swish", "payment_link", "none")
-
-# ENTITY_TYPES (company/entity-type.ts, a tenancy stub until tenancy is ported).
-type EntityTypeSchema = Literal["enskild_firma", "aktiebolag", "ideell_forening", "ekonomisk_forening"]
+# z.enum(ENTITY_TYPES) (company/entity-type.ts, a tenancy stub until tenancy is ported).
+type EntityTypeSchema = EntityType
 
 type AccountingFrameworkSchema = Literal["k2", "k3"]
 
@@ -32,6 +27,8 @@ type InvoiceDocumentTypeSchema = Literal["invoice", "proforma", "delivery_note",
 type VatTreatmentSchema = Literal["standard_25", "reduced_12", "reduced_6", "reverse_charge", "export", "exempt"]
 type AccountingMethodSchema = Literal["accrual", "cash"]
 type CurrencySchema = Literal["SEK", "EUR", "USD", "GBP", "NOK", "DKK", "CHF"]
+# types/index.ts CURRENCIES (ported early by platform.api.02), z.enum(CURRENCIES) above.
+CURRENCIES: tuple[str, ...] = get_args(CurrencySchema.__value__)
 
 type TransactionCategorySchema = Literal[
   "income_services",
@@ -168,7 +165,7 @@ class CreateTaxAssessmentNoticeSchema(ZodModel):
   decision_date: SaneIsoDate
   payment_due_date: SaneIsoDate
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "CreateTaxAssessmentNoticeSchema":
     ctx = RefineCtx()
     if not self.payment_due_date >= self.decision_date:
@@ -184,7 +181,7 @@ class UpdateTaxAssessmentNoticeSchema(ZodModel):
   payment_due_date: SaneIsoDate = OMIT
   archived: ZBool = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "UpdateTaxAssessmentNoticeSchema":
     ctx = RefineCtx()
     if not has_any_value(self):
@@ -200,7 +197,7 @@ class UpdateInitialSetupStateSchema(ZodModel):
   completed: ZBool = OMIT
   dismissed: ZBool = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "UpdateInitialSetupStateSchema":
     ctx = RefineCtx()
     if not has_any_value(self):
@@ -215,4 +212,6 @@ type PsPeriodTypeSchema = Literal["monthly", "quarterly"]
 type TaxFilingMethodSchema = Literal["electronic", "paper"]
 type DocumentUploadSourceSchema = Literal["camera", "file_upload", "email", "e_invoice", "scan", "api", "system"]
 type InvoiceQrModeSchema = Literal["auto", "bank_app", "swish", "payment_link", "none"]
+# types/index.ts INVOICE_QR_MODES (ported early by platform.api.02), z.enum(INVOICE_QR_MODES) above.
+INVOICE_QR_MODES: tuple[str, ...] = get_args(InvoiceQrModeSchema.__value__)
 type QuoteStatusSchema = Literal["open", "accepted", "declined"]

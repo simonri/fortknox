@@ -4,11 +4,12 @@ worked hours, overrides)."""
 import datetime as dt
 from typing import Annotated, Any, Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field
 
 from api.common.api_schemas._shared import AccountNumber, IsoDate, TimeString, Uuid
 from api.common.invariants.zod import FiscalYearSchema
-from api.common.zod import OMIT, RefineCtx, ZBool, ZInt, ZNumber, ZodModel, ZString, gt, gte, int_check, lte, max_len, min_len, regex
+from api.common.js_json import js_key_order
+from api.common.zod import OMIT, RefineCtx, ZBool, ZInt, ZNumber, ZodModel, ZString, gt, gte, int_check, js_trim, lte, max_len, min_len, regex, zod_refine
 from api.common.zod import email as email_format
 from api.dimensions.service import DimensionsBagSchema
 from api.salary.service import validate_employee_bank_account, validate_jamkning
@@ -159,7 +160,7 @@ class EmployeeSchemaBase(ZodModel):
 
 
 class CreateEmployeeSchema(EmployeeSchemaBase):
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "CreateEmployeeSchema":
     ctx = RefineCtx()
     if self.salary_type == "monthly" and (self.monthly_salary is None or self.monthly_salary <= 0):
@@ -224,7 +225,7 @@ class UpdateEmployeeSchema(ZodModel):
   jamkning_valid_to: IsoDate | None = None
   default_dimensions: DimensionsBagSchema = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "UpdateEmployeeSchema":
     sent = self.model_fields_set
     ctx = RefineCtx()
@@ -267,7 +268,7 @@ class CreateEmployeeBenefitSchema(ZodModel):
   metadata: dict[ZString, Any] = OMIT
   is_active: ZBool = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "CreateEmployeeBenefitSchema":
     ctx = RefineCtx()
     if self.benefit_type == "bike":
@@ -290,7 +291,7 @@ class UpdateEmployeeBenefitSchema(ZodModel):
   metadata: dict[ZString, Any] = OMIT
   is_active: ZBool = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "UpdateEmployeeBenefitSchema":
     ctx = RefineCtx()
     if self.valid_from is not None and self.valid_to is not None and self.valid_to < self.valid_from:
@@ -316,7 +317,7 @@ class CreateEmployeeRecurringLineSchema(ZodModel):
   metadata: dict[ZString, Any] = OMIT
   is_active: ZBool = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "CreateEmployeeRecurringLineSchema":
     ctx = RefineCtx()
     # Mirrors employee_recurring_lines_amount_sign: every supported type is a deduction and must be negative.
@@ -339,7 +340,7 @@ class UpdateEmployeeRecurringLineSchema(ZodModel):
   metadata: dict[ZString, Any] = OMIT
   is_active: ZBool = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "UpdateEmployeeRecurringLineSchema":
     ctx = RefineCtx()
     if self.valid_from is not None and self.valid_to is not None and self.valid_to < self.valid_from:
@@ -438,7 +439,7 @@ class _DateRange(ZodModel):
   from_: IsoDate = Field(alias="from")
   to: IsoDate
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> Any:
     ctx = RefineCtx()
     if not self.from_ <= self.to:
@@ -480,7 +481,7 @@ class _OpeningBalancesFields(ZodModel):
   # Förskottsskuld in SEK (Semesterlagen 29 a §), report only.
   opening_advance_vacation_debt: _NonNegative = 0
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> Any:
     ctx = RefineCtx()
     if self.vacation_as_of_date and self.vacation_as_of_date > self.cutover_date:
@@ -494,7 +495,8 @@ class _OpeningBalancesFields(ZodModel):
     if self.ytd_tax > self.ytd_gross:
       ctx.add("ytd_tax kan inte överstiga ytd_gross", ["ytd_tax"])
     # Sparade dagar: max 5 years back, never the cutover year itself.
-    for year_key in self.vacation_saved_days_by_year:
+    # Object.keys: the year keys in JS's order (integer-like keys ascending), not insertion order.
+    for year_key in js_key_order(self.vacation_saved_days_by_year):
       origin_year = int(year_key)
       if origin_year < cutover_year - 5 or origin_year > cutover_year - 1:
         ctx.add(
@@ -533,7 +535,7 @@ class UpsertWorkedDaySchema(ZodModel):
   start_time: TimeString = OMIT
   end_time: TimeString = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "UpsertWorkedDaySchema":
     ctx = RefineCtx()
     if (self.start_time is None) != (self.end_time is None):
@@ -555,7 +557,7 @@ class BatchUpsertWorkedDaysSchema(ZodModel):
   start_time: TimeString = OMIT
   end_time: TimeString = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "BatchUpsertWorkedDaysSchema":
     ctx = RefineCtx()
     if (self.start_time is None) != (self.end_time is None):
@@ -599,11 +601,11 @@ class SalaryEmployeeOverrideSchema(ZodModel):
   avgifter_basis_override: _Override | None = None
   reason: Annotated[ZString, min_len(1), max_len(500)] | None = None
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "SalaryEmployeeOverrideSchema":
     ctx = RefineCtx()
     has_override = any(v is not None for v in (self.tax_withheld_override, self.avgifter_amount_override, self.avgifter_basis_override))
-    if has_override and (self.reason is None or self.reason.strip() == ""):
+    if has_override and (self.reason is None or js_trim(self.reason) == ""):
       ctx.add("Ange en anledning till justeringen (krävs av BFL för manuella skattejusteringar)", ["reason"])
     ctx.done()
     return self

@@ -1,8 +1,6 @@
 """Journal entry, inline rättelse and dimension registry schemas of lib/api/schemas.ts."""
 
-from typing import Annotated, Any, Literal
-
-from pydantic import model_validator
+from typing import Annotated, Any
 
 from api.common.api_schemas._shared import (
   SINGLE_SIDED_LINE_MESSAGE,
@@ -15,14 +13,14 @@ from api.common.api_schemas._shared import (
   one_of,
 )
 from api.common.api_schemas.enums import JournalEntrySourceTypeSchema
-from api.common.zod import OMIT, RefineCtx, ZBool, ZCoerceInt, ZInt, ZNumber, ZodModel, ZString, gt, gte, lte, max_len, min_len, regex, trim
+from api.common.zod import OMIT, RefineCtx, ZBool, ZCoerceInt, ZInt, ZNumber, ZodModel, ZString, gt, gte, lte, max_len, min_len, regex, trim, zod_refine
 from api.dimensions.service import DIMENSION_RULE_POLICY, DimensionRuleType, DimensionsBagSchema, rule_value_problem
 
 _VOUCHER_SERIES = regex(r"^[A-Z]$", "Verifikationsserie måste vara en bokstav A-Z")
 
 
 class _SingleSidedLine(ZodModel):
-  @model_validator(mode="after")
+  @zod_refine
   def _single_side(self) -> Any:
     ctx = RefineCtx()
     if not is_single_sided_line(self):
@@ -66,6 +64,8 @@ class _JournalEntryFields(ZodModel):
   fiscal_period_id: Uuid
   entry_date: IsoDate
   description: Annotated[ZString, min_len(1, "Description is required")]
+  # Pydantic keeps a base field's position when a subclass redeclares it, as .extend() keeps the key's.
+  source_type: JournalEntrySourceTypeSchema = "manual"
 
 
 class _JournalEntryTail(ZodModel):
@@ -77,7 +77,7 @@ class _JournalEntryTail(ZodModel):
 
 
 class CreateJournalEntrySchema(_JournalEntryTail, _JournalEntryFields):
-  source_type: JournalEntrySourceTypeSchema = "manual"
+  pass
 
 
 # source_type values a caller may put on a voucher it authors through a generic create door: every type the
@@ -130,7 +130,7 @@ class CorrectEntryMetadataSchema(ZodModel):
   description: Annotated[ZString, trim(), min_len(1, "Beskrivningen kan inte vara tom"), max_len(500)] = OMIT
   entry_date: IsoDate = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "CorrectEntryMetadataSchema":
     ctx = RefineCtx()
     if self.description is None and self.entry_date is None:
@@ -155,7 +155,7 @@ class StrikeLinesSchema(ZodModel):
   strike_line_ids: Annotated[list[Uuid], max_len(200)] = []
   lines: Annotated[list[InlineRattelseLineSchema], max_len(100)] = []
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "StrikeLinesSchema":
     ctx = RefineCtx()
     if not self.strike_line_ids and not self.lines:
@@ -180,7 +180,7 @@ class UpdateDimensionSchema(ZodModel):
   is_active: ZBool = OMIT
   sort_order: Annotated[ZInt, gte(0)] = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "UpdateDimensionSchema":
     ctx = RefineCtx()
     if not has_any_value(self):
@@ -198,7 +198,7 @@ class CreateDimensionValueSchema(ZodModel):
   start_date: IsoDate | None = None
   end_date: IsoDate | None = None
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "CreateDimensionValueSchema":
     ctx = RefineCtx()
     if self.start_date and self.end_date and self.end_date < self.start_date:
@@ -216,7 +216,7 @@ class CreateDimensionSchema(ZodModel):
   parent_sie_dim_no: Annotated[ZCoerceInt, gte(1), lte(9999)] | None = None
 
 
-type AccountDimensionRuleTypeSchema = Literal["required", "default", "fixed"]
+type AccountDimensionRuleTypeSchema = DimensionRuleType  # z.enum(DIMENSION_RULE_TYPES)
 
 
 class ListDimensionRulesQuerySchema(ZodModel):
@@ -230,7 +230,7 @@ class CreateAccountDimensionRuleSchema(ZodModel):
   value_id: Uuid = OMIT
   is_active: ZBool = OMIT
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "CreateAccountDimensionRuleSchema":
     ctx = RefineCtx()
     rule_type: DimensionRuleType = self.rule_type
@@ -261,7 +261,7 @@ class UpdateDimensionValueSchema(ZodModel):
   start_date: IsoDate | None = None
   end_date: IsoDate | None = None
 
-  @model_validator(mode="after")
+  @zod_refine
   def _refine(self) -> "UpdateDimensionValueSchema":
     ctx = RefineCtx()
     if not has_any_value(self):

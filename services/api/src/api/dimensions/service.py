@@ -4,7 +4,7 @@ The constants and DimensionsBagSchema are stubs too: copied verbatim from the TS
 them (lib/api/schemas.ts) import; the ledger executor replaces them with the real port and closes the stub rows.
 """
 
-from typing import Annotated, Literal
+from typing import Annotated, Literal, get_args
 
 from api.common.port_stub import PortStub
 from api.common.zod import ZString, max_len, min_len, regex
@@ -46,8 +46,8 @@ DIMENSION_RULE_POLICY: dict[str, DimensionRulePolicy] = {
 }
 
 # src/lib/dimensions/rule-value.ts:DIMENSION_RULE_TYPES (stub: value copied verbatim)
-DIMENSION_RULE_TYPES = ("required", "default", "fixed")
 type DimensionRuleType = Literal["required", "default", "fixed"]
+DIMENSION_RULE_TYPES: tuple[DimensionRuleType, ...] = get_args(DimensionRuleType.__value__)
 
 # src/lib/bookkeeping/dimension-resolver.ts:DimensionsBagSchema (stub: schema copied verbatim). z.record(key, value):
 # keys are canonical SIE dimension numbers, values must not break SIE field framing.
