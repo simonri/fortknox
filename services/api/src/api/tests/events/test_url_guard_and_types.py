@@ -59,6 +59,36 @@ class TestValidateWebhookUrl:
     assert (await validate_webhook_url("https://ok.example/h", resolvers(["93.184.216.34"], RuntimeError("SERVFAIL")))).ok is True
 
 
+  # Node's c-ares resolve4/resolve6 never read an IP literal as an address: a dotted quad is not found (ENOTFOUND) and
+  # an IPv6 literal is a bad name (EBADNAME, a hard failure). The default resolvers answer before any lookup.
+  @pytest.mark.asyncio
+  @pytest.mark.parametrize("url", ["https://1.1.1.1/x", "https://0x01010101/", "https://127.0.0.1/hook", "https://10.0.0.1:8443/h"])
+  async def test_an_ipv4_literal_has_no_dns_records(self, url: str) -> None:
+    result = await validate_webhook_url(url)
+    assert isinstance(result, WebhookUrlValidationError)
+    assert result.reason == "no_dns_records"
+
+  @pytest.mark.asyncio
+  async def test_the_ipv4_literal_detail_names_the_serialized_host(self) -> None:
+    assert await validate_webhook_url("https://0x01010101/") == WebhookUrlValidationError("no_dns_records", "No A/AAAA records for 1.1.1.1.")
+
+  @pytest.mark.asyncio
+  @pytest.mark.parametrize(("url", "host"), [("https://[::1]/", "[::1]"), ("https://[2606:4700:4700::1111]/x", "[2606:4700:4700::1111]")])
+  async def test_an_ipv6_literal_is_dns_lookup_failed(self, url: str, host: str) -> None:
+    assert await validate_webhook_url(url) == WebhookUrlValidationError("dns_lookup_failed", f"DNS lookup failed for {host}: queryAaaa EBADNAME {host}")
+
+  @pytest.mark.asyncio
+  async def test_the_default_resolvers_raise_nodes_codes_for_literals(self) -> None:
+    from api.webhooks.service import _resolve4, _resolve6
+
+    for resolve, syscall in ((_resolve4, "queryA"), (_resolve6, "queryAaaa")):
+      for host, code in (("1.1.1.1", "ENOTFOUND"), ("127.0.0.1", "ENOTFOUND"), ("[::1]", "EBADNAME"), ("::1", "EBADNAME")):
+        with pytest.raises(DnsResolveError) as raised:
+          await resolve(host)
+        assert raised.value.code == code
+        assert str(raised.value) == f"{syscall} {code} {host}"
+
+
 @pytest.mark.parametrize(
   ("address", "expected"),
   [

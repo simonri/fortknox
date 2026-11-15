@@ -10,6 +10,7 @@ dispatcher can stamp it on the delivery.
 """
 
 import asyncio
+import ipaddress
 import re
 import socket
 from collections.abc import Awaitable, Callable
@@ -75,7 +76,24 @@ _NO_RECORDS = {
 }
 
 
+def _literal_code(hostname: str) -> str | None:
+  """The code Node's c-ares `dns.resolve4`/`resolve6` answer an IP literal with: they never read a literal as an
+  address. A dotted quad is looked up as a name and not found (ENOTFOUND); an IPv6 literal, bracketed as
+  `URL.hostname` gives it or bare, is not a valid name (EBADNAME, a hard failure). getaddrinfo would return the
+  literal itself, so it is answered here first."""
+  if hostname.startswith("[") and hostname.endswith("]"):
+    return "EBADNAME"
+  try:
+    address = ipaddress.ip_address(hostname.split("%", 1)[0])
+  except ValueError:
+    return None
+  return "ENOTFOUND" if address.version == 4 else "EBADNAME"
+
+
 async def _system_resolve(hostname: str, family: socket.AddressFamily, syscall: str) -> list[str]:
+  literal = _literal_code(hostname)
+  if literal is not None:
+    raise DnsResolveError(f"{syscall} {literal} {hostname}", literal)
   try:
     infos = await asyncio.get_running_loop().getaddrinfo(hostname, None, family=family, type=socket.SOCK_STREAM)
   except socket.gaierror as e:
