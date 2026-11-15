@@ -8,23 +8,28 @@ import {
 
 import { client } from "../client.gen.js";
 import {
+  createApiKey,
   getHeartbeat,
   getMcpConnector,
   getMe,
   getPreferences,
   health,
   healthz,
+  listApiKeys,
   listAuditTrail,
   type Options,
   patchPreferences,
   postHeartbeat,
+  revokeApiKey,
   setLocale,
   setProfile,
   setUiState,
+  updateApiKey,
   updateMe,
   version,
 } from "../sdk.gen.js";
 import type {
+  CreateApiKeyData,
   GetHeartbeatData,
   GetMcpConnectorData,
   GetMcpConnectorResponse,
@@ -33,12 +38,17 @@ import type {
   GetPreferencesData,
   HealthData,
   HealthzData,
+  ListApiKeysData,
   ListAuditTrailData,
   PatchPreferencesData,
   PostHeartbeatData,
+  RevokeApiKeyData,
+  RevokeApiKeyError,
   SetLocaleData,
   SetProfileData,
   SetUiStateData,
+  UpdateApiKeyData,
+  UpdateApiKeyError,
   UpdateMeData,
   UpdateMeError,
   UpdateMeResponse,
@@ -432,6 +442,108 @@ export const postHeartbeatMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await postHeartbeat({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listApiKeysQueryKey = (options?: Options<ListApiKeysData>) =>
+  createQueryKey("listApiKeys", options);
+
+/**
+ * List the company's API keys
+ */
+export const listApiKeysOptions = (options?: Options<ListApiKeysData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listApiKeysQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listApiKeys({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listApiKeysQueryKey(options),
+  });
+
+/**
+ * Create an API key
+ */
+export const createApiKeyMutation = (
+  options?: Partial<Options<CreateApiKeyData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateApiKeyData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateApiKeyData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createApiKey({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Revoke an API key
+ */
+export const revokeApiKeyMutation = (
+  options?: Partial<Options<RevokeApiKeyData>>,
+): UseMutationOptions<
+  unknown,
+  RevokeApiKeyError,
+  Options<RevokeApiKeyData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RevokeApiKeyError,
+    Options<RevokeApiKeyData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await revokeApiKey({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Update an API key's limit and companies
+ */
+export const updateApiKeyMutation = (
+  options?: Partial<Options<UpdateApiKeyData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateApiKeyError,
+  Options<UpdateApiKeyData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateApiKeyError,
+    Options<UpdateApiKeyData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateApiKey({
         ...options,
         ...fnOptions,
         throwOnError: true,

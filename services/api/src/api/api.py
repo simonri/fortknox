@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from api.api_keys.endpoints import router as api_keys_router
 from api.audit.endpoints import router as audit_router
 from api.auth.endpoints import router as auth_router
 from api.common.endpoints import router as platform_router
@@ -20,3 +21,4 @@ router.include_router(platform_router)
 router.include_router(audit_router)
 router.include_router(storage_router)
 router.include_router(users_router)
+router.include_router(api_keys_router)

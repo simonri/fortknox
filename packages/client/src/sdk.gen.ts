@@ -9,6 +9,8 @@ import type {
   TDataShape,
 } from "./client/index.js";
 import type {
+  CreateApiKeyData,
+  CreateApiKeyResponses,
   GetHeartbeatData,
   GetHeartbeatResponses,
   GetMcpConnectorData,
@@ -21,18 +23,26 @@ import type {
   HealthResponses,
   HealthzData,
   HealthzResponses,
+  ListApiKeysData,
+  ListApiKeysResponses,
   ListAuditTrailData,
   ListAuditTrailResponses,
   PatchPreferencesData,
   PatchPreferencesResponses,
   PostHeartbeatData,
   PostHeartbeatResponses,
+  RevokeApiKeyData,
+  RevokeApiKeyErrors,
+  RevokeApiKeyResponses,
   SetLocaleData,
   SetLocaleResponses,
   SetProfileData,
   SetProfileResponses,
   SetUiStateData,
   SetUiStateResponses,
+  UpdateApiKeyData,
+  UpdateApiKeyErrors,
+  UpdateApiKeyResponses,
   UpdateMeData,
   UpdateMeErrors,
   UpdateMeResponses,
@@ -258,5 +268,65 @@ export const postHeartbeat = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/auth/heartbeat",
+    ...options,
+  });
+
+/**
+ * List the company's API keys
+ */
+export const listApiKeys = <ThrowOnError extends boolean = false>(
+  options?: Options<ListApiKeysData, ThrowOnError>,
+): RequestResult<ListApiKeysResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListApiKeysResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/api-keys",
+    ...options,
+  });
+
+/**
+ * Create an API key
+ */
+export const createApiKey = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateApiKeyData, ThrowOnError>,
+): RequestResult<CreateApiKeyResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateApiKeyResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/api-keys",
+    ...options,
+  });
+
+/**
+ * Revoke an API key
+ */
+export const revokeApiKey = <ThrowOnError extends boolean = false>(
+  options: Options<RevokeApiKeyData, ThrowOnError>,
+): RequestResult<RevokeApiKeyResponses, RevokeApiKeyErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    RevokeApiKeyResponses,
+    RevokeApiKeyErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/api-keys/{key_id}",
+    ...options,
+  });
+
+/**
+ * Update an API key's limit and companies
+ */
+export const updateApiKey = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateApiKeyData, ThrowOnError>,
+): RequestResult<UpdateApiKeyResponses, UpdateApiKeyErrors, ThrowOnError> =>
+  (options.client ?? client).patch<
+    UpdateApiKeyResponses,
+    UpdateApiKeyErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/api-keys/{key_id}",
     ...options,
   });

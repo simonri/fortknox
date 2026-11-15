@@ -5,6 +5,9 @@ from collections.abc import Iterator
 import pytest
 from api.auth.identity import InMemoryIdentityProvider, set_identity_provider
 from api.settings import settings
+from api.tests.auth.api_key_routes import routes
+
+__all__ = ["routes"]
 
 
 @pytest.fixture

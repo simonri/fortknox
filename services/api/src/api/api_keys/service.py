@@ -430,3 +430,95 @@ async def create_api_key_with_allowlist(
         {"k": key_id, "c": company, "a": "read" if read_only and company in read_only else "write"},
       )
   return key_id
+
+
+async def replace_api_key_allowlist(
+  session: AsyncSession, *, api_key_id: UUID, company_ids: list[UUID] | None, read_only_company_ids: list[UUID] | None = None
+) -> int:
+  """Port of the replace_api_key_allowlist RPC: replace a live key's allowlist as a set. None company_ids makes the
+  key unrestricted (refused while it has read-only companies unless read_only_company_ids is an explicit empty list);
+  read_only_company_ids None keeps the levels of rows that stay, a list sets every level. Returns the row count."""
+  user_id = (
+    await session.execute(text("SELECT user_id FROM api_keys WHERE id = :k AND revoked_at IS NULL FOR UPDATE"), {"k": api_key_id})
+  ).scalar_one_or_none()
+  if user_id is None:
+    raise ApiKeyRpcError(f"replace_api_key_allowlist: api key {api_key_id} does not exist or is revoked", "P0002")
+
+  ids = _dedupe(company_ids)
+  read_only = sorted(set(_dedupe(read_only_company_ids) or []), key=str) or None
+
+  if ids is None:
+    if read_only is not None:
+      raise ApiKeyRpcError("replace_api_key_allowlist: read-only companies require a company allowlist", "23514")
+    if read_only_company_ids is None:
+      has_read = (
+        await session.execute(text("SELECT EXISTS (SELECT 1 FROM api_key_companies WHERE api_key_id = :k AND access = 'read')"), {"k": api_key_id})
+      ).scalar_one()
+      if has_read:
+        raise ApiKeyRpcError(
+          f"replace_api_key_allowlist: api key {api_key_id} has read-only companies; making it unrestricted grants write access there. Pass an empty p_read_only_company_ids to confirm",  # noqa: E501
+          "23514",
+        )
+    await session.execute(text("DELETE FROM api_key_companies WHERE api_key_id = :k"), {"k": api_key_id})
+    return 0
+
+  not_member = await _not_members(session, user_id, ids)
+  if not_member:
+    raise ApiKeyRpcError(f"replace_api_key_allowlist: user {user_id} is not a live member of company {not_member}", "42501")
+  if read_only is not None:
+    outside = sorted((r for r in read_only if r not in ids), key=str)
+    if outside:
+      raise ApiKeyRpcError(f"replace_api_key_allowlist: read-only companies {outside} are not in the allowlist", "23514")
+
+  async with session.begin_nested():
+    await session.execute(
+      text("DELETE FROM api_key_companies WHERE api_key_id = :k AND company_id <> ALL(CAST(:ids AS uuid[]))"), {"k": api_key_id, "ids": ids}
+    )
+    for company in ids:
+      if read_only_company_ids is None:
+        await session.execute(
+          text("INSERT INTO api_key_companies (api_key_id, company_id) VALUES (:k, :c) ON CONFLICT (api_key_id, company_id) DO NOTHING"),
+          {"k": api_key_id, "c": company},
+        )
+      else:
+        await session.execute(
+          text("""
+            INSERT INTO api_key_companies (api_key_id, company_id, access) VALUES (:k, :c, :a)
+            ON CONFLICT (api_key_id, company_id) DO UPDATE SET access = EXCLUDED.access
+          """),
+          {"k": api_key_id, "c": company, "a": "read" if read_only and company in read_only else "write"},
+        )
+  return (await session.execute(text("SELECT count(*) FROM api_key_companies WHERE api_key_id = :k"), {"k": api_key_id})).scalar_one()
+
+
+async def read_created_key(session: AsyncSession, key_id: UUID, user_id: UUID) -> dict[str, Any] | None:
+  """The stored row of a key just created (created_at is the database's), for the create response."""
+  row = (
+    (
+      await session.execute(
+        text("SELECT id, key_prefix, name, scopes, mode, created_at FROM api_keys WHERE id = :k AND user_id = :u"), {"k": key_id, "u": user_id}
+      )
+    )
+    .mappings()
+    .first()
+  )
+  return dict(row) if row else None
+
+
+async def list_company_keys(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:
+  """The company's keys, live and revoked, newest first (never the key value)."""
+  rows = (
+    (
+      await session.execute(
+        text("""
+        SELECT id, key_prefix, name, scopes, mode, rate_limit_rpm, unattended_commit_limit, last_used_at, revoked_at,
+               created_at, client, user_id
+          FROM api_keys WHERE company_id = :c ORDER BY created_at DESC
+      """),
+        {"c": company_id},
+      )
+    )
+    .mappings()
+    .all()
+  )
+  return [dict(r) for r in rows]

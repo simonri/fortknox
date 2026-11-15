@@ -295,3 +295,87 @@ export type PostHeartbeatResponses = {
    */
   200: unknown;
 };
+
+export type ListApiKeysData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/api-keys";
+};
+
+export type ListApiKeysResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateApiKeyData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/api-keys";
+};
+
+export type CreateApiKeyResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RevokeApiKeyData = {
+  body?: never;
+  path: {
+    /**
+     * Key Id
+     */
+    key_id: string;
+  };
+  query?: never;
+  url: "/settings/api-keys/{key_id}";
+};
+
+export type RevokeApiKeyErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RevokeApiKeyError = RevokeApiKeyErrors[keyof RevokeApiKeyErrors];
+
+export type RevokeApiKeyResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateApiKeyData = {
+  body?: never;
+  path: {
+    /**
+     * Key Id
+     */
+    key_id: string;
+  };
+  query?: never;
+  url: "/settings/api-keys/{key_id}";
+};
+
+export type UpdateApiKeyErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateApiKeyError = UpdateApiKeyErrors[keyof UpdateApiKeyErrors];
+
+export type UpdateApiKeyResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};

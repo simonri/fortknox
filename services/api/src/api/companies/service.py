@@ -158,3 +158,36 @@ async def resolve_active_company_gated(session: AsyncSession, grace_days: int) -
   the multi-user paywall; has_locked_membership reports that nothing resolved because of that gate, used_fallback that
   the preference was not used (the caller writes the answer back)."""
   raise PortStub("function:resolve_active_company_gated")
+
+
+@dataclass(frozen=True, slots=True)
+class PickerCompany:
+  """src/lib/company/company-picker.ts PickerCompany: a live membership as the company pickers list it."""
+
+  company_id: str
+  name: str
+  role: str
+
+
+async def list_user_companies_for_picker(session: AsyncSession, user_id: UUID, *, active_company_id: UUID | str | None = None) -> list[PickerCompany]:
+  """The user's memberships of non-archived companies (display name from company_settings.company_name when set),
+  the active company first."""
+  raise PortStub("src/lib/company/company-picker.ts:listUserCompaniesForPicker")
+
+
+@dataclass(frozen=True, slots=True)
+class CompanySelection:
+  """src/lib/company/company-picker.ts CompanySelection."""
+
+  company_ids: list[str] | None
+  read_only_company_ids: list[str] | None
+  default_company_id: str
+
+
+def resolve_company_selection(
+  submitted: list[object], memberships: list[PickerCompany], active_company_id: str | None, submitted_read_only: list[object] | None = None
+) -> CompanySelection | None:
+  """The ticked memberships (uuids, case-insensitive) as an allowlist: None when nothing valid is ticked; company_ids
+  None when every membership is ticked and none is read-only (an unrestricted key); the default company is the
+  active one when ticked, else the first ticked in picker order."""
+  raise PortStub("src/lib/company/company-picker.ts:resolveCompanySelection")
