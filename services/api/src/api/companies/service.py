@@ -93,6 +93,24 @@ async def has_capability(session: AsyncSession, company_id: UUID | str, capabili
   raise PortStub("src/lib/entitlements/has-capability.ts:hasCapability")
 
 
+@dataclass(frozen=True, slots=True)
+class CapabilityGrantRow:
+  capability_key: str
+  expires_at: datetime | None
+  source: str
+  team_id: UUID | None
+
+
+async def company_capability_grant_rows(
+  session: AsyncSession, company_id: UUID, capability_keys: list[str], connector_only: bool = False
+) -> list[CapabilityGrantRow]:
+  """The `company_capability_grant_rows(p_company_id, p_capability_keys, p_connector_only)` RPC (db_objects: tenancy,
+  python_service; SECURITY DEFINER, migration 20260925081321): the company's own and its byrå team's grant rows for
+  the keys (expired ones included; only source 'connector' when connector_only), readable by a company member who is
+  not on the team. A signed-in non-member is refused with sqlstate 42501 ('unauthorized')."""
+  raise PortStub("function:company_capability_grant_rows")
+
+
 async def create_company_for_brand_signup(session: AsyncSession, user_id: UUID, name: str, entity_type: str, brand_id: UUID) -> UUID:
   """The `create_company_for_brand_signup(p_user_id, p_name, p_entity_type, p_brand_id)` RPC (db_objects: tenancy,
   python_service), called by the server only (src/lib/company/actions.ts): creates the company on the brand's byrå

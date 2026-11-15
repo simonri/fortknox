@@ -21,3 +21,21 @@ async def mark_entry_as_opening_balance(session: AsyncSession, company_id: UUID,
   company is refused with sqlstate 42501 before any work; the trusted server path (no user) skips that guard and then
   fails on the domain checks (e.g. 'Journal entry not found' for another company's entry)."""
   raise PortStub("function:mark_entry_as_opening_balance")
+
+
+async def preview_opening_balance_split(session: AsyncSession, company_id: UUID, user_id: UUID, *, fiscal_period_id: UUID) -> dict[str, Any]:
+  """"Dela upp IB per projekt" preview (issue #3313): the IB verifikat's accounts whose previous-year object balances
+  (compute_object_closing_balances) would split per accumulating dimension. {ok: True, data: {journal_entry_id,
+  source_fiscal_period_id, source_period_closed, accumulating_dimensions, accounts_to_change, can_apply, blocked,
+  unresolved_dimensions, dimension_values, fingerprint, ...}} or {ok: False, code, ...}."""
+  raise PortStub("src/lib/import/opening-balance/split-per-project.ts:previewOpeningBalanceSplit")
+
+
+async def split_opening_balances_per_project(
+  session: AsyncSession, company_id: UUID, user_id: UUID, *, fiscal_period_id: UUID, expected_fingerprint: str | None = None
+) -> dict[str, Any]:
+  """Split the IB verifikat in place through the bookkeeping engine's inline rättelse
+  (api.bookkeeping.service.correct_entry_lines_inline, at most 100 new lines per call). {ok: True, data: {applied,
+  accounts_changed, journal_entry_id, lines_struck, lines_added}} or {ok: False, code: 'OB_SPLIT_PERIOD_LOCKED' |
+  'OB_SPLIT_FAILED' | ..., details, partialPostedIds}."""
+  raise PortStub("src/lib/import/opening-balance/split-per-project.ts:splitOpeningBalancesPerProject")

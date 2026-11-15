@@ -342,3 +342,52 @@ async def reset_fiscal_year(
   False, code: 'FISCAL_YEAR_RESET_FORBIDDEN' | 'FISCAL_YEAR_RESET_NOT_FOUND' | 'FISCAL_YEAR_RESET_INELIGIBLE' (with
   blockers) | 'FISCAL_YEAR_RESET_CONFIRMATION_MISMATCH' | 'FISCAL_YEAR_RESET_LINKED_ENTRIES'}."""
   raise PortStub("function:reset_fiscal_year")
+
+
+async def list_fiscal_period_entries_with_related(
+  session: AsyncSession,
+  company_id: UUID,
+  period_id: UUID,
+  *,
+  include_related: bool = True,
+  status: str | None = None,
+  date_from: str | None = None,
+  date_to: str | None = None,
+  sort_date: Literal["asc", "desc"] = "desc",
+  limit: int = 50,
+  offset: int = 0,
+  exclude_draft: bool = False,
+  collapse_corrections: bool = False,
+  series: str | None = None,
+) -> list[tuple[dict[str, Any], int]]:
+  """The `list_fiscal_period_entries_with_related(...)` RPC (db_objects: bookkeeping, python_service; migrations
+  20260621130500, 20260629160000, 20260927201017): one page of the verifikat list as (entry json, total_count) rows,
+  drafts excluded on request (an explicit status='draft' wins), a correction group collapsed to its live correction
+  (a pure storno stays visible), the voucher-series filter applied before total_count, and same-date vouchers
+  tiebroken in the date-sort direction."""
+  raise PortStub("function:list_fiscal_period_entries_with_related")
+
+
+async def correct_entry_lines_inline(
+  session: AsyncSession,
+  company_id: UUID,
+  entry_id: UUID,
+  strike_line_ids: list[UUID],
+  new_lines: list[dict[str, Any]],
+  user_id: UUID | None = None,
+) -> dict[str, Any]:
+  """The `correct_entry_lines_inline(p_company_id, p_entry_id, p_strike_line_ids, p_new_lines, p_user_id)` RPC
+  (db_objects: bookkeeping, python_service; SECURITY DEFINER, migration 20260831150000): an inline rättelse that
+  strikes lines of a posted verifikat and adds new ones with the same totals, logged to journal_entry_rattelse_log.
+  Refused ('stängd eller låst') in a closed or locked period (PLAN 4.3)."""
+  raise PortStub("function:correct_entry_lines_inline")
+
+
+async def cancel_orphaned_entry(
+  session: AsyncSession, company_id: UUID, entry_id: UUID, user_id: UUID | None = None, gap_explanation: str | None = None
+) -> dict[str, Any]:
+  """The `cancel_orphaned_entry(p_company_id, p_entry_id, p_user_id, p_gap_explanation)` RPC (db_objects: platform,
+  python_service; SECURITY DEFINER; called by lib/bookkeeping/cancel-orphaned-entry.ts, engine.ts and
+  storno-service.ts): the only path that moves a posted verifikat to cancelled (it sets the flag guard_posted_cancel
+  reads). It writes journal_entries, so it is the engine's (PLAN 4.3, DECISIONS 2026-11-15)."""
+  raise PortStub("function:cancel_orphaned_entry")
