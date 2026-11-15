@@ -6134,7 +6134,7 @@ tests/pg/account-usage-counts-rpc.pg.test.ts,pg_test,api,185,ledger,ledger.tests
 tests/pg/accrual-schedules.pg.test.ts,pg_test,api,378,bookkeeping,bookkeeping.tests,todo,
 tests/pg/agent-atom-registry.pg.test.ts,pg_test,api,95,agent,agent.tests,todo,
 tests/pg/agent-quota-caller-guard.pg.test.ts,pg_test,api,128,agent,agent.tests,todo,
-tests/pg/ai-usage-events.pg.test.ts,pg_test,api,45,platform,platform.tests,todo,
+tests/pg/ai-usage-events.pg.test.ts,pg_test,api,45,platform,platform.tests,done,"services/api/src/api/tests/integrity/test_pg_ai_usage_events.py; cases 2/3 (2 run; 'shows a company member nothing' asserted anon/authenticated grants only, dropped under PLAN 4.1 step 4)"
 tests/pg/annual-report-versions.pg.test.ts,pg_test,api,739,closing,closing.tests,todo,
 tests/pg/api-key-allowlist-atomic.pg.test.ts,pg_test,api,342,auth,auth.tests,todo,
 tests/pg/api-key-allowlist-fail-closed.pg.test.ts,pg_test,api,188,auth,auth.tests,todo,
@@ -6221,8 +6221,8 @@ tests/pg/credential-columns.pg.test.ts,pg_test,api,348,platform,platform.tests,t
 tests/pg/credit-note-amount-cap.pg.test.ts,pg_test,api,349,invoicing,invoicing.tests,todo,
 tests/pg/credit-note-creation-guards.pg.test.ts,pg_test,api,91,invoicing,invoicing.tests,todo,
 tests/pg/customers-personal-number-ciphertext.pg.test.ts,pg_test,api,153,parties,parties.tests,todo,
-tests/pg/dashboard-nav-flags-rpc.pg.test.ts,pg_test,api,111,platform,platform.tests,todo,
-tests/pg/db-advisor-lockdowns.pg.test.ts,pg_test,api,113,platform,platform.tests,todo,
+tests/pg/dashboard-nav-flags-rpc.pg.test.ts,pg_test,api,111,platform,platform.tests,done,services/api/src/api/tests/integrity/test_pg_dashboard_nav_flags_rpc.py; cases 6/7 (6 run against api.common.dashboard_nav_flags; the RLS case runs against caller_is_company_member; 'grants EXECUTE to authenticated but not anon' dropped under PLAN 4.1 step 4)
+tests/pg/db-advisor-lockdowns.pg.test.ts,pg_test,api,113,platform,platform.tests,done,"services/api/src/api/tests/integrity/test_pg_db_advisor_lockdowns.py; cases 2/6 (2 run: cached exchange-rate read, duplicate index dropped; the 4 RLS/grant/storage.objects cases dropped under PLAN 4.1 step 4: no anon/authenticated roles, no Supabase storage schema)"
 tests/pg/default-privileges.pg.test.ts,pg_test,api,218,platform,platform.tests,todo,
 tests/pg/definer-function-grants.pg.test.ts,pg_test,api,371,platform,platform.tests,todo,
 tests/pg/delete-last-voucher-ib.pg.test.ts,pg_test,api,157,bookkeeping,bookkeeping.tests,todo,
@@ -6297,7 +6297,7 @@ tests/pg/migration-reset-onboarded-backfill.pg.test.ts,pg_test,api,204,import_ex
 tests/pg/multi-user-paywall.pg.test.ts,pg_test,api,312,platform,platform.tests,todo,
 tests/pg/normalize-country-code.pg.test.ts,pg_test,api,81,platform,platform.tests,done,"services/api/src/api/tests/integrity/test_pg_normalize_country_code.py; cases 5/5 (3 needs_stub: public.normalize_country_code() is dropped, so its cases run against api.vat.service.normalize_country_code; the 2 column cases run)"
 tests/pg/notice-dismissals.pg.test.ts,pg_test,api,193,agent,agent.tests,todo,
-tests/pg/null-safe-tenant-guards.pg.test.ts,pg_test,api,76,platform,platform.tests,todo,
+tests/pg/null-safe-tenant-guards.pg.test.ts,pg_test,api,76,platform,platform.tests,done,services/api/src/api/tests/integrity/test_pg_null_safe_tenant_guards.py; cases 3/3 (3 run)
 tests/pg/oauth-flows.pg.test.ts,pg_test,api,165,mcp,mcp.tests,todo,
 tests/pg/oauth-used-codes-lockdown.pg.test.ts,pg_test,api,54,auth,auth.tests,todo,
 tests/pg/observed-parties-rpc.pg.test.ts,pg_test,api,239,parties,parties.tests,todo,
@@ -6326,7 +6326,7 @@ tests/pg/peppol-delivery-lifecycle.pg.test.ts,pg_test,api,512,peppol,peppol.test
 tests/pg/peppol-receiving.pg.test.ts,pg_test,api,166,peppol,peppol.tests,todo,
 tests/pg/peppol-resend-after-failure.pg.test.ts,pg_test,api,187,peppol,peppol.tests,todo,
 tests/pg/peppol-stage-as-actor.pg.test.ts,pg_test,api,117,peppol,peppol.tests,todo,
-tests/pg/processing-event-types.pg.test.ts,pg_test,api,136,platform,platform.tests,todo,
+tests/pg/processing-event-types.pg.test.ts,pg_test,api,136,platform,platform.tests,done,"services/api/src/api/tests/integrity/test_pg_processing_event_types.py; cases 4/4 (5 run: the it.each strip case runs for both event types), against api.audit.processing_history.PROCESSING_EVENT_TYPES"
 tests/pg/production-error-regressions.pg.test.ts,pg_test,api,183,platform,platform.tests,todo,
 tests/pg/profile-email-sync.pg.test.ts,pg_test,api,87,channels,channels.tests,todo,
 tests/pg/provider-migration-adopt-by-number.pg.test.ts,pg_test,api,15,import_export,import_export.tests,todo,

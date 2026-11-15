@@ -2485,7 +2485,7 @@ tests/pg/account-usage-counts-rpc.pg.test.ts,pg_test,ledger,4,185,todo,
 tests/pg/accrual-schedules.pg.test.ts,pg_test,bookkeeping,14,378,todo,
 tests/pg/agent-atom-registry.pg.test.ts,pg_test,agent,4,95,todo,
 tests/pg/agent-quota-caller-guard.pg.test.ts,pg_test,agent,4,128,todo,
-tests/pg/ai-usage-events.pg.test.ts,pg_test,platform,3,45,todo,
+tests/pg/ai-usage-events.pg.test.ts,pg_test,platform,3,45,done,services/api/src/api/tests/integrity/test_pg_ai_usage_events.py; cases 2/3 (2 run; the grant-only case dropped under PLAN 4.1 step 4)
 tests/pg/annual-report-versions.pg.test.ts,pg_test,closing,16,739,todo,
 tests/pg/api-key-allowlist-atomic.pg.test.ts,pg_test,auth,13,342,todo,
 tests/pg/api-key-allowlist-fail-closed.pg.test.ts,pg_test,auth,7,188,todo,
@@ -2566,8 +2566,8 @@ tests/pg/credential-columns.pg.test.ts,pg_test,platform,11,348,todo,
 tests/pg/credit-note-amount-cap.pg.test.ts,pg_test,invoicing,11,349,todo,
 tests/pg/credit-note-creation-guards.pg.test.ts,pg_test,invoicing,2,91,todo,
 tests/pg/customers-personal-number-ciphertext.pg.test.ts,pg_test,parties,9,153,todo,
-tests/pg/dashboard-nav-flags-rpc.pg.test.ts,pg_test,platform,7,111,todo,
-tests/pg/db-advisor-lockdowns.pg.test.ts,pg_test,platform,6,113,todo,
+tests/pg/dashboard-nav-flags-rpc.pg.test.ts,pg_test,platform,7,111,done,services/api/src/api/tests/integrity/test_pg_dashboard_nav_flags_rpc.py; cases 6/7 (6 run; the grant-only case dropped under PLAN 4.1 step 4)
+tests/pg/db-advisor-lockdowns.pg.test.ts,pg_test,platform,6,113,done,services/api/src/api/tests/integrity/test_pg_db_advisor_lockdowns.py; cases 2/6 (2 run; 4 RLS/grant/storage cases dropped under PLAN 4.1 step 4)
 tests/pg/default-privileges.pg.test.ts,pg_test,platform,6,218,todo,
 tests/pg/definer-function-grants.pg.test.ts,pg_test,platform,9,371,todo,
 tests/pg/delete-last-voucher-ib.pg.test.ts,pg_test,bookkeeping,2,157,todo,
@@ -2641,7 +2641,7 @@ tests/pg/migration-reset-onboarded-backfill.pg.test.ts,pg_test,import_export,5,2
 tests/pg/multi-user-paywall.pg.test.ts,pg_test,platform,16,312,todo,
 tests/pg/normalize-country-code.pg.test.ts,pg_test,platform,5,81,done,services/api/src/api/tests/integrity/test_pg_normalize_country_code.py; cases 5/5 (3 needs_stub: api.vat.service.normalize_country_code)
 tests/pg/notice-dismissals.pg.test.ts,pg_test,agent,7,193,todo,
-tests/pg/null-safe-tenant-guards.pg.test.ts,pg_test,platform,3,76,todo,
+tests/pg/null-safe-tenant-guards.pg.test.ts,pg_test,platform,3,76,done,services/api/src/api/tests/integrity/test_pg_null_safe_tenant_guards.py; cases 3/3 (3 run)
 tests/pg/oauth-flows.pg.test.ts,pg_test,mcp,6,165,todo,
 tests/pg/oauth-used-codes-lockdown.pg.test.ts,pg_test,auth,4,54,todo,
 tests/pg/observed-parties-rpc.pg.test.ts,pg_test,parties,9,239,todo,
@@ -2669,7 +2669,7 @@ tests/pg/peppol-delivery-lifecycle.pg.test.ts,pg_test,peppol,12,512,todo,
 tests/pg/peppol-receiving.pg.test.ts,pg_test,peppol,6,166,todo,
 tests/pg/peppol-resend-after-failure.pg.test.ts,pg_test,peppol,5,187,todo,
 tests/pg/peppol-stage-as-actor.pg.test.ts,pg_test,peppol,4,117,todo,
-tests/pg/processing-event-types.pg.test.ts,pg_test,platform,4,136,todo,
+tests/pg/processing-event-types.pg.test.ts,pg_test,platform,4,136,done,services/api/src/api/tests/integrity/test_pg_processing_event_types.py; cases 4/4 (5 run)
 tests/pg/production-error-regressions.pg.test.ts,pg_test,platform,5,183,todo,
 tests/pg/profile-email-sync.pg.test.ts,pg_test,channels,3,87,todo,
 tests/pg/provider-migration-adopt-by-number.pg.test.ts,pg_test,import_export,1,15,todo,

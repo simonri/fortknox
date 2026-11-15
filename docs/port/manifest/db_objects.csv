@@ -375,7 +375,7 @@ function:create_provider_migration_job,function,create_provider_migration_job,im
 function:create_supplier_payment_batch,function,create_supplier_payment_batch,purchasing,python_service,plpgsql secdef=t auth=t len=6694 triggers=,todo,
 function:create_team_with_owner,function,create_team_with_owner,tenancy,drop,plpgsql secdef=t auth=t len=453 triggers=,dropped,disposition=drop RPC with no TS caller (only a pg test uses it as a fixture); team creation goes through the tenancy service
 function:current_active_company_id,function,current_active_company_id,tenancy,drop_rls_helper,sql secdef=t auth=t len=594 triggers=,todo,
-function:current_user_can_write,function,current_user_can_write,platform,drop_rls_helper,sql secdef=t auth=t len=197 triggers=,todo,
+function:current_user_can_write,function,current_user_can_write,platform,drop_rls_helper,sql secdef=t auth=t len=197 triggers=,dropped,drop_rls_helper: only the write-side RLS policies called it and it is not in the baseline; the write gate is auth's require_write_permission (stub api.auth.service.require_write_permission)
 function:date_dist,function,date_dist,platform,sql_keep,c secdef=f auth=f len=9 triggers=,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"
 function:decide_parties,function,decide_parties,parties,python_service,plpgsql secdef=f auth=t len=2169 triggers=,todo,
 function:delete_last_voucher,function,delete_last_voucher,bookkeeping,python_service,plpgsql secdef=t auth=t len=11809 triggers=,todo,
@@ -654,7 +654,7 @@ function:get_account_gl_lines_for_matching,function,get_account_gl_lines_for_mat
 function:get_account_period_activity,function,get_account_period_activity,platform,python_service,sql secdef=f auth=f len=592 triggers=,todo,disposition=python_service RPC called from app/api/bookkeeping/account-balances/route.ts; ported with the platform service
 function:get_account_usage_counts,function,get_account_usage_counts,ledger,python_service,sql secdef=f auth=f len=225 triggers=,todo,
 function:get_company_migration_reset_eligibility,function,get_company_migration_reset_eligibility,import_export,python_service,plpgsql secdef=t auth=t len=651 triggers=,todo,disposition=python_service RPC called from app/api/company/[id]/migration-reset/route.ts; ported with the import_export service
-function:get_dashboard_nav_flags,function,get_dashboard_nav_flags,platform,python_service,sql secdef=f auth=f len=705 triggers=,todo,
+function:get_dashboard_nav_flags,function,get_dashboard_nav_flags,platform,python_service,sql secdef=f auth=f len=705 triggers=,done,services/api/src/api/common/dashboard_nav_flags.py get_dashboard_nav_flags (incl. the zettle follow-up 20260909100200); SECURITY INVOKER + RLS becomes caller_is_company_member(); the caller src/lib/dashboard/nav-flags.ts is reports.api.02
 function:get_fiscal_year_reset_eligibility,function,get_fiscal_year_reset_eligibility,platform,python_service,plpgsql secdef=t auth=t len=807 triggers=,todo,
 function:get_kpi_report_aggregates,function,get_kpi_report_aggregates,reports,python_service,sql secdef=f auth=f len=4479 triggers=,todo,
 function:get_ledger_deep_context,function,get_ledger_deep_context,reports,python_service,sql secdef=f auth=f len=9106 triggers=,todo,
