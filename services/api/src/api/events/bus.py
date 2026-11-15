@@ -76,7 +76,9 @@ class EventBus:
   def handlers_for(self, event_type: str) -> list[EventHandler]:
     return [*self._handlers.get(event_type, ()), *self._async.get(event_type, ())]
 
-  async def emit(self, event: CoreEvent, session: AsyncSession | None = None) -> None:
+  async def emit(self, event: CoreEvent, *, session: AsyncSession | None) -> None:
+    """Run the subscribers of `event.type`. `session` is the emitter's (required, keyword-only): the event_log and
+    webhook handlers write in its transaction, so an emitter without one passes None deliberately."""
     expected = EVENT_PAYLOADS.get(event.type)
     if expected is None or not isinstance(event.payload, expected):
       raise TypeError(f"Payload for {event.type} must be {expected.__name__ if expected else 'a registered payload'}")

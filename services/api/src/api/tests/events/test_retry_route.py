@@ -221,27 +221,106 @@ class TestRetry:
 STUB = "api.public_v1.service.run_v1"
 
 
+@pytest.fixture
+def key_world(session: AsyncSession, tenant: Tenant, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+  """A gnubok_sk_ key of the tenant's user whose default company is another one, as in the TS."""
+  from api.auth import service as auth_service
+
+  state: dict[str, Any] = {"allowed": None, "read_only": None}
+
+  async def validate_api_key(s: AsyncSession, token: str) -> Any:
+    return auth_service.ApiKeyValidated(
+      user_id=tenant.user_id,
+      company_id=state["other_company"],
+      scopes=["webhooks:manage"],
+      mode="live",
+      api_key_id=uuid4(),
+      api_key_name="CI key",
+      allowed_company_ids=state["allowed"],
+      read_only_company_ids=state["read_only"],
+    )
+
+  async def guard(url: str, opts: Any = None) -> Any:
+    return WebhookUrlValidationOk(hostname="example.com", resolved_addresses=["203.0.113.42"])
+
+  monkeypatch.setattr(auth_service, "validate_api_key", validate_api_key)
+  monkeypatch.setattr(url_guard, "validate_webhook_url", guard)
+  monkeypatch.setattr(dispatch_kick, "kick_webhook_dispatch", lambda: None)
+  return state
+
+
+async def setup_key(session: AsyncSession, tenant: Tenant, state: dict[str, Any], *, role: str = "owner") -> tuple[UUID, UUID]:
+  from api.tests.fixtures.pg import insert_company
+
+  state["other_company"] = await insert_company(session, tenant.user_id)
+  for company in (tenant.company_id, state["other_company"]):
+    await session.execute(
+      text("INSERT INTO company_members (company_id, user_id, role) VALUES (:c, :u, :r) ON CONFLICT (company_id, user_id) DO UPDATE SET role = :r"),
+      {"c": company, "u": tenant.user_id, "r": role if company == tenant.company_id else "owner"},
+    )
+  return await dead_delivery(session, tenant)
+
+
+async def retry(client: Any, delivery_id: UUID) -> Any:
+  return await client.post(f"/api/v1/webhook-deliveries/{delivery_id}/retry", headers={"Authorization": "Bearer gnubok_sk_test-fixture-not-a-real-key"})
+
+
 @pytest.mark.needs_stub(STUB)
 class TestPerKeyCompanyAccess:
-  """Through the mounted route and the wrapper's company gate (src/lib/api/v1/with-api-v1.ts)."""
+  """Through the mounted route and withApiV1's company gate (src/lib/api/v1/with-api-v1.ts)."""
 
   @pytest.mark.asyncio
-  async def test_retries_a_delivery_of_a_company_inside_the_key_allowlist_case_insensitive(self, client: Any) -> None:
-    raise AssertionError("ported with the wrapper: allowedCompanyIds [other, COMPANY.upper()] -> 200 and one insert")
+  async def test_answers_404_for_a_member_company_outside_the_key_allowlist_and_enqueues_nothing(
+    self, client: Any, session: AsyncSession, tenant: Tenant, key_world: dict[str, Any]
+  ) -> None:
+    webhook_id, delivery_id = await setup_key(session, tenant, key_world)
+    key_world["allowed"] = [key_world["other_company"]]
+    response = await retry(client, delivery_id)
+    assert response.status_code == 404 and response.json()["error"]["code"] == "NOT_FOUND"
+    assert str(tenant.company_id) not in str(response.json()["error"].get("details", {}))
+    assert len(await deliveries(session, webhook_id)) == 1
 
   @pytest.mark.asyncio
-  async def test_retries_for_a_key_without_an_allowlist(self, client: Any) -> None:
-    raise AssertionError("ported with the wrapper: allowedCompanyIds null -> 200")
+  async def test_retries_a_delivery_of_a_company_inside_the_key_allowlist_case_insensitive(
+    self, client: Any, session: AsyncSession, tenant: Tenant, key_world: dict[str, Any]
+  ) -> None:
+    webhook_id, delivery_id = await setup_key(session, tenant, key_world)
+    key_world["allowed"] = [key_world["other_company"], UUID(str(tenant.company_id).upper())]
+    response = await retry(client, delivery_id)
+    assert response.status_code == 200
+    assert len(await deliveries(session, webhook_id)) == 2
 
   @pytest.mark.asyncio
-  async def test_refuses_a_key_with_read_only_access_with_403_connection_read_only(self, client: Any) -> None:
-    raise AssertionError("ported with the wrapper: readOnlyCompanyIds [COMPANY] -> 403 FORBIDDEN details.code CONNECTION_READ_ONLY")
+  async def test_retries_for_a_key_without_an_allowlist(self, client: Any, session: AsyncSession, tenant: Tenant, key_world: dict[str, Any]) -> None:
+    _, delivery_id = await setup_key(session, tenant, key_world)
+    assert (await retry(client, delivery_id)).status_code == 200
 
   @pytest.mark.asyncio
-  async def test_refuses_a_viewer_membership_with_403_role_read_only(self, client: Any) -> None:
-    raise AssertionError("ported with the wrapper: role viewer -> 403 FORBIDDEN details.code ROLE_READ_ONLY")
+  async def test_refuses_a_key_with_read_only_access_with_403_connection_read_only(
+    self, client: Any, session: AsyncSession, tenant: Tenant, key_world: dict[str, Any]
+  ) -> None:
+    webhook_id, delivery_id = await setup_key(session, tenant, key_world)
+    key_world["allowed"] = [tenant.company_id]
+    key_world["read_only"] = [tenant.company_id]
+    response = await retry(client, delivery_id)
+    error = response.json()["error"]
+    assert (response.status_code, error["code"], error["details"]["code"]) == (403, "FORBIDDEN", "CONNECTION_READ_ONLY")
+    assert len(await deliveries(session, webhook_id)) == 1
 
   @pytest.mark.asyncio
-  async def test_returns_401_without_a_bearer_token(self, client: Any) -> None:
-    response = await client.post(f"/api/v1/webhook-deliveries/{uuid4()}/retry")
+  async def test_refuses_a_viewer_membership_with_403_role_read_only(
+    self, client: Any, session: AsyncSession, tenant: Tenant, key_world: dict[str, Any]
+  ) -> None:
+    webhook_id, delivery_id = await setup_key(session, tenant, key_world, role="viewer")
+    response = await retry(client, delivery_id)
+    error = response.json()["error"]
+    assert (response.status_code, error["code"], error["details"]["code"]) == (403, "FORBIDDEN", "ROLE_READ_ONLY")
+    assert len(await deliveries(session, webhook_id)) == 1
+
+  @pytest.mark.asyncio
+  async def test_returns_401_without_a_bearer_token(self, app: Any) -> None:
+    import httpx
+
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as anonymous:
+      response = await anonymous.post(f"/api/v1/webhook-deliveries/{uuid4()}/retry")
     assert response.status_code == 401

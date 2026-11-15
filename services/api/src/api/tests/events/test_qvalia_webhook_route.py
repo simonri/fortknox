@@ -201,37 +201,125 @@ T = 1790000000
 DELIVERED_V1 = "d8d11ce5f2c9f3f295a1aa3a8af825e77daccc7440de2d96a96c19ec92799966"
 
 
-@pytest.mark.needs_stub(STUB)
-class TestQvaliaWebhookVerification:
-  """With the real transport: QVALIA_WEBHOOK_SECRET / QVALIA_WEBHOOK_SIGNING_SECRET from the environment, the clock at T."""
+SHARED_SECRET = "shared-secret-1234567890"
+ENV = {"QVALIA_API_KEY": "k", "QVALIA_PARTNER_REG_NO": "SE5560000000", "QVALIA_BASE_URL": "https://api-qa.qvalia.com", "QVALIA_WEBHOOK_SECRET": SHARED_SECRET}
 
+
+@pytest.fixture
+def real_transport(world: World, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+  """The real Qvalia transport (no create_qvalia_transport double), its config read from the TS's environment, the
+  route's lookup and persisters still recorded by `world`, and the clock at T."""
+  from api.webhooks import signing
+
+  state: dict[str, Any] = {"env": dict(ENV), "now": T}
+  # Drop the transport double and the config double of `world`; keep its recorders below.
+  monkeypatch.undo()
+  config_reader = invoices_service.read_qvalia_config_from_env
+  monkeypatch.setattr(endpoints, "find_peppol_delivery", _world_find(world))
+  monkeypatch.setattr(invoices_service, "persist_verified_peppol_event", _world_persist(world))
+  monkeypatch.setattr(invoices_service, "persist_peppol_evidence", _world_evidence(world))
+  monkeypatch.setattr(invoices_service, "read_qvalia_config_from_env", lambda env=None: config_reader(state["env"]))
+  monkeypatch.setattr(signing, "_now_seconds", lambda: state["now"])
+  return state
+
+
+def _world_find(world: World) -> Any:
+  async def find(session: Any, provider: str, submission_id: str) -> Any:
+    world.lookups.append(submission_id)
+    return world.delivery
+
+  return find
+
+
+def _world_persist(world: World) -> Any:
+  async def persist(session: Any, *, company_id: UUID, event: Any, idempotency_key: str) -> None:
+    world.events.append({"company_id": company_id, "event": event, "idempotency_key": idempotency_key})
+
+  return persist
+
+
+def _world_evidence(world: World) -> Any:
+  async def persist(session: Any, *, company_id: UUID, idempotency_key: str, evidence: Any) -> None:
+    world.evidence.append(evidence)
+
+  return persist
+
+
+def signed(signature: str | None, **extra: str) -> dict[str, str]:
+  headers = {"X-Qvalia-Event-Id": "evt_route_test", **extra}
+  if signature:
+    headers["X-Qvalia-Signature"] = signature
+  return headers
+
+
+@pytest.mark.needs_stub(STUB)
+class TestQvaliaSharedSecret:
   @pytest.mark.asyncio
-  async def test_answers_401_for_a_missing_or_wrong_shared_secret(self, client: httpx.AsyncClient) -> None:
+  async def test_answers_401_for_a_missing_or_wrong_shared_secret_and_records_nothing(
+    self, client: httpx.AsyncClient, world: World, real_transport: dict[str, Any]
+  ) -> None:
     assert (await post(client)).status_code == 401
     assert (await post(client, headers={"X-Accounted-Webhook-Key": "wrong"})).status_code == 401
+    assert world.events == []
 
   @pytest.mark.asyncio
-  async def test_records_an_event_whose_signature_verifies_over_the_raw_body(self, client: httpx.AsyncClient) -> None:
-    response = await post(client, headers={"X-Qvalia-Signature": f"t={T},v1={DELIVERED_V1}", "X-Qvalia-Event-Id": "evt_route_test"})
+  async def test_records_the_verified_event_as_shared_secret_header(self, client: httpx.AsyncClient, world: World, real_transport: dict[str, Any]) -> None:
+    response = await post(client, headers={"X-Accounted-Webhook-Key": SHARED_SECRET})
+    assert response.json() == {"received": True, "recorded": 1, "unmatched": 0, "failed": 0}
+    event = world.events[0]["event"]
+    assert (event.provider_submission_id, event.normalized_status) == ("int-1", "transport_succeeded")
+
+
+@pytest.mark.needs_stub(STUB)
+class TestQvaliaSignedWebhooks:
+  """QVALIA_WEBHOOK_SIGNING_SECRET set. The vector is HMAC-SHA256(SIGNING_SECRET, f"{T}." + json.dumps(DELIVERED) as
+  JSON.stringify writes it), cross-checked with openssl in the TS."""
+
+  @pytest.fixture(autouse=True)
+  def _signing(self, real_transport: dict[str, Any]) -> None:
+    real_transport["env"]["QVALIA_WEBHOOK_SIGNING_SECRET"] = SIGNING_SECRET
+
+  @staticmethod
+  def body(value: Any = DELIVERED) -> str:
+    return json.dumps(value, separators=(",", ":"), ensure_ascii=False)
+
+  @pytest.mark.asyncio
+  async def test_records_an_event_whose_signature_verifies_over_the_raw_body(self, client: httpx.AsyncClient, world: World) -> None:
+    response = await post(client, self.body(), headers=signed(f"t={T},v1={DELIVERED_V1}"))
     assert response.status_code == 200 and response.json()["recorded"] == 1
+    assert world.events[0]["event"].verification_method == "hmac_sha256_signature"
 
   @pytest.mark.asyncio
-  async def test_requires_the_signature_once_the_signing_secret_is_set(self, client: httpx.AsyncClient) -> None:
-    assert (await post(client, headers={"X-Accounted-Webhook-Key": "shared-secret-1234567890"})).status_code == 401
+  async def test_answers_503_when_neither_secret_is_configured(self, client: httpx.AsyncClient, real_transport: dict[str, Any]) -> None:
+    del real_transport["env"]["QVALIA_WEBHOOK_SIGNING_SECRET"]
+    del real_transport["env"]["QVALIA_WEBHOOK_SECRET"]
+    assert (await post(client, self.body(), headers=signed(f"t={T},v1={DELIVERED_V1}"))).status_code == 503
 
   @pytest.mark.asyncio
-  async def test_refuses_a_body_changed_after_signing(self, client: httpx.AsyncClient) -> None:
-    tampered = {**DELIVERED, "status": {**DELIVERED["status"], "status": "rejected"}}  # type: ignore[dict-item]
-    assert (await post(client, tampered, headers={"X-Qvalia-Signature": f"t={T},v1={DELIVERED_V1}"})).status_code == 401
+  async def test_requires_the_signature_once_the_signing_secret_is_set(self, client: httpx.AsyncClient, world: World) -> None:
+    response = await post(client, self.body(), headers=signed(None, **{"X-Accounted-Webhook-Key": SHARED_SECRET}))
+    assert response.status_code == 401 and world.events == [] and world.lookups == []
 
   @pytest.mark.asyncio
-  async def test_refuses_a_timestamp_changed_without_re_signing(self, client: httpx.AsyncClient) -> None:
-    assert (await post(client, headers={"X-Qvalia-Signature": f"t={T + 60},v1={DELIVERED_V1}"})).status_code == 401
+  async def test_refuses_a_body_changed_after_signing(self, client: httpx.AsyncClient, world: World) -> None:
+    tampered = self.body({**DELIVERED, "status": {**DELIVERED["status"], "status": "rejected"}})  # type: ignore[dict-item]
+    assert (await post(client, tampered, headers=signed(f"t={T},v1={DELIVERED_V1}"))).status_code == 401
+    assert world.events == []
 
   @pytest.mark.asyncio
-  async def test_refuses_an_authentic_delivery_replayed_after_the_5_minute_window(self, client: httpx.AsyncClient) -> None:
-    assert (await post(client, headers={"X-Qvalia-Signature": f"t={T},v1={DELIVERED_V1}"})).status_code == 401
+  async def test_refuses_a_timestamp_changed_without_re_signing(self, client: httpx.AsyncClient, world: World, real_transport: dict[str, Any]) -> None:
+    real_transport["now"] = T + 60
+    assert (await post(client, self.body(), headers=signed(f"t={T + 60},v1={DELIVERED_V1}"))).status_code == 401
+    assert world.events == []
 
   @pytest.mark.asyncio
-  async def test_refuses_a_signature_made_with_another_secret(self, client: httpx.AsyncClient) -> None:
-    assert (await post(client, headers={"X-Qvalia-Signature": f"t={T},v1={DELIVERED_V1}"})).status_code == 401
+  async def test_refuses_an_authentic_delivery_replayed_after_the_5_minute_window(self, client: httpx.AsyncClient, real_transport: dict[str, Any]) -> None:
+    real_transport["now"] = T + 301
+    assert (await post(client, self.body(), headers=signed(f"t={T},v1={DELIVERED_V1}"))).status_code == 401
+    real_transport["now"] = T + 299
+    assert (await post(client, self.body(), headers=signed(f"t={T},v1={DELIVERED_V1}"))).status_code == 200
+
+  @pytest.mark.asyncio
+  async def test_refuses_a_signature_made_with_another_secret(self, client: httpx.AsyncClient, real_transport: dict[str, Any]) -> None:
+    real_transport["env"]["QVALIA_WEBHOOK_SIGNING_SECRET"] = "a-different-secret"
+    assert (await post(client, self.body(), headers=signed(f"t={T},v1={DELIVERED_V1}"))).status_code == 401

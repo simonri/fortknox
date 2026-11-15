@@ -16,3 +16,5 @@ api.invoices.service.read_qvalia_config_from_env,invoicing,events.api.01,src/lib
 api.invoices.service.create_qvalia_transport,invoicing,events.api.01,src/lib/invoices/transports/qvalia.ts:createQvaliaTransport
 api.invoices.service.persist_verified_peppol_event,invoicing,events.api.01,src/lib/invoices/peppol-delivery.ts:persistVerifiedPeppolEvent
 api.invoices.service.persist_peppol_evidence,invoicing,events.api.01,src/lib/invoices/peppol-delivery.ts:persistPeppolEvidence
+api.public_v1.service.generate_open_api_spec,public_api,events.api.01,src/lib/api/v1/registry.ts:generateOpenApiSpec
+api.public_v1.service.webhooks_md,public_api,events.api.01,src/lib/docs/content/webhooks.ts:WEBHOOKS_MD

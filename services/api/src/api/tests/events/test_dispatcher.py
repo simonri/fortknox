@@ -440,7 +440,7 @@ class TestFanOutGate:
     bus = EventBus()
     monkeypatch.setattr(handler, "_registered", [])
     handler.register_webhook_handler(bus)
-    await bus.emit(event(CustomerCreated(customer={"id": "c1"}, user_id=str(tenant.user_id), company_id=str(tenant.company_id))), session)
+    await bus.emit(event(CustomerCreated(customer={"id": "c1"}, user_id=str(tenant.user_id), company_id=str(tenant.company_id))), session=session)
 
     rows = (
       await session.execute(

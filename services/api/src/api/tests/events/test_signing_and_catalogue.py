@@ -84,21 +84,21 @@ class TestPublicCatalogue:
     for event_type in ("reconciliation.matched", "reconciliation.unmatched", "reconciliation.signed_off", "reconciliation.reopened"):
       assert event_type in PUBLIC_WEBHOOK_EVENTS
 
-  @pytest.mark.needs_stub("api.public_v1 OpenAPI registry (src/lib/api/v1/registry.ts:generateOpenApiSpec)")
+  @pytest.mark.needs_stub("api.public_v1.service.generate_open_api_spec")
   def test_is_exactly_the_event_type_enum_the_v1_create_endpoint_advertises(self) -> None:
     from api.public_v1 import service as public_v1
 
-    spec = public_v1.generate_open_api_spec("https://unit.test")  # type: ignore[attr-defined]
+    spec = public_v1.generate_open_api_spec("https://unit.test")
     op = spec["paths"]["/api/v1/companies/{companyId}/webhooks"]["post"]
     assert op["requestBody"]["content"]["application/json"]["schema"]["properties"]["event_type"]["enum"] == list(PUBLIC_WEBHOOK_EVENTS)
 
-  @pytest.mark.needs_stub("api.public_v1 docs content (src/lib/docs/content/webhooks.ts:WEBHOOKS_MD)")
+  @pytest.mark.needs_stub("api.public_v1.service.webhooks_md")
   def test_is_exactly_the_list_the_docs_page_renders(self) -> None:
     import re
 
     from api.public_v1 import service as public_v1
 
-    section = public_v1.WEBHOOKS_MD.split("## Event types")[1].split("## Payload shape")[0]  # type: ignore[attr-defined]
+    section = public_v1.webhooks_md().split("## Event types")[1].split("## Payload shape")[0]
     assert re.findall(r"^- `([a-z_]+\.[a-z_]+)`", section, re.M) == list(PUBLIC_WEBHOOK_EVENTS)
     for group in PUBLIC_WEBHOOK_EVENT_GROUPS:
       assert f"**{group.title}**" in section

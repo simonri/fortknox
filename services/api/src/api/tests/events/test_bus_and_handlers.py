@@ -66,7 +66,7 @@ class TestEventBus:
     bus, h1, h2 = EventBus(), Spy(), Spy()
     bus.on("journal_entry.committed", h1)
     bus.on("journal_entry.committed", h2)
-    await bus.emit(committed())
+    await bus.emit(committed(), session=None)
     expected = {"entry": FAKE_ENTRY, "userId": "u1", "companyId": "company-1"}
     assert [p.to_wire() for p in h1.calls] == [expected]
     assert [p.to_wire() for p in h2.calls] == [expected]
@@ -77,7 +77,7 @@ class TestEventBus:
     bus, failing, good = EventBus(), Spy(RuntimeError("boom")), Spy()
     bus.on("journal_entry.committed", failing)
     bus.on("journal_entry.committed", good)
-    await bus.emit(committed())
+    await bus.emit(committed(), session=None)
     assert failing.calls and good.calls
     [record] = logs.at("error")
     assert record["msg"] == "handler failed"
@@ -90,19 +90,19 @@ class TestEventBus:
 
     bus = EventBus()
     bus.on("journal_entry.committed", bad_sql)
-    await bus.emit(committed(), session)
+    await bus.emit(committed(), session=session)
     assert (await session.execute(text("SELECT 1"))).scalar() == 1
 
   @pytest.mark.asyncio
   async def test_emit_with_no_handlers_is_a_no_op(self) -> None:
-    await EventBus().emit(drafted())
+    await EventBus().emit(drafted(), session=None)
 
   @pytest.mark.asyncio
   async def test_unsubscribe_removes_the_handler(self) -> None:
     bus, handler = EventBus(), Spy()
     unsubscribe = bus.on("journal_entry.committed", handler)
     unsubscribe()
-    await bus.emit(committed())
+    await bus.emit(committed(), session=None)
     assert handler.calls == []
 
   @pytest.mark.asyncio
@@ -111,8 +111,8 @@ class TestEventBus:
     bus.on("journal_entry.committed", h1)
     bus.on("journal_entry.drafted", h2)
     bus.clear()
-    await bus.emit(committed())
-    await bus.emit(drafted())
+    await bus.emit(committed(), session=None)
+    await bus.emit(drafted(), session=None)
     assert h1.calls == [] and h2.calls == []
 
   @pytest.mark.asyncio
@@ -120,14 +120,14 @@ class TestEventBus:
     bus, c, d = EventBus(), Spy(), Spy()
     bus.on("journal_entry.committed", c)
     bus.on("journal_entry.drafted", d)
-    await bus.emit(committed())
+    await bus.emit(committed(), session=None)
     assert len(c.calls) == 1 and d.calls == []
 
   @pytest.mark.asyncio
   async def test_async_handlers_are_enqueued_with_the_wire_payload(self, job_queue_manager: Any) -> None:
     bus, handler = EventBus(), Spy()
     bus.on("journal_entry.committed", handler, run_async=True)
-    await bus.emit(committed())
+    await bus.emit(committed(), session=None)
     assert handler.calls == []
     [(actor, args, _kwargs, _delay)] = job_queue_manager._enqueued_jobs
     assert actor == "events.run_handler"
@@ -177,7 +177,9 @@ class TestEventLogHandler:
   @pytest.mark.asyncio
   async def test_persists_invoice_created_with_the_entity_id(self, session: AsyncSession, tenant: Tenant, log_bus: EventBus) -> None:
     invoice_id = str(uuid4())
-    await log_bus.emit(event(InvoiceCreated(invoice={"id": invoice_id, "total": 125}, user_id=str(tenant.user_id), company_id=str(tenant.company_id))), session)
+    await log_bus.emit(
+      event(InvoiceCreated(invoice={"id": invoice_id, "total": 125}, user_id=str(tenant.user_id), company_id=str(tenant.company_id))), session=session
+    )
     [row] = await rows(session, tenant.company_id)
     assert (row.user_id, row.company_id, row.event_type, str(row.entity_id)) == (tenant.user_id, tenant.company_id, "invoice.created", invoice_id)
     # userId and companyId have their own columns.
@@ -187,7 +189,7 @@ class TestEventLogHandler:
   @pytest.mark.asyncio
   async def test_persists_customer_created(self, session: AsyncSession, tenant: Tenant, log_bus: EventBus) -> None:
     customer_id = str(uuid4())
-    await log_bus.emit(event(CustomerCreated(customer={"id": customer_id}, user_id=str(tenant.user_id), company_id=str(tenant.company_id))), session)
+    await log_bus.emit(event(CustomerCreated(customer={"id": customer_id}, user_id=str(tenant.user_id), company_id=str(tenant.company_id))), session=session)
     [row] = await rows(session, tenant.company_id)
     assert (row.event_type, str(row.entity_id)) == ("customer.created", customer_id)
 
@@ -199,7 +201,7 @@ class TestEventLogHandler:
     event_log.insert_event_log_rows = spy  # type: ignore[assignment]
     try:
       await log_bus.emit(
-        event(TransactionSynced(transactions=[{"id": i} for i in ids], user_id=str(tenant.user_id), company_id=str(tenant.company_id))), session
+        event(TransactionSynced(transactions=[{"id": i} for i in ids], user_id=str(tenant.user_id), company_id=str(tenant.company_id))), session=session
       )
     finally:
       event_log.insert_event_log_rows = event_log_insert  # type: ignore[assignment]
@@ -220,14 +222,14 @@ class TestEventLogHandler:
     ids=["journal_entry.drafted", "receipt.extracted", "supplier_invoice.received", "supplier_invoice.extracted"],
   )
   async def test_does_not_persist_excluded_noise_events(self, session: AsyncSession, tenant: Tenant, log_bus: EventBus, noise: Any) -> None:
-    await log_bus.emit(event(noise(str(tenant.user_id), str(tenant.company_id))), session)
+    await log_bus.emit(event(noise(str(tenant.user_id), str(tenant.company_id))), session=session)
     assert await rows(session, tenant.company_id) == []
 
   @pytest.mark.asyncio
   async def test_does_not_throw_when_persistence_fails(self, session: AsyncSession, tenant: Tenant, log_bus: EventBus, monkeypatch: pytest.MonkeyPatch) -> None:
     failing = FailingInsert(constraint_error())
     monkeypatch.setattr(event_log, "insert_event_log_rows", failing)
-    await log_bus.emit(event(CustomerCreated(customer={"id": str(uuid4())}, user_id=str(tenant.user_id), company_id=str(tenant.company_id))), session)
+    await log_bus.emit(event(CustomerCreated(customer={"id": str(uuid4())}, user_id=str(tenant.user_id), company_id=str(tenant.company_id))), session=session)
     assert len(failing.calls) == 1
 
   @pytest.mark.asyncio
@@ -239,7 +241,7 @@ class TestEventLogHandler:
     monkeypatch.setattr(event_log, "insert_event_log_rows", failing)
     monkeypatch.setattr(event_log, "RETRY_DELAY_S", 0)
     customer_id = str(uuid4())
-    await log_bus.emit(event(CustomerCreated(customer={"id": customer_id}, user_id=str(tenant.user_id), company_id=str(tenant.company_id))), session)
+    await log_bus.emit(event(CustomerCreated(customer={"id": customer_id}, user_id=str(tenant.user_id), company_id=str(tenant.company_id))), session=session)
     assert len(failing.calls) == 2
     assert (failing.calls[1][0]["event_type"], failing.calls[1][0]["entity_id"]) == ("customer.created", customer_id)
     assert logs.at("warn") == [] and logs.at("error") == []
@@ -251,7 +253,7 @@ class TestEventLogHandler:
     logs = capture_log(monkeypatch, event_log)
     failing = FailingInsert(constraint_error())
     monkeypatch.setattr(event_log, "insert_event_log_rows", failing)
-    await log_bus.emit(event(CustomerCreated(customer={"id": str(uuid4())}, user_id=str(tenant.user_id), company_id=str(tenant.company_id))), session)
+    await log_bus.emit(event(CustomerCreated(customer={"id": str(uuid4())}, user_id=str(tenant.user_id), company_id=str(tenant.company_id))), session=session)
     assert len(failing.calls) == 1
     assert len(logs.at("error")) == 1
 
@@ -264,7 +266,7 @@ class TestEventLogHandler:
     monkeypatch.setattr(event_log, "insert_event_log_rows", failing)
     monkeypatch.setattr(event_log, "RETRY_DELAY_S", 0)
     payload = McpToolCalled.model_construct(tool="gnubok_list_accounts", user_id=str(tenant.user_id), company_id=str(tenant.company_id))
-    await log_bus.emit(event(payload), session)
+    await log_bus.emit(event(payload), session=session)
     assert len(failing.calls) == 2
     assert len(logs.at("warn")) == 1 and logs.at("error") == []
 
@@ -276,14 +278,14 @@ class TestEventLogHandler:
     failing = FailingInsert(network_error())
     monkeypatch.setattr(event_log, "insert_event_log_rows", failing)
     monkeypatch.setattr(event_log, "RETRY_DELAY_S", 0)
-    await log_bus.emit(event(InvoiceCreated(invoice={"id": str(uuid4())}, user_id=str(tenant.user_id), company_id=str(tenant.company_id))), session)
+    await log_bus.emit(event(InvoiceCreated(invoice={"id": str(uuid4())}, user_id=str(tenant.user_id), company_id=str(tenant.company_id))), session=session)
     assert len(failing.calls) == 2
     assert len(logs.at("error")) == 1 and logs.at("warn") == []
 
   @pytest.mark.asyncio
   async def test_persists_period_locked_with_the_period_entity_id(self, session: AsyncSession, tenant: Tenant, log_bus: EventBus) -> None:
     period_id = str(uuid4())
-    await log_bus.emit(event(PeriodLocked(period={"id": period_id}, user_id=str(tenant.user_id), company_id=str(tenant.company_id))), session)
+    await log_bus.emit(event(PeriodLocked(period={"id": period_id}, user_id=str(tenant.user_id), company_id=str(tenant.company_id))), session=session)
     [row] = await rows(session, tenant.company_id)
     assert (row.event_type, str(row.entity_id), row.company_id) == ("period.locked", period_id, tenant.company_id)
 
@@ -294,7 +296,7 @@ class TestEventLogHandler:
     spy = FailingInsert()
     monkeypatch.setattr(event_log, "insert_event_log_rows", spy)
     # A deliberate bypass of validation, as the TS `as never`, simulating a caller that forgot companyId.
-    await log_bus.emit(event(CustomerCreated.model_construct(customer={"id": str(uuid4())}, user_id=str(tenant.user_id))), session)
+    await log_bus.emit(event(CustomerCreated.model_construct(customer={"id": str(uuid4())}, user_id=str(tenant.user_id))), session=session)
     assert spy.calls == []
 
   @pytest.mark.asyncio
@@ -303,7 +305,7 @@ class TestEventLogHandler:
   ) -> None:
     spy = FailingInsert()
     monkeypatch.setattr(event_log, "insert_event_log_rows", spy)
-    await log_bus.emit(event(TransactionSynced.model_construct(transactions=[{"id": str(uuid4())}], user_id=str(tenant.user_id))), session)
+    await log_bus.emit(event(TransactionSynced.model_construct(transactions=[{"id": str(uuid4())}], user_id=str(tenant.user_id))), session=session)
     assert spy.calls == []
 
   def test_extract_entity_id_prefers_entities_then_flat_ids_then_corrected_and_reversal(self) -> None:
@@ -349,7 +351,7 @@ def read_bus(monkeypatch: pytest.MonkeyPatch) -> tuple[EventBus, FakeQueue]:
 async def upload(bus: EventBus, document_company_id: str | None, mime_type: str | None = "application/pdf", session: Any = None) -> None:
   await bus.emit(
     event(DocumentUploaded(document={"id": "doc-1", "company_id": document_company_id, "mime_type": mime_type}, user_id="user-1", company_id="co-1")),
-    session,
+    session=session,
   )
 
 

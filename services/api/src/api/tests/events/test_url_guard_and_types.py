@@ -1,0 +1,106 @@
+"""The webhook URL guard (src/lib/webhooks/url-guard.ts, no TS test of its own; ported early by events.api.01) and the
+event payload contract (src/lib/events/types.ts)."""
+
+from uuid import uuid4
+
+import pytest
+from api.events.types import CORE_EVENT_TYPES, EVENT_PAYLOADS, AccountDeleted, InvoicePaid, JournalEntryCommitted
+from api.webhooks.service import DnsResolveError, DnsResolvers, WebhookUrlValidationError, WebhookUrlValidationOk, classify_address, validate_webhook_url
+
+
+def resolvers(v4: list[str] | Exception, v6: list[str] | Exception) -> DnsResolvers:
+  async def r4(host: str) -> list[str]:
+    if isinstance(v4, Exception):
+      raise v4
+    return v4
+
+  async def r6(host: str) -> list[str]:
+    if isinstance(v6, Exception):
+      raise v6
+    return v6
+
+  return DnsResolvers(resolve4=r4, resolve6=r6)
+
+
+NODATA = DnsResolveError("queryAaaa ENODATA example.com", "ENODATA")
+
+
+class TestValidateWebhookUrl:
+  @pytest.mark.asyncio
+  async def test_accepts_https_with_only_public_records(self) -> None:
+    result = await validate_webhook_url("https://Example.com/hook", resolvers(["93.184.216.34"], ["2606:2800:220:1::"]))
+    assert result == WebhookUrlValidationOk(hostname="example.com", resolved_addresses=["93.184.216.34", "2606:2800:220:1::"])
+
+  @pytest.mark.asyncio
+  async def test_refuses_an_unparsable_url_and_a_non_https_scheme(self) -> None:
+    assert await validate_webhook_url("not a url") == WebhookUrlValidationError("invalid_url", "URL did not parse.")
+    assert await validate_webhook_url("http://example.com/h", resolvers(["93.184.216.34"], NODATA)) == WebhookUrlValidationError(
+      "non_https_scheme", "webhook_url must use https:// (got http:)."
+    )
+
+  @pytest.mark.asyncio
+  async def test_refuses_when_any_record_is_unsafe_round_robin(self) -> None:
+    result = await validate_webhook_url("https://mixed.example/h", resolvers(["93.184.216.34", "10.0.0.5"], NODATA))
+    assert result == WebhookUrlValidationError("private_address", "Resolved address 10.0.0.5 for mixed.example is not publicly routable (private_address).")
+
+  @pytest.mark.asyncio
+  async def test_one_family_without_records_is_normal_both_is_no_dns_records(self) -> None:
+    assert (await validate_webhook_url("https://v6.example/h", resolvers(NODATA, ["2001:4860::1"]))).ok is True
+    none = DnsResolveError("queryA ENOTFOUND gone.example", "ENOTFOUND")
+    assert await validate_webhook_url("https://gone.example/h", resolvers(none, NODATA)) == WebhookUrlValidationError(
+      "no_dns_records", "No A/AAAA records for gone.example."
+    )
+
+  @pytest.mark.asyncio
+  async def test_a_resolver_failure_with_nothing_resolved_is_dns_lookup_failed(self) -> None:
+    result = await validate_webhook_url("https://slow.example/h", resolvers(DnsResolveError("queryA ETIMEOUT slow.example", "ETIMEOUT"), NODATA))
+    assert result == WebhookUrlValidationError("dns_lookup_failed", "DNS lookup failed for slow.example: queryA ETIMEOUT slow.example")
+    # A hard failure in one family does not matter when the other resolved.
+    assert (await validate_webhook_url("https://ok.example/h", resolvers(["93.184.216.34"], RuntimeError("SERVFAIL")))).ok is True
+
+
+@pytest.mark.parametrize(
+  ("address", "expected"),
+  [
+    ("169.254.169.254", "metadata_address"),
+    ("169.254.1.1", "link_local_address"),
+    ("127.0.0.1", "loopback_address"),
+    ("0.1.2.3", "loopback_address"),
+    ("10.1.2.3", "private_address"),
+    ("172.16.0.1", "private_address"),
+    ("172.31.255.255", "private_address"),
+    ("172.32.0.1", "public"),
+    ("192.168.1.1", "private_address"),
+    ("100.64.0.1", "cgnat_address"),
+    ("100.128.0.1", "public"),
+    ("8.8.8.8", "public"),
+    ("::1", "loopback_address"),
+    ("::", "loopback_address"),
+    ("::ffff:10.0.0.1", "private_address"),
+    ("FD00::1", "private_address"),
+    ("fe80::1", "link_local_address"),
+    ("2606:4700::1111", "public"),
+  ],
+)
+def test_classify_address(address: str, expected: str) -> None:
+  assert classify_address(address) == expected
+
+
+class TestPayloads:
+  def test_every_core_event_type_has_a_payload_model(self) -> None:
+    assert len(CORE_EVENT_TYPES) == 84
+    assert all(EVENT_PAYLOADS[t].event_type == t for t in CORE_EVENT_TYPES)
+
+  def test_ids_held_as_uuids_by_emit_sites_are_carried_as_strings(self) -> None:
+    user_id, company_id = uuid4(), uuid4()
+    payload = JournalEntryCommitted(entry={"id": "e1"}, user_id=user_id, company_id=company_id)  # type: ignore[arg-type]
+    assert payload.to_wire() == {"entry": {"id": "e1"}, "userId": str(user_id), "companyId": str(company_id)}
+
+  def test_wire_form_keeps_numbers_as_numbers_and_leaves_out_unset_optionals(self) -> None:
+    from decimal import Decimal
+
+    paid = InvoicePaid(
+      invoice={"id": "i", "total": Decimal("1250.50")}, payment_amount=Decimal("1250.50"), payment_date="2026-05-01", user_id="u", company_id="c"
+    )
+    assert paid.to_wire() == {"invoice": {"id": "i", "total": 1250.5}, "paymentAmount": 1250.5, "paymentDate": "2026-05-01", "userId": "u", "companyId": "c"}
+    assert AccountDeleted(user_id="u", deleted_at="2026-05-01T00:00:00.000Z").to_wire() == {"userId": "u", "deletedAt": "2026-05-01T00:00:00.000Z"}

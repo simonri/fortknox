@@ -73,12 +73,12 @@ db_objects,policy:webhooks.Members can view company webhooks,todo,company-scoped
 db_objects,policy:webhooks.webhooks_delete,todo,company-scoped: closed by the cross-tenant test of the v1 webhook routes (public_api) on tenancy's company_scope (PLAN 4.2); no events route reads or writes webhooks by company yet
 db_objects,policy:webhooks.webhooks_insert,todo,company-scoped: closed by the cross-tenant test of the v1 webhook routes (public_api) on tenancy's company_scope (PLAN 4.2); no events route reads or writes webhooks by company yet
 db_objects,policy:webhooks.webhooks_update,todo,company-scoped: closed by the cross-tenant test of the v1 webhook routes (public_api) on tenancy's company_scope (PLAN 4.2); no events route reads or writes webhooks by company yet
-events,account.deleted,done,services/api/src/api/events/types.py payload model; emitted by its owner module
-events,period.locked,done,services/api/src/api/events/types.py payload model; emitted by its owner module
-events,period.unlocked,done,services/api/src/api/events/types.py payload model; emitted by its owner module
-events,period.year_closed,done,services/api/src/api/events/types.py payload model; emitted by its owner module
-events,stripe.connected,done,services/api/src/api/events/types.py payload model; emitted by its owner module
-events,stripe.disconnected,done,services/api/src/api/events/types.py payload model; emitted by its owner module
+events,account.deleted,done,services/api/src/api/events/types.py payload model; emitted by src/app/api/account/delete/route.ts (auth.api.01)
+events,period.locked,done,services/api/src/api/events/types.py payload model; emitted by src/lib/core/bookkeeping/period-service.ts (bookkeeping.api.10)
+events,period.unlocked,done,services/api/src/api/events/types.py payload model; emitted by src/lib/core/bookkeeping/period-service.ts (bookkeeping.api.10)
+events,period.year_closed,done,services/api/src/api/events/types.py payload model; emitted by src/lib/core/bookkeeping/year-end-service.ts (bookkeeping.api.11)
+events,stripe.connected,done,services/api/src/api/events/types.py payload model; emitted by src/app/api/extensions/stripe/callback/route.ts (webshops.api.01)
+events,stripe.disconnected,done,services/api/src/api/events/types.py payload model; emitted by src/extensions/general/stripe/index.ts (webshops.api.02)
 stubs,api.webhooks.service.validate_webhook_url,done,ported early by events.api.01: services/api/src/api/webhooks/service.py
 chunks,events.api.01,done,
 chunks,events.api.02,done,both rows ported early by events.api.01

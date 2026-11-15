@@ -58,3 +58,15 @@ def ok(data: Any, *, request_id: str) -> Response:
   """The v1 success envelope `{ data, meta: { request_id, api_version } }` with status 200. Stub (PLAN 4.10), needed by
   events.api.01."""
   raise PortStub("src/lib/api/v1/response.ts:ok")
+
+
+def generate_open_api_spec(base_url: str) -> dict[str, Any]:
+  """The v1 OpenAPI document from the endpoint registry. Stub (PLAN 4.10), needed by events.api.01 (the webhook event
+  catalogue test pins the create endpoint's event_type enum to it)."""
+  raise PortStub("src/lib/api/v1/registry.ts:generateOpenApiSpec")
+
+
+def webhooks_md() -> str:
+  """The webhooks docs page as Markdown. Stub (PLAN 4.10), needed by events.api.01 (the catalogue test pins its
+  "Event types" section)."""
+  raise PortStub("src/lib/docs/content/webhooks.ts:WEBHOOKS_MD")

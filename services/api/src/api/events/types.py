@@ -9,10 +9,11 @@ mappings the emitter holds, carried as plain dicts.
 
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Any, ClassVar, Literal
+from typing import Annotated, Any, ClassVar, Literal
+from uuid import UUID
 
 from api.common.js_json import to_js_value
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, BeforeValidator, ConfigDict
 from pydantic.alias_generators import to_camel
 
 type Entity = dict[str, Any]
@@ -22,6 +23,14 @@ type DocumentExtractionOwner = Literal["invoice-inbox", "none"]
 """Who runs AI extraction on an uploaded document: the invoice inbox (it extracts and mirrors itself), or nobody (the
 caller already holds the booking). Unset: the document-extraction module extracts (default)."""
 
+
+def _id_to_str(value: Any) -> Any:
+  """Emit sites hold ids as UUIDs; the payload carries the string the TS carried."""
+  return str(value) if isinstance(value, UUID) else value
+
+
+IdStr = Annotated[str, BeforeValidator(_id_to_str)]
+
 type McpActorType = Literal["user", "api_key", "mcp_oauth", "cron", "anonymous"]
 
 
@@ -30,8 +39,8 @@ class EventPayload(BaseModel):
 
   event_type: ClassVar[str]
 
-  user_id: str
-  company_id: str
+  user_id: IdStr
+  company_id: IdStr
 
   # Where the TS payload literal put the actor and tenant keys: after the event's own fields.
   wire_tail: ClassVar[tuple[str, ...]] = ("userId", "companyId")
