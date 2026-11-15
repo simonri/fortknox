@@ -25,7 +25,7 @@ from api.models.user import User
 from api.onboarding import service as onboarding_service
 from api.parties import service as parties_service
 from api.parties.service import ScbFact, ScbLookupResult
-from api.tests.fixtures.pg import insert_company, insert_company_member, insert_user
+from api.tests.fixtures.pg import as_user, insert_company, insert_company_member, insert_user
 from api.tests.tenancy.conftest import fake_while_stubbed, new_team
 from api.tests.tenancy.owner_fakes import owner_fakes  # noqa: F401 - fixture
 from sqlalchemy import text
@@ -85,9 +85,12 @@ def seams(monkeypatch: pytest.MonkeyPatch) -> Seams:
 
 
 async def onboard(session: AsyncSession, user: User, team_id: UUID, settings: dict[str, Any], **kwargs: Any) -> Any:
-  return await create_company_from_onboarding(
-    session, user_id=user.id, user_email=user.email, team_id=team_id, settings=settings, fiscal_period=PERIOD, **kwargs
-  )
+  # As the web request runs: the signed-in user is the session user (app.user_id), so the membership and cash-account
+  # triggers take their real branches.
+  async with as_user(session, user.id):
+    return await create_company_from_onboarding(
+      session, user_id=user.id, user_email=user.email, team_id=team_id, settings=settings, fiscal_period=PERIOD, **kwargs
+    )
 
 
 async def company_count(session: AsyncSession, user: User) -> int:
@@ -326,28 +329,33 @@ class TestCreateCompanyWithOwnerTeamAuthorization:
     intruder = await insert_user(session)
     team = await new_team(session, owner, name="Test Team")
     with pytest.raises(CompanyCreationRefused, match="Not a member of team"):
-      await create_company_with_owner(session, intruder, "Intruder AB", "aktiebolag", False, team)
+      async with as_user(session, intruder):
+        await create_company_with_owner(session, intruder, "Intruder AB", "aktiebolag", False, team)
 
   async def test_succeeds_when_caller_is_the_team_owner(self, session: AsyncSession) -> None:
     owner = await insert_user(session)
     team = await new_team(session, owner, name="Test Team")
-    assert isinstance(await create_company_with_owner(session, owner, "Owner AB", "aktiebolag", False, team), UUID)
+    async with as_user(session, owner):
+      assert isinstance(await create_company_with_owner(session, owner, "Owner AB", "aktiebolag", False, team), UUID)
 
   async def test_succeeds_when_caller_is_a_team_member_not_owner(self, session: AsyncSession) -> None:
     owner = await insert_user(session)
     member = await insert_user(session)
     team = await new_team(session, owner, name="Test Team")
     await session.execute(text("INSERT INTO team_members (team_id, user_id, role) VALUES (:t, :u, 'member')"), {"t": team, "u": member})
-    assert isinstance(await create_company_with_owner(session, member, "Member AB", "aktiebolag", False, team), UUID)
+    async with as_user(session, member):
+      assert isinstance(await create_company_with_owner(session, member, "Member AB", "aktiebolag", False, team), UUID)
 
   async def test_skips_the_membership_check_when_team_id_is_null(self, session: AsyncSession) -> None:
     solo = await insert_user(session)
-    assert isinstance(await create_company_with_owner(session, solo, "Solo EF", "enskild_firma", False, None), UUID)
+    async with as_user(session, solo):
+      assert isinstance(await create_company_with_owner(session, solo, "Solo EF", "enskild_firma", False, None), UUID)
 
   async def test_uses_insufficient_privilege_for_the_team_membership_rejection(self, session: AsyncSession) -> None:
     owner = await insert_user(session)
     intruder = await insert_user(session)
     team = await new_team(session, owner, name="Test Team")
     with pytest.raises(CompanyCreationRefused) as raised:
-      await create_company_with_owner(session, intruder, "Intruder AB", "aktiebolag", False, team)
+      async with as_user(session, intruder):
+        await create_company_with_owner(session, intruder, "Intruder AB", "aktiebolag", False, team)
     assert raised.value.sqlstate == "42501"
