@@ -49,3 +49,18 @@ export function hasWorkspace(
 ): boolean {
   return catalog.workspaces.includes(`${sectorSlug}/${extensionSlug}`);
 }
+
+/**
+ * `ENABLED_EXTENSION_IDS.has(id)` (_generated/enabled-extensions.ts): the catalog lists every enabled extension under
+ * its sector, keyed by its id (slug). False while the catalog has not loaded.
+ */
+export function isExtensionEnabled(
+  catalog: ExtensionCatalog | undefined,
+  extensionId: string,
+): boolean {
+  return (
+    catalog?.sectors.some((s) =>
+      s.extensions.some((e) => e.slug === extensionId),
+    ) ?? false
+  );
+}

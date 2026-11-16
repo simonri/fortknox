@@ -22,4 +22,7 @@ export const WORKSPACES: Record<
   "general/cloud-backup": lazy(
     () => import("@/components/extensions/general/CloudBackupWorkspace"),
   ),
+  "general/invoice-inbox": lazy(
+    () => import("@/components/extensions/general/InvoiceInboxWorkspace"),
+  ),
 };

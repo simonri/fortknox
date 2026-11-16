@@ -1,0 +1,390 @@
+"use client";
+
+import { Button } from "@fortknox/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@fortknox/ui/components/dialog";
+import { Input } from "@fortknox/ui/components/input";
+import { Label } from "@fortknox/ui/components/label";
+import { useToast } from "@fortknox/ui/hooks/use-toast";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslations } from "use-intl";
+import AccountCombobox from "@/components/bookkeeping/AccountCombobox";
+import LineDimensionFields from "@/components/dimensions/LineDimensionFields";
+import { ExpenseClaimantFields } from "@/components/expenses/ExpenseClaimantFields";
+import { useCompanyOptional } from "@/contexts/CompanyContext";
+import {
+  isEntityType,
+  usesPersonnummerAsOrgNumber,
+} from "@/lib/company/entity-type";
+import { getErrorMessage } from "@/lib/errors/get-error-message";
+import {
+  type ExpensePayer,
+  ownerFallbackName,
+  resolveExpenseLiabilityAccount,
+} from "@/lib/expenses/payer";
+import { apiFetch } from "@/lib/extensions/api-fetch";
+import { ACCOUNT_NUMBER_RE } from "@/lib/invariants/account-number";
+import { ISO_DATE_RE } from "@/lib/invariants/iso-date";
+import { roundOre } from "@/lib/money";
+import { useAccounts, useCompanySettings } from "@/lib/reference-data/hooks";
+import { formatCurrency } from "@/lib/utils";
+import type { InvoiceExtractionResult } from "@/types";
+
+// Who paid for the underlag out of their own pocket. The account rule (2893
+// AB owner / 2018 EF owner / 2820 employee) lives in lib/expenses/payer.ts,
+// shared with the supplier-invoice form.
+export type { ExpensePayer };
+
+interface InboxItemLike {
+  id: string;
+  document_id: string | null;
+  extracted_data: InvoiceExtractionResult | null;
+}
+
+interface Props {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  item: InboxItemLike;
+  payer: ExpensePayer;
+  /** Re-read the item after the claim posted its verifikat. */
+  onSuccess: () => void | Promise<void>;
+}
+
+function todayIso(): string {
+  // Local calendar date: toISOString() is UTC and would date a receipt booked
+  // after midnight CEST to the previous day (wrong period, wrong FX rate).
+  const now = new Date();
+  const mm = String(now.getMonth() + 1).padStart(2, "0");
+  const dd = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${mm}-${dd}`;
+}
+
+function parseAmount(raw: string): number {
+  const n = Number.parseFloat(raw.replace(/\s/g, "").replace(",", "."));
+  return Number.isFinite(n) ? n : 0;
+}
+
+/**
+ * RegisterExpenseDialog: the confirm step behind "Vem betalade? Jag, privat /
+ * En anställd" in the Underlag pane. One screen, prefilled from the
+ * extraction: who, cost account, amount and VAT, then the outcome spelled out
+ * before anything posts (design convention 10). Posts through
+ * POST /api/expense-claims, which books cost + moms against the person's
+ * liability account and stamps the inbox item as booked.
+ */
+export default function RegisterExpenseDialog({
+  open,
+  onOpenChange,
+  item,
+  payer,
+  onSuccess,
+}: Props) {
+  const t = useTranslations("inbox_workspace");
+  const { toast } = useToast();
+  const { accounts } = useAccounts();
+  const entityType =
+    (useCompanyOptional()?.company?.entity_type as string | undefined) ?? null;
+  const liabilityAccount = resolveExpenseLiabilityAccount(entityType, payer);
+
+  const data = item.extracted_data;
+  const [description, setDescription] = useState("");
+  const [expenseDate, setExpenseDate] = useState(todayIso());
+  const [amountInput, setAmountInput] = useState("");
+  const [vatInput, setVatInput] = useState("");
+  const [expenseAccount, setExpenseAccount] = useState("");
+  const [ownerName, setOwnerName] = useState("");
+  const [employeeId, setEmployeeId] = useState("");
+  const [employeeName, setEmployeeName] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  // Kostnadsställe/projekt for the cost line (the claim-level bag); the
+  // pickers render only when company_settings.dimensions_enabled.
+  const { settings: companySettings } = useCompanySettings();
+  const dimensionsEnabled = companySettings?.dimensions_enabled === true;
+  const [dimensions, setDimensions] = useState<Record<string, string>>({});
+  const currency = (data?.invoice?.currency ?? "SEK").toUpperCase();
+  // A foreign receipt carries VAT the company cannot deduct on 2641: the whole
+  // amount is cost. The wizard asked for the seller's country; here the
+  // currency is the signal, and the note under the preview says so.
+  const isForeign = currency !== "SEK";
+  // A form whose org number is the owner's personnummer has no separate
+  // legal person to owe the owner: the money is an egen insättning, not a
+  // debt, so the help and the outcome line say so instead of naming a
+  // liability.
+  const ownerIsTheCompany =
+    isEntityType(entityType) && usesPersonnummerAsOrgNumber(entityType);
+
+  // Reset per open so a previous underlag's numbers never carry over.
+  useEffect(() => {
+    if (!open) return;
+    setDescription(data?.supplier?.name?.trim() || "");
+    setExpenseDate(data?.invoice?.invoiceDate || todayIso());
+    const total = data?.totals?.total;
+    const vat = data?.totals?.vatAmount;
+    setAmountInput(
+      total != null && total > 0
+        ? String(roundOre(total)).replace(".", ",")
+        : "",
+    );
+    setVatInput(
+      !isForeign && vat != null && vat > 0
+        ? String(roundOre(vat)).replace(".", ",")
+        : "0",
+    );
+    setExpenseAccount("");
+    setEmployeeId("");
+    setEmployeeName("");
+    setDimensions({});
+  }, [open, item.id, data, isForeign]);
+
+  function setDimension(dimNo: string, code: string | null) {
+    setDimensions((prev) => {
+      const next = { ...prev };
+      const trimmed = code?.trim();
+      if (trimmed) next[dimNo] = trimmed;
+      else delete next[dimNo];
+      return next;
+    });
+  }
+
+  const amount = parseAmount(amountInput);
+  // Foreign VAT is never deductible here: the field is locked and 0 is what
+  // gets submitted, whatever the extraction said.
+  const vatAmount = isForeign ? 0 : parseAmount(vatInput);
+  const net = roundOre(amount - vatAmount);
+  const claimantName =
+    payer === "owner"
+      ? ownerName.trim() || ownerFallbackName(entityType)
+      : employeeName;
+
+  const canSubmit =
+    !isSubmitting &&
+    description.trim().length > 0 &&
+    ISO_DATE_RE.test(expenseDate) &&
+    amount > 0 &&
+    vatAmount >= 0 &&
+    vatAmount < amount &&
+    ACCOUNT_NUMBER_RE.test(expenseAccount) &&
+    /^[4-8]/.test(expenseAccount) &&
+    (payer === "owner" || !!employeeId);
+
+  const accountName = useMemo(
+    () =>
+      accounts.find((a) => a.account_number === expenseAccount)?.account_name ??
+      "",
+    [accounts, expenseAccount],
+  );
+
+  const handleSubmit = useCallback(async () => {
+    if (!canSubmit) return;
+    setIsSubmitting(true);
+    try {
+      const body: Record<string, unknown> = {
+        description: description.trim(),
+        expense_date: expenseDate,
+        amount,
+        vat_amount: vatAmount,
+        currency,
+        expense_account: expenseAccount,
+        inbox_item_id: item.id,
+        document_id: item.document_id ?? undefined,
+      };
+      if (payer === "owner") body.claimant_name = claimantName;
+      else body.employee_id = employeeId;
+      if (dimensionsEnabled && Object.keys(dimensions).length > 0)
+        body.dimensions = dimensions;
+      const res = await apiFetch("/expense-claims", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        data?: { journal_entry_id?: string | null };
+        error?: unknown;
+      };
+      if (!res.ok) {
+        toast({
+          title: t("expense_failed_title"),
+          description: getErrorMessage(json, {
+            context: "journal_entry",
+            statusCode: res.status,
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({
+        title: t("expense_booked_title"),
+        description: t("expense_booked_description", { name: claimantName }),
+      });
+      await onSuccess();
+      onOpenChange(false);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }, [
+    canSubmit,
+    description,
+    expenseDate,
+    amount,
+    vatAmount,
+    currency,
+    expenseAccount,
+    item.id,
+    item.document_id,
+    payer,
+    claimantName,
+    employeeId,
+    dimensionsEnabled,
+    dimensions,
+    toast,
+    t,
+    onSuccess,
+    onOpenChange,
+  ]);
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => !isSubmitting && onOpenChange(next)}
+    >
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{t("expense_dialog_title")}</DialogTitle>
+          <DialogDescription>
+            {payer === "owner"
+              ? ownerIsTheCompany
+                ? t("expense_dialog_help_owner_ef")
+                : t("expense_dialog_help_owner", { account: liabilityAccount })
+              : t("expense_dialog_help_employee")}
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          <ExpenseClaimantFields
+            payer={payer}
+            ownerName={ownerName}
+            onOwnerNameChange={setOwnerName}
+            employeeId={employeeId}
+            onEmployeeChange={(id, name) => {
+              setEmployeeId(id);
+              setEmployeeName(name);
+            }}
+            disabled={isSubmitting}
+            idPrefix="re"
+          />
+
+          <div className="space-y-1.5">
+            <Label htmlFor="re-description">{t("expense_description")}</Label>
+            <Input
+              id="re-description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              disabled={isSubmitting}
+            />
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="re-date">{t("expense_date")}</Label>
+              <Input
+                id="re-date"
+                type="date"
+                value={expenseDate}
+                onChange={(e) => setExpenseDate(e.target.value)}
+                disabled={isSubmitting}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="re-amount">
+                {t("expense_amount", { currency })}
+              </Label>
+              <Input
+                id="re-amount"
+                inputMode="decimal"
+                value={amountInput}
+                onChange={(e) => setAmountInput(e.target.value)}
+                disabled={isSubmitting}
+                className="tabular-nums"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="re-vat">{t("expense_vat")}</Label>
+              <Input
+                id="re-vat"
+                inputMode="decimal"
+                value={isForeign ? "0" : vatInput}
+                onChange={(e) => setVatInput(e.target.value)}
+                disabled={isSubmitting || isForeign}
+                className="tabular-nums"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label>{t("expense_account")}</Label>
+            <AccountCombobox
+              value={expenseAccount}
+              accounts={accounts}
+              onChange={setExpenseAccount}
+              disabled={isSubmitting}
+              selectedName={accountName}
+            />
+          </div>
+
+          {/* Kostnadsställe/projekt on the cost line (VAT and the liability
+              leg stay untagged). */}
+          {dimensionsEnabled && (
+            <LineDimensionFields
+              dimensions={dimensions}
+              onChange={setDimension}
+              disabled={isSubmitting}
+            />
+          )}
+
+          {amount > 0 && vatAmount < amount && (
+            <div className="rounded-lg border border-border px-4 py-3 text-xs text-muted-foreground space-y-1">
+              <p className="tabular-nums">
+                {expenseAccount || "____"} D {formatCurrency(net, currency)}
+                {vatAmount > 0
+                  ? ` · 2641 D ${formatCurrency(vatAmount, currency)}`
+                  : ""}
+                {` · ${liabilityAccount} K ${formatCurrency(amount, currency)}`}
+              </p>
+              {payer === "owner" && ownerIsTheCompany ? (
+                <p>{t("expense_outcome_ef")}</p>
+              ) : (
+                claimantName && (
+                  <p>{t("expense_outcome_att_gora", { name: claimantName })}</p>
+                )
+              )}
+              {isForeign && <p>{t("expense_fx_note")}</p>}
+            </div>
+          )}
+        </div>
+
+        <DialogFooter>
+          <Button
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={isSubmitting}
+          >
+            {t("expense_cancel")}
+          </Button>
+          <Button
+            onClick={handleSubmit}
+            disabled={!canSubmit}
+            loading={isSubmitting}
+          >
+            {t("expense_confirm")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

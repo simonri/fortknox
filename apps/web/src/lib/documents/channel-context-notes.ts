@@ -17,3 +17,14 @@ export function renderChannelContextNotes(
     "src/lib/documents/channel-context-notes.ts:renderChannelContextNotes",
   );
 }
+
+/** renderChannelParticipant, for the WhatsApp block of the invoice inbox's rail (InvoiceInboxWorkspace,
+ *  integrations_core.web.04). */
+export function renderChannelParticipant(_p: {
+  name: string;
+  company: string | null;
+}): string {
+  throw new PortStub(
+    "src/lib/documents/channel-context-notes.ts:renderChannelParticipant",
+  );
+}

@@ -23,6 +23,9 @@ export type VatTreatment =
   | "export" // Non-EU export (0%)
   | "exempt"; // VAT exempt
 
+// Accounting method (bokföringsmetod)
+export type AccountingMethod = "accrual" | "cash";
+
 // Currency types
 /**
  * Currencies the app can book. Single source for every TS list: the Zod
@@ -144,6 +147,13 @@ export interface BookingTemplateLibrary {
   created_at: string;
   updated_at: string;
 }
+
+export type InboxItemSource =
+  | "email"
+  | "upload"
+  | "whatsapp"
+  | "mail_hunt"
+  | "peppol";
 
 export type CompanyInboundDomainStatus = "pending" | "verified" | "failed";
 

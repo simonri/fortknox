@@ -22,3 +22,18 @@ export function readsAsCredit(
 ): boolean {
   throw new PortStub("src/lib/documents/inbox-kind.ts:readsAsCredit");
 }
+
+/** InboxDocumentKind as the TS wrote it, for the invoice inbox (InvoiceInboxWorkspace, integrations_core.web.04). */
+export type InboxDocumentKind =
+  | "receipt"
+  | "supplier_invoice"
+  | "credit_note"
+  | "government_letter"
+  | "other";
+
+/** resolveInboxKind: the kind the invoice inbox (integrations_core.web.04) shows for an item. */
+export function resolveInboxKind(
+  _item: InboxKindSource,
+): InboxDocumentKind | null {
+  throw new PortStub("src/lib/documents/inbox-kind.ts:resolveInboxKind");
+}

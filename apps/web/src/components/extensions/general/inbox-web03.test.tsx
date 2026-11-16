@@ -163,6 +163,8 @@ describe("workspace map", () => {
       "general/enable-banking",
       "general/arcim-migration",
       "general/cloud-backup",
+      // integrations_core.web.04
+      "general/invoice-inbox",
     ]);
   });
 });
