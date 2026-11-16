@@ -27,9 +27,7 @@ class TestExchangeRateCache:
 
 
 class TestBackfillAndValidation:
-  async def test_backfill_seeds_a_missing_bas_account_and_never_resurrects_an_inactive_one(
-    self, session: AsyncSession, company: UUID, user: User
-  ) -> None:
+  async def test_backfill_seeds_a_missing_bas_account_and_never_resurrects_an_inactive_one(self, session: AsyncSession, company: UUID, user: User) -> None:
     await insert_account(session, company, user.id, "6580", is_active=False)
     seeded = await backfill_standard_bas_accounts(session, company, user.id, ["3740", "6580", "0000"])
     assert seeded == ["3740"]
