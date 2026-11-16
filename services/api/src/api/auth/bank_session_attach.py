@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 _WRITER_ROLES = ("owner", "admin", "member")
 _STRIPPED_KEYS = ("ledger_account", "claimed_by_company_id", "claimed_by_company_name", "deselected_elsewhere")
-_CURRENCY = re.compile(r"^[A-Z]{3}$")
+_CURRENCY = re.compile(r"[A-Z]{3}")
 _WHITESPACE = re.compile(r"\s")
 
 
@@ -170,7 +170,7 @@ async def attach_shared_bank_session(session: AsyncSession, company_id: UUID, us
     if iban is None or iban in seen or iban in claimed:
       continue
     uid = _text(account.get("uid"))
-    if not uid or not _CURRENCY.match(_text(account.get("currency")) or "") or any(_text(a.get("uid")) == uid for a in accounts):
+    if not uid or not _CURRENCY.fullmatch(_text(account.get("currency")) or "") or any(_text(a.get("uid")) == uid for a in accounts):
       raise BankSessionAttachError("BANK_ATTACH_SOURCE_INVALID", "PT409")
     seen.append(iban)
     accounts.append({**{k: v for k, v in account.items() if k not in _STRIPPED_KEYS}, "enabled": True})
