@@ -571,6 +571,16 @@ describe("useWorklistBadges", () => {
     });
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("refresh does nothing without a company", async () => {
+    const { result } = renderHook(() => useWorklistBadges(null), {
+      wrapper: withQuery(),
+    });
+    await act(async () => {
+      await result.current.refresh();
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });
 
 describe("useOnboardingNavigation", () => {

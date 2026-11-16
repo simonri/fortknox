@@ -1,5 +1,6 @@
 import { worklistBadgesOptions } from "@fortknox/client";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useCallback } from "react";
 import { client } from "@/lib/client";
 
 /**
@@ -46,12 +47,18 @@ export function useWorklistBadges(companyId: string | null | undefined) {
     placeholderData: keepPreviousData,
   });
   const badges = data as WorklistBadges | undefined;
+  // Accounted's refresh was SWR's bound mutate on a null key without a company: a no-op. TanStack's refetch ignores
+  // `enabled: false` and would ask for company_id= (a 422), so refresh does nothing until there is a company.
+  const refresh = useCallback(
+    () => (companyId ? refetch() : Promise.resolve(undefined)),
+    [companyId, refetch],
+  );
 
   return {
     uncategorized: badges?.uncategorized ?? 0,
     pendingOperations: badges?.pendingOperations ?? 0,
-    // The query's bound refetch is referentially stable, so consumers can list
-    // it in effect deps without re-subscribing on every render.
-    refresh: refetch,
+    // Stable while the company stays the same, so consumers can list it in
+    // effect deps without re-subscribing on every render.
+    refresh,
   };
 }
