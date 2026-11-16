@@ -1056,3 +1056,191 @@ async def correct_entry_lines_inline(
     "total_debit": float(_numeric_text(fin_debit)),
     "total_credit": float(_numeric_text(fin_credit)),
   }
+
+
+# ── commit_asset_disposal (bookkeeping.api.05; its latest body, migration 20260923142743) ─────────────────────────────
+
+
+def _numeric(value: Any) -> Decimal | None:
+  """A numeric parameter as Postgres read the JSON number (None stays NULL)."""
+  if value is None:
+    return None
+  return value if isinstance(value, Decimal) else Decimal(str(value))
+
+
+@_as_rpc_error
+async def commit_asset_disposal(session: AsyncSession, company_id: UUID | str, entry_id: UUID | str | None, input_: dict[str, Any]) -> dict[str, Any]:
+  """`commit_asset_disposal(p_company_id, p_asset_id, p_entry_id, p_fiscal_period_id, p_disposal_type, p_disposed_at,
+  p_disposed_proceeds, p_proceeds_vat, p_vat_treatment, p_current_depreciation, p_jamkning_*, p_actor_type,
+  p_actor_label)`: atomically post a fixed-asset disposal voucher (through commit_journal_entry, 'user_accept'), the
+  disposal-date depreciation schedule and the immutable asset-register state. `input_` is CommitAssetDisposalInput.
+  Returns {voucher_number} (None without a draft).
+
+  The SQL's JWT guard (an end user must be a member who may write) is the session's acting user here: with a user in
+  the DB context the company must be one they may write to; a backend session without one is trusted."""
+  from api.companies.permissions import caller_can_write_company
+
+  c = str(company_id)
+  if await _context_user(session) is not None and not await caller_can_write_company(session, UUID(c)):
+    raise RpcError(f"unauthorized asset disposal for company {c}", "42501")
+
+  asset_id = str(input_["asset_id"])
+  fiscal_period_id = str(input_["fiscal_period_id"])
+  disposal_type = input_["disposal_type"]
+  disposed_at = date.fromisoformat(str(input_["disposed_at"]))
+  proceeds = _numeric(input_.get("disposed_proceeds"))
+  proceeds_vat = _numeric(input_.get("proceeds_vat"))
+  vat_treatment = input_.get("vat_treatment")
+  current_depreciation = _numeric(input_.get("current_depreciation"))
+
+  # Disposal metadata invariants: the RPC is independently callable, so inconsistent register metadata is refused.
+  if (proceeds or 0) < 0 or (proceeds_vat or 0) < 0:
+    raise RpcError("Disposal proceeds and VAT must be non-negative", "23514")
+  if proceeds_vat is not None and proceeds_vat > 0 and vat_treatment is None:
+    raise RpcError("Disposal VAT requires a VAT treatment", "23514")
+  if proceeds_vat is not None and proceeds is not None and proceeds_vat > proceeds:
+    raise RpcError("Disposal VAT cannot exceed gross proceeds", "23514")
+  if disposal_type == "scrap" and (proceeds or 0) != 0:
+    raise RpcError("Scrapping (utrangering) cannot carry proceeds", "23514")
+
+  await session.execute(text("SELECT public.lock_cash_account_company(:c)"), {"c": c})
+
+  asset_user_id = (
+    await session.execute(
+      text("SELECT user_id FROM assets WHERE id = CAST(:a AS uuid) AND company_id = :c AND disposed_at IS NULL FOR UPDATE"), {"a": asset_id, "c": c}
+    )
+  ).scalar_one_or_none()
+  if asset_user_id is None:
+    raise RpcError(f"Asset not found or already disposed: {asset_id}", "P0002")
+
+  period = (
+    (
+      await session.execute(
+        text("""
+          SELECT period_start, is_closed, locked_at FROM fiscal_periods
+           WHERE id = CAST(:fp AS uuid) AND company_id = :c AND :d BETWEEN period_start AND period_end
+        """),
+        {"fp": fiscal_period_id, "c": c, "d": disposed_at},
+      )
+    )
+    .mappings()
+    .one_or_none()
+  )
+  if period is None:
+    raise RpcError("Fiscal period does not contain disposal date", "22007")
+  if period["is_closed"] or period["locked_at"] is not None:
+    raise RpcError("Cannot dispose asset in a locked or closed fiscal period", "23514")
+
+  lock_date = (await session.execute(text("SELECT bookkeeping_locked_through FROM company_settings WHERE company_id = :c"), {"c": c})).scalar_one_or_none()
+  if lock_date is not None and disposed_at <= lock_date:
+    raise RpcError(f"Bookkeeping is locked through {lock_date.isoformat()}", "23514")
+
+  later_posted = (
+    await session.execute(
+      text("""
+        SELECT EXISTS (
+          SELECT 1 FROM depreciation_schedules ds JOIN fiscal_periods fp ON fp.id = ds.fiscal_period_id
+           WHERE ds.company_id = :c AND ds.asset_id = CAST(:a AS uuid) AND ds.journal_entry_id IS NOT NULL AND fp.period_start > :start
+        )
+      """),
+      {"c": c, "a": asset_id, "start": period["period_start"]},
+    )
+  ).scalar_one()
+  if later_posted:
+    raise RpcError(f"Later depreciation is already posted for asset {asset_id}", "23514")
+
+  entry_user_id = None
+  if entry_id is not None:
+    entry_user_id = (
+      await session.execute(
+        text("""
+          SELECT user_id FROM journal_entries
+           WHERE id = CAST(CAST(:e AS text) AS uuid) AND company_id = :c AND fiscal_period_id = CAST(:fp AS uuid) AND entry_date = :d
+             AND status = 'draft' AND source_type = 'system'
+           FOR UPDATE
+        """),
+        {"e": str(entry_id), "c": c, "fp": fiscal_period_id, "d": disposed_at},
+      )
+    ).scalar_one_or_none()
+    if entry_user_id is None:
+      raise RpcError(f"Valid disposal draft not found: {entry_id}", "P0002")
+  elif abs(current_depreciation or 0) > Decimal("0.005"):
+    raise RpcError("Current depreciation requires a disposal voucher", "23514")
+
+  if (current_depreciation or 0) > Decimal("0.005"):
+    schedule = (
+      (
+        await session.execute(
+          text("SELECT id, journal_entry_id FROM depreciation_schedules WHERE asset_id = CAST(:a AS uuid) AND fiscal_period_id = CAST(:fp AS uuid) FOR UPDATE"),
+          {"a": asset_id, "fp": fiscal_period_id},
+        )
+      )
+      .mappings()
+      .first()
+    )
+    if schedule is not None and schedule["journal_entry_id"] is not None:
+      raise RpcError(f"Depreciation was posted concurrently for asset {asset_id}", "23514")
+    if schedule is not None:
+      await session.execute(
+        text(
+          "UPDATE depreciation_schedules SET planned_depreciation = :p, journal_entry_id = CAST(CAST(:e AS text) AS uuid), posted_at = now()"
+          + " WHERE id = :id"
+        ),
+        {"p": current_depreciation, "e": str(entry_id) if entry_id is not None else None, "id": schedule["id"]},
+      )
+    else:
+      await session.execute(
+        text("""
+          INSERT INTO depreciation_schedules (user_id, company_id, asset_id, fiscal_period_id, planned_depreciation, journal_entry_id, posted_at)
+          VALUES (:u, :c, CAST(:a AS uuid), CAST(:fp AS uuid), :p, CAST(CAST(:e AS text) AS uuid), now())
+        """),
+        {
+          "u": entry_user_id or asset_user_id,
+          "c": c,
+          "a": asset_id,
+          "fp": fiscal_period_id,
+          "p": current_depreciation,
+          "e": str(entry_id) if entry_id is not None else None,
+        },
+      )
+
+  voucher_number = None
+  if entry_id is not None:
+    # commit_method must be one of journal_entries_commit_method_check's values: the disposal dialog is a user accept.
+    voucher_number = (await commit_journal_entry(session, c, entry_id, "user_accept", None))["voucher_number"]
+
+  updated = (
+    await session.execute(
+      text("""
+        UPDATE assets
+           SET disposed_at = :d, disposed_proceeds = :proceeds, disposed_proceeds_vat = :vat, disposed_vat_treatment = :treatment,
+               disposal_type = :type, disposal_journal_entry_id = CAST(CAST(:e AS text) AS uuid),
+               jamkning_amount = :j_amount, jamkning_direction = :j_direction, jamkning_remaining_years = :j_remaining,
+               jamkning_total_years = :j_total, jamkning_original_input_vat = :j_input_vat,
+               jamkning_original_deduction_percent = :j_original_pct, jamkning_new_deduction_percent = :j_new_pct,
+               jamkning_remaining_months = NULL, jamkning_total_months = NULL
+         WHERE id = CAST(:a AS uuid) AND company_id = :c AND disposed_at IS NULL
+        RETURNING id
+      """),
+      {
+        "d": disposed_at,
+        "proceeds": proceeds,
+        "vat": proceeds_vat,
+        "treatment": vat_treatment,
+        "type": disposal_type,
+        "e": str(entry_id) if entry_id is not None else None,
+        "j_amount": _numeric(input_.get("jamkning_amount")),
+        "j_direction": input_.get("jamkning_direction"),
+        "j_remaining": input_.get("jamkning_remaining_years"),
+        "j_total": input_.get("jamkning_total_years"),
+        "j_input_vat": _numeric(input_.get("jamkning_original_input_vat")),
+        "j_original_pct": _numeric(input_.get("jamkning_original_deduction_percent")),
+        "j_new_pct": _numeric(input_.get("jamkning_new_deduction_percent")),
+        "a": asset_id,
+        "c": c,
+      },
+    )
+  ).first()
+  if updated is None:
+    raise RpcError(f"Asset disposal lost concurrent update: {asset_id}", "40001")
+  return {"voucher_number": voucher_number}

@@ -188,6 +188,11 @@ class AccountsNotInChartError(_BookkeepingError):
     self.accountNumbers = ordered
 
 
+def is_accounts_not_in_chart_error(err: Any) -> bool:
+  """isAccountsNotInChartError (bookkeeping.api.05)."""
+  return isinstance(err, AccountsNotInChartError)
+
+
 class JournalEntryNotBalancedError(_BookkeepingError):
   code = "JOURNAL_ENTRY_NOT_BALANCED"
   FIELDS: ClassVar[tuple[str, ...]] = ("totalDebit", "totalCredit", "kind")
@@ -304,6 +309,37 @@ class EntryAlreadyReversedError(_BookkeepingError):
 
   def __init__(self) -> None:
     self._init("Entry was already reversed by a concurrent operation")
+
+
+ASSET_DEPRECIATION_REFUSED = "ASSET_DEPRECIATION_REFUSED"
+
+# The two outcomes commit_asset_depreciation refuses without anything being wrong with the caller: the (asset, period)
+# pair was posted by someone else first, or the asset was deleted while the posting waited on its row lock. No voucher
+# is posted in either case, so a batch can skip the asset and carry on.
+type AssetDepreciationRefusal = Literal["already_posted", "asset_not_found"]
+
+
+class AssetOpeningChangedError(_BookkeepingError):
+  """Recalculate the proposal instead of posting against an edited opening balance (bookkeeping.api.05)."""
+
+  code = "ASSET_OPENING_CHANGED"
+  FIELDS: ClassVar[tuple[str, ...]] = ()
+
+  def __init__(self) -> None:
+    self._init("Asset opening depreciation changed: recalculate the proposal before posting")
+
+
+class AssetDepreciationRefusedError(_BookkeepingError):
+  """bookkeeping.api.05: the skip-not-fail refusals of commit_asset_depreciation (not an isBookkeepingError)."""
+
+  code = ASSET_DEPRECIATION_REFUSED
+  FIELDS: ClassVar[tuple[str, ...]] = ("reason",)
+
+  def __init__(self, reason: AssetDepreciationRefusal) -> None:
+    self._init(
+      "Depreciation is already posted for this asset and fiscal period" if reason == "already_posted" else "Asset no longer exists: no depreciation was posted",
+      reason=reason,
+    )
 
 
 class CurrencyRevaluationAlreadyExistsError(_BookkeepingError):
@@ -583,10 +619,20 @@ async def fetch_entry_lines(
   since: str | None = None,
   account_numbers: list[str] | None = None,
 ) -> list[dict[str, Any]]:
-  """src/lib/bookkeeping/entry-lines.ts fetchEntryLines, as its callers use it: the lines (account_number at least)
-  of the company's journal entries with a status in `statuses` and entry_date >= `since`, limited to
-  `account_numbers`, paged past the row cap."""
-  raise PortStub("src/lib/bookkeeping/entry-lines.ts:fetchEntryLines")
+  """src/lib/bookkeeping/entry-lines.ts fetchEntryLines, as the settings signals call it (lineColumns
+  'account_number'): the lines of the company's journal entries with a status in `statuses` and entry_date >= `since`,
+  limited to `account_numbers`. The general form is api.bookkeeping.entry_lines.fetch_entry_lines (bookkeeping.api.05)."""
+  from api.bookkeeping.entry_lines import EntryLinesQuery
+  from api.bookkeeping.entry_lines import fetch_entry_lines as port
+
+  def entries(q: EntryLinesQuery) -> EntryLinesQuery:
+    q = q.eq("company_id", company_id).in_("status", statuses)
+    return q.gte("entry_date", since) if since is not None else q
+
+  def lines(q: EntryLinesQuery) -> EntryLinesQuery:
+    return q.in_("account_number", account_numbers) if account_numbers is not None else q
+
+  return await port(session, line_columns="account_number", filter_entries=entries, filter_lines=lines)
 
 
 def detect_file_magic(content: bytes) -> str | None:

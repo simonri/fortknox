@@ -17,7 +17,7 @@ goes on (each PostgREST call was a transaction of its own).
 # ruff: noqa: TRY400 - log.error is the TS log.error, logged without a traceback
 
 import json
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 import structlog
@@ -26,13 +26,17 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts import account_backfill
+from api.assets import service as assets
 from api.bookkeeping import journal_rpc, payment_sync
 from api.bookkeeping.correction_chain import CORRECTION_CHAIN_GUARD_DEPTH, correction_chain_depth
 from api.bookkeeping.line_side import credit_natural
-from api.bookkeeping.rows import pg_error_code, pg_error_message, pg_row
+from api.bookkeeping.rows import SINGLE_ROW_MESSAGE, pg_error_code, pg_error_message, pg_row
 from api.bookkeeping.service import (
   AccountsNotInChartError,
+  AssetDepreciationRefusedError,
+  AssetOpeningChangedError,
   BookkeepingDatabaseError,
+  CannotCancelNonDraftError,
   CannotEditNonDraftError,
   CannotReverseNonPostedError,
   CannotReverseStornoError,
@@ -51,9 +55,10 @@ from api.bookkeeping.voucher_series_resolver import resolve_default_series_for_s
 from api.common.dates import today_iso_stockholm
 from api.dimensions import service as dimensions
 from api.events.bus import event_bus
-from api.events.types import JournalEntryCommitted, JournalEntryDrafted, JournalEntryReversed, event
+from api.events.types import JournalEntryCancelled, JournalEntryCommitted, JournalEntryDrafted, JournalEntryReversed, event
 from api.invoices import service as invoicing
 from api.money import from_double, js_round2, to_double
+from api.sie import service as sie
 from api.transactions import service as banking
 
 log = structlog.get_logger("bookkeeping.engine")
@@ -531,11 +536,23 @@ async def create_journal_entry(
   try:
     return await commit_entry(session, company_id, user_id, draft["id"], commit_method, rubric_version)
   except Exception:
-    cancel_error = await _set_status(session, draft["id"], "cancelled", " AND status = 'draft'")
-    if cancel_error is not None:
+    # CAS guard: only cancel while still a draft. A cleanup that throws is logged and the commit error surfaces.
+    try:
+      cancel_error = await _set_status(session, draft["id"], "cancelled", " AND status = 'draft'")
+      if cancel_error is not None:
+        log.error(
+          "orphan draft cleanup failed (phantom draft remains)",
+          error=pg_error_message(cancel_error),
+          operation="create_journal_entry.cleanup",
+          companyId=str(company_id),
+          entityType="journal_entry",
+          entityId=draft["id"],
+          pgCode=pg_error_code(cancel_error),
+        )
+    except Exception as cleanup_error:
       log.error(
-        "orphan draft cleanup failed (phantom draft remains)",
-        error=pg_error_message(cancel_error),
+        "orphan draft cleanup threw (phantom draft remains)",
+        error=repr(cleanup_error),
         operation="create_journal_entry.cleanup",
         companyId=str(company_id),
         entityType="journal_entry",
@@ -983,3 +1000,419 @@ async def mark_entry_reversed(session: AsyncSession, entry_id: str, reversal_id:
   except DBAPIError:
     return False
   return bool(updated)
+
+
+# ── bookkeeping.api.05: the rest of engine.ts ───────────────────────────────────────────────────────────────────────
+
+
+def _rpc_failure(e: journal_rpc.RpcError | DBAPIError) -> tuple[str, str | None]:
+  """(message, SQLSTATE) of a refused RPC, as PostgREST's error.message / error.code carried them."""
+  if isinstance(e, journal_rpc.RpcError):
+    return e.message, e.code
+  return pg_error_message(e), pg_error_code(e)
+
+
+async def commit_sie_import_chunk(session: AsyncSession, job: dict[str, Any], chunk: int, phase: Literal["vouchers", "finalize"]) -> dict[str, Any]:
+  """commitSIEImportChunk: the only application entry point for a durable SIE voucher commit (import_sie_chunk under
+  the job's execution lease). Returns its completion receipt (SIEChunkResult)."""
+  try:
+    data = await sie.import_sie_chunk(session, job["company_id"], job["id"], job["worker_id"], job["job_attempt"], phase, chunk)
+  except (journal_rpc.RpcError, DBAPIError) as e:
+    raise BookkeepingDatabaseError("import_sie_chunk", _rpc_failure(e)[0]) from e
+  if not data:
+    raise BookkeepingDatabaseError("import_sie_chunk", "Missing completion receipt")
+  return data
+
+
+async def reverse_sie_import_chunk(session: AsyncSession, job: dict[str, Any]) -> dict[str, Any]:
+  """reverseSIEImportChunk: reversals and their receipt commit together under the execution lease. A duplicate-repair
+  job undoes through undo_sie_duplicate_repair_chunk, every other job through undo_sie_import_chunk."""
+  duplicate_repair = job.get("job_kind") == "duplicate_repair"
+  rpc_name = "undo_sie_duplicate_repair_chunk" if duplicate_repair else "undo_sie_import_chunk"
+  rpc = sie.undo_sie_duplicate_repair_chunk if duplicate_repair else sie.undo_sie_import_chunk
+  try:
+    data = await rpc(session, job["company_id"], job["id"], job["worker_id"], job["job_attempt"])
+  except (journal_rpc.RpcError, DBAPIError) as e:
+    raise BookkeepingDatabaseError(rpc_name, _rpc_failure(e)[0]) from e
+  return data  # type: ignore[return-value]
+
+
+async def _with_lines(session: AsyncSession, header: Any) -> Entry:
+  lines = (
+    (await session.execute(text("SELECT * FROM journal_entry_lines WHERE journal_entry_id = CAST(:id AS uuid) ORDER BY sort_order"), {"id": str(header["id"])}))
+    .mappings()
+    .all()
+  )
+  return {**pg_row(header), "lines": [pg_row(line) for line in lines]}
+
+
+_SCOPED_HEADER = text("SELECT * FROM journal_entries WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c")
+
+
+async def _load_entry_for_cancel(session: AsyncSession, company_id: UUID | str, entry_id: str) -> Entry | None:
+  """`select('*, lines:journal_entry_lines(*)').eq('id', id).eq('company_id', company).maybeSingle()`. A refused read
+  (an id that is not a uuid) raises DBAPIError."""
+  async with session.begin_nested():
+    header = (await session.execute(_SCOPED_HEADER, {"id": entry_id, "c": str(company_id)})).mappings().one_or_none()
+    return None if header is None else await _with_lines(session, header)
+
+
+async def cancel_draft_entry(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, entry_id: str) -> Entry:
+  """cancelDraftEntry: the engine's single writer for leaving the draft state without committing. A draft becomes
+  cancelled (journal_entry.cancelled, once); an already-cancelled entry comes back unchanged with no write and no
+  event; any other status is refused (storno is the only way out of posted). The write CASes on status = 'draft', so a
+  commit that lands between the read and the write wins and is reported."""
+  company = str(company_id)
+  try:
+    existing = await _load_entry_for_cancel(session, company, entry_id)
+  except DBAPIError as e:
+    log.error(
+      "load journal entry for cancel failed",
+      error=pg_error_message(e),
+      operation="cancel_draft_entry",
+      companyId=company,
+      userId=str(user_id),
+      entityType="journal_entry",
+      entityId=entry_id,
+      pgCode=pg_error_code(e),
+    )
+    raise BookkeepingDatabaseError("cancel_draft_entry", pg_error_message(e)) from e
+  if existing is None:
+    raise JournalEntryNotFoundError()
+
+  # Idempotent: a repeated cancel is the caller reaching the state it asked for, not a conflict (no second event).
+  if existing["status"] == "cancelled":
+    return existing
+  if existing["status"] != "draft":
+    raise CannotCancelNonDraftError(existing["status"])
+
+  # CAS on status: a concurrent commit between the read and this write must lose, not silently un-post a verifikat.
+  try:
+    async with session.begin_nested():
+      header = (
+        (
+          await session.execute(
+            text(
+              "UPDATE journal_entries SET status = 'cancelled'"
+              + " WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c AND status = 'draft' RETURNING *"
+            ),
+            {"id": entry_id, "c": company},
+          )
+        )
+        .mappings()
+        .one_or_none()
+      )
+      cancelled = None if header is None else await _with_lines(session, header)
+  except DBAPIError as e:
+    log.error(
+      "cancel draft journal entry failed",
+      error=pg_error_message(e),
+      operation="cancel_draft_entry",
+      companyId=company,
+      userId=str(user_id),
+      entityType="journal_entry",
+      entityId=entry_id,
+      pgCode=pg_error_code(e),
+    )
+    raise BookkeepingDatabaseError("cancel_draft_entry", pg_error_message(e)) from e
+
+  if cancelled is None:
+    # Zero rows matched: the entry left 'draft' between the read and the write. Re-read what it became.
+    try:
+      async with session.begin_nested():
+        status = (
+          await session.execute(
+            text("SELECT status FROM journal_entries WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c"), {"id": entry_id, "c": company}
+          )
+        ).scalar_one_or_none()
+    except DBAPIError:
+      status = None
+    if status == "cancelled":
+      return {**existing, "status": "cancelled"}
+    raise CannotCancelNonDraftError(status if status is not None else "unknown")
+
+  await event_bus.emit(event(JournalEntryCancelled(entry=cancelled, user_id=str(user_id), company_id=company)), session=session)
+  return cancelled
+
+
+async def _reload_posted_entry(session: AsyncSession, company_id: UUID | str, entry_id: str) -> tuple[Entry | None, str | None]:
+  """`select('*, lines:journal_entry_lines(*)').eq('id', id).eq('company_id', company).single()`: (entry, None) or
+  (None, the error's message; PGRST116's when no row matched)."""
+  try:
+    async with session.begin_nested():
+      header = (await session.execute(_SCOPED_HEADER, {"id": entry_id, "c": str(company_id)})).mappings().one_or_none()
+      if header is None:
+        return None, SINGLE_ROW_MESSAGE
+      return await _with_lines(session, header), None
+  except DBAPIError as e:
+    return None, pg_error_message(e)
+
+
+async def _reload_twice(session: AsyncSession, company_id: UUID | str, entry_id: str) -> tuple[Entry | None, str | None]:
+  """The committed voucher, retried once: a transient reload failure must not masquerade as a failed posting."""
+  last_error: str | None = None
+  for _attempt in range(2):
+    entry, error = await _reload_posted_entry(session, company_id, entry_id)
+    if entry is not None:
+      return entry, None
+    last_error = error or "posted entry not found"
+  return None, last_error
+
+
+async def commit_asset_disposal(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, entry_id: str | None, input_: dict[str, Any]
+) -> Entry | None:
+  """commitAssetDisposal: commit a prepared asset-disposal draft and update the asset register in the same
+  transaction (commit_asset_disposal delegates numbering to commit_journal_entry), so a disposal never leaves a posted
+  voucher without its immutable register state. Without a draft only the register is updated and None is returned.
+  `input_` is CommitAssetDisposalInput."""
+  try:
+    await journal_rpc.commit_asset_disposal(session, company_id, entry_id, input_)
+  except journal_rpc.RpcError as e:
+    log.error(
+      "commit_asset_disposal RPC failed",
+      error=e.message,
+      operation="commit_asset_disposal",
+      companyId=str(company_id),
+      userId=str(user_id),
+      entityType="asset",
+      entityId=input_["asset_id"],
+      journalEntryId=entry_id,
+      pgCode=e.code,
+    )
+    raise BookkeepingDatabaseError("commit_asset_disposal", e.message, e.code) from e
+
+  if not entry_id:
+    return None
+
+  # The RPC has committed the voucher and the register update: a failed reload is reported, never undone.
+  entry, last_error = await _reload_twice(session, company_id, entry_id)
+  if entry is None:
+    log.error(
+      "asset disposal committed but posted entry reload failed",
+      error=last_error,
+      operation="commit_asset_disposal",
+      companyId=str(company_id),
+      userId=str(user_id),
+      entityType="asset",
+      entityId=input_["asset_id"],
+      journalEntryId=entry_id,
+    )
+    raise BookkeepingDatabaseError(
+      "fetch_asset_disposal_entry", f"disposal voucher is committed but could not be reloaded: {last_error or 'posted entry not found'}"
+    )
+
+  await event_bus.emit(event(JournalEntryCommitted(entry=entry, user_id=str(user_id), company_id=str(company_id))), session=session)
+  return entry
+
+
+async def create_asset_depreciation_entry(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, input_: dict[str, Any], link: dict[str, Any]
+) -> dict[str, Any]:
+  """createAssetDepreciationEntry: post one planenlig avskrivning. The draft is created here, then the voucher AND its
+  depreciation_schedules link commit in one transaction (commit_asset_depreciation, which delegates numbering to
+  commit_journal_entry and holds the asset row lock). Returns {entry, scheduleId}. Raises
+  AssetDepreciationRefusedError for the two outcomes a batch should skip (already posted, asset gone) and
+  AssetOpeningChangedError when the opening snapshot moved; no voucher is posted then, and the draft is cancelled
+  (CAS on draft) on every RPC failure. `link` is AssetDepreciationLink."""
+  draft = await create_draft_entry(session, company_id, user_id, input_)
+
+  try:
+    data = await assets.commit_asset_depreciation(
+      session,
+      company_id,
+      link["asset_id"],
+      draft["id"],
+      draft["fiscal_period_id"],
+      link["planned_depreciation"],
+      link["opening_accumulated_depreciation"],
+      link.get("opening_depreciation_date"),
+    )
+  except (journal_rpc.RpcError, DBAPIError) as e:
+    message, pg_code = _rpc_failure(e)
+    # The RPC is one transaction, so on any error the draft is still a draft: never strand an undeletable one.
+    cancel_error = await _set_status(session, draft["id"], "cancelled", " AND status = 'draft'")
+    if cancel_error is not None:
+      log.error(
+        "orphan depreciation draft cleanup failed (phantom draft remains)",
+        error=pg_error_message(cancel_error),
+        operation="commit_asset_depreciation.cleanup",
+        companyId=str(company_id),
+        entityType="journal_entry",
+        entityId=draft["id"],
+      )
+    # SQLSTATEs the RPC sets itself: 23505 already posted, P0002 the asset row is gone. A bad draft (22023) is real.
+    if pg_code == "23505":
+      raise AssetDepreciationRefusedError("already_posted") from e
+    if pg_code == "P0002":
+      raise AssetDepreciationRefusedError("asset_not_found") from e
+    if pg_code == "PT409" and message == "ASSET_OPENING_CHANGED":
+      raise AssetOpeningChangedError() from e
+    log.error(
+      "commit_asset_depreciation RPC failed",
+      error=message,
+      operation="commit_asset_depreciation",
+      companyId=str(company_id),
+      userId=str(user_id),
+      entityType="asset",
+      entityId=link["asset_id"],
+      journalEntryId=draft["id"],
+      pgCode=pg_code,
+    )
+    raise BookkeepingDatabaseError("commit_asset_depreciation", message, pg_code) from e
+
+  row = (data[0] if data else None) if isinstance(data, list) else data
+  if not row or not row.get("schedule_id"):
+    raise BookkeepingDatabaseError("commit_asset_depreciation", "RPC returned no schedule row for a committed depreciation")
+
+  entry, last_error = await _reload_twice(session, company_id, draft["id"])
+  if entry is None:
+    log.error(
+      "asset depreciation committed but posted entry reload failed",
+      error=last_error,
+      operation="commit_asset_depreciation",
+      companyId=str(company_id),
+      userId=str(user_id),
+      entityType="asset",
+      entityId=link["asset_id"],
+      journalEntryId=draft["id"],
+    )
+    raise BookkeepingDatabaseError(
+      "fetch_asset_depreciation_entry", f"depreciation voucher is committed but could not be reloaded: {last_error or 'posted entry not found'}"
+    )
+
+  await event_bus.emit(event(JournalEntryCommitted(entry=entry, user_id=str(user_id), company_id=str(company_id))), session=session)
+  return {"entry": entry, "scheduleId": str(row["schedule_id"])}
+
+
+def prepared_line_values(lines: list[LineInput], account_ids: dict[str, str]) -> list[dict[str, Any]]:
+  """buildLineValues as an RPC takes them (p_lines jsonb): the line values with `dimensions` a JSON object."""
+  return [{**value, "dimensions": json.loads(value["dimensions"])} for value in _build_line_values(lines, account_ids)]
+
+
+async def _entries_by_ids(session: AsyncSession, company_id: UUID | str, ids: list[str]) -> list[Entry]:
+  """`select('*, lines:journal_entry_lines(*)').eq('company_id', company).in('id', ids)`. Raises DBAPIError."""
+  async with session.begin_nested():
+    headers = (
+      (
+        await session.execute(
+          text("SELECT * FROM journal_entries WHERE company_id = :c AND id = ANY(CAST(:ids AS text[])::uuid[])"), {"c": str(company_id), "ids": ids}
+        )
+      )
+      .mappings()
+      .all()
+    )
+    return [await _with_lines(session, header) for header in headers]
+
+
+async def replace_opening_balance_entry(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, expected_old_entry_id: str, input_: dict[str, Any]
+) -> dict[str, Any]:
+  """replaceOpeningBalanceEntry: atomically replace a period's posted opening balance with a new engine voucher and a
+  storno of the old one (commit_opening_balance_replacement owns the period row lock, authorization, the
+  compare-and-swap, the voucher commits, the status transition and the pointer swap). Returns
+  {newEntryId, stornoEntryId, newVoucherNumber, stornoVoucherNumber}; the committed/reversed events follow for the
+  entries the refresh finds."""
+  if input_["source_type"] != "opening_balance":
+    raise BookkeepingDatabaseError("replace_opening_balance", "Replacement entry must use source_type opening_balance")
+
+  assert_lines_well_formed(input_["lines"])
+  valid, total_debit, total_credit = validate_balance(input_["lines"])
+  if not valid:
+    raise JournalEntryNotBalancedError(total_debit, total_credit, "draft")
+
+  await dimensions.validate_entry_dimensions(session, company_id, input_["lines"])
+
+  account_ids = await _resolve_account_ids(session, company_id, input_["lines"])
+  account_numbers = list(dict.fromkeys(line["account_number"] for line in input_["lines"]))
+  missing = [n for n in account_numbers if n not in account_ids]
+  if missing:
+    seeded = await account_backfill.backfill_standard_bas_accounts(session, company_id, user_id, missing)
+    if seeded:
+      account_ids.update(await _resolve_account_ids(session, company_id, input_["lines"]))
+      missing = [n for n in account_numbers if n not in account_ids]
+    if missing:
+      raise AccountsNotInChartError(missing)
+
+  # `input.voucher_series ?? resolveSeriesFromSettings(...)`: only a missing series falls back.
+  voucher_series = input_.get("voucher_series")
+  if voucher_series is None:
+    voucher_series = await _resolve_series_from_settings(session, company_id, "opening_balance")
+  prepared_lines = prepared_line_values(input_["lines"], account_ids)
+
+  try:
+    data = await sie.commit_opening_balance_replacement(
+      session,
+      company_id,
+      str(input_["fiscal_period_id"]),
+      expected_old_entry_id,
+      user_id,
+      str(input_["entry_date"]),
+      input_["description"],
+      voucher_series,
+      prepared_lines,
+    )
+  except (journal_rpc.RpcError, DBAPIError) as e:
+    message, pg_code = _rpc_failure(e)
+    log.error(
+      "commit_opening_balance_replacement RPC failed",
+      error=message,
+      operation="replace_opening_balance",
+      companyId=str(company_id),
+      userId=str(user_id),
+      entityType="journal_entry",
+      entityId=expected_old_entry_id,
+      fiscalPeriodId=str(input_["fiscal_period_id"]),
+      pgCode=pg_code,
+    )
+    raise BookkeepingDatabaseError("replace_opening_balance", message, pg_code) from e
+
+  row = (data[0] if data else None) if isinstance(data, list) else data
+  if not row or not row.get("new_entry_id") or not row.get("storno_entry_id"):
+    raise BookkeepingDatabaseError("replace_opening_balance", "Atomic replacement returned no journal entry ids")
+
+  result = {
+    "newEntryId": str(row["new_entry_id"]),
+    "stornoEntryId": str(row["storno_entry_id"]),
+    "newVoucherNumber": row["new_voucher_number"],
+    "stornoVoucherNumber": row["storno_voucher_number"],
+  }
+
+  try:
+    entries = await _entries_by_ids(session, company_id, [expected_old_entry_id, result["newEntryId"], result["stornoEntryId"]])
+  except DBAPIError as e:
+    log.error(
+      "atomic opening balance replacement committed but entry refresh failed",
+      error=pg_error_message(e),
+      companyId=str(company_id),
+      entityId=result["newEntryId"],
+    )
+    return result
+
+  by_id = {entry["id"]: entry for entry in entries}
+  original_entry = by_id.get(expected_old_entry_id)
+  new_entry = by_id.get(result["newEntryId"])
+  storno_entry = by_id.get(result["stornoEntryId"])
+  if original_entry is None or new_entry is None or storno_entry is None:
+    log.error(
+      "atomic opening balance replacement committed but event entries are missing",
+      error="journal entry refresh returned incomplete replacement data",
+      companyId=str(company_id),
+      expectedOldEntryId=expected_old_entry_id,
+      newEntryId=result["newEntryId"],
+      stornoEntryId=result["stornoEntryId"],
+      missingOriginalEntry=original_entry is None,
+      missingNewEntry=new_entry is None,
+      missingStornoEntry=storno_entry is None,
+    )
+
+  company = str(company_id)
+  if new_entry is not None:
+    await event_bus.emit(event(JournalEntryCommitted(entry=new_entry, user_id=str(user_id), company_id=company)), session=session)
+  if storno_entry is not None:
+    await event_bus.emit(event(JournalEntryCommitted(entry=storno_entry, user_id=str(user_id), company_id=company)), session=session)
+  if original_entry is not None and storno_entry is not None:
+    await event_bus.emit(
+      event(JournalEntryReversed(original_entry=original_entry, reversal_entry=storno_entry, user_id=str(user_id), company_id=company)), session=session
+    )
+  return result
