@@ -171,7 +171,7 @@ class TestNewCompanyContext:
     await new_team(session, user, kind="byra")
     personal = await new_team(session, user, kind="personal")
     response = await client.post("/company/new/context")
-    assert response.json() == {"data": {"teamId": str(personal), "companySearchEnabled": True}}
+    assert response.json() == {"data": {"userId": str(user.id), "teamId": str(personal), "companySearchEnabled": True}}
 
   async def test_creates_the_personal_team_when_missing(self, client: httpx.AsyncClient, session: AsyncSession, user: User, scb_on: None) -> None:
     team_id = (await client.post("/company/new/context")).json()["data"]["teamId"]
@@ -202,7 +202,27 @@ class TestNewClientContext:
   async def test_hands_an_owner_or_admin_the_byra_team(self, client: httpx.AsyncClient, session: AsyncSession, user: User, team_scb_on: None) -> None:
     team_id = await new_team(session, user, kind="byra", role="admin")
     assert (await client.get("/clients/new-client")).json() == {
-      "data": {"redirect": None, "teamId": str(team_id), "companySearchEnabled": False}
+      "data": {"redirect": None, "userId": str(user.id), "teamId": str(team_id), "companySearchEnabled": False}
+    }
+
+
+# ── GET /byra/overview ───────────────────────────────────────────────────────────────────────────────────────
+
+
+class TestByraOverview:
+  async def test_returns_401_when_unauthenticated(self, app: FastAPI) -> None:
+    assert (await anonymous(app, "GET", "/byra/overview")).status_code == 401
+
+  async def test_redirects_a_non_byra_user_to_the_dashboard(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    await make_company(session, user)
+    assert (await client.get("/byra/overview")).json() == {"data": {"redirect": "/"}}
+
+  async def test_answers_the_overview_to_byra_staff_without_a_company_of_their_own(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User
+  ) -> None:
+    team_id = await new_team(session, user, kind="byra", role="member", name="Siffra")
+    assert (await client.get("/byra/overview")).json() == {
+      "data": {"redirect": None, "team": {"id": str(team_id), "name": "Siffra"}, "role": "member", "clients": []}
     }
 
 

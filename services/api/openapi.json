@@ -1808,6 +1808,26 @@
         }
       }
     },
+    "/byra/overview": {
+      "get": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "The byr\u00e5 cockpit's client overview, for its pages",
+        "description": "fetchClientOverview as the cockpit pages (Hem, Klienter) read it: the signed-in user only, no active company\n(GET /clients is the withRouteContext route, which needs one).",
+        "operationId": "byra_overview",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/byra/kpi": {
       "get": {
         "tags": [

@@ -1273,6 +1273,20 @@ export type UpdateTeamMemberRoleResponses = {
   200: unknown;
 };
 
+export type ByraOverviewData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/byra/overview";
+};
+
+export type ByraOverviewResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ByraKpiData = {
   body?: never;
   path?: never;

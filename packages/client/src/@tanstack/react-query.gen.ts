@@ -12,6 +12,7 @@ import {
   addSignupAccess,
   authCallback,
   byraKpi,
+  byraOverview,
   changeEmail,
   checkOrgNumber,
   clientsLanding,
@@ -115,6 +116,7 @@ import type {
   AddSignupAccessData,
   AuthCallbackData,
   ByraKpiData,
+  ByraOverviewData,
   ChangeEmailData,
   CheckOrgNumberData,
   ClientsLandingData,
@@ -2054,6 +2056,34 @@ export const updateTeamMemberRoleMutation = (
   };
   return mutationOptions;
 };
+
+export const byraOverviewQueryKey = (options?: Options<ByraOverviewData>) =>
+  createQueryKey("byraOverview", options);
+
+/**
+ * The byrå cockpit's client overview, for its pages
+ *
+ * fetchClientOverview as the cockpit pages (Hem, Klienter) read it: the signed-in user only, no active company
+ * (GET /clients is the withRouteContext route, which needs one).
+ */
+export const byraOverviewOptions = (options?: Options<ByraOverviewData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof byraOverviewQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await byraOverview({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: byraOverviewQueryKey(options),
+  });
 
 export const byraKpiQueryKey = (options?: Options<ByraKpiData>) =>
   createQueryKey("byraKpi", options);

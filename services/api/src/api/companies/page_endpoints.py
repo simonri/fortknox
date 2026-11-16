@@ -5,7 +5,7 @@ or did before rendering, as routes the TanStack pages call.
   POST /select-company           src/app/(onboarding)/select-company/page.tsx: invite recovery, then the BankID
                                  engagements not yet in Fortknox, or where to go when there is nothing to choose
   POST /company/new/context      src/app/companies/new/page.tsx: ensure_user_team (the personal team a new company
-                                 binds to) and whether the SCB name search is on
+                                 binds to), whether the SCB name search is on, and the user id the journey takes
 
 All three authenticate the user only (requireAuth, as the pages did with supabase.auth.getUser()): a user without a
 company reaches them.
@@ -169,4 +169,4 @@ async def new_company_context(route_session: DBSession, route_user: RouteUser) -
   # Deterministic personal-team attachment (WL-08): a consultant's new private company never lands on their byrå team;
   # byrå client creation binds its team explicitly via /companies/new-client.
   team_id = await ensure_user_team(route_session, user.id)
-  return JSONResponse({"data": {"teamId": str(team_id), "companySearchEnabled": parties.is_scb_configured()}})
+  return JSONResponse({"data": {"userId": str(user.id), "teamId": str(team_id), "companySearchEnabled": parties.is_scb_configured()}})

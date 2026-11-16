@@ -17,6 +17,8 @@ import type {
   AuthCallbackResponses,
   ByraKpiData,
   ByraKpiResponses,
+  ByraOverviewData,
+  ByraOverviewResponses,
   ChangeEmailData,
   ChangeEmailResponses,
   CheckOrgNumberData,
@@ -1263,6 +1265,19 @@ export const updateTeamMemberRole = <ThrowOnError extends boolean = false>(
     url: "/team/members/{id}",
     ...options,
   });
+
+/**
+ * The byrå cockpit's client overview, for its pages
+ *
+ * fetchClientOverview as the cockpit pages (Hem, Klienter) read it: the signed-in user only, no active company
+ * (GET /clients is the withRouteContext route, which needs one).
+ */
+export const byraOverview = <ThrowOnError extends boolean = false>(
+  options?: Options<ByraOverviewData, ThrowOnError>,
+): RequestResult<ByraOverviewResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ByraOverviewResponses, unknown, ThrowOnError>(
+    { url: "/byra/overview", ...options },
+  );
 
 /**
  * The byrå cockpit's Nyckeltal overview
