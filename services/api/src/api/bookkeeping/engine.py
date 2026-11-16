@@ -24,7 +24,7 @@ from sqlalchemy import bindparam, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.accounts import service as accounts
+from api.accounts import account_backfill
 from api.bookkeeping import journal_rpc, payment_sync
 from api.bookkeeping.correction_chain import CORRECTION_CHAIN_GUARD_DEPTH, correction_chain_depth
 from api.bookkeeping.line_side import credit_natural
@@ -266,7 +266,7 @@ async def create_draft_entry(
   all_numbers = list(dict.fromkeys(line["account_number"] for line in input_["lines"]))
   missing = [n for n in all_numbers if n not in account_ids]
   if missing:
-    seeded = await accounts.backfill_standard_bas_accounts(session, company_id, user_id, missing)
+    seeded = await account_backfill.backfill_standard_bas_accounts(session, company_id, user_id, missing)
     if seeded:
       account_ids.update(await _resolve_account_ids(session, company_id, input_["lines"]))
       missing = [n for n in all_numbers if n not in account_ids]

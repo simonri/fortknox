@@ -71,7 +71,7 @@ api.dimensions.service.apply_dimension_rules,ledger,bookkeeping.api.01,src/lib/b
 api.dimensions.service.assert_mandatory_dimensions,ledger,bookkeeping.api.01,src/lib/bookkeeping/dimension-rules.ts:assertMandatoryDimensions
 api.dimensions.service.is_dimension_rule_exempt_source,ledger,bookkeeping.api.01,src/lib/bookkeeping/dimension-rules.ts:isDimensionRuleExemptSource
 api.dimensions.service.is_dimension_validation_exempt_source,ledger,bookkeeping.api.01,src/lib/bookkeeping/dimension-rules.ts:isDimensionValidationExemptSource
-api.accounts.service.backfill_standard_bas_accounts,ledger,bookkeeping.api.01,src/lib/bookkeeping/account-backfill.ts:backfillStandardBASAccounts
+api.accounts.account_backfill.backfill_standard_bas_accounts,ledger,bookkeeping.api.01,src/lib/bookkeeping/account-backfill.ts:backfillStandardBASAccounts
 api.accounts.service.resolve_sek_amount_or_null,ledger,bookkeeping.api.01,src/lib/bookkeeping/currency-utils.ts:resolveSekAmountOrNull
 api.transactions.service.release_reversed_entry_transactions,banking,bookkeeping.api.01,"function:release_reversed_entry_transactions (RPC, db_objects banking/python_service)"
 api.invoices.service.invoice_customer_outstanding,invoicing,bookkeeping.api.01,src/lib/invoices/customer-share.ts:invoiceCustomerOutstanding

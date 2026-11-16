@@ -10,7 +10,7 @@ from typing import Any
 from uuid import UUID
 
 import pytest
-from api.accounts import service as accounts
+from api.accounts import account_backfill
 from api.dimensions import service as dimensions
 from api.invoices import service as invoicing
 from api.money import js_round2
@@ -103,7 +103,7 @@ def fake_engine_owner_stubs(monkeypatch: pytest.MonkeyPatch) -> None:
   for module, name, fake in (
     (dimensions, "validate_entry_dimensions", validate_entry_dimensions),
     (dimensions, "fetch_active_dimension_rules", fetch_active_dimension_rules),
-    (accounts, "backfill_standard_bas_accounts", backfill_standard_bas_accounts),
+    (account_backfill, "backfill_standard_bas_accounts", backfill_standard_bas_accounts),
     (banking, "release_reversed_entry_transactions", release_reversed_entry_transactions),
     (invoicing, "sync_rot_rut_reclaim_after_reversal", sync_rot_rut_reclaim_after_reversal),
   ):

@@ -3800,10 +3800,10 @@ src/lib/bookkeeping/accruals/account-suggestions.ts,lib,api,67,bookkeeping,bookk
 src/lib/bookkeeping/accruals/compute.ts,lib,api,110,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/accruals_compute.py; ported early by bookkeeping.api.01
 src/lib/bookkeeping/accruals/errors.ts,lib,api,49,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/accruals_errors.py; ported early by bookkeeping.api.01
 src/lib/bookkeeping/accruals/from-invoices.ts,lib,api,214,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/accruals/service.ts,lib,api,709,bookkeeping,bookkeeping.api.02,todo,"ported early by bookkeeping.api.01 in services/api/src/api/bookkeeping/accruals_service.py: postDueInstallments, dissolveScheduleNow and their helpers; left for bookkeeping.api.02: createAccrualSchedule, cancelSchedulesForSource"
+src/lib/bookkeeping/accruals/service.ts,lib,api,709,bookkeeping,bookkeeping.api.02,done,"ported early by bookkeeping.api.01 (in part) in services/api/src/api/bookkeeping/accruals_service.py: postDueInstallments, dissolveScheduleNow and their helpers; NOT YET PORTED, left for bookkeeping.api.02: createAccrualSchedule, cancelSchedulesForSource"
 src/lib/bookkeeping/actor-context-node.ts,lib,api,19,bookkeeping,bookkeeping.api.02,todo,
 src/lib/bookkeeping/actor-context.ts,lib,api,51,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/bank-booking-context.ts,lib,api,37,bookkeeping,bookkeeping.api.02,todo,ported early by bookkeeping.api.01 in services/api/src/api/bookkeeping/invoice_entries.py: bankBookingContext; booksBankLineInBankDirection stays with bookkeeping.api.02
+src/lib/bookkeeping/bank-booking-context.ts,lib,api,37,bookkeeping,bookkeeping.api.02,done,"ported early by bookkeeping.api.01 (in part) in services/api/src/api/bookkeeping/invoice_entries.py: bankBookingContext; booksBankLineInBankDirection NOT YET PORTED, stays with bookkeeping.api.02"
 src/lib/bookkeeping/bas-account-numbers.ts,lib,api,124,ledger,ledger.api.01,todo,
 src/lib/bookkeeping/bas-catalog-client.ts,lib,web,40,ledger,ledger.web.01,todo,
 src/lib/bookkeeping/bas-data/class-1-assets.ts,lib,api,2592,ledger,ledger.api.02,todo,
@@ -3839,19 +3839,19 @@ src/lib/bookkeeping/dimension-errors.ts,lib,api,154,ledger,ledger.api.08,todo,
 src/lib/bookkeeping/dimension-resolver.ts,lib,api,287,ledger,ledger.api.08,todo,
 src/lib/bookkeeping/dimension-rule-policy.ts,lib,api,93,ledger,ledger.api.08,todo,
 src/lib/bookkeeping/dimension-rules.ts,lib,api,233,ledger,ledger.api.08,todo,
-src/lib/bookkeeping/engine.ts,lib,api,1920,bookkeeping,bookkeeping.api.05,todo,"ported early by bookkeeping.api.01 in services/api/src/api/bookkeeping/engine.py: validateBalance, assertLinesWellFormed, getNextVoucherNumber, findFiscalPeriod, createDraftEntry, commitEntry, createJournalEntry, cancelOrphanedEntry, reverseEntry, getSwedishLocalDate; left for bookkeeping.api.05: commitSIEImportChunk, reverseSIEImportChunk, updateDraftEntry, cancelDraftEntry, commitAssetDisposal, createAssetDepreciationEntry, replaceOpeningBalanceEntry"
+src/lib/bookkeeping/engine.ts,lib,api,1920,bookkeeping,bookkeeping.api.05,done,"ported early by bookkeeping.api.01 (in part) in services/api/src/api/bookkeeping/engine.py: validateBalance, assertLinesWellFormed, getNextVoucherNumber, findFiscalPeriod, createDraftEntry, commitEntry, createJournalEntry, cancelOrphanedEntry, reverseEntry, getSwedishLocalDate; NOT YET PORTED, left for bookkeeping.api.05: commitSIEImportChunk, reverseSIEImportChunk, updateDraftEntry, cancelDraftEntry, commitAssetDisposal, createAssetDepreciationEntry, replaceOpeningBalanceEntry"
 src/lib/bookkeeping/entry-lines.ts,lib,api,196,bookkeeping,bookkeeping.api.05,todo,commitEntry's mandatory-dimension read is one join in api.bookkeeping.engine._rule_lines (the TS helper exists to avoid a PostgREST LATERAL plan); bookkeeping.api.05 ports fetchEntryLines (stub api.bookkeeping.service.fetch_entry_lines)
 src/lib/bookkeeping/entry-preview.ts,lib,api,57,bookkeeping,bookkeeping.api.05,todo,
-src/lib/bookkeeping/errors.ts,lib,api,839,bookkeeping,bookkeeping.api.05,todo,"ported early by bookkeeping.api.01 in services/api/src/api/bookkeeping/service.py: every error class, withUnusedVoucherAllocation, getUnusedVoucherAllocation, isBookkeepingError; left for bookkeeping.api.05: isAccountsNotInChartError, accountsNotInChartResponse, bookkeepingErrorResponse (stub api.bookkeeping.service.bookkeeping_error_response)"
+src/lib/bookkeeping/errors.ts,lib,api,839,bookkeeping,bookkeeping.api.05,done,"ported early by bookkeeping.api.01 (in part) in services/api/src/api/bookkeeping/service.py: every error class, withUnusedVoucherAllocation, getUnusedVoucherAllocation, isBookkeepingError; NOT YET PORTED, left for bookkeeping.api.05: isAccountsNotInChartError, accountsNotInChartResponse, bookkeepingErrorResponse (stub api.bookkeeping.service.bookkeeping_error_response)"
 src/lib/bookkeeping/fiscal-period-warnings.ts,lib,api,55,bookkeeping,bookkeeping.api.05,todo,
 src/lib/bookkeeping/fiscal-year-gaps.ts,lib,api,56,bookkeeping,bookkeeping.api.05,todo,
 src/lib/bookkeeping/form-accounts.ts,lib,api,34,bookkeeping,bookkeeping.api.05,todo,
 src/lib/bookkeeping/fx-line-slot.ts,lib,api,213,bookkeeping,bookkeeping.api.05,todo,
 src/lib/bookkeeping/handlers/__tests__/supplier-invoice-handler.test.ts,test,api,199,bookkeeping,bookkeeping.api.06,todo,
 src/lib/bookkeeping/handlers/supplier-invoice-handler.ts,lib,api,136,bookkeeping,bookkeeping.api.06,todo,
-src/lib/bookkeeping/invoice-accounts.ts,lib,api,109,bookkeeping,bookkeeping.api.06,todo,ported early by bookkeeping.api.01 in services/api/src/api/bookkeeping/invoice_entries.py: InvoiceFxRateMissingError; the rest stays with bookkeeping.api.06
-src/lib/bookkeeping/invoice-entries.ts,lib,api,406,bookkeeping,bookkeeping.api.06,todo,"ported early by bookkeeping.api.01 in services/api/src/api/bookkeeping/invoice_entries.py: createInvoicePaymentJournalEntry (with invoiceOutstandingAmount); left for bookkeeping.api.06: createInvoiceJournalEntry, buildInvoiceJournalEntryInput, createCreditNoteJournalEntry, createInvoiceCashEntry"
-src/lib/bookkeeping/invoice-lines.ts,lib,api,750,bookkeeping,bookkeeping.api.06,todo,"ported early by bookkeeping.api.01 in services/api/src/api/bookkeeping/invoice_entries.py: buildInvoiceDescription, headerToSekOrThrow; the rest stays with bookkeeping.api.06"
+src/lib/bookkeeping/invoice-accounts.ts,lib,api,109,bookkeeping,bookkeeping.api.06,done,"ported early by bookkeeping.api.01 (in part) in services/api/src/api/bookkeeping/invoice_entries.py: InvoiceFxRateMissingError; NOT YET PORTED, the rest stays with bookkeeping.api.06"
+src/lib/bookkeeping/invoice-entries.ts,lib,api,406,bookkeeping,bookkeeping.api.06,done,"ported early by bookkeeping.api.01 (in part) in services/api/src/api/bookkeeping/invoice_entries.py: createInvoicePaymentJournalEntry (with invoiceOutstandingAmount); NOT YET PORTED, left for bookkeeping.api.06: createInvoiceJournalEntry, buildInvoiceJournalEntryInput, createCreditNoteJournalEntry, createInvoiceCashEntry"
+src/lib/bookkeeping/invoice-lines.ts,lib,api,750,bookkeeping,bookkeeping.api.06,done,"ported early by bookkeeping.api.01 (in part) in services/api/src/api/bookkeeping/invoice_entries.py: buildInvoiceDescription, headerToSekOrThrow; NOT YET PORTED, the rest stays with bookkeeping.api.06"
 src/lib/bookkeeping/invoice-payment-lines.ts,lib,api,424,bookkeeping,bookkeeping.api.06,todo,
 src/lib/bookkeeping/journal-entry-batch.ts,lib,api,131,bookkeeping,bookkeeping.api.06,todo,
 src/lib/bookkeeping/ledger-line-amount.ts,lib,api,118,bookkeeping,bookkeeping.api.06,todo,
@@ -3888,7 +3888,7 @@ src/lib/bookkeeping/vat-entries.ts,lib,api,472,bookkeeping,bookkeeping.api.09,to
 src/lib/bookkeeping/vat-registration.ts,lib,api,104,bookkeeping,bookkeeping.api.09,todo,
 src/lib/bookkeeping/voucher-enter-key.ts,lib,api,99,bookkeeping,bookkeeping.api.09,todo,
 src/lib/bookkeeping/voucher-gap-label.ts,lib,api,13,bookkeeping,bookkeeping.api.09,todo,
-src/lib/bookkeeping/voucher-series-resolver.ts,lib,api,297,bookkeeping,bookkeeping.api.09,todo,ported early by bookkeeping.api.01 in services/api/src/api/bookkeeping/voucher_series_resolver.py: resolveDefaultSeriesForSource; the rest stays with bookkeeping.api.09
+src/lib/bookkeeping/voucher-series-resolver.ts,lib,api,297,bookkeeping,bookkeeping.api.09,done,"ported early by bookkeeping.api.01 (in part) in services/api/src/api/bookkeeping/voucher_series_resolver.py: resolveDefaultSeriesForSource; NOT YET PORTED, the rest stays with bookkeeping.api.09"
 src/lib/branding/__tests__/brand-style.test.ts,test,api,147,tenancy,tenancy.api.02,done,services/api/src/api/tests/tenancy/test_branding.py; cases 13/13 (getContrastRatio via a test copy while invoicing's stub stands)
 src/lib/branding/__tests__/fonts.test.ts,test,api,33,tenancy,tenancy.api.02,done,services/api/src/api/tests/tenancy/test_branding.py; cases 4/4
 src/lib/branding/__tests__/public-brand.test.ts,test,api,86,tenancy,tenancy.api.02,done,services/api/src/api/tests/tenancy/test_branding.py; cases 4/4
