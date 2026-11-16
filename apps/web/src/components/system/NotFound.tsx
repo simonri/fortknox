@@ -42,7 +42,6 @@ export function NotFound() {
       <title>{`${STATUS}: ${MESSAGE}`}</title>
       <div style={styles.error}>
         <div>
-          {/* biome-ignore lint/security/noDangerouslySetInnerHtml: Next's own static stylesheet, no input */}
           <style dangerouslySetInnerHTML={{ __html: CSS }} />
           <h1 className="next-error-h1" style={styles.h1}>
             {STATUS}

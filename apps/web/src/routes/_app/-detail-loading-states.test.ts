@@ -37,7 +37,9 @@ const LIST_SEGMENTS = [
 
 /** The route files that may carry a Next segment's page and loading state, in TanStack's file-route spellings. */
 export function routeFileCandidates(segment: string): string[] {
-  const parts = segment.split("/").map((part) => part.replace(/^\[(.+)\]$/, "$$$1"));
+  const parts = segment
+    .split("/")
+    .map((part) => part.replace(/^\[(.+)\]$/, "$$$1"));
   const nested = parts.join("/");
   const flat = parts.join(".");
   const out = new Set<string>();
@@ -77,7 +79,9 @@ describe("detail and list segments have a route-level loading state", () => {
     it.skipIf(sources.length === 0)(
       `${segment} route sets pendingComponent (loading.tsx)`,
       () => {
-        expect(sources.some((source) => /\bpendingComponent\s*:/.test(source))).toBe(true);
+        expect(
+          sources.some((source) => /\bpendingComponent\s*:/.test(source)),
+        ).toBe(true);
       },
     );
   }
