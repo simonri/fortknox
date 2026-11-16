@@ -1581,3 +1581,168 @@ export type RetryWebhookDeliveryResponses = {
    */
   200: unknown;
 };
+
+export type DeleteExtensionDataData = {
+  body?: never;
+  path: {
+    /**
+     * Sector
+     */
+    sector: string;
+    /**
+     * Slug
+     */
+    slug: string;
+  };
+  query?: never;
+  url: "/extensions/{sector}/{slug}/data";
+};
+
+export type DeleteExtensionDataErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteExtensionDataError =
+  DeleteExtensionDataErrors[keyof DeleteExtensionDataErrors];
+
+export type DeleteExtensionDataResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetExtensionDataData = {
+  body?: never;
+  path: {
+    /**
+     * Sector
+     */
+    sector: string;
+    /**
+     * Slug
+     */
+    slug: string;
+  };
+  query?: never;
+  url: "/extensions/{sector}/{slug}/data";
+};
+
+export type GetExtensionDataErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetExtensionDataError =
+  GetExtensionDataErrors[keyof GetExtensionDataErrors];
+
+export type GetExtensionDataResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SetExtensionDataData = {
+  body?: never;
+  path: {
+    /**
+     * Sector
+     */
+    sector: string;
+    /**
+     * Slug
+     */
+    slug: string;
+  };
+  query?: never;
+  url: "/extensions/{sector}/{slug}/data";
+};
+
+export type SetExtensionDataErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SetExtensionDataError =
+  SetExtensionDataErrors[keyof SetExtensionDataErrors];
+
+export type SetExtensionDataResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetExtensionSettingsData = {
+  body?: never;
+  path: {
+    /**
+     * Sector
+     */
+    sector: string;
+    /**
+     * Slug
+     */
+    slug: string;
+  };
+  query?: never;
+  url: "/extensions/{sector}/{slug}/settings";
+};
+
+export type GetExtensionSettingsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetExtensionSettingsError =
+  GetExtensionSettingsErrors[keyof GetExtensionSettingsErrors];
+
+export type GetExtensionSettingsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateExtensionSettingsData = {
+  body?: never;
+  path: {
+    /**
+     * Sector
+     */
+    sector: string;
+    /**
+     * Slug
+     */
+    slug: string;
+  };
+  query?: never;
+  url: "/extensions/{sector}/{slug}/settings";
+};
+
+export type UpdateExtensionSettingsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateExtensionSettingsError =
+  UpdateExtensionSettingsErrors[keyof UpdateExtensionSettingsErrors];
+
+export type UpdateExtensionSettingsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};

@@ -596,10 +596,10 @@ src/app/api/export/customers/__tests__/route.test.ts,test,api,197,parties,partie
 src/app/api/export/customers/route.ts,route,api,115,parties,parties.api.01,todo,
 src/app/api/export/suppliers/__tests__/route.test.ts,test,api,79,parties,parties.api.01,todo,
 src/app/api/export/suppliers/route.ts,route,api,105,parties,parties.api.01,todo,
-src/app/api/extensions/[sector]/[slug]/data/__tests__/route.test.ts,test,api,122,integrations_core,integrations_core.api.01,todo,
-src/app/api/extensions/[sector]/[slug]/data/route.ts,route,api,105,integrations_core,integrations_core.api.01,todo,
-src/app/api/extensions/[sector]/[slug]/settings/__tests__/route.test.ts,test,api,91,integrations_core,integrations_core.api.01,todo,
-src/app/api/extensions/[sector]/[slug]/settings/route.ts,route,api,65,integrations_core,integrations_core.api.01,todo,
+src/app/api/extensions/[sector]/[slug]/data/__tests__/route.test.ts,test,api,122,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestDataRoute; cases 7/7 (POST happy path pins Accounted's 42P10 500)
+src/app/api/extensions/[sector]/[slug]/data/route.ts,route,api,105,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/endpoints.py GET POST DELETE /extensions/{sector}/{slug}/data
+src/app/api/extensions/[sector]/[slug]/settings/__tests__/route.test.ts,test,api,91,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestSettingsRoute; cases 4/4 (PATCH happy path pins Accounted's 42P10 500)
+src/app/api/extensions/[sector]/[slug]/settings/route.ts,route,api,65,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/endpoints.py GET PATCH /extensions/{sector}/{slug}/settings
 src/app/api/extensions/arcim-migration/cleanup/cron/__tests__/route.test.ts,test,api,72,import_export,import_export.api.01,todo,
 src/app/api/extensions/arcim-migration/cleanup/cron/route.ts,route,api,18,import_export,import_export.api.01,todo,
 src/app/api/extensions/arcim-migration/complete-invoice-lines/cron/__tests__/route.test.ts,test,api,54,import_export,import_export.api.01,todo,
@@ -616,8 +616,8 @@ src/app/api/extensions/enable-banking/health-probe/cron/__tests__/route.test.ts,
 src/app/api/extensions/enable-banking/health-probe/cron/route.ts,route,api,161,banking,banking.api.01,todo,
 src/app/api/extensions/enable-banking/sync/cron/__tests__/route.test.ts,test,api,687,banking,banking.api.01,todo,
 src/app/api/extensions/enable-banking/sync/cron/route.ts,route,api,536,banking,banking.api.01,todo,
-src/app/api/extensions/ext/[...path]/__tests__/route.test.ts,test,api,332,integrations_core,integrations_core.api.01,todo,
-src/app/api/extensions/ext/[...path]/route.ts,route,api,319,integrations_core,integrations_core.api.01,todo,
+src/app/api/extensions/ext/[...path]/__tests__/route.test.ts,test,api,332,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_extension_dispatcher.py; cases 10/10 (+5 for untested branches)
+src/app/api/extensions/ext/[...path]/route.ts,route,api,319,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/endpoints.py dispatch_extension_route (GET POST PUT DELETE PATCH /extensions/ext/{path}); loads the integrations at import as route.ts called ensureInitialized()
 src/app/api/extensions/invoice-inbox/sweep/cron/__tests__/route.test.ts,test,api,85,purchasing,purchasing.api.01,todo,
 src/app/api/extensions/invoice-inbox/sweep/cron/route.ts,route,api,48,purchasing,purchasing.api.01,todo,
 src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/__tests__/route.test.ts,test,api,105,purchasing,purchasing.api.01,todo,
@@ -2407,7 +2407,7 @@ src/components/ui/toolbar-search.tsx,component,web,42,web_shell,web_shell.web.03
 src/components/ui/tooltip-provider.tsx,component,web,22,web_shell,web_shell.web.03,todo,
 src/components/ui/use-toast.tsx,component,web,187,web_shell,web_shell.web.03,todo,
 src/contexts/CompanyContext.tsx,lib,web,128,tenancy,tenancy.web.07,todo,"blocked by open stubs web:apps/web i18n catalogs / web:apps/web dashboard shell / web:@fortknox/ui Accounted kit (web_shell, wave 0 group 3, not on master): the page and component ports need the Accounted UI kit, both message catalogs and the dashboard layout"
-src/extensions/extensions.schema.json,extension,api,43,integrations_core,integrations_core.api.01,todo,
+src/extensions/extensions.schema.json,extension,api,43,integrations_core,integrations_core.api.01,done,"services/api/src/api/integrations/catalog.py KNOWN_EXTENSION_IDS; extensions.config.json becomes FORTKNOX_INTEGRATIONS_ENABLED (unset: the shipped 16, empty: core-only)"
 src/extensions/general/_example-branding/README.md,extension,api,21,tenancy,tenancy.api.02,replaced,fork branding is FORTKNOX_BRANDING_* or register_branding_service (DECISIONS 2026-11-15 tenancy.api.02)
 src/extensions/general/_example-branding/index.ts,extension,api,29,tenancy,tenancy.api.02,replaced,"a fork sets FORTKNOX_BRANDING_* or calls api.companies.branding_config.register_branding_service (no per-fork extension loader, PLAN 4.8)"
 src/extensions/general/_example-branding/manifest.json,extension,api,19,tenancy,tenancy.api.02,dropped,"a copy-paste fork template for Accounted's extension loader, which Fortknox flattens away (PLAN 4.8)"
@@ -2631,7 +2631,7 @@ src/extensions/general/enable-banking/lib/transaction-label.ts,extension,api,104
 src/extensions/general/enable-banking/lib/trigger-sync.ts,extension,api,388,banking,banking.api.05,todo,
 src/extensions/general/enable-banking/manifest.json,extension,api,20,banking,banking.api.05,todo,
 src/extensions/general/enable-banking/types.ts,extension,api,59,banking,banking.api.05,todo,
-src/extensions/general/example-logger/index.ts,extension,api,34,integrations_core,integrations_core.api.01,todo,
+src/extensions/general/example-logger/index.ts,extension,api,34,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/example_logger.py (not wired into the loader; as in Accounted)
 src/extensions/general/invoice-inbox/__tests__/book-direct-route.test.ts,test,api,552,purchasing,purchasing.api.02,todo,
 src/extensions/general/invoice-inbox/__tests__/convert-route.test.ts,test,api,918,purchasing,purchasing.api.02,todo,
 src/extensions/general/invoice-inbox/__tests__/custom-domain-routes.test.ts,test,api,256,purchasing,purchasing.api.02,todo,
@@ -4293,27 +4293,27 @@ src/lib/expenses/expense-claims-service.ts,lib,api,821,purchasing,purchasing.api
 src/lib/expenses/expense-payout-candidates.ts,lib,api,115,purchasing,purchasing.api.04,todo,
 src/lib/expenses/payer.ts,lib,api,66,purchasing,purchasing.api.04,todo,
 src/lib/export/register-export.ts,lib,api,45,import_export,import_export.api.06,todo,
-src/lib/extensions/__tests__/context-factory.test.ts,test,api,165,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/__tests__/payment-links.test.ts,test,api,275,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/__tests__/registry.test.ts,test,api,161,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/__tests__/sectors.test.ts,test,api,112,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/__tests__/type-decoupling.test.ts,test,api,16,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/__tests__/validation.test.ts,test,api,177,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/_generated/enabled-extensions.ts,lib,api,20,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/_generated/extension-list.ts,lib,api,37,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/_generated/sector-definitions.ts,lib,api,211,integrations_core,integrations_core.api.01,todo,
+src/lib/extensions/__tests__/context-factory.test.ts,test,api,165,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_context_factory.py; cases 13/13
+src/lib/extensions/__tests__/payment-links.test.ts,test,api,275,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_payment_links.py; cases 14/14 (it.each as 4 parametrized cases: 17 tests)
+src/lib/extensions/__tests__/registry.test.ts,test,api,161,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_registry.py; cases 7/7
+src/lib/extensions/__tests__/sectors.test.ts,test,api,112,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_sectors.py; cases 10/10 (+4 on the enabled set)
+src/lib/extensions/__tests__/type-decoupling.test.ts,test,api,16,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_type_decoupling.py; cases 1/1 (api.common.shared_types imports no integration code)
+src/lib/extensions/__tests__/validation.test.ts,test,api,177,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_validation.py; cases 38/38 (Luhn faked while purchasing's stub stands)
+src/lib/extensions/_generated/enabled-extensions.ts,lib,api,20,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/catalog.py enabled_extension_ids() / is_extension_enabled()
+src/lib/extensions/_generated/extension-list.ts,lib,api,37,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/loader.py FIRST_PARTY_ENTRY_POINTS / first_party_extensions() (each former extension adds its entry point when it lands)
+src/lib/extensions/_generated/sector-definitions.ts,lib,api,211,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/catalog.py ACCOUNTED_DEFINITIONS (every schema id's manifest definition) / extension_definitions()
 src/lib/extensions/_generated/workspace-map.tsx,lib,web,13,integrations_core,integrations_core.web.05,todo,
-src/lib/extensions/context-factory.ts,lib,api,158,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/i18n.ts,lib,api,95,integrations_core,integrations_core.api.01,todo,
+src/lib/extensions/context-factory.ts,lib,api,158,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/context_factory.py
+src/lib/extensions/i18n.ts,lib,api,95,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/i18n.py
 src/lib/extensions/icon-resolver.tsx,lib,web,78,integrations_core,integrations_core.web.05,todo,
-src/lib/extensions/loader.ts,lib,api,20,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/payment-links.ts,lib,api,163,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/registry.ts,lib,api,120,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/sectors.ts,lib,api,77,integrations_core,integrations_core.api.01,todo,
+src/lib/extensions/loader.ts,lib,api,20,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/loader.py load_extensions() (also sets the context factory)
+src/lib/extensions/payment-links.ts,lib,api,163,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/payment_links.py
+src/lib/extensions/registry.ts,lib,api,120,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/registry.py
+src/lib/extensions/sectors.ts,lib,api,77,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/sectors.py
 src/lib/extensions/settings-panel-registry.tsx,lib,web,39,integrations_core,integrations_core.web.05,todo,
-src/lib/extensions/types.ts,lib,api,239,integrations_core,integrations_core.api.01,todo,
+src/lib/extensions/types.ts,lib,api,239,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/types.py
 src/lib/extensions/use-extension-data.ts,lib,web,86,integrations_core,integrations_core.web.05,todo,
-src/lib/extensions/validation.ts,lib,api,62,integrations_core,integrations_core.api.01,todo,
+src/lib/extensions/validation.ts,lib,api,62,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/validation.py
 src/lib/extensions/workspace-registry.tsx,lib,web,13,integrations_core,integrations_core.web.05,todo,
 src/lib/feed-sync/__tests__/cursor-window.test.ts,test,api,121,banking,banking.api.06,todo,
 src/lib/feed-sync/cursor-window.ts,lib,api,119,banking,banking.api.06,todo,

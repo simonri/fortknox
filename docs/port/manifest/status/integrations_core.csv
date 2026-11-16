@@ -1,0 +1,43 @@
+table,key,status,notes
+files,src/app/api/extensions/[sector]/[slug]/data/__tests__/route.test.ts,done,services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestDataRoute; cases 7/7 (POST happy path pins Accounted's 42P10 500)
+tests,src/app/api/extensions/[sector]/[slug]/data/__tests__/route.test.ts,done,services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestDataRoute; cases 7/7 (POST happy path pins Accounted's 42P10 500)
+files,src/app/api/extensions/[sector]/[slug]/data/route.ts,done,services/api/src/api/integrations/endpoints.py GET POST DELETE /extensions/{sector}/{slug}/data
+routes,src/app/api/extensions/[sector]/[slug]/data/route.ts,done,services/api/src/api/integrations/endpoints.py GET POST DELETE /extensions/{sector}/{slug}/data
+files,src/app/api/extensions/[sector]/[slug]/settings/__tests__/route.test.ts,done,services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestSettingsRoute; cases 4/4 (PATCH happy path pins Accounted's 42P10 500)
+tests,src/app/api/extensions/[sector]/[slug]/settings/__tests__/route.test.ts,done,services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestSettingsRoute; cases 4/4 (PATCH happy path pins Accounted's 42P10 500)
+files,src/app/api/extensions/[sector]/[slug]/settings/route.ts,done,services/api/src/api/integrations/endpoints.py GET PATCH /extensions/{sector}/{slug}/settings
+routes,src/app/api/extensions/[sector]/[slug]/settings/route.ts,done,services/api/src/api/integrations/endpoints.py GET PATCH /extensions/{sector}/{slug}/settings
+files,src/app/api/extensions/ext/[...path]/__tests__/route.test.ts,done,services/api/src/api/tests/integrations_core/test_extension_dispatcher.py; cases 10/10 (+5 for untested branches)
+tests,src/app/api/extensions/ext/[...path]/__tests__/route.test.ts,done,services/api/src/api/tests/integrations_core/test_extension_dispatcher.py; cases 10/10 (+5 for untested branches)
+files,src/app/api/extensions/ext/[...path]/route.ts,done,"services/api/src/api/integrations/endpoints.py dispatch_extension_route (GET POST PUT DELETE PATCH /extensions/ext/{path}); loads the integrations at import as route.ts called ensureInitialized()"
+routes,src/app/api/extensions/ext/[...path]/route.ts,done,"services/api/src/api/integrations/endpoints.py dispatch_extension_route (GET POST PUT DELETE PATCH /extensions/ext/{path}), registered before the [sector]/[slug] routes"
+files,src/extensions/extensions.schema.json,done,"services/api/src/api/integrations/catalog.py KNOWN_EXTENSION_IDS; extensions.config.json becomes FORTKNOX_INTEGRATIONS_ENABLED (unset: the shipped 16, empty: core-only)"
+files,src/extensions/general/example-logger/index.ts,done,services/api/src/api/integrations/example_logger.py (not wired into the loader; as in Accounted)
+files,src/lib/extensions/__tests__/context-factory.test.ts,done,services/api/src/api/tests/integrations_core/test_context_factory.py; cases 13/13
+tests,src/lib/extensions/__tests__/context-factory.test.ts,done,services/api/src/api/tests/integrations_core/test_context_factory.py; cases 13/13
+files,src/lib/extensions/__tests__/payment-links.test.ts,done,services/api/src/api/tests/integrations_core/test_payment_links.py; cases 14/14 (it.each as 4 parametrized cases: 17 tests)
+tests,src/lib/extensions/__tests__/payment-links.test.ts,done,services/api/src/api/tests/integrations_core/test_payment_links.py; cases 14/14 (it.each as 4 parametrized cases: 17 tests)
+files,src/lib/extensions/__tests__/registry.test.ts,done,services/api/src/api/tests/integrations_core/test_registry.py; cases 7/7
+tests,src/lib/extensions/__tests__/registry.test.ts,done,services/api/src/api/tests/integrations_core/test_registry.py; cases 7/7
+files,src/lib/extensions/__tests__/sectors.test.ts,done,services/api/src/api/tests/integrations_core/test_sectors.py; cases 10/10 (+4 on the enabled set)
+tests,src/lib/extensions/__tests__/sectors.test.ts,done,services/api/src/api/tests/integrations_core/test_sectors.py; cases 10/10 (+4 on the enabled set)
+files,src/lib/extensions/__tests__/type-decoupling.test.ts,done,services/api/src/api/tests/integrations_core/test_type_decoupling.py; cases 1/1 (api.common.shared_types imports no integration code)
+tests,src/lib/extensions/__tests__/type-decoupling.test.ts,done,services/api/src/api/tests/integrations_core/test_type_decoupling.py; cases 1/1 (api.common.shared_types imports no integration code)
+files,src/lib/extensions/__tests__/validation.test.ts,done,services/api/src/api/tests/integrations_core/test_validation.py; cases 38/38 (Luhn faked while purchasing's stub stands)
+tests,src/lib/extensions/__tests__/validation.test.ts,done,services/api/src/api/tests/integrations_core/test_validation.py; cases 38/38 (Luhn faked while purchasing's stub stands)
+files,src/lib/extensions/_generated/enabled-extensions.ts,done,services/api/src/api/integrations/catalog.py enabled_extension_ids() / is_extension_enabled()
+files,src/lib/extensions/_generated/extension-list.ts,done,services/api/src/api/integrations/loader.py FIRST_PARTY_ENTRY_POINTS / first_party_extensions() (each former extension adds its entry point when it lands)
+files,src/lib/extensions/_generated/sector-definitions.ts,done,services/api/src/api/integrations/catalog.py ACCOUNTED_DEFINITIONS (every schema id's manifest definition) / extension_definitions()
+files,src/lib/extensions/context-factory.ts,done,services/api/src/api/integrations/context_factory.py
+files,src/lib/extensions/i18n.ts,done,services/api/src/api/integrations/i18n.py
+files,src/lib/extensions/loader.ts,done,services/api/src/api/integrations/loader.py load_extensions() (also sets the context factory)
+files,src/lib/extensions/payment-links.ts,done,services/api/src/api/integrations/payment_links.py
+files,src/lib/extensions/registry.ts,done,services/api/src/api/integrations/registry.py
+files,src/lib/extensions/sectors.ts,done,services/api/src/api/integrations/sectors.py
+files,src/lib/extensions/types.ts,done,services/api/src/api/integrations/types.py
+files,src/lib/extensions/validation.ts,done,services/api/src/api/integrations/validation.py
+db_objects,policy:extension_data.extension_data_select,done,services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestTenancy test_rows_of_another_company_are_neither_listed_nor_deleted
+db_objects,policy:extension_data.extension_data_delete,done,services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestTenancy test_rows_of_another_company_are_neither_listed_nor_deleted
+db_objects,policy:extension_data.extension_data_insert,done,services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestTenancy test_writes_never_reach_another_company
+db_objects,policy:extension_data.extension_data_update,done,services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestTenancy test_writes_never_reach_another_company
+chunks,integrations_core.api.01,done,"all 25 rows closed (16 files + 9 test files); 104/104 cases ported (+13 extra: dispatcher branches, enabled set, data key/prefix filter, empty settings, tenancy); 3 new banking stubs (cash accounts list/primary, ingest)"

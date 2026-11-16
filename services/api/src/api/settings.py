@@ -217,6 +217,12 @@ class Settings(BaseSettings):
   #   FORCE_PAYWALL               runs the real entitlement gate in development (wins over the dev bypass)
   #   DISABLE_PAYWALL             the explicit all-on escape hatch for a local production build; never hosted
   MULTI_USER_SEAT_GATE: str = ""
+  # Former extensions (api.integrations, PLAN 4.8), Accounted's extensions.config.json: a comma-separated list of the
+  # enabled integration ids. Unset: the 16 Accounted's config enabled; empty: none (the core-only build CI also runs).
+  INTEGRATIONS_ENABLED: str | None = None
+  # The per-integration runtime flag of the /extensions/ext dispatcher: the skatteverket routes answer 503
+  # EXTENSION_DISABLED unless this is exactly "true" (Accounted's SKATTEVERKET_ENABLED).
+  SKATTEVERKET_ENABLED: str = ""
   FORCE_PAYWALL: str = ""
   DISABLE_PAYWALL: str = ""
   IDEELL_FORENING_ENABLED: str = ""
