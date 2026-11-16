@@ -11,7 +11,6 @@
  */
 
 import { apiUrl } from "@/lib/api-base-url";
-import { refreshAccessToken } from "@/lib/auth-token";
 import { MFA_VERIFY_RETURN } from "@/lib/auth/auth-settings";
 import {
   consumeInviteCookie,
@@ -23,6 +22,7 @@ import { stashInviteProblem } from "@/lib/auth/invite-problem-flash";
 import { persistLoginMethodHint } from "@/lib/auth/login-method";
 import { safeReturnTo } from "@/lib/auth/safe-return-to";
 import { setSessionAuthMethodHint } from "@/lib/auth/session-timeout-shared";
+import { refreshAccessToken } from "@/lib/auth-token";
 
 /**
  * The Authorization header for a call the auth pages make right after the session settles. It comes from the auth

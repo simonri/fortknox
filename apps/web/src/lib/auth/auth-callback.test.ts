@@ -378,7 +378,11 @@ describe("finishCallback", () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
       status: 200,
-      json: async () => ({ redirect: "/", set_cookies: [], delete_cookies: [] }),
+      json: async () => ({
+        redirect: "/",
+        set_cookies: [],
+        delete_cookies: [],
+      }),
     }));
     await finishCallback(new URLSearchParams("next=%2F"), {
       getAccessToken: async () => "t",
