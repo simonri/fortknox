@@ -3967,7 +3967,7 @@ src/lib/company/compute-fiscal-period.ts,lib,api,69,tenancy,tenancy.api.03,done,
 src/lib/company/connection-iban.ts,lib,api,36,tenancy,tenancy.api.03,done,"services/api/src/api/companies/company_helpers.py unique_connection_iban, format_iban_groups; parity tests/parity/tenancy/test_parity_company_helpers.py"
 src/lib/company/context.ts,lib,api,228,tenancy,tenancy.api.03,done,"services/api/src/api/companies/context.py (legacy gnubok-company-id cookie dropped, DECISIONS)"
 src/lib/company/create-company.ts,lib,api,255,tenancy,tenancy.api.03,done,services/api/src/api/companies/create_company.py create_company_core with the creation RPCs
-src/lib/company/entity-type.ts,lib,api,300,tenancy,tenancy.api.03,done,"services/api/src/api/companies/entity_type.py (every reader, over api.companies.forms)"
+src/lib/company/entity-type.ts,lib,api,300,tenancy,tenancy.api.03,done,"services/api/src/api/companies/entity_type.py (every reader, over api.companies.forms); also web: apps/web/src/lib/company/entity-type.ts (ENTITY_TYPES, isEntityType, usesPersonnummerAsOrgNumber, integrations_core.web.04)"
 src/lib/company/first-year-defaults.ts,lib,api,63,tenancy,tenancy.api.03,done,"services/api/src/api/companies/company_helpers.py parse_start_month_day, derive_first_year_defaults; parity tests/parity/tenancy/test_parity_company_helpers.py"
 src/lib/company/fiscal-year.ts,lib,api,52,tenancy,tenancy.api.03,done,"services/api/src/api/companies/company_helpers.py get_current/previous_fiscal_year_start, days_between; parity tests/parity/tenancy/test_parity_company_helpers.py"
 src/lib/company/forms/index.ts,lib,api,32,tenancy,tenancy.api.03,done,"services/api/src/api/companies/forms.py LEGAL_FORMS, PLANNED_LEGAL_FORMS"
@@ -4503,7 +4503,7 @@ src/lib/invariants/__tests__/uuid.test.ts,test,api,24,platform,platform.api.06,d
 src/lib/invariants/account-number.ts,lib,api,46,platform,platform.api.06,done,services/api/src/api/common/invariants/account_number.py (ported early by platform.api.02); also web: apps/web/src/lib/invariants/account-number.ts (web_shell.api.01)
 src/lib/invariants/fiscal-year.ts,lib,api,37,platform,platform.api.06,done,services/api/src/api/common/invariants/fiscal_year.py (ported early by platform.api.02)
 src/lib/invariants/index.ts,lib,api,45,platform,platform.api.06,done,services/api/src/api/common/invariants/__init__.py
-src/lib/invariants/iso-date.ts,lib,api,69,platform,platform.api.06,done,services/api/src/api/common/invariants/iso_date.py (ported early by platform.api.02)
+src/lib/invariants/iso-date.ts,lib,api,69,platform,platform.api.06,done,"services/api/src/api/common/invariants/iso_date.py (ported early by platform.api.02); also web: apps/web/src/lib/invariants/iso-date.ts (ISO_DATE_RE, integrations_core.web.04)"
 src/lib/invariants/org-number.ts,lib,api,200,platform,platform.api.06,done,"services/api/src/api/common/invariants/org_number.py (luhnValidate is the purchasing stub api.payment_files.service.luhn_validate, usesPersonnummerAsOrgNumber the tenancy stub api.companies.service.uses_personnummer_as_org_number; both looked up at call time)"
 src/lib/invariants/uuid.ts,lib,api,12,platform,platform.api.06,done,services/api/src/api/common/invariants/uuid.py
 src/lib/invariants/zod.ts,lib,api,43,platform,platform.api.06,done,services/api/src/api/common/invariants/zod.py (OrgNumberSchema added)
@@ -5839,7 +5839,7 @@ src/lib/transactions/underlag-read.ts,lib,api,169,banking,banking.api.09,todo,
 src/lib/transactions/underlag-status.ts,lib,api,47,banking,banking.api.09,todo,
 src/lib/ui-state/__tests__/client.test.ts,test,api,61,auth,auth.web.02,done,apps/web/src/lib/ui-state/client.test.ts (ported early from auth.web.02 by the auth gate)
 src/lib/ui-state/client.ts,lib,web,44,auth,auth.web.02,done,"apps/web/src/lib/ui-state/client.ts (ported by the auth gate; POST /user/ui-state through the generated API client, bearer token; UserUiState shape copied from src/types, ported early from auth.web.02)"
-src/lib/utils.ts,lib,api,241,platform,platform.api.06,done,"services/api/src/api/common/format.py (formatDateTime, formatAmount, formatWholeKr, formatDateLong, swedishToday, formatOrgNumber, utcDateStamp) and common/utils.py (sleep, chunk, isValidExchangeRate, withTimeout, isSaneDateString re-export), parity tests/parity/platform/test_parity_utils.py; cn() is the web app's (apps/web); also web: apps/web/src/lib/utils.ts (formatCurrency) (web_shell.api.01)"
+src/lib/utils.ts,lib,api,241,platform,platform.api.06,done,"services/api/src/api/common/format.py (formatDateTime, formatAmount, formatWholeKr, formatDateLong, swedishToday, formatOrgNumber, utcDateStamp) and common/utils.py (sleep, chunk, isValidExchangeRate, withTimeout, isSaneDateString re-export), parity tests/parity/platform/test_parity_utils.py; cn() is the web app's (apps/web); also web: apps/web/src/lib/utils.ts (formatCurrency) (web_shell.api.01), formatDateTime (integrations_core.web.04)"
 src/lib/vat/__tests__/account-vat-box.test.ts,test,api,120,vat,vat.api.01,todo,
 src/lib/vat/__tests__/account-vat-treatment.test.ts,test,api,351,vat,vat.api.01,todo,
 src/lib/vat/__tests__/country-codes-sql-parity.test.ts,test,api,43,vat,vat.api.01,todo,
