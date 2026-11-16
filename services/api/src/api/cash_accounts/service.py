@@ -68,6 +68,14 @@ async def find_pairable_cash_account_by_iban(
   raise PortStub("src/lib/cash-accounts/service.ts:findPairableCashAccountByIban")
 
 
+def primary_ineligible_reason(account: Any) -> str | None:
+  """src/lib/cash-accounts/primary.ts primaryIneligibleReason: why `account` ({enabled, currency, ledger_account})
+  cannot be the company's primary, in check order: 'disabled', 'not_sek' (currency upper-cased, None read as ''),
+  'not_bank_account' (not BAS 19[2-9]x); None when it can. Stub (PLAN 4.10) for bookkeeping.api.07's
+  resolvePrimaryBankAccount."""
+  raise PortStub("src/lib/cash-accounts/primary.ts:primaryIneligibleReason")
+
+
 async def get_primary(session: AsyncSession, company_id: str, currency: str | None = None) -> dict[str, Any] | None:
   """The primary cash account, optionally for one currency, falling back to the global primary."""
   raise PortStub("src/lib/cash-accounts/service.ts:getPrimary")
