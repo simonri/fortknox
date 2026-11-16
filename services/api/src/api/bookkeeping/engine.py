@@ -1242,12 +1242,14 @@ async def create_asset_depreciation_entry(
         entityId=draft["id"],
       )
     # SQLSTATEs the RPC sets itself: 23505 already posted, P0002 the asset row is gone. A bad draft (22023) is real.
+    # The typed errors carry no cause (as in the TS): a chained RPC error would be read as the error itself by
+    # get_structured_error (as_js follows __cause__ to the driver fields).
     if pg_code == "23505":
-      raise AssetDepreciationRefusedError("already_posted") from e
+      raise AssetDepreciationRefusedError("already_posted") from None
     if pg_code == "P0002":
-      raise AssetDepreciationRefusedError("asset_not_found") from e
+      raise AssetDepreciationRefusedError("asset_not_found") from None
     if pg_code == "PT409" and message == "ASSET_OPENING_CHANGED":
-      raise AssetOpeningChangedError() from e
+      raise AssetOpeningChangedError() from None
     log.error(
       "commit_asset_depreciation RPC failed",
       error=message,
