@@ -3,6 +3,7 @@
 plan returns, and every input the plan carries reaches the builder. Runs the real builders; only the engine's two
 DB-touching functions are replaced (the `captured` fixture), and the owner stubs are faked while they are PortStubs."""
 
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -81,7 +82,7 @@ async def test_sek_clearing_of_a_whole_krona_payment_books_the_ore_residual_on_3
     captured, invoice(total=1234.44, remaining_amount=1234.44), {"kind": "clearing", "paymentAmount": 1234, "sekClearingDebt": 1234.44, "bankFeeSek": 0}
   )
   assert shape(input_["lines"]) == [["2440", 1234.44, 0], ["1930", 0, 1234], ["3740", 0, 0.44]]
-  assert preview["oreDiffSek"] == 0.44
+  assert preview["oreDiffSek"] == Decimal("0.44")
   assert input_["lines"] == preview["lines"]
 
 

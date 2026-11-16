@@ -5,6 +5,7 @@ ledger's buildCurrencyMetadata (and the dimension helpers the engine comparisons
 while they are PortStubs (fake_counterparty_owner_stubs).
 """
 
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -20,7 +21,7 @@ from api.bookkeeping.proposal_lines import (
 )
 from api.bookkeeping.transaction_entries import build_transaction_entry_lines
 from api.common.js_json import js_number
-from api.money import round_ore_double, to_double
+from api.money import from_double, round_ore_double, to_double
 from api.tests.bookkeeping.counterparty_fakes import fake_counterparty_owner_stubs
 from api.tests.fixtures.accounted_rows import make_categorization_template, make_transaction
 
@@ -31,7 +32,7 @@ def _owners(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def L(side: str, account: str, amount: float, settlement: bool = False) -> dict[str, Any]:  # noqa: N802
-  line: dict[str, Any] = {"side": side, "account": account, "amount": amount}
+  line: dict[str, Any] = {"side": side, "account": account, "amount": from_double(float(amount))}
   if settlement:
     line["settlement"] = True
   return line
@@ -41,7 +42,7 @@ def sum_side(lines: list[dict[str, Any]], side: str) -> float:
   total = 0.0
   for line in lines:
     if line["side"] == side:
-      total += line["amount"]
+      total += to_double(line["amount"])
   return round_ore_double(total)
 
 
@@ -179,8 +180,8 @@ def test_template_uses_the_engine_plain_rounding_for_fiktiv_moms() -> None:
   lines = compute_proposal_lines(
     {"amount": -8.62, "templateDebitAccount": "6540", "templateCreditAccount": "1930", "templateVatTreatment": "reverse_charge", "templateSupplierType": "eu_business"}
   )
-  assert next(line for line in lines if line["account"] == "2645")["amount"] == 2.15
-  assert next(line for line in lines if line["account"] == "2614")["amount"] == 2.15
+  assert next(line for line in lines if line["account"] == "2645")["amount"] == Decimal("2.15")
+  assert next(line for line in lines if line["account"] == "2614")["amount"] == Decimal("2.15")
 
 
 def test_template_balances_12_percent_amounts_via_net_by_subtraction() -> None:
@@ -455,10 +456,10 @@ def test_form_formats_like_to_fixed() -> None:
 def test_vat_amount_moves_the_difference_between_the_vat_leg_and_the_net_leg_keeping_the_gross() -> None:
   base_input = {"amount": -546, "category": "expense_representation", "vatTreatment": "reduced_12", "entityType": "aktiebolag"}
   base = compute_proposal_lines(base_input)
-  assert next(line for line in base if line["side"] == "debet" and line["account"].startswith("264"))["amount"] == 58.5
+  assert next(line for line in base if line["side"] == "debet" and line["account"].startswith("264"))["amount"] == Decimal("58.5")
   lines = compute_proposal_lines({**base_input, "vatAmountSek": 73.17})
-  assert next(line for line in lines if line["side"] == "debet" and line["account"].startswith("264"))["amount"] == 73.17
-  assert next(line for line in lines if line["side"] == "debet" and not line["account"].startswith("264"))["amount"] == 472.83
+  assert next(line for line in lines if line["side"] == "debet" and line["account"].startswith("264"))["amount"] == Decimal("73.17")
+  assert next(line for line in lines if line["side"] == "debet" and not line["account"].startswith("264"))["amount"] == Decimal("472.83")
   assert sum_side(lines, "debet") == sum_side(lines, "kredit")
   assert sum_side(lines, "kredit") == 546
 

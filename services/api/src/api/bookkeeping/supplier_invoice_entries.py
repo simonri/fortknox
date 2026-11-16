@@ -211,7 +211,7 @@ def build_supplier_invoice_payment_lines(invoice: Mapping[str, Any], options: Ma
   )
   lines: list[dict[str, Any]] = []
   default_dimensions = dimensions.coerce_dimensions_bag(invoice.get("default_dimensions"))
-  ore_diff_sek = 0.0
+  ore_diff_sek: Any = Decimal(0)
 
   if sek_clearing_debt is not None:
     clearing = build_supplier_payment_clearing_lines(ap_sek=sek_clearing_debt, bank_sek=payment_amount, payment_account=credit_account, bank_fee_sek=bank_fee_sek)
@@ -389,7 +389,7 @@ def build_supplier_invoice_cash_lines(
   lines.append(
     {
       "account_number": credit_account,
-      **credit_natural(settlement["bankSek"] if settlement["oreDiffSek"] != 0 else total_debits - total_credits),
+      **credit_natural(settlement["bankSek"] if settlement["oreDiffSek"] != 0 else from_double(total_debits - total_credits)),
       "line_description": desc,
       "dimensions": default_dimensions,
     }

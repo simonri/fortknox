@@ -1,5 +1,7 @@
 """lib/bookkeeping/__tests__/slp-lines.test.ts: the SLP rate, the 7410-7419 range and the 7533/2514 pair."""
 
+from decimal import Decimal
+
 from api.bookkeeping.slp_lines import SLP_RATE, generate_slp_lines, is_slp_pension_account
 
 
@@ -41,9 +43,9 @@ def test_nets_to_zero() -> None:
 
 def test_rounds_to_ore_with_math_round_semantics() -> None:
   # 1000.01 x 0.2426 = 242.602426 -> 242.60
-  assert generate_slp_lines(1000.01)[0]["debit_amount"] == 242.6
+  assert generate_slp_lines(1000.01)[0]["debit_amount"] == Decimal("242.6")
   # 103 x 0.2426 = 24.9878 -> 24.99
-  assert generate_slp_lines(103)[0]["debit_amount"] == 24.99
+  assert generate_slp_lines(103)[0]["debit_amount"] == Decimal("24.99")
 
 
 def test_returns_nothing_for_zero_and_negative_bases() -> None:

@@ -13,7 +13,8 @@ engine's plain `Math.round(x*100)/100` (`_engine_round`) while the category bran
 the engine paths do; sign-mismatched counterparty matches are mirrored as the server mirrors them; the 3740 rounding
 leg follows the engine's sign rule (#1898). Nothing here writes to the ledger.
 
-The money runs in the TS's doubles (floats), as in propose_send_lines. The input keeps the TS's camelCase keys
+The money runs in the TS's doubles, as in propose_send_lines; a line's amount leaves as Decimal (the double's shortest
+digits). The input keeps the TS's camelCase keys
 (ProposalLinesInput); a proposal line is {side: 'debet'|'kredit', account, amount, settlement?} with `settlement`
 present only on the money leg. Form lines are JournalEntryForm's FormLine (amount strings).
 """
@@ -38,7 +39,7 @@ from api.bookkeeping.vat_entries import (
 )
 from api.common.js_json import js_number
 from api.companies.entity_type import template_account_for_form
-from api.money import js_math_round, round_ore_double, to_double
+from api.money import from_double, js_math_round, round_ore_double, to_double
 
 _OUTPUT_VAT_PREFIX = re.compile(r"26[123]")
 
@@ -63,7 +64,8 @@ def _num(value: Any) -> float | None:
 
 
 def _line(side: str, account: str, amount: float, *, settlement: bool = False) -> dict[str, Any]:
-  line: dict[str, Any] = {"side": side, "account": account, "amount": amount}
+  """A proposal line; the amount leaves as Decimal (the double's shortest digits)."""
+  line: dict[str, Any] = {"side": side, "account": account, "amount": from_double(amount)}
   if settlement:
     line["settlement"] = True
   return line
@@ -107,15 +109,17 @@ def apply_vat_amount_to_lines(lines: list[dict[str, Any]], vat_amount_sek: float
   for i, line in enumerate(lines):
     if i == vat_idx or line["side"] != side or line.get("settlement") or line["account"].startswith("26"):
       continue
-    if net_idx < 0 or line["amount"] > lines[net_idx]["amount"]:
+    if net_idx < 0 or to_double(line["amount"]) > to_double(lines[net_idx]["amount"]):
       net_idx = i
   if net_idx < 0:
     return lines
   vat = _engine_round(vat_amount_sek)
-  net = _engine_round(lines[net_idx]["amount"] + lines[vat_idx]["amount"] - vat)
+  net = _engine_round(to_double(lines[net_idx]["amount"]) + to_double(lines[vat_idx]["amount"]) - vat)
   if net <= 0:
     return lines
-  return [{**line, "amount": vat} if i == vat_idx else {**line, "amount": net} if i == net_idx else line for i, line in enumerate(lines)]
+  return [
+    {**line, "amount": from_double(vat)} if i == vat_idx else {**line, "amount": from_double(net)} if i == net_idx else line for i, line in enumerate(lines)
+  ]
 
 
 def _reverse_charge_proposal_lines(*, base: float, kind: Any, basis_base: float, rate: float | None = None, mirror: bool = False) -> list[dict[str, Any]]:

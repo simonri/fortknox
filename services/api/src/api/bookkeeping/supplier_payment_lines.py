@@ -6,8 +6,7 @@ the bank movement is öresavrundning on 3740 (bank paid less than owed: vinst, C
 2440 clears in full. SEK only: cross-currency settlement carries 3960/7960 elsewhere. `supplier_ore_residual` and
 `supplier_ore_rounding_line` are the one place the supplier side decides öresavrundning, for both accounting methods.
 
-The arithmetic is the TS's, in doubles; line amounts leave as Decimal (the double's shortest digits), as
-invoice_lines does.
+The arithmetic is the TS's, in doubles; amounts leave as Decimal (the double's shortest digits), as invoice_lines does.
 """
 
 from collections.abc import Mapping
@@ -24,10 +23,10 @@ def _d(value: Any) -> float:
   return 0.0 if value is None else to_double(value)
 
 
-def supplier_ore_residual(owed_sek: Any, bank_sek: Any) -> float:
+def supplier_ore_residual(owed_sek: Any, bank_sek: Any) -> Decimal:
   """roundOre(owed - bank) when non-zero and strictly inside ORE_ROUNDING_SETTLEMENT_MAX, else 0.
   > 0: the bank paid LESS than owed (vinst, Cr 3740); < 0: MORE (förlust, Dr 3740)."""
-  return to_double(ore_settlement_residual(owed_sek, bank_sek))
+  return ore_settlement_residual(owed_sek, bank_sek)
 
 
 def supplier_ore_rounding_line(residual: Any) -> dict[str, Any]:
@@ -59,16 +58,16 @@ def add_supplier_bank_fee_line(lines: list[dict[str, Any]], payment_account: str
   )
 
 
-def resolve_supplier_cash_settlement(*, invoice: Mapping[str, Any], owed_sek: Any, known_bank_sek: Any = None) -> dict[str, float]:
+def resolve_supplier_cash_settlement(*, invoice: Mapping[str, Any], owed_sek: Any, known_bank_sek: Any = None) -> dict[str, Decimal]:
   """What a kontantmetoden supplier payment credits the payment account with ({bankSek, oreDiffSek}). SEK invoices
   only. With a known bank row the row is the payment (a sub-krona difference is öresavrundning); without one the user
   was told to pay `toPay` (supplierInvoiceDisplayFigures)."""
   owed = round_ore_double(_d(owed_sek))
   if invoice.get("currency") != "SEK" or owed <= 0:
-    return {"bankSek": owed, "oreDiffSek": 0.0}
+    return {"bankSek": from_double(owed), "oreDiffSek": Decimal(0)}
   target = known_bank_sek if known_bank_sek is not None and _d(known_bank_sek) > 0 else purchasing.supplier_invoice_display_figures(invoice)["toPay"]
   ore_diff = supplier_ore_residual(owed, target)
-  return {"bankSek": round_ore_double(owed - ore_diff), "oreDiffSek": ore_diff}
+  return {"bankSek": from_double(round_ore_double(owed - to_double(ore_diff))), "oreDiffSek": ore_diff}
 
 
 def build_supplier_payment_clearing_lines(*, ap_sek: Any, bank_sek: Any, payment_account: str, bank_fee_sek: Any = None) -> dict[str, Any]:
@@ -83,14 +82,15 @@ def build_supplier_payment_clearing_lines(*, ap_sek: Any, bank_sek: Any, payment
   lines: list[dict[str, Any]] = []
 
   if diff != 0:
+    # Clear the FULL debt off 2440 so the invoice reaches paid; the bank leg is what was paid; 3740 the residual.
     lines.append({"account_number": "2440", "debit_amount": from_double(ap), "credit_amount": Decimal(0), "line_description": "Kvittning leverantörsskuld"})
     lines.append({"account_number": payment_account, "debit_amount": Decimal(0), "credit_amount": from_double(bank), "line_description": "Utbetalning från bank"})
     lines.append(supplier_ore_rounding_line(diff))
     add_supplier_bank_fee_line(lines, payment_account, bank_fee_sek)
-    return {"apSek": ap, "bankSek": bank, "oreDiffSek": diff, "lines": lines}
+    return {"apSek": from_double(ap), "bankSek": from_double(bank), "oreDiffSek": diff, "lines": lines}
 
   amount = round_ore_double(min(bank, ap))
   lines.append({"account_number": "2440", "debit_amount": from_double(amount), "credit_amount": Decimal(0), "line_description": "Kvittning leverantörsskuld"})
   lines.append({"account_number": payment_account, "debit_amount": Decimal(0), "credit_amount": from_double(amount), "line_description": "Utbetalning från bank"})
   add_supplier_bank_fee_line(lines, payment_account, bank_fee_sek)
-  return {"apSek": ap, "bankSek": bank, "oreDiffSek": 0.0, "lines": lines}
+  return {"apSek": from_double(ap), "bankSek": from_double(bank), "oreDiffSek": Decimal(0), "lines": lines}
