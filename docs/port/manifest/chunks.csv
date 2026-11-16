@@ -327,7 +327,7 @@ closing.tests.01,closing,tests,4,5,1728,tests/pg/annual-report-versions.pg.test.
 documents.tests.01,documents,tests,1,12,3214,tests/pg/account-reconciliation-attachments.pg.test.ts,tests/pg/teams-kind-deterministic-attachment.pg.test.ts,todo,
 import_export.tests.01,import_export,tests,5,9,3426,tests/pg/company-migration-reset.pg.test.ts,tests/pg/relink-bank-rows-after-sie-import.pg.test.ts,todo,
 import_export.tests.02,import_export,tests,5,7,1104,tests/pg/replace-period-opening-balance-link.pg.test.ts,tests/pg/sie-rpc-statement-timeout.pg.test.ts,todo,
-integrations_core.tests.01,integrations_core,tests,0,1,197,tests/pg/extension-wrappers.pg.test.ts,tests/pg/extension-wrappers.pg.test.ts,todo,
+integrations_core.tests.01,integrations_core,tests,0,1,197,tests/pg/extension-wrappers.pg.test.ts,tests/pg/extension-wrappers.pg.test.ts,done,1/1 rows closed; 12/12 cases ported (+1) against the baseline's public.uuid_generate_v4/gen_random_bytes wrappers
 invoicing.tests.01,invoicing,tests,3,19,3331,tests/pg/complete-invoice-rows-rpc.pg.test.ts,tests/pg/rot-rut-link-payout-voucher.pg.test.ts,todo,
 invoicing.tests.02,invoicing,tests,3,5,1171,tests/pg/rot-rut-payout-requests.pg.test.ts,tests/pg/supplier-credit-note-not-payable.pg.test.ts,todo,
 ledger.tests.01,ledger,tests,1,10,2838,tests/pg/account-dimension-rules.pg.test.ts,tests/pg/sie-report-lease-concurrency.pg.test.ts,todo,
