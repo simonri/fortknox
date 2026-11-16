@@ -5,7 +5,9 @@ RC_BASIS_ACCOUNTS / isReverseChargeBasisAccount, RC_BASIS_OFFSET_ACCOUNT, resolv
 reverseChargeKindForSupplierType and generateReverseChargePurchaseLines with its private basisPairLines,
 pickBasisAccount and fiktivMomsLines. Ported early by bookkeeping.api.03 for the booking templates: getVatRate,
 costAccountReportsRcBasis and generateInputVatLine. Ported early by bookkeeping.api.07 for the proposal lines:
-GENERATED_VAT_ACCOUNTS / isGeneratedVatAccount and isReverseChargeBasisLeg. The rest of vat-entries.ts stays with
+GENERATED_VAT_ACCOUNTS / isGeneratedVatAccount and isReverseChargeBasisLeg. Ported early by bookkeeping.api.08
+for the supplier credit note and buildDomesticExpenseLines: generateReverseChargeBasisLines, extractNetAmount and
+extractVatAmount. The rest of vat-entries.ts stays with
 bookkeeping.api.09.
 
 Amounts are the TS's doubles (floats) and the lines carry them as the engine's CreateJournalEntryLineInput dicts.
@@ -239,6 +241,12 @@ def generate_reverse_charge_purchase_lines(
   ]
 
 
+def generate_reverse_charge_basis_lines(base_amount: float, vat_rate: float, supplier_type: ReverseChargeSupplierType) -> list[dict[str, Any]]:
+  """generateReverseChargeBasisLines (ported early by bookkeeping.api.08 for the supplier credit note): only the
+  basis pair (44xx|45xx D / 4598 K) of a reverse-charge purchase, for the supplier type's kind."""
+  return _basis_pair_lines(base_amount, vat_rate, reverse_charge_kind_for_supplier_type(supplier_type))
+
+
 def generate_input_vat_line(total_amount: float, vat_rate: float = 0.25) -> dict[str, Any] | None:
   """The input VAT deduction line of a domestic purchase (D 2641 Debiterad ingående moms): the VAT inside a
   VAT-inclusive total, `Math.round(total * rate / (1 + rate) * 100) / 100`. None at rate 0."""
@@ -272,3 +280,19 @@ def generate_sales_vat_lines(*, vat_treatment: Any, base_amount: float, directio
       "line_description": f"Utgående moms {js_number(vat_rate * 100)}%",
     }
   ]
+
+
+def extract_net_amount(total_amount: float, vat_rate: float) -> float:
+  """extractNetAmount (ported early by bookkeeping.api.08 for buildDomesticExpenseLines): the net of a VAT-inclusive
+  total, `Math.round(total / (1 + rate) * 100) / 100`; the total itself at rate 0."""
+  if vat_rate == 0:
+    return total_amount
+  return js_math_round((total_amount / (1 + vat_rate)) * 100) / 100
+
+
+def extract_vat_amount(total_amount: float, vat_rate: float) -> float:
+  """extractVatAmount (ported early by bookkeeping.api.08): the VAT inside a VAT-inclusive total,
+  `Math.round((total - total / (1 + rate)) * 100) / 100`; 0 at rate 0."""
+  if vat_rate == 0:
+    return 0
+  return js_math_round((total_amount - total_amount / (1 + vat_rate)) * 100) / 100
