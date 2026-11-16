@@ -83,12 +83,19 @@ class TestCorrect:
 
   async def test_returns_400_when_lines_are_missing(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
     entry_id = await entry(session, s, number=1)
-    assert (await client.post(f"{URL}/{entry_id}/correct", json={})).status_code == 400
+    res = await client.post(f"{URL}/{entry_id}/correct", json={})
+    assert res.status_code == 400
+    # `error` names the offending field, so a UI reading only `error` can show it.
+    assert res.json()["error"].startswith("Valideringsfel: ")
+    assert "lines" in res.json()["error"]
     assert await entries_of(session, s) == [("manual", "posted")]
 
   async def test_returns_400_when_lines_array_is_empty(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
     entry_id = await entry(session, s, number=1)
-    assert (await client.post(f"{URL}/{entry_id}/correct", json={"lines": []})).status_code == 400
+    res = await client.post(f"{URL}/{entry_id}/correct", json={"lines": []})
+    assert res.status_code == 400
+    assert res.json()["error"].startswith("Valideringsfel: ")
+    assert "At least two lines are required for double-entry" in res.json()["error"]
     assert await entries_of(session, s) == [("manual", "posted")]
 
   async def test_returns_reversal_and_corrected_entries_on_success(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:

@@ -536,7 +536,8 @@ async def correct_entry_lines_inline(
   user_id: UUID | None = None,
 ) -> dict[str, Any]:
   """The `correct_entry_lines_inline(p_company_id, p_entry_id, p_strike_line_ids, p_new_lines, p_user_id)` RPC
-  (db_objects: bookkeeping, python_service; SECURITY DEFINER, migration 20260831150000): an inline rättelse that
+  (db_objects: bookkeeping, python_service; SECURITY DEFINER, migration 20260831150000 as patched by 20260921181008
+  and 20260922081830): an inline rättelse that
   strikes lines of a posted verifikat and adds new ones with the same totals, logged to journal_entry_rattelse_log.
   Refused ('stängd eller låst') in a closed or locked period (PLAN 4.3). Ported in api.bookkeeping.journal_rpc
   (bookkeeping.api.02); this delegates through the engine, the only journal writer."""

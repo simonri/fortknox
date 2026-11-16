@@ -403,7 +403,7 @@ tests,src/lib/bookkeeping/__tests__/voucher-series-resolver.test.ts,todo,"filed 
 files,src/lib/core/bookkeeping/storno-service.ts,done,"ported early by bookkeeping.api.02: services/api/src/api/bookkeeping/storno_service.py (correctEntry, recordateEntry and their helpers: the whole file; journal writes through engine)"
 files,src/lib/core/bookkeeping/posted-line-input.ts,done,ported early by bookkeeping.api.02: services/api/src/api/bookkeeping/posted_line_input.py
 files,src/lib/bookkeeping/vat-registration.ts,todo,"also web (in part, bookkeeping.api.02): apps/web/src/lib/bookkeeping/vat-registration.ts (VatRegistration, isNotVatRegistered, sellerVatIsCost)"
-db_objects,function:correct_entry_lines_inline,done,services/api/src/api/bookkeeping/journal_rpc.py correct_entry_lines_inline (engine.correct_entry_lines_inline is the door)
+db_objects,function:correct_entry_lines_inline,done,"services/api/src/api/bookkeeping/journal_rpc.py correct_entry_lines_inline (engine.correct_entry_lines_inline is the door); latest body: 20260831150000 as patched by 20260921181008 (lock_cash_account_company) and 20260922081830 (v_bank_origin_unlinked guard)"
 stubs,api.bookkeeping.storno_service.correct_entry,done,ported: services/api/src/api/bookkeeping/storno_service.py
 stubs,api.bookkeeping.storno_service.recordate_entry,done,ported: services/api/src/api/bookkeeping/storno_service.py
 stubs,api.bookkeeping.service.correct_entry_lines_inline,done,ported: services/api/src/api/bookkeeping/journal_rpc.py (service delegates through the engine)

@@ -16,6 +16,7 @@ AsyncLocalStorage kept them.
 from collections.abc import Awaitable, Callable
 from contextvars import ContextVar
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Literal
 
 type CommitActorType = Literal["user", "api_key", "mcp_oauth", "cron", "system", "agent_chat"]
@@ -29,7 +30,7 @@ class CommitActor:
 
   type: CommitActorType
   label: str | None = None
-  unattended_commit_limit: float | None = None
+  unattended_commit_limit: Decimal | None = None
 
 
 _actor: ContextVar[CommitActor | None] = ContextVar("commit_actor", default=None)

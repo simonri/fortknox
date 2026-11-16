@@ -53,7 +53,7 @@ from api.dimensions import service as dimensions
 from api.events.bus import event_bus
 from api.events.types import JournalEntryCommitted, JournalEntryDrafted, JournalEntryReversed, event
 from api.invoices import service as invoicing
-from api.money import js_round2, to_double
+from api.money import from_double, js_round2, to_double
 from api.transactions import service as banking
 
 log = structlog.get_logger("bookkeeping.engine")
@@ -922,7 +922,9 @@ def storno_line_values(original_lines: list[dict[str, Any]]) -> list[dict[str, A
         "debit_amount": js_round2(to_double(line.get("credit_amount")) if line.get("credit_amount") else 0),
         "credit_amount": js_round2(to_double(line.get("debit_amount")) if line.get("debit_amount") else 0),
         "currency": line.get("currency") or "SEK",
-        "amount_in_currency": -to_double(amount_in_currency) if amount_in_currency else None,
+        # A Decimal end to end (PLAN 4.3): the lines arrive as PostgREST JSON (pg_row: a numeric as a double), and
+        # the TS wrote String(-x) of that double, which is from_double's digits.
+        "amount_in_currency": -from_double(to_double(amount_in_currency)) if amount_in_currency else None,
         "exchange_rate": line.get("exchange_rate") or None,
         "line_description": f"Storno: {line.get('line_description') or ''}",
         "tax_code": line.get("tax_code") or None,

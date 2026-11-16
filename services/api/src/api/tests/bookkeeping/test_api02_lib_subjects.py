@@ -49,6 +49,30 @@ class TestLineSide:
   async def test_credit_natural_flips_a_negative_amount_to_the_debit_side(self) -> None:
     assert credit_natural(-0.5) == {"debit_amount": D("0.5"), "credit_amount": 0}
 
+
+class TestStornoLineValues:
+  """correctEntry's storno lines (engine.storno_line_values): the foreign-currency amount is negated as the Decimal the
+  numeric column returned, never through a float (PLAN 4.3), as engine.reverse_entry does."""
+
+  @pytest.fixture(autouse=True)
+  def _owners(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_engine_owner_stubs(monkeypatch)
+
+  async def test_negates_amount_in_currency_as_a_decimal(self) -> None:
+    line = {"account_number": "1510", "debit_amount": D("1234.56"), "credit_amount": D(0), "currency": "EUR"}
+    [out] = engine.storno_line_values([{**line, "amount_in_currency": D("107.33"), "exchange_rate": D("11.5025")}])
+    assert out["amount_in_currency"] == D("-107.33") and isinstance(out["amount_in_currency"], D)
+    assert (out["debit_amount"], out["credit_amount"], out["currency"]) == (0, D("1234.56"), "EUR")
+
+  async def test_negates_the_double_a_pg_row_carries_as_a_decimal(self) -> None:
+    # engine.entry_with_lines hands the lines over as PostgREST JSON (pg_row), so a numeric arrives as a float.
+    [out] = engine.storno_line_values([{"account_number": "1510", "debit_amount": 0, "credit_amount": 0, "amount_in_currency": 107.33}])
+    assert out["amount_in_currency"] == D("-107.33") and isinstance(out["amount_in_currency"], D)
+
+  async def test_keeps_a_missing_amount_in_currency_as_none(self) -> None:
+    [out] = engine.storno_line_values([{"account_number": "1930", "debit_amount": D(0), "credit_amount": D(500), "amount_in_currency": None}])
+    assert out["amount_in_currency"] is None
+
   async def test_rounds_to_ore_on_both_sides_and_keeps_zero_as_0_0(self) -> None:
     assert debit_natural(10.005) == {"debit_amount": D("10.01"), "credit_amount": 0}
     assert credit_natural(-10.004) == {"debit_amount": D(10), "credit_amount": 0}

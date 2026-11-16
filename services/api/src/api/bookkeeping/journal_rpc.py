@@ -1,7 +1,8 @@
 """The engine's journal RPCs as a service (db_objects python_service, ported early by bookkeeping.api.01):
 `commit_journal_entry` (migration 20260921173226, its latest body), `next_voucher_number` (20260702093000) and
 `cancel_orphaned_entry` (20260929220100); `delete_last_voucher` (20260920190000), `correct_entry_metadata`
-(20260723210000) and `correct_entry_lines_inline` (20260831150000) by bookkeeping.api.02. Only
+(20260723210000) and `correct_entry_lines_inline` (20260831150000 as patched by 20260921181008 and 20260922081830) by
+bookkeeping.api.02. Only
 api.bookkeeping.engine calls them (PLAN 4.3).
 
 They run in the caller's transaction. A refusal the SQL raised is raised here as RpcError with the same message and
@@ -679,7 +680,9 @@ async def correct_entry_metadata(
   }
 
 
-# ── correct_entry_lines_inline (migration 20260831150000, its latest body; ported by bookkeeping.api.02) ──────────
+# ── correct_entry_lines_inline (ported by bookkeeping.api.02) ──────────────────────────────────────────────────────
+# Its latest body: migration 20260831150000, patched in place (pg_get_functiondef) by 20260921181008 (PERFORM
+# lock_cash_account_company before the line changes) and 20260922081830 (the v_bank_origin_unlinked guard).
 
 _STORNO = "använd rättelseverifikat (storno)."
 _ANCHORED = "Raden mot konto {} kan inte ändras: verifikationen är kopplad till en banktransaktion eller betalning. Använd rättelseverifikat (storno)."

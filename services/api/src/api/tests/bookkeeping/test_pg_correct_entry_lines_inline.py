@@ -1,7 +1,7 @@
 """The ported correct_entry_lines_inline RPC (api.bookkeeping.journal_rpc, reached through the engine) against real
 rows: its rules, the reconciliation guard of a bank-anchored verifikat, the line-immutability trigger it has to get past
 under gnubok.allow_line_rattelse, and the rättelse log. Extra coverage for bookkeeping.api.02's port of the
-20260831150000 function; the route cases are in test_journal_correction_routes.py."""
+20260831150000 function as patched by 20260921181008 and 20260922081830; the route cases are in test_journal_correction_routes.py."""
 
 from uuid import UUID
 
