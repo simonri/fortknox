@@ -27,7 +27,8 @@ import { useAuth } from "@/providers/auth";
  *
  * The route sets no errorComponent or pendingComponent of its own: TanStack would wrap the whole layout in them.
  * error.tsx and loading.tsx sat inside the layout, around the page, which is DashboardPageBoundary around the
- * Outlet; an error of the layout itself reaches the root route's AppError, as it reached app/error.tsx.
+ * Outlet; an error of the layout itself reaches AppError in the root layout's AppOutletBoundary, as it reached
+ * app/error.tsx.
  */
 export const Route = createFileRoute("/_app")({
   component: DashboardLayout,

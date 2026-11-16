@@ -107,7 +107,7 @@ files,public/sw.template.js,done,"apps/web/public/sw.template.js (stamped to /sw
 files,src/app/(dashboard)/layout.tsx,done,apps/web/src/routes/_app.tsx + apps/web/src/components/shell/DashboardShell.tsx + apps/web/src/lib/dashboard/context.ts (route decisions); server reads: services/api/src/api/web_shell/dashboard.py GET /dashboard/context
 files,src/app/(dashboard)/error.tsx,done,apps/web/src/components/shell/DashboardError.tsx (rendered by apps/web/src/components/shell/DashboardPageBoundary.tsx around the _app Outlet)
 files,src/app/(dashboard)/loading.tsx,done,apps/web/src/components/shell/DashboardLoading.tsx (the Suspense fallback of apps/web/src/components/shell/DashboardPageBoundary.tsx around the _app Outlet)
-files,src/app/error.tsx,done,apps/web/src/routes/__root.tsx errorComponent (AppErrorBoundary scope app)
+files,src/app/error.tsx,done,apps/web/src/routes/__root.tsx AppOutletBoundary: CatchBoundary around the root layout Outlet (AppErrorBoundary scope app)
 files,src/app/global-error.tsx,done,"apps/web/src/components/shell/GlobalError.tsx, rendered by apps/web/src/components/error-boundary.tsx around the root providers"
 files,src/app/layout.tsx,done,"apps/web/src/routes/__root.tsx (SpeedInsights dropped, SWR -> TanStack Query, no CSP nonce in the static SPA: DECISIONS)"
 files,src/components/AnalyticsIdentify.tsx,done,apps/web/src/components/AnalyticsIdentify.tsx

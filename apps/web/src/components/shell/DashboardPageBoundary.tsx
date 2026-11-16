@@ -7,8 +7,8 @@ import { DashboardLoading } from "@/components/shell/DashboardLoading";
  * Where Accounted's src/app/(dashboard)/error.tsx and loading.tsx sat: inside the dashboard layout, around the page
  * (Next nests layout > error boundary > Suspense > page). A page that throws or suspends renders DashboardError or
  * DashboardLoading inside the shell, so the sidebar and frame stay up; an error of the shell itself is not caught
- * here and reaches the app-wide boundary (the root route's AppError), as the layout's own errors reached
- * app/error.tsx. A navigation clears the error, as Next's segment boundary did on a new pathname.
+ * here and reaches the app-wide boundary (AppError, in the root layout's AppOutletBoundary), as the layout's own
+ * errors reached app/error.tsx. A navigation clears the error, as Next's segment boundary did on a new pathname.
  *
  * The reset key is the presented leaf match (route plus path), not the location: the location changes a render
  * before the Outlet switches to the new page, so a location key would clear the error, re-render the old page and

@@ -1,11 +1,14 @@
 import { ThemeProvider } from "@fortknox/ui/components/theme-provider";
 import { TooltipProvider } from "@fortknox/ui/components/tooltip-provider";
 import {
+  CatchBoundary,
   createRootRoute,
   type ErrorComponentProps,
   HeadContent,
+  isNotFound,
   Outlet,
   Scripts,
+  useMatches,
 } from "@tanstack/react-router";
 import { Toaster } from "sonner";
 import { IntlProvider } from "use-intl";
@@ -41,8 +44,8 @@ export const Route = createRootRoute({
   // the root layout.
   loader: () => getRequestConfig(),
   notFoundComponent: () => <p>Page not found</p>,
-  // app/error.tsx: everything below the root without a closer boundary (the dashboard has its own).
-  errorComponent: AppError,
+  // No errorComponent here: TanStack would wrap this route's own component, the document and every provider, in it.
+  // app/error.tsx sat inside the root layout, around {children}: that is AppOutletBoundary around the Outlet below.
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -55,7 +58,6 @@ export const Route = createRootRoute({
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       { name: "apple-mobile-web-app-title", content: APP_NAME },
-      { name: "robots", content: "noindex, nofollow" },
       { title: APP_NAME },
     ],
     links: [
@@ -89,6 +91,29 @@ function AppError({ error }: ErrorComponentProps) {
   );
 }
 
+/**
+ * Accounted's app/error.tsx, where Next put it: inside the root layout, around {children}. A render error of any page
+ * or layout without a closer boundary (the _app shell itself, login, onboarding, select-company) renders AppError
+ * here, so the document, the stylesheets, the providers and the toaster stay mounted. A navigation clears the error,
+ * keyed on the presented leaf match as DashboardPageBoundary is. The providers' own failures reach ErrorBoundary
+ * (GlobalError, app/global-error.tsx) outside them.
+ */
+function AppOutletBoundary() {
+  const page = useMatches({ select: (matches) => matches.at(-1)?.id });
+  return (
+    <CatchBoundary
+      getResetKey={() => page ?? ""}
+      errorComponent={AppError}
+      onCatch={(error) => {
+        // A notFound() belongs to the router's not-found handling, as in TanStack's own route boundary.
+        if (isNotFound(error)) throw error;
+      }}
+    >
+      <Outlet />
+    </CatchBoundary>
+  );
+}
+
 function RootComponent() {
   const { locale, messages, timeZone } = Route.useLoaderData();
   return (
@@ -111,7 +136,7 @@ function RootComponent() {
                   <AuthProvider>
                     <ReactQueryProvider>
                       <TooltipProvider>
-                        <Outlet />
+                        <AppOutletBoundary />
                         <Toaster richColors closeButton />
                         <DeployReloadPrompt />
                         <ThemeColorSync />

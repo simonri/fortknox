@@ -1648,7 +1648,7 @@ src/app/docs/api/versioning.md/route.ts,route,api,13,public_api,public_api.api.1
 src/app/docs/api/webhooks/page.tsx,page,web,17,public_api,public_api.web.01,todo,
 src/app/docs/api/webhooks.md/route.ts,route,api,13,public_api,public_api.api.11,todo,
 src/app/docs/api.md/route.ts,route,api,13,public_api,public_api.api.11,todo,
-src/app/error.tsx,layout,web,19,web_shell,web_shell.web.01,done,apps/web/src/routes/__root.tsx errorComponent (AppErrorBoundary scope app)
+src/app/error.tsx,layout,web,19,web_shell,web_shell.web.01,done,apps/web/src/routes/__root.tsx AppOutletBoundary: CatchBoundary around the root layout Outlet (AppErrorBoundary scope app)
 src/app/global-error.tsx,component,web,91,web_shell,web_shell.web.01,done,"apps/web/src/components/shell/GlobalError.tsx, rendered by apps/web/src/components/error-boundary.tsx around the root providers"
 src/app/globals.css,lib,api,929,web_shell,web_shell.api.01,done,packages/ui/src/styles/globals.css (Accounted tokens and utilities; next/font variables in apps/web/src/styles.css)
 src/app/invite/[token]/__tests__/invite-cookie.test.ts,test,api,235,tenancy,tenancy.web.01,todo,"blocked by open stubs web:apps/web i18n catalogs / web:apps/web dashboard shell / web:@fortknox/ui Accounted kit (web_shell, wave 0 group 3, not on master): the page and component ports need the Accounted UI kit, both message catalogs and the dashboard layout"
