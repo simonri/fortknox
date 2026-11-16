@@ -38,7 +38,9 @@ async def _row(session: AsyncSession, key_id: str) -> Any:
 
 
 class TestSelect:
-  async def test_a_member_lists_only_their_own_keys(self, client: httpx.AsyncClient, routes: Routes, session: AsyncSession, user: User, other_user: User) -> None:
+  async def test_a_member_lists_only_their_own_keys(
+    self, client: httpx.AsyncClient, routes: Routes, session: AsyncSession, user: User, other_user: User
+  ) -> None:
     own = await insert_key(session, user.id, name="own")
     await _colleague_key(session, other_user)
     await _as_member(session, user)
@@ -46,7 +48,9 @@ class TestSelect:
     assert res.status_code == 200
     assert [row["id"] for row in res.json()["data"]] == [own]
 
-  async def test_an_owner_lists_every_key_of_the_company(self, client: httpx.AsyncClient, routes: Routes, session: AsyncSession, user: User, other_user: User) -> None:
+  async def test_an_owner_lists_every_key_of_the_company(
+    self, client: httpx.AsyncClient, routes: Routes, session: AsyncSession, user: User, other_user: User
+  ) -> None:
     own = await insert_key(session, user.id, name="own", created_at="2026-06-05T10:00:00Z")
     colleague = await _colleague_key(session, other_user)
     res = await client.get(URL)

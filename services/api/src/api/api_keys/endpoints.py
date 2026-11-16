@@ -42,6 +42,7 @@ async def _key_access(ctx: RouteContext) -> tuple[bool, str]:
   is_admin = await user_is_company_admin(ctx.session, ctx.company_id, ctx.user.id)
   return is_admin, "" if is_admin else " AND user_id = :me"
 
+
 MAX_LIVE_KEYS = 10
 
 # Amounts are Decimal inside; PostgREST and the TS route answered numeric as a JSON number at the boundary.
@@ -333,15 +334,19 @@ async def update_api_key(request: Request, ctx: RouteContext, key_id: str) -> Re
     try:
       # api_keys_update is owner/admin only: anyone else's UPDATE matched no row.
       async with session.begin_nested():
-        updated = None if not is_admin else (
-          await session.execute(
-            text("""
+        updated = (
+          None
+          if not is_admin
+          else (
+            await session.execute(
+              text("""
               UPDATE api_keys SET unattended_commit_limit = :l WHERE id = CAST(:k AS uuid) AND company_id = :c AND revoked_at IS NULL
               RETURNING id, unattended_commit_limit
             """),
-            {"l": limit, "k": key_id, "c": ctx.company_id},
-          )
-        ).first()
+              {"l": limit, "k": key_id, "c": ctx.company_id},
+            )
+          ).first()
+        )
     except Exception as e:
       return JSONResponse({"error": get_error_message(e)}, status_code=500)
     if updated is None:
