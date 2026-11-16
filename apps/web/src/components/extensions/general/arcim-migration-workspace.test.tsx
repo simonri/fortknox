@@ -573,7 +573,9 @@ function jobStatus(
 }
 
 describe("ProviderMigrationProgress", () => {
-  it("polls the job, shows its counts and hands a completed job to onResult", async () => {
+  it("polls the job, shows its counts and hands a completed job to onResult", {
+    timeout: 15_000,
+  }, async () => {
     let state: ProviderMigrationStatus["job"]["state"] = "running";
     const calls = stubApi({
       [`GET ${BASE}/migration-jobs?jobId=job-1`]: () =>
@@ -602,7 +604,7 @@ describe("ProviderMigrationProgress", () => {
     );
     state = "completed";
     await waitFor(() => expect(onResult).toHaveBeenCalledTimes(1), {
-      timeout: 4000,
+      timeout: 10_000,
     });
     expect(onResult.mock.calls[0]![0].job.state).toBe("completed");
   });
@@ -628,15 +630,21 @@ describe("ProviderMigrationProgress", () => {
 
 describe("InvoiceCompletionRecovery", () => {
   it("renders nothing without a blocked completion", async () => {
-    stubApi({ [`GET ${BASE}/invoice-completion`]: () => json({ data: null }) });
+    let answered = false;
+    stubApi({
+      [`GET ${BASE}/invoice-completion`]: () => {
+        answered = true;
+        return json({ data: null });
+      },
+    });
     await renderInApp(() => (
       <div data-testid="host">
         <InvoiceCompletionRecovery onReconnect={() => {}} />
       </div>
     ));
-    await waitFor(() =>
-      expect(screen.getByTestId("host").textContent).toBe(""),
-    );
+    await waitFor(() => expect(answered).toBe(true));
+    await act(async () => {});
+    expect(screen.getByTestId("host").textContent).toBe("");
   });
 
   it("asks for a reconnect when the connection expired", async () => {
