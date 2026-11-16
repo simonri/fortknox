@@ -3824,7 +3824,7 @@ src/lib/bookkeeping/booking-mode.ts,lib,api,165,bookkeeping,bookkeeping.api.03,t
 src/lib/bookkeeping/booking-template-schemas.ts,lib,api,24,bookkeeping,bookkeeping.api.03,todo,
 src/lib/bookkeeping/booking-templates.ts,lib,api,2688,bookkeeping,bookkeeping.api.03,todo,
 src/lib/bookkeeping/cancel-orphaned-entry.ts,lib,api,166,bookkeeping,bookkeeping.api.03,todo,
-src/lib/bookkeeping/cash-account-voucher-series.ts,lib,api,71,bookkeeping,bookkeeping.api.03,todo,
+src/lib/bookkeeping/cash-account-voucher-series.ts,lib,api,71,bookkeeping,bookkeeping.api.03,done,ported early by bookkeeping.api.02 in services/api/src/api/bookkeeping/cash_account_voucher_series.py
 src/lib/bookkeeping/category-mapping.ts,lib,api,504,bookkeeping,bookkeeping.api.04,todo,
 src/lib/bookkeeping/charset-repair.ts,lib,api,224,bookkeeping,bookkeeping.api.04,todo,
 src/lib/bookkeeping/chart-of-accounts-service.ts,lib,api,742,ledger,ledger.api.07,todo,
@@ -3839,10 +3839,10 @@ src/lib/bookkeeping/dimension-errors.ts,lib,api,154,ledger,ledger.api.08,todo,
 src/lib/bookkeeping/dimension-resolver.ts,lib,api,287,ledger,ledger.api.08,todo,
 src/lib/bookkeeping/dimension-rule-policy.ts,lib,api,93,ledger,ledger.api.08,todo,
 src/lib/bookkeeping/dimension-rules.ts,lib,api,233,ledger,ledger.api.08,todo,
-src/lib/bookkeeping/engine.ts,lib,api,1920,bookkeeping,bookkeeping.api.05,done,"ported early by bookkeeping.api.01 (in part) in services/api/src/api/bookkeeping/engine.py: validateBalance, assertLinesWellFormed, getNextVoucherNumber, findFiscalPeriod, createDraftEntry, commitEntry, createJournalEntry, cancelOrphanedEntry, reverseEntry, getSwedishLocalDate; NOT YET PORTED, left for bookkeeping.api.05: commitSIEImportChunk, reverseSIEImportChunk, updateDraftEntry, cancelDraftEntry, commitAssetDisposal, createAssetDepreciationEntry, replaceOpeningBalanceEntry"
+src/lib/bookkeeping/engine.ts,lib,api,1920,bookkeeping,bookkeeping.api.05,done,"ported early by bookkeeping.api.01 (in part) in services/api/src/api/bookkeeping/engine.py: validateBalance, assertLinesWellFormed, getNextVoucherNumber, findFiscalPeriod, createDraftEntry, commitEntry, createJournalEntry, cancelOrphanedEntry, reverseEntry, getSwedishLocalDate; NOT YET PORTED, left for bookkeeping.api.05: commitSIEImportChunk, reverseSIEImportChunk, cancelDraftEntry, commitAssetDisposal, createAssetDepreciationEntry, replaceOpeningBalanceEntry; updateDraftEntry ported early by bookkeeping.api.02 (engine.update_draft_entry), with the engine doors for the delete_last_voucher and correct_entry_metadata RPCs"
 src/lib/bookkeeping/entry-lines.ts,lib,api,196,bookkeeping,bookkeeping.api.05,todo,commitEntry's mandatory-dimension read is one join in api.bookkeeping.engine._rule_lines (the TS helper exists to avoid a PostgREST LATERAL plan); bookkeeping.api.05 ports fetchEntryLines (stub api.bookkeeping.service.fetch_entry_lines)
 src/lib/bookkeeping/entry-preview.ts,lib,api,57,bookkeeping,bookkeeping.api.05,todo,
-src/lib/bookkeeping/errors.ts,lib,api,839,bookkeeping,bookkeeping.api.05,done,"ported early by bookkeeping.api.01 (in part) in services/api/src/api/bookkeeping/service.py: every error class, withUnusedVoucherAllocation, getUnusedVoucherAllocation, isBookkeepingError; NOT YET PORTED, left for bookkeeping.api.05: isAccountsNotInChartError, accountsNotInChartResponse, bookkeepingErrorResponse (stub api.bookkeeping.service.bookkeeping_error_response)"
+src/lib/bookkeeping/errors.ts,lib,api,839,bookkeeping,bookkeeping.api.05,done,"ported early (in part) in services/api/src/api/bookkeeping/service.py: every error class, withUnusedVoucherAllocation, getUnusedVoucherAllocation, isBookkeepingError (bookkeeping.api.01), accountsNotInChartResponse and bookkeepingErrorResponse (bookkeeping.api.02); NOT YET PORTED, left for bookkeeping.api.05: isAccountsNotInChartError"
 src/lib/bookkeeping/fiscal-period-warnings.ts,lib,api,55,bookkeeping,bookkeeping.api.05,todo,
 src/lib/bookkeeping/fiscal-year-gaps.ts,lib,api,56,bookkeeping,bookkeeping.api.05,todo,
 src/lib/bookkeeping/form-accounts.ts,lib,api,34,bookkeeping,bookkeeping.api.05,todo,
@@ -3857,8 +3857,8 @@ src/lib/bookkeeping/journal-entry-batch.ts,lib,api,131,bookkeeping,bookkeeping.a
 src/lib/bookkeeping/ledger-line-amount.ts,lib,api,118,bookkeeping,bookkeeping.api.06,todo,
 src/lib/bookkeeping/line-side.ts,lib,api,42,bookkeeping,bookkeeping.api.06,done,"services/api/src/api/bookkeeping/line_side.py; ported early by bookkeeping.api.01 (whole file: debitNatural, creditNatural)"
 src/lib/bookkeeping/mapping-engine.ts,lib,api,642,bookkeeping,bookkeeping.api.06,todo,
-src/lib/bookkeeping/missing-underlag.ts,lib,api,258,bookkeeping,bookkeeping.api.06,todo,
-src/lib/bookkeeping/no-doc-required.ts,lib,api,211,bookkeeping,bookkeeping.api.06,todo,
+src/lib/bookkeeping/missing-underlag.ts,lib,api,258,bookkeeping,bookkeeping.api.06,done,ported early by bookkeeping.api.02 in services/api/src/api/bookkeeping/missing_underlag.py
+src/lib/bookkeeping/no-doc-required.ts,lib,api,211,bookkeeping,bookkeeping.api.06,done,ported early by bookkeeping.api.02 in services/api/src/api/bookkeeping/no_doc_required.py
 src/lib/bookkeeping/ore-rounding.ts,lib,api,65,bookkeeping,bookkeeping.api.06,done,services/api/src/api/bookkeeping/ore_rounding.py; ported early by the wave-0 parity harness; parity tests/parity/bookkeeping/ore_*.expected.json.gz
 src/lib/bookkeeping/own-account-detector.ts,lib,api,144,bookkeeping,bookkeeping.api.06,todo,
 src/lib/bookkeeping/payment-sync.ts,lib,api,403,bookkeeping,bookkeeping.api.07,done,services/api/src/api/bookkeeping/payment_sync.py; ported early by bookkeeping.api.01 (whole file)
@@ -3888,7 +3888,7 @@ src/lib/bookkeeping/vat-entries.ts,lib,api,472,bookkeeping,bookkeeping.api.09,do
 src/lib/bookkeeping/vat-registration.ts,lib,api,104,bookkeeping,bookkeeping.api.09,todo,
 src/lib/bookkeeping/voucher-enter-key.ts,lib,api,99,bookkeeping,bookkeeping.api.09,todo,
 src/lib/bookkeeping/voucher-gap-label.ts,lib,api,13,bookkeeping,bookkeeping.api.09,todo,
-src/lib/bookkeeping/voucher-series-resolver.ts,lib,api,297,bookkeeping,bookkeeping.api.09,done,"ported early by bookkeeping.api.01 (in part) in services/api/src/api/bookkeeping/voucher_series_resolver.py: resolveDefaultSeriesForSource; NOT YET PORTED, the rest stays with bookkeeping.api.09"
+src/lib/bookkeeping/voucher-series-resolver.ts,lib,api,297,bookkeeping,bookkeeping.api.09,done,"ported early (in part) in services/api/src/api/bookkeeping/voucher_series_resolver.py: resolveDefaultSeriesForSource (bookkeeping.api.01), parseVoucher and STANDARD_VOUCHER_SERIES_MAP (bookkeeping.api.02); NOT YET PORTED, the rest stays with bookkeeping.api.09"
 src/lib/branding/__tests__/brand-style.test.ts,test,api,147,tenancy,tenancy.api.02,done,services/api/src/api/tests/tenancy/test_branding.py; cases 13/13 (getContrastRatio via a test copy while invoicing's stub stands)
 src/lib/branding/__tests__/fonts.test.ts,test,api,33,tenancy,tenancy.api.02,done,services/api/src/api/tests/tenancy/test_branding.py; cases 4/4
 src/lib/branding/__tests__/public-brand.test.ts,test,api,86,tenancy,tenancy.api.02,done,services/api/src/api/tests/tenancy/test_branding.py; cases 4/4
@@ -4045,10 +4045,10 @@ src/lib/core/bookkeeping/__tests__/year-end-service.test.ts,test,api,1699,bookke
 src/lib/core/bookkeeping/correction-chain.ts,lib,api,90,bookkeeping,bookkeeping.api.09,done,services/api/src/api/bookkeeping/correction_chain.py; ported early by bookkeeping.api.01 (whole file)
 src/lib/core/bookkeeping/fiscal-year-reset.ts,lib,api,106,bookkeeping,bookkeeping.api.09,done,"services/api/src/api/bookkeeping/fiscal_year_reset.py; ported early by bookkeeping.api.01, with its RPCs get_fiscal_year_reset_eligibility, reset_fiscal_year and fiscal_year_reset_snapshot (services/api/src/api/bookkeeping/fiscal_year_reset_rpc.py)"
 src/lib/core/bookkeeping/fiscal-year-service.ts,lib,api,693,bookkeeping,bookkeeping.api.09,done,services/api/src/api/bookkeeping/fiscal_year_service.py; ported early by bookkeeping.api.01 (all five operations; exercised by the fiscal-period route tests)
-src/lib/core/bookkeeping/journal-entry-corrections.ts,lib,api,817,bookkeeping,bookkeeping.api.09,todo,
-src/lib/core/bookkeeping/journal-entry-edits.ts,lib,api,214,bookkeeping,bookkeeping.api.09,todo,
-src/lib/core/bookkeeping/journal-entry-references.ts,lib,api,474,bookkeeping,bookkeeping.api.10,todo,
-src/lib/core/bookkeeping/journal-entry-transactions.ts,lib,api,147,bookkeeping,bookkeeping.api.10,todo,
+src/lib/core/bookkeeping/journal-entry-corrections.ts,lib,api,817,bookkeeping,bookkeeping.api.09,done,"ported early by bookkeeping.api.02 (in part) in services/api/src/api/bookkeeping/journal_entry_corrections.py: rpcFailure, correctJournalEntryMetadata, strikeJournalEntryLines, redateJournalEntry (commit paths), getJournalEntryRattelseLog; NOT YET PORTED, left for bookkeeping.api.09: previewMetadataCorrection, previewLineRattelse, previewRedate and their pre-reads"
+src/lib/core/bookkeeping/journal-entry-edits.ts,lib,api,214,bookkeeping,bookkeeping.api.09,done,"ported early by bookkeeping.api.02 (in part) in services/api/src/api/bookkeeping/journal_entry_edits.py: updateDraftJournalEntry (write path), normalizeNote, setJournalEntryNote; NOT YET PORTED, left for bookkeeping.api.09: previewDraftUpdate (the dry run; needs ledger findUnresolvableAccounts and public_api checkPeriodLock)"
+src/lib/core/bookkeeping/journal-entry-references.ts,lib,api,474,bookkeeping,bookkeeping.api.10,done,"ported early by bookkeeping.api.02 (in part) in services/api/src/api/bookkeeping/journal_entry_references.py: getJournalEntryUnderlagReferences, getInvoiceReferencesForJournalEntries; NOT YET PORTED, left for bookkeeping.api.10: getInvoicesExplainingJournalEntries, INVOICE_SOURCED_ENTRY_TYPES, LINK_LOOKUP_CHUNK"
+src/lib/core/bookkeeping/journal-entry-transactions.ts,lib,api,147,bookkeeping,bookkeeping.api.10,done,ported early by bookkeeping.api.02 in services/api/src/api/bookkeeping/journal_entry_transactions.py
 src/lib/core/bookkeeping/kontantmetod-cutoff-suspension.ts,lib,api,41,bookkeeping,bookkeeping.api.10,done,services/api/src/api/bookkeeping/kontantmetod_cutoff.py; ported early by bookkeeping.api.01 (whole file)
 src/lib/core/bookkeeping/kontantmetod-cutoff.ts,lib,api,1460,bookkeeping,bookkeeping.api.10,done,"ported early by bookkeeping.api.01 (in part) in services/api/src/api/bookkeeping/kontantmetod_cutoff.py: the constants, hasIncompleteKontantmetodCutoffPair, distributeOre, signedLine, buildCutoffLines, cutoffLinesEqual, inspectKontantmetodCutoffPostings, reverseLines, nextDay, undatedSettlementsNote, sortedCutoffCollection, cutoffCollectionsEqual, collectKontantmetodCutoff, assessKontantmetodCutoff; NOT YET PORTED, left for bookkeeping.api.10: cutoffPreviewFingerprint, buildCutoffNote, KontantmetodCutoffPartialError, KontantmetodCutoffMarkerError, recordCutoffMarker, assertReversalPeriodPostable, postKontantmetodCutoff"
 src/lib/core/bookkeeping/opening-balance-split.ts,lib,api,114,bookkeeping,bookkeeping.api.10,done,services/api/src/api/bookkeeping/opening_balance_split.py; ported early by bookkeeping.api.01 (whole file)
@@ -4069,7 +4069,7 @@ src/lib/core/documents/__tests__/supplier-invoice-underlag.test.ts,test,api,463,
 src/lib/core/documents/customer-invoice-underlag.ts,lib,api,156,bookkeeping,bookkeeping.api.11,todo,
 src/lib/core/documents/document-service.ts,lib,api,1401,bookkeeping,bookkeeping.api.12,todo,
 src/lib/core/documents/storage-proxy.ts,lib,api,238,bookkeeping,bookkeeping.api.12,todo,
-src/lib/core/documents/supplier-invoice-underlag.ts,lib,api,349,bookkeeping,bookkeeping.api.12,todo,
+src/lib/core/documents/supplier-invoice-underlag.ts,lib,api,349,bookkeeping,bookkeeping.api.12,done,"ported early by bookkeeping.api.02 (in part) in services/api/src/api/bookkeeping/supplier_invoice_underlag.py: anchorSupplierInvoiceDocument, firstAnchorableEntry, reanchorOrphanedSupplierInvoiceDocuments; NOT YET PORTED, left for bookkeeping.api.12: sweepFloatingSupplierInvoiceDocuments"
 src/lib/currency/__tests__/currencies.test.ts,test,api,52,ledger,ledger.api.08,todo,
 src/lib/currency/__tests__/riksbanken.test.ts,test,api,495,ledger,ledger.api.08,todo,
 src/lib/currency/__tests__/supplier-invoice-rate.test.ts,test,api,239,ledger,ledger.api.08,todo,
@@ -5471,8 +5471,8 @@ src/lib/reports/vat-settlement-booking.ts,lib,api,230,reports,reports.api.09,tod
 src/lib/reports/vat-settlement.ts,lib,api,260,reports,reports.api.09,todo,
 src/lib/reports/xlsx-export.ts,lib,api,300,reports,reports.api.09,todo,
 src/lib/rules/__tests__/model.test.ts,test,api,85,bookkeeping,bookkeeping.api.12,todo,
-src/lib/rules/model.ts,lib,api,145,bookkeeping,bookkeeping.api.12,todo,
-src/lib/rules/service.ts,lib,api,132,bookkeeping,bookkeeping.api.12,todo,
+src/lib/rules/model.ts,lib,api,145,bookkeeping,bookkeeping.api.12,done,"ported early by bookkeeping.api.02 (in part) in services/api/src/api/bookkeeping/rules_service.py: aliasPatterns, USER_SETTABLE_MODES, RuleMode; NOT YET PORTED, left for bookkeeping.api.12: ruleOrigin, ruleDirection, ruleCategoryAccount, the token builders and the rest of the model"
+src/lib/rules/service.ts,lib,api,132,bookkeeping,bookkeeping.api.12,done,"ported early by bookkeeping.api.02 in services/api/src/api/bookkeeping/rules_service.py (the pre-ladder 42703 fallback not ported: the baseline has the ladder columns, DECISIONS 2026-11-16 bookkeeping.api.02)"
 src/lib/salary/__tests__/absence-calculator.test.ts,test,api,217,salary,salary.api.02,todo,
 src/lib/salary/__tests__/absence.test.ts,test,api,442,salary,salary.api.02,todo,
 src/lib/salary/__tests__/agi-generate-declaration.test.ts,test,api,764,salary,salary.api.02,todo,
