@@ -3895,7 +3895,7 @@ src/lib/branding/__tests__/public-brand.test.ts,test,api,86,tenancy,tenancy.api.
 src/lib/branding/__tests__/resolve.test.ts,test,api,237,tenancy,tenancy.api.02,done,services/api/src/api/tests/tenancy/test_branding.py; cases 21/21 (real brands rows; query counting through a session wrapper)
 src/lib/branding/__tests__/service.test.ts,test,api,148,tenancy,tenancy.api.02,done,"services/api/src/api/tests/tenancy/test_branding.py; cases 13/13 (defaults are Fortknox's, so the default-value expectations are rebranded)"
 src/lib/branding/brand-context.tsx,lib,web,44,tenancy,tenancy.web.07,todo,
-src/lib/branding/brand-style.ts,lib,api,211,tenancy,tenancy.api.02,done,services/api/src/api/companies/brand_style.py; getContrastRatio is an invoicing stub; parity tests/parity/tenancy (hexToHslTriplet
+src/lib/branding/brand-style.ts,lib,api,211,tenancy,tenancy.api.02,done,"services/api/src/api/companies/brand_style.py; getContrastRatio is an invoicing stub; parity tests/parity/tenancy (hexToHslTriplet, buildBrandVarsCss)"
 src/lib/branding/fonts.ts,lib,api,70,tenancy,tenancy.api.02,done,services/api/src/api/companies/branding_config.py get_brand_font_pair
 src/lib/branding/public-brand.ts,lib,api,69,tenancy,tenancy.api.02,done,"services/api/src/api/companies/branding_config.py to_public_brand, merge_client_branding"
 src/lib/branding/request-brand.ts,lib,api,50,tenancy,tenancy.api.02,done,"services/api/src/api/companies/branding.py resolve_request_brand(host), get_request_app_name(host); BRAND_DEV_DOMAIN = FORTKNOX_BRAND_DEV_DOMAIN"
@@ -3915,7 +3915,7 @@ src/lib/browser/panel-request.ts,lib,api,112,web_shell,web_shell.api.01,todo,
 src/lib/browser/post-action.ts,lib,api,74,web_shell,web_shell.api.01,todo,
 src/lib/byra/__tests__/kpi-aggregate.test.ts,test,api,185,tenancy,tenancy.api.02,done,services/api/src/api/tests/tenancy/test_byra_aggregates.py; cases 20/20
 src/lib/byra/brand-access.ts,lib,api,41,tenancy,tenancy.api.02,done,services/api/src/api/teams/byra.py require_byra_brand_access (ported early by tenancy.api.01)
-src/lib/byra/kpi-aggregate.ts,lib,api,224,tenancy,tenancy.api.02,done,services/api/src/api/teams/kpi.py; parity tests/parity/tenancy (sumBuckets
+src/lib/byra/kpi-aggregate.ts,lib,api,224,tenancy,tenancy.api.02,done,"services/api/src/api/teams/kpi.py; parity tests/parity/tenancy (sumBuckets, resultMargin, mergeMonthlySeries, resolvePeriodPreset)"
 src/lib/byra/kpi-overview.ts,lib,api,294,tenancy,tenancy.api.02,done,"services/api/src/api/teams/kpi.py fetch_byra_kpi_overview; the KPI aggregates and kpi.ts calculators are reports stubs, compute_prior_opening_balances an import_export stub"
 src/lib/calendar/__tests__/ics-generator.test.ts,test,api,70,tax,tax.api.01,todo,
 src/lib/calendar/__tests__/utils.test.ts,test,api,57,tax,tax.api.01,todo,
@@ -3963,7 +3963,7 @@ src/lib/company/__tests__/tab-guard.test.ts,test,api,269,tenancy,tenancy.api.03,
 src/lib/company/actions.ts,lib,api,274,tenancy,tenancy.api.03,done,"services/api/src/api/companies/create_company.py switch_company, create_company_from_onboarding (services returning the action shapes; the web chunk mounts them as mutations; arm_books_gate instead of the cookie)"
 src/lib/company/active-company.ts,lib,api,291,tenancy,tenancy.api.03,done,services/api/src/api/companies/active_company.py (getActiveCompanyId by tenancy.api.01; resolve_dormant_company_ids)
 src/lib/company/company-picker.ts,lib,api,198,tenancy,tenancy.api.03,done,services/api/src/api/companies/company_picker.py
-src/lib/company/compute-fiscal-period.ts,lib,api,69,tenancy,tenancy.api.03,done,services/api/src/api/companies/company_helpers.py compute_fiscal_period (validatePeriodDuration is a bookkeeping stub); parity tests/parity/tenancy/test_parity_company_helpers.py (compute_fiscal_period.expected.json.gz
+src/lib/company/compute-fiscal-period.ts,lib,api,69,tenancy,tenancy.api.03,done,"services/api/src/api/companies/company_helpers.py compute_fiscal_period (validatePeriodDuration is a bookkeeping stub); parity tests/parity/tenancy/test_parity_company_helpers.py (compute_fiscal_period.expected.json.gz, needs_stub)"
 src/lib/company/connection-iban.ts,lib,api,36,tenancy,tenancy.api.03,done,"services/api/src/api/companies/company_helpers.py unique_connection_iban, format_iban_groups; parity tests/parity/tenancy/test_parity_company_helpers.py"
 src/lib/company/context.ts,lib,api,228,tenancy,tenancy.api.03,done,"services/api/src/api/companies/context.py (legacy gnubok-company-id cookie dropped, DECISIONS)"
 src/lib/company/create-company.ts,lib,api,255,tenancy,tenancy.api.03,done,services/api/src/api/companies/create_company.py create_company_core with the creation RPCs
@@ -6209,7 +6209,7 @@ tests/pg/company-agent-knowledge.pg.test.ts,pg_test,api,16,tenancy,platform.know
 tests/pg/company-agent-knowledge.sql,doc,knowledge,88,platform,platform.knowledge.01,done,translated into services/api/src/api/tests/integrity/test_pg_company_agent_knowledge.py (the scenario of tests/pg/company-agent-knowledge.pg.test.ts)
 tests/pg/company-inbound-domains.pg.test.ts,pg_test,api,168,tenancy,tenancy.tests.01,done,"services/api/src/api/tests/integrity/test_pg_company_inbound_domains.py; cases 8/8 (constraints, triggers and the admin insert/delete run; the RLS reads are needs_stub on api.companies.scoping.company_scope; the viewer case is split, its refused insert needs_stub on purchasing's api.supplier_invoices.service.claim_custom_domain, the POST /inbox/domain owner/admin gate)"
 tests/pg/company-migration-reset.pg.test.ts,pg_test,api,1208,import_export,import_export.tests.01,todo,
-tests/pg/company-settings-admin-gate.pg.test.ts,pg_test,api,103,tenancy,tenancy.tests.01,done,services/api/src/api/tests/integrity/test_pg_company_settings_admin_gate.py; cases 5/6 (the it.each owner/admin case is one case
+tests/pg/company-settings-admin-gate.pg.test.ts,pg_test,api,103,tenancy,tenancy.tests.01,done,"services/api/src/api/tests/integrity/test_pg_company_settings_admin_gate.py; cases 5/6 (the it.each owner/admin case is one case, two parametrized tests; public.user_is_company_admin and the predicate-carrying UPDATE run as the user for every role; the canRead half and auth's is_company_admin route gate are one parametrized needs_stub test; the EXECUTE-grant case dropped under PLAN 4.1 step 4)"
 tests/pg/company-skills.pg.test.ts,pg_test,api,16,tenancy,platform.knowledge.01,done,"services/api/src/api/tests/integrity/test_pg_company_skills.py; cases 1/1 (2 run, 3 strict xfail (scope move, frozen text, forged review: role-gated trigger); RLS parts dropped)"
 tests/pg/company-skills.sql,doc,knowledge,114,platform,platform.knowledge.01,done,translated into services/api/src/api/tests/integrity/test_pg_company_skills.py (the scenario of tests/pg/company-skills.pg.test.ts)
 tests/pg/complete-invoice-rows-rpc.pg.test.ts,pg_test,api,362,invoicing,invoicing.tests.01,todo,
