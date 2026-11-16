@@ -1585,13 +1585,44 @@
           "teams"
         ],
         "summary": "Where the user lands after login",
+        "description": "The host is the one the SPA names (it calls the API cross-origin, as GET /brand does), else the request's\nforwarded host, then its Host header, which is what Accounted's same-origin route read.",
         "operationId": "clients_landing",
+        "parameters": [
+          {
+            "name": "host",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The host the SPA is served on (window.location.host)",
+              "title": "Host"
+            },
+            "description": "The host the SPA is served on (window.location.host)"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }

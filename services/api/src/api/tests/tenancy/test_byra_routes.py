@@ -389,6 +389,21 @@ class TestClientsLanding:
     assert response.json() == {"data": {"destination": "/clients"}}
     assert calls == [(user.id, "app.brand-f.se")]
 
+  async def test_prefers_the_host_the_spa_names_over_the_request_host(self, client: httpx.AsyncClient, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Fortknox: the SPA calls the API cross-origin, so the request's own host is the API's; the web helper names the
+    # brand host it is served on (as GET /brand takes ?host=).
+    calls: list[tuple[UUID, str]] = []
+
+    async def destination(session: AsyncSession, user_id: UUID, host: str) -> str:
+      calls.append((user_id, host))
+      return "/"
+
+    monkeypatch.setattr(team_endpoints.landing, "resolve_landing_destination", destination)
+    response = await client.get("/clients/landing", params={"host": "app.brand-f.se"}, headers={"x-forwarded-host": "api.fortknox.example"})
+    assert response.status_code == 200
+    assert response.json() == {"data": {"destination": "/"}}
+    assert calls == [(user.id, "app.brand-f.se")]
+
 
 # ── /clients/signup-access ───────────────────────────────────────────────────────────────────────────────────
 

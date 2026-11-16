@@ -1161,9 +1161,26 @@ export type ListClientsResponses = {
 export type ClientsLandingData = {
   body?: never;
   path?: never;
-  query?: never;
+  query?: {
+    /**
+     * Host
+     *
+     * The host the SPA is served on (window.location.host)
+     */
+    host?: string | null;
+  };
   url: "/clients/landing";
 };
+
+export type ClientsLandingErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ClientsLandingError =
+  ClientsLandingErrors[keyof ClientsLandingErrors];
 
 export type ClientsLandingResponses = {
   /**

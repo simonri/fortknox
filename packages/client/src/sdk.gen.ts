@@ -24,6 +24,7 @@ import type {
   CheckOrgNumberData,
   CheckOrgNumberResponses,
   ClientsLandingData,
+  ClientsLandingErrors,
   ClientsLandingResponses,
   CompanyProfileData,
   CompanyProfileResponses,
@@ -1144,13 +1145,16 @@ export const listClients = <ThrowOnError extends boolean = false>(
 
 /**
  * Where the user lands after login
+ *
+ * The host is the one the SPA names (it calls the API cross-origin, as GET /brand does), else the request's
+ * forwarded host, then its Host header, which is what Accounted's same-origin route read.
  */
 export const clientsLanding = <ThrowOnError extends boolean = false>(
   options?: Options<ClientsLandingData, ThrowOnError>,
-): RequestResult<ClientsLandingResponses, unknown, ThrowOnError> =>
+): RequestResult<ClientsLandingResponses, ClientsLandingErrors, ThrowOnError> =>
   (options?.client ?? client).get<
     ClientsLandingResponses,
-    unknown,
+    ClientsLandingErrors,
     ThrowOnError
   >({ url: "/clients/landing", ...options });
 

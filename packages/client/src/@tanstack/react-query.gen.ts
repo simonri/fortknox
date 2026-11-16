@@ -123,6 +123,7 @@ import type {
   ChangeEmailData,
   CheckOrgNumberData,
   ClientsLandingData,
+  ClientsLandingError,
   CompanyProfileData,
   CreateApiKeyData,
   CreateBookingTemplateData,
@@ -1815,11 +1816,14 @@ export const clientsLandingQueryKey = (options?: Options<ClientsLandingData>) =>
 
 /**
  * Where the user lands after login
+ *
+ * The host is the one the SPA names (it calls the API cross-origin, as GET /brand does), else the request's
+ * forwarded host, then its Host header, which is what Accounted's same-origin route read.
  */
 export const clientsLandingOptions = (options?: Options<ClientsLandingData>) =>
   queryOptions<
     unknown,
-    DefaultError,
+    ClientsLandingError,
     unknown,
     ReturnType<typeof clientsLandingQueryKey>
   >({

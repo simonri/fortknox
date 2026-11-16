@@ -12,9 +12,9 @@ write policy), so the explicit owner/admin check on the caller's byrå team is t
 """
 
 from datetime import UTC, datetime
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Query, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
@@ -203,11 +203,19 @@ async def list_clients(ctx: RouteContext) -> Response:
 
 
 @router.get("/clients/landing", summary="Where the user lands after login", response_model=None)
-async def clients_landing(request: Request, route_session: DBSession, route_user: RouteUser) -> Response:
+async def clients_landing(
+  request: Request,
+  route_session: DBSession,
+  route_user: RouteUser,
+  host: Annotated[str | None, Query(description="The host the SPA is served on (window.location.host)")] = None,
+) -> Response:
+  """The host is the one the SPA names (it calls the API cross-origin, as GET /brand does), else the request's
+  forwarded host, then its Host header, which is what Accounted's same-origin route read."""
   user = await require_auth(route_session, route_user)
   if isinstance(user, Response):
     return user
-  host = request.headers.get("x-forwarded-host")
+  if host is None:
+    host = request.headers.get("x-forwarded-host")
   if host is None:
     host = request.headers.get("host") or ""
   destination = await landing.resolve_landing_destination(route_session, user.id, host)

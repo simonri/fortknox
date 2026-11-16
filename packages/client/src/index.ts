@@ -275,6 +275,8 @@ export type {
   CheckOrgNumberResponses,
   ClientOptions,
   ClientsLandingData,
+  ClientsLandingError,
+  ClientsLandingErrors,
   ClientsLandingResponses,
   CompanyProfileData,
   CompanyProfileResponses,
