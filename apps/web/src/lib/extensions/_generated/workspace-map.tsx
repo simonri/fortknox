@@ -3,10 +3,14 @@
 // `'general/<slug>': lazy(() => import('@/components/extensions/general/<Name>Workspace'))`, when its component
 // lands. Accounted's shipped map held general/calendar, enable-banking, arcim-migration, tic, cloud-backup and
 // invoice-inbox; the API's api.integrations.catalog.workspace_keys() serves those keys for the enabled set.
-import type { ComponentType } from "react";
+import { type ComponentType, lazy } from "react";
 import type { WorkspaceComponentProps } from "../workspace-registry";
 
 export const WORKSPACES: Record<
   string,
   ComponentType<WorkspaceComponentProps>
-> = {};
+> = {
+  "general/arcim-migration": lazy(
+    () => import("@/components/extensions/general/ArcimMigrationWorkspace"),
+  ),
+};

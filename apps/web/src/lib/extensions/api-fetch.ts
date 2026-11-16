@@ -17,6 +17,8 @@ export interface ApiFetchInit {
   headers?: HeadersInit;
   /** Sent as given (already serialised), as `fetch` sends a string body. */
   body?: string;
+  /** Aborts the request, as `fetch`'s `signal` does. */
+  signal?: AbortSignal;
 }
 
 export async function apiFetch(
@@ -30,6 +32,7 @@ export async function apiFetch(
     cache: init.cache,
     headers: init.headers,
     body: init.body,
+    signal: init.signal,
     bodySerializer: null,
     // The client reads a failed response's body; it reads this copy so `raw` stays unread.
     parseAs: "stream",
@@ -59,4 +62,5 @@ export const apiFetcher: Fetcher = (input, init) =>
     cache: init?.cache,
     headers: init?.headers,
     body: init?.body as string | undefined,
+    signal: init?.signal ?? undefined,
   });

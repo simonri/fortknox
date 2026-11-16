@@ -1,8 +1,17 @@
+import type { ParsedSIEFile } from "@/lib/import/types";
+import { PortStub } from "@/lib/port-stub";
+
 /**
- * Stub of Accounted's src/lib/import/theater-model.ts (import_export.api.12): the types only, which
- * ArcimMigrationTheater imports before the owner lands. The import_export module ports the file (buildTheaterModel,
- * bucketOfAccount) and keeps these shapes.
+ * Stub of Accounted's src/lib/import/theater-model.ts (import_export.api.12): the types, which
+ * ArcimMigrationTheater imports before the owner lands, and a throwing buildTheaterModel, which the migration wizard
+ * (ArcimMigrationWorkspace, integrations_core.web.02) imports dynamically inside a try/catch, so until the owner
+ * lands the wizard falls back to its plain progress step. The import_export module ports the file
+ * (buildTheaterModel, bucketOfAccount) and keeps these shapes.
  */
+
+export function buildTheaterModel(_parsed: ParsedSIEFile): TheaterModel {
+  throw new PortStub("src/lib/import/theater-model.ts:buildTheaterModel");
+}
 
 /**
  * Aggregated, display-ready model for the import theater: the knowledge graph
