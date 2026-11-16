@@ -6,7 +6,7 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query";
 import type React from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   errorDetail,
   errorStatus,
@@ -71,12 +71,10 @@ export function ReactQueryProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const [queryClient] = useState(() => {
-    const client = makeQueryClient();
-    // invalidateReferenceData (lib/reference-data/invalidate.ts) is called outside React, as SWR's global mutate was.
-    registerReferenceQueryClient(client);
-    return client;
-  });
+  const [queryClient] = useState(makeQueryClient);
+  // invalidateReferenceData (lib/reference-data/invalidate.ts) is called outside React, as SWR's global mutate was.
+  // An effect, not the state initializer: StrictMode runs an initializer twice and keeps the first client.
+  useEffect(() => registerReferenceQueryClient(queryClient), [queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
