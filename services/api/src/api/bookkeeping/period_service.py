@@ -72,8 +72,12 @@ async def fetch_period(session: AsyncSession, company_id: UUID | str, fiscal_per
   return await _period(session, company_id, fiscal_period_id)
 
 
-async def _update_period(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str, changes: dict[str, Any], where: str = "") -> PeriodRow | None:
-  sets = ", ".join(f"{column} = :{column}" for column in changes)
+async def _update_period(
+  session: AsyncSession, company_id: UUID | str, fiscal_period_id: str, changes: dict[str, Any], where: str = "", *, extra_sets: str = ""
+) -> PeriodRow | None:
+  """UPDATE ... RETURNING * of one period. `changes` are bound values (datetimes, booleans, None: never a pg_row's
+  text); `extra_sets` is SQL over the row itself."""
+  sets = ", ".join([f"{column} = :{column}" for column in changes] + ([extra_sets] if extra_sets else []))
   row = (
     (
       await session.execute(
@@ -338,8 +342,10 @@ async def mark_period_closed_externally(session: AsyncSession, company_id: UUID 
     session,
     company_id,
     str(fiscal_period_id),
-    {"is_closed": True, "closed_at": now, "closed_externally": True, "locked_at": period["locked_at"] if period["locked_at"] else now},
+    {"is_closed": True, "closed_at": now, "closed_externally": True},
     " AND is_closed = false",
+    # `period.locked_at ?? now`: an already-locked year keeps its lock time.
+    extra_sets="locked_at = COALESCE(locked_at, :closed_at)",
   )
   if updated is None:
     raise PeriodServiceError("Failed to mark period as externally closed: undefined")

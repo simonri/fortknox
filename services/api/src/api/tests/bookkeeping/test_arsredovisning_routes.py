@@ -88,6 +88,8 @@ MODEL = {
 
 
 # ── compliance ───────────────────────────────────────────────────────────────────────────────────────────────
+# needs_stub cases: the TS queued the period-ownership read ({id: 'period-1'} or null) and mocked
+# upsertAnnualReportProfile; with closing ported they need the period row (period_of) and read the profile row back.
 
 
 class TestCompliance:
@@ -117,23 +119,27 @@ class TestCompliance:
 
   @pytest.mark.needs_stub(SCHEMA.format("update_arsredovisning_compliance"))
   async def test_keeps_the_period_exists_preflight_on_patch(self, client: httpx.AsyncClient, company: UUID) -> None:
-    res = await client.patch(AR.format("00000000-0000-4000-8000-000000000001") + "/compliance", json={"registered_office": "Stockholm"})
+    # No period row: 404 before any profile write.
+    res = await client.patch(AR.format("00000000-0000-4000-8000-000000000001") + "/compliance", json={"is_public_limited_company": False})
     assert res.status_code == 404
 
   @pytest.mark.needs_stub(SCHEMA.format("update_arsredovisning_compliance"))
   async def test_persists_legal_facts_and_confirmation_timestamps(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     period = await period_of(session, user)
-    res = await client.patch(AR.format(period) + "/compliance", json={"registered_office": "Stockholm", "confirm_compliance": True})
+    res = await client.patch(AR.format(period) + "/compliance", json={"is_public_limited_company": False, "k2_assessment_confirmed": True})
     assert res.status_code == 200
+    # The TS asserted the profile upsert: is_public_limited_company false and a k2_assessment_confirmed_at timestamp.
 
   @pytest.mark.needs_stub(SCHEMA.format("update_arsredovisning_compliance"))
   async def test_records_explicit_representative_roster_confirmation(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     period = await period_of(session, user)
-    res = await client.patch(AR.format(period) + "/compliance", json={"confirm_representatives": True})
+    res = await client.patch(AR.format(period) + "/compliance", json={"signer_roster_confirmed": True})
     assert res.status_code == 200
 
 
 # ── signatures ───────────────────────────────────────────────────────────────────────────────────────────────
+
+SIGNER = {"role": "Styrelseledamot", "signer_name": "Anna Andersson"}
 
 
 class TestSignatures:
@@ -142,37 +148,56 @@ class TestSignatures:
 
   @pytest.mark.needs_stub(SCHEMA.format("signatory_create_schema"))
   async def test_returns_400_for_an_invalid_signer(self, client: httpx.AsyncClient, company: UUID) -> None:
-    assert (await client.post(AR.format("period-1") + "/signatures", json={"name": ""})).status_code == 400
+    assert (await client.post(AR.format("period-1") + "/signatures", json={"role": "Administrator"})).status_code == 400
 
   @pytest.mark.needs_stub(SCHEMA.format("add_arsredovisning_signatory"))
   async def test_returns_404_for_another_company_period(self, client: httpx.AsyncClient, company: UUID) -> None:
-    res = await client.post(AR.format("00000000-0000-4000-8000-000000000001") + "/signatures", json={"name": "Anna Andersson", "role": "styrelseledamot"})
-    assert res.status_code == 404
+    assert (await client.post(AR.format("00000000-0000-4000-8000-000000000001") + "/signatures", json=SIGNER)).status_code == 404
 
   @pytest.mark.needs_stub(SCHEMA.format("add_arsredovisning_signatory"))
   async def test_returns_409_for_a_duplicate_unbound_signer(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    # The TS queued an existing unbound slot for the same signer; here the first POST creates it.
     period = await period_of(session, user)
-    body = {"name": "Anna Andersson", "role": "styrelseledamot"}
-    assert (await client.post(AR.format(period) + "/signatures", json=body)).status_code == 200
-    assert (await client.post(AR.format(period) + "/signatures", json=body)).status_code == 409
+    assert (await client.post(AR.format(period) + "/signatures", json=SIGNER)).status_code == 200
+    assert (await client.post(AR.format(period) + "/signatures", json=SIGNER)).status_code == 409
 
-  async def test_creates_a_new_unbound_signer_roster_slot(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
-    # The route's half of the TS case (the slot comes back as `data`); closing's insert is its own test.
+  @pytest.mark.needs_stub(SCHEMA.format("add_arsredovisning_signatory"))
+  async def test_creates_a_new_unbound_signer_roster_slot(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    period = await period_of(session, user)
+    res = await client.post(AR.format(period) + "/signatures", json=SIGNER)
+    assert res.status_code == 200
+    assert res.json()["data"]["annual_report_version_id"] is None
+    assert (res.json()["data"]["role"], res.json()["data"]["signer_name"], res.json()["data"]["status"]) == ("Styrelseledamot", "Anna Andersson", "pending")
+
+  async def test_route_answers_the_created_slot_as_data(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Extra route test (no TS counterpart of its own): an ok outcome is answered as `data` with 200.
     monkeypatch.setattr(closing, "signatory_create_schema", lambda: dict)
     fake(monkeypatch, "add_arsredovisning_signatory", returns=Outcome(ok=True, data={"id": "signature-1", "annual_report_version_id": None}))
-    res = await client.post(AR.format("period-1") + "/signatures", json={"name": "Anna Andersson", "role": "styrelseledamot"})
+    res = await client.post(AR.format("period-1") + "/signatures", json=SIGNER)
     assert res.status_code == 200
     assert res.json()["data"] == {"id": "signature-1", "annual_report_version_id": None}
 
 
 # ── signatures/{signature_id} ────────────────────────────────────────────────────────────────────────────────
+# needs_stub cases: the TS queued the version row ({id: VERSION_ID, status: 'ready_for_signature', finalized_at:
+# '2026-03-01T08:00:00.000Z'}, or none) and the pending signature row bound to it ({id: 'signature-1',
+# annual_report_version_id: VERSION_ID, status: 'pending'}); with closing ported they need those rows.
 
 SIG = AR + "/signatures/{}"
+VERSION_ID = "123e4567-e89b-12d3-a456-426614174000"
+SIGNED = {
+  "status": "signed",
+  "annual_report_version_id": VERSION_ID,
+  "signing_method": "paper_original",
+  "evidence_reference": "archive:A-1",
+  "signed_at": "2026-03-01T10:00:00.000Z",
+}
+TRANSITION = SCHEMA.format("record_arsredovisning_signature")
 
 
 class TestSignatureTransition:
   async def test_returns_401_without_authentication(self, app: FastAPI) -> None:
-    assert (await anonymous(app, "PATCH", SIG.format("period-1", "signature-1"), json={"status": "signed"})).status_code == 401
+    assert (await anonymous(app, "PATCH", SIG.format("period-1", "signature-1"), json=SIGNED)).status_code == 401
 
   @pytest.mark.needs_stub(SCHEMA.format("signature_transition_schema"))
   async def test_returns_400_when_signed_evidence_is_missing(self, client: httpx.AsyncClient, company: UUID) -> None:
@@ -180,51 +205,40 @@ class TestSignatureTransition:
 
   @pytest.mark.needs_stub(SCHEMA.format("signature_transition_schema"))
   async def test_returns_400_for_a_free_text_evidence_reference(self, client: httpx.AsyncClient, company: UUID) -> None:
-    res = await client.patch(SIG.format("period-1", "signature-1"), json={"status": "signed", "signed_at": "2026-03-01", "evidence_reference": "underskrivet"})
+    res = await client.patch(SIG.format("period-1", "signature-1"), json={**SIGNED, "evidence_reference": "Original i arkiv A-1"})
     assert res.status_code == 400
 
-  @pytest.mark.needs_stub(SCHEMA.format("record_arsredovisning_signature"))
-  async def test_returns_409_when_the_version_is_not_ready_for_signature(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
-    period = await period_of(session, user)
-    res = await client.patch(
-      SIG.format(period, "00000000-0000-4000-8000-000000000001"), json={"status": "signed", "signed_at": "2026-03-01", "evidence_reference": "archive:A-1"}
-    )
-    assert res.status_code == 409
+  @pytest.mark.needs_stub(TRANSITION)
+  async def test_returns_409_when_the_version_is_not_ready_for_signature(self, client: httpx.AsyncClient, company: UUID) -> None:
+    # No version row.
+    assert (await client.patch(SIG.format("period-1", "signature-1"), json=SIGNED)).status_code == 409
 
-  @pytest.mark.needs_stub(SCHEMA.format("record_arsredovisning_signature"))
-  async def test_stores_version_bound_signature_evidence(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
-    period = await period_of(session, user)
-    res = await client.patch(
-      SIG.format(period, "00000000-0000-4000-8000-000000000001"), json={"status": "signed", "signed_at": "2026-03-01", "evidence_reference": "archive:A-1"}
-    )
+  @pytest.mark.needs_stub(TRANSITION)
+  async def test_stores_version_bound_signature_evidence(self, client: httpx.AsyncClient, company: UUID) -> None:
+    # Version finalized 2026-03-01T08:00Z and the pending bound signature (rows above).
+    res = await client.patch(SIG.format("period-1", "signature-1"), json=SIGNED)
     assert res.status_code == 200
     assert res.json()["data"]["status"] == "signed"
     assert res.json()["data"]["evidence_reference"] == "archive:A-1"
 
-  @pytest.mark.needs_stub(SCHEMA.format("record_arsredovisning_signature"))
-  async def test_rejects_a_signature_date_before_the_version_was_finalized(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
-    period = await period_of(session, user)
-    res = await client.patch(
-      SIG.format(period, "00000000-0000-4000-8000-000000000001"), json={"status": "signed", "signed_at": "2020-01-01", "evidence_reference": "archive:A-1"}
-    )
+  @pytest.mark.needs_stub(TRANSITION)
+  async def test_rejects_a_signature_date_before_the_version_was_finalized(self, client: httpx.AsyncClient, company: UUID) -> None:
+    # Version finalized 2026-03-02T08:00Z, signed_at 2026-03-01T10:00Z.
+    res = await client.patch(SIG.format("period-1", "signature-1"), json=SIGNED)
     assert res.status_code == 400
     assert res.json()["error"]["code"] == "ARSREDOVISNING_SIGNATURE_DATE_INVALID"
 
-  @pytest.mark.needs_stub(SCHEMA.format("record_arsredovisning_signature"))
-  async def test_rejects_a_future_signature_date(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
-    period = await period_of(session, user)
-    res = await client.patch(
-      SIG.format(period, "00000000-0000-4000-8000-000000000001"), json={"status": "signed", "signed_at": "2999-01-01", "evidence_reference": "archive:A-1"}
-    )
+  @pytest.mark.needs_stub(TRANSITION)
+  async def test_rejects_a_future_signature_date(self, client: httpx.AsyncClient, company: UUID) -> None:
+    res = await client.patch(SIG.format("period-1", "signature-1"), json={**SIGNED, "signed_at": "2999-03-01T10:00:00.000Z"})
     assert res.status_code == 400
 
   async def test_delete_returns_401_without_authentication(self, app: FastAPI) -> None:
     assert (await anonymous(app, "DELETE", SIG.format("period-1", "signature-1"))).status_code == 401
 
-  async def test_delete_returns_409_when_the_signer_is_already_bound_to_a_version(
-    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
-    fake(monkeypatch, "remove_arsredovisning_signatory", returns=Outcome(ok=False, code="CONFLICT"))
+  @pytest.mark.needs_stub(SCHEMA.format("remove_arsredovisning_signatory"))
+  async def test_delete_returns_409_when_the_signer_is_already_bound_to_a_version(self, client: httpx.AsyncClient, company: UUID) -> None:
+    # No unbound pending row matches the scoped delete.
     assert (await client.delete(SIG.format("period-1", "signature-1"))).status_code == 409
 
   async def test_delete_removes_an_unbound_pending_signer(self, client: httpx.AsyncClient, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -233,8 +247,17 @@ class TestSignatureTransition:
     assert res.status_code == 204
     assert calls.args[0][1:] == ("period-1", "signature-1")
 
+  async def test_delete_answers_a_refusal_through_the_session_door(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Extra route test: a refused removal's registry code reaches the envelope.
+    fake(monkeypatch, "remove_arsredovisning_signatory", returns=Outcome(ok=False, code="CONFLICT"))
+    assert (await client.delete(SIG.format("period-1", "signature-1"))).status_code == 409
+
 
 # ── versions ─────────────────────────────────────────────────────────────────────────────────────────────────
+# needs_stub cases: the TS mocked buildCanonicalAnnualReport (validation ok, or an AR-RESULT-MISMATCH error) and
+# createAnnualReportVersion, and held the SIE read lease ('lease-1').
+
+VERSION_CREATE = SCHEMA.format("create_arsredovisning_version")
 
 
 class TestVersions:
@@ -243,12 +266,12 @@ class TestVersions:
 
   @pytest.mark.needs_stub(SCHEMA.format("version_create_schema"))
   async def test_returns_400_for_an_invalid_action(self, client: httpx.AsyncClient, company: UUID) -> None:
-    assert (await client.post(AR.format("period-1") + "/versions", json={"action": "publish"})).status_code == 400
+    assert (await client.post(AR.format("period-1") + "/versions", json={"action": "delete"})).status_code == 400
 
   @pytest.mark.needs_stub(SCHEMA.format("version_create_schema"))
   async def test_rejects_a_client_supplied_dividend_override(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
     calls = fake(monkeypatch, "build_canonical_annual_report", returns=MODEL)
-    assert (await client.post(AR.format("period-1") + "/versions", json={"action": "snapshot", "proposed_dividend": 100_000})).status_code == 400
+    assert (await client.post(AR.format("period-1") + "/versions", json={"action": "finalize", "proposed_dividend": 100})).status_code == 400
     assert calls.args == []
 
   async def test_returns_404_for_another_company_period(
@@ -265,26 +288,33 @@ class TestVersions:
     assert res.status_code == 200
     assert len(res.json()["data"][0]["content_hash"]) == 64
 
-  @pytest.mark.needs_stub(SCHEMA.format("create_arsredovisning_version"))
+  @pytest.mark.needs_stub(VERSION_CREATE)
   async def test_creates_a_finalized_version_through_the_canonical_model(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    # The TS asserted the model built at stage 'signing' and createAnnualReportVersion(..., finalize=true).
     period = await period_of(session, user)
     assert (await client.post(AR.format(period) + "/versions", json={"action": "finalize"})).status_code == 201
 
-  @pytest.mark.needs_stub(SCHEMA.format("create_arsredovisning_version"))
+  @pytest.mark.needs_stub(VERSION_CREATE)
   @pytest.mark.parametrize("action", ["snapshot", "finalize"])
-  async def test_refuses_to_freeze_statements_that_do_not_tie(self, client: httpx.AsyncClient, session: AsyncSession, user: User, action: str) -> None:
+  async def test_rejects_an_inconsistent_report_before_creating_a_version(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, action: str
+  ) -> None:
+    # The TS's model carried validation {ok: false, issues: [{code: 'AR-RESULT-MISMATCH', severity: 'error'}]}.
     period = await period_of(session, user)
     res = await client.post(AR.format(period) + "/versions", json={"action": action})
     assert res.status_code == 409
+    assert res.json()["error"]["code"] == "ARSREDOVISNING_INCOMPLETE"
 
-  @pytest.mark.needs_stub(SCHEMA.format("create_arsredovisning_version"))
+  @pytest.mark.needs_stub(VERSION_CREATE)
   async def test_accepts_a_vd_as_the_faststallelseintyg_signer(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     period = await period_of(session, user)
-    res = await client.post(AR.format(period) + "/versions", json={"action": "finalize", "faststallelseintyg_signer_role": "vd"})
+    res = await client.post(
+      AR.format(period) + "/versions", json={"action": "finalize", "certificate_signer": {"first_name": "Anna", "last_name": "Andersson", "role": "VD"}}
+    )
     assert res.status_code == 201
 
   async def test_answers_201_with_the_frozen_version(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
-    # The route's half of "creates a finalized version": a created version answers 201 with it as `data`.
+    # Extra route test: a created version answers 201 with it as `data`.
     monkeypatch.setattr(closing, "version_create_schema", lambda: dict)
     fake(monkeypatch, "create_arsredovisning_version", returns=Outcome(ok=True, data={"id": "version-1"}))
     res = await client.post(AR.format("period-1") + "/versions", json={"action": "finalize"})
@@ -293,9 +323,12 @@ class TestVersions:
 
 
 # ── narrative ────────────────────────────────────────────────────────────────────────────────────────────────
+# needs_stub POST cases: the TS queued the period-ownership read ({id: 'period-1'}), no registrerad submission, the
+# upserted narrative row and the cleared narrative confirmation.
 
 NARRATIVE = {"description": "Bolaget bedriver konsultverksamhet."}
 NARR_STUB = SCHEMA.format("narrative_update_schema")
+NARR_WRITE = SCHEMA.format("update_arsredovisning_narrative")
 
 
 class TestNarrative:
@@ -319,19 +352,19 @@ class TestNarrative:
     assert res.json()["data"]["description"] == "Bolaget bedriver konsultverksamhet."
 
   async def test_post_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
-    assert (await anonymous(app, "POST", AR.format("period-1") + "/narrative", json=NARRATIVE)).status_code == 401
+    assert (await anonymous(app, "POST", AR.format("period-1") + "/narrative", json={"description": "x"})).status_code == 401
 
   async def test_post_returns_403_when_the_caller_lacks_write_permission(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     await make_company(session, user, role="viewer")
-    assert (await client.post(AR.format("period-1") + "/narrative", json=NARRATIVE)).status_code == 403
+    assert (await client.post(AR.format("period-1") + "/narrative", json={"description": "x"})).status_code == 403
 
   @pytest.mark.needs_stub(NARR_STUB)
   async def test_post_returns_400_on_invalid_payload(self, client: httpx.AsyncClient, company: UUID) -> None:
-    assert (await client.post(AR.format("period-1") + "/narrative", json={"description": 42})).status_code == 400
+    assert (await client.post(AR.format("period-1") + "/narrative", json={"agm_date": "2026-13-99"})).status_code == 400
 
   @pytest.mark.needs_stub(NARR_STUB)
   async def test_post_returns_400_for_a_personnummer_shaped_parent_company_org_number(self, client: httpx.AsyncClient, company: UUID) -> None:
-    assert (await client.post(AR.format("period-1") + "/narrative", json={"parent_company_org_number": "19800101-1234"})).status_code == 400
+    assert (await client.post(AR.format("period-1") + "/narrative", json={"parent_company_org_number": "19850101-1234"})).status_code == 400
 
   @pytest.mark.needs_stub(NARR_STUB)
   async def test_post_accepts_a_foreign_parent_company_registration_identifier(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
@@ -370,11 +403,13 @@ class TestNarrative:
 
   @pytest.mark.needs_stub(NARR_STUB)
   async def test_post_returns_400_for_a_note_override_on_a_note_that_is_not_editable(self, client: httpx.AsyncClient, company: UUID) -> None:
-    assert (await client.post(AR.format("period-1") + "/narrative", json={"note_overrides": {"not_a_note": "x"}})).status_code == 400
+    res = await client.post(AR.format("period-1") + "/narrative", json={"note_overrides": {"medelantal_anstallda": "Tio anställda."}})
+    assert res.status_code == 400
 
   @pytest.mark.needs_stub(NARR_STUB)
   async def test_post_returns_400_for_a_note_override_longer_than_the_cap(self, client: httpx.AsyncClient, company: UUID) -> None:
-    assert (await client.post(AR.format("period-1") + "/narrative", json={"note_overrides": {"redovisningsprinciper": "x" * 20_001}})).status_code == 400
+    res = await client.post(AR.format("period-1") + "/narrative", json={"note_overrides": {"redovisningsprinciper": "x" * 8001}})
+    assert res.status_code == 400
 
   @pytest.mark.needs_stub(NARR_STUB)
   async def test_post_saves_note_overrides_with_blank_or_null_entries_dropped_plus_the_cash_flow_choice(
@@ -383,19 +418,26 @@ class TestNarrative:
     period = await period_of(session, user)
     res = await client.post(
       AR.format(period) + "/narrative",
-      json={"note_overrides": {"redovisningsprinciper": "Egen text", "medelantal_anstallda": " ", "eventualforpliktelser": None}, "include_cash_flow": True},
+      json={
+        "note_overrides": {"redovisningsprinciper": "Egen text.", "vasentliga_handelser_efter_balansdagen": "   "},
+        "omit_kassaflodesanalys": True,
+        "kassaflodesanalys_omission_confirmed": True,
+      },
     )
     assert res.status_code == 200
+    # The TS asserted the upsert: note_overrides {redovisningsprinciper: 'Egen text.'} without the blank key, and the
+    # two cash-flow flags true.
 
   @pytest.mark.needs_stub(NARR_STUB)
   async def test_post_returns_400_when_the_payload_contains_an_unknown_field(self, client: httpx.AsyncClient, company: UUID) -> None:
-    assert (await client.post(AR.format("period-1") + "/narrative", json={"unknown_field": "x"})).status_code == 400
+    res = await client.post(AR.format("period-1") + "/narrative", json={"description": "x", "annual_report_version_id": "forged-version"})
+    assert res.status_code == 400
 
-  @pytest.mark.needs_stub(SCHEMA.format("update_arsredovisning_narrative"))
+  @pytest.mark.needs_stub(NARR_WRITE)
   async def test_post_returns_404_when_the_period_does_not_belong_to_the_company(self, client: httpx.AsyncClient, company: UUID) -> None:
-    assert (await client.post(AR.format("00000000-0000-4000-8000-000000000001") + "/narrative", json=NARRATIVE)).status_code == 404
+    assert (await client.post(AR.format("00000000-0000-4000-8000-000000000001") + "/narrative", json={"description": "x"})).status_code == 404
 
-  @pytest.mark.needs_stub(SCHEMA.format("update_arsredovisning_narrative"))
+  @pytest.mark.needs_stub(NARR_WRITE)
   async def test_post_saves_the_narrative_for_a_closed_locked_period(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     company = await make_company(session, user)
     period = await insert_period(session, company, user.id, "2025-01-01", "2025-12-31", is_closed=True)
@@ -403,9 +445,18 @@ class TestNarrative:
     assert res.status_code == 200
     assert res.json()["data"]["description"] == "Bolaget bedriver konsultverksamhet."
 
+  @pytest.mark.needs_stub(NARR_WRITE)
   async def test_post_refuses_the_save_once_the_arsredovisning_is_registered_at_bolagsverket(
-    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User
   ) -> None:
+    # The TS queued a registrerad submission ({id: 'submission-1'}) for the period.
+    period = await period_of(session, user)
+    res = await client.post(AR.format(period) + "/narrative", json={"description": "x"})
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "ARSREDOVISNING_REGISTERED"
+
+  async def test_post_answers_a_refused_save_through_the_session_door(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Extra route test: the refusal's registry code reaches the envelope.
     monkeypatch.setattr(closing, "narrative_update_schema", lambda: dict)
     fake(monkeypatch, "update_arsredovisning_narrative", returns=Outcome(ok=False, code="ARSREDOVISNING_REGISTERED"))
     res = await client.post(AR.format("period-1") + "/narrative", json=NARRATIVE)
@@ -478,14 +529,23 @@ class TestIxbrl:
     assert res.json()["data"]["generated_bytes"] > 10_000
     assert res.json()["data"]["entry_point"] == "k2-ab-risbs-2024-09-12"
 
+  @pytest.mark.needs_stub("api.closing.service.validate_arsredovisning_ixbrl")
   async def test_validate_reports_rule_violations_as_issues_without_failing_the_request(
-    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User
   ) -> None:
+    # The TS's iXBRL input broke rules 1107 and 3005.
+    period = await period_of(session, user)
+    res = await client.get(AR.format(period) + "/ixbrl/validate")
+    assert res.status_code == 200
+    assert res.json()["data"]["ok"] is False
+    assert {"1107", "3005"} <= {i["code"] for i in res.json()["data"]["issues"]}
+
+  async def test_validate_answers_the_report_as_data(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Extra route test: the validation report is answered as `data` with 200, issues and all.
     fake(monkeypatch, "validate_arsredovisning_ixbrl", returns=Outcome(ok=True, data={"ok": False, "issues": [{"code": "1107"}, {"code": "3005"}]}))
     res = await client.get(AR.format("period-1") + "/ixbrl/validate")
     assert res.status_code == 200
     assert res.json()["data"]["ok"] is False
-    assert {"1107", "3005"} <= {i["code"] for i in res.json()["data"]["issues"]}
 
   @pytest.mark.needs_stub("api.closing.service.validate_arsredovisning_ixbrl")
   async def test_validate_surfaces_generation_failures_as_acc_gen_issues(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:

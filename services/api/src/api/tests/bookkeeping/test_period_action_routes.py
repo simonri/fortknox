@@ -579,6 +579,20 @@ class TestPeriodServiceThroughTheRoutes:
     assert reopened.json()["data"]["is_closed"] is False
     assert reopened.json()["data"]["locked_at"] is None
 
+  async def test_klarmarkera_keeps_the_lock_time_of_an_already_locked_year(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    no_unbooked(monkeypatch)
+    period = await insert_period(session, company, user.id, "2024-01-01", "2024-12-31", locked=True)
+    locked_at = (await period_row(session, period))["locked_at"]
+    closed = await client.post(f"{URL}/{period}/close-external")
+    assert closed.status_code == 200
+    row = await period_row(session, period)
+    assert (row["is_closed"], row["closed_externally"], row["locked_at"]) == (True, True, locked_at)
+    reopened = await client.post(f"{URL}/{period}/reopen-external")
+    assert reopened.status_code == 200
+    assert (await period_row(session, period))["locked_at"] is None
+
   async def test_period_status_reads_the_company_lock_date(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     await insert_period(session, company, user.id, "2025-01-01", "2025-12-31", name="FY 2025")
     await session.execute(
