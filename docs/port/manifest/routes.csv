@@ -185,7 +185,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/documents/[id]/links/[linkId],DELETE,src/app/api/documents/[id]/links/[linkId]/route.ts,documents,,route_context,,27,done,services/api/src/api/documents/endpoints.py (DELETE /documents/{id}/links/{link_id})
 /api/documents/[id]/links,GET POST,src/app/api/documents/[id]/links/route.ts,documents,,route_context,,82,done,services/api/src/api/documents/endpoints.py (GET/POST /documents/{id}/links)
 /api/documents/[id]/pipeline,GET,src/app/api/documents/[id]/pipeline/route.ts,documents,,route_context,yes,127,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/pipeline)
-/api/documents/[id],DELETE GET,src/app/api/documents/[id]/route.ts,documents,,route_context,yes,98,done,"services/api/src/api/documents/endpoints.py (GET/DELETE /documents/{id} (removeDocument: documents stub, documents.api.02))"
+/api/documents/[id],DELETE GET,src/app/api/documents/[id]/route.ts,documents,,route_context,yes,98,done,"services/api/src/api/documents/endpoints.py (GET/DELETE /documents/{id} (removeDocument: api.documents.document_actions.remove_document, documents.api.02))"
 /api/documents/[id]/text,GET,src/app/api/documents/[id]/text/route.ts,documents,,route_context,yes,53,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/text)
 /api/documents/[id]/versions,GET POST,src/app/api/documents/[id]/versions/route.ts,documents,,route_context,yes,92,done,services/api/src/api/documents/endpoints.py (GET/POST /documents/{id}/versions)
 /api/documents/classify/cron,GET,src/app/api/documents/classify/cron/route.ts,documents,,custom,,53,replaced,Dramatiq actor documents.classify (services/api/src/api/documents/jobs.py)

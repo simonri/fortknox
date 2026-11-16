@@ -14,7 +14,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from api.common.logger import create_logger
-from api.documents.document_actions import get_document_metadata, list_documents_page, remove_document
+from api.documents.document_actions import get_document_metadata, list_documents_page, next_day, remove_document
 from api.documents.inbox_convert import OperationContext
 from api.documents.inbox_item_actions import delete_inbox_item, get_inbox_item, list_inbox_items_page, unmatch_inbox_item_transaction, update_inbox_item_fields
 from api.public_v1 import service as public_v1
@@ -149,6 +149,33 @@ class TestListDocumentsPage:
     assert [d["document_id"] for d in linked["data"]["documents"]] == [docs[0]]
     window = await list_documents_page(ctx, {"uploaded_from": "2026-03-02", "uploaded_to": "2026-03-03"})
     assert [d["document_id"] for d in window["data"]["documents"]] == [docs[2], docs[1]]
+    # The v1 DATE regex lets an impossible calendar day through; V8 rolls it over (2026-02-30 is 2026-03-02, so the
+    # bound is 2026-03-03) and answers a page, not a 500.
+    rolled = await list_documents_page(ctx, {"uploaded_to": "2026-02-30"})
+    assert [d["document_id"] for d in rolled["data"]["documents"]] == [docs[1], docs[0]]
+
+
+@pytest.mark.parametrize(
+  ("day", "expected"),
+  [
+    ("2026-03-03", "2026-03-04"),
+    ("2026-12-31", "2027-01-01"),
+    ("2026-02-30", "2026-03-03"),
+    ("2026-04-31", "2026-05-02"),
+    ("0000-01-01", "0000-01-02"),
+    ("9999-12-31", "+010000-01"),
+  ],
+)
+async def test_next_day_rolls_over_as_v8_date_does(day: str, expected: str) -> None:
+  """nextDay(): `new Date(`${date}T00:00:00Z`)`, setUTCDate(+1), toISOString().slice(0, 10), values from node."""
+  assert next_day(day) == expected
+
+
+@pytest.mark.parametrize("day", ["2026-01-32", "20260105", "2026-13-01", "+275760-09-13"])
+async def test_next_day_raises_where_v8_throws(day: str) -> None:
+  """An Invalid Date (or a result past the time value range) makes toISOString() throw RangeError."""
+  with pytest.raises(ValueError, match="Invalid time value"):
+    next_day(day)
 
 
 class TestInboxItems:

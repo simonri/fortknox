@@ -174,7 +174,7 @@ src/app/api/dimensions/__tests__/value-id.test.ts,test,ledger,10,195,todo,
 src/app/api/dimensions/__tests__/values.test.ts,test,ledger,7,175,todo,
 src/app/api/dimensions/tagging/__tests__/apply.test.ts,test,ledger,9,193,todo,
 src/app/api/dimensions/tagging/__tests__/lines.test.ts,test,ledger,12,316,todo,
-src/app/api/documents/[id]/__tests__/route.test.ts,test,documents,15,421,done,"services/api/src/api/tests/documents/test_document_routes.py (TestGetDocument, TestDeleteDocument); cases 15/15; 8 DELETE cases needs_stub api.documents.service.remove_document (removeDocument/deleteDocument rules, documents.api.02 and bookkeeping.api.12)"
+src/app/api/documents/[id]/__tests__/route.test.ts,test,documents,15,421,done,"services/api/src/api/tests/documents/test_document_routes.py (TestGetDocument, TestDeleteDocument); cases 15/15; 8 DELETE cases (12 items) needs_stub api.bookkeeping.service.delete_document (deleteDocument, bookkeeping.api.12)"
 src/app/api/documents/[id]/admission/__tests__/route.test.ts,test,documents,6,81,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestAdmission); cases 6/6
 src/app/api/documents/[id]/classification/__tests__/route.test.ts,test,documents,6,94,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestClassification); cases 6/6
 src/app/api/documents/[id]/detach/__tests__/route.test.ts,test,documents,5,125,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestDetach); cases 5/5 (the ported RPC runs for real)

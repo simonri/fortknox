@@ -41,8 +41,8 @@ stubs,web:apps/web/src/lib/documents/shrink-image.ts shrinkImageForUpload,done,d
 stubs,web:apps/web/src/lib/documents/direct-upload.ts,done,documents.api.01: the port (apiFetch for the API paths)
 files,src/app/api/documents/route.ts,done,services/api/src/api/documents/endpoints.py (POST/GET /documents)
 routes,src/app/api/documents/route.ts,done,services/api/src/api/documents/endpoints.py (POST/GET /documents)
-files,src/app/api/documents/[id]/route.ts,done,"services/api/src/api/documents/endpoints.py (GET/DELETE /documents/{id} (removeDocument: documents stub, documents.api.02))"
-routes,src/app/api/documents/[id]/route.ts,done,"services/api/src/api/documents/endpoints.py (GET/DELETE /documents/{id} (removeDocument: documents stub, documents.api.02))"
+files,src/app/api/documents/[id]/route.ts,done,"services/api/src/api/documents/endpoints.py (GET/DELETE /documents/{id} (removeDocument: api.documents.document_actions.remove_document, documents.api.02))"
+routes,src/app/api/documents/[id]/route.ts,done,"services/api/src/api/documents/endpoints.py (GET/DELETE /documents/{id} (removeDocument: api.documents.document_actions.remove_document, documents.api.02))"
 files,src/app/api/documents/[id]/admission/route.ts,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/admission)
 routes,src/app/api/documents/[id]/admission/route.ts,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/admission)
 files,src/app/api/documents/[id]/classification/route.ts,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/classification)
@@ -104,8 +104,8 @@ db_objects,function:search_document_pages,done,services/api/src/api/documents/re
 db_objects,function:next_documents_for_integrity_check,done,services/api/src/api/documents/repository.py
 files,src/app/api/documents/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_routes.py (TestPostDocuments); cases 9/9
 tests,src/app/api/documents/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_routes.py (TestPostDocuments); cases 9/9
-files,src/app/api/documents/[id]/__tests__/route.test.ts,done,"services/api/src/api/tests/documents/test_document_routes.py (TestGetDocument, TestDeleteDocument); cases 15/15; 8 DELETE cases needs_stub api.documents.service.remove_document (removeDocument/deleteDocument rules, documents.api.02 and bookkeeping.api.12)"
-tests,src/app/api/documents/[id]/__tests__/route.test.ts,done,"services/api/src/api/tests/documents/test_document_routes.py (TestGetDocument, TestDeleteDocument); cases 15/15; 8 DELETE cases needs_stub api.documents.service.remove_document (removeDocument/deleteDocument rules, documents.api.02 and bookkeeping.api.12)"
+files,src/app/api/documents/[id]/__tests__/route.test.ts,done,"services/api/src/api/tests/documents/test_document_routes.py (TestGetDocument, TestDeleteDocument); cases 15/15; 8 DELETE cases (12 items) needs_stub api.bookkeeping.service.delete_document (deleteDocument, bookkeeping.api.12)"
+tests,src/app/api/documents/[id]/__tests__/route.test.ts,done,"services/api/src/api/tests/documents/test_document_routes.py (TestGetDocument, TestDeleteDocument); cases 15/15; 8 DELETE cases (12 items) needs_stub api.bookkeeping.service.delete_document (deleteDocument, bookkeeping.api.12)"
 files,src/app/api/documents/[id]/admission/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestAdmission); cases 6/6
 tests,src/app/api/documents/[id]/admission/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestAdmission); cases 6/6
 files,src/app/api/documents/[id]/classification/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestClassification); cases 6/6

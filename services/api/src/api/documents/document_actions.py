@@ -21,11 +21,12 @@ Outcomes are the TS OperationOutcome objects as dicts: `{ok: True, data}`, `{ok:
 failed read answers its failure the way PostgREST's `{error}` did and the caller's transaction carries on.
 """
 
-from datetime import date, timedelta
 from typing import Any, Literal, TypedDict
 
 from api.bookkeeping import service as bookkeeping
+from api.common.dates import _iso_from_days
 from api.common.invariants.uuid import is_uuid
+from api.common.pdf.number_text import js_date_parse_ms
 from api.documents import repository
 from api.documents.deletion import can_delete_document, document_delete_refusal, read_document_delete_pins
 from api.documents.inbox_convert import OperationContext
@@ -74,9 +75,16 @@ class ListDocumentsFilters(TypedDict, total=False):
 
 
 def next_day(day: str) -> str:
-  """The day after a YYYY-MM-DD date, for an exclusive upper bound. A date that does not parse raises, as
-  `toISOString()` of an Invalid Date threw."""
-  return (date.fromisoformat(day) + timedelta(days=1)).isoformat()
+  """The day after a YYYY-MM-DD date, for an exclusive upper bound: `new Date(`${day}T00:00:00Z`)` plus one UTC day,
+  `toISOString().slice(0, 10)`. V8's parse rolls an impossible day over ('2026-02-30' gives '2026-03-03'); a date it
+  does not parse, or a result past the time value range, raises (ValueError) where `toISOString()` threw."""
+  ms = js_date_parse_ms(f"{day}T00:00:00Z")
+  if ms is None:
+    raise ValueError("Invalid time value")
+  ms += 86_400_000
+  if abs(ms) > 8_640_000_000_000_000:
+    raise ValueError("Invalid time value")
+  return _iso_from_days(ms // 86_400_000)
 
 
 def cursor_row(row: dict[str, Any]) -> dict[str, str]:
