@@ -41,6 +41,8 @@ import type {
   PatchPreferencesResponses,
   PostHeartbeatData,
   PostHeartbeatResponses,
+  PostSessionGateData,
+  PostSessionGateResponses,
   RevokeApiKeyData,
   RevokeApiKeyErrors,
   RevokeApiKeyResponses,
@@ -138,7 +140,11 @@ export const getMcpConnector = <ThrowOnError extends boolean = false>(
     GetMcpConnectorResponses,
     unknown,
     ThrowOnError
-  >({ url: "/v1/mcp-connector", ...options });
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/mcp-connector",
+    ...options,
+  });
 
 /**
  * Public health check
@@ -149,6 +155,7 @@ export const health = <ThrowOnError extends boolean = false>(
   options?: Options<HealthData, ThrowOnError>,
 ): RequestResult<HealthResponses, unknown, ThrowOnError> =>
   (options?.client ?? client).get<HealthResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/health",
     ...options,
   });
@@ -167,6 +174,7 @@ export const version = <ThrowOnError extends boolean = false>(
   options?: Options<VersionData, ThrowOnError>,
 ): RequestResult<VersionResponses, unknown, ThrowOnError> =>
   (options?.client ?? client).get<VersionResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/version",
     ...options,
   });
@@ -286,6 +294,22 @@ export const postHeartbeat = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Session gate verdict for a page navigation
+ */
+export const postSessionGate = <ThrowOnError extends boolean = false>(
+  options?: Options<PostSessionGateData, ThrowOnError>,
+): RequestResult<PostSessionGateResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    PostSessionGateResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/auth/session-gate",
+    ...options,
+  });
+
+/**
  * Delete the caller's account
  */
 export const deleteAccount = <ThrowOnError extends boolean = false>(
@@ -322,6 +346,7 @@ export const signup = <ThrowOnError extends boolean = false>(
   options?: Options<SignupData, ThrowOnError>,
 ): RequestResult<SignupResponses, unknown, ThrowOnError> =>
   (options?.client ?? client).post<SignupResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/auth/signup",
     ...options,
   });
@@ -336,7 +361,11 @@ export const passwordReset = <ThrowOnError extends boolean = false>(
     PasswordResetResponses,
     unknown,
     ThrowOnError
-  >({ url: "/auth/password-reset", ...options });
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/auth/password-reset",
+    ...options,
+  });
 
 /**
  * Send an auth mail (signed Standard Webhooks call)
@@ -345,6 +374,7 @@ export const emailHook = <ThrowOnError extends boolean = false>(
   options?: Options<EmailHookData, ThrowOnError>,
 ): RequestResult<EmailHookResponses, unknown, ThrowOnError> =>
   (options?.client ?? client).post<EmailHookResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/auth/email-hook",
     ...options,
   });

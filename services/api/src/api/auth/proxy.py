@@ -23,8 +23,9 @@ What changed with the platform (DECISIONS 2026-11-16, auth.api.03):
   the SPA holds those cookies and sends them back in the gate request.
 """
 
+import re
 import time
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol
 from urllib.parse import parse_qsl, quote, quote_plus, urlsplit
@@ -554,8 +555,6 @@ def _bounce_to_auth(request: ProxyRequest, response: ProxyResponse, target: Lite
 
 def is_affinity_exempt_host(host: str) -> bool:
   """Hosts that carry no brand affinity: local dev and direct deployment URLs."""
-  import re
-
   return not host or host == "localhost" or host.endswith((".localhost", ".vercel.app")) or re.fullmatch(r"\d{1,3}(\.\d{1,3}){3}", host, re.ASCII) is not None
 
 
@@ -611,7 +610,3 @@ async def _resolve_home_domain_outcome(deps: ProxyDeps, user: GateUser, request:
   if deps.normalize_host(urlsplit(platform_origin).hostname or "") == host:
     return None, True
   return _absolute(path_and_query, platform_origin), False
-
-
-# Re-exported for the adapters.
-type ProxyRunner = Callable[[ProxyRequest, GateUser | None, ProxyDeps], Awaitable[ProxyResponse]]

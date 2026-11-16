@@ -25,6 +25,7 @@ import {
   passwordReset,
   patchPreferences,
   postHeartbeat,
+  postSessionGate,
   revokeApiKey,
   setLocale,
   setPassword,
@@ -54,6 +55,7 @@ import type {
   PasswordResetData,
   PatchPreferencesData,
   PostHeartbeatData,
+  PostSessionGateData,
   RevokeApiKeyData,
   RevokeApiKeyError,
   SetLocaleData,
@@ -456,6 +458,29 @@ export const postHeartbeatMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await postHeartbeat({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Session gate verdict for a page navigation
+ */
+export const postSessionGateMutation = (
+  options?: Partial<Options<PostSessionGateData>>,
+): UseMutationOptions<unknown, DefaultError, Options<PostSessionGateData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PostSessionGateData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await postSessionGate({
         ...options,
         ...fnOptions,
         throwOnError: true,

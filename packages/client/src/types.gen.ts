@@ -296,6 +296,20 @@ export type PostHeartbeatResponses = {
   200: unknown;
 };
 
+export type PostSessionGateData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/auth/session-gate";
+};
+
+export type PostSessionGateResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type DeleteAccountData = {
   body?: never;
   path?: never;
