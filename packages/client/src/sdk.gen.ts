@@ -101,6 +101,8 @@ import type {
   ListMembersResponses,
   ListTeamMembersData,
   ListTeamMembersResponses,
+  ManifestData,
+  ManifestResponses,
   MigrationResetArchiveData,
   MigrationResetArchiveErrors,
   MigrationResetArchiveResponses,
@@ -1512,3 +1514,14 @@ export const retryWebhookDelivery = <ThrowOnError extends boolean = false>(
     RetryWebhookDeliveryErrors,
     ThrowOnError
   >({ url: "/v1/webhook-deliveries/{id}/retry", ...options });
+
+/**
+ * The web app manifest for the requested host
+ */
+export const manifest = <ThrowOnError extends boolean = false>(
+  options?: Options<ManifestData, ThrowOnError>,
+): RequestResult<ManifestResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ManifestResponses, unknown, ThrowOnError>({
+    url: "/manifest.webmanifest",
+    ...options,
+  });

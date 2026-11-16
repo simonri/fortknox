@@ -1129,7 +1129,7 @@ src/extensions/general/zettle/__tests__/oauth.test.ts,test,webshops,1,29,todo,
 src/extensions/general/zettle/__tests__/order-sync-claim.test.ts,test,webshops,1,60,todo,
 src/extensions/general/zettle/__tests__/order-sync.test.ts,test,webshops,22,305,todo,
 src/extensions/general/zettle/__tests__/settings-actions.test.ts,test,webshops,1,27,todo,
-src/i18n/__tests__/message-keys.test.ts,test,web_shell,2,102,todo,
+src/i18n/__tests__/message-keys.test.ts,test,web_shell,2,102,done,apps/web/src/i18n/message-keys.test.ts; cases 3/3 (skipIf until web_shell.web.04/.05 land the catalogs)
 src/lib/__tests__/concurrency.test.ts,test,platform,8,64,done,services/api/src/api/tests/platform/test_concurrency.py; cases 8/8 (ported early by platform.api.03)
 src/lib/__tests__/cron-reporting.test.ts,test,platform,18,271,done,"services/api/src/api/tests/platform/test_cron_reporting.py; cases 18/18, needs_stub api.auth.service report_cron_failure/report_cron_success/should_report_cron_failure/reset_cron_reporting_state/verify_cron_secret (src/lib/auth/cron.ts, auth.api.02); events captured with api.common.observability"
 src/lib/__tests__/format.test.ts,test,platform,12,80,done,services/api/src/api/tests/platform/test_format.py; cases 12/12
@@ -1480,11 +1480,11 @@ src/lib/branding/__tests__/fonts.test.ts,test,tenancy,4,33,done,services/api/src
 src/lib/branding/__tests__/public-brand.test.ts,test,tenancy,4,86,done,services/api/src/api/tests/tenancy/test_branding.py; cases 4/4
 src/lib/branding/__tests__/resolve.test.ts,test,tenancy,21,237,done,services/api/src/api/tests/tenancy/test_branding.py; cases 21/21 (real brands rows; query counting through a session wrapper)
 src/lib/branding/__tests__/service.test.ts,test,tenancy,13,148,done,"services/api/src/api/tests/tenancy/test_branding.py; cases 13/13 (defaults are Fortknox's, so the default-value expectations are rebranded)"
-src/lib/browser/__tests__/action-failure.test.ts,test,web_shell,7,95,todo,
-src/lib/browser/__tests__/copy-to-clipboard.test.ts,test,web_shell,6,62,todo,
-src/lib/browser/__tests__/deferred-tab.test.ts,test,web_shell,7,96,todo,
-src/lib/browser/__tests__/download-file.test.ts,test,web_shell,10,243,todo,
-src/lib/browser/__tests__/post-action.test.ts,test,web_shell,9,157,todo,
+src/lib/browser/__tests__/action-failure.test.ts,test,web_shell,7,95,done,apps/web/src/lib/browser/action-failure.test.ts; cases 7/7
+src/lib/browser/__tests__/copy-to-clipboard.test.ts,test,web_shell,6,62,done,apps/web/src/lib/browser/copy-to-clipboard.test.ts; cases 6/6
+src/lib/browser/__tests__/deferred-tab.test.ts,test,web_shell,7,96,done,apps/web/src/lib/browser/deferred-tab.test.ts; cases 7/7
+src/lib/browser/__tests__/download-file.test.ts,test,web_shell,10,243,done,apps/web/src/lib/browser/download-file.test.ts; cases 10/10
+src/lib/browser/__tests__/post-action.test.ts,test,web_shell,9,157,done,apps/web/src/lib/browser/post-action.test.ts; cases 9/9
 src/lib/byra/__tests__/kpi-aggregate.test.ts,test,tenancy,20,185,done,services/api/src/api/tests/tenancy/test_byra_aggregates.py; cases 20/20
 src/lib/calendar/__tests__/ics-generator.test.ts,test,tax,2,70,todo,
 src/lib/calendar/__tests__/utils.test.ts,test,tax,5,57,todo,
@@ -1915,12 +1915,12 @@ src/lib/invoices/editor/__tests__/top-bar-meta.test.ts,test,invoicing,9,76,todo,
 src/lib/invoices/editor/__tests__/voucher-preview.test.ts,test,invoicing,9,141,todo,
 src/lib/invoices/transports/__tests__/connector.test.ts,test,invoicing,13,264,todo,
 src/lib/invoices/transports/__tests__/index.test.ts,test,invoicing,3,51,todo,
-src/lib/lists/__tests__/group-rows.test.ts,test,web_shell,6,71,todo,
+src/lib/lists/__tests__/group-rows.test.ts,test,web_shell,6,71,done,apps/web/src/lib/lists/group-rows.test.ts; cases 6/6
 src/lib/mileage/__tests__/csv-export.test.ts,test,purchasing,6,82,todo,
 src/lib/mileage/__tests__/distance.test.ts,test,purchasing,9,148,todo,
 src/lib/mileage/__tests__/mileage-service.test.ts,test,purchasing,19,449,todo,
 src/lib/mileage/__tests__/route-memory.test.ts,test,purchasing,23,301,todo,
-src/lib/navigation/__tests__/list-context.test.ts,test,web_shell,15,133,todo,
+src/lib/navigation/__tests__/list-context.test.ts,test,web_shell,15,133,done,apps/web/src/lib/navigation/list-context.test.ts; cases 15/15
 src/lib/notices/__tests__/aggregate.test.ts,test,agent,13,216,todo,
 src/lib/notices/__tests__/categories.test.ts,test,agent,53,556,todo,
 src/lib/notifications/__tests__/member-email.test.ts,test,channels,9,199,todo,
@@ -2365,7 +2365,7 @@ src/lib/tax/__tests__/deadline-config-gron-teknik.test.ts,test,tax,1,11,todo,
 src/lib/tax/__tests__/deadline-config.test.ts,test,tax,57,639,todo,
 src/lib/tax/__tests__/deadline-generator.test.ts,test,tax,31,685,todo,
 src/lib/tax/__tests__/expense-warnings.test.ts,test,tax,4,40,todo,
-src/lib/theme/__tests__/palettes.test.ts,test,web_shell,3,25,todo,
+src/lib/theme/__tests__/palettes.test.ts,test,web_shell,3,25,done,apps/web/src/lib/theme/palettes.test.ts; cases 3/3
 src/lib/transactions/__tests__/bank-sync-chip-state.test.ts,test,banking,21,173,todo,
 src/lib/transactions/__tests__/bank-sync-store.test.ts,test,banking,13,139,todo,
 src/lib/transactions/__tests__/batch-duplicates.test.ts,test,banking,12,218,todo,

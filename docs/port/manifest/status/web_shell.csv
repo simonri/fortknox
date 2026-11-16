@@ -1,0 +1,34 @@
+table,key,status,notes
+files,src/app/(dashboard)/request-context.ts,replaced,"server-only React cache of the Next dashboard layout: auth is the API's per-request auth dependency (api.auth.dependencies), the active company api.companies.active_company.get_active_company_id, settings GET /settings and /company/current read through @fortknox/client + TanStack Query (one fetch per key per page); the team-memberships and sandbox agent-profile reads go with the layout (web_shell.web.01, FOLLOWUPS)"
+files,src/app/globals.css,done,packages/ui/src/styles/globals.css (Accounted tokens and utilities; next/font variables in apps/web/src/styles.css)
+files,src/app/manifest.ts,done,services/api/src/api/web_shell/service.py build_manifest + endpoints.py GET /manifest.webmanifest (host-aware; linked from apps/web/src/routes/__root.tsx)
+files,src/i18n/__tests__/message-keys.test.ts,done,apps/web/src/i18n/message-keys.test.ts; cases 3/3 (skipIf until web_shell.web.04/.05 land the catalogs)
+files,src/i18n/config.ts,done,apps/web/src/i18n/config.ts
+files,src/i18n/request.ts,done,apps/web/src/i18n/request.ts (use-intl request config for the SPA; tests apps/web/src/i18n/request.test.ts)
+files,src/lib/browser/__tests__/action-failure.test.ts,done,apps/web/src/lib/browser/action-failure.test.ts; cases 7/7
+files,src/lib/browser/__tests__/copy-to-clipboard.test.ts,done,apps/web/src/lib/browser/copy-to-clipboard.test.ts; cases 6/6
+files,src/lib/browser/__tests__/deferred-tab.test.ts,done,apps/web/src/lib/browser/deferred-tab.test.ts; cases 7/7
+files,src/lib/browser/__tests__/download-file.test.ts,done,apps/web/src/lib/browser/download-file.test.ts; cases 10/10
+files,src/lib/browser/__tests__/post-action.test.ts,done,apps/web/src/lib/browser/post-action.test.ts; cases 9/9
+files,src/lib/browser/action-failure.ts,done,apps/web/src/lib/browser/action-failure.ts
+files,src/lib/browser/copy-to-clipboard.ts,done,apps/web/src/lib/browser/copy-to-clipboard.ts
+files,src/lib/browser/deferred-tab.ts,done,apps/web/src/lib/browser/deferred-tab.ts
+files,src/lib/browser/download-file.ts,done,apps/web/src/lib/browser/download-file.ts (bearer token via apps/web/src/lib/browser/api-auth.ts)
+files,src/lib/browser/panel-request.ts,done,apps/web/src/lib/browser/panel-request.ts (bearer token via apps/web/src/lib/browser/api-auth.ts)
+files,src/lib/browser/post-action.ts,done,apps/web/src/lib/browser/post-action.ts (bearer token via apps/web/src/lib/browser/api-auth.ts)
+files,src/lib/lists/__tests__/group-rows.test.ts,done,apps/web/src/lib/lists/group-rows.test.ts; cases 6/6
+files,src/lib/lists/group-rows.ts,done,apps/web/src/lib/lists/group-rows.ts
+files,src/lib/navigation/__tests__/list-context.test.ts,done,apps/web/src/lib/navigation/list-context.test.ts; cases 15/15
+files,src/lib/navigation/list-context.ts,done,apps/web/src/lib/navigation/list-context.ts
+files,src/lib/theme/__tests__/palettes.test.ts,done,apps/web/src/lib/theme/palettes.test.ts; cases 3/3
+files,src/lib/theme/palettes.ts,done,apps/web/src/lib/theme/palettes.ts
+tests,src/i18n/__tests__/message-keys.test.ts,done,apps/web/src/i18n/message-keys.test.ts; cases 3/3 (skipIf until web_shell.web.04/.05 land the catalogs)
+tests,src/lib/browser/__tests__/action-failure.test.ts,done,apps/web/src/lib/browser/action-failure.test.ts; cases 7/7
+tests,src/lib/browser/__tests__/copy-to-clipboard.test.ts,done,apps/web/src/lib/browser/copy-to-clipboard.test.ts; cases 6/6
+tests,src/lib/browser/__tests__/deferred-tab.test.ts,done,apps/web/src/lib/browser/deferred-tab.test.ts; cases 7/7
+tests,src/lib/browser/__tests__/download-file.test.ts,done,apps/web/src/lib/browser/download-file.test.ts; cases 10/10
+tests,src/lib/browser/__tests__/post-action.test.ts,done,apps/web/src/lib/browser/post-action.test.ts; cases 9/9
+tests,src/lib/lists/__tests__/group-rows.test.ts,done,apps/web/src/lib/lists/group-rows.test.ts; cases 6/6
+tests,src/lib/navigation/__tests__/list-context.test.ts,done,apps/web/src/lib/navigation/list-context.test.ts; cases 15/15
+tests,src/lib/theme/__tests__/palettes.test.ts,done,apps/web/src/lib/theme/palettes.test.ts; cases 3/3
+chunks,web_shell.api.01,done,"apps/web/src/{i18n,lib/browser,lib/lists,lib/navigation,lib/theme}, packages/ui globals.css, services/api/src/api/web_shell (manifest)"

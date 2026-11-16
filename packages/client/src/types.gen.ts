@@ -1581,3 +1581,17 @@ export type RetryWebhookDeliveryResponses = {
    */
   200: unknown;
 };
+
+export type ManifestData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/manifest.webmanifest";
+};
+
+export type ManifestResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};

@@ -52,7 +52,12 @@ export const Route = createRootRoute({
       },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@100..900&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@100..900&family=Hedvig+Letters+Serif&display=swap",
+      },
+      // Accounted's app/manifest.ts, served host-aware by the API (api.web_shell, the edge routes the path there).
+      {
+        rel: "manifest",
+        href: "/manifest.webmanifest",
       },
     ],
   }),

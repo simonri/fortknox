@@ -1,7 +1,10 @@
 @import "../../../packages/ui/src/styles/globals.css";
 @source "../../../packages/ui/src";
 
-* {
-  scrollbar-width: thin;
-  scrollbar-color: oklch(1 0 0 / 15%) transparent;
+/* The font variables Accounted's root layout set through next/font (Geist, Geist Mono, Hedvig Letters Serif); the
+   root route loads the three families from Google Fonts. */
+:root {
+  --font-geist-sans: "Geist";
+  --font-geist-mono: "Geist Mono";
+  --font-hedvig-serif: "Hedvig Letters Serif";
 }

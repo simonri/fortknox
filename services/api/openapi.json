@@ -2319,6 +2319,25 @@
           }
         }
       }
+    },
+    "/manifest.webmanifest": {
+      "get": {
+        "tags": [
+          "web_shell"
+        ],
+        "summary": "The web app manifest for the requested host",
+        "operationId": "manifest",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

@@ -53,6 +53,7 @@ import {
   listEvents,
   listMembers,
   listTeamMembers,
+  manifest,
   migrationResetArchive,
   migrationResetExecute,
   migrationResetPreview,
@@ -147,6 +148,7 @@ import type {
   ListEventsData,
   ListMembersData,
   ListTeamMembersData,
+  ManifestData,
   MigrationResetArchiveData,
   MigrationResetArchiveError,
   MigrationResetExecuteData,
@@ -2480,3 +2482,28 @@ export const retryWebhookDeliveryMutation = (
   };
   return mutationOptions;
 };
+
+export const manifestQueryKey = (options?: Options<ManifestData>) =>
+  createQueryKey("manifest", options);
+
+/**
+ * The web app manifest for the requested host
+ */
+export const manifestOptions = (options?: Options<ManifestData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof manifestQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await manifest({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: manifestQueryKey(options),
+  });

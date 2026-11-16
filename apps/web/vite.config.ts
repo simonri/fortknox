@@ -44,6 +44,11 @@ const config = defineConfig({
         changeOrigin: true,
         rewrite: (p) => p.replace(/^\/rl/, ""),
       },
+      // The PWA manifest is host-aware (Accounted's app/manifest.ts), so the API serves it; the Host header is kept
+      // so the API resolves the brand of the host the browser asked.
+      "/manifest.webmanifest": {
+        target: process.env.FORTKNOX_API_BASE_URL || "http://127.0.0.1:8100",
+      },
     },
   },
   build: {
