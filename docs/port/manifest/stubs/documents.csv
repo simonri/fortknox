@@ -48,3 +48,9 @@ api.currency.service.supplier_invoice_sek_amounts,ledger,documents.api.01,src/li
 api.dimensions.service.coerce_dimensions_bag,ledger,documents.api.01,src/lib/bookkeeping/dimension-resolver.ts:coerceDimensionsBag
 api.supplier_invoices.service.backfill_supplier_payment_details,purchasing,documents.api.01,src/lib/supplier-invoices/payment-details-backfill.ts:backfillSupplierPaymentDetails
 api.supplier_invoices.service.resolve_inbox_credit_target,purchasing,documents.api.01,src/lib/supplier-invoices/credit-target.ts:resolveInboxCreditTarget
+api.arkiv.service.FIELD_PREDICATES,arkiv,documents.api.02,src/lib/arkiv/facts/predicates.ts:FIELD_PREDICATES (value stub; parity tests/parity/documents/field_predicates)
+api.arkiv.service.audit_one_in,arkiv,documents.api.02,src/lib/arkiv/lint/autonomy.ts:auditOneIn
+api.public_v1.service.encode_default_cursor,public_api,documents.api.02,src/lib/api/v1/pagination.ts:encodeDefaultCursor
+api.public_v1.service.decode_default_cursor,public_api,documents.api.02,src/lib/api/v1/pagination.ts:decodeDefaultCursor
+api.transactions.service.resolve_booked_journal_entry_ids,banking,documents.api.02,src/lib/transactions/inbox-underlag.ts:resolveBookedJournalEntryIds
+api.transactions.service.resolve_underlag_anchoring,banking,documents.api.02,src/lib/transactions/inbox-underlag.ts:resolveUnderlagAnchoring

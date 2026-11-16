@@ -207,3 +207,62 @@ async def next_documents_for_integrity_check(session: AsyncSession, limit: int =
     {"n": limit},
   )
   return [dict(r) for r in result.mappings().all()]
+
+
+async def save_document_extraction(
+  session: AsyncSession,
+  *,
+  document_id: str,
+  supersedes_id: Any,
+  activity_id: str,
+  schema_type: str,
+  schema_version: int,
+  extraction_pass: str,
+  payload: str,
+  validation: str,
+  review_fields: list[str],
+) -> str:
+  """The `save_document_extraction(...)` RPC (documents.api.02): makes a new extraction the current record of its
+  document, superseding the row the caller read. The document row lock serialises saves for one document; a current
+  row other than `supersedes_id` (a model run ending after a person's correction) is refused with serialization_failure
+  (40001), a missing document with no_data_found (P0002). One savepoint, so a refusal leaves nothing half written, as
+  the RPC's own transaction did. `payload` and `validation` are JSON text."""
+  async with session.begin_nested():
+    company_id = (
+      await session.execute(text("SELECT company_id FROM document_attachments WHERE id = CAST(CAST(:d AS text) AS uuid) FOR UPDATE"), {"d": document_id})
+    ).scalar_one_or_none()
+    if company_id is None:
+      raise RpcError(f"document {document_id} not found", "P0002")
+    current_id = (
+      await session.execute(text("SELECT id FROM document_extractions WHERE document_id = CAST(CAST(:d AS text) AS uuid) AND is_current"), {"d": document_id})
+    ).scalar_one_or_none()
+    if (str(current_id) if current_id is not None else None) != (str(supersedes_id) if supersedes_id is not None else None):
+      raise RpcError(f"extraction of document {document_id} changed since it was read", "40001")
+    if current_id is not None:
+      await session.execute(text("UPDATE document_extractions SET is_current = false WHERE id = :id"), {"id": current_id})
+    new_id = (
+      await session.execute(
+        text("""
+          INSERT INTO document_extractions
+            (company_id, document_id, activity_id, schema_type, schema_version, pass, payload, validation, review_fields, supersedes_id)
+          VALUES
+            (:c, CAST(CAST(:d AS text) AS uuid), CAST(CAST(:a AS text) AS uuid), :t, :v, :p, CAST(:payload AS jsonb),
+             CAST(:validation AS jsonb), CAST(:r AS text[]), :s)
+          RETURNING id
+        """),
+        {
+          "c": company_id,
+          "d": document_id,
+          "a": activity_id,
+          "t": schema_type,
+          "v": schema_version,
+          "p": extraction_pass,
+          "payload": payload,
+          "validation": validation,
+          "r": review_fields,
+          "s": current_id,
+        },
+      )
+    ).scalar_one()
+    await session.execute(text("UPDATE document_attachments SET fields_extracted_at = now() WHERE id = CAST(CAST(:d AS text) AS uuid)"), {"d": document_id})
+  return str(new_id)

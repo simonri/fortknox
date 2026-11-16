@@ -24,3 +24,18 @@ def read_underlag_facts(extracted: Any) -> dict[str, Any] | None:
   (supplier, totals, moms and its rate), None for no extraction. Stub (PLAN 4.10), needed by documents.api.01
   (GET /documents/{id}/extraction-status)."""
   raise PortStub("src/lib/transactions/underlag-read.ts:readUnderlagFacts")
+
+
+async def resolve_booked_journal_entry_ids(session: Any, company_id: Any, tx_ids: list[str]) -> dict[str, str]:
+  """src/lib/transactions/inbox-underlag.ts resolveBookedJournalEntryIds: transaction id -> the verifikat it is booked
+  on (its journal_entry_id, else a verifikat linked through its voucher), for the booked ones only; a failed read logs
+  and answers what it had. Stub (PLAN 4.10), needed by documents.api.02 (the inbox list's booked-state enrichment)."""
+  raise PortStub("src/lib/transactions/inbox-underlag.ts:resolveBookedJournalEntryIds")
+
+
+async def resolve_underlag_anchoring(session: Any, company_id: Any, items: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+  """src/lib/transactions/inbox-underlag.ts resolveUnderlagAnchoring: inbox item id -> `{status, document_journal_entry_id}`
+  (status 'anchored' | 'unlinked' | 'unlinked_locked' | 'anchored_elsewhere') for items `{id, document_id,
+  journalEntryId}`: whether the item's document reached the verifikat its transaction was booked on (#1548). Stub
+  (PLAN 4.10), needed by documents.api.02."""
+  raise PortStub("src/lib/transactions/inbox-underlag.ts:resolveUnderlagAnchoring")

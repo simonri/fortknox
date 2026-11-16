@@ -192,3 +192,36 @@ stubs,api.documents.service.ensure_preview,done,ported early by documents.api.01
 stubs,api.documents.service.decode_heic_to_jpeg,done,ported early by documents.api.01: api.documents.read.image.decode_heic_to_jpeg (pillow-heif)
 chunks,documents.api.01,done,"all 76 rows closed; the subjects of seven test rows ported early (DECISIONS 2026-11-16, documents.api.01 fix round)"
 files,src/lib/documents/read/image.ts,todo,"documents.api.03: fitImageForModel; decodeHeicToJpeg, IMAGE_MAX_DIMENSION and HEIC_MIME_TYPES are already in services/api/src/api/documents/read/image.py (ported early by documents.api.01 for the preview)"
+files,src/lib/documents/document-actions.ts,done,"services/api/src/api/documents/document_actions.py (listDocumentsPage, getDocumentMetadata, removeDocument; the route's entry api.documents.service.remove_document); tested through the v1 operations (agent.api.07) and services/api/src/api/tests/documents/test_document_actions.py"
+files,src/lib/documents/inbox-item-actions.ts,done,"services/api/src/api/documents/inbox_item_actions.py (list/get/delete/unmatch/updateInboxItemFields, mergeInboxItemFields, UpdateInboxItemFieldsSchema); parity: tests/parity/documents/inbox_merge_fields, inbox_fields_parse; tested through the v1 operations (agent.api.08) and test_document_actions.py"
+files,src/lib/documents/extract/acting.ts,done,services/api/src/api/documents/extract/acting.py
+files,src/lib/documents/extract/eager.ts,done,services/api/src/api/documents/extract/eager.py (FIELD_PREDICATES: arkiv's value stub); parity: extract_schema_views
+files,src/lib/documents/extract/extract.ts,done,services/api/src/api/documents/extract/extract.py; parity: extract_system/extract_prompt/extract_select_pages
+files,src/lib/documents/extract/fields.ts,done,services/api/src/api/documents/extract/fields.py; parity: extract_normalize_amount/_date/_org_number/_value/extract_is_valid_org_number/extract_values_agree
+files,src/lib/documents/extract/locate.ts,done,services/api/src/api/documents/extract/locate.py; parity: extract_locate_quote
+files,src/lib/documents/extract/merge.ts,done,services/api/src/api/documents/extract/merge.py; parity: extract_merge
+files,src/lib/documents/extract/schemas.ts,done,services/api/src/api/documents/extract/schemas.py (SCHEMAS generated from the recorded TS value); parity: extract_schemas/extract_schema_views
+files,src/lib/documents/extract/store.ts,done,services/api/src/api/documents/extract/store.py (save_document_extraction in repository.py); parity: extract_audit_sample
+files,src/lib/documents/extract/__tests__/acting.test.ts,done,services/api/src/api/tests/documents/test_extract.py (acting); cases 1/1
+files,src/lib/documents/extract/__tests__/audit-sample.test.ts,done,services/api/src/api/tests/documents/test_extract.py (audit sample); cases 1/1
+files,src/lib/documents/extract/__tests__/eager.test.ts,done,services/api/src/api/tests/documents/test_extract.py (TestEagerFields); cases 2/2
+files,src/lib/documents/extract/__tests__/extract.test.ts,done,"services/api/src/api/tests/documents/test_extract.py (TestBuildExtractSystem, TestSelectPages, TestReadFields); cases 7/7"
+files,src/lib/documents/extract/__tests__/fields.test.ts,done,services/api/src/api/tests/documents/test_extract.py (fields); cases 8/8
+files,src/lib/documents/extract/__tests__/locate.test.ts,done,services/api/src/api/tests/documents/test_extract.py (TestLocateQuote); cases 4/4
+files,src/lib/documents/extract/__tests__/merge.test.ts,done,services/api/src/api/tests/documents/test_extract.py (TestMergeReadings and run_checks); cases 9/9
+files,src/lib/documents/extract/__tests__/schemas.test.ts,done,services/api/src/api/tests/documents/test_extract.py (TestExtractionSchemas); cases 4/4
+files,src/lib/documents/extract/__tests__/store.test.ts,done,"services/api/src/api/tests/documents/test_extract.py (TestExtractDocument, TestRecordHumanFields; real rows, provenance and the ported RPC; the person's-record case moves the schema to version 2 since extraction_schemas holds versions from 1); cases 9/9"
+tests,src/lib/documents/extract/__tests__/acting.test.ts,done,services/api/src/api/tests/documents/test_extract.py; cases 1/1
+tests,src/lib/documents/extract/__tests__/audit-sample.test.ts,done,services/api/src/api/tests/documents/test_extract.py; cases 1/1
+tests,src/lib/documents/extract/__tests__/eager.test.ts,done,services/api/src/api/tests/documents/test_extract.py; cases 2/2
+tests,src/lib/documents/extract/__tests__/extract.test.ts,done,services/api/src/api/tests/documents/test_extract.py; cases 7/7
+tests,src/lib/documents/extract/__tests__/fields.test.ts,done,services/api/src/api/tests/documents/test_extract.py; cases 8/8
+tests,src/lib/documents/extract/__tests__/locate.test.ts,done,services/api/src/api/tests/documents/test_extract.py; cases 4/4
+tests,src/lib/documents/extract/__tests__/merge.test.ts,done,services/api/src/api/tests/documents/test_extract.py; cases 9/9
+tests,src/lib/documents/extract/__tests__/schemas.test.ts,done,services/api/src/api/tests/documents/test_extract.py; cases 4/4
+tests,src/lib/documents/extract/__tests__/store.test.ts,done,services/api/src/api/tests/documents/test_extract.py; cases 9/9
+db_objects,function:save_document_extraction,done,services/api/src/api/documents/repository.py (save_document_extraction)
+stubs,api.documents.service.remove_document,done,documents.api.02: api.documents.document_actions.remove_document (the route's DELETE cases now wait on bookkeeping's delete_document)
+stubs,api.documents.service.record_human_fields,done,documents.api.02: api.documents.extract.store.record_human_fields
+stubs,api.documents.service.schema_for_type,done,documents.api.02: api.documents.extract.schemas.schema_for_type
+chunks,documents.api.02,done,"all 25 rows closed (6 ported early by documents.api.01); extract tests 45/45; new stubs: arkiv FIELD_PREDICATES (value) and audit_one_in, public_api cursor codec, banking booked-state resolvers"

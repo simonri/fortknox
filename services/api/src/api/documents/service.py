@@ -65,27 +65,35 @@ def reader_for_mime(mime_type: str | None) -> str | None:
   raise PortStub("src/lib/documents/read/types.ts:readerForMime")
 
 
-# The pipeline pieces of documents.api.02/.03 that documents.api.01's routes and crons call. Stubs owned by this
-# module (stubs/documents.csv), closed by those chunks (DECISIONS, documents.api.01).
+# The pipeline pieces of documents.api.02/.03 that documents.api.01's routes and crons call (stubs/documents.csv). The
+# documents.api.02 ones are ported (document_actions.py, extract/); these entry points keep the routes' call shapes.
+# The imports are inside the functions: extract.store reaches the events bus, whose handlers import this module.
 
 
 async def remove_document(session: AsyncSession, company_id: UUID, user_id: UUID, log: Any, document_id: str) -> dict[str, Any]:
   """src/lib/documents/document-actions.ts removeDocument: the delete rule shared with the v1 operation
-  documents.delete. An operation outcome: `{ok: True, data: {id}}`, `{ok: True, dryRun: True, preview}` or a failure
-  for session_failure_response."""
-  raise PortStub("src/lib/documents/document-actions.ts:removeDocument")
+  documents.delete. An operation outcome: `{ok: True, data: {id, file_name, deleted}}`, `{ok: True, dryRun: True,
+  preview}` or a failure for session_failure_response."""
+  from api.documents.document_actions import remove_document as remove
+  from api.documents.inbox_convert import OperationContext
+
+  return await remove(OperationContext(session=session, company_id=company_id, user_id=user_id, log=log), document_id)
 
 
 async def record_human_fields(session: AsyncSession, document_id: str, user_id: UUID, fields: dict[str, Any]) -> dict[str, Any]:
   """src/lib/documents/extract/store.ts recordHumanFields: a person settles fields of the current record.
   `{status: 'extracted', extractionId, schemaType, reviewFields}`, `{status: 'skipped', reason}` or
   `{status: 'error', reason}`."""
-  raise PortStub("src/lib/documents/extract/store.ts:recordHumanFields")
+  from api.documents.extract.store import record_human_fields as record
+
+  return await record(session, document_id, user_id, fields)
 
 
-def schema_for_type(schema_type: str) -> dict[str, Any]:
+def schema_for_type(schema_type: str | None) -> Any:
   """src/lib/documents/extract/schemas.ts schemaForType: the extraction schema of a type (`fields`: FieldDef[])."""
-  raise PortStub("src/lib/documents/extract/schemas.ts:schemaForType")
+  from api.documents.extract.schemas import schema_for_type as schema
+
+  return schema(schema_type)
 
 
 async def run_document_job_for(session: AsyncSession, document_id: str, worker: str) -> Any:

@@ -1591,15 +1591,15 @@ src/lib/documents/__tests__/voucher-ref-resolver.test.ts,test,documents,15,193,d
 src/lib/documents/classify/__tests__/classify-backfill.test.ts,test,documents,3,57,done,services/api/src/api/tests/documents/test_classify.py (TestClassifyUnclassifiedDocuments); cases 3/3
 src/lib/documents/classify/__tests__/classify.test.ts,test,documents,16,273,done,services/api/src/api/tests/documents/test_classify.py; cases 16/16
 src/lib/documents/classify/__tests__/stale.test.ts,test,documents,3,83,done,services/api/src/api/tests/documents/test_classify_stale.py; cases 3/3 (the oldest-first case expects 4 candidates: the TS double ignored .limit(limit * 2))
-src/lib/documents/extract/__tests__/acting.test.ts,test,documents,1,26,todo,
-src/lib/documents/extract/__tests__/audit-sample.test.ts,test,documents,1,16,todo,
-src/lib/documents/extract/__tests__/eager.test.ts,test,documents,2,34,todo,
-src/lib/documents/extract/__tests__/extract.test.ts,test,documents,7,101,todo,
-src/lib/documents/extract/__tests__/fields.test.ts,test,documents,8,77,todo,
-src/lib/documents/extract/__tests__/locate.test.ts,test,documents,4,35,todo,
-src/lib/documents/extract/__tests__/merge.test.ts,test,documents,9,88,todo,
-src/lib/documents/extract/__tests__/schemas.test.ts,test,documents,4,50,todo,
-src/lib/documents/extract/__tests__/store.test.ts,test,documents,9,185,todo,
+src/lib/documents/extract/__tests__/acting.test.ts,test,documents,1,26,done,services/api/src/api/tests/documents/test_extract.py; cases 1/1
+src/lib/documents/extract/__tests__/audit-sample.test.ts,test,documents,1,16,done,services/api/src/api/tests/documents/test_extract.py; cases 1/1
+src/lib/documents/extract/__tests__/eager.test.ts,test,documents,2,34,done,services/api/src/api/tests/documents/test_extract.py; cases 2/2
+src/lib/documents/extract/__tests__/extract.test.ts,test,documents,7,101,done,services/api/src/api/tests/documents/test_extract.py; cases 7/7
+src/lib/documents/extract/__tests__/fields.test.ts,test,documents,8,77,done,services/api/src/api/tests/documents/test_extract.py; cases 8/8
+src/lib/documents/extract/__tests__/locate.test.ts,test,documents,4,35,done,services/api/src/api/tests/documents/test_extract.py; cases 4/4
+src/lib/documents/extract/__tests__/merge.test.ts,test,documents,9,88,done,services/api/src/api/tests/documents/test_extract.py; cases 9/9
+src/lib/documents/extract/__tests__/schemas.test.ts,test,documents,4,50,done,services/api/src/api/tests/documents/test_extract.py; cases 4/4
+src/lib/documents/extract/__tests__/store.test.ts,test,documents,9,185,done,services/api/src/api/tests/documents/test_extract.py; cases 9/9
 src/lib/documents/jobs/__tests__/queue.test.ts,test,documents,17,239,todo,
 src/lib/documents/read/__tests__/image.test.ts,test,documents,4,42,todo,
 src/lib/documents/read/__tests__/lanes.test.ts,test,documents,9,80,todo,

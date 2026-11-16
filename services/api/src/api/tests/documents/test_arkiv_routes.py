@@ -263,16 +263,6 @@ class TestDetach:
 # ── extraction ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 
-@pytest.fixture
-def loan_schema(monkeypatch: pytest.MonkeyPatch) -> None:
-  """schemaForType (extract/schemas.ts, documents.api.02) while it is a stub: the loan schema's field names."""
-  from api.tests.documents.conftest import fake_while_stubbed
-
-  fake_while_stubbed(
-    monkeypatch, documents_service, "schema_for_type", lambda schema_type: {"fields": [{"name": "principal"}, {"name": "interest_rate"}]}, "agreement.loan"
-  )
-
-
 async def insert_extraction(session: AsyncSession, tenant: Seeded, document_id: UUID, *, is_current: bool = True) -> UUID:
   await session.execute(
     text("""
@@ -314,7 +304,7 @@ class TestExtraction:
     assert (await client.get(f"/documents/{uuid4()}/extraction")).status_code == 404
 
   async def test_is_404_before_the_first_extraction_and_reads_only_the_companys_current_record(
-    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, arkiv_fake: ArkivFake, loan_schema: None
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, arkiv_fake: ArkivFake
   ) -> None:
     arkiv_fake.brain = True
     doc = await insert_doc(session, tenant)
@@ -327,7 +317,7 @@ class TestExtraction:
     assert (await client.get(f"/documents/{foreign}/extraction")).status_code == 404
 
   async def test_returns_the_current_record_with_the_schemas_field_definitions(
-    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, arkiv_fake: ArkivFake, loan_schema: None
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, arkiv_fake: ArkivFake
   ) -> None:
     arkiv_fake.brain = True
     doc = await insert_doc(session, tenant)

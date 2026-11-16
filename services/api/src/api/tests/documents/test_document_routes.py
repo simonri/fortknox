@@ -268,13 +268,13 @@ class TestDeleteDocument:
     res = await client.delete(f"/documents/{uuid4()}")
     assert res.status_code == 403
 
-  @pytest.mark.needs_stub("api.documents.service.remove_document")
+  @pytest.mark.needs_stub("api.bookkeeping.service.delete_document")
   async def test_returns_404_when_document_not_found_in_company(self, client: httpx.AsyncClient, tenant: Seeded) -> None:
     res = await client.delete(f"/documents/{uuid4()}")
     assert res.status_code == 404
     assert res.json()["error"]["code"] == "DOC_NOT_FOUND"
 
-  @pytest.mark.needs_stub("api.documents.service.remove_document")
+  @pytest.mark.needs_stub("api.bookkeeping.service.delete_document")
   async def test_returns_409_with_bfl_message_when_doc_is_linked_to_a_journal_entry(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession
   ) -> None:
@@ -285,7 +285,7 @@ class TestDeleteDocument:
     assert "Bokföringslagen" in res.json()["error"]["message"]
     assert "7 kap" in res.json()["error"]["message"]
 
-  @pytest.mark.needs_stub("api.documents.service.remove_document")
+  @pytest.mark.needs_stub("api.bookkeeping.service.delete_document")
   async def test_deletes_the_row_and_emits_document_deleted_on_an_unlinked_doc(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, accessed: list[Any]
   ) -> None:
@@ -295,7 +295,7 @@ class TestDeleteDocument:
     assert (await session.execute(text("SELECT count(*) FROM document_attachments WHERE id = :d"), {"d": doc})).scalar_one() == 0
     assert [e.type for e in accessed] == ["document.deleted"]
 
-  @pytest.mark.needs_stub("api.documents.service.remove_document")
+  @pytest.mark.needs_stub("api.bookkeeping.service.delete_document")
   async def test_returns_409_with_bfl_message_when_the_db_trigger_blocks_deletion(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession
   ) -> None:
@@ -309,7 +309,7 @@ class TestDeleteDocument:
     assert res.status_code == 409
     assert "Bokföringslagen" in res.json()["error"]["message"]
 
-  @pytest.mark.needs_stub("api.documents.service.remove_document")
+  @pytest.mark.needs_stub("api.bookkeeping.service.delete_document")
   async def test_returns_409_doc_delete_linked_for_a_document_linked_only_at_a_verifikat_line(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession
   ) -> None:
@@ -321,7 +321,7 @@ class TestDeleteDocument:
     assert res.json()["error"]["code"] == "DOC_DELETE_LINKED"
     assert "7 kap" in res.json()["error"]["message"]
 
-  @pytest.mark.needs_stub("api.documents.service.remove_document")
+  @pytest.mark.needs_stub("api.bookkeeping.service.delete_document")
   async def test_returns_409_document_delete_blocked_by_transaction_when_a_bank_transaction_pins_the_document(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession
   ) -> None:
@@ -337,7 +337,7 @@ class TestDeleteDocument:
     assert "banktransaktion" in body["message"]
     assert "bank transaction" in body["message_en"]
 
-  @pytest.mark.needs_stub("api.documents.service.remove_document")
+  @pytest.mark.needs_stub("api.bookkeeping.service.delete_document")
   @pytest.mark.parametrize(
     ("pin", "code", "sv", "en"),
     [
@@ -359,7 +359,7 @@ class TestDeleteDocument:
     assert sv in body["message"] and en in body["message_en"]
     assert (await session.execute(text("SELECT count(*) FROM document_attachments WHERE id = :d"), {"d": doc})).scalar_one() == 1
 
-  @pytest.mark.needs_stub("api.documents.service.remove_document")
+  @pytest.mark.needs_stub("api.bookkeeping.service.delete_document")
   async def test_deletes_a_loose_document_whose_inbox_item_was_never_booked(self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession) -> None:
     doc = await insert_doc(session, tenant)
     await session.execute(

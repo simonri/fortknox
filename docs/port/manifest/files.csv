@@ -4152,28 +4152,28 @@ src/lib/documents/classify/taxonomy.ts,lib,api,76,documents,documents.api.01,don
 src/lib/documents/core-receipt-matcher.ts,lib,api,394,documents,documents.api.02,done,ported early by documents.api.01: services/api/src/api/documents/core_receipt_matcher.py; parity: services/api/src/api/tests/parity/documents/merchant_similarity/amount_variance/match_confidence/match_score (the 39 test pairs) and the two normalizers
 src/lib/documents/deletion.ts,lib,api,165,documents,documents.api.02,done,ported early by documents.api.01: services/api/src/api/documents/deletion.py
 src/lib/documents/direct-upload.ts,lib,api,109,documents,documents.api.02,done,"ported early by documents.api.01: apps/web/src/lib/documents/direct-upload.ts (API paths minus /api through apiFetch, the signed Storage URL fetched as it is)"
-src/lib/documents/document-actions.ts,lib,api,258,documents,documents.api.02,todo,
-src/lib/documents/extract/__tests__/acting.test.ts,test,api,26,documents,documents.api.02,todo,
-src/lib/documents/extract/__tests__/audit-sample.test.ts,test,api,16,documents,documents.api.02,todo,
-src/lib/documents/extract/__tests__/eager.test.ts,test,api,34,documents,documents.api.02,todo,
-src/lib/documents/extract/__tests__/extract.test.ts,test,api,101,documents,documents.api.02,todo,
-src/lib/documents/extract/__tests__/fields.test.ts,test,api,77,documents,documents.api.02,todo,
-src/lib/documents/extract/__tests__/locate.test.ts,test,api,35,documents,documents.api.02,todo,
-src/lib/documents/extract/__tests__/merge.test.ts,test,api,88,documents,documents.api.02,todo,
-src/lib/documents/extract/__tests__/schemas.test.ts,test,api,50,documents,documents.api.02,todo,
-src/lib/documents/extract/__tests__/store.test.ts,test,api,185,documents,documents.api.02,todo,
-src/lib/documents/extract/acting.ts,lib,api,41,documents,documents.api.02,todo,
-src/lib/documents/extract/eager.ts,lib,api,63,documents,documents.api.02,todo,
-src/lib/documents/extract/extract.ts,lib,api,103,documents,documents.api.02,todo,
-src/lib/documents/extract/fields.ts,lib,api,135,documents,documents.api.02,todo,
-src/lib/documents/extract/locate.ts,lib,api,51,documents,documents.api.02,todo,
-src/lib/documents/extract/merge.ts,lib,api,109,documents,documents.api.02,todo,
-src/lib/documents/extract/schemas.ts,lib,api,521,documents,documents.api.02,todo,
-src/lib/documents/extract/store.ts,lib,api,246,documents,documents.api.02,todo,
+src/lib/documents/document-actions.ts,lib,api,258,documents,documents.api.02,done,"services/api/src/api/documents/document_actions.py (listDocumentsPage, getDocumentMetadata, removeDocument; the route's entry api.documents.service.remove_document); tested through the v1 operations (agent.api.07) and services/api/src/api/tests/documents/test_document_actions.py"
+src/lib/documents/extract/__tests__/acting.test.ts,test,api,26,documents,documents.api.02,done,services/api/src/api/tests/documents/test_extract.py (acting); cases 1/1
+src/lib/documents/extract/__tests__/audit-sample.test.ts,test,api,16,documents,documents.api.02,done,services/api/src/api/tests/documents/test_extract.py (audit sample); cases 1/1
+src/lib/documents/extract/__tests__/eager.test.ts,test,api,34,documents,documents.api.02,done,services/api/src/api/tests/documents/test_extract.py (TestEagerFields); cases 2/2
+src/lib/documents/extract/__tests__/extract.test.ts,test,api,101,documents,documents.api.02,done,"services/api/src/api/tests/documents/test_extract.py (TestBuildExtractSystem, TestSelectPages, TestReadFields); cases 7/7"
+src/lib/documents/extract/__tests__/fields.test.ts,test,api,77,documents,documents.api.02,done,services/api/src/api/tests/documents/test_extract.py (fields); cases 8/8
+src/lib/documents/extract/__tests__/locate.test.ts,test,api,35,documents,documents.api.02,done,services/api/src/api/tests/documents/test_extract.py (TestLocateQuote); cases 4/4
+src/lib/documents/extract/__tests__/merge.test.ts,test,api,88,documents,documents.api.02,done,services/api/src/api/tests/documents/test_extract.py (TestMergeReadings and run_checks); cases 9/9
+src/lib/documents/extract/__tests__/schemas.test.ts,test,api,50,documents,documents.api.02,done,services/api/src/api/tests/documents/test_extract.py (TestExtractionSchemas); cases 4/4
+src/lib/documents/extract/__tests__/store.test.ts,test,api,185,documents,documents.api.02,done,"services/api/src/api/tests/documents/test_extract.py (TestExtractDocument, TestRecordHumanFields; real rows, provenance and the ported RPC; the person's-record case moves the schema to version 2 since extraction_schemas holds versions from 1); cases 9/9"
+src/lib/documents/extract/acting.ts,lib,api,41,documents,documents.api.02,done,services/api/src/api/documents/extract/acting.py
+src/lib/documents/extract/eager.ts,lib,api,63,documents,documents.api.02,done,services/api/src/api/documents/extract/eager.py (FIELD_PREDICATES: arkiv's value stub); parity: extract_schema_views
+src/lib/documents/extract/extract.ts,lib,api,103,documents,documents.api.02,done,services/api/src/api/documents/extract/extract.py; parity: extract_system/extract_prompt/extract_select_pages
+src/lib/documents/extract/fields.ts,lib,api,135,documents,documents.api.02,done,services/api/src/api/documents/extract/fields.py; parity: extract_normalize_amount/_date/_org_number/_value/extract_is_valid_org_number/extract_values_agree
+src/lib/documents/extract/locate.ts,lib,api,51,documents,documents.api.02,done,services/api/src/api/documents/extract/locate.py; parity: extract_locate_quote
+src/lib/documents/extract/merge.ts,lib,api,109,documents,documents.api.02,done,services/api/src/api/documents/extract/merge.py; parity: extract_merge
+src/lib/documents/extract/schemas.ts,lib,api,521,documents,documents.api.02,done,services/api/src/api/documents/extract/schemas.py (SCHEMAS generated from the recorded TS value); parity: extract_schemas/extract_schema_views
+src/lib/documents/extract/store.ts,lib,api,246,documents,documents.api.02,done,services/api/src/api/documents/extract/store.py (save_document_extraction in repository.py); parity: extract_audit_sample
 src/lib/documents/filename-voucher-ref.ts,lib,api,178,documents,documents.api.02,done,ported early by documents.api.01: services/api/src/api/documents/filename_voucher_ref.py; parity: services/api/src/api/tests/parity/documents/voucher_ref_from_file_name
 src/lib/documents/inbox-convert.ts,lib,api,492,documents,documents.api.02,done,"ported early by documents.api.01: services/api/src/api/documents/inbox_convert.py (the owners' rules through their stubs: bookkeeping, ledger currency/dimensions, purchasing, vat); parity: services/api/src/api/tests/parity/documents/priced_invoice (the priced-item arithmetic; the folded cases needs_stub)"
 src/lib/documents/inbox-field-visibility.ts,lib,api,63,documents,documents.api.02,done,ported early by documents.api.01: apps/web/src/lib/documents/inbox-field-visibility.ts (verbatim; only the Underlag rail reads it)
-src/lib/documents/inbox-item-actions.ts,lib,api,530,documents,documents.api.02,todo,
+src/lib/documents/inbox-item-actions.ts,lib,api,530,documents,documents.api.02,done,"services/api/src/api/documents/inbox_item_actions.py (list/get/delete/unmatch/updateInboxItemFields, mergeInboxItemFields, UpdateInboxItemFieldsSchema); parity: tests/parity/documents/inbox_merge_fields, inbox_fields_parse; tested through the v1 operations (agent.api.08) and test_document_actions.py"
 src/lib/documents/inbox-kind.ts,lib,api,103,documents,documents.api.03,done,ported early by documents.api.01: services/api/src/api/documents/inbox_kind.py; also web: apps/web/src/lib/documents/inbox-kind.ts (verbatim)
 src/lib/documents/inbox-match.ts,lib,api,163,documents,documents.api.03,todo,
 src/lib/documents/jobs/__tests__/queue.test.ts,test,api,239,documents,documents.api.03,todo,

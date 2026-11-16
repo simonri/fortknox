@@ -83,3 +83,16 @@ def v1_validation_error(ctx: Any, error: Any) -> Any:
   """src/lib/api/v1/errors.ts v1ValidationError: the 400 VALIDATION_ERROR envelope of a Zod error (or an
   `{issues: [{path, message}]}` object), each issue as {field, message} under error.details.issues."""
   raise PortStub("src/lib/api/v1/errors.ts:v1ValidationError")
+
+
+def encode_default_cursor(row: dict[str, Any] | None) -> str | None:
+  """src/lib/api/v1/pagination.ts encodeDefaultCursor: the (created_at, id) boundary row as an opaque base64url-JSON
+  cursor `{ts, id}`, None for no row. Stub (PLAN 4.10), needed by documents.api.02 (the archive and inbox lists)."""
+  raise PortStub("src/lib/api/v1/pagination.ts:encodeDefaultCursor")
+
+
+def decode_default_cursor(cursor: str | None) -> dict[str, str] | None:
+  """src/lib/api/v1/pagination.ts decodeDefaultCursor: `{ts, id}` of a cursor from encodeDefaultCursor, None when it
+  is missing or malformed (ts not an ISO timestamp, id not a UUID): the caller starts over. Stub (PLAN 4.10), needed
+  by documents.api.02."""
+  raise PortStub("src/lib/api/v1/pagination.ts:decodeDefaultCursor")
