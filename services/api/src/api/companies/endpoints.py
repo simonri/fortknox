@@ -46,6 +46,7 @@ from api.companies import (
   members_endpoints,
   page_endpoints,
   peppol_endpoints,
+  profile_endpoints,
   settings_endpoints,
 )
 from api.companies.active_company import get_active_company_id
@@ -62,7 +63,15 @@ from api.postgres import DBSession
 from api.reports import full_archive_export
 
 # The member, settings and Peppol route files register on the same router (api.companies.router).
-_ROUTE_FILES = (brand_endpoints, members_endpoints, settings_endpoints, company_settings_endpoints, peppol_endpoints, page_endpoints)
+_ROUTE_FILES = (
+  brand_endpoints,
+  members_endpoints,
+  settings_endpoints,
+  company_settings_endpoints,
+  peppol_endpoints,
+  page_endpoints,
+  profile_endpoints,
+)
 
 log = create_logger("api/company/delete")
 
