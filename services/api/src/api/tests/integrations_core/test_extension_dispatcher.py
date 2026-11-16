@@ -23,8 +23,10 @@ from api.integrations import endpoints
 from api.integrations.registry import extension_registry
 from api.integrations.types import ApiRouteDefinition, Extension, ExtensionContext
 from api.models.user import User
+from api.tests.fixtures.pg import insert_company, insert_company_member
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
@@ -269,3 +271,43 @@ class TestDispatcherBranches:
     assert own.json() == {"error": {"code": "X", "requestId": "req_own"}}
     assert plain.text == "nope"
     assert "x-request-id" in plain.headers
+
+
+class TestDispatcherTenancy:
+  """extension_data_insert/update through the write path that works (the context's settings accessor): the
+  dispatcher's company context writes only the caller's company rows, with the caller as the audited actor."""
+
+  async def test_settings_writes_reach_only_the_callers_company(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, other_user: User, company: UUID, capability: dict[str, Any]
+  ) -> None:
+    other_company = await insert_company(session, other_user.id, name="Annat AB")
+    await insert_company_member(session, other_company, other_user.id, "owner")
+    await session.execute(
+      text("INSERT INTO extension_data (user_id, company_id, extension_id, key, value) VALUES (:u, :c, 'test-ext', 'settings', CAST(:v AS jsonb))"),
+      {"u": other_user.id, "c": other_company, "v": '{"theirs": true}'},
+    )
+
+    async def save(_request: Request, ctx: ExtensionContext | None) -> Any:
+      assert ctx is not None
+      await ctx.settings.set("settings", {"mine": 1})
+      await ctx.settings.set("settings", {"mine": 2})
+      return JSONResponse({"ok": True})
+
+    register("test-ext", ApiRouteDefinition(method="POST", path="/save", handler=save))
+
+    response = await client.post("/extensions/ext/test-ext/save")
+
+    assert response.status_code == 200
+    rows = (await session.execute(text("SELECT company_id, user_id, value FROM extension_data WHERE extension_id = 'test-ext'"))).all()
+    assert {(r.company_id, r.user_id): r.value for r in rows} == {
+      (other_company, other_user.id): {"theirs": True},
+      (company, user.id): {"mine": 2},
+    }
+    audited = (
+      await session.execute(
+        text("SELECT action, user_id, company_id FROM audit_log WHERE table_name = 'extension_data' AND company_id = :c"),
+        {"c": company},
+      )
+    ).all()
+    assert sorted(a.action for a in audited) == ["INSERT", "UPDATE"]
+    assert {(a.user_id, a.company_id) for a in audited} == {(user.id, company)}

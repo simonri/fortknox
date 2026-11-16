@@ -616,7 +616,7 @@ src/app/api/extensions/enable-banking/health-probe/cron/__tests__/route.test.ts,
 src/app/api/extensions/enable-banking/health-probe/cron/route.ts,route,api,161,banking,banking.api.01,todo,
 src/app/api/extensions/enable-banking/sync/cron/__tests__/route.test.ts,test,api,687,banking,banking.api.01,todo,
 src/app/api/extensions/enable-banking/sync/cron/route.ts,route,api,536,banking,banking.api.01,todo,
-src/app/api/extensions/ext/[...path]/__tests__/route.test.ts,test,api,332,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_extension_dispatcher.py; cases 10/10 (+5 for untested branches)
+src/app/api/extensions/ext/[...path]/__tests__/route.test.ts,test,api,332,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_extension_dispatcher.py; cases 10/10 (+6: untested branches
 src/app/api/extensions/ext/[...path]/route.ts,route,api,319,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/endpoints.py dispatch_extension_route (GET POST PUT DELETE PATCH /extensions/ext/{path}); loads the integrations at import as route.ts called ensureInitialized()
 src/app/api/extensions/invoice-inbox/sweep/cron/__tests__/route.test.ts,test,api,85,purchasing,purchasing.api.01,todo,
 src/app/api/extensions/invoice-inbox/sweep/cron/route.ts,route,api,48,purchasing,purchasing.api.01,todo,

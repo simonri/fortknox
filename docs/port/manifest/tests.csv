@@ -217,7 +217,7 @@ src/app/api/extensions/enable-banking/callback/__tests__/finalize-page.test.ts,t
 src/app/api/extensions/enable-banking/callback/__tests__/route.test.ts,test,banking,35,378,todo,
 src/app/api/extensions/enable-banking/health-probe/cron/__tests__/route.test.ts,test,banking,9,222,todo,
 src/app/api/extensions/enable-banking/sync/cron/__tests__/route.test.ts,test,banking,25,687,todo,
-src/app/api/extensions/ext/[...path]/__tests__/route.test.ts,test,integrations_core,10,332,done,services/api/src/api/tests/integrations_core/test_extension_dispatcher.py; cases 10/10 (+5 for untested branches)
+src/app/api/extensions/ext/[...path]/__tests__/route.test.ts,test,integrations_core,10,332,done,services/api/src/api/tests/integrations_core/test_extension_dispatcher.py; cases 10/10 (+6: untested branches
 src/app/api/extensions/invoice-inbox/sweep/cron/__tests__/route.test.ts,test,purchasing,3,85,todo,
 src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/__tests__/route.test.ts,test,purchasing,3,105,todo,
 src/app/api/extensions/push-notifications/cron/__tests__/route.test.ts,test,channels,4,114,todo,
