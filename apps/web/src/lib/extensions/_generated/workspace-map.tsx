@@ -10,7 +10,16 @@ export const WORKSPACES: Record<
   string,
   ComponentType<WorkspaceComponentProps>
 > = {
+  "general/calendar": lazy(
+    () => import("@/components/extensions/general/CalendarWorkspace"),
+  ),
+  "general/enable-banking": lazy(
+    () => import("@/components/extensions/general/EnableBankingWorkspace"),
+  ),
   "general/arcim-migration": lazy(
     () => import("@/components/extensions/general/ArcimMigrationWorkspace"),
+  ),
+  "general/cloud-backup": lazy(
+    () => import("@/components/extensions/general/CloudBackupWorkspace"),
   ),
 };
