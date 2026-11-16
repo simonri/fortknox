@@ -345,6 +345,6 @@ reports.tests.01,reports,tests,4,3,1283,tests/pg/kpi-report-aggregates-rpc.pg.te
 salary.tests.01,salary,tests,3,9,1859,tests/pg/employee-vacation-balances.pg.test.ts,tests/pg/salary-settings-p1.pg.test.ts,todo,
 skatteverket.tests.01,skatteverket,tests,4,3,269,tests/pg/skatteverket-audit-system-calls.pg.test.ts,tests/pg/skatteverket-tokens-per-company.pg.test.ts,todo,
 tax.tests.01,tax,tests,4,3,533,tests/pg/payroll-rates-calendar.pg.test.ts,tests/pg/vat-skattekonto-counter-entries.pg.test.ts,todo,
-tenancy.tests.01,tenancy,tests,0,6,1056,tests/pg/byra-client-company-creation.pg.test.ts,tests/pg/resolve-active-company-rpc.pg.test.ts,todo,
+tenancy.tests.01,tenancy,tests,0,6,1056,tests/pg/byra-client-company-creation.pg.test.ts,tests/pg/resolve-active-company-rpc.pg.test.ts,done,"all 6 rows closed; 45/49 cases ported (4 dropped: role EXECUTE grants, PLAN 4.1 step 4); new stub api.supplier_invoices.service.claim_custom_domain (purchasing)"
 vat.tests.01,vat,tests,4,2,752,tests/pg/committed-at-preservation.pg.test.ts,tests/pg/vat-declaration-totals-rpc.pg.test.ts,todo,
 webshops.tests.01,webshops,tests,5,5,1413,tests/pg/shopify-connections.pg.test.ts,tests/pg/zettle-connections.pg.test.ts,todo,

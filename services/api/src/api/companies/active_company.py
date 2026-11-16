@@ -100,6 +100,16 @@ async def _resolve(session: AsyncSession, user_id: UUID, *, gated: bool, grace_d
   return GatedActiveCompany(row.company_id, row.locale, bool(row.used_fallback), bool(row.has_locked_membership))
 
 
+async def resolve_active_company(session: AsyncSession) -> GatedActiveCompany | None:
+  """`resolve_active_company()` for the session user (app.current_user_id()): the validated preference, else the
+  earliest non-archived membership, with the stored locale and whether the fallback was used (has_locked_membership is
+  always False, the ungated arm). No row (None) without a user, as `WHERE auth.uid() IS NOT NULL` gave."""
+  user_id = (await session.execute(text("SELECT app.current_user_id()"))).scalar_one()
+  if user_id is None:
+    return None
+  return await _resolve(session, user_id, gated=False, grace_days=0)
+
+
 async def resolve_active_company_gated(session: AsyncSession, grace_days: int) -> GatedActiveCompany | None:
   """`resolve_active_company_gated(p_grace_days)` for the session user (app.current_user_id()); no row (None)
   without a user, as `WHERE auth.uid() IS NOT NULL` gave."""
