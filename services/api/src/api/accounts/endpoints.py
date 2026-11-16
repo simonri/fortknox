@@ -164,7 +164,7 @@ async def account_balances(request: Request, ctx: RouteContext) -> Response:
 
 @router.get("/bookkeeping/accounts", summary="The company's chart of accounts", response_model=None)
 @with_route_context("bookkeeping.accounts.list")
-async def list_accounts(request: Request, ctx: RouteContext) -> Response:
+async def list_chart_accounts(request: Request, ctx: RouteContext) -> Response:
   try:
     query = validate_query(request.query_params, AccountListQuerySchema, log=ctx.log, operation="bookkeeping.accounts.list")
   except ValidationFailed as failed:
@@ -184,7 +184,7 @@ async def list_accounts(request: Request, ctx: RouteContext) -> Response:
 
 @router.post("/bookkeeping/accounts", summary="Create an account", response_model=None)
 @with_route_context("bookkeeping.accounts.create", require_write=True)
-async def create_account(request: Request, ctx: RouteContext) -> Response:
+async def create_chart_account(request: Request, ctx: RouteContext) -> Response:
   """Create one account. The rules (class/type fit, VAT treatment and momsruta fit, BAS prefill, duplicate vs
   deactivated duplicate) live in chart_of_accounts_service, shared with the v1 operation accounts.create."""
   try:
@@ -199,7 +199,7 @@ async def create_account(request: Request, ctx: RouteContext) -> Response:
 
 @router.put("/bookkeeping/accounts/{number}", summary="Edit an account", response_model=None)
 @with_route_context("bookkeeping.accounts.update", require_write=True)
-async def update_account(request: Request, ctx: RouteContext, number: str) -> Response:
+async def update_chart_account(request: Request, ctx: RouteContext, number: str) -> Response:
   # Only the fields the caller actually named reach the update: an explicit null (clearing sru_code, the VAT
   # defaults or the description) survives, a default can never rewrite a field the caller left out.
   try:
@@ -212,7 +212,7 @@ async def update_account(request: Request, ctx: RouteContext, number: str) -> Re
 
 @router.delete("/bookkeeping/accounts/{number}", summary="Delete an unused account", response_model=None)
 @with_route_context("bookkeeping.accounts.delete", require_write=True)
-async def delete_account(ctx: RouteContext, number: str) -> Response:
+async def delete_chart_account(ctx: RouteContext, number: str) -> Response:
   """An account with journal lines in this company must be deactivated instead (PUT is_active=false)."""
   outcome = await coa.delete_account(_op_ctx(ctx), number)
   if not outcome.ok:

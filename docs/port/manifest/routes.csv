@@ -58,16 +58,16 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/billing/invoices,GET,src/app/api/billing/invoices/route.ts,billing,,route_context,,85,todo,
 /api/billing/portal,POST,src/app/api/billing/portal/route.ts,billing,,route_context,,62,todo,
 /api/billing/status,GET,src/app/api/billing/status/route.ts,billing,,custom,,141,todo,
-/api/bookkeeping/account-balances,GET,src/app/api/bookkeeping/account-balances/route.ts,ledger,,route_context,,139,todo,
-/api/bookkeeping/accounts/[number],DELETE PUT,src/app/api/bookkeeping/accounts/[number]/route.ts,ledger,,route_context,,57,todo,
-/api/bookkeeping/accounts/activate,POST,src/app/api/bookkeeping/accounts/activate/route.ts,ledger,,route_context,,47,todo,
-/api/bookkeeping/accounts/bas-catalog,GET,src/app/api/bookkeeping/accounts/bas-catalog/route.ts,ledger,,route_context,,31,todo,
-/api/bookkeeping/accounts/bas-lookup,GET,src/app/api/bookkeeping/accounts/bas-lookup/route.ts,ledger,,route_context,,104,todo,
-/api/bookkeeping/accounts/deactivate,POST,src/app/api/bookkeeping/accounts/deactivate/route.ts,ledger,,route_context,,56,todo,
-/api/bookkeeping/accounts/prune,POST,src/app/api/bookkeeping/accounts/prune/route.ts,ledger,,route_context,,163,todo,
-/api/bookkeeping/accounts/reference,GET,src/app/api/bookkeeping/accounts/reference/route.ts,ledger,,route_context,,39,todo,
-/api/bookkeeping/accounts,GET POST,src/app/api/bookkeeping/accounts/route.ts,ledger,,route_context,,114,todo,
-/api/bookkeeping/accounts/usage,GET,src/app/api/bookkeeping/accounts/usage/route.ts,ledger,,route_context,,25,todo,
+/api/bookkeeping/account-balances,GET,src/app/api/bookkeeping/account-balances/route.ts,ledger,,route_context,,139,done,services/api/src/api/accounts/endpoints.py (GET /bookkeeping/account-balances)
+/api/bookkeeping/accounts/[number],DELETE PUT,src/app/api/bookkeeping/accounts/[number]/route.ts,ledger,,route_context,,57,done,services/api/src/api/accounts/endpoints.py (PUT/DELETE /bookkeeping/accounts/{number})
+/api/bookkeeping/accounts/activate,POST,src/app/api/bookkeeping/accounts/activate/route.ts,ledger,,route_context,,47,done,services/api/src/api/accounts/endpoints.py (POST /bookkeeping/accounts/activate)
+/api/bookkeeping/accounts/bas-catalog,GET,src/app/api/bookkeeping/accounts/bas-catalog/route.ts,ledger,,route_context,,31,done,services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/bas-catalog)
+/api/bookkeeping/accounts/bas-lookup,GET,src/app/api/bookkeeping/accounts/bas-lookup/route.ts,ledger,,route_context,,104,done,services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/bas-lookup)
+/api/bookkeeping/accounts/deactivate,POST,src/app/api/bookkeeping/accounts/deactivate/route.ts,ledger,,route_context,,56,done,services/api/src/api/accounts/endpoints.py (POST /bookkeeping/accounts/deactivate)
+/api/bookkeeping/accounts/prune,POST,src/app/api/bookkeeping/accounts/prune/route.ts,ledger,,route_context,,163,done,services/api/src/api/accounts/endpoints.py (POST /bookkeeping/accounts/prune)
+/api/bookkeeping/accounts/reference,GET,src/app/api/bookkeeping/accounts/reference/route.ts,ledger,,route_context,,39,done,services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/reference)
+/api/bookkeeping/accounts,GET POST,src/app/api/bookkeeping/accounts/route.ts,ledger,,route_context,,114,done,services/api/src/api/accounts/endpoints.py (GET/POST /bookkeeping/accounts)
+/api/bookkeeping/accounts/usage,GET,src/app/api/bookkeeping/accounts/usage/route.ts,ledger,,route_context,,25,done,services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/usage)
 /api/bookkeeping/accruals/[id]/dissolve,POST,src/app/api/bookkeeping/accruals/[id]/dissolve/route.ts,bookkeeping,,route_context,yes,65,todo,
 /api/bookkeeping/accruals/post-due/cron,GET POST,src/app/api/bookkeeping/accruals/post-due/cron/route.ts,bookkeeping,,custom,yes,98,todo,
 /api/bookkeeping/accruals/post-due,POST,src/app/api/bookkeeping/accruals/post-due/route.ts,bookkeeping,,route_context,yes,28,todo,
@@ -156,7 +156,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/connector/status,GET,src/app/api/connector/status/route.ts,mcp,,route_context,,61,todo,
 /api/connector/sync/cron,GET,src/app/api/connector/sync/cron/route.ts,mcp,,custom,,37,todo,
 /api/connector/sync,POST,src/app/api/connector/sync/route.ts,mcp,,route_context,,55,todo,
-/api/currency/rate,GET,src/app/api/currency/rate/route.ts,ledger,,route_context,,60,todo,
+/api/currency/rate,GET,src/app/api/currency/rate/route.ts,ledger,,route_context,,60,done,services/api/src/api/currency/endpoints.py (GET /currency/rate)
 /api/customers/[id]/personal-number,GET,src/app/api/customers/[id]/personal-number/route.ts,parties,,route_context,,82,todo,
 /api/customers/[id],DELETE GET PATCH,src/app/api/customers/[id]/route.ts,parties,,route_context,,308,todo,
 /api/customers,GET POST,src/app/api/customers/route.ts,parties,,route_context,yes,148,todo,
@@ -164,15 +164,15 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/deadlines/[id],DELETE GET PUT,src/app/api/deadlines/[id]/route.ts,tax,,route_context,,160,todo,
 /api/deadlines,GET POST,src/app/api/deadlines/route.ts,tax,,route_context,,99,todo,
 /api/deadlines/status/cron,GET,src/app/api/deadlines/status/cron/route.ts,tax,,custom,,38,todo,
-/api/dimensions/[id],DELETE PATCH,src/app/api/dimensions/[id]/route.ts,ledger,,route_context,yes,62,todo,
-/api/dimensions/[id]/values/[valueId],DELETE PATCH,src/app/api/dimensions/[id]/values/[valueId]/route.ts,ledger,,route_context,yes,133,todo,
-/api/dimensions/[id]/values,POST,src/app/api/dimensions/[id]/values/route.ts,ledger,,route_context,yes,43,todo,
-/api/dimensions/import-existing,POST,src/app/api/dimensions/import-existing/route.ts,ledger,,route_context,yes,37,todo,
-/api/dimensions,GET POST,src/app/api/dimensions/route.ts,ledger,,route_context,yes,60,todo,
-/api/dimensions/rules/[id],DELETE PATCH,src/app/api/dimensions/rules/[id]/route.ts,ledger,,route_context,yes,51,todo,
-/api/dimensions/rules,GET POST,src/app/api/dimensions/rules/route.ts,ledger,,route_context,yes,63,todo,
-/api/dimensions/tagging/apply,POST,src/app/api/dimensions/tagging/apply/route.ts,ledger,,route_context,yes,63,todo,
-/api/dimensions/tagging/lines,GET,src/app/api/dimensions/tagging/lines/route.ts,ledger,,route_context,yes,229,todo,
+/api/dimensions/[id],DELETE PATCH,src/app/api/dimensions/[id]/route.ts,ledger,,route_context,yes,62,done,services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/{dimension_id})
+/api/dimensions/[id]/values/[valueId],DELETE PATCH,src/app/api/dimensions/[id]/values/[valueId]/route.ts,ledger,,route_context,yes,133,done,services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/{dimension_id}/values/{value_id})
+/api/dimensions/[id]/values,POST,src/app/api/dimensions/[id]/values/route.ts,ledger,,route_context,yes,43,done,services/api/src/api/dimensions/endpoints.py (POST /dimensions/{dimension_id}/values)
+/api/dimensions/import-existing,POST,src/app/api/dimensions/import-existing/route.ts,ledger,,route_context,yes,37,done,services/api/src/api/dimensions/endpoints.py (POST /dimensions/import-existing)
+/api/dimensions,GET POST,src/app/api/dimensions/route.ts,ledger,,route_context,yes,60,done,services/api/src/api/dimensions/endpoints.py (GET/POST /dimensions)
+/api/dimensions/rules/[id],DELETE PATCH,src/app/api/dimensions/rules/[id]/route.ts,ledger,,route_context,yes,51,done,services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/rules/{rule_id})
+/api/dimensions/rules,GET POST,src/app/api/dimensions/rules/route.ts,ledger,,route_context,yes,63,done,services/api/src/api/dimensions/endpoints.py (GET/POST /dimensions/rules)
+/api/dimensions/tagging/apply,POST,src/app/api/dimensions/tagging/apply/route.ts,ledger,,route_context,yes,63,done,services/api/src/api/dimensions/endpoints.py (POST /dimensions/tagging/apply)
+/api/dimensions/tagging/lines,GET,src/app/api/dimensions/tagging/lines/route.ts,ledger,,route_context,yes,229,done,services/api/src/api/dimensions/endpoints.py (GET /dimensions/tagging/lines)
 /api/documents/[id]/admission,POST,src/app/api/documents/[id]/admission/route.ts,documents,,route_context,yes,59,todo,
 /api/documents/[id]/classification,POST,src/app/api/documents/[id]/classification/route.ts,documents,,route_context,yes,54,todo,
 /api/documents/[id]/detach,POST,src/app/api/documents/[id]/detach/route.ts,documents,,route_context,,48,todo,

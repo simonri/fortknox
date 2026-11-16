@@ -92,9 +92,10 @@ class TestImportExisting:
     await tag_lines(session, company, user, [{"1": "KS01"}, {"1": "KS02"}])
     # A raced KS02 the snapshot missed: the insert skips it instead of aborting the batch.
     await session.execute(
-      text(
-        "CREATE OR REPLACE FUNCTION pg_temp.skip_ks02() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.code = 'KS02' THEN RETURN NULL; END IF; RETURN NEW; END $$"
-      )
+      text("""
+        CREATE OR REPLACE FUNCTION pg_temp.skip_ks02() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN IF NEW.code = 'KS02' THEN RETURN NULL; END IF; RETURN NEW; END $$
+      """)
     )
     await session.execute(text("CREATE TRIGGER skip_ks02 BEFORE INSERT ON dimension_values FOR EACH ROW EXECUTE FUNCTION pg_temp.skip_ks02()"))
 
@@ -118,9 +119,10 @@ class TestImportExisting:
   ) -> None:
     await tag_lines(session, company, user, [{"7": "AVD-A"}])
     await session.execute(
-      text(
-        "CREATE OR REPLACE FUNCTION pg_temp.boom7() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.sie_dim_no = 7 THEN RAISE EXCEPTION 'relation missing'; END IF; RETURN NEW; END $$"
-      )
+      text("""
+        CREATE OR REPLACE FUNCTION pg_temp.boom7() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN IF NEW.sie_dim_no = 7 THEN RAISE EXCEPTION 'relation missing'; END IF; RETURN NEW; END $$
+      """)
     )
     await session.execute(text("CREATE TRIGGER boom7 BEFORE INSERT ON dimensions FOR EACH ROW EXECUTE FUNCTION pg_temp.boom7()"))
     res = await client.post("/dimensions/import-existing")

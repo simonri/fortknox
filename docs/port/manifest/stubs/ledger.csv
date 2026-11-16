@@ -1,0 +1,12 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.agent.service.session_failure_response,agent,ledger.api.01,src/lib/operations/session.ts:sessionFailureResponse (every ledger operation route's failure envelope)
+api.vat.service.is_vat_treatment_allowed_for_account_class,vat,ledger.api.01,src/lib/vat/account-vat-treatment.ts:isVatTreatmentAllowedForAccountClass
+api.vat.service.default_rate_for_vat_treatment,vat,ledger.api.01,src/lib/vat/account-vat-treatment.ts:defaultRateForVatTreatment
+api.vat.service.is_vat_box_account,vat,ledger.api.01,src/lib/vat/account-vat-box.ts:isVatBoxAccount
+api.bookkeeping.service.cost_account_reports_rc_basis,bookkeeping,ledger.api.01,src/lib/bookkeeping/vat-entries.ts:costAccountReportsRcBasis
+api.bookkeeping.service.is_reverse_charge_basis_leg,bookkeeping,ledger.api.01,src/lib/bookkeeping/vat-entries.ts:isReverseChargeBasisLeg
+api.reports.service.get_opening_balances,reports,ledger.api.01,src/lib/reports/opening-balances.ts:getOpeningBalances (with the OpeningBalances result type)
+api.reports.service.ink2r_account_mappings,reports,ledger.api.01,src/lib/reports/ink2/account-mappings.ts:INK2R_ACCOUNT_MAPPINGS
+api.reports.service.is_account_in_mapping,reports,ledger.api.01,src/lib/reports/ink2/account-mappings.ts:isAccountInMapping
+api.onboarding.service.guard_sandbox,onboarding,ledger.api.01,src/lib/sandbox/guard.ts:guardSandbox
+api.invoices.service.escape_like_pattern,invoicing,ledger.api.01,src/lib/invoices/duplicate-payment-guard.ts:escapeLikePattern

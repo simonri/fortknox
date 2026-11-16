@@ -2087,3 +2087,522 @@ export type ManifestResponses = {
    */
   200: unknown;
 };
+
+export type AccountBalancesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/account-balances";
+};
+
+export type AccountBalancesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListChartAccountsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/accounts";
+};
+
+export type ListChartAccountsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateChartAccountData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/accounts";
+};
+
+export type CreateChartAccountResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteChartAccountData = {
+  body?: never;
+  path: {
+    /**
+     * Number
+     */
+    number: string;
+  };
+  query?: never;
+  url: "/bookkeeping/accounts/{number}";
+};
+
+export type DeleteChartAccountErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteChartAccountError =
+  DeleteChartAccountErrors[keyof DeleteChartAccountErrors];
+
+export type DeleteChartAccountResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateChartAccountData = {
+  body?: never;
+  path: {
+    /**
+     * Number
+     */
+    number: string;
+  };
+  query?: never;
+  url: "/bookkeeping/accounts/{number}";
+};
+
+export type UpdateChartAccountErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateChartAccountError =
+  UpdateChartAccountErrors[keyof UpdateChartAccountErrors];
+
+export type UpdateChartAccountResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ActivateAccountsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/accounts/activate";
+};
+
+export type ActivateAccountsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeactivateAccountsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/accounts/deactivate";
+};
+
+export type DeactivateAccountsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BasCatalogData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/accounts/bas-catalog";
+};
+
+export type BasCatalogResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BasLookupData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/accounts/bas-lookup";
+};
+
+export type BasLookupResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PruneAccountsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/accounts/prune";
+};
+
+export type PruneAccountsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type AccountsReferenceData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/accounts/reference";
+};
+
+export type AccountsReferenceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type AccountsUsageData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/accounts/usage";
+};
+
+export type AccountsUsageResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListDimensionsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/dimensions";
+};
+
+export type ListDimensionsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateDimensionData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/dimensions";
+};
+
+export type CreateDimensionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteDimensionData = {
+  body?: never;
+  path: {
+    /**
+     * Dimension Id
+     */
+    dimension_id: string;
+  };
+  query?: never;
+  url: "/dimensions/{dimension_id}";
+};
+
+export type DeleteDimensionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteDimensionError =
+  DeleteDimensionErrors[keyof DeleteDimensionErrors];
+
+export type DeleteDimensionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateDimensionData = {
+  body?: never;
+  path: {
+    /**
+     * Dimension Id
+     */
+    dimension_id: string;
+  };
+  query?: never;
+  url: "/dimensions/{dimension_id}";
+};
+
+export type UpdateDimensionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateDimensionError =
+  UpdateDimensionErrors[keyof UpdateDimensionErrors];
+
+export type UpdateDimensionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateDimensionValueData = {
+  body?: never;
+  path: {
+    /**
+     * Dimension Id
+     */
+    dimension_id: string;
+  };
+  query?: never;
+  url: "/dimensions/{dimension_id}/values";
+};
+
+export type CreateDimensionValueErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CreateDimensionValueError =
+  CreateDimensionValueErrors[keyof CreateDimensionValueErrors];
+
+export type CreateDimensionValueResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteDimensionValueData = {
+  body?: never;
+  path: {
+    /**
+     * Dimension Id
+     */
+    dimension_id: string;
+    /**
+     * Value Id
+     */
+    value_id: string;
+  };
+  query?: never;
+  url: "/dimensions/{dimension_id}/values/{value_id}";
+};
+
+export type DeleteDimensionValueErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteDimensionValueError =
+  DeleteDimensionValueErrors[keyof DeleteDimensionValueErrors];
+
+export type DeleteDimensionValueResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateDimensionValueData = {
+  body?: never;
+  path: {
+    /**
+     * Dimension Id
+     */
+    dimension_id: string;
+    /**
+     * Value Id
+     */
+    value_id: string;
+  };
+  query?: never;
+  url: "/dimensions/{dimension_id}/values/{value_id}";
+};
+
+export type UpdateDimensionValueErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateDimensionValueError =
+  UpdateDimensionValueErrors[keyof UpdateDimensionValueErrors];
+
+export type UpdateDimensionValueResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ImportExistingData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/dimensions/import-existing";
+};
+
+export type ImportExistingResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListRulesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/dimensions/rules";
+};
+
+export type ListRulesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateRuleData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/dimensions/rules";
+};
+
+export type CreateRuleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteRuleData = {
+  body?: never;
+  path: {
+    /**
+     * Rule Id
+     */
+    rule_id: string;
+  };
+  query?: never;
+  url: "/dimensions/rules/{rule_id}";
+};
+
+export type DeleteRuleErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteRuleError = DeleteRuleErrors[keyof DeleteRuleErrors];
+
+export type DeleteRuleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateRuleData = {
+  body?: never;
+  path: {
+    /**
+     * Rule Id
+     */
+    rule_id: string;
+  };
+  query?: never;
+  url: "/dimensions/rules/{rule_id}";
+};
+
+export type UpdateRuleErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateRuleError = UpdateRuleErrors[keyof UpdateRuleErrors];
+
+export type UpdateRuleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type TaggingApplyData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/dimensions/tagging/apply";
+};
+
+export type TaggingApplyResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type TaggingLinesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/dimensions/tagging/lines";
+};
+
+export type TaggingLinesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CurrencyRateData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/currency/rate";
+};
+
+export type CurrencyRateResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};

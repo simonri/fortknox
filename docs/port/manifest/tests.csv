@@ -68,11 +68,11 @@ src/app/api/billing/__tests__/checkout.test.ts,test,billing,17,354,todo,
 src/app/api/billing/__tests__/invoices.test.ts,test,billing,6,173,todo,
 src/app/api/billing/__tests__/portal.test.ts,test,billing,11,222,todo,
 src/app/api/billing/__tests__/status.test.ts,test,billing,24,467,todo,
-src/app/api/bookkeeping/account-balances/__tests__/route.test.ts,test,ledger,4,106,todo,
-src/app/api/bookkeeping/accounts/__tests__/accounts.test.ts,test,ledger,42,878,todo,
-src/app/api/bookkeeping/accounts/__tests__/prune.test.ts,test,ledger,9,257,todo,
-src/app/api/bookkeeping/accounts/__tests__/reference.test.ts,test,ledger,7,201,todo,
-src/app/api/bookkeeping/accounts/bas-catalog/__tests__/route.test.ts,test,ledger,3,63,todo,
+src/app/api/bookkeeping/account-balances/__tests__/route.test.ts,test,ledger,4,106,done,services/api/src/api/tests/ledger/test_account_read_routes.py; cases 4/4
+src/app/api/bookkeeping/accounts/__tests__/accounts.test.ts,test,ledger,42,878,done,services/api/src/api/tests/ledger/test_chart_account_routes.py; cases 42/42
+src/app/api/bookkeeping/accounts/__tests__/prune.test.ts,test,ledger,9,257,done,services/api/src/api/tests/ledger/test_account_prune_and_currency.py; cases 9/9
+src/app/api/bookkeeping/accounts/__tests__/reference.test.ts,test,ledger,7,201,done,services/api/src/api/tests/ledger/test_account_read_routes.py; cases 7/7
+src/app/api/bookkeeping/accounts/bas-catalog/__tests__/route.test.ts,test,ledger,3,63,done,services/api/src/api/tests/ledger/test_account_read_routes.py; cases 3/3
 src/app/api/bookkeeping/accruals/[id]/dissolve/__tests__/route.test.ts,test,bookkeeping,6,125,todo,
 src/app/api/bookkeeping/accruals/__tests__/list.test.ts,test,bookkeeping,2,66,todo,
 src/app/api/bookkeeping/accruals/post-due/cron/__tests__/route.test.ts,test,bookkeeping,5,155,todo,
@@ -154,7 +154,7 @@ src/app/api/connect/skv/oauth/token/__tests__/route.test.ts,test,skatteverket,11
 src/app/api/connector/status/__tests__/route.test.ts,test,mcp,6,70,todo,
 src/app/api/connector/sync/__tests__/route.test.ts,test,mcp,6,91,todo,
 src/app/api/connector/sync/cron/__tests__/route.test.ts,test,mcp,3,54,todo,
-src/app/api/currency/rate/__tests__/route.test.ts,test,ledger,8,162,todo,
+src/app/api/currency/rate/__tests__/route.test.ts,test,ledger,8,162,done,services/api/src/api/tests/ledger/test_account_prune_and_currency.py; cases 8/8
 src/app/api/customers/__tests__/country.test.ts,test,parties,11,245,todo,
 src/app/api/customers/__tests__/customer-number.test.ts,test,parties,12,297,todo,
 src/app/api/customers/__tests__/delete.test.ts,test,parties,7,141,todo,
@@ -165,15 +165,15 @@ src/app/api/customers/__tests__/vies-unavailable.test.ts,test,parties,5,150,todo
 src/app/api/customers/__tests__/viewer.test.ts,test,parties,2,91,todo,
 src/app/api/deadlines/[id]/__tests__/route.test.ts,test,tax,9,156,todo,
 src/app/api/deadlines/[id]/complete/__tests__/route.test.ts,test,tax,12,256,todo,
-src/app/api/dimensions/__tests__/create-dimension.test.ts,test,ledger,6,166,todo,
-src/app/api/dimensions/__tests__/id.test.ts,test,ledger,11,197,todo,
-src/app/api/dimensions/__tests__/import-existing.test.ts,test,ledger,7,182,todo,
-src/app/api/dimensions/__tests__/route.test.ts,test,ledger,4,136,todo,
-src/app/api/dimensions/__tests__/rules.test.ts,test,ledger,13,292,todo,
-src/app/api/dimensions/__tests__/value-id.test.ts,test,ledger,10,195,todo,
-src/app/api/dimensions/__tests__/values.test.ts,test,ledger,7,175,todo,
-src/app/api/dimensions/tagging/__tests__/apply.test.ts,test,ledger,9,193,todo,
-src/app/api/dimensions/tagging/__tests__/lines.test.ts,test,ledger,12,316,todo,
+src/app/api/dimensions/__tests__/create-dimension.test.ts,test,ledger,6,166,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 6/6
+src/app/api/dimensions/__tests__/id.test.ts,test,ledger,11,197,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 11/11
+src/app/api/dimensions/__tests__/import-existing.test.ts,test,ledger,7,182,done,services/api/src/api/tests/ledger/test_dimension_import_existing.py; cases 7/7
+src/app/api/dimensions/__tests__/route.test.ts,test,ledger,4,136,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 4/4
+src/app/api/dimensions/__tests__/rules.test.ts,test,ledger,13,292,done,services/api/src/api/tests/ledger/test_dimension_rule_routes.py; cases 13/13
+src/app/api/dimensions/__tests__/value-id.test.ts,test,ledger,10,195,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 10/10
+src/app/api/dimensions/__tests__/values.test.ts,test,ledger,7,175,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 7/7
+src/app/api/dimensions/tagging/__tests__/apply.test.ts,test,ledger,9,193,done,services/api/src/api/tests/ledger/test_dimension_tagging_routes.py; cases 9/9
+src/app/api/dimensions/tagging/__tests__/lines.test.ts,test,ledger,12,316,done,services/api/src/api/tests/ledger/test_dimension_tagging_routes.py; cases 12/12
 src/app/api/documents/[id]/__tests__/route.test.ts,test,documents,15,421,todo,
 src/app/api/documents/[id]/admission/__tests__/route.test.ts,test,documents,6,81,todo,
 src/app/api/documents/[id]/classification/__tests__/route.test.ts,test,documents,6,94,todo,
