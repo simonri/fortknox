@@ -1609,7 +1609,7 @@ src/lib/documents/read/__tests__/reader-unavailable.test.ts,test,documents,2,35,
 src/lib/documents/read/__tests__/router.test.ts,test,documents,13,195,done,services/api/src/api/tests/documents/test_read.py (TestReadDocumentBytes); cases 13/13 plus 3 port cases (page failures unwrapped)
 src/lib/documents/read/__tests__/search.test.ts,test,documents,3,39,done,services/api/src/api/tests/documents/test_read_store.py (TestSearchDocumentPages); cases 3/3
 src/lib/documents/read/__tests__/store-lanes.test.ts,test,documents,6,140,done,"services/api/src/api/tests/documents/test_read_store.py (TestPlanForDocument, TestTheMeter, TestTheLanesAndTheBudget); cases 6/6"
-src/lib/documents/read/__tests__/store.test.ts,test,documents,15,223,done,"services/api/src/api/tests/documents/test_read_store.py (TestReadAndStoreDocument, TestStorableText, TestReadUnreadDocuments); cases 15/15 plus 2 port cases (page failures through the real router)"
+src/lib/documents/read/__tests__/store.test.ts,test,documents,15,223,done,"services/api/src/api/tests/documents/test_read_store.py (TestReadAndStoreDocument, TestStorableText, TestReadUnreadDocuments); cases 15/15 plus 3 port cases (page failures through the real router; a CSV upload stamped read_failed)"
 src/lib/documents/read/__tests__/text.test.ts,test,documents,4,25,done,services/api/src/api/tests/documents/test_read.py (TestHtmlToText); cases 4/4
 src/lib/documents/read/__tests__/vision.test.ts,test,documents,4,42,done,"services/api/src/api/tests/documents/test_read.py (TestIsReaderCommentary, TestTranscribeWithModel); cases 4/4"
 src/lib/domains/__tests__/legacy-redirect.test.ts,test,tenancy,3,30,dropped,"cases 0/3: the subject (legacy-redirect.ts) is dropped, Fortknox has no legacy host"

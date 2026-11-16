@@ -1,18 +1,19 @@
-"""Office, OpenDocument, RTF and CSV files, converted to Markdown locally: one page, no boxes (port of
+"""Office, OpenDocument and RTF files, converted to Markdown locally: one page, no boxes (port of
 src/lib/documents/read/office.ts).
 
 AnyDoc (@firecrawl/anydoc) becomes python-docx, openpyxl and odfpy (npm_deps.csv), with the presentation slides read
-from their XML by the standard library and CSV by the csv module. The legacy binary formats AnyDoc also read are read
-here too: .xls by xlrd, .doc (its piece table) and .ppt (its text atoms, slide by slide) from the OLE container
-olefile opens, and RTF by a control-word stripper (DECISIONS, documents.api.03). As AnyDoc did, the format is told
-from the bytes, not from the declared type. The Markdown is this port's (headings, paragraphs, pipe tables), not
+from their XML by the standard library. The legacy binary formats AnyDoc also read are read here too: .xls by xlrd,
+.doc (its piece table) and .ppt (its text atoms, slide by slide) from the OLE container olefile opens, and RTF by a
+control-word stripper (DECISIONS, documents.api.03). As AnyDoc did, the format is told from the bytes' signature
+(OLE, RTF or a ZIP package), not from the declared type. Content with no format signature, CSV and plain text
+included, is refused with AnyDoc's own message, as office.ts (which named no format) was refused: a text/csv upload
+is stamped `read_failed: unsupported input: ...` and never read. The Markdown is this port's (headings, paragraphs, pipe tables), not
 AnyDoc's byte for byte: it is page text for search and for the model, never shown as a file.
 
 A reader library that cannot be imported is ReaderUnavailableError: the document stays unread for the next run.
 """
 
 import codecs
-import csv
 import importlib
 import io
 import re
@@ -153,13 +154,9 @@ def _walk(node: Any) -> Any:
       yield from _walk(child)
 
 
-def _csv(data: bytes) -> str:
-  text = data.decode("utf-8-sig", errors="replace")
-  try:
-    dialect: Any = csv.Sniffer().sniff(text[:4096], delimiters=",;\t")
-  except csv.Error:
-    dialect = csv.excel
-  return _table([[_cell(c) for c in row] for row in csv.reader(io.StringIO(text), dialect)])
+# AnyDoc's refusal of bytes it cannot place: CSV and plain text have no signature, so toMarkdownBytes without a
+# format (as office.ts called it) threw this for them, and for anything else unrecognised.
+UNRECOGNIZED_CONTENT = "unsupported input: unrecognized file content: name the format explicitly"
 
 
 # ── The legacy binary formats (OLE compound files) and RTF ──────────────────────────────────────────────────────────
@@ -580,7 +577,7 @@ def _to_markdown(data: bytes) -> str:
       if "mimetype" in names and archive.read("mimetype").startswith(b"application/vnd.oasis.opendocument"):
         return _odf(data)
     raise ValueError("office: unknown archive format")
-  return _csv(data)
+  raise ValueError(UNRECOGNIZED_CONTENT)
 
 
 async def read_office_document(data: bytes) -> list[ReadPage]:

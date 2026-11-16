@@ -203,6 +203,25 @@ class TestReadAndStoreDocument:
     stamped = await doc_row(session, doc)
     assert (stamped["pages_read_at"], stamped["read_error"]) == (None, None)
 
+  async def test_port_stamps_a_csv_upload_read_failed_as_anydoc_refused_it(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    # The real router and office reader: text/csv is an office type, and AnyDoc (called without a format) could not
+    # tell CSV from its bytes, so Accounted stamped every CSV upload read_failed. No pages, nothing to classify.
+    monkeypatch.setattr(router, "read_document_bytes", _REAL_READ_DOCUMENT_BYTES)
+
+    async def download_csv(storage_path: str, _company_id: Any) -> bookkeeping.StoredObject:
+      return bookkeeping.StoredObject(data=b"Konto;Belopp\n1930;100\n", resolved_path=storage_path)
+
+    fake_while_stubbed(monkeypatch, bookkeeping, "download_document_object", download_csv)
+    doc = await insert_doc(session, seeded, mime_type="text/csv", file_name="export.csv")
+    reason = "read_failed: unsupported input: unrecognized file content: name the format explicitly"
+    assert await store.read_and_store_document(session, await readable(session, doc)) == {"status": "error", "reason": reason}
+    stamped = await doc_row(session, doc)
+    assert stamped["read_error"] == reason
+    assert stamped["pages_read_at"] is not None
+    assert await stored_pages(session, doc) == []
+
 
 _REAL_READ_DOCUMENT_BYTES = router.read_document_bytes
 

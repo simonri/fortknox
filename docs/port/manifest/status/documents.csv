@@ -228,7 +228,7 @@ files,src/lib/documents/inbox-match.ts,done,"services/api/src/api/documents/inbo
 files,src/lib/documents/jobs/queue.ts,done,services/api/src/api/documents/job_queue.py (enqueueDocumentJob was ported early into api.documents.service; claim RPCs in repository.py)
 files,src/lib/documents/read/image.ts,done,services/api/src/api/documents/read/image.py (fit_image_for_model with Pillow; the rest ported early by documents.api.01)
 files,src/lib/documents/read/lanes.ts,done,services/api/src/api/documents/read/lanes.py
-files,src/lib/documents/read/office.ts,done,"services/api/src/api/documents/read/office.py (AnyDoc -> python-docx, openpyxl, odfpy; pptx slides and CSV with the standard library; .xls with xlrd, .doc and .ppt from olefile, RTF with a stripper, DECISIONS)"
+files,src/lib/documents/read/office.ts,done,"services/api/src/api/documents/read/office.py (AnyDoc -> python-docx, openpyxl, odfpy; pptx slides with the standard library; content with no signature (CSV) refused as AnyDoc refused it; .xls with xlrd, .doc and .ppt from olefile, RTF with a stripper, DECISIONS)"
 files,src/lib/documents/read/on-demand.ts,done,services/api/src/api/documents/read/on_demand.py
 files,src/lib/documents/read/pdf.ts,done,"services/api/src/api/documents/read/pdf.py (unpdf and pdf-lib -> pypdfium2, DECISIONS)"
 files,src/lib/documents/read/router.ts,done,services/api/src/api/documents/read/router.py
@@ -255,8 +255,8 @@ files,src/lib/documents/read/__tests__/search.test.ts,done,services/api/src/api/
 tests,src/lib/documents/read/__tests__/search.test.ts,done,services/api/src/api/tests/documents/test_read_store.py (TestSearchDocumentPages); cases 3/3
 files,src/lib/documents/read/__tests__/store-lanes.test.ts,done,"services/api/src/api/tests/documents/test_read_store.py (TestPlanForDocument, TestTheMeter, TestTheLanesAndTheBudget); cases 6/6"
 tests,src/lib/documents/read/__tests__/store-lanes.test.ts,done,"services/api/src/api/tests/documents/test_read_store.py (TestPlanForDocument, TestTheMeter, TestTheLanesAndTheBudget); cases 6/6"
-files,src/lib/documents/read/__tests__/store.test.ts,done,"services/api/src/api/tests/documents/test_read_store.py (TestReadAndStoreDocument, TestStorableText, TestReadUnreadDocuments); cases 15/15 plus 2 port cases (page failures through the real router)"
-tests,src/lib/documents/read/__tests__/store.test.ts,done,"services/api/src/api/tests/documents/test_read_store.py (TestReadAndStoreDocument, TestStorableText, TestReadUnreadDocuments); cases 15/15 plus 2 port cases (page failures through the real router)"
+files,src/lib/documents/read/__tests__/store.test.ts,done,"services/api/src/api/tests/documents/test_read_store.py (TestReadAndStoreDocument, TestStorableText, TestReadUnreadDocuments); cases 15/15 plus 3 port cases (page failures through the real router; a CSV upload stamped read_failed)"
+tests,src/lib/documents/read/__tests__/store.test.ts,done,"services/api/src/api/tests/documents/test_read_store.py (TestReadAndStoreDocument, TestStorableText, TestReadUnreadDocuments); cases 15/15 plus 3 port cases (page failures through the real router; a CSV upload stamped read_failed)"
 files,src/lib/documents/read/__tests__/text.test.ts,done,services/api/src/api/tests/documents/test_read.py (TestHtmlToText); cases 4/4
 tests,src/lib/documents/read/__tests__/text.test.ts,done,services/api/src/api/tests/documents/test_read.py (TestHtmlToText); cases 4/4
 files,src/lib/documents/read/__tests__/vision.test.ts,done,"services/api/src/api/tests/documents/test_read.py (TestIsReaderCommentary, TestTranscribeWithModel); cases 4/4"

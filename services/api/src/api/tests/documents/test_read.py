@@ -612,7 +612,7 @@ class TestNativeReaderLoaders:
 
 
 class TestReadOfficeDocument:
-  async def test_reads_a_word_document_a_workbook_and_a_csv_into_markdown(self) -> None:
+  async def test_reads_a_word_document_and_a_workbook_into_markdown_and_refuses_a_csv(self) -> None:
     import docx
     import openpyxl
 
@@ -632,7 +632,18 @@ class TestReadOfficeDocument:
     book.save(buffer)
     assert (await office.read_office_document(buffer.getvalue()))[0].text == f"## {sheet.title}\n\n| Konto | Belopp |\n| --- | --- |\n| 1930 | 100 |"
 
-    assert (await office.read_office_document(b"a;b\n1;2\n"))[0].text == "| a | b |\n| --- | --- |\n| 1 | 2 |"
+    # AnyDoc told the format from the bytes and CSV has none: office.ts never read a CSV. The refusal is an ordinary
+    # error (the store stamps read_failed), not ReaderUnavailableError (which would leave it unread for every run).
+    for data in (b"a;b\n1;2\n", b"a,b\n1,2\n", b'"a","b"\n"1","2"\n', "Hyran är 19 300 kr\n".encode()):
+      with pytest.raises(Exception, match=r"^unsupported input: unrecognized file content: name the format explicitly$") as caught:
+        await office.read_office_document(data)
+      assert not isinstance(caught.value, ReaderUnavailableError)
+
+  async def test_refuses_unrecognised_bytes_rather_than_storing_them(self) -> None:
+    with pytest.raises(ValueError, match=r"^unsupported input: unrecognized file content: name the format explicitly$"):
+      await office.read_office_document(b"\x00\x01garbage")
+    with pytest.raises(ValueError, match=r"^unsupported input: "):
+      await office.read_office_document(b"")
 
   # The legacy formats AnyDoc read: fixtures written by LibreOffice from a docx/xlsx/odp made in the test's own style
   # (fixtures/*.gz; the .ppt's thumbnail blanked so it compresses). LibreOffice writes .doc text uncompressed
