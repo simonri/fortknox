@@ -8,7 +8,7 @@
   (tenancy.api.04) and company_capability_grant_rows is its python_service port. Expected values are kept, except
   the non-member case: the RPC raised 42501, and hasCapability turns that RPC error into false (fail-closed,
   has-capability.test.ts 'fails closed on any other RPC error'); the case asserts both halves.
-- needs_stub: the RLS read is the CompanyScoped hook (api.companies.scoping.company_scope).
+- run (tenancy gate): the RLS read is the CompanyScoped hook (api.companies.scoping.company_scope).
 - dropped (1 case): "forbids a member from self-granting (no INSERT policy)" asserted an RLS refusal for the
   `authenticated` role. Fortknox has no client database role and no RLS (PLAN 4.1 step 4); no route writes
   capability_grants for a member (DECISIONS 2026-11-15, platform.tests.01).
@@ -129,7 +129,6 @@ class TestTenantGuard:
 
 
 class TestCapabilityGrantsScope:
-  @pytest.mark.needs_stub("api.companies.scoping.company_scope")
   async def test_lets_a_member_read_their_own_grants_but_hides_them_from_non_members(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     await _clear_grants(session, s.company_id)

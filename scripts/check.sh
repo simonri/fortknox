@@ -80,6 +80,11 @@ if has '^services/api/.*\.py$'; then
   run "ruff format" bash -c 'cd services/api && uv run --quiet ruff format --check "$@"' _ "${PY[@]}"
 fi
 
+# PLAN 4.2: the company-scope escape hatch only in allowlisted files.
+if has '^services/api/.*\.py$|^scripts/(unscoped-allowlist\.txt|check_unscoped\.sh)$'; then
+  run "unscoped allowlist" scripts/check_unscoped.sh
+fi
+
 if has '^services/api/migrations/'; then
   run "one alembic head" bash -c '
     cd services/api

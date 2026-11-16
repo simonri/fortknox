@@ -6,7 +6,7 @@ UPDATEs it issues run here as the correcting user: the junction move must not be
 aa_enforce_company_writer_role or the immutability triggers, and role and allocated_amount survive the move.
 
 - run: the three relink shapes, as raw SQL under as_user (app.user_id), as Accounted ran them under withUserContext.
-- needs_stub: the tenant case. Accounted's RLS made a member of another company move nothing even when naming the
+- run (tenancy gate): the tenant case. Accounted's RLS made a member of another company move nothing even when naming the
   victim's company_id; Fortknox's equivalent is tenancy's CompanyScoped hook (PLAN 4.2), so the case runs the same two
   UPDATEs as ORM statements inside api.companies.scoping.company_scope.
 """
@@ -149,7 +149,6 @@ async def test_1_n_split_and_residual_shapes_only_the_slice_on_the_corrected_ent
     assert {"journal_entry_id": other, "role": "other", "allocated_amount": "-10.00"} in rows
 
 
-@pytest.mark.needs_stub("api.companies.scoping.company_scope")
 async def test_is_tenant_scoped_a_member_of_another_company_moves_nothing(session: AsyncSession) -> None:
   seeded = await seed_company(session)
   original, correction = await _seed_correction_pair(session, seeded)

@@ -3,7 +3,7 @@ owner/admin-only writes, the two unique indexes (global lower(domain), one domai
 the updated_at + audit triggers.
 
 - run: the constraint and trigger cases (kept SQL), and the admin insert/delete (nothing in the database refuses it).
-- needs_stub: the reads were RLS (company_inbound_domains_select = company membership); they are the CompanyScoped hook
+- run (tenancy gate): the reads were RLS (company_inbound_domains_select = company membership); they are the CompanyScoped hook
   (api.companies.scoping.company_scope). The viewer's refused insert was the company_inbound_domains_insert policy;
   Fortknox has no RLS (PLAN 4.1 step 4) and the only writer is purchasing's custom-domain claim behind the
   POST /inbox/domain owner/admin gate, so the case asserts that refusal on the stub
@@ -42,7 +42,6 @@ async def _visible(session: AsyncSession, row_id: UUID) -> int:
 
 
 class TestCompanyInboundDomainsAccess:
-  @pytest.mark.needs_stub("api.companies.scoping.company_scope")
   async def test_lets_company_members_read_strangers_see_nothing(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     row_id = await _insert_domain(session, s.company_id)
@@ -53,7 +52,6 @@ class TestCompanyInboundDomainsAccess:
     async with company_scope(session, stranger.user_id, stranger.company_id):
       assert await _visible(session, row_id) == 0
 
-  @pytest.mark.needs_stub("api.companies.scoping.company_scope")
   async def test_lets_viewers_read(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     row_id = await _insert_domain(session, s.company_id)
