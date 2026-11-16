@@ -18,8 +18,8 @@ dev_knowledge.package.10,dev_knowledge,package,0,18,2661,.claude/skills/swedish-
 dev_knowledge.knowledge.01,dev_knowledge,knowledge,0,19,2471,.claude/loops.md,CLAUDE.md,done,
 dev_knowledge.knowledge.02,dev_knowledge,knowledge,0,21,3362,DECISIONS.md,docs/SELF-HOSTING.md,done,
 dev_knowledge.knowledge.03,dev_knowledge,knowledge,0,50,2246,docs/SOVEREIGN.md,supabase/bootstrap.sql,done,
-events.api.01,events,api,0,16,3320,src/app/api/events/cleanup/cron/route.ts,src/lib/webhooks/signing.ts,todo,
-events.api.02,events,api,0,2,753,src/lib/webhooks/url-guard.ts,src/lib/webhooks/verification.ts,todo,
+events.api.01,events,api,0,16,3320,src/app/api/events/cleanup/cron/route.ts,src/lib/webhooks/signing.ts,done,
+events.api.02,events,api,0,2,753,src/lib/webhooks/url-guard.ts,src/lib/webhooks/verification.ts,done,both rows ported early by events.api.01
 integrations_core.api.01,integrations_core,api,0,16,1768,src/app/api/extensions/[sector]/[slug]/data/route.ts,src/lib/extensions/validation.ts,todo,
 integrations_core.web.01,integrations_core,web,0,11,708,src/app/(dashboard)/extensions/[sector]/[extension]/page.tsx,src/components/extensions/general/ArcimMigrationTheater.tsx,todo,
 integrations_core.web.02,integrations_core,web,0,1,3894,src/components/extensions/general/ArcimMigrationWorkspace.tsx,src/components/extensions/general/ArcimMigrationWorkspace.tsx,todo,

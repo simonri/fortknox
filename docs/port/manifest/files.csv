@@ -578,10 +578,10 @@ src/app/api/documents/search/__tests__/route.test.ts,test,api,55,documents,docum
 src/app/api/documents/search/route.ts,route,api,32,documents,documents.api.01,todo,
 src/app/api/documents/verify/cron/__tests__/route.test.ts,test,api,355,documents,documents.api.01,todo,
 src/app/api/documents/verify/cron/route.ts,route,api,272,documents,documents.api.01,todo,
-src/app/api/events/__tests__/route.test.ts,test,api,428,events,events.api.01,todo,
-src/app/api/events/cleanup/cron/__tests__/route.test.ts,test,api,108,events,events.api.01,todo,
-src/app/api/events/cleanup/cron/route.ts,route,api,67,events,events.api.01,todo,
-src/app/api/events/route.ts,route,api,223,events,events.api.01,todo,
+src/app/api/events/__tests__/route.test.ts,test,api,428,events,events.api.01,done,"services/api/src/api/tests/events/test_events_route.py; cases 20/20 (auth and tenancy stubs replaced per test, real event_log rows)"
+src/app/api/events/cleanup/cron/__tests__/route.test.ts,test,api,108,events,events.api.01,done,services/api/src/api/tests/events/test_bus_and_handlers.py (TestEventLogCleanup); cases 2/2 (a failed pass raises in the actor instead of a 500)
+src/app/api/events/cleanup/cron/route.ts,route,api,67,events,events.api.01,replaced,"Dramatiq actor events.cleanup, 0 2 * * * UTC (services/api/src/api/events/jobs.py, services/api/src/api/events/service.py)"
+src/app/api/events/route.ts,route,api,223,events,events.api.01,done,GET /events (services/api/src/api/events/endpoints.py)
 src/app/api/expense-claims/[id]/__tests__/route.test.ts,test,api,89,purchasing,purchasing.api.01,todo,
 src/app/api/expense-claims/[id]/route.ts,route,api,27,purchasing,purchasing.api.01,todo,
 src/app/api/expense-claims/__tests__/route.test.ts,test,api,183,purchasing,purchasing.api.01,todo,
@@ -1600,15 +1600,15 @@ src/app/api/v1/operations/[id]/__tests__/route.test.ts,test,api,193,agent,agent.
 src/app/api/v1/operations/[id]/route.ts,route,api,158,agent,agent.api.02,todo,
 src/app/api/v1/portfolio/overview/__tests__/route.test.ts,test,api,324,tenancy,tenancy.api.02,todo,
 src/app/api/v1/portfolio/overview/route.ts,route,api,324,tenancy,tenancy.api.02,todo,
-src/app/api/v1/webhook-deliveries/[id]/retry/__tests__/route.test.ts,test,api,443,events,events.api.01,todo,
-src/app/api/v1/webhook-deliveries/[id]/retry/route.ts,route,api,237,events,events.api.01,todo,
+src/app/api/v1/webhook-deliveries/[id]/retry/__tests__/route.test.ts,test,api,443,events,events.api.01,done,"services/api/src/api/tests/events/test_retry_route.py; cases 8/14; 6 needs_stub(api.public_v1.service.run_v1): the withApiV1 company gate (allowlist outside, allowlist inside, no allowlist, read-only key, viewer, 401); every case has a counterpart"
+src/app/api/v1/webhook-deliveries/[id]/retry/route.ts,route,api,237,events,events.api.01,done,"POST /v1/webhook-deliveries/{id}/retry and /api/v1 alias (services/api/src/api/webhooks/endpoints.py retry_delivery, behind public_v1.run_v1 stub)"
 src/app/api/vat/validate/__tests__/route.test.ts,test,api,228,vat,vat.api.01,todo,
 src/app/api/vat/validate/route.ts,route,api,38,vat,vat.api.01,todo,
 src/app/api/version/route.ts,route,api,31,platform,platform.api.01,done,"services/api/src/api/common/endpoints.py (GET /version, FORTKNOX_RELEASE); recordAppRelease is a reports stub"
-src/app/api/webhooks/dispatch/cron/__tests__/route.test.ts,test,api,133,events,events.api.01,todo,
-src/app/api/webhooks/dispatch/cron/route.ts,route,api,63,events,events.api.01,todo,
-src/app/api/webhooks/peppol/qvalia/__tests__/route.test.ts,test,api,254,events,events.api.01,todo,
-src/app/api/webhooks/peppol/qvalia/route.ts,route,api,154,events,events.api.01,todo,
+src/app/api/webhooks/dispatch/cron/__tests__/route.test.ts,test,api,133,events,events.api.01,done,"services/api/src/api/tests/events/test_dispatcher.py (TestDispatchCron); cases 3/4; dropped 1 (CRON_SECRET 401: crons are actors, PLAN 4.5)"
+src/app/api/webhooks/dispatch/cron/route.ts,route,api,63,events,events.api.01,replaced,"Dramatiq actor webhooks.dispatch, * * * * * UTC, time limit 300 s (services/api/src/api/webhooks/jobs.py)"
+src/app/api/webhooks/peppol/qvalia/__tests__/route.test.ts,test,api,254,events,events.api.01,done,"services/api/src/api/tests/events/test_qvalia_webhook_route.py; cases 6/15 against a transport double; 9 needs_stub(api.invoices.service.create_qvalia_transport): the Qvalia transport's own verification (shared-secret 401 and record, 7 signed-delivery cases); every case has a counterpart"
+src/app/api/webhooks/peppol/qvalia/route.ts,route,api,154,events,events.api.01,done,POST /webhooks/peppol/qvalia (services/api/src/api/webhooks/endpoints.py)
 src/app/api/webshop-orders/[id]/book/route.ts,route,api,110,webshops,webshops.api.01,todo,
 src/app/api/webshop-orders/[id]/create-invoice/route.ts,route,api,339,webshops,webshops.api.01,todo,
 src/app/api/webshop-orders/[id]/mark-booked/route.ts,route,api,190,webshops,webshops.api.01,todo,
@@ -4277,14 +4277,14 @@ src/lib/errors/get-structured-error.ts,lib,api,733,platform,platform.api.04,done
 src/lib/errors/refusal.ts,lib,api,180,platform,platform.api.04,done,"services/api/src/api/common/refusal.py; ZodIssue.params carries Zod's issue fields (expected, minimum, origin, ...) for swedishReason"
 src/lib/errors/structured-errors.ts,lib,api,6904,platform,platform.api.05,done,"services/api/src/api/common/structured_errors.py + error_registry.py (generated from the TS by docs/port/tools/parity/record_platform_errors.py; 'Accounted' in prose rebranded to Fortknox, Accounted:// resource URIs kept); ported early by platform.api.04"
 src/lib/errors/user-facing.ts,lib,api,60,platform,platform.api.06,done,services/api/src/api/common/user_facing.py; ported early by platform.api.04
-src/lib/events/__tests__/bus.test.ts,test,api,111,events,events.api.01,todo,
-src/lib/events/bus.ts,lib,api,75,events,events.api.01,todo,
-src/lib/events/handlers/__tests__/document-read-handler.test.ts,test,api,45,events,events.api.01,todo,
-src/lib/events/handlers/__tests__/event-log-handler.test.ts,test,api,272,events,events.api.01,todo,
-src/lib/events/handlers/document-read-handler.ts,lib,api,31,events,events.api.01,todo,
-src/lib/events/handlers/event-log-handler.ts,lib,api,255,events,events.api.01,todo,
-src/lib/events/index.ts,lib,api,1,events,events.api.01,todo,
-src/lib/events/types.ts,lib,api,409,events,events.api.01,todo,
+src/lib/events/__tests__/bus.test.ts,test,api,111,events,events.api.01,done,services/api/src/api/tests/events/test_bus_and_handlers.py (TestEventBus); cases 7/7
+src/lib/events/bus.ts,lib,api,75,events,events.api.01,done,services/api/src/api/events/bus.py (handlers in savepoints of the emitter's session; run_async handlers via events.run_handler)
+src/lib/events/handlers/__tests__/document-read-handler.test.ts,test,api,45,events,events.api.01,done,services/api/src/api/tests/events/test_bus_and_handlers.py (TestDocumentReadHandler); cases 3/3 (documents stubs replaced)
+src/lib/events/handlers/__tests__/event-log-handler.test.ts,test,api,272,events,events.api.01,done,services/api/src/api/tests/events/test_bus_and_handlers.py (TestEventLogHandler); cases 15/15 (real event_log rows)
+src/lib/events/handlers/document-read-handler.ts,lib,api,31,events,events.api.01,done,services/api/src/api/events/handlers/document_read.py
+src/lib/events/handlers/event-log-handler.ts,lib,api,255,events,events.api.01,done,services/api/src/api/events/handlers/event_log.py
+src/lib/events/index.ts,lib,api,1,events,events.api.01,done,services/api/src/api/events/bus.py (event_bus)
+src/lib/events/types.ts,lib,api,409,events,events.api.01,done,"services/api/src/api/events/types.py (84 pydantic payload models, EVENT_PAYLOADS)"
 src/lib/expenses/__tests__/expense-claims-service.test.ts,test,api,733,purchasing,purchasing.api.04,todo,
 src/lib/expenses/__tests__/expense-payout-candidates.test.ts,test,api,69,purchasing,purchasing.api.04,todo,
 src/lib/expenses/__tests__/payer.test.ts,test,api,63,purchasing,purchasing.api.04,todo,
@@ -5870,27 +5870,27 @@ src/lib/vat/supplier-invoice-line-checks.ts,lib,api,170,vat,vat.api.01,todo,
 src/lib/vat/vat-number.ts,lib,api,45,vat,vat.api.01,todo,
 src/lib/vat/vat-rate-unit.ts,lib,api,21,vat,vat.api.01,todo,
 src/lib/vat/vies-client.ts,lib,api,226,vat,vat.api.01,todo,
-src/lib/webhooks/__tests__/claim-due-webhook-deliveries.pg.test.ts,pg_test,api,284,events,events.api.01,todo,
-src/lib/webhooks/__tests__/dispatch-kick.test.ts,test,api,126,events,events.api.01,todo,
-src/lib/webhooks/__tests__/dispatcher-auto-disable.test.ts,test,api,234,events,events.api.01,todo,
-src/lib/webhooks/__tests__/dispatcher-stuck-recovery.test.ts,test,api,473,events,events.api.01,todo,
-src/lib/webhooks/__tests__/handler-subscriptions.test.ts,test,api,29,events,events.api.01,todo,
-src/lib/webhooks/__tests__/pinned-fetch.test.ts,test,api,271,events,events.api.01,todo,
-src/lib/webhooks/__tests__/public-events.test.ts,test,api,47,events,events.api.01,todo,
-src/lib/webhooks/__tests__/recover-stuck-webhook-deliveries.pg.test.ts,pg_test,api,547,events,events.api.01,todo,
-src/lib/webhooks/__tests__/signing.test.ts,test,api,96,events,events.api.01,todo,
-src/lib/webhooks/__tests__/verification-gates.test.ts,test,api,199,events,events.api.01,todo,
-src/lib/webhooks/__tests__/verification.test.ts,test,api,521,events,events.api.01,todo,
-src/lib/webhooks/__tests__/webhook-triggers.pg.test.ts,pg_test,api,261,events,events.api.01,todo,
-src/lib/webhooks/__tests__/webhook-verification.pg.test.ts,pg_test,api,297,events,events.api.01,todo,
-src/lib/webhooks/dispatch-kick.ts,lib,api,135,events,events.api.01,todo,
-src/lib/webhooks/dispatcher.ts,lib,api,923,events,events.api.01,todo,
-src/lib/webhooks/handler.ts,lib,api,181,events,events.api.01,todo,
-src/lib/webhooks/pinned-fetch.ts,lib,api,275,events,events.api.01,todo,
-src/lib/webhooks/public-events.ts,lib,api,135,events,events.api.01,todo,
-src/lib/webhooks/signing.ts,lib,api,156,events,events.api.01,todo,
-src/lib/webhooks/url-guard.ts,lib,api,184,events,events.api.02,todo,
-src/lib/webhooks/verification.ts,lib,api,569,events,events.api.02,todo,
+src/lib/webhooks/__tests__/claim-due-webhook-deliveries.pg.test.ts,pg_test,api,284,events,events.api.01,done,services/api/src/api/tests/events/test_pg_delivery_queue.py; cases 9/9 (SKIP LOCKED on two connections over committed rows)
+src/lib/webhooks/__tests__/dispatch-kick.test.ts,test,api,126,events,events.api.01,done,services/api/src/api/tests/events/test_pinned_fetch_and_kick.py; cases 7/7 (in-process path) plus the per-JobQueueManager coalescing
+src/lib/webhooks/__tests__/dispatcher-auto-disable.test.ts,test,api,234,events,events.api.01,done,services/api/src/api/tests/events/test_dispatcher.py (TestAutoDisable); cases 4/4
+src/lib/webhooks/__tests__/dispatcher-stuck-recovery.test.ts,test,api,473,events,events.api.01,done,"services/api/src/api/tests/events/test_dispatcher.py (TestStuckRecoveryWindow, TestPerRowRestamp, TestCycleBudget); cases 9/9"
+src/lib/webhooks/__tests__/handler-subscriptions.test.ts,test,api,29,events,events.api.01,done,services/api/src/api/tests/events/test_signing_and_catalogue.py; cases 1/1
+src/lib/webhooks/__tests__/pinned-fetch.test.ts,test,api,271,events,events.api.01,done,services/api/src/api/tests/events/test_pinned_fetch_and_kick.py (TestPinnedHttpsFetch); cases 8/8 (httpx.MockTransport for node:https)
+src/lib/webhooks/__tests__/public-events.test.ts,test,api,47,events,events.api.01,done,services/api/src/api/tests/events/test_signing_and_catalogue.py; cases 2/4; 2 needs_stub (public_api's OpenAPI registry and docs content)
+src/lib/webhooks/__tests__/recover-stuck-webhook-deliveries.pg.test.ts,pg_test,api,547,events,events.api.01,done,"services/api/src/api/tests/events/test_pg_delivery_queue.py; cases 13/14; dropped 1 (requires the service role: no database roles, PLAN 4.1 step 4)"
+src/lib/webhooks/__tests__/signing.test.ts,test,api,96,events,events.api.01,done,services/api/src/api/tests/events/test_signing_and_catalogue.py; cases 10/10 (fixed vectors)
+src/lib/webhooks/__tests__/verification-gates.test.ts,test,api,199,events,events.api.01,done,"services/api/src/api/tests/events/test_dispatcher.py (TestFanOutGate, TestDispatchGate); cases 5/5"
+src/lib/webhooks/__tests__/verification.test.ts,test,api,521,events,events.api.01,done,services/api/src/api/tests/events/test_verification.py; cases 24/24 (real webhooks rows)
+src/lib/webhooks/__tests__/webhook-triggers.pg.test.ts,pg_test,api,261,events,events.api.01,done,services/api/src/api/tests/events/test_pg_webhook_triggers.py; cases 13/13
+src/lib/webhooks/__tests__/webhook-verification.pg.test.ts,pg_test,api,297,events,events.api.01,done,"services/api/src/api/tests/events/test_pg_webhook_triggers.py; cases 7/10; dropped 3 (client-role grants and the guard's role branch: no client database roles, PLAN 4.1 step 4)"
+src/lib/webhooks/dispatch-kick.ts,lib,api,135,events,events.api.01,done,"services/api/src/api/webhooks/dispatch_kick.py, actor webhooks.dispatch_kick in services/api/src/api/webhooks/jobs.py"
+src/lib/webhooks/dispatcher.ts,lib,api,923,events,events.api.01,done,"services/api/src/api/webhooks/dispatcher.py, RPCs in services/api/src/api/webhooks/repository.py"
+src/lib/webhooks/handler.ts,lib,api,181,events,events.api.01,done,services/api/src/api/webhooks/handler.py; registered by services/api/src/api/events/registry.py
+src/lib/webhooks/pinned-fetch.ts,lib,api,275,events,events.api.01,done,"services/api/src/api/webhooks/pinned_fetch.py (httpx, sni_hostname; request target from api.common.whatwg_url url_pathname + url_search, pinned by tests/parity/events)"
+src/lib/webhooks/public-events.ts,lib,api,135,events,events.api.01,done,services/api/src/api/webhooks/public_events.py
+src/lib/webhooks/signing.ts,lib,api,156,events,events.api.01,done,services/api/src/api/webhooks/signing.py
+src/lib/webhooks/url-guard.ts,lib,api,184,events,events.api.02,done,"ported early by events.api.01: services/api/src/api/webhooks/service.py (resolve4/resolve6 through dnspython dns.asyncresolver, search=False, as c-ares; IP literals answered as c-ares: ENOTFOUND / EBADNAME)"
+src/lib/webhooks/verification.ts,lib,api,569,events,events.api.02,done,"ported early by events.api.01: services/api/src/api/webhooks/verification.py; WEBHOOK_VERIFICATION_RESPONSE_FIELDS is WebhookVerificationResponseFields (ZodModel mixin for the v1 webhook routes), pinned by tests/parity/events/webhook_verification_response_fields.expected.json.gz (events.api.02 fix round); timestamps floored to milliseconds as a JS Date (_now, caller now, cooldown last), events.api.02 fix round 2"
 src/lib/webshop-orders/__tests__/booking-lines.test.ts,test,api,425,webshops,webshops.api.05,todo,
 src/lib/webshop-orders/__tests__/ensure-accounts.test.ts,test,api,177,webshops,webshops.api.05,todo,
 src/lib/webshop-orders/__tests__/ingest.test.ts,test,api,448,webshops,webshops.api.05,todo,

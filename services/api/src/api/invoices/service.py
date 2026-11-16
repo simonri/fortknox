@@ -165,3 +165,44 @@ async def generate_delivery_note_number(session: AsyncSession, company_id: UUID)
   src/app/api/invoices/route.ts): allocates the next delivery-note number, `FS-<year>NNN`. A caller with a user in its
   context must be a member of the company (42501)."""
   raise PortStub("function:generate_delivery_note_number")
+
+
+# ── Peppol transport and delivery records (needed by events.api.01, POST /webhooks/peppol/qvalia) ──────────────────
+
+# src/lib/invoices/transports/qvalia.ts:QVALIA_PROVIDER (stub: value copied verbatim; invoicing owns it). Pinned, with
+# QvaliaApiError, by tests/parity/events/test_parity_events.py.
+QVALIA_PROVIDER = "qvalia"
+
+
+class QvaliaApiError(Exception):
+  """src/lib/invoices/transports/qvalia.ts:QvaliaApiError (stub class: invoicing replaces it with the real port, a
+  PeppolTransportError). `kind` 'auth' is a refused webhook authentication."""
+
+  def __init__(self, kind: str, message: str, *, http_status: int | None = None, detail: str | None = None) -> None:
+    super().__init__(message)
+    self.kind = kind
+    self.http_status = http_status
+    self.detail = detail
+
+
+def read_qvalia_config_from_env(env: Mapping[str, str | None] | None = None) -> Any:
+  """The Qvalia adapter's config (api key, partner and account numbers, base URL, `webhook_secret`,
+  `webhook_signing_secret`), or None when it is not configured. Stub (PLAN 4.10)."""
+  raise PortStub("src/lib/invoices/transports/qvalia.ts:readQvaliaConfigFromEnv")
+
+
+def create_qvalia_transport(config: Any) -> Any:
+  """The Qvalia PeppolTransport: `verify_webhook(headers=, raw_body=)` returns the verified events (each with
+  `provider_submission_id`, `event_code`, `normalized_status`) or raises QvaliaApiError('auth', ...) on refused
+  authentication; `retrieve_evidence(submission_id)` returns the provider's evidence items. Stub (PLAN 4.10)."""
+  raise PortStub("src/lib/invoices/transports/qvalia.ts:createQvaliaTransport")
+
+
+async def persist_verified_peppol_event(session: AsyncSession, *, company_id: UUID, event: Any, idempotency_key: str) -> None:
+  """Record one verified provider event on its delivery (record_peppol_delivery_event). Stub (PLAN 4.10)."""
+  raise PortStub("src/lib/invoices/peppol-delivery.ts:persistVerifiedPeppolEvent")
+
+
+async def persist_peppol_evidence(session: AsyncSession, *, company_id: UUID, idempotency_key: str, evidence: Any) -> None:
+  """Record one evidence item on its delivery (record_peppol_delivery_evidence). Stub (PLAN 4.10)."""
+  raise PortStub("src/lib/invoices/peppol-delivery.ts:persistPeppolEvidence")

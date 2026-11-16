@@ -5,9 +5,12 @@ from api.audit.endpoints import router as audit_router
 from api.auth.endpoints import router as auth_router
 from api.auth.session_gate import api_session_gate
 from api.common.endpoints import router as platform_router
+from api.events.endpoints import router as events_router
 from api.mcp.endpoints import router as mcp_router
 from api.storage.endpoints import router as storage_router
 from api.users.endpoints import router as users_router
+from api.webhooks.endpoints import api_v1_alias as webhooks_api_v1_alias
+from api.webhooks.endpoints import router as webhooks_router
 
 # The auth session gate's /api branch (src/lib/supabase/middleware.ts) runs in front of every route here.
 router = APIRouter(dependencies=[Depends(api_session_gate)])
@@ -24,3 +27,6 @@ router.include_router(audit_router)
 router.include_router(storage_router)
 router.include_router(users_router)
 router.include_router(api_keys_router)
+router.include_router(events_router)
+router.include_router(webhooks_router)
+router.include_router(webhooks_api_v1_alias)

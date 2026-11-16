@@ -36,6 +36,7 @@ from api.common.error_messages import get_error_message
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import RefineCtx, ZodModel, ZString, email, min_len, zod_refine
 from api.events import bus
+from api.events.types import AccountDeleted, event
 from api.mail import service as mail_service
 from api.postgres import DBSession
 
@@ -120,7 +121,8 @@ async def delete_account(request: Request, session: DBSession, info: OptionalUse
   # the erasure back. Its own savepoint keeps a failed handler's writes out of the erasure.
   try:
     async with session.begin_nested():
-      await bus.emit("account.deleted", {"userId": str(user.id), "deletedAt": datetime.now(UTC).isoformat().replace("+00:00", "Z")})
+      deleted_at = datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+      await bus.event_bus.emit(event(AccountDeleted(user_id=str(user.id), deleted_at=deleted_at)), session=session)
   except Exception as e:
     delete_log.error("account.deleted emit failed", userId=str(user.id), err=repr(e))
 

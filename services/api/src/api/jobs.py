@@ -3,4 +3,9 @@
 A module with jobs adds `from api.<module> import jobs as _<module>_jobs  # noqa: F401` here.
 """
 
+from api.events import jobs as _events_jobs  # noqa: F401
 from api.idempotency import jobs as _idempotency_jobs  # noqa: F401
+from api.webhooks import jobs as _webhooks_jobs  # noqa: F401
+
+# Last: the placeholders for every cron whose module has not landed yet (PLAN 4.5). An owner deletes its row there.
+from api.worker import cron_placeholders as _cron_placeholders  # noqa: F401

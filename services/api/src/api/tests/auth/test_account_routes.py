@@ -43,15 +43,15 @@ class Seams:
 def seams(monkeypatch: pytest.MonkeyPatch, idp: InMemoryIdentityProvider, hosted: pytest.MonkeyPatch) -> Seams:
   state = Seams()
 
-  async def emit(event_type: str, payload: dict[str, Any]) -> None:
-    state.emitted.append((event_type, payload))
+  async def emit(ev: Any, *, session: Any) -> None:
+    state.emitted.append((ev.type, ev.payload.to_wire()))
 
   async def prepare(user_id: Any) -> Any:
     if state.prepare is None:
       return None
     return await state.prepare(user_id)
 
-  monkeypatch.setattr(bus, "emit", emit)
+  monkeypatch.setattr(bus.event_bus, "emit", emit)
   monkeypatch.setattr(mail_service, "prepare_grant_revocation", prepare)
   idp.add_user(SUB, EMAIL)
   return state
@@ -128,10 +128,10 @@ class TestDeleteErasureFollowUps:
   async def test_a_failing_emit_does_not_roll_the_erasure_back(
     self, client: httpx.AsyncClient, seams: Seams, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch, idp: InMemoryIdentityProvider
   ) -> None:
-    async def boom(event_type: str, payload: dict[str, Any]) -> None:
+    async def boom(ev: Any, *, session: Any) -> None:
       raise RuntimeError("PortStub: events")
 
-    monkeypatch.setattr(bus, "emit", boom)
+    monkeypatch.setattr(bus.event_bus, "emit", boom)
     res = await delete(client)
     assert res.status_code == 200
     assert res.json() == {"success": True}

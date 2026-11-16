@@ -35,6 +35,8 @@ import type {
   ListApiKeysResponses,
   ListAuditTrailData,
   ListAuditTrailResponses,
+  ListEventsData,
+  ListEventsResponses,
   PasswordResetData,
   PasswordResetResponses,
   PatchPreferencesData,
@@ -43,6 +45,11 @@ import type {
   PostHeartbeatResponses,
   PostSessionGateData,
   PostSessionGateResponses,
+  QvaliaWebhookData,
+  QvaliaWebhookResponses,
+  RetryWebhookDeliveryData,
+  RetryWebhookDeliveryErrors,
+  RetryWebhookDeliveryResponses,
   RevokeApiKeyData,
   RevokeApiKeyErrors,
   RevokeApiKeyResponses,
@@ -456,3 +463,53 @@ export const updateApiKey = <ThrowOnError extends boolean = false>(
     url: "/settings/api-keys/{key_id}",
     ...options,
   });
+
+/**
+ * Poll the event log
+ */
+export const listEvents = <ThrowOnError extends boolean = false>(
+  options?: Options<ListEventsData, ThrowOnError>,
+): RequestResult<ListEventsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListEventsResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/events",
+    ...options,
+  });
+
+/**
+ * Qvalia delivery-status callback
+ *
+ * No session auth by design: authenticity comes from the provider.
+ *
+ * - QVALIA_WEBHOOK_SIGNING_SECRET set (the target state, ADA CASA 7.2): every delivery must carry
+ * `X-Qvalia-Signature: t=<unix>,v1=<hex>` over `<t>.<raw body>`, 5-minute window; the shared header is not consulted.
+ * - Only QVALIA_WEBHOOK_SECRET set (transition): the shared-secret header, compared constant-time, with a warning on
+ * every request that signatures are not verified.
+ *
+ * The raw body is hashed before parsing. Replays are harmless (the event table dedupes on the provider event id), and
+ * unknown submissions answer 200.
+ */
+export const qvaliaWebhook = <ThrowOnError extends boolean = false>(
+  options?: Options<QvaliaWebhookData, ThrowOnError>,
+): RequestResult<QvaliaWebhookResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    QvaliaWebhookResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/webhooks/peppol/qvalia", ...options });
+
+/**
+ * Retry a webhook delivery.
+ */
+export const retryWebhookDelivery = <ThrowOnError extends boolean = false>(
+  options: Options<RetryWebhookDeliveryData, ThrowOnError>,
+): RequestResult<
+  RetryWebhookDeliveryResponses,
+  RetryWebhookDeliveryErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    RetryWebhookDeliveryResponses,
+    RetryWebhookDeliveryErrors,
+    ThrowOnError
+  >({ url: "/v1/webhook-deliveries/{id}/retry", ...options });

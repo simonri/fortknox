@@ -491,3 +491,60 @@ export type UpdateApiKeyResponses = {
    */
   200: unknown;
 };
+
+export type ListEventsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/events";
+};
+
+export type ListEventsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type QvaliaWebhookData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/webhooks/peppol/qvalia";
+};
+
+export type QvaliaWebhookResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RetryWebhookDeliveryData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/v1/webhook-deliveries/{id}/retry";
+};
+
+export type RetryWebhookDeliveryErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RetryWebhookDeliveryError =
+  RetryWebhookDeliveryErrors[keyof RetryWebhookDeliveryErrors];
+
+export type RetryWebhookDeliveryResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};

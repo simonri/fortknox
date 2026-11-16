@@ -197,8 +197,8 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/documents,GET POST,src/app/api/documents/route.ts,documents,,route_context,yes,153,todo,
 /api/documents/search,GET,src/app/api/documents/search/route.ts,documents,,route_context,,32,todo,
 /api/documents/verify/cron,GET,src/app/api/documents/verify/cron/route.ts,documents,,custom,,272,todo,
-/api/events/cleanup/cron,GET,src/app/api/events/cleanup/cron/route.ts,events,,custom,,67,todo,
-/api/events,GET,src/app/api/events/route.ts,events,,route_context,,223,todo,
+/api/events/cleanup/cron,GET,src/app/api/events/cleanup/cron/route.ts,events,,custom,,67,replaced,Dramatiq actor events.cleanup (services/api/src/api/events/jobs.py)
+/api/events,GET,src/app/api/events/route.ts,events,,route_context,,223,done,GET /events (services/api/src/api/events/endpoints.py)
 /api/expense-claims/[id],DELETE,src/app/api/expense-claims/[id]/route.ts,purchasing,,route_context,yes,27,todo,
 /api/expense-claims/payouts,GET POST,src/app/api/expense-claims/payouts/route.ts,purchasing,,route_context,yes,35,todo,
 /api/expense-claims,GET POST,src/app/api/expense-claims/route.ts,purchasing,,route_context,yes,43,todo,
@@ -791,11 +791,11 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/v1/openapi.json,GET,src/app/api/v1/openapi.json/route.ts,public_api,yes,custom,,23,todo,
 /api/v1/operations/[id],GET,src/app/api/v1/operations/[id]/route.ts,agent,yes,custom,,158,todo,
 /api/v1/portfolio/overview,GET,src/app/api/v1/portfolio/overview/route.ts,tenancy,yes,custom,,324,todo,
-/api/v1/webhook-deliveries/[id]/retry,POST,src/app/api/v1/webhook-deliveries/[id]/retry/route.ts,events,yes,custom,,237,todo,
+/api/v1/webhook-deliveries/[id]/retry,POST,src/app/api/v1/webhook-deliveries/[id]/retry/route.ts,events,yes,custom,,237,done,"POST /v1 and /api/v1 webhook-deliveries/{id}/retry (services/api/src/api/webhooks/endpoints.py), behind the public_v1.run_v1 stub"
 /api/vat/validate,POST,src/app/api/vat/validate/route.ts,vat,,route_context,,38,todo,
 /api/version,GET,src/app/api/version/route.ts,platform,,custom,,31,done,GET /version (services/api/src/api/common/endpoints.py)
-/api/webhooks/dispatch/cron,GET,src/app/api/webhooks/dispatch/cron/route.ts,events,,custom,,63,todo,
-/api/webhooks/peppol/qvalia,POST,src/app/api/webhooks/peppol/qvalia/route.ts,events,,custom,yes,154,todo,
+/api/webhooks/dispatch/cron,GET,src/app/api/webhooks/dispatch/cron/route.ts,events,,custom,,63,replaced,Dramatiq actor webhooks.dispatch (services/api/src/api/webhooks/jobs.py)
+/api/webhooks/peppol/qvalia,POST,src/app/api/webhooks/peppol/qvalia/route.ts,events,,custom,yes,154,done,POST /webhooks/peppol/qvalia (services/api/src/api/webhooks/endpoints.py)
 /api/webshop-orders/[id]/book,POST,src/app/api/webshop-orders/[id]/book/route.ts,webshops,,route_context,yes,110,todo,
 /api/webshop-orders/[id]/create-invoice,POST,src/app/api/webshop-orders/[id]/create-invoice/route.ts,webshops,,route_context,yes,339,todo,
 /api/webshop-orders/[id]/mark-booked,DELETE POST,src/app/api/webshop-orders/[id]/mark-booked/route.ts,webshops,,route_context,yes,190,todo,
