@@ -66,6 +66,19 @@ def exclude_companies(companies: list[Any], exclude: list[str] | None) -> list[A
   return [c for c in companies if c.company_id.lower() not in drop]
 
 
+async def sort_companies_by_name(session: AsyncSession, companies: list[Any]) -> list[Any]:
+  """A sorted copy: by name with Swedish collation (Å Ä Ö after Z), ties broken on the id
+  (name.localeCompare(..., 'sv') || companyId.localeCompare(...); the collation is Postgres' ICU sv-SE)."""
+  if not companies:
+    return []
+  compare = await byra.sv_comparator(session, [c.name for c in companies] + [c.company_id for c in companies])
+
+  def by_name(a: Any, b: Any) -> int:
+    return compare(a.name, b.name) or compare(a.company_id, b.company_id)
+
+  return sorted(companies, key=functools.cmp_to_key(by_name))
+
+
 @dataclass(frozen=True, slots=True)
 class CappedCompanies:
   companies: list[Any]
@@ -174,13 +187,7 @@ async def resolve_company_scope(
       ScopedCompany(c.company_id, names[c.company_id], c.org_number, c.entity_type, c.role, c.team_id) if c.company_id in names else c for c in selected
     ]
   if not explicit and selected:
-    # name.localeCompare(..., 'sv') || companyId.localeCompare(...)
-    compare_names = await byra.sv_comparator(session, [c.name for c in selected] + [c.company_id for c in selected])
-
-    def by_name(a: ScopedCompany, b: ScopedCompany) -> int:
-      return compare_names(a.name, b.name) or compare_names(a.company_id, b.company_id)
-
-    selected = sorted(selected, key=functools.cmp_to_key(by_name))
+    selected = await sort_companies_by_name(session, selected)
 
   capped = cap_companies(selected, SCOPE_MAX_COMPANIES)
   return ResolvedCompanyScope(
