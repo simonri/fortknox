@@ -27,7 +27,7 @@ from api.auth.mfa import mfa_step_up_applies
 from api.auth.mfa_gate import accounted_internal_path, api_path_skips_mfa_gate
 from api.auth.proxy import BooksGate, CookieWrite, GateUser, HostBrand, ProxyRequest, ProxyResponse, ResolvedCompany, update_session
 from api.auth.proxy_timing import create_proxy_timings, now_ms, timed
-from api.auth.require_auth import OptionalUserInfo, has_verified_factor
+from api.auth.require_auth import OptionalUserInfo, UnmarkedUserInfo, has_verified_factor
 from api.auth.schemas import UserInfo
 from api.auth.session_timeout import api_request_skips_session_timeout, fetch_auto_logout_preference, get_session_timeout_config, session_timeout_store
 from api.common.port_stub import PortStub
@@ -296,7 +296,7 @@ def is_page_route_path(path: str) -> bool:
   return path in PAGE_ROUTE_PATHS or path == "/docs" or path.startswith(PAGE_ROUTE_PREFIXES)
 
 
-async def api_session_gate(request: Request, response: Response, session: DBSession, info: OptionalUserInfo) -> None:
+async def api_session_gate(request: Request, response: Response, session: DBSession, info: UnmarkedUserInfo) -> None:
   """The gate's `/api` branch for one internal API request (an anonymous caller passes; the gate may still clear a
   leftover auth-method hint cookie)."""
   path = request.url.path

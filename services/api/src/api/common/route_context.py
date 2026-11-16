@@ -64,14 +64,27 @@ class RouteContext:
 _optional_bearer = HTTPBearer(auto_error=False)
 
 
-async def request_user(credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_optional_bearer)]) -> UserInfo | None:
-  """The bearer token's user, or None (the wrapper answers requireAuth's 401). Tests override this dependency."""
+async def request_user(request: Request) -> UserInfo | None:
+  """The bearer token's user, or None (the wrapper answers requireAuth's 401). Tests override this dependency.
+
+  It reads the bearer itself rather than depending on `_optional_bearer`, so a router-level dependency on it (the
+  session gate in front of every API route) leaves public routes unmarked in the OpenAPI spec; a route that takes the
+  user goes through `bearer_request_user`, which carries the marking."""
+  credentials = await _optional_bearer(request)
   if credentials is None or not credentials.credentials.strip():
     return None
   try:
     return await authenticate_token(credentials.credentials.strip())
   except InvalidTokenError:
     return None
+
+
+async def bearer_request_user(
+  _credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_optional_bearer)],
+  user: Annotated[UserInfo | None, Depends(request_user)],
+) -> UserInfo | None:
+  """`request_user`, with the route marked as bearer-authenticated in the OpenAPI spec."""
+  return user
 
 
 def _ms(start: float) -> int:
@@ -100,7 +113,9 @@ def with_route_context(
     takes_request = "request" in signature.parameters
 
     @functools.wraps(handler)
-    async def endpoint(request: Request, route_session: DBSession, route_user: Annotated[UserInfo | None, Depends(request_user)], **params: Any) -> Response:
+    async def endpoint(
+      request: Request, route_session: DBSession, route_user: Annotated[UserInfo | None, Depends(bearer_request_user)], **params: Any
+    ) -> Response:
       request_id = f"req_{uuid4()}"
       start = time.perf_counter()
       log: Logger = structlog.get_logger(f"api/{operation}").bind(requestId=request_id, operation=operation)
@@ -186,7 +201,7 @@ def with_route_context(
     wrapper_params = [
       inspect.Parameter("request", keyword, annotation=Request),
       inspect.Parameter("route_session", keyword, annotation=DBSession),
-      inspect.Parameter("route_user", keyword, annotation=Annotated[UserInfo | None, Depends(request_user)]),
+      inspect.Parameter("route_user", keyword, annotation=Annotated[UserInfo | None, Depends(bearer_request_user)]),
     ]
     own = [p.replace(kind=keyword) for p in own]
     endpoint.__signature__ = signature.replace(parameters=[*wrapper_params, *own], return_annotation=Response)  # type: ignore[attr-defined]

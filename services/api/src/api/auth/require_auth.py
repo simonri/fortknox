@@ -31,14 +31,16 @@ from api.auth.identity import Factor, identity_provider
 from api.auth.mfa import mfa_step_up_applies
 from api.auth.schemas import UserInfo
 from api.common.db import DBContext, set_session_context
-from api.common.route_context import request_user
+from api.common.route_context import bearer_request_user, request_user
 from api.models.user import User
 from api.users.service import user_service
 
 log = structlog.get_logger("auth/require-auth")
 
-# The verified token's user, or None. Tests override `request_user`.
-OptionalUserInfo = Annotated[UserInfo | None, Depends(request_user)]
+# The verified token's user, or None, on a route marked as bearer-authenticated. Tests override `request_user`.
+OptionalUserInfo = Annotated[UserInfo | None, Depends(bearer_request_user)]
+# The same user without the OpenAPI marking, for a dependency that runs in front of public routes too.
+UnmarkedUserInfo = Annotated[UserInfo | None, Depends(request_user)]
 
 
 @dataclass(frozen=True, slots=True)
