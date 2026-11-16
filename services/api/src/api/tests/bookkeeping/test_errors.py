@@ -296,3 +296,47 @@ class TestBookkeepingErrorResponse:
     error = body(response)["error"]
     assert (error["code"], error["details"]) == ("BOOKKEEPING_DATABASE_ERROR", {"operation": "commit_entry"})
     assert "constraint violation" in error["message"]
+
+
+# Fortknox addition (not in errors.test.ts): errors.ts exports each error code as a constant that other modules import
+# (pending-operations' commit route compares against ACCOUNTS_NOT_IN_CHART), so they are spelled once, in the service.
+EXPORTED_CODES = (
+  "ACCOUNTS_NOT_IN_CHART",
+  "JOURNAL_ENTRY_NOT_BALANCED",
+  "JOURNAL_LINE_NEGATIVE_AMOUNT",
+  "JOURNAL_LINE_BOTH_SIDES_NONZERO",
+  "FISCAL_PERIOD_NOT_FOUND",
+  "ENTRY_DATE_OUTSIDE_FISCAL_PERIOD",
+  "JOURNAL_ENTRY_NOT_FOUND",
+  "CANNOT_REVERSE_NON_POSTED",
+  "CANNOT_REVERSE_STORNO",
+  "CANNOT_CORRECT_NON_POSTED",
+  "CANNOT_EDIT_NON_DRAFT",
+  "CANNOT_CANCEL_NON_DRAFT",
+  "ENTRY_ALREADY_REVERSED",
+  "CURRENCY_REVALUATION_ALREADY_EXISTS",
+  "ASSET_DEPRECIATION_REFUSED",
+  "INVALID_MAPPING_RESULT",
+  "BOOKKEEPING_DATABASE_ERROR",
+  "MEANINGLESS_CORRECTION",
+  "CORRECTION_CHAIN_TOO_DEEP",
+  "NO_OPEN_PERIOD_FOR_DATE",
+  "TARGET_PERIOD_CLOSED",
+  "TARGET_PERIOD_LOCKED",
+)
+
+
+class TestExportedErrorCodes:
+  def test_every_code_errors_ts_exports_is_a_module_constant_with_its_own_name_as_value(self) -> None:
+    from api.bookkeeping import service
+
+    assert len(EXPORTED_CODES) == 22
+    for name in EXPORTED_CODES:
+      assert getattr(service, name, None) == name, name
+
+  def test_each_constant_is_the_code_of_exactly_one_error_class(self) -> None:
+    from api.bookkeeping import service
+
+    classes = [c for c in vars(service).values() if isinstance(c, type) and issubclass(c, service._BookkeepingError)]
+    for name in EXPORTED_CODES:
+      assert sum(1 for c in classes if getattr(c, "code", None) == name) == 1, name

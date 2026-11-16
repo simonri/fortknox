@@ -139,6 +139,31 @@ def standard_voucher_series_map() -> dict[str, str]:
 # is_bookkeeping_error membership against Node.
 
 
+# The error codes errors.ts exports as constants, in its order: the classes' `code` and callers' comparisons read these.
+ACCOUNTS_NOT_IN_CHART = "ACCOUNTS_NOT_IN_CHART"
+JOURNAL_ENTRY_NOT_BALANCED = "JOURNAL_ENTRY_NOT_BALANCED"
+JOURNAL_LINE_NEGATIVE_AMOUNT = "JOURNAL_LINE_NEGATIVE_AMOUNT"
+JOURNAL_LINE_BOTH_SIDES_NONZERO = "JOURNAL_LINE_BOTH_SIDES_NONZERO"
+FISCAL_PERIOD_NOT_FOUND = "FISCAL_PERIOD_NOT_FOUND"
+ENTRY_DATE_OUTSIDE_FISCAL_PERIOD = "ENTRY_DATE_OUTSIDE_FISCAL_PERIOD"
+JOURNAL_ENTRY_NOT_FOUND = "JOURNAL_ENTRY_NOT_FOUND"
+CANNOT_REVERSE_NON_POSTED = "CANNOT_REVERSE_NON_POSTED"
+CANNOT_REVERSE_STORNO = "CANNOT_REVERSE_STORNO"
+CANNOT_CORRECT_NON_POSTED = "CANNOT_CORRECT_NON_POSTED"
+CANNOT_EDIT_NON_DRAFT = "CANNOT_EDIT_NON_DRAFT"
+CANNOT_CANCEL_NON_DRAFT = "CANNOT_CANCEL_NON_DRAFT"
+ENTRY_ALREADY_REVERSED = "ENTRY_ALREADY_REVERSED"
+CURRENCY_REVALUATION_ALREADY_EXISTS = "CURRENCY_REVALUATION_ALREADY_EXISTS"
+ASSET_DEPRECIATION_REFUSED = "ASSET_DEPRECIATION_REFUSED"
+INVALID_MAPPING_RESULT = "INVALID_MAPPING_RESULT"
+BOOKKEEPING_DATABASE_ERROR = "BOOKKEEPING_DATABASE_ERROR"
+MEANINGLESS_CORRECTION = "MEANINGLESS_CORRECTION"
+CORRECTION_CHAIN_TOO_DEEP = "CORRECTION_CHAIN_TOO_DEEP"
+NO_OPEN_PERIOD_FOR_DATE = "NO_OPEN_PERIOD_FOR_DATE"
+TARGET_PERIOD_CLOSED = "TARGET_PERIOD_CLOSED"
+TARGET_PERIOD_LOCKED = "TARGET_PERIOD_LOCKED"
+
+
 def _js(value: Any) -> str:
   """`${value}` in a TS template literal: numbers in JS's shortest form, null/undefined spelled out."""
   if value is None:
@@ -176,7 +201,7 @@ class _BookkeepingError(Exception):
 
 
 class AccountsNotInChartError(_BookkeepingError):
-  code = "ACCOUNTS_NOT_IN_CHART"
+  code = ACCOUNTS_NOT_IN_CHART
   FIELDS: ClassVar[tuple[str, ...]] = ("accountNumbers",)
 
   def __init__(self, account_numbers: list[str]) -> None:
@@ -194,7 +219,7 @@ def is_accounts_not_in_chart_error(err: Any) -> bool:
 
 
 class JournalEntryNotBalancedError(_BookkeepingError):
-  code = "JOURNAL_ENTRY_NOT_BALANCED"
+  code = JOURNAL_ENTRY_NOT_BALANCED
   FIELDS: ClassVar[tuple[str, ...]] = ("totalDebit", "totalCredit", "kind")
 
   def __init__(self, total_debit: Any, total_credit: Any, kind: Literal["draft", "correction"] = "draft") -> None:
@@ -207,7 +232,7 @@ class JournalEntryNotBalancedError(_BookkeepingError):
 
 
 class JournalLineNegativeAmountError(_BookkeepingError):
-  code = "JOURNAL_LINE_NEGATIVE_AMOUNT"
+  code = JOURNAL_LINE_NEGATIVE_AMOUNT
   FIELDS: ClassVar[tuple[str, ...]] = ("accountNumber", "debitAmount", "creditAmount")
 
   def __init__(self, account_number: str, debit_amount: Any, credit_amount: Any) -> None:
@@ -221,7 +246,7 @@ class JournalLineNegativeAmountError(_BookkeepingError):
 
 
 class JournalLineBothSidesNonZeroError(_BookkeepingError):
-  code = "JOURNAL_LINE_BOTH_SIDES_NONZERO"
+  code = JOURNAL_LINE_BOTH_SIDES_NONZERO
   FIELDS: ClassVar[tuple[str, ...]] = ("accountNumber", "debitAmount", "creditAmount")
 
   def __init__(self, account_number: str, debit_amount: Any, credit_amount: Any) -> None:
@@ -234,7 +259,7 @@ class JournalLineBothSidesNonZeroError(_BookkeepingError):
 
 
 class FiscalPeriodNotFoundError(_BookkeepingError):
-  code = "FISCAL_PERIOD_NOT_FOUND"
+  code = FISCAL_PERIOD_NOT_FOUND
   FIELDS: ClassVar[tuple[str, ...]] = ()
 
   def __init__(self) -> None:
@@ -242,7 +267,7 @@ class FiscalPeriodNotFoundError(_BookkeepingError):
 
 
 class EntryDateOutsideFiscalPeriodError(_BookkeepingError):
-  code = "ENTRY_DATE_OUTSIDE_FISCAL_PERIOD"
+  code = ENTRY_DATE_OUTSIDE_FISCAL_PERIOD
   FIELDS: ClassVar[tuple[str, ...]] = ("entryDate", "periodName", "periodStart", "periodEnd")
 
   def __init__(self, entry_date: str, period_name: str, period_start: str, period_end: str) -> None:
@@ -256,7 +281,7 @@ class EntryDateOutsideFiscalPeriodError(_BookkeepingError):
 
 
 class JournalEntryNotFoundError(_BookkeepingError):
-  code = "JOURNAL_ENTRY_NOT_FOUND"
+  code = JOURNAL_ENTRY_NOT_FOUND
   FIELDS: ClassVar[tuple[str, ...]] = ()
 
   def __init__(self) -> None:
@@ -264,7 +289,7 @@ class JournalEntryNotFoundError(_BookkeepingError):
 
 
 class CannotReverseNonPostedError(_BookkeepingError):
-  code = "CANNOT_REVERSE_NON_POSTED"
+  code = CANNOT_REVERSE_NON_POSTED
   FIELDS: ClassVar[tuple[str, ...]] = ("currentStatus",)
 
   def __init__(self, current_status: str) -> None:
@@ -272,7 +297,7 @@ class CannotReverseNonPostedError(_BookkeepingError):
 
 
 class CannotReverseStornoError(_BookkeepingError):
-  code = "CANNOT_REVERSE_STORNO"
+  code = CANNOT_REVERSE_STORNO
   FIELDS: ClassVar[tuple[str, ...]] = ("sourceType",)
 
   def __init__(self, source_type: str) -> None:
@@ -280,7 +305,7 @@ class CannotReverseStornoError(_BookkeepingError):
 
 
 class CannotCorrectNonPostedError(_BookkeepingError):
-  code = "CANNOT_CORRECT_NON_POSTED"
+  code = CANNOT_CORRECT_NON_POSTED
   FIELDS: ClassVar[tuple[str, ...]] = ("currentStatus",)
 
   def __init__(self, current_status: str) -> None:
@@ -288,7 +313,7 @@ class CannotCorrectNonPostedError(_BookkeepingError):
 
 
 class CannotEditNonDraftError(_BookkeepingError):
-  code = "CANNOT_EDIT_NON_DRAFT"
+  code = CANNOT_EDIT_NON_DRAFT
   FIELDS: ClassVar[tuple[str, ...]] = ("currentStatus",)
 
   def __init__(self, current_status: str) -> None:
@@ -296,7 +321,7 @@ class CannotEditNonDraftError(_BookkeepingError):
 
 
 class CannotCancelNonDraftError(_BookkeepingError):
-  code = "CANNOT_CANCEL_NON_DRAFT"
+  code = CANNOT_CANCEL_NON_DRAFT
   FIELDS: ClassVar[tuple[str, ...]] = ("currentStatus",)
 
   def __init__(self, current_status: str) -> None:
@@ -304,14 +329,12 @@ class CannotCancelNonDraftError(_BookkeepingError):
 
 
 class EntryAlreadyReversedError(_BookkeepingError):
-  code = "ENTRY_ALREADY_REVERSED"
+  code = ENTRY_ALREADY_REVERSED
   FIELDS: ClassVar[tuple[str, ...]] = ()
 
   def __init__(self) -> None:
     self._init("Entry was already reversed by a concurrent operation")
 
-
-ASSET_DEPRECIATION_REFUSED = "ASSET_DEPRECIATION_REFUSED"
 
 # The two outcomes commit_asset_depreciation refuses without anything being wrong with the caller: the (asset, period)
 # pair was posted by someone else first, or the asset was deleted while the posting waited on its row lock. No voucher
@@ -343,7 +366,7 @@ class AssetDepreciationRefusedError(_BookkeepingError):
 
 
 class CurrencyRevaluationAlreadyExistsError(_BookkeepingError):
-  code = "CURRENCY_REVALUATION_ALREADY_EXISTS"
+  code = CURRENCY_REVALUATION_ALREADY_EXISTS
   FIELDS: ClassVar[tuple[str, ...]] = ()
 
   def __init__(self) -> None:
@@ -351,7 +374,7 @@ class CurrencyRevaluationAlreadyExistsError(_BookkeepingError):
 
 
 class InvalidMappingResultError(_BookkeepingError):
-  code = "INVALID_MAPPING_RESULT"
+  code = INVALID_MAPPING_RESULT
   FIELDS: ClassVar[tuple[str, ...]] = ("debitAccount", "creditAccount")
 
   def __init__(self, debit_account: str | None, credit_account: str | None) -> None:
@@ -369,7 +392,7 @@ _MEANINGLESS = {
 
 
 class MeaninglessCorrectionError(_BookkeepingError):
-  code = "MEANINGLESS_CORRECTION"
+  code = MEANINGLESS_CORRECTION
   FIELDS: ClassVar[tuple[str, ...]] = ("reason",)
 
   def __init__(self, reason: Literal["net_zero_per_account", "identical_to_original", "no_date_change"]) -> None:
@@ -377,7 +400,7 @@ class MeaninglessCorrectionError(_BookkeepingError):
 
 
 class CorrectionChainTooDeepError(_BookkeepingError):
-  code = "CORRECTION_CHAIN_TOO_DEEP"
+  code = CORRECTION_CHAIN_TOO_DEEP
   FIELDS: ClassVar[tuple[str, ...]] = ("depth", "chainRootVoucher")
 
   def __init__(self, depth: int, chain_root_voucher: str | None) -> None:
@@ -391,7 +414,7 @@ class CorrectionChainTooDeepError(_BookkeepingError):
 
 
 class NoOpenPeriodForDateError(_BookkeepingError):
-  code = "NO_OPEN_PERIOD_FOR_DATE"
+  code = NO_OPEN_PERIOD_FOR_DATE
   FIELDS: ClassVar[tuple[str, ...]] = ("date",)
 
   def __init__(self, date: str) -> None:
@@ -399,7 +422,7 @@ class NoOpenPeriodForDateError(_BookkeepingError):
 
 
 class TargetPeriodClosedError(_BookkeepingError):
-  code = "TARGET_PERIOD_CLOSED"
+  code = TARGET_PERIOD_CLOSED
   FIELDS: ClassVar[tuple[str, ...]] = ("date",)
 
   def __init__(self, date: str) -> None:
@@ -407,7 +430,7 @@ class TargetPeriodClosedError(_BookkeepingError):
 
 
 class TargetPeriodLockedError(_BookkeepingError):
-  code = "TARGET_PERIOD_LOCKED"
+  code = TARGET_PERIOD_LOCKED
   FIELDS: ClassVar[tuple[str, ...]] = ("date", "lockDate")
 
   def __init__(self, date: str, lock_date: str | None) -> None:
@@ -415,7 +438,7 @@ class TargetPeriodLockedError(_BookkeepingError):
 
 
 class BookkeepingDatabaseError(_BookkeepingError):
-  code = "BOOKKEEPING_DATABASE_ERROR"
+  code = BOOKKEEPING_DATABASE_ERROR
   FIELDS: ClassVar[tuple[str, ...]] = ("operation", "cause", "pgCode")
 
   def __init__(self, operation: str, cause: str | None, pg_code: str | None = None) -> None:
@@ -425,7 +448,7 @@ class BookkeepingDatabaseError(_BookkeepingError):
     self.pgCode = pg_code if pg_code is not None else UNDEFINED
     self.name = "BookkeepingDatabaseError"
     # A PT409 refusal keeps the name the database raised it with.
-    self.code = conflict_code(cause) if pg_code == "PT409" else "BOOKKEEPING_DATABASE_ERROR"  # type: ignore[misc]
+    self.code = conflict_code(cause) if pg_code == "PT409" else BOOKKEEPING_DATABASE_ERROR  # type: ignore[misc]
 
 
 @dataclass(frozen=True, slots=True)
@@ -556,7 +579,7 @@ def bookkeeping_error_response(err: Any) -> Any:
   if isinstance(err, BookkeepingDatabaseError):
     return JSONResponse(
       {"error": {"code": err.code, "message": str(err), "details": {"operation": err.operation}}},
-      status_code=500 if err.code == "BOOKKEEPING_DATABASE_ERROR" else 409,
+      status_code=500 if err.code == BOOKKEEPING_DATABASE_ERROR else 409,
     )
   return None
 
