@@ -25,7 +25,7 @@ from api.companies import branding
 from api.models.user import User
 from api.settings import settings
 from api.teams import endpoints as team_endpoints
-from api.tests.fixtures.pg import Seeded, insert_document, insert_fiscal_period, insert_posted_journal_entry, insert_transaction
+from api.tests.fixtures.pg import Seeded, insert_document, insert_fiscal_period, insert_posted_journal_entry, insert_transaction, insert_user
 from api.tests.tenancy.conftest import fake_while_stubbed, make_company, new_team
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -492,3 +492,36 @@ class TestSignupAccess:
     # An id of another brand's entry removes nothing.
     assert (await client.request("DELETE", "/clients/signup-access", json={"id": str(foreign)})).status_code == 200
     assert await allowlist(session, other_brand) == ["b@example.com"]
+
+
+class TestSignupAccessWriteGate:
+  """brand_signup_allowlist_insert/_delete: only the brand team's owner or admin writes the allowlist (tenancy gate)."""
+
+  async def test_post_403s_for_plain_members(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    b = await byra_with_brand(session, user, role="member")
+    response = await client.post("/clients/signup-access", json={"email": "ny@example.com"})
+    assert response.status_code == 403
+    assert await allowlist(session, b.brand_id) == []
+
+  async def test_delete_403s_for_plain_members(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    b = await byra_with_brand(session, user, role="member")
+    entry = (
+      await session.execute(text("INSERT INTO brand_signup_allowlist (brand_id, email) VALUES (:b, 'kvar@example.com') RETURNING id"), {"b": b.brand_id})
+    ).scalar_one()
+    response = await client.request("DELETE", "/clients/signup-access", json={"id": str(entry)})
+    assert response.status_code == 403
+    assert await allowlist(session, b.brand_id) == ["kvar@example.com"]
+
+  async def test_another_byras_brand_is_out_of_reach(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    # The caller's own byrå has a brand; another byrå's allowlist entry cannot be removed through it.
+    await byra_with_brand(session, user)
+    other_owner = await insert_user(session)
+    other = await new_team(session, other_owner, kind="byra", name="Annan")
+    other_brand = await insert_brand(session, other, domain="app.annan.test")
+    entry = (
+      await session.execute(text("INSERT INTO brand_signup_allowlist (brand_id, email) VALUES (:b, 'annan@example.com') RETURNING id"), {"b": other_brand})
+    ).scalar_one()
+    listed = (await client.get("/clients/signup-access")).json()["data"]["entries"]
+    assert [e["email"] for e in listed] == []
+    assert (await client.request("DELETE", "/clients/signup-access", json={"id": str(entry)})).status_code == 200
+    assert await allowlist(session, other_brand) == ["annan@example.com"]

@@ -18,7 +18,7 @@ bank_connection.finalize_failed,banking,todo,
 bank_connection.revoked,banking,todo,
 bank_connection.superseded,banking,todo,
 bank_connection.sync_failed,banking,todo,
-company.deleted,tenancy,todo,
+company.deleted,tenancy,done,"emitted by POST /company/{id}/delete (api.companies.endpoints.delete_company) through api.events.bus.emit (events' stub); test_company_routes.py asserts the payload {companyId, userId, archivedAt}"
 credit_note.created,invoicing,todo,
 customer.created,parties,todo,
 document.accessed,documents,todo,
