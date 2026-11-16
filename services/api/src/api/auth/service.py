@@ -127,7 +127,8 @@ async def provision_invited_user(email: str, redirect_to: str) -> ProvisionError
   raise PortStub("@supabase/auth-js:auth.admin.inviteUserByEmail")
 
 
-async def is_email_on_brand_allowlist(brand_id: UUID | str, email: str) -> bool:
+async def is_email_on_brand_allowlist(session: AsyncSession, brand_id: UUID | str, email: str) -> bool:
   """src/lib/auth/brand-signup-gate.ts isEmailOnBrandAllowlist: the trimmed, lowercased email is on the brand's
-  brand_signup_allowlist. Fail-closed: a query error reads as not allowlisted."""
+  brand_signup_allowlist, read on the caller's session (transaction). Fail-closed: a query error reads as not
+  allowlisted (False, never raised)."""
   raise PortStub("src/lib/auth/brand-signup-gate.ts:isEmailOnBrandAllowlist")

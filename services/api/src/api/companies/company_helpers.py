@@ -8,7 +8,7 @@ import calendar
 import math
 import time
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from api.bookkeeping import service as bookkeeping_service
@@ -47,7 +47,6 @@ def offers_payroll(entity_type: Any, pays_salaries: bool | None) -> bool:
 
 _WHITESPACE = compile_js_regex(r"\s")
 _IBAN = compile_js_regex(r"^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$")
-_GROUP_OF_FOUR = compile_js_regex(r"(.{4})")
 
 
 def unique_connection_iban(rows: Any) -> str | None:
@@ -73,11 +72,30 @@ def unique_connection_iban(rows: Any) -> str | None:
   return seen[0] if len(seen) == 1 else None
 
 
+_JS_LINE_TERMINATORS = frozenset((0x0A, 0x0D, 0x2028, 0x2029))
+
+
 def format_iban_groups(iban: str) -> str:
-  """Display form: groups of four, "SE12 3456 ...". Storage stays compact."""
+  """Display form: groups of four, "SE12 3456 ...". Storage stays compact.
+
+  `iban.replace(/(.{4})/g, '$1 ').trim()`: JS `.` takes one UTF-16 code unit (no `u` flag) and no line terminator,
+  so the groups are counted in code units (an astral character is two), not in Python code points."""
   from api.common.zod import js_trim
 
-  return js_trim(_GROUP_OF_FOUR.sub(r"\1 ", iban))
+  raw = iban.encode("utf-16-le", "surrogatepass")
+  units = [int.from_bytes(raw[i : i + 2], "little") for i in range(0, len(raw), 2)]
+  out: list[int] = []
+  i = 0
+  while i < len(units):
+    group = units[i : i + 4]
+    if len(group) == 4 and not any(u in _JS_LINE_TERMINATORS for u in group):
+      out += [*group, 0x20]
+      i += 4
+    else:
+      out.append(units[i])
+      i += 1
+  joined = b"".join(u.to_bytes(2, "little") for u in out).decode("utf-16-le", "surrogatepass")
+  return js_trim(joined)
 
 
 # ── fiscal-year.ts ────────────────────────────────────────────────────
@@ -108,19 +126,26 @@ def get_previous_fiscal_year_start(settings: dict[str, Any] | None, today: date 
   return f"{current_year_start - 1}-{start_month:02d}-01"
 
 
-def _instant_ms(value: str | datetime) -> float:
+_EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
+_DAY_MS = 24 * 60 * 60 * 1000
+
+
+def _instant_ms(value: str | datetime) -> int:
+  """The instant's JS `getTime()`: whole milliseconds since the epoch, kept an int so the day quotient below is the
+  one correctly rounded division JS did (a float timestamp would carry error into `ceil`)."""
   if isinstance(value, str):
     # A bare ISO date pinned to UTC midnight, as `new Date(v + 'T00:00:00Z')`.
     parsed = datetime.fromisoformat(value + "T00:00:00+00:00")
   else:
     parsed = value if value.tzinfo else value.replace(tzinfo=UTC)
-  return parsed.timestamp() * 1000
+  return (parsed - _EPOCH) // timedelta(milliseconds=1)
 
 
 def days_between(from_: str | datetime, to: str | datetime | None = None) -> int:
   """Whole days from `from_` to `to` (default now), rounded up, never negative. String operands are UTC dates."""
-  diff = _instant_ms(to if to is not None else datetime.fromtimestamp(_now_ms() / 1000, UTC)) - _instant_ms(from_)
-  return max(0, math.ceil(diff / (24 * 60 * 60 * 1000)))
+  to_ms = _instant_ms(to) if to is not None else math.trunc(_now_ms())
+  diff = to_ms - _instant_ms(from_)
+  return max(0, math.ceil(diff / _DAY_MS))
 
 
 # ── first-year-defaults.ts ────────────────────────────────────────────
@@ -154,13 +179,29 @@ def derive_first_year_defaults(registration_date: float | None, now: float | Non
   empty = FirstYearDefaults(is_first_fiscal_year=False, first_year_start=None)
   if not registration_date or not math.isfinite(registration_date) or abs(registration_date) > _JS_DATE_MAX_MS:
     return empty
+  # `new Date(ms).getTime()`: TimeClip drops the fraction toward zero.
+  reg_ms = math.trunc(registration_date)
   now = _now_ms() if now is None else now
   window_months = 18 if no_closed_period else 12
-  months_ago = (now - registration_date) / (1000 * 60 * 60 * 24 * 30.44)
+  months_ago = (now - reg_ms) / (1000 * 60 * 60 * 24 * 30.44)
   if months_ago >= window_months:
     return empty
-  reg = datetime.fromtimestamp(registration_date / 1000, UTC)
-  return FirstYearDefaults(is_first_fiscal_year=True, first_year_start=f"{reg.year}-{reg.month:02d}-01")
+  year, month = _utc_year_month(reg_ms)
+  return FirstYearDefaults(is_first_fiscal_year=True, first_year_start=f"{year}-{month:02d}-01")
+
+
+def _utc_year_month(ms: int) -> tuple[int, int]:
+  """getUTCFullYear / getUTCMonth()+1 over the whole JS Date range (years -271821..275760; Python's datetime stops at
+  9999): the proleptic Gregorian civil date of the day number (days_from_civil inverted, H. Hinnant)."""
+  z = ms // _DAY_MS + 719468
+  era = z // 146097
+  doe = z - era * 146097
+  yoe = (doe - doe // 1460 + doe // 36524 - doe // 146096) // 365
+  doy = doe - (365 * yoe + yoe // 4 - yoe // 100)
+  mp = (5 * doy + 2) // 153
+  month = mp + 3 if mp < 10 else mp - 9
+  year = yoe + era * 400 + (1 if month <= 2 else 0)
+  return year, month
 
 
 # ── compute-fiscal-period.ts ──────────────────────────────────────────

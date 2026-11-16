@@ -202,13 +202,13 @@ chunks,tenancy.api.02,done,"all 38 rows closed; 176/176 cases ported (3 needs_st
 files,src/lib/company/actions.ts,done,"services/api/src/api/companies/create_company.py switch_company, create_company_from_onboarding (services returning the action shapes; the web chunk mounts them as mutations; arm_books_gate instead of the cookie)"
 files,src/lib/company/active-company.ts,done,services/api/src/api/companies/active_company.py (getActiveCompanyId by tenancy.api.01; resolve_dormant_company_ids)
 files,src/lib/company/company-picker.ts,done,services/api/src/api/companies/company_picker.py
-files,src/lib/company/compute-fiscal-period.ts,done,services/api/src/api/companies/company_helpers.py compute_fiscal_period (validatePeriodDuration is a bookkeeping stub)
-files,src/lib/company/connection-iban.ts,done,"services/api/src/api/companies/company_helpers.py unique_connection_iban, format_iban_groups"
+files,src/lib/company/compute-fiscal-period.ts,done,services/api/src/api/companies/company_helpers.py compute_fiscal_period (validatePeriodDuration is a bookkeeping stub); parity tests/parity/tenancy/test_parity_company_helpers.py (compute_fiscal_period.expected.json.gz, needs_stub)
+files,src/lib/company/connection-iban.ts,done,"services/api/src/api/companies/company_helpers.py unique_connection_iban, format_iban_groups; parity tests/parity/tenancy/test_parity_company_helpers.py"
 files,src/lib/company/context.ts,done,"services/api/src/api/companies/context.py (legacy gnubok-company-id cookie dropped, DECISIONS)"
 files,src/lib/company/create-company.ts,done,services/api/src/api/companies/create_company.py create_company_core with the creation RPCs
 files,src/lib/company/entity-type.ts,done,"services/api/src/api/companies/entity_type.py (every reader, over api.companies.forms)"
-files,src/lib/company/first-year-defaults.ts,done,"services/api/src/api/companies/company_helpers.py parse_start_month_day, derive_first_year_defaults"
-files,src/lib/company/fiscal-year.ts,done,"services/api/src/api/companies/company_helpers.py get_current/previous_fiscal_year_start, days_between"
+files,src/lib/company/first-year-defaults.ts,done,"services/api/src/api/companies/company_helpers.py parse_start_month_day, derive_first_year_defaults; parity tests/parity/tenancy/test_parity_company_helpers.py"
+files,src/lib/company/fiscal-year.ts,done,"services/api/src/api/companies/company_helpers.py get_current/previous_fiscal_year_start, days_between; parity tests/parity/tenancy/test_parity_company_helpers.py"
 files,src/lib/company/forms/index.ts,done,"services/api/src/api/companies/forms.py LEGAL_FORMS, PLANNED_LEGAL_FORMS"
 files,src/lib/company/forms/se-aktiebolag.ts,done,services/api/src/api/companies/forms.py SE_AKTIEBOLAG
 files,src/lib/company/forms/se-ekonomisk-forening.ts,done,services/api/src/api/companies/forms.py SE_EKONOMISK_FORENING

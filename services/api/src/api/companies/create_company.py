@@ -511,7 +511,9 @@ async def _create_from_onboarding(
     from api.companies.branding import resolve_brand_by_host
 
     host_brand = await resolve_brand_by_host(host, session=session) if host else None
-    if host_brand is not None and host_brand.signup_mode == "invite_only" and await auth_service.is_email_on_brand_allowlist(host_brand.id, user_email):
+    if (
+      host_brand is not None and host_brand.signup_mode == "invite_only" and await auth_service.is_email_on_brand_allowlist(session, host_brand.id, user_email)
+    ):
 
       async def create_brand_row() -> UUID:
         return await create_company_for_brand_signup(session, user_id, company_name, form, host_brand.id)

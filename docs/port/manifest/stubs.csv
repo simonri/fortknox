@@ -215,4 +215,4 @@ api.bookkeeping.service.get_revenue_account,bookkeeping,tenancy.api.03,src/lib/b
 api.bookkeeping.service.get_default_account_for_category,bookkeeping,tenancy.api.03,src/lib/bookkeeping/category-mapping.ts:getDefaultAccountForCategory,todo,
 api.payment_files.service.validate_bankgiro_number,purchasing,tenancy.api.03,src/lib/bankgiro/luhn.ts:validateBankgiroNumber,todo,
 api.onboarding.service.should_arm_books_gate,onboarding,tenancy.api.03,src/lib/onboarding/books-gate.ts:shouldArmBooksGate,todo,
-api.auth.service.is_email_on_brand_allowlist,auth,tenancy.api.03,src/lib/auth/brand-signup-gate.ts:isEmailOnBrandAllowlist,todo,
+api.auth.service.is_email_on_brand_allowlist,auth,tenancy.api.03,"src/lib/auth/brand-signup-gate.ts:isEmailOnBrandAllowlist (interface is_email_on_brand_allowlist(session, brand_id, email): reads brand_signup_allowlist on the caller's session; fail-closed, a query error returns False)",todo,

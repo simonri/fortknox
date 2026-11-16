@@ -180,6 +180,36 @@ class TestByraTeamGating:
     assert result.error is None and result.company_id is not None
 
 
+class TestBrandSignupHomingInterface:
+  """Not a TS case: pins the auth stub's interface. The allowlist read runs on the request's session (the caller's
+  transaction), as resolve_brand_by_host does just before it; a not-allowlisted user keeps the personal-team path."""
+
+  async def test_reads_the_allowlist_on_the_callers_session(self, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
+    from types import SimpleNamespace
+
+    from api.auth import service as auth_service
+    from api.companies import branding
+
+    brand = SimpleNamespace(id=uuid4(), signup_mode="invite_only")
+    calls: list[tuple[Any, Any, str]] = []
+
+    async def resolve(host: str, *, session: AsyncSession | None = None) -> Any:
+      return brand if host == "byra.example.se" else None
+
+    async def on_allowlist(s: AsyncSession, brand_id: Any, email: str) -> bool:
+      calls.append((s, brand_id, email))
+      return False
+
+    monkeypatch.setattr(branding, "resolve_brand_by_host", resolve)
+    monkeypatch.setattr(auth_service, "is_email_on_brand_allowlist", on_allowlist)
+    team = await new_team(session, user, kind="personal")
+    result = await onboard(session, user, team, BASE_SETTINGS, host="byra.example.se")
+    assert calls == [(session, brand.id, user.email)]
+    assert result.error is None and result.company_id is not None
+    team_id = (await session.execute(text("SELECT team_id FROM companies WHERE id = :c"), {"c": result.company_id})).scalar_one()
+    assert team_id == team
+
+
 TIC_LOOKUP = {
   "companyName": "Acme AB",
   "isCeased": False,
