@@ -39,3 +39,14 @@ async def split_opening_balances_per_project(
   accounts_changed, journal_entry_id, lines_struck, lines_added}} or {ok: False, code: 'OB_SPLIT_PERIOD_LOCKED' |
   'OB_SPLIT_FAILED' | ..., details, partialPostedIds}."""
   raise PortStub("src/lib/import/opening-balance/split-per-project.ts:splitOpeningBalancesPerProject")
+
+
+async def acknowledge_sie_opening_balance_review(
+  session: AsyncSession, company_id: UUID, period_id: UUID, actor: UUID, review_token: str, expected_entry_id: str | None
+) -> None:
+  """The `acknowledge_sie_opening_balance_review(p_company_id, p_period_id, p_actor, p_review_token,
+  p_expected_entry_id)` RPC (db_objects: import_export, python_service): an owner/admin confirms the manual review of a
+  SIE import's opening balances for the period, against the exact review snapshot. Raises an error carrying the
+  RPC's sqlstate (`sqlstate` attribute, or a DBAPIError's `orig.sqlstate`): 42501 not owner/admin, P0002 period not
+  found, 40001/55000/55P03 the snapshot changed or an import holds the period."""
+  raise PortStub("function:acknowledge_sie_opening_balance_review")

@@ -6,6 +6,8 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping.validate_period_duration import parse_date_parts as parse_date_parts
+from api.bookkeeping.validate_period_duration import validate_period_duration as validate_period_duration
 from api.common.port_stub import PortStub
 from api.common.zod import OMIT, ZNumber, ZodModel, ZString, gte, lte, min_len, regex
 
@@ -79,16 +81,8 @@ def get_default_account_for_category(category: str, entity_type: str) -> str:
   raise PortStub("src/lib/bookkeeping/category-mapping.ts:getDefaultAccountForCategory")
 
 
-def parse_date_parts(date_str: str) -> tuple[int, int, int]:
-  """src/lib/bookkeeping/validate-period-duration.ts parseDateParts: (year, month, day) of a YYYY-MM-DD string."""
-  raise PortStub("src/lib/bookkeeping/validate-period-duration.ts:parseDateParts")
-
-
-def validate_period_duration(start: str, end: str, *, is_first_period: bool = False) -> str | None:
-  """src/lib/bookkeeping/validate-period-duration.ts validatePeriodDuration: None for a valid fiscal period (BFL 3
-  kap.), else the English sentence naming the broken rule (end not after start, start not the 1st outside the first
-  period, end not a month end, more than 18 months)."""
-  raise PortStub("src/lib/bookkeeping/validate-period-duration.ts:validatePeriodDuration")
+# parse_date_parts and validate_period_duration: ported by bookkeeping.api.01 (api.bookkeeping.validate_period_duration),
+# re-exported (imported at the top) for the callers that imported the stubs.
 
 
 def standard_voucher_series_map() -> dict[str, str]:

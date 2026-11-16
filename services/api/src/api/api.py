@@ -4,6 +4,7 @@ from api.api_keys.endpoints import router as api_keys_router
 from api.audit.endpoints import router as audit_router
 from api.auth.endpoints import router as auth_router
 from api.auth.session_gate import api_session_gate
+from api.bookkeeping.endpoints import router as bookkeeping_router
 from api.common.endpoints import router as platform_router
 from api.companies.endpoints import router as companies_router
 from api.events.endpoints import router as events_router
@@ -40,3 +41,4 @@ router.include_router(webhooks_router)
 router.include_router(webhooks_api_v1_alias)
 router.include_router(integrations_router)
 router.include_router(web_shell_router)
+router.include_router(bookkeeping_router)
