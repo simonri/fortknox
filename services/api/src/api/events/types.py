@@ -12,9 +12,10 @@ from decimal import Decimal
 from typing import Annotated, Any, ClassVar, Literal
 from uuid import UUID
 
-from api.common.js_json import to_js_value
 from pydantic import BaseModel, BeforeValidator, ConfigDict
 from pydantic.alias_generators import to_camel
+
+from api.common.js_json import to_js_value
 
 type Entity = dict[str, Any]
 type Number = int | float | Decimal

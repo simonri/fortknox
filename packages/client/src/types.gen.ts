@@ -198,6 +198,300 @@ export type ListAuditTrailResponses = {
   200: unknown;
 };
 
+export type SetLocaleData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/user/locale";
+};
+
+export type SetLocaleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetPreferencesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/user/preferences";
+};
+
+export type GetPreferencesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PatchPreferencesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/user/preferences";
+};
+
+export type PatchPreferencesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SetProfileData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/user/profile";
+};
+
+export type SetProfileResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SetUiStateData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/user/ui-state";
+};
+
+export type SetUiStateResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetHeartbeatData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/auth/heartbeat";
+};
+
+export type GetHeartbeatResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PostHeartbeatData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/auth/heartbeat";
+};
+
+export type PostHeartbeatResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PostSessionGateData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/auth/session-gate";
+};
+
+export type PostSessionGateResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteAccountData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/account/delete";
+};
+
+export type DeleteAccountResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SetPasswordData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/account/password";
+};
+
+export type SetPasswordResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SignupData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/auth/signup";
+};
+
+export type SignupResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PasswordResetData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/auth/password-reset";
+};
+
+export type PasswordResetResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type EmailHookData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/auth/email-hook";
+};
+
+export type EmailHookResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type AuthCallbackData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/auth/callback";
+};
+
+export type AuthCallbackResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ChangeEmailData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/account/email";
+};
+
+export type ChangeEmailResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListApiKeysData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/api-keys";
+};
+
+export type ListApiKeysResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateApiKeyData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/api-keys";
+};
+
+export type CreateApiKeyResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RevokeApiKeyData = {
+  body?: never;
+  path: {
+    /**
+     * Key Id
+     */
+    key_id: string;
+  };
+  query?: never;
+  url: "/settings/api-keys/{key_id}";
+};
+
+export type RevokeApiKeyErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RevokeApiKeyError = RevokeApiKeyErrors[keyof RevokeApiKeyErrors];
+
+export type RevokeApiKeyResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateApiKeyData = {
+  body?: never;
+  path: {
+    /**
+     * Key Id
+     */
+    key_id: string;
+  };
+  query?: never;
+  url: "/settings/api-keys/{key_id}";
+};
+
+export type UpdateApiKeyErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateApiKeyError = UpdateApiKeyErrors[keyof UpdateApiKeyErrors];
+
+export type UpdateApiKeyResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListEventsData = {
   body?: never;
   path?: never;

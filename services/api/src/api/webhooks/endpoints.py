@@ -15,7 +15,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import Response
 
-from api.auth import service as auth_service
+from api.api_keys import service as api_keys_service
 from api.common.js_json import js_stringify
 from api.common.logger import create_logger
 from api.invoices import service as invoices_service
@@ -198,7 +198,7 @@ async def retry_delivery(ctx: public_v1.V1RouteContext, id: str) -> Response:  #
 
   # The create route's elevated-scope gate: payroll payloads carry personnummer and lönesummor, so a replay needs
   # payroll:read on the CALLING key as well.
-  if PAYROLL_SENSITIVE.search(original.event_type) and not auth_service.has_scope(ctx.scopes, "payroll:read"):
+  if PAYROLL_SENSITIVE.search(original.event_type) and not api_keys_service.has_scope(ctx.scopes, "payroll:read"):
     return await public_v1.v1_error_response_from_code(
       "INSUFFICIENT_SCOPE",
       ctx.log,

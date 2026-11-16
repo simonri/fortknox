@@ -1,8 +1,8 @@
 """Parity pins of events.api.01 (recorded by docs/port/tools/parity/record_events.py from events_oracle.ts):
 
 - the owner-module values and classes the chunk copied as typed stubs (ruling 1): public_api's API_V1_VERSION,
-  invoicing's QVALIA_PROVIDER and QvaliaApiError, auth's ApiKeyValidated and ApiKeyRefused (validateApiKey's success
-  and refusal shapes) and ApiKeyMode (its literal values);
+  invoicing's QVALIA_PROVIDER and QvaliaApiError, and validateApiKey's success and refusal shapes and ApiKeyMode's
+  literal values, now held against the auth port's api.api_keys.service ApiKeyAuth, ApiKeyError and ApiKeyMode;
 - `new URL(u).pathname + search`, the request target the pinned webhook transport sends;
 - WEBHOOK_VERIFICATION_RESPONSE_FIELDS, the zod field set of every v1 webhook read, against
   api.webhooks.verification.WebhookVerificationResponseFields: its keys in order, the status enum, and what each
@@ -73,7 +73,9 @@ def _kinds_of(annotation: Any) -> set[type]:
   return out
 
 
-def _assert_dataclass_has_the_ts_shape(cls: type, expected: dict[str, Any]) -> None:
+def _assert_dataclass_has_the_ts_shape(cls: type, expected: dict[str, Any], *, optional_defaults: bool = True) -> None:
+  """`optional_defaults`: a TS-optional field defaults to None. Off for a class only its own constructor builds, which
+  spells every field out (the auth port's ApiKeyAuth)."""
   fields = {f.name: f for f in dataclasses.fields(cls)}
   hints = typing.get_type_hints(cls)
   assert sorted(fields) == sorted(_snake(k) for k in expected)
@@ -82,30 +84,32 @@ def _assert_dataclass_has_the_ts_shape(cls: type, expected: dict[str, Any]) -> N
     annotation = hints[name]
     # Optional or nullable in the TS: the port takes None. Required and non-null: it does not.
     assert _admits_none(annotation) == (shape["optional"] or shape["nullable"]), key
-    if shape["optional"]:
+    if shape["optional"] and optional_defaults:
       assert fields[name].default is None, key
     allowed = tuple(t for kind in shape["kinds"] for t in _KINDS[kind])
     assert all(issubclass(t, allowed) for t in _kinds_of(annotation)), (key, annotation)
 
 
-def test_api_key_validated_stub_has_the_ts_success_shape(parity_fixture) -> None:
-  from api.auth.service import ApiKeyValidated
+def test_api_key_auth_has_the_ts_success_shape(parity_fixture) -> None:
+  from api.api_keys.service import ApiKeyAuth
 
-  _assert_dataclass_has_the_ts_shape(ApiKeyValidated, parity_fixture("events/api_key_validated.expected.json.gz").cases[0].result)
+  expected = parity_fixture("events/api_key_validated.expected.json.gz").cases[0].result
+  _assert_dataclass_has_the_ts_shape(ApiKeyAuth, expected, optional_defaults=False)
 
 
-def test_api_key_refused_stub_has_the_ts_refusal_shape(parity_fixture) -> None:
-  from api.auth.service import ApiKeyRefused
+def test_api_key_error_has_the_ts_refusal_shape(parity_fixture) -> None:
+  from api.api_keys.service import ApiKeyError
 
   expected = parity_fixture("events/api_key_refused.expected.json.gz").cases[0].result
   assert sorted(expected) == ["error", "status"]
-  _assert_dataclass_has_the_ts_shape(ApiKeyRefused, expected)
+  _assert_dataclass_has_the_ts_shape(ApiKeyError, expected)
   # `status` is a number the route compares with 429: an int here, never a float or Decimal.
-  assert typing.get_type_hints(ApiKeyRefused)["status"] is int
+  assert typing.get_type_hints(ApiKeyError)["status"] is int
 
 
-def test_api_key_mode_stub_has_the_ts_literals(parity_fixture) -> None:
-  from api.auth.service import ApiKeyMode, ApiKeyValidated
+def test_api_key_mode_has_the_ts_literals(parity_fixture) -> None:
+  from api.api_keys.service import ApiKeyAuth as ApiKeyValidated
+  from api.api_keys.service import ApiKeyMode
 
   expected = parity_fixture("events/api_key_mode.expected.json.gz").cases[0].result
   assert sorted(get_args(ApiKeyMode.__value__)) == expected["ApiKeyMode"]

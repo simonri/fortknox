@@ -12,7 +12,7 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 import pytest_asyncio
-from api.auth import service as auth_service
+from api.api_keys import service as api_keys_service
 from api.common.route_context import request_user
 from api.companies import service as companies_service
 from api.tests.events.conftest import Tenant
@@ -46,10 +46,10 @@ async def auth(session: AsyncSession, tenant: Tenant, monkeypatch: pytest.Monkey
   async def get_active_company_id(s: AsyncSession, user_id: UUID) -> UUID:
     return tenant.company_id
 
-  monkeypatch.setattr(auth_service, "extract_bearer_token", extract_bearer_token)
-  monkeypatch.setattr(auth_service, "validate_api_key", validate_api_key)
+  monkeypatch.setattr(api_keys_service, "extract_bearer_token", extract_bearer_token)
+  monkeypatch.setattr(api_keys_service, "validate_api_key", validate_api_key)
   # api-keys.ts hasScope: keyScopes.includes(required).
-  monkeypatch.setattr(auth_service, "has_scope", lambda scopes, required: required in scopes)
+  monkeypatch.setattr(api_keys_service, "has_scope", lambda scopes, required: required in scopes)
   monkeypatch.setattr(companies_service, "get_active_company_id", get_active_company_id)
   await session.execute(
     text("INSERT INTO company_members (company_id, user_id, role) VALUES (:c, :u, 'owner') ON CONFLICT DO NOTHING"),
@@ -58,9 +58,19 @@ async def auth(session: AsyncSession, tenant: Tenant, monkeypatch: pytest.Monkey
   return state
 
 
-def key(tenant: Tenant, **overrides: Any) -> auth_service.ApiKeyValidated:
-  values: dict[str, Any] = {"user_id": tenant.user_id, "company_id": tenant.company_id, "scopes": ["events:read"], "mode": "live", "api_key_name": "n8n poller"}
-  return auth_service.ApiKeyValidated(**{**values, **overrides})
+def key(tenant: Tenant, **overrides: Any) -> api_keys_service.ApiKeyAuth:
+  values: dict[str, Any] = {
+    "user_id": str(tenant.user_id),
+    "company_id": str(tenant.company_id),
+    "api_key_id": None,
+    "api_key_name": "n8n poller",
+    "scopes": ["events:read"],
+    "mode": "live",
+    "unattended_commit_limit": None,
+    "allowed_company_ids": None,
+    "read_only_company_ids": None,
+  }
+  return api_keys_service.ApiKeyAuth(**{**values, **overrides})
 
 
 async def add_events(
@@ -121,27 +131,40 @@ class TestAuth:
     assert "x-gnubok-mode" not in response.headers
 
   @pytest.mark.asyncio
-  async def test_the_session_branch_goes_through_the_shared_session_auth_step(
+  async def test_the_session_branch_goes_through_require_auth(
     self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    # requireAuth in the TS: the same step with_route_context runs (and the AAL2 check once auth ports it), never a
-    # user loaded by hand. It leaves the user as the transaction context.
-    from api.common import route_context
+    # requireAuth in the TS: the same step with_route_context runs (erased accounts, the MFA step-up), never a user
+    # loaded by hand. It leaves the user as the transaction context.
+    from api.auth import require_auth as require_auth_module
     from api.events import endpoints
 
     calls: list[Any] = []
-    shared = route_context.authenticate_session_user
+    shared = require_auth_module.require_auth
 
-    async def spy(route_session: AsyncSession, route_user: Any) -> Any:
-      user = await shared(route_session, route_user)
-      calls.append(user)
-      return user
+    async def spy(route_session: AsyncSession, info: Any) -> Any:
+      result = await shared(route_session, info)
+      calls.append(result)
+      return result
 
-    monkeypatch.setattr(endpoints, "authenticate_session_user", spy)
+    monkeypatch.setattr(endpoints, "require_auth", spy)
     response = await client.get("/events")
     assert response.status_code == 200
-    assert len(calls) == 1 and calls[0] is not None
-    assert (await session.execute(text("SELECT current_setting('app.user_id', true)"))).scalar() == str(calls[0].id)
+    assert len(calls) == 1 and calls[0].user is not None
+    assert (await session.execute(text("SELECT current_setting('app.user_id', true)"))).scalar() == str(calls[0].user.id)
+
+  @pytest.mark.asyncio
+  async def test_the_session_branch_answers_require_auths_refusal(self, client: httpx.AsyncClient, auth: Auth, monkeypatch: pytest.MonkeyPatch) -> None:
+    from api.auth.require_auth import AuthResult
+    from api.events import endpoints
+    from fastapi.responses import JSONResponse
+
+    async def refuse(route_session: AsyncSession, info: Any) -> Any:
+      return AuthResult(None, info, JSONResponse({"error": "MFA verification required"}, status_code=403))
+
+    monkeypatch.setattr(endpoints, "require_auth", refuse)
+    response = await client.get("/events")
+    assert response.status_code == 403 and response.json() == {"error": "MFA verification required"}
 
   @pytest.mark.asyncio
   async def test_returns_events_with_api_key_auth(self, client: httpx.AsyncClient, session: AsyncSession, auth: Auth) -> None:
@@ -154,14 +177,14 @@ class TestAuth:
   @pytest.mark.asyncio
   async def test_returns_401_for_an_invalid_api_key(self, client: httpx.AsyncClient, auth: Auth) -> None:
     auth.token = "gnubok_sk_invalid"
-    auth.validated = auth_service.ApiKeyRefused(error="Invalid API key", status=401)
+    auth.validated = api_keys_service.ApiKeyError(error="Invalid API key", status=401)
     response = await client.get("/events")
     assert response.status_code == 401 and response.json()["error"]["code"] == "UNAUTHORIZED"
 
   @pytest.mark.asyncio
   async def test_returns_429_rate_limited_for_a_rate_limited_api_key(self, client: httpx.AsyncClient, auth: Auth) -> None:
     auth.token = "gnubok_sk_limited"
-    auth.validated = auth_service.ApiKeyRefused(error="Rate limit exceeded", status=429)
+    auth.validated = api_keys_service.ApiKeyError(error="Rate limit exceeded", status=429)
     response = await client.get("/events")
     assert response.status_code == 429 and response.json()["error"]["code"] == "RATE_LIMITED"
 

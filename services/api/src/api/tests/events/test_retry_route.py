@@ -70,10 +70,10 @@ def v1(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
   def kick() -> None:
     state["kicks"] += 1
 
-  from api.auth import service as auth_service
+  from api.api_keys import service as api_keys_service
 
   # api-keys.ts hasScope: keyScopes.includes(required).
-  monkeypatch.setattr(auth_service, "has_scope", lambda scopes, required: required in scopes)
+  monkeypatch.setattr(api_keys_service, "has_scope", lambda scopes, required: required in scopes)
   monkeypatch.setattr(public_v1, "v1_error_response_from_code", from_code)
   monkeypatch.setattr(public_v1, "v1_error_response", from_error)
   monkeypatch.setattr(public_v1, "ok", ok)
@@ -224,18 +224,19 @@ STUB = "api.public_v1.service.run_v1"
 @pytest.fixture
 def key_world(session: AsyncSession, tenant: Tenant, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
   """A gnubok_sk_ key of the tenant's user whose default company is another one, as in the TS."""
-  from api.auth import service as auth_service
+  from api.api_keys import service as api_keys_service
 
   state: dict[str, Any] = {"allowed": None, "read_only": None}
 
   async def validate_api_key(s: AsyncSession, token: str) -> Any:
-    return auth_service.ApiKeyValidated(
-      user_id=tenant.user_id,
-      company_id=state["other_company"],
+    return api_keys_service.ApiKeyAuth(
+      user_id=str(tenant.user_id),
+      company_id=str(state["other_company"]),
+      api_key_id=str(uuid4()),
+      api_key_name="CI key",
       scopes=["webhooks:manage"],
       mode="live",
-      api_key_id=uuid4(),
-      api_key_name="CI key",
+      unattended_commit_limit=None,
       allowed_company_ids=state["allowed"],
       read_only_company_ids=state["read_only"],
     )
@@ -243,7 +244,7 @@ def key_world(session: AsyncSession, tenant: Tenant, monkeypatch: pytest.MonkeyP
   async def guard(url: str, opts: Any = None) -> Any:
     return WebhookUrlValidationOk(hostname="example.com", resolved_addresses=["203.0.113.42"])
 
-  monkeypatch.setattr(auth_service, "validate_api_key", validate_api_key)
+  monkeypatch.setattr(api_keys_service, "validate_api_key", validate_api_key)
   monkeypatch.setattr(url_guard, "validate_webhook_url", guard)
   monkeypatch.setattr(dispatch_kick, "kick_webhook_dispatch", lambda: None)
   return state
@@ -274,7 +275,7 @@ class TestPerKeyCompanyAccess:
     self, client: Any, session: AsyncSession, tenant: Tenant, key_world: dict[str, Any]
   ) -> None:
     webhook_id, delivery_id = await setup_key(session, tenant, key_world)
-    key_world["allowed"] = [key_world["other_company"]]
+    key_world["allowed"] = [str(key_world["other_company"])]
     response = await retry(client, delivery_id)
     assert response.status_code == 404 and response.json()["error"]["code"] == "NOT_FOUND"
     assert str(tenant.company_id) not in str(response.json()["error"].get("details", {}))
@@ -285,7 +286,7 @@ class TestPerKeyCompanyAccess:
     self, client: Any, session: AsyncSession, tenant: Tenant, key_world: dict[str, Any]
   ) -> None:
     webhook_id, delivery_id = await setup_key(session, tenant, key_world)
-    key_world["allowed"] = [key_world["other_company"], UUID(str(tenant.company_id).upper())]
+    key_world["allowed"] = [str(key_world["other_company"]), str(tenant.company_id).upper()]
     response = await retry(client, delivery_id)
     assert response.status_code == 200
     assert len(await deliveries(session, webhook_id)) == 2
@@ -300,8 +301,8 @@ class TestPerKeyCompanyAccess:
     self, client: Any, session: AsyncSession, tenant: Tenant, key_world: dict[str, Any]
   ) -> None:
     webhook_id, delivery_id = await setup_key(session, tenant, key_world)
-    key_world["allowed"] = [tenant.company_id]
-    key_world["read_only"] = [tenant.company_id]
+    key_world["allowed"] = [str(tenant.company_id)]
+    key_world["read_only"] = [str(tenant.company_id)]
     response = await retry(client, delivery_id)
     error = response.json()["error"]
     assert (response.status_code, error["code"], error["details"]["code"]) == (403, "FORBIDDEN", "CONNECTION_READ_ONLY")

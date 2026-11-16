@@ -9,11 +9,12 @@ job.
 
 from collections.abc import Callable
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from api.common.logger import create_logger
 from api.documents import service as documents_service
 from api.events.bus import EventBus, event_bus
 from api.events.types import DocumentUploaded
-from sqlalchemy.ext.asyncio import AsyncSession
 
 log = create_logger("document-read")
 

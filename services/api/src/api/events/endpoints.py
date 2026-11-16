@@ -13,27 +13,29 @@ Dual auth, a deliberate with_route_context opt-out (the wrapper is session-only 
 - a session: the user's active company.
 """
 
-from typing import Annotated, Any
+from typing import Any
+from uuid import UUID
 
 import structlog
-from api.auth import service as auth_service
-from api.auth.schemas import UserInfo
+from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse
+from sqlalchemy import bindparam, text
+from sqlalchemy.dialects.postgresql import JSONB
+from starlette.responses import Response
+
+from api.api_keys import service as api_keys_service
+from api.auth.require_auth import OptionalUserInfo, require_auth
 from api.common.api_schemas.periods import EventsQuerySchema
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response_from_code
 from api.common.js_error import UNDEFINED
-from api.common.route_context import authenticate_session_user, request_user, unauthorized_response
+from api.common.route_context import unauthorized_response
 from api.common.validate import ValidationFailed, validate_query
 from api.companies import service as companies_service
 from api.events.pg_timestamptz import postgres_json_timestamptz
 from api.logging import Logger
 from api.postgres import DBSession
 from api.webhooks.handler import minimise_payload
-from fastapi import APIRouter, Depends, Request
-from fastapi.responses import JSONResponse
-from sqlalchemy import bindparam, text
-from sqlalchemy.dialects.postgresql import JSONB
-from starlette.responses import Response
 
 router = APIRouter(tags=["events"])
 
@@ -60,32 +62,32 @@ def _reason(error: Exception) -> Any:
 
 
 @router.get("/events", summary="Poll the event log", response_model=None)
-async def list_events(request: Request, session: DBSession, route_user: Annotated[UserInfo | None, Depends(request_user)]) -> Response:
+async def list_events(request: Request, session: DBSession, route_user: OptionalUserInfo) -> Response:
   key_company_id = None
   key_mode = "live"
 
-  token = auth_service.extract_bearer_token(request.headers.get("authorization"))
+  token = api_keys_service.extract_bearer_token(request.headers.get("authorization"))
   if token is not None and token.startswith("gnubok_sk_"):
-    validated = await auth_service.validate_api_key(session, token)
-    if isinstance(validated, auth_service.ApiKeyRefused):
+    validated = await api_keys_service.validate_api_key(session, token)
+    if isinstance(validated, api_keys_service.ApiKeyError):
       # 401 (bad, unknown or refresh token) or 429 (rate limit), on the canonical envelope as v1 does.
       return error_response_from_code("RATE_LIMITED" if validated.status == 429 else "UNAUTHORIZED", log, reason=validated.error)
 
     # Guard 1: scope.
-    if not auth_service.has_scope(validated.scopes, REQUIRED_SCOPE):
+    if not api_keys_service.has_scope(validated.scopes, REQUIRED_SCOPE):
       return error_response_from_code("INSUFFICIENT_SCOPE", log, details={"required_scope": REQUIRED_SCOPE, "granted_scopes": validated.scopes})
 
-    user_id = validated.user_id
-    key_company_id = validated.company_id
+    user_id = UUID(validated.user_id)
+    key_company_id = UUID(validated.company_id) if validated.company_id is not None else None
     # Guard 3: a test key reads its own bound company, labelled (there is no write to simulate).
     key_mode = validated.mode
   else:
-    # requireAuth's session step, shared with with_route_context (user, transaction context, and the AAL2 check
-    # once auth ports it).
-    user = await authenticate_session_user(session, route_user)
-    if user is None:
-      return unauthorized_response()
-    user_id = user.id
+    # requireAuth, as with_route_context runs it: the user (an erased account's token is dead), the MFA step-up on
+    # hosted, and the user as the transaction context.
+    auth = await require_auth(session, route_user)
+    if auth.error is not None or auth.user is None:
+      return auth.error or unauthorized_response()
+    user_id = auth.user.id
 
   # The key's bound company, else the active company. A user (or a companyless key) without one fails closed.
   company_id = key_company_id if key_company_id is not None else await companies_service.get_active_company_id(session, user_id)

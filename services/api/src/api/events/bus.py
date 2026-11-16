@@ -20,9 +20,10 @@ import inspect
 from collections.abc import Awaitable, Callable
 from typing import Any
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from api.common.logger import create_logger
 from api.events.types import EVENT_PAYLOADS, CoreEvent, EventPayload
-from sqlalchemy.ext.asyncio import AsyncSession
 
 log = create_logger("event-bus")
 

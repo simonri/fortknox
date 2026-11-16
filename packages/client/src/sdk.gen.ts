@@ -9,23 +9,63 @@ import type {
   TDataShape,
 } from "./client/index.js";
 import type {
+  AuthCallbackData,
+  AuthCallbackResponses,
+  ChangeEmailData,
+  ChangeEmailResponses,
+  CreateApiKeyData,
+  CreateApiKeyResponses,
+  DeleteAccountData,
+  DeleteAccountResponses,
+  EmailHookData,
+  EmailHookResponses,
+  GetHeartbeatData,
+  GetHeartbeatResponses,
   GetMcpConnectorData,
   GetMcpConnectorResponses,
   GetMeData,
   GetMeResponses,
+  GetPreferencesData,
+  GetPreferencesResponses,
   HealthData,
   HealthResponses,
   HealthzData,
   HealthzResponses,
+  ListApiKeysData,
+  ListApiKeysResponses,
   ListAuditTrailData,
   ListAuditTrailResponses,
   ListEventsData,
   ListEventsResponses,
+  PasswordResetData,
+  PasswordResetResponses,
+  PatchPreferencesData,
+  PatchPreferencesResponses,
+  PostHeartbeatData,
+  PostHeartbeatResponses,
+  PostSessionGateData,
+  PostSessionGateResponses,
   QvaliaWebhookData,
   QvaliaWebhookResponses,
   RetryWebhookDeliveryData,
   RetryWebhookDeliveryErrors,
   RetryWebhookDeliveryResponses,
+  RevokeApiKeyData,
+  RevokeApiKeyErrors,
+  RevokeApiKeyResponses,
+  SetLocaleData,
+  SetLocaleResponses,
+  SetPasswordData,
+  SetPasswordResponses,
+  SetProfileData,
+  SetProfileResponses,
+  SetUiStateData,
+  SetUiStateResponses,
+  SignupData,
+  SignupResponses,
+  UpdateApiKeyData,
+  UpdateApiKeyErrors,
+  UpdateApiKeyResponses,
   UpdateMeData,
   UpdateMeErrors,
   UpdateMeResponses,
@@ -153,6 +193,274 @@ export const listAuditTrail = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/audit-trail",
+    ...options,
+  });
+
+/**
+ * Set the UI language
+ */
+export const setLocale = <ThrowOnError extends boolean = false>(
+  options?: Options<SetLocaleData, ThrowOnError>,
+): RequestResult<SetLocaleResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<SetLocaleResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/user/locale",
+    ...options,
+  });
+
+/**
+ * Get the user's UI preferences
+ */
+export const getPreferences = <ThrowOnError extends boolean = false>(
+  options?: Options<GetPreferencesData, ThrowOnError>,
+): RequestResult<GetPreferencesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetPreferencesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/user/preferences",
+    ...options,
+  });
+
+/**
+ * Update the user's UI preferences
+ */
+export const patchPreferences = <ThrowOnError extends boolean = false>(
+  options?: Options<PatchPreferencesData, ThrowOnError>,
+): RequestResult<PatchPreferencesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).patch<
+    PatchPreferencesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/user/preferences",
+    ...options,
+  });
+
+/**
+ * Set the user's display name
+ */
+export const setProfile = <ThrowOnError extends boolean = false>(
+  options?: Options<SetProfileData, ThrowOnError>,
+): RequestResult<SetProfileResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<SetProfileResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/user/profile",
+    ...options,
+  });
+
+/**
+ * Merge the user's UI state
+ */
+export const setUiState = <ThrowOnError extends boolean = false>(
+  options?: Options<SetUiStateData, ThrowOnError>,
+): RequestResult<SetUiStateResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<SetUiStateResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/user/ui-state",
+    ...options,
+  });
+
+/**
+ * Session timeout state
+ */
+export const getHeartbeat = <ThrowOnError extends boolean = false>(
+  options?: Options<GetHeartbeatData, ThrowOnError>,
+): RequestResult<GetHeartbeatResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<GetHeartbeatResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/auth/heartbeat",
+      ...options,
+    },
+  );
+
+/**
+ * Record activity and return the session timeout state
+ */
+export const postHeartbeat = <ThrowOnError extends boolean = false>(
+  options?: Options<PostHeartbeatData, ThrowOnError>,
+): RequestResult<PostHeartbeatResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    PostHeartbeatResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/auth/heartbeat",
+    ...options,
+  });
+
+/**
+ * Session gate verdict for a page navigation
+ */
+export const postSessionGate = <ThrowOnError extends boolean = false>(
+  options?: Options<PostSessionGateData, ThrowOnError>,
+): RequestResult<PostSessionGateResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    PostSessionGateResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/auth/session-gate",
+    ...options,
+  });
+
+/**
+ * Delete the caller's account
+ */
+export const deleteAccount = <ThrowOnError extends boolean = false>(
+  options?: Options<DeleteAccountData, ThrowOnError>,
+): RequestResult<DeleteAccountResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    DeleteAccountResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/account/delete",
+    ...options,
+  });
+
+/**
+ * Set or change the caller's password
+ */
+export const setPassword = <ThrowOnError extends boolean = false>(
+  options?: Options<SetPasswordData, ThrowOnError>,
+): RequestResult<SetPasswordResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<SetPasswordResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/account/password",
+      ...options,
+    },
+  );
+
+/**
+ * Create an email+password account
+ */
+export const signup = <ThrowOnError extends boolean = false>(
+  options?: Options<SignupData, ThrowOnError>,
+): RequestResult<SignupResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<SignupResponses, unknown, ThrowOnError>({
+    url: "/auth/signup",
+    ...options,
+  });
+
+/**
+ * Request a password recovery mail
+ */
+export const passwordReset = <ThrowOnError extends boolean = false>(
+  options?: Options<PasswordResetData, ThrowOnError>,
+): RequestResult<PasswordResetResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    PasswordResetResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/auth/password-reset", ...options });
+
+/**
+ * Send an auth mail (signed Standard Webhooks call)
+ */
+export const emailHook = <ThrowOnError extends boolean = false>(
+  options?: Options<EmailHookData, ThrowOnError>,
+): RequestResult<EmailHookResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<EmailHookResponses, unknown, ThrowOnError>({
+    url: "/auth/email-hook",
+    ...options,
+  });
+
+/**
+ * Post-login step of the web callback (where to land, cookies to set)
+ */
+export const authCallback = <ThrowOnError extends boolean = false>(
+  options?: Options<AuthCallbackData, ThrowOnError>,
+): RequestResult<AuthCallbackResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    AuthCallbackResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/auth/callback",
+    ...options,
+  });
+
+/**
+ * Request a login-address change
+ */
+export const changeEmail = <ThrowOnError extends boolean = false>(
+  options?: Options<ChangeEmailData, ThrowOnError>,
+): RequestResult<ChangeEmailResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<ChangeEmailResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/account/email",
+      ...options,
+    },
+  );
+
+/**
+ * List the company's API keys
+ */
+export const listApiKeys = <ThrowOnError extends boolean = false>(
+  options?: Options<ListApiKeysData, ThrowOnError>,
+): RequestResult<ListApiKeysResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListApiKeysResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/api-keys",
+    ...options,
+  });
+
+/**
+ * Create an API key
+ */
+export const createApiKey = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateApiKeyData, ThrowOnError>,
+): RequestResult<CreateApiKeyResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateApiKeyResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/api-keys",
+    ...options,
+  });
+
+/**
+ * Revoke an API key
+ */
+export const revokeApiKey = <ThrowOnError extends boolean = false>(
+  options: Options<RevokeApiKeyData, ThrowOnError>,
+): RequestResult<RevokeApiKeyResponses, RevokeApiKeyErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    RevokeApiKeyResponses,
+    RevokeApiKeyErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/api-keys/{key_id}",
+    ...options,
+  });
+
+/**
+ * Update an API key's limit and companies
+ */
+export const updateApiKey = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateApiKeyData, ThrowOnError>,
+): RequestResult<UpdateApiKeyResponses, UpdateApiKeyErrors, ThrowOnError> =>
+  (options.client ?? client).patch<
+    UpdateApiKeyResponses,
+    UpdateApiKeyErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/api-keys/{key_id}",
     ...options,
   });
 

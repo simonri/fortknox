@@ -9,13 +9,14 @@ import asyncio
 from collections.abc import Callable
 from typing import Any
 
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from api.common.js_json import js_stringify
 from api.common.logger import create_logger
 from api.events.bus import EventBus, event_bus
 from api.events.types import EventPayload
-from sqlalchemy import text
-from sqlalchemy.exc import DBAPIError
-from sqlalchemy.ext.asyncio import AsyncSession
 
 log = create_logger("event-log")
 
