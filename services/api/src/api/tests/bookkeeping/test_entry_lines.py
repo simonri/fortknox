@@ -6,6 +6,7 @@ asserted (chunk sizes, forced columns, the id order) is read off the SQL the hel
 chunk reader and on the session. A query error is a real one (a filter on a column that does not exist).
 """
 
+from datetime import date
 from typing import Any
 
 import pytest
@@ -118,6 +119,33 @@ class TestFetchEntryLines:
   async def test_propagates_entry_query_errors(self, session: AsyncSession) -> None:
     with pytest.raises(DatabaseError, match="no_such_column"):
       await fetch_entry_lines(session, line_columns="id", filter_entries=lambda q: q.where("no_such_column = 1"))
+
+
+class TestSettingsSignalForm:
+  """api.bookkeeping.service.fetch_entry_lines, the keyword form the settings signals call (ku-signal,
+  eu-trade-signal): not a TS case of its own; it pins the filters those routes pass through."""
+
+  async def test_filters_on_company_status_since_and_accounts(self, session: AsyncSession) -> None:
+    from api.bookkeeping import service
+
+    s = await seed_company(session)
+    other = await seed_company(session)
+    posted = await insert_posted_journal_entry(session, s, voucher_number=1, lines=(Line("2898", debit_amount=10), Line("1930", credit_amount=10)))
+    reversed_ = await insert_posted_journal_entry(session, s, voucher_number=2, lines=(Line("2898", debit_amount=20), Line("1930", credit_amount=20)))
+    await session.execute(text("UPDATE journal_entries SET status = 'reversed' WHERE id = :id"), {"id": reversed_})
+    early = await insert_posted_journal_entry(
+      session, s, voucher_number=3, entry_date=date(2026, 1, 15), lines=(Line("2898", debit_amount=30), Line("1930", credit_amount=30))
+    )
+    draft = await insert_draft_journal_entry(session, s)
+    await insert_lines(session, draft, (Line("2898", debit_amount=40), Line("1930", credit_amount=40)))
+    cancelled = await insert_draft_journal_entry(session, s)
+    await insert_lines(session, cancelled, (Line("2898", debit_amount=50), Line("1930", credit_amount=50)))
+    await session.execute(text("UPDATE journal_entries SET status = 'cancelled' WHERE id = :id"), {"id": cancelled})
+    await insert_posted_journal_entry(session, other, voucher_number=1, lines=(Line("2898", debit_amount=60), Line("1930", credit_amount=60)))
+
+    lines = await service.fetch_entry_lines(session, company_id=s.company_id, statuses=["posted", "reversed"], since="2026-03-01", account_numbers=["2898"])
+    assert sorted((line["journal_entry_id"], line["account_number"]) for line in lines) == sorted([(str(posted), "2898"), (str(reversed_), "2898")])
+    assert str(early) not in {line["journal_entry_id"] for line in lines}
 
 
 class TestFetchLinesByEntryIds:
