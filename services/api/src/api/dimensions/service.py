@@ -1,13 +1,22 @@
-"""Dimension services. Stubs for the parts other modules need before ledger is ported (PLAN 4.10).
+"""Dimension services: the entry points other modules import (PLAN 4.10).
 
-The constants and DimensionsBagSchema are stubs too: copied verbatim from the TS so that request schemas built on
-them (lib/api/schemas.ts) import; the ledger executor replaces them with the real port and closes the stub rows.
+DIMENSION_RULE_TYPES, rule_value_problem (api.dimensions.rule_value) and import_existing_dimension_codes
+(api.dimensions.import_existing) are ported (ledger.api.01). DIMENSION_RULE_POLICY, DimensionsBagSchema and the
+dimension error classes are still stubs, owned by ledger.api.08 (dimension-rule-policy.ts, dimension-resolver.ts,
+dimension-errors.ts): copied verbatim from the TS so that request schemas built on them (lib/api/schemas.ts) import.
 """
 
-from typing import Annotated, Any, ClassVar, Literal, get_args
+from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Literal
+from uuid import UUID
 
 from api.common.port_stub import PortStub
 from api.common.zod import ZString, max_len, min_len, regex
+from api.dimensions.rule_value import DIMENSION_RULE_TYPES, DimensionRuleType, rule_value_problem
+
+if TYPE_CHECKING:
+  from api.accounts.ops import OperationOutcome
+
+__all__ = ["DIMENSION_RULE_TYPES", "DimensionRuleType", "rule_value_problem"]
 
 type DimensionRulePolicy = Literal["enforced", "exempt"]
 
@@ -45,19 +54,11 @@ DIMENSION_RULE_POLICY: dict[str, DimensionRulePolicy] = {
   "stripe_payout": "exempt",
 }
 
-# src/lib/dimensions/rule-value.ts:DIMENSION_RULE_TYPES (stub: value copied verbatim)
-type DimensionRuleType = Literal["required", "default", "fixed"]
-DIMENSION_RULE_TYPES: tuple[DimensionRuleType, ...] = get_args(DimensionRuleType.__value__)
-
 # src/lib/bookkeeping/dimension-resolver.ts:DimensionsBagSchema (stub: schema copied verbatim). z.record(key, value):
 # keys are canonical SIE dimension numbers, values must not break SIE field framing.
 type DimensionKey = Annotated[ZString, regex(r"^[1-9]\d*$", "Dimensionsnyckel måste vara ett SIE-dimensionsnummer")]
 type DimensionCode = Annotated[ZString, min_len(1), max_len(40), regex(r'^[^"{}]+$', 'Dimensionskod får inte innehålla ", { eller }')]
 type DimensionsBagSchema = dict[DimensionKey, DimensionCode]
-
-
-def rule_value_problem(rule_type: DimensionRuleType, has_value: bool) -> str | None:
-  raise PortStub("src/lib/dimensions/rule-value.ts:ruleValueProblem")
 
 
 # Typed dimension errors (lib/bookkeeping/dimension-errors.ts). Stub classes with the original constructor: the
@@ -92,7 +93,11 @@ def format_dimension_validation_issues(raw: Any) -> str | None:
   raise PortStub("src/lib/bookkeeping/dimension-errors.ts:formatDimensionValidationIssues")
 
 
-async def import_existing_dimension_codes(session: Any, company_id: Any, log: Any) -> Any:
-  """Register the dimension codes already on journal lines as archived values (an OperationOutcome-shaped result:
-  ok with data {created}, or a failure code)."""
-  raise PortStub("src/lib/dimensions/import-existing.ts:importExistingDimensionCodes")
+async def import_existing_dimension_codes(session: Any, company_id: UUID, log: Any) -> "OperationOutcome":
+  """Register the dimension codes already on journal lines as archived values (ok with data {created}, or a
+  failure code). The scan is api.dimensions.import_existing, imported here: the request schemas import this module
+  before the error machinery it needs has loaded."""
+  from api.accounts.ops import LedgerOperationContext
+  from api.dimensions import import_existing
+
+  return await import_existing.import_existing_dimension_codes(LedgerOperationContext(session=session, company_id=company_id, log=log))

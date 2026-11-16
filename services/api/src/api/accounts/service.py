@@ -1,13 +1,16 @@
-"""Ledger account services. Stubs for the parts other modules need before ledger is ported (PLAN 4.10)."""
+"""Ledger account services: the entry points other modules import (PLAN 4.10).
+
+get_bas_reference is the port (api.accounts.bas_reference, ledger.api.01). seed_chart_of_accounts is still a stub:
+the per-entity-type seed is ledger.api.08's (src/lib/reference-data/seed.ts with the seed_chart_of_accounts
+function).
+"""
 
 from typing import Any
 
+from api.accounts.bas_reference import get_bas_reference
 from api.common.port_stub import PortStub
 
-
-def get_bas_reference(account_number: str) -> dict[str, Any] | None:
-  """The BAS 2026 reference account (`{account_number, account_name, account_class, ...}`), or None."""
-  raise PortStub("src/lib/bookkeeping/bas-reference.ts:getBASReference")
+__all__ = ["get_bas_reference", "seed_chart_of_accounts"]
 
 
 async def seed_chart_of_accounts(session: Any, company_id: Any, entity_type: str) -> None:

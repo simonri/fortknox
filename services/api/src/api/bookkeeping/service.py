@@ -487,3 +487,15 @@ class PackSyncResult:
 async def sync_system_packs(session: AsyncSession, *, dry_run: bool = False) -> PackSyncResult:
   """Reconcile the system booking templates with `packs/*.yaml`; idempotent (a matching database writes nothing)."""
   raise PortStub("src/lib/packs/sync.ts:syncSystemPacks")
+
+
+def cost_account_reports_rc_basis(account: str, account_vat_treatment: str | None = None) -> bool:
+  """src/lib/bookkeeping/vat-entries.ts costAccountReportsRcBasis: whether a cost account reports the reverse-charge
+  basis (ruta 20-24) by itself, by its chart treatment when one is given, else by the BAS basis accounts."""
+  raise PortStub("src/lib/bookkeeping/vat-entries.ts:costAccountReportsRcBasis")
+
+
+def is_reverse_charge_basis_leg(account: str) -> bool:
+  """src/lib/bookkeeping/vat-entries.ts isReverseChargeBasisLeg: a 45xx reverse-charge basis account or the 4598
+  offset."""
+  raise PortStub("src/lib/bookkeeping/vat-entries.ts:isReverseChargeBasisLeg")

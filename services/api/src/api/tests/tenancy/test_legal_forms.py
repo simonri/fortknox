@@ -243,7 +243,6 @@ class TestRegistry:
     with pytest.raises(UnknownEntityTypeError):
       legal_form_profile("handelsbolag")  # type: ignore[arg-type]
 
-  @pytest.mark.needs_stub("api.accounts.service.get_bas_reference")
   def test_names_only_accounts_that_exist_in_the_bas_reference(self) -> None:
     for form, account in named_equity_accounts():
       assert accounts_service.get_bas_reference(account) is not None, f"{form}: {account} is not a BAS reference account"

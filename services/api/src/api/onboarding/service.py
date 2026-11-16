@@ -55,3 +55,9 @@ async def ensure_sandbox_agent_profile(session: AsyncSession, company_id: UUID) 
   """src/lib/sandbox/ensure-agent.ts ensureSandboxAgentProfile: gives a sandbox company its verified agent_profiles
   row (the demo assistant's identity) when it has none yet."""
   raise PortStub("src/lib/sandbox/ensure-agent.ts:ensureSandboxAgentProfile")
+
+
+async def guard_sandbox(session: AsyncSession, company_id: UUID) -> Any:
+  """src/lib/sandbox/guard.ts guardSandbox: the 403 sandbox_blocked response (bilingual error, error_en,
+  sandbox_blocked: true) when company_settings.is_sandbox is true for the company, else None."""
+  raise PortStub("src/lib/sandbox/guard.ts:guardSandbox")

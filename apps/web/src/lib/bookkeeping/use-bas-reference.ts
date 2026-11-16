@@ -1,11 +1,26 @@
-import { PortStub } from "@/lib/port-stub";
+"use client";
+
+import { useEffect, useSyncExternalStore } from "react";
+import { ensureBasLoaded, isBasLoaded, subscribeBasLoaded } from "./bas-lazy";
+
+const serverSnapshot = () => false;
 
 /**
- * Stub of Accounted's src/lib/bookkeeping/use-bas-reference.ts (ledger.web.01), which AccountNumber
- * (web_shell.web.02) calls; ledger replaces it with the hook that loads the BAS chart chunk.
+ * Kick off the lazy BAS chart load on mount and re-render once it lands.
+ * Returns true when getBasLoaded() / getAccountDescription()'s BAS fallback
+ * can answer. False on the server and during hydration, so SSR and the
+ * first client render agree.
  */
 export function useBasReference(): boolean {
-  throw new PortStub(
-    "src/lib/bookkeeping/use-bas-reference.ts:useBasReference",
+  const ready = useSyncExternalStore(
+    subscribeBasLoaded,
+    isBasLoaded,
+    serverSnapshot,
   );
+  useEffect(() => {
+    void ensureBasLoaded().catch(() => {
+      // Descriptions degrade to the hardcoded set; nothing to surface.
+    });
+  }, []);
+  return ready;
 }

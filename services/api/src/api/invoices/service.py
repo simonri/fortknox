@@ -313,3 +313,9 @@ async def persist_verified_peppol_event(session: AsyncSession, *, company_id: UU
 async def persist_peppol_evidence(session: AsyncSession, *, company_id: UUID, idempotency_key: str, evidence: Any) -> None:
   """Record one evidence item on its delivery (record_peppol_delivery_evidence). Stub (PLAN 4.10)."""
   raise PortStub("src/lib/invoices/peppol-delivery.ts:persistPeppolEvidence")
+
+
+def escape_like_pattern(value: str) -> str:
+  """src/lib/invoices/duplicate-payment-guard.ts escapeLikePattern: the needle truncated to MAX_LIKE_NEEDLE_LENGTH,
+  with backslash, % and _ escaped so an ILIKE matches them literally."""
+  raise PortStub("src/lib/invoices/duplicate-payment-guard.ts:escapeLikePattern")

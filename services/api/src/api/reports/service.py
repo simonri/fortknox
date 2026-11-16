@@ -1,5 +1,7 @@
 """Report services. Stubs for the parts other modules need before reports is ported (PLAN 4.10)."""
 
+from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -68,3 +70,33 @@ async def get_dashboard_nav_flags(session: AsyncSession, company_id: UUID) -> di
   api.common.dashboard_nav_flags) plus the expense_claims probe; an RPC error outside the fallback codes answers false
   for both RPC flags."""
   raise PortStub("src/lib/dashboard/nav-flags.ts:getDashboardNavFlags")
+
+
+@dataclass(frozen=True, slots=True)
+class OpeningBalances:
+  """src/lib/reports/opening-balances.ts getOpeningBalances' result: per account `{debit, credit}` (Decimal) and the
+  opening-balance entry id the caller excludes from its period activity."""
+
+  balances: dict[str, dict[str, Decimal]]
+  ob_entry_id: UUID | None
+
+
+async def get_opening_balances(
+  session: AsyncSession, company_id: UUID, period: dict[str, Any] | None, *, dimensions: dict[str, str] | None = None
+) -> OpeningBalances:
+  """The IB of a fiscal period (`period`: {period_start, opening_balance_entry_id}): the opening-balance entry's
+  lines when there is one, else the prior history's balance-sheet sums; SIE-imported and year-end-closed companies
+  behave identically."""
+  raise PortStub("src/lib/reports/opening-balances.ts:getOpeningBalances")
+
+
+def ink2r_account_mappings() -> list[dict[str, Any]]:
+  """src/lib/reports/ink2/account-mappings.ts INK2R_ACCOUNT_MAPPINGS: the INK2R posts with their `sruCode` and
+  `accountRanges` ([{start, end, exclude?}])."""
+  raise PortStub("src/lib/reports/ink2/account-mappings.ts:INK2R_ACCOUNT_MAPPINGS")
+
+
+def is_account_in_mapping(account_number: str, mapping: dict[str, Any]) -> bool:
+  """src/lib/reports/ink2/account-mappings.ts isAccountInMapping: the number falls in one of the mapping's ranges
+  (string comparison) and is not one of that range's exclusions."""
+  raise PortStub("src/lib/reports/ink2/account-mappings.ts:isAccountInMapping")
