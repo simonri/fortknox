@@ -42,7 +42,7 @@ type SelectCompanyAnswer =
 function SelectCompanyPage() {
   const signedIn = useRequireAuth();
   const choose = useSearchParams().get("choose");
-  const { data } = useQuery({
+  const { data, error } = useQuery({
     queryKey: ["select-company", choose],
     queryFn: async (): Promise<SelectCompanyAnswer> => {
       const inviteToken = readInviteCookie();
@@ -62,9 +62,14 @@ function SelectCompanyPage() {
     staleTime: 0,
     gcTime: 0,
     retry: false,
+    // Once per page load, as the server page ran it: never again on focus or reconnect (it accepts invites).
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
   useReplaceRedirect(data?.redirect);
 
+  // A failed read throws into the page boundary, as the server component threw into error.tsx.
+  if (error) throw error;
   if (!data || data.redirect !== null) return null;
 
   return (

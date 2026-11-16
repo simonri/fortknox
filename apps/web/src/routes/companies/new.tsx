@@ -5,7 +5,6 @@ import OnboardingJourney from "@/components/onboarding/journey/OnboardingJourney
 import OnboardingBackdrop from "@/components/onboarding/OnboardingBackdrop";
 import { useRequireAuth } from "@/lib/auth/use-require-auth";
 import { apiFetch } from "@/lib/extensions/api-fetch";
-import { useReplaceRedirect } from "@/lib/navigation/redirect";
 import { CompaniesLoading } from "./-loading";
 
 /**
@@ -41,14 +40,18 @@ function NewCompanyPage() {
     staleTime: 0,
     gcTime: 0,
     retry: false,
+    // Once per page load, as the server page ran it: never again on focus or reconnect.
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   // Deterministic personal-team attachment (WL-08): ensure_user_team returns
   // the user's PERSONAL team (creating one if missing). The previous bare
   // `.limit(1)` membership pick could hand a consultant's new private company
   // to their byrå team; byrå client creation binds its team explicitly via
-  // /companies/new-client instead. No team: back to the login, as the page did.
-  useReplaceRedirect(error ? "/login" : null);
+  // /companies/new-client instead.
+  // A failed read throws into the page boundary, as the server component threw into error.tsx.
+  if (error) throw error;
   if (!data) return <CompaniesLoading />;
 
   return (

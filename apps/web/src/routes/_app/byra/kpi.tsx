@@ -23,12 +23,16 @@ export const Route = createFileRoute("/_app/byra/kpi")({
 
 function ByraKpiPage() {
   const searchStr = useRouterState({ select: (s) => s.location.searchStr });
-  const { data: overview, isPlaceholderData } = useQuery(
-    byraKpiQuery(searchStr),
-  );
+  const {
+    data: overview,
+    error,
+    isPlaceholderData,
+  } = useQuery(byraKpiQuery(searchStr));
   useReplaceRedirect(overview?.redirect);
   const t = useTranslations("byra");
 
+  // A failed read throws into the page boundary, as the server component threw into error.tsx.
+  if (error) throw error;
   if (!overview) return <DashboardLoading />;
   if (overview.redirect !== null) return null;
 

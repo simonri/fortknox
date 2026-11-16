@@ -37,7 +37,7 @@ type NewClientContext =
 
 function NewClientCompanyPage() {
   const signedIn = useRequireAuth();
-  const { data } = useQuery({
+  const { data, error } = useQuery({
     queryKey: ["clients", "new-client"],
     queryFn: async (): Promise<NewClientContext> => {
       const res = await apiFetch("/clients/new-client", { cache: "no-store" });
@@ -50,6 +50,8 @@ function NewClientCompanyPage() {
   });
   useReplaceRedirect(data?.redirect);
 
+  // A failed read throws into the page boundary, as the server component threw into error.tsx.
+  if (error) throw error;
   if (!data) return <CompaniesLoading />;
   if (data.redirect !== null) return null;
 

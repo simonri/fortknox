@@ -24,11 +24,13 @@ export const Route = createFileRoute("/_app/clients/")({
 });
 
 function ClientsPage() {
-  const { data: overview } = useQuery(byraOverviewQuery());
+  const { data: overview, error } = useQuery(byraOverviewQuery());
   // Not a byrå team member: the cockpit is byrå-exclusive in v1.
   useReplaceRedirect(overview?.redirect);
   const t = useTranslations("clients");
 
+  // A failed read throws into the page boundary, as the server component threw into error.tsx.
+  if (error) throw error;
   if (!overview) return <DashboardLoading />;
   if (overview.redirect !== null) return null;
 

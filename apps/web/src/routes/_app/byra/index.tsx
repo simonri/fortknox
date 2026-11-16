@@ -23,11 +23,13 @@ export const Route = createFileRoute("/_app/byra/")({
 });
 
 function ByraHomePage() {
-  const { data: overview } = useQuery(byraOverviewQuery());
+  const { data: overview, error } = useQuery(byraOverviewQuery());
   useReplaceRedirect(overview?.redirect);
   const t = useTranslations("byra");
   const tClients = useTranslations("clients");
 
+  // A failed read throws into the page boundary, as the server component threw into error.tsx.
+  if (error) throw error;
   if (!overview) return <DashboardLoading />;
   if (overview.redirect !== null) return null;
 
