@@ -433,7 +433,20 @@ def main() -> int:
     f["chunk"] = file_chunk.get(f["path"], "")
   for t in [f for f in files if f["kind"] in ("test", "pg_test", "tool_test")]:
     subject = re.sub(r"/__tests__/.*$", "", t["path"])
-    cands = [p for p in file_chunk if p.startswith(subject + "/") or p.rsplit(".", 1)[0] == re.sub(r"\.(pg\.)?test\.tsx?$", "", t["path"])]
+    name = re.sub(r"\.(pg\.)?test\.tsx?$", "", t["path"].rsplit("/", 1)[-1])
+    under = [p for p in file_chunk if p.startswith(subject + "/")]
+
+    def stem(p: str) -> str:
+      return p.rsplit("/", 1)[-1].rsplit(".", 1)[0]
+
+    # Prefer the source file the test is named after: same stem directly in the subject dir, then the same stem
+    # anywhere under it, then the longest stem the test name starts with (engine-commit.test.ts -> engine.ts),
+    # and only then any file of the directory.
+    direct = [p for p in under if "/" not in p[len(subject) + 1:] and stem(p) == name]
+    nested = [p for p in under if stem(p) == name]
+    prefixed = sorted((p for p in under if name.startswith(stem(p) + "-")), key=lambda p: -len(stem(p)))
+    sibling = [p for p in file_chunk if p.rsplit(".", 1)[0] == t["path"].rsplit(".", 1)[0].removesuffix(".test").removesuffix(".pg")]
+    cands = direct or nested or prefixed or sibling or under
     t["chunk"] = file_chunk[cands[0]] if cands else ""
   # Tests whose subject file could not be located get chunks of their own (layer "tests"), scheduled after the
   # module's other chunks, so nothing is left unscheduled. Tooling tests are replaced with the tooling.
