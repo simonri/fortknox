@@ -12,16 +12,15 @@ import re
 import time
 from collections.abc import Iterator
 from typing import Any
-from uuid import uuid4
 from urllib.parse import quote
+from uuid import uuid4
 
 import httpx
 import pytest
+from api.auth import rate_limit_http, turnstile
 from api.auth import signup as signup_module
-from api.auth import turnstile
 from api.auth.brand_signup_gate import BrandSignupGateResult
 from api.auth.identity import IdentityError, InMemoryIdentityProvider
-from api.auth import rate_limit_http
 from api.companies import service as companies_service
 from api.companies.service import BrandResult
 from api.mailer.service import SendEmailResult
@@ -276,7 +275,9 @@ class TestPasswordReset:
     assert redis is not None
     assert 0 < await redis.pttl(key) <= 60_000
 
-  async def test_allows_a_retry_after_a_failed_send(self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider, mailer: Mailer, window: RecoveryWindow) -> None:
+  async def test_allows_a_retry_after_a_failed_send(
+    self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider, mailer: Mailer, window: RecoveryWindow
+  ) -> None:
     # GoTrue stamped recovery_sent_at only once the mail went out: a failed send leaves the address free to retry.
     mailer.result = SendEmailResult(success=False, error="smtp down")
     failed = await post(client, "/auth/password-reset", {"email": "kund@example.com"}, {"host": "app.accounted.test"})
@@ -288,7 +289,9 @@ class TestPasswordReset:
     assert len(mailer.sent) == 2
     assert len(await window.keys()) == 1
 
-  async def test_allows_a_retry_after_a_failed_ticket(self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider, mailer: Mailer, window: RecoveryWindow) -> None:
+  async def test_allows_a_retry_after_a_failed_ticket(
+    self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider, mailer: Mailer, window: RecoveryWindow
+  ) -> None:
     idp.fail["create_password_reset_ticket"] = IdentityError("boom", code="unexpected_failure", status=500)
     failed = await post(client, "/auth/password-reset", {"email": "kund@example.com"}, {"host": "app.accounted.test"})
     assert failed.status_code == 500

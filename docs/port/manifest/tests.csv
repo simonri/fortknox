@@ -4,8 +4,8 @@ src/app/(auth)/auth/callback/__tests__/bankid-pending.test.ts,test,auth,8,257,do
 src/app/(auth)/auth/callback/__tests__/email-change-status.test.ts,test,auth,4,99,done,services/api/src/api/tests/auth/test_auth_callback.py; cases 4/4 (the API's own DB-held change and its two tokens)
 src/app/(auth)/auth/callback/__tests__/email-change-stock-links.test.ts,test,auth,8,147,done,services/api/src/api/tests/auth/test_auth_callback.py; cases 8/8
 src/app/(auth)/auth/callback/__tests__/route.test.ts,test,auth,18,388,done,"services/api/src/api/tests/auth/test_auth_callback.py; cases 18/18 (+2 for an invite accepted without an email claim and one to a company the user already belongs to; a verified/exchanged link is a request with the verified token, a rejected one a request without it)"
-src/app/(auth)/login/__tests__/password-reset-redirect.test.ts,test,auth,1,20,todo,
-src/app/(auth)/register/__tests__/invite-email-prefill.test.ts,test,auth,15,199,todo,
+src/app/(auth)/login/__tests__/password-reset-redirect.test.ts,test,auth,1,20,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14); tests of the auth.web.01 pages"
+src/app/(auth)/register/__tests__/invite-email-prefill.test.ts,test,auth,15,199,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14); tests of the auth.web.01 pages"
 src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,test,auth,19,365,done,apps/web/src/lib/auth/invite-handoff.test.ts; cases 13/19 (the 5 page-wiring cases and the per-locale wording case are written and skipped until auth.web.01 ports the page and catalogues; FOLLOWUPS names them)
 src/app/(dashboard)/__tests__/detail-loading-states.test.ts,test,web_shell,2,41,todo,
 src/app/(onboarding)/onboarding/__tests__/page.test.ts,test,onboarding,11,174,todo,
@@ -1086,7 +1086,7 @@ src/extensions/general/stripe/__tests__/transaction-sync.test.ts,test,webshops,2
 src/extensions/general/tic/__tests__/bankid-client.test.ts,test,company_lookup,8,176,todo,
 src/extensions/general/tic/__tests__/bankid-complete.test.ts,test,company_lookup,55,1692,todo,
 src/extensions/general/tic/__tests__/bankid-confirmation-mail.test.ts,test,company_lookup,9,222,todo,
-src/extensions/general/tic/__tests__/bankid-enrichment.pg.test.ts,pg_test,auth,3,72,todo,
+src/extensions/general/tic/__tests__/bankid-enrichment.pg.test.ts,pg_test,auth,3,72,done,"services/api/src/api/tests/auth/test_user_scoped_rows.py TestBankidEnrichment; cases 2/3 (the two read cases against the gate's has_bankid_enrichment, the table's one reader; 'denies INSERT from authenticated role' dropped: no authenticated role, PLAN 4.1 step 4)"
 src/extensions/general/tic/__tests__/bankid-flow-cookie.test.ts,test,company_lookup,27,292,todo,
 src/extensions/general/tic/__tests__/bankid-flow-result.test.ts,test,company_lookup,7,80,todo,
 src/extensions/general/tic/__tests__/bankid-pending.test.ts,test,company_lookup,10,155,todo,
@@ -2403,7 +2403,7 @@ src/lib/transactions/__tests__/transaction-method.test.ts,test,banking,21,228,to
 src/lib/transactions/__tests__/unbooked.test.ts,test,banking,9,159,todo,
 src/lib/transactions/__tests__/underlag-read.test.ts,test,banking,22,179,todo,
 src/lib/transactions/__tests__/underlag-status.test.ts,test,banking,7,78,todo,
-src/lib/ui-state/__tests__/client.test.ts,test,auth,6,61,todo,
+src/lib/ui-state/__tests__/client.test.ts,test,auth,6,61,done,apps/web/src/lib/ui-state/client.test.ts; cases 6/6 (the API client's post is the mock where the TS stubbed fetch; path /user/ui-state)
 src/lib/vat/__tests__/account-vat-box.test.ts,test,vat,12,120,todo,
 src/lib/vat/__tests__/account-vat-treatment.test.ts,test,vat,36,351,todo,
 src/lib/vat/__tests__/country-codes-sql-parity.test.ts,test,vat,2,43,todo,

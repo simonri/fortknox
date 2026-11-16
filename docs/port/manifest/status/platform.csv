@@ -19,7 +19,6 @@ db_objects,function:audit_cash_account_routing,done,"0001_baseline (alembic_util
 db_objects,function:audit_log_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:audit_sie_completed_chunk,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:authorize_invoice_delivery_service_actor,todo,"disposition=python_service helper of ported RPCs capture_invoice_delivery_payload, finalize_invoice_delivery, reserve_invoice_delivery and record_manual_invoice_delivery (no TS caller)"
-db_objects,function:authorize_sie_execution,todo,"disposition=python_service helper of RPCs acknowledge_sie_opening_balance_review, lock_sie_execution, reconcile_sie_import and replace_sie_import_job and others (python_service) (no TS caller); moves with them"
 db_objects,function:auto_provision_company_inbox,done,"disposition=sql_integrity trigger derives the company_inboxes row on company insert, no external side effect; in 0003_reviewed_functions"
 db_objects,function:bank_anchor_settlement_account,done,disposition=sql_integrity helper of kept trigger guard_cash_transaction_anchor (TS mentions it in comments only); in 0001_baseline
 db_objects,function:bank_configuration_token,todo,"disposition=python_service helper of RPCs disconnect_bank_connection, finalize_bank_callback, read_bank_configuration and save_bank_account_selection and others (python_service) (no TS caller); moves with them"

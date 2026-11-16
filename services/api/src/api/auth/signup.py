@@ -25,10 +25,10 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BeforeValidator
 
+from api.auth import rate_limit_http
 from api.auth.brand_signup_gate import evaluate_brand_signup_gate, read_invite_token_from_cookie_header
 from api.auth.email_hook import AuthMail, AuthMailError, MailBrand, build_action_url, deliver_auth_mails, parse_url, resolve_mail_brand
 from api.auth.identity import IdentityError, identity_provider
-from api.auth import rate_limit_http
 from api.auth.safe_return_to import safe_return_to
 from api.auth.turnstile import verify_turnstile
 from api.common.error_messages import get_error_message

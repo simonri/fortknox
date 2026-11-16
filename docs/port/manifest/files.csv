@@ -1,25 +1,25 @@
 path,kind,layer,lines,module,chunk,status,notes
 src/README.md,lib,api,17,dev_knowledge,dev_knowledge.api.01,done,services/api/src/api/README.md (rewritten for the Python package layout)
 src/__tests__/proxy.test.ts,test,api,211,platform,auth.api.01,done,"services/api/src/api/tests/platform/test_proxy_csp.py; cases 9/9 (the matcher spelling and the 36-path partition run over api.common.security csp/headers; the per-request nonce cases run over api.auth.service.proxy_csp_headers, which auth.api.03 implemented and wires on every API response through api.auth.proxy_csp.ProxyCspMiddleware)"
-src/app/(auth)/account/set-password/page.tsx,page,web,180,auth,auth.web.01,todo,
+src/app/(auth)/account/set-password/page.tsx,page,web,180,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
 src/app/(auth)/auth/callback/__tests__/bankid-pending.test.ts,test,api,257,auth,auth.api.01,done,"services/api/src/api/tests/auth/test_auth_callback.py; cases 8/8 (+4: unverified stays pending, a reset wins over a verified address, a recovery link that reaches the API, last_password_reset parsing; the confirmation click as the sign-in after Auth0's verification, a reset as Auth0's last_password_reset; real bankid_identities rows, the in-memory identity provider)"
 src/app/(auth)/auth/callback/__tests__/email-change-status.test.ts,test,api,99,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_callback.py; cases 4/4 (the API's own DB-held change and its two tokens)
 src/app/(auth)/auth/callback/__tests__/email-change-stock-links.test.ts,test,api,147,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_callback.py; cases 8/8
 src/app/(auth)/auth/callback/__tests__/route.test.ts,test,api,388,auth,auth.api.01,done,"services/api/src/api/tests/auth/test_auth_callback.py; cases 18/18 (+2 for an invite accepted without an email claim and one to a company the user already belongs to; a verified/exchanged link is a request with the verified token, a rejected one a request without it)"
 src/app/(auth)/auth/callback/route.ts,route,api,525,auth,auth.api.01,done,"services/api/src/api/auth/callback.py POST /auth/callback: the post-login step the web /auth/callback page calls after Auth0's redirect (email-change status, BankID-pending promotion, recovery/invite routing, MFA step-up, invite acceptance, silent team, safe_return_to landing); answers {redirect, set_cookies, delete_cookies}"
-src/app/(auth)/auth/email-change/page.tsx,page,web,97,auth,auth.web.01,todo,
-src/app/(auth)/loading.tsx,layout,web,5,auth,auth.web.01,todo,
-src/app/(auth)/login/__tests__/password-reset-redirect.test.ts,test,api,20,auth,auth.web.01,todo,
-src/app/(auth)/login/login-client.tsx,component,web,952,auth,auth.web.01,todo,
-src/app/(auth)/login/page.tsx,page,web,29,auth,auth.web.01,todo,
-src/app/(auth)/mfa/enroll/page.tsx,page,web,338,auth,auth.web.01,todo,
-src/app/(auth)/mfa/verify/page.tsx,page,web,251,auth,auth.web.01,todo,
-src/app/(auth)/register/__tests__/invite-email-prefill.test.ts,test,api,199,auth,auth.web.01,todo,
-src/app/(auth)/register/page.tsx,page,web,14,auth,auth.web.01,todo,
-src/app/(auth)/register/register-client.tsx,component,web,988,auth,auth.web.01,todo,
+src/app/(auth)/auth/email-change/page.tsx,page,web,97,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/app/(auth)/loading.tsx,layout,web,5,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/app/(auth)/login/__tests__/password-reset-redirect.test.ts,test,api,20,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/app/(auth)/login/login-client.tsx,component,web,952,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14); and web:apps/web branding components (tenancy)"
+src/app/(auth)/login/page.tsx,page,web,29,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/app/(auth)/mfa/enroll/page.tsx,page,web,338,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14); and web:apps/web branding components (tenancy)"
+src/app/(auth)/mfa/verify/page.tsx,page,web,251,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14); and web:apps/web branding components (tenancy)"
+src/app/(auth)/register/__tests__/invite-email-prefill.test.ts,test,api,199,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/app/(auth)/register/page.tsx,page,web,14,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/app/(auth)/register/register-client.tsx,component,web,988,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14); and web:apps/web branding components (tenancy)"
 src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,test,api,365,auth,auth.api.01,done,apps/web/src/lib/auth/invite-handoff.test.ts; cases 13/19 (the 5 page-wiring cases and the per-locale wording case are written and skipped until auth.web.01 ports the page and catalogues; FOLLOWUPS names them)
 src/app/(auth)/reset-password/invite-handoff.ts,lib,api,135,auth,auth.api.01,done,apps/web/src/lib/auth/invite-handoff.ts (browser code with apps/web/src/lib/auth/mfa.ts mfaStepUpApplies; the /reset-password page calling it lands with auth.web.01)
-src/app/(auth)/reset-password/page.tsx,page,web,351,auth,auth.web.01,todo,
+src/app/(auth)/reset-password/page.tsx,page,web,351,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
 src/app/(dashboard)/__tests__/detail-loading-states.test.ts,test,api,41,web_shell,auth.web.01,todo,
 src/app/(dashboard)/accounts/page.tsx,page,web,22,ledger,ledger.web.01,todo,
 src/app/(dashboard)/agent-knowledge/loading.tsx,layout,web,5,agent,agent.web.01,todo,
@@ -138,8 +138,8 @@ src/app/(dashboard)/sales-orders/[id]/page.tsx,page,web,512,invoicing,invoicing.
 src/app/(dashboard)/sales-orders/loading.tsx,layout,web,5,invoicing,invoicing.web.03,todo,
 src/app/(dashboard)/sales-orders/new/page.tsx,page,web,28,invoicing,invoicing.web.03,todo,
 src/app/(dashboard)/sales-orders/page.tsx,page,web,283,invoicing,invoicing.web.03,todo,
-src/app/(dashboard)/settings/account/page.tsx,page,web,5,auth,auth.web.01,todo,
-src/app/(dashboard)/settings/api/page.tsx,page,web,5,auth,auth.web.01,todo,
+src/app/(dashboard)/settings/account/page.tsx,page,web,5,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/app/(dashboard)/settings/api/page.tsx,page,web,5,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14); and web:apps/web settings sections (tenancy)"
 src/app/(dashboard)/settings/assistant/page.tsx,page,web,10,tenancy,tenancy.web.01,todo,
 src/app/(dashboard)/settings/backup/page.tsx,page,web,24,tenancy,tenancy.web.01,todo,
 src/app/(dashboard)/settings/banking/page.tsx,page,web,13,banking,banking.web.01,todo,
@@ -158,7 +158,7 @@ src/app/(dashboard)/settings/page.tsx,page,web,5,tenancy,tenancy.web.01,todo,
 src/app/(dashboard)/settings/payments/page.tsx,page,web,7,webshops,webshops.web.01,todo,
 src/app/(dashboard)/settings/peppol/page.tsx,page,web,5,peppol,peppol.web.01,todo,
 src/app/(dashboard)/settings/salary/page.tsx,page,web,5,tenancy,tenancy.web.01,todo,
-src/app/(dashboard)/settings/security/page.tsx,page,web,5,auth,auth.web.01,todo,
+src/app/(dashboard)/settings/security/page.tsx,page,web,5,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14); and web:apps/web settings sections (tenancy)"
 src/app/(dashboard)/settings/sending/page.tsx,page,web,5,channels,channels.web.01,todo,
 src/app/(dashboard)/settings/skatteverket/page.tsx,page,web,12,tenancy,tenancy.web.01,todo,
 src/app/(dashboard)/settings/tax/page.tsx,page,web,5,tenancy,tenancy.web.01,todo,
@@ -1725,15 +1725,15 @@ src/components/arkiv/UploadDrop.tsx,component,web,209,arkiv,arkiv.web.01,todo,
 src/components/arkiv/palette.ts,component,web,10,arkiv,arkiv.web.01,todo,
 src/components/arkiv/useFieldLabel.ts,component,web,7,arkiv,arkiv.web.01,todo,
 src/components/articles/ArticleForm.tsx,component,web,623,parties,parties.web.02,todo,
-src/components/auth/AuthFormError.tsx,component,web,35,auth,auth.web.01,todo,
-src/components/auth/AuthPageSkeleton.tsx,component,web,16,auth,auth.web.01,todo,
-src/components/auth/BankIdAuth.tsx,component,web,752,auth,auth.web.02,todo,
-src/components/auth/BankIdQrCode.tsx,component,web,86,auth,auth.web.02,todo,
-src/components/auth/BrowserSessionGuard.tsx,component,web,101,auth,auth.web.02,todo,
-src/components/auth/OAuthButton.tsx,component,web,97,auth,auth.web.02,todo,
-src/components/auth/SessionTimeoutController.tsx,component,web,257,auth,auth.web.02,todo,
-src/components/auth/SessionTimeoutModal.tsx,component,web,56,auth,auth.web.02,todo,
-src/components/auth/TurnstileChallenge.tsx,component,web,184,auth,auth.web.02,todo,
+src/components/auth/AuthFormError.tsx,component,web,35,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/components/auth/AuthPageSkeleton.tsx,component,web,16,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/components/auth/BankIdAuth.tsx,component,web,752,auth,auth.web.02,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/components/auth/BankIdQrCode.tsx,component,web,86,auth,auth.web.02,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/components/auth/BrowserSessionGuard.tsx,component,web,101,auth,auth.web.02,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/components/auth/OAuthButton.tsx,component,web,97,auth,auth.web.02,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/components/auth/SessionTimeoutController.tsx,component,web,257,auth,auth.web.02,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/components/auth/SessionTimeoutModal.tsx,component,web,56,auth,auth.web.02,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/components/auth/TurnstileChallenge.tsx,component,web,184,auth,auth.web.02,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
 src/components/billing/SubscriptionTouchpoint.tsx,component,web,98,billing,billing.web.01,todo,
 src/components/billing/TrialExpiredDialog.tsx,component,web,86,billing,billing.web.01,todo,
 src/components/billing/UpgradeNote.tsx,component,web,46,billing,billing.web.01,todo,
@@ -3055,7 +3055,7 @@ src/extensions/general/stripe/types.ts,extension,api,50,webshops,webshops.api.03
 src/extensions/general/tic/__tests__/bankid-client.test.ts,test,api,176,company_lookup,company_lookup.api.02,todo,
 src/extensions/general/tic/__tests__/bankid-complete.test.ts,test,api,1692,company_lookup,company_lookup.api.02,todo,
 src/extensions/general/tic/__tests__/bankid-confirmation-mail.test.ts,test,api,222,company_lookup,company_lookup.api.02,todo,
-src/extensions/general/tic/__tests__/bankid-enrichment.pg.test.ts,pg_test,api,72,auth,company_lookup.api.02,todo,
+src/extensions/general/tic/__tests__/bankid-enrichment.pg.test.ts,pg_test,api,72,auth,company_lookup.api.02,done,services/api/src/api/tests/auth/test_user_scoped_rows.py TestBankidEnrichment
 src/extensions/general/tic/__tests__/bankid-flow-cookie.test.ts,test,api,292,company_lookup,company_lookup.api.02,todo,
 src/extensions/general/tic/__tests__/bankid-flow-result.test.ts,test,api,80,company_lookup,company_lookup.api.02,todo,
 src/extensions/general/tic/__tests__/bankid-pending.test.ts,test,api,155,company_lookup,company_lookup.api.02,todo,
@@ -5837,8 +5837,8 @@ src/lib/transactions/transaction-method.ts,lib,api,252,banking,banking.api.09,to
 src/lib/transactions/unbooked.ts,lib,api,155,banking,banking.api.09,todo,
 src/lib/transactions/underlag-read.ts,lib,api,169,banking,banking.api.09,todo,
 src/lib/transactions/underlag-status.ts,lib,api,47,banking,banking.api.09,todo,
-src/lib/ui-state/__tests__/client.test.ts,test,api,61,auth,auth.web.02,todo,
-src/lib/ui-state/client.ts,lib,web,44,auth,auth.web.02,todo,
+src/lib/ui-state/__tests__/client.test.ts,test,api,61,auth,auth.web.02,done,apps/web/src/lib/ui-state/client.test.ts (ported early from auth.web.02 by the auth gate)
+src/lib/ui-state/client.ts,lib,web,44,auth,auth.web.02,done,"apps/web/src/lib/ui-state/client.ts (ported by the auth gate; POST /user/ui-state through the generated API client, bearer token; UserUiState shape copied from src/types, ported early from auth.web.02)"
 src/lib/utils.ts,lib,api,241,platform,platform.api.06,done,"services/api/src/api/common/format.py (formatDateTime, formatAmount, formatWholeKr, formatDateLong, swedishToday, formatOrgNumber, utcDateStamp) and common/utils.py (sleep, chunk, isValidExchangeRate, withTimeout, isSaneDateString re-export), parity tests/parity/platform/test_parity_utils.py; cn() is the web app's (apps/web)"
 src/lib/vat/__tests__/account-vat-box.test.ts,test,api,120,vat,vat.api.01,todo,
 src/lib/vat/__tests__/account-vat-treatment.test.ts,test,api,351,vat,vat.api.01,todo,
