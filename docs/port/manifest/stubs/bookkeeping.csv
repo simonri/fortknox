@@ -63,3 +63,16 @@ api.closing.service.resolve_schablonintakt_rate,closing,bookkeeping.api.01,src/l
 api.closing.service.SchablonintaktRateNotConfiguredError,closing,bookkeeping.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:SchablonintaktRateNotConfiguredError (value stub: the TS class body)
 api.closing.service.propose_overavskrivningar,closing,bookkeeping.api.01,src/lib/bokslut/reserves/overavskrivningar-service.ts:proposeOveravskrivningar
 api.closing.service.calculate_overavskrivningar,closing,bookkeeping.api.01,src/lib/bokslut/reserves/overavskrivningar-calculator.ts:calculateOveravskrivningar
+api.dimensions.service.normalize_line_dimensions,ledger,bookkeeping.api.01,src/lib/bookkeeping/dimension-resolver.ts:normalizeLineDimensions
+api.dimensions.service.coerce_dimensions_bag,ledger,bookkeeping.api.01,src/lib/bookkeeping/dimension-resolver.ts:coerceDimensionsBag
+api.dimensions.service.validate_entry_dimensions,ledger,bookkeeping.api.01,src/lib/bookkeeping/dimension-resolver.ts:validateEntryDimensions
+api.dimensions.service.fetch_active_dimension_rules,ledger,bookkeeping.api.01,src/lib/bookkeeping/dimension-rules.ts:fetchActiveDimensionRules
+api.dimensions.service.apply_dimension_rules,ledger,bookkeeping.api.01,src/lib/bookkeeping/dimension-rules.ts:applyDimensionRules
+api.dimensions.service.assert_mandatory_dimensions,ledger,bookkeeping.api.01,src/lib/bookkeeping/dimension-rules.ts:assertMandatoryDimensions
+api.dimensions.service.is_dimension_rule_exempt_source,ledger,bookkeeping.api.01,src/lib/bookkeeping/dimension-rules.ts:isDimensionRuleExemptSource
+api.dimensions.service.is_dimension_validation_exempt_source,ledger,bookkeeping.api.01,src/lib/bookkeeping/dimension-rules.ts:isDimensionValidationExemptSource
+api.accounts.service.backfill_standard_bas_accounts,ledger,bookkeeping.api.01,src/lib/bookkeeping/account-backfill.ts:backfillStandardBASAccounts
+api.accounts.service.resolve_sek_amount_or_null,ledger,bookkeeping.api.01,src/lib/bookkeeping/currency-utils.ts:resolveSekAmountOrNull
+api.transactions.service.release_reversed_entry_transactions,banking,bookkeeping.api.01,"function:release_reversed_entry_transactions (RPC, db_objects banking/python_service)"
+api.invoices.service.invoice_customer_outstanding,invoicing,bookkeeping.api.01,src/lib/invoices/customer-share.ts:invoiceCustomerOutstanding
+api.invoices.service.sync_rot_rut_reclaim_after_reversal,invoicing,bookkeeping.api.01,src/lib/invoices/rot-rut-reclaim-reversal.ts:syncRotRutReclaimAfterReversal
