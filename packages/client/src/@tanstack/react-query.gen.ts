@@ -11,6 +11,7 @@ import {
   acceptInvite,
   addSignupAccess,
   authCallback,
+  byraKpi,
   changeEmail,
   checkOrgNumber,
   clientsLanding,
@@ -61,6 +62,8 @@ import {
   migrationResetArchive,
   migrationResetExecute,
   migrationResetPreview,
+  newClientContext,
+  newCompanyContext,
   type Options,
   passwordReset,
   patchByraBrand,
@@ -84,12 +87,14 @@ import {
   revokeTeamInvite,
   rotRutSignal,
   searchCompanies,
+  selectCompany,
   setExtensionData,
   setLocale,
   setPassword,
   setProfile,
   setUiState,
   signup,
+  switchActiveCompany,
   touchBookingTemplate,
   unhideBookingTemplate,
   updateApiKey,
@@ -109,6 +114,7 @@ import type {
   AcceptInviteData,
   AddSignupAccessData,
   AuthCallbackData,
+  ByraKpiData,
   ChangeEmailData,
   CheckOrgNumberData,
   ClientsLandingData,
@@ -170,6 +176,8 @@ import type {
   MigrationResetExecuteError,
   MigrationResetPreviewData,
   MigrationResetPreviewError,
+  NewClientContextData,
+  NewCompanyContextData,
   PasswordResetData,
   PatchByraBrandData,
   PatchCurrentCompanyData,
@@ -200,6 +208,7 @@ import type {
   RevokeTeamInviteError,
   RotRutSignalData,
   SearchCompaniesData,
+  SelectCompanyData,
   SetExtensionDataData,
   SetExtensionDataError,
   SetLocaleData,
@@ -207,6 +216,7 @@ import type {
   SetProfileData,
   SetUiStateData,
   SignupData,
+  SwitchActiveCompanyData,
   TouchBookingTemplateData,
   TouchBookingTemplateError,
   UnhideBookingTemplateData,
@@ -684,6 +694,83 @@ export const resendInviteMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await resendInvite({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Switch the active company
+ */
+export const switchActiveCompanyMutation = (
+  options?: Partial<Options<SwitchActiveCompanyData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<SwitchActiveCompanyData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SwitchActiveCompanyData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await switchActiveCompany({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * The /select-company page's decision
+ */
+export const selectCompanyMutation = (
+  options?: Partial<Options<SelectCompanyData>>,
+): UseMutationOptions<unknown, DefaultError, Options<SelectCompanyData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SelectCompanyData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await selectCompany({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * The add-a-company journey's team and search flag
+ */
+export const newCompanyContextMutation = (
+  options?: Partial<Options<NewCompanyContextData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<NewCompanyContextData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<NewCompanyContextData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await newCompanyContext({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -1967,6 +2054,59 @@ export const updateTeamMemberRoleMutation = (
   };
   return mutationOptions;
 };
+
+export const byraKpiQueryKey = (options?: Options<ByraKpiData>) =>
+  createQueryKey("byraKpi", options);
+
+/**
+ * The byrå cockpit's Nyckeltal overview
+ */
+export const byraKpiOptions = (options?: Options<ByraKpiData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof byraKpiQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await byraKpi({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: byraKpiQueryKey(options),
+  });
+
+export const newClientContextQueryKey = (
+  options?: Options<NewClientContextData>,
+) => createQueryKey("newClientContext", options);
+
+/**
+ * Who may create a byrå client company, and on which team
+ */
+export const newClientContextOptions = (
+  options?: Options<NewClientContextData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof newClientContextQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await newClientContext({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: newClientContextQueryKey(options),
+  });
 
 /**
  * Set the UI language

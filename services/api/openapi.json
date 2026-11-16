@@ -461,6 +461,63 @@
         }
       }
     },
+    "/company/switch": {
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Switch the active company",
+        "operationId": "switch_active_company",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/select-company": {
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "The /select-company page's decision",
+        "operationId": "select_company",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/company/new/context": {
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "The add-a-company journey's team and search flag",
+        "operationId": "new_company_context",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/settings/peppol": {
       "get": {
         "tags": [
@@ -1745,6 +1802,44 @@
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/byra/kpi": {
+      "get": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "The byr\u00e5 cockpit's Nyckeltal overview",
+        "operationId": "byra_kpi",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/new-client": {
+      "get": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "Who may create a byr\u00e5 client company, and on which team",
+        "operationId": "new_client_context",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
               }
             }
           }

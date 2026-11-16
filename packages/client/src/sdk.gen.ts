@@ -15,6 +15,8 @@ import type {
   AddSignupAccessResponses,
   AuthCallbackData,
   AuthCallbackResponses,
+  ByraKpiData,
+  ByraKpiResponses,
   ChangeEmailData,
   ChangeEmailResponses,
   CheckOrgNumberData,
@@ -124,6 +126,10 @@ import type {
   MigrationResetPreviewData,
   MigrationResetPreviewErrors,
   MigrationResetPreviewResponses,
+  NewClientContextData,
+  NewClientContextResponses,
+  NewCompanyContextData,
+  NewCompanyContextResponses,
   PasswordResetData,
   PasswordResetResponses,
   PatchByraBrandData,
@@ -176,6 +182,8 @@ import type {
   RotRutSignalResponses,
   SearchCompaniesData,
   SearchCompaniesResponses,
+  SelectCompanyData,
+  SelectCompanyResponses,
   SetExtensionDataData,
   SetExtensionDataErrors,
   SetExtensionDataResponses,
@@ -189,6 +197,8 @@ import type {
   SetUiStateResponses,
   SignupData,
   SignupResponses,
+  SwitchActiveCompanyData,
+  SwitchActiveCompanyResponses,
   TouchBookingTemplateData,
   TouchBookingTemplateErrors,
   TouchBookingTemplateResponses,
@@ -483,6 +493,42 @@ export const resendInvite = <ThrowOnError extends boolean = false>(
     url: "/company/members/invite/{id}",
     ...options,
   });
+
+/**
+ * Switch the active company
+ */
+export const switchActiveCompany = <ThrowOnError extends boolean = false>(
+  options?: Options<SwitchActiveCompanyData, ThrowOnError>,
+): RequestResult<SwitchActiveCompanyResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    SwitchActiveCompanyResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/company/switch", ...options });
+
+/**
+ * The /select-company page's decision
+ */
+export const selectCompany = <ThrowOnError extends boolean = false>(
+  options?: Options<SelectCompanyData, ThrowOnError>,
+): RequestResult<SelectCompanyResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    SelectCompanyResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/select-company", ...options });
+
+/**
+ * The add-a-company journey's team and search flag
+ */
+export const newCompanyContext = <ThrowOnError extends boolean = false>(
+  options?: Options<NewCompanyContextData, ThrowOnError>,
+): RequestResult<NewCompanyContextResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    NewCompanyContextResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/company/new/context", ...options });
 
 /**
  * Withdraw the company's Peppol identifier
@@ -1217,6 +1263,29 @@ export const updateTeamMemberRole = <ThrowOnError extends boolean = false>(
     url: "/team/members/{id}",
     ...options,
   });
+
+/**
+ * The byrå cockpit's Nyckeltal overview
+ */
+export const byraKpi = <ThrowOnError extends boolean = false>(
+  options?: Options<ByraKpiData, ThrowOnError>,
+): RequestResult<ByraKpiResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ByraKpiResponses, unknown, ThrowOnError>({
+    url: "/byra/kpi",
+    ...options,
+  });
+
+/**
+ * Who may create a byrå client company, and on which team
+ */
+export const newClientContext = <ThrowOnError extends boolean = false>(
+  options?: Options<NewClientContextData, ThrowOnError>,
+): RequestResult<NewClientContextResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    NewClientContextResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/clients/new-client", ...options });
 
 /**
  * Set the UI language

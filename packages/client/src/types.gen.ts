@@ -366,6 +366,48 @@ export type ResendInviteResponses = {
   200: unknown;
 };
 
+export type SwitchActiveCompanyData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/company/switch";
+};
+
+export type SwitchActiveCompanyResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SelectCompanyData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/select-company";
+};
+
+export type SelectCompanyResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type NewCompanyContextData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/company/new/context";
+};
+
+export type NewCompanyContextResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type DeregisterPeppolData = {
   body?: never;
   path?: never;
@@ -1225,6 +1267,34 @@ export type UpdateTeamMemberRoleError =
   UpdateTeamMemberRoleErrors[keyof UpdateTeamMemberRoleErrors];
 
 export type UpdateTeamMemberRoleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ByraKpiData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/byra/kpi";
+};
+
+export type ByraKpiResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type NewClientContextData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/clients/new-client";
+};
+
+export type NewClientContextResponses = {
   /**
    * Successful Response
    */

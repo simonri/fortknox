@@ -1,0 +1,238 @@
+"""The server halves of tenancy's pages (tenancy.web.01): api.companies.page_endpoints and api.teams.page_endpoints.
+
+Accounted had no tests for these server components and the switch action's route; the cases pin the decisions the
+pages made on the server (redirect targets, the candidate filter, the owner/admin gate), so the TanStack pages only
+render what these answer.
+"""
+
+import json
+from datetime import UTC, datetime, timedelta
+from typing import Any
+from uuid import uuid4
+
+import httpx
+import pytest
+from api.companies import page_endpoints as company_pages
+from api.models.user import User
+from api.teams import page_endpoints as team_pages
+from api.tests.fixtures.pg import insert_company, insert_company_member, insert_user
+from api.tests.tenancy.conftest import fake_while_stubbed, make_company, new_team
+from api.tests.tenancy.test_byra_routes import anonymous
+from fastapi import FastAPI
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+pytestmark = pytest.mark.asyncio
+
+
+@pytest.fixture
+def scb_on(monkeypatch: pytest.MonkeyPatch) -> None:
+  fake_while_stubbed(monkeypatch, company_pages.parties, "is_scb_configured", lambda: True)
+
+
+async def active_company_id(session: AsyncSession, user: User) -> Any:
+  return (await session.execute(text("SELECT active_company_id FROM user_preferences WHERE user_id = :u"), {"u": user.id})).scalar_one_or_none()
+
+
+# ── POST /company/switch ─────────────────────────────────────────────────────────────────────────────────────
+
+
+class TestCompanySwitch:
+  async def test_returns_401_when_unauthenticated(self, app: FastAPI) -> None:
+    assert (await anonymous(app, "POST", "/company/switch", json={"company_id": str(uuid4())})).status_code == 401
+
+  async def test_switches_the_active_company_of_a_member(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    await make_company(session, user, name="Alpha AB")
+    other = await make_company(session, user, name="Beta AB", active=False)
+    response = await client.post("/company/switch", json={"company_id": str(other)})
+    assert response.status_code == 200
+    assert response.json() == {"data": {}}
+    assert await active_company_id(session, user) == other
+
+  async def test_refuses_a_company_the_caller_is_not_a_member_of(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    mine = await make_company(session, user)
+    stranger = await insert_user(session)
+    theirs = await insert_company(session, stranger, name="Främmande AB")
+    response = await client.post("/company/switch", json={"company_id": str(theirs)})
+    assert response.status_code == 403
+    assert response.json() == {"error": "not_member"}
+    assert await active_company_id(session, user) == mine
+
+  async def test_refuses_a_body_without_a_uuid(self, client: httpx.AsyncClient) -> None:
+    response = await client.post("/company/switch", json={"company_id": "nope"})
+    assert response.status_code == 400
+
+
+# ── POST /select-company ─────────────────────────────────────────────────────────────────────────────────────
+
+
+def role(org: str, *, name: str = "Bolaget AB", ended: str | None = None) -> dict[str, Any]:
+  entry: dict[str, Any] = {"companyRegistrationNumber": org, "companyName": name, "positionTitle": "Styrelseledamot"}
+  if ended is not None:
+    entry["positionEnd"] = ended
+  return entry
+
+
+async def set_enrichment(session: AsyncSession, user: User, roles: list[dict[str, Any]], *, age: timedelta = timedelta(0)) -> None:
+  stamp = datetime.now(UTC) - age
+  await session.execute(
+    text("""
+      INSERT INTO bankid_enrichment (user_id, company_roles, created_at, updated_at)
+      VALUES (:u, CAST(:r AS jsonb), :t, :t)
+    """),
+    {"u": user.id, "r": json.dumps(roles), "t": stamp},
+  )
+
+
+class TestSelectCompany:
+  async def test_returns_401_when_unauthenticated(self, app: FastAPI) -> None:
+    assert (await anonymous(app, "POST", "/select-company", json={})).status_code == 401
+
+  async def test_an_accepted_invite_cookie_goes_straight_to_the_app(
+    self, client: httpx.AsyncClient, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    seen: list[tuple[Any, Any, str]] = []
+
+    async def accept(session: AsyncSession, user_id: Any, email: str | None, token: str) -> bool:
+      seen.append((user_id, email, token))
+      return True
+
+    monkeypatch.setattr(company_pages, "accept_pending_invite_by_token", accept)
+    response = await client.post("/select-company", json={"invite_token": "gnubok_inv_abc"})
+    assert response.json() == {"data": {"redirect": "/"}}
+    assert seen == [(user.id, user.email, "gnubok_inv_abc")]
+
+  async def test_nothing_to_choose_and_no_company_opens_the_onboarding_journey(self, client: httpx.AsyncClient) -> None:
+    response = await client.post("/select-company", json={})
+    assert response.json() == {"data": {"redirect": "/onboarding"}}
+
+  async def test_nothing_to_choose_with_a_company_opens_the_app(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    await make_company(session, user)
+    response = await client.post("/select-company", json={})
+    assert response.json() == {"data": {"redirect": "/"}}
+
+  async def test_choose_goes_to_the_journey_even_with_a_company(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    await make_company(session, user)
+    response = await client.post("/select-company", json={"choose": "1"})
+    assert response.json() == {"data": {"redirect": "/onboarding"}}
+
+  async def test_an_archived_membership_does_not_count_as_a_company(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    company = await make_company(session, user)
+    await session.execute(text("UPDATE companies SET archived_at = now() WHERE id = :c"), {"c": company})
+    response = await client.post("/select-company", json={})
+    assert response.json() == {"data": {"redirect": "/onboarding"}}
+
+  async def test_lists_only_current_engagements_not_already_added(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    company = await make_company(session, user)
+    await session.execute(text("UPDATE companies SET org_number = '556012-5790' WHERE id = :c"), {"c": company})
+    await session.execute(
+      text("INSERT INTO profiles (id, email, full_name) VALUES (:u, :e, 'Anna Maria Svensson') ON CONFLICT (id) DO UPDATE SET full_name = EXCLUDED.full_name"),
+      {"u": user.id, "e": user.email},
+    )
+    fresh = role("5591234567", name="Nytt AB")
+    await set_enrichment(session, user, [fresh, role("5560125790", name="Redan tillagt AB"), role("5569876543", ended="2024-01-01")])
+    response = await client.post("/select-company", json={})
+    assert response.json() == {
+      "data": {"redirect": None, "firstName": "Anna", "roles": [fresh], "enrichmentStale": False, "hasPendingInvite": False}
+    }
+
+  async def test_flags_enrichment_older_than_seven_days_as_stale(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    await set_enrichment(session, user, [role("5591234567")], age=timedelta(days=8))
+    data = (await client.post("/select-company", json={})).json()["data"]
+    assert data["enrichmentStale"] is True
+    assert data["firstName"] is None
+
+  async def test_flags_a_pending_invitation_for_the_email(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    owner_id = await insert_user(session)
+    company = await insert_company(session, owner_id, name="Inbjudande AB")
+    await insert_company_member(session, company, owner_id, "owner")
+    await session.execute(
+      text("""
+        INSERT INTO company_invitations (company_id, email, role, invited_by, token_hash, status, expires_at)
+        VALUES (:c, :e, 'member', :o, :t, 'pending', now() + interval '7 days')
+      """),
+      {"c": company, "e": user.email, "o": owner_id, "t": f"hash-{uuid4()}"},
+    )
+    await set_enrichment(session, user, [role("5591234567")])
+    data = (await client.post("/select-company", json={})).json()["data"]
+    assert data["hasPendingInvite"] is True
+
+
+# ── POST /company/new/context ────────────────────────────────────────────────────────────────────────────────
+
+
+class TestNewCompanyContext:
+  async def test_returns_401_when_unauthenticated(self, app: FastAPI) -> None:
+    assert (await anonymous(app, "POST", "/company/new/context")).status_code == 401
+
+  async def test_binds_to_the_personal_team_never_the_byra_team(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, scb_on: None
+  ) -> None:
+    await new_team(session, user, kind="byra")
+    personal = await new_team(session, user, kind="personal")
+    response = await client.post("/company/new/context")
+    assert response.json() == {"data": {"teamId": str(personal), "companySearchEnabled": True}}
+
+  async def test_creates_the_personal_team_when_missing(self, client: httpx.AsyncClient, session: AsyncSession, user: User, scb_on: None) -> None:
+    team_id = (await client.post("/company/new/context")).json()["data"]["teamId"]
+    row = (await session.execute(text("SELECT t.kind, tm.role FROM teams t JOIN team_members tm ON tm.team_id = t.id WHERE t.id = :t"), {"t": team_id})).one()
+    assert (row.kind, row.role) == ("personal", "owner")
+
+
+# ── GET /clients/new-client ──────────────────────────────────────────────────────────────────────────────────
+
+
+@pytest.fixture
+def team_scb_on(monkeypatch: pytest.MonkeyPatch) -> None:
+  fake_while_stubbed(monkeypatch, team_pages.parties, "is_scb_configured", lambda: False)
+
+
+class TestNewClientContext:
+  async def test_returns_401_when_unauthenticated(self, app: FastAPI) -> None:
+    assert (await anonymous(app, "GET", "/clients/new-client")).status_code == 401
+
+  async def test_redirects_a_non_byra_user_to_the_dashboard(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    await new_team(session, user, kind="personal")
+    assert (await client.get("/clients/new-client")).json() == {"data": {"redirect": "/"}}
+
+  async def test_redirects_a_plain_byra_member_to_the_client_list(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    await new_team(session, user, kind="byra", role="member")
+    assert (await client.get("/clients/new-client")).json() == {"data": {"redirect": "/clients"}}
+
+  async def test_hands_an_owner_or_admin_the_byra_team(self, client: httpx.AsyncClient, session: AsyncSession, user: User, team_scb_on: None) -> None:
+    team_id = await new_team(session, user, kind="byra", role="admin")
+    assert (await client.get("/clients/new-client")).json() == {
+      "data": {"redirect": None, "teamId": str(team_id), "companySearchEnabled": False}
+    }
+
+
+# ── GET /byra/kpi ────────────────────────────────────────────────────────────────────────────────────────────
+
+
+class TestByraKpi:
+  async def test_returns_401_when_unauthenticated(self, app: FastAPI) -> None:
+    assert (await anonymous(app, "GET", "/byra/kpi")).status_code == 401
+
+  async def test_redirects_a_non_byra_user_to_the_dashboard(self, client: httpx.AsyncClient) -> None:
+    assert (await client.get("/byra/kpi")).json() == {"data": {"redirect": "/"}}
+
+  async def test_answers_the_empty_overview_for_a_byra_without_clients(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    team_id = await new_team(session, user, kind="byra", role="owner", name="Siffra")
+    data = (await client.get("/byra/kpi", params={"period": "quarter"})).json()["data"]
+    assert data["redirect"] is None
+    assert data["team"] == {"id": str(team_id), "name": "Siffra"}
+    assert (data["role"], data["preset"], data["allClients"], data["selectedIds"], data["rows"], data["months"]) == ("owner", "quarter", [], [], [], [])
+
+  async def test_an_unknown_or_repeated_period_falls_back_to_ytd(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    await new_team(session, user, kind="byra")
+    assert (await client.get("/byra/kpi", params={"period": "decade"})).json()["data"]["preset"] == "ytd"
+    assert (await client.get("/byra/kpi?period=month&period=quarter")).json()["data"]["preset"] == "ytd"
+
+  @pytest.mark.needs_stub("api.reports.service.fetch_kpi_aggregates")
+  async def test_selects_the_companies_chips_of_the_roster(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    team_id = await new_team(session, user, kind="byra")
+    c1 = await make_company(session, user, name="Alpha AB", active=False, team_id=team_id)
+    await make_company(session, user, name="Beta AB", active=False, team_id=team_id)
+    data = (await client.get("/byra/kpi", params={"companies": f"{c1},,{uuid4()}"})).json()["data"]
+    assert data["selectedIds"] == [str(c1)]
+    assert [r["companyId"] for r in data["rows"]] == [str(c1)]
