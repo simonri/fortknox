@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { HUE_DOT_CLASS, accountHue, templateGroupHue } from "./template-group-colors";
+import {
+  accountHue,
+  HUE_DOT_CLASS,
+  templateGroupHue,
+} from "./template-group-colors";
 
 // Accounted's src/lib/bookkeeping/__tests__/template-group-colors.test.ts, plus the dot classes pinned verbatim.
 describe("template group colours", () => {
@@ -19,7 +23,15 @@ describe("template group colours", () => {
   });
 
   it("has a dot class for every hue", () => {
-    for (const hue of ["green", "blue", "amber", "rose", "violet", "teal", "slate"] as const) {
+    for (const hue of [
+      "green",
+      "blue",
+      "amber",
+      "rose",
+      "violet",
+      "teal",
+      "slate",
+    ] as const) {
       expect(HUE_DOT_CLASS[hue]).toMatch(/^bg-/);
     }
   });

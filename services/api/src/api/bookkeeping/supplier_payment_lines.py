@@ -84,13 +84,17 @@ def build_supplier_payment_clearing_lines(*, ap_sek: Any, bank_sek: Any, payment
   if diff != 0:
     # Clear the FULL debt off 2440 so the invoice reaches paid; the bank leg is what was paid; 3740 the residual.
     lines.append({"account_number": "2440", "debit_amount": from_double(ap), "credit_amount": Decimal(0), "line_description": "Kvittning leverantörsskuld"})
-    lines.append({"account_number": payment_account, "debit_amount": Decimal(0), "credit_amount": from_double(bank), "line_description": "Utbetalning från bank"})
+    lines.append(
+      {"account_number": payment_account, "debit_amount": Decimal(0), "credit_amount": from_double(bank), "line_description": "Utbetalning från bank"}
+    )
     lines.append(supplier_ore_rounding_line(diff))
     add_supplier_bank_fee_line(lines, payment_account, bank_fee_sek)
     return {"apSek": from_double(ap), "bankSek": from_double(bank), "oreDiffSek": diff, "lines": lines}
 
   amount = round_ore_double(min(bank, ap))
   lines.append({"account_number": "2440", "debit_amount": from_double(amount), "credit_amount": Decimal(0), "line_description": "Kvittning leverantörsskuld"})
-  lines.append({"account_number": payment_account, "debit_amount": Decimal(0), "credit_amount": from_double(amount), "line_description": "Utbetalning från bank"})
+  lines.append(
+    {"account_number": payment_account, "debit_amount": Decimal(0), "credit_amount": from_double(amount), "line_description": "Utbetalning från bank"}
+  )
   add_supplier_bank_fee_line(lines, payment_account, bank_fee_sek)
   return {"apSek": from_double(ap), "bankSek": from_double(bank), "oreDiffSek": Decimal(0), "lines": lines}

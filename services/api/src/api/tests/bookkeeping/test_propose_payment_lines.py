@@ -316,7 +316,12 @@ def test_fx_cash_method_refuses_a_zero_rate_the_same_way() -> None:
 def test_fx_cash_method_with_a_rate_proposes_converted_balanced_lines() -> None:
   lines = propose(
     make_invoice_input(
-      currency="EUR", exchange_rate=11.5, subtotal=1000, vat_amount=250, total=1250, items=[make_item(line_total=1000, unit_price=1000, vat_rate=25, vat_amount=250)]
+      currency="EUR",
+      exchange_rate=11.5,
+      subtotal=1000,
+      vat_amount=250,
+      total=1250,
+      items=[make_item(line_total=1000, unit_price=1000, vat_rate=25, vat_amount=250)],
     ),
     "cash",
   )

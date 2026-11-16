@@ -135,9 +135,7 @@ async def test_warns_and_keeps_the_1930_fallback_when_the_single_row_has_no_ledg
   read_returns(monkeypatch, [{"ledger_account": None}])
   log = Log()
   assert await resolve_settlement_account(session, "company-1", None, log) == "1930"
-  assert log.warnings == [
-    ("settlement-account currency fallback row has no ledger_account; defaulting to 1930", {"companyId": "company-1", "currency": "SEK"})
-  ]
+  assert log.warnings == [("settlement-account currency fallback row has no ledger_account; defaulting to 1930", {"companyId": "company-1", "currency": "SEK"})]
 
 
 async def test_returns_the_linked_cash_account_ledger_account(session: AsyncSession) -> None:

@@ -130,3 +130,6 @@ api.bookkeeping.service.create_rot_rut_payout_entry,bookkeeping,bookkeeping.api.
 api.bookkeeping.service.create_rot_rut_reclaim_entry,bookkeeping,bookkeeping.api.06,"src/lib/bookkeeping/rot-rut-entries.ts:createRotRutReclaimEntry (same module, bookkeeping.api.07)"
 api.invoices.service.get_display_total,invoicing,bookkeeping.api.06,"src/lib/invoices/rounding.ts:getDisplayTotal (called by proposePaymentLines, ported early by bookkeeping.api.06)"
 api.cash_accounts.service.primary_ineligible_reason,banking,bookkeeping.api.07,"src/lib/cash-accounts/primary.ts:primaryIneligibleReason (resolvePrimaryBankAccount, settlement-account.ts)"
+api.supplier_invoices.service.is_supplier_invoice_rounding_item,purchasing,bookkeeping.api.07,"src/lib/supplier-invoices/rounding-item.ts:isSupplierInvoiceRoundingItem (supplier-invoice-entries.ts groupBaseByRate, ported early)"
+api.supplier_invoices.service.supplier_invoice_display_figures,purchasing,bookkeeping.api.07,"src/lib/supplier-invoices/display-figures.ts:supplierInvoiceDisplayFigures (supplier-payment-lines.ts resolveSupplierCashSettlement, ported early)"
+api.reconciliation.service.RESIDUAL_KINDS,reconciliation,bookkeeping.api.07,"src/lib/reconciliation/residual.ts:RESIDUAL_KINDS (owner-value stub, RULINGS 1, pinned by tests/parity/bookkeeping/test_parity_api07.py; supplier-payment-lines.ts addSupplierBankFeeLine)"

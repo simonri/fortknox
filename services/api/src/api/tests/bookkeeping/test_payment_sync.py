@@ -33,6 +33,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+
 @pytest.fixture(autouse=True)
 def _owners(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_while_stubbed(
@@ -58,9 +59,7 @@ def test_recognises_customer_payment_source_types(source_type: str) -> None:
   assert is_customer_payment_source_type(source_type) is True
 
 
-@pytest.mark.parametrize(
-  "source_type", ["supplier_invoice_paid", "supplier_invoice_cash_payment", "expense_claim", "manual", "invoice_created", "", None]
-)
+@pytest.mark.parametrize("source_type", ["supplier_invoice_paid", "supplier_invoice_cash_payment", "expense_claim", "manual", "invoice_created", "", None])
 def test_rejects_non_customer_payment_source_types(source_type: str | None) -> None:
   assert is_customer_payment_source_type(source_type) is False
 

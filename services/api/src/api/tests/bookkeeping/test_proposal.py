@@ -68,7 +68,15 @@ def test_proposal_from_template_books_a_catalog_template_as_the_template() -> No
 
 def test_account_proposal_puts_the_account_on_the_debit_side_of_an_expense_and_takes_the_category_vat() -> None:
   p = account_proposal(
-    {"id": "assistant:t1", "source": "assistant", "account": "6071", "label": "Representation", "category": "expense_representation", "vat_treatment": None, "amount": -45}
+    {
+      "id": "assistant:t1",
+      "source": "assistant",
+      "account": "6071",
+      "label": "Representation",
+      "category": "expense_representation",
+      "vat_treatment": None,
+      "amount": -45,
+    }
   )
   assert p["booking"] == {"kind": "account", "account": "6071", "vat_treatment": "reduced_12", "category": "expense_representation"}
   assert p["debit_account"] == "6071"
@@ -77,7 +85,15 @@ def test_account_proposal_puts_the_account_on_the_debit_side_of_an_expense_and_t
 
 def test_account_proposal_puts_an_income_account_on_the_credit_side() -> None:
   p = account_proposal(
-    {"id": "account:3001", "source": "manual", "account": "3001", "label": "Försäljning", "category": "income_services", "vat_treatment": "standard_25", "amount": 1000}
+    {
+      "id": "account:3001",
+      "source": "manual",
+      "account": "3001",
+      "label": "Försäljning",
+      "category": "income_services",
+      "vat_treatment": "standard_25",
+      "amount": 1000,
+    }
   )
   assert business_account(p) == "3001"
   assert p["credit_account"] == "3001"
@@ -103,7 +119,9 @@ def test_categorize_body_sends_a_counterpart_by_its_rule_id_and_nothing_else() -
 
 
 def test_categorize_body_sends_an_account_with_its_explicit_vat() -> None:
-  p = account_proposal({"id": "a", "source": "assistant", "account": "6570", "label": "x", "category": "expense_bank_fees", "vat_treatment": "reverse_charge", "amount": -5})
+  p = account_proposal(
+    {"id": "a", "source": "assistant", "account": "6570", "label": "x", "category": "expense_bank_fees", "vat_treatment": "reverse_charge", "amount": -5}
+  )
   assert categorize_body_for(p, {"vatAmount": 1}) == {
     "is_business": True,
     "category": "expense_bank_fees",
@@ -122,7 +140,9 @@ def test_preview_input_for_a_template_uses_its_entity_resolved_accounts_and_vat(
 
 
 def test_preview_input_for_an_account_booking_takes_the_category_path_with_the_explicit_vat() -> None:
-  p = account_proposal({"id": "a", "source": "assistant", "account": "6071", "label": "x", "category": "expense_representation", "vat_treatment": "reduced_12", "amount": -45})
+  p = account_proposal(
+    {"id": "a", "source": "assistant", "account": "6071", "label": "x", "category": "expense_representation", "vat_treatment": "reduced_12", "amount": -45}
+  )
   input_ = preview_input_for(p, {"amount": -45, "amountSek": -45})
   assert input_["category"] == "expense_representation"
   assert input_["accountOverride"] == "6071"

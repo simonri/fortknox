@@ -35,10 +35,10 @@ def test_builds_the_7533_debit_2514_credit_pair_at_24_26_percent() -> None:
 
 def test_nets_to_zero() -> None:
   lines = generate_slp_lines(1234.56)
-  debits = sum(line["debit_amount"] for line in lines)
-  credits = sum(line["credit_amount"] for line in lines)
-  assert debits == credits
-  assert debits > 0
+  debit_total = sum(line["debit_amount"] for line in lines)
+  credit_total = sum(line["credit_amount"] for line in lines)
+  assert debit_total == credit_total
+  assert debit_total > 0
 
 
 def test_rounds_to_ore_with_math_round_semantics() -> None:

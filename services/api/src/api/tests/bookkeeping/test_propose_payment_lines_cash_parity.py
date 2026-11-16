@@ -59,7 +59,12 @@ def _number(value: Any) -> float:
 
 def signature(lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
   return [
-    {"account": line["account_number"], "debit": _number(line["debit_amount"]), "credit": _number(line["credit_amount"]), "dimensions": line.get("dimensions") or None}
+    {
+      "account": line["account_number"],
+      "debit": _number(line["debit_amount"]),
+      "credit": _number(line["credit_amount"]),
+      "dimensions": line.get("dimensions") or None,
+    }
     for line in lines
   ]
 
@@ -84,7 +89,11 @@ def test_credits_an_item_on_its_own_revenue_account_not_the_vat_rate_default() -
 
 def test_a_momsfri_item_on_its_own_account_stays_there() -> None:
   inv = invoice(
-    vat_treatment="exempt", total=200, subtotal=200, vat_amount=0, items=[item(revenue_account="3221", vat_rate=0, vat_amount=0, unit_price=200, line_total=200)]
+    vat_treatment="exempt",
+    total=200,
+    subtotal=200,
+    vat_amount=0,
+    items=[item(revenue_account="3221", vat_rate=0, vat_amount=0, unit_price=200, line_total=200)],
   )
   assert signature(propose(inv)) == signature(booked(inv))
   assert accounts(propose(inv)) == ["1930", "3221"]
@@ -98,7 +107,11 @@ def test_goods_delivered_to_another_eu_country_book_3108() -> None:
 
 def test_items_tagged_differently_keep_their_own_revenue_lines_and_bags() -> None:
   inv = invoice(
-    total=2500, subtotal=2000, vat_amount=500, default_dimensions={"6": "P1"}, items=[item(id="a", dimensions={"1": "K1"}), item(id="b", dimensions={"1": "K2"})]
+    total=2500,
+    subtotal=2000,
+    vat_amount=500,
+    default_dimensions={"6": "P1"},
+    items=[item(id="a", dimensions={"1": "K1"}), item(id="b", dimensions={"1": "K2"})],
   )
   proposed = propose(inv)
   assert signature(proposed) == signature(booked(inv))

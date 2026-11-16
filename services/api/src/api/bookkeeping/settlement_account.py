@@ -22,9 +22,7 @@ from api.common.refusal import coded_refusal
 
 FALLBACK_ACCOUNT = "1930"
 
-_CANDIDATES = text(
-  "SELECT ledger_account FROM cash_accounts WHERE company_id = CAST(:company_id AS uuid) AND enabled = true AND currency = :currency LIMIT 2"
-)
+_CANDIDATES = text("SELECT ledger_account FROM cash_accounts WHERE company_id = CAST(:company_id AS uuid) AND enabled = true AND currency = :currency LIMIT 2")
 _BY_ID = text("SELECT ledger_account, currency FROM cash_accounts WHERE id = CAST(:id AS uuid) AND company_id = CAST(:company_id AS uuid)")
 _PRIMARY = text("SELECT ledger_account, enabled, currency FROM cash_accounts WHERE company_id = CAST(:company_id AS uuid) AND is_primary = true")
 
@@ -102,7 +100,7 @@ async def resolve_settlement_account(
     raise coded_refusal(
       "BANK_BOOKING_CURRENCY_MISMATCH",
       f"The transaction is in {currency} but its bank account {data['ledger_account']} is in {data.get('currency')}: "
-      "no booking or link of it can post on that account.",
+      + "no booking or link of it can post on that account.",
     )
 
   return data["ledger_account"]

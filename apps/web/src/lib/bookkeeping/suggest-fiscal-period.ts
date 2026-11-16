@@ -15,7 +15,10 @@ import type { FiscalPeriod } from "@/types";
 type PeriodRange = Pick<FiscalPeriod, "period_start" | "period_end">;
 
 /** A period plus its id, for resolving which räkenskapsår a view scopes to. */
-type IdentifiablePeriod = Pick<FiscalPeriod, "id" | "period_start" | "period_end">;
+type IdentifiablePeriod = Pick<
+  FiscalPeriod,
+  "id" | "period_start" | "period_end"
+>;
 
 export interface SuggestedPeriod {
   name: string;
@@ -39,7 +42,9 @@ function addDays(iso: string, days: number): string {
 export function fiscalYearName(start: string, end: string): string {
   const startYear = start.slice(0, 4);
   const endYear = end.slice(0, 4);
-  return startYear === endYear ? `Räkenskapsår ${startYear}` : `Räkenskapsår ${startYear}/${endYear}`;
+  return startYear === endYear
+    ? `Räkenskapsår ${startYear}`
+    : `Räkenskapsår ${startYear}/${endYear}`;
 }
 
 const periodName = fiscalYearName;
@@ -63,13 +68,22 @@ export function isDerivedFiscalYearName(name: string): boolean {
  *    after the left neighbour and capped so it never overlaps the right neighbour.
  *  - Otherwise → the next year chaining forward off the latest period.
  */
-export function computeSuggestedPeriod(entryDate: string, periods: PeriodRange[]): SuggestedPeriod {
+export function computeSuggestedPeriod(
+  entryDate: string,
+  periods: PeriodRange[],
+): SuggestedPeriod {
   if (periods.length === 0) {
     const year = entryDate.split("-")[0];
-    return { name: `Räkenskapsår ${year}`, period_start: `${year}-01-01`, period_end: `${year}-12-31` };
+    return {
+      name: `Räkenskapsår ${year}`,
+      period_start: `${year}-01-01`,
+      period_end: `${year}-12-31`,
+    };
   }
 
-  const sorted = [...periods].sort((a, b) => a.period_start.localeCompare(b.period_start));
+  const sorted = [...periods].sort((a, b) =>
+    a.period_start.localeCompare(b.period_start),
+  );
   const earliest = sorted[0];
   const latest = sorted[sorted.length - 1];
 
@@ -80,14 +94,22 @@ export function computeSuggestedPeriod(entryDate: string, periods: PeriodRange[]
     start.setUTCMonth(start.getUTCMonth() - 11);
     start.setUTCDate(1);
     const startStr = start.toISOString().split("T")[0];
-    return { name: periodName(startStr, endStr), period_start: startStr, period_end: endStr };
+    return {
+      name: periodName(startStr, endStr),
+      period_start: startStr,
+      period_end: endStr,
+    };
   }
 
   // Interior gap: the entry date sits between the earliest and latest period but is
   // not contained by any existing period.
-  const containing = sorted.find((p) => p.period_start <= entryDate && entryDate <= p.period_end);
+  const containing = sorted.find(
+    (p) => p.period_start <= entryDate && entryDate <= p.period_end,
+  );
   if (!containing && entryDate <= latest.period_end) {
-    const leftNeighbour = [...sorted].reverse().find((p) => p.period_end < entryDate)!;
+    const leftNeighbour = [...sorted]
+      .reverse()
+      .find((p) => p.period_end < entryDate)!;
     const rightNeighbour = sorted.find((p) => p.period_start > entryDate)!;
 
     const startStr = addDays(leftNeighbour.period_end, 1);
@@ -102,7 +124,11 @@ export function computeSuggestedPeriod(entryDate: string, periods: PeriodRange[]
     const gapEnd = addDays(rightNeighbour.period_start, -1);
     if (gapEnd < endStr) endStr = gapEnd;
 
-    return { name: periodName(startStr, endStr), period_start: startStr, period_end: endStr };
+    return {
+      name: periodName(startStr, endStr),
+      period_start: startStr,
+      period_end: endStr,
+    };
   }
 
   // Forward: start = day after latest end, end = 12 months later (last day of month).
@@ -111,7 +137,11 @@ export function computeSuggestedPeriod(entryDate: string, periods: PeriodRange[]
   end.setUTCMonth(end.getUTCMonth() + 12);
   end.setUTCDate(0);
   const endStr = end.toISOString().split("T")[0];
-  return { name: periodName(startStr, endStr), period_start: startStr, period_end: endStr };
+  return {
+    name: periodName(startStr, endStr),
+    period_start: startStr,
+    period_end: endStr,
+  };
 }
 
 /**
@@ -123,7 +153,9 @@ export function computeSuggestedPeriod(entryDate: string, periods: PeriodRange[]
 export function suggestSeedDate(periods: PeriodRange[], today: string): string {
   if (periods.length === 0) return today;
 
-  const sorted = [...periods].sort((a, b) => a.period_start.localeCompare(b.period_start));
+  const sorted = [...periods].sort((a, b) =>
+    a.period_start.localeCompare(b.period_start),
+  );
 
   for (let i = 0; i < sorted.length - 1; i++) {
     const gapStart = addDays(sorted[i].period_end, 1);
@@ -143,10 +175,15 @@ export function suggestSeedDate(periods: PeriodRange[], today: string): string {
  *  3. Else the earliest period.
  *  4. Else null (no periods at all → caller falls back to "all years").
  */
-export function resolveCurrentPeriodId(periods: IdentifiablePeriod[], today: string): string | null {
+export function resolveCurrentPeriodId(
+  periods: IdentifiablePeriod[],
+  today: string,
+): string | null {
   if (periods.length === 0) return null;
 
-  const containing = periods.find((p) => p.period_start <= today && today <= p.period_end);
+  const containing = periods.find(
+    (p) => p.period_start <= today && today <= p.period_end,
+  );
   if (containing) return containing.id;
 
   const started = periods
@@ -154,5 +191,7 @@ export function resolveCurrentPeriodId(periods: IdentifiablePeriod[], today: str
     .sort((a, b) => b.period_start.localeCompare(a.period_start));
   if (started.length > 0) return started[0].id;
 
-  return [...periods].sort((a, b) => a.period_start.localeCompare(b.period_start))[0].id;
+  return [...periods].sort((a, b) =>
+    a.period_start.localeCompare(b.period_start),
+  )[0].id;
 }

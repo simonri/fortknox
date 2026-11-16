@@ -62,7 +62,9 @@ def shape(lines: list[dict[str, Any]]) -> list[list[Any]]:
 
 
 async def book_and_preview(captured: Captured, inv: dict[str, Any], booking: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
-  entry = await create_supplier_bank_match_entry(None, "company-1", "user-1", {"invoice": inv, "booking": booking, "paymentAccount": "1930", "transaction": TRANSACTION})  # type: ignore[arg-type]
+  entry = await create_supplier_bank_match_entry(
+    None, "company-1", "user-1", {"invoice": inv, "booking": booking, "paymentAccount": "1930", "transaction": TRANSACTION}
+  )  # type: ignore[arg-type]
   assert entry is not None
   return captured.inputs[0], build_supplier_bank_match_lines(inv, booking, "1930")
 
@@ -101,3 +103,22 @@ async def test_kontantmetoden_books_expense_and_vat_at_payment_with_the_fee(capt
   assert input_["source_type"] == "supplier_invoice_cash_payment"
   assert shape(input_["lines"]) == [["6110", 800, 0], ["2641", 200, 0], ["1930", 0, 1010], ["6570", 10, 0]]
   assert input_["lines"] == preview["lines"]
+
+
+async def test_kontantmetoden_folds_the_payment_rate_residual_into_the_last_of_equal_expense_lines(captured: Captured) -> None:
+  """Not a TS case: two equal expense lines at the implied payment-date rate (2201.01 / 200) round to 1100.51 each;
+  the -0.01 residual goes to the last of the largest (the TS's `b >= a` reduce). Values from Node."""
+  inv = invoice(
+    currency="EUR",
+    exchange_rate=11,
+    total=200,
+    vat_treatment="exempt",
+    default_dimensions=None,
+    supplier=None,
+    items=[
+      {**ITEM, "line_total": 100, "vat_rate": 0, "vat_amount": 0},
+      {**ITEM, "id": "item-2", "account_number": "6212", "line_total": 100, "vat_rate": 0, "vat_amount": 0},
+    ],
+  )
+  preview = build_supplier_bank_match_lines(inv, {"kind": "cash", "settledBankSek": 2201.01}, "1930")
+  assert shape(preview["lines"]) == [["6110", 1100.51, 0], ["6212", 1100.5, 0], ["1930", 0, 2201.01]]

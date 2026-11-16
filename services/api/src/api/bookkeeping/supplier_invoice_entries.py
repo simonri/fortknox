@@ -214,7 +214,9 @@ def build_supplier_invoice_payment_lines(invoice: Mapping[str, Any], options: Ma
   ore_diff_sek: Any = Decimal(0)
 
   if sek_clearing_debt is not None:
-    clearing = build_supplier_payment_clearing_lines(ap_sek=sek_clearing_debt, bank_sek=payment_amount, payment_account=credit_account, bank_fee_sek=bank_fee_sek)
+    clearing = build_supplier_payment_clearing_lines(
+      ap_sek=sek_clearing_debt, bank_sek=payment_amount, payment_account=credit_account, bank_fee_sek=bank_fee_sek
+    )
     lines.extend(clearing["lines"])
     ore_diff_sek = clearing["oreDiffSek"]
   elif exchange_rate_difference and _d(exchange_rate_difference) != 0:
@@ -224,9 +226,13 @@ def build_supplier_invoice_payment_lines(invoice: Mapping[str, Any], options: Ma
     lines.append({"account_number": "2440", "debit_amount": from_double(_r2(original_sek_amount)), "credit_amount": Decimal(0), "line_description": desc})
     lines.append({"account_number": credit_account, "debit_amount": Decimal(0), "credit_amount": from_double(_r2(actual_sek_paid)), "line_description": desc})
     if difference > 0:
-      lines.append({"account_number": "3960", "debit_amount": Decimal(0), "credit_amount": from_double(_r2(abs(difference))), "line_description": "Valutakursvinst"})
+      lines.append(
+        {"account_number": "3960", "debit_amount": Decimal(0), "credit_amount": from_double(_r2(abs(difference))), "line_description": "Valutakursvinst"}
+      )
     else:
-      lines.append({"account_number": "7960", "debit_amount": from_double(_r2(abs(difference))), "credit_amount": Decimal(0), "line_description": "Valutakursförlust"})
+      lines.append(
+        {"account_number": "7960", "debit_amount": from_double(_r2(abs(difference))), "credit_amount": Decimal(0), "line_description": "Valutakursförlust"}
+      )
   else:
     lines.append({"account_number": "2440", "debit_amount": from_double(_r2(payment_amount)), "credit_amount": Decimal(0), "line_description": desc})
     lines.append({"account_number": credit_account, "debit_amount": Decimal(0), "credit_amount": from_double(_r2(payment_amount)), "line_description": desc})
@@ -383,9 +389,7 @@ def build_supplier_invoice_cash_lines(
     total_debits += _d(line["debit_amount"])
     total_credits += _d(line["credit_amount"])
 
-  settlement = resolve_supplier_cash_settlement(
-    invoice=invoice, owed_sek=total_debits - total_credits, known_bank_sek=None if is_foreign else settled_bank_sek
-  )
+  settlement = resolve_supplier_cash_settlement(invoice=invoice, owed_sek=total_debits - total_credits, known_bank_sek=None if is_foreign else settled_bank_sek)
   lines.append(
     {
       "account_number": credit_account,

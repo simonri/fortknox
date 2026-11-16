@@ -11,7 +11,14 @@ import type { TemplateGroup } from "@/lib/bookkeeping/template-groups";
  * hues are decorative, not semantic (success/warning stay reserved for
  * state), and every family has a neutral fallback.
  */
-export type TemplateHue = "green" | "blue" | "amber" | "rose" | "violet" | "teal" | "slate";
+export type TemplateHue =
+  | "green"
+  | "blue"
+  | "amber"
+  | "rose"
+  | "violet"
+  | "teal"
+  | "slate";
 
 const HUE_BY_GROUP: Record<TemplateGroup, TemplateHue> = {
   revenue: "green",
@@ -36,7 +43,9 @@ const HUE_BY_GROUP: Record<TemplateGroup, TemplateHue> = {
   closing: "slate",
 };
 
-export function templateGroupHue(group: TemplateGroup | null | undefined): TemplateHue {
+export function templateGroupHue(
+  group: TemplateGroup | null | undefined,
+): TemplateHue {
   return (group && HUE_BY_GROUP[group]) || "slate";
 }
 

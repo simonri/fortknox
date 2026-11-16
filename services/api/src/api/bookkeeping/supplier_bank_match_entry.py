@@ -28,9 +28,7 @@ def _clearing_supplier_name(invoice: Mapping[str, Any], booking: Mapping[str, An
   return (invoice.get("supplier") or {}).get("name") if booking.get("sekClearingDebt") is not None else None
 
 
-async def create_supplier_bank_match_entry(
-  session: AsyncSession, company_id: Any, user_id: Any, args: Mapping[str, Any]
-) -> dict[str, Any] | None:
+async def create_supplier_bank_match_entry(session: AsyncSession, company_id: Any, user_id: Any, args: Mapping[str, Any]) -> dict[str, Any] | None:
   """Book the payment verifikat of a supplier bank match. None when no open period covers the transaction date.
 
   args: invoice, booking, paymentAccount, transaction ({id, cash_account_id, date, amount, currency})."""

@@ -13,13 +13,14 @@ buildSupplierBankMatchLines over seeded supplier invoices and both plan kinds; a
 seeded, so a re-record against the same Accounted commit reproduces the files byte for byte.
 """
 
+import calendar
 import random
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from record_bookkeeping_invoice_lines import BAGS, FORMS, _money, record  # noqa: E402
+from record_bookkeeping_invoice_lines import BAGS, FORMS, _money, record
 
 ORACLE = "parity:bookkeeping_api07_oracle.ts"
 SEED = 20261117
@@ -73,7 +74,9 @@ def _pattern(rng: random.Random) -> list[dict[str, object]]:
     out.append(entry)
   ratios = rng.choice(([1], [0.5, 0.5], [0.333, 0.333, 0.333], [0.3334, 0.3334, 0.3334], [0.7, 0.3], [0.6, 0.6]))
   for i, ratio in enumerate(ratios):
-    out.append({"account": rng.choice(("6110", "6212", "6991", "5420", "3001")), "type": rng.choice(("business", "business", "tax")), "side": side, "ratio": ratio})
+    out.append(
+      {"account": rng.choice(("6110", "6212", "6991", "5420", "3001")), "type": rng.choice(("business", "business", "tax")), "side": side, "ratio": ratio}
+    )
     if i == 0 and rng.random() < 0.1:
       out[-1]["side"] = "credit" if side == "debit" else "debit"
   return out
@@ -165,8 +168,6 @@ def _valid_date(rng: random.Random) -> str:
   while True:
     d = _date(rng)
     y, m, day = (int(x) for x in d.split("-"))
-    import calendar
-
     if day <= calendar.monthrange(y, m)[1]:
       return d
 
@@ -221,7 +222,12 @@ def _booking(rng: random.Random, invoice: dict[str, object]) -> dict[str, object
   if rng.random() < 0.4:
     return {"kind": "cash", "settledBankSek": rng.choice((round(total, 2), round(total * 11.3, 2), round(total), round(total + 0.37, 2))), "bankFeeSek": fee}
   if rng.random() < 0.5:
-    return {"kind": "clearing", "paymentAmount": rng.choice((round(total), round(total, 2), round(total - 0.44, 2), round(total / 2, 2))), "sekClearingDebt": total, "bankFeeSek": fee}
+    return {
+      "kind": "clearing",
+      "paymentAmount": rng.choice((round(total), round(total, 2), round(total - 0.44, 2), round(total / 2, 2))),
+      "sekClearingDebt": total,
+      "bankFeeSek": fee,
+    }
   return {"kind": "clearing", "paymentAmount": round(total * 11, 2), "exchangeRateDifference": rng.choice((None, 0, 50, -12.34)), "bankFeeSek": fee}
 
 
@@ -243,7 +249,14 @@ def main() -> None:
   record(
     "clearing",
     [
-      [{"apSek": ap, "bankSek": rng.choice((ap, round(ap), round(ap - 0.44, 2), round(ap + 0.5, 2), round(ap / 2, 2))), "paymentAccount": rng.choice(("1930", "1940")), "bankFeeSek": rng.choice((None, 0, 10, 2.505))}]
+      [
+        {
+          "apSek": ap,
+          "bankSek": rng.choice((ap, round(ap), round(ap - 0.44, 2), round(ap + 0.5, 2), round(ap / 2, 2))),
+          "paymentAccount": rng.choice(("1930", "1940")),
+          "bankFeeSek": rng.choice((None, 0, 10, 2.505)),
+        }
+      ]
       for ap in (rng.choice((1000, 1234.44, 0.5, 99.99, _money(rng))) for _ in range(300))
     ],
     "supplier_payment_clearing_lines.expected.json.gz",

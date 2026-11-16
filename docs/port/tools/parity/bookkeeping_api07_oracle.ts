@@ -88,7 +88,11 @@ export function bankMatch(
   booking: SupplierBankMatchBooking,
   paymentAccount: string,
 ): unknown {
-  return buildSupplierBankMatchLines(invoice, dropNulls(booking), paymentAccount);
+  return buildSupplierBankMatchLines(
+    invoice,
+    dropNulls(booking),
+    paymentAccount,
+  );
 }
 
 export function residualKinds(): unknown {

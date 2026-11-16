@@ -31,7 +31,7 @@ def _owners(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_counterparty_owner_stubs(monkeypatch)
 
 
-def L(side: str, account: str, amount: float, settlement: bool = False) -> dict[str, Any]:  # noqa: N802
+def L(side: str, account: str, amount: float, settlement: bool = False) -> dict[str, Any]:
   line: dict[str, Any] = {"side": side, "account": account, "amount": from_double(float(amount))}
   if settlement:
     line["settlement"] = True
@@ -170,7 +170,13 @@ def test_template_builds_the_full_reverse_charge_verifikation() -> None:
 
 def test_template_skips_the_basbelopp_pair_when_the_debit_account_is_a_basis_account() -> None:
   lines = compute_proposal_lines(
-    {"amount": -1000, "templateDebitAccount": "4535", "templateCreditAccount": "1930", "templateVatTreatment": "reverse_charge", "templateSupplierType": "eu_business"}
+    {
+      "amount": -1000,
+      "templateDebitAccount": "4535",
+      "templateCreditAccount": "1930",
+      "templateVatTreatment": "reverse_charge",
+      "templateSupplierType": "eu_business",
+    }
   )
   assert [line["account"] for line in lines] == ["4535", "1930", "2645", "2614"]
 
@@ -178,7 +184,13 @@ def test_template_skips_the_basbelopp_pair_when_the_debit_account_is_a_basis_acc
 def test_template_uses_the_engine_plain_rounding_for_fiktiv_moms() -> None:
   # 8.62 * 0.25 = 2.155 stored as 2.1549999...: Math.round(x*100)/100 gives 2.15; roundOre would give 2.16.
   lines = compute_proposal_lines(
-    {"amount": -8.62, "templateDebitAccount": "6540", "templateCreditAccount": "1930", "templateVatTreatment": "reverse_charge", "templateSupplierType": "eu_business"}
+    {
+      "amount": -8.62,
+      "templateDebitAccount": "6540",
+      "templateCreditAccount": "1930",
+      "templateVatTreatment": "reverse_charge",
+      "templateSupplierType": "eu_business",
+    }
   )
   assert next(line for line in lines if line["account"] == "2645")["amount"] == Decimal("2.15")
   assert next(line for line in lines if line["account"] == "2614")["amount"] == Decimal("2.15")
@@ -438,9 +450,9 @@ def test_form_adds_no_currency_metadata_for_sek_transactions() -> None:
 def test_form_round_trips_a_computed_proposal_into_balanced_form_lines() -> None:
   computed = compute_proposal_lines({"amount": -123.45, "category": "expense_software", "vatTreatment": "standard_25"})
   form = proposal_lines_to_form_lines(computed, {"settlementAccount": "1932"})
-  debits = sum(float(line["debit_amount"]) if line["debit_amount"] else 0.0 for line in form)
-  credits = sum(float(line["credit_amount"]) if line["credit_amount"] else 0.0 for line in form)
-  assert round_ore_double(debits) == round_ore_double(credits)
+  debit_total = sum(float(line["debit_amount"]) if line["debit_amount"] else 0.0 for line in form)
+  credit_total = sum(float(line["credit_amount"]) if line["credit_amount"] else 0.0 for line in form)
+  assert round_ore_double(debit_total) == round_ore_double(credit_total)
 
 
 def test_form_formats_like_to_fixed() -> None:
