@@ -275,3 +275,5 @@ stubs,api.documents.service.is_booked,done,documents.api.03: api.documents.read.
 stubs,api.documents.service.read_lane_for,done,documents.api.03: api.documents.read.lanes.read_lane_for
 stubs,api.documents.service.reader_for_mime,done,documents.api.03: api.documents.read.types.reader_for_mime
 chunks,documents.api.03,done,"all 37 rows closed (14 ported early by documents.api.01); read and queue tests 85/85 plus 22 port cases; new stubs: arkiv arkiv_brain_rollout, record_arkiv_usage, derive_document, record_facts_for_document; banking complete_inbox_items_for_booked_transaction"
+files,scripts/backfill-document-storage-paths.ts,dropped,"one-time Phase B re-homing of Accounted's legacy uploader-scoped documents-bucket keys and the Phase C storage-policy gate; Fortknox starts fresh (PLAN 1 Data) and has no Supabase storage policies (PLAN 4.1 step 4) (DECISIONS 2026-11-16)"
+chunks,documents.script.01,done,"1 of 1 file rows closed (dropped: one-time legacy storage-key backfill; fresh start, no Supabase storage policies); no tests"

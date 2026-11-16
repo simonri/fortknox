@@ -6005,7 +6005,7 @@ scripts/api-skill/overlays/gotchas.md,script,script,38,public_api,public_api.scr
 scripts/api-skill/overlays/intro.md,script,script,17,public_api,public_api.script.01,todo,
 scripts/api-skill/overlays/quickstart.md,script,script,28,public_api,public_api.script.01,todo,
 scripts/api-skill/overlays/verification.md,script,script,18,public_api,public_api.script.01,todo,
-scripts/backfill-document-storage-paths.ts,script,script,900,documents,documents.script.01,todo,
+scripts/backfill-document-storage-paths.ts,script,script,900,documents,documents.script.01,dropped,one-time Phase B re-homing of Accounted's legacy uploader-scoped documents-bucket keys and the Phase C storage-policy gate; Fortknox starts fresh (PLAN 1 Data) and has no Supabase storage policies (PLAN 4.1 step 4) (DECISIONS 2026-11-16)
 scripts/backfill-has-password.ts,script,script,105,tooling,,replaced,
 scripts/backtest-categorize.ts,script,script,225,agent,agent.script.01,todo,
 scripts/check-docs-freshness.mts,script,script,238,public_api,public_api.script.01,todo,
