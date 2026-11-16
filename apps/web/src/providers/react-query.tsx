@@ -13,6 +13,7 @@ import {
   isApiError,
   shouldRetryQuery,
 } from "@/lib/api-error";
+import { registerReferenceQueryClient } from "@/lib/reference-data/invalidate";
 import { captureException } from "@/lib/report-error";
 
 /** Server faults and requests the API rejected as malformed point at a bug
@@ -70,7 +71,12 @@ export function ReactQueryProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const [queryClient] = useState(makeQueryClient);
+  const [queryClient] = useState(() => {
+    const client = makeQueryClient();
+    // invalidateReferenceData (lib/reference-data/invalidate.ts) is called outside React, as SWR's global mutate was.
+    registerReferenceQueryClient(client);
+    return client;
+  });
 
   return (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>

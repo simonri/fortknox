@@ -1,28 +1,38 @@
-import { PortStub } from "@/lib/port-stub";
-
 /**
- * Stub of Accounted's src/lib/reference-data/invalidate.ts (ledger.api.08), which the settings panels
- * (tenancy.web.01) call after a successful write so every reference-data picker refetches; ledger replaces it with the
- * port over its query cache. Async, so the stub rejects the promise its callers fire and forget after a committed
- * write instead of throwing into their success path. Row: docs/port/manifest/stubs/tenancy.csv.
+ * Invalidate cached reference data after a client-side write.
+ *
+ * Call this from the success path of any dialog or page that creates,
+ * updates or deletes a period, account, cash account, setting, dimension,
+ * booking template, customer, supplier or article, so every picker mounted
+ * anywhere refetches immediately. Client-only: it reaches the query cache.
+ *
+ * Fortknox: TanStack Query in place of SWR. SWR's global `mutate(filter)` had
+ * a module-level cache; TanStack's cache lives on the app's QueryClient, which
+ * ReactQueryProvider registers here when it creates it. Invalidating marks
+ * every matching entry stale and refetches the mounted ones (the dedupe/stale
+ * window is bypassed, as mutate() bypassed SWR's).
  */
 
-/** keys.ts REFERENCE_KINDS. */
-export type ReferenceKind =
-  | "company_settings"
-  | "ref:fiscal-periods"
-  | "ref:cash-accounts"
-  | "ref:accounts"
-  | "ref:dimensions"
-  | "ref:booking-templates"
-  | "ref:customers"
-  | "ref:suppliers"
-  | "ref:articles";
+import type { QueryClient } from "@tanstack/react-query";
+import { isReferenceKey, type ReferenceKind } from "./keys";
 
-export async function invalidateReferenceData(
-  _kind: ReferenceKind | ReferenceKind[],
+export type { ReferenceKind };
+
+let referenceQueryClient: QueryClient | null = null;
+
+/** The app's QueryClient, registered once by ReactQueryProvider. */
+export function registerReferenceQueryClient(client: QueryClient): void {
+  referenceQueryClient = client;
+}
+
+export function invalidateReferenceData(
+  kind: ReferenceKind | ReferenceKind[],
 ): Promise<unknown> {
-  throw new PortStub(
-    "src/lib/reference-data/invalidate.ts:invalidateReferenceData",
-  );
+  const kinds = new Set<string>(Array.isArray(kind) ? kind : [kind]);
+  // No client yet means no cache entry to refresh: SWR's mutate resolved too.
+  if (!referenceQueryClient) return Promise.resolve([]);
+  return referenceQueryClient.invalidateQueries({
+    predicate: (query) =>
+      isReferenceKey(query.queryKey) && kinds.has(query.queryKey[0]),
+  });
 }
