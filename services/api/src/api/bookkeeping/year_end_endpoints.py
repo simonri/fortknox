@@ -348,7 +348,7 @@ async def bokslut_checklist_set(request: Request, ctx: RouteContext, period_id: 
     return error_response_from_code("PERIOD_NOT_FOUND", ctx.log.bind(periodId=period_id), request_id=ctx.request_id)
   try:
     await closing.set_checklist_item(
-      ctx.session, ctx.company_id, ctx.user.id, period_id, {"item_key": parsed.data.item_key, "state": parsed.data.state, "note": parsed.data.note or None}
+      ctx.session, ctx.company_id, ctx.user.id, period_id, {"item_key": parsed.data.item_key, "state": parsed.data.state, "note": parsed.data.note}
     )
   except closing.BokslutChecklistError as err:
     return JSONResponse({"error": get_error_message(err), "code": err.code}, status_code=400)
