@@ -186,18 +186,24 @@ class VacationBasisChangeCheck:
   error: BaseException | None = None
 
 
+async def count_open_vacation_balances(session: AsyncSession, company_id: Any) -> int:
+  """The company's OPEN employee_vacation_balances rows (checkVacationBasisChange's count query)."""
+  async with session.begin_nested():
+    return (
+      await session.execute(
+        text("SELECT count(*) FROM employee_vacation_balances WHERE company_id = :c AND status = 'open'"),
+        {"c": company_id},
+      )
+    ).scalar_one()
+
+
 async def check_vacation_basis_change(session: AsyncSession, company_id: Any) -> VacationBasisChangeCheck:
   """Whether the vacation-year basis (salary_vacation_year_basis) may move: not while OPEN vacation-ledger rows exist
-  (they are keyed by vacation_year_start). A failed check fails closed."""
+  (they are keyed by vacation_year_start). A failed check fails closed, whatever it failed with (the TS caught any
+  error of the count)."""
   try:
-    async with session.begin_nested():
-      open_rows = (
-        await session.execute(
-          text("SELECT count(*) FROM employee_vacation_balances WHERE company_id = :c AND status = 'open'"),
-          {"c": company_id},
-        )
-      ).scalar_one()
-  except SQLAlchemyError as e:
+    open_rows = await count_open_vacation_balances(session, company_id)
+  except Exception as e:  # fail closed on any failure, as the TS catch did
     return VacationBasisChangeCheck(changeable=False, code="UNKNOWN_ERROR", error=e)
   if open_rows > 0:
     return VacationBasisChangeCheck(changeable=False, code="SETTINGS_VACATION_BASIS_OPEN_BALANCES")

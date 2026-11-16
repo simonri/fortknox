@@ -30,11 +30,12 @@ import {
  * editor's override diffing.
  */
 
-const API = "https://api.fortknox.example";
-const MCP = `${API}/extensions/ext/mcp-server/mcp?tool_namespace=accounted`;
+// The MCP resource URL as GET /v1/mcp-connector answers it (settings.MCP_RESOURCE_URL).
+const API = "https://api.fortknox.example/mcp";
+const MCP = `${API}?tool_namespace=accounted`;
 
 describe("MCP server URL (web copy of onboarding's checklist.ts)", () => {
-  it("builds on the API base URL with the path minus /api and Accounted's query", () => {
+  it("builds on the MCP resource URL with Accounted's query", () => {
     expect(mcpServerUrl({ origin: API, client: "cursor" })).toBe(
       `${MCP}&client=cursor`,
     );

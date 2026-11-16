@@ -231,9 +231,9 @@ export function ConnectClientDialog({
 }: {
   target: ConnectTarget | null;
   /**
-   * The origin the MCP endpoint is served from, resolved after mount; '' until
-   * then. Accounted passed window.location.origin; in Fortknox the endpoint is
-   * an API route, so the caller passes the API base URL (apiBaseUrl()).
+   * The MCP server URL, resolved after mount; '' until then. Accounted passed
+   * window.location.origin; in Fortknox the caller passes the MCP resource URL
+   * that GET /v1/mcp-connector answers (settings.MCP_RESOURCE_URL).
    */
   origin: string;
   onClose: () => void;

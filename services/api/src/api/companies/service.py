@@ -2,13 +2,11 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Literal
 from urllib.parse import urlsplit
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from api.common.port_stub import PortStub
 
 # First: api.common.invariants (imported below through the entitlements) reads EntityType and
 # uses_personnummer_as_org_number from this module while it is still initializing.
@@ -57,7 +55,6 @@ __all__ = [
   "company_capability_grant_rows",
   "company_multi_user_ok",
   "company_multi_user_state",
-  "count_open_vacation_balances",
   "create_company_for_brand_signup",
   "get_active_company_id",
   "get_branding",
@@ -66,7 +63,6 @@ __all__ = [
   "is_multi_user_enforced",
   "list_user_companies_for_picker",
   "normalize_host",
-  "regenerate_tax_deadlines_for_user",
   "register_branding_service",
   "request_host",
   "resolve_active_company",
@@ -79,8 +75,6 @@ __all__ = [
   "resolve_landing_destination",
   "resolve_request_app_origin",
   "resolve_trusted_app_origin",
-  "update_company_settings",
-  "uses_forbidden_white_label_backend",
   "uses_personnummer_as_org_number",
 ]
 
@@ -128,35 +122,3 @@ async def resolve_request_app_origin(
 ) -> str:
   """resolve_trusted_app_origin(request_host(...))."""
   return await resolve_trusted_app_origin(request_host(headers, url), on_lookup_failure=on_lookup_failure, session=session)
-
-
-def uses_forbidden_white_label_backend(
-  request_hostname: str, backend_url: str | None, *, custom_domain_hosts: str | None = None, project_id: str | None = None
-) -> bool:
-  """Whether a production white-label host (a brand domain, or one of the production custom-domain hosts) is being
-  served by a non-production backend: src/proxy.ts answered such a request with an empty no-store 503 and logged
-  `operation: white_label_backend_guard` with alert: true. Not wired yet; tenancy wires it at the session gate's
-  entry (api.auth.session_gate) when it ports production-white-label-backend.ts (DECISIONS 2026-11-16)."""
-  raise PortStub("src/lib/domains/production-white-label-backend.ts:usesForbiddenWhiteLabelBackend")
-
-
-# --- The PUT /settings seams of auth's needs_stub route tests (tests/auth/test_settings_route.py). Tenancy's port is
-# api.companies.settings_service.update_company_settings (it takes the logger too); wave 7 points those tests at it. ---
-
-
-async def update_company_settings(session: AsyncSession, company_id: UUID, user_id: UUID, updates: dict[str, Any], *, admin_verified: bool) -> Any:
-  """settings-service.ts updateCompanySettings: the PUT /settings save (role check for payment and recipient fields,
-  VAT coherence, share capital, vacation basis, payee write-through, tax deadline regeneration)."""
-  raise PortStub("src/lib/company/settings-service.ts:updateCompanySettings")
-
-
-async def regenerate_tax_deadlines_for_user(session: AsyncSession, company_id: UUID | str, new_settings: Mapping[str, Any]) -> Any:
-  """The tax deadline regeneration update_company_settings runs after a tax-relevant change (deadline-generator.ts
-  regenerateTaxDeadlinesForUser, imported by settings-service.ts)."""
-  raise PortStub("src/lib/tax/deadline-generator.ts:regenerateTaxDeadlinesForUser")
-
-
-async def count_open_vacation_balances(session: AsyncSession, company_id: UUID | str) -> int:
-  """The open employee_vacation_balances rows of the company: checkVacationBasisChange's count (settings-service.ts),
-  which refuses a vacation-year basis change while any are open and fails closed when it errors."""
-  raise PortStub("src/lib/company/settings-service.ts:checkVacationBasisChange (the open-balances count)")

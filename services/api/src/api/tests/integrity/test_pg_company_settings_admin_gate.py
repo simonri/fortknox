@@ -10,8 +10,8 @@ company_settings_update policy is the predicate the routes carry on the UPDATE i
 (`AND public.user_is_company_admin(company_id)`, as api.companies.settings_endpoints and tic_refresh do). So each role
 case runs the predicate and that write as the user.
 
-- needs_stub (auth's is_company_admin only): the read half (company_settings_select, RLS on membership) is the CompanyScoped hook
-  (api.companies.scoping.company_scope), and the route's gate is auth's is_company_admin (api.auth.service, stub);
+- the read half (company_settings_select, RLS on membership) is the CompanyScoped hook
+  (api.companies.scoping.company_scope), and the route's gate is auth's is_company_admin (api.auth.service);
   one parametrized test per role asserts both agree with the predicate.
 - dropped (1 case): "the predicate stays callable by the authenticated role" asserted an EXECUTE grant; Fortknox has
   no client database role (PLAN 4.1 step 4, DECISIONS platform.tests.01).
@@ -114,7 +114,6 @@ _GATE_CASES = [
 
 
 class TestRouteGateAndScopedRead:
-  @pytest.mark.needs_stub("api.auth.service.is_company_admin")
   @pytest.mark.parametrize(("who", "gate", "can_read"), _GATE_CASES)
   async def test_the_route_gate_and_the_scoped_read_agree_with_the_predicate(self, session: AsyncSession, who: str, gate: bool, can_read: bool) -> None:
     if who in ("owner", "admin", "member", "viewer"):

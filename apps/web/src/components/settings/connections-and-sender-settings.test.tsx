@@ -19,7 +19,6 @@ import {
   type CompanyContextValue,
   CompanyProvider,
 } from "@/contexts/CompanyContext";
-import { apiBaseUrl } from "@/lib/api-base-url";
 import { getBranding } from "@/lib/branding/service";
 import { claudeConnectorLink } from "@/lib/onboarding/checklist";
 import type { Palette } from "@/lib/theme/palettes";
@@ -28,7 +27,7 @@ import sv from "@/messages/sv.json";
 /**
  * Fortknox-only cases (Accounted had no test for these tenancy.web.04 components): the company-reach PATCH body,
  * the palette radiogroup's arrow keys, the sender-domain section staying invisible without the route or the role,
- * the OAuth client list dropping revoked rows, and the empty connections hero linking Claude to the API origin.
+ * the OAuth client list dropping revoked rows, and the empty connections hero linking Claude to the MCP resource URL.
  */
 
 const COMPANY: CompanyContextValue = {
@@ -219,8 +218,14 @@ describe("OAuthClientsPanel", () => {
   });
 });
 
+const MCP_RESOURCE = "https://api.fortknox.example/mcp";
+
 describe("McpConnectionsPanel", () => {
-  it("shows the Claude hero with nothing connected, linking the API's MCP endpoint", async () => {
+  it("shows the Claude hero with nothing connected, linking the MCP resource URL GET /v1/mcp-connector answers", async () => {
+    respond = (path) =>
+      path === "/v1/mcp-connector"
+        ? json({ url: MCP_RESOURCE })
+        : json({ data: null });
     await renderWith(
       <McpConnectionsPanel
         keys={[]}
@@ -234,7 +239,7 @@ describe("McpConnectionsPanel", () => {
     });
     expect(link.getAttribute("href")).toBe(
       claudeConnectorLink({
-        origin: apiBaseUrl(),
+        origin: MCP_RESOURCE,
         appName: getBranding().appName,
       }),
     );

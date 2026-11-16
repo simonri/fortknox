@@ -1,5 +1,6 @@
 "use client";
 
+import { getMcpConnector } from "@fortknox/client";
 import { Badge } from "@fortknox/ui/components/badge";
 import { Button } from "@fortknox/ui/components/button";
 import {
@@ -13,7 +14,7 @@ import {
   Loader2,
   Terminal,
 } from "lucide-react";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import type { PickerCompany } from "@/components/settings/CompanyPickerList";
 import {
@@ -26,9 +27,9 @@ import { KeyCompaniesDialog } from "@/components/settings/KeyCompaniesDialog";
 import { SettingsGroup } from "@/components/settings/SettingsRows";
 import type { ApiKeyRow } from "@/components/settings/useApiKeys";
 import { AttnLine } from "@/components/ui/attn-line";
-import { apiBaseUrl } from "@/lib/api-base-url";
 import { ALL_SCOPES } from "@/lib/auth/scope-catalog";
 import { getBranding } from "@/lib/branding/service";
+import { client } from "@/lib/client";
 import { AI_CLIENTS } from "@/lib/onboarding/ai-clients";
 import { claudeConnectorLink } from "@/lib/onboarding/checklist";
 import {
@@ -41,12 +42,9 @@ import { cn, formatDateLong } from "@/lib/utils";
 
 const branding = getBranding();
 
-// The origin never changes while the page is open: nothing to subscribe to.
-// Fortknox: the MCP endpoint is an API route on the API's own origin, so the client snapshot is the API base URL
-// (apiBaseUrl()) where Accounted read window.location.origin; claudeConnectorLink and ConnectClientDialog take it.
-const noopSubscribe = () => () => {};
-const clientOrigin = () => apiBaseUrl();
-const serverOrigin = () => "";
+// Fortknox: Accounted read window.location.origin here. The MCP transport is served at the MCP resource URL
+// (settings.MCP_RESOURCE_URL), which the web app can't derive, so the panel reads it from GET /v1/mcp-connector;
+// claudeConnectorLink and ConnectClientDialog build on it (DECISIONS tenancy.web.03 MCP URL).
 
 const LOGO: Partial<Record<ConnectionKind | ConnectTarget, string>> = {
   claude: AI_CLIENTS.find((c) => c.id === "claude")?.logo,
@@ -172,11 +170,20 @@ export function McpConnectionsPanel({
   // relative URL in the first paint, and a click on the install link in that
   // window would hand claude.ai a connectorUrl it cannot resolve. Resolve the
   // origin after mount and withhold the link's href until it is known.
-  const origin = useSyncExternalStore(
-    noopSubscribe,
-    clientOrigin,
-    serverOrigin,
-  );
+  // Fortknox: the "origin" is the MCP resource URL, fetched after mount; '' until it is known (or if the read
+  // fails), which keeps the install link's href withheld exactly as before.
+  const [origin, setOrigin] = useState("");
+  useEffect(() => {
+    let live = true;
+    getMcpConnector({ client })
+      .then((result) => {
+        if (live && result.data?.url) setOrigin(result.data.url);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
 
   const now = new Date();
   const stale = keys.filter((k) => isStaleConnection(k, now));

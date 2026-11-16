@@ -1,7 +1,7 @@
 // Web copy of Accounted's src/lib/onboarding/checklist.ts (onboarding.api.02) for the settings connect dialog, copied
 // under EXECUTOR's web-copy rule (DECISIONS 2026-11-16 tenancy.web.03). One change: mcpServerUrl builds on the
-// Fortknox API's base URL, where the MCP endpoint lives, not on the page origin. Onboarding owns the file and takes
-// the copy over when its web side lands.
+// Fortknox MCP resource URL (GET /v1/mcp-connector, settings.MCP_RESOURCE_URL), where the MCP transport is served,
+// not on the page origin. Onboarding owns the file and takes the copy over when its web side lands.
 import type { InitialSetupPath, MomsPeriod } from "@/types";
 
 /**
@@ -110,9 +110,10 @@ export function canRecordInitialSetup(
  * keep the lazy URL.
  */
 //
-// Fortknox: the MCP endpoint is an API route (Accounted's path minus `/api`, PLAN 1 decision 4) on the API's own
-// origin, not the page's, so `origin` here is the API base URL (apiBaseUrl()) and the path drops `/api`. The query
-// string is Accounted's wire format unchanged.
+// Fortknox: the MCP transport is served at the MCP resource URL (settings.MCP_RESOURCE_URL, mounted by
+// api.mcp.server; PLAN 9 step 2's `https://api.<domain>/mcp`), which is also the audience connector tokens are
+// issued for. The web app can't derive it, so `origin` here is that URL as GET /v1/mcp-connector answers it, not a
+// page or API origin, and the URL handed out is it plus Accounted's query string (the wire format unchanged).
 export function mcpServerUrl(input: {
   origin: string;
   client: string;
@@ -120,7 +121,7 @@ export function mcpServerUrl(input: {
 }): string {
   const eager = input.eagerAuth ? "&auth=required" : "";
   const base = input.origin.replace(/\/+$/, "");
-  return `${base}/extensions/ext/mcp-server/mcp?tool_namespace=accounted&client=${input.client}${eager}`;
+  return `${base}?tool_namespace=accounted&client=${input.client}${eager}`;
 }
 
 /**
