@@ -27,11 +27,13 @@ class TeamAgreement:
 async def get_team_agreement(session: AsyncSession, company_id: UUID | str) -> TeamAgreement | None:
   """The byrå team agreement covering the company, or None (no team, not a byrå team, no active manual grant, or a
   failed grants read: no fabricated agreement state)."""
-  team_id = (await session.execute(text("SELECT team_id FROM companies WHERE id = CAST(:c AS uuid)"), {"c": str(company_id)})).scalar_one_or_none()
-  if not team_id:
+  # Accounted's reads returned data: null on any error (a non-UUID companyId's 22P02 included), hence null.
+  try:
+    async with session.begin_nested():
+      team_id = (await session.execute(text("SELECT team_id FROM companies WHERE id = CAST(:c AS uuid)"), {"c": str(company_id)})).scalar_one_or_none()
+      team = None if not team_id else (await session.execute(text("SELECT name, kind FROM teams WHERE id = :t"), {"t": team_id})).first()
+  except SQLAlchemyError:
     return None
-
-  team = (await session.execute(text("SELECT name, kind FROM teams WHERE id = :t"), {"t": team_id})).first()
   if team is None or team.kind != "byra":
     return None
 

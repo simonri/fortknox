@@ -17,11 +17,17 @@ class TicSnapshotResult:
   source: Literal["cached", "fetched", "fallback"]
 
 
-async def ensure_tic_snapshot(session: AsyncSession, company_id: UUID | str, *, upgrade_v1: bool = False, timeout_ms: int = 5_000) -> TicSnapshotResult:
+async def ensure_tic_snapshot(
+  session: AsyncSession, user_id: UUID | str, company_id: UUID | str, *, upgrade_v1: bool = False, timeout_ms: int = 5_000
+) -> TicSnapshotResult:
   """src/lib/agent/composer/tic-fetch.ts ensureTicSnapshot: the cached companies.tic_snapshot while fresher than 7
   days (and not a v1 shape when upgrade_v1), else a live TIC /profile fetch persisted on the company ('fetched'), else
   'fallback' with whatever was cached. Accounted's cookieHeader/origin self-fetch parameters have no counterpart: the
-  agent module calls the TIC service directly."""
+  agent module calls the TIC service directly. Accounted passed the caller's RLS-scoped client, which the port must
+  replace with predicates on user_id: the companies read finds the row only when user_id is a member of the company
+  (caller_is_company_member; otherwise 'fallback' with no cache and no fetch), and the tic_snapshot persist matches
+  only when user_id is owner/admin (the companies_update policy, user_is_company_admin), so a plain member still gets
+  the fetched snapshot back but writes nothing."""
   raise PortStub("src/lib/agent/composer/tic-fetch.ts:ensureTicSnapshot")
 
 

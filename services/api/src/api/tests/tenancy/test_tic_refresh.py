@@ -1,5 +1,5 @@
 """api.companies.tic_refresh (src/lib/company/tic-refresh.ts has no TS test): the action's result codes, and the
-RLS-equivalent admin predicate on its writes. ensure_tic_snapshot is the agent module's stub, faked while stubbed."""
+RLS-equivalent admin predicate on its writes and member check before the fetch. ensure_tic_snapshot is the agent module's stub, faked while stubbed."""
 
 from typing import Any
 from uuid import UUID
@@ -25,10 +25,10 @@ CLEANED = "5560125790"
 class Fetch:
   def __init__(self, result: Any) -> None:
     self.result = result
-    self.calls: list[tuple[Any, int]] = []
+    self.calls: list[tuple[Any, Any, int]] = []
 
-  async def __call__(self, session: AsyncSession, company_id: Any, *, upgrade_v1: bool = False, timeout_ms: int = 5_000) -> Any:
-    self.calls.append((company_id, timeout_ms))
+  async def __call__(self, session: AsyncSession, user_id: Any, company_id: Any, *, upgrade_v1: bool = False, timeout_ms: int = 5_000) -> Any:
+    self.calls.append((user_id, company_id, timeout_ms))
     return self.result
 
 
@@ -38,7 +38,7 @@ async def fetched(monkeypatch: pytest.MonkeyPatch) -> Fetch:
   coroutine): once agent ports it, these cases need their own TIC fake there."""
   fake = Fetch(agent.TicSnapshotResult(snapshot={"name": "Acme AB", "statuses": []}, source="fetched"))
   try:
-    await agent.ensure_tic_snapshot(None, None)  # type: ignore[arg-type]
+    await agent.ensure_tic_snapshot(None, None, None)  # type: ignore[arg-type]
   except PortStub:
     monkeypatch.setattr(agent, "ensure_tic_snapshot", fake)
   return fake
@@ -72,7 +72,7 @@ async def test_persists_the_normalized_number_forces_staleness_and_returns_the_f
   state = await org_state(session, company_id)
   assert state.org_number == CLEANED
   assert state.tic_snapshot_fetched_at is None
-  assert fetched.calls == [(company_id, REFRESH_TIMEOUT_MS)]
+  assert fetched.calls == [(user.id, company_id, REFRESH_TIMEOUT_MS)]
 
 
 async def test_answers_not_found_when_tic_falls_back(session: AsyncSession, user: User, fetched: Fetch) -> None:
@@ -81,12 +81,23 @@ async def test_answers_not_found_when_tic_falls_back(session: AsyncSession, user
   assert (await refresh_company_profile(session, user.id, company_id, ORG)).to_wire() == {"error": "not_found"}
 
 
-async def test_a_member_or_an_outsider_changes_nothing(session: AsyncSession, user: User, fetched: Fetch) -> None:
-  # The companies/company_settings UPDATE policies (user_is_company_admin) matched no row for them.
+async def test_a_member_changes_nothing_but_gets_the_fetched_snapshot(session: AsyncSession, user: User, fetched: Fetch) -> None:
+  # The companies/company_settings UPDATE policies (user_is_company_admin) matched no row for a plain member; the
+  # member's RLS-scoped ensureTicSnapshot still read the company and returned the fetch.
   company_id = await make_company(session, user)
   member = await insert_user(session)
   await session.execute(text("INSERT INTO company_members (company_id, user_id, role) VALUES (:c, :u, 'member')"), {"c": company_id, "u": member})
+  result = (await refresh_company_profile(session, member, company_id, ORG)).to_wire()
+  assert result["ok"] is True
+  assert result["snapshot"] == {"name": "Acme AB", "statuses": []}
+  assert (await org_state(session, company_id)).org_number is None
+  assert fetched.calls == [(member, company_id, REFRESH_TIMEOUT_MS)]
+
+
+async def test_an_outsider_changes_nothing_and_gets_not_found_without_a_fetch(session: AsyncSession, user: User, fetched: Fetch) -> None:
+  # The UPDATE policies matched no row, and ensureTicSnapshot's RLS-scoped companies read found none: 'fallback'.
+  company_id = await make_company(session, user)
   outsider = await insert_user(session)
-  for caller in (member, outsider):
-    await refresh_company_profile(session, caller, company_id, ORG)
-    assert (await org_state(session, company_id)).org_number is None
+  assert (await refresh_company_profile(session, outsider, company_id, ORG)).to_wire() == {"error": "not_found"}
+  assert (await org_state(session, company_id)).org_number is None
+  assert fetched.calls == []

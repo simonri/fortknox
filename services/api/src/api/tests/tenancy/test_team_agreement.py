@@ -47,3 +47,9 @@ async def test_expired_non_manual_and_seat_grants_are_no_agreement(session: Asyn
   await team_grant(session, team_id, "bank_sync", source="comp")
   await team_grant(session, team_id, "multi_user")
   assert await get_team_agreement(session, company_id) is None
+
+
+async def test_a_failed_read_is_none_and_leaves_the_transaction_usable(session: AsyncSession, user: User) -> None:
+  # Accounted's companies read answered data: null on a non-UUID companyId (22P02), so the function returned null.
+  assert await get_team_agreement(session, "not-a-uuid") is None
+  assert (await session.execute(text("SELECT 1"))).scalar_one() == 1

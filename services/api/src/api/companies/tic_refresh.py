@@ -10,7 +10,10 @@ Like tenancy.api.03's server actions this is a service returning the action's re
 by the caller); the web chunk porting CompanyProfileSection adds the endpoint. Accounted's writes were RLS-scoped:
 the companies and company_settings UPDATE policies (user_is_company_admin) silently matched no row for anyone but an
 owner or admin of the company. The UPDATEs below carry that predicate for the explicit user, so a member, viewer or
-non-member changes nothing, exactly as before. The cookie/origin self-fetch and revalidatePath have no counterpart.
+non-member changes nothing, exactly as before. ensureTicSnapshot's companies read went through the same RLS-scoped
+client, so a non-member (or a member of an archived company: user_company_ids) got no row, a 'fallback' result and
+not_found; the membership check below answers not_found before the fetch, so no live TIC lookup runs on another
+tenant's org number. The cookie/origin self-fetch and revalidatePath have no counterpart.
 """
 
 from dataclasses import dataclass
@@ -35,6 +38,15 @@ _IS_ADMIN = """
   EXISTS (
     SELECT 1 FROM company_members cm
     WHERE cm.company_id = CAST(:c AS uuid) AND cm.user_id = CAST(:u AS uuid) AND cm.role IN ('owner', 'admin')
+  )
+"""
+
+# The companies SELECT policy's caller_is_company_member for the explicit user (user_company_ids: archived companies
+# excluded).
+_IS_MEMBER = """
+  SELECT EXISTS (
+    SELECT 1 FROM company_members cm JOIN companies c ON c.id = cm.company_id
+    WHERE cm.company_id = CAST(:c AS uuid) AND cm.user_id = CAST(:u AS uuid) AND c.archived_at IS NULL
   )
 """
 
@@ -84,7 +96,11 @@ async def refresh_company_profile(
   except SQLAlchemyError:
     pass
 
-  result = await agent.ensure_tic_snapshot(session, company_id, timeout_ms=REFRESH_TIMEOUT_MS)
+  # ensureTicSnapshot's RLS-scoped companies read found no row for a non-member: 'fallback', hence not_found.
+  if not (await session.execute(text(_IS_MEMBER), params)).scalar_one():
+    return RefreshCompanyProfileResult(error="not_found")
+
+  result = await agent.ensure_tic_snapshot(session, user_id, company_id, timeout_ms=REFRESH_TIMEOUT_MS)
 
   # 'fetched' = a fresh live fetch was persisted; anything else surfaces as not_found rather than blanking a good
   # panel on a transient outage.
