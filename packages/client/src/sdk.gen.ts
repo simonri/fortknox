@@ -25,6 +25,9 @@ import type {
   CreateApiKeyResponses,
   CreateBookingTemplateData,
   CreateBookingTemplateResponses,
+  DashboardContextData,
+  DashboardContextErrors,
+  DashboardContextResponses,
   DeleteAccountData,
   DeleteAccountResponses,
   DeleteBookingTemplateData,
@@ -1514,6 +1517,27 @@ export const retryWebhookDelivery = <ThrowOnError extends boolean = false>(
     RetryWebhookDeliveryErrors,
     ThrowOnError
   >({ url: "/v1/webhook-deliveries/{id}/retry", ...options });
+
+/**
+ * What the dashboard shell renders for the signed-in user
+ *
+ * The server half of Accounted's (dashboard)/layout.tsx: the active company, the switcher list, the byrå team, the
+ * brand-domain bounce, the entitlements and the nav flags, in one read. The host is the one the SPA is served on: the
+ * SPA names it (it calls the API cross-origin), else x-forwarded-host, then host, as the layout read them. Brand
+ * hosts drive navigation (bounce, signpost, switcher partition), never access: membership is the boundary.
+ */
+export const dashboardContext = <ThrowOnError extends boolean = false>(
+  options?: Options<DashboardContextData, ThrowOnError>,
+): RequestResult<
+  DashboardContextResponses,
+  DashboardContextErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    DashboardContextResponses,
+    DashboardContextErrors,
+    ThrowOnError
+  >({ url: "/dashboard/context", ...options });
 
 /**
  * The web app manifest for the requested host

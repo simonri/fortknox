@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vp dev --port 3001 --strictPort",
-    "build": "vp build && node scripts/write-serve-config.mjs",
+    "build": "vp build && node scripts/write-serve-config.mjs && node scripts/write-service-worker.mjs",
     "preview": "vp preview",
     "test": "vp test run"
   },

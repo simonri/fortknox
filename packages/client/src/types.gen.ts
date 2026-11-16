@@ -1582,6 +1582,43 @@ export type RetryWebhookDeliveryResponses = {
   200: unknown;
 };
 
+export type DashboardContextData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Pending Invite
+     *
+     * The SPA holds the pre-auth invite cookie (gnubok-invite-token)
+     */
+    pending_invite?: boolean;
+    /**
+     * Host
+     *
+     * The host the SPA is served on (window.location.host)
+     */
+    host?: string | null;
+  };
+  url: "/dashboard/context";
+};
+
+export type DashboardContextErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DashboardContextError =
+  DashboardContextErrors[keyof DashboardContextErrors];
+
+export type DashboardContextResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ManifestData = {
   body?: never;
   path?: never;

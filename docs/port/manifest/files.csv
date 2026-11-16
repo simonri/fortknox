@@ -74,7 +74,7 @@ src/app/(dashboard)/dimensions/page.tsx,page,web,30,ledger,ledger.web.01,todo,
 src/app/(dashboard)/dimensions/tagging/page.tsx,page,web,18,ledger,ledger.web.01,todo,
 src/app/(dashboard)/e/[sector]/[slug]/loading.tsx,layout,web,107,workspace,workspace.web.01,todo,
 src/app/(dashboard)/e/[sector]/[slug]/page.tsx,page,web,90,workspace,workspace.web.01,todo,
-src/app/(dashboard)/error.tsx,layout,web,29,web_shell,web_shell.web.01,todo,
+src/app/(dashboard)/error.tsx,layout,web,29,web_shell,web_shell.web.01,done,apps/web/src/components/shell/DashboardError.tsx (the _app route's errorComponent)
 src/app/(dashboard)/expenses/loading.tsx,layout,web,5,purchasing,purchasing.web.01,todo,
 src/app/(dashboard)/expenses/new/page.tsx,page,web,21,purchasing,purchasing.web.01,todo,
 src/app/(dashboard)/expenses/page.tsx,page,web,1972,purchasing,purchasing.web.01,todo,
@@ -99,8 +99,8 @@ src/app/(dashboard)/invoices/recurring/page.tsx,page,web,358,invoicing,invoicing
 src/app/(dashboard)/invoices/rot-rut/page.tsx,page,web,702,invoicing,invoicing.web.02,todo,
 src/app/(dashboard)/kpi/loading.tsx,layout,web,23,reports,reports.web.01,todo,
 src/app/(dashboard)/kpi/page.tsx,page,web,269,reports,reports.web.01,todo,
-src/app/(dashboard)/layout.tsx,layout,web,659,web_shell,web_shell.web.01,todo,
-src/app/(dashboard)/loading.tsx,layout,web,71,web_shell,web_shell.web.01,todo,
+src/app/(dashboard)/layout.tsx,layout,web,659,web_shell,web_shell.web.01,done,apps/web/src/routes/_app.tsx + apps/web/src/components/shell/DashboardShell.tsx + apps/web/src/lib/dashboard/context.ts (route decisions); server reads: services/api/src/api/web_shell/dashboard.py GET /dashboard/context
+src/app/(dashboard)/loading.tsx,layout,web,71,web_shell,web_shell.web.01,done,apps/web/src/components/shell/DashboardLoading.tsx (the _app route's pendingComponent)
 src/app/(dashboard)/mileage/loading.tsx,layout,web,5,purchasing,purchasing.web.01,todo,
 src/app/(dashboard)/mileage/page.tsx,page,web,817,purchasing,purchasing.web.01,todo,
 src/app/(dashboard)/onboarding/books/page.tsx,page,web,80,onboarding,onboarding.web.01,todo,
@@ -1648,13 +1648,13 @@ src/app/docs/api/versioning.md/route.ts,route,api,13,public_api,public_api.api.1
 src/app/docs/api/webhooks/page.tsx,page,web,17,public_api,public_api.web.01,todo,
 src/app/docs/api/webhooks.md/route.ts,route,api,13,public_api,public_api.api.11,todo,
 src/app/docs/api.md/route.ts,route,api,13,public_api,public_api.api.11,todo,
-src/app/error.tsx,layout,web,19,web_shell,web_shell.web.01,todo,
-src/app/global-error.tsx,component,web,91,web_shell,web_shell.web.01,todo,
+src/app/error.tsx,layout,web,19,web_shell,web_shell.web.01,done,apps/web/src/routes/__root.tsx errorComponent (AppErrorBoundary scope app)
+src/app/global-error.tsx,component,web,91,web_shell,web_shell.web.01,done,"apps/web/src/components/shell/GlobalError.tsx, rendered by apps/web/src/components/error-boundary.tsx around the root providers"
 src/app/globals.css,lib,api,929,web_shell,web_shell.api.01,done,packages/ui/src/styles/globals.css (Accounted tokens and utilities; next/font variables in apps/web/src/styles.css)
 src/app/invite/[token]/__tests__/invite-cookie.test.ts,test,api,235,tenancy,tenancy.web.01,todo,"blocked by open stubs web:apps/web i18n catalogs / web:apps/web dashboard shell / web:@fortknox/ui Accounted kit (web_shell, wave 0 group 3, not on master): the page and component ports need the Accounted UI kit, both message catalogs and the dashboard layout"
 src/app/invite/[token]/loading.tsx,layout,web,14,tenancy,tenancy.web.01,todo,"blocked by open stubs web:apps/web i18n catalogs / web:apps/web dashboard shell / web:@fortknox/ui Accounted kit (web_shell, wave 0 group 3, not on master): the page and component ports need the Accounted UI kit, both message catalogs and the dashboard layout"
 src/app/invite/[token]/page.tsx,page,web,392,tenancy,tenancy.web.01,todo,"blocked by open stubs web:apps/web i18n catalogs / web:apps/web dashboard shell / web:@fortknox/ui Accounted kit (web_shell, wave 0 group 3, not on master): the page and component ports need the Accounted UI kit, both message catalogs and the dashboard layout"
-src/app/layout.tsx,layout,web,243,web_shell,web_shell.web.01,todo,
+src/app/layout.tsx,layout,web,243,web_shell,web_shell.web.01,done,"apps/web/src/routes/__root.tsx (SpeedInsights dropped, SWR -> TanStack Query, no CSP nonce in the static SPA: DECISIONS)"
 src/app/llms-full.txt/route.ts,route,api,59,public_api,public_api.api.11,todo,
 src/app/llms.txt/route.ts,route,api,82,public_api,public_api.api.11,todo,
 src/app/manifest.ts,lib,api,41,web_shell,web_shell.api.01,done,services/api/src/api/web_shell/service.py build_manifest + endpoints.py GET /manifest.webmanifest (host-aware; linked from apps/web/src/routes/__root.tsx)
@@ -1666,8 +1666,8 @@ src/app/sandbox/agenter/fixtures.tsx,component,web,267,onboarding,onboarding.web
 src/app/sandbox/agenter/page.tsx,page,web,11,onboarding,onboarding.web.01,todo,
 src/app/sandbox/journey/page.tsx,page,web,205,onboarding,onboarding.web.01,todo,
 src/app/sandbox/page.tsx,page,web,188,onboarding,onboarding.web.01,todo,
-src/components/AnalyticsIdentify.tsx,component,web,96,web_shell,web_shell.web.01,todo,
-src/components/ScrollbarReveal.tsx,component,web,42,web_shell,web_shell.web.01,todo,
+src/components/AnalyticsIdentify.tsx,component,web,96,web_shell,web_shell.web.01,done,apps/web/src/components/AnalyticsIdentify.tsx
+src/components/ScrollbarReveal.tsx,component,web,42,web_shell,web_shell.web.01,done,apps/web/src/components/ScrollbarReveal.tsx
 src/components/accounts/AccountsOverview.tsx,component,web,172,ledger,ledger.web.01,todo,
 src/components/accounts/AddAccountMenu.tsx,component,web,74,ledger,ledger.web.01,todo,
 src/components/agent/AgentAvatar.tsx,component,web,60,agent,agent.web.01,todo,
@@ -1807,16 +1807,16 @@ src/components/branding/BrandHomeLink.tsx,component,web,71,tenancy,tenancy.web.0
 src/components/branding/BrandWordmark.tsx,component,web,73,tenancy,tenancy.web.01,todo,"blocked by open stubs web:apps/web i18n catalogs / web:apps/web dashboard shell / web:@fortknox/ui Accounted kit (web_shell, wave 0 group 3, not on master): the page and component ports need the Accounted UI kit, both message catalogs and the dashboard layout"
 src/components/branding/SourceCodeFooter.tsx,component,web,30,tenancy,tenancy.web.01,todo,"blocked by open stubs web:apps/web i18n catalogs / web:apps/web dashboard shell / web:@fortknox/ui Accounted kit (web_shell, wave 0 group 3, not on master): the page and component ports need the Accounted UI kit, both message catalogs and the dashboard layout"
 src/components/byra/ByraKpiView.tsx,component,web,373,tenancy,tenancy.web.01,todo,"blocked by open stubs web:apps/web i18n catalogs / web:apps/web dashboard shell / web:@fortknox/ui Accounted kit (web_shell, wave 0 group 3, not on master): the page and component ports need the Accounted UI kit, both message catalogs and the dashboard layout"
-src/components/common/CommandPalette.tsx,component,web,322,web_shell,web_shell.web.01,todo,
-src/components/common/ContextPicker.tsx,component,web,168,web_shell,web_shell.web.01,todo,
-src/components/common/DetailPageSkeleton.tsx,component,web,64,web_shell,web_shell.web.01,todo,
-src/components/common/DetailPager.tsx,component,web,67,web_shell,web_shell.web.01,todo,
-src/components/common/FiscalYearSelector.tsx,component,web,182,web_shell,web_shell.web.01,todo,
-src/components/common/FyPicker.tsx,component,web,191,web_shell,web_shell.web.01,todo,
-src/components/common/LazyCommandPalette.tsx,component,web,31,web_shell,web_shell.web.01,todo,
-src/components/common/ListPageSkeleton.tsx,component,web,38,web_shell,web_shell.web.01,todo,
+src/components/common/CommandPalette.tsx,component,web,322,web_shell,web_shell.web.01,done,apps/web/src/components/common/CommandPalette.tsx (tested in apps/web/src/components/shell/DashboardShell.test.tsx)
+src/components/common/ContextPicker.tsx,component,web,168,web_shell,web_shell.web.01,done,apps/web/src/components/common/ContextPicker.tsx
+src/components/common/DetailPageSkeleton.tsx,component,web,64,web_shell,web_shell.web.01,done,apps/web/src/components/common/DetailPageSkeleton.tsx
+src/components/common/DetailPager.tsx,component,web,67,web_shell,web_shell.web.01,done,apps/web/src/components/common/DetailPager.tsx
+src/components/common/FiscalYearSelector.tsx,component,web,182,web_shell,web_shell.web.01,done,apps/web/src/components/common/FiscalYearSelector.tsx (reads ledger's reference-data stubs)
+src/components/common/FyPicker.tsx,component,web,191,web_shell,web_shell.web.01,done,apps/web/src/components/common/FyPicker.tsx (reads ledger's reference-data stubs)
+src/components/common/LazyCommandPalette.tsx,component,web,31,web_shell,web_shell.web.01,done,apps/web/src/components/common/LazyCommandPalette.tsx (next/dynamic -> React.lazy)
+src/components/common/ListPageSkeleton.tsx,component,web,38,web_shell,web_shell.web.01,done,apps/web/src/components/common/ListPageSkeleton.tsx
 src/components/common/ReportDateRange.tsx,component,web,369,web_shell,web_shell.web.02,todo,
-src/components/common/fiscal-year-storage.ts,component,web,9,web_shell,web_shell.web.02,todo,
+src/components/common/fiscal-year-storage.ts,component,web,9,web_shell,web_shell.web.02,done,apps/web/src/components/common/fiscal-year-storage.ts (ported early by web_shell.web.01)
 src/components/customers/CustomerCombobox.tsx,component,web,473,parties,parties.web.02,todo,
 src/components/customers/CustomerForm.tsx,component,web,669,parties,parties.web.02,todo,
 src/components/dashboard/AgentPromo.tsx,component,web,80,reports,reports.web.01,todo,
@@ -2301,10 +2301,10 @@ src/components/supplier-invoices/use-supplier-invoice-submit.ts,component,web,58
 src/components/suppliers/SupplierForm.tsx,component,web,456,parties,parties.web.03,todo,
 src/components/suppliers/SupplierInvoiceReviewContent.tsx,component,web,539,parties,parties.web.03,todo,
 src/components/support/SupportDialogHost.tsx,component,web,31,workspace,workspace.web.01,todo,
-src/components/system/AppErrorBoundary.tsx,component,web,106,web_shell,web_shell.web.02,todo,
-src/components/system/DeployReloadPrompt.tsx,component,web,78,web_shell,web_shell.web.02,todo,
-src/components/system/ThemeColorSync.tsx,component,web,28,web_shell,web_shell.web.02,todo,
-src/components/theme-provider.tsx,component,web,11,web_shell,web_shell.web.02,todo,
+src/components/system/AppErrorBoundary.tsx,component,web,106,web_shell,web_shell.web.02,done,apps/web/src/components/system/AppErrorBoundary.tsx (ported early by web_shell.web.01)
+src/components/system/DeployReloadPrompt.tsx,component,web,78,web_shell,web_shell.web.02,done,apps/web/src/components/system/DeployReloadPrompt.tsx (FORTKNOX_BUILD_ID vs the API's /version) (ported early by web_shell.web.01)
+src/components/system/ThemeColorSync.tsx,component,web,28,web_shell,web_shell.web.02,done,apps/web/src/components/system/ThemeColorSync.tsx (ported early by web_shell.web.01)
+src/components/theme-provider.tsx,component,web,11,web_shell,web_shell.web.02,done,packages/ui/src/components/theme-provider.tsx (ported early by web_shell.web.01)
 src/components/transactions/AiCategorizeProposal.tsx,component,web,220,banking,banking.web.03,todo,
 src/components/transactions/BankSyncNowButton.tsx,component,web,352,banking,banking.web.03,todo,
 src/components/transactions/BankSyncSinceLastVisit.tsx,component,web,94,banking,banking.web.03,todo,
@@ -2382,8 +2382,8 @@ src/components/ui/info-tooltip.tsx,component,web,191,web_shell,web_shell.web.02,
 src/components/ui/input.tsx,component,web,37,web_shell,web_shell.web.02,todo,
 src/components/ui/label.tsx,component,web,30,web_shell,web_shell.web.02,todo,
 src/components/ui/open-in-new-tab.tsx,component,web,67,web_shell,web_shell.web.02,todo,
-src/components/ui/page-header.tsx,component,web,42,web_shell,web_shell.web.02,todo,
-src/components/ui/popover-surface.ts,component,web,21,web_shell,web_shell.web.02,todo,
+src/components/ui/page-header.tsx,component,web,42,web_shell,web_shell.web.02,done,packages/ui/src/components/page-header.tsx (ported early by web_shell.web.01)
+src/components/ui/popover-surface.ts,component,web,21,web_shell,web_shell.web.02,done,packages/ui/src/lib/popover-surface.ts (ported early by web_shell.web.01)
 src/components/ui/progress.tsx,component,web,28,web_shell,web_shell.web.02,todo,
 src/components/ui/provider-marks.tsx,component,web,60,web_shell,web_shell.web.02,todo,
 src/components/ui/retention-notice.tsx,component,web,76,web_shell,web_shell.web.02,todo,
@@ -2395,7 +2395,7 @@ src/components/ui/skeleton.tsx,component,web,15,web_shell,web_shell.web.02,todo,
 src/components/ui/slide-over.tsx,component,web,127,web_shell,web_shell.web.03,todo,
 src/components/ui/sortable-row.tsx,component,web,68,web_shell,web_shell.web.03,todo,
 src/components/ui/split-button.tsx,component,web,204,web_shell,web_shell.web.03,todo,
-src/components/ui/support-link.tsx,component,web,657,web_shell,web_shell.web.03,todo,
+src/components/ui/support-link.tsx,component,web,657,web_shell,web_shell.web.03,todo,web_shell.web.03: apps/web/src/components/ui/support-link.tsx is a mailto stand-in (stub web:apps/web/src/components/ui/support-link.tsx SupportLink) until the dialog is ported over workspace's src/lib/support
 src/components/ui/switch.tsx,component,web,28,web_shell,web_shell.web.03,todo,
 src/components/ui/table.tsx,component,web,116,web_shell,web_shell.web.03,todo,
 src/components/ui/tabs.tsx,component,web,60,web_shell,web_shell.web.03,todo,
@@ -2404,7 +2404,7 @@ src/components/ui/textarea.tsx,component,web,22,web_shell,web_shell.web.03,todo,
 src/components/ui/toast.tsx,component,web,140,web_shell,web_shell.web.03,todo,
 src/components/ui/toaster.tsx,component,web,62,web_shell,web_shell.web.03,todo,
 src/components/ui/toolbar-search.tsx,component,web,42,web_shell,web_shell.web.03,todo,
-src/components/ui/tooltip-provider.tsx,component,web,22,web_shell,web_shell.web.03,todo,
+src/components/ui/tooltip-provider.tsx,component,web,22,web_shell,web_shell.web.03,done,packages/ui/src/components/tooltip-provider.tsx (ported early by web_shell.web.01)
 src/components/ui/use-toast.tsx,component,web,187,web_shell,web_shell.web.03,todo,
 src/contexts/CompanyContext.tsx,lib,web,128,tenancy,tenancy.web.07,todo,"blocked by open stubs web:apps/web i18n catalogs / web:apps/web dashboard shell / web:@fortknox/ui Accounted kit (web_shell, wave 0 group 3, not on master): the page and component ports need the Accounted UI kit, both message catalogs and the dashboard layout"
 src/extensions/extensions.schema.json,extension,api,43,integrations_core,integrations_core.api.01,todo,
@@ -4317,12 +4317,12 @@ src/lib/extensions/validation.ts,lib,api,62,integrations_core,integrations_core.
 src/lib/extensions/workspace-registry.tsx,lib,web,13,integrations_core,integrations_core.web.05,todo,
 src/lib/feed-sync/__tests__/cursor-window.test.ts,test,api,121,banking,banking.api.06,todo,
 src/lib/feed-sync/cursor-window.ts,lib,api,119,banking,banking.api.06,todo,
-src/lib/hooks/__tests__/detail-pager-guards.test.ts,test,web,199,web_shell,web_shell.web.03,todo,
+src/lib/hooks/__tests__/detail-pager-guards.test.ts,test,web,199,web_shell,web_shell.web.03,done,apps/web/src/lib/hooks/detail-pager-guards.test.ts; cases 19/19 (ported early by web_shell.web.01)
 src/lib/hooks/__tests__/use-range-select.test.ts,test,web,136,web_shell,web_shell.web.03,todo,
-src/lib/hooks/detail-pager-guards.ts,lib,web,93,web_shell,web_shell.web.03,todo,
+src/lib/hooks/detail-pager-guards.ts,lib,web,93,web_shell,web_shell.web.03,done,apps/web/src/lib/hooks/detail-pager-guards.ts (ported early by web_shell.web.01)
 src/lib/hooks/use-agi-submission.ts,lib,web,42,web_shell,web_shell.web.03,todo,
 src/lib/hooks/use-can-write.ts,lib,web,23,web_shell,web_shell.web.03,todo,
-src/lib/hooks/use-detail-pager.ts,lib,web,93,web_shell,web_shell.web.03,todo,
+src/lib/hooks/use-detail-pager.ts,lib,web,93,web_shell,web_shell.web.03,done,apps/web/src/lib/hooks/use-detail-pager.ts (ported early by web_shell.web.01)
 src/lib/hooks/use-document-extraction.ts,lib,web,100,web_shell,web_shell.web.03,todo,
 src/lib/hooks/use-error-toast.ts,lib,web,114,web_shell,web_shell.web.03,todo,
 src/lib/hooks/use-fetch.ts,lib,web,113,web_shell,web_shell.web.03,todo,
@@ -6487,78 +6487,78 @@ skills/openapi-to-skill/SKILL.md,skill,package,127,public_api,public_api.package
 skills/openapi-to-skill/references/output-template.md,skill,package,116,public_api,public_api.package.09,todo,
 skills/openapi-to-skill/scripts/openapi-inventory.d.mts,skill,package,45,public_api,public_api.package.09,todo,
 skills/openapi-to-skill/scripts/openapi-inventory.mjs,skill,package,485,public_api,public_api.package.10,todo,
-public/accounted-icon.png,asset,web,0,web_shell,web_shell.web.01,todo,
-public/agent-avatars/notionists-1.svg,asset,web,0,web_shell,web_shell.web.01,todo,
-public/agent-avatars/notionists-2.svg,asset,web,0,web_shell,web_shell.web.01,todo,
-public/agent-avatars/notionists-3.svg,asset,web,0,web_shell,web_shell.web.01,todo,
-public/agent-avatars/notionists-4.svg,asset,web,0,web_shell,web_shell.web.01,todo,
-public/agent-avatars/notionists-5.svg,asset,web,0,web_shell,web_shell.web.01,todo,
-public/agent-avatars/notionists-6.svg,asset,web,0,web_shell,web_shell.web.01,todo,
-public/agent-avatars/notionists-7.svg,asset,web,0,web_shell,web_shell.web.01,todo,
-public/agent-avatars/notionists-8.svg,asset,web,0,web_shell,web_shell.web.01,todo,
-public/docs/arkivplan-mall.md,asset,web,154,web_shell,web_shell.web.01,todo,
-public/docs/systemdokumentation-mall.md,asset,web,365,web_shell,web_shell.web.01,todo,
-public/fonts/invoice/LICENSE-Source-Sans-3.md,asset,web,93,web_shell,web_shell.web.01,todo,
-public/fonts/invoice/LICENSE-Source-Serif-4.md,asset,web,93,web_shell,web_shell.web.01,todo,
-public/fonts/invoice/SourceSans3-Bold.ttf,asset,web,0,web_shell,web_shell.web.01,todo,
-public/fonts/invoice/SourceSans3-BoldItalic.ttf,asset,web,0,web_shell,web_shell.web.01,todo,
-public/fonts/invoice/SourceSans3-Italic.ttf,asset,web,0,web_shell,web_shell.web.01,todo,
-public/fonts/invoice/SourceSans3-Regular.ttf,asset,web,0,web_shell,web_shell.web.01,todo,
-public/fonts/invoice/SourceSerif4-Bold.ttf,asset,web,0,web_shell,web_shell.web.01,todo,
-public/fonts/invoice/SourceSerif4-BoldItalic.ttf,asset,web,0,web_shell,web_shell.web.01,todo,
-public/fonts/invoice/SourceSerif4-Italic.ttf,asset,web,0,web_shell,web_shell.web.01,todo,
-public/fonts/invoice/SourceSerif4-Regular.ttf,asset,web,0,web_shell,web_shell.web.01,todo,
-public/icons/icon-128.png,asset,web,0,web_shell,web_shell.web.01,todo,
-public/icons/icon-144.png,asset,web,0,web_shell,web_shell.web.01,todo,
-public/icons/icon-152.png,asset,web,0,web_shell,web_shell.web.01,todo,
-public/icons/icon-192.png,asset,web,0,web_shell,web_shell.web.01,todo,
-public/icons/icon-384.png,asset,web,0,web_shell,web_shell.web.01,todo,
-public/icons/icon-512.png,asset,web,0,web_shell,web_shell.web.01,todo,
-public/icons/icon-72.png,asset,web,0,web_shell,web_shell.web.01,todo,
-public/icons/icon-96.png,asset,web,0,web_shell,web_shell.web.01,todo,
-public/illustrations/about-stockholm.webp,asset,web,0,web_shell,web_shell.web.01,todo,
-public/illustrations/logo-claude.webp,asset,web,0,web_shell,web_shell.web.01,todo,
-public/illustrations/logo-openai.webp,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/Briox_logo.png,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/bankid-seeklogo.svg,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/banks/danske.png,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/banks/handelsbanken.png,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/banks/klarna.png,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/banks/lansforsakringar.png,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/banks/lunar.png,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/banks/nordea.png,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/banks/northmill.png,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/banks/paypal.png,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/banks/revolut.png,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/banks/seb.png,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/banks/stripe.png,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/banks/svea.png,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/banks/swedbank.png,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/banks/wise.png,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/bjornlunden.png,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/bokio.png,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/bolagsverket.jpg,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/chatgpt.webp,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/claude.webp,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/enable-banking-icon.png,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/fortnox.svg,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/grok.webp,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/shopify.svg,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/skatteverket.svg,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/skatteverket_color.svg,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/stripeicon.jpeg,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/visma.jpeg,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/wint.png,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/woocommerce.svg,asset,web,0,web_shell,web_shell.web.01,todo,
-public/logos/zettle.svg,asset,web,0,web_shell,web_shell.web.01,todo,
-public/startkort/abacus.webp,asset,web,0,web_shell,web_shell.web.01,todo,
-public/startkort/geese.webp,asset,web,0,web_shell,web_shell.web.01,todo,
-public/startkort/ledger.webp,asset,web,0,web_shell,web_shell.web.01,todo,
-public/startkort/sthlm.webp,asset,web,0,web_shell,web_shell.web.01,todo,
-public/startkort/stopwatch.webp,asset,web,0,web_shell,web_shell.web.01,todo,
-public/startkort/venice.webp,asset,web,0,web_shell,web_shell.web.01,todo,
-public/sw-register.js,asset,web,31,web_shell,web_shell.web.01,todo,
-public/sw.template.js,asset,web,97,web_shell,web_shell.web.01,todo,
+public/accounted-icon.png,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/accounted-icon.png
+public/agent-avatars/notionists-1.svg,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/agent-avatars/notionists-1.svg
+public/agent-avatars/notionists-2.svg,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/agent-avatars/notionists-2.svg
+public/agent-avatars/notionists-3.svg,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/agent-avatars/notionists-3.svg
+public/agent-avatars/notionists-4.svg,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/agent-avatars/notionists-4.svg
+public/agent-avatars/notionists-5.svg,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/agent-avatars/notionists-5.svg
+public/agent-avatars/notionists-6.svg,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/agent-avatars/notionists-6.svg
+public/agent-avatars/notionists-7.svg,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/agent-avatars/notionists-7.svg
+public/agent-avatars/notionists-8.svg,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/agent-avatars/notionists-8.svg
+public/docs/arkivplan-mall.md,asset,web,154,web_shell,web_shell.web.01,done,"apps/web/public/docs/arkivplan-mall.md (product name rebranded to Fortknox; the stack facts are Accounted's, FOLLOWUPS)"
+public/docs/systemdokumentation-mall.md,asset,web,365,web_shell,web_shell.web.01,done,"apps/web/public/docs/systemdokumentation-mall.md (product name rebranded to Fortknox; the stack facts are Accounted's, FOLLOWUPS)"
+public/fonts/invoice/LICENSE-Source-Sans-3.md,asset,web,93,web_shell,web_shell.web.01,done,apps/web/public/fonts/invoice/LICENSE-Source-Sans-3.md
+public/fonts/invoice/LICENSE-Source-Serif-4.md,asset,web,93,web_shell,web_shell.web.01,done,apps/web/public/fonts/invoice/LICENSE-Source-Serif-4.md
+public/fonts/invoice/SourceSans3-Bold.ttf,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/fonts/invoice/SourceSans3-Bold.ttf
+public/fonts/invoice/SourceSans3-BoldItalic.ttf,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/fonts/invoice/SourceSans3-BoldItalic.ttf
+public/fonts/invoice/SourceSans3-Italic.ttf,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/fonts/invoice/SourceSans3-Italic.ttf
+public/fonts/invoice/SourceSans3-Regular.ttf,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/fonts/invoice/SourceSans3-Regular.ttf
+public/fonts/invoice/SourceSerif4-Bold.ttf,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/fonts/invoice/SourceSerif4-Bold.ttf
+public/fonts/invoice/SourceSerif4-BoldItalic.ttf,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/fonts/invoice/SourceSerif4-BoldItalic.ttf
+public/fonts/invoice/SourceSerif4-Italic.ttf,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/fonts/invoice/SourceSerif4-Italic.ttf
+public/fonts/invoice/SourceSerif4-Regular.ttf,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/fonts/invoice/SourceSerif4-Regular.ttf
+public/icons/icon-128.png,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/icons/icon-128.png
+public/icons/icon-144.png,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/icons/icon-144.png
+public/icons/icon-152.png,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/icons/icon-152.png
+public/icons/icon-192.png,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/icons/icon-192.png
+public/icons/icon-384.png,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/icons/icon-384.png
+public/icons/icon-512.png,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/icons/icon-512.png
+public/icons/icon-72.png,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/icons/icon-72.png
+public/icons/icon-96.png,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/icons/icon-96.png
+public/illustrations/about-stockholm.webp,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/illustrations/about-stockholm.webp
+public/illustrations/logo-claude.webp,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/illustrations/logo-claude.webp
+public/illustrations/logo-openai.webp,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/illustrations/logo-openai.webp
+public/logos/Briox_logo.png,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/Briox_logo.png
+public/logos/bankid-seeklogo.svg,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/bankid-seeklogo.svg
+public/logos/banks/danske.png,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/banks/danske.png
+public/logos/banks/handelsbanken.png,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/banks/handelsbanken.png
+public/logos/banks/klarna.png,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/banks/klarna.png
+public/logos/banks/lansforsakringar.png,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/banks/lansforsakringar.png
+public/logos/banks/lunar.png,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/banks/lunar.png
+public/logos/banks/nordea.png,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/banks/nordea.png
+public/logos/banks/northmill.png,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/banks/northmill.png
+public/logos/banks/paypal.png,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/banks/paypal.png
+public/logos/banks/revolut.png,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/banks/revolut.png
+public/logos/banks/seb.png,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/banks/seb.png
+public/logos/banks/stripe.png,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/banks/stripe.png
+public/logos/banks/svea.png,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/banks/svea.png
+public/logos/banks/swedbank.png,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/banks/swedbank.png
+public/logos/banks/wise.png,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/banks/wise.png
+public/logos/bjornlunden.png,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/bjornlunden.png
+public/logos/bokio.png,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/bokio.png
+public/logos/bolagsverket.jpg,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/bolagsverket.jpg
+public/logos/chatgpt.webp,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/chatgpt.webp
+public/logos/claude.webp,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/claude.webp
+public/logos/enable-banking-icon.png,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/enable-banking-icon.png
+public/logos/fortnox.svg,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/fortnox.svg
+public/logos/grok.webp,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/grok.webp
+public/logos/shopify.svg,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/shopify.svg
+public/logos/skatteverket.svg,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/skatteverket.svg
+public/logos/skatteverket_color.svg,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/skatteverket_color.svg
+public/logos/stripeicon.jpeg,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/stripeicon.jpeg
+public/logos/visma.jpeg,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/visma.jpeg
+public/logos/wint.png,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/wint.png
+public/logos/woocommerce.svg,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/woocommerce.svg
+public/logos/zettle.svg,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/logos/zettle.svg
+public/startkort/abacus.webp,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/startkort/abacus.webp
+public/startkort/geese.webp,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/startkort/geese.webp
+public/startkort/ledger.webp,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/startkort/ledger.webp
+public/startkort/sthlm.webp,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/startkort/sthlm.webp
+public/startkort/stopwatch.webp,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/startkort/stopwatch.webp
+public/startkort/venice.webp,asset,web,0,web_shell,web_shell.web.01,done,apps/web/public/startkort/venice.webp
+public/sw-register.js,asset,web,31,web_shell,web_shell.web.01,done,apps/web/public/sw-register.js (loaded by apps/web/src/routes/__root.tsx head scripts)
+public/sw.template.js,asset,web,97,web_shell,web_shell.web.01,done,"apps/web/public/sw.template.js (stamped to /sw.js with the brand name by apps/web/scripts/write-service-worker.mjs on build and by vite.config.ts in dev, Accounted's inject-public-branding)"
 .claude/loops.md,doc,knowledge,113,dev_knowledge,dev_knowledge.knowledge.01,dropped,Loop playbook for the loop-* skills (dropped in package.03) driving Accounted's GitHub/Vercel triage; targets Accounted's infra (PLAN §5 dev_knowledge)
 .claude/rules/api-routes.md,doc,knowledge,79,dev_knowledge,dev_knowledge.knowledge.01,done,".claude/rules/api-routes.md (withRouteContext pattern rewritten for FastAPI RequestContext dependencies, endpoint map minus /api, crons as actors)"
 .claude/rules/bookkeeping.md,doc,knowledge,45,dev_knowledge,dev_knowledge.knowledge.01,done,".claude/rules/bookkeeping.md (BAS/VAT/rutor facts verbatim; paths: globs cover module dirs (invoicing, ledger, tax for INK2/NE/SRU mapping) and the briefs' target packages (invoices, accounts, dimensions, currency))"

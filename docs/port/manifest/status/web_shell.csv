@@ -32,3 +32,106 @@ tests,src/lib/lists/__tests__/group-rows.test.ts,done,apps/web/src/lib/lists/gro
 tests,src/lib/navigation/__tests__/list-context.test.ts,done,apps/web/src/lib/navigation/list-context.test.ts; cases 15/15
 tests,src/lib/theme/__tests__/palettes.test.ts,done,apps/web/src/lib/theme/palettes.test.ts; cases 3/3
 chunks,web_shell.api.01,done,"apps/web/src/{i18n,lib/browser,lib/lists,lib/navigation,lib/theme}, packages/ui globals.css, services/api/src/api/web_shell (manifest)"
+files,public/accounted-icon.png,done,apps/web/public/accounted-icon.png
+files,public/agent-avatars/notionists-1.svg,done,apps/web/public/agent-avatars/notionists-1.svg
+files,public/agent-avatars/notionists-2.svg,done,apps/web/public/agent-avatars/notionists-2.svg
+files,public/agent-avatars/notionists-3.svg,done,apps/web/public/agent-avatars/notionists-3.svg
+files,public/agent-avatars/notionists-4.svg,done,apps/web/public/agent-avatars/notionists-4.svg
+files,public/agent-avatars/notionists-5.svg,done,apps/web/public/agent-avatars/notionists-5.svg
+files,public/agent-avatars/notionists-6.svg,done,apps/web/public/agent-avatars/notionists-6.svg
+files,public/agent-avatars/notionists-7.svg,done,apps/web/public/agent-avatars/notionists-7.svg
+files,public/agent-avatars/notionists-8.svg,done,apps/web/public/agent-avatars/notionists-8.svg
+files,public/docs/arkivplan-mall.md,done,"apps/web/public/docs/arkivplan-mall.md (product name rebranded to Fortknox; the stack facts are Accounted's, FOLLOWUPS)"
+files,public/docs/systemdokumentation-mall.md,done,"apps/web/public/docs/systemdokumentation-mall.md (product name rebranded to Fortknox; the stack facts are Accounted's, FOLLOWUPS)"
+files,public/fonts/invoice/LICENSE-Source-Sans-3.md,done,apps/web/public/fonts/invoice/LICENSE-Source-Sans-3.md
+files,public/fonts/invoice/LICENSE-Source-Serif-4.md,done,apps/web/public/fonts/invoice/LICENSE-Source-Serif-4.md
+files,public/fonts/invoice/SourceSans3-Bold.ttf,done,apps/web/public/fonts/invoice/SourceSans3-Bold.ttf
+files,public/fonts/invoice/SourceSans3-BoldItalic.ttf,done,apps/web/public/fonts/invoice/SourceSans3-BoldItalic.ttf
+files,public/fonts/invoice/SourceSans3-Italic.ttf,done,apps/web/public/fonts/invoice/SourceSans3-Italic.ttf
+files,public/fonts/invoice/SourceSans3-Regular.ttf,done,apps/web/public/fonts/invoice/SourceSans3-Regular.ttf
+files,public/fonts/invoice/SourceSerif4-Bold.ttf,done,apps/web/public/fonts/invoice/SourceSerif4-Bold.ttf
+files,public/fonts/invoice/SourceSerif4-BoldItalic.ttf,done,apps/web/public/fonts/invoice/SourceSerif4-BoldItalic.ttf
+files,public/fonts/invoice/SourceSerif4-Italic.ttf,done,apps/web/public/fonts/invoice/SourceSerif4-Italic.ttf
+files,public/fonts/invoice/SourceSerif4-Regular.ttf,done,apps/web/public/fonts/invoice/SourceSerif4-Regular.ttf
+files,public/icons/icon-128.png,done,apps/web/public/icons/icon-128.png
+files,public/icons/icon-144.png,done,apps/web/public/icons/icon-144.png
+files,public/icons/icon-152.png,done,apps/web/public/icons/icon-152.png
+files,public/icons/icon-192.png,done,apps/web/public/icons/icon-192.png
+files,public/icons/icon-384.png,done,apps/web/public/icons/icon-384.png
+files,public/icons/icon-512.png,done,apps/web/public/icons/icon-512.png
+files,public/icons/icon-72.png,done,apps/web/public/icons/icon-72.png
+files,public/icons/icon-96.png,done,apps/web/public/icons/icon-96.png
+files,public/illustrations/about-stockholm.webp,done,apps/web/public/illustrations/about-stockholm.webp
+files,public/illustrations/logo-claude.webp,done,apps/web/public/illustrations/logo-claude.webp
+files,public/illustrations/logo-openai.webp,done,apps/web/public/illustrations/logo-openai.webp
+files,public/logos/Briox_logo.png,done,apps/web/public/logos/Briox_logo.png
+files,public/logos/bankid-seeklogo.svg,done,apps/web/public/logos/bankid-seeklogo.svg
+files,public/logos/banks/danske.png,done,apps/web/public/logos/banks/danske.png
+files,public/logos/banks/handelsbanken.png,done,apps/web/public/logos/banks/handelsbanken.png
+files,public/logos/banks/klarna.png,done,apps/web/public/logos/banks/klarna.png
+files,public/logos/banks/lansforsakringar.png,done,apps/web/public/logos/banks/lansforsakringar.png
+files,public/logos/banks/lunar.png,done,apps/web/public/logos/banks/lunar.png
+files,public/logos/banks/nordea.png,done,apps/web/public/logos/banks/nordea.png
+files,public/logos/banks/northmill.png,done,apps/web/public/logos/banks/northmill.png
+files,public/logos/banks/paypal.png,done,apps/web/public/logos/banks/paypal.png
+files,public/logos/banks/revolut.png,done,apps/web/public/logos/banks/revolut.png
+files,public/logos/banks/seb.png,done,apps/web/public/logos/banks/seb.png
+files,public/logos/banks/stripe.png,done,apps/web/public/logos/banks/stripe.png
+files,public/logos/banks/svea.png,done,apps/web/public/logos/banks/svea.png
+files,public/logos/banks/swedbank.png,done,apps/web/public/logos/banks/swedbank.png
+files,public/logos/banks/wise.png,done,apps/web/public/logos/banks/wise.png
+files,public/logos/bjornlunden.png,done,apps/web/public/logos/bjornlunden.png
+files,public/logos/bokio.png,done,apps/web/public/logos/bokio.png
+files,public/logos/bolagsverket.jpg,done,apps/web/public/logos/bolagsverket.jpg
+files,public/logos/chatgpt.webp,done,apps/web/public/logos/chatgpt.webp
+files,public/logos/claude.webp,done,apps/web/public/logos/claude.webp
+files,public/logos/enable-banking-icon.png,done,apps/web/public/logos/enable-banking-icon.png
+files,public/logos/fortnox.svg,done,apps/web/public/logos/fortnox.svg
+files,public/logos/grok.webp,done,apps/web/public/logos/grok.webp
+files,public/logos/shopify.svg,done,apps/web/public/logos/shopify.svg
+files,public/logos/skatteverket.svg,done,apps/web/public/logos/skatteverket.svg
+files,public/logos/skatteverket_color.svg,done,apps/web/public/logos/skatteverket_color.svg
+files,public/logos/stripeicon.jpeg,done,apps/web/public/logos/stripeicon.jpeg
+files,public/logos/visma.jpeg,done,apps/web/public/logos/visma.jpeg
+files,public/logos/wint.png,done,apps/web/public/logos/wint.png
+files,public/logos/woocommerce.svg,done,apps/web/public/logos/woocommerce.svg
+files,public/logos/zettle.svg,done,apps/web/public/logos/zettle.svg
+files,public/startkort/abacus.webp,done,apps/web/public/startkort/abacus.webp
+files,public/startkort/geese.webp,done,apps/web/public/startkort/geese.webp
+files,public/startkort/ledger.webp,done,apps/web/public/startkort/ledger.webp
+files,public/startkort/sthlm.webp,done,apps/web/public/startkort/sthlm.webp
+files,public/startkort/stopwatch.webp,done,apps/web/public/startkort/stopwatch.webp
+files,public/startkort/venice.webp,done,apps/web/public/startkort/venice.webp
+files,public/sw-register.js,done,apps/web/public/sw-register.js (loaded by apps/web/src/routes/__root.tsx head scripts)
+files,public/sw.template.js,done,"apps/web/public/sw.template.js (stamped to /sw.js with the brand name by apps/web/scripts/write-service-worker.mjs on build and by vite.config.ts in dev, Accounted's inject-public-branding)"
+files,src/app/(dashboard)/layout.tsx,done,apps/web/src/routes/_app.tsx + apps/web/src/components/shell/DashboardShell.tsx + apps/web/src/lib/dashboard/context.ts (route decisions); server reads: services/api/src/api/web_shell/dashboard.py GET /dashboard/context
+files,src/app/(dashboard)/error.tsx,done,apps/web/src/components/shell/DashboardError.tsx (the _app route's errorComponent)
+files,src/app/(dashboard)/loading.tsx,done,apps/web/src/components/shell/DashboardLoading.tsx (the _app route's pendingComponent)
+files,src/app/error.tsx,done,apps/web/src/routes/__root.tsx errorComponent (AppErrorBoundary scope app)
+files,src/app/global-error.tsx,done,"apps/web/src/components/shell/GlobalError.tsx, rendered by apps/web/src/components/error-boundary.tsx around the root providers"
+files,src/app/layout.tsx,done,"apps/web/src/routes/__root.tsx (SpeedInsights dropped, SWR -> TanStack Query, no CSP nonce in the static SPA: DECISIONS)"
+files,src/components/AnalyticsIdentify.tsx,done,apps/web/src/components/AnalyticsIdentify.tsx
+files,src/components/ScrollbarReveal.tsx,done,apps/web/src/components/ScrollbarReveal.tsx
+files,src/components/common/CommandPalette.tsx,done,apps/web/src/components/common/CommandPalette.tsx (tested in apps/web/src/components/shell/DashboardShell.test.tsx)
+files,src/components/common/ContextPicker.tsx,done,apps/web/src/components/common/ContextPicker.tsx
+files,src/components/common/DetailPageSkeleton.tsx,done,apps/web/src/components/common/DetailPageSkeleton.tsx
+files,src/components/common/DetailPager.tsx,done,apps/web/src/components/common/DetailPager.tsx
+files,src/components/common/FiscalYearSelector.tsx,done,apps/web/src/components/common/FiscalYearSelector.tsx (reads ledger's reference-data stubs)
+files,src/components/common/FyPicker.tsx,done,apps/web/src/components/common/FyPicker.tsx (reads ledger's reference-data stubs)
+files,src/components/common/LazyCommandPalette.tsx,done,apps/web/src/components/common/LazyCommandPalette.tsx (next/dynamic -> React.lazy)
+files,src/components/common/ListPageSkeleton.tsx,done,apps/web/src/components/common/ListPageSkeleton.tsx
+files,src/components/ui/page-header.tsx,done,packages/ui/src/components/page-header.tsx (ported early by web_shell.web.01)
+files,src/components/ui/popover-surface.ts,done,packages/ui/src/lib/popover-surface.ts (ported early by web_shell.web.01)
+files,src/components/ui/tooltip-provider.tsx,done,packages/ui/src/components/tooltip-provider.tsx (ported early by web_shell.web.01)
+files,src/components/theme-provider.tsx,done,packages/ui/src/components/theme-provider.tsx (ported early by web_shell.web.01)
+files,src/components/system/AppErrorBoundary.tsx,done,apps/web/src/components/system/AppErrorBoundary.tsx (ported early by web_shell.web.01)
+files,src/components/system/DeployReloadPrompt.tsx,done,apps/web/src/components/system/DeployReloadPrompt.tsx (FORTKNOX_BUILD_ID vs the API's /version) (ported early by web_shell.web.01)
+files,src/components/system/ThemeColorSync.tsx,done,apps/web/src/components/system/ThemeColorSync.tsx (ported early by web_shell.web.01)
+files,src/components/common/fiscal-year-storage.ts,done,apps/web/src/components/common/fiscal-year-storage.ts (ported early by web_shell.web.01)
+files,src/lib/hooks/use-detail-pager.ts,done,apps/web/src/lib/hooks/use-detail-pager.ts (ported early by web_shell.web.01)
+files,src/lib/hooks/detail-pager-guards.ts,done,apps/web/src/lib/hooks/detail-pager-guards.ts (ported early by web_shell.web.01)
+files,src/lib/hooks/__tests__/detail-pager-guards.test.ts,done,apps/web/src/lib/hooks/detail-pager-guards.test.ts; cases 19/19 (ported early by web_shell.web.01)
+tests,src/lib/hooks/__tests__/detail-pager-guards.test.ts,done,apps/web/src/lib/hooks/detail-pager-guards.test.ts; cases 19/19 (ported early by web_shell.web.01)
+files,src/components/ui/support-link.tsx,todo,web_shell.web.03: apps/web/src/components/ui/support-link.tsx is a mailto stand-in (stub web:apps/web/src/components/ui/support-link.tsx SupportLink) until the dialog is ported over workspace's src/lib/support
+stubs,web:apps/web dashboard shell,done,"implemented by web_shell.web.01: apps/web/src/routes/_app.tsx, components/shell/DashboardShell.tsx, GET /dashboard/context"
+chunks,web_shell.web.01,done,"88 of 88 file rows closed (72 assets, 16 shell files); 0 original test cases (none in the chunk); 11 rows of web.02/.03 ported early (detail-pager-guards cases 19/19); new: GET /dashboard/context with 16 pytest cases (1 needs_stub on reports nav flags), 11 vitest cases (route decisions, shell render smoke, command palette)"

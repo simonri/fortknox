@@ -1,7 +1,9 @@
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
+import type { Plugin } from "vite";
 import { defineConfig } from "vite-plus";
+import { renderServiceWorker } from "./scripts/write-service-worker.mjs";
 
 // The browser bundle gets exactly these variables (typed in src/env.d.ts). Vite matches envPrefix entries as
 // prefixes of every variable in .env and the build's environment, so they are full names rather than
@@ -17,7 +19,22 @@ const PUBLIC_ENV = [
   "FORTKNOX_SELF_HOSTED",
   "FORTKNOX_POSTHOG_PROJECT_TOKEN",
   "FORTKNOX_TURNSTILE_SITE_KEY",
+  "FORTKNOX_BUILD_ID",
+  "FORTKNOX_SYSTEM_NOTICE_UNTIL",
 ];
+
+// The dev server's /sw.js, stamped from public/sw.template.js like the build's (scripts/write-service-worker.mjs).
+function serviceWorker(): Plugin {
+  return {
+    name: "fortknox-service-worker",
+    configureServer(server) {
+      server.middlewares.use("/sw.js", (_req, res) => {
+        res.setHeader("Content-Type", "text/javascript; charset=utf-8");
+        res.end(renderServiceWorker());
+      });
+    },
+  };
+}
 
 const config = defineConfig({
   envPrefix: PUBLIC_ENV,
@@ -70,6 +87,7 @@ const config = defineConfig({
     },
   },
   plugins: [
+    serviceWorker(),
     tailwindcss(),
     tanstackStart({
       spa: {

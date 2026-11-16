@@ -1,0 +1,433 @@
+"""The dashboard shell's server reads (the data half of Accounted's src/app/(dashboard)/layout.tsx, web_shell.web.01).
+
+Accounted's dashboard layout was a server component: per request it resolved the user, the active company, the
+team memberships, the brand of the host, the company switcher list, the entitlements and the nav flags, and decided
+between three shells (no company, a stale active company, the company dashboard). The web app is a static SPA, so
+this module computes the same values in one read (GET /dashboard/context) and the `_app` layout route renders and
+redirects from them (apps/web/src/lib/dashboard/shell.ts holds the pathname-dependent decisions, which the API
+cannot see).
+
+Values whose owner module has not been ported yet come from its PortStub through `_until_ported`, which answers what
+Accounted answered when that read failed (false flags, an empty list, no sandbox refresh), so the shell renders
+before every owner has landed (DECISIONS 2026-11-16 web_shell.web.01).
+"""
+
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Any
+from urllib.parse import urlsplit
+from uuid import UUID
+
+from sqlalchemy import select, text
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from api.agent import service as agent_service
+from api.ai.config import get_ai_status
+from api.arkiv import service as arkiv_service
+from api.auth.brand_signup_gate import resolve_brand_domain_bounce
+from api.common.analytics.identity_hash import compute_identity_hash
+from api.common.logger import create_logger
+from api.common.port_stub import PortStub
+from api.companies import settings_service
+from api.companies.active_company import get_active_company_id, resolve_dormant_company_ids
+from api.companies.branding import resolve_brand_by_host, resolve_brands_for_teams
+from api.companies.branding_config import get_branding
+from api.companies.capabilities import get_company_entitlements
+from api.companies.entity_type import parse_entity_type
+from api.companies.home_domain import is_company_homed_on_host, partition_companies_by_home_domain, resolve_cockpit_href
+from api.integrations import service as integrations_service
+from api.models.banking import BankConnection, CashAccount
+from api.models.bookkeeping import FiscalPeriod
+from api.models.user import User
+from api.onboarding import service as onboarding_service
+from api.reports import service as reports_service
+
+log = create_logger("dashboard-context")
+
+# The companies columns the layout's company_members embed selected.
+COMPANY_COLUMNS = ("id", "name", "org_number", "entity_type", "accounting_framework", "created_by", "team_id", "archived_at", "created_at", "updated_at")
+
+
+def _value(value: Any) -> Any:
+  """A column value as PostgREST's JSON carried it: numeric as a JSON number, dates and timestamps as ISO text."""
+  if isinstance(value, Decimal):
+    return float(value)
+  if isinstance(value, datetime | date):
+    return value.isoformat()
+  if isinstance(value, UUID):
+    return str(value)
+  if isinstance(value, dict):
+    return {k: _value(v) for k, v in value.items()}
+  if isinstance(value, list):
+    return [_value(v) for v in value]
+  return value
+
+
+def _row(row: Any) -> dict[str, Any]:
+  return {key: _value(value) for key, value in dict(row).items()}
+
+
+async def _until_ported[T](default: T, read: Callable[[], Awaitable[T]] | Callable[[], T], what: str) -> T:
+  """`read()`, or `default` while it is still another module's PortStub (removed with the stub, wave 7)."""
+  try:
+    result = read()
+    if isinstance(result, Awaitable):
+      return await result  # type: ignore[no-any-return]
+    return result  # type: ignore[return-value]
+  except PortStub:
+    log.info("dashboard context: owner not ported yet", {"read": what})
+    return default
+
+
+@dataclass(frozen=True, slots=True)
+class DashboardRequest:
+  """What the layout read from the request: the host the SPA is served on and whether the pre-auth invite cookie (a
+  cookie of the web origin, so the SPA reports it) is present."""
+
+  host: str
+  has_pending_invite_cookie: bool
+
+
+async def _team_memberships(session: AsyncSession, user_id: UUID) -> list[dict[str, Any]]:
+  """getDashboardTeamMemberships: ALL the user's team_members rows with the team embedded (multi-team after WL-08)."""
+  rows = (
+    await session.execute(
+      text("""
+        SELECT tm.team_id, tm.role, to_jsonb(t) AS teams
+        FROM team_members tm LEFT JOIN teams t ON t.id = tm.team_id
+        WHERE tm.user_id = :u
+      """).columns(teams=JSONB),
+      {"u": user_id},
+    )
+  ).mappings()
+  return [{"team_id": str(r["team_id"]), "role": r["role"], "teams": r["teams"]} for r in rows]
+
+
+async def _company_memberships(session: AsyncSession, user_id: UUID) -> list[dict[str, Any]]:
+  """company_members with the companies embed (company_id, role, companies:{...}), as the layout selected them."""
+  columns = ", ".join(f"c.{c} AS c_{c}" for c in COMPANY_COLUMNS)
+  rows = (
+    await session.execute(
+      text(f"SELECT cm.company_id, cm.role, {columns} FROM company_members cm LEFT JOIN companies c ON c.id = cm.company_id WHERE cm.user_id = :u"),
+      {"u": user_id},
+    )
+  ).mappings()
+  out: list[dict[str, Any]] = []
+  for r in rows:
+    company = {c: _value(r[f"c_{c}"]) for c in COMPANY_COLUMNS} if r["c_id"] is not None else None
+    out.append({"company_id": str(r["company_id"]), "role": r["role"], "companies": company})
+  return out
+
+
+async def _optional_one(session: AsyncSession, sql: str, params: dict[str, Any], *, columns: dict[str, Any] | None = None) -> dict[str, Any] | None:
+  """A `.maybeSingle()` read whose error reads as no row (the layout destructured `{ data }` and ignored errors)."""
+  statement = text(sql).columns(**columns) if columns else text(sql)
+  try:
+    async with session.begin_nested():
+      row = (await session.execute(statement, params)).mappings().first()
+  except SQLAlchemyError as e:
+    log.warn("dashboard context: read failed", {"error": repr(e)})
+    return None
+  return dict(row) if row is not None else None
+
+
+async def _optional_all(session: AsyncSession, sql: str, params: dict[str, Any]) -> list[dict[str, Any]] | None:
+  return await _optional_select(session, text(sql).bindparams(**params))
+
+
+async def _optional_select(session: AsyncSession, statement: Any) -> list[dict[str, Any]] | None:
+  """A list read whose error reads as no rows (`data: null`)."""
+  try:
+    async with session.begin_nested():
+      return [_row(r) for r in (await session.execute(statement)).mappings()]
+  except SQLAlchemyError as e:
+    log.warn("dashboard context: read failed", {"error": repr(e)})
+    return None
+
+
+async def _seed_cash_accounts(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]] | None:
+  """cash_accounts with the bank_connection embed (bank_name, status), primary first, then by ledger account: the
+  select of fetchCashAccounts (src/lib/cash-accounts/labels.ts CashAccountWithBank)."""
+  ca = CashAccount.__table__
+  bc = BankConnection.__table__
+  rows = await _optional_select(
+    session,
+    select(ca, bc.c.bank_name.label("_bank_name"), bc.c.status.label("_bank_status"), bc.c.id.label("_bank_id"))
+    .select_from(ca.outerjoin(bc, bc.c.id == ca.c.bank_connection_id))
+    .where(ca.c.company_id == company_id)
+    .order_by(ca.c.is_primary.desc(), ca.c.ledger_account.asc()),
+  )
+  if rows is None:
+    return None
+  out: list[dict[str, Any]] = []
+  for row in rows:
+    bank_name, status, bank_id = row.pop("_bank_name"), row.pop("_bank_status"), row.pop("_bank_id")
+    out.append({**row, "bank_connection": {"bank_name": bank_name, "status": status} if bank_id is not None else None})
+  return out
+
+
+async def _agent_profile(session: AsyncSession, company_id: UUID, *, is_sandbox: bool) -> dict[str, Any] | None:
+  """getResolvedDashboardAgentProfile: the agent's name and avatar; a sandbox company without a verified profile gets
+  one (ensureSandboxAgentProfile) and is read again."""
+  sql = "SELECT display_name, avatar_id, verified_at FROM agent_profiles WHERE company_id = :c"
+  profile = await _optional_one(session, sql, {"c": company_id})
+  if is_sandbox and not (profile or {}).get("verified_at"):
+
+    async def refresh() -> dict[str, Any] | None:
+      await onboarding_service.ensure_sandbox_agent_profile(session, company_id)
+      return await _optional_one(session, sql, {"c": company_id}) or profile
+
+    profile = await _until_ported(profile, refresh, "ensureSandboxAgentProfile")
+  return profile
+
+
+def _byra_team(memberships: list[dict[str, Any]]) -> dict[str, Any] | None:
+  byra = next((m for m in memberships if (m["teams"] or {}).get("kind") == "byra"), None)
+  if byra is None or byra["teams"] is None:
+    return None
+  return {"id": str(byra["teams"]["id"]), "name": byra["teams"]["name"], "role": byra["role"] if byra["role"] in ("owner", "admin") else "member"}
+
+
+def _company_entries(memberships: list[dict[str, Any]], name_by_company: dict[str, str | None]) -> list[dict[str, Any]]:
+  """Every membership with a company, named by company_settings.company_name, falling back to companies.name."""
+  return [
+    {"company": {**m["companies"], "name": name_by_company.get(m["companies"]["id"]) or m["companies"]["name"]}, "role": m["role"]}
+    for m in memberships
+    if m["companies"]
+  ]
+
+
+def _empty_context(*, is_team_member: bool, team: Any, byra_team: Any, assistant_available: bool, companies: list[dict[str, Any]]) -> dict[str, Any]:
+  """The CompanyProvider value of the two shells without an active company."""
+  return {
+    "company": None,
+    "role": None,
+    "companies": companies,
+    "isTeamMember": is_team_member,
+    "team": team,
+    "byraTeam": byra_team,
+    "foreignCompanies": [],
+    "isSandbox": False,
+    "capabilities": [],
+    "assistantAvailable": assistant_available,
+    "trialEndsAt": None,
+    "entitlementState": "none",
+    "trialExpiredAt": None,
+  }
+
+
+async def build_dashboard_context(session: AsyncSession, user: User, request: DashboardRequest) -> dict[str, Any]:
+  """Everything the dashboard layout computed before rendering, for `user` on `request.host`.
+
+  `shell` names the branch: 'no_company' (no active company), 'stale_company' (the active company id points at a
+  company the user is no longer a member of) or 'company'. `bounceUrl` is the invite-only brand-domain bounce, which
+  the SPA follows before anything else."""
+  branding = get_branding()
+  assistant_available = get_ai_status().assistant_available
+  company_id = await get_active_company_id(session, user.id)
+  team_memberships = await _team_memberships(session, user.id)
+  user_profile = await _optional_one(session, "SELECT full_name FROM profiles WHERE id = :u", {"u": user.id})
+  user_prefs = await _optional_one(
+    session, "SELECT ui_state, hide_assistant_fab FROM user_preferences WHERE user_id = :u", {"u": user.id}, columns={"ui_state": JSONB}
+  )
+  all_memberships = await _company_memberships(session, user.id)
+
+  byra_team = _byra_team(team_memberships)
+  byra_membership_team = next((m["teams"] for m in team_memberships if (m["teams"] or {}).get("kind") == "byra"), None)
+  team = _value(byra_membership_team or (team_memberships[0]["teams"] if team_memberships else None))
+  is_team_member = len(team_memberships) > 0
+
+  # The host's brand, read first through this session: the bounce below reads it from the brand cache (~60s).
+  host_brand = await resolve_brand_by_host(request.host, session=session) if request.host else None
+  bounce_url = await resolve_brand_domain_bounce(
+    session,
+    host=request.host,
+    user_email=user.email,
+    team_ids=[str(m["teams"]["id"]) for m in team_memberships if m["teams"] and isinstance(m["teams"].get("id"), str)],
+    company_team_ids=[(m["companies"] or {}).get("team_id") for m in all_memberships],
+    has_pending_invite_cookie=request.has_pending_invite_cookie,
+    canonical_app_url=branding.app_url,
+  )
+
+  base: dict[str, Any] = {
+    "user": {"id": str(user.id), "email": user.email, "fullName": (user_profile or {}).get("full_name"), "isAnonymous": False},
+    "bounceUrl": bounce_url,
+    "assistantAvailable": assistant_available,
+    "appName": branding.app_name,
+    "hideAssistantFab": (user_prefs or {}).get("hide_assistant_fab") is True,
+    "uiState": _value((user_prefs or {}).get("ui_state") or {}),
+  }
+
+  if company_id is None:
+    return {
+      **base,
+      "shell": "no_company",
+      "companyId": None,
+      "companyContext": _empty_context(is_team_member=is_team_member, team=team, byra_team=byra_team, assistant_available=assistant_available, companies=[]),
+    }
+
+  cid = str(company_id)
+  active = next((m for m in all_memberships if m["company_id"] == cid), None)
+  company_row = active["companies"] if active is not None else None
+
+  try:
+    async with session.begin_nested():
+      settings_row = await settings_service.read_settings_row(session, company_id)
+  except SQLAlchemyError as e:
+    log.warn("dashboard context: settings read failed", {"error": repr(e)})
+    settings_row = None
+  settings = _row(settings_row) if settings_row is not None else None
+  names = await _optional_all(
+    session,
+    "SELECT company_id, company_name FROM company_settings WHERE company_id IN (SELECT company_id FROM company_members WHERE user_id = :u)",
+    {"u": user.id},
+  )
+  name_by_company: dict[str, str | None] = {n["company_id"]: n["company_name"] for n in names or []}
+  brand_by_team = await resolve_brands_for_teams(
+    [(m["companies"] or {}).get("team_id") for m in all_memberships] + ([byra_team["id"]] if byra_team else []), session=session
+  )
+  host_brand_team_id = host_brand.team_id if host_brand is not None else None
+
+  try:
+    canonical_domain = urlsplit(branding.app_url).hostname or ""
+  except ValueError:
+    canonical_domain = ""
+
+  byra_team_with_href = (
+    {
+      **byra_team,
+      "cockpitHref": resolve_cockpit_href(
+        byra_team_id=byra_team["id"], brand_by_team=brand_by_team, host_brand_team_id=host_brand_team_id, canonical_domain=canonical_domain
+      ),
+    }
+    if byra_team
+    else None
+  )
+
+  if company_row is None or active is None:
+    # Stale active company (deleted or no longer accessible): the empty-state dashboard, with the switcher.
+    return {
+      **base,
+      "shell": "stale_company",
+      "companyId": cid,
+      "companyContext": _empty_context(
+        is_team_member=is_team_member,
+        team=team,
+        byra_team=byra_team_with_href,
+        assistant_available=assistant_available,
+        companies=_company_entries(all_memberships, name_by_company),
+      ),
+    }
+
+  is_sandbox = (settings or {}).get("is_sandbox") is True
+  agent_profile = await _agent_profile(session, company_id, is_sandbox=is_sandbox)
+  entitlements = (await get_company_entitlements(session, company_id)).to_wire()
+  nav_flags = await _until_ported(
+    {"hasWebshop": False, "hasMileageTrips": False, "hasExpenseClaims": False},
+    lambda: reports_service.get_dashboard_nav_flags(session, company_id),
+    "getDashboardNavFlags",
+  )
+  seed_fiscal_periods = await _optional_select(
+    session, select(FiscalPeriod.__table__).where(FiscalPeriod.__table__.c.company_id == company_id).order_by(FiscalPeriod.__table__.c.period_start.desc())
+  )
+  seed_cash_accounts = await _seed_cash_accounts(session, company_id)
+
+  display_name = (settings or {}).get("company_name") or company_row["name"]
+  settings_entity_type = (settings or {}).get("entity_type")
+  entity_type = parse_entity_type(settings_entity_type if settings_entity_type is not None else company_row["entity_type"])
+  pays_salaries = bool((settings or {}).get("pays_salaries", False))
+
+  def setting(key: str, default: bool) -> bool:
+    value = (settings or {}).get(key)
+    return default if value is None else bool(value)
+
+  has_mileage = setting("mileage_enabled", False) or nav_flags["hasMileageTrips"]
+  company_with_name = {**company_row, "name": display_name, "entity_type": entity_type, "pays_salaries": pays_salaries}
+
+  dormant = await resolve_dormant_company_ids(session, [{"company_id": m["company_id"], "role": m["role"]} for m in all_memberships if m["companies"]])
+  partition = partition_companies_by_home_domain(
+    companies=_company_entries(all_memberships, name_by_company),
+    get_team_id=lambda entry: entry["company"].get("team_id"),
+    brand_by_team=brand_by_team,
+    host_brand_team_id=host_brand_team_id,
+    canonical_domain=canonical_domain,
+    canonical_app_name=branding.app_name,
+  )
+  foreign_companies = [{"id": f.item["company"]["id"], "name": f.item["company"]["name"], "domain": f.domain} for f in partition.foreign]
+  ui_state = base["uiState"] if isinstance(base["uiState"], dict) else {}
+  role = active["role"]
+
+  return {
+    **base,
+    "shell": "company",
+    "companyId": cid,
+    "companyContext": {
+      "company": company_with_name,
+      "role": role,
+      "companies": partition.visible,
+      "isTeamMember": is_team_member,
+      "team": team,
+      "byraTeam": byra_team_with_href,
+      "foreignCompanies": foreign_companies,
+      "isSandbox": is_sandbox,
+      "capabilities": entitlements["capabilities"],
+      "assistantAvailable": assistant_available,
+      "trialEndsAt": entitlements["trialEndsAt"],
+      "entitlementState": entitlements["entitlementState"],
+      "trialExpiredAt": entitlements["trialExpiredAt"],
+      "lockedCompanyIds": sorted(dormant),
+    },
+    "settings": settings,
+    "seed": {"fiscalPeriods": seed_fiscal_periods or [], "cashAccounts": seed_cash_accounts or []},
+    "nav": {
+      "companyName": (settings or {}).get("company_name") or "Min verksamhet",
+      "entityType": entity_type,
+      "paysSalaries": pays_salaries,
+      "dimensionsEnabled": setting("dimensions_enabled", False),
+      "salesOrdersEnabled": setting("sales_orders_enabled", False),
+      "quotesEnabled": setting("quotes_enabled", True),
+      "hasWebshop": nav_flags["hasWebshop"],
+      "hasMileage": has_mileage,
+      "hasExpenseClaims": nav_flags["hasExpenseClaims"],
+      "arkivEnabled": await _until_ported(False, lambda: arkiv_service.is_arkiv_section_enabled(cid), "isArkivSectionEnabled"),
+      "agentsEnabled": await _until_ported(False, lambda: agent_service.is_agents_page_enabled(cid), "isAgentsPageEnabled"),
+      "isSandbox": is_sandbox,
+      "userName": (user_profile or {}).get("full_name"),
+      "userEmail": user.email,
+    },
+    "extensionNavItems": await _until_ported([], integrations_service.get_extension_nav_items, "getExtensionNavItems"),
+    "agentIdentity": {
+      "displayName": (agent_profile or {}).get("display_name"),
+      "avatarId": (agent_profile or {}).get("avatar_id"),
+      "isVerified": bool((agent_profile or {}).get("verified_at")),
+    },
+    "activeCompanyHomed": is_company_homed_on_host(
+      company_team_id=company_row.get("team_id"), brand_by_team=brand_by_team, host_brand_team_id=host_brand_team_id
+    ),
+    "signpost": {
+      "activeCompanyName": display_name,
+      "homedCompanies": [{"id": e["company"]["id"], "name": e["company"]["name"]} for e in partition.visible],
+      "foreignCompanies": foreign_companies,
+    },
+    "trialDialog": {
+      "state": entitlements["entitlementState"],
+      "initialAcknowledged": bool(((ui_state.get("trial_expired_ack") or {}) if isinstance(ui_state.get("trial_expired_ack"), dict) else {}).get(cid)),
+    },
+    "analytics": {
+      "user": {"userId": str(user.id), "email": user.email, "fullName": (user_profile or {}).get("full_name"), "role": role},
+      "identityHash": compute_identity_hash(str(user.id)),
+      "company": {
+        "id": cid,
+        "name": display_name,
+        "entityType": entity_type,
+        "accountingFramework": company_row.get("accounting_framework"),
+        "paysSalaries": pays_salaries,
+        "trialEndsAt": entitlements["trialEndsAt"],
+        "capabilities": entitlements["capabilities"],
+      },
+    },
+  }

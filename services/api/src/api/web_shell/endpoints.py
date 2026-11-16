@@ -1,5 +1,6 @@
 """Web shell routes:
 
+  GET /dashboard/context      what the dashboard layout renders (Accounted's src/app/(dashboard)/layout.tsx reads)
   GET /manifest.webmanifest   the host-aware PWA manifest (Accounted's src/app/manifest.ts, which Next served there)
 
 Public, as Accounted's proxy matcher left manifest.webmanifest alone: it is listed in the session gate's page routes
@@ -7,17 +8,46 @@ Public, as Accounted's proxy matcher left manifest.webmanifest alone: it is list
 """
 
 import json
+from typing import Annotated
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Query, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
+from api.common.http import private_no_store
+from api.companies.http import RouteUser, require_auth
 from api.companies.trusted_origin import request_host
 from api.postgres import DBSession
+from api.web_shell.dashboard import DashboardRequest, build_dashboard_context
 from api.web_shell.service import build_manifest
 
 router = APIRouter(tags=["web_shell"])
 
 MANIFEST_PATH = "/manifest.webmanifest"
+
+
+@router.get("/dashboard/context", summary="What the dashboard shell renders for the signed-in user", response_model=None)
+async def dashboard_context(
+  request: Request,
+  route_session: DBSession,
+  route_user: RouteUser,
+  pending_invite: Annotated[bool, Query(description="The SPA holds the pre-auth invite cookie (gnubok-invite-token)")] = False,
+  host: Annotated[str | None, Query(description="The host the SPA is served on (window.location.host)")] = None,
+) -> Response:
+  """The server half of Accounted's (dashboard)/layout.tsx: the active company, the switcher list, the byrå team, the
+  brand-domain bounce, the entitlements and the nav flags, in one read. The host is the one the SPA is served on: the
+  SPA names it (it calls the API cross-origin), else x-forwarded-host, then host, as the layout read them. Brand
+  hosts drive navigation (bounce, signpost, switcher partition), never access: membership is the boundary."""
+  user = await require_auth(route_session, route_user)
+  if isinstance(user, Response):
+    return private_no_store(user)
+  if host is None:
+    host = request.headers.get("x-forwarded-host")
+  if host is None:
+    host = request.headers.get("host") or ""
+  body = await build_dashboard_context(route_session, user, DashboardRequest(host=host, has_pending_invite_cookie=pending_invite))
+  return private_no_store(JSONResponse(jsonable_encoder(body)))
 
 
 @router.get(MANIFEST_PATH, summary="The web app manifest for the requested host", response_model=None)

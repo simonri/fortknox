@@ -1,24 +1,53 @@
-import { getMeOptions } from "@fortknox/client";
-import { Button } from "@fortknox/ui/components/button";
-import { Spinner } from "@fortknox/ui/components/spinner";
+import { dashboardContextOptions } from "@fortknox/client";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Outlet,
+  useLocation,
+  useNavigate,
+  useRouter,
+} from "@tanstack/react-router";
 import { useEffect } from "react";
+import { DashboardError } from "@/components/shell/DashboardError";
+import { DashboardLoading } from "@/components/shell/DashboardLoading";
+import { DashboardShell } from "@/components/shell/DashboardShell";
 import { client } from "@/lib/client";
+import {
+  type DashboardContext,
+  hasPendingInviteCookie,
+  resolveDashboardShell,
+} from "@/lib/dashboard/context";
 import { useAuth } from "@/providers/auth";
 
+/**
+ * The dashboard layout (Accounted's src/app/(dashboard)/layout.tsx, error.tsx and loading.tsx). The server half of
+ * the layout is GET /dashboard/context (api.web_shell.dashboard); this route renders one of its three shells and
+ * makes the redirects that depend on the route (lib/dashboard/context.ts resolveDashboardShell).
+ */
 export const Route = createFileRoute("/_app")({
-  component: AppLayout,
+  component: DashboardLayout,
+  errorComponent: DashboardError,
+  pendingComponent: DashboardLoading,
 });
 
-function AppLayout() {
-  const { isLoading, isAuthenticated, user, logout } = useAuth();
+function DashboardLayout() {
+  const { isLoading, isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
+  const router = useRouter();
+  const { pathname } = useLocation();
 
-  const { data: me, isLoading: isUserLoading } = useQuery({
-    ...getMeOptions({ client }),
+  const { data, isLoading: isContextLoading } = useQuery({
+    ...dashboardContextOptions({
+      client,
+      query: {
+        pending_invite: hasPendingInviteCookie(),
+        host: typeof window !== "undefined" ? window.location.host : undefined,
+      },
+    }),
     enabled: isAuthenticated,
   });
+  const context = data as DashboardContext | undefined;
+  const decision = context ? resolveDashboardShell(context, pathname) : null;
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -26,30 +55,26 @@ function AppLayout() {
     }
   }, [isLoading, isAuthenticated, navigate]);
 
-  if (isLoading || isUserLoading || !isAuthenticated || !user) {
-    return (
-      <div className="flex h-screen w-screen items-center justify-center bg-background">
-        <Spinner className="size-6" />
-      </div>
-    );
+  // Next's redirect() from the layout: replace, never push.
+  useEffect(() => {
+    if (decision?.kind === "bounce") window.location.replace(decision.url);
+    else if (decision?.kind === "redirect") router.history.replace(decision.to);
+  }, [decision?.kind, decision, router]);
+
+  if (
+    isLoading ||
+    isContextLoading ||
+    !isAuthenticated ||
+    !user ||
+    !context ||
+    decision?.kind !== "render"
+  ) {
+    return <DashboardLoading />;
   }
 
   return (
-    <div className="flex h-screen flex-col bg-background text-foreground">
-      <header className="flex h-12 shrink-0 items-center justify-between border-b px-4">
-        <span className="text-13 font-semibold">Fortknox</span>
-        <div className="flex items-center gap-3">
-          <span className="text-12 text-muted-foreground">
-            {me?.email ?? user.email}
-          </span>
-          <Button variant="ghost" size="sm" onClick={logout}>
-            Log out
-          </Button>
-        </div>
-      </header>
-      <main className="min-h-0 flex-1 overflow-auto">
-        <Outlet />
-      </main>
-    </div>
+    <DashboardShell context={context} showSignpost={decision.showSignpost}>
+      <Outlet />
+    </DashboardShell>
   );
 }

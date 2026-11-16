@@ -2320,6 +2320,68 @@
         }
       }
     },
+    "/dashboard/context": {
+      "get": {
+        "tags": [
+          "web_shell"
+        ],
+        "summary": "What the dashboard shell renders for the signed-in user",
+        "description": "The server half of Accounted's (dashboard)/layout.tsx: the active company, the switcher list, the byr\u00e5 team, the\nbrand-domain bounce, the entitlements and the nav flags, in one read. The host is the one the SPA is served on: the\nSPA names it (it calls the API cross-origin), else x-forwarded-host, then host, as the layout read them. Brand\nhosts drive navigation (bounce, signpost, switcher partition), never access: membership is the boundary.",
+        "operationId": "dashboard_context",
+        "parameters": [
+          {
+            "name": "pending_invite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "The SPA holds the pre-auth invite cookie (gnubok-invite-token)",
+              "default": false,
+              "title": "Pending Invite"
+            },
+            "description": "The SPA holds the pre-auth invite cookie (gnubok-invite-token)"
+          },
+          {
+            "name": "host",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The host the SPA is served on (window.location.host)",
+              "title": "Host"
+            },
+            "description": "The host the SPA is served on (window.location.host)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/manifest.webmanifest": {
       "get": {
         "tags": [

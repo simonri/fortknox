@@ -13,3 +13,17 @@ export class PortStub extends Error {
     this.source = source;
   }
 }
+
+/** Sources of the non-throwing stubs that have rendered (see markPortStub); for a debugging session's console. */
+export const RENDERED_PORT_STUBS = new Set<string>();
+
+/**
+ * The marker of a stub that must NOT throw: a component or hook the dashboard shell mounts on every page (a thrown
+ * PortStub there would blank every route). Such a stub renders its children or nothing, or returns a neutral value,
+ * and calls this with the same "<ts file>:<export>" source a throwing stub would name. Like PortStub, every call is
+ * a row in docs/port/manifest/stubs/<needing module>.csv, and the owning module deletes the call when it ports the
+ * real code (wave 7 fails while either name occurs in apps/web).
+ */
+export function markPortStub(source: string): void {
+  RENDERED_PORT_STUBS.add(source);
+}

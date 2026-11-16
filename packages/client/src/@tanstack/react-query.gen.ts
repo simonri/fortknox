@@ -16,6 +16,7 @@ import {
   clientsLanding,
   createApiKey,
   createBookingTemplate,
+  dashboardContext,
   deleteAccount,
   deleteBookingTemplate,
   deleteByraLogo,
@@ -107,6 +108,8 @@ import type {
   ClientsLandingData,
   CreateApiKeyData,
   CreateBookingTemplateData,
+  DashboardContextData,
+  DashboardContextError,
   DeleteAccountData,
   DeleteBookingTemplateData,
   DeleteByraLogoData,
@@ -2482,6 +2485,39 @@ export const retryWebhookDeliveryMutation = (
   };
   return mutationOptions;
 };
+
+export const dashboardContextQueryKey = (
+  options?: Options<DashboardContextData>,
+) => createQueryKey("dashboardContext", options);
+
+/**
+ * What the dashboard shell renders for the signed-in user
+ *
+ * The server half of Accounted's (dashboard)/layout.tsx: the active company, the switcher list, the byrå team, the
+ * brand-domain bounce, the entitlements and the nav flags, in one read. The host is the one the SPA is served on: the
+ * SPA names it (it calls the API cross-origin), else x-forwarded-host, then host, as the layout read them. Brand
+ * hosts drive navigation (bounce, signpost, switcher partition), never access: membership is the boundary.
+ */
+export const dashboardContextOptions = (
+  options?: Options<DashboardContextData>,
+) =>
+  queryOptions<
+    unknown,
+    DashboardContextError,
+    unknown,
+    ReturnType<typeof dashboardContextQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await dashboardContext({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: dashboardContextQueryKey(options),
+  });
 
 export const manifestQueryKey = (options?: Options<ManifestData>) =>
   createQueryKey("manifest", options);

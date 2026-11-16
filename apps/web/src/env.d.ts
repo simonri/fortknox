@@ -16,6 +16,11 @@ interface ImportMetaEnv {
   readonly FORTKNOX_POSTHOG_PROJECT_TOKEN?: string;
   // Cloudflare Turnstile public site key (RULINGS ruling 7). Unset: the challenge stays off.
   readonly FORTKNOX_TURNSTILE_SITE_KEY?: string;
+  // The deploy's build id (Accounted's NEXT_PUBLIC_BUILD_ID), compared with the API's /version. Unset: no check.
+  readonly FORTKNOX_BUILD_ID?: string;
+  // Operator-set system notice deadline, an ISO timestamp with an offset (Accounted's
+  // NEXT_PUBLIC_SYSTEM_NOTICE_UNTIL). Unset or past: no banner.
+  readonly FORTKNOX_SYSTEM_NOTICE_UNTIL?: string;
 }
 
 interface ImportMeta {
