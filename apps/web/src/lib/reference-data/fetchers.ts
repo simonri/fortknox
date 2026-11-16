@@ -75,7 +75,9 @@ export function fetchFiscalPeriods(
 
 // Each row carries its connection's bank name (the Konto cell and brand marks
 // read it through cash-accounts/labels.ts). A row the route serves without the
-// embed reads as having no connection.
+// embed reads as having no connection. Banking's port of GET /cash-accounts
+// embeds bank_connection {bank_name, status} (stubs row
+// `route:GET /api/cash-accounts bank_connection embed`).
 export async function fetchCashAccounts(
   _companyId: string,
 ): Promise<CashAccountWithBank[]> {

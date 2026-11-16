@@ -94,7 +94,6 @@ files,src/lib/bookkeeping/bas-reference.ts,done,services/api/src/api/accounts/ba
 files,src/lib/bookkeeping/chart-of-accounts-service.ts,done,services/api/src/api/accounts/chart_of_accounts_service.py (VAT helpers are vat stubs); parity tests/parity/ledger/account_class_type_conflict.expected.json.gz; ported early by ledger.api.01
 files,src/lib/bookkeeping/use-bas-reference.ts,done,apps/web/src/lib/bookkeeping/use-bas-reference.ts (replaces the web stub); ported early by ledger.api.01
 files,src/lib/currency/riksbanken.ts,done,services/api/src/api/currency/riksbanken.py; ported early by ledger.api.01; parity tests/parity/ledger/test_parity_riksbanken.py
-tests,src/lib/currency/__tests__/riksbanken.test.ts,todo,cases 5/32: convertToSEK and formatCurrencyAmount ported by ledger.api.01 (tests/ledger/test_ledger_services.py TestConvertAndFormat); the fetch cases stay with ledger.api.08
 files,src/lib/dimensions/import-existing.ts,done,services/api/src/api/dimensions/import_existing.py; ported early by ledger.api.01
 files,src/lib/dimensions/registry-service.ts,done,services/api/src/api/dimensions/registry_service.py; ported early by ledger.api.01
 files,src/lib/dimensions/retag-service.ts,done,services/api/src/api/dimensions/retag_service.py (with the retag_line_dimensions RPC); ported early by ledger.api.01

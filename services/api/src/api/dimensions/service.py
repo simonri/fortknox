@@ -3,16 +3,30 @@
 Re-exported here: DIMENSION_RULE_TYPES and rule_value_problem (api.dimensions.rule_value, ledger.api.01), and from
 ledger.api.08 DIMENSION_RULE_POLICY (api.dimensions.rule_policy), DimensionsBagSchema (api.dimensions.resolver) and
 the typed dimension errors (api.dimensions.errors). The request schemas (lib/api/schemas.ts) import this module while
-they load, so it imports only those dependency-free modules at the top.
+they load, so it imports only modules that need nothing beyond api.common and api.money at the top.
+
+The bookkeeping engine (bookkeeping.api.01) reaches the line-dimension helpers as `dimensions.X` through this module:
+normalize_line_dimensions, coerce_dimensions_bag and validate_entry_dimensions (api.dimensions.resolver),
+fetch_active_dimension_rules, apply_dimension_rules, assert_mandatory_dimensions and the two exempt-source predicates
+(api.dimensions.rules), and carries_object_balances, fetch_accumulating_dimensions and split_balance_lines
+(api.dimensions.carry). All are ledger.api.08's ports, re-exported under the names bookkeeping's stubs used.
 """
 
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
+from api.dimensions.carry import carries_object_balances, fetch_accumulating_dimensions, split_balance_lines
 from api.dimensions.errors import DimensionValidationError, MandatoryDimensionMissingError, format_dimension_validation_issues
-from api.dimensions.resolver import DimensionsBagSchema
+from api.dimensions.resolver import DimensionsBagSchema, coerce_dimensions_bag, normalize_line_dimensions, validate_entry_dimensions
 from api.dimensions.rule_policy import DIMENSION_RULE_POLICY, DimensionRulePolicy
 from api.dimensions.rule_value import DIMENSION_RULE_TYPES, DimensionRuleType, rule_value_problem
+from api.dimensions.rules import (
+  apply_dimension_rules,
+  assert_mandatory_dimensions,
+  fetch_active_dimension_rules,
+  is_dimension_rule_exempt_source,
+  is_dimension_validation_exempt_source,
+)
 
 if TYPE_CHECKING:
   from api.accounts.ops import OperationOutcome
@@ -25,9 +39,20 @@ __all__ = [
   "DimensionValidationError",
   "DimensionsBagSchema",
   "MandatoryDimensionMissingError",
+  "apply_dimension_rules",
+  "assert_mandatory_dimensions",
+  "carries_object_balances",
+  "coerce_dimensions_bag",
+  "fetch_accumulating_dimensions",
+  "fetch_active_dimension_rules",
   "format_dimension_validation_issues",
   "import_existing_dimension_codes",
+  "is_dimension_rule_exempt_source",
+  "is_dimension_validation_exempt_source",
+  "normalize_line_dimensions",
   "rule_value_problem",
+  "split_balance_lines",
+  "validate_entry_dimensions",
 ]
 
 
