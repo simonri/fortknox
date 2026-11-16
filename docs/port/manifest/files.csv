@@ -3828,7 +3828,7 @@ src/lib/bookkeeping/cash-account-voucher-series.ts,lib,api,71,bookkeeping,bookke
 src/lib/bookkeeping/category-mapping.ts,lib,api,504,bookkeeping,bookkeeping.api.04,todo,
 src/lib/bookkeeping/charset-repair.ts,lib,api,224,bookkeeping,bookkeeping.api.04,todo,
 src/lib/bookkeeping/chart-of-accounts-service.ts,lib,api,742,ledger,ledger.api.07,done,services/api/src/api/accounts/chart_of_accounts_service.py (VAT helpers are vat stubs); parity tests/parity/ledger/account_class_type_conflict.expected.json.gz; ported early by ledger.api.01
-src/lib/bookkeeping/client-account-names.ts,lib,api,109,ledger,ledger.api.07,done,apps/web/src/lib/bookkeeping/client-account-names.ts (copied verbatim; replaces the web stubs AccountChip and CounterpartyTemplatesPanel waited on); also services/api/src/api/accounts/client_account_names.py (for the server reader lib/agent/categorize/read.ts)
+src/lib/bookkeeping/client-account-names.ts,lib,api,109,ledger,ledger.api.07,done,apps/web/src/lib/bookkeeping/client-account-names.ts (copied verbatim; replaces the web stubs AccountChip and CounterpartyTemplatesPanel waited on); also services/api/src/api/accounts/client_account_names.py (for the server reader lib/agent/categorize/read.ts); pinned by parity/ledger/test_parity_client_account_names.py
 src/lib/bookkeeping/correction-line-account.ts,lib,api,67,bookkeeping,bookkeeping.api.04,todo,
 src/lib/bookkeeping/counterparty-templates.ts,lib,api,1699,bookkeeping,bookkeeping.api.04,todo,
 src/lib/bookkeeping/create-account-prefill.ts,lib,api,22,bookkeeping,bookkeeping.api.04,todo,

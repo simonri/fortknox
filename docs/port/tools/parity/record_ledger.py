@@ -18,10 +18,13 @@ Python module per TS file (same names, snake_case), in the TS order.
 | account_class_type_conflict.expected.json.gz    | src/lib/bookkeeping/chart-of-accounts-service.ts#accountClassTypeConflict | api.accounts.chart_of_accounts_service.account_class_type_conflict |
 | format_currency_amount.expected.json.gz         | src/lib/currency/riksbanken.ts#formatCurrencyAmount       | api.currency.riksbanken.format_currency_amount    |
 | convert_to_sek.expected.json.gz                 | src/lib/currency/riksbanken.ts#convertToSEK              | api.currency.riksbanken.convert_to_sek            |
+| get_account_name.expected.json.gz               | src/lib/bookkeeping/client-account-names.ts#getAccountName | api.accounts.client_account_names.get_account_name |
+| format_account_with_name.expected.json.gz       | src/lib/bookkeeping/client-account-names.ts#formatAccountWithName | api.accounts.client_account_names.format_account_with_name |
 
 Deterministic: a re-record against the same Accounted commit reproduces every file byte for byte.
 """
 
+import gzip
 import json
 import os
 import subprocess
@@ -132,6 +135,22 @@ def record_riksbanken(t: Path) -> None:
   run(riks, "convertToSEK", [[a, r] for a in values for r in rates], LEDGER / "convert_to_sek.expected.json.gz", t)
 
 
+CLIENT_ACCOUNT_NAMES_MAPPED = 72
+
+
+def record_client_account_names(t: Path) -> None:
+  """The UI name map (ACCOUNT_NAMES is not exported, so its keys are found by probing): every 4-digit number covers
+  all mapped keys, plus unmapped shapes. The recorder checks that exactly the 72 mapped numbers came back named."""
+  names = "src/lib/bookkeeping/client-account-names.ts"
+  numbers = [f"{n:04d}" for n in range(10_000)] + ["", "15100", "193", " 1930", "1930 ", "abcd"]
+  out = LEDGER / "get_account_name.expected.json.gz"
+  run(names, "getAccountName", [[n] for n in numbers], out, t)
+  with gzip.open(out, "rt") as f:
+    named = [c for c in json.load(f)["cases"] if c["result"] != c["args"][0]]
+  assert len(named) == CLIENT_ACCOUNT_NAMES_MAPPED, len(named)
+  run(names, "formatAccountWithName", [[n] for n in numbers], LEDGER / "format_account_with_name.expected.json.gz", t)
+
+
 def main() -> None:
   LEDGER.mkdir(parents=True, exist_ok=True)
   with tempfile.TemporaryDirectory() as tmp:
@@ -166,6 +185,7 @@ def main() -> None:
       t,
     )
     record_riksbanken(t)
+    record_client_account_names(t)
 
 
 if __name__ == "__main__":
