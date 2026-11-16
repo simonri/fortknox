@@ -2,6 +2,7 @@
 
 import { Button } from "@fortknox/ui/components/button";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ExternalLink, Monitor, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -33,6 +34,7 @@ const DPA_HREF: string = "/dpa";
 
 export function AccountSettingsContent() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { theme, setTheme } = useTheme();
   const { palette, setPalette } = usePalette();
   const [mounted, setMounted] = useState(false);
@@ -63,7 +65,7 @@ export function AccountSettingsContent() {
   useEffect(() => {
     let active = true;
     (async () => {
-      const user = await fetchOwnAccountProfile();
+      const user = await fetchOwnAccountProfile(queryClient);
       if (!user) {
         if (active) setNameLoading(false);
         return;
@@ -83,7 +85,7 @@ export function AccountSettingsContent() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [queryClient]);
 
   async function handleSaveName() {
     const trimmed = fullName.trim();

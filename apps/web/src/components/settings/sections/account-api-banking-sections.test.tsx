@@ -27,7 +27,7 @@ import { BankingSettingsContent } from "./BankingSettingsContent";
 
 /**
  * Fortknox-only cases (Accounted had no test for these tenancy.web.06 sections): the account section's name, email
- * and language saves over POST /user/profile, /account/email and /user/locale (the email prefilled from GET /auth/me),
+ * and language saves over POST /user/profile, /account/email and /user/locale (the email prefilled from GET /auth/me, the name from GET /dashboard/context's user.fullName),
  * the API section's OAuth-clients reveal, and the banking section's ?bank_error= bounce-back (message mapping, the
  * two hints' gating and the param consumed by a replace), with the banking panel itself integrations_core's stub.
  */
@@ -175,6 +175,34 @@ describe("AccountSettingsContent", () => {
     expect(toastMock).toHaveBeenCalledWith({ title: sv.settings.name_saved });
     expect(refreshMock).toHaveBeenCalledTimes(1);
     expect(name.value).toBe("Anna Andersson");
+  });
+
+  it("prefills a saved name from GET /dashboard/context's user.fullName and keeps Save off until it changes", async () => {
+    respond = (c) =>
+      c.path === "/dashboard/context"
+        ? json({
+            shell: "no_company",
+            companyId: null,
+            user: {
+              id: "u1",
+              email: "Anna@Acme.se",
+              fullName: "Anna Andersson",
+              isAnonymous: false,
+            },
+          })
+        : undefined;
+    await renderAt(() => <AccountSettingsContent />);
+    const name = screen.getByLabelText(
+      sv.settings.name_label,
+    ) as HTMLInputElement;
+    expect(name.value).toBe("Anna Andersson");
+    expect(calls.some((c) => c.path === "/dashboard/context")).toBe(true);
+    const saveName = screen.getAllByRole("button", {
+      name: sv.common.save,
+    })[0] as HTMLButtonElement;
+    expect(saveName.disabled).toBe(true);
+    fireEvent.change(name, { target: { value: "Anna A" } });
+    expect(saveName.disabled).toBe(false);
   });
 
   it("requests an email change lowercased, shows it pending and offers a resend", async () => {
