@@ -112,3 +112,9 @@ api.accounts.service.build_currency_metadata,ledger,bookkeeping.api.04,"src/lib/
 api.documents.service.normalize_merchant_name,documents,bookkeeping.api.04,"src/lib/documents/core-receipt-matcher.ts:normalizeMerchantName (normalizeCounterpartyName, counterpartyTokenSet)"
 api.documents.service.levenshtein_distance,documents,bookkeeping.api.04,src/lib/documents/core-receipt-matcher.ts:levenshteinDistance (the fuzzy matcher tier)
 web:apps/web/src/lib/bookkeeping/account-search.ts foldText,ledger,bookkeeping.api.04,src/lib/bookkeeping/account-search.ts:foldText (throws; correction-line-account)
+api.assets.service.commit_asset_depreciation,assets,bookkeeping.api.05,"function:commit_asset_depreciation (RPC, db_objects assets/python_service; engine.create_asset_depreciation_entry)"
+api.sie.service.import_sie_chunk,import_export,bookkeeping.api.05,"function:import_sie_chunk (RPC, db_objects import_export/python_service; engine.commit_sie_import_chunk)"
+api.sie.service.undo_sie_import_chunk,import_export,bookkeeping.api.05,"function:undo_sie_import_chunk (RPC, db_objects import_export/python_service; engine.reverse_sie_import_chunk)"
+api.sie.service.undo_sie_duplicate_repair_chunk,import_export,bookkeeping.api.05,"function:undo_sie_duplicate_repair_chunk (RPC, db_objects import_export/python_service; engine.reverse_sie_import_chunk)"
+api.sie.service.commit_opening_balance_replacement,import_export,bookkeeping.api.05,"function:commit_opening_balance_replacement (RPC, db_objects import_export/python_service; engine.replace_opening_balance_entry)"
+web:apps/web/src/lib/cash-accounts/ledger-slots.ts CURRENCY_LEDGER_DEFAULTS,banking,bookkeeping.api.05,"src/lib/cash-accounts/ledger-slots.ts:CURRENCY_LEDGER_DEFAULTS (owner-value stub, RULINGS 1, pinned by apps/web/src/lib/cash-accounts/ledger-slots.test.ts; fx-line-slot)"

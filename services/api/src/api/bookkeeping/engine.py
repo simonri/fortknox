@@ -4,8 +4,9 @@
 Ported early by bookkeeping.api.01: validateBalance, assertLinesWellFormed, getNextVoucherNumber, findFiscalPeriod,
 createDraftEntry, commitEntry, createJournalEntry, cancelOrphanedEntry, reverseEntry and getSwedishLocalDate;
 updateDraftEntry by bookkeeping.api.02 (the draft PATCH), with the note write and the storno/rättelse writes
-storno_service's correctEntry makes. The rest of engine.ts (cancelDraftEntry, the asset
-disposal/depreciation commits, the opening-balance replacement, the SIE chunk wrappers) stays with bookkeeping.api.05.
+storno_service's correctEntry makes. bookkeeping.api.05 ported the rest: cancelDraftEntry, commitAssetDisposal (its
+commit_asset_disposal RPC in journal_rpc), createAssetDepreciationEntry, replaceOpeningBalanceEntry and the SIE chunk
+wrappers (their RPCs are assets' and import_export's services).
 
 Entries are the journal_entries row as PostgREST's JSON carried it (api.bookkeeping.rows), with its `lines`. Input
 lines are CreateJournalEntryLineInput dicts (account_number, debit_amount, credit_amount, line_description?,
