@@ -50,6 +50,8 @@ class RpcError(Exception):
     super().__init__(message)
     self.message = message
     self.code = code
+    # The name asyncpg's PostgresError gives the code, which callers and tests read off a database refusal.
+    self.sqlstate = code
 
 
 async def detach_underlag_duplicate(session: AsyncSession, company_id: UUID, document_id: str, user_id: UUID) -> dict[str, Any]:

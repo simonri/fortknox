@@ -11,7 +11,7 @@ api.arkiv.service.document_title,arkiv,documents.api.01,src/lib/arkiv/documents/
 api.bookkeeping.service.validate_document_file,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:validateDocumentFile
 api.bookkeeping.service.validate_document_magic_bytes,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:validateDocumentMagicBytes
 api.bookkeeping.service.upload_document,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:uploadDocument
-api.bookkeeping.service.create_new_version,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:createNewVersion
+api.bookkeeping.service.create_new_version,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:createNewVersion (takes company_id: the original is looked up on the active company as the RLS-scoped read did; else original document not found)
 api.bookkeeping.service.link_to_journal_entry,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:linkToJournalEntry
 api.bookkeeping.service.delete_document,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:deleteDocument
 api.bookkeeping.service.download_document_object,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:downloadDocumentObject

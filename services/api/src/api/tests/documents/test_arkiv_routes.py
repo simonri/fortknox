@@ -202,6 +202,27 @@ class TestClassification:
     assert (await client.post(f"/documents/{doc}/classification", json={"doc_type": "receipt"})).status_code == 403
     assert await current_classification(session, doc) is None
 
+  async def test_answers_a_failed_insert_with_the_postgres_message_only(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, withdraw: Withdrawer
+  ) -> None:
+    """Port case: the 500 body carries `error.message` as the TS did, never SQLAlchemy's statement dump."""
+    doc = await insert_doc(session, tenant)
+    await session.execute(
+      text("""
+        CREATE FUNCTION pg_temp.refuse_classification() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN RAISE EXCEPTION 'forced insert failure'; END $$
+      """)
+    )
+    await session.execute(
+      text("CREATE TRIGGER refuse_classification BEFORE INSERT ON document_classifications FOR EACH ROW EXECUTE FUNCTION pg_temp.refuse_classification()")
+    )
+    res = await client.post(f"/documents/{doc}/classification", json={"doc_type": "receipt"})
+    assert res.status_code == 500
+    assert res.json() == {"error": "insert failed: forced insert failure"}
+    held = await insert_doc(session, tenant, admission_state="held", doc_type="receipt", file_name="b.jpg")
+    admit = await client.post(f"/documents/{held}/admission", json={"decision": "admit"})
+    assert (admit.status_code, admit.json()) == (500, {"error": "insert failed: forced insert failure"})
+
 
 # ── detach ──────────────────────────────────────────────────────────────────────────────────────────────────────
 

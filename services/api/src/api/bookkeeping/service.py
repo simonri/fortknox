@@ -513,8 +513,10 @@ async def upload_document(session: AsyncSession, user_id: UUID, company_id: UUID
   raise PortStub("src/lib/core/documents/document-service.ts:uploadDocument")
 
 
-async def create_new_version(session: AsyncSession, user_id: UUID, document_id: str, file: dict[str, Any]) -> dict[str, Any]:
-  """createNewVersion: a new current version of a document (the create_document_version RPC), returning its row."""
+async def create_new_version(session: AsyncSession, user_id: UUID, company_id: UUID, document_id: str, file: dict[str, Any]) -> dict[str, Any]:
+  """createNewVersion: a new current version of a document (documents' create_document_version), returning its row.
+  The original is looked up on `company_id` (the active company), standing in for the TS's RLS-scoped read: a
+  document of another company raises 'Failed to create new version: original document not found'."""
   raise PortStub("src/lib/core/documents/document-service.ts:createNewVersion")
 
 

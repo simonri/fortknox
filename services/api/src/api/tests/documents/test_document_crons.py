@@ -215,6 +215,21 @@ class TestVerifyCron:
     after = (await rows(session, "SELECT updated_at, last_integrity_check_at FROM document_attachments WHERE id = :d", d=doc))[0]
     assert before == after
 
+  async def test_commits_after_each_document_whatever_its_outcome(self, session: AsyncSession, seeded: Seeded, ctx: CronContext, objects: Objects) -> None:
+    """Port case (DECISIONS documents gate): each audit and ledger row is durable on its own, as each PostgREST write
+    was; the commit runs once per document, after that document's writes, also when the check raised."""
+    good = objects.put("good.pdf", b"content")
+    await insert_doc(session, seeded, storage_path="good.pdf", sha256_hash=good)
+    await insert_doc(session, seeded, storage_path="gone.pdf", sha256_hash="0" * 64)
+    seen: list[int] = []
+
+    async def commit() -> None:
+      seen.append(len(await ledger(session)))
+
+    out = await jobs.run_verify(session, ctx, commit=commit)
+    assert (out["processed"], out["verified"], out["missingObjects"], out["errors"]) == (2, 1, 1, 1)
+    assert sorted(seen) == [1, 2]
+
 
 # ── reanchor ────────────────────────────────────────────────────────────────────────────────────────────────────
 

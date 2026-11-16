@@ -5,7 +5,7 @@ AnyDoc (@firecrawl/anydoc) becomes python-docx, openpyxl and odfpy (npm_deps.csv
 from their XML by the standard library. The legacy binary formats AnyDoc also read are read here too: .xls by xlrd,
 .doc (its piece table) and .ppt (its text atoms, slide by slide) from the OLE container olefile opens, and RTF by a
 control-word stripper (DECISIONS, documents.api.03). As AnyDoc did, the format is told from the bytes' signature
-(OLE, RTF or a ZIP package), not from the declared type. Content with no format signature, CSV and plain text
+(OLE, RTF at byte 0, a PDF or a ZIP package, EPUB included), not from the declared type. Content with no format signature, CSV and plain text
 included, is refused with AnyDoc's own message, as office.ts (which named no format) was refused: a text/csv upload
 is stamped `read_failed: unsupported input: ...` and never read. The Markdown is this port's (headings, paragraphs, pipe tables), not
 AnyDoc's byte for byte: it is page text for search and for the model, never shown as a file.
@@ -16,6 +16,7 @@ A reader library that cannot be imported is ReaderUnavailableError: the document
 import codecs
 import importlib
 import io
+import posixpath
 import re
 import struct
 import zipfile
@@ -560,14 +561,92 @@ def _rtf_text(data: bytes) -> str:
   return "".join(out)
 
 
+# ── PDF and EPUB on the office lane ─────────────────────────────────────────────────────────────────────────────
+#
+# Accounted routed by the declared type or the extension (upload-types.ts declaredDocumentType), never by content, so
+# a PDF named .doc or an EPUB sent with an office type reached office.ts, and AnyDoc read it from its bytes. A PDF's
+# text layer is read by the PDF reader (read/pdf.py) and joined into one page, as AnyDoc gave one; a page under the
+# scan threshold rejects the whole document with AnyDoc's needsOcr message, as AnyDoc did without an `ocr` option
+# (DECISIONS, documents gate).
+
+
+class NeedsOcrError(ValueError):
+  """AnyDoc's `needsOcr` rejection, with `code` and the 1-based `pages`."""
+
+  code = "needsOcr"
+
+  def __init__(self, pages: list[int], page_count: int) -> None:
+    self.pages = pages
+    super().__init__(needs_ocr_message(pages, page_count))
+
+
+def needs_ocr_message(pages: list[int], page_count: int) -> str:
+  """AnyDoc 0.2.4's wording: 'page 2 of 2 needs OCR', 'pages 1-2, 4-6 of 7 need OCR', 'all 2 pages need OCR'."""
+  if len(pages) == page_count and page_count > 1:
+    return f"all {page_count} pages need OCR"
+  if len(pages) == 1:
+    return f"page {pages[0]} of {page_count} needs OCR"
+  runs: list[str] = []
+  start = prev = pages[0]
+  for page in pages[1:]:
+    if page == prev + 1:
+      prev = page
+      continue
+    runs.append(str(start) if start == prev else f"{start}-{prev}")
+    start = prev = page
+  runs.append(str(start) if start == prev else f"{start}-{prev}")
+  return f"pages {', '.join(runs)} of {page_count} need OCR"
+
+
+def _pdf(data: bytes) -> str:
+  from api.documents.read import pdf
+
+  result = pdf._read_text_layer(data)
+  if result.pages_needing_vision:
+    raise NeedsOcrError(result.pages_needing_vision, result.page_count)
+  return "\n\n".join(page.text for page in result.pages)
+
+
+_OPF_NS = "{http://www.idpf.org/2007/opf}"
+_CONTAINER_NS = "{urn:oasis:names:tc:opendocument:xmlns:container}"
+
+
+def _epub(archive: zipfile.ZipFile) -> str:
+  """The spine's documents in reading order, each reduced to its text (read/text.py html_to_text)."""
+  from api.documents.read.text import html_to_text
+
+  container = ElementTree.fromstring(archive.read("META-INF/container.xml"))
+  rootfile = container.find(f".//{_CONTAINER_NS}rootfile")
+  opf_path = rootfile.get("full-path") if rootfile is not None else None
+  if not opf_path:
+    raise ValueError("epub: no package document")
+  package = ElementTree.fromstring(archive.read(opf_path))
+  base = posixpath.dirname(opf_path)
+  manifest = {item.get("id"): item.get("href") for item in package.iter(f"{_OPF_NS}item")}
+  parts: list[str] = []
+  for itemref in package.iter(f"{_OPF_NS}itemref"):
+    href = manifest.get(itemref.get("idref"))
+    if not href:
+      continue
+    text = html_to_text(archive.read(posixpath.normpath(posixpath.join(base, href))).decode("utf-8", errors="replace"))
+    if text:
+      parts.append(text)
+  return "\n\n".join(parts)
+
+
 def _to_markdown(data: bytes) -> str:
   if data.startswith(_OLE_MAGIC):
     return _ole(data)
-  if data.lstrip().startswith(b"{\\rtf"):
+  # AnyDoc tells RTF at byte 0 only: whitespace-led content is unrecognized.
+  if data.startswith(b"{\\rtf"):
     return _word_text_to_markdown(_rtf_text(data))
+  if data.startswith(b"%PDF"):
+    return _pdf(data)
   if data.startswith(b"PK"):
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
       names = set(archive.namelist())
+      if "mimetype" in names and archive.read("mimetype").startswith(b"application/epub+zip"):
+        return _epub(archive)
       if "word/document.xml" in names:
         return _docx(data)
       if "xl/workbook.xml" in names:

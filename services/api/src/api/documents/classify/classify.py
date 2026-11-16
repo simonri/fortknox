@@ -237,7 +237,7 @@ async def classify_document(session: AsyncSession, document_id: UUID | str, comp
         .first()
       )
   except Exception as e:
-    return _error(f"document fetch failed: {e}")
+    return _error(f"document fetch failed: {_db_message(e)}")
   if doc is None:
     return _skipped("not_found")
   row = dict(doc)
@@ -261,7 +261,7 @@ async def classify_document(session: AsyncSession, document_id: UUID | str, comp
         .all()
       )
   except Exception as e:
-    return _error(f"pages fetch failed: {e}")
+    return _error(f"pages fetch failed: {_db_message(e)}")
   page_list = [dict(p) for p in pages]
   if not page_list:
     return _skipped("no_pages")
@@ -379,7 +379,7 @@ async def record_human_classification(
     async with session.begin_nested():
       doc = (await session.execute(text(f"SELECT {_DOCUMENT_COLUMNS} FROM document_attachments WHERE id = :id"), {"id": str(document_id)})).mappings().first()
   except Exception as e:
-    return _error(f"document fetch failed: {e}")
+    return _error(f"document fetch failed: {_db_message(e)}")
   if doc is None:
     return _skipped("not_found")
   current = (
@@ -436,7 +436,7 @@ async def _persist_classification(
     async with session.begin_nested():
       await session.execute(text("UPDATE document_classifications SET is_current = false WHERE document_id = :d AND is_current = true"), {"d": doc["id"]})
   except Exception as e:
-    return _error(f"retire failed: {e}")
+    return _error(f"retire failed: {_db_message(e)}")
   try:
     async with session.begin_nested():
       await session.execute(
@@ -472,7 +472,7 @@ async def _persist_classification(
         },
       )
   except Exception as e:
-    return _error(f"insert failed: {e}")
+    return _error(f"insert failed: {_db_message(e)}")
   # A document a person already admitted is never put back on hold by the model.
   effective: Literal["admitted", "held"] = "admitted" if decided_by == "model" and doc["admission_state"] == "admitted" else admission
   update: dict[str, Any] = {"doc_type": c.doc_type, "admission_state": effective}

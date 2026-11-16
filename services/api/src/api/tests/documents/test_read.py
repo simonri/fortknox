@@ -10,6 +10,7 @@ import gzip
 import io
 import os
 import struct
+import zipfile
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -679,6 +680,51 @@ class TestReadOfficeDocument:
     assert (await office.read_office_document(rtf))[0].text == (
       "Hyran är 19\N{NO-BREAK SPACE}300 kr\n\n\N{EURO SIGN}50 {netto} \\ \uf0b7ok\n\n| Konto | Belopp |\n| --- | --- |\n\nSlut"
     )
+
+  async def test_port_recognises_rtf_only_at_byte_0_as_anydoc_did(self) -> None:
+    with pytest.raises(ValueError, match=r"^unsupported input: unrecognized file content: name the format explicitly$"):
+      await office.read_office_document(b"  {\\rtf1 hi}")
+    assert (await office.read_office_document(b"{\\rtf1 hi}"))[0].text == "hi"
+
+  async def test_port_reads_a_pdf_that_reached_the_office_lane_from_its_text_layer(self) -> None:
+    """Accounted routed by declared type or extension: a PDF named .docx reached AnyDoc, which read it."""
+    data = make_pdf([lines("Hyresavtal Vasagatan 12"), lines("Hyran ar 19 300 kr per manad")])
+    [page] = await office.read_office_document(data)
+    assert (page.page_no, page.reader, page.has_text_layer, page.text) == (1, "office", True, "Hyresavtal Vasagatan 12\n\nHyran ar 19 300 kr per manad")
+
+  async def test_port_refuses_a_pdf_with_pages_to_ocr_with_anydocs_needs_ocr_message(self) -> None:
+    blank = make_pdf([lines("Hyresavtal Vasagatan 12"), "", lines("Uppsagningstid nio manader"), "", ""])
+    with pytest.raises(office.NeedsOcrError, match=r"^pages 2, 4-5 of 5 need OCR$") as caught:
+      await office.read_office_document(blank)
+    assert (caught.value.code, caught.value.pages) == ("needsOcr", [2, 4, 5])
+    # AnyDoc 0.2.4's other wordings, recorded against the package.
+    assert office.needs_ocr_message([1], 1) == "page 1 of 1 needs OCR"
+    assert office.needs_ocr_message([2], 2) == "page 2 of 2 needs OCR"
+    assert office.needs_ocr_message([1, 2], 2) == "all 2 pages need OCR"
+    assert office.needs_ocr_message([2, 3, 4], 4) == "pages 2-4 of 4 need OCR"
+    assert office.needs_ocr_message([1, 2, 4, 5, 6], 7) == "pages 1-2, 4-6 of 7 need OCR"
+    assert office.needs_ocr_message([2, 4, 6], 6) == "pages 2, 4, 6 of 6 need OCR"
+
+  async def test_port_reads_an_epub_in_spine_order(self) -> None:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+      z.writestr("mimetype", "application/epub+zip")
+      z.writestr(
+        "META-INF/container.xml",
+        '<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles>'
+        + '<rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>',
+      )
+      z.writestr(
+        "OEBPS/content.opf",
+        '<package xmlns="http://www.idpf.org/2007/opf" version="3.0"><manifest>'
+        + '<item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/>'
+        + '<item id="c2" href="text/c2.xhtml" media-type="application/xhtml+xml"/>'
+        + '</manifest><spine><itemref idref="c2"/><itemref idref="c1"/></spine></package>',
+      )
+      z.writestr("OEBPS/c1.xhtml", '<html xmlns="http://www.w3.org/1999/xhtml"><body><h1>Rubrik</h1><p>Epub <b>text</b> ett</p></body></html>')
+      z.writestr("OEBPS/text/c2.xhtml", "<html><body><p>Andra kapitlet f&ouml;rst</p></body></html>")
+    [page] = await office.read_office_document(buf.getvalue())
+    assert page.text == "Andra kapitlet först\n\nRubrik\nEpub text ett"
 
   async def test_reads_compressed_word_pieces_and_keeps_only_a_fields_result(self) -> None:
     text = "Kvitto för hyra\rSida \x13 PAGE \x143\x15\r".encode("cp1252")

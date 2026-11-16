@@ -50,6 +50,7 @@ from api.common.content_disposition import content_disposition
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code
 from api.common.js_error import database_error_fields
+from api.common.js_regex import js_re
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import safe_parse
@@ -57,6 +58,7 @@ from api.documents import preview, repository, service
 from api.documents.classify.classify import record_human_classification
 from api.documents.classify.taxonomy import is_doc_type
 from api.documents.extraction_status import derive_extraction_status
+from api.documents.js_number import js_parse_int
 from api.documents.read import image
 from api.documents.schemas import AdmissionBody, ClassificationBody, ExtractionFieldsBody, LinksBody, PipelineQuery, SearchQuery
 from api.documents.upload_types import declared_document_type
@@ -159,12 +161,6 @@ async def upload_document(request: Request, ctx: RouteContext) -> Response:
     return error_response_from_code("DOC_UPLOAD_STORAGE_FAILED", op_log, request_id=request_id)
 
 
-def _js_parse_int(raw: str) -> int | None:
-  """parseInt(raw, 10): leading whitespace, a sign and the leading digits; None for NaN."""
-  match = re.match(r"^[\s]*([+-]?\d+)", raw)
-  return int(match.group(1)) if match else None
-
-
 @router.get("/documents", summary="List documents", response_model=None)
 @with_route_context("document.list")
 async def list_documents(request: Request, ctx: RouteContext) -> Response:
@@ -172,9 +168,9 @@ async def list_documents(request: Request, ctx: RouteContext) -> Response:
   journal_entry_id = params.get("journal_entry_id")
   current_only = params.get("current_only") != "false"
   # Clamp pagination: parseInt('abc') is NaN and unbounded limits let a caller demand the whole table in one page.
-  raw_limit = _js_parse_int(params.get("limit") or "50")
+  raw_limit = js_parse_int(params.get("limit") or "50")
   limit = min(max(raw_limit, 1), 500) if raw_limit is not None else 50
-  raw_offset = _js_parse_int(params.get("offset") or "0")
+  raw_offset = js_parse_int(params.get("offset") or "0")
   offset = raw_offset if raw_offset is not None and raw_offset >= 0 else 0
 
   filters = ["company_id = :c"]
@@ -632,8 +628,9 @@ def resolve_content_type(file_name: str, db_mime_type: str | None) -> str:
   return _EXTENSION_MIME_MAP.get(ext) or (db_mime_type if db_mime_type is not None else "application/octet-stream")
 
 
-_STEM = re.compile(r"\.[^.]+$")
-_HEIC_SUFFIX = re.compile(r"\.hei[cf]$", re.IGNORECASE)
+# JS `$` is the end of input; Python's also matches before a final newline (a file_name ending in ".HEIC\n").
+_STEM = js_re(r"\.[^.]+$")
+_HEIC_SUFFIX = js_re(r"\.hei[cf]$", "i")
 
 
 @router.get("/documents/{id}/inline", summary="The document file, inline", response_model=None)
@@ -1081,7 +1078,7 @@ async def create_version(request: Request, ctx: RouteContext, id: str) -> Respon
     if validation_error:
       return _error(validation_error, 400)
     new_version = await bookkeeping.create_new_version(
-      ctx.session, ctx.user.id, id, {"name": file.filename or "", "buffer": content, "type": file.content_type or ""}
+      ctx.session, ctx.user.id, ctx.company_id, id, {"name": file.filename or "", "buffer": content, "type": file.content_type or ""}
     )
     return _json({"data": new_version})
   except Exception as err:

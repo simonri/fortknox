@@ -41,11 +41,9 @@ DEFAULT_VERIFY_BATCH_SIZE = 200
 
 def verify_batch_size() -> int:
   """parseInt(process.env.DOCUMENT_VERIFY_BATCH_SIZE || '', 10) || 200."""
-  import re
+  from api.documents.js_number import js_parse_int
 
-  match = re.match(r"^\s*([+-]?\d+)", settings.DOCUMENT_VERIFY_BATCH_SIZE or "")
-  value = int(match.group(1)) if match else 0
-  return value or DEFAULT_VERIFY_BATCH_SIZE
+  return js_parse_int(settings.DOCUMENT_VERIFY_BATCH_SIZE or "") or DEFAULT_VERIFY_BATCH_SIZE
 
 
 async def _record_check(session: AsyncSession, doc: dict[str, Any], result: str, computed_hash: str | None, detail: str | None) -> dict[str, Any] | None:
@@ -84,11 +82,15 @@ async def _audit(session: AsyncSession, doc: dict[str, Any], description: str, o
   return fetched.error
 
 
-async def run_verify(session: AsyncSession, ctx: CronContext) -> dict[str, Any]:
+async def run_verify(session: AsyncSession, ctx: CronContext, commit: Any = None) -> dict[str, Any]:
   """Spot-check WORM archive integrity by recomputing SHA-256 for the next batch (least recently checked first) and
   appending the outcome to document_integrity_checks. Hash mismatches and unreadable objects also get an
   INTEGRITY_FAILURE audit row. Never writes document_attachments (enforce_period_lock_documents rejects every update
-  of a document in a closed or locked period)."""
+  of a document in a closed or locked period).
+
+  `commit` (the actor passes session.commit) runs after each document, whatever its outcome: every INTEGRITY_FAILURE
+  audit row and every ledger row was its own PostgREST write in the TS, durable as soon as it was written, so a worker
+  that dies mid-batch loses at most the document in hand."""
   documents = await repository.next_documents_for_integrity_check(session, verify_batch_size())
   if not documents:
     return {"message": "No documents to verify", "processed": 0}
@@ -157,7 +159,14 @@ async def run_verify(session: AsyncSession, ctx: CronContext) -> dict[str, Any]:
     else:
       counts["verified"] += 1
 
-  summary = await ctx.for_each("document", documents, check)
+  async def check_and_commit(doc: dict[str, Any], item: CronItemContext) -> None:
+    try:
+      await check(doc, item)
+    finally:
+      if commit is not None:
+        await commit()
+
+  summary = await ctx.for_each("document", documents, check_and_commit)
   ctx.log.info(
     "document verify summary",
     processed=summary.total,
@@ -317,7 +326,7 @@ async def _run(name: str, run: Any) -> dict[str, Any]:
 
 @actor(actor_name="documents.verify", priority=TaskPriority.LOW, cron_trigger=crontab_trigger("0 3 * * *"))
 async def documents_verify() -> None:
-  await _run("cron.documents_verify", run_verify)
+  await _run("cron.documents_verify", lambda session, ctx: run_verify(session, ctx, commit=session.commit))
 
 
 @actor(actor_name="documents.reanchor", priority=TaskPriority.LOW, cron_trigger=crontab_trigger("30 3 * * *"))

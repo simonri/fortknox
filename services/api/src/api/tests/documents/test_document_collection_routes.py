@@ -177,10 +177,10 @@ class TestLink:
 
 class Versioner:
   def __init__(self) -> None:
-    self.calls: list[tuple[Any, str, dict[str, Any]]] = []
+    self.calls: list[tuple[Any, Any, str, dict[str, Any]]] = []
 
-  async def __call__(self, session: Any, user_id: Any, document_id: str, file: dict[str, Any]) -> dict[str, Any]:
-    self.calls.append((user_id, document_id, file))
+  async def __call__(self, session: Any, user_id: Any, company_id: Any, document_id: str, file: dict[str, Any]) -> dict[str, Any]:
+    self.calls.append((user_id, company_id, document_id, file))
     return {"id": "doc-2", "version": 2}
 
 
@@ -210,8 +210,9 @@ class TestVersions:
   async def test_creates_a_new_version_on_the_happy_path(self, client: httpx.AsyncClient, tenant: Seeded, versioner: Versioner) -> None:
     res = await client.post("/documents/doc-1/versions", files={"file": ("kvitto.pdf", b"%PDF-1.4", "application/pdf")})
     assert (res.status_code, res.json()["data"]) == (200, {"id": "doc-2", "version": 2})
-    user_id, document_id, file = versioner.calls[0]
-    assert (user_id, document_id, file["name"], file["type"]) == (tenant.user_id, "doc-1", "kvitto.pdf", "application/pdf")
+    user_id, company_id, document_id, file = versioner.calls[0]
+    # The active company goes to the owner, which looks the original up on it (the TS's RLS-scoped read).
+    assert (user_id, company_id, document_id, file["name"], file["type"]) == (tenant.user_id, tenant.company_id, "doc-1", "kvitto.pdf", "application/pdf")
 
   async def test_lists_the_version_chain(self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession) -> None:
     root = await insert_doc(session, tenant, is_current_version=False)
