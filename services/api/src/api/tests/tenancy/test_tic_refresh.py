@@ -1,0 +1,92 @@
+"""api.companies.tic_refresh (src/lib/company/tic-refresh.ts has no TS test): the action's result codes, and the
+RLS-equivalent admin predicate on its writes. ensure_tic_snapshot is the agent module's stub, faked while stubbed."""
+
+from typing import Any
+from uuid import UUID
+
+import pytest
+import pytest_asyncio
+from api.agent import service as agent
+from api.common.port_stub import PortStub
+from api.companies.tic_refresh import REFRESH_TIMEOUT_MS, refresh_company_profile
+from api.models.user import User
+from api.tests.fixtures.pg import insert_user
+from api.tests.tenancy.conftest import make_company
+from api.tests.tenancy.owner_fakes import owner_fakes  # noqa: F401 - fixture
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures("owner_fakes")]
+
+ORG = "556012-5790"
+CLEANED = "5560125790"
+
+
+class Fetch:
+  def __init__(self, result: Any) -> None:
+    self.result = result
+    self.calls: list[tuple[Any, int]] = []
+
+  async def __call__(self, session: AsyncSession, company_id: Any, *, upgrade_v1: bool = False, timeout_ms: int = 5_000) -> Any:
+    self.calls.append((company_id, timeout_ms))
+    return self.result
+
+
+@pytest_asyncio.fixture
+async def fetched(monkeypatch: pytest.MonkeyPatch) -> Fetch:
+  """The fake TIC fetch, only while ensure_tic_snapshot is still the agent module's stub (fake_while_stubbed for a
+  coroutine): once agent ports it, these cases need their own TIC fake there."""
+  fake = Fetch(agent.TicSnapshotResult(snapshot={"name": "Acme AB", "statuses": []}, source="fetched"))
+  try:
+    await agent.ensure_tic_snapshot(None, None)  # type: ignore[arg-type]
+  except PortStub:
+    monkeypatch.setattr(agent, "ensure_tic_snapshot", fake)
+  return fake
+
+
+async def org_state(session: AsyncSession, company_id: UUID) -> Any:
+  return (await session.execute(text("SELECT org_number, tic_snapshot_fetched_at FROM companies WHERE id = :c"), {"c": company_id})).one()
+
+
+async def test_refuses_without_a_user(session: AsyncSession, user: User, fetched: Fetch) -> None:
+  company_id = await make_company(session, user)
+  assert (await refresh_company_profile(session, None, company_id, ORG)).to_wire() == {"error": "unauthorized"}
+  assert fetched.calls == []
+
+
+async def test_refuses_a_malformed_org_number_before_writing(session: AsyncSession, user: User, fetched: Fetch) -> None:
+  company_id = await make_company(session, user)
+  assert (await refresh_company_profile(session, user.id, company_id, "123")).to_wire() == {"error": "org_number_invalid"}
+  assert (await org_state(session, company_id)).org_number is None
+  assert fetched.calls == []
+
+
+async def test_persists_the_normalized_number_forces_staleness_and_returns_the_fresh_snapshot(session: AsyncSession, user: User, fetched: Fetch) -> None:
+  company_id = await make_company(session, user)
+  await session.execute(text("UPDATE companies SET tic_snapshot_fetched_at = now() WHERE id = :c"), {"c": company_id})
+  result = await refresh_company_profile(session, user.id, company_id, ORG)
+  wire = result.to_wire()
+  assert wire["ok"] is True
+  assert wire["snapshot"] == {"name": "Acme AB", "statuses": []}
+  assert wire["fetchedAt"].endswith("Z")
+  state = await org_state(session, company_id)
+  assert state.org_number == CLEANED
+  assert state.tic_snapshot_fetched_at is None
+  assert fetched.calls == [(company_id, REFRESH_TIMEOUT_MS)]
+
+
+async def test_answers_not_found_when_tic_falls_back(session: AsyncSession, user: User, fetched: Fetch) -> None:
+  company_id = await make_company(session, user)
+  fetched.result = agent.TicSnapshotResult(snapshot={"name": "Old"}, source="fallback")
+  assert (await refresh_company_profile(session, user.id, company_id, ORG)).to_wire() == {"error": "not_found"}
+
+
+async def test_a_member_or_an_outsider_changes_nothing(session: AsyncSession, user: User, fetched: Fetch) -> None:
+  # The companies/company_settings UPDATE policies (user_is_company_admin) matched no row for them.
+  company_id = await make_company(session, user)
+  member = await insert_user(session)
+  await session.execute(text("INSERT INTO company_members (company_id, user_id, role) VALUES (:c, :u, 'member')"), {"c": company_id, "u": member})
+  outsider = await insert_user(session)
+  for caller in (member, outsider):
+    await refresh_company_profile(session, caller, company_id, ORG)
+    assert (await org_state(session, company_id)).org_number is None

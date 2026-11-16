@@ -1,11 +1,28 @@
 """Agent services. Stubs for the parts other modules need before agent is ported (PLAN 4.10)."""
 
-from typing import Any
+from dataclasses import dataclass
+from typing import Any, Literal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
+
+
+@dataclass(frozen=True, slots=True)
+class TicSnapshotResult:
+  """src/lib/agent/composer/tic-fetch.ts TicSnapshotResult: the company's TIC snapshot and where it came from."""
+
+  snapshot: dict[str, Any] | None
+  source: Literal["cached", "fetched", "fallback"]
+
+
+async def ensure_tic_snapshot(session: AsyncSession, company_id: UUID | str, *, upgrade_v1: bool = False, timeout_ms: int = 5_000) -> TicSnapshotResult:
+  """src/lib/agent/composer/tic-fetch.ts ensureTicSnapshot: the cached companies.tic_snapshot while fresher than 7
+  days (and not a v1 shape when upgrade_v1), else a live TIC /profile fetch persisted on the company ('fetched'), else
+  'fallback' with whatever was cached. Accounted's cookieHeader/origin self-fetch parameters have no counterpart: the
+  agent module calls the TIC service directly."""
+  raise PortStub("src/lib/agent/composer/tic-fetch.ts:ensureTicSnapshot")
 
 
 async def check_and_increment_agent_quota(session: AsyncSession, user_id: UUID | str, minute_max: int, day_max: int) -> dict[str, Any]:
