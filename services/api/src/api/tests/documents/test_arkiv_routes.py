@@ -469,6 +469,24 @@ class TestLinks:
     assert len(data) == 1
     assert list(data[0]) == ["id", "target_kind", "target_id", "basis", "method", "confidence", "created_at"]
 
+  async def test_port_shows_none_of_another_companys_links(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession
+  ) -> None:
+
+    other = await seed(session, name="Annat AB")
+    foreign = await insert_doc(session, other)
+    asset = await insert_asset(session, other)
+    await session.execute(
+      text("""
+        INSERT INTO document_links (company_id, document_id, target_kind, asset_id, basis, method)
+        VALUES (:c, :d, 'asset', :a, 'proven', 'person')
+      """),
+      {"c": other.company_id, "d": foreign, "a": asset},
+    )
+    res = await client.get(f"/documents/{foreign}/links")
+    # As the TS: the list is filtered on the active company, so another company's document lists nothing.
+    assert (res.status_code, res.json()) == (200, {"data": []})
+
   async def test_rejects_an_unknown_kind_or_a_malformed_id(self, client: httpx.AsyncClient, tenant: Seeded, linker: Linker) -> None:
     asset = str(uuid4())
     assert (await client.post(f"/documents/{uuid4()}/links", json={"target_kind": "invoice", "target_id": asset})).status_code == 400

@@ -1533,7 +1533,7 @@ src/lib/connect/upstreams/__tests__/skatteverket-oauth.test.ts,test,mcp,6,80,tod
 src/lib/core/audit/__tests__/audit-service.test.ts,test,bookkeeping,2,43,todo,
 src/lib/core/bookkeeping/__tests__/correct-correction.pg.test.ts,pg_test,platform,1,173,done,"services/api/src/api/tests/integrity/test_pg_correction_chains.py; cases 1/1, needs_stub api.bookkeeping.service.commit_journal_entry"
 src/lib/core/bookkeeping/__tests__/correction-chain.test.ts,test,bookkeeping,7,145,todo,
-src/lib/core/bookkeeping/__tests__/correction-document-relink.pg.test.ts,pg_test,documents,9,333,todo,
+src/lib/core/bookkeeping/__tests__/correction-document-relink.pg.test.ts,pg_test,documents,9,333,done,services/api/src/api/tests/documents/test_pg_correction_document_relink.py; cases 8/9
 src/lib/core/bookkeeping/__tests__/correction-junction-relink.pg.test.ts,pg_test,platform,4,281,done,services/api/src/api/tests/integrity/test_pg_correction_junction_relink.py; cases 4/4 (3 run as the user; the tenant case is needs_stub api.companies.scoping.company_scope); tenancy gate: the api.companies.scoping.company_scope cases run (stub closed)
 src/lib/core/bookkeeping/__tests__/fiscal-year-reset.test.ts,test,bookkeeping,8,169,todo,
 src/lib/core/bookkeeping/__tests__/journal-entry-references.test.ts,test,bookkeeping,32,566,todo,
@@ -1551,7 +1551,7 @@ src/lib/core/bookkeeping/__tests__/storno-service.test.ts,test,bookkeeping,32,86
 src/lib/core/bookkeeping/__tests__/year-end-invariants.pg.test.ts,pg_test,closing,6,253,todo,
 src/lib/core/bookkeeping/__tests__/year-end-service.test.ts,test,bookkeeping,55,1699,todo,
 src/lib/core/documents/__tests__/customer-invoice-underlag.test.ts,test,bookkeeping,9,151,todo,
-src/lib/core/documents/__tests__/document-immutability.pg.test.ts,pg_test,documents,16,499,todo,
+src/lib/core/documents/__tests__/document-immutability.pg.test.ts,pg_test,documents,16,499,done,services/api/src/api/tests/documents/test_pg_document_immutability.py; cases 15/16
 src/lib/core/documents/__tests__/document-service.test.ts,test,bookkeeping,92,1934,todo,
 src/lib/core/documents/__tests__/office-magic-bytes.test.ts,test,bookkeeping,4,47,todo,
 src/lib/core/documents/__tests__/storage-proxy.test.ts,test,bookkeeping,14,190,todo,

@@ -4025,7 +4025,7 @@ src/lib/core/audit/__tests__/audit-service.test.ts,test,api,43,bookkeeping,bookk
 src/lib/core/audit/audit-service.ts,lib,api,128,bookkeeping,bookkeeping.api.09,todo,
 src/lib/core/bookkeeping/__tests__/correct-correction.pg.test.ts,pg_test,api,173,platform,bookkeeping.api.09,done,"services/api/src/api/tests/integrity/test_pg_correction_chains.py; cases 1/1, needs_stub api.bookkeeping.service.commit_journal_entry"
 src/lib/core/bookkeeping/__tests__/correction-chain.test.ts,test,api,145,bookkeeping,bookkeeping.api.09,todo,
-src/lib/core/bookkeeping/__tests__/correction-document-relink.pg.test.ts,pg_test,api,333,documents,bookkeeping.api.09,todo,
+src/lib/core/bookkeeping/__tests__/correction-document-relink.pg.test.ts,pg_test,api,333,documents,bookkeeping.api.09,done,"services/api/src/api/tests/documents/test_pg_correction_document_relink.py; cases 8/9 (the spoofed p_user_id case tested the RPC's JWT branch, which the port has no counterpart for: DECISIONS documents gate)"
 src/lib/core/bookkeeping/__tests__/correction-junction-relink.pg.test.ts,pg_test,api,281,platform,bookkeeping.api.09,done,services/api/src/api/tests/integrity/test_pg_correction_junction_relink.py; cases 4/4 (3 run as the user; the tenant case is needs_stub api.companies.scoping.company_scope); tenancy gate: the api.companies.scoping.company_scope cases run (stub closed)
 src/lib/core/bookkeeping/__tests__/fiscal-year-reset.test.ts,test,api,169,bookkeeping,bookkeeping.api.09,todo,
 src/lib/core/bookkeeping/__tests__/journal-entry-references.test.ts,test,api,566,bookkeeping,bookkeeping.api.10,todo,
@@ -4061,7 +4061,7 @@ src/lib/core/bookkeeping/result-appropriation-service.ts,lib,api,290,bookkeeping
 src/lib/core/bookkeeping/storno-service.ts,lib,api,738,bookkeeping,bookkeeping.api.11,todo,
 src/lib/core/bookkeeping/year-end-service.ts,lib,api,1373,bookkeeping,bookkeeping.api.11,todo,
 src/lib/core/documents/__tests__/customer-invoice-underlag.test.ts,test,api,151,bookkeeping,bookkeeping.api.11,todo,
-src/lib/core/documents/__tests__/document-immutability.pg.test.ts,pg_test,api,499,documents,bookkeeping.api.11,todo,
+src/lib/core/documents/__tests__/document-immutability.pg.test.ts,pg_test,api,499,documents,bookkeeping.api.11,done,services/api/src/api/tests/documents/test_pg_document_immutability.py; cases 15/16 (the spoofed p_user_id case tested the RPC's JWT branch: DECISIONS documents gate)
 src/lib/core/documents/__tests__/document-service.test.ts,test,api,1934,bookkeeping,bookkeeping.api.12,todo,
 src/lib/core/documents/__tests__/office-magic-bytes.test.ts,test,api,47,bookkeeping,bookkeeping.api.11,todo,
 src/lib/core/documents/__tests__/storage-proxy.test.ts,test,api,190,bookkeeping,bookkeeping.api.12,todo,

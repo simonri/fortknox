@@ -46,7 +46,7 @@ api.arkiv.service.document_title,arkiv,documents.api.01,src/lib/arkiv/documents/
 api.bookkeeping.service.validate_document_file,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:validateDocumentFile,todo,
 api.bookkeeping.service.validate_document_magic_bytes,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:validateDocumentMagicBytes,todo,
 api.bookkeeping.service.upload_document,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:uploadDocument,todo,
-api.bookkeeping.service.create_new_version,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:createNewVersion,todo,
+api.bookkeeping.service.create_new_version,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:createNewVersion (takes company_id: the original is looked up on the active company as the RLS-scoped read did; else original document not found),todo,
 api.bookkeeping.service.link_to_journal_entry,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:linkToJournalEntry,todo,
 api.bookkeeping.service.delete_document,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:deleteDocument,todo,
 api.bookkeeping.service.download_document_object,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:downloadDocumentObject,todo,
@@ -98,6 +98,12 @@ api.reconciliation.service.insert_attachment_row,reconciliation,documents.tests.
 api.bookkeeping.service.verifikat_without_documents,bookkeeping,documents.tests.01,function:verifikat_without_documents,todo,
 api.transactions.service.transactions_without_documents,banking,documents.tests.01,function:transactions_without_documents,todo,
 api.agent.service.NEEDS_DOC_SOURCE_TYPES,agent,documents.tests.01,src/lib/worklist/types.ts:NEEDS_DOC_SOURCE_TYPES,todo,
+mcp:src/extensions/general/mcp-server/arkiv-tools.ts tool registry,mcp,documents (mcp_tools rows),"the Arkiv MCP tools (mcp.api.02): gnubok_ask_document and gnubok_read_document are defined in that file over documents' read layer (api.documents.read, api.documents.service)",todo,
+agent:src/lib/operations/documents.ts operations,agent,documents (mcp_tools rows),the operation registry (agent.api.07) that defines gnubok_delete_document over documents' remove rule (api.documents.service.remove_document),todo,
+agent:src/lib/operations/journal-entries.ts operations,agent,documents (mcp_tools rows),the operation registry (agent.api.08) that defines gnubok_mark_no_document_required,todo,
+banking:src/app/api/transactions/[id]/categorize/route.ts receipts,banking,documents (db_objects policy rows),the routes that read and write receipts (banking.api.01 categorize; agent.api.04 lib/agent/categorize/underlag.ts); their cross-tenant tests close the receipts policies,todo,
+invoicing:src/lib/invoices/peppol-inbound.ts inbound documents,invoicing,documents (db_objects policy rows),"the reader and writer of peppol_inbound_documents (invoicing.api.09, with lib/invoices/peppol-health.ts); its cross-tenant test closes the SELECT policy",todo,
+reconciliation:src/lib/reconciliation/attachments-store.ts removeAttachment,reconciliation,documents (db_objects policy rows),"the only UPDATE of account_reconciliation_attachments (reconciliation.api.01, the removed_at stamp); its cross-tenant test closes the UPDATE policy",todo,
 api.auth.service.extract_bearer_token,auth,events.api.01,src/lib/auth/api-keys.ts:extractBearerToken,done,implemented by auth.api.01 as api.api_keys.service.extract_bearer_token (events/endpoints.py imports it there)
 api.auth.service.validate_api_key,auth,events.api.01,src/lib/auth/api-keys.ts:validateApiKey,done,implemented by auth.api.01 as api.api_keys.service.validate_api_key (events/endpoints.py imports it there)
 api.auth.service.has_scope,auth,events.api.01,src/lib/auth/api-keys.ts:hasScope,done,implemented by auth.api.01 as api.api_keys.service.has_scope (events/endpoints.py imports it there)
@@ -366,7 +372,7 @@ api.bookkeeping.service.next_voucher_number,bookkeeping,platform.tests.02,"funct
 api.bookkeeping.service.import_sie_journal_entries,bookkeeping,platform.tests.02,"function:import_sie_journal_entries (RPC, db_objects python_service)",todo,
 api.bookkeeping.service.get_fiscal_year_reset_eligibility,bookkeeping,platform.tests.02,"function:get_fiscal_year_reset_eligibility with its helper function:fiscal_year_reset_snapshot (RPCs, db_objects platform/python_service, moved to bookkeeping with src/lib/core/bookkeeping/fiscal-year-reset.ts; DECISIONS 2026-11-15)",todo,
 api.bookkeeping.service.reset_fiscal_year,bookkeeping,platform.tests.02,"function:reset_fiscal_year (RPC, db_objects platform/python_service, moved to bookkeeping with src/lib/core/bookkeeping/fiscal-year-reset.ts: it deletes journal entries; DECISIONS 2026-11-15)",todo,
-api.documents.service.create_document_version,documents,platform.tests.02,"function:create_document_version (RPC, db_objects python_service)",todo,
+api.documents.service.create_document_version,documents,platform.tests.02,"function:create_document_version (RPC, db_objects python_service)",done,services/api/src/api/documents/service.py create_document_version; the integrity test's needs_stub marker is removed and it runs
 api.sie.service.mark_entry_as_opening_balance,import_export,platform.tests.02,"function:mark_entry_as_opening_balance (RPC, db_objects python_service)",todo,
 api.supplier_invoices.service.rotate_company_inbox,purchasing,platform.tests.02,"function:rotate_company_inbox (RPC, db_objects python_service)",todo,
 api.expenses.service.settle_expense_claims_via_salary_run,purchasing,platform.tests.03,"function:settle_expense_claims_via_salary_run (RPC, db_objects python_service; src/lib/salary/book-run.ts)",todo,

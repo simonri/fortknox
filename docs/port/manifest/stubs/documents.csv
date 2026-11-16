@@ -63,3 +63,9 @@ api.reconciliation.service.insert_attachment_row,reconciliation,documents.tests.
 api.bookkeeping.service.verifikat_without_documents,bookkeeping,documents.tests.01,function:verifikat_without_documents
 api.transactions.service.transactions_without_documents,banking,documents.tests.01,function:transactions_without_documents
 api.agent.service.NEEDS_DOC_SOURCE_TYPES,agent,documents.tests.01,src/lib/worklist/types.ts:NEEDS_DOC_SOURCE_TYPES
+mcp:src/extensions/general/mcp-server/arkiv-tools.ts tool registry,mcp,documents (mcp_tools rows),"the Arkiv MCP tools (mcp.api.02): gnubok_ask_document and gnubok_read_document are defined in that file over documents' read layer (api.documents.read, api.documents.service)"
+agent:src/lib/operations/documents.ts operations,agent,documents (mcp_tools rows),"the operation registry (agent.api.07) that defines gnubok_delete_document over documents' remove rule (api.documents.service.remove_document)"
+agent:src/lib/operations/journal-entries.ts operations,agent,documents (mcp_tools rows),the operation registry (agent.api.08) that defines gnubok_mark_no_document_required
+banking:src/app/api/transactions/[id]/categorize/route.ts receipts,banking,documents (db_objects policy rows),"the routes that read and write receipts (banking.api.01 categorize; agent.api.04 lib/agent/categorize/underlag.ts); their cross-tenant tests close the receipts policies"
+invoicing:src/lib/invoices/peppol-inbound.ts inbound documents,invoicing,documents (db_objects policy rows),"the reader and writer of peppol_inbound_documents (invoicing.api.09, with lib/invoices/peppol-health.ts); its cross-tenant test closes the SELECT policy"
+reconciliation:src/lib/reconciliation/attachments-store.ts removeAttachment,reconciliation,documents (db_objects policy rows),"the only UPDATE of account_reconciliation_attachments (reconciliation.api.01, the removed_at stamp); its cross-tenant test closes the UPDATE policy"

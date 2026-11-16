@@ -7,7 +7,6 @@ db_objects,function:api_keys_guard_jwt_writes,done,"0001_baseline (alembic_utils
 db_objects,function:apply_invoice_delivery_provider_event,todo,disposition=python_service RPC called from extensions/general/email (provider webhook); ported with the invoice delivery service
 db_objects,function:apply_invoice_delivery_provider_status,todo,disposition=python_service helper of ported RPC apply_invoice_delivery_provider_event (no TS caller)
 db_objects,function:apply_sie_import_metadata,todo,disposition=python_service RPC called from lib/import/sie-job-preparation.ts; ported with the import_export service
-db_objects,function:arkiv_document_day,todo,disposition=python_service helper of RPCs arkiv_document_page and arkiv_document_type_counts (python_service) (no TS caller); moves with them
 db_objects,function:arkiv_effective_doc_type,todo,disposition=python_service helper of RPCs arkiv_document_page and arkiv_document_type_counts (python_service) (no TS caller); moves with them
 db_objects,function:arkiv_findings_guard,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:assert_bank_anchor_journal,done,disposition=sql_integrity helper of kept trigger guard_cash_transaction_anchor (no TS caller); in 0001_baseline
@@ -386,7 +385,6 @@ db_objects,function:is_transaction_booked,todo,also kept in SQL in 0003_reviewed
 db_objects,function:journal_entry_rattelse_log_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:jwt_caller_is_end_user,done,"disposition=sql_integrity helper of kept trigger enforce_company_writer_role, JWT role rewritten to app.current_user_id() (no TS caller); in 0001_baseline"
 db_objects,function:keep_community_withdrawal,done,disposition=sql_integrity trigger keeps a withdrawn atom withdrawn on registry updates (derived state); in 0003_reviewed_functions
-db_objects,function:latest_sent_invoice_delivery_document,todo,disposition=python_service RPC called from lib/invoices/book-invoice-deferred.ts; ported with the invoice delivery service
 db_objects,function:ledger_key,todo,disposition=python_service helper of RPCs get_ledger_key_evidence and get_observed_parties (python_service) (no TS caller); moves with them
 db_objects,function:link_party_on_role_write,done,"disposition=sql_integrity trigger derives and checks the party link of customers and suppliers (same-company party, merge chain); in 0003_reviewed_functions"
 db_objects,function:list_invoice_delivery_summaries,todo,disposition=python_service RPC called from api/invoices/[id]/deliveries and invoice-pdf-source.ts; a tenant-scoped query in the invoice delivery service
