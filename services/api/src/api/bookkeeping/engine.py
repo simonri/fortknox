@@ -72,11 +72,20 @@ def _amount(value: Any) -> float:
   return to_double(value) if value else 0.0
 
 
+def _reduce_sum(values: Any) -> float:
+  """`values.reduce((sum, v) => sum + v, 0)`: doubles added left to right. Python's sum() of floats compensates
+  (Neumaier, since 3.12), which lands on another double than the TS for some inputs."""
+  total = 0.0
+  for value in values:
+    total += value
+  return total
+
+
 def validate_balance(lines: list[LineInput]) -> tuple[bool, Any, Any]:
   """(valid, total_debit, total_credit): the sums in doubles, öre-rounded (Math.round(x*100)/100); valid when equal
   and above zero."""
-  total_debit = js_round2(sum((_amount(line.get("debit_amount")) for line in lines), 0.0))
-  total_credit = js_round2(sum((_amount(line.get("credit_amount")) for line in lines), 0.0))
+  total_debit = js_round2(_reduce_sum(_amount(line.get("debit_amount")) for line in lines))
+  total_credit = js_round2(_reduce_sum(_amount(line.get("credit_amount")) for line in lines))
   return total_debit == total_credit and total_debit > 0, total_debit, total_credit
 
 
@@ -843,7 +852,7 @@ async def _release_bank_rows(session: AsyncSession, company: str, entry_id: str)
         rows = remaining_by_tx.get(tx["id"], [])
         if not all(r["role"] == "bank_line" for r in rows):
           continue
-        anchored = sum((r["allocated_amount"] for r in rows), 0.0)
+        anchored = _reduce_sum(r["allocated_amount"] for r in rows)
         if abs(js_round2(anchored - to_double(tx["amount"] or 0))) > 0.005:
           partial_split.append(tx["id"])
   if partial_split:
