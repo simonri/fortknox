@@ -305,6 +305,15 @@ class SessionTimeoutStore:
     finally:
       await redis.aclose()
 
+  async def clear(self, user_id: str, session_id: str | None) -> None:
+    from api.redis import create_redis
+
+    redis = create_redis("app")
+    try:
+      await redis.delete(_slot(user_id, session_id))
+    finally:
+      await redis.aclose()
+
   async def clear_user(self, user_id: str) -> None:
     """Accounted cleared the cookie of the requesting browser; the slots of every session of the user go, so the
     next request re-mints with the new preference."""

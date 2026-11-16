@@ -94,6 +94,9 @@ class Gate:
   async def set_session_state(self, user_id: str, session_id: str | None, value: str) -> None:
     self.store[(user_id, session_id)] = value
 
+  async def clear_session_state(self, user_id: str, session_id: str | None) -> None:
+    self.store.pop((user_id, session_id), None)
+
   async def auto_logout_preference(self, user_id: str) -> bool | None:
     return self.auto_logout
 
@@ -271,6 +274,20 @@ class TestSessionTimeoutEnforcement:
     assert upgraded is not None
     # Timers survive the upgrade: only the opt-in snapshot is added.
     assert (upgraded["startedAt"], upgraded["autoLogout"]) == (started_at, True)
+
+  async def test_clears_a_refused_state_that_is_not_bound_to_a_session(self, gate: Gate) -> None:
+    # Fortknox-only: a token without a session id (a dev token) keys one slot for all of the user's sessions, so a
+    # refused state there is cleared (Accounted's cookie clear) and the next sign-in starts a fresh window.
+    unbound = GateUser(id="user-1", email=None, info=SIGNED_IN.info.model_copy(update={"session_id": None}))
+    now = now_ms()
+    gate.store[("user-1", None)] = self.signed(started_at=now - 60_000, last_activity_at=now - 30_000, session_id=None)
+    assert (await run(gate, unbound, "/api/invoices")).status == 401
+    assert ("user-1", None) not in gate.store
+    assert (await run(gate, unbound, "/api/invoices")).status == 200
+
+    gate.store[("user-1", None)] = "tampered.value"
+    assert (await run(gate, unbound, "/settings/tax")).status == 307
+    assert ("user-1", None) not in gate.store
 
   async def test_starts_a_new_timeout_window_when_the_session_changes(self, gate: Gate) -> None:
     gate.store[("user-1", "session-1")] = self.signed(session_id="old-session")

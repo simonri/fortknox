@@ -68,6 +68,9 @@ class DatabaseProxyDeps:
   async def set_session_state(self, user_id: str, session_id: str | None, value: str) -> None:
     await session_timeout_store.set(user_id, session_id, value)
 
+  async def clear_session_state(self, user_id: str, session_id: str | None) -> None:
+    await session_timeout_store.clear(user_id, session_id)
+
   async def auto_logout_preference(self, user_id: str) -> bool | None:
     return await fetch_auto_logout_preference(self.session, user_id)
 

@@ -14,8 +14,9 @@ What changed with the platform (DECISIONS 2026-11-16, auth.api.03):
   cookie session to refresh, so the stale-refresh-token cleanup and the rotated-cookie carry-over have no
   counterpart.
 - The session-timeout state lives in Redis per (user, Auth0 session) (api.auth.session_timeout), not in a cookie. A
-  refused (tampered or expired) state is left in place, so every later request of that session is refused too, which
-  is what Accounted's local sign-out achieved; a new sign-in is a new session and mints a fresh state.
+  refused (tampered or expired) session-bound state is left in place, so every later request of that session is
+  refused too, which is what Accounted's local sign-out achieved; a new sign-in is a new Auth0 session and mints a
+  fresh state. A state not bound to a session is cleared on refusal instead (see _release_unbound_state).
 - Whether the user has a verified factor comes from the token's claim (api.auth.require_auth.has_verified_factor:
   claim first, the identity provider when the claim is missing, None when unknown), and the assurance level from the
   verified token (`UserInfo.aal`). Unknown factor state fails closed (stepped up), as require_auth does.
@@ -221,6 +222,7 @@ class ProxyDeps(Protocol):
   async def has_verified_factor(self, user: GateUser) -> bool | None: ...
   async def get_session_state(self, user_id: str, session_id: str | None) -> str | None: ...
   async def set_session_state(self, user_id: str, session_id: str | None, value: str) -> None: ...
+  async def clear_session_state(self, user_id: str, session_id: str | None) -> None: ...
   async def auto_logout_preference(self, user_id: str) -> bool | None: ...
   async def resolve_company(self, user_id: str) -> ResolvedCompany: ...
   async def is_byra_member(self, user_id: str) -> bool: ...
@@ -303,6 +305,7 @@ async def _update_session_inner(request: ProxyRequest, user: GateUser | None, de
     verified_state = verify_session_timeout_state(encoded_state)
 
     if encoded_state and not verified_state:
+      await _release_unbound_state(deps, user, None)
       return _session_timeout_response(request, response, "absolute", "password")
 
     state_matches = verified_state is not None and session_state_matches_user(verified_state, user.id, session_id)
@@ -328,6 +331,7 @@ async def _update_session_inner(request: ProxyRequest, user: GateUser | None, de
     else:
       reason = evaluate_session_timeout(verified_state, timeout_config)
       if reason:
+        await _release_unbound_state(deps, user, verified_state)
         return _session_timeout_response(request, response, reason, verified_state["method"])
 
   # ── API routes ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -486,6 +490,15 @@ def _books_gate_cookie() -> str:
   from api.onboarding.service import BOOKS_GATE_COOKIE
 
   return BOOKS_GATE_COOKIE
+
+
+async def _release_unbound_state(deps: ProxyDeps, user: GateUser, state: Mapping[str, Any] | None) -> None:
+  """A refused state stays in place for a session-bound slot (every later request of that Auth0 session is refused
+  too, Accounted's local sign-out). A slot that is not bound to a session (a token without a session id, a dev token,
+  or a state minted without one) would match every later session of the user, so it is cleared on refusal, as
+  Accounted cleared the cookie: the client logs out on the refusal and the next sign-in mints a fresh state."""
+  if user.info.session_id is None or (state is not None and state.get("sessionId") is None):
+    await deps.clear_session_state(user.id, user.info.session_id)
 
 
 def _verified_aal(user: GateUser) -> str | None:

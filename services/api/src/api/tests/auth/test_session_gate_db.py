@@ -123,7 +123,11 @@ class TestCompanyResolution:
     assert (resolved.company_id, resolved.locale, resolved.degraded) == (None, None, True)
 
   async def test_never_masks_an_unported_owner_stub(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def stub(_session: AsyncSession) -> None:
+      raise PortStub("function:resolve_active_company")
+
     monkeypatch.setattr(companies, "is_multi_user_enforced", lambda: False)
+    monkeypatch.setattr(companies, "resolve_active_company", stub)
     with pytest.raises(PortStub):
       await DatabaseProxyDeps(session).resolve_company(str(uuid4()))
 
@@ -145,6 +149,58 @@ class TestAdapters:
 
     monkeypatch.setattr(session_gate, "gate_user", no_user)
     assert (await client.get("/health")).status_code in (200, 503)
+
+  async def test_an_expired_web_session_gets_the_gates_401_through_a_real_route(
+    self, client: httpx.AsyncClient, app: Any, user: Any, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    from api.auth.schemas import UserInfo
+    from api.auth.session_timeout import create_session_timeout_state, now_ms, session_timeout_store, sign_session_timeout_state
+    from api.common.route_context import request_user
+
+    monkeypatch.setattr(settings, "SELF_HOSTED", "")
+    monkeypatch.setattr(settings, "SESSION_TIMEOUT_SECRET", "gate-test-secret")
+    monkeypatch.setattr(settings, "SESSION_IDLE_TIMEOUT_MS", "30000")
+    monkeypatch.setattr(settings, "SESSION_ABSOLUTE_TIMEOUT_MS", "60000")
+    now = now_ms()
+    state = create_session_timeout_state(user_id=str(user.id), session_id="session-1", method="password", auto_logout=True, now=now - 60_000)
+    await session_timeout_store.set(str(user.id), "session-1", sign_session_timeout_state(state) or "")
+    previous = app.dependency_overrides[request_user]
+    app.dependency_overrides[request_user] = lambda: UserInfo(sub=user.auth0_sub, email=user.email, session_id="session-1", aal="aal1")
+    try:
+      res = await client.get("/user/preferences")
+    finally:
+      app.dependency_overrides[request_user] = previous
+      await session_timeout_store.clear_user(str(user.id))
+    assert res.status_code == 401
+    assert res.headers["x-session-timeout-reason"] == "absolute"
+    assert res.headers["cache-control"] == "no-store"
+    assert res.json() == {
+      "error": {
+        "code": "SESSION_EXPIRED",
+        "message": "Sessionen har upphört av säkerhetsskäl.",
+        "message_en": "The session expired for security reasons.",
+        "reason": "absolute",
+      }
+    }
+
+  async def test_an_aal1_session_of_an_enrolled_user_gets_the_gates_swedish_403_through_a_real_route(
+    self, client: httpx.AsyncClient, app: Any, user: Any, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    from api.auth.schemas import UserInfo
+    from api.common.route_context import request_user
+
+    monkeypatch.setattr(settings, "SELF_HOSTED", "")
+    previous = app.dependency_overrides[request_user]
+    app.dependency_overrides[request_user] = lambda: UserInfo(sub=user.auth0_sub, email=user.email, aal="aal1", has_verified_factor=True)
+    try:
+      refused = await client.get("/user/preferences")
+      # The AAL1 escape hatch (/api/account/*) is not gated.
+      hatch = await client.post("/account/password", json={})
+    finally:
+      app.dependency_overrides[request_user] = previous
+    assert refused.status_code == 403
+    assert refused.json() == {"error": "MFA-verifiering krävs."}
+    assert hatch.json() != {"error": "MFA-verifiering krävs."}
 
   async def test_the_page_gate_bounces_an_anonymous_navigation_to_login(self, client: httpx.AsyncClient, app: Any) -> None:
     from api.common.route_context import request_user

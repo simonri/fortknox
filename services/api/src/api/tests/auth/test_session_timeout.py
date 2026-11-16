@@ -12,9 +12,10 @@ from typing import Any
 import httpx
 import pytest
 import pytest_asyncio
-from api.auth import session_endpoints, session_gate
+from api.auth import session_endpoints
 from api.auth.identity import InMemoryIdentityProvider
 from api.auth.schemas import UserInfo
+from api.auth.session_gate import api_session_gate
 from api.auth.session_timeout import (
   SessionTimeoutConfig,
   api_request_skips_session_timeout,
@@ -193,7 +194,11 @@ def heartbeat_env(monkeypatch: pytest.MonkeyPatch, idp: InMemoryIdentityProvider
 async def hb(app: FastAPI, client: httpx.AsyncClient, user: User, heartbeat_env: None) -> AsyncIterator[httpx.AsyncClient]:
   previous = app.dependency_overrides[request_user]
   app.dependency_overrides[request_user] = lambda: HEARTBEAT_USER
+  # The route's own contract: the session gate in front (Accounted's proxy, mocked away in the route test) is
+  # tested in test_session_gate.py / test_session_gate_db.py.
+  app.dependency_overrides[api_session_gate] = lambda: None
   yield client
+  app.dependency_overrides.pop(api_session_gate, None)
   app.dependency_overrides[request_user] = previous
   await session_timeout_store.clear_user(str(user.id))
 
@@ -244,15 +249,7 @@ class TestHeartbeat:
     res = await hb.get("/auth/heartbeat")
     assert res.status_code == 401
     assert res.headers["x-session-timeout-reason"] == "absolute"
-    # The session gate (Accounted's proxy) runs in front of every API route and answers first, with its own body.
-    assert res.json() == {
-      "error": {
-        "code": "SESSION_EXPIRED",
-        "message": "Sessionen har upphört av säkerhetsskäl.",
-        "message_en": "The session expired for security reasons.",
-        "reason": "absolute",
-      }
-    }
+    assert res.json() == {"error": {"code": "SESSION_EXPIRED", "reason": "absolute"}}
     assert res.headers["cache-control"] == "no-store"
 
   @pytest.mark.asyncio
@@ -299,8 +296,6 @@ class TestHeartbeat:
       return None
 
     monkeypatch.setattr(session_endpoints, "fetch_auto_logout_preference", failed)
-    # The session gate in front reads the same preference (Accounted's proxy did too) and fails the same way.
-    monkeypatch.setattr(session_gate, "fetch_auto_logout_preference", failed)
     res = await hb.get("/auth/heartbeat")
     assert res.status_code == 200
     assert res.json()["data"]["enabled"] is False

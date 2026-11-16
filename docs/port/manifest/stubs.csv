@@ -25,6 +25,7 @@ api.companies.service.is_multi_user_enforced,tenancy,auth.api.03,src/lib/entitle
 api.companies.service.MULTI_USER_GRACE_DAYS,tenancy,auth.api.03,src/lib/entitlements/multi-user-state.ts:MULTI_USER_GRACE_DAYS (value stub),todo,
 api.onboarding.service.decide_books_gate,onboarding,auth.api.03,src/lib/onboarding/books-gate.ts:decideBooksGate (with the BooksGateDecision dataclass),todo,
 api.onboarding.service.BOOKS_GATE_COOKIE,onboarding,auth.api.03,src/lib/onboarding/books-gate.ts:BOOKS_GATE_COOKIE (value stub),todo,
+api.companies.service.uses_forbidden_white_label_backend,tenancy,auth.api.03,"src/lib/domains/production-white-label-backend.ts:usesForbiddenWhiteLabelBackend (src/proxy.ts's white-label backend guard; not called until tenancy wires it into api.auth.session_gate, DECISIONS 2026-11-16)",todo,
 api.bookkeeping.service.get_audit_log,bookkeeping,platform.api.01,src/lib/core/audit/audit-service.ts:getAuditLog,todo,
 api.bookkeeping.service.inline_safe_mime_type,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:inlineSafeMimeType,todo,
 api.bookkeeping.service.document_key_from_proxy_path,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:documentKeyFromProxyPath,todo,

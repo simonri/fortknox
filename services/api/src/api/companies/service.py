@@ -183,6 +183,16 @@ async def resolve_active_company(session: AsyncSession) -> ActiveCompany | None:
 MULTI_USER_GRACE_DAYS = 20
 
 
+def uses_forbidden_white_label_backend(
+  request_hostname: str, backend_url: str | None, *, custom_domain_hosts: str | None = None, project_id: str | None = None
+) -> bool:
+  """Whether a production white-label host (a brand domain, or one of the production custom-domain hosts) is being
+  served by a non-production backend: src/proxy.ts answered such a request with an empty no-store 503 and logged
+  `operation: white_label_backend_guard` with alert: true. Not wired yet; tenancy wires it at the session gate's
+  entry (api.auth.session_gate) when it ports production-white-label-backend.ts (DECISIONS 2026-11-16)."""
+  raise PortStub("src/lib/domains/production-white-label-backend.ts:usesForbiddenWhiteLabelBackend")
+
+
 def is_multi_user_enforced() -> bool:
   """Whether the multi-user seat gate is armed: never on self-hosted, else MULTI_USER_SEAT_GATE == 'true'."""
   raise PortStub("src/lib/entitlements/multi-user.ts:isMultiUserEnforced")

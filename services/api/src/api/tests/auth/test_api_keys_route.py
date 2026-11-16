@@ -356,13 +356,19 @@ class TestMfaStepUp:
   """with_route_context runs require_auth (Accounted's wrapper called requireAuth): an AAL1 session of a user with a
   verified factor cannot reach a company route on hosted."""
 
-  async def test_refuses_an_aal1_session_of_a_user_with_a_verified_factor(self, client: httpx.AsyncClient, routes: Routes, idp: Any) -> None:
+  async def test_refuses_an_aal1_session_of_a_user_with_a_verified_factor(self, client: httpx.AsyncClient, routes: Routes, idp: Any, app: Any) -> None:
     from api.auth.identity import Factor
+    from api.auth.session_gate import api_session_gate
 
     idp.add_user("auth0|test-user", "test@example.com", factors=[Factor(id="f1", factor_type="totp", status="verified")])
-    res = await post(client, {"name": "k", "scopes": ["reports:read"]})
+    # The route's own require_auth answer: the session gate in front (Accounted's proxy) refuses first with
+    # 'MFA-verifiering krävs.', tested in test_session_gate_db.py.
+    app.dependency_overrides[api_session_gate] = lambda: None
+    try:
+      res = await post(client, {"name": "k", "scopes": ["reports:read"]})
+    finally:
+      app.dependency_overrides.pop(api_session_gate, None)
     assert res.status_code == 403
-    # The session gate (Accounted's proxy) refuses the AAL1 web session before the route's own require_auth does.
-    assert res.json() == {"error": "MFA-verifiering krävs."}
+    assert res.json() == {"error": "MFA verification required"}
     assert "x-request-id" in res.headers
     assert routes.creates == []
