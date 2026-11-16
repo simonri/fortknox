@@ -12,6 +12,7 @@ from api import (
   rate_limit,
 )
 from api.api import router as api_router
+from api.auth.proxy_csp import ProxyCspMiddleware
 from api.auth.session_gate import SessionGateRefusal, session_gate_refusal_handler
 from api.common.analytics.request_errors import PostHogRequestErrorMiddleware
 from api.common.db.postgres import AsyncEngine, AsyncSessionMaker, Engine, create_async_sessionmaker
@@ -120,6 +121,8 @@ def create_app() -> FastAPI:
   configure_cors(app)
   # Captures exceptions that escape a route to PostHog Error Tracking (no-op unless analytics is enabled).
   app.add_middleware(PostHogRequestErrorMiddleware)
+  # The per-request nonce CSP of Accounted's edge proxy, on every response of a path the proxy owned.
+  app.add_middleware(ProxyCspMiddleware)
   app.add_middleware(RequestContextMiddleware)
   # Outermost, so nothing has read a body before it is limited.
   app.add_middleware(BodySizeLimitMiddleware)

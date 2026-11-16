@@ -4,8 +4,10 @@ The TS mocked the Supabase client; here the gate's lookups are a double (`Gate`)
 - `user` is the verified caller (GateUser). Its factor state is the token's has_verified_factor claim (the TS's
   server-side `factors` list from getUser); the identity-provider fallback for a token without the claim is counted
   in `idp_calls`, the TS's listFactors / getAuthenticatorAssuranceLevel spies.
-- the token's `aal` is UserInfo.aal (getClaims' signature-verified claim): no claim fails closed, as an error or a
-  throw from getClaims did.
+- the token's `aal` is UserInfo.aal (getClaims' signature-verified claim): no claim fails closed. The token is
+  verified before the gate runs (a failed verification is no user), so the "getClaims reports error/throw" cases run
+  against the failure Fortknox can have there: the identity provider lookup for a claim-less token reports an error
+  or throws (the real require_auth.has_verified_factor, `real_factor_lookup`), which must still step up or 403.
 - the session-timeout cookie is the Redis slot of (user, session) (`store`), the auth-method hint stays a cookie.
 - `company`, the byrå/brand/client rows, the host brand and the allowlist answer are the TS's mocked query results.
 
@@ -20,6 +22,7 @@ from typing import Any
 from urllib.parse import parse_qsl, urlsplit
 
 import pytest
+from api.auth.identity import IdentityError, InMemoryIdentityProvider
 from api.auth.proxy import BooksGate, GateUser, HostBrand, ProxyRequest, ProxyResponse, ResolvedCompany, update_session
 from api.auth.schemas import UserInfo
 from api.auth.session_timeout import create_session_timeout_state, now_ms, sign_session_timeout_state, verify_session_timeout_state
@@ -77,16 +80,27 @@ class Gate:
   store: dict[tuple[str, str | None], str] = field(default_factory=dict)
   idp_factor: bool = False
   idp_calls: int = 0
+  # Ask the real api.auth.require_auth.has_verified_factor (the identity provider fallback) instead of `idp_factor`.
+  real_factor_lookup: bool = False
+  # users.has_password (POST /account/password sets it); None: the read failed.
+  password_set: bool | None = False
   books_gate: BooksGate = field(default_factory=lambda: BooksGate("pass"))
 
   def normalize_host(self, host: str) -> str:
     return normalize_host(host)
 
   async def has_verified_factor(self, user: GateUser) -> bool | None:
+    if self.real_factor_lookup:
+      from api.auth.require_auth import has_verified_factor
+
+      return await has_verified_factor(user.info)
     if user.info.has_verified_factor is not None:
       return user.info.has_verified_factor
     self.idp_calls += 1
     return self.idp_factor
+
+  async def has_set_password(self, user_id: str) -> bool | None:
+    return self.password_set
 
   async def get_session_state(self, user_id: str, session_id: str | None) -> str | None:
     return self.store.get((user_id, session_id))
@@ -430,12 +444,16 @@ class TestMfaStepUpBounce:
     assert gate.idp_calls == 0
 
   @pytest.mark.parametrize("failure", ["error", "throw"])
-  async def test_fails_closed_when_the_assurance_level_cannot_be_read(self, gate: Gate, failure: str) -> None:
-    # getClaims reporting an error or throwing left the gate without an aal; here the verified token carries none.
-    user = make_user(factor=True, aal=None)
+  async def test_fails_closed_when_the_assurance_level_cannot_be_read(self, gate: Gate, idp: InMemoryIdentityProvider, failure: str) -> None:
+    # getClaims reporting an error or throwing left the gate unable to tell the session's assurance. Fortknox's
+    # verified token always reaches the gate; what can fail is the factor state of a token minted without the claim:
+    # the identity provider reports an error or throws, has_verified_factor answers None, and the gate steps up.
+    idp.fail["list_factors"] = IdentityError("upstream unavailable", status=503) if failure == "error" else OSError("network down")
+    gate.real_factor_lookup = True
     with capture_logs() as logs:
-      response = await run(gate, user, "/invoices")
+      response = await run(gate, make_user(claim=False, aal="aal1"), "/invoices")
     assert url_of(response)[0] == "/mfa/verify"
+    assert len(idp.calls_to("list_factors")) == 1
     assert any(entry["log_level"] == "error" for entry in logs)
 
   async def test_fails_closed_when_the_verified_claims_carry_no_aal(self, gate: Gate) -> None:
@@ -481,6 +499,32 @@ class TestForcedEnrolmentBounce:
 # ── API branch: the MFA gate for web sessions ───────────────────────────────────────────────────────────────
 
 
+class TestMfaEnrollPasswordGate:
+  """Fortknox-only: /mfa/enroll is gated behind has-password, which Accounted read from a fresh getUser(). The
+  token's app_metadata is the login-time copy, so a password set since (users.has_password) must count."""
+
+  BANKID_ONLY = make_user(app_metadata={"bankid_linked": True, "has_password": False})
+
+  async def test_bounces_a_bankid_only_user_to_set_a_password_first(self, gate: Gate) -> None:
+    path, params, _ = url_of(await run(gate, self.BANKID_ONLY, "/mfa/enroll?returnTo=%2Finvoices"))
+    assert path == "/account/set-password"
+    assert params["returnTo"] == "/mfa/enroll?returnTo=%2Finvoices"
+
+  async def test_lets_a_bankid_only_user_through_once_the_password_is_set_although_the_token_is_stale(self, gate: Gate) -> None:
+    gate.password_set = True
+    assert (await run(gate, self.BANKID_ONLY, "/mfa/enroll?returnTo=%2Finvoices")).status == 200
+
+  async def test_an_email_user_whose_column_was_never_written_still_passes(self, gate: Gate) -> None:
+    # users.has_password stays false for a signup that never went through POST /account/password.
+    gate.password_set = False
+    assert (await run(gate, SIGNED_IN, "/mfa/enroll")).status == 200
+
+  async def test_a_failed_read_defers_to_the_token(self, gate: Gate) -> None:
+    gate.password_set = None
+    assert url_of(await run(gate, self.BANKID_ONLY, "/mfa/enroll"))[0] == "/account/set-password"
+    assert (await run(gate, SIGNED_IN, "/mfa/enroll")).status == 200
+
+
 class TestApiMfaGate:
   FORBIDDEN = {"error": "MFA-verifiering krävs."}
   USER = make_user(factor=True, aal="aal1")
@@ -502,10 +546,15 @@ class TestApiMfaGate:
     assert (await run(gate, make_user(factor=True, aal="aal2"), "/api/invoices")).status == 200
 
   @pytest.mark.parametrize("failure", ["error", "throw"])
-  async def test_fails_closed_when_the_assurance_level_cannot_be_read(self, gate: Gate, failure: str) -> None:
+  async def test_fails_closed_when_the_assurance_level_cannot_be_read(self, gate: Gate, idp: InMemoryIdentityProvider, failure: str) -> None:
+    # As in TestMfaStepUpBounce: the factor state of a claim-less token cannot be read, so the AAL1 call is refused.
+    idp.fail["list_factors"] = IdentityError("upstream unavailable", status=503) if failure == "error" else OSError("network down")
+    gate.real_factor_lookup = True
     with capture_logs() as logs:
-      response = await run(gate, make_user(factor=True, aal=None), "/api/invoices")
+      response = await run(gate, make_user(claim=False, aal="aal1"), "/api/invoices")
     assert response.status == 403
+    assert response.body == {"error": "MFA-verifiering krävs."}
+    assert len(idp.calls_to("list_factors")) == 1
     assert any(entry["log_level"] == "error" for entry in logs)
 
   async def test_fails_closed_when_the_verified_claims_carry_no_aal(self, gate: Gate) -> None:

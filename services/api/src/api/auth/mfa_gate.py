@@ -21,9 +21,26 @@ def api_path_skips_mfa_gate(pathname: str, has_authorization_header: bool) -> bo
   return pathname.startswith(("/api/account/", "/api/company", "/api/mcp-oauth/"))
 
 
+# The first path segments of Accounted's public API (src/app/api/v1/*, the routes.csv rows with public_v1 == yes).
+# Only these are Accounted's API-key surface under `/v1`. Fortknox's own `/v1` routes (/v1/auth/me, which the web
+# token calls, and /v1/mcp-connector) are web-session routes and are spelled as internal paths, so the session
+# timeout and the MFA gate apply to them as to every other web-session route.
+ACCOUNTED_PUBLIC_V1_SEGMENTS = frozenset({"companies", "health", "openapi.json", "operations", "portfolio", "webhook-deliveries"})
+
+
+def accounted_internal_path(pathname: str) -> str:
+  """A path as the FastAPI app mounts it, spelled as Accounted's: an `/api` path is already Accounted's;
+  `/v1/<segment>` is `/api/v1/<segment>` for Accounted's public API (mounted at both `/api/v1` and `/v1`) and
+  `/api/<rest>` for Fortknox's own `/v1` routes; every other internal route gains `/api`."""
+  if pathname == "/api" or pathname.startswith("/api/"):
+    return pathname
+  if pathname == "/v1" or pathname.startswith("/v1/"):
+    rest = pathname[len("/v1") :]
+    segment = rest.lstrip("/").split("/", 1)[0]
+    return f"/api{pathname}" if segment in ACCOUNTED_PUBLIC_V1_SEGMENTS else f"/api{rest}"
+  return f"/api{pathname}"
+
+
 def api_path_skips_mfa_gate_internal(pathname: str, has_authorization_header: bool) -> bool:
-  """The same rule for a path as the FastAPI app sees it: internal routes are mounted without `/api`, `/api/v1`
-  is mounted at both `/api/v1` and `/v1`."""
-  if pathname.startswith("/api/"):
-    return api_path_skips_mfa_gate(pathname, has_authorization_header)
-  return api_path_skips_mfa_gate(f"/api{pathname}", has_authorization_header)
+  """The same rule for a path as the FastAPI app sees it (accounted_internal_path)."""
+  return api_path_skips_mfa_gate(accounted_internal_path(pathname), has_authorization_header)

@@ -5,13 +5,18 @@ These stand in for the PostgREST queries middleware.test.ts mocked (the byrå me
 canonical-homed company, the client-of-a-brand-team lookup, the bankid_enrichment row, the active-company write-back).
 """
 
+import asyncio
+import csv
+from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 
 import httpx
 import pytest
 from api.auth import session_gate
+from api.auth.mfa_gate import ACCOUNTED_PUBLIC_V1_SEGMENTS, api_path_skips_mfa_gate, api_path_skips_mfa_gate_internal
 from api.auth.session_gate import DatabaseProxyDeps, accounted_api_path
+from api.auth.session_timeout import api_request_skips_session_timeout
 from api.common.port_stub import PortStub
 from api.companies import service as companies
 from api.settings import settings
@@ -21,6 +26,8 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
+
+PORT = Path(__file__).resolve().parents[6] / "docs" / "port"
 
 
 async def team_of(session: AsyncSession, company_id: UUID) -> UUID | None:
@@ -141,6 +148,39 @@ class TestAccountedApiPath:
     assert accounted_api_path("/mcp") == "/api/extensions/ext/mcp-server/mcp"
     assert accounted_api_path("/mcp-connector/x") == "/api/mcp-connector/x"
 
+  def test_spells_fortknox_own_v1_routes_as_internal_web_session_paths(self) -> None:
+    # /v1/auth/me (GET, and PATCH which writes the timezone) and /v1/mcp-connector are the web token's routes, not
+    # Accounted's API-key surface: the session timeout and the MFA gate apply to them.
+    assert accounted_api_path("/v1/auth/me") == "/api/auth/me"
+    assert accounted_api_path("/v1/mcp-connector") == "/api/mcp-connector"
+    assert accounted_api_path("/v1/health") == "/api/v1/health"
+    assert accounted_api_path("/v1/openapi.json") == "/api/v1/openapi.json"
+    assert accounted_api_path("/v1/webhook-deliveries/x") == "/api/v1/webhook-deliveries/x"
+    assert api_request_skips_session_timeout(accounted_api_path("/v1/auth/me"), True) is False
+    assert api_path_skips_mfa_gate(accounted_api_path("/v1/auth/me"), True) is False
+    assert api_path_skips_mfa_gate_internal("/v1/auth/me", True) is False
+    assert api_path_skips_mfa_gate_internal("/v1/companies/c1/invoices", True) is True
+
+  def test_the_public_v1_segments_are_exactly_accounteds_public_api(self) -> None:
+    with (PORT / "manifest" / "routes.csv").open(newline="") as f:
+      public = {row["url"].split("/")[3] for row in csv.DictReader(f) if row["public_v1"] == "yes"}
+    assert public == ACCOUNTED_PUBLIC_V1_SEGMENTS
+
+
+class TestPasswordLookup:
+  async def test_reads_users_has_password(self, session: AsyncSession) -> None:
+    user = await insert_user(session)
+    deps = DatabaseProxyDeps(session)
+    assert await deps.has_set_password(str(user)) is False
+    await session.execute(text("UPDATE users SET has_password = true WHERE id = :u"), {"u": user})
+    assert await deps.has_set_password(str(user)) is True
+
+  async def test_no_row_or_a_failed_read_is_unknown(self, session: AsyncSession) -> None:
+    deps = DatabaseProxyDeps(session)
+    assert await deps.has_set_password(str(uuid4())) is None
+    assert await deps.has_set_password("not-a-uuid") is None
+    assert (await session.execute(text("SELECT 1"))).scalar_one() == 1
+
 
 class TestAdapters:
   async def test_the_api_gate_leaves_the_public_probes_to_themselves_without_a_query(self, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -220,3 +260,114 @@ class TestAdapters:
   async def test_the_page_gate_refuses_a_url_that_is_not_absolute_http(self, client: httpx.AsyncClient) -> None:
     for body in ({"url": "/settings/tax"}, {"url": "javascript:alert(1)"}, {"nope": 1}):
       assert (await client.post("/auth/session-gate", json=body)).status_code == 400
+
+  async def test_fortknox_own_v1_routes_get_the_session_timeout_401(
+    self, client: httpx.AsyncClient, app: Any, user: Any, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    from api.auth.schemas import UserInfo
+    from api.auth.session_timeout import create_session_timeout_state, now_ms, session_timeout_store, sign_session_timeout_state
+    from api.common.route_context import request_user
+
+    monkeypatch.setattr(settings, "SELF_HOSTED", "")
+    monkeypatch.setattr(settings, "SESSION_TIMEOUT_SECRET", "gate-test-secret")
+    monkeypatch.setattr(settings, "SESSION_IDLE_TIMEOUT_MS", "30000")
+    monkeypatch.setattr(settings, "SESSION_ABSOLUTE_TIMEOUT_MS", "60000")
+    state = create_session_timeout_state(user_id=str(user.id), session_id="session-1", method="password", auto_logout=True, now=now_ms() - 60_000)
+    await session_timeout_store.set(str(user.id), "session-1", sign_session_timeout_state(state) or "")
+    previous = app.dependency_overrides[request_user]
+    app.dependency_overrides[request_user] = lambda: UserInfo(sub=user.auth0_sub, email=user.email, session_id="session-1", aal="aal1")
+    try:
+      # The web app always sends its bearer token: the header must not make /v1/auth/me an API-key surface.
+      res = await client.patch("/v1/auth/me", json={"timezone": "Europe/Stockholm"}, headers={"Authorization": "Bearer web-token"})
+    finally:
+      app.dependency_overrides[request_user] = previous
+      await session_timeout_store.clear_user(str(user.id))
+    assert res.status_code == 401
+    assert res.json()["error"]["code"] == "SESSION_EXPIRED"
+
+  async def test_fortknox_own_v1_routes_get_the_mfa_403(self, client: httpx.AsyncClient, app: Any, user: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    from api.auth.schemas import UserInfo
+    from api.common.route_context import request_user
+
+    monkeypatch.setattr(settings, "SELF_HOSTED", "")
+    previous = app.dependency_overrides[request_user]
+    app.dependency_overrides[request_user] = lambda: UserInfo(sub=user.auth0_sub, email=user.email, aal="aal1", has_verified_factor=True)
+    try:
+      me = await client.get("/v1/auth/me", headers={"Authorization": "Bearer web-token"})
+      connector = await client.get("/v1/mcp-connector", headers={"Authorization": "Bearer web-token"})
+    finally:
+      app.dependency_overrides[request_user] = previous
+    assert (me.status_code, me.json()) == (403, {"error": "MFA-verifiering krävs."})
+    assert (connector.status_code, connector.json()) == (403, {"error": "MFA-verifiering krävs."})
+
+  async def test_an_erased_account_gets_the_routes_401_not_the_gates_403(
+    self, client: httpx.AsyncClient, app: Any, session: AsyncSession, user: Any, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    from api.auth.schemas import UserInfo
+    from api.common.route_context import request_user
+
+    # The session-timeout branch does not apply (timeouts off), so only the MFA branch could answer.
+    monkeypatch.setattr(settings, "SELF_HOSTED", "")
+    monkeypatch.setattr(settings, "SESSION_IDLE_TIMEOUT_MS", "0")
+    monkeypatch.setattr(settings, "SESSION_ABSOLUTE_TIMEOUT_MS", "0")
+    await session.execute(text("UPDATE profiles SET anonymized_at = now() WHERE id = :u"), {"u": user.id})
+    previous = app.dependency_overrides[request_user]
+    app.dependency_overrides[request_user] = lambda: UserInfo(sub=user.auth0_sub, email=user.email, aal="aal1", has_verified_factor=True)
+    try:
+      res = await client.get("/user/preferences")
+    finally:
+      app.dependency_overrides[request_user] = previous
+    assert res.status_code == 401
+
+
+class TestAuthTiming:
+  """authMs times the account lookups that stand in for Accounted's getUser() (the token is verified before the
+  gate's adapters run)."""
+
+  @pytest.fixture
+  def slow_account_lookups(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    from api.users.service import user_service
+
+    original = user_service.is_anonymized_sub
+
+    async def slow(session: AsyncSession, sub: str) -> bool:
+      await asyncio.sleep(0.03)
+      return await original(session, sub)
+
+    monkeypatch.setattr(user_service, "is_anonymized_sub", slow)
+
+  @staticmethod
+  def completed(logs: list[dict[str, Any]]) -> dict[str, Any]:
+    lines = [entry for entry in logs if entry.get("event") == "proxy completed"]
+    assert len(lines) == 1
+    return lines[0]
+
+  async def test_the_page_gate_records_auth_ms(self, client: httpx.AsyncClient, user: Any, slow_account_lookups: None) -> None:
+    from structlog.testing import capture_logs
+
+    with capture_logs() as logs:
+      # A signed-in user on /login is sent on before any company lookup (tenancy's resolution is still a stub).
+      res = await client.post("/auth/session-gate", json={"url": "https://app.fortknox.example/login"})
+    assert res.json()["data"]["status"] == 307
+    line = self.completed(logs)
+    assert line["authMs"] >= 20
+    assert line["totalMs"] >= line["authMs"]
+
+  async def test_the_api_gate_records_auth_ms(
+    self, client: httpx.AsyncClient, app: Any, user: Any, slow_account_lookups: None, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    from api.auth.schemas import UserInfo
+    from api.common.route_context import request_user
+    from structlog.testing import capture_logs
+
+    monkeypatch.setattr(settings, "SELF_HOSTED", "")
+    monkeypatch.setattr(settings, "SESSION_IDLE_TIMEOUT_MS", "0")
+    monkeypatch.setattr(settings, "SESSION_ABSOLUTE_TIMEOUT_MS", "0")
+    previous = app.dependency_overrides[request_user]
+    app.dependency_overrides[request_user] = lambda: UserInfo(sub=user.auth0_sub, email=user.email, aal="aal1", has_verified_factor=False)
+    try:
+      with capture_logs() as logs:
+        await client.get("/user/preferences")
+    finally:
+      app.dependency_overrides[request_user] = previous
+    assert self.completed(logs)["authMs"] >= 20

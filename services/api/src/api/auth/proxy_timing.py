@@ -5,8 +5,10 @@ lookups (the session-timeout state, the active-company resolution, MFA factor lo
 Server-Timing header and one structured "proxy completed" log line per request that the route wrapper
 (api.common.route_context) gives API calls. Pure functions only.
 
-Accounted's `authMs` timed the getUser() round trip to Supabase Auth; Fortknox verifies the Auth0 token before the gate
-runs, so the adapters time that verification under the same key.
+Accounted's `authMs` timed the getUser() round trip to Supabase Auth. Fortknox verifies the Auth0 token in the
+request_user dependency, which FastAPI resolves before the gate's adapters run, so that verification is not timed here;
+the adapters (api.auth.session_gate) time the account lookups that stand in for getUser (the erased-account check and
+the user row) under `authMs` (DECISIONS 2026-11-16, auth.api.03 fix round).
 """
 
 import time
@@ -27,7 +29,7 @@ PROXY_TIMING_HEADER = "X-Proxy-Timing"
 
 @dataclass(slots=True)
 class ProxyTimings:
-  # Verifying the caller (Accounted: supabase.auth.getUser(), a network round trip to Supabase Auth).
+  # Resolving the caller's account (Accounted: supabase.auth.getUser(), a network round trip to Supabase Auth).
   authMs: int = 0
   # Session-timeout state: the Redis slot read, HMAC verify and auto_logout read.
   sessionMs: int = 0

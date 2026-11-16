@@ -224,6 +224,7 @@ class ProxyDeps(Protocol):
   async def set_session_state(self, user_id: str, session_id: str | None, value: str) -> None: ...
   async def clear_session_state(self, user_id: str, session_id: str | None) -> None: ...
   async def auto_logout_preference(self, user_id: str) -> bool | None: ...
+  async def has_set_password(self, user_id: str) -> bool | None: ...
   async def resolve_company(self, user_id: str) -> ResolvedCompany: ...
   async def is_byra_member(self, user_id: str) -> bool: ...
   async def has_bankid_enrichment(self, user_id: str) -> bool: ...
@@ -397,9 +398,11 @@ async def _update_session_inner(request: ProxyRequest, user: GateUser | None, de
       )
     )
 
-  # /mfa/enroll: gate behind has-password (a BankID-only user must set a password first).
+  # /mfa/enroll: gate behind has-password (a BankID-only user must set a password first). Accounted read the flag
+  # from a fresh getUser(); the token's app_metadata is the login-time copy, so a password set since then (POST
+  # /account/password writes users.has_password) is read from the users row.
   if pathname.startswith("/mfa/enroll"):
-    if not user_has_password(user.info):
+    if not await _has_password(deps, user):
       inner_return_to = request.param("returnTo")
       mfa_target = f"/mfa/enroll{f'?returnTo={_encode_uri_component(inner_return_to)}' if inner_return_to else ''}"
       return _redirect(response, _absolute(f"/account/set-password?returnTo={_encode_uri_component(mfa_target)}", request.origin))
@@ -499,6 +502,16 @@ async def _release_unbound_state(deps: ProxyDeps, user: GateUser, state: Mapping
   Accounted cleared the cookie: the client logs out on the refusal and the next sign-in mints a fresh state."""
   if user.info.session_id is None or (state is not None and state.get("sessionId") is None):
     await deps.clear_session_state(user.id, user.info.session_id)
+
+
+async def _has_password(deps: ProxyDeps, user: GateUser) -> bool:
+  """user_has_password with the fresh users.has_password on top: the column is only ever set true by POST
+  /account/password (signup leaves it false whatever the account's password state), so true means a password was set
+  and anything else (false, no row, a failed read) defers to the token's flags (has_password, else inferred from
+  bankid_linked)."""
+  if await deps.has_set_password(user.id) is True:
+    return True
+  return user_has_password(user.info)
 
 
 def _verified_aal(user: GateUser) -> str | None:

@@ -21,8 +21,10 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.auth.brand_signup_gate import is_email_on_brand_allowlist
+from api.auth.mfa import mfa_step_up_applies
+from api.auth.mfa_gate import accounted_internal_path, api_path_skips_mfa_gate
 from api.auth.proxy import BooksGate, GateUser, HostBrand, ProxyRequest, ProxyResponse, ResolvedCompany, update_session
-from api.auth.proxy_timing import create_proxy_timings, now_ms
+from api.auth.proxy_timing import create_proxy_timings, now_ms, timed
 from api.auth.require_auth import OptionalUserInfo, has_verified_factor
 from api.auth.schemas import UserInfo
 from api.auth.session_timeout import api_request_skips_session_timeout, fetch_auto_logout_preference, get_session_timeout_config, session_timeout_store
@@ -73,6 +75,12 @@ class DatabaseProxyDeps:
 
   async def auto_logout_preference(self, user_id: str) -> bool | None:
     return await fetch_auto_logout_preference(self.session, user_id)
+
+  async def has_set_password(self, user_id: str) -> bool | None:
+    """users.has_password, which POST /account/password sets true when the user sets a password (the token's
+    app_metadata copy is the one minted at login); None when the read failed or there is no row."""
+    rows = await self._rows("SELECT has_password FROM users WHERE id = CAST(:u AS uuid)", {"u": user_id})
+    return None if not rows else bool(rows[0].has_password)
 
   async def _rows(self, sql: str, params: dict[str, Any]) -> list[Any] | None:
     """The rows, or None when the query failed (inside a savepoint, so the request's transaction survives)."""
@@ -182,6 +190,18 @@ async def gate_user(session: AsyncSession, info: UserInfo | None) -> GateUser | 
   return GateUser(id=str(user.id), email=info.email or user.email, info=info)
 
 
+async def _is_erased(session: AsyncSession, sub: str) -> bool | None:
+  """Whether the token's account was erased; None when the lookup failed (inside a savepoint, so the request's
+  transaction survives). A failed lookup keeps the token's user, so the MFA gate still fails closed, and the route,
+  which reads the database itself, answers for the database."""
+  try:
+    async with session.begin_nested():
+      return await user_service.is_anonymized_sub(session, sub)
+  except Exception as e:
+    log.exception("[middleware] erased-account lookup failed", error=repr(e))
+    return None
+
+
 # ── The API adapter ───────────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -198,21 +218,27 @@ async def session_gate_refusal_handler(_request: Request, exc: Exception) -> Res
 
 
 def accounted_api_path(path: str) -> str:
-  """The path as Accounted spelled it: internal routes gain `/api`, `/v1` is `/api/v1`, the MCP endpoint is
-  Accounted's MCP path."""
+  """The path as Accounted spelled it: the MCP endpoint is Accounted's MCP path, everything else as
+  api.auth.mfa_gate.accounted_internal_path spells it (internal routes gain `/api`; `/v1` is `/api/v1` only for
+  Accounted's public API, Fortknox's own `/v1` routes are internal paths)."""
   mcp_path = urlsplit(settings.MCP_RESOURCE_URL).path or "/mcp"
   if path == mcp_path or path.startswith(f"{mcp_path}/"):
     return ACCOUNTED_MCP_PATH + path[len(mcp_path) :]
-  if path == "/api" or path.startswith("/api/"):
-    return path
-  return f"/api{path}"
+  return accounted_internal_path(path)
+
+
+def is_page_route_path(path: str) -> bool:
+  """A Fortknox API route that ports an Accounted route outside /api (the proxy saw it as a page, not as /api)."""
+  return path in PAGE_ROUTE_PATHS or path == "/docs" or path.startswith(PAGE_ROUTE_PREFIXES)
 
 
 async def api_session_gate(request: Request, response: Response, session: DBSession, info: OptionalUserInfo) -> None:
   """The gate's `/api` branch for one internal API request: nothing to do without a signed-in caller."""
   path = request.url.path
-  if path in PAGE_ROUTE_PATHS or path == "/docs" or path.startswith(PAGE_ROUTE_PREFIXES) or info is None:
+  if is_page_route_path(path) or info is None:
     return
+  # Accounted's authMs timed getUser(); here the token was verified by the request_user dependency before this
+  # runs, so authMs times the account lookups that stand in for getUser (the erased check, the user row).
   started = now_ms()
   timing = create_proxy_timings()
   query = f"?{request.url.query}" if request.url.query else ""
@@ -221,15 +247,20 @@ async def api_session_gate(request: Request, response: Response, session: DBSess
     headers=dict(request.headers),
     cookies=dict(request.cookies),
   )
-  # The database is only needed when the session-timeout state is read (it is keyed by our user id); a path where
-  # only the MFA gate applies is decided from the verified token alone, as Accounted's proxy did without a query.
+  # The user row is only needed when the session-timeout state is read (it is keyed by our user id); a path where
+  # only the MFA gate applies is decided from the verified token, once the account is known not to be erased (an
+  # erased account's getUser failed in Accounted, so the proxy saw no user and the route answered 401). The erased
+  # check is only asked when the MFA branch could refuse; otherwise the /api branch passes whoever the caller is.
   config = get_session_timeout_config()
-  if config.enabled and not api_request_skips_session_timeout(proxy_request.pathname, proxy_request.header("authorization") is not None):
-    user = await gate_user(session, info)
-    if user is None:
-      return
+  has_authorization = proxy_request.header("authorization") is not None
+  user: GateUser | None
+  if config.enabled and not api_request_skips_session_timeout(proxy_request.pathname, has_authorization):
+    user = await timed(timing, "authMs", lambda: gate_user(session, info))
   else:
-    user = GateUser(id=info.sub, email=info.email, info=info)
+    mfa_gate_could_refuse = not api_path_skips_mfa_gate(proxy_request.pathname, has_authorization) and mfa_step_up_applies(info) and info.aal != "aal2"
+    erased = mfa_gate_could_refuse and await timed(timing, "authMs", lambda: _is_erased(session, info.sub))
+    user = None if erased else GateUser(id=info.sub, email=info.email, info=info)
+  # No user (an erased account) passes the /api branch; the route's own auth answers 401.
   verdict = await update_session(proxy_request, user, DatabaseProxyDeps(session), timing=timing, started_ms=started)
   if not verdict.passed:
     raise SessionGateRefusal(verdict)
@@ -255,8 +286,9 @@ async def post_session_gate(request: Request, session: DBSession, info: Optional
     return JSONResponse({"error": "Invalid request"}, status_code=400)
 
   started = now_ms()
-  user = await gate_user(session, info)
-  verdict = await update_session(ProxyRequest(url=body.url, cookies=body.cookies), user, DatabaseProxyDeps(session), started_ms=started)
+  timing = create_proxy_timings()
+  user = await timed(timing, "authMs", lambda: gate_user(session, info))
+  verdict = await update_session(ProxyRequest(url=body.url, cookies=body.cookies), user, DatabaseProxyDeps(session), timing=timing, started_ms=started)
   return JSONResponse(
     {
       "data": {
