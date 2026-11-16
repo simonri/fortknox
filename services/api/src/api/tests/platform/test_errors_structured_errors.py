@@ -180,7 +180,6 @@ class TestErrorResponse:
     assert error["details"]["totalDebit"] == 100
     assert error["details"]["totalCredit"] == 90
 
-  @pytest.mark.needs_stub("api.dimensions.service.MandatoryDimensionMissingError")
   def test_maps_a_required_dimension_refusal_to_mandatory_dimension_missing_not_a_500(self) -> None:
     from api.dimensions.service import MandatoryDimensionMissingError
 
