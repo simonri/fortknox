@@ -46,6 +46,7 @@ import {
   health,
   healthz,
   hideBookingTemplate,
+  hostBrand,
   importBookingTemplates,
   inviteMember,
   inviteToTeam,
@@ -158,6 +159,9 @@ import type {
   HealthzData,
   HideBookingTemplateData,
   HideBookingTemplateError,
+  HostBrandData,
+  HostBrandError,
+  HostBrandResponse,
   ImportBookingTemplatesData,
   InviteMemberData,
   InviteToTeamData,
@@ -474,6 +478,36 @@ export const listAuditTrailOptions = (options?: Options<ListAuditTrailData>) =>
       return data;
     },
     queryKey: listAuditTrailQueryKey(options),
+  });
+
+export const hostBrandQueryKey = (options?: Options<HostBrandData>) =>
+  createQueryKey("hostBrand", options);
+
+/**
+ * The brand of the host the web app is served on
+ *
+ * The host is the one the SPA names (it calls the API cross-origin), else the request's forwarded host, then its
+ * Host header, as the layout read headers().get('host'). BRAND_DEV_DOMAIN brands localhost as resolveRequestBrand
+ * did. A failed lookup is no brand: the layout's resolveBrandByHost answered null and the page rendered the platform
+ * defaults.
+ */
+export const hostBrandOptions = (options?: Options<HostBrandData>) =>
+  queryOptions<
+    HostBrandResponse,
+    HostBrandError,
+    HostBrandResponse,
+    ReturnType<typeof hostBrandQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await hostBrand({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: hostBrandQueryKey(options),
   });
 
 export const rotRutSignalQueryKey = (options?: Options<RotRutSignalData>) =>
@@ -1850,6 +1884,87 @@ export const addSignupAccessMutation = (
   return mutationOptions;
 };
 
+export const byraOverviewQueryKey = (options?: Options<ByraOverviewData>) =>
+  createQueryKey("byraOverview", options);
+
+/**
+ * The byrå cockpit's client overview, for its pages
+ *
+ * fetchClientOverview as the cockpit pages (Hem, Klienter) read it: the signed-in user only, no active company
+ * (GET /clients is the withRouteContext route, which needs one).
+ */
+export const byraOverviewOptions = (options?: Options<ByraOverviewData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof byraOverviewQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await byraOverview({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: byraOverviewQueryKey(options),
+  });
+
+export const byraKpiQueryKey = (options?: Options<ByraKpiData>) =>
+  createQueryKey("byraKpi", options);
+
+/**
+ * The byrå cockpit's Nyckeltal overview
+ */
+export const byraKpiOptions = (options?: Options<ByraKpiData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof byraKpiQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await byraKpi({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: byraKpiQueryKey(options),
+  });
+
+export const newClientContextQueryKey = (
+  options?: Options<NewClientContextData>,
+) => createQueryKey("newClientContext", options);
+
+/**
+ * Who may create a byrå client company, and on which team
+ */
+export const newClientContextOptions = (
+  options?: Options<NewClientContextData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof newClientContextQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await newClientContext({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: newClientContextQueryKey(options),
+  });
+
 export const getInviteInfoQueryKey = (options?: Options<GetInviteInfoData>) =>
   createQueryKey("getInviteInfo", options);
 
@@ -2056,87 +2171,6 @@ export const updateTeamMemberRoleMutation = (
   };
   return mutationOptions;
 };
-
-export const byraOverviewQueryKey = (options?: Options<ByraOverviewData>) =>
-  createQueryKey("byraOverview", options);
-
-/**
- * The byrå cockpit's client overview, for its pages
- *
- * fetchClientOverview as the cockpit pages (Hem, Klienter) read it: the signed-in user only, no active company
- * (GET /clients is the withRouteContext route, which needs one).
- */
-export const byraOverviewOptions = (options?: Options<ByraOverviewData>) =>
-  queryOptions<
-    unknown,
-    DefaultError,
-    unknown,
-    ReturnType<typeof byraOverviewQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await byraOverview({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: byraOverviewQueryKey(options),
-  });
-
-export const byraKpiQueryKey = (options?: Options<ByraKpiData>) =>
-  createQueryKey("byraKpi", options);
-
-/**
- * The byrå cockpit's Nyckeltal overview
- */
-export const byraKpiOptions = (options?: Options<ByraKpiData>) =>
-  queryOptions<
-    unknown,
-    DefaultError,
-    unknown,
-    ReturnType<typeof byraKpiQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await byraKpi({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: byraKpiQueryKey(options),
-  });
-
-export const newClientContextQueryKey = (
-  options?: Options<NewClientContextData>,
-) => createQueryKey("newClientContext", options);
-
-/**
- * Who may create a byrå client company, and on which team
- */
-export const newClientContextOptions = (
-  options?: Options<NewClientContextData>,
-) =>
-  queryOptions<
-    unknown,
-    DefaultError,
-    unknown,
-    ReturnType<typeof newClientContextQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await newClientContext({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: newClientContextQueryKey(options),
-  });
 
 /**
  * Set the UI language

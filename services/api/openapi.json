@@ -186,6 +186,58 @@
         ]
       }
     },
+    "/brand": {
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "The brand of the host the web app is served on",
+        "description": "The host is the one the SPA names (it calls the API cross-origin), else the request's forwarded host, then its\nHost header, as the layout read headers().get('host'). BRAND_DEV_DOMAIN brands localhost as resolveRequestBrand\ndid. A failed lookup is no brand: the layout's resolveBrandByHost answered null and the page rendered the platform\ndefaults.",
+        "operationId": "host_brand",
+        "parameters": [
+          {
+            "name": "host",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The host the SPA is served on (window.location.host)",
+              "title": "Host"
+            },
+            "description": "The host the SPA is served on (window.location.host)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostBrandOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/settings/rot-rut-signal": {
       "get": {
         "tags": [
@@ -1568,6 +1620,64 @@
         }
       }
     },
+    "/byra/overview": {
+      "get": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "The byr\u00e5 cockpit's client overview, for its pages",
+        "description": "fetchClientOverview as the cockpit pages (Hem, Klienter) read it: the signed-in user only, no active company\n(GET /clients is the withRouteContext route, which needs one).",
+        "operationId": "byra_overview",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/byra/kpi": {
+      "get": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "The byr\u00e5 cockpit's Nyckeltal overview",
+        "operationId": "byra_kpi",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/new-client": {
+      "get": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "Who may create a byr\u00e5 client company, and on which team",
+        "operationId": "new_client_context",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/team/accept": {
       "get": {
         "tags": [
@@ -1802,64 +1912,6 @@
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
                 }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/byra/overview": {
-      "get": {
-        "tags": [
-          "teams"
-        ],
-        "summary": "The byr\u00e5 cockpit's client overview, for its pages",
-        "description": "fetchClientOverview as the cockpit pages (Hem, Klienter) read it: the signed-in user only, no active company\n(GET /clients is the withRouteContext route, which needs one).",
-        "operationId": "byra_overview",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
-      }
-    },
-    "/byra/kpi": {
-      "get": {
-        "tags": [
-          "teams"
-        ],
-        "summary": "The byr\u00e5 cockpit's Nyckeltal overview",
-        "operationId": "byra_kpi",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
-      }
-    },
-    "/clients/new-client": {
-      "get": {
-        "tags": [
-          "teams"
-        ],
-        "summary": "Who may create a byr\u00e5 client company, and on which team",
-        "operationId": "new_client_context",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
               }
             }
           }
@@ -2840,6 +2892,25 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "HostBrandOut": {
+        "properties": {
+          "brand": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicBrandOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "brand"
+        ],
+        "title": "HostBrandOut"
+      },
       "MCPConnectorResponse": {
         "properties": {
           "url": {
@@ -2906,6 +2977,64 @@
           "timezone"
         ],
         "title": "MeUpdate"
+      },
+      "PublicBrandOut": {
+        "properties": {
+          "appName": {
+            "type": "string",
+            "title": "Appname"
+          },
+          "logoUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logourl"
+          },
+          "supportEmail": {
+            "type": "string",
+            "title": "Supportemail"
+          },
+          "authEmailFrom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Authemailfrom"
+          },
+          "brandColor": {
+            "type": "string",
+            "title": "Brandcolor"
+          },
+          "fontKey": {
+            "type": "string",
+            "title": "Fontkey"
+          },
+          "domain": {
+            "type": "string",
+            "title": "Domain"
+          }
+        },
+        "type": "object",
+        "required": [
+          "appName",
+          "logoUrl",
+          "supportEmail",
+          "authEmailFrom",
+          "brandColor",
+          "fontKey",
+          "domain"
+        ],
+        "title": "PublicBrandOut",
+        "description": "public-brand.ts PublicBrand, in its camelCase spelling (apps/web/src/lib/branding/public-brand.ts)."
       },
       "ValidationError": {
         "properties": {

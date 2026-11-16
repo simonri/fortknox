@@ -9,8 +9,8 @@
  * sync defaults, and plain `getBranding()` values when the host has no brand,
  * so an un-migrated call site and a migrated one agree on default hosts.
  *
- * Fortknox: the root route mounts the provider (web_shell.web.01); it hands `null` until the host's brand is read
- * from the API, so every surface renders the platform defaults meanwhile (docs/port/FOLLOWUPS.md).
+ * Fortknox: the root route mounts the provider (web_shell.web.01) and its loader reads the host's brand from GET
+ * /brand (lib/branding/host-brand.ts), the API half of resolveRequestBrand + toPublicBrand.
  */
 
 import { createContext, type ReactNode, useContext, useMemo } from "react";

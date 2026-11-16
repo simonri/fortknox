@@ -11,6 +11,8 @@ import { waitFor } from "@testing-library/react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useBranding } from "@/lib/branding/brand-context";
+import type { PublicBrand } from "@/lib/branding/public-brand";
 import { Route as rootRoute } from "./__root";
 
 // Accounted's app/error.tsx sat inside the root layout, around {children}: a page or layout error below the root
@@ -18,6 +20,12 @@ import { Route as rootRoute } from "./__root";
 
 // Vitest serves CSS as an empty module; the build gives the stylesheet's hashed URL.
 vi.mock("../styles.css?url", () => ({ default: "/assets/styles.css" }));
+
+// The host's brand (GET /brand): the platform defaults unless a case brands the host.
+const hostBrand = vi.hoisted(() => ({ value: null as PublicBrand | null }));
+vi.mock("@/lib/branding/host-brand", () => ({
+  loadHostBrand: async () => hostBrand.value,
+}));
 
 let root: Root | null = null;
 
@@ -48,6 +56,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  hostBrand.value = null;
   act(() => root?.unmount());
   root = null;
   vi.restoreAllMocks();
@@ -73,6 +82,18 @@ async function mountAt(path: string) {
     getParentRoute: () => rootRoute,
     path: "/ok",
     component: () => <p>Inloggning</p>,
+  });
+  const branded = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/varumarke",
+    component: function BrandName() {
+      const { appName, logoUrl } = useBranding();
+      return (
+        <p>
+          {appName} {logoUrl ?? "ingen logga"}
+        </p>
+      );
+    },
   });
   // A dashboard-like layout with no notFoundComponent of its own (as the real _app), a page whose loader throws
   // notFound() as a detail page does for an unknown id, and a page that throws it while rendering.
@@ -105,6 +126,7 @@ async function mountAt(path: string) {
     routeTree: rootRoute.addChildren([
       app.addChildren([page]),
       ok,
+      branded,
       shell.addChildren([missing, gone]),
     ]),
     history: createMemoryHistory({ initialEntries: [path] }),
@@ -150,6 +172,36 @@ describe("root layout error boundary", () => {
       expect(document.body.textContent).toContain("Inloggning"),
     );
     expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
+  });
+});
+
+// Accounted's root layout resolved the request host's brand and handed toPublicBrand(brand) to the BrandProvider.
+describe("root layout brand", () => {
+  it("provides the platform defaults on a host without a brand", async () => {
+    await mountAt("/varumarke");
+
+    await waitFor(() =>
+      expect(document.body.textContent).toContain("Fortknox ingen logga"),
+    );
+  });
+
+  it("provides the host's brand to useBranding()", async () => {
+    hostBrand.value = {
+      appName: "Siffra",
+      logoUrl: "https://cdn.siffra.se/logo.png",
+      supportEmail: "support@siffra.se",
+      authEmailFrom: null,
+      brandColor: "#2563eb",
+      fontKey: "default",
+      domain: "app.siffra.se",
+    };
+    await mountAt("/varumarke");
+
+    await waitFor(() =>
+      expect(document.body.textContent).toContain(
+        "Siffra https://cdn.siffra.se/logo.png",
+      ),
+    );
   });
 });
 

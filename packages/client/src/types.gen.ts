@@ -15,6 +15,13 @@ export type HttpValidationError = {
 };
 
 /**
+ * HostBrandOut
+ */
+export type HostBrandOut = {
+  brand: PublicBrandOut | null;
+};
+
+/**
  * MCPConnectorResponse
  */
 export type McpConnectorResponse = {
@@ -54,6 +61,42 @@ export type MeUpdate = {
    * IANA timezone name, e.g. 'Europe/Stockholm'.
    */
   timezone: string;
+};
+
+/**
+ * PublicBrandOut
+ *
+ * public-brand.ts PublicBrand, in its camelCase spelling (apps/web/src/lib/branding/public-brand.ts).
+ */
+export type PublicBrandOut = {
+  /**
+   * Appname
+   */
+  appName: string;
+  /**
+   * Logourl
+   */
+  logoUrl: string | null;
+  /**
+   * Supportemail
+   */
+  supportEmail: string;
+  /**
+   * Authemailfrom
+   */
+  authEmailFrom: string | null;
+  /**
+   * Brandcolor
+   */
+  brandColor: string;
+  /**
+   * Fontkey
+   */
+  fontKey: string;
+  /**
+   * Domain
+   */
+  domain: string;
 };
 
 /**
@@ -197,6 +240,38 @@ export type ListAuditTrailResponses = {
    */
   200: unknown;
 };
+
+export type HostBrandData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Host
+     *
+     * The host the SPA is served on (window.location.host)
+     */
+    host?: string | null;
+  };
+  url: "/brand";
+};
+
+export type HostBrandErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type HostBrandError = HostBrandErrors[keyof HostBrandErrors];
+
+export type HostBrandResponses = {
+  /**
+   * Successful Response
+   */
+  200: HostBrandOut;
+};
+
+export type HostBrandResponse = HostBrandResponses[keyof HostBrandResponses];
 
 export type RotRutSignalData = {
   body?: never;
@@ -1101,6 +1176,48 @@ export type AddSignupAccessResponses = {
   200: unknown;
 };
 
+export type ByraOverviewData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/byra/overview";
+};
+
+export type ByraOverviewResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ByraKpiData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/byra/kpi";
+};
+
+export type ByraKpiResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type NewClientContextData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/clients/new-client";
+};
+
+export type NewClientContextResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type GetInviteInfoData = {
   body?: never;
   path?: never;
@@ -1267,48 +1384,6 @@ export type UpdateTeamMemberRoleError =
   UpdateTeamMemberRoleErrors[keyof UpdateTeamMemberRoleErrors];
 
 export type UpdateTeamMemberRoleResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type ByraOverviewData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/byra/overview";
-};
-
-export type ByraOverviewResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type ByraKpiData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/byra/kpi";
-};
-
-export type ByraKpiResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type NewClientContextData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/clients/new-client";
-};
-
-export type NewClientContextResponses = {
   /**
    * Successful Response
    */

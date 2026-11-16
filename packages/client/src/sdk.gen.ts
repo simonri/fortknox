@@ -91,6 +91,9 @@ import type {
   HideBookingTemplateData,
   HideBookingTemplateErrors,
   HideBookingTemplateResponses,
+  HostBrandData,
+  HostBrandErrors,
+  HostBrandResponses,
   ImportBookingTemplatesData,
   ImportBookingTemplatesResponses,
   InviteMemberData,
@@ -361,6 +364,23 @@ export const listAuditTrail = <ThrowOnError extends boolean = false>(
     url: "/audit-trail",
     ...options,
   });
+
+/**
+ * The brand of the host the web app is served on
+ *
+ * The host is the one the SPA names (it calls the API cross-origin), else the request's forwarded host, then its
+ * Host header, as the layout read headers().get('host'). BRAND_DEV_DOMAIN brands localhost as resolveRequestBrand
+ * did. A failed lookup is no brand: the layout's resolveBrandByHost answered null and the page rendered the platform
+ * defaults.
+ */
+export const hostBrand = <ThrowOnError extends boolean = false>(
+  options?: Options<HostBrandData, ThrowOnError>,
+): RequestResult<HostBrandResponses, HostBrandErrors, ThrowOnError> =>
+  (options?.client ?? client).get<
+    HostBrandResponses,
+    HostBrandErrors,
+    ThrowOnError
+  >({ url: "/brand", ...options });
 
 /**
  * Whether invoices carry ROT/RUT deductions
@@ -1147,6 +1167,42 @@ export const addSignupAccess = <ThrowOnError extends boolean = false>(
   >({ url: "/clients/signup-access", ...options });
 
 /**
+ * The byrå cockpit's client overview, for its pages
+ *
+ * fetchClientOverview as the cockpit pages (Hem, Klienter) read it: the signed-in user only, no active company
+ * (GET /clients is the withRouteContext route, which needs one).
+ */
+export const byraOverview = <ThrowOnError extends boolean = false>(
+  options?: Options<ByraOverviewData, ThrowOnError>,
+): RequestResult<ByraOverviewResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ByraOverviewResponses, unknown, ThrowOnError>(
+    { url: "/byra/overview", ...options },
+  );
+
+/**
+ * The byrå cockpit's Nyckeltal overview
+ */
+export const byraKpi = <ThrowOnError extends boolean = false>(
+  options?: Options<ByraKpiData, ThrowOnError>,
+): RequestResult<ByraKpiResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ByraKpiResponses, unknown, ThrowOnError>({
+    url: "/byra/kpi",
+    ...options,
+  });
+
+/**
+ * Who may create a byrå client company, and on which team
+ */
+export const newClientContext = <ThrowOnError extends boolean = false>(
+  options?: Options<NewClientContextData, ThrowOnError>,
+): RequestResult<NewClientContextResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    NewClientContextResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/clients/new-client", ...options });
+
+/**
  * Invite info for an invite token (public)
  */
 export const getInviteInfo = <ThrowOnError extends boolean = false>(
@@ -1265,42 +1321,6 @@ export const updateTeamMemberRole = <ThrowOnError extends boolean = false>(
     url: "/team/members/{id}",
     ...options,
   });
-
-/**
- * The byrå cockpit's client overview, for its pages
- *
- * fetchClientOverview as the cockpit pages (Hem, Klienter) read it: the signed-in user only, no active company
- * (GET /clients is the withRouteContext route, which needs one).
- */
-export const byraOverview = <ThrowOnError extends boolean = false>(
-  options?: Options<ByraOverviewData, ThrowOnError>,
-): RequestResult<ByraOverviewResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<ByraOverviewResponses, unknown, ThrowOnError>(
-    { url: "/byra/overview", ...options },
-  );
-
-/**
- * The byrå cockpit's Nyckeltal overview
- */
-export const byraKpi = <ThrowOnError extends boolean = false>(
-  options?: Options<ByraKpiData, ThrowOnError>,
-): RequestResult<ByraKpiResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<ByraKpiResponses, unknown, ThrowOnError>({
-    url: "/byra/kpi",
-    ...options,
-  });
-
-/**
- * Who may create a byrå client company, and on which team
- */
-export const newClientContext = <ThrowOnError extends boolean = false>(
-  options?: Options<NewClientContextData, ThrowOnError>,
-): RequestResult<NewClientContextResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<
-    NewClientContextResponses,
-    unknown,
-    ThrowOnError
-  >({ url: "/clients/new-client", ...options });
 
 /**
  * Set the UI language

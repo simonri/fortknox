@@ -35,6 +35,10 @@ import {
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useAuth } from "@/providers/auth";
 
+// /settings/company is routed by tenancy.web.07 (CompanySettingsContent); a plain string keeps the link valid before
+// that route exists, as the settings rail's hrefs are.
+const COMPANY_SETTINGS_HREF: string = "/settings/company";
+
 // A string until the reports routes are in the route tree: Link's `to` only accepts registered paths.
 const SIE_EXPORT_HREF: string = "/reports?type=sie";
 
@@ -186,7 +190,7 @@ export function AccountDangerZone() {
               <span className="text-sm">{b.name}</span>
               <SettingsRowEnd>
                 <Button variant="outline" size="sm" asChild>
-                  <Link to="/settings/company">{t("blockers_manage")}</Link>
+                  <Link to={COMPANY_SETTINGS_HREF}>{t("blockers_manage")}</Link>
                 </Button>
               </SettingsRowEnd>
             </SettingsRow>

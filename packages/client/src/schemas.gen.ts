@@ -14,6 +14,24 @@ export const HTTPValidationErrorSchema = {
   title: "HTTPValidationError",
 } as const;
 
+export const HostBrandOutSchema = {
+  properties: {
+    brand: {
+      anyOf: [
+        {
+          $ref: "#/components/schemas/PublicBrandOut",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+  },
+  type: "object",
+  required: ["brand"],
+  title: "HostBrandOut",
+} as const;
+
 export const MCPConnectorResponseSchema = {
   properties: {
     url: {
@@ -74,6 +92,66 @@ export const MeUpdateSchema = {
   type: "object",
   required: ["timezone"],
   title: "MeUpdate",
+} as const;
+
+export const PublicBrandOutSchema = {
+  properties: {
+    appName: {
+      type: "string",
+      title: "Appname",
+    },
+    logoUrl: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Logourl",
+    },
+    supportEmail: {
+      type: "string",
+      title: "Supportemail",
+    },
+    authEmailFrom: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Authemailfrom",
+    },
+    brandColor: {
+      type: "string",
+      title: "Brandcolor",
+    },
+    fontKey: {
+      type: "string",
+      title: "Fontkey",
+    },
+    domain: {
+      type: "string",
+      title: "Domain",
+    },
+  },
+  type: "object",
+  required: [
+    "appName",
+    "logoUrl",
+    "supportEmail",
+    "authEmailFrom",
+    "brandColor",
+    "fontKey",
+    "domain",
+  ],
+  title: "PublicBrandOut",
+  description:
+    "public-brand.ts PublicBrand, in its camelCase spelling (apps/web/src/lib/branding/public-brand.ts).",
 } as const;
 
 export const ValidationErrorSchema = {

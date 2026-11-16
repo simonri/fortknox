@@ -22,13 +22,15 @@ import { ThemeColorSync } from "@/components/system/ThemeColorSync";
 import { Toaster } from "@/components/ui/toaster";
 import { getRequestConfig } from "@/i18n/request";
 import { BrandProvider } from "@/lib/branding/brand-context";
+import { loadHostBrand } from "@/lib/branding/host-brand";
 import { AuthProvider } from "@/providers/auth";
 import { ReactQueryProvider } from "@/providers/react-query";
 
 import appCss from "../styles.css?url";
 
-// Accounted's src/app/layout.tsx. The platform branding (api.companies.branding_config defaults): a branded host's
-// name, favicon and font pair come with tenancy's brand context (BrandProvider, tenancy.web.07).
+// Accounted's src/app/layout.tsx. The platform branding (api.companies.branding_config defaults). The host's brand
+// reaches the BrandProvider (BrandWordmark, BrandHomeLink, useBranding()); a branded host's name, favicon and font pair
+// in the document head come with tenancy's brand settings (tenancy.web.07).
 const APP_NAME = "Fortknox";
 const APP_DESCRIPTION = "Ekonomihantering";
 const THEME_COLOR = "#ffffff";
@@ -43,8 +45,15 @@ const GOOGLE_FONTS =
 
 export const Route = createRootRoute({
   // The locale (gnubok-locale cookie, written by /user/locale) and its catalog, as next-intl's getRequestConfig gave
-  // the root layout.
-  loader: () => getRequestConfig(),
+  // the root layout, and the host's brand (resolveRequestBrand + toPublicBrand there; null on a default host or a
+  // failed read, never an error).
+  loader: async () => {
+    const [config, brand] = await Promise.all([
+      getRequestConfig(),
+      loadHostBrand(),
+    ]);
+    return { ...config, brand };
+  },
   // Accounted had no not-found.tsx: Next rendered its built-in 404 inside the root layout. An unmatched URL and a
   // loader's notFound() that no closer route claims both mark this root match _notFound, and TanStack renders this
   // component in the root's Outlet, inside the document and the providers. A notFound() thrown while rendering is
@@ -127,7 +136,7 @@ function AppOutletBoundary() {
 }
 
 function RootComponent() {
-  const { locale, messages, timeZone } = Route.useLoaderData();
+  const { locale, messages, timeZone, brand } = Route.useLoaderData();
   return (
     <html lang={locale} suppressHydrationWarning>
       <head>
@@ -137,7 +146,7 @@ function RootComponent() {
         <ErrorBoundary>
           {/* timeZone is passed explicitly: every component formats in the zone Accounted's server rendered with. */}
           <IntlProvider locale={locale} messages={messages} timeZone={timeZone}>
-            <BrandProvider brand={null}>
+            <BrandProvider brand={brand}>
               <ThemeProvider
                 attribute="class"
                 defaultTheme="light"
