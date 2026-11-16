@@ -2172,6 +2172,647 @@ export type ApplyCashMismatchFixResponses = {
   200: unknown;
 };
 
+export type CorrectJournalEntryData = {
+  body?: never;
+  path: {
+    /**
+     * Entry Id
+     */
+    entry_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/journal-entries/{entry_id}/correct";
+};
+
+export type CorrectJournalEntryErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CorrectJournalEntryError =
+  CorrectJournalEntryErrors[keyof CorrectJournalEntryErrors];
+
+export type CorrectJournalEntryResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CorrectMetadataData = {
+  body?: never;
+  path: {
+    /**
+     * Entry Id
+     */
+    entry_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/journal-entries/{entry_id}/correct-metadata";
+};
+
+export type CorrectMetadataErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CorrectMetadataError =
+  CorrectMetadataErrors[keyof CorrectMetadataErrors];
+
+export type CorrectMetadataResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type StrikeLinesData = {
+  body?: never;
+  path: {
+    /**
+     * Entry Id
+     */
+    entry_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/journal-entries/{entry_id}/strike-lines";
+};
+
+export type StrikeLinesErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type StrikeLinesError = StrikeLinesErrors[keyof StrikeLinesErrors];
+
+export type StrikeLinesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RecordateData = {
+  body?: never;
+  path: {
+    /**
+     * Entry Id
+     */
+    entry_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/journal-entries/{entry_id}/recordate";
+};
+
+export type RecordateErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RecordateError = RecordateErrors[keyof RecordateErrors];
+
+export type RecordateResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RattelseLogData = {
+  body?: never;
+  path: {
+    /**
+     * Entry Id
+     */
+    entry_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/journal-entries/{entry_id}/rattelse-log";
+};
+
+export type RattelseLogErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RattelseLogError = RattelseLogErrors[keyof RattelseLogErrors];
+
+export type RattelseLogResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ReferencesData = {
+  body?: never;
+  path: {
+    /**
+     * Entry Id
+     */
+    entry_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/journal-entries/{entry_id}/references";
+};
+
+export type ReferencesErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ReferencesError = ReferencesErrors[keyof ReferencesErrors];
+
+export type ReferencesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type TransactionsData = {
+  body?: never;
+  path: {
+    /**
+     * Entry Id
+     */
+    entry_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/journal-entries/{entry_id}/transactions";
+};
+
+export type TransactionsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type TransactionsError = TransactionsErrors[keyof TransactionsErrors];
+
+export type TransactionsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RattelseFlagsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/journal-entries/rattelse-flags";
+};
+
+export type RattelseFlagsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteJournalEntryData = {
+  body?: never;
+  path: {
+    /**
+     * Entry Id
+     */
+    entry_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/journal-entries/{entry_id}";
+};
+
+export type DeleteJournalEntryErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteJournalEntryError =
+  DeleteJournalEntryErrors[keyof DeleteJournalEntryErrors];
+
+export type DeleteJournalEntryResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetJournalEntryData = {
+  body?: never;
+  path: {
+    /**
+     * Entry Id
+     */
+    entry_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/journal-entries/{entry_id}";
+};
+
+export type GetJournalEntryErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetJournalEntryError =
+  GetJournalEntryErrors[keyof GetJournalEntryErrors];
+
+export type GetJournalEntryResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateJournalEntryData = {
+  body?: never;
+  path: {
+    /**
+     * Entry Id
+     */
+    entry_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/journal-entries/{entry_id}";
+};
+
+export type UpdateJournalEntryErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateJournalEntryError =
+  UpdateJournalEntryErrors[keyof UpdateJournalEntryErrors];
+
+export type UpdateJournalEntryResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateJournalEntryNotesData = {
+  body?: never;
+  path: {
+    /**
+     * Entry Id
+     */
+    entry_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/journal-entries/{entry_id}/notes";
+};
+
+export type UpdateJournalEntryNotesErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateJournalEntryNotesError =
+  UpdateJournalEntryNotesErrors[keyof UpdateJournalEntryNotesErrors];
+
+export type UpdateJournalEntryNotesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type JournalEntryChainData = {
+  body?: never;
+  path: {
+    /**
+     * Entry Id
+     */
+    entry_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/journal-entries/{entry_id}/chain";
+};
+
+export type JournalEntryChainErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type JournalEntryChainError =
+  JournalEntryChainErrors[keyof JournalEntryChainErrors];
+
+export type JournalEntryChainResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CommitJournalEntryData = {
+  body?: never;
+  path: {
+    /**
+     * Entry Id
+     */
+    entry_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/journal-entries/{entry_id}/commit";
+};
+
+export type CommitJournalEntryErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CommitJournalEntryError =
+  CommitJournalEntryErrors[keyof CommitJournalEntryErrors];
+
+export type CommitJournalEntryResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ReverseJournalEntryData = {
+  body?: never;
+  path: {
+    /**
+     * Entry Id
+     */
+    entry_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/journal-entries/{entry_id}/reverse";
+};
+
+export type ReverseJournalEntryErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ReverseJournalEntryError =
+  ReverseJournalEntryErrors[keyof ReverseJournalEntryErrors];
+
+export type ReverseJournalEntryResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RetagLogData = {
+  body?: never;
+  path: {
+    /**
+     * Entry Id
+     */
+    entry_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/journal-entries/{entry_id}/retag-log";
+};
+
+export type RetagLogErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RetagLogError = RetagLogErrors[keyof RetagLogErrors];
+
+export type RetagLogResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RetagLineData = {
+  body?: never;
+  path: {
+    /**
+     * Line Id
+     */
+    line_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/journal-entry-lines/{line_id}/retag";
+};
+
+export type RetagLineErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RetagLineError = RetagLineErrors[keyof RetagLineErrors];
+
+export type RetagLineResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListVoucherGapsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/voucher-gaps";
+};
+
+export type ListVoucherGapsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ExplainVoucherGapData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/voucher-gaps";
+};
+
+export type ExplainVoucherGapResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type NextVoucherNumberData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/voucher-sequences/next";
+};
+
+export type NextVoucherNumberResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListNoDocRequiredData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/no-doc-required";
+};
+
+export type ListNoDocRequiredResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListJournalEntriesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/journal-entries";
+};
+
+export type ListJournalEntriesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateJournalEntryData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/journal-entries";
+};
+
+export type CreateJournalEntryResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ClearNoDocumentRequiredData = {
+  body?: never;
+  path: {
+    /**
+     * Entry Id
+     */
+    entry_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/journal-entries/{entry_id}/no-document-required";
+};
+
+export type ClearNoDocumentRequiredErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ClearNoDocumentRequiredError =
+  ClearNoDocumentRequiredErrors[keyof ClearNoDocumentRequiredErrors];
+
+export type ClearNoDocumentRequiredResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SetNoDocumentRequiredData = {
+  body?: never;
+  path: {
+    /**
+     * Entry Id
+     */
+    entry_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/journal-entries/{entry_id}/no-document-required";
+};
+
+export type SetNoDocumentRequiredErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SetNoDocumentRequiredError =
+  SetNoDocumentRequiredErrors[keyof SetNoDocumentRequiredErrors];
+
+export type SetNoDocumentRequiredResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BatchNoDocumentRequiredData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/no-doc-required/batch";
+};
+
+export type BatchNoDocumentRequiredResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BulkMissingNoDocumentRequiredData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/no-doc-required/bulk-missing";
+};
+
+export type BulkMissingNoDocumentRequiredResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListFiscalPeriodsData = {
   body?: never;
   path?: never;
@@ -2524,6 +3165,76 @@ export type YearEndExecuteError =
   YearEndExecuteErrors[keyof YearEndExecuteErrors];
 
 export type YearEndExecuteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListRulesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/rules";
+};
+
+export type ListRulesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetRuleData = {
+  body?: never;
+  path: {
+    /**
+     * Rule Id
+     */
+    rule_id: string;
+  };
+  query?: never;
+  url: "/rules/{rule_id}";
+};
+
+export type GetRuleErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetRuleError = GetRuleErrors[keyof GetRuleErrors];
+
+export type GetRuleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PatchRuleData = {
+  body?: never;
+  path: {
+    /**
+     * Rule Id
+     */
+    rule_id: string;
+  };
+  query?: never;
+  url: "/rules/{rule_id}";
+};
+
+export type PatchRuleErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type PatchRuleError = PatchRuleErrors[keyof PatchRuleErrors];
+
+export type PatchRuleResponses = {
   /**
    * Successful Response
    */

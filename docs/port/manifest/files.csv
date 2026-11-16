@@ -380,52 +380,52 @@ src/app/api/bookkeeping/fiscal-periods/period-status/route.ts,route,api,58,bookk
 src/app/api/bookkeeping/fiscal-periods/route.ts,route,api,57,bookkeeping,bookkeeping.api.01,done,services/api/src/api/bookkeeping/period_endpoints.py
 src/app/api/bookkeeping/fix-cash-mismatch/__tests__/route.test.ts,test,api,216,bookkeeping,bookkeeping.api.01,done,services/api/src/api/tests/bookkeeping/test_fix_cash_mismatch_routes.py; cases 5/5
 src/app/api/bookkeeping/fix-cash-mismatch/route.ts,route,api,264,bookkeeping,bookkeeping.api.01,done,services/api/src/api/bookkeeping/fix_cash_mismatch_endpoints.py
-src/app/api/bookkeeping/journal-entries/[id]/__tests__/route.test.ts,test,api,200,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/[id]/chain/__tests__/route.test.ts,test,api,170,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/[id]/chain/route.ts,route,api,121,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/[id]/commit/__tests__/route.test.ts,test,api,131,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/[id]/commit/route.ts,route,api,16,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/[id]/correct/__tests__/route.test.ts,test,api,205,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/[id]/correct/route.ts,route,api,23,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/[id]/correct-metadata/__tests__/route.test.ts,test,api,150,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/[id]/correct-metadata/route.ts,route,api,42,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/[id]/no-document-required/__tests__/route.test.ts,test,api,160,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/[id]/no-document-required/route.ts,route,api,52,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/[id]/notes/__tests__/route.test.ts,test,api,83,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/[id]/notes/route.ts,route,api,33,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/[id]/rattelse-log/__tests__/route.test.ts,test,api,185,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/[id]/rattelse-log/route.ts,route,api,42,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/[id]/recordate/__tests__/route.test.ts,test,api,146,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/[id]/recordate/route.ts,route,api,30,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/[id]/references/__tests__/route.test.ts,test,api,128,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/[id]/references/route.ts,route,api,30,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/[id]/retag-log/__tests__/route.test.ts,test,api,82,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/[id]/retag-log/route.ts,route,api,28,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/[id]/reverse/__tests__/route.test.ts,test,api,156,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/[id]/reverse/route.ts,route,api,69,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/[id]/route.ts,route,api,176,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/[id]/strike-lines/__tests__/route.test.ts,test,api,173,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/[id]/strike-lines/route.ts,route,api,42,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/[id]/transactions/__tests__/route.test.ts,test,api,94,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/[id]/transactions/route.ts,route,api,27,bookkeeping,bookkeeping.api.02,todo,
+src/app/api/bookkeeping/journal-entries/[id]/__tests__/route.test.ts,test,api,200,bookkeeping,bookkeeping.api.02,done,"services/api/src/api/tests/bookkeeping/test_journal_entry_edit_routes.py; cases 7/7 (+ notes, draft PATCH extras)"
+src/app/api/bookkeeping/journal-entries/[id]/chain/__tests__/route.test.ts,test,api,170,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_journal_entry_routes.py; cases 4/4
+src/app/api/bookkeeping/journal-entries/[id]/chain/route.ts,route,api,121,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py
+src/app/api/bookkeeping/journal-entries/[id]/commit/__tests__/route.test.ts,test,api,131,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_journal_entry_routes.py; cases 4/4
+src/app/api/bookkeeping/journal-entries/[id]/commit/route.ts,route,api,16,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py
+src/app/api/bookkeeping/journal-entries/[id]/correct/__tests__/route.test.ts,test,api,205,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_journal_correction_routes.py; cases 8/8 (correct_entry replaced as the TS mocked correctEntry)
+src/app/api/bookkeeping/journal-entries/[id]/correct/route.ts,route,api,23,bookkeeping,bookkeeping.api.02,done,"services/api/src/api/bookkeeping/journal_correction_endpoints.py (correctEntry is storno_service stub api.bookkeeping.storno_service.correct_entry, storno-service.ts in bookkeeping.api.11)"
+src/app/api/bookkeeping/journal-entries/[id]/correct-metadata/__tests__/route.test.ts,test,api,150,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_journal_correction_routes.py; cases 7/7 (the 409 and happy path run the ported RPC)
+src/app/api/bookkeeping/journal-entries/[id]/correct-metadata/route.ts,route,api,42,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/journal_correction_endpoints.py (journal_entry_corrections; the correct_entry_metadata RPC ported in journal_rpc)
+src/app/api/bookkeeping/journal-entries/[id]/no-document-required/__tests__/route.test.ts,test,api,160,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_journal_list_routes.py; cases 8/8
+src/app/api/bookkeeping/journal-entries/[id]/no-document-required/route.ts,route,api,52,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/journal_list_endpoints.py (no_doc_required)
+src/app/api/bookkeeping/journal-entries/[id]/notes/__tests__/route.test.ts,test,api,83,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_journal_entry_edit_routes.py; cases 4/4
+src/app/api/bookkeeping/journal-entries/[id]/notes/route.ts,route,api,33,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py (journal_entry_edits)
+src/app/api/bookkeeping/journal-entries/[id]/rattelse-log/__tests__/route.test.ts,test,api,185,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_journal_correction_routes.py; cases 7/7
+src/app/api/bookkeeping/journal-entries/[id]/rattelse-log/route.ts,route,api,42,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/journal_correction_endpoints.py (journal_entry_corrections; actor labels via reports stub resolve_user_labels_from_profiles)
+src/app/api/bookkeeping/journal-entries/[id]/recordate/__tests__/route.test.ts,test,api,146,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_journal_correction_routes.py; cases 6/6 (recordate_entry replaced as the TS mocked it)
+src/app/api/bookkeeping/journal-entries/[id]/recordate/route.ts,route,api,30,bookkeeping,bookkeeping.api.02,done,"services/api/src/api/bookkeeping/journal_correction_endpoints.py (recordateEntry is storno_service stub api.bookkeeping.storno_service.recordate_entry, bookkeeping.api.11)"
+src/app/api/bookkeeping/journal-entries/[id]/references/__tests__/route.test.ts,test,api,128,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_journal_correction_routes.py; cases 5/5
+src/app/api/bookkeeping/journal-entries/[id]/references/route.ts,route,api,30,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/journal_correction_endpoints.py (journal_entry_references)
+src/app/api/bookkeeping/journal-entries/[id]/retag-log/__tests__/route.test.ts,test,api,82,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_journal_entry_routes.py; cases 3/3
+src/app/api/bookkeeping/journal-entries/[id]/retag-log/route.ts,route,api,28,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py
+src/app/api/bookkeeping/journal-entries/[id]/reverse/__tests__/route.test.ts,test,api,156,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_journal_entry_routes.py; cases 6/6
+src/app/api/bookkeeping/journal-entries/[id]/reverse/route.ts,route,api,69,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py
+src/app/api/bookkeeping/journal-entries/[id]/route.ts,route,api,176,bookkeeping,bookkeeping.api.02,done,"services/api/src/api/bookkeeping/journal_entry_endpoints.py (GET, DELETE via delete_last_voucher ported in journal_rpc, PATCH via engine.update_draft_entry)"
+src/app/api/bookkeeping/journal-entries/[id]/strike-lines/__tests__/route.test.ts,test,api,173,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_journal_correction_routes.py; cases 7/7 (the RPC and the BAS backfill replaced as the TS mocked them)
+src/app/api/bookkeeping/journal-entries/[id]/strike-lines/route.ts,route,api,42,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/journal_correction_endpoints.py (correct_entry_lines_inline stays bookkeeping's python_service stub api.bookkeeping.service.correct_entry_lines_inline)
+src/app/api/bookkeeping/journal-entries/[id]/transactions/__tests__/route.test.ts,test,api,94,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_journal_correction_routes.py; cases 4/4
+src/app/api/bookkeeping/journal-entries/[id]/transactions/route.ts,route,api,27,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/journal_correction_endpoints.py (journal_entry_transactions)
 src/app/api/bookkeeping/journal-entries/__tests__/list-filters.pg.test.ts,pg_test,api,231,platform,bookkeeping.api.02,done,"services/api/src/api/tests/integrity/test_pg_journal_entry_list_filters.py; cases 5/5, needs_stub api.bookkeeping.service.list_fiscal_period_entries_with_related"
-src/app/api/bookkeeping/journal-entries/__tests__/route.test.ts,test,api,783,bookkeeping,bookkeeping.api.02,todo,
+src/app/api/bookkeeping/journal-entries/__tests__/route.test.ts,test,api,783,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_journal_list_routes.py; cases 33/33 (query-shape asserts become result asserts on real rows)
 src/app/api/bookkeeping/journal-entries/__tests__/total-amount.pg.test.ts,pg_test,api,122,platform,bookkeeping.api.02,done,"services/api/src/api/tests/integrity/test_pg_total_amount.py; cases 2/2 (against api.common.journal_total.journal_entry_total_amount, the port of total_amount)"
-src/app/api/bookkeeping/journal-entries/rattelse-flags/__tests__/route.test.ts,test,api,83,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/rattelse-flags/route.ts,route,api,38,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entries/route.ts,route,api,434,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entry-lines/[lineId]/retag/__tests__/route.test.ts,test,api,141,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/journal-entry-lines/[lineId]/retag/route.ts,route,api,55,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/no-doc-required/__tests__/route.test.ts,test,api,74,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/no-doc-required/batch/__tests__/route.test.ts,test,api,84,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/no-doc-required/batch/route.ts,route,api,41,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/no-doc-required/bulk-missing/__tests__/route.test.ts,test,api,193,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/no-doc-required/bulk-missing/route.ts,route,api,111,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/no-doc-required/route.ts,route,api,27,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/voucher-gaps/__tests__/route.test.ts,test,api,246,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/voucher-gaps/route.ts,route,api,158,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/voucher-sequences/next/__tests__/route.test.ts,test,api,340,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/bookkeeping/voucher-sequences/next/route.ts,route,api,107,bookkeeping,bookkeeping.api.02,todo,
+src/app/api/bookkeeping/journal-entries/rattelse-flags/__tests__/route.test.ts,test,api,83,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_journal_entry_routes.py; cases 5/5
+src/app/api/bookkeeping/journal-entries/rattelse-flags/route.ts,route,api,38,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py
+src/app/api/bookkeeping/journal-entries/route.ts,route,api,434,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/journal_list_endpoints.py (list_fiscal_period_entries_with_related ported in journal_list_rpc; missing_underlag)
+src/app/api/bookkeeping/journal-entry-lines/[lineId]/retag/__tests__/route.test.ts,test,api,141,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_journal_entry_routes.py; cases 6/6
+src/app/api/bookkeeping/journal-entry-lines/[lineId]/retag/route.ts,route,api,55,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py (ledger stub api.dimensions.service.retag_line_dimensions)
+src/app/api/bookkeeping/no-doc-required/__tests__/route.test.ts,test,api,74,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_journal_entry_routes.py; cases 2/2
+src/app/api/bookkeeping/no-doc-required/batch/__tests__/route.test.ts,test,api,84,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_journal_list_routes.py; cases 6/6
+src/app/api/bookkeeping/no-doc-required/batch/route.ts,route,api,41,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/journal_list_endpoints.py
+src/app/api/bookkeeping/no-doc-required/bulk-missing/__tests__/route.test.ts,test,api,193,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_journal_list_routes.py; cases 11/11
+src/app/api/bookkeeping/no-doc-required/bulk-missing/route.ts,route,api,111,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/journal_list_endpoints.py
+src/app/api/bookkeeping/no-doc-required/route.ts,route,api,27,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py
+src/app/api/bookkeeping/voucher-gaps/__tests__/route.test.ts,test,api,246,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_journal_entry_routes.py; cases 9/9
+src/app/api/bookkeeping/voucher-gaps/route.ts,route,api,158,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py (the RLS owner/admin team gate enforced in the route)
+src/app/api/bookkeeping/voucher-sequences/next/__tests__/route.test.ts,test,api,340,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_journal_entry_routes.py; cases 14/14
+src/app/api/bookkeeping/voucher-sequences/next/route.ts,route,api,107,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py (cash_account_voucher_series ported early)
 src/app/api/byra/brand/__tests__/route.test.ts,test,api,179,tenancy,tenancy.api.01,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 11/11
 src/app/api/byra/brand/logo/__tests__/route.test.ts,test,api,197,tenancy,tenancy.api.01,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 11/11
 src/app/api/byra/brand/logo/route.ts,route,api,143,tenancy,tenancy.api.01,done,services/api/src/api/teams/endpoints.py (POST/DELETE /byra/brand/logo)
@@ -992,9 +992,9 @@ src/app/api/rot-rut/payout-requests/[id]/reclaim/route.ts,route,api,66,invoicing
 src/app/api/rot-rut/payout-requests/[id]/route.ts,route,api,139,invoicing,invoicing.api.02,todo,
 src/app/api/rot-rut/payout-requests/[id]/settle/route.ts,route,api,77,invoicing,invoicing.api.02,todo,
 src/app/api/rot-rut/payout-requests/route.ts,route,api,45,invoicing,invoicing.api.02,todo,
-src/app/api/rules/[id]/route.ts,route,api,65,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/rules/__tests__/route.test.ts,test,api,126,bookkeeping,bookkeeping.api.02,todo,
-src/app/api/rules/route.ts,route,api,18,bookkeeping,bookkeeping.api.02,todo,
+src/app/api/rules/[id]/route.ts,route,api,65,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/rules_endpoints.py (rules_service ported early)
+src/app/api/rules/__tests__/route.test.ts,test,api,126,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_rules_routes.py; cases 9/9
+src/app/api/rules/route.ts,route,api,18,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/rules_endpoints.py
 src/app/api/salary/employees/[id]/__tests__/personnummer-write-guard.test.ts,test,api,179,salary,salary.api.01,todo,
 src/app/api/salary/employees/[id]/__tests__/route.test.ts,test,api,616,salary,salary.api.01,todo,
 src/app/api/salary/employees/[id]/absence/__tests__/route.test.ts,test,api,160,salary,salary.api.01,todo,
@@ -3684,105 +3684,105 @@ src/lib/bokslut/tax-provision/latent-tax-calculator.ts,lib,api,22,closing,closin
 src/lib/bokslut/tax-provision/sarskild-loneskatt-calculator.ts,lib,api,137,closing,closing.api.08,todo,
 src/lib/bokslut/tax-provision/tax-adjustment-service.ts,lib,api,288,closing,closing.api.08,todo,
 src/lib/bokslut/types.ts,lib,api,95,closing,closing.api.08,todo,
-src/lib/bookkeeping/__tests__/account-backfill.test.ts,test,api,132,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/account-classifier.test.ts,test,api,38,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/account-descriptions.test.ts,test,api,53,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/account-override.test.ts,test,api,233,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/account-search.test.ts,test,api,147,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/account-validation.test.ts,test,api,96,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/actor-context.test.ts,test,api,43,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/asset-depreciation-entry.test.ts,test,api,254,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/bank-booking-context.test.ts,test,api,25,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/bas-account-numbers.test.ts,test,api,17,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/bas-catalog-client.test.ts,test,api,74,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/bas-ef-equity-accounts.test.ts,test,api,57,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/bas-reference.test.ts,test,api,311,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/book-direct-prefill.test.ts,test,api,679,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/booking-mode.test.ts,test,api,220,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/booking-templates-measured-gaps.test.ts,test,api,217,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/booking-templates.test.ts,test,api,1018,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/cancel-draft-entry.test.ts,test,api,192,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/cancel-orphaned-entry.test.ts,test,api,278,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/cash-account-voucher-series.test.ts,test,api,62,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/category-mapping.test.ts,test,api,734,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/charset-repair.test.ts,test,api,209,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/chart-of-accounts-service.test.ts,test,api,200,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/commit-actor.pg.test.ts,pg_test,api,154,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/correction-line-account.test.ts,test,api,134,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/counterparty-template-learned-dimensions.test.ts,test,api,174,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/counterparty-templates.test.ts,test,api,2318,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/create-account-prefill.test.ts,test,api,41,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/currency-revaluation.test.ts,test,api,1502,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/currency-utils.test.ts,test,api,206,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/delete-correction-returns-bank-anchors.pg.test.ts,pg_test,api,249,banking,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/delete-last-voucher.pg.test.ts,pg_test,api,293,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/dimension-resolver.test.ts,test,api,337,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/dimension-rules.test.ts,test,api,381,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/engine-dimension-validation.test.ts,test,api,807,bookkeeping,bookkeeping.api.02,todo,
+src/lib/bookkeeping/__tests__/account-backfill.test.ts,test,api,132,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/account-backfill.ts in ledger.api.01; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/account-classifier.test.ts,test,api,38,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/account-classifier.ts in ledger.api.01; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/account-descriptions.test.ts,test,api,53,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/account-descriptions.ts in ledger.api.01; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/account-override.test.ts,test,api,233,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/account-override.ts in ledger.api.01; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/account-search.test.ts,test,api,147,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/account-search.ts in ledger.api.01; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/account-validation.test.ts,test,api,96,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/account-validation.ts in ledger.api.01; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/actor-context.test.ts,test,api,43,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_pg_journal_entry_triggers_api02.py; cases 4/4
+src/lib/bookkeeping/__tests__/asset-depreciation-entry.test.ts,test,api,254,bookkeeping,bookkeeping.api.02,todo,"subject not located by name; ported with the chunk whose subject it tests (the generator filed every src/lib/bookkeeping/__tests__ file under bookkeeping.api.02, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/bank-booking-context.test.ts,test,api,25,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_accruals_api02.py; cases 4/4
+src/lib/bookkeeping/__tests__/bas-account-numbers.test.ts,test,api,17,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/bas-account-numbers.ts in ledger.api.01; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/bas-catalog-client.test.ts,test,api,74,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/bas-catalog-client.ts in ledger.web.01; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/bas-ef-equity-accounts.test.ts,test,api,57,bookkeeping,bookkeeping.api.02,todo,"subject not located by name; ported with the chunk whose subject it tests (the generator filed every src/lib/bookkeeping/__tests__ file under bookkeeping.api.02, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/bas-reference.test.ts,test,api,311,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/bas-reference.ts in ledger.api.07; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/book-direct-prefill.test.ts,test,api,679,bookkeeping,bookkeeping.api.02,todo,with its subject book-direct-prefill.ts (not ported yet)
+src/lib/bookkeeping/__tests__/booking-mode.test.ts,test,api,220,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/booking-mode.ts in bookkeeping.api.03; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/booking-templates-measured-gaps.test.ts,test,api,217,bookkeeping,bookkeeping.api.02,todo,"subject not located by name; ported with the chunk whose subject it tests (the generator filed every src/lib/bookkeeping/__tests__ file under bookkeeping.api.02, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/booking-templates.test.ts,test,api,1018,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/booking-templates.ts in bookkeeping.api.03; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/cancel-draft-entry.test.ts,test,api,192,bookkeeping,bookkeeping.api.02,todo,"subject not located by name; ported with the chunk whose subject it tests (the generator filed every src/lib/bookkeeping/__tests__ file under bookkeeping.api.02, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/cancel-orphaned-entry.test.ts,test,api,278,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/cancel-orphaned-entry.ts in bookkeeping.api.03; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/cash-account-voucher-series.test.ts,test,api,62,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/cash-account-voucher-series.ts in bookkeeping.api.03; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/category-mapping.test.ts,test,api,734,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/category-mapping.ts in bookkeeping.api.04; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/charset-repair.test.ts,test,api,209,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/charset-repair.ts in bookkeeping.api.04; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/chart-of-accounts-service.test.ts,test,api,200,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/chart-of-accounts-service.ts in ledger.api.07; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/commit-actor.pg.test.ts,pg_test,api,154,bookkeeping,bookkeeping.api.02,done,"services/api/src/api/tests/bookkeeping/test_pg_journal_entry_triggers_api02.py; cases 5/6 (dropped: the single commit_journal_entry SQL signature for PostgREST overload resolution; the RPC is a Python service, there is no SQL overload)"
+src/lib/bookkeeping/__tests__/correction-line-account.test.ts,test,api,134,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/correction-line-account.ts in bookkeeping.api.04; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/counterparty-template-learned-dimensions.test.ts,test,api,174,bookkeeping,bookkeeping.api.02,todo,"subject not located by name; ported with the chunk whose subject it tests (the generator filed every src/lib/bookkeeping/__tests__ file under bookkeeping.api.02, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/counterparty-templates.test.ts,test,api,2318,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/counterparty-templates.ts in bookkeeping.api.04; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/create-account-prefill.test.ts,test,api,41,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/create-account-prefill.ts in bookkeeping.api.04; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/currency-revaluation.test.ts,test,api,1502,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/currency-revaluation.ts in ledger.api.07; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/currency-utils.test.ts,test,api,206,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/currency-utils.ts in ledger.api.08; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/delete-correction-returns-bank-anchors.pg.test.ts,pg_test,api,249,banking,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_pg_delete_correction_bank_anchors.py; cases 4/4
+src/lib/bookkeeping/__tests__/delete-last-voucher.pg.test.ts,pg_test,api,293,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_pg_delete_last_voucher.py; cases 9/9 (+1: the owner/admin gate)
+src/lib/bookkeeping/__tests__/dimension-resolver.test.ts,test,api,337,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/dimension-resolver.ts in ledger.api.08; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/dimension-rules.test.ts,test,api,381,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/dimension-rules.ts in ledger.api.08; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/engine-dimension-validation.test.ts,test,api,807,bookkeeping,bookkeeping.api.02,todo,"subject not located by name; ported with the chunk whose subject it tests (the generator filed every src/lib/bookkeeping/__tests__ file under bookkeeping.api.02, DECISIONS 2026-11-16 bookkeeping.api.02)"
 src/lib/bookkeeping/__tests__/engine.pg.test.ts,pg_test,api,362,platform,bookkeeping.api.02,done,"services/api/src/api/tests/integrity/test_pg_engine_triggers.py; cases 14/14 (12 run; commit_journal_entry and next_voucher_number cases needs_stub api.bookkeeping.service; the two commits run one after the other in the test transaction); the api.bookkeeping.service needs_stub markers (commit_journal_entry, next_voucher_number, the typed error classes) were dropped when bookkeeping.api.01 ported them early, so those cases run"
-src/lib/bookkeeping/__tests__/engine.test.ts,test,api,1866,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/entry-lines.test.ts,test,api,294,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/errors.test.ts,test,api,425,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/find-matching-templates-keywords.test.ts,test,api,18,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/fiscal-period-warnings.test.ts,test,api,105,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/fiscal-year-gaps.test.ts,test,api,38,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/form-accounts.test.ts,test,api,23,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/fx-line-slot.test.ts,test,api,263,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/gron-teknik-entries.test.ts,test,api,347,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/invoice-accrual-booking.test.ts,test,api,370,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/invoice-cash-lines-ore.test.ts,test,api,183,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/invoice-entries-goods-delivery.test.ts,test,api,218,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/invoice-entries.test.ts,test,api,2079,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/invoice-payment-lines.test.ts,test,api,606,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/journal-entry-batch.test.ts,test,api,207,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/journal-entry-notes-immutability.pg.test.ts,pg_test,api,139,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/line-side.test.ts,test,api,39,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/mapping-engine-learned-dimensions.test.ts,test,api,147,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/mapping-engine-transfer-guard.test.ts,test,api,77,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/mapping-engine.test.ts,test,api,1011,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/missing-underlag.test.ts,test,api,137,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/no-doc-required.test.ts,test,api,60,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/opening-balance-replacement.pg.test.ts,pg_test,api,662,import_export,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/opening-balance-replacement.test.ts,test,api,185,bookkeeping,bookkeeping.api.02,todo,
+src/lib/bookkeeping/__tests__/engine.test.ts,test,api,1866,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/engine.ts in bookkeeping.api.05; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/entry-lines.test.ts,test,api,294,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/entry-lines.ts in bookkeeping.api.05; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/errors.test.ts,test,api,425,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/errors.ts in bookkeeping.api.05; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/find-matching-templates-keywords.test.ts,test,api,18,bookkeeping,bookkeeping.api.02,todo,"subject not located by name; ported with the chunk whose subject it tests (the generator filed every src/lib/bookkeeping/__tests__ file under bookkeeping.api.02, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/fiscal-period-warnings.test.ts,test,api,105,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/fiscal-period-warnings.ts in bookkeeping.api.05; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/fiscal-year-gaps.test.ts,test,api,38,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/fiscal-year-gaps.ts in bookkeeping.api.05; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/form-accounts.test.ts,test,api,23,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/form-accounts.ts in bookkeeping.api.05; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/fx-line-slot.test.ts,test,api,263,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/fx-line-slot.ts in bookkeeping.api.05; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/gron-teknik-entries.test.ts,test,api,347,bookkeeping,bookkeeping.api.02,todo,"subject not located by name; ported with the chunk whose subject it tests (the generator filed every src/lib/bookkeeping/__tests__ file under bookkeeping.api.02, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/invoice-accrual-booking.test.ts,test,api,370,bookkeeping,bookkeeping.api.02,todo,"subject not located by name; ported with the chunk whose subject it tests (the generator filed every src/lib/bookkeeping/__tests__ file under bookkeeping.api.02, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/invoice-cash-lines-ore.test.ts,test,api,183,bookkeeping,bookkeeping.api.02,todo,"subject not located by name; ported with the chunk whose subject it tests (the generator filed every src/lib/bookkeeping/__tests__ file under bookkeeping.api.02, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/invoice-entries-goods-delivery.test.ts,test,api,218,bookkeeping,bookkeeping.api.02,todo,"subject not located by name; ported with the chunk whose subject it tests (the generator filed every src/lib/bookkeeping/__tests__ file under bookkeeping.api.02, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/invoice-entries.test.ts,test,api,2079,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/invoice-entries.ts in bookkeeping.api.06; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/invoice-payment-lines.test.ts,test,api,606,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/invoice-payment-lines.ts in bookkeeping.api.06; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/journal-entry-batch.test.ts,test,api,207,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/journal-entry-batch.ts in bookkeeping.api.06; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/journal-entry-notes-immutability.pg.test.ts,pg_test,api,139,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_pg_journal_entry_triggers_api02.py; cases 6/6
+src/lib/bookkeeping/__tests__/line-side.test.ts,test,api,39,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/line-side.ts in bookkeeping.api.06; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/mapping-engine-learned-dimensions.test.ts,test,api,147,bookkeeping,bookkeeping.api.02,todo,"subject not located by name; ported with the chunk whose subject it tests (the generator filed every src/lib/bookkeeping/__tests__ file under bookkeeping.api.02, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/mapping-engine-transfer-guard.test.ts,test,api,77,bookkeeping,bookkeeping.api.02,todo,"subject not located by name; ported with the chunk whose subject it tests (the generator filed every src/lib/bookkeeping/__tests__ file under bookkeeping.api.02, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/mapping-engine.test.ts,test,api,1011,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/mapping-engine.ts in bookkeeping.api.06; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/missing-underlag.test.ts,test,api,137,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/missing-underlag.ts in bookkeeping.api.06; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/no-doc-required.test.ts,test,api,60,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/no-doc-required.ts in bookkeeping.api.06; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/opening-balance-replacement.pg.test.ts,pg_test,api,662,import_export,bookkeeping.api.02,todo,subject engine.ts replaceOpeningBalanceEntry in bookkeeping.api.05; ported with its subject
+src/lib/bookkeeping/__tests__/opening-balance-replacement.test.ts,test,api,185,bookkeeping,bookkeeping.api.02,todo,"subject not located by name; ported with the chunk whose subject it tests (the generator filed every src/lib/bookkeeping/__tests__ file under bookkeeping.api.02, DECISIONS 2026-11-16 bookkeeping.api.02)"
 src/lib/bookkeeping/__tests__/ore-rounding.test.ts,test,api,46,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_ore_rounding.py; ported early by the wave-0 parity harness
-src/lib/bookkeeping/__tests__/own-account-detector.test.ts,test,api,289,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/payment-sync.test.ts,test,api,715,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/proposal-line-descriptions.test.ts,test,api,44,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/proposal-lines.test.ts,test,api,727,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/proposal.test.ts,test,api,103,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/propose-payment-lines-cash-parity.test.ts,test,api,146,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/propose-payment-lines.test.ts,test,api,753,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/propose-send-lines-parity.test.ts,test,api,247,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/propose-send-lines.test.ts,test,api,401,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/reminder-fee-entries.test.ts,test,api,160,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/rot-rut-entries.test.ts,test,api,125,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/settlement-account.test.ts,test,api,290,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/slp-lines.test.ts,test,api,67,bookkeeping,bookkeeping.api.02,todo,
+src/lib/bookkeeping/__tests__/own-account-detector.test.ts,test,api,289,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/own-account-detector.ts in bookkeeping.api.06; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/payment-sync.test.ts,test,api,715,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/payment-sync.ts in bookkeeping.api.07; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/proposal-line-descriptions.test.ts,test,api,44,bookkeeping,bookkeeping.api.02,todo,"subject not located by name; ported with the chunk whose subject it tests (the generator filed every src/lib/bookkeeping/__tests__ file under bookkeeping.api.02, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/proposal-lines.test.ts,test,api,727,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/proposal-lines.ts in bookkeeping.api.07; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/proposal.test.ts,test,api,103,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/proposal.ts in bookkeeping.api.07; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/propose-payment-lines-cash-parity.test.ts,test,api,146,bookkeeping,bookkeeping.api.02,todo,"subject not located by name; ported with the chunk whose subject it tests (the generator filed every src/lib/bookkeeping/__tests__ file under bookkeeping.api.02, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/propose-payment-lines.test.ts,test,api,753,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/propose-payment-lines.ts in bookkeeping.api.07; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/propose-send-lines-parity.test.ts,test,api,247,bookkeeping,bookkeeping.api.02,todo,"subject not located by name; ported with the chunk whose subject it tests (the generator filed every src/lib/bookkeeping/__tests__ file under bookkeeping.api.02, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/propose-send-lines.test.ts,test,api,401,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/propose-send-lines.ts in bookkeeping.api.07; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/reminder-fee-entries.test.ts,test,api,160,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/reminder-fee-entries.ts in bookkeeping.api.07; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/rot-rut-entries.test.ts,test,api,125,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/rot-rut-entries.ts in bookkeeping.api.07; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/settlement-account.test.ts,test,api,290,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/settlement-account.ts in bookkeeping.api.07; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/slp-lines.test.ts,test,api,67,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/slp-lines.ts in bookkeeping.api.07; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
 src/lib/bookkeeping/__tests__/source-type-constraint.pg.test.ts,pg_test,api,38,platform,bookkeeping.api.02,done,services/api/src/api/tests/integrity/test_pg_journal_entries_source_type_check.py (module gate); cases 2/2 (the it.each over JournalEntrySourceTypeSchema runs per source type: 30 parametrized cases plus the unknown-value refusal)
-src/lib/bookkeeping/__tests__/sru-mapping.test.ts,test,api,78,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/suggest-fiscal-period.test.ts,test,api,145,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/supplier-bank-match-entry.test.ts,test,api,152,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/supplier-invoice-cash-ore-rounding.test.ts,test,api,236,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/supplier-invoice-entries.test.ts,test,api,2754,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/supplier-payment-amounts.test.ts,test,api,417,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/supplier-payment-lines.test.ts,test,api,283,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/template-accounts-exist.test.ts,test,api,120,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/template-embeddings.test.ts,test,api,21,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/template-group-colors.test.ts,test,api,25,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/template-groups.test.ts,test,api,80,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/template-library.test.ts,test,api,430,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/template-source-type.test.ts,test,api,30,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/transaction-entries.test.ts,test,api,1053,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/update-draft-entry.test.ts,test,api,57,bookkeeping,bookkeeping.api.02,todo,
+src/lib/bookkeeping/__tests__/sru-mapping.test.ts,test,api,78,bookkeeping,bookkeeping.api.02,todo,"subject not located by name; ported with the chunk whose subject it tests (the generator filed every src/lib/bookkeeping/__tests__ file under bookkeeping.api.02, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/suggest-fiscal-period.test.ts,test,api,145,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/suggest-fiscal-period.ts in bookkeeping.api.07; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/supplier-bank-match-entry.test.ts,test,api,152,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/supplier-bank-match-entry.ts in bookkeeping.api.07; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/supplier-invoice-cash-ore-rounding.test.ts,test,api,236,bookkeeping,bookkeeping.api.02,todo,"subject not located by name; ported with the chunk whose subject it tests (the generator filed every src/lib/bookkeeping/__tests__ file under bookkeeping.api.02, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/supplier-invoice-entries.test.ts,test,api,2754,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/supplier-invoice-entries.ts in bookkeeping.api.08; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/supplier-payment-amounts.test.ts,test,api,417,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/supplier-payment-amounts.ts in bookkeeping.api.08; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/supplier-payment-lines.test.ts,test,api,283,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/supplier-payment-lines.ts in bookkeeping.api.08; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/template-accounts-exist.test.ts,test,api,120,bookkeeping,bookkeeping.api.02,todo,"subject not located by name; ported with the chunk whose subject it tests (the generator filed every src/lib/bookkeeping/__tests__ file under bookkeeping.api.02, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/template-embeddings.test.ts,test,api,21,bookkeeping,bookkeeping.api.02,todo,"subject not located by name; ported with the chunk whose subject it tests (the generator filed every src/lib/bookkeeping/__tests__ file under bookkeeping.api.02, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/template-group-colors.test.ts,test,api,25,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/template-group-colors.ts in bookkeeping.api.08; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/template-groups.test.ts,test,api,80,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/template-groups.ts in bookkeeping.api.08; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/template-library.test.ts,test,api,430,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/template-library.ts in bookkeeping.api.08; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/template-source-type.test.ts,test,api,30,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/template-source-type.ts in bookkeeping.api.08; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/transaction-entries.test.ts,test,api,1053,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/transaction-entries.ts in bookkeeping.api.08; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/update-draft-entry.test.ts,test,api,57,bookkeeping,bookkeeping.api.02,todo,"subject not located by name; ported with the chunk whose subject it tests (the generator filed every src/lib/bookkeeping/__tests__ file under bookkeeping.api.02, DECISIONS 2026-11-16 bookkeeping.api.02)"
 src/lib/bookkeeping/__tests__/validate-period-duration.test.ts,test,api,132,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_period_math.py; cases 26/26; ported early by bookkeeping.api.01
-src/lib/bookkeeping/__tests__/vat-amount-override.test.ts,test,api,44,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/vat-entries.test.ts,test,api,345,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/vat-registration.test.ts,test,api,105,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/voucher-atomicity.test.ts,test,api,400,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/voucher-enter-key.test.ts,test,api,209,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/voucher-gap-label.test.ts,test,api,17,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/voucher-series-defaults.pg.test.ts,pg_test,api,105,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/voucher-series-resolver.test.ts,test,api,367,bookkeeping,bookkeeping.api.02,todo,
+src/lib/bookkeeping/__tests__/vat-amount-override.test.ts,test,api,44,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/vat-amount-override.ts in bookkeeping.api.08; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/vat-entries.test.ts,test,api,345,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/vat-entries.ts in bookkeeping.api.09; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/vat-registration.test.ts,test,api,105,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/vat-registration.ts in bookkeeping.api.09; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/voucher-atomicity.test.ts,test,api,400,bookkeeping,bookkeeping.api.02,todo,"subject not located by name; ported with the chunk whose subject it tests (the generator filed every src/lib/bookkeeping/__tests__ file under bookkeeping.api.02, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/voucher-enter-key.test.ts,test,api,209,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/voucher-enter-key.ts in bookkeeping.api.09; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/voucher-gap-label.test.ts,test,api,17,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/voucher-gap-label.ts in bookkeeping.api.09; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
+src/lib/bookkeeping/__tests__/voucher-series-defaults.pg.test.ts,pg_test,api,105,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_pg_journal_entry_triggers_api02.py; cases 3/3
+src/lib/bookkeeping/__tests__/voucher-series-resolver.test.ts,test,api,367,bookkeeping,bookkeeping.api.02,todo,"subject src/lib/bookkeeping/voucher-series-resolver.ts in bookkeeping.api.09; ported with its subject (the generator filed every src/lib/bookkeeping/__tests__ file under the first chunk with a file in the directory, DECISIONS 2026-11-16 bookkeeping.api.02)"
 src/lib/bookkeeping/account-backfill.ts,lib,api,95,ledger,ledger.api.01,todo,
 src/lib/bookkeeping/account-classifier-client.ts,lib,api,15,ledger,ledger.api.01,todo,
 src/lib/bookkeeping/account-classifier-heuristic.ts,lib,api,52,ledger,ledger.api.01,todo,
@@ -3791,19 +3791,19 @@ src/lib/bookkeeping/account-descriptions.ts,lib,api,382,ledger,ledger.api.01,tod
 src/lib/bookkeeping/account-override.ts,lib,api,130,ledger,ledger.api.01,todo,
 src/lib/bookkeeping/account-search.ts,lib,api,170,ledger,ledger.api.01,todo,
 src/lib/bookkeeping/account-validation.ts,lib,api,95,ledger,ledger.api.01,todo,
-src/lib/bookkeeping/accruals/__tests__/account-suggestions.test.ts,test,api,33,bookkeeping,bookkeeping.api.02,todo,
+src/lib/bookkeeping/accruals/__tests__/account-suggestions.test.ts,test,api,33,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_accruals_api02.py; cases 3/3
 src/lib/bookkeeping/accruals/__tests__/compute.test.ts,test,api,115,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_period_math.py; cases 12/12; ported early by bookkeeping.api.01
-src/lib/bookkeeping/accruals/__tests__/dissolution-dimension-exemption.test.ts,test,api,238,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/accruals/__tests__/from-invoices.test.ts,test,api,182,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/accruals/__tests__/service.test.ts,test,api,660,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/accruals/account-suggestions.ts,lib,api,67,bookkeeping,bookkeeping.api.02,todo,
+src/lib/bookkeeping/accruals/__tests__/dissolution-dimension-exemption.test.ts,test,api,238,bookkeeping,bookkeeping.api.02,todo,not ported yet (2 cases on the accrual dissolution through the engine's dimension policy)
+src/lib/bookkeeping/accruals/__tests__/from-invoices.test.ts,test,api,182,bookkeeping,bookkeeping.api.02,todo,with its subject from-invoices.ts (not ported yet)
+src/lib/bookkeeping/accruals/__tests__/service.test.ts,test,api,660,bookkeeping,bookkeeping.api.02,todo,"cases 14/26 ported: test_accruals_service.py (bookkeeping.api.01: postDue due-months, lock-date shift, last_error, not-active; dissolve combined + the 3 typed errors) and test_accruals_api02.py (createAccrualSchedule 4, cancelSchedulesForSource 4); open: postDue revenue flip, dimensions bag (2), CAS-claim loss/error/reversal-failure (3), closed-period clamp, no-open-period last_error, dissolve incomplete-claim reversal (9 more, plus the it.each count)"
+src/lib/bookkeeping/accruals/account-suggestions.ts,lib,api,67,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/accruals_accounts.py
 src/lib/bookkeeping/accruals/compute.ts,lib,api,110,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/accruals_compute.py; ported early by bookkeeping.api.01
 src/lib/bookkeeping/accruals/errors.ts,lib,api,49,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/accruals_errors.py; ported early by bookkeeping.api.01
-src/lib/bookkeeping/accruals/from-invoices.ts,lib,api,214,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/accruals/service.ts,lib,api,709,bookkeeping,bookkeeping.api.02,done,"ported early by bookkeeping.api.01 (in part) in services/api/src/api/bookkeeping/accruals_service.py: postDueInstallments, dissolveScheduleNow and their helpers; NOT YET PORTED, left for bookkeeping.api.02: createAccrualSchedule, cancelSchedulesForSource"
-src/lib/bookkeeping/actor-context-node.ts,lib,api,19,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/actor-context.ts,lib,api,51,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/bank-booking-context.ts,lib,api,37,bookkeeping,bookkeeping.api.02,done,"ported early by bookkeeping.api.01 (in part) in services/api/src/api/bookkeeping/invoice_entries.py: bankBookingContext; booksBankLineInBankDirection NOT YET PORTED, stays with bookkeeping.api.02"
+src/lib/bookkeeping/accruals/from-invoices.ts,lib,api,214,bookkeeping,bookkeeping.api.02,todo,not ported yet in bookkeeping.api.02 (createSchedulesForSupplierInvoice/ForCustomerInvoice; needs invoicing getVatTreatmentForRate/toSingleLine and ledger mergeDimensionBags/resolveSekAmount stubs); its callers are the invoice registration flows
+src/lib/bookkeeping/accruals/service.ts,lib,api,709,bookkeeping,bookkeeping.api.02,done,"services/api/src/api/bookkeeping/accruals_service.py (postDueInstallments, dissolveScheduleNow by bookkeeping.api.01; createAccrualSchedule, cancelSchedulesForSource by bookkeeping.api.02)"
+src/lib/bookkeeping/actor-context-node.ts,lib,api,19,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/actor_context.py (run_with_actor: a ContextVar is both halves)
+src/lib/bookkeeping/actor-context.ts,lib,api,51,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/actor_context.py (get_actor; commit_journal_entry reads it)
+src/lib/bookkeeping/bank-booking-context.ts,lib,api,37,bookkeeping,bookkeeping.api.02,done,"services/api/src/api/bookkeeping/invoice_entries.py (bankBookingContext by bookkeeping.api.01, booksBankLineInBankDirection by bookkeeping.api.02)"
 src/lib/bookkeeping/bas-account-numbers.ts,lib,api,124,ledger,ledger.api.01,todo,
 src/lib/bookkeeping/bas-catalog-client.ts,lib,web,40,ledger,ledger.web.01,todo,
 src/lib/bookkeeping/bas-data/class-1-assets.ts,lib,api,2592,ledger,ledger.api.02,todo,
@@ -3819,7 +3819,7 @@ src/lib/bookkeeping/bas-data/sru-mapping.ts,lib,api,48,ledger,ledger.api.07,todo
 src/lib/bookkeeping/bas-labels.ts,lib,api,116,ledger,ledger.api.07,todo,
 src/lib/bookkeeping/bas-lazy.ts,lib,api,59,ledger,ledger.api.07,todo,
 src/lib/bookkeeping/bas-reference.ts,lib,api,99,ledger,ledger.api.07,todo,
-src/lib/bookkeeping/book-direct-prefill.ts,lib,api,378,bookkeeping,bookkeeping.api.02,todo,
+src/lib/bookkeeping/book-direct-prefill.ts,lib,api,378,bookkeeping,bookkeeping.api.02,todo,not ported yet in bookkeeping.api.02 (378 lines; its caller is the inbox book-direct flow)
 src/lib/bookkeeping/booking-mode.ts,lib,api,165,bookkeeping,bookkeeping.api.03,todo,
 src/lib/bookkeeping/booking-template-schemas.ts,lib,api,24,bookkeeping,bookkeeping.api.03,todo,
 src/lib/bookkeeping/booking-templates.ts,lib,api,2688,bookkeeping,bookkeeping.api.03,todo,

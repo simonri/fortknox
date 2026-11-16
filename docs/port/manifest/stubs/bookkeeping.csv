@@ -92,3 +92,10 @@ api.dimensions.service.split_balance_lines,ledger,bookkeeping.api.01,src/lib/boo
 api.sie.service.is_valid_registry_code,import_export,bookkeeping.api.01,src/lib/import/sie-object-balances.ts:isValidRegistryCode
 api.closing.service.compute_object_closing_balances,closing,bookkeeping.api.01,"function:compute_object_closing_balances (RPC, db_objects closing/python_service)"
 api.invoices.service.invoice_customer_share,invoicing,bookkeeping.api.01,src/lib/invoices/customer-share.ts:invoiceCustomerShare
+api.dimensions.service.retag_line_dimensions,ledger,bookkeeping.api.02,"function:retag_line_dimensions (RPC, db_objects ledger python_service; port/ledger has it as api.dimensions.retag_service.retag_line_dimensions)"
+api.invoices.service.escape_like_pattern,invoicing,bookkeeping.api.02,src/lib/invoices/duplicate-payment-guard.ts:escapeLikePattern
+api.invoices.service.NON_ISSUED_INVOICE_STATUSES,invoicing,bookkeeping.api.02,"src/lib/invoices/matchable-statuses.ts:NON_ISSUED_INVOICE_STATUSES (value stub, RULINGS ruling 1; pinned by tests/parity/bookkeeping/test_parity_owner_values.py)"
+api.agent.service.NEEDS_DOC_SOURCE_TYPES,agent,bookkeeping.api.02,"src/lib/worklist/types.ts:NEEDS_DOC_SOURCE_TYPES (value stub, RULINGS ruling 1; pinned by tests/parity/bookkeeping/test_parity_owner_values.py)"
+api.reports.service.resolve_user_labels_from_profiles,reports,bookkeeping.api.02,src/lib/reports/behandlingshistorik.ts:resolveUserLabelsFromProfiles
+api.bookkeeping.storno_service.correct_entry,bookkeeping,bookkeeping.api.02,"src/lib/core/bookkeeping/storno-service.ts:correctEntry (same module, bookkeeping.api.11)"
+api.bookkeeping.storno_service.recordate_entry,bookkeeping,bookkeeping.api.02,"src/lib/core/bookkeeping/storno-service.ts:recordateEntry (same module, bookkeeping.api.11)"

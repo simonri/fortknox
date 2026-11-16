@@ -65,6 +65,8 @@ import type {
   ArsredovisningVersionsListResponses,
   AuthCallbackData,
   AuthCallbackResponses,
+  BatchNoDocumentRequiredData,
+  BatchNoDocumentRequiredResponses,
   BokslutChecklistData,
   BokslutChecklistErrors,
   BokslutChecklistResponses,
@@ -74,6 +76,8 @@ import type {
   BokslutReadinessData,
   BokslutReadinessErrors,
   BokslutReadinessResponses,
+  BulkMissingNoDocumentRequiredData,
+  BulkMissingNoDocumentRequiredResponses,
   ByraKpiData,
   ByraKpiResponses,
   ByraOverviewData,
@@ -82,20 +86,34 @@ import type {
   ChangeEmailResponses,
   CheckOrgNumberData,
   CheckOrgNumberResponses,
+  ClearNoDocumentRequiredData,
+  ClearNoDocumentRequiredErrors,
+  ClearNoDocumentRequiredResponses,
   ClientsLandingData,
   ClientsLandingErrors,
   ClientsLandingResponses,
   CloseFiscalPeriodExternallyData,
   CloseFiscalPeriodExternallyErrors,
   CloseFiscalPeriodExternallyResponses,
+  CommitJournalEntryData,
+  CommitJournalEntryErrors,
+  CommitJournalEntryResponses,
   CompanyProfileData,
   CompanyProfileResponses,
+  CorrectJournalEntryData,
+  CorrectJournalEntryErrors,
+  CorrectJournalEntryResponses,
+  CorrectMetadataData,
+  CorrectMetadataErrors,
+  CorrectMetadataResponses,
   CreateApiKeyData,
   CreateApiKeyResponses,
   CreateBookingTemplateData,
   CreateBookingTemplateResponses,
   CreateFiscalPeriodData,
   CreateFiscalPeriodResponses,
+  CreateJournalEntryData,
+  CreateJournalEntryResponses,
   DashboardContextData,
   DashboardContextErrors,
   DashboardContextResponses,
@@ -115,6 +133,9 @@ import type {
   DeleteExtensionDataResponses,
   DeleteInvoiceFontData,
   DeleteInvoiceFontResponses,
+  DeleteJournalEntryData,
+  DeleteJournalEntryErrors,
+  DeleteJournalEntryResponses,
   DeleteLogoData,
   DeleteLogoResponses,
   DepreciationCommitData,
@@ -144,6 +165,8 @@ import type {
   EntryCountResponses,
   EuTradeSignalData,
   EuTradeSignalResponses,
+  ExplainVoucherGapData,
+  ExplainVoucherGapResponses,
   ExportBookingTemplatesData,
   ExportBookingTemplatesResponses,
   ExtensionCatalogData,
@@ -163,6 +186,9 @@ import type {
   GetHeartbeatResponses,
   GetInviteInfoData,
   GetInviteInfoResponses,
+  GetJournalEntryData,
+  GetJournalEntryErrors,
+  GetJournalEntryResponses,
   GetMcpConnectorData,
   GetMcpConnectorResponses,
   GetMeData,
@@ -171,6 +197,9 @@ import type {
   GetPeppolResponses,
   GetPreferencesData,
   GetPreferencesResponses,
+  GetRuleData,
+  GetRuleErrors,
+  GetRuleResponses,
   GetSettingsData,
   GetSettingsResponses,
   GetSignupAccessData,
@@ -191,6 +220,9 @@ import type {
   InviteMemberResponses,
   InviteToTeamData,
   InviteToTeamResponses,
+  JournalEntryChainData,
+  JournalEntryChainErrors,
+  JournalEntryChainResponses,
   KuSignalData,
   KuSignalResponses,
   ListAccrualsData,
@@ -213,10 +245,18 @@ import type {
   ListEventsResponses,
   ListFiscalPeriodsData,
   ListFiscalPeriodsResponses,
+  ListJournalEntriesData,
+  ListJournalEntriesResponses,
   ListMembersData,
   ListMembersResponses,
+  ListNoDocRequiredData,
+  ListNoDocRequiredResponses,
+  ListRulesData,
+  ListRulesResponses,
   ListTeamMembersData,
   ListTeamMembersResponses,
+  ListVoucherGapsData,
+  ListVoucherGapsResponses,
   LockFiscalPeriodData,
   LockFiscalPeriodErrors,
   LockFiscalPeriodResponses,
@@ -235,6 +275,8 @@ import type {
   NewClientContextResponses,
   NewCompanyContextData,
   NewCompanyContextResponses,
+  NextVoucherNumberData,
+  NextVoucherNumberResponses,
   OpeningBalanceReviewData,
   OpeningBalanceReviewErrors,
   OpeningBalanceReviewResponses,
@@ -246,6 +288,9 @@ import type {
   PatchCurrentCompanyResponses,
   PatchPreferencesData,
   PatchPreferencesResponses,
+  PatchRuleData,
+  PatchRuleErrors,
+  PatchRuleResponses,
   PatchSignupAccessData,
   PatchSignupAccessResponses,
   PeriodStatusData,
@@ -258,6 +303,17 @@ import type {
   PostSessionGateResponses,
   QvaliaWebhookData,
   QvaliaWebhookResponses,
+  RattelseFlagsData,
+  RattelseFlagsResponses,
+  RattelseLogData,
+  RattelseLogErrors,
+  RattelseLogResponses,
+  RecordateData,
+  RecordateErrors,
+  RecordateResponses,
+  ReferencesData,
+  ReferencesErrors,
+  ReferencesResponses,
   RefreshCompanyProfileData,
   RefreshCompanyProfileResponses,
   RegisterPeppolData,
@@ -289,9 +345,18 @@ import type {
   ResetPreviewData,
   ResetPreviewErrors,
   ResetPreviewResponses,
+  RetagLineData,
+  RetagLineErrors,
+  RetagLineResponses,
+  RetagLogData,
+  RetagLogErrors,
+  RetagLogResponses,
   RetryWebhookDeliveryData,
   RetryWebhookDeliveryErrors,
   RetryWebhookDeliveryResponses,
+  ReverseJournalEntryData,
+  ReverseJournalEntryErrors,
+  ReverseJournalEntryResponses,
   RevokeApiKeyData,
   RevokeApiKeyErrors,
   RevokeApiKeyResponses,
@@ -312,6 +377,9 @@ import type {
   SetExtensionDataResponses,
   SetLocaleData,
   SetLocaleResponses,
+  SetNoDocumentRequiredData,
+  SetNoDocumentRequiredErrors,
+  SetNoDocumentRequiredResponses,
   SetPasswordData,
   SetPasswordResponses,
   SetProfileData,
@@ -320,6 +388,9 @@ import type {
   SetUiStateResponses,
   SignupData,
   SignupResponses,
+  StrikeLinesData,
+  StrikeLinesErrors,
+  StrikeLinesResponses,
   SwitchActiveCompanyData,
   SwitchActiveCompanyResponses,
   TaxDepreciationSaveData,
@@ -328,6 +399,9 @@ import type {
   TouchBookingTemplateData,
   TouchBookingTemplateErrors,
   TouchBookingTemplateResponses,
+  TransactionsData,
+  TransactionsErrors,
+  TransactionsResponses,
   UnhideBookingTemplateData,
   UnhideBookingTemplateErrors,
   UnhideBookingTemplateResponses,
@@ -346,6 +420,12 @@ import type {
   UpdateFiscalPeriodData,
   UpdateFiscalPeriodErrors,
   UpdateFiscalPeriodResponses,
+  UpdateJournalEntryData,
+  UpdateJournalEntryErrors,
+  UpdateJournalEntryNotesData,
+  UpdateJournalEntryNotesErrors,
+  UpdateJournalEntryNotesResponses,
+  UpdateJournalEntryResponses,
   UpdateMeData,
   UpdateMeErrors,
   UpdateMeResponses,
@@ -2061,6 +2141,521 @@ export const applyCashMismatchFix = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Correct a posted verifikat (storno + rättelse)
+ */
+export const correctJournalEntry = <ThrowOnError extends boolean = false>(
+  options: Options<CorrectJournalEntryData, ThrowOnError>,
+): RequestResult<
+  CorrectJournalEntryResponses,
+  CorrectJournalEntryErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CorrectJournalEntryResponses,
+    CorrectJournalEntryErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/journal-entries/{entry_id}/correct",
+    ...options,
+  });
+
+/**
+ * Metadata rättelse of a posted verifikat
+ *
+ * BFL 5 kap 9 §: the description and/or the date (within the same fiscal period) of a POSTED verifikat, without a
+ * rättelseverifikation. correct_entry_metadata enforces everything and logs to journal_entry_rattelse_log before the
+ * carve-out UPDATE; a cross-period move stays on the recordate (storno) flow.
+ */
+export const correctMetadata = <ThrowOnError extends boolean = false>(
+  options: Options<CorrectMetadataData, ThrowOnError>,
+): RequestResult<
+  CorrectMetadataResponses,
+  CorrectMetadataErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CorrectMetadataResponses,
+    CorrectMetadataErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/journal-entries/{entry_id}/correct-metadata",
+    ...options,
+  });
+
+/**
+ * Inline line rättelse of a posted verifikat
+ */
+export const strikeLines = <ThrowOnError extends boolean = false>(
+  options: Options<StrikeLinesData, ThrowOnError>,
+): RequestResult<StrikeLinesResponses, StrikeLinesErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    StrikeLinesResponses,
+    StrikeLinesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/journal-entries/{entry_id}/strike-lines",
+    ...options,
+  });
+
+/**
+ * Move a posted verifikat to another date (storno + re-post)
+ */
+export const recordate = <ThrowOnError extends boolean = false>(
+  options: Options<RecordateData, ThrowOnError>,
+): RequestResult<RecordateResponses, RecordateErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    RecordateResponses,
+    RecordateErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/journal-entries/{entry_id}/recordate",
+    ...options,
+  });
+
+/**
+ * The verifikat's inline rättelse history
+ */
+export const rattelseLog = <ThrowOnError extends boolean = false>(
+  options: Options<RattelseLogData, ThrowOnError>,
+): RequestResult<RattelseLogResponses, RattelseLogErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    RattelseLogResponses,
+    RattelseLogErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/journal-entries/{entry_id}/rattelse-log",
+    ...options,
+  });
+
+/**
+ * The underlag the verifikat refers to
+ */
+export const references = <ThrowOnError extends boolean = false>(
+  options: Options<ReferencesData, ThrowOnError>,
+): RequestResult<ReferencesResponses, ReferencesErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    ReferencesResponses,
+    ReferencesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/journal-entries/{entry_id}/references",
+    ...options,
+  });
+
+/**
+ * The bank and skattekonto rows the verifikat was booked from
+ */
+export const transactions = <ThrowOnError extends boolean = false>(
+  options: Options<TransactionsData, ThrowOnError>,
+): RequestResult<TransactionsResponses, TransactionsErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    TransactionsResponses,
+    TransactionsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/journal-entries/{entry_id}/transactions",
+    ...options,
+  });
+
+/**
+ * Which of the given verifikat carry a rättelse
+ */
+export const rattelseFlags = <ThrowOnError extends boolean = false>(
+  options?: Options<RattelseFlagsData, ThrowOnError>,
+): RequestResult<RattelseFlagsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    RattelseFlagsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/journal-entries/rattelse-flags",
+    ...options,
+  });
+
+/**
+ * Delete a draft or the last verifikat of its series
+ *
+ * Registers that hang on a verifikat live outside the GL, with ON DELETE SET NULL FKs. delete_last_voucher reverts
+ * the utlägg, the supplier payment rows and the supplier invoice's paid state itself, in the same transaction (and
+ * refuses while an utlägg carries payout state); nothing here may touch those afterwards. Customer invoice payments are
+ * reverted by the payment sync below, whose links are read while the entry still exists. The documents the delete
+ * orphans are captured first, so a supplier invoice's retained document can be re-anchored to another of its
+ * verifikat.
+ */
+export const deleteJournalEntry = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteJournalEntryData, ThrowOnError>,
+): RequestResult<
+  DeleteJournalEntryResponses,
+  DeleteJournalEntryErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteJournalEntryResponses,
+    DeleteJournalEntryErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/journal-entries/{entry_id}",
+    ...options,
+  });
+
+/**
+ * One verifikat with its lines
+ */
+export const getJournalEntry = <ThrowOnError extends boolean = false>(
+  options: Options<GetJournalEntryData, ThrowOnError>,
+): RequestResult<
+  GetJournalEntryResponses,
+  GetJournalEntryErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetJournalEntryResponses,
+    GetJournalEntryErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/journal-entries/{entry_id}",
+    ...options,
+  });
+
+/**
+ * Edit a draft verifikat in place
+ *
+ * Only drafts are editable (the engine refuses a committed entry with a 409; the immutability trigger is the
+ * backstop). Rules in journal_entry_edits, shared with the v1 operation journal-entries.update-draft.
+ */
+export const updateJournalEntry = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateJournalEntryData, ThrowOnError>,
+): RequestResult<
+  UpdateJournalEntryResponses,
+  UpdateJournalEntryErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateJournalEntryResponses,
+    UpdateJournalEntryErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/journal-entries/{entry_id}",
+    ...options,
+  });
+
+/**
+ * Set the verifikat's internal note
+ */
+export const updateJournalEntryNotes = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateJournalEntryNotesData, ThrowOnError>,
+): RequestResult<
+  UpdateJournalEntryNotesResponses,
+  UpdateJournalEntryNotesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateJournalEntryNotesResponses,
+    UpdateJournalEntryNotesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/journal-entries/{entry_id}/notes",
+    ...options,
+  });
+
+/**
+ * The verifikat and its storno/correction chain
+ */
+export const journalEntryChain = <ThrowOnError extends boolean = false>(
+  options: Options<JournalEntryChainData, ThrowOnError>,
+): RequestResult<
+  JournalEntryChainResponses,
+  JournalEntryChainErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    JournalEntryChainResponses,
+    JournalEntryChainErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/journal-entries/{entry_id}/chain",
+    ...options,
+  });
+
+/**
+ * Commit a draft verifikat
+ */
+export const commitJournalEntry = <ThrowOnError extends boolean = false>(
+  options: Options<CommitJournalEntryData, ThrowOnError>,
+): RequestResult<
+  CommitJournalEntryResponses,
+  CommitJournalEntryErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CommitJournalEntryResponses,
+    CommitJournalEntryErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/journal-entries/{entry_id}/commit",
+    ...options,
+  });
+
+/**
+ * Reverse (storno) a posted verifikat
+ */
+export const reverseJournalEntry = <ThrowOnError extends boolean = false>(
+  options: Options<ReverseJournalEntryData, ThrowOnError>,
+): RequestResult<
+  ReverseJournalEntryResponses,
+  ReverseJournalEntryErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ReverseJournalEntryResponses,
+    ReverseJournalEntryErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/journal-entries/{entry_id}/reverse",
+    ...options,
+  });
+
+/**
+ * The verifikat's dimension retag history
+ */
+export const retagLog = <ThrowOnError extends boolean = false>(
+  options: Options<RetagLogData, ThrowOnError>,
+): RequestResult<RetagLogResponses, RetagLogErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    RetagLogResponses,
+    RetagLogErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/journal-entries/{entry_id}/retag-log",
+    ...options,
+  });
+
+/**
+ * Change the dimension tags of a posted line
+ *
+ * Tier-2 retro-tagging: change ONLY the dimension tags on a posted line, through the audited retag (which enforces
+ * posted status, open period, company lock date, active registry values and writer role, and logs to
+ * dimension_retag_log before the carve-out UPDATE). Affects internredovisning only, never the verifikat itself.
+ */
+export const retagLine = <ThrowOnError extends boolean = false>(
+  options: Options<RetagLineData, ThrowOnError>,
+): RequestResult<RetagLineResponses, RetagLineErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    RetagLineResponses,
+    RetagLineErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/journal-entry-lines/{line_id}/retag",
+    ...options,
+  });
+
+/**
+ * Voucher-number gaps with their explanations
+ *
+ * Gap detection + explanations (BFNAR 2013:2: gaps in voucher sequences must be documented).
+ */
+export const listVoucherGaps = <ThrowOnError extends boolean = false>(
+  options?: Options<ListVoucherGapsData, ThrowOnError>,
+): RequestResult<ListVoucherGapsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListVoucherGapsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/voucher-gaps",
+    ...options,
+  });
+
+/**
+ * Document why a voucher-number gap exists
+ */
+export const explainVoucherGap = <ThrowOnError extends boolean = false>(
+  options?: Options<ExplainVoucherGapData, ThrowOnError>,
+): RequestResult<ExplainVoucherGapResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ExplainVoucherGapResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/voucher-gaps",
+    ...options,
+  });
+
+/**
+ * The next voucher number the entry would get
+ */
+export const nextVoucherNumber = <ThrowOnError extends boolean = false>(
+  options?: Options<NextVoucherNumberData, ThrowOnError>,
+): RequestResult<NextVoucherNumberResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    NextVoucherNumberResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/voucher-sequences/next",
+    ...options,
+  });
+
+/**
+ * The verifikat flagged as needing no underlag
+ *
+ * The client uses this set to exclude exempted entries from the "Saknade underlag" filter and to show a muted
+ * "no doc needed" indicator instead of the warning triangle. All rows (fetchAllRows paged past the row cap).
+ */
+export const listNoDocRequired = <ThrowOnError extends boolean = false>(
+  options?: Options<ListNoDocRequiredData, ThrowOnError>,
+): RequestResult<ListNoDocRequiredResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListNoDocRequiredResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/no-doc-required",
+    ...options,
+  });
+
+/**
+ * The verifikat list
+ */
+export const listJournalEntries = <ThrowOnError extends boolean = false>(
+  options?: Options<ListJournalEntriesData, ThrowOnError>,
+): RequestResult<ListJournalEntriesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListJournalEntriesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/journal-entries",
+    ...options,
+  });
+
+/**
+ * Create a verifikat (or a draft with ?as_draft=true)
+ *
+ * source_type is limited to what the dashboard's own forms author (CreateDashboardJournalEntrySchema): a
+ * caller-chosen label must not claim an engine-owned exemption.
+ */
+export const createJournalEntry = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateJournalEntryData, ThrowOnError>,
+): RequestResult<CreateJournalEntryResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateJournalEntryResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/journal-entries",
+    ...options,
+  });
+
+/**
+ * Clear "Inget underlag krävs"
+ */
+export const clearNoDocumentRequired = <ThrowOnError extends boolean = false>(
+  options: Options<ClearNoDocumentRequiredData, ThrowOnError>,
+): RequestResult<
+  ClearNoDocumentRequiredResponses,
+  ClearNoDocumentRequiredErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    ClearNoDocumentRequiredResponses,
+    ClearNoDocumentRequiredErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/journal-entries/{entry_id}/no-document-required",
+    ...options,
+  });
+
+/**
+ * Mark a verifikat "Inget underlag krävs"
+ */
+export const setNoDocumentRequired = <ThrowOnError extends boolean = false>(
+  options: Options<SetNoDocumentRequiredData, ThrowOnError>,
+): RequestResult<
+  SetNoDocumentRequiredResponses,
+  SetNoDocumentRequiredErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    SetNoDocumentRequiredResponses,
+    SetNoDocumentRequiredErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/journal-entries/{entry_id}/no-document-required",
+    ...options,
+  });
+
+/**
+ * Mark many posted verifikat "Inget underlag krävs"
+ *
+ * Lets the user clear many entries (e.g. historical SIE imports) out of "saknade underlag" in one action. Only
+ * posted, document-requiring entries of this company are marked (defense in depth).
+ */
+export const batchNoDocumentRequired = <ThrowOnError extends boolean = false>(
+  options?: Options<BatchNoDocumentRequiredData, ThrowOnError>,
+): RequestResult<BatchNoDocumentRequiredResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    BatchNoDocumentRequiredResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/no-doc-required/batch",
+    ...options,
+  });
+
+/**
+ * Mark every matching verifikat without underlag "Inget underlag krävs"
+ *
+ * Every posted, document-requiring verifikat that lacks an underlag AND matches the list filters (period, series,
+ * date, search), across all pages, in one action: the remedy for thousands of saknade underlag after a migration.
+ * The predicate is resolve_missing_underlag_entries, shared with the list's missing_underlag filter.
+ */
+export const bulkMissingNoDocumentRequired = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<BulkMissingNoDocumentRequiredData, ThrowOnError>,
+): RequestResult<
+  BulkMissingNoDocumentRequiredResponses,
+  unknown,
+  ThrowOnError
+> =>
+  (options?.client ?? client).post<
+    BulkMissingNoDocumentRequiredResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/no-doc-required/bulk-missing",
+    ...options,
+  });
+
+/**
  * The company's räkenskapsår, newest first
  */
 export const listFiscalPeriods = <ThrowOnError extends boolean = false>(
@@ -2322,6 +2917,53 @@ export const yearEndExecute = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/bookkeeping/fiscal-periods/{period_id}/year-end",
+    ...options,
+  });
+
+/**
+ * The company's rules, most used first
+ */
+export const listRules = <ThrowOnError extends boolean = false>(
+  options?: Options<ListRulesData, ThrowOnError>,
+): RequestResult<ListRulesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListRulesResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/rules",
+    ...options,
+  });
+
+/**
+ * One rule with this year's matches
+ *
+ * One rule with this year's matches (booked transactions whose bank text matches the counterparty or an alias).
+ */
+export const getRule = <ThrowOnError extends boolean = false>(
+  options: Options<GetRuleData, ThrowOnError>,
+): RequestResult<GetRuleResponses, GetRuleErrors, ThrowOnError> =>
+  (options.client ?? client).get<GetRuleResponses, GetRuleErrors, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/rules/{rule_id}",
+      ...options,
+    },
+  );
+
+/**
+ * Move a rule on the ladder
+ *
+ * Body: { mode: 'propose' | 'paused' }. 'auto' is on the ladder but not settable until the autopilot tier
+ * (rule-driven auto-commit under the autonomy envelope) ships.
+ */
+export const patchRule = <ThrowOnError extends boolean = false>(
+  options: Options<PatchRuleData, ThrowOnError>,
+): RequestResult<PatchRuleResponses, PatchRuleErrors, ThrowOnError> =>
+  (options.client ?? client).patch<
+    PatchRuleResponses,
+    PatchRuleErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/rules/{rule_id}",
     ...options,
   });
 
