@@ -1,2 +1,3 @@
 table,key,status,notes
 tests,tests/pg/mark-entry-as-opening-balance.pg.test.ts,todo,"services/api/src/api/tests/integrity/test_pg_mark_entry_as_opening_balance.py; cases 8/15 (immutability retag carve-out, block_transaction_link_to_opening_balance); the other 7 test the mark_entry_as_opening_balance RPC (python_service, import_export) and move with its port"
+files,src/lib/providers/migration-contract.ts,todo,also web: apps/web/src/lib/providers/migration-contract.ts (integrations_core.web.02)

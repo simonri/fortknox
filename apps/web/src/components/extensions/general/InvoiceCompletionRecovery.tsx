@@ -30,16 +30,23 @@ export default function InvoiceCompletionRecovery({
   const locale = useLocale();
   const { company, role } = useCompany();
   // Fortknox: useSWR(key, fetcher, { refreshInterval }) as a TanStack query keyed the same way; mutate() is refetch().
+  // SWR's defaults are spelled out over the app's QueryClient defaults: revalidate on focus and on every mount
+  // (staleTime 0), and show the notice from the first failed read while retries run (failureReason), as SWR set
+  // `error` before its own error retries. `error` keeps it through later polls until a read succeeds, as SWR did.
   const {
     data: block,
-    error: statusError,
+    error: queryError,
+    failureReason,
     refetch: mutate,
   } = useQuery({
     queryKey: [ROOT, company?.id],
     queryFn: () => readStatus(ROOT),
     enabled: !!company,
     refetchInterval: 15_000,
+    refetchOnWindowFocus: true,
+    staleTime: 0,
   });
+  const statusError = queryError ?? failureReason;
   const [retrying, setRetrying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [expiredConsent, setExpiredConsent] = useState<string | null>(null);

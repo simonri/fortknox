@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import { useToast } from "@fortknox/ui/hooks/use-toast";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  focusManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -24,6 +28,7 @@ import type { MigrationResults } from "@/extensions/general/arcim-migration/type
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import type { ProviderMigrationStatus } from "@/lib/providers/migration-contract";
 import sv from "@/messages/sv.json";
+import { makeQueryClient } from "@/providers/react-query";
 
 // The migration wizard (ArcimMigrationWorkspace) and the two pieces it mounts (InvoiceCompletionRecovery,
 // ProviderMigrationProgress), ported early from web.03 and web.05. Accounted had no tests of these components.
@@ -153,7 +158,12 @@ function Toasts() {
   );
 }
 
-async function renderInApp(ui: () => ReactNode) {
+async function renderInApp(
+  ui: () => ReactNode,
+  queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  }),
+) {
   const root = createRootRoute({ component: Outlet });
   const router = createRouter({
     routeTree: root.addChildren([
@@ -172,9 +182,6 @@ async function renderInApp(ui: () => ReactNode) {
     history: createMemoryHistory({
       initialEntries: ["/e/general/arcim-migration"],
     }),
-  });
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
   });
   render(
     <QueryClientProvider client={queryClient}>
@@ -706,6 +713,59 @@ describe("InvoiceCompletionRecovery", () => {
       consentId: "consent-1",
       blockId: "b-1",
     });
+  });
+});
+
+describe("InvoiceCompletionRecovery status read (app QueryClient)", () => {
+  it("shows the connection notice on the first failed read, while retries still run", async () => {
+    let reads = 0;
+    stubApi({
+      [`GET ${BASE}/invoice-completion`]: () => {
+        reads += 1;
+        return json({ error: { message: "down" } }, 500);
+      },
+    });
+    // The app's own client: shouldRetryQuery retries the status-less Error readStatus throws, so `error`
+    // stays null until the retries run out; SWR set it on the first failure.
+    await renderInApp(
+      () => <InvoiceCompletionRecovery onReconnect={() => {}} />,
+      makeQueryClient(),
+    );
+
+    expect(
+      await screen.findByText(/Statusen kan inte hämtas just nu/),
+    ).toBeTruthy();
+    expect(reads).toBe(1);
+  });
+
+  it("reads again on window focus and on a remount, as SWR revalidated", async () => {
+    let reads = 0;
+    stubApi({
+      [`GET ${BASE}/invoice-completion`]: () => {
+        reads += 1;
+        return json({ data: null });
+      },
+    });
+    const queryClient = makeQueryClient();
+    await renderInApp(
+      () => <InvoiceCompletionRecovery onReconnect={() => {}} />,
+      queryClient,
+    );
+    await waitFor(() => expect(reads).toBe(1));
+
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await waitFor(() => expect(reads).toBe(2));
+    focusManager.setFocused(undefined);
+
+    cleanup();
+    await renderInApp(
+      () => <InvoiceCompletionRecovery onReconnect={() => {}} />,
+      queryClient,
+    );
+    await waitFor(() => expect(reads).toBe(3));
   });
 });
 
