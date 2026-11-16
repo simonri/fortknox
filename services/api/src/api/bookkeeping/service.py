@@ -111,8 +111,12 @@ def get_revenue_account(vat_treatment: str, entity_type: str = "enskild_firma", 
 
 
 def get_default_account_for_category(category: str, entity_type: str) -> str:
-  """src/lib/bookkeeping/category-mapping.ts getDefaultAccountForCategory: a transaction category's default account."""
-  raise PortStub("src/lib/bookkeeping/category-mapping.ts:getDefaultAccountForCategory")
+  """src/lib/bookkeeping/category-mapping.ts getDefaultAccountForCategory: a transaction category's default account
+  (ported by bookkeeping.api.04 in api.bookkeeping.category_mapping; imported at call time, as that module reaches
+  api.vat)."""
+  from api.bookkeeping.category_mapping import get_default_account_for_category as port
+
+  return port(category, entity_type)  # type: ignore[arg-type]
 
 
 # parse_date_parts and validate_period_duration: ported by bookkeeping.api.01 (api.bookkeeping.validate_period_duration),

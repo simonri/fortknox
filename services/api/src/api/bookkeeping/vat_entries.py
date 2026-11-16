@@ -35,6 +35,21 @@ def get_vat_rate(treatment: Any) -> float:
 type ReverseChargeSupplierType = Literal["eu_business", "non_eu_business", "swedish_business"]
 type ReverseChargeKind = Literal["eu_goods", "eu_services", "non_eu_services", "domestic_services"]
 
+# Fiktiv-moms VAT accounts: self-assessed output VAT for reverse charge (2614/2624/2634) and import (2615/2625/2635),
+# plus the offsetting calculated input legs (2645 EU/non-EU, 2647 domestic RC). The transaction total IS the tax base,
+# so the amount booked here is total * rate added on top, never rate/(1+rate) extracted. Ported early by
+# bookkeeping.api.04 for the counterparty templates.
+REVERSE_CHARGE_VAT_ACCOUNTS: frozenset[str] = frozenset({"2614", "2624", "2634", "2615", "2625", "2635", "2645", "2647"})
+
+
+def is_reverse_charge_vat_account(account: str) -> bool:
+  return account in REVERSE_CHARGE_VAT_ACCOUNTS
+
+
+# The reverse-charge kind a purchase books when nothing says which: EU services, the most common reverse-charge
+# purchase (ported early by bookkeeping.api.04).
+DEFAULT_REVERSE_CHARGE_KIND: "ReverseChargeKind" = "eu_services"
+
 # Expense/basis accounts that already populate momsdeklaration ruta 20-24 directly when debited.
 RC_BASIS_ACCOUNTS: frozenset[str] = frozenset(
   {

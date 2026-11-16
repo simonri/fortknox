@@ -26,3 +26,10 @@ def resolve_sek_amount(amount: Any, amount_sek: Any, currency: str | None, excha
   """src/lib/bookkeeping/currency-utils.ts resolveSekAmount: resolveSekAmountOrNull, falling back to the amount itself.
   Stub (PLAN 4.10) for bookkeeping.api.02's accruals_from_invoices (port/ledger has it in api.currency.currency_utils)."""
   raise PortStub("src/lib/bookkeeping/currency-utils.ts:resolveSekAmount")
+
+
+def build_currency_metadata(currency: str | None, amount_in_currency: Any, exchange_rate: Any) -> dict[str, Any]:
+  """src/lib/bookkeeping/currency-utils.ts buildCurrencyMetadata: {} for SEK (or no currency), else the line's
+  {currency, amount_in_currency (when not null), exchange_rate (when a positive rate)}. Stub (PLAN 4.10) for
+  bookkeeping.api.04's early port of buildTransactionEntryLines (port/ledger has it in api.currency.currency_utils)."""
+  raise PortStub("src/lib/bookkeeping/currency-utils.ts:buildCurrencyMetadata")

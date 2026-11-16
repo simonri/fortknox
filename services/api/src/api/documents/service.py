@@ -43,3 +43,19 @@ async def relink_documents_to_correction(session: AsyncSession, user_id: UUID | 
   the number moved. A refusal raises with the SQL's message. Stub (PLAN 4.10) for bookkeeping.api.02's
   storno_service.correct_entry."""
   raise PortStub("function:relink_documents_to_correction")
+
+
+def normalize_merchant_name(name: str) -> str:
+  """src/lib/documents/core-receipt-matcher.ts normalizeMerchantName: lowercased, special characters (but not Swedish
+  letters) removed, the Swedish company suffixes (ab, hb, kb, ek, för, stiftelse) removed, whitespace collapsed and
+  trimmed (JS regex semantics: ASCII \\w and \\b, JS \\s). FROZEN: its output is persisted as
+  categorization_templates.counterparty_name. Stub (PLAN 4.10) for bookkeeping.api.04's counterparty templates
+  (port/documents has it in api.documents.core_receipt_matcher)."""
+  raise PortStub("src/lib/documents/core-receipt-matcher.ts:normalizeMerchantName")
+
+
+def levenshtein_distance(str1: str, str2: str) -> int:
+  """src/lib/documents/core-receipt-matcher.ts levenshteinDistance: the edit distance over UTF-16 code units. Stub
+  (PLAN 4.10) for bookkeeping.api.04's counterparty templates (port/documents has it in
+  api.documents.core_receipt_matcher)."""
+  raise PortStub("src/lib/documents/core-receipt-matcher.ts:levenshteinDistance")
