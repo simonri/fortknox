@@ -1,0 +1,10 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.arkiv.service.is_arkiv_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivEnabled
+api.arkiv.service.is_arkiv_brain_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivBrainEnabled
+api.arkiv.service.capture_arkiv_event,arkiv,documents.api.01,src/lib/arkiv/events.ts:captureArkivEvent
+api.arkiv.service.mark_company_graph_stale,arkiv,documents.api.01,src/lib/arkiv/graph/snapshot.ts:markCompanyGraphStale
+api.arkiv.service.withdraw_derived_agreement,arkiv,documents.api.01,src/lib/arkiv/agreements/store.ts:withdrawDerivedAgreement
+api.arkiv.service.link_by_person,arkiv,documents.api.01,src/lib/arkiv/agreements/store.ts:linkByPerson
+api.arkiv.service.agreement_kind_for,arkiv,documents.api.01,src/lib/arkiv/agreements/derive.ts:agreementKindFor
+api.arkiv.service.has_fact_predicates,arkiv,documents.api.01,src/lib/arkiv/facts/predicates.ts:hasFactPredicates
+api.arkiv.service.document_title,arkiv,documents.api.01,src/lib/arkiv/documents/title.ts:documentTitle

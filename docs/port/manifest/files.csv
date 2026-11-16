@@ -4124,7 +4124,7 @@ src/lib/docs/content/versioning.ts,lib,api,161,public_api,public_api.api.13,todo
 src/lib/docs/content/webhooks.ts,lib,api,275,public_api,public_api.api.13,todo,
 src/lib/docs/markdown.tsx,lib,web,114,public_api,public_api.web.01,todo,
 src/lib/docs/nav.ts,lib,api,95,public_api,public_api.api.13,todo,
-src/lib/documents/__tests__/channel-context-notes.test.ts,test,api,210,documents,documents.api.01,todo,
+src/lib/documents/__tests__/channel-context-notes.test.ts,test,api,210,documents,documents.api.01,done,services/api/src/api/tests/documents/test_channel_context_notes.py; also web: apps/web/src/lib/documents/channel-context-notes.test.ts (verbatim); cases 13/13
 src/lib/documents/__tests__/core-receipt-matcher.test.ts,test,api,321,documents,documents.api.01,todo,
 src/lib/documents/__tests__/deletion.test.ts,test,api,126,documents,documents.api.01,todo,
 src/lib/documents/__tests__/direct-upload.test.ts,test,api,133,documents,documents.api.01,todo,
@@ -4141,14 +4141,14 @@ src/lib/documents/__tests__/upload-file-name.test.ts,test,api,28,documents,docum
 src/lib/documents/__tests__/upload-size.test.ts,test,api,141,documents,documents.api.01,todo,
 src/lib/documents/__tests__/upload-types.test.ts,test,api,61,documents,documents.api.01,todo,
 src/lib/documents/__tests__/voucher-ref-resolver.test.ts,test,api,193,documents,documents.api.01,todo,
-src/lib/documents/channel-context-notes.ts,lib,api,119,documents,documents.api.01,todo,
-src/lib/documents/classify/__tests__/classify-backfill.test.ts,test,api,57,documents,documents.api.01,todo,
-src/lib/documents/classify/__tests__/classify.test.ts,test,api,273,documents,documents.api.01,todo,
-src/lib/documents/classify/__tests__/stale.test.ts,test,api,83,documents,documents.api.01,todo,
-src/lib/documents/classify/classify.ts,lib,api,418,documents,documents.api.01,todo,
-src/lib/documents/classify/rules.ts,lib,api,42,documents,documents.api.01,todo,
-src/lib/documents/classify/stale.ts,lib,api,74,documents,documents.api.01,todo,
-src/lib/documents/classify/taxonomy.ts,lib,api,76,documents,documents.api.01,todo,
+src/lib/documents/channel-context-notes.ts,lib,api,119,documents,documents.api.01,done,services/api/src/api/documents/channel_context_notes.py; also web: apps/web/src/lib/documents/channel-context-notes.ts (verbatim)
+src/lib/documents/classify/__tests__/classify-backfill.test.ts,test,api,57,documents,documents.api.01,done,services/api/src/api/tests/documents/test_classify.py (TestClassifyUnclassifiedDocuments); cases 3/3
+src/lib/documents/classify/__tests__/classify.test.ts,test,api,273,documents,documents.api.01,done,services/api/src/api/tests/documents/test_classify.py; cases 16/16
+src/lib/documents/classify/__tests__/stale.test.ts,test,api,83,documents,documents.api.01,done,services/api/src/api/tests/documents/test_classify_stale.py; cases 3/3 (the oldest-first case expects 4 candidates: the TS double ignored .limit(limit * 2))
+src/lib/documents/classify/classify.ts,lib,api,418,documents,documents.api.01,done,services/api/src/api/documents/classify/classify.py (system prompt and taxonomy checked against Node byte for byte)
+src/lib/documents/classify/rules.ts,lib,api,42,documents,documents.api.01,done,services/api/src/api/documents/classify/rules.py
+src/lib/documents/classify/stale.ts,lib,api,74,documents,documents.api.01,done,services/api/src/api/documents/classify/stale.py
+src/lib/documents/classify/taxonomy.ts,lib,api,76,documents,documents.api.01,done,services/api/src/api/documents/classify/taxonomy.py; also web: apps/web/src/lib/documents/classify/taxonomy.ts (verbatim)
 src/lib/documents/core-receipt-matcher.ts,lib,api,394,documents,documents.api.02,todo,
 src/lib/documents/deletion.ts,lib,api,165,documents,documents.api.02,todo,
 src/lib/documents/direct-upload.ts,lib,api,109,documents,documents.api.02,todo,
@@ -4179,7 +4179,7 @@ src/lib/documents/inbox-match.ts,lib,api,163,documents,documents.api.03,todo,
 src/lib/documents/jobs/__tests__/queue.test.ts,test,api,239,documents,documents.api.03,todo,
 src/lib/documents/jobs/queue.ts,lib,api,235,documents,documents.api.03,todo,
 src/lib/documents/link-documents.ts,lib,api,140,documents,documents.api.03,todo,
-src/lib/documents/locked-period.ts,lib,api,51,documents,documents.api.03,todo,
+src/lib/documents/locked-period.ts,lib,api,51,documents,documents.api.03,done,ported early by documents.api.01: services/api/src/api/documents/locked_period.py
 src/lib/documents/preview.ts,lib,api,103,documents,documents.api.03,todo,
 src/lib/documents/provenance.ts,lib,api,65,documents,documents.api.03,todo,
 src/lib/documents/read/__tests__/image.test.ts,test,api,42,documents,documents.api.03,todo,

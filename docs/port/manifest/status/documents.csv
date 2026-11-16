@@ -1,2 +1,17 @@
 table,key,status,notes
 tests,tests/pg/teams-kind-deterministic-attachment.pg.test.ts,todo,"services/api/src/api/tests/integrity/test_pg_teams_kind_deterministic_attachment.py; cases 10/14; dropped 1 (a plain member cannot rename: RLS, PLAN 4.1 step 4); the other 3 test ensure_user_team (python_service, tenancy) and move with its port"
+files,src/lib/documents/classify/taxonomy.ts,done,services/api/src/api/documents/classify/taxonomy.py; also web: apps/web/src/lib/documents/classify/taxonomy.ts (verbatim)
+files,src/lib/documents/classify/rules.ts,done,services/api/src/api/documents/classify/rules.py
+files,src/lib/documents/classify/classify.ts,done,services/api/src/api/documents/classify/classify.py (system prompt and taxonomy checked against Node byte for byte)
+files,src/lib/documents/classify/stale.ts,done,services/api/src/api/documents/classify/stale.py
+files,src/lib/documents/channel-context-notes.ts,done,services/api/src/api/documents/channel_context_notes.py; also web: apps/web/src/lib/documents/channel-context-notes.ts (verbatim)
+files,src/lib/documents/locked-period.ts,done,ported early by documents.api.01: services/api/src/api/documents/locked_period.py
+files,src/lib/documents/__tests__/channel-context-notes.test.ts,done,services/api/src/api/tests/documents/test_channel_context_notes.py; also web: apps/web/src/lib/documents/channel-context-notes.test.ts (verbatim); cases 13/13
+files,src/lib/documents/classify/__tests__/classify.test.ts,done,services/api/src/api/tests/documents/test_classify.py; cases 16/16
+files,src/lib/documents/classify/__tests__/classify-backfill.test.ts,done,services/api/src/api/tests/documents/test_classify.py (TestClassifyUnclassifiedDocuments); cases 3/3
+files,src/lib/documents/classify/__tests__/stale.test.ts,done,services/api/src/api/tests/documents/test_classify_stale.py; cases 3/3 (the oldest-first case expects 4 candidates: the TS double ignored .limit(limit * 2))
+db_objects,function:enqueue_document_job,done,ported early by documents.api.01: api.documents.service.enqueue_document_job
+stubs,api.documents.service.enqueue_document_job,done,ported early by documents.api.01 (queue.ts enqueueDocumentJob with the enqueue_document_job RPC; the rest of queue.ts stays documents.api.03's)
+stubs,web:apps/web/src/lib/documents/channel-context-notes.ts,done,documents.api.01: the verbatim copy
+stubs,web:apps/web/src/lib/documents/channel-context-notes.ts renderChannelParticipant,done,documents.api.01: the verbatim copy
+stubs,web:apps/web/src/lib/documents/classify/taxonomy.ts,done,documents.api.01: the verbatim copy
