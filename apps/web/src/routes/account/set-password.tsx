@@ -7,11 +7,11 @@ import { KeyRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AuthPageSkeleton } from "@/components/auth/AuthPageSkeleton";
 import { apiUrl } from "@/lib/api-base-url";
+import { bearerHeaders } from "@/lib/auth/auth-callback";
 import { userHasPassword } from "@/lib/auth/has-password";
 import { safeReturnTo } from "@/lib/auth/safe-return-to";
 import { readSessionClaims } from "@/lib/auth/session-claims";
 import { refreshAccessToken } from "@/lib/auth-token";
-import { withApiAuth } from "@/lib/browser/api-auth";
 import { useSearchParams } from "@/lib/navigation/use-search-params";
 import { useAuth } from "@/providers/auth";
 
@@ -94,15 +94,14 @@ function SetPasswordContent() {
     }
 
     try {
-      const url = apiUrl("/account/password");
-      const res = await fetch(
-        url,
-        await withApiAuth(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ password }),
-        }),
-      );
+      const res = await fetch(apiUrl("/account/password"), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(await bearerHeaders(auth.getAccessToken)),
+        },
+        body: JSON.stringify({ password }),
+      });
 
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as {

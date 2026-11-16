@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   auth0TicketUrl,
   type CallbackAnswer,
   callbackDestination,
   cookieAssignments,
+  finishCallback,
 } from "./auth-callback";
 import { assuranceLevel, decodeSessionClaims } from "./session-claims";
 
@@ -96,6 +97,10 @@ describe("callbackDestination", () => {
       set_cookies: [{ name: "gnubok-company-id", value: "c" }],
     });
     expect(callbackDestination(invite, "/x")).toBe("/");
+    const teamInvite = answer("/clients", {
+      delete_cookies: ["gnubok-invite-token"],
+    });
+    expect(callbackDestination(teamInvite, "/x")).toBe("/clients");
     expect(callbackDestination(answer("/reset-password"), "/x")).toBe(
       "/reset-password",
     );
@@ -172,5 +177,106 @@ describe("decodeSessionClaims", () => {
       currentLevel: "aal1",
       hasVerifiedFactor: null,
     });
+  });
+});
+
+describe("finishCallback", () => {
+  function run(
+    query: string,
+    getAccessToken: (() => Promise<string | undefined>) | null,
+    response: { ok: boolean; status?: number; json?: unknown } = {
+      ok: true,
+      json: { redirect: "/", set_cookies: [], delete_cookies: [] },
+    },
+  ) {
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => ({
+      ok: response.ok,
+      status: response.status ?? 200,
+      json: async () => response.json,
+    }));
+    const navigate = vi.fn();
+    const writeCookie = vi.fn();
+    const done = finishCallback(new URLSearchParams(query), {
+      getAccessToken,
+      fetch: fetchMock as unknown as typeof fetch,
+      navigate,
+      writeCookie,
+      readInviteCookie: () => "inv",
+      host: "app.fortknox.example",
+    });
+    return { done, fetchMock, navigate, writeCookie };
+  }
+
+  it("sends the signed-in session's bearer with the callback query", async () => {
+    const { done, fetchMock, navigate } = run(
+      "next=%2F&flow=oauth",
+      async () => "token-1",
+    );
+    await done;
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toMatch(/\/auth\/callback$/);
+    expect(new Headers(init.headers).get("Authorization")).toBe(
+      "Bearer token-1",
+    );
+    expect(JSON.parse(init.body as string)).toMatchObject({
+      next: "/",
+      flow: "oauth",
+      invite_token: "inv",
+      host: "app.fortknox.example",
+    });
+    expect(navigate).toHaveBeenCalledWith("/");
+  });
+
+  it("sends no bearer without a session (an email-change link from a signed-out mailbox)", async () => {
+    const { done, fetchMock } = run("token_hash=t&type=email_change", null);
+    await done;
+    const [, init] = fetchMock.mock.calls[0];
+    expect(new Headers(init.headers).has("Authorization")).toBe(false);
+  });
+
+  it("forwards an Auth0 ticket without calling the API", async () => {
+    vi.stubEnv("FORTKNOX_AUTH0_DOMAIN", "tenant.auth0.com");
+    try {
+      const { done, fetchMock, navigate } = run(
+        "token_hash=tk&type=recovery&next=/reset-password",
+        null,
+      );
+      await done;
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(navigate).toHaveBeenCalledWith(
+        "https://tenant.auth0.com/u/reset-verify?ticket=tk#",
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("writes the answer's cookies and applies the page's destination", async () => {
+    const { done, navigate, writeCookie } = run(
+      "next=%2Fx&returnTo=%2Fx&method=password",
+      async () => "t",
+      {
+        ok: true,
+        json: {
+          redirect: "/mfa/verify",
+          set_cookies: [{ name: "a", value: "b" }],
+          delete_cookies: [],
+        },
+      },
+    );
+    await done;
+    expect(writeCookie).toHaveBeenCalledWith("a=b; path=/");
+    expect(navigate).toHaveBeenCalledWith("/mfa/verify?returnTo=%2Fx");
+  });
+
+  it("lands on the login error when the API step fails", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { done, navigate } = run("flow=oauth", async () => "t", {
+      ok: false,
+      status: 500,
+    });
+    await done;
+    expect(navigate).toHaveBeenCalledWith("/login?error=auth_error&flow=oauth");
+    error.mockRestore();
   });
 });

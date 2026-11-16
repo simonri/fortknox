@@ -9,12 +9,11 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
 import { AuthPageSkeleton } from "@/components/auth/AuthPageSkeleton";
 import { apiUrl } from "@/lib/api-base-url";
-import { auth0TicketUrl } from "@/lib/auth/auth-callback";
+import { auth0TicketUrl, bearerHeaders } from "@/lib/auth/auth-callback";
 import { INVITE_PROBLEM_MESSAGE_KEYS } from "@/lib/auth/consume-invite-cookie";
 import { handoffPendingInvite } from "@/lib/auth/invite-handoff";
 import { assuranceLevel, readSessionClaims } from "@/lib/auth/session-claims";
 import { refreshAccessToken } from "@/lib/auth-token";
-import { withApiAuth } from "@/lib/browser/api-auth";
 import { useSearchParams } from "@/lib/navigation/use-search-params";
 import { useAuth } from "@/providers/auth";
 
@@ -113,15 +112,14 @@ function ResetPasswordPage() {
       // users who enrolled MFA and got locked out: the API flips
       // has_password, and the lockout banner disappears the next time they
       // log in.
-      const url = apiUrl("/account/password");
-      const res = await fetch(
-        url,
-        await withApiAuth(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ password }),
-        }),
-      );
+      const res = await fetch(apiUrl("/account/password"), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(await bearerHeaders(auth.getAccessToken)),
+        },
+        body: JSON.stringify({ password }),
+      });
 
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as {

@@ -10,7 +10,99 @@
  *   response carried them.
  */
 
+import { apiUrl } from "@/lib/api-base-url";
+import { readInviteCookie } from "@/lib/auth/consume-invite-cookie";
+import { persistLoginMethodHint } from "@/lib/auth/login-method";
 import { safeReturnTo } from "@/lib/auth/safe-return-to";
+import { setSessionAuthMethodHint } from "@/lib/auth/session-timeout-shared";
+
+/**
+ * The Authorization header for a call the auth pages make right after the session settles. It comes from the auth
+ * context's token getter, never from the shared interceptor (lib/browser/api-auth), which the provider registers in
+ * an effect that may not have run yet. No getter (signed out) or no token sends the request without one.
+ */
+export async function bearerHeaders(
+  getAccessToken: (() => Promise<string | undefined>) | null,
+): Promise<Record<string, string>> {
+  if (!getAccessToken) return {};
+  let token: string | undefined;
+  try {
+    token = await getAccessToken();
+  } catch {
+    token = undefined;
+  }
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+export interface FinishCallbackDeps {
+  /** The signed-in session's token getter; null when no session came out of the sign-in. */
+  getAccessToken: (() => Promise<string | undefined>) | null;
+  fetch?: typeof fetch;
+  navigate?: (url: string) => void;
+  writeCookie?: (assignment: string) => void;
+  readInviteCookie?: () => string | null;
+  host?: string;
+}
+
+/**
+ * Runs the callback for the page's query: a mail ticket goes to Auth0; otherwise the API's post-login step answers
+ * where to go and which cookies to write.
+ */
+export async function finishCallback(
+  params: URLSearchParams,
+  deps: FinishCallbackDeps,
+): Promise<void> {
+  const doFetch = deps.fetch ?? fetch;
+  const navigate =
+    deps.navigate ?? ((url: string) => window.location.replace(url));
+  const writeCookie =
+    deps.writeCookie ??
+    ((assignment: string) => {
+      // biome-ignore lint/suspicious/noDocumentCookie: the API's cookie writes, as the route's response set them
+      document.cookie = assignment;
+    });
+
+  const tokenHash = params.get("token_hash");
+  const type = params.get("type");
+  if (tokenHash) {
+    const ticketUrl = auth0TicketUrl(type, tokenHash);
+    if (ticketUrl) {
+      navigate(ticketUrl);
+      return;
+    }
+  }
+
+  const body: Record<string, string | null> = {};
+  for (const key of CALLBACK_QUERY_KEYS) body[key] = params.get(key);
+  body.invite_token = (deps.readInviteCookie ?? readInviteCookie)();
+  body.host = deps.host ?? window.location.host;
+
+  let answer: CallbackAnswer;
+  try {
+    const res = await doFetch(apiUrl("/auth/callback"), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(await bearerHeaders(deps.getAccessToken)),
+      },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error(`auth callback failed: ${res.status}`);
+    answer = (await res.json()) as CallbackAnswer;
+  } catch (error) {
+    console.error("[auth/callback] post-login step failed", error);
+    const flow = params.get("flow") === "oauth" ? "oauth" : "signup";
+    navigate(`/login?error=auth_error&flow=${flow}`);
+    return;
+  }
+
+  for (const assignment of cookieAssignments(answer)) writeCookie(assignment);
+  if (deps.getAccessToken && params.get("method") === "password") {
+    setSessionAuthMethodHint("password");
+    persistLoginMethodHint("email");
+  }
+  navigate(callbackDestination(answer, params.get("returnTo")));
+}
 
 /** The query keys of Accounted's callback, forwarded to the API as they are. */
 export const CALLBACK_QUERY_KEYS = [
@@ -114,8 +206,12 @@ export function callbackDestination(
   if (redirect.startsWith("/login") || redirect.startsWith("/reset-password"))
     return redirect;
   if (redirect.startsWith("/auth/email-change")) return redirect;
-  // A company invite accepted from the cookie lands on '/', before any destination.
-  if (answer.set_cookies.some((cookie) => cookie.name === "gnubok-company-id"))
+  // A settled invite (a company invite sets the company cookie; a byrå-team invite clears the invite cookie) wins
+  // over any destination, as Accounted's login went to '/' after acceptPendingInvite.
+  if (
+    answer.set_cookies.some((cookie) => cookie.name === "gnubok-company-id") ||
+    answer.delete_cookies.includes("gnubok-invite-token")
+  )
     return redirect;
   return target;
 }
