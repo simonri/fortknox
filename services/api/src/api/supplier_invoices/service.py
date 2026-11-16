@@ -30,3 +30,17 @@ async def claim_custom_domain(session: AsyncSession, company_id: UUID, user_id: 
   isCompanyAdmin check, plus the company_inbound_domains_insert policy Fortknox does not have). On success
   {ok: True, data: <the row>}; the other refusals keep the TS's status and Swedish error."""
   raise PortStub("src/extensions/general/invoice-inbox/lib/custom-domains.ts:claimCustomDomain")
+
+
+def is_supplier_invoice_rounding_item(item: Any, amount: Any, currency: str | None) -> bool:
+  """src/lib/supplier-invoices/rounding-item.ts isSupplierInvoiceRoundingItem: the zero-VAT 3740 öresavrundning row
+  the SEK editor creates (currency 'SEK', account 3740, vat_rate 0, |amount| <= 0.5). Stub (PLAN 4.10) for
+  bookkeeping.api.07's early port of the supplier-invoice payment lines."""
+  raise PortStub("src/lib/supplier-invoices/rounding-item.ts:isSupplierInvoiceRoundingItem")
+
+
+def supplier_invoice_display_figures(invoice: Any) -> dict[str, Any]:
+  """src/lib/supplier-invoices/display-figures.ts supplierInvoiceDisplayFigures: {exactTotal, rounding, toPay} of
+  {total, currency, ore_rounding?}: getDisplayTotal with the company fallback `{ore_rounding: False}`, toPay its
+  `displayed`. Stub (PLAN 4.10) for bookkeeping.api.07's early port of supplier-payment-lines.ts."""
+  raise PortStub("src/lib/supplier-invoices/display-figures.ts:supplierInvoiceDisplayFigures")
