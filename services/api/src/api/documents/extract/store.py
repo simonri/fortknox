@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.ai import get_ai_status
 from api.arkiv import service as arkiv
-from api.common.js_error import js_slice
+from api.common.js_error import is_object_prototype_key, js_slice
 from api.common.js_json import js_stringify, to_js_value
 from api.common.zod import js_trim
 from api.documents import repository
@@ -24,7 +24,7 @@ from api.documents.classify.classify import CompanyIdentity
 from api.documents.extract.acting import acting_fields
 from api.documents.extract.eager import eager_schema
 from api.documents.extract.extract import EXTRACTOR_NAME, EXTRACTOR_VERSION, read_fields
-from api.documents.extract.fields import ExtractedField, Payload, js_strict_equal, normalize_value
+from api.documents.extract.fields import Payload, js_strict_equal, normalize_value
 from api.documents.extract.locate import PageText
 from api.documents.extract.merge import CheckFailure, run_checks
 from api.documents.extract.schemas import ExtractionSchemaDef, field_kinds, json_schema_for, schema_for_type
@@ -120,25 +120,29 @@ async def record_human_fields(session: AsyncSession, document_id: str, user_id: 
     definition = schema_for_type(current["schema_type"])
     kinds = field_kinds(definition)
     settled = list(values)
-    # `name in kinds` on the TS object also took Object.prototype's keys (constructor, toString, ...) for fields; they
-    # are refused here as the unknown fields they are (DECISIONS, documents.api.02).
-    if any(name not in kinds for name in settled):
+    # `name in kinds` on the TS object also takes Object.prototype's keys (constructor, toString, ...): such a name is
+    # settled with an undefined kind, so its `normalized` is undefined and JSON drops it (PLAN 1 decision 1, the
+    # quirk kept; FOLLOWUPS). `__proto__` never reaches here as a key in the TS (the body's record parse assigns it
+    # as the prototype) and stays unknown.
+    if any(name not in kinds and not _prototype_key(name) for name in settled):
       return _skip("unknown_fields")
 
     current_payload: Payload = current["payload"] or {}
     payload: Payload = {**current_payload}
     for name in settled:
       previous = current_payload.get(name)
-      payload[name] = ExtractedField(
-        value=values[name],
-        normalized=normalize_value(kinds[name], values[name]),
-        page=previous.get("page") if previous is not None else None,
-        quote=previous.get("quote") if previous is not None else None,
-        bbox=previous.get("bbox") if previous is not None else None,
-        confidence=1,
-        method="human",
-        readings=_or_empty(previous.get("readings") if previous is not None else None),
-      )
+      settled_field: dict[str, Any] = {"value": values[name]}
+      if name in kinds:
+        settled_field["normalized"] = normalize_value(kinds[name], values[name])
+      settled_field |= {
+        "page": previous.get("page") if previous is not None else None,
+        "quote": previous.get("quote") if previous is not None else None,
+        "bbox": previous.get("bbox") if previous is not None else None,
+        "confidence": 1,
+        "method": "human",
+        "readings": _or_empty(previous.get("readings") if previous is not None else None),
+      }
+      payload[name] = settled_field  # type: ignore[assignment]
     checks = run_checks(definition, payload)
     acting = acting_fields(current["schema_type"])
     review_fields = [name for name in dict.fromkeys([*current["review_fields"], *(c["field"] for c in checks)]) if name not in settled and name in acting]
@@ -183,6 +187,11 @@ async def record_human_fields(session: AsyncSession, document_id: str, user_id: 
 
 def _or_empty(readings: Any) -> list[Any]:
   return readings if readings is not None else []
+
+
+def _prototype_key(name: str) -> bool:
+  """`name in kinds` answering true through Object.prototype (`__proto__` aside, see record_human_fields)."""
+  return name != "__proto__" and is_object_prototype_key(name)
 
 
 async def _read(session: AsyncSession, what: str, sql: str, params: dict[str, Any]) -> list[dict[str, Any]]:

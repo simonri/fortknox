@@ -726,3 +726,18 @@ class TestRecordHumanFields:
 
     assert await detail_after({"principal": "1000000"}) == {"fields": ["principal"], "audit": {"field": "principal", "changed": False}}
     assert await detail_after({"principal": "900000"}) == {"fields": ["principal"], "audit": {"field": "principal", "changed": True}}
+
+  async def test_settles_an_object_prototype_name_as_the_ts_did_with_no_kind_and_no_normalized_value(
+    self, reader: FakeReader, session: AsyncSession, seeded: Seeded
+  ) -> None:
+    """Not a TS case: `name in kinds` takes Object.prototype's keys, so `constructor` is settled with an undefined kind
+    (PLAN 1 decision 1, FOLLOWUPS); `__proto__` never reaches the TS as a key and stays unknown."""
+    doc = await loan_doc(session, seeded)
+    await insert_current(session, seeded, doc, payload={"principal": fld(1_000_000)})
+    assert await record_human_fields(session, str(doc), seeded.user_id, {"__proto__": 1}) == {"status": "skipped", "reason": "unknown_fields"}
+    out = await record_human_fields(session, str(doc), seeded.user_id, {"constructor": "x"})
+    assert out["status"] == "extracted"
+    record = await current_record(session, doc)
+    assert record is not None
+    assert record["payload"]["constructor"] == {"value": "x", "page": None, "quote": None, "bbox": None, "confidence": 1, "method": "human", "readings": []}
+    assert record["payload"]["principal"]["normalized"] == 1_000_000
