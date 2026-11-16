@@ -3,10 +3,8 @@ seat gate.
 
 - seed_trial_capability_grants() (kept trigger on companies) seeds the eighth key ('multi_user'): runs.
 - company_multi_user_ok(company, grace_days), company_multi_user_state (20260901083726 hardening), their membership
-  guard (20260901091752) and resolve_active_company_gated(grace_days) are tenancy's python_service RPCs
-  (api.companies.service stubs): needs_stub. Accounted's byrå auto-grant case is split: its first half (the kept
-  trg_seed_byra_team_multi_user trigger writes the standing team grant) runs now, its second half reads
-  company_multi_user_state and waits.
+  guard (20260901091752) and resolve_active_company_gated(grace_days) are tenancy's python_service RPCs, ported to
+  api.companies.entitlements and api.companies.active_company (tenancy.api.01).
 
 TS twin: lib/entitlements/multi-user-state.ts. Accounted's getPool() calls are the trusted server path (no user);
 withUserContext is as_user.
@@ -23,10 +21,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 GRACE_DAYS = 20
-
-MULTI_USER_OK = pytest.mark.needs_stub("api.companies.service.company_multi_user_ok")
-MULTI_USER_STATE = pytest.mark.needs_stub("api.companies.service.company_multi_user_state")
-RESOLVE_GATED = pytest.mark.needs_stub("api.companies.service.resolve_active_company_gated")
 
 
 async def set_multi_user_expiry(session: AsyncSession, company_id: UUID, interval: str) -> None:
@@ -84,30 +78,25 @@ class TestTrialSeeding:
 
 
 class TestCompanyMultiUserOk:
-  @MULTI_USER_OK
   async def test_true_while_the_trial_grant_is_active(self, session: AsyncSession) -> None:
     _, company_id = await new_company(session)
     assert await multi_user_ok(session, company_id) is True
 
-  @MULTI_USER_OK
   async def test_true_during_the_grace_window_lapsed_5_days_ago(self, session: AsyncSession) -> None:
     _, company_id = await new_company(session)
     await set_multi_user_expiry(session, company_id, "-5 days")
     assert await multi_user_ok(session, company_id) is True
 
-  @MULTI_USER_OK
   async def test_false_once_the_lapse_is_older_than_the_grace_window_25_days(self, session: AsyncSession) -> None:
     _, company_id = await new_company(session)
     await set_multi_user_expiry(session, company_id, "-25 days")
     assert await multi_user_ok(session, company_id) is False
 
-  @MULTI_USER_OK
   async def test_false_when_the_company_has_no_multi_user_grants_at_all(self, session: AsyncSession) -> None:
     _, company_id = await new_company(session)
     await delete_company_grants(session, company_id)
     assert await multi_user_ok(session, company_id) is False
 
-  @MULTI_USER_OK
   async def test_a_team_scoped_grant_covers_the_team_companies_byra_partner_shape(self, session: AsyncSession) -> None:
     user_id, company_id = await new_company(session)
     team_id = await scalar(session, "INSERT INTO teams (name, created_by) VALUES ('PG Byrå', :u) RETURNING id", u=user_id)
@@ -121,7 +110,6 @@ class TestCompanyMultiUserOk:
 
 
 class TestCompanyMultiUserState:
-  @MULTI_USER_STATE
   async def test_entitled_while_a_grant_is_active_grace_with_the_deadline_after_a_lapse_frozen_past_it(self, session: AsyncSession) -> None:
     _, company_id = await new_company(session)
     assert (await company_multi_user_state(session, company_id, GRACE_DAYS)).state == "entitled"
@@ -136,7 +124,6 @@ class TestCompanyMultiUserState:
     assert frozen.state == "frozen"
     assert frozen.grace_ends_at is None
 
-  @MULTI_USER_STATE
   async def test_frozen_with_no_rows_at_all_never_granted(self, session: AsyncSession) -> None:
     _, company_id = await new_company(session)
     await delete_company_grants(session, company_id)
@@ -155,7 +142,6 @@ class TestCompanyMultiUserState:
     ).all()
     assert len(grants) == 1
 
-  @MULTI_USER_STATE
   async def test_a_byra_team_grant_entitles_its_client_companies(self, session: AsyncSession) -> None:
     # Second half: a client company under the team is entitled with ZERO company-scoped rows (byrå companies get no
     # trial: 20260826130300).
@@ -168,8 +154,6 @@ class TestCompanyMultiUserState:
 
 
 class TestMembershipGuardOnTheEntitlementHelpers:
-  @MULTI_USER_OK
-  @MULTI_USER_STATE
   async def test_a_non_member_cannot_read_another_company_state(self, session: AsyncSession) -> None:
     owner_id, company_id = await new_company(session)
     stranger_id = await insert_user(session)
@@ -182,7 +166,6 @@ class TestMembershipGuardOnTheEntitlementHelpers:
       assert state.state is None
       assert state.grace_ends_at is None
 
-  @MULTI_USER_STATE
   async def test_a_member_reads_their_own_company_state_normally(self, session: AsyncSession) -> None:
     owner_id, company_id = await new_company(session)
     member_id = await insert_user(session)
@@ -192,7 +175,6 @@ class TestMembershipGuardOnTheEntitlementHelpers:
     async with as_user(session, member_id):
       assert (await company_multi_user_state(session, company_id, GRACE_DAYS)).state == "entitled"
 
-  @MULTI_USER_OK
   async def test_clamps_the_grace_window_a_huge_grace_days_cannot_widen_the_probe(self, session: AsyncSession) -> None:
     owner_id, company_id = await new_company(session)
     await insert_company_member(session, company_id, owner_id, "owner")
@@ -202,7 +184,6 @@ class TestMembershipGuardOnTheEntitlementHelpers:
 
 
 class TestResolveActiveCompanyGated:
-  @RESOLVE_GATED
   async def test_an_owner_resolves_their_frozen_company_owners_are_never_locked_out(self, session: AsyncSession) -> None:
     owner_id, company_id = await new_company(session)
     await insert_company_member(session, company_id, owner_id, "owner")
@@ -215,7 +196,6 @@ class TestResolveActiveCompanyGated:
     assert row.used_fallback is False
     assert row.has_locked_membership is False
 
-  @RESOLVE_GATED
   async def test_a_non_owner_with_only_a_frozen_membership_resolves_nothing_and_is_reported_locked(self, session: AsyncSession) -> None:
     owner_id, company_id = await new_company(session)
     member_id = await insert_user(session)
@@ -229,7 +209,6 @@ class TestResolveActiveCompanyGated:
     assert row.company_id is None
     assert row.has_locked_membership is True
 
-  @RESOLVE_GATED
   async def test_a_non_owner_still_resolves_during_the_grace_window(self, session: AsyncSession) -> None:
     owner_id, company_id = await new_company(session)
     member_id = await insert_user(session)
@@ -243,7 +222,6 @@ class TestResolveActiveCompanyGated:
     assert row.company_id == company_id
     assert row.has_locked_membership is False
 
-  @RESOLVE_GATED
   async def test_a_stale_preference_at_a_frozen_company_falls_back_to_an_accessible_one(self, session: AsyncSession) -> None:
     owner_id, frozen_co = await new_company(session)
     user_id = await insert_user(session)

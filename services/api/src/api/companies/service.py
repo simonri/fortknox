@@ -1,160 +1,162 @@
-"""Company services. Stubs for the parts other modules need before tenancy is ported (PLAN 4.10)."""
+"""Company services: the entry points other modules import. Each is ported in its own submodule and re-exported here."""
 
-from dataclasses import dataclass, field
-from datetime import datetime
-from typing import Literal, get_args
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any, Literal
+from urllib.parse import urlsplit
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
 
+# First: api.common.invariants (imported below through the entitlements) reads EntityType and
+# uses_personnummer_as_org_number from this module while it is still initializing.
+from api.companies.entity_type import ENTITY_TYPES, EntityType, uses_personnummer_as_org_number
 
-async def get_active_company_id(session: AsyncSession, user_id: UUID) -> UUID | None:
-  """The user's active company (user_preferences.active_company_id, validated against a current membership of a
-  non-archived company, else the first such membership), or None."""
-  raise PortStub("src/lib/company/context.ts:getActiveCompanyId")
+# isort: split
+from api.companies.active_company import CompanyContextError, GatedActiveCompany, get_active_company_id, resolve_active_company, resolve_active_company_gated
+from api.companies.branding import (
+  Brand,
+  clear_brand_cache,
+  normalize_host,
+  resolve_brand_by_host,
+  resolve_brand_for_company,
+  resolve_brand_for_team,
+  resolve_brand_result_by_host,
+)
+from api.companies.branding import BrandLookup as BrandResult
+from api.companies.branding_config import BrandingConfig, get_branding, register_branding_service
+from api.companies.capabilities import CapabilityGrantRow, company_capability_grant_rows, has_capability
+from api.companies.company_picker import CompanySelection, PickerCompany, list_user_companies_for_picker, resolve_company_selection
+from api.companies.entitlements import MULTI_USER_GRACE_DAYS, MultiUserState, company_multi_user_ok, company_multi_user_state, is_multi_user_enforced
+from api.companies.landing import resolve_landing_destination
+from api.companies.pending_invites import TeamInviteAcceptOutcome, accept_pending_team_invite_by_token
+from api.companies.trusted_origin import BrandLookupFailedError, build_password_reset_redirect_to, get_canonical_app_origin, resolve_trusted_app_origin
 
-
-# src/lib/company/entity-type.ts:ENTITY_TYPES (stub: value copied verbatim so request schemas built on it import;
-# tenancy replaces it with the real port). The alias is the one spelling; the tuple and lib/api/schemas.ts's
-# EntityTypeSchema are derived from it.
-type EntityType = Literal["enskild_firma", "aktiebolag", "ideell_forening", "ekonomisk_forening"]
-ENTITY_TYPES: tuple[EntityType, ...] = get_args(EntityType.__value__)
-
-
-def uses_personnummer_as_org_number(entity_type: EntityType) -> bool:
-  """The org number is the owner's personnummer only for an enskild firma."""
-  raise PortStub("src/lib/company/entity-type.ts:usesPersonnummerAsOrgNumber")
-
-
-@dataclass(frozen=True, slots=True)
-class BrandingConfig:
-  """src/lib/branding/service.ts BrandingConfig: the platform's white-label values (defaults < env < override)."""
-
-  app_name: str
-  app_description: str
-  legal_entity: str
-  support_email: str
-  privacy_email: str
-  security_email: str
-  auth_email_from: str
-  app_url: str
-  logo_path: str
-  favicon_path: str
-  apple_touch_icon_path: str
-  pwa_icon_base_path: str
-  theme_color: str
-  manifest_theme_color: str
-  manifest_background_color: str
-  hidden_nav_hrefs: list[str] = field(default_factory=list)
-  nav_density: Literal["standard", "slim"] = "standard"
-
-
-def get_branding() -> BrandingConfig:
-  """The platform branding (app name, support addresses, app URL, ...), read at call time."""
-  raise PortStub("src/lib/branding/service.ts:getBranding")
-
-
-@dataclass(frozen=True, slots=True)
-class Brand:
-  """src/lib/branding/resolve.ts Brand: the camelcase mirror of a public.brands row (a byrå team's white label)."""
-
-  id: str
-  team_id: str
-  domain: str
-  app_name: str
-  logo_url: str | None
-  brand_color: str
-  chrome_color: str | None
-  font_key: str
-  support_email: str
-  auth_email_from: str | None
-  sender_domain: str | None
-  sender_domain_status: Literal["unverified", "pending", "verified", "failed"]
-  resend_domain_id: str | None
-  signup_mode: Literal["open", "invite_only"] = "open"
-  favicon_url: str | None = None
-
-
-async def resolve_brand_for_company(company_id: UUID | str) -> Brand | None:
-  """The brand outbound artifacts for `company_id` carry (companies.team_id -> brands.team_id), or None for a
-  brandless company. Host-independent and cron-safe."""
-  raise PortStub("src/lib/branding/resolve.ts:resolveBrandForCompany")
-
-
-async def resolve_brand_for_team(team_id: UUID | str) -> Brand | None:
-  """The brand of a byrå team, or None for a brandless team."""
-  raise PortStub("src/lib/branding/resolve.ts:resolveBrandForTeam")
-
-
-async def has_capability(session: AsyncSession, company_id: UUID | str, capability: str) -> bool:
-  """Whether the company currently holds an entitlement capability (src/lib/entitlements/keys.ts CAPABILITY)."""
-  raise PortStub("src/lib/entitlements/has-capability.ts:hasCapability")
-
-
-@dataclass(frozen=True, slots=True)
-class CapabilityGrantRow:
-  capability_key: str
-  expires_at: datetime | None
-  source: str
-  team_id: UUID | None
-
-
-async def company_capability_grant_rows(
-  session: AsyncSession, company_id: UUID, capability_keys: list[str], connector_only: bool = False
-) -> list[CapabilityGrantRow]:
-  """The `company_capability_grant_rows(p_company_id, p_capability_keys, p_connector_only)` RPC (db_objects: tenancy,
-  python_service; SECURITY DEFINER, migration 20260925081321): the company's own and its byrå team's grant rows for
-  the keys (expired ones included; only source 'connector' when connector_only), readable by a company member who is
-  not on the team. A signed-in non-member is refused with sqlstate 42501 ('unauthorized')."""
-  raise PortStub("function:company_capability_grant_rows")
+__all__ = [
+  "ENTITY_TYPES",
+  "MULTI_USER_GRACE_DAYS",
+  "ActiveCompany",
+  "Brand",
+  "BrandLookupFailedError",
+  "BrandResult",
+  "BrandingConfig",
+  "CapabilityGrantRow",
+  "CompanyContextError",
+  "CompanySelection",
+  "EntityType",
+  "GatedActiveCompany",
+  "MultiUserState",
+  "OnLookupFailure",
+  "PickerCompany",
+  "TeamInviteAcceptOutcome",
+  "accept_pending_team_invite_by_token",
+  "build_password_reset_redirect_to",
+  "clear_brand_cache",
+  "company_capability_grant_rows",
+  "company_multi_user_ok",
+  "company_multi_user_state",
+  "count_open_vacation_balances",
+  "create_company_for_brand_signup",
+  "get_active_company_id",
+  "get_branding",
+  "get_canonical_app_origin",
+  "has_capability",
+  "is_multi_user_enforced",
+  "list_user_companies_for_picker",
+  "normalize_host",
+  "regenerate_tax_deadlines_for_user",
+  "register_branding_service",
+  "request_host",
+  "resolve_active_company",
+  "resolve_active_company_gated",
+  "resolve_brand_by_host",
+  "resolve_brand_for_company",
+  "resolve_brand_for_team",
+  "resolve_brand_result_by_host",
+  "resolve_company_selection",
+  "resolve_landing_destination",
+  "resolve_request_app_origin",
+  "resolve_trusted_app_origin",
+  "update_company_settings",
+  "uses_forbidden_white_label_backend",
+  "uses_personnummer_as_org_number",
+]
 
 
 async def create_company_for_brand_signup(session: AsyncSession, user_id: UUID, name: str, entity_type: str, brand_id: UUID) -> UUID:
-  """The `create_company_for_brand_signup(p_user_id, p_name, p_entity_type, p_brand_id)` RPC (db_objects: tenancy,
-  python_service), called by the server only (src/lib/company/actions.ts): creates the company on the brand's byrå
-  team for a user whose lowercased email is on the brand's signup allowlist, with the user as owner (team sync adds
-  the byrå). Refuses an unknown user or brand (23503) and a user not on the allowlist (42501); returns the id."""
-  raise PortStub("function:create_company_for_brand_signup")
+  """The `create_company_for_brand_signup(p_user_id, p_name, p_entity_type, p_brand_id)` RPC, ported to
+  api.companies.create_company (imported at call time: that module reaches api.common.invariants, which imports this
+  one). Refuses an unknown user or brand (23503) and a user not on the allowlist (42501); returns the id."""
+  from api.companies.create_company import create_company_for_brand_signup as create
+
+  return await create(session, user_id, name, entity_type, brand_id)
 
 
-async def company_multi_user_ok(session: AsyncSession, company_id: UUID, grace_days: int) -> bool:
-  """The `company_multi_user_ok(p_company_id, p_grace_days)` RPC (db_objects: tenancy, python_service; migrations
-  20260901081417, 20260901091752): true while a company- or team-scoped `multi_user` capability grant is active or
-  lapsed less than the grace window ago (grace_days clamped to 20). False for a signed-in caller that is not a member
-  of the company."""
-  raise PortStub("function:company_multi_user_ok")
+type OnLookupFailure = Literal["throw", "canonical"]
 
 
 @dataclass(frozen=True, slots=True)
-class MultiUserState:
-  """A `company_multi_user_state` row: state is 'entitled' | 'grace' | 'frozen', or None for a non-member caller."""
-
-  state: Literal["entitled", "grace", "frozen"] | None
-  grace_ends_at: datetime | None
-
-
-async def company_multi_user_state(session: AsyncSession, company_id: UUID, grace_days: int) -> MultiUserState:
-  """The `company_multi_user_state(p_company_id, p_grace_days)` RPC (db_objects: tenancy, python_service;
-  20260901083726): entitled while a grant is active, grace (with the deadline) after a lapse inside the window, frozen
-  past it or with no grant at all. A signed-in non-member gets (None, None)."""
-  raise PortStub("function:company_multi_user_state")
-
-
-@dataclass(frozen=True, slots=True)
-class GatedActiveCompany:
-  """A `resolve_active_company_gated` row."""
+class ActiveCompany:
+  """A `resolve_active_company()` row (resolve_active_company answers a GatedActiveCompany, which has these fields)."""
 
   company_id: UUID | None
   locale: str | None
   used_fallback: bool
-  has_locked_membership: bool
 
 
-async def resolve_active_company_gated(session: AsyncSession, grace_days: int) -> GatedActiveCompany | None:
-  """The `resolve_active_company_gated(p_grace_days)` RPC (db_objects: tenancy, python_service): the session user's
-  active company (preference first, then a fallback membership) skipping non-owner memberships in companies frozen by
-  the multi-user paywall; has_locked_membership reports that nothing resolved because of that gate, used_fallback that
-  the preference was not used (the caller writes the answer back)."""
-  raise PortStub("function:resolve_active_company_gated")
+def request_host(headers: Mapping[str, str], url: str) -> str | None:
+  """The host a request was addressed to at the public edge: x-forwarded-host, else Host, else the URL's host (the
+  headers-and-URL form of api.companies.trusted_origin.request_host, which takes the Request)."""
+  forwarded = headers.get("x-forwarded-host")
+  if forwarded is None:
+    forwarded = headers.get("host")
+  if forwarded:
+    return forwarded
+  try:
+    parts = urlsplit(url)
+  except ValueError:
+    return None
+  if parts.scheme not in ("http", "https"):
+    return None
+  return parts.netloc or None
+
+
+async def resolve_request_app_origin(
+  headers: Mapping[str, str], url: str, *, on_lookup_failure: OnLookupFailure = "throw", session: AsyncSession | None = None
+) -> str:
+  """resolve_trusted_app_origin(request_host(...))."""
+  return await resolve_trusted_app_origin(request_host(headers, url), on_lookup_failure=on_lookup_failure, session=session)
+
+
+def uses_forbidden_white_label_backend(
+  request_hostname: str, backend_url: str | None, *, custom_domain_hosts: str | None = None, project_id: str | None = None
+) -> bool:
+  """Whether a production white-label host (a brand domain, or one of the production custom-domain hosts) is being
+  served by a non-production backend: src/proxy.ts answered such a request with an empty no-store 503 and logged
+  `operation: white_label_backend_guard` with alert: true. Not wired yet; tenancy wires it at the session gate's
+  entry (api.auth.session_gate) when it ports production-white-label-backend.ts (DECISIONS 2026-11-16)."""
+  raise PortStub("src/lib/domains/production-white-label-backend.ts:usesForbiddenWhiteLabelBackend")
+
+
+# --- The PUT /settings seams of auth's needs_stub route tests (tests/auth/test_settings_route.py). Tenancy's port is
+# api.companies.settings_service.update_company_settings (it takes the logger too); wave 7 points those tests at it. ---
+
+
+async def update_company_settings(session: AsyncSession, company_id: UUID, user_id: UUID, updates: dict[str, Any], *, admin_verified: bool) -> Any:
+  """settings-service.ts updateCompanySettings: the PUT /settings save (role check for payment and recipient fields,
+  VAT coherence, share capital, vacation basis, payee write-through, tax deadline regeneration)."""
+  raise PortStub("src/lib/company/settings-service.ts:updateCompanySettings")
+
+
+async def regenerate_tax_deadlines_for_user(session: AsyncSession, company_id: UUID | str, new_settings: Mapping[str, Any]) -> Any:
+  """The tax deadline regeneration update_company_settings runs after a tax-relevant change (deadline-generator.ts
+  regenerateTaxDeadlinesForUser, imported by settings-service.ts)."""
+  raise PortStub("src/lib/tax/deadline-generator.ts:regenerateTaxDeadlinesForUser")
+
+
+async def count_open_vacation_balances(session: AsyncSession, company_id: UUID | str) -> int:
+  """The open employee_vacation_balances rows of the company: checkVacationBasisChange's count (settings-service.ts),
+  which refuses a vacation-year basis change while any are open and fails closed when it errors."""
+  raise PortStub("src/lib/company/settings-service.ts:checkVacationBasisChange (the open-balances count)")

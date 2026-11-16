@@ -1,4 +1,7 @@
+from uuid import UUID
+
 import structlog
+from sqlalchemy import text
 
 from api.common.db.postgres import AsyncSession
 from api.common.repository.get_or_create import get_or_create
@@ -9,6 +12,23 @@ log = structlog.get_logger()
 
 
 class UserService:
+  async def is_anonymized(self, session: AsyncSession, user_id: UUID) -> bool:
+    """Whether the account was erased (profiles.anonymized_at set by erase_user_personal_data)."""
+    return bool(
+      (await session.execute(text("SELECT EXISTS (SELECT 1 FROM profiles WHERE id = :u AND anonymized_at IS NOT NULL)"), {"u": user_id})).scalar_one()
+    )
+
+  async def is_anonymized_sub(self, session: AsyncSession, auth0_sub: str) -> bool:
+    """Whether the account behind an Auth0 sub was erased (False while it has no account yet)."""
+    return bool(
+      (
+        await session.execute(
+          text("SELECT EXISTS (SELECT 1 FROM users u JOIN profiles p ON p.id = u.id WHERE u.auth0_sub = :s AND p.anonymized_at IS NOT NULL)"),
+          {"s": auth0_sub},
+        )
+      ).scalar_one()
+    )
+
   async def get_or_create_by_sub(
     self,
     session: AsyncSession,
@@ -18,8 +38,9 @@ class UserService:
     repo = UserRepository.from_session(session)
 
     async def on_found(user: User) -> User:
-      # Keep email in sync if it changed in Auth0.
-      if email and user.email != email:
+      # Keep email in sync if it changed in Auth0, except on an erased account: a token minted before the erasure
+      # must never write the erased address back into the tombstone.
+      if email and user.email != email and not await self.is_anonymized(session, user.id):
         await repo.update(user, update_dict={"email": email}, flush=True)
       return user
 
@@ -32,6 +53,12 @@ class UserService:
     )
 
     if created:
+      # handle_new_user (db_objects: auth, python_service; Accounted's trigger on auth.users): every account has a
+      # profiles row, seeded with the address. full_name comes from POST /user/profile.
+      await session.execute(
+        text("INSERT INTO profiles (id, email, full_name) VALUES (:id, :email, NULL) ON CONFLICT (id) DO NOTHING"),
+        {"id": user.id, "email": email},
+      )
       log.info("Created new user", user_id=str(user.id))
     return user
 

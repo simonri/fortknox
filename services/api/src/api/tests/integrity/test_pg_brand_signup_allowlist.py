@@ -2,8 +2,8 @@
 the brand_signup_allowlist table (lowercase/format/unique CHECKs, cascade) and the create_company_for_brand_signup RPC
 (allowlist-gated byrå team attachment).
 
-The RPC is a python_service of tenancy (api.companies.service.create_company_for_brand_signup); its cases wait for
-that port (needs_stub) and call it as the trusted server path the RPC's service-role caller was.
+The RPC is a python_service of tenancy (api.companies.service.create_company_for_brand_signup, ported by tenancy.api.03);
+its cases call it as the trusted server path the RPC's service-role caller was.
 
 Dropped under PLAN 4.1 step 4 (no RLS, no `authenticated` role; the API is the only database client):
 'team members read their own list; outsiders see nothing', 'owner/admin can insert and delete; plain members cannot'
@@ -21,8 +21,6 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-needs_brand_signup = pytest.mark.needs_stub("api.companies.service.create_company_for_brand_signup")
 
 
 async def insert_team(session: AsyncSession, created_by: UUID, *, kind: str = "byra") -> UUID:
@@ -103,7 +101,6 @@ class TestAllowlistShape:
 
 
 class TestCreateCompanyForBrandSignup:
-  @needs_brand_signup
   async def test_creates_a_company_on_the_brand_team_for_an_allowlisted_user(self, session: AsyncSession) -> None:
     byra_owner = await insert_user(session)
     client = await insert_user(session)
@@ -123,7 +120,6 @@ class TestCreateCompanyForBrandSignup:
     assert (client, "owner") in members
     assert any(user_id == byra_owner for user_id, _ in members)
 
-  @needs_brand_signup
   async def test_matches_the_allowlist_case_insensitively_against_the_auth_email(self, session: AsyncSession) -> None:
     byra_owner = await insert_user(session)
     client = await insert_user(session)
@@ -134,7 +130,6 @@ class TestCreateCompanyForBrandSignup:
 
     assert await create_company_for_brand_signup(session, client, "EF Kund", "enskild_firma", brand_id)
 
-  @needs_brand_signup
   async def test_refuses_a_user_who_is_not_on_the_allowlist_42501(self, session: AsyncSession) -> None:
     byra_owner = await insert_user(session)
     stranger = await insert_user(session)
@@ -144,7 +139,6 @@ class TestCreateCompanyForBrandSignup:
       await create_company_for_brand_signup(session, stranger, "Rogue AB", "aktiebolag", brand_id)
     assert getattr(raised.value, "sqlstate", None) == "42501"
 
-  @needs_brand_signup
   async def test_refuses_unknown_brands_23503_and_unknown_users_23503(self, session: AsyncSession) -> None:
     byra_owner = await insert_user(session)
     client = await insert_user(session)

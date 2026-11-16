@@ -26,7 +26,7 @@ gnubok_bulk_book_transactions,src/extensions/general/mcp-server/server.ts,bankin
 gnubok_calculate_salary_run,src/extensions/general/mcp-server/server.ts,salary,,todo,
 gnubok_call_tool,src/extensions/general/mcp-server/server.ts,mcp,,todo,
 gnubok_categorize_transaction,src/extensions/general/mcp-server/server.ts,banking,,todo,
-gnubok_client_overview,src/extensions/general/mcp-server/server.ts,tenancy,,todo,
+gnubok_client_overview,src/extensions/general/mcp-server/server.ts,tenancy,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, later wave): defined in server.ts (mcp.api.04); the services it calls are tenancy's (api.teams.portfolio/runner, api.companies.create_company, api.companies.facts)"
 gnubok_close_period,src/extensions/general/mcp-server/server.ts,mcp,,todo,
 gnubok_close_vacation_year,src/extensions/general/mcp-server/server.ts,salary,,todo,
 gnubok_complete_document_upload,src/extensions/general/mcp-server/server.ts,documents,,todo,
@@ -37,7 +37,7 @@ gnubok_convert_invoice,src/extensions/general/mcp-server/server.ts,invoicing,,to
 gnubok_correct_entry,src/extensions/general/mcp-server/server.ts,bookkeeping,,todo,
 gnubok_create_article,src/extensions/general/mcp-server/server.ts,parties,,todo,
 gnubok_create_asset,src/extensions/general/mcp-server/server.ts,assets,,todo,
-gnubok_create_company,src/extensions/general/mcp-server/server.ts,tenancy,,todo,
+gnubok_create_company,src/extensions/general/mcp-server/server.ts,tenancy,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, later wave): defined in server.ts (mcp.api.04); the services it calls are tenancy's (api.teams.portfolio/runner, api.companies.create_company, api.companies.facts)"
 gnubok_create_customer,src/extensions/general/mcp-server/server.ts,parties,,todo,
 gnubok_create_dimension_value,src/extensions/general/mcp-server/server.ts,ledger,,todo,
 gnubok_create_document_upload,src/extensions/general/mcp-server/server.ts,documents,,todo,
@@ -108,7 +108,7 @@ gnubok_list_arsredovisning_versions,src/extensions/general/mcp-server/server.ts,
 gnubok_list_articles,src/extensions/general/mcp-server/server.ts,parties,,todo,
 gnubok_list_assets,src/extensions/general/mcp-server/server.ts,assets,,todo,
 gnubok_list_cash_accounts,src/extensions/general/mcp-server/server.ts,banking,,todo,
-gnubok_list_companies,src/extensions/general/mcp-server/server.ts,tenancy,,todo,
+gnubok_list_companies,src/extensions/general/mcp-server/server.ts,tenancy,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, later wave): defined in server.ts (mcp.api.04); the services it calls are tenancy's (api.teams.portfolio/runner, api.companies.create_company, api.companies.facts)"
 gnubok_list_customers,src/extensions/general/mcp-server/server.ts,parties,,todo,
 gnubok_list_dimension_values,src/extensions/general/mcp-server/server.ts,ledger,,todo,
 gnubok_list_dimensions,src/extensions/general/mcp-server/server.ts,ledger,,todo,
@@ -133,12 +133,12 @@ gnubok_list_voucher_gaps,src/extensions/general/mcp-server/server.ts,bookkeeping
 gnubok_load_skill,src/extensions/general/mcp-server/server.ts,agent,,todo,
 gnubok_lock_period,src/extensions/general/mcp-server/server.ts,mcp,,todo,
 gnubok_log_mileage_trip,src/extensions/general/mcp-server/server.ts,purchasing,,todo,
-gnubok_lookup_company,src/extensions/general/mcp-server/server.ts,tenancy,,todo,
+gnubok_lookup_company,src/extensions/general/mcp-server/server.ts,tenancy,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, later wave): defined in server.ts (mcp.api.04); the services it calls are tenancy's (api.teams.portfolio/runner, api.companies.create_company, api.companies.facts)"
 gnubok_mark_invoice_as_paid,src/extensions/general/mcp-server/server.ts,invoicing,,todo,
 gnubok_mark_invoice_as_sent,src/extensions/general/mcp-server/server.ts,invoicing,,todo,
 gnubok_match_batch_allocate,src/extensions/general/mcp-server/server.ts,reconciliation,,todo,
 gnubok_match_transaction_to_invoice,src/extensions/general/mcp-server/server.ts,banking,,todo,
-gnubok_portfolio_readiness,src/extensions/general/mcp-server/server.ts,tenancy,,todo,
+gnubok_portfolio_readiness,src/extensions/general/mcp-server/server.ts,tenancy,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, later wave): defined in server.ts (mcp.api.04); the services it calls are tenancy's (api.teams.portfolio/runner, api.companies.create_company, api.companies.facts)"
 gnubok_post_annual_depreciation,src/extensions/general/mcp-server/server.ts,assets,,todo,
 gnubok_post_kontantmetod_cutoff,src/extensions/general/mcp-server/server.ts,mcp,,todo,
 gnubok_preview_arsredovisning,src/extensions/general/mcp-server/server.ts,closing,,todo,
@@ -156,9 +156,9 @@ gnubok_reconcile_unmatch,src/extensions/general/mcp-server/server.ts,reconciliat
 gnubok_register_absence,src/extensions/general/mcp-server/server.ts,mcp,,todo,
 gnubok_register_sales_order_delivery,src/extensions/general/mcp-server/server.ts,invoicing,,todo,
 gnubok_reject_pending_operation,src/extensions/general/mcp-server/server.ts,agent,,todo,
-gnubok_remember_fact,src/extensions/general/mcp-server/server.ts,tenancy,,todo,
+gnubok_remember_fact,src/extensions/general/mcp-server/server.ts,tenancy,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, later wave): defined in server.ts (mcp.api.04); the services it calls are tenancy's (api.teams.portfolio/runner, api.companies.create_company, api.companies.facts)"
 gnubok_reverse_journal_entry,src/extensions/general/mcp-server/server.ts,bookkeeping,,todo,
-gnubok_run_across_companies,src/extensions/general/mcp-server/server.ts,tenancy,,todo,
+gnubok_run_across_companies,src/extensions/general/mcp-server/server.ts,tenancy,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, later wave): defined in server.ts (mcp.api.04); the services it calls are tenancy's (api.teams.portfolio/runner, api.companies.create_company, api.companies.facts)"
 gnubok_run_currency_revaluation,src/extensions/general/mcp-server/server.ts,ledger,,todo,
 gnubok_run_year_end,src/extensions/general/mcp-server/server.ts,closing,,todo,
 gnubok_search_tools,src/extensions/general/mcp-server/server.ts,mcp,,todo,
@@ -172,7 +172,7 @@ gnubok_set_voucher_note,src/extensions/general/mcp-server/server.ts,bookkeeping,
 gnubok_settle_rot_rut_payout,src/extensions/general/mcp-server/server.ts,invoicing,,todo,
 gnubok_sie_import_status,src/extensions/general/mcp-server/server.ts,import_export,,todo,
 gnubok_sie_preflight,src/extensions/general/mcp-server/server.ts,import_export,,todo,
-gnubok_stage_across_companies,src/extensions/general/mcp-server/server.ts,tenancy,,todo,
+gnubok_stage_across_companies,src/extensions/general/mcp-server/server.ts,tenancy,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, later wave): defined in server.ts (mcp.api.04); the services it calls are tenancy's (api.teams.portfolio/runner, api.companies.create_company, api.companies.facts)"
 gnubok_stage_tool,src/extensions/general/mcp-server/server.ts,mcp,,todo,
 gnubok_suggest_categories,src/extensions/general/mcp-server/server.ts,mcp,,todo,
 gnubok_sync_bank,src/extensions/general/mcp-server/server.ts,banking,,todo,
@@ -211,10 +211,10 @@ gnubok_create_cash_account,src/lib/operations/cash-accounts.ts,banking,,todo,
 gnubok_set_invoice_payee_default,src/lib/operations/cash-accounts.ts,invoicing,,todo,
 gnubok_set_primary_cash_account,src/lib/operations/cash-accounts.ts,banking,,todo,
 gnubok_update_cash_account,src/lib/operations/cash-accounts.ts,banking,,todo,
-gnubok_get_company_settings,src/lib/operations/company-settings.ts,tenancy,,todo,
+gnubok_get_company_settings,src/lib/operations/company-settings.ts,tenancy,,todo,"blocked by open stub agent:src/lib/operations/company-settings.ts operations (agent, later wave): the tool is an operation of agent's registry over tenancy's settings service (api.companies.settings_service)"
 gnubok_update_bookkeeping_lock,src/lib/operations/company-settings.ts,agent,,todo,
-gnubok_update_company_settings,src/lib/operations/company-settings.ts,tenancy,,todo,
-gnubok_update_company_tax_profile,src/lib/operations/company-settings.ts,auth,,todo,
+gnubok_update_company_settings,src/lib/operations/company-settings.ts,tenancy,,todo,"blocked by open stub agent:src/lib/operations/company-settings.ts operations (agent, later wave): the tool is an operation of agent's registry over tenancy's settings service (api.companies.settings_service)"
+gnubok_update_company_tax_profile,src/lib/operations/company-settings.ts,auth,,todo,"blocked by open stub api.operations.company_settings.settings_update_tax_profile (agent, wave 6): src/lib/operations/company-settings.ts settingsUpdateTaxProfile; the MCP module registers the tool over it (scope companies:write is in auth's scope catalog already)"
 gnubok_list_dimension_retag_log,src/lib/operations/dimension-retag.ts,ledger,,todo,
 gnubok_create_dimension_rule,src/lib/operations/dimension-rules.ts,ledger,,todo,
 gnubok_delete_dimension_rule,src/lib/operations/dimension-rules.ts,ledger,,todo,

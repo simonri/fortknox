@@ -48,6 +48,9 @@ class Settings(BaseSettings):
   # NEXT_PUBLIC_TURNSTILE_SITE_KEY).
   CSP_WS_URL: str | None = None  # unset derives it; an explicit empty value stays empty, as `??` keeps ''
   TURNSTILE_SITE_KEY: str = ""
+  # Turnstile secret (Accounted kept it in Supabase Auth): POST /auth/signup and /auth/password-reset verify the
+  # browser's token with it before calling Auth0. Empty: the check is off (api.auth.turnstile).
+  TURNSTILE_SECRET_KEY: str = ""
 
   CORS_ORIGINS: list[str] = Field(
     default=[
@@ -140,6 +143,35 @@ class Settings(BaseSettings):
   # Self-hosted deployment (Accounted's NEXT_PUBLIC_SELF_HOSTED): disables forced MFA, session timeouts, analytics
   # and the entitlement paywall, and lifts the hosted upload ceiling. On only for exactly "true" (flagEnabled).
   SELF_HOSTED: str = ""
+  # Hosted only: users without a verified factor must enrol one (Accounted's NEXT_PUBLIC_REQUIRE_MFA, lib/auth/mfa.ts).
+  # A user who has a factor is stepped up to AAL2 whatever this says. On only for exactly "true".
+  REQUIRE_MFA: str = ""
+  # BankID through TIC's Identity API (Accounted's NEXT_PUBLIC_BANKID_ENABLED; never on a self-hosted deployment),
+  # and the 32-byte hex AES-256-GCM key personnummer are encrypted with in bankid_identities.personal_number_enc.
+  BANKID_ENABLED: str = ""
+  BANKID_ENCRYPTION_KEY: str = ""
+  # The namespace of the custom claims the Auth0 post-login Action adds to access tokens (app_metadata, the
+  # authentication methods), as Auth0 requires for non-standard claims.
+  AUTH0_CLAIMS_NAMESPACE: str = "https://fortknox.example/"
+  # Auth0 Management API (machine-to-machine app with read:users, update:users, delete:users, create:user_tickets and the
+  # authentication-method scopes): password and email writes, bans, factor lookups. Empty: the in-memory identity
+  # provider, which development and tests use.
+  AUTH0_MGMT_CLIENT_ID: str = ""
+  AUTH0_MGMT_CLIENT_SECRET: str = ""
+  # Shared secret for a scheduler that still calls in over HTTP (Accounted's CRON_SECRET, api.auth.cron); the
+  # APScheduler/Dramatiq crons do not use it.
+  CRON_SECRET: str = ""
+  # Standard Webhooks secret ("v1,whsec_<base64>") the auth-mail sender signs POST /auth/email-hook with (Accounted's
+  # SUPABASE_SEND_EMAIL_HOOK_SECRET; in Fortknox the Auth0 custom email provider Action). Empty: the hook answers 500.
+  AUTH_EMAIL_HOOK_SECRET: str = ""
+  # Session idle/absolute timeouts (api.auth.session_timeout; Accounted's NEXT_PUBLIC_SESSION_* and
+  # SESSION_TIMEOUT_SECRET). Kept as raw strings and parsed per call, as Accounted read process.env: a garbage value
+  # falls back to the default. Empty secret: the timeout state is never persisted, so the feature is off.
+  SESSION_IDLE_TIMEOUT_MS: str | None = None
+  SESSION_ABSOLUTE_TIMEOUT_MS: str | None = None
+  SESSION_WARNING_MS: str | None = None
+  SESSION_TIMEOUT_FORCE_ALL: str = ""
+  SESSION_TIMEOUT_SECRET: str = ""
 
   # PostHog (hosted only; api.common.analytics). The project token is public; the secret API key is not and only
   # signs identity hashes for PostHog Support.
@@ -176,6 +208,54 @@ class Settings(BaseSettings):
   STORAGE_ACCESS_KEY_ID: str = ""
   STORAGE_SECRET_ACCESS_KEY: str = ""
   FILES_DIR: str = Field(default="./data")
+
+  # Tenancy flags (api.companies), each on only for exactly "true" (flagEnabled), read at call time:
+  #   MULTI_USER_SEAT_GATE        re-arms the owner-only multi-user dormancy rule on a hosted instance (off by default)
+  #   IDEELL_FORENING_ENABLED     a new company may be an ideell förening (Accounted's NEXT_PUBLIC_IDEELL_FORENING_ENABLED)
+  #   EKONOMISK_FORENING_ENABLED  ... an ekonomisk förening (NEXT_PUBLIC_EKONOMISK_FORENING_ENABLED)
+  #   AUTH_SIGNUPS_DISABLED       public signup is off: a company invite provisions the invitee's account first
+  #   FORCE_PAYWALL               runs the real entitlement gate in development (wins over the dev bypass)
+  #   DISABLE_PAYWALL             the explicit all-on escape hatch for a local production build; never hosted
+  MULTI_USER_SEAT_GATE: str = ""
+  FORCE_PAYWALL: str = ""
+  DISABLE_PAYWALL: str = ""
+  IDEELL_FORENING_ENABLED: str = ""
+  EKONOMISK_FORENING_ENABLED: str = ""
+  AUTH_SIGNUPS_DISABLED: str = ""
+
+  # White-label branding (api.companies.branding_config get_branding: defaults < these < register_branding_service),
+  # Accounted's NEXT_PUBLIC_BRANDING_* / BRANDING_* env tier, read at call time; empty means unset. The app URL is
+  # FRONTEND_BASE_URL (NEXT_PUBLIC_APP_URL). BRANDING_HIDDEN_NAV is a comma-separated href list, BRANDING_NAV_DENSITY
+  # 'standard' or 'slim'. BRAND_DEV_DOMAIN makes localhost render that brands.domain (local development only).
+  BRANDING_APP_NAME: str = ""
+  BRANDING_APP_DESCRIPTION: str = ""
+  BRANDING_LEGAL_ENTITY: str = ""
+  BRANDING_SUPPORT_EMAIL: str = ""
+  BRANDING_PRIVACY_EMAIL: str = ""
+  BRANDING_SECURITY_EMAIL: str = ""
+  BRANDING_AUTH_EMAIL_FROM: str = ""
+  BRANDING_LOGO_PATH: str = ""
+  BRANDING_FAVICON_PATH: str = ""
+  BRANDING_APPLE_ICON_PATH: str = ""
+  BRANDING_PWA_ICON_BASE: str = ""
+  BRANDING_THEME_COLOR: str = ""
+  BRANDING_MANIFEST_THEME_COLOR: str = ""
+  BRANDING_MANIFEST_BG_COLOR: str = ""
+  BRANDING_HIDDEN_NAV: str = ""
+  BRANDING_NAV_DENSITY: str = ""
+  BRAND_DEV_DOMAIN: str = ""
+
+  # A self-host's own upstream credentials (api.companies.own_credentials). Any non-empty value means the instance
+  # serves that connector capability itself, so the entitlement gate never connector-gates it. The banking,
+  # skatteverket and invoicing modules read the same fields when they land (Accounted's unprefixed names).
+  ENABLE_BANKING_PRIVATE_KEY_PRODUCTION: str = ""
+  ENABLE_BANKING_PRIVATE_KEY: str = ""
+  ENABLE_BANKING_APP_ID_PRODUCTION: str = ""
+  ENABLE_BANKING_APP_ID: str = ""
+  SKATTEVERKET_OAUTH2_CLIENT_ID: str = ""
+  SKATTEVERKET_APIGW_CLIENT_ID: str = ""
+  QVALIA_API_KEY: str = ""
+  QVALIA_PARTNER_REG_NO: str = ""
 
   model_config = SettingsConfigDict(env_prefix="FORTKNOX_", env_file_encoding="utf-8", case_sensitive=False, env_file=env_file, extra="allow")
 
@@ -243,6 +323,12 @@ class Settings(BaseSettings):
         missing.append("AUTH0_DOMAIN")
       if not self.AUTH0_AUDIENCE:
         missing.append("AUTH0_AUDIENCE")
+      # The MFA step-up asks Auth0 for the user's factors and fails closed: without the Management API every AAL1
+      # session would be refused at runtime.
+      if not self.AUTH0_MGMT_CLIENT_ID:
+        missing.append("AUTH0_MGMT_CLIENT_ID")
+      if not self.AUTH0_MGMT_CLIENT_SECRET:
+        missing.append("AUTH0_MGMT_CLIENT_SECRET")
 
       if missing:
         raise ValueError(f"Missing required environment variables for production: {', '.join(missing)}")

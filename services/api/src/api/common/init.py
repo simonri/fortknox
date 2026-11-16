@@ -72,4 +72,7 @@ def ensure_initialized() -> None:
     register_observability_sink(posthog_sink)
   # Outbound mail over SMTP when it is configured (PLAN 4.6; Accounted's createEmailService for EMAIL_PROVIDER=smtp).
   configure_email_service()
+  # The core event-bus subscriptions (event log, document read, webhooks), made by importing the registry.
+  import api.events.registry  # noqa: F401
+
   _initialized = True

@@ -21,3 +21,12 @@ async def rotate_company_inbox(session: AsyncSession, company_id: UUID) -> dict[
   anyone else, including a caller without a user); a signed-in caller that is not a member of the company is refused
   first with sqlstate 42501 'caller is not a member of company ...'."""
   raise PortStub("function:rotate_company_inbox")
+
+
+async def claim_custom_domain(session: AsyncSession, company_id: UUID, user_id: UUID, raw_domain: str) -> dict[str, Any]:
+  """POST /extensions/invoice-inbox/inbox/domain with claimCustomDomain (src/extensions/general/invoice-inbox/index.ts
+  and lib/custom-domains.ts): claim `raw_domain` as the company's custom inbound domain. Owner/admin only: anyone else
+  gets {ok: False, status: 403, error: 'Behörighet saknas.'} and no company_inbound_domains row is written (the route's
+  isCompanyAdmin check, plus the company_inbound_domains_insert policy Fortknox does not have). On success
+  {ok: True, data: <the row>}; the other refusals keep the TS's status and Swedish error."""
+  raise PortStub("src/extensions/general/invoice-inbox/lib/custom-domains.ts:claimCustomDomain")

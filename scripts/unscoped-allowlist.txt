@@ -1,0 +1,5 @@
+# Files allowed to call unscoped(reason=...) (PLAN 4.2). One path per line, relative to the repo root.
+# Add a file only for work that is cross-company by design: crons, the byrå portfolio, team sync,
+# sandbox cleanup, the storage proxy. Tests under services/api/src/api/tests/ are always allowed.
+services/api/src/api/companies/scoping.py
+services/api/src/api/storage/repository.py
