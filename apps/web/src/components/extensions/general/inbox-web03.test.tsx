@@ -157,14 +157,18 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe("workspace map", () => {
-  it("holds the shipped general workspaces this chunk lands, in Accounted's order", () => {
+  it("holds every general workspace, in Accounted's order (the API's _WORKSPACE_KEYS_ALL)", () => {
     expect(Object.keys(WORKSPACES)).toEqual([
       "general/calendar",
       "general/enable-banking",
       "general/arcim-migration",
+      // integrations_core.web.05
+      "general/tic",
       "general/cloud-backup",
       // integrations_core.web.04
       "general/invoice-inbox",
+      // integrations_core.web.05: written when a config enables it
+      "general/push-notifications",
     ]);
   });
 });

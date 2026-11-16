@@ -8,6 +8,8 @@ import { PortStub } from "@/lib/port-stub";
 export type CompanySettings = {
   dimensions_enabled?: boolean | null;
   vat_registered?: boolean | null;
+  /** TicWorkspace's profile lookup (integrations_core.web.05). */
+  org_number?: string | null;
 } & Record<string, unknown>;
 
 export interface SettingsState {
