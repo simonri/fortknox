@@ -26,8 +26,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-COMMIT_STUB = pytest.mark.needs_stub("api.bookkeeping.service.commit_journal_entry")
-
 
 async def _insert_draft(
   session: AsyncSession,
@@ -98,7 +96,6 @@ async def _state(session: AsyncSession, company_id: UUID) -> dict[UUID, dict[str
   return {row["id"]: dict(row) for row in rows}
 
 
-@COMMIT_STUB
 async def test_accepts_a_correction_whose_original_is_itself_a_correction(session: AsyncSession) -> None:
   seeded = await seed_company(session)
   c = seeded.company_id
@@ -151,7 +148,6 @@ async def _period_2025(session: AsyncSession, seeded: Seeded) -> UUID:
   return await insert_fiscal_period(session, seeded.user_id, seeded.company_id, name="2025", period_start=date(2025, 1, 1), period_end=date(2025, 12, 31))
 
 
-@COMMIT_STUB
 async def test_books_the_corrected_entry_in_the_target_year_while_storno_and_original_stay(session: AsyncSession) -> None:
   seeded = await seed_company(session)  # 2026, open
   c = seeded.company_id

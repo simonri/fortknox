@@ -96,3 +96,51 @@ async def import_existing_dimension_codes(session: Any, company_id: Any, log: An
   """Register the dimension codes already on journal lines as archived values (an OperationOutcome-shaped result:
   ok with data {created}, or a failure code)."""
   raise PortStub("src/lib/dimensions/import-existing.ts:importExistingDimensionCodes")
+
+
+# ── Stubs for the bookkeeping engine (bookkeeping.api.01: createJournalEntry / reverseEntry) ─────────────────────
+
+
+def normalize_line_dimensions(line: Any) -> dict[str, str]:
+  """src/lib/bookkeeping/dimension-resolver.ts normalizeLineDimensions: a line's dimensions bag in canonical form
+  (cost_center/project aliases on keys '1'/'6', numeric keys canonicalised, values trimmed, an empty value clears)."""
+  raise PortStub("src/lib/bookkeeping/dimension-resolver.ts:normalizeLineDimensions")
+
+
+def coerce_dimensions_bag(raw: Any) -> dict[str, str] | None:
+  """src/lib/bookkeeping/dimension-resolver.ts coerceDimensionsBag: an untyped bag through DimensionsBagSchema and
+  normalizeLineDimensions; None when invalid or empty."""
+  raise PortStub("src/lib/bookkeeping/dimension-resolver.ts:coerceDimensionsBag")
+
+
+async def validate_entry_dimensions(session: Any, company_id: Any, lines: list[Any]) -> None:
+  """src/lib/bookkeeping/dimension-resolver.ts validateEntryDimensions: the soft registry validation of an entry's
+  line bags; raises DimensionValidationError for a company with dimensions enabled and an unknown/archived value."""
+  raise PortStub("src/lib/bookkeeping/dimension-resolver.ts:validateEntryDimensions")
+
+
+async def fetch_active_dimension_rules(session: Any, company_id: Any) -> list[dict[str, Any]] | None:
+  """src/lib/bookkeeping/dimension-rules.ts fetchActiveDimensionRules: the company's active account_dimension_rules,
+  or None when the read failed (callers fail open)."""
+  raise PortStub("src/lib/bookkeeping/dimension-rules.ts:fetchActiveDimensionRules")
+
+
+def apply_dimension_rules(lines: list[Any], rules: list[dict[str, Any]]) -> list[Any]:
+  """src/lib/bookkeeping/dimension-rules.ts applyDimensionRules: 'default'/'fixed' rule values onto the line bags."""
+  raise PortStub("src/lib/bookkeeping/dimension-rules.ts:applyDimensionRules")
+
+
+def assert_mandatory_dimensions(lines: list[Any], rules: list[dict[str, Any]]) -> None:
+  """src/lib/bookkeeping/dimension-rules.ts assertMandatoryDimensions: raises MandatoryDimensionMissingError for a
+  line on an account whose 'required' rule it does not satisfy."""
+  raise PortStub("src/lib/bookkeeping/dimension-rules.ts:assertMandatoryDimensions")
+
+
+def is_dimension_rule_exempt_source(source_type: str | None) -> bool:
+  """src/lib/bookkeeping/dimension-rules.ts isDimensionRuleExemptSource."""
+  raise PortStub("src/lib/bookkeeping/dimension-rules.ts:isDimensionRuleExemptSource")
+
+
+def is_dimension_validation_exempt_source(source_type: str | None) -> bool:
+  """src/lib/bookkeeping/dimension-rules.ts isDimensionValidationExemptSource."""
+  raise PortStub("src/lib/bookkeeping/dimension-rules.ts:isDimensionValidationExemptSource")

@@ -313,3 +313,15 @@ async def persist_verified_peppol_event(session: AsyncSession, *, company_id: UU
 async def persist_peppol_evidence(session: AsyncSession, *, company_id: UUID, idempotency_key: str, evidence: Any) -> None:
   """Record one evidence item on its delivery (record_peppol_delivery_evidence). Stub (PLAN 4.10)."""
   raise PortStub("src/lib/invoices/peppol-delivery.ts:persistPeppolEvidence")
+
+
+def invoice_customer_outstanding(invoice: Mapping[str, Any], paid: Any) -> Any:
+  """src/lib/invoices/customer-share.ts invoiceCustomerOutstanding: the customer's share of the invoice (total less
+  the ROT/RUT deduction not yet reclaimed) less `paid`, öre-rounded."""
+  raise PortStub("src/lib/invoices/customer-share.ts:invoiceCustomerOutstanding")
+
+
+async def sync_rot_rut_reclaim_after_reversal(session: AsyncSession, company_id: Any, entry_id: Any) -> None:
+  """src/lib/invoices/rot-rut-reclaim-reversal.ts syncRotRutReclaimAfterReversal: after a rot_rut_reclaim voucher is
+  reversed, close the invoices it reopened and make the begäran reclaimable again."""
+  raise PortStub("src/lib/invoices/rot-rut-reclaim-reversal.ts:syncRotRutReclaimAfterReversal")

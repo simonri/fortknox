@@ -14,3 +14,9 @@ async def seed_chart_of_accounts(session: Any, company_id: Any, entity_type: str
   """The `seed_chart_of_accounts(p_company_id, p_entity_type)` function (db_objects: ledger, python_service): seed
   the company's BAS chart of accounts for its legal form."""
   raise PortStub("function:seed_chart_of_accounts")
+
+
+async def backfill_standard_bas_accounts(session: Any, company_id: Any, user_id: Any, account_numbers: list[str]) -> list[str]:
+  """src/lib/bookkeeping/account-backfill.ts backfillStandardBASAccounts: seed the standard BAS accounts among
+  `account_numbers` the company's chart lacks; returns the numbers seeded (non-BAS and deactivated ones are not)."""
+  raise PortStub("src/lib/bookkeeping/account-backfill.ts:backfillStandardBASAccounts")

@@ -330,7 +330,6 @@ class TestHistoricalStartedEventInspection:
     )
     assert (await fx.inspect())["retired"][0]["currentMovable"] == 1002
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.commit_journal_entry")
   async def test_recognizes_current_posted_origins_as_staying_even_before_their_later_link(self, fx: Fixture) -> None:
     await fx.record()
     entry_id = uuid4()

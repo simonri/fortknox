@@ -26,3 +26,10 @@ async def count_unbooked_bank_transactions(session: Any, company_id: Any, *, fro
   no verifikat (journal_entry_id, transaction_voucher_links, invoice_payments, supplier_invoice_payments). Raises on
   any query failure, so a caller can fail closed."""
   raise PortStub("src/lib/transactions/unbooked.ts:countUnbookedBankTransactions")
+
+
+async def release_reversed_entry_transactions(session: Any, company_id: Any, entry_id: Any) -> dict[str, int]:
+  """The `release_reversed_entry_transactions(p_company_id, p_entry_id)` RPC (db_objects: banking, python_service):
+  reset the bank rows whose pointer names a reversed verifikat (is_business, category, journal_entry_id,
+  reconciliation_method) and drop their links to other verifikat in one statement; {released, dropped}."""
+  raise PortStub("function:release_reversed_entry_transactions")
