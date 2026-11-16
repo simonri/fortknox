@@ -7,6 +7,7 @@ own-account move.
 """
 
 import re
+from datetime import date
 from collections.abc import Mapping
 from typing import Any, TypedDict
 from uuid import UUID
@@ -63,15 +64,16 @@ async def detect_own_account_transfer(session: AsyncSession, company_id: UUID | 
   # The other leg: same company, the counter account's connection, opposite sign, +-2 days, unmatched. Same currency
   # tightens to the exact opposite amount; cross-currency takes the loose window and the closest magnitude.
   amount = to_double(transaction["amount"])
-  date_from = add_days_iso(transaction["date"], -2)
-  date_to = add_days_iso(transaction["date"], 2)
+  tx_date = str(transaction["date"])[:10]
+  date_from = date.fromisoformat(add_days_iso(tx_date, -2))
+  date_to = date.fromisoformat(add_days_iso(tx_date, 2))
   same_currency = _upper(transaction.get("currency")) == _upper(counter_account.get("currency"))
 
   where = [
     "company_id = :company_id",
     "journal_entry_id IS NULL",
-    "date >= CAST(:date_from AS date)",
-    "date <= CAST(:date_to AS date)",
+    "date >= :date_from",
+    "date <= :date_to",
     "id <> CAST(:id AS uuid)",
   ]
   params: dict[str, Any] = {"company_id": str(company_id), "date_from": date_from, "date_to": date_to, "id": str(transaction["id"])}

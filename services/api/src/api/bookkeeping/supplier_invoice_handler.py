@@ -103,11 +103,11 @@ async def _retro_match(session: AsyncSession, supplier_invoice: dict[str, Any], 
           SELECT * FROM transactions
            WHERE company_id = CAST(:c AS uuid)
              AND supplier_invoice_id IS NULL AND potential_supplier_invoice_id IS NULL AND journal_entry_id IS NULL
-             AND amount < 0 AND date >= CAST(:low AS date)
+             AND amount < 0 AND date >= :low
            ORDER BY date DESC
            LIMIT 200
         """),
-        {"c": company_id, "low": low_date},
+        {"c": company_id, "low": date.fromisoformat(low_date)},
       )
     ).mappings()
   ]
