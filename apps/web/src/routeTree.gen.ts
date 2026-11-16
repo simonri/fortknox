@@ -11,8 +11,18 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as RegisterRouteImport } from './routes/register'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AccountSetPasswordRouteImport } from './routes/account/set-password'
+import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
+import { Route as AuthEmailChangeRouteImport } from './routes/auth/email-change'
+import { Route as MfaEnrollRouteImport } from './routes/mfa/enroll'
+import { Route as MfaVerifyRouteImport } from './routes/mfa/verify'
 import { Route as AppExtensionsIndexRouteImport } from './routes/_app/extensions/index'
+import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings/account'
+import { Route as AppSettingsApiRouteImport } from './routes/_app/settings/api'
+import { Route as AppSettingsSecurityRouteImport } from './routes/_app/settings/security'
 import { Route as AppExtensionsSectorIndexRouteImport } from './routes/_app/extensions/$sector/index'
 import { Route as AppExtensionsSectorExtensionRouteImport } from './routes/_app/extensions/$sector/$extension'
 
@@ -25,14 +35,64 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RegisterRoute = RegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AccountSetPasswordRoute = AccountSetPasswordRouteImport.update({
+  id: '/account/set-password',
+  path: '/account/set-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/auth/callback',
+  path: '/auth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthEmailChangeRoute = AuthEmailChangeRouteImport.update({
+  id: '/auth/email-change',
+  path: '/auth/email-change',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MfaEnrollRoute = MfaEnrollRouteImport.update({
+  id: '/mfa/enroll',
+  path: '/mfa/enroll',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MfaVerifyRoute = MfaVerifyRouteImport.update({
+  id: '/mfa/verify',
+  path: '/mfa/verify',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppExtensionsIndexRoute = AppExtensionsIndexRouteImport.update({
   id: '/extensions/',
   path: '/extensions/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsAccountRoute = AppSettingsAccountRouteImport.update({
+  id: '/settings/account',
+  path: '/settings/account',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsApiRoute = AppSettingsApiRouteImport.update({
+  id: '/settings/api',
+  path: '/settings/api',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsSecurityRoute = AppSettingsSecurityRouteImport.update({
+  id: '/settings/security',
+  path: '/settings/security',
   getParentRoute: () => AppRoute,
 } as any)
 const AppExtensionsSectorIndexRoute =
@@ -51,13 +111,33 @@ const AppExtensionsSectorExtensionRoute =
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/account/set-password': typeof AccountSetPasswordRoute
+  '/auth/callback': typeof AuthCallbackRoute
+  '/auth/email-change': typeof AuthEmailChangeRoute
+  '/mfa/enroll': typeof MfaEnrollRoute
+  '/mfa/verify': typeof MfaVerifyRoute
+  '/settings/account': typeof AppSettingsAccountRoute
+  '/settings/api': typeof AppSettingsApiRoute
+  '/settings/security': typeof AppSettingsSecurityRoute
   '/extensions/': typeof AppExtensionsIndexRoute
   '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
   '/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/account/set-password': typeof AccountSetPasswordRoute
+  '/auth/callback': typeof AuthCallbackRoute
+  '/auth/email-change': typeof AuthEmailChangeRoute
+  '/mfa/enroll': typeof MfaEnrollRoute
+  '/mfa/verify': typeof MfaVerifyRoute
   '/': typeof AppIndexRoute
+  '/settings/account': typeof AppSettingsAccountRoute
+  '/settings/api': typeof AppSettingsApiRoute
+  '/settings/security': typeof AppSettingsSecurityRoute
   '/extensions': typeof AppExtensionsIndexRoute
   '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
   '/extensions/$sector': typeof AppExtensionsSectorIndexRoute
@@ -66,7 +146,17 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/account/set-password': typeof AccountSetPasswordRoute
+  '/auth/callback': typeof AuthCallbackRoute
+  '/auth/email-change': typeof AuthEmailChangeRoute
+  '/mfa/enroll': typeof MfaEnrollRoute
+  '/mfa/verify': typeof MfaVerifyRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/settings/account': typeof AppSettingsAccountRoute
+  '/_app/settings/api': typeof AppSettingsApiRoute
+  '/_app/settings/security': typeof AppSettingsSecurityRoute
   '/_app/extensions/': typeof AppExtensionsIndexRoute
   '/_app/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
   '/_app/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
@@ -76,13 +166,33 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/register'
+    | '/reset-password'
+    | '/account/set-password'
+    | '/auth/callback'
+    | '/auth/email-change'
+    | '/mfa/enroll'
+    | '/mfa/verify'
+    | '/settings/account'
+    | '/settings/api'
+    | '/settings/security'
     | '/extensions/'
     | '/extensions/$sector/$extension'
     | '/extensions/$sector/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
+    | '/register'
+    | '/reset-password'
+    | '/account/set-password'
+    | '/auth/callback'
+    | '/auth/email-change'
+    | '/mfa/enroll'
+    | '/mfa/verify'
     | '/'
+    | '/settings/account'
+    | '/settings/api'
+    | '/settings/security'
     | '/extensions'
     | '/extensions/$sector/$extension'
     | '/extensions/$sector'
@@ -90,7 +200,17 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_app'
     | '/login'
+    | '/register'
+    | '/reset-password'
+    | '/account/set-password'
+    | '/auth/callback'
+    | '/auth/email-change'
+    | '/mfa/enroll'
+    | '/mfa/verify'
     | '/_app/'
+    | '/_app/settings/account'
+    | '/_app/settings/api'
+    | '/_app/settings/security'
     | '/_app/extensions/'
     | '/_app/extensions/$sector/$extension'
     | '/_app/extensions/$sector/'
@@ -99,6 +219,13 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
+  RegisterRoute: typeof RegisterRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
+  AccountSetPasswordRoute: typeof AccountSetPasswordRoute
+  AuthCallbackRoute: typeof AuthCallbackRoute
+  AuthEmailChangeRoute: typeof AuthEmailChangeRoute
+  MfaEnrollRoute: typeof MfaEnrollRoute
+  MfaVerifyRoute: typeof MfaVerifyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -117,6 +244,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/register': {
+      id: '/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/': {
       id: '/_app/'
       path: '/'
@@ -124,11 +265,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/account/set-password': {
+      id: '/account/set-password'
+      path: '/account/set-password'
+      fullPath: '/account/set-password'
+      preLoaderRoute: typeof AccountSetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/callback': {
+      id: '/auth/callback'
+      path: '/auth/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/email-change': {
+      id: '/auth/email-change'
+      path: '/auth/email-change'
+      fullPath: '/auth/email-change'
+      preLoaderRoute: typeof AuthEmailChangeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mfa/enroll': {
+      id: '/mfa/enroll'
+      path: '/mfa/enroll'
+      fullPath: '/mfa/enroll'
+      preLoaderRoute: typeof MfaEnrollRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mfa/verify': {
+      id: '/mfa/verify'
+      path: '/mfa/verify'
+      fullPath: '/mfa/verify'
+      preLoaderRoute: typeof MfaVerifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/extensions/': {
       id: '/_app/extensions/'
       path: '/extensions'
       fullPath: '/extensions/'
       preLoaderRoute: typeof AppExtensionsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/account': {
+      id: '/_app/settings/account'
+      path: '/settings/account'
+      fullPath: '/settings/account'
+      preLoaderRoute: typeof AppSettingsAccountRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/api': {
+      id: '/_app/settings/api'
+      path: '/settings/api'
+      fullPath: '/settings/api'
+      preLoaderRoute: typeof AppSettingsApiRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/security': {
+      id: '/_app/settings/security'
+      path: '/settings/security'
+      fullPath: '/settings/security'
+      preLoaderRoute: typeof AppSettingsSecurityRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/extensions/$sector/': {
@@ -150,6 +347,9 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppIndexRoute: typeof AppIndexRoute
+  AppSettingsAccountRoute: typeof AppSettingsAccountRoute
+  AppSettingsApiRoute: typeof AppSettingsApiRoute
+  AppSettingsSecurityRoute: typeof AppSettingsSecurityRoute
   AppExtensionsIndexRoute: typeof AppExtensionsIndexRoute
   AppExtensionsSectorExtensionRoute: typeof AppExtensionsSectorExtensionRoute
   AppExtensionsSectorIndexRoute: typeof AppExtensionsSectorIndexRoute
@@ -157,6 +357,9 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppIndexRoute: AppIndexRoute,
+  AppSettingsAccountRoute: AppSettingsAccountRoute,
+  AppSettingsApiRoute: AppSettingsApiRoute,
+  AppSettingsSecurityRoute: AppSettingsSecurityRoute,
   AppExtensionsIndexRoute: AppExtensionsIndexRoute,
   AppExtensionsSectorExtensionRoute: AppExtensionsSectorExtensionRoute,
   AppExtensionsSectorIndexRoute: AppExtensionsSectorIndexRoute,
@@ -167,6 +370,13 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
+  RegisterRoute: RegisterRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
+  AccountSetPasswordRoute: AccountSetPasswordRoute,
+  AuthCallbackRoute: AuthCallbackRoute,
+  AuthEmailChangeRoute: AuthEmailChangeRoute,
+  MfaEnrollRoute: MfaEnrollRoute,
+  MfaVerifyRoute: MfaVerifyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

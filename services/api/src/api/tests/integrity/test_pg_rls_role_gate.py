@@ -35,14 +35,12 @@ pytestmark = pytest.mark.asyncio
 
 
 class TestWriteAuthorizationRoleGate:
-  @pytest.mark.needs_stub("api.auth.service.require_write_permission")
   async def test_the_write_gate_is_open_for_a_non_viewer_member(self, session: AsyncSession) -> None:
     seeded = await seed_company(session)  # owner
     await set_active_company(session, seeded.user_id, seeded.company_id)
     async with as_user(session, seeded.user_id):
       assert (await require_write_permission(session, seeded.user_id)).ok is True
 
-  @pytest.mark.needs_stub("api.auth.service.require_write_permission")
   async def test_the_write_gate_is_closed_for_a_viewer_member(self, session: AsyncSession) -> None:
     user_id = await insert_user(session)
     company_id = await insert_company(session, user_id)

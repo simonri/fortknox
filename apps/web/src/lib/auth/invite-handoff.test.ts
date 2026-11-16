@@ -1,7 +1,6 @@
 // Accounted's src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts. The acceptance POST is the injected
 // `post` where the TS stubbed the global fetch. The "reset-password page wiring" and "invite problem wording" cases
-// read the page and the message catalogues, which auth.web.01 ports: they are written below and skipped until then
-// (FOLLOWUPS: auth.web.01 un-skips them and points the path and markers at its page).
+// read the ported page (src/routes/reset-password.tsx, auth.web.01) and the message catalogues.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
@@ -241,7 +240,7 @@ const WEB = path.resolve(__dirname, "../../..");
 const readWebFile = (file: string) =>
   readFileSync(path.join(WEB, file), "utf8");
 
-describe.skip("reset-password page wiring (auth.web.01 ports the page)", () => {
+describe("reset-password page wiring", () => {
   const src = () => readWebFile("src/routes/reset-password.tsx");
 
   it("calls the shared handoff rather than carrying its own copy", () => {
@@ -287,7 +286,7 @@ describe.skip("reset-password page wiring (auth.web.01 ports the page)", () => {
   });
 });
 
-describe.skip("invite problem wording (auth.web.01 copies the catalogues)", () => {
+describe("invite problem wording", () => {
   const messages = (locale: "sv" | "en") =>
     JSON.parse(readWebFile(`src/messages/${locale}.json`)) as {
       invite: Record<string, string>;

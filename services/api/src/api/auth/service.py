@@ -5,6 +5,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from uuid import UUID
 
+import structlog
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,7 +24,6 @@ from api.auth.cron import (
 from api.auth.email_change import unlink_old_address_identities
 from api.auth.invite_tokens import generate_invite_token, get_invite_expiry, hash_invite_token
 from api.common.errors import error_response_from_code
-from api.common.port_stub import PortStub
 from api.common.security.csp import (
   CSP_NONCE_HEADER,
   build_content_security_policy,
@@ -33,6 +33,8 @@ from api.common.security.csp import (
 )
 from api.logging import Logger
 from api.settings import Environment, settings
+
+_log = structlog.get_logger("auth/invite-provisioning")
 
 __all__ = [
   "CRON_REPORT_FAILURE_THRESHOLD",
@@ -154,8 +156,50 @@ class ProvisionError:
   message: str
 
 
+# GoTrue's answer when the invite mail could not be sent (the account it had created was rolled back with it).
+INVITE_MAIL_FAILED = "Error sending invite email"
+
+
 async def provision_invited_user(email: str, redirect_to: str) -> ProvisionError | None:
-  """GoTrue's auth.admin.inviteUserByEmail, for a deployment whose public signup is off: creates the invitee's
-  account and mails a set-password link landing on `redirect_to`. The error (code, message) on failure, None on
-  success. Fortknox provisions through Auth0."""
-  raise PortStub("@supabase/auth-js:auth.admin.inviteUserByEmail")
+  """GoTrue's auth.admin.inviteUserByEmail(email, { redirectTo }), for a deployment whose public signup is off
+  (DECISIONS 2026-11-16 auth gate): creates the invitee's account and mails a set-password link landing on
+  `redirect_to`. The error (code, message) on failure, None on success.
+
+  On Auth0: a database-connection account with a random password and the address unverified, then a password-change
+  ticket (24 hours, as GoTrue's invite link; it marks the address verified) whose landing is `redirect_to`, mailed by
+  the API as every auth mail is: the `invite` template under the origin's brand, linking to the origin's
+  /auth/callback with the ticket as token_hash (the web page opens the tenant's ticket page). An address that already
+  has an account is `email_exists`; a failed ticket or mail removes the account again, as GoTrue's transaction
+  did, and answers GoTrue's `unexpected_failure`."""
+  from urllib.parse import parse_qsl, urlsplit
+
+  from api.auth.email_hook import AuthMail, AuthMailError, build_action_url, deliver_auth_mails, resolve_mail_brand, resolve_redirect
+  from api.auth.identity import IdentityError, identity_provider
+  from api.companies.service import BrandLookupFailedError
+
+  try:
+    origin, redirect_url = await resolve_redirect(redirect_to)
+    brand = await resolve_mail_brand(origin)
+  except (BrandLookupFailedError, AuthMailError):
+    return ProvisionError(code="unexpected_failure", message=INVITE_MAIL_FAILED)
+
+  provider = identity_provider()
+  try:
+    account = await provider.create_user(email)
+  except IdentityError as error:
+    return ProvisionError(code=error.code, message=error.message)
+
+  try:
+    ticket_url = await provider.create_password_reset_ticket(account.sub, result_url=redirect_to if redirect_url is not None else f"{origin}/login")
+    ticket = dict(parse_qsl(urlsplit(ticket_url).query)).get("ticket")
+    if not ticket:
+      raise AuthMailError("password-change ticket without a ticket id")
+    await deliver_auth_mails(brand, [AuthMail(to=email, action_type="invite", action_url=build_action_url(origin, redirect_url, ticket, "invite"))])
+  except (IdentityError, AuthMailError) as error:
+    _log.error("invite provisioning failed; removing the account", error=repr(error))
+    try:
+      await provider.delete_user(account.sub)
+    except Exception as cleanup:
+      _log.error("invite provisioning cleanup failed", error=repr(cleanup))
+    return ProvisionError(code="unexpected_failure", message=INVITE_MAIL_FAILED)
+  return None
