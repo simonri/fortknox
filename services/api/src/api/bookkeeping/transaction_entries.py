@@ -44,9 +44,7 @@ def build_transaction_entry_lines(transaction: Mapping[str, Any], mapping_result
 
   amount = to_double(transaction["amount"])
   tx_currency = transaction.get("currency")
-  abs_amount = abs(
-    to_double(currency.resolve_sek_amount(transaction["amount"], transaction.get("amount_sek"), tx_currency, transaction.get("exchange_rate")))
-  )
+  abs_amount = abs(to_double(currency.resolve_sek_amount(transaction["amount"], transaction.get("amount_sek"), tx_currency, transaction.get("exchange_rate"))))
   is_expense = amount < 0
   is_foreign = tx_currency != "SEK"
   currency_meta = currency.build_currency_metadata(tx_currency, _d(abs(amount)) if is_foreign else None, transaction.get("exchange_rate"))
@@ -90,13 +88,9 @@ def build_transaction_entry_lines(transaction: Mapping[str, Any], mapping_result
     settlement_account = (credit_account or "1930") if is_expense else (debit_account or "1930")
     if is_expense:
       lines.extend(pattern_line(line) for line in vat_lines)
-      lines.append(
-        settlement({"account_number": settlement_account, "debit_amount": 0, "credit_amount": total, "line_description": description})
-      )
+      lines.append(settlement({"account_number": settlement_account, "debit_amount": 0, "credit_amount": total, "line_description": description}))
     else:
-      lines.append(
-        settlement({"account_number": settlement_account, "debit_amount": total, "credit_amount": 0, "line_description": description})
-      )
+      lines.append(settlement({"account_number": settlement_account, "debit_amount": total, "credit_amount": 0, "line_description": description}))
       lines.extend(pattern_line(line) for line in vat_lines)
   elif is_expense:
     # Business expense (legacy single debit/credit path).

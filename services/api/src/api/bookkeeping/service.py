@@ -558,7 +558,8 @@ async def correct_entry_lines_inline(
 
 @dataclass(frozen=True, slots=True)
 class CounterpartyTemplateMatch:
-  """src/lib/bookkeeping/counterparty-templates.ts CounterpartyTemplateMatch."""
+  """src/lib/bookkeeping/counterparty-templates.ts CounterpartyTemplateMatch (api.bookkeeping.counterparty_templates
+  builds and reads it; it lives here so this module need not import the matcher, which reaches api.common.errors)."""
 
   template: dict[str, Any]
   match_method: Literal["exact_alias", "exact_normalized", "token_subset", "fuzzy"]
@@ -567,8 +568,11 @@ class CounterpartyTemplateMatch:
 
 async def find_counterparty_template(session: AsyncSession, company_id: UUID, transaction: dict[str, Any]) -> CounterpartyTemplateMatch | None:
   """The tiered matcher (alias / normalized / token-subset / fuzzy) over the company's active categorization
-  templates for one transaction; it reads only `merchant_name or description` and `id`."""
-  raise PortStub("src/lib/bookkeeping/counterparty-templates.ts:findCounterpartyTemplate")
+  templates for one transaction (ported by bookkeeping.api.04 in api.bookkeeping.counterparty_templates; imported at
+  call time)."""
+  from api.bookkeeping.counterparty_templates import find_counterparty_template as port
+
+  return await port(session, company_id, transaction)
 
 
 async def fetch_entry_lines(

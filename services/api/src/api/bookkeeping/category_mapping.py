@@ -25,8 +25,8 @@ from api.bookkeeping.vat_registration import is_not_vat_registered, vat_treatmen
 from api.common.js_error import is_number, js_str
 from api.common.js_json import js_number
 from api.common.shared_types import EntityType, MappingResult, VatJournalLine
-from api.money import from_double, round_ore_double, to_double
 from api.companies.entity_type import by_entity_type, owner_settlement_account
+from api.money import from_double, round_ore_double, to_double
 
 
 class CategoryAccountMapping(TypedDict):
@@ -232,16 +232,14 @@ def build_mapping_result_from_category(
     # deduction right, never a 2641 line.
     raise RuntimeError(
       "vat_amount cannot be booked for a company that is not VAT-registered: it has no deduction "
-      "right for input VAT (13 kap. ML 2023:200), so the moms on the underlag is part of the cost."
+      + "right for input VAT (13 kap. ML 2023:200), so the moms on the underlag is part of the cost."
     )
 
   # Journal entry lines are SEK; transaction.amount is in transaction.currency. The lenient resolver agrees with
   # build_transaction_entry_lines, which nets these VAT lines against the same resolution of the gross.
   abs_amount = abs(amount)
   abs_sek_amount = abs(
-    to_double(
-      currency.resolve_sek_amount(transaction["amount"], transaction.get("amount_sek"), transaction.get("currency"), transaction.get("exchange_rate"))
-    )
+    to_double(currency.resolve_sek_amount(transaction["amount"], transaction.get("amount_sek"), transaction.get("currency"), transaction.get("exchange_rate")))
   )
 
   override = 0.0
@@ -250,13 +248,13 @@ def build_mapping_result_from_category(
     if not is_business or not treatment or treatment == "reverse_charge" or get_vat_rate(treatment) <= 0:
       raise RuntimeError(
         f'vat_amount cannot be combined with vat_treatment "{treatment or "none"}": '
-        "it only overrides a rate-based VAT line (standard_25, reduced_12, reduced_6)."
+        + "it only overrides a rate-based VAT line (standard_25, reduced_12, reduced_6)."
       )
     # At commit time the override comes from jsonb params, so the signature guarantees no number at runtime.
     if not is_number(vat_amount_override) or not math.isfinite(to_double(vat_amount_override)) or to_double(vat_amount_override) <= 0:
       raise RuntimeError(
         f"vat_amount must be a positive number, got {js_str(vat_amount_override)}. "
-        'For a document with no moms, use vat_treatment "exempt" instead of vat_amount 0.'
+        + 'For a document with no moms, use vat_treatment "exempt" instead of vat_amount 0.'
       )
     override = to_double(vat_amount_override)
     # 25% is the highest Swedish VAT rate, so rate-extraction at 25% bounds any legitimate document VAT. The bound
@@ -267,8 +265,8 @@ def build_mapping_result_from_category(
       currency_tag = f" {tx_currency}" if tx_currency and tx_currency != "SEK" else ""
       raise RuntimeError(
         f"vat_amount {js_number(override)} exceeds the maximum possible Swedish VAT on {js_number(abs_amount)}{currency_tag} "
-        f"({js_number(max_vat)}{currency_tag} at 25%). vat_amount is denominated in the transaction's currency, like belopp. "
-        "Check the underlag: the override must be the document's actual moms."
+        + f"({js_number(max_vat)}{currency_tag} at 25%). vat_amount is denominated in the transaction's currency, like belopp. "
+        + "Check the underlag: the override must be the document's actual moms."
       )
 
   if is_business and treatment:
