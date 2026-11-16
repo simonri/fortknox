@@ -6,6 +6,16 @@
 
 import { isSelfHosted } from "@/lib/analytics/enabled";
 
+/**
+ * Hosted config that every user must enrol a factor (Accounted's NEXT_PUBLIC_REQUIRE_MFA, here the
+ * FORTKNOX_REQUIRE_MFA build variable; flagEnabled's "on only for exactly 'true'"). Added by tenancy.web.05 for
+ * SecuritySettings, which hides the disable-MFA action when it is on.
+ */
+export function isMfaRequired(): boolean {
+  if (isSelfHosted()) return false;
+  return import.meta.env.FORTKNOX_REQUIRE_MFA === "true";
+}
+
 interface MfaUser {
   app_metadata?: Record<string, unknown>;
 }
