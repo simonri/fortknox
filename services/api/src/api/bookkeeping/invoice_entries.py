@@ -6,6 +6,7 @@ bank-booking-context.ts (bankBookingContext). createInvoiceJournalEntry, buildIn
 createCreditNoteJournalEntry and createInvoiceCashEntry stay with bookkeeping.api.06.
 """
 
+from collections.abc import Mapping, Sequence
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -64,6 +65,17 @@ def bank_booking_context(transaction: dict[str, Any], settlement_account: str, t
   if target_cash_account_id:
     context["target_cash_account_id"] = target_cash_account_id
   return context
+
+
+def books_bank_line_in_bank_direction(lines: Sequence[Mapping[str, Any]], settlement_account: str, amount: Any) -> bool:
+  """bank-booking-context.ts booksBankLineInBankDirection (bookkeeping.api.02): whether the lines book the transaction
+  on its bank ledger in the bank's direction (a withdrawal credits the ledger, a deposit debits it), as the
+  guard_bank_booking_context trigger requires. A zero amount has no direction and is left to the database."""
+  if amount == 0:
+    return True
+  return any(
+    line["account_number"] == settlement_account and ((line["credit_amount"] or 0) > 0 if amount < 0 else (line["debit_amount"] or 0) > 0) for line in lines
+  )
 
 
 def _number(value: Any) -> bool:

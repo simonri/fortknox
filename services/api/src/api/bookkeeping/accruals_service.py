@@ -1,8 +1,8 @@
 """Periodisering (accrual schedule) service (lib/bookkeeping/accruals/service.ts).
 
 Ported early by bookkeeping.api.01: postDueInstallments and dissolveScheduleNow with their helpers (fetchLockDateFloor,
-findNextOpenPeriodStart, dissolutionLines, completeScheduleIfDone). createAccrualSchedule and
-cancelSchedulesForSource stay with bookkeeping.api.02.
+findNextOpenPeriodStart, dissolutionLines, completeScheduleIfDone); createAccrualSchedule and
+cancelSchedulesForSource by bookkeeping.api.02.
 
 Supabase calls whose error the TS ignored run in a savepoint (a refusal never fails the run); the installment claim
 and the schedule completion keep the TS's compare-and-set filters.
@@ -10,6 +10,7 @@ and the schedule completion keep the TS's compare-and-set filters.
 
 # ruff: noqa: TRY400 - log.error is the TS log.error, logged without a traceback
 
+import json
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -22,12 +23,13 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping import engine
-from api.bookkeeping.accruals_compute import day_after, first_of_month, max_iso_date
+from api.bookkeeping.accruals_compute import compute_installments, day_after, first_of_month, max_iso_date
 from api.bookkeeping.accruals_errors import AccrualNothingToDissolveError, AccrualScheduleNotActiveError, AccrualScheduleNotFoundError
 from api.bookkeeping.rows import pg_error_message, pg_row
+from api.bookkeeping.service import CannotReverseNonPostedError, EntryAlreadyReversedError
 from api.common.dates import today_iso_utc
 from api.dimensions import service as dimensions
-from api.money import sum_ore
+from api.money import round_ore, sum_ore
 
 log = structlog.get_logger("bookkeeping.accruals")
 
@@ -357,3 +359,197 @@ async def dissolve_schedule_now(
     {"c": str(company_id), "s": schedule["id"]},
   )
   return DissolveResult(journal_entry_id=entry["id"], amount=amount)
+
+
+# ── createAccrualSchedule / cancelSchedulesForSource (bookkeeping.api.02) ─────────────────────────────────────
+
+
+@dataclass(frozen=True, slots=True)
+class AccrualScheduleSpec:
+  """AccrualScheduleSpec: one deferred invoice line."""
+
+  direction: str
+  balance_account: str
+  target_account: str
+  total_amount_sek: Any
+  period_start: str
+  period_end: str
+  description: str | None = None
+  supplier_invoice_id: str | None = None
+  supplier_invoice_item_id: str | None = None
+  invoice_id: str | None = None
+  invoice_item_id: str | None = None
+  dimensions: dict[str, str] | None = None
+
+
+async def create_accrual_schedule(
+  session: AsyncSession,
+  company_id: UUID | str,
+  user_id: UUID | str,
+  spec: AccrualScheduleSpec,
+  *,
+  posting_floor_date: str,
+  origin_journal_entry_id: str | None = None,
+  post_catch_up: bool = True,
+  today: str | None = None,
+) -> dict[str, Any]:
+  """createAccrualSchedule: the schedule and its monthly installments for one deferred invoice line, then (unless
+  post_catch_up is False) every installment whose month has already begun is posted. Catch-up failures do not raise:
+  they are recorded on the installment and retried by the daily cron."""
+  plan = compute_installments(spec.total_amount_sek, spec.period_start, spec.period_end)
+  try:
+    async with session.begin_nested():
+      schedule = (
+        (
+          await session.execute(
+            text("""
+              INSERT INTO accrual_schedules
+                (user_id, company_id, direction, supplier_invoice_id, supplier_invoice_item_id, invoice_id, invoice_item_id, balance_account,
+                 target_account, total_amount, period_start, period_end, months, origin_journal_entry_id, posting_floor_date, status,
+                 description, dimensions)
+              VALUES (:u, :c, :direction, CAST(:si AS uuid), CAST(:sii AS uuid), CAST(:inv AS uuid), CAST(:ii AS uuid), :balance, :target, :total,
+                      CAST(CAST(:start AS text) AS date), CAST(CAST(:end AS text) AS date), :months, CAST(:origin AS uuid),
+                      CAST(CAST(:floor AS text) AS date), 'active', :description, CAST(:dims AS jsonb))
+              RETURNING *
+            """),
+            {
+              "u": str(user_id),
+              "c": str(company_id),
+              "direction": spec.direction,
+              "si": spec.supplier_invoice_id,
+              "sii": spec.supplier_invoice_item_id,
+              "inv": spec.invoice_id,
+              "ii": spec.invoice_item_id,
+              "balance": spec.balance_account,
+              "target": spec.target_account,
+              "total": round_ore(spec.total_amount_sek),
+              "start": spec.period_start,
+              "end": spec.period_end,
+              "months": len(plan),
+              "origin": origin_journal_entry_id,
+              "floor": posting_floor_date,
+              "description": spec.description,
+              "dims": json.dumps(spec.dimensions or {}),
+            },
+          )
+        )
+        .mappings()
+        .one()
+      )
+  except DBAPIError as e:
+    raise RuntimeError(f"Failed to create accrual schedule: {pg_error_message(e)}") from e
+  schedule_row = pg_row(schedule)
+
+  try:
+    async with session.begin_nested():
+      for installment in plan:
+        await session.execute(
+          text("""
+            INSERT INTO accrual_schedule_installments (user_id, company_id, schedule_id, period_month, amount, status)
+            VALUES (:u, :c, CAST(:s AS uuid), CAST(CAST(:m AS text) AS date), :a, 'pending')
+          """),
+          {"u": str(user_id), "c": str(company_id), "s": schedule_row["id"], "m": installment.period_month, "a": installment.amount},
+        )
+  except DBAPIError as e:
+    # A schedule without installments is inert but confusing: clean it up.
+    await _quiet(session, text("DELETE FROM accrual_schedules WHERE id = CAST(:id AS uuid)"), {"id": schedule_row["id"]})
+    raise RuntimeError(f"Failed to create accrual installments: {pg_error_message(e)}") from e
+
+  if post_catch_up:
+    result = await post_due_installments(session, company_id, user_id=user_id, schedule_id=schedule_row["id"], today=today)
+    if result.failed > 0:
+      log.warning("accrual catch-up posting failed for some installments", companyId=str(company_id), scheduleId=schedule_row["id"], failed=result.failed)
+  return schedule_row
+
+
+@dataclass(frozen=True, slots=True)
+class CancelSchedulesResult:
+  cancelled_schedules: int
+  reversed_entries: int
+  failed_reversals: int
+
+
+async def cancel_schedules_for_source(
+  session: AsyncSession,
+  company_id: UUID | str,
+  user_id: UUID | str,
+  *,
+  supplier_invoice_id: str | None = None,
+  invoice_id: str | None = None,
+  reversal_date: str | None = None,
+) -> CancelSchedulesResult:
+  """cancelSchedulesForSource: when the source invoice is credited, cancel its schedules' pending months and storno
+  every posted dissolution, so origin + dissolutions + stornos + credit net to zero. A schedule is cancelled only when
+  ALL its posted dissolutions reversed cleanly; otherwise it stays active and the stuck installments get a
+  descriptive last_error (callers surface failed_reversals > 0 as a warning)."""
+  if not supplier_invoice_id and not invoice_id:
+    raise ValueError("cancelSchedulesForSource requires a source invoice id")
+  column, source = ("supplier_invoice_id", supplier_invoice_id) if supplier_invoice_id else ("invoice_id", invoice_id)
+  try:
+    async with session.begin_nested():
+      schedules = [
+        pg_row(r)
+        for r in (
+          await session.execute(
+            text(f"SELECT * FROM accrual_schedules WHERE company_id = :c AND status <> 'cancelled' AND {column} = CAST(:src AS uuid)"),
+            {"c": str(company_id), "src": source},
+          )
+        ).mappings()
+      ]
+  except DBAPIError as e:
+    raise RuntimeError(f"Failed to load accrual schedules: {pg_error_message(e)}") from e
+
+  cancelled = reversed_count = failed = 0
+  for schedule in schedules:
+    # Pending months first, so the posting cron cannot book new dissolutions for a credited invoice meanwhile.
+    await _quiet(
+      session,
+      text("UPDATE accrual_schedule_installments SET status = 'cancelled' WHERE company_id = :c AND schedule_id = CAST(:s AS uuid) AND status = 'pending'"),
+      {"c": str(company_id), "s": schedule["id"]},
+    )
+    posted = await _quiet(
+      session,
+      text("""
+        SELECT id::text, journal_entry_id::text FROM accrual_schedule_installments
+         WHERE company_id = :c AND schedule_id = CAST(:s AS uuid) AND status = 'posted'
+      """),
+      {"c": str(company_id), "s": schedule["id"]},
+    )
+    schedule_failures = 0
+    for installment_id, journal_entry_id in posted.all() if posted is not None else []:
+      if not journal_entry_id:
+        continue
+      try:
+        await engine.reverse_entry(session, company_id, user_id, journal_entry_id, reversal_date)
+        reversed_count += 1
+      except Exception as error:
+        # A dissolution stornoed by an earlier (partially failed) cancel run is fine: idempotent re-credit.
+        if isinstance(error, EntryAlreadyReversedError) or (
+          isinstance(error, CannotReverseNonPostedError) and getattr(error, "currentStatus", None) == "reversed"
+        ):
+          continue
+        schedule_failures += 1
+        message = _message(error)
+        log.warning(
+          "could not reverse accrual dissolution during cancel",
+          companyId=str(company_id),
+          scheduleId=schedule["id"],
+          journalEntryId=journal_entry_id,
+          message=message,
+        )
+        # Posted installments freeze their financial fields, but last_error stays writable.
+        await _quiet(
+          session,
+          text("UPDATE accrual_schedule_installments SET last_error = :e WHERE id = CAST(:id AS uuid) AND company_id = :c"),
+          {"e": f"Storno vid kreditering misslyckades: {message}", "id": installment_id, "c": str(company_id)},
+        )
+    if schedule_failures > 0:
+      failed += schedule_failures
+      continue
+    await _quiet(
+      session,
+      text("UPDATE accrual_schedules SET status = 'cancelled' WHERE id = CAST(:id AS uuid) AND company_id = :c"),
+      {"id": schedule["id"], "c": str(company_id)},
+    )
+    cancelled += 1
+  return CancelSchedulesResult(cancelled_schedules=cancelled, reversed_entries=reversed_count, failed_reversals=failed)
