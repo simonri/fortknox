@@ -1,3 +1,4 @@
+import { toast } from "@fortknox/ui/hooks/use-toast";
 import {
   MutationCache,
   QueryCache,
@@ -6,7 +7,6 @@ import {
 } from "@tanstack/react-query";
 import type React from "react";
 import { useState } from "react";
-import { toast } from "sonner";
 import {
   errorDetail,
   errorStatus,
@@ -45,7 +45,11 @@ export function makeQueryClient() {
         if (mutation.options.onError) return;
         if (mutation.meta?.errorToast === false) return;
         if (!isApiError(error)) return;
-        toast.error(errorDetail(error, "Something went wrong"));
+        // Accounted's one toaster (use-toast, mounted by the root layout); a failure is its destructive variant.
+        toast({
+          variant: "destructive",
+          title: errorDetail(error, "Something went wrong"),
+        });
       },
     }),
     defaultOptions: {

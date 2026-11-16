@@ -207,6 +207,9 @@ import type {
   VacationYearBasisResponses,
   VersionData,
   VersionResponses,
+  WorklistBadgesData,
+  WorklistBadgesErrors,
+  WorklistBadgesResponses,
 } from "./types.gen.js";
 
 export type Options<
@@ -1538,6 +1541,21 @@ export const dashboardContext = <ThrowOnError extends boolean = false>(
     DashboardContextErrors,
     ThrowOnError
   >({ url: "/dashboard/context", ...options });
+
+/**
+ * The nav badge counts for one company
+ *
+ * Accounted's useWorklistBadges reads (src/lib/hooks/use-worklist-badges.ts): unbooked bank and skattekonto rows,
+ * and agent operations awaiting review. A company the caller is not a member of counts 0, as RLS answered it.
+ */
+export const worklistBadges = <ThrowOnError extends boolean = false>(
+  options: Options<WorklistBadgesData, ThrowOnError>,
+): RequestResult<WorklistBadgesResponses, WorklistBadgesErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    WorklistBadgesResponses,
+    WorklistBadgesErrors,
+    ThrowOnError
+  >({ url: "/dashboard/worklist-badges", ...options });
 
 /**
  * The web app manifest for the requested host

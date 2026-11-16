@@ -1,4 +1,3 @@
-import { dashboardContextOptions } from "@fortknox/client";
 import { useQuery } from "@tanstack/react-query";
 import {
   createFileRoute,
@@ -12,12 +11,11 @@ import { DashboardLoading } from "@/components/shell/DashboardLoading";
 import { DashboardPageBoundary } from "@/components/shell/DashboardPageBoundary";
 import { DashboardShell } from "@/components/shell/DashboardShell";
 import { AppErrorBoundary } from "@/components/system/AppErrorBoundary";
-import { client } from "@/lib/client";
 import {
   type DashboardContext,
-  hasPendingInviteCookie,
   resolveDashboardShell,
 } from "@/lib/dashboard/context";
+import { dashboardContextQuery } from "@/lib/dashboard/query";
 import { useAuth } from "@/providers/auth";
 
 /**
@@ -45,13 +43,7 @@ function DashboardLayout() {
     error,
     isLoading: isContextLoading,
   } = useQuery({
-    ...dashboardContextOptions({
-      client,
-      query: {
-        pending_invite: hasPendingInviteCookie(),
-        host: typeof window !== "undefined" ? window.location.host : undefined,
-      },
-    }),
+    ...dashboardContextQuery(),
     enabled: isAuthenticated,
   });
   const context = data as DashboardContext | undefined;

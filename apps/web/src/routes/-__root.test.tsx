@@ -104,7 +104,9 @@ describe("root layout error boundary", () => {
     expect(document.head.querySelector('link[rel="manifest"]')).not.toBeNull();
     // The Toaster (inside every provider) is still mounted beside the fallback.
     expect(
-      document.body.querySelector('section[aria-label^="Notifications"]'),
+      document.body.querySelector(
+        '[role="region"][aria-label^="Notifications"]',
+      ),
     ).not.toBeNull();
   });
 

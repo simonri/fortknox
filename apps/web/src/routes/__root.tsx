@@ -10,7 +10,6 @@ import {
   Scripts,
   useMatches,
 } from "@tanstack/react-router";
-import { Toaster } from "sonner";
 import { IntlProvider } from "use-intl";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { PaletteProvider } from "@/components/providers/PaletteProvider";
@@ -18,6 +17,7 @@ import { ScrollbarReveal } from "@/components/ScrollbarReveal";
 import { AppErrorBoundary } from "@/components/system/AppErrorBoundary";
 import { DeployReloadPrompt } from "@/components/system/DeployReloadPrompt";
 import { ThemeColorSync } from "@/components/system/ThemeColorSync";
+import { Toaster } from "@/components/ui/toaster";
 import { getRequestConfig } from "@/i18n/request";
 import { BrandProvider } from "@/lib/branding/brand-context";
 import { AuthProvider } from "@/providers/auth";
@@ -137,7 +137,7 @@ function RootComponent() {
                     <ReactQueryProvider>
                       <TooltipProvider>
                         <AppOutletBoundary />
-                        <Toaster richColors closeButton />
+                        <Toaster />
                         <DeployReloadPrompt />
                         <ThemeColorSync />
                         <ScrollbarReveal />

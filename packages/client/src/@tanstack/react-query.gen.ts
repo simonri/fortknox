@@ -98,6 +98,7 @@ import {
   uploadLogo,
   vacationYearBasis,
   version,
+  worklistBadges,
 } from "../sdk.gen.js";
 import type {
   AcceptInviteData,
@@ -212,6 +213,8 @@ import type {
   UploadLogoData,
   VacationYearBasisData,
   VersionData,
+  WorklistBadgesData,
+  WorklistBadgesError,
 } from "../types.gen.js";
 
 export type QueryKey<TOptions extends Options> = [
@@ -2517,6 +2520,34 @@ export const dashboardContextOptions = (
       return data;
     },
     queryKey: dashboardContextQueryKey(options),
+  });
+
+export const worklistBadgesQueryKey = (options: Options<WorklistBadgesData>) =>
+  createQueryKey("worklistBadges", options);
+
+/**
+ * The nav badge counts for one company
+ *
+ * Accounted's useWorklistBadges reads (src/lib/hooks/use-worklist-badges.ts): unbooked bank and skattekonto rows,
+ * and agent operations awaiting review. A company the caller is not a member of counts 0, as RLS answered it.
+ */
+export const worklistBadgesOptions = (options: Options<WorklistBadgesData>) =>
+  queryOptions<
+    unknown,
+    WorklistBadgesError,
+    unknown,
+    ReturnType<typeof worklistBadgesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await worklistBadges({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: worklistBadgesQueryKey(options),
   });
 
 export const manifestQueryKey = (options?: Options<ManifestData>) =>

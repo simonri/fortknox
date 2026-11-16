@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { toApiError } from "@/lib/api-error";
 import { makeQueryClient } from "./react-query";
 
-const toastError = vi.hoisted(() => vi.fn());
-vi.mock("sonner", () => ({ toast: { error: toastError } }));
+const toast = vi.hoisted(() => vi.fn());
+vi.mock("@fortknox/ui/hooks/use-toast", () => ({ toast }));
 const captureException = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/report-error", () => ({ captureException }));
 
@@ -24,18 +24,21 @@ async function runMutation(
 
 describe("mutation errors", () => {
   it("toast the API's message when the mutation doesn't handle them", async () => {
-    toastError.mockClear();
+    toast.mockClear();
     await runMutation({}, apiError(409, "Name already taken"));
-    expect(toastError).toHaveBeenCalledWith("Name already taken");
+    expect(toast).toHaveBeenCalledWith({
+      variant: "destructive",
+      title: "Name already taken",
+    });
   });
 
   it("are left to mutations that handle them or opt out", async () => {
-    toastError.mockClear();
+    toast.mockClear();
     await runMutation({ onError: () => {} }, apiError(500));
     await runMutation({ meta: { errorToast: false } }, apiError(500));
     // Not from the API client.
     await runMutation({}, new Error("EACCES"));
-    expect(toastError).not.toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalled();
   });
 });
 

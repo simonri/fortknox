@@ -125,6 +125,8 @@ export {
   vacationYearBasisQueryKey,
   versionOptions,
   versionQueryKey,
+  worklistBadgesOptions,
+  worklistBadgesQueryKey,
 } from "./@tanstack/react-query.gen.js";
 export { client, type CreateClientConfig } from "./client.gen.js";
 export {
@@ -218,6 +220,7 @@ export {
   uploadLogo,
   vacationYearBasis,
   version,
+  worklistBadges,
 } from "./sdk.gen.js";
 export type {
   AcceptInviteData,
@@ -447,4 +450,8 @@ export type {
   ValidationError,
   VersionData,
   VersionResponses,
+  WorklistBadgesData,
+  WorklistBadgesError,
+  WorklistBadgesErrors,
+  WorklistBadgesResponses,
 } from "./types.gen.js";

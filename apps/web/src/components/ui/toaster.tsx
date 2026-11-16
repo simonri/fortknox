@@ -1,10 +1,20 @@
+import {
+  Toast,
+  ToastClose,
+  ToastDescription,
+  ToastProvider,
+  ToastTitle,
+  ToastViewport,
+} from "@fortknox/ui/components/toast";
+import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { isValidElement, type ReactNode } from "react";
 import { getErrorMessage } from "@/lib/errors/get-error-message";
 
 /*
- * coerceToastNode of Accounted's src/components/ui/toaster.tsx, ported early by web_shell.web.02 for its test
- * (toaster-coerce.test.ts). The Toaster component itself, over Accounted's Radix toast and use-toast store, lands
- * in this file with web_shell.web.03; the root layout mounts sonner's Toaster until then.
+ * Accounted's src/components/ui/toaster.tsx (coerceToastNode ported early by web_shell.web.02 for its test, the
+ * Toaster by web_shell.web.03). The Radix toast parts and the use-toast store live in @fortknox/ui; this file stays in
+ * the app because coerceToastNode reads the app's getErrorMessage. __root.tsx mounts the Toaster where Accounted's
+ * root layout did.
  */
 
 /**
@@ -29,4 +39,30 @@ export function coerceToastNode(value: ReactNode): ReactNode {
   // through by identity so their keys survive.
   if (Array.isArray(value)) return value.map(coerceToastNode);
   return getErrorMessage(value);
+}
+
+export function Toaster() {
+  const { toasts } = useToast();
+
+  return (
+    <ToastProvider>
+      {toasts.map(({ id, title, description, action, ...props }) => {
+        const safeTitle = coerceToastNode(title);
+        const safeDescription = coerceToastNode(description);
+        return (
+          <Toast key={id} {...props}>
+            <div className="grid gap-1">
+              {safeTitle && <ToastTitle>{safeTitle}</ToastTitle>}
+              {safeDescription && (
+                <ToastDescription>{safeDescription}</ToastDescription>
+              )}
+            </div>
+            {action}
+            <ToastClose />
+          </Toast>
+        );
+      })}
+      <ToastViewport />
+    </ToastProvider>
+  );
 }

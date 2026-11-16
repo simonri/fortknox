@@ -176,3 +176,33 @@ tests,src/components/ui/__tests__/toaster-coerce.test.ts,done,apps/web/src/compo
 files,src/components/ui/toaster.tsx,todo,web_shell.web.03: coerceToastNode ported early by web_shell.web.02 into apps/web/src/components/ui/toaster.tsx; the Toaster component (Radix toast + use-toast) and its root mount stay with web.03
 files,src/lib/hooks/use-document-extraction.ts,todo,web_shell.web.03: the ExtractionStatus type ported early by web_shell.web.02 into apps/web/src/lib/hooks/use-document-extraction.ts; the polling hook stays with web.03
 chunks,web_shell.web.02,done,"43 of 43 file rows closed (36 here, 7 ported early by web.01): 22 kit files to packages/ui/src/components (12 replace Bessel files), 11 app-coupled ones to apps/web/src/components/ui, ReportDateRange to apps/web/src/components/common; original test cases 10/10; new vitest: kit.test.tsx, ReportDateRange.test.ts, template-group-colors.test.ts; 7 stubs (ledger 4, bookkeeping, tenancy, reports)"
+files,src/components/ui/slide-over.tsx,done,packages/ui/src/components/slide-over.tsx
+files,src/components/ui/sortable-row.tsx,done,"packages/ui/src/components/sortable-row.tsx (framer-motion -> motion/react, npm_deps ""keep (motion) only where used"")"
+files,src/components/ui/split-button.tsx,done,"apps/web/src/components/ui/split-button.tsx (use-intl, lib/ui-state/client rememberCreateMode); tests apps/web/src/components/ui/support-split.test.tsx"
+files,src/components/ui/support-link.tsx,done,"apps/web/src/components/ui/support-link.tsx (the full dialog over web stubs of workspace src/lib/support/* and documents shrink-image/upload-size: conversations unavailable, so the mail form; tests apps/web/src/components/ui/support-split.test.tsx)"
+files,src/components/ui/switch.tsx,done,packages/ui/src/components/switch.tsx (replaces the Bessel kit file at the same path; Switch from the radix-ui package)
+files,src/components/ui/table.tsx,done,packages/ui/src/components/table.tsx (replaces the Bessel kit file at the same path)
+files,src/components/ui/tabs.tsx,done,packages/ui/src/components/tabs.tsx (replaces the Bessel kit file at the same path; Tabs from the radix-ui package)
+files,src/components/ui/tag-input.tsx,done,packages/ui/src/components/tag-input.tsx
+files,src/components/ui/textarea.tsx,done,packages/ui/src/components/textarea.tsx (replaces the Bessel kit file at the same path)
+files,src/components/ui/toast.tsx,done,packages/ui/src/components/toast.tsx (Toast from the radix-ui package; npm_deps @radix-ui/react-toast -> @fortknox/ui)
+files,src/components/ui/toaster.tsx,done,"apps/web/src/components/ui/toaster.tsx (coerceToastNode by web_shell.web.02, Toaster by web_shell.web.03); mounted in apps/web/src/routes/__root.tsx in place of sonner"
+files,src/components/ui/toolbar-search.tsx,done,packages/ui/src/components/toolbar-search.tsx
+files,src/components/ui/use-toast.tsx,done,packages/ui/src/hooks/use-toast.ts (one module-state store for the app and the kit)
+files,src/lib/hooks/__tests__/use-range-select.test.ts,done,apps/web/src/lib/hooks/use-range-select.test.ts; cases 11/11
+tests,src/lib/hooks/__tests__/use-range-select.test.ts,done,apps/web/src/lib/hooks/use-range-select.test.ts; cases 11/11
+files,src/lib/hooks/use-agi-submission.ts,done,apps/web/src/lib/hooks/use-agi-submission.ts (useFetch on the API URL /extensions/ext/skatteverket/agi/status; AgiSubmissionState from a salary type stub)
+files,src/lib/hooks/use-can-write.ts,done,apps/web/src/lib/hooks/use-can-write.ts
+files,src/lib/hooks/use-document-extraction.ts,done,apps/web/src/lib/hooks/use-document-extraction.ts (ExtractionStatus by web_shell.web.02; the polling hook on the API URL /documents/:id/extraction-status with the bearer token; UnderlagFacts from a banking type stub)
+files,src/lib/hooks/use-error-toast.ts,done,apps/web/src/lib/hooks/use-error-toast.ts (process.env.NODE_ENV -> import.meta.env.PROD)
+files,src/lib/hooks/use-fetch.ts,done,apps/web/src/lib/hooks/use-fetch.ts (same contract; fetches the URL it is given with the bearer token via lib/browser/api-auth)
+files,src/lib/hooks/use-format.ts,done,apps/web/src/lib/hooks/use-format.ts (formatDateLong copied into apps/web/src/lib/utils.ts)
+files,src/lib/hooks/use-onboarding-navigation.ts,done,apps/web/src/lib/hooks/use-onboarding-navigation.ts (readNavigationDraft/recordNavigation are onboarding PortStubs until onboarding.api.02)
+files,src/lib/hooks/use-range-select.ts,done,apps/web/src/lib/hooks/use-range-select.ts
+files,src/lib/hooks/use-realtime-supabase.ts,replaced,"no Supabase client in Fortknox: the hook returned the browser Supabase client for realtime channels; its two callers (DashboardNav, the transactions page) refresh through the TanStack Query cache in their own chunks (DECISIONS, FOLLOWUPS)"
+files,src/lib/hooks/use-submit-with-account-activation.ts,done,apps/web/src/lib/hooks/use-submit-with-account-activation.ts (POST to the API URL /bookkeeping/accounts/activate with the bearer token)
+files,src/lib/hooks/use-ui-state.ts,done,"apps/web/src/lib/hooks/use-ui-state.ts (reads uiState off the GET /dashboard/context query, apps/web/src/lib/dashboard/query.ts)"
+files,src/lib/hooks/use-unsaved-changes.ts,done,apps/web/src/lib/hooks/use-unsaved-changes.ts
+files,src/lib/hooks/use-worklist-badges.ts,done,"apps/web/src/lib/hooks/use-worklist-badges.ts over new GET /dashboard/worklist-badges (services/api/src/api/web_shell/worklist.py, tests/web_shell/test_worklist_badges.py)"
+stubs,web:apps/web/src/components/ui/support-link.tsx SupportLink,done,implemented by web_shell.web.03: apps/web/src/components/ui/support-link.tsx is the full support dialog
+chunks,web_shell.web.03,done,"31 of 31 file rows closed (4 ported early by web.01; here 26 done, 1 replaced): 10 kit files to packages/ui (4 replace Bessel files, use-toast in packages/ui/src/hooks), split-button, support-link and toaster in apps/web/src/components/ui, 12 hooks in apps/web/src/lib/hooks (use-realtime-supabase replaced); original test cases 11/11 (use-range-select); new: GET /dashboard/worklist-badges with 9 pytest cases, vitest kit-web03.test.tsx (18), hooks-web03.test.tsx (33), support-split.test.tsx (13); motion added to @fortknox/ui; 9 web stubs (workspace 4, documents 2, onboarding, salary and banking type stubs)"
