@@ -3151,7 +3151,7 @@ src/extensions/general/zettle/lib/return-origin.ts,extension,api,28,webshops,web
 src/extensions/general/zettle/lib/settings-actions.ts,extension,api,72,webshops,webshops.api.04,todo,
 src/extensions/general/zettle/manifest.json,extension,api,23,webshops,webshops.api.04,todo,
 src/extensions/general/zettle/types.ts,extension,api,125,webshops,webshops.api.04,todo,
-src/i18n/__tests__/message-keys.test.ts,test,api,102,web_shell,web_shell.api.01,done,apps/web/src/i18n/message-keys.test.ts; cases 3/3 (skipIf until web_shell.web.04/.05 land the catalogs)
+src/i18n/__tests__/message-keys.test.ts,test,api,102,web_shell,web_shell.api.01,done,"apps/web/src/i18n/message-keys.test.ts; cases 3/3, running since web_shell.web.05; the reference floor is relaxed from 500 to 50 until the module web chunks land (DECISIONS/FOLLOWUPS web_shell.web.05)"
 src/i18n/config.ts,lib,api,34,web_shell,web_shell.api.01,done,apps/web/src/i18n/config.ts
 src/i18n/request.ts,lib,api,13,web_shell,web_shell.api.01,done,apps/web/src/i18n/request.ts (use-intl request config for the SPA; tests apps/web/src/i18n/request.test.ts)
 src/instrumentation-client.ts,lib,api,92,platform,platform.api.01,done,apps/web/src/lib/analytics/instrumentation-client.ts (initAnalytics); called at module load in apps/web/src/router.tsx; /rl proxied by the Vite dev server; production /rl is a web_shell FOLLOWUP

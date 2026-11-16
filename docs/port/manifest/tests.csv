@@ -1129,7 +1129,7 @@ src/extensions/general/zettle/__tests__/oauth.test.ts,test,webshops,1,29,todo,
 src/extensions/general/zettle/__tests__/order-sync-claim.test.ts,test,webshops,1,60,todo,
 src/extensions/general/zettle/__tests__/order-sync.test.ts,test,webshops,22,305,todo,
 src/extensions/general/zettle/__tests__/settings-actions.test.ts,test,webshops,1,27,todo,
-src/i18n/__tests__/message-keys.test.ts,test,web_shell,2,102,done,apps/web/src/i18n/message-keys.test.ts; cases 3/3 (skipIf until web_shell.web.04/.05 land the catalogs)
+src/i18n/__tests__/message-keys.test.ts,test,web_shell,2,102,done,"apps/web/src/i18n/message-keys.test.ts; cases 3/3, running since web_shell.web.05; the reference floor is relaxed from 500 to 50 until the module web chunks land (DECISIONS/FOLLOWUPS web_shell.web.05)"
 src/lib/__tests__/concurrency.test.ts,test,platform,8,64,done,services/api/src/api/tests/platform/test_concurrency.py; cases 8/8 (ported early by platform.api.03)
 src/lib/__tests__/cron-reporting.test.ts,test,platform,18,271,done,"services/api/src/api/tests/platform/test_cron_reporting.py; cases 18/18, needs_stub api.auth.service report_cron_failure/report_cron_success/should_report_cron_failure/reset_cron_reporting_state/verify_cron_secret (src/lib/auth/cron.ts, auth.api.02); events captured with api.common.observability"
 src/lib/__tests__/format.test.ts,test,platform,12,80,done,services/api/src/api/tests/platform/test_format.py; cases 12/12
