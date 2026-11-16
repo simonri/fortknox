@@ -343,6 +343,14 @@ const DOCUMENT_FETCH_TIMEOUT_MS = 15_000;
 // deferred extraction takes 3-8 s).
 const PROCESSING_POLL_MS = 4_000;
 
+// Fortknox: how often the list is re-read in the background while the tab is
+// visible and no row is processing. This covers the rest of what the realtime
+// channel delivered without a refocus: rows arriving from inbound email,
+// WhatsApp, mail_hunt or Peppol, and rows the in-page agent sheet books or
+// changes (closing the sheet fires no focus or visibility event). 15 s is the
+// refetchInterval InvoiceCompletionRecovery uses.
+const IDLE_POLL_MS = 15_000;
+
 // ── Helpers ──────────────────────────────────────────────────
 
 function timeAgo(iso: string): string {
@@ -729,8 +737,10 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
   //
   // Fortknox has no Supabase realtime channel (DECISIONS integrations_core.web.04):
   // the list is re-read when the tab regains focus or becomes visible (the
-  // "another tab booked it" case), and polled while any row is still
-  // 'processing' (the staged-upload flip to 'received' the rail waits for).
+  // "another tab booked it" case), polled every 4 s while any row is still
+  // 'processing' (the staged-upload flip to 'received' the rail waits for),
+  // and otherwise re-read every 15 s while the tab is visible (new rows from
+  // email/WhatsApp/mail_hunt/Peppol, and what the in-page agent sheet booked).
   useEffect(() => {
     const onVisible = () => {
       if (document.visibilityState === "visible") void fetchItems();
@@ -753,6 +763,13 @@ export default function InvoiceInboxWorkspace(_props: WorkspaceComponentProps) {
     const timer = setInterval(() => {
       void fetchItems();
     }, PROCESSING_POLL_MS);
+    return () => clearInterval(timer);
+  }, [anyProcessing, fetchItems]);
+  useEffect(() => {
+    if (anyProcessing) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") void fetchItems();
+    }, IDLE_POLL_MS);
     return () => clearInterval(timer);
   }, [anyProcessing, fetchItems]);
 

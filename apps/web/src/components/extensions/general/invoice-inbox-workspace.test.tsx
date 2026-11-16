@@ -17,7 +17,7 @@ import sv from "@/messages/sv.json";
 
 // InvoiceInboxWorkspace (integrations_core.web.04). Accounted had no tests of it. These pin what the port changed
 // (DECISIONS integrations_core.web.04): the realtime channel's replacement (refetch on focus/visibility, the poll while
-// a row is processing), the preview read as bytes into an object URL, the mail door gated by the catalog, the
+// a row is processing, the 15 s background re-read while visible and idle), the preview read as bytes into an object URL, the mail door gated by the catalog, the
 // dashboard-context invalidation after a booked expense claim, and the failure toast. The owners' stubs it reads are
 // mocked with the behavior the TS had, or as plain markers where a component renders.
 
@@ -331,7 +331,16 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  // Drop any visibilityState override a test installed on the document.
+  delete (document as { visibilityState?: unknown }).visibilityState;
 });
+
+function setVisibility(state: DocumentVisibilityState) {
+  Object.defineProperty(document, "visibilityState", {
+    configurable: true,
+    get: () => state,
+  });
+}
 
 async function rendered() {
   const view = renderWorkspace();
@@ -400,12 +409,45 @@ describe("InvoiceInboxWorkspace", () => {
     expect(listReads()).toBe(2);
   });
 
-  it("does not poll when no row is processing", async () => {
+  it("does not run the 4 s processing poll when no row is processing", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
+    setVisibility("visible");
     renderWorkspace();
     await vi.waitFor(() => expect(listReads()).toBe(1));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(12_000);
+    });
+    expect(listReads()).toBe(1);
+  });
+
+  it("re-reads the idle list every 15 s while the tab is visible, so new arrivals show without a refocus", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    setVisibility("visible");
+    renderWorkspace();
+    await vi.waitFor(() => expect(listReads()).toBe(1));
+    // A new email invoice lands while the user sits on the page.
+    api.items = [item(), item({ id: "item-new" })];
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(14_900);
+    });
+    expect(listReads()).toBe(1);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(200);
+    });
+    await vi.waitFor(() => expect(listReads()).toBe(2));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15_000);
+    });
+    await vi.waitFor(() => expect(listReads()).toBe(3));
+  });
+
+  it("skips the idle re-read while the tab is hidden", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    setVisibility("hidden");
+    renderWorkspace();
+    await vi.waitFor(() => expect(listReads()).toBe(1));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(45_000);
     });
     expect(listReads()).toBe(1);
   });
