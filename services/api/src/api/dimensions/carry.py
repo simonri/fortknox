@@ -51,17 +51,57 @@ async def fetch_accumulating_dimensions(session: AsyncSession, company_id: UUID)
   return frozenset(js_number(js_to_number(str(row.sie_dim_no))) for row in rows)
 
 
-def _numeric_compare(a: str, b: str) -> int:
-  """`(a, b) => Number(a) - Number(b)` as Array.prototype.sort reads it (NaN counts as equal)."""
+def _numeric_compare(a: str, b: str) -> float:
+  """`(a, b) => Number(a) - Number(b)` as Array.prototype.sort reads it: a NaN result counts as equal."""
   diff = js_to_number(a) - js_to_number(b)
-  if math.isnan(diff) or diff == 0:
-    return 0
-  return -1 if diff < 0 else 1
+  return 0.0 if math.isnan(diff) else diff
+
+
+def _binary_insertion(items: list[str], start: int) -> None:
+  for i in range(start, len(items)):
+    pivot, left, right = items[i], 0, i
+    while left < right:
+      mid = left + ((right - left) >> 1)
+      if _numeric_compare(pivot, items[mid]) < 0:
+        right = mid
+      else:
+        left = mid + 1
+    items[left + 1 : i + 1] = items[left:i]
+    items[left] = pivot
+
+
+def _v8_sort_numeric(keys: list[str]) -> list[str]:
+  """V8's Array.prototype.sort with the numeric comparator, step for step, so keys whose Number() is NaN (the
+  comparator answers "equal" for them, an inconsistent order) land where Node puts them: up to 7 elements a binary
+  insertion sort from the second element; up to 63, TimSort's first run (strictly descending runs reversed) then
+  binary insertion of the rest. Longer arrays merge runs; with a consistent comparator any stable sort agrees."""
+  items = list(keys)
+  n = len(items)
+  if n < 2:
+    return items
+  if n <= 7:
+    _binary_insertion(items, 1)
+    return items
+  if n >= 64:
+    return sorted(items, key=functools.cmp_to_key(lambda a, b: (_numeric_compare(a, b) > 0) - (_numeric_compare(a, b) < 0)))
+  run = 2
+  descending = _numeric_compare(items[1], items[0]) < 0
+  previous = items[1]
+  for i in range(2, n):
+    order = _numeric_compare(items[i], previous)
+    if (order >= 0) if descending else (order < 0):
+      break
+    previous = items[i]
+    run += 1
+  if descending:
+    items[:run] = items[:run][::-1]
+  _binary_insertion(items, run)
+  return items
 
 
 def dimension_bag_key(bag: Mapping[str, str]) -> str:
   """Stable identity of a bag: keys in numeric order. '' for the empty bag."""
-  keys = sorted(js_key_order(dict(bag)), key=functools.cmp_to_key(_numeric_compare))
+  keys = _v8_sort_numeric(js_key_order(dict(bag)))
   return "" if not keys else js_stringify([[key, bag[key]] for key in keys])
 
 
