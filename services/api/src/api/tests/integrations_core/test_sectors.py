@@ -101,6 +101,28 @@ def test_catalog_has_a_definition_for_every_schema_id() -> None:
   assert len(SECTOR_SHELLS) == 1
 
 
+def test_shipped_config_is_accounteds_extensions_config_json() -> None:
+  # extensions.config.json as Accounted shipped it, verbatim and in order.
+  assert catalog.ACCOUNTED_ENABLED_IDS == (
+    "calendar",
+    "enable-banking",
+    "email",
+    "arcim-migration",
+    "tic",
+    "mcp-server",
+    "cloud-backup",
+    "skatteverket",
+    "invoice-inbox",
+    "document-extraction",
+    "stripe",
+    "whatsapp-inbox",
+    "woocommerce",
+    "shopify",
+    "zettle",
+    "mail",
+  )
+
+
 def test_unset_setting_enables_the_shipped_config(monkeypatch: pytest.MonkeyPatch) -> None:
   monkeypatch.setattr(catalog.settings, "INTEGRATIONS_ENABLED", None)
   assert catalog.configured_extension_ids() == catalog.ACCOUNTED_ENABLED_IDS
