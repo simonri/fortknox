@@ -13,6 +13,9 @@ import type {
   AcceptInviteResponses,
   AddSignupAccessData,
   AddSignupAccessResponses,
+  AdmissionData,
+  AdmissionErrors,
+  AdmissionResponses,
   AuthCallbackData,
   AuthCallbackResponses,
   ByraKpiData,
@@ -23,6 +26,9 @@ import type {
   ChangeEmailResponses,
   CheckOrgNumberData,
   CheckOrgNumberResponses,
+  ClassificationData,
+  ClassificationErrors,
+  ClassificationResponses,
   ClientsLandingData,
   ClientsLandingErrors,
   ClientsLandingResponses,
@@ -32,6 +38,12 @@ import type {
   CreateApiKeyResponses,
   CreateBookingTemplateData,
   CreateBookingTemplateResponses,
+  CreateLinkData,
+  CreateLinkErrors,
+  CreateLinkResponses,
+  CreateVersionData,
+  CreateVersionErrors,
+  CreateVersionResponses,
   DashboardContextData,
   DashboardContextErrors,
   DashboardContextResponses,
@@ -46,6 +58,9 @@ import type {
   DeleteCompanyResponses,
   DeleteCounterpartyTemplateData,
   DeleteCounterpartyTemplateResponses,
+  DeleteDocumentData,
+  DeleteDocumentErrors,
+  DeleteDocumentResponses,
   DeleteExtensionDataData,
   DeleteExtensionDataErrors,
   DeleteExtensionDataResponses,
@@ -55,6 +70,14 @@ import type {
   DeleteLogoResponses,
   DeregisterPeppolData,
   DeregisterPeppolResponses,
+  DetachData,
+  DetachErrors,
+  DetachResponses,
+  DocumentCountsData,
+  DocumentCountsResponses,
+  DocumentTextData,
+  DocumentTextErrors,
+  DocumentTextResponses,
   EmailHookData,
   EmailHookResponses,
   EuTradeSignalData,
@@ -64,10 +87,22 @@ import type {
   ExtensionCatalogData,
   ExtensionCatalogErrors,
   ExtensionCatalogResponses,
+  ExtractionData,
+  ExtractionErrors,
+  ExtractionFieldsData,
+  ExtractionFieldsErrors,
+  ExtractionFieldsResponses,
+  ExtractionResponses,
+  ExtractionStatusData,
+  ExtractionStatusErrors,
+  ExtractionStatusResponses,
   GetByraBrandData,
   GetByraBrandResponses,
   GetCurrentCompanyData,
   GetCurrentCompanyResponses,
+  GetDocumentData,
+  GetDocumentErrors,
+  GetDocumentResponses,
   GetExtensionDataData,
   GetExtensionDataErrors,
   GetExtensionDataResponses,
@@ -102,12 +137,23 @@ import type {
   HostBrandResponses,
   ImportBookingTemplatesData,
   ImportBookingTemplatesResponses,
+  InboxAvailableData,
+  InboxAvailableResponses,
+  InlineData,
+  InlineErrors,
+  InlineResponses,
+  IntegrityData,
+  IntegrityErrors,
+  IntegrityResponses,
   InviteMemberData,
   InviteMemberResponses,
   InviteToTeamData,
   InviteToTeamResponses,
   KuSignalData,
   KuSignalResponses,
+  LinkData,
+  LinkErrors,
+  LinkResponses,
   ListApiKeysData,
   ListApiKeysResponses,
   ListAuditTrailData,
@@ -120,12 +166,20 @@ import type {
   ListCompaniesResponses,
   ListCounterpartyTemplatesData,
   ListCounterpartyTemplatesResponses,
+  ListDocumentsData,
+  ListDocumentsResponses,
   ListEventsData,
   ListEventsResponses,
+  ListLinksData,
+  ListLinksErrors,
+  ListLinksResponses,
   ListMembersData,
   ListMembersResponses,
   ListTeamMembersData,
   ListTeamMembersResponses,
+  ListVersionsData,
+  ListVersionsErrors,
+  ListVersionsResponses,
   ManifestData,
   ManifestResponses,
   MigrationResetArchiveData,
@@ -151,6 +205,9 @@ import type {
   PatchPreferencesResponses,
   PatchSignupAccessData,
   PatchSignupAccessResponses,
+  PipelineData,
+  PipelineErrors,
+  PipelineResponses,
   PostHeartbeatData,
   PostHeartbeatResponses,
   PostSessionGateData,
@@ -179,6 +236,9 @@ import type {
   ResendTeamInviteData,
   ResendTeamInviteErrors,
   ResendTeamInviteResponses,
+  RetireLinkData,
+  RetireLinkErrors,
+  RetireLinkResponses,
   RetryWebhookDeliveryData,
   RetryWebhookDeliveryErrors,
   RetryWebhookDeliveryResponses,
@@ -195,6 +255,8 @@ import type {
   RotRutSignalResponses,
   SearchCompaniesData,
   SearchCompaniesResponses,
+  SearchDocumentsData,
+  SearchDocumentsResponses,
   SelectCompanyData,
   SelectCompanyResponses,
   SetExtensionDataData,
@@ -237,6 +299,8 @@ import type {
   UpdateTeamMemberRoleResponses,
   UploadByraLogoData,
   UploadByraLogoResponses,
+  UploadDocumentData,
+  UploadDocumentResponses,
   UploadInvoiceFontData,
   UploadInvoiceFontResponses,
   UploadLogoData,
@@ -1085,6 +1149,426 @@ export const migrationResetArchive = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/company/{id}/migration-reset/archive",
+    ...options,
+  });
+
+/**
+ * List documents
+ */
+export const listDocuments = <ThrowOnError extends boolean = false>(
+  options?: Options<ListDocumentsData, ThrowOnError>,
+): RequestResult<ListDocumentsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListDocumentsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/documents",
+    ...options,
+  });
+
+/**
+ * Upload a document
+ */
+export const uploadDocument = <ThrowOnError extends boolean = false>(
+  options?: Options<UploadDocumentData, ThrowOnError>,
+): RequestResult<UploadDocumentResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    UploadDocumentResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/documents",
+    ...options,
+  });
+
+/**
+ * Underlag counts per journal entry
+ *
+ * Underlag counts per journal entry id (max 50, each a UUID). `data` counts direct attachments and the anchored
+ * documents of supplier invoices that reference the entry (BFL 5 kap 7 §: underlag via hänvisning), each document
+ * once per entry; `invoice_references` counts the customer invoices that point at it.
+ */
+export const documentCounts = <ThrowOnError extends boolean = false>(
+  options?: Options<DocumentCountsData, ThrowOnError>,
+): RequestResult<DocumentCountsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    DocumentCountsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/documents/counts",
+    ...options,
+  });
+
+/**
+ * Inbox documents available as underlag
+ *
+ * Unconsumed invoice-inbox items with an attachable file: no supplier invoice, no journal entry, no matched
+ * transaction, not routed to Arkiv, and whose current document is not linked to a verifikat yet (BFL 7 kap).
+ */
+export const inboxAvailable = <ThrowOnError extends boolean = false>(
+  options?: Options<InboxAvailableData, ThrowOnError>,
+): RequestResult<InboxAvailableResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    InboxAvailableResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/documents/inbox-available",
+    ...options,
+  });
+
+/**
+ * Search document text
+ */
+export const searchDocuments = <ThrowOnError extends boolean = false>(
+  options?: Options<SearchDocumentsData, ThrowOnError>,
+): RequestResult<SearchDocumentsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    SearchDocumentsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/documents/search",
+    ...options,
+  });
+
+/**
+ * Delete an unlinked document
+ *
+ * Only permitted when the document is not yet linked to a journal entry: once linked, it is räkenskapsinformation
+ * under BFL 7 kap 2§ and must be retained for 7 years. The rule lives in removeDocument (document-actions.ts), shared
+ * with the v1 operation documents.delete.
+ */
+export const deleteDocument = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteDocumentData, ThrowOnError>,
+): RequestResult<DeleteDocumentResponses, DeleteDocumentErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteDocumentResponses,
+    DeleteDocumentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/documents/{id}",
+    ...options,
+  });
+
+/**
+ * Get a document
+ */
+export const getDocument = <ThrowOnError extends boolean = false>(
+  options: Options<GetDocumentData, ThrowOnError>,
+): RequestResult<GetDocumentResponses, GetDocumentErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetDocumentResponses,
+    GetDocumentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/documents/{id}",
+    ...options,
+  });
+
+/**
+ * Admit or discard a held document
+ *
+ * The answer to "Är du säker på att det här rör bolaget?". Admit records a human classification (relevance
+ * relevant, keeping the model's type), starts retention and queues the extraction; discard removes the held file,
+ * which never became räkenskapsinformation. Only held documents can be discarded here.
+ */
+export const admission = <ThrowOnError extends boolean = false>(
+  options: Options<AdmissionData, ThrowOnError>,
+): RequestResult<AdmissionResponses, AdmissionErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    AdmissionResponses,
+    AdmissionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/documents/{id}/admission",
+    ...options,
+  });
+
+/**
+ * Set the document's type
+ *
+ * A person says what the document is: the current classification, never overridden by the model. A held document
+ * is admitted by this answer too. The type decides the schema, so the extraction is queued again (in the brain); what
+ * the old type derived is withdrawn unless the new type is the same kind of agreement.
+ */
+export const classification = <ThrowOnError extends boolean = false>(
+  options: Options<ClassificationData, ThrowOnError>,
+): RequestResult<ClassificationResponses, ClassificationErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    ClassificationResponses,
+    ClassificationErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/documents/{id}/classification",
+    ...options,
+  });
+
+/**
+ * Detach a duplicate underlag
+ *
+ * Detach a redundant duplicate underlag from its posted verifikation (detach_underlag_duplicate). The document is
+ * never deleted: it returns to the unlinked document pool.
+ */
+export const detach = <ThrowOnError extends boolean = false>(
+  options: Options<DetachData, ThrowOnError>,
+): RequestResult<DetachResponses, DetachErrors, ThrowOnError> =>
+  (options.client ?? client).post<DetachResponses, DetachErrors, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/documents/{id}/detach",
+    ...options,
+  });
+
+/**
+ * The document's current record
+ *
+ * Every field with its value, page, quote and region, the failed checks, the fields waiting for a person, and the
+ * schema's field definitions. 404 outside the rollout, for another company's document, and before the first
+ * extraction.
+ */
+export const extraction = <ThrowOnError extends boolean = false>(
+  options: Options<ExtractionData, ThrowOnError>,
+): RequestResult<ExtractionResponses, ExtractionErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    ExtractionResponses,
+    ExtractionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/documents/{id}/extraction",
+    ...options,
+  });
+
+/**
+ * Settle fields of the record
+ *
+ * A person settles fields of the document's current record: a new current extraction (pass 'human'), the settled
+ * fields out of review. An agreement is derived again from the settled record.
+ */
+export const extractionFields = <ThrowOnError extends boolean = false>(
+  options: Options<ExtractionFieldsData, ThrowOnError>,
+): RequestResult<
+  ExtractionFieldsResponses,
+  ExtractionFieldsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ExtractionFieldsResponses,
+    ExtractionFieldsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/documents/{id}/extraction/fields",
+    ...options,
+  });
+
+/**
+ * The extraction's status
+ *
+ * Light-weight polling for the AI extraction pipeline, without touching storage. Once the extraction succeeded it
+ * also returns the facts a booking needs off it.
+ */
+export const extractionStatus = <ThrowOnError extends boolean = false>(
+  options: Options<ExtractionStatusData, ThrowOnError>,
+): RequestResult<
+  ExtractionStatusResponses,
+  ExtractionStatusErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ExtractionStatusResponses,
+    ExtractionStatusErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/documents/{id}/extraction-status",
+    ...options,
+  });
+
+/**
+ * The document file, inline
+ *
+ * The file with `Content-Disposition: inline`, so it renders in an <iframe> or <img>. Only the natively
+ * inline-safe types (PDF, raster images) render with the app origin's authority; every other type is served under
+ * OPAQUE_DOCUMENT_CSP. `?original=1` is "open in a new tab": the file itself, not the viewer's preview.
+ */
+export const inline = <ThrowOnError extends boolean = false>(
+  options: Options<InlineData, ThrowOnError>,
+): RequestResult<InlineResponses, InlineErrors, ThrowOnError> =>
+  (options.client ?? client).get<InlineResponses, InlineErrors, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/documents/{id}/inline",
+    ...options,
+  });
+
+/**
+ * Probe the stored bytes
+ *
+ * The stored bytes against the declared MIME type, for the Bilagor modal's "this file is corrupt" warning. The
+ * answer is `{ valid }` only; the reason is logged. Authorization is keyed on the document's own company (a member
+ * may probe a document in any company they belong to), not on the active company.
+ */
+export const integrity = <ThrowOnError extends boolean = false>(
+  options: Options<IntegrityData, ThrowOnError>,
+): RequestResult<IntegrityResponses, IntegrityErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    IntegrityResponses,
+    IntegrityErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/documents/{id}/integrity",
+    ...options,
+  });
+
+/**
+ * Link a document to a journal entry
+ *
+ * Link a document to a journal entry. With `inbox_item_id` the inbox item that owns the document is stamped with
+ * the verifikat so it drops out of the active inbox; with `transaction_id` the document is pinned to the transaction
+ * when it has no pin yet. Both are best effort after the legally relevant link.
+ */
+export const link = <ThrowOnError extends boolean = false>(
+  options: Options<LinkData, ThrowOnError>,
+): RequestResult<LinkResponses, LinkErrors, ThrowOnError> =>
+  (options.client ?? client).post<LinkResponses, LinkErrors, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/documents/{id}/link",
+    ...options,
+  });
+
+/**
+ * The document's live links
+ */
+export const listLinks = <ThrowOnError extends boolean = false>(
+  options: Options<ListLinksData, ThrowOnError>,
+): RequestResult<ListLinksResponses, ListLinksErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    ListLinksResponses,
+    ListLinksErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/documents/{id}/links",
+    ...options,
+  });
+
+/**
+ * Link a document to a party, agreement or asset
+ *
+ * A person ties a document to a party, an agreement or an asset of the company: basis proven, method person. The
+ * legal link to a verifikat is POST /documents/{id}/link, a different thing.
+ */
+export const createLink = <ThrowOnError extends boolean = false>(
+  options: Options<CreateLinkData, ThrowOnError>,
+): RequestResult<CreateLinkResponses, CreateLinkErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CreateLinkResponses,
+    CreateLinkErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/documents/{id}/links",
+    ...options,
+  });
+
+/**
+ * Retire a link
+ *
+ * Links are never deleted: the row keeps who made it and why it was retired, and a derivation may make the same
+ * link again.
+ */
+export const retireLink = <ThrowOnError extends boolean = false>(
+  options: Options<RetireLinkData, ThrowOnError>,
+): RequestResult<RetireLinkResponses, RetireLinkErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    RetireLinkResponses,
+    RetireLinkErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/documents/{id}/links/{link_id}",
+    ...options,
+  });
+
+/**
+ * Where an upload is on its way
+ *
+ * Where an uploaded document is on its way and where it landed. With advance=1 the next due step of this document
+ * runs before the answer, so a person watching sees it land in seconds rather than on the cron's ticks.
+ */
+export const pipeline = <ThrowOnError extends boolean = false>(
+  options: Options<PipelineData, ThrowOnError>,
+): RequestResult<PipelineResponses, PipelineErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    PipelineResponses,
+    PipelineErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/documents/{id}/pipeline",
+    ...options,
+  });
+
+/**
+ * The document's text
+ *
+ * The document as Arkiv read it, page by page (the text agents get through gnubok_get_source). Reads on demand
+ * what the history lanes left unread. Capped so a 300-page bundle does not become one answer.
+ */
+export const documentText = <ThrowOnError extends boolean = false>(
+  options: Options<DocumentTextData, ThrowOnError>,
+): RequestResult<DocumentTextResponses, DocumentTextErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    DocumentTextResponses,
+    DocumentTextErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/documents/{id}/text",
+    ...options,
+  });
+
+/**
+ * List the version chain
+ */
+export const listVersions = <ThrowOnError extends boolean = false>(
+  options: Options<ListVersionsData, ThrowOnError>,
+): RequestResult<ListVersionsResponses, ListVersionsErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    ListVersionsResponses,
+    ListVersionsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/documents/{id}/versions",
+    ...options,
+  });
+
+/**
+ * Create a new version
+ */
+export const createVersion = <ThrowOnError extends boolean = false>(
+  options: Options<CreateVersionData, ThrowOnError>,
+): RequestResult<CreateVersionResponses, CreateVersionErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CreateVersionResponses,
+    CreateVersionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/documents/{id}/versions",
     ...options,
   });
 

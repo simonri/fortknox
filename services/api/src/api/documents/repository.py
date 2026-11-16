@@ -1,0 +1,209 @@
+"""The documents RPCs documents.api.01's routes and crons call (db_objects disposition python_service), ported from
+their SQL in schema/accounted_public_schema.sql, and the savepoint helper the routes read through.
+
+Each PostgREST call of the TS was its own statement: a failed one answered `{ error }` and the route went on. Here a
+failed statement inside the request's transaction would abort it, so `fetch` runs each read in a savepoint and hands
+back the error the way supabase-js did.
+"""
+
+import json
+from dataclasses import dataclass
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from api.common.db import sanctioned
+from api.common.js_error import database_error_fields
+
+
+@dataclass(frozen=True, slots=True)
+class Fetched:
+  """`{ data, error }` of one supabase-js read: the rows, or the driver's error (`{code, message, ...}`)."""
+
+  rows: list[dict[str, Any]]
+  error: dict[str, Any] | None = None
+
+  @property
+  def first(self) -> dict[str, Any] | None:
+    return self.rows[0] if self.rows else None
+
+
+async def fetch(session: AsyncSession, sql: str, params: dict[str, Any] | None = None) -> Fetched:
+  try:
+    async with session.begin_nested():
+      result = await session.execute(text(sql), params or {})
+      rows = [dict(r) for r in result.mappings().all()] if result.returns_rows else []
+  except Exception as e:
+    fields = database_error_fields(e)
+    if fields is None:
+      raise
+    return Fetched(rows=[], error=fields)
+  return Fetched(rows=rows)
+
+
+class RpcError(Exception):
+  """A RAISE of a ported RPC: its message and SQLSTATE, as the PostgREST error carried them."""
+
+  def __init__(self, message: str, code: str = "P0001") -> None:
+    super().__init__(message)
+    self.message = message
+    self.code = code
+
+
+async def detach_underlag_duplicate(session: AsyncSession, company_id: UUID, document_id: str, user_id: UUID) -> dict[str, Any]:
+  """The `detach_underlag_duplicate(p_company_id, p_document_id, p_user_id)` RPC: detach a byte-identical duplicate
+  underlag from its posted verifikat. Writer role, open and unlocked period, company lock date, another anchored
+  identical underlag left, not pinned to a transaction or a supplier invoice; an append-only audit_log row is written
+  before the carve-out UPDATE (under gnubok.allow_delete, as the RPC set it). Refusals raise RpcError (P0001) with the
+  RPC's Swedish messages.
+
+  The RPC's JWT branch (a non-member caller refused with 42501, and the actor forced to auth.uid()) is the route's
+  context here: the route passes the authenticated user, whose membership of the active company the route context
+  resolved, so the role check below is the one that answers."""
+  actor = user_id
+  caller_role = (
+    await session.execute(text("SELECT role FROM company_members WHERE company_id = :c AND user_id = :u"), {"c": company_id, "u": actor})
+  ).scalar_one_or_none()
+  if caller_role is None or caller_role not in ("owner", "admin", "member"):
+    raise RpcError("Endast användare med skrivbehörighet kan koppla bort underlag.")
+
+  doc = (
+    (
+      await session.execute(
+        text("""
+          SELECT d.id, d.company_id, d.journal_entry_id, d.file_name, d.is_current_version, d.sha256_hash
+          FROM document_attachments d WHERE d.id = CAST(CAST(:d AS text) AS uuid) FOR UPDATE OF d
+        """),
+        {"d": document_id},
+      )
+    )
+    .mappings()
+    .first()
+  )
+  if doc is None or doc["company_id"] != company_id:
+    raise RpcError("Underlaget hittades inte.")
+  if doc["journal_entry_id"] is None:
+    raise RpcError("Underlaget är inte kopplat till någon verifikation.")
+  if doc["is_current_version"] is not True:
+    raise RpcError("Endast den aktuella versionen av ett underlag kan kopplas bort.")
+
+  entry = (
+    (
+      await session.execute(
+        text("""
+          SELECT je.id, je.entry_date, je.status, je.fiscal_period_id, je.company_id AS entry_company_id
+          FROM journal_entries je WHERE je.id = :e FOR UPDATE OF je
+        """),
+        {"e": doc["journal_entry_id"]},
+      )
+    )
+    .mappings()
+    .first()
+  )
+  if entry is None or entry["entry_company_id"] != company_id:
+    raise RpcError("Verifikationen hittades inte.")
+  if entry["status"] != "posted":
+    raise RpcError("Underlag kan bara kopplas bort från bokförda verifikat.")
+
+  period = (await session.execute(text("SELECT is_closed, locked_at FROM fiscal_periods WHERE id = :p"), {"p": entry["fiscal_period_id"]})).mappings().first()
+  if period is not None and (period["is_closed"] or period["locked_at"] is not None):
+    raise RpcError("Perioden är stängd eller låst: underlaget kan inte kopplas bort.")
+
+  lock_date = (
+    await session.execute(text("SELECT bookkeeping_locked_through FROM company_settings WHERE company_id = :c"), {"c": company_id})
+  ).scalar_one_or_none()
+  if lock_date is not None and entry["entry_date"] <= lock_date:
+    # `RAISE ... '%'` renders a date as Postgres' ISO text.
+    raise RpcError(f"Bokföringen är låst t.o.m. {lock_date.isoformat()}: underlaget kan inte kopplas bort.")
+
+  # The verifikat must keep at least one anchored underlag (BFL 5 kap 7 par), and only a byte-identical duplicate may
+  # leave: a remaining sibling must carry the same immutable sha256_hash.
+  siblings, duplicates = (
+    await session.execute(
+      text("""
+        SELECT count(*), count(*) FILTER (WHERE d.sha256_hash = :h)
+        FROM document_attachments d
+        WHERE d.journal_entry_id = :e AND d.company_id = :c AND d.is_current_version = true AND d.id <> :d
+      """),
+      {"h": doc["sha256_hash"], "e": doc["journal_entry_id"], "c": company_id, "d": doc["id"]},
+    )
+  ).one()
+  if siblings == 0:
+    raise RpcError("Verifikationen skulle stå utan underlag: det sista underlaget kan inte kopplas bort. Ersätt det med en ny version i stället.")
+  if duplicates == 0:
+    raise RpcError("Underlaget är inte en dubblett: ingen identisk kopia finns kvar på verifikationen. Bara dubbletter kan kopplas bort.")
+
+  # A doc pinned to a bank transaction or serving as a supplier invoice's retained source document is replaced through
+  # those flows, never detached.
+  pinned_tx = (
+    await session.execute(text("SELECT id FROM transactions WHERE document_id = :d AND company_id = :c LIMIT 1"), {"d": doc["id"], "c": company_id})
+  ).scalar_one_or_none()
+  if pinned_tx is not None:
+    raise RpcError("Underlaget är kopplat till en banktransaktion och kan inte kopplas bort här. Byt transaktionens underlag i stället.")
+  pinned_si = (
+    await session.execute(text("SELECT id FROM supplier_invoices WHERE document_id = :d AND company_id = :c LIMIT 1"), {"d": doc["id"], "c": company_id})
+  ).scalar_one_or_none()
+  if pinned_si is not None:
+    raise RpcError("Underlaget är leverantörsfakturans originalunderlag och kan inte kopplas bort. Ersätt det med en ny version i stället.")
+
+  # Append-only audit FIRST: the carve-out below is only ever exercised in a transaction that has already recorded who
+  # detached what from where. company_id is set explicitly.
+  await session.execute(
+    text("""
+      INSERT INTO audit_log (user_id, company_id, action, table_name, record_id, actor_id, old_state, new_state, description)
+      VALUES (:u, :c, 'UPDATE', 'document_attachments', :d, :u, CAST(:old AS jsonb), CAST(:new AS jsonb),
+              'Dubblett-underlag frånkopplat från verifikation (annat underlag kvarstår)')
+    """),
+    {
+      "u": actor,
+      "c": company_id,
+      "d": doc["id"],
+      "old": json.dumps({"journal_entry_id": str(doc["journal_entry_id"]), "company_id": str(company_id), "file_name": doc["file_name"]}),
+      "new": json.dumps({"journal_entry_id": None, "company_id": str(company_id), "file_name": doc["file_name"]}),
+    },
+  )
+  async with sanctioned(session, "gnubok.allow_delete"):
+    await session.execute(text("UPDATE document_attachments SET journal_entry_id = NULL, journal_entry_line_id = NULL WHERE id = :d"), {"d": doc["id"]})
+
+  return {"detached": True, "document_id": str(doc["id"]), "journal_entry_id": str(doc["journal_entry_id"]), "remaining_documents": siblings}
+
+
+async def search_document_pages(session: AsyncSession, company_id: UUID, query: str, limit: int = 20) -> list[dict[str, Any]]:
+  """The `search_document_pages(p_company_id, p_query, p_limit)` RPC: full-text hits over the company's page text,
+  best rank first, with a highlighted snippet per page."""
+  result = await session.execute(
+    text("""
+      WITH q AS (SELECT websearch_to_tsquery('swedish', :q) AS tsq)
+      SELECT p.document_id, p.page_no, d.file_name, ts_rank_cd(p.tsv, q.tsq) AS rank,
+             ts_headline('swedish', p.text, q.tsq, 'MaxWords=24, MinWords=12, MaxFragments=1') AS headline
+      FROM document_pages p
+      JOIN document_attachments d ON d.id = p.document_id
+      CROSS JOIN q
+      WHERE p.company_id = :c AND p.tsv @@ q.tsq
+      ORDER BY rank DESC, p.document_id, p.page_no
+      LIMIT LEAST(GREATEST(COALESCE(CAST(:n AS integer), 20), 1), 100)
+    """),
+    {"c": company_id, "q": query, "n": limit},
+  )
+  return [dict(r) for r in result.mappings().all()]
+
+
+async def next_documents_for_integrity_check(session: AsyncSession, limit: int = 200) -> list[dict[str, Any]]:
+  """The `next_documents_for_integrity_check(p_limit)` RPC: the current versions least recently checked (never
+  checked first), tie-broken on created_at, so the drain is a deterministic FIFO."""
+  result = await session.execute(
+    text("""
+      SELECT d.id, d.user_id, d.company_id, d.storage_path, d.sha256_hash, d.file_name, last_check.checked_at AS last_checked_at
+      FROM document_attachments d
+      LEFT JOIN LATERAL (
+        SELECT c.checked_at FROM document_integrity_checks c WHERE c.document_id = d.id ORDER BY c.checked_at DESC LIMIT 1
+      ) last_check ON true
+      WHERE d.is_current_version = true
+      ORDER BY last_check.checked_at ASC NULLS FIRST, d.created_at ASC
+      LIMIT LEAST(GREATEST(COALESCE(CAST(:n AS integer), 200), 1), 1000)
+    """),
+    {"n": limit},
+  )
+  return [dict(r) for r in result.mappings().all()]

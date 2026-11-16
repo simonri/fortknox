@@ -1088,6 +1088,588 @@ export type MigrationResetArchiveResponses = {
   200: unknown;
 };
 
+export type ListDocumentsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/documents";
+};
+
+export type ListDocumentsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UploadDocumentData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/documents";
+};
+
+export type UploadDocumentResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DocumentCountsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/documents/counts";
+};
+
+export type DocumentCountsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type InboxAvailableData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/documents/inbox-available";
+};
+
+export type InboxAvailableResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SearchDocumentsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/documents/search";
+};
+
+export type SearchDocumentsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteDocumentData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/documents/{id}";
+};
+
+export type DeleteDocumentErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteDocumentError =
+  DeleteDocumentErrors[keyof DeleteDocumentErrors];
+
+export type DeleteDocumentResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetDocumentData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/documents/{id}";
+};
+
+export type GetDocumentErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetDocumentError = GetDocumentErrors[keyof GetDocumentErrors];
+
+export type GetDocumentResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type AdmissionData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/documents/{id}/admission";
+};
+
+export type AdmissionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type AdmissionError = AdmissionErrors[keyof AdmissionErrors];
+
+export type AdmissionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ClassificationData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/documents/{id}/classification";
+};
+
+export type ClassificationErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ClassificationError =
+  ClassificationErrors[keyof ClassificationErrors];
+
+export type ClassificationResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DetachData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/documents/{id}/detach";
+};
+
+export type DetachErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DetachError = DetachErrors[keyof DetachErrors];
+
+export type DetachResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ExtractionData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/documents/{id}/extraction";
+};
+
+export type ExtractionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ExtractionError = ExtractionErrors[keyof ExtractionErrors];
+
+export type ExtractionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ExtractionFieldsData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/documents/{id}/extraction/fields";
+};
+
+export type ExtractionFieldsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ExtractionFieldsError =
+  ExtractionFieldsErrors[keyof ExtractionFieldsErrors];
+
+export type ExtractionFieldsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ExtractionStatusData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/documents/{id}/extraction-status";
+};
+
+export type ExtractionStatusErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ExtractionStatusError =
+  ExtractionStatusErrors[keyof ExtractionStatusErrors];
+
+export type ExtractionStatusResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type InlineData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/documents/{id}/inline";
+};
+
+export type InlineErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type InlineError = InlineErrors[keyof InlineErrors];
+
+export type InlineResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type IntegrityData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/documents/{id}/integrity";
+};
+
+export type IntegrityErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type IntegrityError = IntegrityErrors[keyof IntegrityErrors];
+
+export type IntegrityResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type LinkData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/documents/{id}/link";
+};
+
+export type LinkErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type LinkError = LinkErrors[keyof LinkErrors];
+
+export type LinkResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListLinksData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/documents/{id}/links";
+};
+
+export type ListLinksErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ListLinksError = ListLinksErrors[keyof ListLinksErrors];
+
+export type ListLinksResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateLinkData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/documents/{id}/links";
+};
+
+export type CreateLinkErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CreateLinkError = CreateLinkErrors[keyof CreateLinkErrors];
+
+export type CreateLinkResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RetireLinkData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Link Id
+     */
+    link_id: string;
+  };
+  query?: never;
+  url: "/documents/{id}/links/{link_id}";
+};
+
+export type RetireLinkErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RetireLinkError = RetireLinkErrors[keyof RetireLinkErrors];
+
+export type RetireLinkResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PipelineData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/documents/{id}/pipeline";
+};
+
+export type PipelineErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type PipelineError = PipelineErrors[keyof PipelineErrors];
+
+export type PipelineResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DocumentTextData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/documents/{id}/text";
+};
+
+export type DocumentTextErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DocumentTextError = DocumentTextErrors[keyof DocumentTextErrors];
+
+export type DocumentTextResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListVersionsData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/documents/{id}/versions";
+};
+
+export type ListVersionsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ListVersionsError = ListVersionsErrors[keyof ListVersionsErrors];
+
+export type ListVersionsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateVersionData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/documents/{id}/versions";
+};
+
+export type CreateVersionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CreateVersionError = CreateVersionErrors[keyof CreateVersionErrors];
+
+export type CreateVersionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type GetByraBrandData = {
   body?: never;
   path?: never;

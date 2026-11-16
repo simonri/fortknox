@@ -1,6 +1,6 @@
 """Document services. Stubs for the parts other modules need before documents is ported (PLAN 4.10)."""
 
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
 from sqlalchemy import text
@@ -63,3 +63,90 @@ def reader_for_mime(mime_type: str | None) -> str | None:
   structured archive (XML, JSON) that is never read into pages, None when unknown. Stub (PLAN 4.10), needed by
   events.api.01 (the document read handler)."""
   raise PortStub("src/lib/documents/read/types.ts:readerForMime")
+
+
+# The pipeline pieces of documents.api.02/.03 that documents.api.01's routes and crons call. Stubs owned by this
+# module (stubs/documents.csv), closed by those chunks (DECISIONS, documents.api.01).
+
+
+async def remove_document(session: AsyncSession, company_id: UUID, user_id: UUID, log: Any, document_id: str) -> dict[str, Any]:
+  """src/lib/documents/document-actions.ts removeDocument: the delete rule shared with the v1 operation
+  documents.delete. An operation outcome: `{ok: True, data: {id}}`, `{ok: True, dryRun: True, preview}` or a failure
+  for session_failure_response."""
+  raise PortStub("src/lib/documents/document-actions.ts:removeDocument")
+
+
+async def record_human_fields(session: AsyncSession, document_id: str, user_id: UUID, fields: dict[str, Any]) -> dict[str, Any]:
+  """src/lib/documents/extract/store.ts recordHumanFields: a person settles fields of the current record.
+  `{status: 'extracted', extractionId, schemaType, reviewFields}`, `{status: 'skipped', reason}` or
+  `{status: 'error', reason}`."""
+  raise PortStub("src/lib/documents/extract/store.ts:recordHumanFields")
+
+
+def schema_for_type(schema_type: str) -> dict[str, Any]:
+  """src/lib/documents/extract/schemas.ts schemaForType: the extraction schema of a type (`fields`: FieldDef[])."""
+  raise PortStub("src/lib/documents/extract/schemas.ts:schemaForType")
+
+
+async def run_document_job_for(session: AsyncSession, document_id: str, worker: str) -> Any:
+  """src/lib/documents/jobs/queue.ts runDocumentJobFor: run this document's next due step now."""
+  raise PortStub("src/lib/documents/jobs/queue.ts:runDocumentJobFor")
+
+
+async def enqueue_missing_extractions(session: AsyncSession, limit: int) -> int:
+  """src/lib/documents/jobs/queue.ts enqueueMissingExtractions: extract jobs for the brain rollout's admitted
+  documents that never had one; how many were queued."""
+  raise PortStub("src/lib/documents/jobs/queue.ts:enqueueMissingExtractions")
+
+
+async def run_document_jobs(session: AsyncSession, *, limit: int, worker: str, budget_ms: int) -> dict[str, int]:
+  """src/lib/documents/jobs/queue.ts runDocumentJobs: claim due jobs and run them (`{claimed, done, failed,
+  returned}`)."""
+  raise PortStub("src/lib/documents/jobs/queue.ts:runDocumentJobs")
+
+
+async def ensure_document_read(session: AsyncSession, company_id: UUID, document_id: str) -> Any:
+  """src/lib/documents/read/on-demand.ts ensureDocumentRead: read now what the history lanes left unread."""
+  raise PortStub("src/lib/documents/read/on-demand.ts:ensureDocumentRead")
+
+
+async def read_unread_documents(session: AsyncSession, limit: int, *, budget_ms: int, budget_pages_per_day: int, on_read: Any) -> dict[str, Any]:
+  """src/lib/documents/read/store.ts readUnreadDocuments: the read backfill batch, calling `on_read(doc)` after each
+  document; the counts."""
+  raise PortStub("src/lib/documents/read/store.ts:readUnreadDocuments")
+
+
+def is_booked(doc: dict[str, Any]) -> bool:
+  """src/lib/documents/read/lanes.ts isBooked: tied to a verifikat (entry or line)."""
+  raise PortStub("src/lib/documents/read/lanes.ts:isBooked")
+
+
+def read_lane_for(doc: dict[str, Any]) -> str:
+  """src/lib/documents/read/lanes.ts readLaneFor: 'live' | 'history_tied' | 'history_loose'."""
+  raise PortStub("src/lib/documents/read/lanes.ts:readLaneFor")
+
+
+def preview_version() -> str:
+  """src/lib/documents/preview.ts PREVIEW_VERSION, the X-Preview header of a served preview."""
+  raise PortStub("src/lib/documents/preview.ts:PREVIEW_VERSION")
+
+
+def needs_preview(mime: str, size_bytes: int | None) -> bool:
+  """src/lib/documents/preview.ts needsPreview: a photo large enough to be served as its preview."""
+  raise PortStub("src/lib/documents/preview.ts:needsPreview")
+
+
+async def ensure_preview(session: AsyncSession, doc: dict[str, Any]) -> bytes | None:
+  """src/lib/documents/preview.ts ensurePreview: the kept (or newly made) JPEG preview of a photo, None when none
+  can be made."""
+  raise PortStub("src/lib/documents/preview.ts:ensurePreview")
+
+
+def heic_mime_types() -> tuple[str, ...]:
+  """src/lib/documents/read/image.ts HEIC_MIME_TYPES."""
+  raise PortStub("src/lib/documents/read/image.ts:HEIC_MIME_TYPES")
+
+
+async def decode_heic_to_jpeg(data: bytes) -> bytes:
+  """src/lib/documents/read/image.ts decodeHeicToJpeg; raises on a file the decoder rejects."""
+  raise PortStub("src/lib/documents/read/image.ts:decodeHeicToJpeg")

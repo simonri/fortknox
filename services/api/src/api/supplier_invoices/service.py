@@ -30,3 +30,17 @@ async def claim_custom_domain(session: AsyncSession, company_id: UUID, user_id: 
   isCompanyAdmin check, plus the company_inbound_domains_insert policy Fortknox does not have). On success
   {ok: True, data: <the row>}; the other refusals keep the TS's status and Swedish error."""
   raise PortStub("src/extensions/general/invoice-inbox/lib/custom-domains.ts:claimCustomDomain")
+
+
+async def fetch_own_company_identity(session: AsyncSession, company_id: str) -> dict[str, Any]:
+  """src/extensions/general/invoice-inbox/lib/extract-invoice-fields.ts fetchOwnCompanyIdentity: the company's name
+  and org number for the extraction's own-company guard (`{name, orgNumber}`, nulls on any failure). Stub (PLAN
+  4.10), needed by documents.api.01 (the document-extraction handler)."""
+  raise PortStub("src/extensions/general/invoice-inbox/lib/extract-invoice-fields.ts:fetchOwnCompanyIdentity")
+
+
+async def extract_invoice_fields(*, buffer: bytes, mime_type: str, file_name: str, own_company: dict[str, Any]) -> dict[str, Any]:
+  """extractInvoiceFields: the invoice/receipt reading of one file (`{data, rawText, model, skipped}`, an empty
+  result on failure rather than a raise). Stub (PLAN 4.10), needed by documents.api.01 (the document-extraction
+  handler)."""
+  raise PortStub("src/extensions/general/invoice-inbox/lib/extract-invoice-fields.ts:extractInvoiceFields")

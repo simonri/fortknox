@@ -17,3 +17,10 @@ async def ingest_transactions(session: Any, company_id: str, user_id: str, raw: 
   """The shared transaction ingestion pipeline (dedupe, reconcile, auto-categorize, auto-match): an IngestResult
   `{imported, duplicates, reconciled, auto_categorized, auto_matched_invoices, errors, transaction_ids}`."""
   raise PortStub("src/lib/transactions/ingest.ts:ingestTransactions")
+
+
+def read_underlag_facts(extracted: Any) -> dict[str, Any] | None:
+  """src/lib/transactions/underlag-read.ts readUnderlagFacts: the facts a booking needs off a document's extraction
+  (supplier, totals, moms and its rate), None for no extraction. Stub (PLAN 4.10), needed by documents.api.01
+  (GET /documents/{id}/extraction-status)."""
+  raise PortStub("src/lib/transactions/underlag-read.ts:readUnderlagFacts")

@@ -487,3 +487,82 @@ class PackSyncResult:
 async def sync_system_packs(session: AsyncSession, *, dry_run: bool = False) -> PackSyncResult:
   """Reconcile the system booking templates with `packs/*.yaml`; idempotent (a matching database writes nothing)."""
   raise PortStub("src/lib/packs/sync.ts:syncSystemPacks")
+
+
+# The document service (src/lib/core/documents/document-service.ts, bookkeeping.api.12) and the documents bucket it
+# reads and writes. Stubs (PLAN 4.10), needed by documents.api.01's routes and crons.
+
+
+def validate_document_file(file: dict[str, Any]) -> str | None:
+  """validateDocumentFile({size, type}): the Swedish refusal for an empty, oversized (over MAX_DOCUMENT_SIZE, 10 MB)
+  or disallowed file, else None."""
+  raise PortStub("src/lib/core/documents/document-service.ts:validateDocumentFile")
+
+
+def validate_document_magic_bytes(header: bytes, declared_mime_type: str) -> str | None:
+  """validateDocumentMagicBytes: the refusal when the leading bytes do not match the declared type, else None."""
+  raise PortStub("src/lib/core/documents/document-service.ts:validateDocumentMagicBytes")
+
+
+async def upload_document(session: AsyncSession, user_id: UUID, company_id: UUID, file: dict[str, Any], options: dict[str, Any]) -> dict[str, Any]:
+  """uploadDocument: archive `file` ({name, buffer, type}) in the WORM bucket and insert its document_attachments row
+  (options: upload_source, journal_entry_id, journal_entry_line_id, deferUploadedEvent). Returns the row; raises with
+  the trigger's or the content check's message on a refusal."""
+  raise PortStub("src/lib/core/documents/document-service.ts:uploadDocument")
+
+
+async def create_new_version(session: AsyncSession, user_id: UUID, document_id: str, file: dict[str, Any]) -> dict[str, Any]:
+  """createNewVersion: a new current version of a document (the create_document_version RPC), returning its row."""
+  raise PortStub("src/lib/core/documents/document-service.ts:createNewVersion")
+
+
+async def link_to_journal_entry(
+  session: AsyncSession, company_id: UUID, document_id: str, journal_entry_id: str, journal_entry_line_id: str | None = None
+) -> dict[str, Any]:
+  """linkToJournalEntry: anchor a document to a verifikat (and line). Raises 'Journal entry not found', '... already
+  linked ...' or the period lock's message."""
+  raise PortStub("src/lib/core/documents/document-service.ts:linkToJournalEntry")
+
+
+async def delete_document(session: AsyncSession, company_id: UUID, document_id: str) -> dict[str, Any]:
+  """deleteDocument: delete a document nothing holds. `{ok: True, document}` or `{ok: False, reason, status, message,
+  ...}` (DeleteDocumentResult)."""
+  raise PortStub("src/lib/core/documents/document-service.ts:deleteDocument")
+
+
+@dataclass(frozen=True, slots=True)
+class StoredObject:
+  """A documents-bucket read: the bytes, or the storage error's message."""
+
+  data: bytes | None
+  error: str | None = None
+  resolved_path: str | None = None
+
+
+async def download_document_object(storage_path: str, company_id: str | UUID | None) -> StoredObject:
+  """downloadDocumentObject: the object at the stored pointer, else at the alternate (company-scoped or legacy) key;
+  the first error when every candidate fails."""
+  raise PortStub("src/lib/core/documents/document-service.ts:downloadDocumentObject")
+
+
+async def download_documents_bucket_object(storage_path: str) -> StoredObject:
+  """`storage.from('documents').download(path)`: the object at exactly this key (no layout fallback)."""
+  raise PortStub("supabase storage: documents bucket download (its S3 form is decided with document-service.ts)")
+
+
+async def sign_documents_bucket_url(storage_path: str, expires_in_seconds: int) -> tuple[str | None, str | None]:
+  """`storage.from('documents').createSignedUrl(path, ttl)`: (signed URL, None) or (None, the storage error)."""
+  raise PortStub("supabase storage: documents bucket createSignedUrl (its S3 form is decided with document-service.ts)")
+
+
+async def get_invoice_references_for_journal_entries(session: AsyncSession, company_id: UUID, journal_entry_ids: list[str]) -> dict[str, list[str]]:
+  """src/lib/core/bookkeeping/journal-entry-references.ts getInvoiceReferencesForJournalEntries: per entry id, the
+  customer invoices that reference it (invoices.journal_entry_id or an invoice_payments row)."""
+  raise PortStub("src/lib/core/bookkeeping/journal-entry-references.ts:getInvoiceReferencesForJournalEntries")
+
+
+async def sweep_floating_supplier_invoice_documents(session: AsyncSession, *, limit: int = 200) -> dict[str, Any]:
+  """src/lib/core/documents/supplier-invoice-underlag.ts sweepFloatingSupplierInvoiceDocuments: re-anchor
+  supplier-invoice documents left floating although the invoice has a posted verifikat (FloatingDocumentSweepResult).
+  Cross-company: runs from the reanchor cron."""
+  raise PortStub("src/lib/core/documents/supplier-invoice-underlag.ts:sweepFloatingSupplierInvoiceDocuments")
