@@ -200,6 +200,64 @@ class TestGetDocument:
     assert signer.calls == [(path, 3600)]
 
 
+async def hold(session: AsyncSession, tenant: Seeded, doc: Any, pin: str) -> None:
+  """Seed the record that holds `doc`, as readDocumentDeletePins reads it (deletion.ts): a supplier invoice's or an
+  utlägg's underlag, the file of a booked inbox item, the received Peppol XML of an inbox item turned into a supplier
+  invoice, a bank transaction's underlag."""
+  from datetime import date
+
+  from api.tests.fixtures.pg import insert_transaction
+
+  params = {"c": tenant.company_id, "u": tenant.user_id, "d": doc}
+  if pin == "supplier_invoice":
+    supplier = (await session.execute(text("INSERT INTO suppliers (company_id, user_id, name) VALUES (:c, :u, 'Lev AB') RETURNING id"), params)).scalar_one()
+    await session.execute(
+      text("""
+        INSERT INTO supplier_invoices (company_id, user_id, supplier_id, arrival_number, supplier_invoice_number, invoice_date, due_date, document_id)
+        VALUES (:c, :u, :s, 1, 'F-1', :day, :day, :d)
+      """),
+      {**params, "s": supplier, "day": date(2026, 6, 1)},
+    )
+  elif pin == "expense_claim":
+    await session.execute(
+      text("""
+        INSERT INTO expense_claims (company_id, user_id, claimant_name, description, expense_date, amount_sek, expense_account, document_id)
+        VALUES (:c, :u, 'Anna', 'Lunch', :day, 100, '5810', :d)
+      """),
+      {**params, "day": date(2026, 6, 1)},
+    )
+  elif pin == "booked_inbox_file":
+    entry = await insert_posted_journal_entry(session, tenant, voucher_number=7)
+    await session.execute(
+      text("""
+        INSERT INTO invoice_inbox_items (company_id, user_id, document_id, created_journal_entry_id, status, source)
+        VALUES (:c, :u, :d, :e, 'received', 'upload')
+      """),
+      {**params, "e": entry},
+    )
+  elif pin == "booked_peppol_xml":
+    supplier = (await session.execute(text("INSERT INTO suppliers (company_id, user_id, name) VALUES (:c, :u, 'Lev AB') RETURNING id"), params)).scalar_one()
+    si = (
+      await session.execute(
+        text("""
+          INSERT INTO supplier_invoices (company_id, user_id, supplier_id, arrival_number, supplier_invoice_number, invoice_date, due_date)
+          VALUES (:c, :u, :s, 2, 'F-2', :day, :day) RETURNING id
+        """),
+        {**params, "s": supplier, "day": date(2026, 6, 1)},
+      )
+    ).scalar_one()
+    await session.execute(
+      text("""
+        INSERT INTO invoice_inbox_items (company_id, user_id, created_supplier_invoice_id, status, source, channel_context)
+        VALUES (:c, :u, :si, 'received', 'peppol', jsonb_build_object('channel', 'peppol', 'peppol_xml_document_id', CAST(:d AS text)))
+      """),
+      {**params, "si": si, "d": str(doc)},
+    )
+  elif pin == "bank_transaction":
+    tx = await insert_transaction(session, tenant.company_id, tenant.user_id)
+    await session.execute(text("UPDATE transactions SET document_id = :d WHERE id = :t"), {"d": doc, "t": tx})
+
+
 class TestDeleteDocument:
   async def test_returns_401_when_not_authenticated(self, app: FastAPI, tenant: Seeded) -> None:
     res = await anonymous(app, "DELETE", f"/documents/{uuid4()}")
@@ -286,18 +344,20 @@ class TestDeleteDocument:
       ("supplier_invoice", "DOC_DELETE_SUPPLIER_INVOICE_UNDERLAG", "registrerad leverantörsfaktura", "supplier invoice"),
       ("expense_claim", "DOC_DELETE_EXPENSE_CLAIM_UNDERLAG", "registrerat utlägg", "expense claim"),
       ("booked_inbox_file", "DOC_DELETE_BOOKED_INBOX_ITEM", "redan har bokförts", "already been booked"),
+      ("booked_peppol_xml", "DOC_DELETE_BOOKED_INBOX_ITEM", "i det skick det togs emot", "form it was received"),
+      ("bank_transaction", "DOCUMENT_DELETE_BLOCKED_BY_TRANSACTION", "banktransaktion", "bank transaction"),
     ],
   )
   async def test_returns_409_for_a_record_that_holds_the_document_deleting_nothing(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, pin: str, code: str, sv: str, en: str
   ) -> None:
-    # The holding record (a registered supplier invoice, an utlägg, a booked inbox item) is seeded with the owners'
-    # fixtures when this case is unskipped: purchasing's supplier_invoices / expense_claims rows pointing at `doc`.
     doc = await insert_doc(session, tenant)
+    await hold(session, tenant, doc, pin)
     res = await client.delete(f"/documents/{doc}")
     body = res.json()["error"]
     assert (res.status_code, body["code"]) == (409, code)
     assert sv in body["message"] and en in body["message_en"]
+    assert (await session.execute(text("SELECT count(*) FROM document_attachments WHERE id = :d"), {"d": doc})).scalar_one() == 1
 
   @pytest.mark.needs_stub("api.documents.service.remove_document")
   async def test_deletes_a_loose_document_whose_inbox_item_was_never_booked(self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession) -> None:

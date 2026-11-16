@@ -1573,7 +1573,7 @@ src/lib/dimensions/__tests__/create-dimension-value.test.ts,test,ledger,9,165,to
 src/lib/docs/content/__tests__/reference.test.ts,test,public_api,10,110,todo,
 src/lib/documents/__tests__/channel-context-notes.test.ts,test,documents,13,210,done,services/api/src/api/tests/documents/test_channel_context_notes.py; also web: apps/web/src/lib/documents/channel-context-notes.test.ts (verbatim); cases 13/13
 src/lib/documents/__tests__/core-receipt-matcher.test.ts,test,documents,40,321,todo,
-src/lib/documents/__tests__/deletion.test.ts,test,documents,11,126,todo,
+src/lib/documents/__tests__/deletion.test.ts,test,documents,11,126,done,services/api/src/api/tests/documents/test_deletion.py; cases 11/11 (the pin reads run against real rows)
 src/lib/documents/__tests__/direct-upload.test.ts,test,documents,5,133,done,apps/web/src/lib/documents/direct-upload.test.ts (verbatim: the tests inject fetchImpl); cases 5/5
 src/lib/documents/__tests__/filename-voucher-ref.test.ts,test,documents,15,179,done,services/api/src/api/tests/documents/test_upload_names.py; cases 15/15
 src/lib/documents/__tests__/inbox-convert-booking-moment.test.ts,test,documents,3,139,todo,

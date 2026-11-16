@@ -164,3 +164,6 @@ tests,src/lib/documents/__tests__/inbox-kind.test.ts,done,apps/web/src/lib/docum
 tests,src/lib/documents/__tests__/inbox-field-visibility.test.ts,done,apps/web/src/lib/documents/inbox-field-visibility.test.ts (verbatim); cases 6/6
 tests,src/lib/documents/__tests__/upload-size.test.ts,done,apps/web/src/lib/documents/upload-size.test.ts (NEXT_PUBLIC_SELF_HOSTED stubbed as FORTKNOX_SELF_HOSTED); cases 15/15
 tests,src/lib/documents/__tests__/direct-upload.test.ts,done,apps/web/src/lib/documents/direct-upload.test.ts (verbatim: the tests inject fetchImpl); cases 5/5
+files,src/lib/documents/deletion.ts,done,ported early by documents.api.01: services/api/src/api/documents/deletion.py
+files,src/lib/documents/__tests__/deletion.test.ts,done,services/api/src/api/tests/documents/test_deletion.py; cases 11/11 (the pin reads run against real rows)
+tests,src/lib/documents/__tests__/deletion.test.ts,done,services/api/src/api/tests/documents/test_deletion.py; cases 11/11 (the pin reads run against real rows)

@@ -4126,7 +4126,7 @@ src/lib/docs/markdown.tsx,lib,web,114,public_api,public_api.web.01,todo,
 src/lib/docs/nav.ts,lib,api,95,public_api,public_api.api.13,todo,
 src/lib/documents/__tests__/channel-context-notes.test.ts,test,api,210,documents,documents.api.01,done,services/api/src/api/tests/documents/test_channel_context_notes.py; also web: apps/web/src/lib/documents/channel-context-notes.test.ts (verbatim); cases 13/13
 src/lib/documents/__tests__/core-receipt-matcher.test.ts,test,api,321,documents,documents.api.01,todo,
-src/lib/documents/__tests__/deletion.test.ts,test,api,126,documents,documents.api.01,todo,
+src/lib/documents/__tests__/deletion.test.ts,test,api,126,documents,documents.api.01,done,services/api/src/api/tests/documents/test_deletion.py; cases 11/11 (the pin reads run against real rows)
 src/lib/documents/__tests__/direct-upload.test.ts,test,api,133,documents,documents.api.01,done,apps/web/src/lib/documents/direct-upload.test.ts (verbatim: the tests inject fetchImpl); cases 5/5
 src/lib/documents/__tests__/filename-voucher-ref.test.ts,test,api,179,documents,documents.api.01,done,services/api/src/api/tests/documents/test_upload_names.py; cases 15/15
 src/lib/documents/__tests__/inbox-convert-booking-moment.test.ts,test,api,139,documents,documents.api.01,todo,
@@ -4150,7 +4150,7 @@ src/lib/documents/classify/rules.ts,lib,api,42,documents,documents.api.01,done,s
 src/lib/documents/classify/stale.ts,lib,api,74,documents,documents.api.01,done,services/api/src/api/documents/classify/stale.py
 src/lib/documents/classify/taxonomy.ts,lib,api,76,documents,documents.api.01,done,services/api/src/api/documents/classify/taxonomy.py; also web: apps/web/src/lib/documents/classify/taxonomy.ts (verbatim)
 src/lib/documents/core-receipt-matcher.ts,lib,api,394,documents,documents.api.02,todo,
-src/lib/documents/deletion.ts,lib,api,165,documents,documents.api.02,todo,
+src/lib/documents/deletion.ts,lib,api,165,documents,documents.api.02,done,ported early by documents.api.01: services/api/src/api/documents/deletion.py
 src/lib/documents/direct-upload.ts,lib,api,109,documents,documents.api.02,done,"ported early by documents.api.01: apps/web/src/lib/documents/direct-upload.ts (API paths minus /api through apiFetch, the signed Storage URL fetched as it is)"
 src/lib/documents/document-actions.ts,lib,api,258,documents,documents.api.02,todo,
 src/lib/documents/extract/__tests__/acting.test.ts,test,api,26,documents,documents.api.02,todo,
