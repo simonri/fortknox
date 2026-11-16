@@ -51,7 +51,7 @@ function DashboardLayout() {
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      navigate({ to: "/login" });
+      navigate({ to: "/login", replace: true });
     }
   }, [isLoading, isAuthenticated, navigate]);
 

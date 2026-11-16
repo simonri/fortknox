@@ -20,7 +20,7 @@ src/app/(auth)/register/register-client.tsx,component,web,988,auth,auth.web.01,t
 src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,test,api,365,auth,auth.api.01,done,apps/web/src/lib/auth/invite-handoff.test.ts; cases 13/19 (the 5 page-wiring cases and the per-locale wording case are written and skipped until auth.web.01 ports the page and catalogues; FOLLOWUPS names them)
 src/app/(auth)/reset-password/invite-handoff.ts,lib,api,135,auth,auth.api.01,done,apps/web/src/lib/auth/invite-handoff.ts (browser code with apps/web/src/lib/auth/mfa.ts mfaStepUpApplies; the /reset-password page calling it lands with auth.web.01)
 src/app/(auth)/reset-password/page.tsx,page,web,351,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
-src/app/(dashboard)/__tests__/detail-loading-states.test.ts,test,api,41,web_shell,auth.web.01,todo,
+src/app/(dashboard)/__tests__/detail-loading-states.test.ts,test,api,41,web_shell,auth.web.01,done,"apps/web/src/routes/_app/-detail-loading-states.test.ts; cases 24/24 (15 loading-state, 9 bare-spinner), each skipped until its segment's route file lands (parties, invoicing, bookkeeping, purchasing, salary); loading.tsx is checked as the route's pendingComponent (PLAN 4.7)"
 src/app/(dashboard)/accounts/page.tsx,page,web,22,ledger,ledger.web.01,todo,
 src/app/(dashboard)/agent-knowledge/loading.tsx,layout,web,5,agent,agent.web.01,todo,
 src/app/(dashboard)/agent-knowledge/page.tsx,page,web,22,agent,agent.web.01,todo,

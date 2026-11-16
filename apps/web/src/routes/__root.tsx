@@ -2,6 +2,7 @@ import { ThemeProvider } from "@fortknox/ui/components/theme-provider";
 import { TooltipProvider } from "@fortknox/ui/components/tooltip-provider";
 import {
   CatchBoundary,
+  CatchNotFound,
   createRootRoute,
   type ErrorComponentProps,
   HeadContent,
@@ -16,6 +17,7 @@ import { PaletteProvider } from "@/components/providers/PaletteProvider";
 import { ScrollbarReveal } from "@/components/ScrollbarReveal";
 import { AppErrorBoundary } from "@/components/system/AppErrorBoundary";
 import { DeployReloadPrompt } from "@/components/system/DeployReloadPrompt";
+import { NotFound } from "@/components/system/NotFound";
 import { ThemeColorSync } from "@/components/system/ThemeColorSync";
 import { Toaster } from "@/components/ui/toaster";
 import { getRequestConfig } from "@/i18n/request";
@@ -43,7 +45,11 @@ export const Route = createRootRoute({
   // The locale (gnubok-locale cookie, written by /user/locale) and its catalog, as next-intl's getRequestConfig gave
   // the root layout.
   loader: () => getRequestConfig(),
-  notFoundComponent: () => <p>Page not found</p>,
+  // Accounted had no not-found.tsx: Next rendered its built-in 404 inside the root layout. An unmatched URL and a
+  // loader's notFound() that no closer route claims both mark this root match _notFound, and TanStack renders this
+  // component in the root's Outlet, inside the document and the providers. A notFound() thrown while rendering is
+  // caught by AppOutletBoundary below for the same reason.
+  notFoundComponent: NotFound,
   // No errorComponent here: TanStack would wrap this route's own component, the document and every provider, in it.
   // app/error.tsx sat inside the root layout, around {children}: that is AppOutletBoundary around the Outlet below.
   head: () => ({
@@ -55,7 +61,8 @@ export const Route = createRootRoute({
       },
       { name: "theme-color", content: THEME_COLOR },
       { name: "description", content: APP_DESCRIPTION },
-      { name: "apple-mobile-web-app-capable", content: "yes" },
+      // Next 16 renders appleWebApp.capable as the unprefixed tag.
+      { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       { name: "apple-mobile-web-app-title", content: APP_NAME },
       { title: APP_NAME },
@@ -94,7 +101,8 @@ function AppError({ error }: ErrorComponentProps) {
 /**
  * Accounted's app/error.tsx, where Next put it: inside the root layout, around {children}. A render error of any page
  * or layout without a closer boundary (the _app shell itself, login, onboarding, select-company) renders AppError
- * here, so the document, the stylesheets, the providers and the toaster stay mounted. A navigation clears the error,
+ * here, so the document, the stylesheets, the providers and the toaster stay mounted. A notFound() thrown while
+ * rendering renders Next's built-in 404 (NotFound) here too. A navigation clears the error,
  * keyed on the presented leaf match as DashboardPageBoundary is. The providers' own failures reach ErrorBoundary
  * (GlobalError, app/global-error.tsx) outside them.
  */
@@ -109,7 +117,11 @@ function AppOutletBoundary() {
         if (isNotFound(error)) throw error;
       }}
     >
-      <Outlet />
+      {/* Without this, a render-time notFound() reaches the root match's own CatchNotFound, which wraps this route's
+          component, and the 404 would replace the document. */}
+      <CatchNotFound fallback={() => <NotFound />}>
+        <Outlet />
+      </CatchNotFound>
     </CatchBoundary>
   );
 }

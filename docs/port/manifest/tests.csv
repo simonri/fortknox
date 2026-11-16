@@ -7,7 +7,7 @@ src/app/(auth)/auth/callback/__tests__/route.test.ts,test,auth,18,388,done,"serv
 src/app/(auth)/login/__tests__/password-reset-redirect.test.ts,test,auth,1,20,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14); tests of the auth.web.01 pages"
 src/app/(auth)/register/__tests__/invite-email-prefill.test.ts,test,auth,15,199,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14); tests of the auth.web.01 pages"
 src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,test,auth,19,365,done,apps/web/src/lib/auth/invite-handoff.test.ts; cases 13/19 (the 5 page-wiring cases and the per-locale wording case are written and skipped until auth.web.01 ports the page and catalogues; FOLLOWUPS names them)
-src/app/(dashboard)/__tests__/detail-loading-states.test.ts,test,web_shell,2,41,todo,
+src/app/(dashboard)/__tests__/detail-loading-states.test.ts,test,web_shell,2,41,done,"apps/web/src/routes/_app/-detail-loading-states.test.ts; cases 24/24 (15 loading-state, 9 bare-spinner), each skipped until its segment's route file lands (parties, invoicing, bookkeeping, purchasing, salary); loading.tsx is checked as the route's pendingComponent (PLAN 4.7)"
 src/app/(onboarding)/onboarding/__tests__/page.test.ts,test,onboarding,11,174,todo,
 src/app/(onboarding)/onboarding/__tests__/team-attachment.test.ts,test,onboarding,2,61,todo,
 src/app/(public)/privacy/__tests__/ai-and-replay-disclosures.test.ts,test,workspace,12,188,todo,

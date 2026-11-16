@@ -3,6 +3,8 @@ import {
   createMemoryHistory,
   createRoute,
   createRouter,
+  notFound,
+  Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
 import { waitFor } from "@testing-library/react";
@@ -72,8 +74,39 @@ async function mountAt(path: string) {
     path: "/ok",
     component: () => <p>Inloggning</p>,
   });
+  // A dashboard-like layout with no notFoundComponent of its own (as the real _app), a page whose loader throws
+  // notFound() as a detail page does for an unknown id, and a page that throws it while rendering.
+  const shell = createRoute({
+    getParentRoute: () => rootRoute,
+    id: "_shell",
+    component: () => (
+      <div>
+        <p>Skalet</p>
+        <Outlet />
+      </div>
+    ),
+  });
+  const missing = createRoute({
+    getParentRoute: () => shell,
+    path: "/saknas",
+    loader: () => {
+      throw notFound();
+    },
+    component: () => <p>Sidan</p>,
+  });
+  const gone = createRoute({
+    getParentRoute: () => shell,
+    path: "/borta",
+    component: () => {
+      throw notFound();
+    },
+  });
   const router = createRouter({
-    routeTree: rootRoute.addChildren([app.addChildren([page]), ok]),
+    routeTree: rootRoute.addChildren([
+      app.addChildren([page]),
+      ok,
+      shell.addChildren([missing, gone]),
+    ]),
     history: createMemoryHistory({ initialEntries: [path] }),
   });
   await act(async () => {
@@ -117,5 +150,81 @@ describe("root layout error boundary", () => {
       expect(document.body.textContent).toContain("Inloggning"),
     );
     expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
+  });
+});
+
+function expectDocumentAndProvidersKept() {
+  expect(document.documentElement.getAttribute("lang")).toBe("sv");
+  expect(document.body.className).toBe("antialiased");
+  expect(
+    document.head.querySelector(
+      'link[rel="stylesheet"][href="/assets/styles.css"]',
+    ),
+  ).not.toBeNull();
+  expect(
+    document.body.querySelector('[role="region"][aria-label^="Notifications"]'),
+  ).not.toBeNull();
+}
+
+// Accounted had no not-found.tsx: Next rendered its built-in 404 (title "404: This page could not be found.", h1
+// 404, h2 "This page could not be found.") inside the root layout.
+describe("root layout not-found", () => {
+  it("renders Next's 404 inside the document for an unmatched URL", async () => {
+    await mountAt("/finns-inte");
+
+    await waitFor(() =>
+      expect(document.body.querySelector("h1")?.textContent).toBe("404"),
+    );
+    expect(document.body.querySelector("h2")?.textContent).toBe(
+      "This page could not be found.",
+    );
+    expect(document.body.textContent).not.toContain("Page not found");
+    expectDocumentAndProvidersKept();
+  });
+
+  it("keeps the document and the providers when a child loader throws notFound()", async () => {
+    await mountAt("/saknas");
+
+    await waitFor(() =>
+      expect(document.body.querySelector("h1")?.textContent).toBe("404"),
+    );
+    expect(document.body.textContent).toContain(
+      "This page could not be found.",
+    );
+    // The 404 replaces the layout below the root, as Next's root-level not-found did.
+    expect(document.body.textContent).not.toContain("Skalet");
+    expect(document.body.textContent).not.toContain("Sidan");
+    expectDocumentAndProvidersKept();
+    expect(
+      Array.from(document.querySelectorAll("title")).map((t) => t.textContent),
+    ).toContain("404: This page could not be found.");
+  });
+
+  it("keeps the document and the providers when a page throws notFound() while rendering", async () => {
+    await mountAt("/borta");
+
+    await waitFor(() =>
+      expect(document.body.querySelector("h1")?.textContent).toBe("404"),
+    );
+    expect(document.body.querySelector("h2")?.textContent).toBe(
+      "This page could not be found.",
+    );
+    expectDocumentAndProvidersKept();
+  });
+
+  it("emits Next 16's mobile-web-app-capable for appleWebApp.capable", async () => {
+    await mountAt("/ok");
+
+    await waitFor(() =>
+      expect(document.body.textContent).toContain("Inloggning"),
+    );
+    expect(
+      document.head
+        .querySelector('meta[name="mobile-web-app-capable"]')
+        ?.getAttribute("content"),
+    ).toBe("yes");
+    expect(
+      document.head.querySelector('meta[name="apple-mobile-web-app-capable"]'),
+    ).toBeNull();
   });
 });
