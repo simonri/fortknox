@@ -15,11 +15,13 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
+from api.agent import service as agent_service
 from api.companies.scoping import active_scope, company_scope, unscoped
 from api.models.base import CompanyScoped, Model
 from api.models.tenancy import CompanyInvitation, CompanyMember, CompanySettings
 from api.models.user import User
 from api.tests.fixtures.pg import insert_company, insert_company_member, insert_user, seed_company
+from api.tests.ledger import owner_fakes as ledger_owner_fakes
 from api.tests.tenancy.conftest import make_company
 from sqlalchemy import delete, event, literal, select, text, update
 from sqlalchemy.exc import DBAPIError
@@ -169,15 +171,18 @@ async def test_the_scope_and_database_context_are_restored_after_the_block(sessi
 @dataclass(frozen=True, slots=True)
 class CrossTenantRoute:
   """One id-path route: `seed` makes company B's row and returns (path id, a SQL read of the row's state);
-  the state must be the same after a member of company A called the route."""
+  the state must be the same after a member of company A called the route. A path with more than one parameter
+  gets them from `seed` as a dict of names to values."""
 
   method: str
   path: str
-  seed: Callable[[AsyncSession, UUID, UUID], Awaitable[tuple[UUID, str]]]
+  seed: Callable[[AsyncSession, UUID, UUID], Awaitable[tuple[UUID | dict[str, Any], str]]]
   body: dict[str, Any] | None = None
   # Routes that only ever write the caller's own company's rows answer as Accounted did (200) for another company's
   # id; B's row is still unchanged. Every other route refuses with a 4xx.
   succeeds_on_own_company: bool = False
+  # The exact refusal, where the route answers another company's row as a missing one (PLAN 4.2: 404).
+  status: int | None = None
 
 
 async def _member_row(session: AsyncSession, company_id: UUID, owner: UUID) -> tuple[UUID, str]:
@@ -219,6 +224,54 @@ async def _company_row(session: AsyncSession, company_id: UUID, owner: UUID) -> 
   return company_id, f"SELECT coalesce(archived_at::text, 'live') || name FROM companies WHERE id = '{company_id}'"
 
 
+async def _dimension_row(session: AsyncSession, company_id: UUID, owner: UUID) -> tuple[UUID, str]:
+  dimension_id = uuid4()
+  await session.execute(
+    text("""
+      INSERT INTO dimensions (id, company_id, sie_dim_no, name, is_system, resets_annually, is_active, sort_order)
+      VALUES (:id, :c, 20, 'Region', false, true, true, 100)
+    """),
+    {"id": dimension_id, "c": company_id},
+  )
+  values = f"(SELECT count(*) FROM dimension_values v WHERE v.dimension_id = '{dimension_id}')"
+  return dimension_id, f"SELECT name || is_active::text || sort_order::text || {values}::text FROM dimensions WHERE id = '{dimension_id}'"
+
+
+async def _dimension_value_row(session: AsyncSession, company_id: UUID, owner: UUID) -> tuple[dict[str, Any], str]:
+  dimension_id, _ = await _dimension_row(session, company_id, owner)
+  value_id = uuid4()
+  await session.execute(
+    text("INSERT INTO dimension_values (id, company_id, dimension_id, code, name) VALUES (:id, :c, :d, 'NORR', 'Norr')"),
+    {"id": value_id, "c": company_id, "d": dimension_id},
+  )
+  return {"dimension_id": dimension_id, "value_id": value_id}, f"SELECT name || is_active::text FROM dimension_values WHERE id = '{value_id}'"
+
+
+async def _dimension_rule_row(session: AsyncSession, company_id: UUID, owner: UUID) -> tuple[dict[str, Any], str]:
+  dimension_id, _ = await _dimension_row(session, company_id, owner)
+  rule_id = uuid4()
+  await session.execute(
+    text("""
+      INSERT INTO account_dimension_rules (id, company_id, account_number, dimension_id, rule_type)
+      VALUES (:id, :c, '5010', :d, 'required')
+    """),
+    {"id": rule_id, "c": company_id, "d": dimension_id},
+  )
+  return {"rule_id": rule_id}, f"SELECT rule_type || is_active::text FROM account_dimension_rules WHERE id = '{rule_id}'"
+
+
+async def _account_row(session: AsyncSession, company_id: UUID, owner: UUID) -> tuple[dict[str, Any], str]:
+  # Accounts are addressed by number, which every company's chart shares; company A has no 5010 of its own.
+  await session.execute(
+    text("""
+      INSERT INTO chart_of_accounts (user_id, company_id, account_number, account_name, account_class, account_type, normal_balance)
+      VALUES (:u, :c, '5010', 'Lokalhyra', 5, 'expense', 'debit')
+    """),
+    {"u": owner, "c": company_id},
+  )
+  return {"number": "5010"}, f"SELECT account_name || is_active::text FROM chart_of_accounts WHERE company_id = '{company_id}' AND account_number = '5010'"
+
+
 CROSS_TENANT_ROUTES: list[CrossTenantRoute] = [
   CrossTenantRoute("DELETE", "/company/members/{id}", _member_row),
   CrossTenantRoute("POST", "/company/members/invite/{id}", _invite_row),
@@ -229,6 +282,16 @@ CROSS_TENANT_ROUTES: list[CrossTenantRoute] = [
   CrossTenantRoute("DELETE", "/settings/booking-templates/{id}/hide", _template_row, succeeds_on_own_company=True),
   CrossTenantRoute("POST", "/settings/booking-templates/{id}/touch", _template_row, succeeds_on_own_company=True),
   CrossTenantRoute("POST", "/company/{id}/delete", _company_row, {"confirm_name": "Test AB"}),
+  # Ledger: the dimension register and the chart of accounts.
+  CrossTenantRoute("PATCH", "/dimensions/{id}", _dimension_row, {"name": "Nytt namn"}, status=404),
+  CrossTenantRoute("DELETE", "/dimensions/{id}", _dimension_row, status=404),
+  CrossTenantRoute("POST", "/dimensions/{id}/values", _dimension_row, {"code": "SYD", "name": "Syd"}, status=404),
+  CrossTenantRoute("PATCH", "/dimensions/{dimension_id}/values/{value_id}", _dimension_value_row, {"name": "Nytt namn"}, status=404),
+  CrossTenantRoute("DELETE", "/dimensions/{dimension_id}/values/{value_id}", _dimension_value_row, status=404),
+  CrossTenantRoute("PATCH", "/dimensions/rules/{rule_id}", _dimension_rule_row, {"is_active": False}, status=404),
+  CrossTenantRoute("DELETE", "/dimensions/rules/{rule_id}", _dimension_rule_row, status=404),
+  CrossTenantRoute("PUT", "/bookkeeping/accounts/{number}", _account_row, {"account_name": "Nytt namn"}, status=404),
+  CrossTenantRoute("DELETE", "/bookkeeping/accounts/{number}", _account_row, status=404),
   # /company/{id}/migration-reset (GET, POST) and its /archive call the reset RPC and archive export stubs before
   # anything else; their non-owner refusals are pinned in test_company_routes.py (the eligibility RPC rejecting a
   # non-owner, the archive's non-owner replacement member) and they join this table when those stubs close.
@@ -237,8 +300,11 @@ CROSS_TENANT_ROUTES: list[CrossTenantRoute] = [
 
 @pytest.mark.parametrize("route", CROSS_TENANT_ROUTES, ids=lambda r: f"{r.method} {r.path}")
 async def test_a_member_of_another_company_cannot_act_on_its_rows_by_id(
-  client: httpx.AsyncClient, session: AsyncSession, user: User, route: CrossTenantRoute
+  client: httpx.AsyncClient, session: AsyncSession, user: User, route: CrossTenantRoute, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+  # The ledger routes answer a refusal through agent's sessionFailureResponse; its TS-behavior fake stands in while
+  # that is still a stub (replaced only while the body raises PortStub).
+  ledger_owner_fakes.fake_if_stubbed(monkeypatch, agent_service, "session_failure_response", ledger_owner_fakes.session_failure_response)
   await make_company(session, user)
   other_owner = await insert_user(session)
   company_b = await insert_company(session, other_owner)
@@ -246,9 +312,12 @@ async def test_a_member_of_another_company_cannot_act_on_its_rows_by_id(
   row_id, state_sql = await route.seed(session, company_b, other_owner)
   before = (await session.execute(text(state_sql))).scalar_one()
 
-  response = await client.request(route.method, route.path.format(id=row_id), json=route.body)
+  params = row_id if isinstance(row_id, dict) else {"id": row_id}
+  response = await client.request(route.method, route.path.format(**params), json=route.body)
 
-  if route.succeeds_on_own_company:
+  if route.status is not None:
+    assert response.status_code == route.status, response.text
+  elif route.succeeds_on_own_company:
     assert response.status_code == 200, response.text
   else:
     assert 400 <= response.status_code < 500, response.text
