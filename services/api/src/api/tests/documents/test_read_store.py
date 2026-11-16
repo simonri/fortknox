@@ -1,0 +1,523 @@
+"""Ports of src/lib/documents/read/__tests__: store (15), store-lanes (6), on-demand (3) and search (3).
+
+The TS cases ran the store over a Supabase double that answered the backfill selects from a script and recorded the
+writes. Here the documents are rows in the migrated database, the candidate functions are the ported RPCs, and the
+writes are read back. The router (readDocumentBytes), the download and the kept preview are stood in for as the TS
+mocked them; arkiv's meter is `arkiv_fake.usage` (conftest).
+"""
+
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from typing import Any
+from uuid import UUID
+
+import pytest
+from api.bookkeeping import service as bookkeeping
+from api.documents import repository
+from api.documents import service as documents_service
+from api.documents.read import on_demand, router, search, store
+from api.documents.read.lanes import ReadPlan
+from api.documents.read.types import ReaderUnavailableError, ReadOk, ReadOptions, ReadPage, ReadSkipped, WordBox
+from api.tests.documents.conftest import ArkivFake, fake_while_stubbed, insert_doc, insert_page, row, rows
+from api.tests.fixtures.pg import Seeded, insert_posted_journal_entry
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+pytestmark = pytest.mark.asyncio
+
+NOW = datetime(2026, 9, 17, 12, 0, tzinfo=UTC)
+
+
+def days_ago(n: int) -> str:
+  return (NOW - timedelta(days=n)).isoformat()
+
+
+@dataclass(frozen=True)
+class _Status:
+  configured: bool
+
+
+@dataclass
+class Reading:
+  """The router, the download and the kept preview, as the TS tests mocked them."""
+
+  outcome: Any = None
+  raises: BaseException | None = None
+  preview: bytes | None = None
+  download_error: str | None = None
+  calls: list[tuple[bytes, str | None, ReadOptions]] = field(default_factory=list)
+  downloads: list[str] = field(default_factory=list)
+
+
+@pytest.fixture
+def reading(monkeypatch: pytest.MonkeyPatch) -> Reading:
+  r = Reading()
+
+  async def read_document_bytes(data: bytes, mime: str | None, opts: ReadOptions | None = None) -> Any:
+    r.calls.append((data, mime, opts or ReadOptions()))
+    if r.raises is not None:
+      raise r.raises
+    return r.outcome
+
+  async def download_document_object(storage_path: str, _company_id: Any) -> bookkeeping.StoredObject:
+    r.downloads.append(storage_path)
+    if r.download_error is not None:
+      return bookkeeping.StoredObject(data=None, error=r.download_error)
+    return bookkeeping.StoredObject(data=b"%PDF-", resolved_path=storage_path)
+
+  async def kept_preview(_bucket: Any, _doc: dict[str, Any]) -> bytes | None:
+    return r.preview
+
+  monkeypatch.setattr(router, "read_document_bytes", read_document_bytes)
+  fake_while_stubbed(monkeypatch, bookkeeping, "download_document_object", download_document_object)
+  monkeypatch.setattr(store, "kept_preview", kept_preview)
+  monkeypatch.setattr(store, "get_ai_status", lambda: _Status(True))
+  return r
+
+
+def page(page_no: int, reader: str = "pdf_text", page_text: str = "t", **over: Any) -> ReadPage:
+  return ReadPage(page_no=page_no, text=page_text, reader=reader, has_text_layer=reader == "pdf_text", **over)  # type: ignore[arg-type]
+
+
+def read_ok(*pages: tuple[int, str]) -> ReadOk:
+  return ReadOk(pages=[page(n, r) for n, r in pages], reader=pages[0][1] if pages else "pdf_text", page_count=len(pages))  # type: ignore[arg-type]
+
+
+async def doc_row(session: AsyncSession, document_id: UUID) -> dict[str, Any]:
+  found = await row(session, "SELECT * FROM document_attachments WHERE id = :d", d=document_id)
+  assert found is not None
+  return found
+
+
+async def readable(session: AsyncSession, document_id: UUID) -> dict[str, Any]:
+  found = await row(session, f"SELECT {store.READABLE_COLUMNS} FROM document_attachments WHERE id = :d", d=document_id)
+  assert found is not None
+  return repository.readable_row(found)
+
+
+async def stored_pages(session: AsyncSession, document_id: UUID) -> list[dict[str, Any]]:
+  return await rows(session, "SELECT * FROM document_pages WHERE document_id = :d ORDER BY page_no", d=document_id)
+
+
+# ── store.test.ts: readAndStoreDocument ─────────────────────────────────────────────────────────────────────────
+
+
+class TestReadAndStoreDocument:
+  async def test_replaces_the_pages_and_stamps_the_document_with_the_page_count(self, session: AsyncSession, seeded: Seeded, reading: Reading) -> None:
+    doc = await insert_doc(session, seeded)
+    await insert_page(session, seeded, doc, 7, "gammal sida")
+    reading.outcome = ReadOk(
+      reader="pdf_text",
+      page_count=2,
+      pages=[page(1, "pdf_text", "a", words=[WordBox(t="a", x0=1, y0=2, x1=3, y1=4)]), page(2, "claude_vision", "b")],
+    )
+    out = await store.read_and_store_document(session, await readable(session, doc))
+    assert out == {"status": "read", "pages": 2, "reader": "pdf_text"}
+    pages = await stored_pages(session, doc)
+    assert [(p["page_no"], p["reader"], p["has_text_layer"], str(p["company_id"])) for p in pages] == [
+      (1, "pdf_text", True, str(seeded.company_id)),
+      (2, "claude_vision", False, str(seeded.company_id)),
+    ]
+    assert pages[0]["words"] == [{"t": "a", "x0": 1, "y0": 2, "x1": 3, "y1": 4}]
+    assert pages[1]["words"] is None
+    stamped = await doc_row(session, doc)
+    assert (stamped["page_count"], stamped["read_error"]) == (2, None)
+    assert stamped["pages_read_at"] is not None
+
+  async def test_stamps_structured_and_unsupported_files_without_downloading(self, session: AsyncSession, seeded: Seeded, reading: Reading) -> None:
+    structured = await insert_doc(session, seeded, mime_type="application/json")
+    unsupported = await insert_doc(session, seeded, mime_type="application/octet-stream")
+    assert await store.read_and_store_document(session, await readable(session, structured)) == {"status": "skipped", "reason": "structured"}
+    assert await store.read_and_store_document(session, await readable(session, unsupported)) == {"status": "skipped", "reason": "unsupported_mime"}
+    assert reading.downloads == []
+    first = await doc_row(session, structured)
+    assert (first["read_error"], first["page_count"]) == ("structured", None)
+    assert first["pages_read_at"] is not None
+    assert (await doc_row(session, unsupported))["read_error"] == "unsupported_mime"
+
+  async def test_stamps_ai_unconfigured_so_the_backfill_retry_pass_can_find_the_row_later(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading
+  ) -> None:
+    doc = await insert_doc(session, seeded, mime_type="image/jpeg")
+    reading.outcome = ReadSkipped(skipped="ai_unconfigured")
+    assert await store.read_and_store_document(session, await readable(session, doc)) == {"status": "skipped", "reason": "ai_unconfigured"}
+    stamped = await doc_row(session, doc)
+    assert (stamped["read_error"], stamped["page_count"]) == ("ai_unconfigured", 0)
+
+  async def test_lets_the_model_at_a_document_of_any_company_the_shelf_is_on_for_everyone(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading
+  ) -> None:
+    doc = await insert_doc(session, seeded)
+    reading.outcome = ReadOk(reader="pdf_text", page_count=2, partial="ai_gated", pages=[page(1)])
+    out = await store.read_and_store_document(session, await readable(session, doc))
+    assert reading.calls == [(b"%PDF-", "application/pdf", ReadOptions(allow_model=True, max_model_pages=None))]
+    assert out == {"status": "read", "pages": 1, "reader": "pdf_text", "partial": "partial:ai_gated"}
+    stamped = await doc_row(session, doc)
+    assert (stamped["read_error"], stamped["page_count"]) == ("partial:ai_gated", 2)
+
+  async def test_records_a_download_failure_as_a_read_error_and_stamps_the_row(self, session: AsyncSession, seeded: Seeded, reading: Reading) -> None:
+    doc = await insert_doc(session, seeded)
+    reading.download_error = "Object not found"
+    out = await store.read_and_store_document(session, await readable(session, doc))
+    assert out == {"status": "error", "reason": "download_failed: Object not found"}
+    assert (await doc_row(session, doc))["read_error"] == "download_failed: Object not found"
+
+  async def test_never_stamps_a_document_because_the_reader_itself_could_not_be_loaded(self, session: AsyncSession, seeded: Seeded, reading: Reading) -> None:
+    doc = await insert_doc(session, seeded)
+    reading.raises = ReaderUnavailableError("pdf_text", "Cannot find native binding")
+    out = await store.read_and_store_document(session, await readable(session, doc))
+    assert out == {"status": "error", "reason": "reader_unavailable: pdf_text: Cannot find native binding"}
+    # No write at all: pages_read_at stays null, so the backfill reads it once the reader is there.
+    stamped = await doc_row(session, doc)
+    assert (stamped["pages_read_at"], stamped["read_error"]) == (None, None)
+    assert await stored_pages(session, doc) == []
+
+  async def test_still_stamps_a_failure_that_is_about_the_document(self, session: AsyncSession, seeded: Seeded, reading: Reading) -> None:
+    doc = await insert_doc(session, seeded)
+    reading.raises = ValueError("invalid PDF structure")
+    assert await store.read_and_store_document(session, await readable(session, doc)) == {"status": "error", "reason": "read_failed: invalid PDF structure"}
+    assert (await doc_row(session, doc))["read_error"] == "read_failed: invalid PDF structure"
+
+
+class TestStorableText:
+  async def test_drops_what_postgres_cannot_hold_and_keeps_the_text_tabs_and_newlines(self) -> None:
+    assert store.storable_text("Hyra\u0000 19 300 kr\n\tper månad\u0007") == "Hyra 19 300 kr\n\tper månad"
+    # An unpaired surrogate becomes the replacement character; a real pair (an emoji) is left alone.
+    assert store.storable_text("a\ud83db") == "a�b"
+    assert store.storable_text("ok \U0001f600") == "ok \U0001f600"
+
+  async def test_is_applied_to_the_page_text_and_to_every_position_box_before_the_insert(self, session: AsyncSession, seeded: Seeded, reading: Reading) -> None:
+    doc = await insert_doc(session, seeded)
+    reading.outcome = ReadOk(
+      reader="pdf_text", page_count=1, pages=[page(1, "pdf_text", "Sum\u0000ma", words=[WordBox(t="Sum\u0000ma", x0=1, y0=1, x1=2, y1=2)])]
+    )
+    await store.read_and_store_document(session, await readable(session, doc))
+    inserted = (await stored_pages(session, doc))[0]
+    assert inserted["text"] == "Summa"
+    assert inserted["words"][0]["t"] == "Summa"
+
+
+class TestReadsAPhotoFromItsKeptPreview:
+  async def test_sends_the_viewers_jpeg_to_the_model_and_never_downloads_the_original(self, session: AsyncSession, seeded: Seeded, reading: Reading) -> None:
+    doc = await insert_doc(session, seeded, mime_type="image/heic")
+    reading.preview = b"jpeg-preview"
+    reading.outcome = ReadOk(reader="claude_vision", page_count=1, pages=[page(1, "claude_vision", "Kvitto")])
+    out = await store.read_and_store_document(session, await readable(session, doc))
+    assert out["status"] == "read" and out["pages"] == 1
+    assert reading.downloads == []
+    assert reading.calls[0][:2] == (b"jpeg-preview", "image/jpeg")
+
+
+# ── store.test.ts: readUnreadDocuments ──────────────────────────────────────────────────────────────────────────
+
+
+@dataclass
+class Candidates:
+  calls: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+
+
+@pytest.fixture
+def candidates(monkeypatch: pytest.MonkeyPatch) -> Candidates:
+  """The ported candidate RPCs, run for real and recorded."""
+  c = Candidates()
+  retry, backfill = repository.document_retry_candidates, repository.document_backfill_candidates
+
+  async def retry_candidates(session: Any, reasons: list[str], limit: int | None) -> Any:
+    c.calls.append(("document_retry_candidates", {"p_reasons": reasons, "p_limit": limit}))
+    return await retry(session, reasons, limit)
+
+  async def backfill_candidates(session: Any, limit: int | None) -> Any:
+    c.calls.append(("document_backfill_candidates", {"p_limit": limit}))
+    return await backfill(session, limit)
+
+  monkeypatch.setattr(repository, "document_retry_candidates", retry_candidates)
+  monkeypatch.setattr(repository, "document_backfill_candidates", backfill_candidates)
+  return c
+
+
+class TestReadUnreadDocuments:
+  async def test_retries_the_gated_rows_of_every_company_asking_for_no_company_in_particular(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading, candidates: Candidates
+  ) -> None:
+    await insert_doc(session, seeded, mime_type="image/jpeg", pages_read_at="2026-09-01T00:00:00Z", read_error="ai_gated")
+    reading.outcome = read_ok((1, "claude_vision"))
+    assert await store.read_unread_documents(session, 10) == {"processed": 1, "read": 1, "skipped": 0, "errors": 0}
+    assert len(reading.calls) == 1
+    assert reading.calls[0][1:] == ("image/jpeg", ReadOptions(allow_model=True, max_model_pages=None))
+    # Through the function that leaves out rows the stamp cannot land on (a locked period), for no company in particular.
+    name, args = candidates.calls[0]
+    assert name == "document_retry_candidates"
+    assert "ai_gated" in args["p_reasons"] and args["p_limit"] == 40
+
+  async def test_never_asks_for_rollout_rows_nobody_goes_first_now_that_the_shelf_is_on_for_everyone(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading, candidates: Candidates
+  ) -> None:
+    await insert_doc(session, seeded, mime_type="application/octet-stream")
+    assert await store.read_unread_documents(session, 10) == {"processed": 1, "read": 0, "skipped": 1, "errors": 0}
+    assert [name for name, _ in candidates.calls] == ["document_retry_candidates", "document_backfill_candidates"]
+
+  async def test_stops_between_documents_once_the_time_budget_is_spent(self, session: AsyncSession, seeded: Seeded, reading: Reading) -> None:
+    await insert_doc(session, seeded)
+    await insert_doc(session, seeded)
+    reading.outcome = read_ok((1, "pdf_text"))
+    assert await store.read_unread_documents(session, 10, budget_ms=0) == {"processed": 0, "read": 0, "skipped": 0, "errors": 0}
+
+  async def test_walks_the_unread_batch_and_counts_outcomes(self, session: AsyncSession, seeded: Seeded, reading: Reading, candidates: Candidates) -> None:
+    await insert_doc(session, seeded, mime_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+    await insert_doc(session, seeded, mime_type="application/octet-stream")
+    reading.outcome = ReadOk(reader="office", page_count=1, pages=[page(1, "office")])
+    assert await store.read_unread_documents(session, 10) == {"processed": 2, "read": 1, "skipped": 1, "errors": 0}
+    # The unread batch comes from the one function that knows which rows the stamp can land on.
+    assert ("document_backfill_candidates", {"p_limit": 10}) in candidates.calls
+
+  async def test_stops_the_batch_at_the_first_document_the_missing_reader_fails_leaving_the_rest_unread(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading
+  ) -> None:
+    docs = [await insert_doc(session, seeded) for _ in range(3)]
+    reading.raises = ReaderUnavailableError("pdf_text", "Cannot find native binding")
+    assert await store.read_unread_documents(session, 10) == {"processed": 1, "read": 0, "skipped": 0, "errors": 1}
+    assert len(reading.calls) == 1
+    for doc in docs:
+      assert (await doc_row(session, doc))["pages_read_at"] is None
+
+
+# ── store-lanes.test.ts ─────────────────────────────────────────────────────────────────────────────────────────
+
+_BASE = {
+  "id": "doc-1",
+  "company_id": "co-1",
+  "storage_path": "documents/co-1/a.pdf",
+  "mime_type": "application/pdf",
+  "pages_read_at": None,
+  "read_error": None,
+  "doc_type": None,
+  "journal_entry_id": None,
+  "journal_entry_line_id": None,
+}
+
+
+class TestPlanForDocument:
+  async def test_follows_the_lanes(self, arkiv_fake: ArkivFake) -> None:
+    """Live in full, tied history text only, loose history one page, an acting type in full on the second pass."""
+    plan = store.plan_for_document
+    assert plan({**_BASE, "created_at": days_ago(2)}, NOW) == ReadPlan(lane="live", allow_model=True, max_model_pages=None)
+    assert plan({**_BASE, "created_at": days_ago(90), "journal_entry_id": "je"}, NOW) == ReadPlan(
+      lane="history_tied", allow_model=False, max_model_pages=None, tier="extraction"
+    )
+    assert plan({**_BASE, "created_at": days_ago(90)}, NOW) == ReadPlan(lane="history_loose", allow_model=True, max_model_pages=1, tier="extraction")
+    capped = {**_BASE, "created_at": days_ago(90), "pages_read_at": "x", "read_error": "partial:budget"}
+    assert plan({**capped, "doc_type": "agreement.loan"}, NOW) == ReadPlan(lane="history_loose", allow_model=True, max_model_pages=None, tier="extraction")
+    assert plan({**capped, "doc_type": "receipt"}, NOW) is None
+    # The shelf is on for every company: a company nobody listed is read the same way.
+    arkiv_fake.rollout = ["someone-else"]
+    assert plan({**_BASE, "created_at": days_ago(90)}, NOW) == ReadPlan(lane="history_loose", allow_model=True, max_model_pages=1, tier="extraction")
+
+
+class TestTheMeter:
+  async def test_counts_every_page_read_and_the_vision_pages_once_more(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading, arkiv_fake: ArkivFake
+  ) -> None:
+    doc = await insert_doc(session, seeded, created_at=days_ago(1))
+    reading.outcome = read_ok((1, "pdf_text"), (2, "claude_vision"), (3, "claude_vision"))
+    out = await store.read_and_store_document(session, await readable(session, doc), allow_model=True, max_model_pages=1)
+    assert out["status"] == "read" and out["pages"] == 3
+    assert reading.calls[0][1:] == ("application/pdf", ReadOptions(allow_model=True, max_model_pages=1))
+    company = str(seeded.company_id)
+    assert arkiv_fake.usage == [(company, "pages_read", 3), (company, "pages_vision", 2)]
+
+
+async def _usage_today(session: AsyncSession, seeded: Seeded, units: int) -> None:
+  await session.execute(
+    text("INSERT INTO arkiv_usage_daily (company_id, day, activity, units) VALUES (:c, CAST(CAST(:d AS text) AS date), 'pages_vision', :u)"),
+    {"c": seeded.company_id, "d": NOW.date().isoformat(), "u": units},
+  )
+
+
+class TestTheLanesAndTheBudget:
+  async def _unread_batch(self, session: AsyncSession, seeded: Seeded) -> dict[UUID, str]:
+    entry = await insert_posted_journal_entry(session, seeded, voucher_number=1)
+    tied = await insert_doc(session, seeded, created_at=days_ago(61), journal_entry_id=entry)
+    loose = await insert_doc(session, seeded, created_at=days_ago(60))
+    new = await insert_doc(session, seeded, created_at=days_ago(1))
+    return {tied: "tied", loose: "loose", new: "new"}
+
+  def _opts_by_name(self, reading: Reading, names: dict[UUID, str], read: list[str]) -> dict[str, ReadOptions]:
+    # The reads in the backfill's order are the documents newest first; name them by the stamp order of onRead.
+    return dict(zip(read, [c[2] for c in reading.calls], strict=True))
+
+  async def test_reads_the_unread_batch_by_lane_without_a_budget_history_from_text_layers_only_a_recent_document_in_full(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading
+  ) -> None:
+    names = await self._unread_batch(session, seeded)
+    reading.outcome = read_ok((1, "pdf_text"))
+    read: list[str] = []
+
+    async def on_read(doc: dict[str, Any], _out: dict[str, Any]) -> None:
+      read.append(names[UUID(doc["id"])])
+
+    counts = await store.read_unread_documents(session, 10, now=NOW, on_read=on_read)
+    assert counts == {"processed": 3, "read": 3, "skipped": 0, "errors": 0}
+    assert sorted(read) == ["loose", "new", "tied"]
+    assert self._opts_by_name(reading, names, read) == {
+      "tied": ReadOptions(allow_model=False, max_model_pages=None, tier="extraction"),
+      "loose": ReadOptions(allow_model=False, max_model_pages=1, tier="extraction"),
+      "new": ReadOptions(allow_model=True, max_model_pages=None),
+    }
+
+  async def test_gives_loose_history_its_one_model_page_only_under_a_budget(self, session: AsyncSession, seeded: Seeded, reading: Reading) -> None:
+    names = await self._unread_batch(session, seeded)
+    reading.outcome = read_ok((1, "pdf_text"))
+    read: list[str] = []
+
+    async def on_read(doc: dict[str, Any], _out: dict[str, Any]) -> None:
+      read.append(names[UUID(doc["id"])])
+
+    await store.read_unread_documents(session, 10, now=NOW, budget_pages_per_day=4, on_read=on_read)
+    assert self._opts_by_name(reading, names, read) == {
+      "tied": ReadOptions(allow_model=False, max_model_pages=None, tier="extraction"),
+      "loose": ReadOptions(allow_model=True, max_model_pages=1, tier="extraction"),
+      "new": ReadOptions(allow_model=True, max_model_pages=None),
+    }
+
+  async def test_leaves_gated_voucher_tied_history_alone_without_a_budget_and_spends_the_budget_on_it_when_there_is_one(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading
+  ) -> None:
+    entry = await insert_posted_journal_entry(session, seeded, voucher_number=1)
+    gated = {"created_at": days_ago(60), "journal_entry_id": entry, "read_error": "ai_gated", "mime_type": "image/jpeg"}
+    await insert_doc(session, seeded, **gated, pages_read_at=days_ago(20))
+    await insert_doc(session, seeded, **gated, pages_read_at=days_ago(10))
+    reading.outcome = read_ok((1, "claude_vision"), (2, "claude_vision"))
+    assert await store.read_unread_documents(session, 10, now=NOW) == {"processed": 0, "read": 0, "skipped": 0, "errors": 0}
+    assert reading.calls == []
+
+    await _usage_today(session, seeded, 3)
+    assert await store.read_unread_documents(session, 10, now=NOW, budget_pages_per_day=4) == {"processed": 1, "read": 1, "skipped": 0, "errors": 0}
+    assert len(reading.calls) == 1
+    assert reading.calls[0][1:] == ("image/jpeg", ReadOptions(allow_model=True, max_model_pages=None, tier="extraction"))
+
+  async def test_finishes_a_loose_history_document_that_turned_out_to_be_an_acting_type_under_a_budget_and_skips_one_that_did_not(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading
+  ) -> None:
+    await insert_doc(session, seeded, created_at=days_ago(60), pages_read_at=days_ago(30), read_error="partial:ai_gated", doc_type="agreement.loan")
+    await insert_doc(session, seeded, created_at=days_ago(60), pages_read_at=days_ago(20), read_error="partial:ai_gated", doc_type="receipt")
+    await insert_doc(session, seeded, created_at=days_ago(60), pages_read_at=days_ago(10), read_error="ai_gated")
+    reading.outcome = read_ok((1, "claude_vision"))
+    # Without a budget the background never spends a model page on history: a question reads it.
+    counts = await store.read_unread_documents(session, 10, now=NOW)
+    assert (counts["processed"], counts["read"]) == (0, 0)
+    assert reading.calls == []
+
+    await _usage_today(session, seeded, 0)
+    counts = await store.read_unread_documents(session, 10, now=NOW, budget_pages_per_day=10)
+    assert (counts["processed"], counts["read"]) == (2, 2)
+    assert [c[2] for c in reading.calls] == [
+      ReadOptions(allow_model=True, max_model_pages=None, tier="extraction"),
+      ReadOptions(allow_model=True, max_model_pages=1, tier="extraction"),
+    ]
+
+
+# ── on-demand.test.ts ───────────────────────────────────────────────────────────────────────────────────────────
+
+
+@dataclass
+class OnDemand:
+  reads: list[dict[str, Any]] = field(default_factory=list)
+  enqueued: list[tuple[str, str, str]] = field(default_factory=list)
+  page_lookups: list[str] = field(default_factory=list)
+
+
+@pytest.fixture
+def demand(monkeypatch: pytest.MonkeyPatch) -> OnDemand:
+  d = OnDemand()
+  has_stored_pages = on_demand.has_stored_pages
+
+  async def read_and_store_document(_session: Any, doc: dict[str, Any], **_opts: Any) -> dict[str, Any]:
+    d.reads.append(doc)
+    return {"status": "read", "pages": 1}
+
+  async def enqueue(_session: Any, company_id: Any, document_id: Any, kind: str) -> bool:
+    d.enqueued.append((str(company_id), str(document_id), kind))
+    return True
+
+  async def stored_pages_lookup(session: Any, document_id: Any) -> bool:
+    d.page_lookups.append(str(document_id))
+    return await has_stored_pages(session, document_id)
+
+  monkeypatch.setattr(store, "read_and_store_document", read_and_store_document)
+  monkeypatch.setattr(documents_service, "enqueue_document_job", enqueue)
+  monkeypatch.setattr(on_demand, "has_stored_pages", stored_pages_lookup)
+  return d
+
+
+class TestEnsureDocumentRead:
+  async def _doc(self, session: AsyncSession, seeded: Seeded, **over: Any) -> UUID:
+    entry = await insert_posted_journal_entry(session, seeded, voucher_number=1)
+    return await insert_doc(session, seeded, created_at="2024-03-01T10:00:00Z", journal_entry_id=entry, **over)
+
+  async def test_does_not_read_again_a_document_whose_pages_are_stored_but_whose_stamp_the_period_lock_refused(
+    self, session: AsyncSession, seeded: Seeded, demand: OnDemand
+  ) -> None:
+    doc = await self._doc(session, seeded)
+    await insert_page(session, seeded, doc, 1, "sida ett")
+    await insert_page(session, seeded, doc, 2, "sida två")
+    assert await on_demand.ensure_document_read(session, seeded.company_id, str(doc)) == {"status": "skipped", "reason": "already_read"}
+    assert demand.reads == []
+    assert demand.page_lookups == [str(doc)]
+
+  async def test_reads_a_document_with_no_pages_stored_and_queues_its_typing(self, session: AsyncSession, seeded: Seeded, demand: OnDemand) -> None:
+    doc = await self._doc(session, seeded)
+    assert await on_demand.ensure_document_read(session, seeded.company_id, str(doc)) == {"status": "read", "pages": 1}
+    assert len(demand.reads) == 1
+    assert demand.enqueued == [(str(seeded.company_id), str(doc), "classify")]
+
+  async def test_never_looks_for_pages_of_a_document_already_stamped_as_read(self, session: AsyncSession, seeded: Seeded, demand: OnDemand) -> None:
+    doc = await self._doc(session, seeded, pages_read_at="2026-09-01T10:00:00Z")
+    assert await on_demand.ensure_document_read(session, seeded.company_id, str(doc)) == {"status": "skipped", "reason": "already_read"}
+    assert demand.page_lookups == []
+
+
+# ── search.test.ts ──────────────────────────────────────────────────────────────────────────────────────────────
+
+
+@pytest.fixture
+def searches(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+  queries: list[str] = []
+  real = repository.search_document_pages
+
+  async def recorded(session: Any, company_id: Any, query: str, limit: int = 20) -> Any:
+    queries.append(query)
+    return await real(session, company_id, query, limit)
+
+  monkeypatch.setattr(repository, "search_document_pages", recorded)
+  return queries
+
+
+class TestSearchDocumentPages:
+  async def test_returns_what_every_word_finds(self, session: AsyncSession, seeded: Seeded, searches: list[str]) -> None:
+    doc = await insert_doc(session, seeded, file_name="Almilånedokument.pdf")
+    await insert_page(session, seeded, doc, 6, "Almi kredit på 500 000 kr")
+    hits = await search.search_document_pages(session, seeded.company_id, "Almi kredit", 10)
+    assert [(h["document_id"], h["page_no"], h["file_name"]) for h in hits] == [(str(doc), 6, "Almilånedokument.pdf")]
+    assert searches == ["Almi kredit"]
+
+  async def test_retries_a_query_of_several_words_with_any_of_them_when_all_of_them_find_nothing(
+    self, session: AsyncSession, seeded: Seeded, searches: list[str]
+  ) -> None:
+    doc = await insert_doc(session, seeded, file_name="Almilånedokument.pdf")
+    await insert_page(session, seeded, doc, 6, "Almi kredit på 500 000 kr")
+    hits = await search.search_document_pages(session, seeded.company_id, "Almi lån", 10)
+    assert [h["document_id"] for h in hits] == [str(doc)]
+    assert searches == ["Almi lån", "Almi or lån"]
+
+  async def test_does_not_retry_a_single_word_and_throws_when_the_search_fails(
+    self, session: AsyncSession, seeded: Seeded, searches: list[str], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    assert await search.search_document_pages(session, seeded.company_id, "Almi", 10) == []
+    assert searches == ["Almi"]
+
+    async def failing(*_args: Any, **_kwargs: Any) -> Any:
+      raise RuntimeError("syntax error in tsquery")
+
+    monkeypatch.setattr(repository, "search_document_pages", failing)
+    with pytest.raises(RuntimeError, match="^page search failed: syntax error in tsquery$"):
+      await search.search_document_pages(session, seeded.company_id, "Almi", 10)

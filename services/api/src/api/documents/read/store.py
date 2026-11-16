@@ -268,7 +268,7 @@ async def read_unread_documents(
       if company_id not in spent:
         fetched = await repository.fetch(
           session,
-          "SELECT units FROM arkiv_usage_daily WHERE company_id = :c AND activity = 'pages_vision' AND day = CAST(:day AS date)",
+          "SELECT units FROM arkiv_usage_daily WHERE company_id = :c AND activity = 'pages_vision' AND day = CAST(CAST(:day AS text) AS date)",
           {"c": company_id, "day": at.astimezone(UTC).date().isoformat()},
         )
         units = fetched.first.get("units") if fetched.first is not None else None

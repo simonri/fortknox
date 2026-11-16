@@ -191,7 +191,6 @@ tests,src/lib/documents/__tests__/inbox-convert-booking-moment.test.ts,done,"ser
 stubs,api.documents.service.ensure_preview,done,ported early by documents.api.01: api.documents.preview.ensure_preview (over the documents bucket: bookkeeping's download and upload stubs)
 stubs,api.documents.service.decode_heic_to_jpeg,done,ported early by documents.api.01: api.documents.read.image.decode_heic_to_jpeg (pillow-heif)
 chunks,documents.api.01,done,"all 76 rows closed; the subjects of seven test rows ported early (DECISIONS 2026-11-16, documents.api.01 fix round)"
-files,src/lib/documents/read/image.ts,todo,"documents.api.03: fitImageForModel; decodeHeicToJpeg, IMAGE_MAX_DIMENSION and HEIC_MIME_TYPES are already in services/api/src/api/documents/read/image.py (ported early by documents.api.01 for the preview)"
 files,src/lib/documents/document-actions.ts,done,"services/api/src/api/documents/document_actions.py (listDocumentsPage, getDocumentMetadata, removeDocument; the route's entry api.documents.service.remove_document); tested through the v1 operations (agent.api.07) and services/api/src/api/tests/documents/test_document_actions.py"
 files,src/lib/documents/inbox-item-actions.ts,done,"services/api/src/api/documents/inbox_item_actions.py (list/get/delete/unmatch/updateInboxItemFields, mergeInboxItemFields, UpdateInboxItemFieldsSchema); parity: tests/parity/documents/inbox_merge_fields, inbox_fields_parse; tested through the v1 operations (agent.api.08) and test_document_actions.py"
 files,src/lib/documents/extract/acting.ts,done,services/api/src/api/documents/extract/acting.py
@@ -225,3 +224,54 @@ stubs,api.documents.service.remove_document,done,documents.api.02: api.documents
 stubs,api.documents.service.record_human_fields,done,documents.api.02: api.documents.extract.store.record_human_fields
 stubs,api.documents.service.schema_for_type,done,documents.api.02: api.documents.extract.schemas.schema_for_type
 chunks,documents.api.02,done,"all 25 rows closed (6 ported early by documents.api.01); extract tests 45/45; new stubs: arkiv FIELD_PREDICATES (value) and audit_one_in, public_api cursor codec, banking booked-state resolvers"
+files,src/lib/documents/inbox-match.ts,done,"services/api/src/api/documents/inbox_match.py (match_inbox_item_supplier, match_inbox_item_transaction); services/api/src/api/tests/documents/test_inbox_match.py"
+files,src/lib/documents/jobs/queue.ts,done,services/api/src/api/documents/job_queue.py (enqueueDocumentJob was ported early into api.documents.service; claim RPCs in repository.py)
+files,src/lib/documents/read/image.ts,done,services/api/src/api/documents/read/image.py (fit_image_for_model with Pillow; the rest ported early by documents.api.01)
+files,src/lib/documents/read/lanes.ts,done,services/api/src/api/documents/read/lanes.py
+files,src/lib/documents/read/office.ts,done,"services/api/src/api/documents/read/office.py (AnyDoc -> python-docx, openpyxl, odfpy; pptx slides and CSV with the standard library; .doc/.xls/.ppt and RTF fail as read_failed, DECISIONS)"
+files,src/lib/documents/read/on-demand.ts,done,services/api/src/api/documents/read/on_demand.py
+files,src/lib/documents/read/pdf.ts,done,"services/api/src/api/documents/read/pdf.py (unpdf and pdf-lib -> pypdfium2, DECISIONS)"
+files,src/lib/documents/read/router.ts,done,services/api/src/api/documents/read/router.py
+files,src/lib/documents/read/search.ts,done,services/api/src/api/documents/read/search.py
+files,src/lib/documents/read/store.ts,done,"services/api/src/api/documents/read/store.py (document_backfill_candidates, document_retry_candidates in repository.py)"
+files,src/lib/documents/read/text.ts,done,services/api/src/api/documents/read/text.py
+files,src/lib/documents/read/types.ts,done,services/api/src/api/documents/read/types.py
+files,src/lib/documents/read/vision.ts,done,services/api/src/api/documents/read/vision.py
+files,src/lib/documents/jobs/__tests__/queue.test.ts,done,services/api/src/api/tests/documents/test_job_queue.py; cases 17/17 plus one port case (a step the trigger refuses rolls back to its savepoint)
+tests,src/lib/documents/jobs/__tests__/queue.test.ts,done,services/api/src/api/tests/documents/test_job_queue.py; cases 17/17 plus one port case (a step the trigger refuses rolls back to its savepoint)
+files,src/lib/documents/read/__tests__/image.test.ts,done,services/api/src/api/tests/documents/test_read.py (TestFitImageForModel); cases 4/4
+tests,src/lib/documents/read/__tests__/image.test.ts,done,services/api/src/api/tests/documents/test_read.py (TestFitImageForModel); cases 4/4
+files,src/lib/documents/read/__tests__/lanes.test.ts,done,services/api/src/api/tests/documents/test_read.py (lanes); cases 9/9
+tests,src/lib/documents/read/__tests__/lanes.test.ts,done,services/api/src/api/tests/documents/test_read.py (lanes); cases 9/9
+files,src/lib/documents/read/__tests__/on-demand.test.ts,done,services/api/src/api/tests/documents/test_read_store.py (TestEnsureDocumentRead); cases 3/3
+tests,src/lib/documents/read/__tests__/on-demand.test.ts,done,services/api/src/api/tests/documents/test_read_store.py (TestEnsureDocumentRead); cases 3/3
+files,src/lib/documents/read/__tests__/pdf.test.ts,done,"services/api/src/api/tests/documents/test_read.py (TestReadPdfTextLayer; PDFs made with WeasyPrint); cases 4/4 plus the it.skipIf picture-page case, run unconditionally"
+tests,src/lib/documents/read/__tests__/pdf.test.ts,done,"services/api/src/api/tests/documents/test_read.py (TestReadPdfTextLayer; PDFs made with WeasyPrint); cases 4/4 plus the it.skipIf picture-page case, run unconditionally"
+files,src/lib/documents/read/__tests__/reader-unavailable.test.ts,done,services/api/src/api/tests/documents/test_read.py (TestNativeReaderLoaders); cases 2/2
+tests,src/lib/documents/read/__tests__/reader-unavailable.test.ts,done,services/api/src/api/tests/documents/test_read.py (TestNativeReaderLoaders); cases 2/2
+files,src/lib/documents/read/__tests__/router.test.ts,done,services/api/src/api/tests/documents/test_read.py (TestReadDocumentBytes); cases 13/13
+tests,src/lib/documents/read/__tests__/router.test.ts,done,services/api/src/api/tests/documents/test_read.py (TestReadDocumentBytes); cases 13/13
+files,src/lib/documents/read/__tests__/search.test.ts,done,services/api/src/api/tests/documents/test_read_store.py (TestSearchDocumentPages); cases 3/3
+tests,src/lib/documents/read/__tests__/search.test.ts,done,services/api/src/api/tests/documents/test_read_store.py (TestSearchDocumentPages); cases 3/3
+files,src/lib/documents/read/__tests__/store-lanes.test.ts,done,"services/api/src/api/tests/documents/test_read_store.py (TestPlanForDocument, TestTheMeter, TestTheLanesAndTheBudget); cases 6/6"
+tests,src/lib/documents/read/__tests__/store-lanes.test.ts,done,"services/api/src/api/tests/documents/test_read_store.py (TestPlanForDocument, TestTheMeter, TestTheLanesAndTheBudget); cases 6/6"
+files,src/lib/documents/read/__tests__/store.test.ts,done,"services/api/src/api/tests/documents/test_read_store.py (TestReadAndStoreDocument, TestStorableText, TestReadUnreadDocuments); cases 15/15"
+tests,src/lib/documents/read/__tests__/store.test.ts,done,"services/api/src/api/tests/documents/test_read_store.py (TestReadAndStoreDocument, TestStorableText, TestReadUnreadDocuments); cases 15/15"
+files,src/lib/documents/read/__tests__/text.test.ts,done,services/api/src/api/tests/documents/test_read.py (TestHtmlToText); cases 4/4
+tests,src/lib/documents/read/__tests__/text.test.ts,done,services/api/src/api/tests/documents/test_read.py (TestHtmlToText); cases 4/4
+files,src/lib/documents/read/__tests__/vision.test.ts,done,"services/api/src/api/tests/documents/test_read.py (TestIsReaderCommentary, TestTranscribeWithModel); cases 4/4"
+tests,src/lib/documents/read/__tests__/vision.test.ts,done,"services/api/src/api/tests/documents/test_read.py (TestIsReaderCommentary, TestTranscribeWithModel); cases 4/4"
+db_objects,function:claim_document_jobs,done,services/api/src/api/documents/repository.py (claim_document_jobs)
+db_objects,function:claim_document_job_for,done,services/api/src/api/documents/repository.py (claim_document_job_for)
+db_objects,function:document_backfill_candidates,done,services/api/src/api/documents/repository.py (document_backfill_candidates)
+db_objects,function:document_retry_candidates,done,services/api/src/api/documents/repository.py (document_retry_candidates)
+db_objects,function:enqueue_missing_document_extractions,done,services/api/src/api/documents/repository.py (enqueue_missing_document_extractions)
+stubs,api.documents.service.run_document_job_for,done,documents.api.03: api.documents.job_queue.run_document_job_for
+stubs,api.documents.service.enqueue_missing_extractions,done,documents.api.03: api.documents.job_queue.enqueue_missing_extractions
+stubs,api.documents.service.run_document_jobs,done,documents.api.03: api.documents.job_queue.run_document_jobs
+stubs,api.documents.service.ensure_document_read,done,documents.api.03: api.documents.read.on_demand.ensure_document_read
+stubs,api.documents.service.read_unread_documents,done,documents.api.03: api.documents.read.store.read_unread_documents
+stubs,api.documents.service.is_booked,done,documents.api.03: api.documents.read.lanes.is_booked
+stubs,api.documents.service.read_lane_for,done,documents.api.03: api.documents.read.lanes.read_lane_for
+stubs,api.documents.service.reader_for_mime,done,documents.api.03: api.documents.read.types.reader_for_mime
+chunks,documents.api.03,done,"all 37 rows closed (14 ported early by documents.api.01); read and queue tests 84/84 plus 9 port cases; new stubs: arkiv arkiv_brain_rollout, record_arkiv_usage, derive_document, record_facts_for_document; banking complete_inbox_items_for_booked_transaction"

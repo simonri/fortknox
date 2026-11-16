@@ -54,3 +54,8 @@ api.public_v1.service.encode_default_cursor,public_api,documents.api.02,src/lib/
 api.public_v1.service.decode_default_cursor,public_api,documents.api.02,src/lib/api/v1/pagination.ts:decodeDefaultCursor
 api.transactions.service.resolve_booked_journal_entry_ids,banking,documents.api.02,src/lib/transactions/inbox-underlag.ts:resolveBookedJournalEntryIds
 api.transactions.service.resolve_underlag_anchoring,banking,documents.api.02,src/lib/transactions/inbox-underlag.ts:resolveUnderlagAnchoring
+api.arkiv.service.arkiv_brain_rollout,arkiv,documents.api.03,src/lib/arkiv/flag.ts:arkivBrainRollout
+api.arkiv.service.record_arkiv_usage,arkiv,documents.api.03,src/lib/arkiv/usage.ts:recordArkivUsage
+api.arkiv.service.derive_document,arkiv,documents.api.03,src/lib/arkiv/agreements/store.ts:deriveDocument
+api.arkiv.service.record_facts_for_document,arkiv,documents.api.03,src/lib/arkiv/facts/store.ts:recordFactsForDocument
+api.transactions.service.complete_inbox_items_for_booked_transaction,banking,documents.api.03,src/lib/transactions/inbox-underlag.ts:completeInboxItemsForBookedTransaction

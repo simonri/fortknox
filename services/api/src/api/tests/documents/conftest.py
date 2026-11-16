@@ -44,6 +44,10 @@ class ArkivFake:
   shelf: bool = True
   stale_marked: list[str] = field(default_factory=list)
   events: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+  # recordArkivUsage calls (company, activity, units), and the brain rollout list (ARKIV_BRAIN_COMPANY_IDS: ids, or
+  # 'all'); a company in it has the brain whatever `brain` says.
+  usage: list[tuple[str, str, float]] = field(default_factory=list)
+  rollout: Any = field(default_factory=list)
 
 
 @pytest.fixture(autouse=True)
@@ -57,7 +61,18 @@ def arkiv_fake(monkeypatch: pytest.MonkeyPatch) -> ArkivFake:
     fake.events.append((name, properties))
 
   fake_while_stubbed(monkeypatch, arkiv, "is_arkiv_enabled", lambda company_id: fake.shelf and bool(company_id), "c")
-  fake_while_stubbed(monkeypatch, arkiv, "is_arkiv_brain_enabled", lambda company_id: fake.brain and bool(company_id), "c")
+
+  async def record_arkiv_usage(_session: AsyncSession, company_id: str, activity: str, units: float = 1) -> None:
+    fake.usage.append((str(company_id), activity, units))
+
+  def brain_enabled(company_id: Any) -> bool:
+    if not company_id:
+      return False
+    return fake.brain or fake.rollout == "all" or str(company_id) in fake.rollout
+
+  fake_while_stubbed(monkeypatch, arkiv, "is_arkiv_brain_enabled", brain_enabled, "c")
+  fake_while_stubbed(monkeypatch, arkiv, "arkiv_brain_rollout", lambda: fake.rollout)
+  fake_while_stubbed(monkeypatch, arkiv, "record_arkiv_usage", record_arkiv_usage)
   fake_while_stubbed(monkeypatch, arkiv, "mark_company_graph_stale", mark_company_graph_stale)
   fake_while_stubbed(monkeypatch, arkiv, "capture_arkiv_event", capture_arkiv_event, "e", {})
   return fake

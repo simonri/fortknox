@@ -60,13 +60,13 @@ api.supplier_invoices.service.extract_invoice_fields,purchasing,documents.api.01
 api.documents.service.remove_document,documents,documents.api.01,src/lib/documents/document-actions.ts:removeDocument (documents.api.02),done,documents.api.02: api.documents.document_actions.remove_document (the route's DELETE cases now wait on bookkeeping's delete_document)
 api.documents.service.record_human_fields,documents,documents.api.01,src/lib/documents/extract/store.ts:recordHumanFields (documents.api.02),done,documents.api.02: api.documents.extract.store.record_human_fields
 api.documents.service.schema_for_type,documents,documents.api.01,src/lib/documents/extract/schemas.ts:schemaForType (documents.api.02),done,documents.api.02: api.documents.extract.schemas.schema_for_type
-api.documents.service.run_document_job_for,documents,documents.api.01,src/lib/documents/jobs/queue.ts:runDocumentJobFor (documents.api.03),todo,
-api.documents.service.enqueue_missing_extractions,documents,documents.api.01,src/lib/documents/jobs/queue.ts:enqueueMissingExtractions (documents.api.03),todo,
-api.documents.service.run_document_jobs,documents,documents.api.01,src/lib/documents/jobs/queue.ts:runDocumentJobs (documents.api.03),todo,
-api.documents.service.ensure_document_read,documents,documents.api.01,src/lib/documents/read/on-demand.ts:ensureDocumentRead (documents.api.03),todo,
-api.documents.service.read_unread_documents,documents,documents.api.01,src/lib/documents/read/store.ts:readUnreadDocuments (documents.api.03),todo,
-api.documents.service.is_booked,documents,documents.api.01,src/lib/documents/read/lanes.ts:isBooked (documents.api.03),todo,
-api.documents.service.read_lane_for,documents,documents.api.01,src/lib/documents/read/lanes.ts:readLaneFor (documents.api.03),todo,
+api.documents.service.run_document_job_for,documents,documents.api.01,src/lib/documents/jobs/queue.ts:runDocumentJobFor (documents.api.03),done,documents.api.03: api.documents.job_queue.run_document_job_for
+api.documents.service.enqueue_missing_extractions,documents,documents.api.01,src/lib/documents/jobs/queue.ts:enqueueMissingExtractions (documents.api.03),done,documents.api.03: api.documents.job_queue.enqueue_missing_extractions
+api.documents.service.run_document_jobs,documents,documents.api.01,src/lib/documents/jobs/queue.ts:runDocumentJobs (documents.api.03),done,documents.api.03: api.documents.job_queue.run_document_jobs
+api.documents.service.ensure_document_read,documents,documents.api.01,src/lib/documents/read/on-demand.ts:ensureDocumentRead (documents.api.03),done,documents.api.03: api.documents.read.on_demand.ensure_document_read
+api.documents.service.read_unread_documents,documents,documents.api.01,src/lib/documents/read/store.ts:readUnreadDocuments (documents.api.03),done,documents.api.03: api.documents.read.store.read_unread_documents
+api.documents.service.is_booked,documents,documents.api.01,src/lib/documents/read/lanes.ts:isBooked (documents.api.03),done,documents.api.03: api.documents.read.lanes.is_booked
+api.documents.service.read_lane_for,documents,documents.api.01,src/lib/documents/read/lanes.ts:readLaneFor (documents.api.03),done,documents.api.03: api.documents.read.lanes.read_lane_for
 api.documents.service.ensure_preview,documents,documents.api.01,src/lib/documents/preview.ts:ensurePreview (documents.api.03),done,ported early by documents.api.01: api.documents.preview.ensure_preview (over the documents bucket: bookkeeping's download and upload stubs)
 api.documents.service.decode_heic_to_jpeg,documents,documents.api.01,src/lib/documents/read/image.ts:decodeHeicToJpeg (documents.api.03),done,ported early by documents.api.01: api.documents.read.image.decode_heic_to_jpeg (pillow-heif)
 api.bookkeeping.service.upload_documents_bucket_object,bookkeeping,documents.api.01,supabase storage documents bucket upload (the S3 form decided with document-service.ts),todo,
@@ -89,6 +89,11 @@ api.public_v1.service.encode_default_cursor,public_api,documents.api.02,src/lib/
 api.public_v1.service.decode_default_cursor,public_api,documents.api.02,src/lib/api/v1/pagination.ts:decodeDefaultCursor,todo,
 api.transactions.service.resolve_booked_journal_entry_ids,banking,documents.api.02,src/lib/transactions/inbox-underlag.ts:resolveBookedJournalEntryIds,todo,
 api.transactions.service.resolve_underlag_anchoring,banking,documents.api.02,src/lib/transactions/inbox-underlag.ts:resolveUnderlagAnchoring,todo,
+api.arkiv.service.arkiv_brain_rollout,arkiv,documents.api.03,src/lib/arkiv/flag.ts:arkivBrainRollout,todo,
+api.arkiv.service.record_arkiv_usage,arkiv,documents.api.03,src/lib/arkiv/usage.ts:recordArkivUsage,todo,
+api.arkiv.service.derive_document,arkiv,documents.api.03,src/lib/arkiv/agreements/store.ts:deriveDocument,todo,
+api.arkiv.service.record_facts_for_document,arkiv,documents.api.03,src/lib/arkiv/facts/store.ts:recordFactsForDocument,todo,
+api.transactions.service.complete_inbox_items_for_booked_transaction,banking,documents.api.03,src/lib/transactions/inbox-underlag.ts:completeInboxItemsForBookedTransaction,todo,
 api.auth.service.extract_bearer_token,auth,events.api.01,src/lib/auth/api-keys.ts:extractBearerToken,done,implemented by auth.api.01 as api.api_keys.service.extract_bearer_token (events/endpoints.py imports it there)
 api.auth.service.validate_api_key,auth,events.api.01,src/lib/auth/api-keys.ts:validateApiKey,done,implemented by auth.api.01 as api.api_keys.service.validate_api_key (events/endpoints.py imports it there)
 api.auth.service.has_scope,auth,events.api.01,src/lib/auth/api-keys.ts:hasScope,done,implemented by auth.api.01 as api.api_keys.service.has_scope (events/endpoints.py imports it there)
@@ -96,7 +101,7 @@ api.auth.service.ApiKeyValidated,auth,events.api.01,src/lib/auth/api-keys.ts:val
 api.auth.service.ApiKeyRefused,auth,events.api.01,src/lib/auth/api-keys.ts:validateApiKey (refusal shape { error: string; status: number }; class stub; pinned by tests/parity/events/test_parity_events.py),done,implemented by auth.api.01 as api.api_keys.service.ApiKeyError; pinned by tests/parity/events/test_parity_events.py
 api.auth.service.ApiKeyMode,auth,events.api.01,src/lib/auth/api-keys.ts:ApiKeyMode (Literal 'live' | 'test'; value copied verbatim; pinned by tests/parity/events/test_parity_events.py),done,implemented by auth.api.01 as api.api_keys.service.ApiKeyMode; pinned by tests/parity/events/test_parity_events.py
 api.documents.service.enqueue_document_job,documents,events.api.01,src/lib/documents/jobs/queue.ts:enqueueDocumentJob,done,ported early by documents.api.01 (queue.ts enqueueDocumentJob with the enqueue_document_job RPC; the rest of queue.ts stays documents.api.03's)
-api.documents.service.reader_for_mime,documents,events.api.01,src/lib/documents/read/types.ts:readerForMime,todo,
+api.documents.service.reader_for_mime,documents,events.api.01,src/lib/documents/read/types.ts:readerForMime,done,documents.api.03: api.documents.read.types.reader_for_mime
 api.public_v1.service.API_V1_VERSION,public_api,events.api.01,src/lib/api/v1/version.ts:API_V1_VERSION (value copied verbatim; pinned by tests/parity/events/test_parity_events.py),todo,
 api.public_v1.service.run_v1,public_api,events.api.01,src/lib/api/v1/with-api-v1.ts:withApiV1,todo,
 api.public_v1.service.v1_error_response,public_api,events.api.01,src/lib/api/v1/errors.ts:v1ErrorResponse,todo,
