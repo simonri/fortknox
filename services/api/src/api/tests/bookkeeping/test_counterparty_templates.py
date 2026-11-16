@@ -1186,6 +1186,27 @@ class TestWriteFailureVisibility:
     assert await insert_or_update_template(session, company.company_id, params, None) is False
 
 
+@pytest.mark.asyncio
+class TestUpdateTenancy:
+  """Fortknox-only: Accounted's `.eq('id', existing.id)` update was company-scoped by RLS (PLAN §4.2 moves that to the
+  app), so a template row of another company handed in as existing_template matches nothing."""
+
+  @pytest.mark.parametrize(
+    "overrides",
+    [
+      pytest.param({"debit_account": "6200"}, id="re-approval"),
+      pytest.param({"debit_account": "5410", "occurrence_count": 7, "confidence": 0.9}, id="correction"),
+    ],
+  )
+  async def test_never_updates_another_companys_template(self, session: AsyncSession, company: Seeded, overrides: dict[str, Any]) -> None:
+    other = await seed_company(session)
+    foreign = await insert_template(session, other.company_id, debit_account="6200", credit_account="1930", occurrence_count=3)
+    before = await template_row(session, foreign["id"])
+    await insert_or_update_template(session, company.company_id, _params(**overrides), foreign)
+    assert await template_row(session, foreign["id"]) == before
+    assert await template_rows(session, company.company_id) == []
+
+
 # ── Runtime dimension learning (default_dimensions) ─────────────────────────
 
 BASE_MAPPING_RESULT: dict[str, Any] = {**MAPPING_RESULT}

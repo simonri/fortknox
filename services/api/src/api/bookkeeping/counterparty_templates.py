@@ -1015,7 +1015,7 @@ async def insert_or_update_template(
       message = "counterparty template re-approval failed"
     if new_dims is not None:
       values["default_dimensions"] = new_dims
-    return await _write(session, *_update_sql(values, existing["id"]), message, log_context)
+    return await _write(session, *_update_sql(values, existing["id"], company_id), message, log_context)
 
   values = {
     "company_id": company_id,
@@ -1058,9 +1058,12 @@ def _bind(values: dict[str, Any]) -> dict[str, Any]:
   return out
 
 
-def _update_sql(values: dict[str, Any], template_id: Any) -> tuple[str, dict[str, Any]]:
+def _update_sql(values: dict[str, Any], template_id: Any, company_id: UUID | str) -> tuple[str, dict[str, Any]]:
+  # Company-scoped like Accounted's RLS-guarded `.eq('id', ...)` update: a foreign or stale row matches nothing. Raw
+  # text() SQL skips the CompanyScoped do_orm_execute hook, so the filter is spelled out here.
   sets = ", ".join(f"{c} = {_placeholder(c)}" for c in values)
-  return f"UPDATE categorization_templates SET {sets} WHERE id = CAST(:template_id AS uuid)", {**_bind(values), "template_id": str(template_id)}
+  sql = f"UPDATE categorization_templates SET {sets} WHERE id = CAST(:template_id AS uuid) AND company_id = :c"
+  return sql, {**_bind(values), "template_id": str(template_id), "c": company_id}
 
 
 def _detect_vat_treatment(result: Mapping[str, Any]) -> str | None:
