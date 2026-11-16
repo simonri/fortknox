@@ -2476,7 +2476,7 @@ scripts/checks/__tests__/raw-reference-fetch.test.ts,test,tooling,10,114,replace
 scripts/checks/__tests__/table-without-grant.test.ts,test,tooling,34,479,replaced,
 scripts/checks/__tests__/ui-uniformity.test.ts,test,tooling,11,151,replaced,
 scripts/self-host/__tests__/shell-syntax.test.ts,test,tooling,13,223,replaced,
-tests/pg/account-deletion-rpcs.pg.test.ts,pg_test,auth,9,184,todo,
+tests/pg/account-deletion-rpcs.pg.test.ts,pg_test,auth,9,184,done,"services/api/src/api/tests/auth/test_pg_account_deletion.py; cases 8/9 (through api.common.account_erasure.anonymize_user_account; 'exists and is SECURITY DEFINER' as 'not a SQL function', anon call-time denial as the not-signed-in refusal, auth.users scrub as the users tombstone; dropped: the anon/PUBLIC EXECUTE-grant case, no roles or grants under PLAN 4.1 step 4)"
 tests/pg/account-dimension-rules.pg.test.ts,pg_test,ledger,10,232,todo,
 tests/pg/account-erasure.pg.test.ts,pg_test,platform,5,599,done,"services/api/src/api/tests/integrity/test_pg_account_erasure.py; cases 4/5 (4 run: the FK ratchet now over FKs to public.users with Accounted's ERASED/RETAINED lists unchanged, the erase_user_personal_data reach check, and both behavioural cases through api.common.account_erasure.anonymize_user_account, ported by this chunk; auth.users assertions read the users tombstone, the auth.identities/refresh_tokens/sessions ones are dropped as Auth0's; 'cannot be executed by anon, authenticated or service_role' dropped under PLAN 4.1 step 4; plus a guards test of the port)"
 tests/pg/account-reconciliation-attachments.pg.test.ts,pg_test,documents,7,188,todo,
@@ -2487,14 +2487,14 @@ tests/pg/agent-atom-registry.pg.test.ts,pg_test,agent,4,95,todo,
 tests/pg/agent-quota-caller-guard.pg.test.ts,pg_test,agent,4,128,todo,
 tests/pg/ai-usage-events.pg.test.ts,pg_test,platform,3,45,done,services/api/src/api/tests/integrity/test_pg_ai_usage_events.py; cases 2/3 (2 run; the grant-only case dropped under PLAN 4.1 step 4)
 tests/pg/annual-report-versions.pg.test.ts,pg_test,closing,16,739,todo,
-tests/pg/api-key-allowlist-atomic.pg.test.ts,pg_test,auth,13,342,todo,
-tests/pg/api-key-allowlist-fail-closed.pg.test.ts,pg_test,auth,7,188,todo,
+tests/pg/api-key-allowlist-atomic.pg.test.ts,pg_test,auth,13,342,done,"services/api/src/api/tests/auth/test_pg_api_key_allowlist_atomic.py; cases 11/13 (through api.api_keys.service; dropped: the EXECUTE-grant and SECURITY DEFINER/search_path cases, no roles and no SQL function left under PLAN 4.1 step 4/5)"
+tests/pg/api-key-allowlist-fail-closed.pg.test.ts,pg_test,auth,7,188,done,"services/api/src/api/tests/auth/test_pg_api_key_allowlist_fail_closed.py; cases 7/7 (kept trigger revoke_api_key_on_emptied_allowlist; the last case keeps SECURITY DEFINER + search_path and drops its anon/authenticated half, PLAN 4.1 step 4)"
 tests/pg/api-key-audit-noise.pg.test.ts,pg_test,auth,1,72,done,"services/api/src/api/tests/integrity/test_pg_api_key_audit_noise.py; cases 1/1; the telemetry UPDATEs of validate_and_increment_api_key (python_service, auth) stand in for the RPC"
-tests/pg/api-key-companies.pg.test.ts,pg_test,auth,11,288,todo,
-tests/pg/api-key-company-access.pg.test.ts,pg_test,auth,14,295,todo,
+tests/pg/api-key-companies.pg.test.ts,pg_test,auth,11,288,done,"services/api/src/api/tests/auth/test_pg_api_key_companies.py; cases 10/11 (dropped: RLS enabled/no policies/no anon-authenticated privileges, PLAN 4.1 step 4)"
+tests/pg/api-key-company-access.pg.test.ts,pg_test,auth,14,295,done,"services/api/src/api/tests/auth/test_pg_api_key_company_access.py; cases 13/14 ('no overload of the old signatures' as 'no SQL function of the three ported RPCs left'; dropped: the EXECUTE-grant case, PLAN 4.1 step 4)"
 tests/pg/api-key-unattended-commit-limit.pg.test.ts,pg_test,bookkeeping,5,138,todo,
-tests/pg/api-keys-sod-ack-and-agent-write.pg.test.ts,pg_test,auth,6,193,todo,
-tests/pg/api-keys-unbound.pg.test.ts,pg_test,auth,1,41,todo,
+tests/pg/api-keys-sod-ack-and-agent-write.pg.test.ts,pg_test,auth,6,193,done,"services/api/src/api/tests/auth/test_pg_api_keys_sod_ack_and_unbound.py; cases 6/6 (sod_acknowledged_by references users, the auth.users counterpart)"
+tests/pg/api-keys-unbound.pg.test.ts,pg_test,auth,1,41,done,"services/api/src/api/tests/auth/test_pg_api_keys_sod_ack_and_unbound.py; cases 1/1 (the company from fixtures in place of tenancy's create_company_for_user, which is not under test)"
 tests/pg/arkiv-agreements.pg.test.ts,pg_test,arkiv,6,135,todo,
 tests/pg/arkiv-expectations.pg.test.ts,pg_test,arkiv,1,37,todo,
 tests/pg/arkiv-facts.pg.test.ts,pg_test,arkiv,6,102,todo,
@@ -2517,10 +2517,10 @@ tests/pg/bank-disconnect.pg.test.ts,pg_test,banking,12,190,todo,
 tests/pg/bank-ingest-route.pg.test.ts,pg_test,banking,14,233,todo,
 tests/pg/bank-reconciliation-references.pg.test.ts,pg_test,reconciliation,9,128,todo,
 tests/pg/bank-session-attachment.pg.test.ts,pg_test,documents,21,191,todo,
-tests/pg/bank-session-revocation.pg.test.ts,pg_test,auth,14,146,todo,
+tests/pg/bank-session-revocation.pg.test.ts,pg_test,auth,14,146,done,"services/api/src/api/tests/auth/test_pg_bank_session_revocation.py; cases 12/14 (against api.auth.bank_session_revocation, ported here; the races on a scratch database with two committing sessions; dropped: 'denies authenticated/anon access to claims and completion' and 'authenticated caller cannot read the marker table', no roles/RLS under PLAN 4.1 step 4)"
 tests/pg/bank-supersede.pg.test.ts,pg_test,banking,21,235,todo,
 tests/pg/bank-sync-result.pg.test.ts,pg_test,banking,12,279,todo,
-tests/pg/bankid-consumed-sessions.pg.test.ts,pg_test,auth,4,99,todo,
+tests/pg/bankid-consumed-sessions.pg.test.ts,pg_test,auth,4,99,done,"services/api/src/api/tests/auth/test_pg_auth_tables.py; cases 3/4 (dropped: RLS on with no policies, PLAN 4.1 step 4)"
 tests/pg/bas2026-retired-12xx-labels.pg.test.ts,pg_test,platform,6,171,dropped,"cases 0/6; all 6 run the one-time data backfill migration 20260908120449_backfill_bas2026_retired_12xx_labels.sql over existing production charts; Fortknox starts fresh with no ETL (PLAN 1 Data) and its baseline is schema-only, so the migration has no counterpart (DECISIONS 2026-11-15)"
 tests/pg/behandlingshistorik-audit-triggers.pg.test.ts,pg_test,platform,8,307,done,"services/api/src/api/tests/integrity/test_pg_behandlingshistorik_audit_triggers.py; cases 8/8; the app_releases case keeps its immutability checks and drops the RLS read/insert ones (no RLS, PLAN 4.1 step 4)"
 tests/pg/bfl-retention-expiry.pg.test.ts,pg_test,bookkeeping,5,160,done,services/api/src/api/tests/integrity/test_pg_bfl_retention_expiry.py; cases 5/5
@@ -2643,7 +2643,7 @@ tests/pg/normalize-country-code.pg.test.ts,pg_test,platform,5,81,done,services/a
 tests/pg/notice-dismissals.pg.test.ts,pg_test,agent,7,193,todo,
 tests/pg/null-safe-tenant-guards.pg.test.ts,pg_test,platform,3,76,done,services/api/src/api/tests/integrity/test_pg_null_safe_tenant_guards.py; cases 3/3 (3 run)
 tests/pg/oauth-flows.pg.test.ts,pg_test,mcp,6,165,todo,
-tests/pg/oauth-used-codes-lockdown.pg.test.ts,pg_test,auth,4,54,todo,
+tests/pg/oauth-used-codes-lockdown.pg.test.ts,pg_test,auth,4,54,done,"services/api/src/api/tests/auth/test_pg_auth_tables.py; cases 1/4 (dropped: the three anon/authenticated SELECT/INSERT denials, no such roles under PLAN 4.1 step 4)"
 tests/pg/observed-parties-rpc.pg.test.ts,pg_test,parties,9,239,todo,
 tests/pg/onboarding-books-summary-rpc.pg.test.ts,pg_test,onboarding,10,318,todo,
 tests/pg/own-knowledge-in-flows.pg.test.ts,pg_test,platform,1,16,done,"services/api/src/api/tests/integrity/test_pg_own_knowledge_in_flows.py; cases 1/1 (1 run, every assertion kept)"
@@ -2758,10 +2758,10 @@ tests/pg/voucher-delete-registers.pg.test.ts,pg_test,bookkeeping,13,528,todo,
 tests/pg/voucher-series-labels.pg.test.ts,pg_test,bookkeeping,7,113,todo,
 tests/pg/voucher-series-standard-default.pg.test.ts,pg_test,bookkeeping,3,96,todo,
 tests/pg/webshop-orders.pg.test.ts,pg_test,webshops,17,504,todo,
-tests/pg/whatsapp-account-deletion.pg.test.ts,pg_test,auth,4,183,todo,
+tests/pg/whatsapp-account-deletion.pg.test.ts,pg_test,auth,4,183,done,services/api/src/api/tests/auth/test_pg_account_deletion.py; cases 4/4 (through api.common.account_erasure.anonymize_user_account)
 tests/pg/whatsapp-channel.pg.test.ts,pg_test,channels,14,345,todo,
 tests/pg/woocommerce-connections.pg.test.ts,pg_test,webshops,12,372,todo,
 tests/pg/zettle-connections.pg.test.ts,pg_test,webshops,7,161,todo,
-tests/proxy.test.ts,test,auth,16,270,todo,
+tests/proxy.test.ts,test,auth,16,270,done,"services/api/src/api/tests/auth/test_proxy_guards.py; cases 11/16 (matcher case runs on proxy_matches; 10 white-label verdict cases needs_stub api.companies.service.uses_forbidden_white_label_backend; dropped: the 5 Supabase-env guard cases, Supabase/Next build-time plumbing with no Fortknox counterpart, DECISIONS 2026-11-16 auth.api.03)"
 tests/schema/no-phantom-columns.test.ts,test,platform,24,671,replaced,cases 0/24: Supabase-only scanner and parser cases (schema-guard.ts replaced by platform.knowledge.02)
 tests/tool-pg/query-grammar.tool.test.ts,tool_test,tooling,3,171,replaced,

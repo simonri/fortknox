@@ -6125,7 +6125,7 @@ tests/fixtures/receipt-images/receipt.webp,doc,knowledge,0,platform,platform.kno
 tests/fixtures/receipt-images.ts,doc,knowledge,17,platform,platform.knowledge.01,done,"services/api/src/api/tests/fixtures/receipt_images.py (RECEIPT_IMAGE_FORMATS, receipt_image); 0 original test cases, checked by services/api/src/api/tests/platform/test_test_helpers.py"
 tests/helpers.ts,doc,knowledge,939,platform,platform.knowledge.01,done,"services/api/src/api/tests/fixtures/accounted_rows.py: every make* factory (makeInvoice, makeCustomer, makeCompanySettings ported early by platform.api.03; makeReceipt, makeTransaction, makeFiscalPeriod, makeJournalEntry, makeJournalEntryLine, makeDocumentAttachment, makeSupplier, makeSupplierInvoice, makeInvoiceInboxItem, makeCategorizationTemplate, makeSIEVoucher by platform.knowledge.01), defaults verbatim, fractional numbers as Decimal. Replaced: createMockSupabase/createQueuedMockSupabase/createTableMockSupabase and NO_VERIFIED_FACTORS by real Postgres (the session fixture) and dev auth; createMockRequest/parseJsonResponse/createMockRouteParams by the httpx client fixture"
 tests/pdf-text.ts,doc,knowledge,47,platform,platform.knowledge.01,done,"services/api/src/api/tests/fixtures/pdf_text.py pdf_text_strings (JS regex semantics kept: ASCII \b, `.` stops at CR/LF, odd hex nibble dropped); services/api/src/api/tests/platform/test_pdf_text_helper.py 9 cases recorded from the TS helper in Node; for WeasyPrint output the text path is pypdfium2 (PLAN 4.6)"
-tests/pg/account-deletion-rpcs.pg.test.ts,pg_test,api,184,auth,auth.tests.01,todo,
+tests/pg/account-deletion-rpcs.pg.test.ts,pg_test,api,184,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_account_deletion.py; cases 8/9 (through api.common.account_erasure.anonymize_user_account; 'exists and is SECURITY DEFINER' as 'not a SQL function', anon call-time denial as the not-signed-in refusal, auth.users scrub as the users tombstone; dropped: the anon/PUBLIC EXECUTE-grant case, no roles or grants under PLAN 4.1 step 4)"
 tests/pg/account-dimension-rules.pg.test.ts,pg_test,api,232,ledger,ledger.tests.01,todo,
 tests/pg/account-erasure.pg.test.ts,pg_test,api,599,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_account_erasure.py; cases 4/5 (4 run: the FK ratchet now over FKs to public.users with Accounted's ERASED/RETAINED lists unchanged, the erase_user_personal_data reach check, and both behavioural cases through api.common.account_erasure.anonymize_user_account, ported by this chunk; auth.users assertions read the users tombstone, the auth.identities/refresh_tokens/sessions ones are dropped as Auth0's; 'cannot be executed by anon, authenticated or service_role' dropped under PLAN 4.1 step 4; plus a guards test of the port)"
 tests/pg/account-reconciliation-attachments.pg.test.ts,pg_test,api,188,documents,documents.tests.01,todo,
@@ -6136,14 +6136,14 @@ tests/pg/agent-atom-registry.pg.test.ts,pg_test,api,95,agent,agent.tests.01,todo
 tests/pg/agent-quota-caller-guard.pg.test.ts,pg_test,api,128,agent,agent.tests.01,todo,
 tests/pg/ai-usage-events.pg.test.ts,pg_test,api,45,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_ai_usage_events.py; cases 2/3 (2 run; 'shows a company member nothing' asserted anon/authenticated grants only, dropped under PLAN 4.1 step 4)"
 tests/pg/annual-report-versions.pg.test.ts,pg_test,api,739,closing,closing.tests.01,todo,
-tests/pg/api-key-allowlist-atomic.pg.test.ts,pg_test,api,342,auth,auth.tests.01,todo,
-tests/pg/api-key-allowlist-fail-closed.pg.test.ts,pg_test,api,188,auth,auth.tests.01,todo,
-tests/pg/api-key-audit-noise.pg.test.ts,pg_test,api,72,auth,auth.tests.01,todo,
-tests/pg/api-key-companies.pg.test.ts,pg_test,api,288,auth,auth.tests.01,todo,
-tests/pg/api-key-company-access.pg.test.ts,pg_test,api,295,auth,auth.tests.01,todo,
+tests/pg/api-key-allowlist-atomic.pg.test.ts,pg_test,api,342,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_api_key_allowlist_atomic.py; cases 11/13 (through api.api_keys.service; dropped: the EXECUTE-grant and SECURITY DEFINER/search_path cases, no roles and no SQL function left under PLAN 4.1 step 4/5)"
+tests/pg/api-key-allowlist-fail-closed.pg.test.ts,pg_test,api,188,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_api_key_allowlist_fail_closed.py; cases 7/7 (kept trigger revoke_api_key_on_emptied_allowlist; the last case keeps SECURITY DEFINER + search_path and drops its anon/authenticated half, PLAN 4.1 step 4)"
+tests/pg/api-key-audit-noise.pg.test.ts,pg_test,api,72,auth,auth.tests.01,done,"services/api/src/api/tests/integrity/test_pg_api_key_audit_noise.py; cases 1/1; the telemetry UPDATEs of validate_and_increment_api_key (python_service, auth) stand in for the RPC"
+tests/pg/api-key-companies.pg.test.ts,pg_test,api,288,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_api_key_companies.py; cases 10/11 (dropped: RLS enabled/no policies/no anon-authenticated privileges, PLAN 4.1 step 4)"
+tests/pg/api-key-company-access.pg.test.ts,pg_test,api,295,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_api_key_company_access.py; cases 13/14 ('no overload of the old signatures' as 'no SQL function of the three ported RPCs left'; dropped: the EXECUTE-grant case, PLAN 4.1 step 4)"
 tests/pg/api-key-unattended-commit-limit.pg.test.ts,pg_test,api,138,bookkeeping,bookkeeping.tests.01,todo,
-tests/pg/api-keys-sod-ack-and-agent-write.pg.test.ts,pg_test,api,193,auth,auth.tests.01,todo,
-tests/pg/api-keys-unbound.pg.test.ts,pg_test,api,41,auth,auth.tests.01,todo,
+tests/pg/api-keys-sod-ack-and-agent-write.pg.test.ts,pg_test,api,193,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_api_keys_sod_ack_and_unbound.py; cases 6/6 (sod_acknowledged_by references users, the auth.users counterpart)"
+tests/pg/api-keys-unbound.pg.test.ts,pg_test,api,41,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_api_keys_sod_ack_and_unbound.py; cases 1/1 (the company from fixtures in place of tenancy's create_company_for_user, which is not under test)"
 tests/pg/arkiv-agreements.pg.test.ts,pg_test,api,135,arkiv,arkiv.tests.01,todo,
 tests/pg/arkiv-expectations.pg.test.ts,pg_test,api,37,arkiv,arkiv.tests.01,todo,
 tests/pg/arkiv-facts.pg.test.ts,pg_test,api,102,arkiv,arkiv.tests.01,todo,
@@ -6166,10 +6166,10 @@ tests/pg/bank-disconnect.pg.test.ts,pg_test,api,190,banking,banking.tests.01,tod
 tests/pg/bank-ingest-route.pg.test.ts,pg_test,api,233,banking,banking.tests.01,todo,
 tests/pg/bank-reconciliation-references.pg.test.ts,pg_test,api,128,reconciliation,reconciliation.tests.01,todo,
 tests/pg/bank-session-attachment.pg.test.ts,pg_test,api,191,documents,documents.tests.01,todo,
-tests/pg/bank-session-revocation.pg.test.ts,pg_test,api,146,auth,auth.tests.01,todo,
+tests/pg/bank-session-revocation.pg.test.ts,pg_test,api,146,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_bank_session_revocation.py; cases 12/14 (against api.auth.bank_session_revocation, ported here; the races on a scratch database with two committing sessions; dropped: 'denies authenticated/anon access to claims and completion' and 'authenticated caller cannot read the marker table', no roles/RLS under PLAN 4.1 step 4)"
 tests/pg/bank-supersede.pg.test.ts,pg_test,api,235,banking,banking.tests.01,todo,
 tests/pg/bank-sync-result.pg.test.ts,pg_test,api,279,banking,banking.tests.01,todo,
-tests/pg/bankid-consumed-sessions.pg.test.ts,pg_test,api,99,auth,auth.tests.01,todo,
+tests/pg/bankid-consumed-sessions.pg.test.ts,pg_test,api,99,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_auth_tables.py; cases 3/4 (dropped: RLS on with no policies, PLAN 4.1 step 4)"
 tests/pg/bas2026-retired-12xx-labels.pg.test.ts,pg_test,api,171,platform,platform.tests.01,dropped,"cases 0/6; all 6 run the one-time data backfill migration 20260908120449_backfill_bas2026_retired_12xx_labels.sql over existing production charts; Fortknox starts fresh with no ETL (PLAN 1 Data) and its baseline is schema-only, so the migration has no counterpart (DECISIONS 2026-11-15)"
 tests/pg/behandlingshistorik-audit-triggers.pg.test.ts,pg_test,api,307,platform,platform.tests.01,done,services/api/src/api/tests/integrity/test_pg_behandlingshistorik_audit_triggers.py; cases 8/8 (the tests row was closed when it was ported; this closes the file row to match)
 tests/pg/bfl-retention-expiry.pg.test.ts,pg_test,api,160,bookkeeping,bookkeeping.tests.01,todo,
@@ -6299,7 +6299,7 @@ tests/pg/normalize-country-code.pg.test.ts,pg_test,api,81,platform,platform.test
 tests/pg/notice-dismissals.pg.test.ts,pg_test,api,193,agent,agent.tests.01,todo,
 tests/pg/null-safe-tenant-guards.pg.test.ts,pg_test,api,76,platform,platform.tests.02,done,services/api/src/api/tests/integrity/test_pg_null_safe_tenant_guards.py; cases 3/3 (3 run)
 tests/pg/oauth-flows.pg.test.ts,pg_test,api,165,mcp,mcp.tests.01,todo,
-tests/pg/oauth-used-codes-lockdown.pg.test.ts,pg_test,api,54,auth,auth.tests.01,todo,
+tests/pg/oauth-used-codes-lockdown.pg.test.ts,pg_test,api,54,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_auth_tables.py; cases 1/4 (dropped: the three anon/authenticated SELECT/INSERT denials, no such roles under PLAN 4.1 step 4)"
 tests/pg/observed-parties-rpc.pg.test.ts,pg_test,api,239,parties,parties.tests.01,todo,
 tests/pg/onboarding-books-summary-rpc.pg.test.ts,pg_test,api,318,onboarding,onboarding.tests.01,todo,
 tests/pg/own-knowledge-in-flows.pg.test.ts,pg_test,api,16,platform,platform.knowledge.01,done,"services/api/src/api/tests/integrity/test_pg_own_knowledge_in_flows.py; cases 1/1 (1 run, every assertion kept)"
@@ -6427,11 +6427,11 @@ tests/pg/voucher-delete-registers.pg.test.ts,pg_test,api,528,bookkeeping,bookkee
 tests/pg/voucher-series-labels.pg.test.ts,pg_test,api,113,bookkeeping,bookkeeping.tests.03,todo,
 tests/pg/voucher-series-standard-default.pg.test.ts,pg_test,api,96,bookkeeping,bookkeeping.tests.03,todo,
 tests/pg/webshop-orders.pg.test.ts,pg_test,api,504,webshops,webshops.tests.01,todo,
-tests/pg/whatsapp-account-deletion.pg.test.ts,pg_test,api,183,auth,auth.tests.01,todo,
+tests/pg/whatsapp-account-deletion.pg.test.ts,pg_test,api,183,auth,auth.tests.01,done,services/api/src/api/tests/auth/test_pg_account_deletion.py; cases 4/4 (through api.common.account_erasure.anonymize_user_account)
 tests/pg/whatsapp-channel.pg.test.ts,pg_test,api,345,channels,channels.tests.01,todo,
 tests/pg/woocommerce-connections.pg.test.ts,pg_test,api,372,webshops,webshops.tests.01,todo,
 tests/pg/zettle-connections.pg.test.ts,pg_test,api,161,webshops,webshops.tests.01,todo,
-tests/proxy.test.ts,test,api,270,auth,auth.tests.01,todo,
+tests/proxy.test.ts,test,api,270,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_proxy_guards.py; cases 11/16 (matcher case runs on proxy_matches; 10 white-label verdict cases needs_stub api.companies.service.uses_forbidden_white_label_backend; dropped: the 5 Supabase-env guard cases, Supabase/Next build-time plumbing with no Fortknox counterpart, DECISIONS 2026-11-16 auth.api.03)"
 tests/schema/no-phantom-columns.test.ts,test,api,671,platform,platform.tests.03,replaced,"its 24 cases test schema-guard.ts (replaced by platform.knowledge.02): the Supabase query-chain scanner and the migration-replay parser; SQLAlchemy models, real-Postgres tests and the schema_diff gate cover phantom columns, and the full-archive contract case goes with tests/pg/full-archive-coverage.pg.test.ts (PLAN 6.1)"
 tests/schema/schema-guard.ts,doc,knowledge,1650,platform,platform.knowledge.02,replaced,"a TS-AST + migration-replay phantom-column detector for Supabase query builders, needed because createQueuedMockSupabase let any column resolve (a test helper, not doc/knowledge); Fortknox queries go through SQLAlchemy models (attribute errors at import), every DB test runs on real Postgres, and the schema_diff gate (PLAN 4.1) checks models against the baseline. Raw text() SQL is the remaining gap, logged in docs/port/FOLLOWUPS.md. Its companion tests/schema/no-phantom-columns.test.ts (platform.tests) loses its subject"
 tests/stubs/server-only.ts,doc,knowledge,14,platform,platform.knowledge.02,dropped,vitest alias for Next.js's build-time server-only guard; the TanStack/Vite web app has no server-only package and the server code is Python

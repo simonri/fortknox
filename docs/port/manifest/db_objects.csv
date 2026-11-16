@@ -311,7 +311,7 @@ function:check_journal_entry_balance,function,check_journal_entry_balance,bookke
 function:check_salary_day_hours_cap,function,check_salary_day_hours_cap,salary,sql_integrity,plpgsql secdef=f auth=f len=1629 triggers=salary_absence_days.salary_absence_days_24h_cap;salary_worked_days.salary_worked_days_24h_cap,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 function:check_sie_import_invariants,function,check_sie_import_invariants,import_export,python_service,sql secdef=t auth=f len=1745 triggers=,todo,
 function:checkpoint_sie_preparation,function,checkpoint_sie_preparation,import_export,python_service,plpgsql secdef=t auth=f len=580 triggers=,todo,disposition=python_service RPC called from lib/import/sie-job-preparation.ts; ported with the import_export service
-function:claim_bank_session_revocation,function,claim_bank_session_revocation,auth,python_service,plpgsql secdef=f auth=f len=1379 triggers=,todo,
+function:claim_bank_session_revocation,function,claim_bank_session_revocation,auth,python_service,plpgsql secdef=f auth=f len=1379 triggers=,done,disposition=python_service services/api/src/api/auth/bank_session_revocation.py claim_bank_session_revocation (ported by auth.tests.01; banking's session-revocation.ts port calls it)
 function:claim_bokio_supplier_completion,function,claim_bokio_supplier_completion,parties,python_service,plpgsql secdef=t auth=t len=2035 triggers=,todo,
 function:claim_document_job_for,function,claim_document_job_for,documents,python_service,plpgsql secdef=t auth=f len=716 triggers=,todo,
 function:claim_document_jobs,function,claim_document_jobs,documents,python_service,plpgsql secdef=t auth=f len=915 triggers=,todo,
@@ -457,7 +457,7 @@ function:export_invoice_delivery_evidence,function,export_invoice_delivery_evide
 function:fail_sie_preparation,function,fail_sie_preparation,import_export,python_service,plpgsql secdef=t auth=f len=627 triggers=,todo,disposition=python_service RPC called from lib/import/sie-job-worker.ts; ported with the import_export service
 function:finalize_bank_callback,function,finalize_bank_callback,banking,python_service,plpgsql secdef=f auth=t len=11853 triggers=,todo,
 function:finalize_invoice_delivery,function,finalize_invoice_delivery,invoicing,python_service,plpgsql secdef=t auth=f len=1332 triggers=,todo,disposition=python_service RPC called from lib/invoices/invoice-deliveries.ts; ported with the invoice delivery service
-function:finish_bank_session_revocation,function,finish_bank_session_revocation,auth,python_service,plpgsql secdef=f auth=f len=650 triggers=,todo,
+function:finish_bank_session_revocation,function,finish_bank_session_revocation,auth,python_service,plpgsql secdef=f auth=f len=650 triggers=,done,disposition=python_service services/api/src/api/auth/bank_session_revocation.py finish_bank_session_revocation (ported by auth.tests.01)
 function:finish_invoice_completion,function,finish_invoice_completion,invoicing,python_service,plpgsql secdef=f auth=f len=1857 triggers=,todo,
 function:finish_sandbox_seed,function,finish_sandbox_seed,onboarding,python_service,plpgsql secdef=t auth=t len=508 triggers=,todo,
 function:finish_sie_period_read,function,finish_sie_period_read,import_export,python_service,plpgsql secdef=t auth=f len=715 triggers=,todo,
