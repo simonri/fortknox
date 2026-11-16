@@ -228,13 +228,13 @@ files,src/app/(auth)/account/set-password/page.tsx,done,"apps/web/src/routes/acc
 files,src/app/(auth)/auth/email-change/page.tsx,done,"apps/web/src/routes/auth/email-change.tsx (the 'done' CTA asks tenancy's post-login landing, a stub until tenancy.web.07)"
 files,src/app/(auth)/loading.tsx,done,apps/web/src/components/auth/AuthPageSkeleton.tsx as every auth route's pendingComponent (PLAN 4.7)
 files,src/app/(auth)/login/__tests__/password-reset-redirect.test.ts,done,apps/web/src/routes/-login-password-reset-redirect.test.ts; cases 1/1
-files,src/app/(auth)/login/login-client.tsx,done,"apps/web/src/routes/login.tsx (LoginClient: the email method hands the address to Auth0 Universal Login, the reset request stays POST /auth/password-reset with Turnstile; DECISIONS 2026-11-16 auth.web.01)"
+files,src/app/(auth)/login/login-client.tsx,done,"apps/web/src/routes/login.tsx (LoginClient: the email method hands the address to Auth0 Universal Login, the reset request stays POST /auth/password-reset with Turnstile; the signed-in redirect honours next (lib/auth/signed-in-redirect.ts); acceptPendingInvite and its toast run in lib/auth/auth-callback.ts finishCallback with components/auth/InviteProblemFlash.tsx; DECISIONS 2026-11-16 auth.web.01)"
 files,src/app/(auth)/login/page.tsx,done,apps/web/src/routes/login.tsx (the method-hint cookie read from document.cookie; GoTrue settings are lib/auth/auth-settings.ts)
 files,src/app/(auth)/mfa/enroll/page.tsx,done,apps/web/src/routes/mfa/enroll.tsx (enrolment is Auth0 MFA through Universal Login; DECISIONS 2026-11-16 auth.web.01)
-files,src/app/(auth)/mfa/verify/page.tsx,done,"apps/web/src/routes/mfa/verify.tsx (the step-up is Auth0 MFA through Universal Login, back through /auth/callback; DECISIONS 2026-11-16 auth.web.01)"
+files,src/app/(auth)/mfa/verify/page.tsx,done,"apps/web/src/routes/mfa/verify.tsx (the step-up is Auth0 MFA through Universal Login, back through /auth/callback, where finishCallback settles a pending invite and keeps its toast; DECISIONS 2026-11-16 auth.web.01)"
 files,src/app/(auth)/register/__tests__/invite-email-prefill.test.ts,done,apps/web/src/routes/-register-invite-email-prefill.test.ts; cases 16/16
 files,src/app/(auth)/register/page.tsx,done,apps/web/src/routes/register.tsx
-files,src/app/(auth)/register/register-client.tsx,done,"apps/web/src/routes/register.tsx (POST /auth/signup with Turnstile, GET /team/accept prefill; BankID through the auth.web.02 BankIdAuth stub)"
+files,src/app/(auth)/register/register-client.tsx,done,"apps/web/src/routes/register.tsx (POST /auth/signup with Turnstile, GET /team/accept prefill, the invite token in the signup body; the signed-in redirect honours next; BankID through the auth.web.02 BankIdAuth stub)"
 files,src/app/(auth)/reset-password/page.tsx,done,apps/web/src/routes/reset-password.tsx (set-password and confirm-link modes; the recovery token is Auth0's ticket page; DECISIONS 2026-11-16 auth.web.01)
 files,src/app/(dashboard)/settings/account/page.tsx,done,apps/web/src/routes/_app/settings/account.tsx; its body is tenancy's stub (stubs/auth.csv)
 files,src/app/(dashboard)/settings/api/page.tsx,done,apps/web/src/routes/_app/settings/api.tsx; its body is tenancy's stub (stubs/auth.csv)

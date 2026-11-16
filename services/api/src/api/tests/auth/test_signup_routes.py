@@ -110,6 +110,18 @@ class TestSignup:
     )
     assert gate.calls == [{"host": "app.testbrand.example", "email": "kund@example.com", "invite_token": "gnubok_inv_x"}]
 
+  async def test_feeds_the_gate_the_body_s_invite_token_from_a_cross_origin_page(self, client: httpx.AsyncClient, gate: Gate) -> None:
+    # Fortknox: the register page sends the cookie's value, since a cross-origin fetch carries no cookies.
+    await post(client, "/auth/signup", {**VALID, "invite_token": "gnubok_inv_body"}, {"host": "app.testbrand.example"})
+    await post(
+      client,
+      "/auth/signup",
+      {**VALID, "invite_token": "gnubok_inv_body"},
+      {"host": "app.testbrand.example", "cookie": "gnubok-invite-token=gnubok_inv_cookie"},
+    )
+    await post(client, "/auth/signup", {**VALID, "invite_token": None}, {"host": "app.testbrand.example", "cookie": "gnubok-invite-token=gnubok_inv_cookie"})
+    assert [call["invite_token"] for call in gate.calls] == ["gnubok_inv_body", "gnubok_inv_body", "gnubok_inv_cookie"]
+
   async def test_signs_up_with_a_confirmation_callback_on_the_originating_host(
     self, client: httpx.AsyncClient, gate: Gate, idp: InMemoryIdentityProvider
   ) -> None:

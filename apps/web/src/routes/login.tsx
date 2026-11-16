@@ -40,6 +40,7 @@ import {
   isSessionAuthMethod,
   type SessionTimeoutReason,
 } from "@/lib/auth/session-timeout-shared";
+import { leaveAuthPageSignedIn } from "@/lib/auth/signed-in-redirect";
 import {
   captchaTokenOptions,
   isTurnstileSubmissionBlocked,
@@ -166,12 +167,15 @@ function LoginClient({ initialMethod }: { initialMethod: LoginMethod | null }) {
   });
   const prevMethodRef = useRef(method);
 
-  // A signed-in visitor has nothing to do here (Accounted's proxy sent them on).
+  // A signed-in visitor has nothing to do here: Accounted's proxy sent them
+  // on to `next`, the dashboard otherwise.
   useEffect(() => {
     if (!auth.isLoading && auth.isAuthenticated && !timeoutReason) {
-      navigate({ to: "/", replace: true });
+      leaveAuthPageSignedIn(nextPath, () =>
+        navigate({ to: "/", replace: true }),
+      );
     }
-  }, [auth.isLoading, auth.isAuthenticated, timeoutReason, navigate]);
+  }, [auth.isLoading, auth.isAuthenticated, timeoutReason, navigate, nextPath]);
 
   useEffect(() => {
     if (timeoutReason) resetAnalyticsIdentity();

@@ -12,6 +12,7 @@ import {
   useEffect,
   useMemo,
 } from "react";
+import { InviteProblemFlash } from "@/components/auth/InviteProblemFlash";
 import { isSessionEndedError, setAccessTokenRefresher } from "@/lib/auth-token";
 import { setBrowserRequestToken } from "@/lib/browser/api-auth";
 import { client } from "@/lib/client";
@@ -163,8 +164,19 @@ function Auth0Bridge({ children }: { children: ReactNode }) {
   return <AuthContext.Provider value={auth}>{children}</AuthContext.Provider>;
 }
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+export function AuthProvider({
+  children: pageChildren,
+}: {
+  children: ReactNode;
+}) {
   const navigate = useNavigate();
+  // The invite toast the /auth/callback page kept across its hard navigation (lib/auth/invite-problem-flash).
+  const children = (
+    <>
+      {pageChildren}
+      <InviteProblemFlash />
+    </>
+  );
 
   if (AUTH_MODE === "dev") {
     return <DevAuthProvider>{children}</DevAuthProvider>;

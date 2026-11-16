@@ -32,12 +32,14 @@ import {
 import {
   consumeInviteCookie,
   INVITE_PROBLEM_MESSAGE_KEYS,
+  readInviteCookie,
 } from "@/lib/auth/consume-invite-cookie";
 import {
   type LoginMethod,
   persistLoginMethodHint,
 } from "@/lib/auth/login-method";
 import { safeReturnTo } from "@/lib/auth/safe-return-to";
+import { leaveAuthPageSignedIn } from "@/lib/auth/signed-in-redirect";
 import {
   captchaTokenOptions,
   isTurnstileSubmissionBlocked,
@@ -103,13 +105,14 @@ function RegisterClient() {
     }
   }, [inviteToken, router, passwordLoginEnabled, registrationEnabled]);
 
-  // A signed-in visitor has nothing to do here (Accounted's proxy sent them on).
+  // A signed-in visitor has nothing to do here: Accounted's proxy sent them
+  // on to `next`, the dashboard otherwise.
   const auth = useAuth();
   useEffect(() => {
     if (!auth.isLoading && auth.isAuthenticated) {
-      router.history.replace("/");
+      leaveAuthPageSignedIn(nextPath, () => router.history.replace("/"));
     }
-  }, [auth.isLoading, auth.isAuthenticated, router]);
+  }, [auth.isLoading, auth.isAuthenticated, router, nextPath]);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -402,6 +405,9 @@ function RegisterClient() {
           password: passwordValue,
           captchaToken: captchaTokenOptions(captchaToken).captchaToken ?? null,
           next: nextPath !== "/" ? nextPath : null,
+          // The invite exemption from the brand signup gate: the API may be
+          // on another origin, where the cookie is not sent.
+          invite_token: readInviteCookie(),
         }),
       });
       const json = await res.json().catch(() => ({}));

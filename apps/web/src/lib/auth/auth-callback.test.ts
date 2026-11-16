@@ -280,3 +280,115 @@ describe("finishCallback", () => {
     error.mockRestore();
   });
 });
+
+describe("finishCallback: the pending invite after a login or MFA verify", () => {
+  // Accounted's handlePasswordLogin and MfaVerify handleVerify ran acceptPendingInvite() (POST /api/team/accept):
+  // accepted landed on '/', any problem showed the invite toast and the page went on.
+  function run(
+    query: string,
+    callbackAnswer: CallbackAnswer,
+    acceptStatus = 200,
+    inviteCookie: string | null = "inv",
+  ) {
+    const fetchMock = vi.fn(async (url: string, _init: RequestInit) => {
+      if (url.endsWith("/team/accept")) {
+        return {
+          ok: acceptStatus < 300,
+          status: acceptStatus,
+          json: async () => ({}),
+        };
+      }
+      return { ok: true, status: 200, json: async () => callbackAnswer };
+    });
+    const navigate = vi.fn();
+    const stashInviteProblem = vi.fn();
+    const done = finishCallback(new URLSearchParams(query), {
+      getAccessToken: async () => "token-1",
+      fetch: fetchMock as unknown as typeof fetch,
+      navigate,
+      writeCookie: vi.fn(),
+      readInviteCookie: () => inviteCookie,
+      stashInviteProblem,
+      host: "app.fortknox.example",
+    });
+    return { done, fetchMock, navigate, stashInviteProblem };
+  }
+
+  const acceptCalls = (fetchMock: ReturnType<typeof vi.fn>) =>
+    fetchMock.mock.calls.filter(([url]) =>
+      String(url).endsWith("/team/accept"),
+    );
+
+  it("keeps the toast for a spent invite and goes on to the page's destination", async () => {
+    const { done, fetchMock, navigate, stashInviteProblem } = run(
+      "next=%2Fx&returnTo=%2Fx&method=password",
+      answer("/"),
+      410,
+    );
+    await done;
+    const [[, init]] = acceptCalls(fetchMock);
+    expect(JSON.parse(init.body as string)).toEqual({ token: "inv" });
+    expect(new Headers(init.headers).get("Authorization")).toBe(
+      "Bearer token-1",
+    );
+    expect(stashInviteProblem).toHaveBeenCalledWith("spent");
+    expect(navigate).toHaveBeenCalledWith("/x");
+  });
+
+  it("keeps the toast for an invite addressed to another account, after the MFA step-up", async () => {
+    const { done, navigate, stashInviteProblem } = run(
+      "next=%2F&returnTo=%2F",
+      answer("/select-company"),
+      403,
+    );
+    await done;
+    expect(stashInviteProblem).toHaveBeenCalledWith("wrong_email");
+    expect(navigate).toHaveBeenCalledWith("/select-company");
+  });
+
+  it("keeps the toast for a transient failure, as Accounted showed every problem", async () => {
+    const { done, stashInviteProblem } = run(
+      "method=password",
+      answer("/"),
+      503,
+    );
+    await done;
+    expect(stashInviteProblem).toHaveBeenCalledWith("retryable");
+  });
+
+  it("lands on '/' when the invite is accepted here", async () => {
+    const { done, navigate, stashInviteProblem } = run(
+      "next=%2Fx&returnTo=%2Fx&method=password",
+      answer("/"),
+      200,
+    );
+    await done;
+    expect(stashInviteProblem).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith("/");
+  });
+
+  it("leaves an invite the API settled, the MFA step-up and other callbacks alone", async () => {
+    const cases = [
+      run(
+        "method=password",
+        answer("/", { delete_cookies: ["gnubok-invite-token"] }),
+      ),
+      run(
+        "method=password",
+        answer("/", {
+          set_cookies: [{ name: "gnubok-company-id", value: "c1" }],
+          delete_cookies: ["gnubok-invite-token"],
+        }),
+      ),
+      run("next=%2Fx&returnTo=%2Fx&method=password", answer("/mfa/verify")),
+      run("method=password", answer("/login?error=auth_error&flow=signup")),
+      run("next=%2F&flow=oauth", answer("/")),
+      run("method=password", answer("/"), 200, null),
+    ];
+    for (const { done, fetchMock, stashInviteProblem } of cases) {
+      await done;
+      expect(acceptCalls(fetchMock)).toEqual([]);
+      expect(stashInviteProblem).not.toHaveBeenCalled();
+    }
+  });
+});

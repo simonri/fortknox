@@ -11,7 +11,13 @@
  */
 
 import { apiUrl } from "@/lib/api-base-url";
-import { readInviteCookie } from "@/lib/auth/consume-invite-cookie";
+import {
+  consumeInviteCookie,
+  INVITE_COOKIE_NAME,
+  type InviteAcceptPost,
+  readInviteCookie,
+} from "@/lib/auth/consume-invite-cookie";
+import { stashInviteProblem } from "@/lib/auth/invite-problem-flash";
 import { persistLoginMethodHint } from "@/lib/auth/login-method";
 import { safeReturnTo } from "@/lib/auth/safe-return-to";
 import { setSessionAuthMethodHint } from "@/lib/auth/session-timeout-shared";
@@ -41,6 +47,8 @@ export interface FinishCallbackDeps {
   navigate?: (url: string) => void;
   writeCookie?: (assignment: string) => void;
   readInviteCookie?: () => string | null;
+  /** Records an invite problem for the destination page's toast (lib/auth/invite-problem-flash). */
+  stashInviteProblem?: typeof stashInviteProblem;
   host?: string;
 }
 
@@ -101,7 +109,69 @@ export async function finishCallback(
     setSessionAuthMethodHint("password");
     persistLoginMethodHint("email");
   }
+
+  // Accounted's password login and MFA verify ran acceptPendingInvite() once the session was complete: an accepted
+  // invite landed on '/', and any other outcome showed the invite toast. The API's step accepts a matching invite
+  // silently; one it left in place (another account, spent, a transient failure) is settled here as those pages did.
+  if (
+    deps.getAccessToken &&
+    returnsFromAuthPage(params) &&
+    keepsInviteCookie(answer)
+  ) {
+    const token = (deps.readInviteCookie ?? readInviteCookie)();
+    if (token) {
+      const getAccessToken = deps.getAccessToken;
+      const post: InviteAcceptPost = async (path, inviteBody) => {
+        const res = await doFetch(apiUrl(path), {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(await bearerHeaders(getAccessToken)),
+          },
+          body: JSON.stringify(inviteBody),
+        });
+        return { status: res.status };
+      };
+      const invite = await consumeInviteCookie({ token, post });
+      if (invite.accepted) {
+        navigate("/");
+        return;
+      }
+      if (invite.problem) {
+        (deps.stashInviteProblem ?? stashInviteProblem)(invite.problem);
+      }
+    }
+  }
+
   navigate(callbackDestination(answer, params.get("returnTo")));
+}
+
+/** A return from the login page's email method (`method=password`) or from /mfa/verify (`returnTo`). */
+function returnsFromAuthPage(params: URLSearchParams): boolean {
+  return params.get("method") === "password" || params.has("returnTo");
+}
+
+/**
+ * True when the answer is a completed sign-in that left the invite cookie in place. The MFA step-up is not one: the
+ * invite is settled on the way back from /mfa/verify, as Accounted's login went to the step-up before the invite.
+ */
+function keepsInviteCookie(answer: CallbackAnswer): boolean {
+  if (isFixedAnswer(answer.redirect)) return false;
+  if (answer.delete_cookies.includes(INVITE_COOKIE_NAME)) return false;
+  return !answer.set_cookies.some(
+    (cookie) =>
+      cookie.name === INVITE_COOKIE_NAME || cookie.name === "gnubok-company-id",
+  );
+}
+
+/** The answers a page destination never overrides: the step-up, a failure, a recovery and the email-change page. */
+function isFixedAnswer(redirect: string): boolean {
+  return (
+    redirect.startsWith("/mfa/verify") ||
+    redirect.startsWith("/login") ||
+    redirect.startsWith("/reset-password") ||
+    redirect.startsWith("/auth/email-change")
+  );
 }
 
 /** The query keys of Accounted's callback, forwarded to the API as they are. */
@@ -202,10 +272,7 @@ export function callbackDestination(
   if (redirect === "/mfa/verify") {
     return `/mfa/verify?returnTo=${encodeURIComponent(target)}`;
   }
-  if (redirect.startsWith("/mfa/verify")) return redirect;
-  if (redirect.startsWith("/login") || redirect.startsWith("/reset-password"))
-    return redirect;
-  if (redirect.startsWith("/auth/email-change")) return redirect;
+  if (isFixedAnswer(redirect)) return redirect;
   // A settled invite (a company invite sets the company cookie; a byrå-team invite clears the invite cookie) wins
   // over any destination, as Accounted's login went to '/' after acceptPendingInvite.
   if (
