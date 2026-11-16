@@ -678,8 +678,8 @@ src/components/transactions/__tests__/invoice-match-dialog-fx.test.ts,test,banki
 src/components/transactions/__tests__/quick-review-template-vat.test.ts,test,banking,2,41,todo,
 src/components/transactions/__tests__/review-underlag.test.ts,test,banking,10,133,todo,
 src/components/transactions/__tests__/source-filter-storage.test.ts,test,banking,11,122,todo,
-src/components/ui/__tests__/empty-state-server-boundary.test.ts,test,web_shell,3,73,todo,
-src/components/ui/__tests__/toaster-coerce.test.ts,test,web_shell,7,64,todo,
+src/components/ui/__tests__/empty-state-server-boundary.test.ts,test,web_shell,3,73,done,"apps/web/src/components/ui/empty-state-server-boundary.test.ts; cases 3/3 (the byra/kpi page case skipIf until tenancy ports the route; the RSC scan kept as convention, DECISIONS)"
+src/components/ui/__tests__/toaster-coerce.test.ts,test,web_shell,7,64,done,apps/web/src/components/ui/toaster-coerce.test.ts; cases 7/7 (coerceToastNode ported early into apps/web/src/components/ui/toaster.tsx)
 src/extensions/general/arcim-migration/__tests__/bl-lundify-activation.test.ts,test,import_export,11,274,todo,
 src/extensions/general/arcim-migration/__tests__/bokio-supplier-completion.test.ts,test,import_export,6,55,todo,
 src/extensions/general/arcim-migration/__tests__/bokio-supplier-worker.test.ts,test,import_export,5,88,todo,

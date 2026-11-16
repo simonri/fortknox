@@ -1815,7 +1815,7 @@ src/components/common/FiscalYearSelector.tsx,component,web,182,web_shell,web_she
 src/components/common/FyPicker.tsx,component,web,191,web_shell,web_shell.web.01,done,apps/web/src/components/common/FyPicker.tsx (reads ledger's reference-data stubs)
 src/components/common/LazyCommandPalette.tsx,component,web,31,web_shell,web_shell.web.01,done,apps/web/src/components/common/LazyCommandPalette.tsx (next/dynamic -> React.lazy)
 src/components/common/ListPageSkeleton.tsx,component,web,38,web_shell,web_shell.web.01,done,apps/web/src/components/common/ListPageSkeleton.tsx
-src/components/common/ReportDateRange.tsx,component,web,369,web_shell,web_shell.web.02,todo,
+src/components/common/ReportDateRange.tsx,component,web,369,web_shell,web_shell.web.02,done,apps/web/src/components/common/ReportDateRange.tsx (reports drill-down stubs; tests apps/web/src/components/common/ReportDateRange.test.ts)
 src/components/common/fiscal-year-storage.ts,component,web,9,web_shell,web_shell.web.02,done,apps/web/src/components/common/fiscal-year-storage.ts (ported early by web_shell.web.01)
 src/components/customers/CustomerCombobox.tsx,component,web,473,parties,parties.web.02,todo,
 src/components/customers/CustomerForm.tsx,component,web,669,parties,parties.web.02,todo,
@@ -2355,43 +2355,43 @@ src/components/transactions/proposal-why.ts,component,web,18,banking,banking.web
 src/components/transactions/review-underlag.ts,component,web,66,banking,banking.web.06,todo,
 src/components/transactions/source-filter-storage.ts,component,web,58,banking,banking.web.06,todo,
 src/components/transactions/transaction-types.ts,component,web,124,banking,banking.web.06,todo,
-src/components/ui/__tests__/empty-state-server-boundary.test.ts,test,web,73,web_shell,web_shell.web.02,todo,
-src/components/ui/__tests__/toaster-coerce.test.ts,test,web,64,web_shell,web_shell.web.02,todo,
-src/components/ui/account-chip.tsx,component,web,26,web_shell,web_shell.web.02,todo,
-src/components/ui/account-number.tsx,component,web,133,web_shell,web_shell.web.02,todo,
-src/components/ui/ai-filled-indicator.tsx,component,web,41,web_shell,web_shell.web.02,todo,
-src/components/ui/attn-line.tsx,component,web,50,web_shell,web_shell.web.02,todo,
-src/components/ui/badge.tsx,component,web,45,web_shell,web_shell.web.02,todo,
-src/components/ui/button.tsx,component,web,104,web_shell,web_shell.web.02,todo,
-src/components/ui/card.tsx,component,web,82,web_shell,web_shell.web.02,todo,
-src/components/ui/checkbox.tsx,component,web,29,web_shell,web_shell.web.02,todo,
-src/components/ui/confirm-dialog.tsx,component,web,102,web_shell,web_shell.web.02,todo,
-src/components/ui/confirmation-dialog.tsx,component,web,107,web_shell,web_shell.web.02,todo,
-src/components/ui/data-list.tsx,component,web,208,web_shell,web_shell.web.02,todo,
-src/components/ui/destructive-confirm-dialog.tsx,component,web,219,web_shell,web_shell.web.02,todo,
-src/components/ui/detail-columns.tsx,component,web,28,web_shell,web_shell.web.02,todo,
-src/components/ui/detail-section.tsx,component,web,73,web_shell,web_shell.web.02,todo,
-src/components/ui/dialog-loading-skeleton.tsx,component,web,23,web_shell,web_shell.web.02,todo,
-src/components/ui/dialog.tsx,component,web,196,web_shell,web_shell.web.02,todo,
-src/components/ui/dropdown-menu.tsx,component,web,111,web_shell,web_shell.web.02,todo,
-src/components/ui/dry-table.tsx,component,web,62,web_shell,web_shell.web.02,todo,
-src/components/ui/empty-state.tsx,component,web,137,web_shell,web_shell.web.02,todo,
-src/components/ui/extraction-status.tsx,component,web,79,web_shell,web_shell.web.02,todo,
-src/components/ui/help-popover.tsx,component,web,120,web_shell,web_shell.web.02,todo,
-src/components/ui/info-tooltip.tsx,component,web,191,web_shell,web_shell.web.02,todo,
-src/components/ui/input.tsx,component,web,37,web_shell,web_shell.web.02,todo,
-src/components/ui/label.tsx,component,web,30,web_shell,web_shell.web.02,todo,
-src/components/ui/open-in-new-tab.tsx,component,web,67,web_shell,web_shell.web.02,todo,
+src/components/ui/__tests__/empty-state-server-boundary.test.ts,test,web,73,web_shell,web_shell.web.02,done,"apps/web/src/components/ui/empty-state-server-boundary.test.ts; cases 3/3 (the byra/kpi page case skipIf until tenancy ports the route; the RSC scan kept as convention, DECISIONS)"
+src/components/ui/__tests__/toaster-coerce.test.ts,test,web,64,web_shell,web_shell.web.02,done,apps/web/src/components/ui/toaster-coerce.test.ts; cases 7/7 (coerceToastNode ported early into apps/web/src/components/ui/toaster.tsx)
+src/components/ui/account-chip.tsx,component,web,26,web_shell,web_shell.web.02,done,apps/web/src/components/ui/account-chip.tsx (ledger getAccountName and bookkeeping accountHue stubs)
+src/components/ui/account-number.tsx,component,web,133,web_shell,web_shell.web.02,done,"apps/web/src/components/ui/account-number.tsx (ledger account-descriptions, useBasReference and useAccounts stubs)"
+src/components/ui/ai-filled-indicator.tsx,component,web,41,web_shell,web_shell.web.02,done,packages/ui/src/components/ai-filled-indicator.tsx
+src/components/ui/attn-line.tsx,component,web,50,web_shell,web_shell.web.02,done,apps/web/src/components/ui/attn-line.tsx
+src/components/ui/badge.tsx,component,web,45,web_shell,web_shell.web.02,done,packages/ui/src/components/badge.tsx (replaces the Bessel kit file at the same path)
+src/components/ui/button.tsx,component,web,104,web_shell,web_shell.web.02,done,packages/ui/src/components/button.tsx (replaces the Bessel kit file at the same path)
+src/components/ui/card.tsx,component,web,82,web_shell,web_shell.web.02,done,packages/ui/src/components/card.tsx (replaces the Bessel kit file at the same path)
+src/components/ui/checkbox.tsx,component,web,29,web_shell,web_shell.web.02,done,packages/ui/src/components/checkbox.tsx (replaces the Bessel kit file at the same path)
+src/components/ui/confirm-dialog.tsx,component,web,102,web_shell,web_shell.web.02,done,apps/web/src/components/ui/confirm-dialog.tsx
+src/components/ui/confirmation-dialog.tsx,component,web,107,web_shell,web_shell.web.02,done,apps/web/src/components/ui/confirmation-dialog.tsx
+src/components/ui/data-list.tsx,component,web,208,web_shell,web_shell.web.02,done,packages/ui/src/components/data-list.tsx
+src/components/ui/destructive-confirm-dialog.tsx,component,web,219,web_shell,web_shell.web.02,done,packages/ui/src/components/destructive-confirm-dialog.tsx
+src/components/ui/detail-columns.tsx,component,web,28,web_shell,web_shell.web.02,done,packages/ui/src/components/detail-columns.tsx
+src/components/ui/detail-section.tsx,component,web,73,web_shell,web_shell.web.02,done,packages/ui/src/components/detail-section.tsx
+src/components/ui/dialog-loading-skeleton.tsx,component,web,23,web_shell,web_shell.web.02,done,apps/web/src/components/ui/dialog-loading-skeleton.tsx
+src/components/ui/dialog.tsx,component,web,196,web_shell,web_shell.web.02,done,packages/ui/src/components/dialog.tsx (replaces the Bessel kit file at the same path)
+src/components/ui/dropdown-menu.tsx,component,web,111,web_shell,web_shell.web.02,done,packages/ui/src/components/dropdown-menu.tsx (replaces the Bessel kit file at the same path); Radix primitive from the radix-ui package
+src/components/ui/dry-table.tsx,component,web,62,web_shell,web_shell.web.02,done,packages/ui/src/components/dry-table.tsx
+src/components/ui/empty-state.tsx,component,web,137,web_shell,web_shell.web.02,done,apps/web/src/components/ui/empty-state.tsx (SupportLink stand-in until web.03)
+src/components/ui/extraction-status.tsx,component,web,79,web_shell,web_shell.web.02,done,apps/web/src/components/ui/extraction-status.tsx (ExtractionStatus type from apps/web/src/lib/hooks/use-document-extraction.ts; the hook lands with web.03)
+src/components/ui/help-popover.tsx,component,web,120,web_shell,web_shell.web.02,done,apps/web/src/components/ui/help-popover.tsx
+src/components/ui/info-tooltip.tsx,component,web,191,web_shell,web_shell.web.02,done,packages/ui/src/components/info-tooltip.tsx
+src/components/ui/input.tsx,component,web,37,web_shell,web_shell.web.02,done,packages/ui/src/components/input.tsx (replaces the Bessel kit file at the same path)
+src/components/ui/label.tsx,component,web,30,web_shell,web_shell.web.02,done,packages/ui/src/components/label.tsx (replaces the Bessel kit file at the same path)
+src/components/ui/open-in-new-tab.tsx,component,web,67,web_shell,web_shell.web.02,done,apps/web/src/components/ui/open-in-new-tab.tsx
 src/components/ui/page-header.tsx,component,web,42,web_shell,web_shell.web.02,done,packages/ui/src/components/page-header.tsx (ported early by web_shell.web.01)
 src/components/ui/popover-surface.ts,component,web,21,web_shell,web_shell.web.02,done,packages/ui/src/lib/popover-surface.ts (ported early by web_shell.web.01)
-src/components/ui/progress.tsx,component,web,28,web_shell,web_shell.web.02,todo,
-src/components/ui/provider-marks.tsx,component,web,60,web_shell,web_shell.web.02,todo,
-src/components/ui/retention-notice.tsx,component,web,76,web_shell,web_shell.web.02,todo,
-src/components/ui/row-status.tsx,component,web,25,web_shell,web_shell.web.02,todo,
-src/components/ui/segmented-control.tsx,component,web,100,web_shell,web_shell.web.02,todo,
-src/components/ui/select.tsx,component,web,161,web_shell,web_shell.web.02,todo,
-src/components/ui/separator.tsx,component,web,31,web_shell,web_shell.web.02,todo,
-src/components/ui/skeleton.tsx,component,web,15,web_shell,web_shell.web.02,todo,
+src/components/ui/progress.tsx,component,web,28,web_shell,web_shell.web.02,done,packages/ui/src/components/progress.tsx (replaces the Bessel kit file at the same path)
+src/components/ui/provider-marks.tsx,component,web,60,web_shell,web_shell.web.02,done,packages/ui/src/components/provider-marks.tsx
+src/components/ui/retention-notice.tsx,component,web,76,web_shell,web_shell.web.02,done,apps/web/src/components/ui/retention-notice.tsx (tenancy getBranding stub; /settings/backup as a string until the route exists)
+src/components/ui/row-status.tsx,component,web,25,web_shell,web_shell.web.02,done,packages/ui/src/components/row-status.tsx
+src/components/ui/segmented-control.tsx,component,web,100,web_shell,web_shell.web.02,done,packages/ui/src/components/segmented-control.tsx
+src/components/ui/select.tsx,component,web,161,web_shell,web_shell.web.02,done,packages/ui/src/components/select.tsx (replaces the Bessel kit file at the same path); Radix primitive from the radix-ui package
+src/components/ui/separator.tsx,component,web,31,web_shell,web_shell.web.02,done,packages/ui/src/components/separator.tsx (replaces the Bessel kit file at the same path)
+src/components/ui/skeleton.tsx,component,web,15,web_shell,web_shell.web.02,done,packages/ui/src/components/skeleton.tsx (replaces the Bessel kit file at the same path)
 src/components/ui/slide-over.tsx,component,web,127,web_shell,web_shell.web.03,todo,
 src/components/ui/sortable-row.tsx,component,web,68,web_shell,web_shell.web.03,todo,
 src/components/ui/split-button.tsx,component,web,204,web_shell,web_shell.web.03,todo,
@@ -2402,7 +2402,7 @@ src/components/ui/tabs.tsx,component,web,60,web_shell,web_shell.web.03,todo,
 src/components/ui/tag-input.tsx,component,web,125,web_shell,web_shell.web.03,todo,
 src/components/ui/textarea.tsx,component,web,22,web_shell,web_shell.web.03,todo,
 src/components/ui/toast.tsx,component,web,140,web_shell,web_shell.web.03,todo,
-src/components/ui/toaster.tsx,component,web,62,web_shell,web_shell.web.03,todo,
+src/components/ui/toaster.tsx,component,web,62,web_shell,web_shell.web.03,todo,web_shell.web.03: coerceToastNode ported early by web_shell.web.02 into apps/web/src/components/ui/toaster.tsx; the Toaster component (Radix toast + use-toast) and its root mount stay with web.03
 src/components/ui/toolbar-search.tsx,component,web,42,web_shell,web_shell.web.03,todo,
 src/components/ui/tooltip-provider.tsx,component,web,22,web_shell,web_shell.web.03,done,packages/ui/src/components/tooltip-provider.tsx (ported early by web_shell.web.01)
 src/components/ui/use-toast.tsx,component,web,187,web_shell,web_shell.web.03,todo,
@@ -4323,7 +4323,7 @@ src/lib/hooks/detail-pager-guards.ts,lib,web,93,web_shell,web_shell.web.03,done,
 src/lib/hooks/use-agi-submission.ts,lib,web,42,web_shell,web_shell.web.03,todo,
 src/lib/hooks/use-can-write.ts,lib,web,23,web_shell,web_shell.web.03,todo,
 src/lib/hooks/use-detail-pager.ts,lib,web,93,web_shell,web_shell.web.03,done,apps/web/src/lib/hooks/use-detail-pager.ts (ported early by web_shell.web.01)
-src/lib/hooks/use-document-extraction.ts,lib,web,100,web_shell,web_shell.web.03,todo,
+src/lib/hooks/use-document-extraction.ts,lib,web,100,web_shell,web_shell.web.03,todo,web_shell.web.03: the ExtractionStatus type ported early by web_shell.web.02 into apps/web/src/lib/hooks/use-document-extraction.ts; the polling hook stays with web.03
 src/lib/hooks/use-error-toast.ts,lib,web,114,web_shell,web_shell.web.03,todo,
 src/lib/hooks/use-fetch.ts,lib,web,113,web_shell,web_shell.web.03,todo,
 src/lib/hooks/use-format.ts,lib,web,20,web_shell,web_shell.web.03,todo,

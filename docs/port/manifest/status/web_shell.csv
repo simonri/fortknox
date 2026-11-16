@@ -135,3 +135,44 @@ tests,src/lib/hooks/__tests__/detail-pager-guards.test.ts,done,apps/web/src/lib/
 files,src/components/ui/support-link.tsx,todo,web_shell.web.03: apps/web/src/components/ui/support-link.tsx is a mailto stand-in (stub web:apps/web/src/components/ui/support-link.tsx SupportLink) until the dialog is ported over workspace's src/lib/support
 stubs,web:apps/web dashboard shell,done,"implemented by web_shell.web.01: apps/web/src/routes/_app.tsx, components/shell/DashboardShell.tsx, GET /dashboard/context"
 chunks,web_shell.web.01,done,"88 of 88 file rows closed (72 assets, 16 shell files); 0 original test cases (none in the chunk); 11 rows of web.02/.03 ported early (detail-pager-guards cases 19/19); new: GET /dashboard/context with 21 pytest cases (1 needs_stub on reports nav flags), 16 vitest cases (route decisions, shell render smoke and props, command palette, page error/loading boundary)"
+files,src/components/ui/badge.tsx,done,packages/ui/src/components/badge.tsx (replaces the Bessel kit file at the same path)
+files,src/components/ui/button.tsx,done,packages/ui/src/components/button.tsx (replaces the Bessel kit file at the same path)
+files,src/components/ui/card.tsx,done,packages/ui/src/components/card.tsx (replaces the Bessel kit file at the same path)
+files,src/components/ui/checkbox.tsx,done,packages/ui/src/components/checkbox.tsx (replaces the Bessel kit file at the same path)
+files,src/components/ui/dialog.tsx,done,packages/ui/src/components/dialog.tsx (replaces the Bessel kit file at the same path)
+files,src/components/ui/dropdown-menu.tsx,done,packages/ui/src/components/dropdown-menu.tsx (replaces the Bessel kit file at the same path); Radix primitive from the radix-ui package
+files,src/components/ui/input.tsx,done,packages/ui/src/components/input.tsx (replaces the Bessel kit file at the same path)
+files,src/components/ui/label.tsx,done,packages/ui/src/components/label.tsx (replaces the Bessel kit file at the same path)
+files,src/components/ui/progress.tsx,done,packages/ui/src/components/progress.tsx (replaces the Bessel kit file at the same path)
+files,src/components/ui/select.tsx,done,packages/ui/src/components/select.tsx (replaces the Bessel kit file at the same path); Radix primitive from the radix-ui package
+files,src/components/ui/separator.tsx,done,packages/ui/src/components/separator.tsx (replaces the Bessel kit file at the same path)
+files,src/components/ui/skeleton.tsx,done,packages/ui/src/components/skeleton.tsx (replaces the Bessel kit file at the same path)
+files,src/components/ui/data-list.tsx,done,packages/ui/src/components/data-list.tsx
+files,src/components/ui/detail-columns.tsx,done,packages/ui/src/components/detail-columns.tsx
+files,src/components/ui/detail-section.tsx,done,packages/ui/src/components/detail-section.tsx
+files,src/components/ui/dry-table.tsx,done,packages/ui/src/components/dry-table.tsx
+files,src/components/ui/segmented-control.tsx,done,packages/ui/src/components/segmented-control.tsx
+files,src/components/ui/provider-marks.tsx,done,packages/ui/src/components/provider-marks.tsx
+files,src/components/ui/row-status.tsx,done,packages/ui/src/components/row-status.tsx
+files,src/components/ui/ai-filled-indicator.tsx,done,packages/ui/src/components/ai-filled-indicator.tsx
+files,src/components/ui/info-tooltip.tsx,done,packages/ui/src/components/info-tooltip.tsx
+files,src/components/ui/destructive-confirm-dialog.tsx,done,packages/ui/src/components/destructive-confirm-dialog.tsx
+files,src/components/ui/account-chip.tsx,done,apps/web/src/components/ui/account-chip.tsx (ledger getAccountName and bookkeeping accountHue stubs)
+files,src/components/ui/account-number.tsx,done,"apps/web/src/components/ui/account-number.tsx (ledger account-descriptions, useBasReference and useAccounts stubs)"
+files,src/components/ui/attn-line.tsx,done,apps/web/src/components/ui/attn-line.tsx
+files,src/components/ui/confirm-dialog.tsx,done,apps/web/src/components/ui/confirm-dialog.tsx
+files,src/components/ui/confirmation-dialog.tsx,done,apps/web/src/components/ui/confirmation-dialog.tsx
+files,src/components/ui/dialog-loading-skeleton.tsx,done,apps/web/src/components/ui/dialog-loading-skeleton.tsx
+files,src/components/ui/empty-state.tsx,done,apps/web/src/components/ui/empty-state.tsx (SupportLink stand-in until web.03)
+files,src/components/ui/extraction-status.tsx,done,apps/web/src/components/ui/extraction-status.tsx (ExtractionStatus type from apps/web/src/lib/hooks/use-document-extraction.ts; the hook lands with web.03)
+files,src/components/ui/help-popover.tsx,done,apps/web/src/components/ui/help-popover.tsx
+files,src/components/ui/open-in-new-tab.tsx,done,apps/web/src/components/ui/open-in-new-tab.tsx
+files,src/components/ui/retention-notice.tsx,done,apps/web/src/components/ui/retention-notice.tsx (tenancy getBranding stub; /settings/backup as a string until the route exists)
+files,src/components/common/ReportDateRange.tsx,done,apps/web/src/components/common/ReportDateRange.tsx (reports drill-down stubs; tests apps/web/src/components/common/ReportDateRange.test.ts)
+files,src/components/ui/__tests__/empty-state-server-boundary.test.ts,done,"apps/web/src/components/ui/empty-state-server-boundary.test.ts; cases 3/3 (the byra/kpi page case skipIf until tenancy ports the route; the RSC scan kept as convention, DECISIONS)"
+tests,src/components/ui/__tests__/empty-state-server-boundary.test.ts,done,"apps/web/src/components/ui/empty-state-server-boundary.test.ts; cases 3/3 (the byra/kpi page case skipIf until tenancy ports the route; the RSC scan kept as convention, DECISIONS)"
+files,src/components/ui/__tests__/toaster-coerce.test.ts,done,apps/web/src/components/ui/toaster-coerce.test.ts; cases 7/7 (coerceToastNode ported early into apps/web/src/components/ui/toaster.tsx)
+tests,src/components/ui/__tests__/toaster-coerce.test.ts,done,apps/web/src/components/ui/toaster-coerce.test.ts; cases 7/7 (coerceToastNode ported early into apps/web/src/components/ui/toaster.tsx)
+files,src/components/ui/toaster.tsx,todo,web_shell.web.03: coerceToastNode ported early by web_shell.web.02 into apps/web/src/components/ui/toaster.tsx; the Toaster component (Radix toast + use-toast) and its root mount stay with web.03
+files,src/lib/hooks/use-document-extraction.ts,todo,web_shell.web.03: the ExtractionStatus type ported early by web_shell.web.02 into apps/web/src/lib/hooks/use-document-extraction.ts; the polling hook stays with web.03
+chunks,web_shell.web.02,done,"43 of 43 file rows closed (36 here, 7 ported early by web.01): 22 kit files to packages/ui/src/components (12 replace Bessel files), 11 app-coupled ones to apps/web/src/components/ui, ReportDateRange to apps/web/src/components/common; original test cases 10/10; new vitest: kit.test.tsx, ReportDateRange.test.ts, template-group-colors.test.ts; 7 stubs (ledger 4, bookkeeping, tenancy, reports)"

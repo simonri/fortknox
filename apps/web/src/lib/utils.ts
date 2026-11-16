@@ -1,4 +1,8 @@
 import { type ClassValue, clsx } from "clsx";
+// Per-function entry points: the date-fns barrel is slow to load in the test runner's lazy imports.
+import { format as formatDateFns } from "date-fns/format";
+import { isValid } from "date-fns/isValid";
+import { parseISO } from "date-fns/parseISO";
 import { extendTailwindMerge } from "tailwind-merge";
 
 // The app defines custom pixel-precise text sizes (text-9..text-13, text-15 —
@@ -53,4 +57,31 @@ export function formatCurrency(
     // value, never crash the page.
     return `${new Intl.NumberFormat("sv-SE", digits).format(amount)} ${code}`;
   }
+}
+
+/**
+ * Shown by the date formatters when handed an Invalid Date. We fail closed:
+ * render a neutral placeholder rather than the raw malformed string: so a
+ * corrupted value is never surfaced to the UI, and never throws either. After
+ * the server validation + DB CHECK landed, a bad date shouldn't reach here at
+ * all; this is the last-resort guard.
+ */
+const INVALID_DATE_PLACEHOLDER = "-";
+
+/**
+ * formatDate of Accounted's src/lib/utils.ts (platform), copied for ReportDateRange (web_shell.web.02).
+ */
+export function formatDate(date: Date | string): string {
+  // parseISO interprets bare 'yyyy-MM-dd' as local midnight, not UTC midnight.
+  // Using new Date() would shift the displayed day by one in timezones west of
+  // UTC for bare date strings: that's an off-by-one we don't want for
+  // accounting data.
+  const d = typeof date === "string" ? parseISO(date) : date;
+  // A malformed value (e.g. a 6-digit year fat-fingered into a native
+  // <input type="date">, stored by Postgres as year 202403) yields an Invalid
+  // Date, and date-fns `format` THROWS a RangeError on that. One bad row must
+  // never crash an entire route via the error boundary: degrade to the raw
+  // input instead.
+  if (!isValid(d)) return INVALID_DATE_PLACEHOLDER;
+  return formatDateFns(d, "yyyy-MM-dd");
 }
