@@ -207,7 +207,7 @@ src/app/api/expense-claims/suggest-template/__tests__/route.test.ts,test,purchas
 src/app/api/export/articles/__tests__/route.test.ts,test,parties,3,107,todo,
 src/app/api/export/customers/__tests__/route.test.ts,test,parties,8,197,todo,
 src/app/api/export/suppliers/__tests__/route.test.ts,test,parties,2,79,todo,
-src/app/api/extensions/[sector]/[slug]/data/__tests__/route.test.ts,test,integrations_core,7,122,done,services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestDataRoute; cases 7/7 (POST happy path pins Accounted's 42P10 500)
+src/app/api/extensions/[sector]/[slug]/data/__tests__/route.test.ts,test,integrations_core,7,122,done,services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestDataRoute; cases 7/7 (+3: first of a repeated query key
 src/app/api/extensions/[sector]/[slug]/settings/__tests__/route.test.ts,test,integrations_core,4,91,done,services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestSettingsRoute; cases 4/4 (PATCH happy path pins Accounted's 42P10 500)
 src/app/api/extensions/arcim-migration/cleanup/cron/__tests__/route.test.ts,test,import_export,5,72,todo,
 src/app/api/extensions/arcim-migration/complete-invoice-lines/cron/__tests__/route.test.ts,test,import_export,5,54,todo,
@@ -1651,7 +1651,7 @@ src/lib/events/handlers/__tests__/event-log-handler.test.ts,test,events,15,272,d
 src/lib/expenses/__tests__/expense-claims-service.test.ts,test,purchasing,35,733,todo,
 src/lib/expenses/__tests__/expense-payout-candidates.test.ts,test,purchasing,6,69,todo,
 src/lib/expenses/__tests__/payer.test.ts,test,purchasing,9,63,todo,
-src/lib/extensions/__tests__/context-factory.test.ts,test,integrations_core,13,165,done,services/api/src/api/tests/integrations_core/test_context_factory.py; cases 13/13
+src/lib/extensions/__tests__/context-factory.test.ts,test,integrations_core,13,165,done,services/api/src/api/tests/integrations_core/test_context_factory.py; cases 13/13 (+2: upload refuses an existing path
 src/lib/extensions/__tests__/payment-links.test.ts,test,integrations_core,14,275,done,services/api/src/api/tests/integrations_core/test_payment_links.py; cases 14/14 (it.each as 4 parametrized cases: 17 tests)
 src/lib/extensions/__tests__/registry.test.ts,test,integrations_core,7,161,done,services/api/src/api/tests/integrations_core/test_registry.py; cases 7/7
 src/lib/extensions/__tests__/sectors.test.ts,test,integrations_core,10,112,done,services/api/src/api/tests/integrations_core/test_sectors.py; cases 10/10 (+4 on the enabled set)

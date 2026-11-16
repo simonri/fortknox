@@ -30,7 +30,7 @@ from api.auth.require_auth import require_auth
 from api.auth.schemas import UserInfo
 from api.common.db import DBContext, set_session_context
 from api.common.error_messages import get_error_message
-from api.common.js_error import UNDEFINED
+from api.common.js_error import UNDEFINED, truthy
 from api.common.logger import create_logger
 from api.common.route_context import RouteContext, bearer_request_user, with_route_context
 from api.companies.capabilities import require_capability
@@ -59,6 +59,12 @@ def _error_body(error: Any) -> dict[str, Any]:
   """`{ error: getUserErrorMessage(error) }`: an undefined message drops the key, as JSON.stringify did."""
   message = get_error_message(error)
   return {} if message is UNDEFINED else {"error": message}
+
+
+def _search_param(request: Request, name: str) -> str | None:
+  """URLSearchParams.get: the first value of a repeated key (Starlette's QueryParams.get returns the last)."""
+  values = request.query_params.getlist(name)
+  return values[0] if values else None
 
 
 def _row(mapping: Any) -> dict[str, Any]:
@@ -347,8 +353,8 @@ async def dispatch_extension_route(
 @with_route_context("extension.data.get")
 async def get_extension_data(request: Request, ctx: RouteContext, sector: str, slug: str) -> Response:
   extension_id = f"{sector}/{slug}"
-  key = request.query_params.get("key")
-  prefix = request.query_params.get("prefix")
+  key = _search_param(request, "key")
+  prefix = _search_param(request, "prefix")
 
   statement = f"SELECT {_COLUMNS} FROM extension_data WHERE company_id = :c AND extension_id = :e"
   params: dict[str, Any] = {"c": ctx.company_id, "e": extension_id}
@@ -379,7 +385,8 @@ async def set_extension_data(request: Request, ctx: RouteContext, sector: str, s
   key = body.get("key") if isinstance(body, dict) else None
   value = body.get("value", UNDEFINED) if isinstance(body, dict) else UNDEFINED
 
-  if not key:
+  if not truthy(key):
+    # `!key` in JS: an array or object key is truthy and goes on to the upsert.
     return JSONResponse({"error": "key is required"}, status_code=400)
 
   extension_id = f"{sector}/{slug}"
@@ -394,7 +401,7 @@ async def set_extension_data(request: Request, ctx: RouteContext, sector: str, s
 @router.delete("/extensions/{sector}/{slug}/data")
 @with_route_context("extension.data.delete", require_write=True)
 async def delete_extension_data(request: Request, ctx: RouteContext, sector: str, slug: str) -> Response:
-  key = request.query_params.get("key")
+  key = _search_param(request, "key")
   if not key:
     return JSONResponse({"error": "key query parameter is required"}, status_code=400)
 

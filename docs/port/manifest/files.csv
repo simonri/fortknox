@@ -596,7 +596,7 @@ src/app/api/export/customers/__tests__/route.test.ts,test,api,197,parties,partie
 src/app/api/export/customers/route.ts,route,api,115,parties,parties.api.01,todo,
 src/app/api/export/suppliers/__tests__/route.test.ts,test,api,79,parties,parties.api.01,todo,
 src/app/api/export/suppliers/route.ts,route,api,105,parties,parties.api.01,todo,
-src/app/api/extensions/[sector]/[slug]/data/__tests__/route.test.ts,test,api,122,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestDataRoute; cases 7/7 (POST happy path pins Accounted's 42P10 500)
+src/app/api/extensions/[sector]/[slug]/data/__tests__/route.test.ts,test,api,122,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestDataRoute; cases 7/7 (+3: first of a repeated query key
 src/app/api/extensions/[sector]/[slug]/data/route.ts,route,api,105,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/endpoints.py GET POST DELETE /extensions/{sector}/{slug}/data
 src/app/api/extensions/[sector]/[slug]/settings/__tests__/route.test.ts,test,api,91,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestSettingsRoute; cases 4/4 (PATCH happy path pins Accounted's 42P10 500)
 src/app/api/extensions/[sector]/[slug]/settings/route.ts,route,api,65,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/endpoints.py GET PATCH /extensions/{sector}/{slug}/settings
@@ -4293,7 +4293,7 @@ src/lib/expenses/expense-claims-service.ts,lib,api,821,purchasing,purchasing.api
 src/lib/expenses/expense-payout-candidates.ts,lib,api,115,purchasing,purchasing.api.04,todo,
 src/lib/expenses/payer.ts,lib,api,66,purchasing,purchasing.api.04,todo,
 src/lib/export/register-export.ts,lib,api,45,import_export,import_export.api.06,todo,
-src/lib/extensions/__tests__/context-factory.test.ts,test,api,165,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_context_factory.py; cases 13/13
+src/lib/extensions/__tests__/context-factory.test.ts,test,api,165,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_context_factory.py; cases 13/13 (+2: upload refuses an existing path
 src/lib/extensions/__tests__/payment-links.test.ts,test,api,275,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_payment_links.py; cases 14/14 (it.each as 4 parametrized cases: 17 tests)
 src/lib/extensions/__tests__/registry.test.ts,test,api,161,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_registry.py; cases 7/7
 src/lib/extensions/__tests__/sectors.test.ts,test,api,112,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_sectors.py; cases 10/10 (+4 on the enabled set)

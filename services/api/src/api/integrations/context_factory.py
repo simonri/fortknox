@@ -111,6 +111,12 @@ class ExtensionSettings:
       raise RuntimeError(f"extension_data clear failed for {self.extension_id}/{key}: {_db_message(e)}") from e
 
 
+# storage-js 2.110.7 DEFAULT_FILE_OPTIONS.contentType, and Supabase Storage's message for an upload to an existing
+# path without x-upsert (409 Duplicate).
+_STORAGE_JS_DEFAULT_CONTENT_TYPE = "text/plain;charset=UTF-8"
+_STORAGE_DUPLICATE_MESSAGE = "The resource already exists"
+
+
 class ExtensionStorage:
   """Storage accessor over Fortknox's file storage."""
 
@@ -125,9 +131,19 @@ class ExtensionStorage:
     return {"data": data}
 
   async def upload(self, bucket: str, path: str, data: bytes, options: dict[str, Any] | None = None) -> dict[str, Any]:
-    """`{path}`, or `{path: '', error}` when the upload failed."""
-    content_type = (options or {}).get("contentType") or "application/octet-stream"
+    """`{path}`, or `{path: '', error}` when the upload failed.
+
+    As storage-js's `upload` without `upsert`: an existing object is refused (Supabase Storage's 409), never
+    overwritten. Without options the content type is storage-js's default; with options whose contentType is unset,
+    the SDK sent the header value undefined, which fetch stringified."""
+    if options is None:
+      content_type = _STORAGE_JS_DEFAULT_CONTENT_TYPE
+    else:
+      content_type = options.get("contentType", "undefined")
+      content_type = "null" if content_type is None else str(content_type)
     try:
+      if await file_storage().get(f"{bucket}/{path}") is not None:
+        return {"path": "", "error": _STORAGE_DUPLICATE_MESSAGE}
       await public_files.upload(bucket, path, data, content_type)
     except Exception as e:
       return {"path": "", "error": str(e)}

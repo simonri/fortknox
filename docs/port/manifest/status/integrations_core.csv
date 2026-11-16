@@ -1,6 +1,6 @@
 table,key,status,notes
-files,src/app/api/extensions/[sector]/[slug]/data/__tests__/route.test.ts,done,services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestDataRoute; cases 7/7 (POST happy path pins Accounted's 42P10 500)
-tests,src/app/api/extensions/[sector]/[slug]/data/__tests__/route.test.ts,done,services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestDataRoute; cases 7/7 (POST happy path pins Accounted's 42P10 500)
+files,src/app/api/extensions/[sector]/[slug]/data/__tests__/route.test.ts,done,services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestDataRoute; cases 7/7 (+3: first of a repeated query key, array/object key reaches the upsert, JS-falsy key; POST happy path pins Accounted's 42P10 500)
+tests,src/app/api/extensions/[sector]/[slug]/data/__tests__/route.test.ts,done,services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestDataRoute; cases 7/7 (+3: first of a repeated query key, array/object key reaches the upsert, JS-falsy key; POST happy path pins Accounted's 42P10 500)
 files,src/app/api/extensions/[sector]/[slug]/data/route.ts,done,services/api/src/api/integrations/endpoints.py GET POST DELETE /extensions/{sector}/{slug}/data
 routes,src/app/api/extensions/[sector]/[slug]/data/route.ts,done,services/api/src/api/integrations/endpoints.py GET POST DELETE /extensions/{sector}/{slug}/data
 files,src/app/api/extensions/[sector]/[slug]/settings/__tests__/route.test.ts,done,services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestSettingsRoute; cases 4/4 (PATCH happy path pins Accounted's 42P10 500)
@@ -13,8 +13,8 @@ files,src/app/api/extensions/ext/[...path]/route.ts,done,"services/api/src/api/i
 routes,src/app/api/extensions/ext/[...path]/route.ts,done,"services/api/src/api/integrations/endpoints.py dispatch_extension_route (GET POST PUT DELETE PATCH /extensions/ext/{path}), registered before the [sector]/[slug] routes"
 files,src/extensions/extensions.schema.json,done,"services/api/src/api/integrations/catalog.py KNOWN_EXTENSION_IDS; extensions.config.json becomes FORTKNOX_INTEGRATIONS_ENABLED (unset: the shipped 16, empty: core-only)"
 files,src/extensions/general/example-logger/index.ts,done,services/api/src/api/integrations/example_logger.py (not wired into the loader; as in Accounted)
-files,src/lib/extensions/__tests__/context-factory.test.ts,done,services/api/src/api/tests/integrations_core/test_context_factory.py; cases 13/13
-tests,src/lib/extensions/__tests__/context-factory.test.ts,done,services/api/src/api/tests/integrations_core/test_context_factory.py; cases 13/13
+files,src/lib/extensions/__tests__/context-factory.test.ts,done,services/api/src/api/tests/integrations_core/test_context_factory.py; cases 13/13 (+2: upload refuses an existing path, storage-js default content type)
+tests,src/lib/extensions/__tests__/context-factory.test.ts,done,services/api/src/api/tests/integrations_core/test_context_factory.py; cases 13/13 (+2: upload refuses an existing path, storage-js default content type)
 files,src/lib/extensions/__tests__/payment-links.test.ts,done,services/api/src/api/tests/integrations_core/test_payment_links.py; cases 14/14 (it.each as 4 parametrized cases: 17 tests)
 tests,src/lib/extensions/__tests__/payment-links.test.ts,done,services/api/src/api/tests/integrations_core/test_payment_links.py; cases 14/14 (it.each as 4 parametrized cases: 17 tests)
 files,src/lib/extensions/__tests__/registry.test.ts,done,services/api/src/api/tests/integrations_core/test_registry.py; cases 7/7

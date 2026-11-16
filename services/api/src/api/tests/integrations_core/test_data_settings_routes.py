@@ -77,6 +77,23 @@ class TestDataRoute:
     assert [r["key"] for r in by_key] == ["other"]
     assert sorted(r["key"] for r in by_prefix) == ["sync:1", "sync:2"]
 
+  async def test_get_and_delete_read_the_first_of_a_repeated_query_key(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    # URLSearchParams.get returns the first value; Starlette's QueryParams.get the last.
+    for key in ("a", "b", "sync:1", "other:1"):
+      await put_row(session, user.id, company, "general/demo", key, "1")
+
+    by_key = (await client.get(f"{BASE}/data?key=a&key=b")).json()["data"]
+    by_prefix = (await client.get(f"{BASE}/data?prefix=sync&prefix=other")).json()["data"]
+    deleted = await client.delete(f"{BASE}/data?key=a&key=b")
+
+    assert [r["key"] for r in by_key] == ["a"]
+    assert [r["key"] for r in by_prefix] == ["sync:1"]
+    assert deleted.json() == {"success": True}
+    keys = (await session.execute(text("SELECT key FROM extension_data WHERE company_id = :c ORDER BY key"), {"c": company})).scalars().all()
+    assert keys == ["b", "other:1", "sync:1"]
+
   async def test_post_returns_401_when_not_authenticated(self, app: FastAPI, company: UUID) -> None:
     response = await anonymous(app, "POST", f"{BASE}/data", json={"key": "k", "value": 1})
     assert response.status_code == 401
@@ -88,6 +105,19 @@ class TestDataRoute:
 
   async def test_post_returns_400_when_key_is_missing(self, client: httpx.AsyncClient, company: UUID) -> None:
     response = await client.post(f"{BASE}/data", json={"value": 1})
+    assert response.status_code == 400
+    assert response.json() == {"error": "key is required"}
+
+  @pytest.mark.parametrize("key", [[], {}, ["k"], {"a": 1}])
+  async def test_post_an_array_or_object_key_is_not_missing(self, client: httpx.AsyncClient, company: UUID, key: Any) -> None:
+    # `!key` is false for an array or object, so the body reaches the upsert and its 42P10 500.
+    response = await client.post(f"{BASE}/data", json={"key": key, "value": 1})
+    assert response.status_code == 500
+    assert response.json() == {"error": UPSERT_ERROR}
+
+  @pytest.mark.parametrize("key", [None, "", 0, 0.0, False])
+  async def test_post_a_js_falsy_key_is_missing(self, client: httpx.AsyncClient, company: UUID, key: Any) -> None:
+    response = await client.post(f"{BASE}/data", json={"key": key, "value": 1})
     assert response.status_code == 400
     assert response.json() == {"error": "key is required"}
 

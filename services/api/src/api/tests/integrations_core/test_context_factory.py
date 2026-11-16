@@ -5,11 +5,14 @@ database. A database error is forced by an `execute` that raises, where the TS m
 replaced by one that records `[module]`-prefixed calls, as the TS replaced createLogger with console calls.
 """
 
+from pathlib import Path
 from typing import Any
 from uuid import UUID
 
 import pytest
 from api.common import logger as logger_module
+from api.common.file_storage import LocalFileStorage
+from api.companies import public_files
 from api.events.bus import EventBus
 from api.events.types import JournalEntryCommitted, event
 from api.integrations import context_factory
@@ -162,6 +165,50 @@ async def test_storage_get_public_url_returns_url_string(session: AsyncSession, 
   url = ctx.storage.get_public_url("documents", "path/to/file.pdf")
   assert isinstance(url, str)
   assert url.endswith("/storage/v1/object/public/documents/path/to/file.pdf")
+
+
+class RecordingStorage(LocalFileStorage):
+  """Local file storage that records the content type of each put."""
+
+  def __init__(self, root: Path) -> None:
+    super().__init__(root)
+    self.content_types: dict[str, str] = {}
+
+  async def put(self, key: str, content: bytes, content_type: str) -> None:
+    self.content_types[key] = content_type
+    await super().put(key, content, content_type)
+
+
+@pytest.fixture
+def storage(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> RecordingStorage:
+  recording = RecordingStorage(tmp_path)
+  monkeypatch.setattr(context_factory, "file_storage", lambda: recording)
+  monkeypatch.setattr(public_files, "file_storage", lambda: recording)
+  return recording
+
+
+async def test_storage_upload_refuses_an_existing_path_and_keeps_the_object(
+  storage: RecordingStorage, session: AsyncSession, user: User, company: UUID
+) -> None:
+  # storage-js upload without `upsert`: Supabase Storage answers 409 for an existing path, returned as {path: '', error}.
+  ctx = make(session, user, company)
+
+  first = await ctx.storage.upload("documents", "a/file.txt", b"one")
+  second = await ctx.storage.upload("documents", "a/file.txt", b"two", {"contentType": "image/png"})
+
+  assert first == {"path": "a/file.txt"}
+  assert second == {"path": "", "error": "The resource already exists"}
+  assert await storage.get("documents/a/file.txt") == b"one"
+
+
+async def test_storage_upload_content_type_defaults_as_storage_js(storage: RecordingStorage, session: AsyncSession, user: User, company: UUID) -> None:
+  ctx = make(session, user, company)
+
+  await ctx.storage.upload("documents", "plain.txt", b"x")
+  await ctx.storage.upload("documents", "logo.png", b"x", {"contentType": "image/png"})
+
+  assert storage.content_types == {"documents/plain.txt": "text/plain;charset=UTF-8", "documents/logo.png": "image/png"}
+  assert (await ctx.storage.download("documents", "logo.png")) == {"data": b"x"}
 
 
 async def test_services_ingest_transactions_is_a_function(session: AsyncSession, user: User, company: UUID) -> None:
