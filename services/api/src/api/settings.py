@@ -182,7 +182,11 @@ class Settings(BaseSettings):
   #   IDEELL_FORENING_ENABLED     a new company may be an ideell förening (Accounted's NEXT_PUBLIC_IDEELL_FORENING_ENABLED)
   #   EKONOMISK_FORENING_ENABLED  ... an ekonomisk förening (NEXT_PUBLIC_EKONOMISK_FORENING_ENABLED)
   #   AUTH_SIGNUPS_DISABLED       public signup is off: a company invite provisions the invitee's account first
+  #   FORCE_PAYWALL               runs the real entitlement gate in development (wins over the dev bypass)
+  #   DISABLE_PAYWALL             the explicit all-on escape hatch for a local production build; never hosted
   MULTI_USER_SEAT_GATE: str = ""
+  FORCE_PAYWALL: str = ""
+  DISABLE_PAYWALL: str = ""
   IDEELL_FORENING_ENABLED: str = ""
   EKONOMISK_FORENING_ENABLED: str = ""
   AUTH_SIGNUPS_DISABLED: str = ""
@@ -208,6 +212,18 @@ class Settings(BaseSettings):
   BRANDING_HIDDEN_NAV: str = ""
   BRANDING_NAV_DENSITY: str = ""
   BRAND_DEV_DOMAIN: str = ""
+
+  # A self-host's own upstream credentials (api.companies.own_credentials). Any non-empty value means the instance
+  # serves that connector capability itself, so the entitlement gate never connector-gates it. The banking,
+  # skatteverket and invoicing modules read the same fields when they land (Accounted's unprefixed names).
+  ENABLE_BANKING_PRIVATE_KEY_PRODUCTION: str = ""
+  ENABLE_BANKING_PRIVATE_KEY: str = ""
+  ENABLE_BANKING_APP_ID_PRODUCTION: str = ""
+  ENABLE_BANKING_APP_ID: str = ""
+  SKATTEVERKET_OAUTH2_CLIENT_ID: str = ""
+  SKATTEVERKET_APIGW_CLIENT_ID: str = ""
+  QVALIA_API_KEY: str = ""
+  QVALIA_PARTNER_REG_NO: str = ""
 
   model_config = SettingsConfigDict(env_prefix="FORTKNOX_", env_file_encoding="utf-8", case_sensitive=False, env_file=env_file, extra="allow")
 

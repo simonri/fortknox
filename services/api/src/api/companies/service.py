@@ -1,13 +1,8 @@
-"""Company services: the entry points other modules import. Ported parts live in their own submodules and are
-re-exported here; the rest are stubs until their tenancy chunk lands (PLAN 4.10)."""
+"""Company services: the entry points other modules import. Each is ported in its own submodule and re-exported here."""
 
-from dataclasses import dataclass
-from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from api.common.port_stub import PortStub
 
 # First: api.common.invariants (imported below through the entitlements) reads EntityType and
 # uses_personnummer_as_org_number from this module while it is still initializing.
@@ -17,6 +12,7 @@ from api.companies.entity_type import ENTITY_TYPES, EntityType, uses_personnumme
 from api.companies.active_company import CompanyContextError, GatedActiveCompany, get_active_company_id, resolve_active_company_gated
 from api.companies.branding import Brand, clear_brand_cache, resolve_brand_for_company, resolve_brand_for_team
 from api.companies.branding_config import BrandingConfig, get_branding, register_branding_service
+from api.companies.capabilities import CapabilityGrantRow, company_capability_grant_rows, has_capability
 from api.companies.entitlements import MultiUserState, company_multi_user_ok, company_multi_user_state
 
 __all__ = [
@@ -42,29 +38,6 @@ __all__ = [
   "resolve_brand_for_team",
   "uses_personnummer_as_org_number",
 ]
-
-
-async def has_capability(session: AsyncSession, company_id: UUID | str, capability: str) -> bool:
-  """Whether the company currently holds an entitlement capability (src/lib/entitlements/keys.ts CAPABILITY)."""
-  raise PortStub("src/lib/entitlements/has-capability.ts:hasCapability")
-
-
-@dataclass(frozen=True, slots=True)
-class CapabilityGrantRow:
-  capability_key: str
-  expires_at: datetime | None
-  source: str
-  team_id: UUID | None
-
-
-async def company_capability_grant_rows(
-  session: AsyncSession, company_id: UUID, capability_keys: list[str], connector_only: bool = False
-) -> list[CapabilityGrantRow]:
-  """The `company_capability_grant_rows(p_company_id, p_capability_keys, p_connector_only)` RPC (db_objects: tenancy,
-  python_service; SECURITY DEFINER, migration 20260925081321): the company's own and its byrå team's grant rows for
-  the keys (expired ones included; only source 'connector' when connector_only), readable by a company member who is
-  not on the team. A signed-in non-member is refused with sqlstate 42501 ('unauthorized')."""
-  raise PortStub("function:company_capability_grant_rows")
 
 
 async def create_company_for_brand_signup(session: AsyncSession, user_id: UUID, name: str, entity_type: str, brand_id: UUID) -> UUID:
