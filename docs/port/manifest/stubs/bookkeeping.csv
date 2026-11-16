@@ -76,3 +76,19 @@ api.accounts.service.resolve_sek_amount_or_null,ledger,bookkeeping.api.01,src/li
 api.transactions.service.release_reversed_entry_transactions,banking,bookkeeping.api.01,"function:release_reversed_entry_transactions (RPC, db_objects banking/python_service)"
 api.invoices.service.invoice_customer_outstanding,invoicing,bookkeeping.api.01,src/lib/invoices/customer-share.ts:invoiceCustomerOutstanding
 api.invoices.service.sync_rot_rut_reclaim_after_reversal,invoicing,bookkeeping.api.01,src/lib/invoices/rot-rut-reclaim-reversal.ts:syncRotRutReclaimAfterReversal
+api.reports.service.generate_trial_balance,reports,bookkeeping.api.01,src/lib/reports/trial-balance.ts:generateTrialBalance
+api.reports.service.validate_balance_continuity,reports,bookkeeping.api.01,src/lib/reports/continuity-check.ts:validateBalanceContinuity
+api.reports.service.get_opening_balances,reports,bookkeeping.api.01,src/lib/reports/opening-balances.ts:getOpeningBalances
+api.reports.service.fetch_payments_as_of,reports,bookkeeping.api.01,src/lib/reports/reskontra-payments.ts:fetchPaymentsAsOf
+api.reports.service.fetch_credited_after,reports,bookkeeping.api.01,src/lib/reports/reskontra-payments.ts:fetchCreditedAfter
+api.reports.service.resolve_outstanding_as_of,reports,bookkeeping.api.01,src/lib/reports/reskontra-payments.ts:resolveOutstandingAsOf
+api.reports.service.outstanding_as_of,reports,bookkeeping.api.01,src/lib/reports/reskontra-payments.ts:outstandingAsOf
+api.reports.service.today_iso_date,reports,bookkeeping.api.01,src/lib/reports/reskontra-payments.ts:todayIsoDate
+api.currency.revaluation.preview_currency_revaluation,ledger,bookkeeping.api.01,src/lib/bookkeeping/currency-revaluation.ts:previewCurrencyRevaluation (at ledger's port path)
+api.currency.revaluation.execute_currency_revaluation,ledger,bookkeeping.api.01,src/lib/bookkeeping/currency-revaluation.ts:executeCurrencyRevaluation (at ledger's port path)
+api.dimensions.service.carries_object_balances,ledger,bookkeeping.api.01,src/lib/bookkeeping/dimension-carry.ts:carriesObjectBalances
+api.dimensions.service.fetch_accumulating_dimensions,ledger,bookkeeping.api.01,src/lib/bookkeeping/dimension-carry.ts:fetchAccumulatingDimensions
+api.dimensions.service.split_balance_lines,ledger,bookkeeping.api.01,src/lib/bookkeeping/dimension-carry.ts:splitBalanceLines
+api.sie.service.is_valid_registry_code,import_export,bookkeeping.api.01,src/lib/import/sie-object-balances.ts:isValidRegistryCode
+api.closing.service.compute_object_closing_balances,closing,bookkeeping.api.01,"function:compute_object_closing_balances (RPC, db_objects closing/python_service)"
+api.invoices.service.invoice_customer_share,invoicing,bookkeeping.api.01,src/lib/invoices/customer-share.ts:invoiceCustomerShare

@@ -381,7 +381,7 @@ function:decide_parties,function,decide_parties,parties,python_service,plpgsql s
 function:delete_last_voucher,function,delete_last_voucher,bookkeeping,python_service,plpgsql secdef=t auth=t len=11809 triggers=,todo,
 function:delete_never_posted_asset,function,delete_never_posted_asset,assets,python_service,plpgsql secdef=f auth=f len=1104 triggers=,todo,
 function:detach_underlag_duplicate,function,detach_underlag_duplicate,documents,python_service,plpgsql secdef=t auth=t len=5977 triggers=,todo,
-function:detect_voucher_gaps,function,detect_voucher_gaps,bookkeeping,python_service,plpgsql secdef=t auth=f len=1052 triggers=,todo,
+function:detect_voucher_gaps,function,detect_voucher_gaps,bookkeeping,python_service,plpgsql secdef=t auth=f len=1052 triggers=,done,services/api/src/api/bookkeeping/journal_rpc.py (ported early by bookkeeping.api.01; member guard on the session's acting user); services/api/src/api/tests/bookkeeping/test_year_end_service.py voucher-gap cases
 function:dimension_retag_log_immutable,function,dimension_retag_log_immutable,ledger,sql_integrity,plpgsql secdef=t auth=f len=662 triggers=dimension_retag_log.dimension_retag_log_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 function:disconnect_bank_connection,function,disconnect_bank_connection,mcp,python_service,plpgsql secdef=f auth=t len=1881 triggers=,todo,
 function:document_backfill_candidates,function,document_backfill_candidates,documents,python_service,sql secdef=f auth=f len=1019 triggers=,todo,
