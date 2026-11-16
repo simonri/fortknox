@@ -25,6 +25,9 @@ import type {
   CreateApiKeyResponses,
   CreateBookingTemplateData,
   CreateBookingTemplateResponses,
+  DashboardContextData,
+  DashboardContextErrors,
+  DashboardContextResponses,
   DeleteAccountData,
   DeleteAccountResponses,
   DeleteBookingTemplateData,
@@ -110,6 +113,8 @@ import type {
   ListMembersResponses,
   ListTeamMembersData,
   ListTeamMembersResponses,
+  ManifestData,
+  ManifestResponses,
   MigrationResetArchiveData,
   MigrationResetArchiveErrors,
   MigrationResetArchiveResponses,
@@ -217,6 +222,9 @@ import type {
   VacationYearBasisResponses,
   VersionData,
   VersionResponses,
+  WorklistBadgesData,
+  WorklistBadgesErrors,
+  WorklistBadgesResponses,
 } from "./types.gen.js";
 
 export type Options<
@@ -1625,5 +1633,52 @@ export const updateExtensionSettings = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/extensions/{sector}/{slug}/settings",
+    ...options,
+  });
+
+/**
+ * What the dashboard shell renders for the signed-in user
+ *
+ * The server half of Accounted's (dashboard)/layout.tsx: the active company, the switcher list, the byrå team, the
+ * brand-domain bounce, the entitlements and the nav flags, in one read. The host is the one the SPA is served on: the
+ * SPA names it (it calls the API cross-origin), else x-forwarded-host, then host, as the layout read them. Brand
+ * hosts drive navigation (bounce, signpost, switcher partition), never access: membership is the boundary.
+ */
+export const dashboardContext = <ThrowOnError extends boolean = false>(
+  options?: Options<DashboardContextData, ThrowOnError>,
+): RequestResult<
+  DashboardContextResponses,
+  DashboardContextErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    DashboardContextResponses,
+    DashboardContextErrors,
+    ThrowOnError
+  >({ url: "/dashboard/context", ...options });
+
+/**
+ * The nav badge counts for one company
+ *
+ * Accounted's useWorklistBadges reads (src/lib/hooks/use-worklist-badges.ts): unbooked bank and skattekonto rows,
+ * and agent operations awaiting review. A company the caller is not a member of counts 0, as RLS answered it.
+ */
+export const worklistBadges = <ThrowOnError extends boolean = false>(
+  options: Options<WorklistBadgesData, ThrowOnError>,
+): RequestResult<WorklistBadgesResponses, WorklistBadgesErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    WorklistBadgesResponses,
+    WorklistBadgesErrors,
+    ThrowOnError
+  >({ url: "/dashboard/worklist-badges", ...options });
+
+/**
+ * The web app manifest for the requested host
+ */
+export const manifest = <ThrowOnError extends boolean = false>(
+  options?: Options<ManifestData, ThrowOnError>,
+): RequestResult<ManifestResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ManifestResponses, unknown, ThrowOnError>({
+    url: "/manifest.webmanifest",
     ...options,
   });

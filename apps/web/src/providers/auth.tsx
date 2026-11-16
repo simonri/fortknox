@@ -13,6 +13,7 @@ import {
   useMemo,
 } from "react";
 import { isSessionEndedError, setAccessTokenRefresher } from "@/lib/auth-token";
+import { setBrowserRequestToken } from "@/lib/browser/api-auth";
 import { client } from "@/lib/client";
 
 export type AuthUser = { sub: string; email: string | null };
@@ -51,7 +52,12 @@ function useBearer(token: (() => Promise<string | undefined>) | null) {
       if (value) request.headers.set("Authorization", `Bearer ${value}`);
       return request;
     });
-    return () => client.interceptors.request.eject(id);
+    // The plain-fetch browser helpers (lib/browser) send the same token.
+    setBrowserRequestToken(token);
+    return () => {
+      client.interceptors.request.eject(id);
+      setBrowserRequestToken(null);
+    };
   }, [token]);
 }
 

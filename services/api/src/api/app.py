@@ -35,6 +35,11 @@ from api.settings import Environment, settings
 log: Logger = structlog.get_logger()
 
 
+# Response headers the web app reads cross-origin: useErrorToast shows X-Request-Id as "Felreferens" for any error
+# response, as Accounted's same-origin routes (withRouteContext) did.
+CORS_EXPOSE_HEADERS = ["X-Request-Id"]
+
+
 def configure_cors(app: FastAPI) -> None:
   configs: list[CORSConfig] = []
 
@@ -49,6 +54,7 @@ def configure_cors(app: FastAPI) -> None:
       allow_credentials=True,
       allow_methods=["*"],
       allow_headers=["*"],
+      expose_headers=CORS_EXPOSE_HEADERS,
     )
     configs.append(frontend_config)
 
@@ -61,6 +67,7 @@ def configure_cors(app: FastAPI) -> None:
       allow_credentials=False,
       allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
       allow_headers=["Authorization", "Content-Type"],
+      expose_headers=CORS_EXPOSE_HEADERS,
     )
     configs.append(api_config)
 

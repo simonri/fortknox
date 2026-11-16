@@ -1,4 +1,8 @@
 import { type ClassValue, clsx } from "clsx";
+// Per-function entry points: the date-fns barrel is slow to load in the test runner's lazy imports.
+import { format as formatDateFns } from "date-fns/format";
+import { isValid } from "date-fns/isValid";
+import { parseISO } from "date-fns/parseISO";
 import { extendTailwindMerge } from "tailwind-merge";
 
 // The app defines custom pixel-precise text sizes (text-9..text-13, text-15 —
@@ -17,4 +21,88 @@ const twMergeCustom = extendTailwindMerge({
 
 export function cn(...inputs: ClassValue[]) {
   return twMergeCustom(clsx(inputs));
+}
+
+/**
+ * formatCurrency of Accounted's src/lib/utils.ts (platform, platform.api.06), copied for the web copy of
+ * getErrorMessage (lib/errors/get-error-message.ts). Pass the record's own currency: a single-argument call
+ * labels the amount SEK.
+ */
+export function formatCurrency(
+  amount: number,
+  currency?: string | null,
+  options?: { minimumFractionDigits?: number; maximumFractionDigits?: number },
+): string {
+  // A `= 'SEK'` default only covers undefined. `transactions.currency` is a
+  // nullable column whose NULL is legacy for the 'SEK' default (see migration
+  // 20260726100000), yet the Transaction type declares it required, so a NULL
+  // reached Intl unguarded: `currency: null` throws RangeError and a single
+  // legacy row blanked the whole transactions list into the error boundary.
+  const code = currency || "SEK";
+  const digits = {
+    minimumFractionDigits: options?.minimumFractionDigits ?? 0,
+    maximumFractionDigits: options?.maximumFractionDigits ?? 2,
+  };
+  try {
+    return new Intl.NumberFormat("sv-SE", {
+      style: "currency",
+      currency: code,
+      ...digits,
+    }).format(amount);
+  } catch {
+    // A value that is not a currency code (a webshop plugin wrote the
+    // HTML-encoded symbol "&#107;&#114;" into an order's currency) makes Intl
+    // throw RangeError, and one such row took the whole Orders page into the
+    // error boundary. Formatting is display: show the number and the raw
+    // value, never crash the page.
+    return `${new Intl.NumberFormat("sv-SE", digits).format(amount)} ${code}`;
+  }
+}
+
+/**
+ * Shown by the date formatters when handed an Invalid Date. We fail closed:
+ * render a neutral placeholder rather than the raw malformed string: so a
+ * corrupted value is never surfaced to the UI, and never throws either. After
+ * the server validation + DB CHECK landed, a bad date shouldn't reach here at
+ * all; this is the last-resort guard.
+ */
+const INVALID_DATE_PLACEHOLDER = "-";
+
+/**
+ * formatDate of Accounted's src/lib/utils.ts (platform), copied for ReportDateRange (web_shell.web.02).
+ */
+export function formatDate(date: Date | string): string {
+  // parseISO interprets bare 'yyyy-MM-dd' as local midnight, not UTC midnight.
+  // Using new Date() would shift the displayed day by one in timezones west of
+  // UTC for bare date strings: that's an off-by-one we don't want for
+  // accounting data.
+  const d = typeof date === "string" ? parseISO(date) : date;
+  // A malformed value (e.g. a 6-digit year fat-fingered into a native
+  // <input type="date">, stored by Postgres as year 202403) yields an Invalid
+  // Date, and date-fns `format` THROWS a RangeError on that. One bad row must
+  // never crash an entire route via the error boundary: degrade to the raw
+  // input instead.
+  if (!isValid(d)) return INVALID_DATE_PLACEHOLDER;
+  return formatDateFns(d, "yyyy-MM-dd");
+}
+
+/**
+ * formatDateLong of Accounted's src/lib/utils.ts (platform), copied for useFormat (web_shell.web.03).
+ *
+ * Long-form date for metadata/audit contexts (e.g. "9 maj 2026" / "May 9, 2026").
+ * Use formatDate for transaction/voucher/invoice dates that need to align in tables.
+ *
+ * The locale arg is the UI language ('sv' | 'en'); default 'sv' keeps existing
+ * server-side callers (logs, audit) Swedish without churn. For client UI use
+ * the useFormat() hook which pulls the active locale from use-intl.
+ */
+export function formatDateLong(date: Date | string, locale = "sv"): string {
+  const d = typeof date === "string" ? parseISO(date) : date;
+  if (!isValid(d)) return INVALID_DATE_PLACEHOLDER;
+  const intlLocale = locale === "en" ? "en-US" : "sv-SE";
+  return d.toLocaleDateString(intlLocale, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }

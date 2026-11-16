@@ -108,7 +108,7 @@ routes,src/app/api/settings/peppol/route.ts,done,services/api/src/api/companies/
 files,src/app/api/settings/booking-templates/sync/cron/route.ts,replaced,"Dramatiq actor booking_templates.sync (services/api/src/api/companies/jobs.py), 30 4 * * * UTC (PLAN 4.5)"
 routes,src/app/api/settings/booking-templates/sync/cron/route.ts,replaced,Dramatiq actor booking_templates.sync (services/api/src/api/companies/jobs.py)
 crons,/api/settings/booking-templates/sync/cron,replaced,"actor booking_templates.sync, CronTrigger 30 4 * * * UTC (services/api/src/api/companies/jobs.py)"
-files,src/lib/entitlements/keys.ts,done,services/api/src/api/companies/entitlement_keys.py (ported early by tenancy.api.01)
+files,src/lib/entitlements/keys.ts,done,"services/api/src/api/companies/entitlement_keys.py (ported early by tenancy.api.01); also web: apps/web/src/lib/entitlements/keys.ts (CAPABILITY, EXTENSION_REQUIRED_CAPABILITY, requiredCapabilityForExtension; web_shell.web.01)"
 files,src/lib/entitlements/multi-user-state.ts,done,services/api/src/api/companies/entitlements.py compute_multi_user_state/is_membership_dormant (ported early by tenancy.api.01)
 files,src/lib/entitlements/multi-user.ts,done,"services/api/src/api/companies/entitlements.py get_multi_user_state/is_membership_active/is_multi_user_enforced over the ported company_multi_user_state (ported early by tenancy.api.01); the PGRST202/grants-read fallback has no counterpart (the state is a Python service, never absent)"
 files,src/lib/byra/brand-access.ts,done,services/api/src/api/teams/byra.py require_byra_brand_access (ported early by tenancy.api.01)
