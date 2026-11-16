@@ -560,17 +560,19 @@ async def read_created_key(session: AsyncSession, key_id: UUID, user_id: UUID) -
   return dict(row) if row else None
 
 
-async def list_company_keys(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:
-  """The company's keys, live and revoked, newest first (never the key value)."""
+async def list_company_keys(session: AsyncSession, company_id: UUID, *, only_user_id: UUID | None = None) -> list[dict[str, Any]]:
+  """The company's keys, live and revoked, newest first (never the key value); with `only_user_id`, that user's keys
+  only (api_keys_select: a key is visible to its owner and to the company's owners and admins)."""
+  own_only = "" if only_user_id is None else " AND user_id = :u"
   rows = (
     (
       await session.execute(
-        text("""
+        text(f"""
         SELECT id, key_prefix, name, scopes, mode, rate_limit_rpm, unattended_commit_limit, last_used_at, revoked_at,
                created_at, client, user_id
-          FROM api_keys WHERE company_id = :c ORDER BY created_at DESC
+          FROM api_keys WHERE company_id = :c{own_only} ORDER BY created_at DESC
       """),
-        {"c": company_id},
+        {"c": company_id, **({} if only_user_id is None else {"u": only_user_id})},
       )
     )
     .mappings()

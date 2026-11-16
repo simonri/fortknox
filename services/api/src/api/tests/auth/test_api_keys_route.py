@@ -345,7 +345,7 @@ class TestGet:
     assert [(r["id"], r["source"], r["client"]) for r in res.json()["data"]] == [(k1, "signin", "chatgpt"), (k2, "manual", None)]
 
   async def test_returns_500_when_the_list_read_fails(self, client: httpx.AsyncClient, routes: Routes, monkeypatch: pytest.MonkeyPatch) -> None:
-    async def fail(*args: Any) -> None:
+    async def fail(*args: Any, **kwargs: Any) -> None:
       raise RuntimeError("boom")
 
     monkeypatch.setattr(service, "list_company_keys", fail)

@@ -2,8 +2,8 @@ chunk,module,layer,wave,files,lines,first,last,status,notes
 auth.api.01,auth,api,0,19,3315,src/app/(auth)/auth/callback/route.ts,src/lib/auth/bankid.ts,done,"all 19 source rows closed; tests ported (some needs_stub on tenancy/channels stubs, web-page contract cases with auth.web.01)"
 auth.api.02,auth,api,0,23,3468,src/lib/auth/brand-signup-gate.ts,src/lib/auth/scope-catalog.ts,done,"all 23 source rows closed (19 ported early by auth.api.01, 3 replaced, protected-resource-metadata.ts ported here)"
 auth.api.03,auth,api,0,12,2986,src/lib/auth/scopes.ts,src/proxy.ts,done,"12 of 12 file rows closed (5 ported early by auth.api.01; fetch-all, proxy-timing, middleware, proxy ported; 3 Supabase client factories replaced; rls.pg closed by platform); test cases 108/118 ported (9/9, 10/10, 89/92; server.test.ts 0/1 and service-client.test.ts 0/6 dropped as Supabase plumbing)"
-auth.web.01,auth,web,0,15,3271,src/app/(auth)/account/set-password/page.tsx,src/components/auth/AuthPageSkeleton.tsx,todo,
-auth.web.02,auth,web,0,8,1577,src/components/auth/BankIdAuth.tsx,src/lib/ui-state/client.ts,todo,
+auth.web.01,auth,web,0,15,3271,src/app/(auth)/account/set-password/page.tsx,src/components/auth/AuthPageSkeleton.tsx,done,"all 18 file rows closed (the 10 pages, the auth components, the two source-text tests); TurnstileChallenge ported early; BankIdAuth stays auth.web.02's behind a PortStub"
+auth.web.02,auth,web,0,8,1577,src/components/auth/BankIdAuth.tsx,src/lib/ui-state/client.ts,done,"all 9 file rows closed: BankIdAuth, BankIdQrCode, SessionTimeoutController, SessionTimeoutModal ported; BrowserSessionGuard and OAuthButton replaced; TurnstileChallenge and ui-state ported early"
 dev_knowledge.api.01,dev_knowledge,api,0,1,17,src/README.md,src/README.md,done,
 dev_knowledge.package.01,dev_knowledge,package,0,32,3495,.claude/skills/create-extension/SKILL.md,.claude/skills/industry/e-handel/references/konsumentratt.md,done,
 dev_knowledge.package.02,dev_knowledge,package,0,19,3358,.claude/skills/industry/e-handel/references/marketplace-deemed-supplier.md,.claude/skills/industry/vard-halsa/references/blandad-verksamhet-vard.md,done,

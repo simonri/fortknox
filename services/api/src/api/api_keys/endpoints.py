@@ -4,6 +4,12 @@ GET lists the active company's keys (never the key value) with their allowlists 
 picker; POST mints a key and returns it once; DELETE revokes; PATCH sets the unattended commit limit and/or the
 company allowlist with its read-only levels (the latter only by the key's owner). Bodies, statuses and error codes
 are Accounted's.
+
+Accounted ran these reads and writes on the session client, under the api_keys policies (20260422120000 and
+20260902090000): a key is visible to its owner and to the company's owners and admins (api_keys_select), and only an
+owner or admin may update or revoke it (api_keys_update/_delete). The ORM scope covers the company half; the role
+half is `_key_access` below, with the outcome RLS gave: an invisible key reads as absent (404), and a revoke a
+member's session could not see changed nothing and still answered success (DECISIONS 2026-11-16 auth gate).
 """
 
 from datetime import UTC, datetime
@@ -26,8 +32,16 @@ from api.common.js_json import json_parse
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.companies import service as companies_service
+from api.companies.permissions import user_is_company_admin
 
 router = APIRouter(tags=["api-keys"])
+
+
+async def _key_access(ctx: RouteContext) -> tuple[bool, str]:
+  """(the caller is an owner/admin of the active company, the predicate that keeps anyone else to their own keys)."""
+  is_admin = await user_is_company_admin(ctx.session, ctx.company_id, ctx.user.id)
+  return is_admin, "" if is_admin else " AND user_id = :me"
+
 
 MAX_LIVE_KEYS = 10
 
@@ -63,7 +77,8 @@ def _picker_ids(memberships: list[Any]) -> list[str]:
 async def list_api_keys(request: Request, ctx: RouteContext) -> Response:
   session = ctx.session
   try:
-    rows = await service.list_company_keys(session, ctx.company_id)
+    is_admin = await user_is_company_admin(session, ctx.company_id, ctx.user.id)
+    rows = await service.list_company_keys(session, ctx.company_id, only_user_id=None if is_admin else ctx.user.id)
   except Exception as e:
     ctx.log.exception("api_keys list failed", error=repr(e))
     return error_response(e, ctx.log, request_id=ctx.request_id)
@@ -264,6 +279,10 @@ async def create_api_key(request: Request, ctx: RouteContext) -> Response:
 @with_route_context("api_key.revoke", require_write=True)
 async def revoke_api_key(request: Request, ctx: RouteContext, key_id: str) -> Response:
   try:
+    is_admin, _ = await _key_access(ctx)
+    if not is_admin:
+      # api_keys_update is owner/admin only: a member's UPDATE matched no row and PostgREST reported no error.
+      return JSONResponse({"success": True})
     async with ctx.session.begin_nested():
       await ctx.session.execute(
         text("UPDATE api_keys SET revoked_at = now() WHERE id = CAST(:k AS uuid) AND company_id = :c AND revoked_at IS NULL"),
@@ -289,12 +308,18 @@ async def update_api_key(request: Request, ctx: RouteContext, key_id: str) -> Re
   requested_read_only = body.read_only_company_ids if "read_only_company_ids" in fields else ...
 
   edits_companies = requested_company_ids is not ... or requested_read_only is not ...
+  try:
+    is_admin, own_only = await _key_access(ctx)
+  except Exception as e:
+    return JSONResponse({"error": get_error_message(e)}, status_code=500)
+  me = {} if is_admin else {"me": ctx.user.id}
   if edits_companies:
     try:
       async with session.begin_nested():
         owner = (
           await session.execute(
-            text("SELECT user_id FROM api_keys WHERE id = CAST(:k AS uuid) AND company_id = :c AND revoked_at IS NULL"), {"k": key_id, "c": ctx.company_id}
+            text(f"SELECT user_id FROM api_keys WHERE id = CAST(:k AS uuid) AND company_id = :c AND revoked_at IS NULL{own_only}"),
+            {"k": key_id, "c": ctx.company_id, **me},
           )
         ).first()
     except Exception as e:
@@ -307,16 +332,21 @@ async def update_api_key(request: Request, ctx: RouteContext, key_id: str) -> Re
   data: dict[str, Any] | None = None
   if limit is not ...:
     try:
+      # api_keys_update is owner/admin only: anyone else's UPDATE matched no row.
       async with session.begin_nested():
         updated = (
-          await session.execute(
-            text("""
+          None
+          if not is_admin
+          else (
+            await session.execute(
+              text("""
               UPDATE api_keys SET unattended_commit_limit = :l WHERE id = CAST(:k AS uuid) AND company_id = :c AND revoked_at IS NULL
               RETURNING id, unattended_commit_limit
             """),
-            {"l": limit, "k": key_id, "c": ctx.company_id},
-          )
-        ).first()
+              {"l": limit, "k": key_id, "c": ctx.company_id},
+            )
+          ).first()
+        )
     except Exception as e:
       return JSONResponse({"error": get_error_message(e)}, status_code=500)
     if updated is None:

@@ -1,7 +1,6 @@
-// Accounted's src/lib/auth/__tests__/turnstile.test.ts. The three "integration contract" cases read the
-// login/register/sandbox pages, the deployment files and the message catalogues, which auth.web.01 ports: they are
-// written below and skipped until then (FOLLOWUPS: auth.web.01 un-skips them and points paths and markers at its
-// ports).
+// Accounted's src/lib/auth/__tests__/turnstile.test.ts. The "integration contract" cases read the ported login and
+// register routes (auth.web.01), the deployment files and the message catalogues. The sandbox page's half of the
+// first case waits for the sandbox page's port (FOLLOWUPS), so it is its own skipped case.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -73,26 +72,31 @@ const readWebFile = (file: string) =>
 const readRepoFile = (file: string) =>
   readFileSync(path.join(REPO, file), "utf8");
 
-describe.skip("Turnstile integration contract (auth.web.01 ports the pages and catalogues)", () => {
+describe("Turnstile integration contract", () => {
   it("protects every public Supabase Auth flow in scope", () => {
     const login = readWebFile("src/routes/login.tsx");
     const register = readWebFile("src/routes/register.tsx");
-    const sandbox = readWebFile("src/routes/sandbox.tsx");
 
-    expect(login).toMatch(/captchaTokenOptions\(passwordCaptchaToken\)/);
+    // The password itself goes to Auth0 Universal Login (PLAN 4.4), which runs its own bot detection, so the login
+    // page has no password form to protect: Accounted's captchaTokenOptions(passwordCaptchaToken) and
+    // action="accounted_login" markers have no counterpart (DECISIONS 2026-11-16 auth.web.01).
+    expect(login).toMatch(/auth\.login\(\{\s*loginHint/);
     expect(login).toMatch(
       /\/auth\/password-reset[\s\S]*?captchaTokenOptions\(resetCaptchaToken\)/,
     );
     const authRoutes = readRepoFile("services/api/src/api/auth/signup.py");
     expect(authRoutes).toMatch(/verify_turnstile\(body\.captchaToken/);
-    expect(login).toContain('action="accounted_login"');
     expect(login).toContain('action="accounted_password_reset"');
 
     expect(register).toMatch(
       /\/auth\/signup[\s\S]*?captchaTokenOptions\(captchaToken\)/,
     );
     expect(register).toContain('action="accounted_signup"');
+  });
 
+  // The sandbox page is not ported yet (FOLLOWUPS: its port un-skips this half of Accounted's case).
+  it.skip("protects the sandbox signup flow", () => {
+    const sandbox = readWebFile("src/routes/sandbox.tsx");
     expect(sandbox).toMatch(/captchaTokenOptions\(captchaToken\)/);
     expect(sandbox).toContain('action="accounted_sandbox"');
   });
