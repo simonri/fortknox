@@ -337,7 +337,7 @@ describe("finishCallback: the pending invite after a login or MFA verify", () =>
 
   it("keeps the toast for an invite addressed to another account, after the MFA step-up", async () => {
     const { done, navigate, stashInviteProblem } = run(
-      "next=%2F&returnTo=%2F",
+      "next=%2F&returnTo=%2F&step=mfa_verify",
       answer("/select-company"),
       403,
     );
@@ -383,6 +383,8 @@ describe("finishCallback: the pending invite after a login or MFA verify", () =>
       run("next=%2Fx&returnTo=%2Fx&method=password", answer("/mfa/verify")),
       run("method=password", answer("/login?error=auth_error&flow=signup")),
       run("next=%2F&flow=oauth", answer("/")),
+      // /mfa/enroll returns with returnTo too; Accounted's enrolment never settled an invite.
+      run("next=%2Fx&returnTo=%2Fx", answer("/")),
       run("method=password", answer("/"), 200, null),
     ];
     for (const { done, fetchMock, stashInviteProblem } of cases) {

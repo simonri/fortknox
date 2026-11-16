@@ -11,6 +11,7 @@
  */
 
 import { apiUrl } from "@/lib/api-base-url";
+import { MFA_VERIFY_RETURN } from "@/lib/auth/auth-settings";
 import {
   consumeInviteCookie,
   INVITE_COOKIE_NAME,
@@ -146,9 +147,15 @@ export async function finishCallback(
   navigate(callbackDestination(answer, params.get("returnTo")));
 }
 
-/** A return from the login page's email method (`method=password`) or from /mfa/verify (`returnTo`). */
+/**
+ * A return from the login page's email method (`method=password`) or from /mfa/verify (`step=mfa_verify`), the two
+ * pages that called acceptPendingInvite. /mfa/enroll's return also carries `returnTo` but never settled an invite.
+ */
 function returnsFromAuthPage(params: URLSearchParams): boolean {
-  return params.get("method") === "password" || params.has("returnTo");
+  return (
+    params.get("method") === "password" ||
+    params.get("step") === MFA_VERIFY_RETURN.step
+  );
 }
 
 /**

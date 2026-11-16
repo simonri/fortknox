@@ -17,9 +17,15 @@ export const MFA_STEP_UP_ACR =
 export const MFA_ENROLL_PARAM = "fortknox_mfa";
 
 /** The callback path a page's Auth0 sign-in returns through, carrying the destination the page honoured itself. */
-export function callbackReturnPath(returnTo: string): string {
-  return `/auth/callback?${new URLSearchParams({ next: returnTo, returnTo })}`;
+export function callbackReturnPath(
+  returnTo: string,
+  extra: Record<string, string> = {},
+): string {
+  return `/auth/callback?${new URLSearchParams({ next: returnTo, returnTo, ...extra })}`;
 }
+
+/** The callback key /mfa/verify adds: its return settles a pending invite, as Accounted's handleVerify did. */
+export const MFA_VERIFY_RETURN = { step: "mfa_verify" } as const;
 
 /** The platform's terms on the marketing site (Accounted's https://accounted.se/terms, on Fortknox's placeholder domain). */
 export const TERMS_URL = "https://fortknox.example/terms";

@@ -6,7 +6,11 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
 import { AuthPageSkeleton } from "@/components/auth/AuthPageSkeleton";
 import { SupportLink } from "@/components/ui/support-link";
-import { callbackReturnPath, MFA_STEP_UP_ACR } from "@/lib/auth/auth-settings";
+import {
+  callbackReturnPath,
+  MFA_STEP_UP_ACR,
+  MFA_VERIFY_RETURN,
+} from "@/lib/auth/auth-settings";
 import { safeReturnTo } from "@/lib/auth/safe-return-to";
 import { readSessionClaims } from "@/lib/auth/session-claims";
 import { useSearchParams } from "@/lib/navigation/use-search-params";
@@ -63,7 +67,7 @@ function MfaVerifyContent() {
     try {
       await auth.login({
         acrValues: MFA_STEP_UP_ACR,
-        returnTo: callbackReturnPath(returnTo),
+        returnTo: callbackReturnPath(returnTo, MFA_VERIFY_RETURN),
       });
     } catch {
       toast({
