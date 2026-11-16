@@ -530,6 +530,65 @@ async def delete_document(session: AsyncSession, company_id: UUID, document_id: 
   raise PortStub("src/lib/core/documents/document-service.ts:deleteDocument")
 
 
+# What documents.api.01's inbox convert (src/lib/documents/inbox-convert.ts) calls of bookkeeping's supplier-invoice
+# rules (stubs/documents.csv).
+
+
+def is_slp_pension_account(account_number: str) -> bool:
+  """src/lib/bookkeeping/slp-lines.ts isSlpPensionAccount: a 741x pension premium account."""
+  raise PortStub("src/lib/bookkeeping/slp-lines.ts:isSlpPensionAccount")
+
+
+def suggest_balance_account(kind: str, account_number: str) -> str:
+  """src/lib/bookkeeping/accruals/account-suggestions.ts suggestBalanceAccount: the 17xx/29xx balance account a
+  deferred line defaults to, from the cost (or revenue) account's BAS convention."""
+  raise PortStub("src/lib/bookkeeping/accruals/account-suggestions.ts:suggestBalanceAccount")
+
+
+def books_invoices_on_issue(settings: dict[str, Any] | None) -> bool:
+  """src/lib/bookkeeping/booking-mode.ts booksInvoicesOnIssue: faktureringsmetoden without defer_invoice_booking."""
+  raise PortStub("src/lib/bookkeeping/booking-mode.ts:booksInvoicesOnIssue")
+
+
+def seller_vat_is_cost(vat_registered: Any, reverse_charge: bool) -> bool:
+  """src/lib/bookkeeping/vat-registration.ts sellerVatIsCost: a company that is not VAT-registered books the seller's
+  VAT as cost (never under reverse charge)."""
+  raise PortStub("src/lib/bookkeeping/vat-registration.ts:sellerVatIsCost")
+
+
+def fold_seller_vat_into_cost(lines: list[dict[str, Any]]) -> dict[str, Any]:
+  """src/lib/bookkeeping/vat-registration.ts foldSellerVatIntoCost: `{lines, sellerVat}`, each line's VAT added to its
+  cost at 0 %."""
+  raise PortStub("src/lib/bookkeeping/vat-registration.ts:foldSellerVatIntoCost")
+
+
+def seller_vat_as_cost_note(seller_vat: Any, total: Any) -> str:
+  """src/lib/bookkeeping/vat-registration.ts sellerVatAsCostNote: the Swedish note shown with a folded invoice."""
+  raise PortStub("src/lib/bookkeeping/vat-registration.ts:sellerVatAsCostNote")
+
+
+async def create_supplier_invoice_registration_entry(
+  session: AsyncSession,
+  company_id: UUID,
+  user_id: UUID,
+  invoice: dict[str, Any],
+  items: list[dict[str, Any]],
+  supplier_type: str | None,
+  supplier_name: str | None,
+) -> dict[str, Any] | None:
+  """src/lib/bookkeeping/supplier-invoice-entries.ts createSupplierInvoiceRegistrationEntry: the 2440 registration
+  verifikat through the engine; None when no fiscal period covers the invoice date, raises otherwise."""
+  raise PortStub("src/lib/bookkeeping/supplier-invoice-entries.ts:createSupplierInvoiceRegistrationEntry")
+
+
+async def create_schedules_for_supplier_invoice(
+  session: AsyncSession, company_id: UUID, user_id: UUID, invoice: dict[str, Any], items: list[dict[str, Any]], journal_entry_id: Any
+) -> dict[str, Any]:
+  """src/lib/bookkeeping/accruals/from-invoices.ts createSchedulesForSupplierInvoice: periodisering schedules for the
+  deferred lines (`{created, failed}`)."""
+  raise PortStub("src/lib/bookkeeping/accruals/from-invoices.ts:createSchedulesForSupplierInvoice")
+
+
 @dataclass(frozen=True, slots=True)
 class StoredObject:
   """A documents-bucket read: the bytes, or the storage error's message."""

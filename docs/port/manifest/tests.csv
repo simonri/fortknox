@@ -181,7 +181,7 @@ src/app/api/documents/[id]/detach/__tests__/route.test.ts,test,documents,5,125,d
 src/app/api/documents/[id]/extraction/__tests__/route.test.ts,test,documents,3,57,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestExtraction); cases 3/3
 src/app/api/documents/[id]/extraction/fields/__tests__/route.test.ts,test,documents,5,78,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestExtractionFields); cases 5/5
 src/app/api/documents/[id]/extraction-status/__tests__/route.test.ts,test,documents,11,127,done,"services/api/src/api/tests/documents/test_document_file_routes.py (TestDeriveExtractionStatus, TestExtractionStatusRoute); cases 11/11; 1 needs_stub api.transactions.service.read_underlag_facts"
-src/app/api/documents/[id]/inline/__tests__/route.test.ts,test,documents,13,296,done,services/api/src/api/tests/documents/test_document_file_routes.py (TestInline); cases 13/13
+src/app/api/documents/[id]/inline/__tests__/route.test.ts,test,documents,13,296,done,services/api/src/api/tests/documents/test_document_file_routes.py (TestInline); cases 14/14 (13 it and one it.each)
 src/app/api/documents/[id]/integrity/__tests__/route.test.ts,test,documents,11,240,done,"services/api/src/api/tests/documents/test_document_file_routes.py (TestIntegrity); cases 11/11 (the two source-text checks are behavior checks here: no download before the membership read, superseded versions 404)"
 src/app/api/documents/[id]/link/__tests__/route.test.ts,test,documents,12,214,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestLink); cases 12/12
 src/app/api/documents/[id]/links/[linkId]/__tests__/route.test.ts,test,documents,1,42,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestRetireLink); cases 1/1
@@ -1572,22 +1572,22 @@ src/lib/deadlines/__tests__/complete-tax-deadline.test.ts,test,tax,4,81,todo,
 src/lib/dimensions/__tests__/create-dimension-value.test.ts,test,ledger,9,165,todo,
 src/lib/docs/content/__tests__/reference.test.ts,test,public_api,10,110,todo,
 src/lib/documents/__tests__/channel-context-notes.test.ts,test,documents,13,210,done,services/api/src/api/tests/documents/test_channel_context_notes.py; also web: apps/web/src/lib/documents/channel-context-notes.test.ts (verbatim); cases 13/13
-src/lib/documents/__tests__/core-receipt-matcher.test.ts,test,documents,40,321,todo,
+src/lib/documents/__tests__/core-receipt-matcher.test.ts,test,documents,40,321,done,services/api/src/api/tests/documents/test_core_receipt_matcher.py; cases 40/40
 src/lib/documents/__tests__/deletion.test.ts,test,documents,11,126,done,services/api/src/api/tests/documents/test_deletion.py; cases 11/11 (the pin reads run against real rows)
 src/lib/documents/__tests__/direct-upload.test.ts,test,documents,5,133,done,apps/web/src/lib/documents/direct-upload.test.ts (verbatim: the tests inject fetchImpl); cases 5/5
 src/lib/documents/__tests__/filename-voucher-ref.test.ts,test,documents,15,179,done,services/api/src/api/tests/documents/test_upload_names.py; cases 15/15
-src/lib/documents/__tests__/inbox-convert-booking-moment.test.ts,test,documents,3,139,todo,
+src/lib/documents/__tests__/inbox-convert-booking-moment.test.ts,test,documents,3,139,done,"services/api/src/api/tests/documents/test_inbox_convert.py; cases 3/3, needs_stub (vat default_vat_rate_for_treatment, currency resolve_supplier_invoice_exchange_rate, bookkeeping books_invoices_on_issue, purchasing get_next_arrival_number; bookkeeping's supplier-invoice handler on the real bus)"
 src/lib/documents/__tests__/inbox-field-visibility.test.ts,test,documents,6,72,done,apps/web/src/lib/documents/inbox-field-visibility.test.ts (verbatim); cases 6/6
 src/lib/documents/__tests__/inbox-kind.test.ts,test,documents,15,120,done,apps/web/src/lib/documents/inbox-kind.test.ts (verbatim); also services/api/src/api/tests/documents/test_inbox_kind.py; cases 15/15
-src/lib/documents/__tests__/link-documents.test.ts,test,documents,12,192,todo,
-src/lib/documents/__tests__/preview.test.ts,test,documents,7,87,todo,
+src/lib/documents/__tests__/link-documents.test.ts,test,documents,12,192,done,apps/web/src/lib/documents/link-documents.test.ts (paths minus /api); cases 12/12
+src/lib/documents/__tests__/preview.test.ts,test,documents,7,87,done,services/api/src/api/tests/documents/test_preview.py; cases 7/7
 src/lib/documents/__tests__/provenance.test.ts,test,documents,5,58,done,services/api/src/api/tests/documents/test_provenance.py; cases 5/5
-src/lib/documents/__tests__/underlag-import.test.ts,test,documents,23,378,todo,
-src/lib/documents/__tests__/unlinked-documents.test.ts,test,documents,7,113,todo,
+src/lib/documents/__tests__/underlag-import.test.ts,test,documents,23,378,done,services/api/src/api/tests/documents/test_underlag_import.py; cases 23/23 (real posted entries with source refs; the isPeriodLocked case reads the live trigger with pg_get_functiondef)
+src/lib/documents/__tests__/unlinked-documents.test.ts,test,documents,7,113,done,services/api/src/api/tests/documents/test_unlinked_documents.py; cases 7/7 (each of the eight referencing tables claims a real row)
 src/lib/documents/__tests__/upload-file-name.test.ts,test,documents,4,28,done,services/api/src/api/tests/documents/test_upload_names.py; cases 4/4
 src/lib/documents/__tests__/upload-size.test.ts,test,documents,15,141,done,apps/web/src/lib/documents/upload-size.test.ts (NEXT_PUBLIC_SELF_HOSTED stubbed as FORTKNOX_SELF_HOSTED); cases 15/15
 src/lib/documents/__tests__/upload-types.test.ts,test,documents,5,61,done,services/api/src/api/tests/documents/test_upload_names.py; cases 5/5
-src/lib/documents/__tests__/voucher-ref-resolver.test.ts,test,documents,15,193,todo,
+src/lib/documents/__tests__/voucher-ref-resolver.test.ts,test,documents,15,193,done,services/api/src/api/tests/documents/test_voucher_ref_resolver.py; cases 15/15
 src/lib/documents/classify/__tests__/classify-backfill.test.ts,test,documents,3,57,done,services/api/src/api/tests/documents/test_classify.py (TestClassifyUnclassifiedDocuments); cases 3/3
 src/lib/documents/classify/__tests__/classify.test.ts,test,documents,16,273,done,services/api/src/api/tests/documents/test_classify.py; cases 16/16
 src/lib/documents/classify/__tests__/stale.test.ts,test,documents,3,83,done,services/api/src/api/tests/documents/test_classify_stale.py; cases 3/3 (the oldest-first case expects 4 candidates: the TS double ignored .limit(limit * 2))

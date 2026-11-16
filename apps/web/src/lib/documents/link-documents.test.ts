@@ -23,6 +23,9 @@ function errorResponse(
   );
 }
 
+// The mocks stand in for fetch (Accounted's test passed them untyped; tsc checks the tests here).
+const asFetch = (mock: unknown) => mock as typeof fetch;
+
 const targets: DocumentLinkTarget[] = [
   { documentId: "doc-1", fileName: "kvitto-1.pdf" },
   { documentId: "doc-2", fileName: "kvitto-2.pdf" },
@@ -33,7 +36,9 @@ describe("linkDocuments", () => {
   it("links every document when all calls succeed", async () => {
     const fetchImpl = vi.fn().mockResolvedValue(okResponse());
 
-    const result = await linkDocuments(targets, "entry-1", { fetchImpl });
+    const result = await linkDocuments(targets, "entry-1", {
+      fetchImpl: asFetch(fetchImpl),
+    });
 
     expect(result.linked).toEqual(["doc-1", "doc-2", "doc-3"]);
     expect(result.failed).toEqual([]);
@@ -48,7 +53,7 @@ describe("linkDocuments", () => {
     await linkDocuments(
       [{ documentId: "doc-1", fileName: "a.pdf" }],
       "entry-9",
-      { fetchImpl },
+      { fetchImpl: asFetch(fetchImpl) },
     );
 
     const [url, init] = fetchImpl.mock.calls[0];
@@ -63,7 +68,7 @@ describe("linkDocuments", () => {
     await linkDocuments(
       [{ documentId: "doc-1", inboxItemId: "inbox-1", transactionId: "tx-1" }],
       "entry-1",
-      { fetchImpl },
+      { fetchImpl: asFetch(fetchImpl) },
     );
 
     expect(JSON.parse(fetchImpl.mock.calls[0][1].body)).toEqual({
@@ -82,7 +87,9 @@ describe("linkDocuments", () => {
       )
       .mockResolvedValueOnce(okResponse());
 
-    const result = await linkDocuments(targets, "entry-1", { fetchImpl });
+    const result = await linkDocuments(targets, "entry-1", {
+      fetchImpl: asFetch(fetchImpl),
+    });
 
     expect(result.linked).toEqual(["doc-1", "doc-3"]);
     expect(result.allLinked).toBe(false);
@@ -105,7 +112,9 @@ describe("linkDocuments", () => {
         errorResponse(403, "PERIOD_LOCKED", "Bokföringen är låst"),
       );
 
-    const result = await linkDocuments([targets[0]], "entry-1", { fetchImpl });
+    const result = await linkDocuments([targets[0]], "entry-1", {
+      fetchImpl: asFetch(fetchImpl),
+    });
 
     expect(result.linked).toEqual([]);
     expect(result.allLinked).toBe(false);
@@ -118,7 +127,9 @@ describe("linkDocuments", () => {
       .fn()
       .mockResolvedValue(new Response("<html>502</html>", { status: 502 }));
 
-    const result = await linkDocuments([targets[0]], "entry-1", { fetchImpl });
+    const result = await linkDocuments([targets[0]], "entry-1", {
+      fetchImpl: asFetch(fetchImpl),
+    });
 
     expect(result.allLinked).toBe(false);
     expect(result.failed[0]).toEqual({
@@ -135,7 +146,9 @@ describe("linkDocuments", () => {
       .fn()
       .mockResolvedValue(errorResponse(500, "DOC_LINK_FAILED"));
 
-    const result = await linkDocuments(targets, "entry-1", { fetchImpl });
+    const result = await linkDocuments(targets, "entry-1", {
+      fetchImpl: asFetch(fetchImpl),
+    });
 
     expect(result.linked).toEqual([]);
     expect(result.failed).toHaveLength(3);
@@ -153,7 +166,9 @@ describe("linkDocuments", () => {
       .mockRejectedValueOnce(new TypeError("Failed to fetch"))
       .mockResolvedValueOnce(okResponse());
 
-    const result = await linkDocuments(targets, "entry-1", { fetchImpl });
+    const result = await linkDocuments(targets, "entry-1", {
+      fetchImpl: asFetch(fetchImpl),
+    });
 
     expect(result.linked).toEqual(["doc-1", "doc-3"]);
     expect(result.failed).toEqual([
@@ -171,7 +186,7 @@ describe("linkDocuments", () => {
     const fetchImpl = vi.fn().mockRejectedValue(new Error("offline"));
 
     await expect(
-      linkDocuments(targets, "entry-1", { fetchImpl }),
+      linkDocuments(targets, "entry-1", { fetchImpl: asFetch(fetchImpl) }),
     ).resolves.toMatchObject({
       linked: [],
       allLinked: false,
@@ -181,7 +196,9 @@ describe("linkDocuments", () => {
   it("treats an empty target list as nothing to do", async () => {
     const fetchImpl = vi.fn();
 
-    const result = await linkDocuments([], "entry-1", { fetchImpl });
+    const result = await linkDocuments([], "entry-1", {
+      fetchImpl: asFetch(fetchImpl),
+    });
 
     expect(result).toEqual({
       linked: [],
@@ -195,7 +212,9 @@ describe("linkDocuments", () => {
   it("encodes the document id in the URL", async () => {
     const fetchImpl = vi.fn().mockResolvedValue(okResponse());
 
-    await linkDocuments([{ documentId: "a/b c" }], "entry-1", { fetchImpl });
+    await linkDocuments([{ documentId: "a/b c" }], "entry-1", {
+      fetchImpl: asFetch(fetchImpl),
+    });
 
     expect(fetchImpl.mock.calls[0][0]).toBe("/documents/a%2Fb%20c/link");
   });

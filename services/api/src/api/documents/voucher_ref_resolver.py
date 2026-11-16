@@ -93,7 +93,7 @@ def voucher_key(period_id: str, series: str, number: int) -> str:
 
 
 def source_ref_key(series: str, number: int) -> str:
-  """"series|number", the period-agnostic key."""
+  """ "series|number", the period-agnostic key."""
   return f"{_normalize_series(series)}|{number}"
 
 
@@ -169,7 +169,9 @@ async def fetch_source_ref_vouchers(session: AsyncSession, company_id: UUID | st
   return _rows(fetched)  # type: ignore[return-value]
 
 
-async def fetch_vouchers_for_numbers(session: AsyncSession, company_id: UUID | str, numbers: Iterable[int], fiscal_period_id: str | None = None) -> list[VoucherRow]:
+async def fetch_vouchers_for_numbers(
+  session: AsyncSession, company_id: UUID | str, numbers: Iterable[int], fiscal_period_id: str | None = None
+) -> list[VoucherRow]:
   """Only the entries that could match one of `numbers`, with the display columns (the plan a user approves reads
   them). Series is filtered in memory afterwards. `fiscal_period_id` narrows the read at the DB as an OPTIMIZATION,
   not the enforcement: build_underlag_plan re-filters the rows in memory. PostgREST's URL-length chunking is one

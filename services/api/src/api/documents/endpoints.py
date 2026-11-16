@@ -54,10 +54,10 @@ from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import safe_parse
 from api.documents import preview, repository, service
-from api.documents.read import image
 from api.documents.classify.classify import record_human_classification
 from api.documents.classify.taxonomy import is_doc_type
 from api.documents.extraction_status import derive_extraction_status
+from api.documents.read import image
 from api.documents.schemas import AdmissionBody, ClassificationBody, ExtractionFieldsBody, LinksBody, PipelineQuery, SearchQuery
 from api.documents.upload_types import declared_document_type
 from api.events import bus

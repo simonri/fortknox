@@ -92,6 +92,12 @@ def format_dimension_validation_issues(raw: Any) -> str | None:
   raise PortStub("src/lib/bookkeeping/dimension-errors.ts:formatDimensionValidationIssues")
 
 
+def coerce_dimensions_bag(value: Any) -> dict[str, str] | None:
+  """src/lib/bookkeeping/dimension-resolver.ts coerceDimensionsBag: a request's dimensions bag normalized through the
+  gate the MCP door uses, None when there is none. Stub (PLAN 4.10), needed by documents.api.01 (inbox convert)."""
+  raise PortStub("src/lib/bookkeeping/dimension-resolver.ts:coerceDimensionsBag")
+
+
 async def import_existing_dimension_codes(session: Any, company_id: Any, log: Any) -> Any:
   """Register the dimension codes already on journal lines as archived values (an OperationOutcome-shaped result:
   ok with data {created}, or a failure code)."""

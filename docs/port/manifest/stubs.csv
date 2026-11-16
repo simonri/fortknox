@@ -67,8 +67,22 @@ api.documents.service.ensure_document_read,documents,documents.api.01,src/lib/do
 api.documents.service.read_unread_documents,documents,documents.api.01,src/lib/documents/read/store.ts:readUnreadDocuments (documents.api.03),todo,
 api.documents.service.is_booked,documents,documents.api.01,src/lib/documents/read/lanes.ts:isBooked (documents.api.03),todo,
 api.documents.service.read_lane_for,documents,documents.api.01,src/lib/documents/read/lanes.ts:readLaneFor (documents.api.03),todo,
-api.documents.service.ensure_preview,documents,documents.api.01,src/lib/documents/preview.ts:ensurePreview (documents.api.03),todo,
-api.documents.service.decode_heic_to_jpeg,documents,documents.api.01,src/lib/documents/read/image.ts:decodeHeicToJpeg (documents.api.03),todo,
+api.documents.service.ensure_preview,documents,documents.api.01,src/lib/documents/preview.ts:ensurePreview (documents.api.03),done,ported early by documents.api.01: api.documents.preview.ensure_preview (over the documents bucket: bookkeeping's download and upload stubs)
+api.documents.service.decode_heic_to_jpeg,documents,documents.api.01,src/lib/documents/read/image.ts:decodeHeicToJpeg (documents.api.03),done,ported early by documents.api.01: api.documents.read.image.decode_heic_to_jpeg (pillow-heif)
+api.bookkeeping.service.upload_documents_bucket_object,bookkeeping,documents.api.01,supabase storage documents bucket upload (the S3 form decided with document-service.ts),todo,
+api.bookkeeping.service.is_slp_pension_account,bookkeeping,documents.api.01,src/lib/bookkeeping/slp-lines.ts:isSlpPensionAccount,todo,
+api.bookkeeping.service.suggest_balance_account,bookkeeping,documents.api.01,src/lib/bookkeeping/accruals/account-suggestions.ts:suggestBalanceAccount,todo,
+api.bookkeeping.service.books_invoices_on_issue,bookkeeping,documents.api.01,src/lib/bookkeeping/booking-mode.ts:booksInvoicesOnIssue,todo,
+api.bookkeeping.service.seller_vat_is_cost,bookkeeping,documents.api.01,src/lib/bookkeeping/vat-registration.ts:sellerVatIsCost,todo,
+api.bookkeeping.service.fold_seller_vat_into_cost,bookkeeping,documents.api.01,src/lib/bookkeeping/vat-registration.ts:foldSellerVatIntoCost,todo,
+api.bookkeeping.service.seller_vat_as_cost_note,bookkeeping,documents.api.01,src/lib/bookkeeping/vat-registration.ts:sellerVatAsCostNote,todo,
+api.bookkeeping.service.create_supplier_invoice_registration_entry,bookkeeping,documents.api.01,src/lib/bookkeeping/supplier-invoice-entries.ts:createSupplierInvoiceRegistrationEntry,todo,
+api.bookkeeping.service.create_schedules_for_supplier_invoice,bookkeeping,documents.api.01,src/lib/bookkeeping/accruals/from-invoices.ts:createSchedulesForSupplierInvoice,todo,
+api.currency.service.resolve_supplier_invoice_exchange_rate,ledger,documents.api.01,src/lib/currency/supplier-invoice-rate.ts:resolveSupplierInvoiceExchangeRate,todo,
+api.currency.service.supplier_invoice_sek_amounts,ledger,documents.api.01,src/lib/currency/supplier-invoice-rate.ts:supplierInvoiceSekAmounts,todo,
+api.dimensions.service.coerce_dimensions_bag,ledger,documents.api.01,src/lib/bookkeeping/dimension-resolver.ts:coerceDimensionsBag,todo,
+api.supplier_invoices.service.backfill_supplier_payment_details,purchasing,documents.api.01,src/lib/supplier-invoices/payment-details-backfill.ts:backfillSupplierPaymentDetails,todo,
+api.supplier_invoices.service.resolve_inbox_credit_target,purchasing,documents.api.01,src/lib/supplier-invoices/credit-target.ts:resolveInboxCreditTarget,todo,
 api.auth.service.extract_bearer_token,auth,events.api.01,src/lib/auth/api-keys.ts:extractBearerToken,done,implemented by auth.api.01 as api.api_keys.service.extract_bearer_token (events/endpoints.py imports it there)
 api.auth.service.validate_api_key,auth,events.api.01,src/lib/auth/api-keys.ts:validateApiKey,done,implemented by auth.api.01 as api.api_keys.service.validate_api_key (events/endpoints.py imports it there)
 api.auth.service.has_scope,auth,events.api.01,src/lib/auth/api-keys.ts:hasScope,done,implemented by auth.api.01 as api.api_keys.service.has_scope (events/endpoints.py imports it there)

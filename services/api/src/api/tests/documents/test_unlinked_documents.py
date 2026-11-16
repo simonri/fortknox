@@ -148,9 +148,7 @@ class TestPortExtras:
     free = await doc(session, seeded, "free")
     assert [d["id"] for d in (await fetch_unlinked_documents(session, seeded.company_id)).documents] == [free]
 
-  async def test_a_failing_lookup_claims_nothing_and_the_rest_still_run(
-    self, session: AsyncSession, seeded: Seeded, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
+  async def test_a_failing_lookup_claims_nothing_and_the_rest_still_run(self, session: AsyncSession, seeded: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
     claimed = await doc(session, seeded, "d-claimed", 0)
     free = await doc(session, seeded, "d-free", 1)
     await claim(session, seeded, "receipts", claimed)

@@ -14,9 +14,9 @@ import httpx
 import pytest
 from api.bookkeeping import service as bookkeeping
 from api.documents import preview as documents_preview
-from api.documents.read import image as read_image
 from api.documents.endpoints import resolve_content_type
 from api.documents.extraction_status import derive_extraction_status
+from api.documents.read import image as read_image
 from api.tests.documents.conftest import anonymous, fake_while_stubbed, insert_doc, seed
 from api.tests.fixtures.pg import Seeded
 from fastapi import FastAPI

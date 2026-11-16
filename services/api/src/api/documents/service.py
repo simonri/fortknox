@@ -124,5 +124,3 @@ def is_booked(doc: dict[str, Any]) -> bool:
 def read_lane_for(doc: dict[str, Any]) -> str:
   """src/lib/documents/read/lanes.ts readLaneFor: 'live' | 'history_tied' | 'history_loose'."""
   raise PortStub("src/lib/documents/read/lanes.ts:readLaneFor")
-
-

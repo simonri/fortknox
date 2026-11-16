@@ -15,6 +15,18 @@ async def get_next_arrival_number(session: AsyncSession, company_id: UUID) -> in
   raise PortStub("function:get_next_arrival_number")
 
 
+async def backfill_supplier_payment_details(session: AsyncSession, company_id: UUID, supplier_id: str, details: dict[str, Any]) -> Any:
+  """src/lib/supplier-invoices/payment-details-backfill.ts backfillSupplierPaymentDetails: give a supplier the
+  bankgiro, plusgiro or IBAN a scan read when it lacks them. Stub (PLAN 4.10), needed by documents.api.01."""
+  raise PortStub("src/lib/supplier-invoices/payment-details-backfill.ts:backfillSupplierPaymentDetails")
+
+
+async def resolve_inbox_credit_target(session: AsyncSession, company_id: UUID, item: dict[str, Any], *, supplier_id: str | None = None) -> Any:
+  """src/lib/supplier-invoices/credit-target.ts resolveInboxCreditTarget: the invoice an inbox credit note credits.
+  Stub (PLAN 4.10), needed by documents.api.01."""
+  raise PortStub("src/lib/supplier-invoices/credit-target.ts:resolveInboxCreditTarget")
+
+
 async def rotate_company_inbox(session: AsyncSession, company_id: UUID) -> dict[str, Any]:
   """The `rotate_company_inbox(p_company_id)` RPC (db_objects: purchasing, python_service): retire the company's
   active inbox address and create a new active `company_inboxes` row, returned. Owner/admin only (sqlstate 42501 for

@@ -79,7 +79,9 @@ class Ledger:
 
 @pytest_asyncio.fixture
 async def ledger(session: AsyncSession, seeded: Seeded) -> Ledger:
-  open_period = await insert_fiscal_period(session, seeded.user_id, seeded.company_id, period_start=date(2024, 1, 1), period_end=date(2024, 12, 31), name="2024")
+  open_period = await insert_fiscal_period(
+    session, seeded.user_id, seeded.company_id, period_start=date(2024, 1, 1), period_end=date(2024, 12, 31), name="2024"
+  )
   locked_period = await insert_fiscal_period(
     session, seeded.user_id, seeded.company_id, period_start=date(2023, 1, 1), period_end=date(2023, 12, 31), name="2023"
   )

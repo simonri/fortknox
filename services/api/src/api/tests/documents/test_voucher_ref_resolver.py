@@ -23,9 +23,9 @@ PERIODS: list[FiscalPeriodRow] = [
 ]
 
 
-def make_voucher(id: str, **overrides: Any) -> VoucherRow:
+def make_voucher(entry_id: str, **overrides: Any) -> VoucherRow:
   return {  # type: ignore[return-value]
-    "id": id,
+    "id": entry_id,
     "fiscal_period_id": PERIOD_2024,
     "entry_date": "2024-03-14",
     "description": "Import: A31",

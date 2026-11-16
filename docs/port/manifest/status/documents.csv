@@ -118,8 +118,8 @@ files,src/app/api/documents/[id]/extraction/fields/__tests__/route.test.ts,done,
 tests,src/app/api/documents/[id]/extraction/fields/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestExtractionFields); cases 5/5
 files,src/app/api/documents/[id]/extraction-status/__tests__/route.test.ts,done,"services/api/src/api/tests/documents/test_document_file_routes.py (TestDeriveExtractionStatus, TestExtractionStatusRoute); cases 11/11; 1 needs_stub api.transactions.service.read_underlag_facts"
 tests,src/app/api/documents/[id]/extraction-status/__tests__/route.test.ts,done,"services/api/src/api/tests/documents/test_document_file_routes.py (TestDeriveExtractionStatus, TestExtractionStatusRoute); cases 11/11; 1 needs_stub api.transactions.service.read_underlag_facts"
-files,src/app/api/documents/[id]/inline/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_file_routes.py (TestInline); cases 13/13
-tests,src/app/api/documents/[id]/inline/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_file_routes.py (TestInline); cases 13/13
+files,src/app/api/documents/[id]/inline/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_file_routes.py (TestInline); cases 14/14 (13 it and one it.each)
+tests,src/app/api/documents/[id]/inline/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_file_routes.py (TestInline); cases 14/14 (13 it and one it.each)
 files,src/app/api/documents/[id]/integrity/__tests__/route.test.ts,done,"services/api/src/api/tests/documents/test_document_file_routes.py (TestIntegrity); cases 11/11 (the two source-text checks are behavior checks here: no download before the membership read, superseded versions 404)"
 tests,src/app/api/documents/[id]/integrity/__tests__/route.test.ts,done,"services/api/src/api/tests/documents/test_document_file_routes.py (TestIntegrity); cases 11/11 (the two source-text checks are behavior checks here: no download before the membership read, superseded versions 404)"
 files,src/app/api/documents/[id]/link/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestLink); cases 12/12
@@ -167,3 +167,27 @@ tests,src/lib/documents/__tests__/direct-upload.test.ts,done,apps/web/src/lib/do
 files,src/lib/documents/deletion.ts,done,ported early by documents.api.01: services/api/src/api/documents/deletion.py
 files,src/lib/documents/__tests__/deletion.test.ts,done,services/api/src/api/tests/documents/test_deletion.py; cases 11/11 (the pin reads run against real rows)
 tests,src/lib/documents/__tests__/deletion.test.ts,done,services/api/src/api/tests/documents/test_deletion.py; cases 11/11 (the pin reads run against real rows)
+files,src/lib/documents/core-receipt-matcher.ts,done,ported early by documents.api.01: services/api/src/api/documents/core_receipt_matcher.py (checked against Node on 37 merchant pairs)
+files,src/lib/documents/voucher-ref-resolver.ts,done,ported early by documents.api.01: services/api/src/api/documents/voucher_ref_resolver.py
+files,src/lib/documents/underlag-import.ts,done,ported early by documents.api.01: services/api/src/api/documents/underlag_import.py
+files,src/lib/documents/unlinked-documents.ts,done,ported early by documents.api.01: services/api/src/api/documents/unlinked_documents.py
+files,src/lib/documents/preview.ts,done,"ported early by documents.api.01: services/api/src/api/documents/preview.py (sharp -> Pillow per npm_deps.csv; decodeHeicToJpeg and IMAGE_MAX_DIMENSION of read/image.ts in services/api/src/api/documents/read/image.py, heic-convert -> pillow-heif)"
+files,src/lib/documents/link-documents.ts,done,ported early by documents.api.01: apps/web/src/lib/documents/link-documents.ts (a browser helper; POST /documents/{id}/link through apiFetch)
+files,src/lib/documents/inbox-convert.ts,done,"ported early by documents.api.01: services/api/src/api/documents/inbox_convert.py (the owners' rules through their stubs: bookkeeping, ledger currency/dimensions, purchasing, vat)"
+files,src/lib/documents/__tests__/core-receipt-matcher.test.ts,done,services/api/src/api/tests/documents/test_core_receipt_matcher.py; cases 40/40
+tests,src/lib/documents/__tests__/core-receipt-matcher.test.ts,done,services/api/src/api/tests/documents/test_core_receipt_matcher.py; cases 40/40
+files,src/lib/documents/__tests__/voucher-ref-resolver.test.ts,done,services/api/src/api/tests/documents/test_voucher_ref_resolver.py; cases 15/15
+tests,src/lib/documents/__tests__/voucher-ref-resolver.test.ts,done,services/api/src/api/tests/documents/test_voucher_ref_resolver.py; cases 15/15
+files,src/lib/documents/__tests__/underlag-import.test.ts,done,services/api/src/api/tests/documents/test_underlag_import.py; cases 23/23 (real posted entries with source refs; the isPeriodLocked case reads the live trigger with pg_get_functiondef)
+tests,src/lib/documents/__tests__/underlag-import.test.ts,done,services/api/src/api/tests/documents/test_underlag_import.py; cases 23/23 (real posted entries with source refs; the isPeriodLocked case reads the live trigger with pg_get_functiondef)
+files,src/lib/documents/__tests__/unlinked-documents.test.ts,done,services/api/src/api/tests/documents/test_unlinked_documents.py; cases 7/7 (each of the eight referencing tables claims a real row)
+tests,src/lib/documents/__tests__/unlinked-documents.test.ts,done,services/api/src/api/tests/documents/test_unlinked_documents.py; cases 7/7 (each of the eight referencing tables claims a real row)
+files,src/lib/documents/__tests__/preview.test.ts,done,services/api/src/api/tests/documents/test_preview.py; cases 7/7
+tests,src/lib/documents/__tests__/preview.test.ts,done,services/api/src/api/tests/documents/test_preview.py; cases 7/7
+files,src/lib/documents/__tests__/link-documents.test.ts,done,apps/web/src/lib/documents/link-documents.test.ts (paths minus /api); cases 12/12
+tests,src/lib/documents/__tests__/link-documents.test.ts,done,apps/web/src/lib/documents/link-documents.test.ts (paths minus /api); cases 12/12
+files,src/lib/documents/__tests__/inbox-convert-booking-moment.test.ts,done,"services/api/src/api/tests/documents/test_inbox_convert.py; cases 3/3, needs_stub (vat default_vat_rate_for_treatment, currency resolve_supplier_invoice_exchange_rate, bookkeeping books_invoices_on_issue, purchasing get_next_arrival_number; bookkeeping's supplier-invoice handler on the real bus)"
+tests,src/lib/documents/__tests__/inbox-convert-booking-moment.test.ts,done,"services/api/src/api/tests/documents/test_inbox_convert.py; cases 3/3, needs_stub (vat default_vat_rate_for_treatment, currency resolve_supplier_invoice_exchange_rate, bookkeeping books_invoices_on_issue, purchasing get_next_arrival_number; bookkeeping's supplier-invoice handler on the real bus)"
+stubs,api.documents.service.ensure_preview,done,ported early by documents.api.01: api.documents.preview.ensure_preview (over the documents bucket: bookkeeping's download and upload stubs)
+stubs,api.documents.service.decode_heic_to_jpeg,done,ported early by documents.api.01: api.documents.read.image.decode_heic_to_jpeg (pillow-heif)
+chunks,documents.api.01,done,"all 76 rows closed; the subjects of seven test rows ported early (DECISIONS 2026-11-16, documents.api.01 fix round)"

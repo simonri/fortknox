@@ -75,7 +75,7 @@ bookkeeping.web.05,bookkeeping,web,1,1,2280,src/components/bookkeeping/JournalEn
 bookkeeping.web.06,bookkeeping,web,1,9,3323,src/components/bookkeeping/JournalEntryList.tsx,src/components/bookkeeping/RattelseExplainer.tsx,todo,
 bookkeeping.web.07,bookkeeping,web,1,15,3380,src/components/bookkeeping/RecordateEntryDialog.tsx,src/components/bookkeeping/year-end/AccrualsStep.tsx,todo,
 bookkeeping.web.08,bookkeeping,web,1,11,3398,src/components/bookkeeping/year-end/BokslutChecklist.tsx,src/components/rules/rule-text.ts,todo,
-documents.api.01,documents,api,1,31,3123,src/app/api/documents/[id]/admission/route.ts,src/lib/documents/classify/taxonomy.ts,todo,
+documents.api.01,documents,api,1,31,3123,src/app/api/documents/[id]/admission/route.ts,src/lib/documents/classify/taxonomy.ts,done,"all 76 rows closed; the subjects of seven test rows ported early (DECISIONS 2026-11-16, documents.api.01 fix round)"
 documents.api.02,documents,api,1,16,3458,src/lib/documents/core-receipt-matcher.ts,src/lib/documents/inbox-item-actions.ts,todo,
 documents.api.03,documents,api,1,25,2917,src/lib/documents/inbox-kind.ts,src/lib/documents/voucher-ref-resolver.ts,todo,
 documents.script.01,documents,script,1,1,900,scripts/backfill-document-storage-paths.ts,scripts/backfill-document-storage-paths.ts,todo,

@@ -62,9 +62,7 @@ async def referenced_ids(session: AsyncSession, table: str, column: str, ids: li
   """The candidate ids one referencing table claims. A failing lookup claims nothing, which can only ever ADD a row
   to the list; dropping the whole category on one bad table would hide real work. Like the TS's lookup, it is not
   scoped to the company: the candidate ids already are."""
-  fetched = await repository.fetch(
-    session, f"SELECT CAST({column} AS text) AS ref FROM {table} WHERE {column} = ANY(CAST(:ids AS uuid[]))", {"ids": ids}
-  )
+  fetched = await repository.fetch(session, f"SELECT CAST({column} AS text) AS ref FROM {table} WHERE {column} = ANY(CAST(:ids AS uuid[]))", {"ids": ids})
   return {r["ref"] for r in fetched.rows if r["ref"]}
 
 

@@ -300,4 +300,3 @@ __all__ = [
   "normalize_for_match",
   "normalize_merchant_name",
 ]
-
