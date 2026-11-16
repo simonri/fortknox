@@ -12,6 +12,8 @@ would also un-allocate the number, and the gap documented next would then not ex
 savepoint, so a refused insert leaves the caller's transaction usable.
 """
 
+# ruff: noqa: TRY400 - log.error is the TS log.error, logged without a traceback
+
 from typing import Any
 from uuid import UUID
 

@@ -5,6 +5,22 @@ from typing import Any
 from api.common.port_stub import PortStub
 
 
+# src/lib/bokslut/assets/asset-service.ts:DEFAULT_ACCOUNTS_BY_CATEGORY (value stub, RULINGS 2026-11-15 ruling 1:
+# copied verbatim for bookkeeping.api.03's template-accounts-exist check, pinned by
+# tests/parity/bookkeeping/test_parity_owner_values.py). The default asset / accumulated-depreciation / expense
+# accounts per asset category.
+DEFAULT_ACCOUNTS_BY_CATEGORY: dict[str, dict[str, str]] = {
+  "immaterial": {"asset": "1010", "accumulated": "1019", "expense": "7810"},
+  "building": {"asset": "1110", "accumulated": "1119", "expense": "7821"},
+  "land_improvement": {"asset": "1150", "accumulated": "1159", "expense": "7824"},
+  "machinery": {"asset": "1210", "accumulated": "1219", "expense": "7831"},
+  "equipment": {"asset": "1220", "accumulated": "1229", "expense": "7832"},
+  "vehicle": {"asset": "1226", "accumulated": "1229", "expense": "7832"},
+  "computer": {"asset": "1224", "accumulated": "1229", "expense": "7832"},
+  "other_tangible": {"asset": "1290", "accumulated": "1299", "expense": "7839"},
+}
+
+
 def run_preflight_checks(input_: Any, today_iso: str | None = None) -> Any:
   """The årsredovisning iXBRL preflight: `{ok, issues, errors, ...}` with each issue's `code` and `severity`."""
   raise PortStub("src/lib/bokslut/ixbrl/validate/rules.ts:runPreflightChecks")
