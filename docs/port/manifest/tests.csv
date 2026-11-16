@@ -73,32 +73,32 @@ src/app/api/bookkeeping/accounts/__tests__/accounts.test.ts,test,ledger,42,878,t
 src/app/api/bookkeeping/accounts/__tests__/prune.test.ts,test,ledger,9,257,todo,
 src/app/api/bookkeeping/accounts/__tests__/reference.test.ts,test,ledger,7,201,todo,
 src/app/api/bookkeeping/accounts/bas-catalog/__tests__/route.test.ts,test,ledger,3,63,todo,
-src/app/api/bookkeeping/accruals/[id]/dissolve/__tests__/route.test.ts,test,bookkeeping,6,125,todo,
-src/app/api/bookkeeping/accruals/__tests__/list.test.ts,test,bookkeeping,2,66,todo,
-src/app/api/bookkeeping/accruals/post-due/cron/__tests__/route.test.ts,test,bookkeeping,5,155,todo,
-src/app/api/bookkeeping/fiscal-periods/[id]/__tests__/route.test.ts,test,bookkeeping,12,297,todo,
-src/app/api/bookkeeping/fiscal-periods/[id]/accruals/__tests__/route.test.ts,test,bookkeeping,9,290,todo,
-src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/__tests__/export-read-holds.test.ts,test,bookkeeping,7,194,todo,
-src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/compliance/__tests__/route.test.ts,test,bookkeeping,8,167,todo,
-src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/ixbrl/__tests__/route.test.ts,test,bookkeeping,9,165,todo,
-src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/narrative/__tests__/route.test.ts,test,bookkeeping,18,294,todo,
-src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/signatures/[signatureId]/__tests__/route.test.ts,test,bookkeeping,10,197,todo,
-src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/signatures/__tests__/route.test.ts,test,bookkeeping,5,102,todo,
-src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/versions/__tests__/route.test.ts,test,bookkeeping,8,204,todo,
-src/app/api/bookkeeping/fiscal-periods/[id]/bokslutsdispositioner/__tests__/route.test.ts,test,bookkeeping,30,861,todo,
-src/app/api/bookkeeping/fiscal-periods/[id]/close-external/__tests__/route.test.ts,test,bookkeeping,5,96,todo,
-src/app/api/bookkeeping/fiscal-periods/[id]/depreciation/__tests__/route.test.ts,test,bookkeeping,10,259,todo,
-src/app/api/bookkeeping/fiscal-periods/[id]/entry-count/__tests__/route.test.ts,test,bookkeeping,4,74,todo,
-src/app/api/bookkeeping/fiscal-periods/[id]/lock/__tests__/route.test.ts,test,bookkeeping,4,78,todo,
-src/app/api/bookkeeping/fiscal-periods/[id]/opening-balance-review/__tests__/route.test.ts,test,bookkeeping,5,54,todo,
-src/app/api/bookkeeping/fiscal-periods/[id]/reopen-external/__tests__/route.test.ts,test,bookkeeping,6,111,todo,
-src/app/api/bookkeeping/fiscal-periods/[id]/reset/__tests__/route.test.ts,test,bookkeeping,13,262,todo,
-src/app/api/bookkeeping/fiscal-periods/[id]/unlock/__tests__/route.test.ts,test,bookkeeping,4,75,todo,
-src/app/api/bookkeeping/fiscal-periods/[id]/year-end/__tests__/route.test.ts,test,bookkeeping,4,96,todo,
-src/app/api/bookkeeping/fiscal-periods/__tests__/bokslut-checklist-route.test.ts,test,bookkeeping,4,106,todo,
-src/app/api/bookkeeping/fiscal-periods/__tests__/route.test.ts,test,bookkeeping,25,730,todo,
-src/app/api/bookkeeping/fiscal-periods/period-status/__tests__/route.test.ts,test,bookkeeping,3,80,todo,
-src/app/api/bookkeeping/fix-cash-mismatch/__tests__/route.test.ts,test,bookkeeping,5,216,todo,
+src/app/api/bookkeeping/accruals/[id]/dissolve/__tests__/route.test.ts,test,bookkeeping,6,125,done,services/api/src/api/tests/bookkeeping/test_accrual_routes.py; cases 6/6
+src/app/api/bookkeeping/accruals/__tests__/list.test.ts,test,bookkeeping,2,66,done,services/api/src/api/tests/bookkeeping/test_accrual_routes.py; cases 2/2
+src/app/api/bookkeeping/accruals/post-due/cron/__tests__/route.test.ts,test,bookkeeping,5,155,done,services/api/src/api/tests/bookkeeping/test_accrual_routes.py; cases 5/5; against the bookkeeping.accruals_post_due actor (the CRON_SECRET case is the schedule pin: no HTTP door)
+src/app/api/bookkeeping/fiscal-periods/[id]/__tests__/route.test.ts,test,bookkeeping,12,297,done,services/api/src/api/tests/bookkeeping/test_fiscal_period_routes.py; cases 12/12
+src/app/api/bookkeeping/fiscal-periods/[id]/accruals/__tests__/route.test.ts,test,bookkeeping,9,290,done,services/api/src/api/tests/bookkeeping/test_year_end_routes.py; cases 9/9
+src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/__tests__/export-read-holds.test.ts,test,bookkeeping,7,194,done,"services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 0/7; 7 needs_stub(api.sie.service.with_sie_period_read, api.closing.service.create_arsredovisning_version, get_arsredovisning_pdf_file): the SIE read lease around the live exports and version freezes; every case has a counterpart"
+src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/compliance/__tests__/route.test.ts,test,bookkeeping,8,167,done,"services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 4/8; 4 needs_stub(api.closing.service.compliance_update_schema, update_arsredovisning_compliance): the schema refusal and the profile writes; every case has a counterpart"
+src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/ixbrl/__tests__/route.test.ts,test,bookkeeping,9,165,done,"services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 4/9; 5 needs_stub(api.closing.service.get_arsredovisning_ixbrl_file, validate_arsredovisning_ixbrl): the generated document and its validation; every case has a counterpart"
+src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/narrative/__tests__/route.test.ts,test,bookkeeping,18,294,done,"services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 6/18; 12 needs_stub(api.closing.service.narrative_update_schema, update_arsredovisning_narrative): the narrative schema and its writes; every case has a counterpart"
+src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/signatures/[signatureId]/__tests__/route.test.ts,test,bookkeeping,10,197,done,"services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 4/10; 6 needs_stub(api.closing.service.signature_transition_schema, record_arsredovisning_signature): the signing rules; every case has a counterpart"
+src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/signatures/__tests__/route.test.ts,test,bookkeeping,5,102,done,"services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 2/5; 3 needs_stub(api.closing.service.signatory_create_schema, add_arsredovisning_signatory): the roster rules; every case has a counterpart"
+src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/versions/__tests__/route.test.ts,test,bookkeeping,8,204,done,"services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 3/8; 5 needs_stub(api.closing.service.version_create_schema, create_arsredovisning_version): the freeze rules; every case has a counterpart"
+src/app/api/bookkeeping/fiscal-periods/[id]/bokslutsdispositioner/__tests__/route.test.ts,test,bookkeeping,30,861,done,services/api/src/api/tests/bookkeeping/test_dispositioner_routes.py; cases 30/30
+src/app/api/bookkeeping/fiscal-periods/[id]/close-external/__tests__/route.test.ts,test,bookkeeping,5,96,done,services/api/src/api/tests/bookkeeping/test_period_action_routes.py; cases 5/5
+src/app/api/bookkeeping/fiscal-periods/[id]/depreciation/__tests__/route.test.ts,test,bookkeeping,10,259,done,services/api/src/api/tests/bookkeeping/test_year_end_routes.py; cases 10/10
+src/app/api/bookkeeping/fiscal-periods/[id]/entry-count/__tests__/route.test.ts,test,bookkeeping,4,74,done,services/api/src/api/tests/bookkeeping/test_period_action_routes.py; cases 4/4
+src/app/api/bookkeeping/fiscal-periods/[id]/lock/__tests__/route.test.ts,test,bookkeeping,4,78,done,services/api/src/api/tests/bookkeeping/test_period_action_routes.py; cases 4/4
+src/app/api/bookkeeping/fiscal-periods/[id]/opening-balance-review/__tests__/route.test.ts,test,bookkeeping,5,54,done,services/api/src/api/tests/bookkeeping/test_period_action_routes.py; cases 5/5
+src/app/api/bookkeeping/fiscal-periods/[id]/reopen-external/__tests__/route.test.ts,test,bookkeeping,6,111,done,services/api/src/api/tests/bookkeeping/test_period_action_routes.py; cases 6/6
+src/app/api/bookkeeping/fiscal-periods/[id]/reset/__tests__/route.test.ts,test,bookkeeping,13,262,done,services/api/src/api/tests/bookkeeping/test_period_action_routes.py; cases 13/13
+src/app/api/bookkeeping/fiscal-periods/[id]/unlock/__tests__/route.test.ts,test,bookkeeping,4,75,done,services/api/src/api/tests/bookkeeping/test_period_action_routes.py; cases 4/4
+src/app/api/bookkeeping/fiscal-periods/[id]/year-end/__tests__/route.test.ts,test,bookkeeping,4,96,done,services/api/src/api/tests/bookkeeping/test_period_action_routes.py; cases 4/4
+src/app/api/bookkeeping/fiscal-periods/__tests__/bokslut-checklist-route.test.ts,test,bookkeeping,4,106,done,services/api/src/api/tests/bookkeeping/test_year_end_routes.py; cases 4/4
+src/app/api/bookkeeping/fiscal-periods/__tests__/route.test.ts,test,bookkeeping,25,730,done,services/api/src/api/tests/bookkeeping/test_fiscal_period_routes.py; cases 25/25
+src/app/api/bookkeeping/fiscal-periods/period-status/__tests__/route.test.ts,test,bookkeeping,3,80,done,services/api/src/api/tests/bookkeeping/test_period_action_routes.py; cases 3/3
+src/app/api/bookkeeping/fix-cash-mismatch/__tests__/route.test.ts,test,bookkeeping,5,216,done,services/api/src/api/tests/bookkeeping/test_fix_cash_mismatch_routes.py; cases 5/5
 src/app/api/bookkeeping/journal-entries/[id]/__tests__/route.test.ts,test,bookkeeping,7,200,todo,
 src/app/api/bookkeeping/journal-entries/[id]/chain/__tests__/route.test.ts,test,bookkeeping,4,170,todo,
 src/app/api/bookkeeping/journal-entries/[id]/commit/__tests__/route.test.ts,test,bookkeeping,4,131,todo,
@@ -1460,7 +1460,7 @@ src/lib/bookkeeping/__tests__/template-library.test.ts,test,bookkeeping,30,430,t
 src/lib/bookkeeping/__tests__/template-source-type.test.ts,test,bookkeeping,3,30,todo,
 src/lib/bookkeeping/__tests__/transaction-entries.test.ts,test,bookkeeping,44,1053,todo,
 src/lib/bookkeeping/__tests__/update-draft-entry.test.ts,test,bookkeeping,3,57,todo,
-src/lib/bookkeeping/__tests__/validate-period-duration.test.ts,test,bookkeeping,26,132,todo,
+src/lib/bookkeeping/__tests__/validate-period-duration.test.ts,test,bookkeeping,26,132,done,services/api/src/api/tests/bookkeeping/test_period_math.py; cases 26/26; ported early by bookkeeping.api.01
 src/lib/bookkeeping/__tests__/vat-amount-override.test.ts,test,bookkeeping,4,44,todo,
 src/lib/bookkeeping/__tests__/vat-entries.test.ts,test,bookkeeping,43,345,todo,
 src/lib/bookkeeping/__tests__/vat-registration.test.ts,test,bookkeeping,11,105,todo,
@@ -1470,7 +1470,7 @@ src/lib/bookkeeping/__tests__/voucher-gap-label.test.ts,test,bookkeeping,3,17,to
 src/lib/bookkeeping/__tests__/voucher-series-defaults.pg.test.ts,pg_test,bookkeeping,3,105,todo,
 src/lib/bookkeeping/__tests__/voucher-series-resolver.test.ts,test,bookkeeping,43,367,todo,
 src/lib/bookkeeping/accruals/__tests__/account-suggestions.test.ts,test,bookkeeping,3,33,todo,
-src/lib/bookkeeping/accruals/__tests__/compute.test.ts,test,bookkeeping,12,115,todo,
+src/lib/bookkeeping/accruals/__tests__/compute.test.ts,test,bookkeeping,12,115,done,services/api/src/api/tests/bookkeeping/test_period_math.py; cases 12/12; ported early by bookkeeping.api.01
 src/lib/bookkeeping/accruals/__tests__/dissolution-dimension-exemption.test.ts,test,bookkeeping,2,238,todo,
 src/lib/bookkeeping/accruals/__tests__/from-invoices.test.ts,test,bookkeeping,4,182,todo,
 src/lib/bookkeeping/accruals/__tests__/service.test.ts,test,bookkeeping,26,660,todo,

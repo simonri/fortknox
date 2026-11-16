@@ -1,0 +1,65 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.bookkeeping.engine.create_journal_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/engine.ts:createJournalEntry (same module, bookkeeping.api.05)"
+api.bookkeeping.engine.reverse_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/engine.ts:reverseEntry (same module, bookkeeping.api.05)"
+api.bookkeeping.invoice_entries.create_invoice_payment_journal_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/invoice-entries.ts:createInvoicePaymentJournalEntry (same module, bookkeeping.api.06)"
+api.bookkeeping.accruals_service.post_due_installments,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/accruals/service.ts:postDueInstallments (same module, bookkeeping.api.02)"
+api.bookkeeping.accruals_service.dissolve_schedule_now,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/accruals/service.ts:dissolveScheduleNow (same module, bookkeeping.api.02)"
+api.bookkeeping.year_end_service.validate_year_end_readiness,bookkeeping,bookkeeping.api.01,"src/lib/core/bookkeeping/year-end-service.ts:validateYearEndReadiness (same module, bookkeeping.api.11)"
+api.bookkeeping.year_end_service.preview_year_end_closing,bookkeeping,bookkeeping.api.01,"src/lib/core/bookkeeping/year-end-service.ts:previewYearEndClosing (same module, bookkeeping.api.11)"
+api.bookkeeping.year_end_service.execute_year_end_closing,bookkeeping,bookkeeping.api.01,"src/lib/core/bookkeeping/year-end-service.ts:executeYearEndClosing (same module, bookkeeping.api.11)"
+api.transactions.service.count_unbooked_bank_transactions,banking,bookkeeping.api.01,src/lib/transactions/unbooked.ts:countUnbookedBankTransactions
+api.sie.service.acknowledge_sie_opening_balance_review,import_export,bookkeeping.api.01,"function:acknowledge_sie_opening_balance_review (RPC, db_objects import_export/python_service)"
+api.reports.service.generate_income_statement,reports,bookkeeping.api.01,src/lib/reports/income-statement.ts:generateIncomeStatement
+api.closing.service.build_canonical_annual_report,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/model.ts:buildCanonicalAnnualReport
+api.closing.service.get_annual_report_capabilities,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/capabilities.ts:getAnnualReportCapabilities
+api.closing.service.compliance_response_data,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-service.ts:complianceResponseData
+api.closing.service.compliance_update_schema,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-schemas.ts:ComplianceUpdateSchema
+api.closing.service.narrative_update_schema,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-schemas.ts:NarrativeUpdateSchema
+api.closing.service.signature_transition_schema,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-schemas.ts:SignatureTransitionSchema
+api.closing.service.signatory_create_schema,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-schemas.ts:SignatoryCreateSchema
+api.closing.service.version_create_schema,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-schemas.ts:VersionCreateSchema
+api.closing.service.update_arsredovisning_compliance,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-service.ts:updateArsredovisningCompliance
+api.closing.service.update_arsredovisning_narrative,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-service.ts:updateArsredovisningNarrative
+api.closing.service.record_arsredovisning_signature,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-service.ts:recordArsredovisningSignature
+api.closing.service.remove_arsredovisning_signatory,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-service.ts:removeArsredovisningSignatory
+api.closing.service.add_arsredovisning_signatory,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-service.ts:addArsredovisningSignatory
+api.closing.service.create_arsredovisning_version,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-service.ts:createArsredovisningVersion
+api.closing.service.get_arsredovisning_ixbrl_file,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/file-service.ts:getArsredovisningIxbrlFile
+api.closing.service.validate_arsredovisning_ixbrl,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/file-service.ts:validateArsredovisningIxbrl
+api.closing.service.get_arsredovisning_pdf_file,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/file-service.ts:getArsredovisningPdfFile
+api.closing.service.get_narrative,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/narrative-service.ts:getNarrative
+api.closing.service.list_signature_requests,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/signature-service.ts:listSignatureRequests
+api.closing.service.list_annual_report_versions,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/version-service.ts:listAnnualReportVersions
+api.closing.service.BokslutChecklistError,closing,bookkeeping.api.01,"src/lib/bokslut/checklist.ts:BokslutChecklistError (value stub: the TS class body, RULINGS ruling 1)"
+api.closing.service.build_bokslut_checklist,closing,bookkeeping.api.01,src/lib/bokslut/checklist.ts:buildBokslutChecklist
+api.closing.service.set_checklist_item,closing,bookkeeping.api.01,src/lib/bokslut/checklist.ts:setChecklistItem
+api.closing.service.build_bokslut_readiness_report,closing,bookkeeping.api.01,src/lib/bokslut/readiness-aggregator.ts:buildBokslutReadinessReport
+api.closing.service.TaxDepreciationValidationError,closing,bookkeeping.api.01,src/lib/bokslut/assets/tax-depreciation-service.ts:TaxDepreciationValidationError (value stub: the TS class body)
+api.closing.service.TaxDepreciationPeriodLockedError,closing,bookkeeping.api.01,src/lib/bokslut/assets/tax-depreciation-service.ts:TaxDepreciationPeriodLockedError (value stub: the TS class body)
+api.closing.service.propose_annual_postings,closing,bookkeeping.api.01,src/lib/bokslut/assets/depreciation-engine.ts:proposeAnnualPostings
+api.closing.service.commit_annual_postings,closing,bookkeeping.api.01,src/lib/bokslut/assets/depreciation-engine.ts:commitAnnualPostings
+api.closing.service.load_tax_depreciation_view,closing,bookkeeping.api.01,src/lib/bokslut/assets/tax-depreciation-service.ts:loadTaxDepreciationView
+api.closing.service.preview_tax_depreciation_election,closing,bookkeeping.api.01,src/lib/bokslut/assets/tax-depreciation-service.ts:previewTaxDepreciationElection
+api.closing.service.save_tax_depreciation_election,closing,bookkeeping.api.01,src/lib/bokslut/assets/tax-depreciation-service.ts:saveTaxDepreciationElection
+api.closing.service.build_accruals_proposal,closing,bookkeeping.api.01,src/lib/bokslut/accruals/accrual-detector.ts:buildAccrualsProposal
+api.closing.service.detect_periodisering,closing,bookkeeping.api.01,src/lib/bokslut/accruals/auto-detect.ts:detectPeriodisering
+api.closing.service.propose_vacation_liability_change,closing,bookkeeping.api.01,src/lib/bokslut/accruals/accrual-detector.ts:proposeVacationLiabilityChange
+api.closing.service.propose_audit_fee,closing,bookkeeping.api.01,src/lib/bokslut/accruals/accrual-detector.ts:proposeAuditFee
+api.closing.service.propose_manual_prepaid,closing,bookkeeping.api.01,src/lib/bokslut/accruals/accrual-detector.ts:proposeManualPrepaid
+api.closing.service.propose_manual_accrued,closing,bookkeeping.api.01,src/lib/bokslut/accruals/accrual-detector.ts:proposeManualAccrued
+api.closing.service.propose_revenue_deferral,closing,bookkeeping.api.01,src/lib/bokslut/accruals/accrual-detector.ts:proposeRevenueDeferral
+api.closing.service.propose_accrued_interest,closing,bookkeeping.api.01,src/lib/bokslut/accruals/accrual-detector.ts:proposeAccruedInterest
+api.closing.service.propose_accrued_utility,closing,bookkeeping.api.01,src/lib/bokslut/accruals/accrual-detector.ts:proposeAccruedUtility
+api.closing.service.build_dispositions_proposal,closing,bookkeeping.api.01,src/lib/bokslut/dispositions-proposal-builder.ts:buildDispositionsProposal
+api.closing.service.load_tax_adjustment_snapshot,closing,bookkeeping.api.01,src/lib/bokslut/tax-provision/tax-adjustment-service.ts:loadTaxAdjustmentSnapshot
+api.closing.service.save_tax_adjustments,closing,bookkeeping.api.01,src/lib/bokslut/tax-provision/tax-adjustment-service.ts:saveTaxAdjustments
+api.closing.service.get_booked_bolagsskatt,closing,bookkeeping.api.01,src/lib/bokslut/tax-provision/bolagsskatt-calculator.ts:getBookedBolagsskatt
+api.closing.service.sum_posted_year_end_dispositions,closing,bookkeeping.api.01,src/lib/bokslut/tax-provision/bolagsskatt-calculator.ts:sumPostedYearEndDispositions
+api.closing.service.calculate_sarskild_loneskatt,closing,bookkeeping.api.01,src/lib/bokslut/tax-provision/sarskild-loneskatt-calculator.ts:calculateSarskildLoneskatt
+api.closing.service.get_periodiseringsfond_cohort_account,closing,bookkeeping.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:getPeriodiseringsfondCohortAccount
+api.closing.service.list_existing_periodiseringsfonder,closing,bookkeeping.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:listExistingPeriodiseringsfonder
+api.closing.service.propose_ateforing,closing,bookkeeping.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:proposeAteforing
+api.closing.service.resolve_schablonintakt_rate,closing,bookkeeping.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:resolveSchablonintaktRate
+api.closing.service.SchablonintaktRateNotConfiguredError,closing,bookkeeping.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:SchablonintaktRateNotConfiguredError (value stub: the TS class body)
+api.closing.service.propose_overavskrivningar,closing,bookkeeping.api.01,src/lib/bokslut/reserves/overavskrivningar-service.ts:proposeOveravskrivningar
+api.closing.service.calculate_overavskrivningar,closing,bookkeeping.api.01,src/lib/bokslut/reserves/overavskrivningar-calculator.ts:calculateOveravskrivningar

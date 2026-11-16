@@ -249,7 +249,8 @@ class TestAccrualPostingCron:
     ]
     await session.execute(
       text(
-        "INSERT INTO accrual_schedule_installments (id, user_id, company_id, schedule_id, period_month, amount) VALUES (CAST(:id AS uuid), :u, :c, :s, CAST(:m AS text)::date, 1)"
+        "INSERT INTO accrual_schedule_installments (id, user_id, company_id, schedule_id, period_month, amount)"
+        + " VALUES (CAST(:id AS uuid), :u, :c, :s, CAST(:m AS text)::date, 1)"
       ),
       rows,
     )
