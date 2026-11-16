@@ -3,15 +3,34 @@
 Ported early by bookkeeping.api.01 for the kontantmetoden cut-off the year-end readiness check assesses:
 RC_BASIS_ACCOUNTS / isReverseChargeBasisAccount, RC_BASIS_OFFSET_ACCOUNT, resolveReverseChargeRate,
 reverseChargeKindForSupplierType and generateReverseChargePurchaseLines with its private basisPairLines,
-pickBasisAccount and fiktivMomsLines. The rest of vat-entries.ts stays with bookkeeping.api.09.
+pickBasisAccount and fiktivMomsLines. Ported early by bookkeeping.api.03 for the booking templates: getVatRate,
+costAccountReportsRcBasis and generateInputVatLine. The rest of vat-entries.ts stays with bookkeeping.api.09.
 
 Amounts are the TS's doubles (floats) and the lines carry them as the engine's CreateJournalEntryLineInput dicts.
 """
 
+import re
 from typing import Any, Literal
 
+from api.common.js_error import UNDEFINED
 from api.common.js_json import js_number
 from api.money import js_math_round
+from api.vat import service as vat
+
+
+def get_vat_rate(treatment: Any) -> float:
+  """The rate of a VAT treatment: 0.25 / 0.12 / 0.06, 0 for reverse charge, export and exempt, and 0.25 for anything
+  else (the TS's default arm)."""
+  if treatment == "standard_25":
+    return 0.25
+  if treatment == "reduced_12":
+    return 0.12
+  if treatment == "reduced_6":
+    return 0.06
+  if treatment in ("reverse_charge", "export", "exempt"):
+    return 0.0
+  return 0.25
+
 
 type ReverseChargeSupplierType = Literal["eu_business", "non_eu_business", "swedish_business"]
 type ReverseChargeKind = Literal["eu_goods", "eu_services", "non_eu_services", "domestic_services"]
@@ -43,6 +62,27 @@ RC_BASIS_OFFSET_ACCOUNT = "4598"
 
 def is_reverse_charge_basis_account(account: str) -> bool:
   return account in RC_BASIS_ACCOUNTS
+
+
+# The momsdeklaration boxes a reverse-charge purchase's basbelopp lands in.
+_RC_BASIS_BOXES = frozenset({"ruta20", "ruta21", "ruta22", "ruta23", "ruta24"})
+_RC_BASIS_RANGE = re.compile(r"4[45][0-9]{2}")
+
+
+def cost_account_reports_rc_basis(account: str, account_vat_treatment: Any = UNDEFINED) -> bool:
+  """Whether debiting `account` already reports the reverse-charge basbelopp (ruta 20-24), so the parallel 45xx/4598
+  basis pair must not be added. A row's configured treatment decides (an unconfigured account reports only when it
+  is one of the static RC_BASIS_ACCOUNTS); without the row (UNDEFINED, the pure producers: mapping rules, booking
+  templates) the 44xx/45xx range stands in. `/^4[45]\\d{2}$/` is matched as JS does: ASCII digits, no trailing
+  newline."""
+  if account_vat_treatment is UNDEFINED:
+    return _RC_BASIS_RANGE.fullmatch(account) is not None
+  if vat.is_account_vat_treatment(account_vat_treatment):
+    from api.common.js_json import js_to_number
+
+    mapping = vat.resolve_vat_treatment_ruta(account_vat_treatment, js_to_number(account[:1]), account)  # type: ignore[arg-type]
+    return mapping is not None and mapping.get("box") in _RC_BASIS_BOXES
+  return is_reverse_charge_basis_account(account)
 
 
 def resolve_reverse_charge_rate(item: dict[str, Any]) -> float:
@@ -142,3 +182,17 @@ def generate_reverse_charge_purchase_lines(
     *_fiktiv_moms_lines(base, rate_, kind == "domestic_services"),
     *_basis_pair_lines(base if basis_base is None else basis_base, rate_, kind),
   ]
+
+
+def generate_input_vat_line(total_amount: float, vat_rate: float = 0.25) -> dict[str, Any] | None:
+  """The input VAT deduction line of a domestic purchase (D 2641 Debiterad ingående moms): the VAT inside a
+  VAT-inclusive total, `Math.round(total * rate / (1 + rate) * 100) / 100`. None at rate 0."""
+  if vat_rate == 0:
+    return None
+  vat_amount = js_math_round((total_amount * vat_rate) / (1 + vat_rate) * 100) / 100
+  return {
+    "account_number": "2641",
+    "debit_amount": vat_amount,
+    "credit_amount": 0,
+    "line_description": f"Ingående moms {js_number(vat_rate * 100)}%",
+  }

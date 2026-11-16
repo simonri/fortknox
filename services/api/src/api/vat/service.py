@@ -128,3 +128,14 @@ async def get_vat_ruta_source_lines(
   voucher_number, voucher_series, entry_date, description, debit_amount and credit_amount; settlement-shaped entries
   (ruta_accounts/net_accounts, 20260828172003) are dropped as in the filed figure."""
   raise PortStub("function:get_vat_ruta_source_lines")
+
+
+def is_account_vat_treatment(value: Any) -> bool:
+  """`typeof value === 'string' && ACCOUNT_VAT_TREATMENTS.includes(value)`."""
+  raise PortStub("src/lib/vat/account-vat-treatment.ts:isAccountVatTreatment")
+
+
+def resolve_vat_treatment_ruta(treatment: AccountVatTreatment, account_class: int, account_number: str | None = None) -> dict[str, Any] | None:
+  """The momsdeklaration mapping (`{box, ...}`) of an account's configured VAT treatment for an account of the class,
+  or None."""
+  raise PortStub("src/lib/vat/account-vat-treatment.ts:resolveVatTreatmentRuta")

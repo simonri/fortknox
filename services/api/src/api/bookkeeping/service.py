@@ -3,12 +3,16 @@
 import math
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Annotated, Any, ClassVar, Literal
+from typing import Any, ClassVar, Literal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.accruals_compute import count_calendar_months as count_calendar_months
+from api.bookkeeping.booking_template_schemas import BookingTemplateCategory as BookingTemplateCategory
+from api.bookkeeping.booking_template_schemas import BookingTemplateEntityType as BookingTemplateEntityType
+from api.bookkeeping.booking_template_schemas import BookingTemplateLineSchema as BookingTemplateLineSchema
+from api.bookkeeping.booking_template_schemas import BookingTemplateLineType as BookingTemplateLineType
 from api.bookkeeping.fiscal_year_reset_rpc import fiscal_year_reset_snapshot as fiscal_year_reset_snapshot
 from api.bookkeeping.fiscal_year_reset_rpc import get_fiscal_year_reset_eligibility as get_fiscal_year_reset_eligibility
 from api.bookkeeping.fiscal_year_reset_rpc import reset_fiscal_year as reset_fiscal_year
@@ -27,7 +31,6 @@ from api.common.js_error import UNDEFINED
 from api.common.js_json import js_number, js_to_number, utf16_sort_key
 from api.common.port_stub import PortStub
 from api.common.structured_errors import conflict_code
-from api.common.zod import OMIT, ZNumber, ZodModel, ZString, gte, lte, min_len, regex
 
 
 @dataclass(frozen=True, slots=True)
@@ -547,24 +550,6 @@ async def correct_entry_lines_inline(
 
 
 # ── Booking templates, counterparty matcher, entry lines, file magic, packs (stubs for tenancy.api.01) ─────────
-
-# src/lib/packs/schema.ts PACK_CATEGORIES / PACK_ENTITY_TYPES / PACK_LINE_TYPES (stub values copied verbatim; the
-# booking_template_library CHECK constraints mirror them).
-type BookingTemplateCategory = Literal["eu_trade", "tax_account", "private_transfer", "salary", "representation", "year_end", "vat", "financial", "other"]
-type BookingTemplateEntityType = Literal["all", "enskild_firma", "aktiebolag", "ideell_forening", "ekonomisk_forening"]
-type BookingTemplateLineType = Literal["business", "vat", "settlement"]
-
-
-class BookingTemplateLineSchema(ZodModel):
-  """src/lib/bookkeeping/booking-template-schemas.ts BookingTemplateLineSchema (stub: copied verbatim so the tenancy
-  booking-template routes validate; bookkeeping owns it)."""
-
-  account: Annotated[ZString, regex(r"^\d{4}$")]
-  label: Annotated[ZString, min_len(1)]
-  side: Literal["debit", "credit"]
-  type: BookingTemplateLineType
-  ratio: Annotated[ZNumber, gte(0), lte(10)] = OMIT
-  vat_rate: Annotated[ZNumber, gte(0), lte(1)] = OMIT
 
 
 @dataclass(frozen=True, slots=True)
