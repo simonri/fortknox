@@ -16,7 +16,7 @@
  */
 
 import { hashKey } from "@tanstack/react-query";
-import type { CashAccountWithBank } from "@/lib/reference-data/hooks";
+import type { CashAccountWithBank } from "@/lib/cash-accounts/labels";
 import type { CompanySettings, FiscalPeriod } from "@/types";
 import { refKeys } from "./keys";
 

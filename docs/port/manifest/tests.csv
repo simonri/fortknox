@@ -645,8 +645,8 @@ src/components/bookkeeping/__tests__/payment-line-dimensions.test.ts,test,bookke
 src/components/dashboard/__tests__/nav-prefetch.test.ts,test,reports,4,33,todo,
 src/components/dashboard/__tests__/nav-row-claim.test.ts,test,reports,6,40,todo,
 src/components/dashboard/__tests__/system-notice.test.ts,test,reports,7,85,todo,
-src/components/dimensions/__tests__/dimension-label.test.ts,test,ledger,3,27,todo,
-src/components/dimensions/__tests__/dimension-order.test.ts,test,ledger,8,85,todo,
+src/components/dimensions/__tests__/dimension-label.test.ts,test,ledger,3,27,done,apps/web/src/components/dimensions/dimension-label.test.ts; cases 3/3
+src/components/dimensions/__tests__/dimension-order.test.ts,test,ledger,8,85,done,apps/web/src/components/dimensions/dimension-order.test.ts; cases 8/8
 src/components/extensions/general/__tests__/arcim-document-import-flow.test.ts,test,integrations_core,28,495,done,"apps/web/src/components/extensions/general/arcim-document-import-flow.test.ts; cases 28/28 (+1: the default fetcher sends the API path, method and JSON body through the generated client)"
 src/components/extensions/general/__tests__/bulk-book-inbox-totals.test.ts,test,integrations_core,14,147,done,apps/web/src/components/extensions/general/bulk-book-inbox-totals.test.ts; cases 14/14
 src/components/extensions/general/__tests__/inbox-address-copy.test.ts,test,integrations_core,6,69,done,apps/web/src/components/extensions/general/inbox-address-copy.test.ts; cases 6/6

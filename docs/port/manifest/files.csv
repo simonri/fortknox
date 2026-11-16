@@ -21,7 +21,7 @@ src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,test,api,365,auth
 src/app/(auth)/reset-password/invite-handoff.ts,lib,api,135,auth,auth.api.01,done,apps/web/src/lib/auth/invite-handoff.ts (browser code with apps/web/src/lib/auth/mfa.ts mfaStepUpApplies; the /reset-password page calling it lands with auth.web.01)
 src/app/(auth)/reset-password/page.tsx,page,web,351,auth,auth.web.01,done,apps/web/src/routes/reset-password.tsx (set-password and confirm-link modes; the recovery token is Auth0's ticket page; DECISIONS 2026-11-16 auth.web.01)
 src/app/(dashboard)/__tests__/detail-loading-states.test.ts,test,api,41,web_shell,auth.web.01,done,"apps/web/src/routes/_app/-detail-loading-states.test.ts; cases 24/24 (15 loading-state, 9 bare-spinner), each skipped until its segment's route file lands (parties, invoicing, bookkeeping, purchasing, salary); loading.tsx is checked as the route's pendingComponent (PLAN 4.7)"
-src/app/(dashboard)/accounts/page.tsx,page,web,22,ledger,ledger.web.01,todo,
+src/app/(dashboard)/accounts/page.tsx,page,web,22,ledger,ledger.web.01,done,apps/web/src/routes/_app/accounts.tsx
 src/app/(dashboard)/agent-knowledge/loading.tsx,layout,web,5,agent,agent.web.01,todo,
 src/app/(dashboard)/agent-knowledge/page.tsx,page,web,22,agent,agent.web.01,todo,
 src/app/(dashboard)/arkiv/avtal/[id]/page.tsx,page,web,12,arkiv,arkiv.web.01,todo,
@@ -50,8 +50,8 @@ src/app/(dashboard)/bookkeeping/year-end/periodisering/page.tsx,page,web,1076,bo
 src/app/(dashboard)/byra/automations/page.tsx,page,web,60,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/byra/automations.tsx (getByraMembership is the dashboard context's byraTeam)
 src/app/(dashboard)/byra/kpi/page.tsx,page,web,60,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/byra/kpi.tsx over GET /byra/kpi (services/api/src/api/teams/page_endpoints.py)
 src/app/(dashboard)/byra/page.tsx,page,web,117,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/byra/index.tsx over GET /byra/overview (services/api/src/api/teams/page_endpoints.py)
-src/app/(dashboard)/chart-of-accounts/loading.tsx,layout,web,5,ledger,ledger.web.01,todo,
-src/app/(dashboard)/chart-of-accounts/page.tsx,page,web,14,ledger,ledger.web.01,todo,
+src/app/(dashboard)/chart-of-accounts/loading.tsx,layout,web,5,ledger,ledger.web.01,done,apps/web/src/routes/_app/chart-of-accounts.tsx pendingComponent (ListPageSkeleton)
+src/app/(dashboard)/chart-of-accounts/page.tsx,page,web,14,ledger,ledger.web.01,done,apps/web/src/routes/_app/chart-of-accounts.tsx; its body ChartOfAccountsManager (bookkeeping.web.03) renders nothing until bookkeeping ports it (stubs/ledger.csv; RULINGS 14)
 src/app/(dashboard)/chat/[id]/page.tsx,page,web,83,agent,agent.web.01,todo,
 src/app/(dashboard)/chat/intake/page.tsx,page,web,26,agent,agent.web.01,todo,
 src/app/(dashboard)/chat/layout.tsx,layout,web,54,agent,agent.web.01,todo,
@@ -69,9 +69,9 @@ src/app/(dashboard)/customers/loading.tsx,layout,web,40,parties,parties.web.01,t
 src/app/(dashboard)/customers/page.tsx,page,web,467,parties,parties.web.01,todo,
 src/app/(dashboard)/deadlines/loading.tsx,layout,web,28,tax,tax.web.01,todo,
 src/app/(dashboard)/deadlines/page.tsx,page,web,541,tax,tax.web.01,todo,
-src/app/(dashboard)/dimensions/loading.tsx,layout,web,5,ledger,ledger.web.01,todo,
-src/app/(dashboard)/dimensions/page.tsx,page,web,30,ledger,ledger.web.01,todo,
-src/app/(dashboard)/dimensions/tagging/page.tsx,page,web,18,ledger,ledger.web.01,todo,
+src/app/(dashboard)/dimensions/loading.tsx,layout,web,5,ledger,ledger.web.01,done,pendingComponent (ListPageSkeleton) of apps/web/src/routes/_app/dimensions/index.tsx and dimensions/tagging.tsx (Next applied the segment's loading.tsx to the nested page too)
+src/app/(dashboard)/dimensions/page.tsx,page,web,30,ledger,ledger.web.01,done,apps/web/src/routes/_app/dimensions/index.tsx
+src/app/(dashboard)/dimensions/tagging/page.tsx,page,web,18,ledger,ledger.web.01,done,apps/web/src/routes/_app/dimensions/tagging.tsx
 src/app/(dashboard)/e/[sector]/[slug]/loading.tsx,layout,web,107,workspace,workspace.web.01,todo,
 src/app/(dashboard)/e/[sector]/[slug]/page.tsx,page,web,90,workspace,workspace.web.01,todo,
 src/app/(dashboard)/error.tsx,layout,web,29,web_shell,web_shell.web.01,done,apps/web/src/components/shell/DashboardError.tsx (rendered by apps/web/src/components/shell/DashboardPageBoundary.tsx around the _app Outlet)
@@ -1668,8 +1668,8 @@ src/app/sandbox/journey/page.tsx,page,web,205,onboarding,onboarding.web.01,todo,
 src/app/sandbox/page.tsx,page,web,188,onboarding,onboarding.web.01,todo,
 src/components/AnalyticsIdentify.tsx,component,web,96,web_shell,web_shell.web.01,done,apps/web/src/components/AnalyticsIdentify.tsx
 src/components/ScrollbarReveal.tsx,component,web,42,web_shell,web_shell.web.01,done,apps/web/src/components/ScrollbarReveal.tsx
-src/components/accounts/AccountsOverview.tsx,component,web,172,ledger,ledger.web.01,todo,
-src/components/accounts/AddAccountMenu.tsx,component,web,74,ledger,ledger.web.01,todo,
+src/components/accounts/AccountsOverview.tsx,component,web,172,ledger,ledger.web.01,done,apps/web/src/components/accounts/AccountsOverview.tsx (SWR -> useQuery over GET /reconciliation/accounts; next/link -> components/auth/HrefLink)
+src/components/accounts/AddAccountMenu.tsx,component,web,74,ledger,ledger.web.01,done,apps/web/src/components/accounts/AddAccountMenu.tsx (ENABLED_EXTENSION_IDS from lib/extensions/enabled-extensions.ts)
 src/components/agent/AgentAvatar.tsx,component,web,60,agent,agent.web.01,todo,
 src/components/agent/AgentChat.tsx,component,web,1497,agent,agent.web.02,todo,
 src/components/agent/AgentSessionList.tsx,component,web,216,agent,agent.web.02,todo,
@@ -1854,16 +1854,16 @@ src/components/deadlines/DeadlineForm.tsx,component,web,312,tax,tax.web.01,todo,
 src/components/deadlines/DeadlineGroupCard.tsx,component,web,111,tax,tax.web.01,todo,
 src/components/deadlines/DeadlineList.tsx,component,web,246,tax,tax.web.01,todo,
 src/components/deadlines/DeadlineRow.tsx,component,web,209,tax,tax.web.01,todo,
-src/components/dimensions/BulkTagWorkbench.tsx,component,web,859,ledger,ledger.web.01,todo,
-src/components/dimensions/DimensionCombobox.tsx,component,web,402,ledger,ledger.web.01,todo,
-src/components/dimensions/DimensionValueForm.tsx,component,web,222,ledger,ledger.web.01,todo,
-src/components/dimensions/DimensionsManager.tsx,component,web,961,ledger,ledger.web.01,todo,
-src/components/dimensions/LineDimensionFields.tsx,component,web,80,ledger,ledger.web.01,todo,
-src/components/dimensions/RetagLineDialog.tsx,component,web,149,ledger,ledger.web.01,todo,
-src/components/dimensions/__tests__/dimension-label.test.ts,test,web,27,ledger,ledger.web.01,todo,
-src/components/dimensions/__tests__/dimension-order.test.ts,test,web,85,ledger,ledger.web.01,todo,
-src/components/dimensions/dimension-label.ts,component,web,16,ledger,ledger.web.01,todo,
-src/components/dimensions/dimension-order.ts,component,web,53,ledger,ledger.web.01,todo,
+src/components/dimensions/BulkTagWorkbench.tsx,component,web,859,ledger,ledger.web.01,done,apps/web/src/components/dimensions/BulkTagWorkbench.tsx (GET /dimensions/tagging/lines and POST /dimensions/tagging/apply through apiFetch)
+src/components/dimensions/DimensionCombobox.tsx,component,web,402,ledger,ledger.web.01,done,apps/web/src/components/dimensions/DimensionCombobox.tsx
+src/components/dimensions/DimensionValueForm.tsx,component,web,222,ledger,ledger.web.01,done,apps/web/src/components/dimensions/DimensionValueForm.tsx (react-hook-form + zod + @hookform/resolvers added to apps/web: npm_deps keep)
+src/components/dimensions/DimensionsManager.tsx,component,web,961,ledger,ledger.web.01,done,apps/web/src/components/dimensions/DimensionsManager.tsx
+src/components/dimensions/LineDimensionFields.tsx,component,web,80,ledger,ledger.web.01,done,apps/web/src/components/dimensions/LineDimensionFields.tsx (replaces the web stub); test components/dimensions/line-dimension-fields.test.tsx
+src/components/dimensions/RetagLineDialog.tsx,component,web,149,ledger,ledger.web.01,done,apps/web/src/components/dimensions/RetagLineDialog.tsx (POST /bookkeeping/journal-entry-lines/{id}/retag)
+src/components/dimensions/__tests__/dimension-label.test.ts,test,web,27,ledger,ledger.web.01,done,apps/web/src/components/dimensions/dimension-label.test.ts
+src/components/dimensions/__tests__/dimension-order.test.ts,test,web,85,ledger,ledger.web.01,done,apps/web/src/components/dimensions/dimension-order.test.ts
+src/components/dimensions/dimension-label.ts,component,web,16,ledger,ledger.web.01,done,apps/web/src/components/dimensions/dimension-label.ts
+src/components/dimensions/dimension-order.ts,component,web,53,ledger,ledger.web.01,done,apps/web/src/components/dimensions/dimension-order.ts
 src/components/dimensions/types.ts,component,web,59,ledger,ledger.web.01,done,apps/web/src/components/dimensions/types.ts (copied verbatim); ported early by ledger.api.08 (reference-data fetchers read DimensionDto)
 src/components/docs/DocsLayout.tsx,component,web,110,public_api,public_api.web.01,todo,
 src/components/expenses/ExpenseClaimantFields.tsx,component,web,121,purchasing,purchasing.web.02,todo,
@@ -3805,7 +3805,7 @@ src/lib/bookkeeping/actor-context-node.ts,lib,api,19,bookkeeping,bookkeeping.api
 src/lib/bookkeeping/actor-context.ts,lib,api,51,bookkeeping,bookkeeping.api.02,todo,
 src/lib/bookkeeping/bank-booking-context.ts,lib,api,37,bookkeeping,bookkeeping.api.02,todo,
 src/lib/bookkeeping/bas-account-numbers.ts,lib,api,124,ledger,ledger.api.01,done,services/api/src/api/accounts/bas_reference.py BAS_ACCOUNT_NUMBERS (derived from the generated catalogue); also web: apps/web/src/lib/bookkeeping/bas-account-numbers.ts; parity tests/parity/ledger/bas_account_numbers.expected.json.gz
-src/lib/bookkeeping/bas-catalog-client.ts,lib,web,40,ledger,ledger.web.01,todo,
+src/lib/bookkeeping/bas-catalog-client.ts,lib,web,40,ledger,ledger.web.01,done,apps/web/src/lib/bookkeeping/bas-catalog-client.ts (replaces the web stub; GET /bookkeeping/accounts/bas-catalog through apiFetch)
 src/lib/bookkeeping/bas-data/class-1-assets.ts,lib,api,2592,ledger,ledger.api.02,done,services/api/src/api/accounts/bas_data/class_1_assets.py (generated by docs/port/tools/parity/record_ledger.py); also web: apps/web/src/lib/bookkeeping/bas-data/class-1-assets.ts; parity tests/parity/ledger/bas_reference.expected.json.gz; ported early by ledger.api.01
 src/lib/bookkeeping/bas-data/class-2-equity-liabilities.ts,lib,api,2990,ledger,ledger.api.03,done,services/api/src/api/accounts/bas_data/class_2_equity_liabilities.py (generated by docs/port/tools/parity/record_ledger.py); also web: apps/web/src/lib/bookkeeping/bas-data/class-2-equity-liabilities.ts; parity tests/parity/ledger/bas_reference.expected.json.gz; ported early by ledger.api.01
 src/lib/bookkeeping/bas-data/class-3-revenue.ts,lib,api,1104,ledger,ledger.api.04,done,services/api/src/api/accounts/bas_data/class_3_revenue.py (generated by docs/port/tools/parity/record_ledger.py); also web: apps/web/src/lib/bookkeeping/bas-data/class-3-revenue.ts; parity tests/parity/ledger/bas_reference.expected.json.gz; ported early by ledger.api.01
@@ -5295,7 +5295,7 @@ src/lib/reference-data/__tests__/keys.test.ts,test,api,57,ledger,ledger.api.08,d
 src/lib/reference-data/__tests__/seed.test.ts,test,api,38,ledger,ledger.api.08,done,apps/web/src/lib/reference-data/seed.test.ts
 src/lib/reference-data/fetchers.ts,lib,api,120,ledger,ledger.api.08,done,"apps/web/src/lib/reference-data/fetchers.ts (every list through apiFetch; fiscal periods and cash accounts via their API routes, DECISIONS 2026-11-16)"
 src/lib/reference-data/fiscal-scope.ts,lib,api,72,ledger,ledger.api.08,done,apps/web/src/lib/reference-data/fiscal-scope.ts
-src/lib/reference-data/hooks.ts,lib,web,161,ledger,ledger.web.01,todo,
+src/lib/reference-data/hooks.ts,lib,web,161,ledger,ledger.web.01,done,apps/web/src/lib/reference-data/hooks.ts (replaces the web stub; SWR -> TanStack Query on the refKeys keys); test lib/reference-data/hooks.test.tsx
 src/lib/reference-data/invalidate.ts,lib,api,17,ledger,ledger.api.08,done,apps/web/src/lib/reference-data/invalidate.ts (TanStack invalidateQueries over the QueryClient ReactQueryProvider registers)
 src/lib/reference-data/keys.ts,lib,api,66,ledger,ledger.api.08,done,apps/web/src/lib/reference-data/keys.ts (copied verbatim)
 src/lib/reference-data/seed.ts,lib,api,41,ledger,ledger.api.08,done,apps/web/src/lib/reference-data/seed.ts (hashKey in place of unstable_serialize)

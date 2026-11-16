@@ -15,6 +15,8 @@ import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SelectCompanyRouteImport } from './routes/select-company'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppAccountsRouteImport } from './routes/_app/accounts'
+import { Route as AppChartOfAccountsRouteImport } from './routes/_app/chart-of-accounts'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AccountSetPasswordRouteImport } from './routes/account/set-password'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
@@ -29,6 +31,8 @@ import { Route as AppByraAutomationsRouteImport } from './routes/_app/byra/autom
 import { Route as AppByraKpiRouteImport } from './routes/_app/byra/kpi'
 import { Route as AppClientsIndexRouteImport } from './routes/_app/clients/index'
 import { Route as AppClientsAccessRouteImport } from './routes/_app/clients/access'
+import { Route as AppDimensionsIndexRouteImport } from './routes/_app/dimensions/index'
+import { Route as AppDimensionsTaggingRouteImport } from './routes/_app/dimensions/tagging'
 import { Route as AppExtensionsIndexRouteImport } from './routes/_app/extensions/index'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
 import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings/account'
@@ -78,6 +82,16 @@ const SelectCompanyRoute = SelectCompanyRouteImport.update({
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAccountsRoute = AppAccountsRouteImport.update({
+  id: '/accounts',
+  path: '/accounts',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppChartOfAccountsRoute = AppChartOfAccountsRouteImport.update({
+  id: '/chart-of-accounts',
+  path: '/chart-of-accounts',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
@@ -148,6 +162,16 @@ const AppClientsIndexRoute = AppClientsIndexRouteImport.update({
 const AppClientsAccessRoute = AppClientsAccessRouteImport.update({
   id: '/clients/access',
   path: '/clients/access',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDimensionsIndexRoute = AppDimensionsIndexRouteImport.update({
+  id: '/dimensions/',
+  path: '/dimensions/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDimensionsTaggingRoute = AppDimensionsTaggingRouteImport.update({
+  id: '/dimensions/tagging',
+  path: '/dimensions/tagging',
   getParentRoute: () => AppRoute,
 } as any)
 const AppExtensionsIndexRoute = AppExtensionsIndexRouteImport.update({
@@ -264,6 +288,8 @@ export interface FileRoutesByFullPath {
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/select-company': typeof SelectCompanyRoute
+  '/accounts': typeof AppAccountsRoute
+  '/chart-of-accounts': typeof AppChartOfAccountsRoute
   '/settings': typeof AppSettingsRouteWithChildren
   '/account/set-password': typeof AccountSetPasswordRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -276,6 +302,7 @@ export interface FileRoutesByFullPath {
   '/byra/automations': typeof AppByraAutomationsRoute
   '/byra/kpi': typeof AppByraKpiRoute
   '/clients/access': typeof AppClientsAccessRoute
+  '/dimensions/tagging': typeof AppDimensionsTaggingRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/api': typeof AppSettingsApiRoute
   '/settings/assistant': typeof AppSettingsAssistantRoute
@@ -295,6 +322,7 @@ export interface FileRoutesByFullPath {
   '/settings/templates': typeof AppSettingsTemplatesRoute
   '/byra/': typeof AppByraIndexRoute
   '/clients/': typeof AppClientsIndexRoute
+  '/dimensions/': typeof AppDimensionsIndexRoute
   '/extensions/': typeof AppExtensionsIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
   '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
@@ -305,6 +333,8 @@ export interface FileRoutesByTo {
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/select-company': typeof SelectCompanyRoute
+  '/accounts': typeof AppAccountsRoute
+  '/chart-of-accounts': typeof AppChartOfAccountsRoute
   '/account/set-password': typeof AccountSetPasswordRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/email-change': typeof AuthEmailChangeRoute
@@ -317,6 +347,7 @@ export interface FileRoutesByTo {
   '/byra/automations': typeof AppByraAutomationsRoute
   '/byra/kpi': typeof AppByraKpiRoute
   '/clients/access': typeof AppClientsAccessRoute
+  '/dimensions/tagging': typeof AppDimensionsTaggingRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/api': typeof AppSettingsApiRoute
   '/settings/assistant': typeof AppSettingsAssistantRoute
@@ -336,6 +367,7 @@ export interface FileRoutesByTo {
   '/settings/templates': typeof AppSettingsTemplatesRoute
   '/byra': typeof AppByraIndexRoute
   '/clients': typeof AppClientsIndexRoute
+  '/dimensions': typeof AppDimensionsIndexRoute
   '/extensions': typeof AppExtensionsIndexRoute
   '/settings': typeof AppSettingsIndexRoute
   '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
@@ -348,6 +380,8 @@ export interface FileRoutesById {
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/select-company': typeof SelectCompanyRoute
+  '/_app/accounts': typeof AppAccountsRoute
+  '/_app/chart-of-accounts': typeof AppChartOfAccountsRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
   '/account/set-password': typeof AccountSetPasswordRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -361,6 +395,7 @@ export interface FileRoutesById {
   '/_app/byra/automations': typeof AppByraAutomationsRoute
   '/_app/byra/kpi': typeof AppByraKpiRoute
   '/_app/clients/access': typeof AppClientsAccessRoute
+  '/_app/dimensions/tagging': typeof AppDimensionsTaggingRoute
   '/_app/settings/account': typeof AppSettingsAccountRoute
   '/_app/settings/api': typeof AppSettingsApiRoute
   '/_app/settings/assistant': typeof AppSettingsAssistantRoute
@@ -380,6 +415,7 @@ export interface FileRoutesById {
   '/_app/settings/templates': typeof AppSettingsTemplatesRoute
   '/_app/byra/': typeof AppByraIndexRoute
   '/_app/clients/': typeof AppClientsIndexRoute
+  '/_app/dimensions/': typeof AppDimensionsIndexRoute
   '/_app/extensions/': typeof AppExtensionsIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
   '/_app/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
@@ -393,6 +429,8 @@ export interface FileRouteTypes {
     | '/register'
     | '/reset-password'
     | '/select-company'
+    | '/accounts'
+    | '/chart-of-accounts'
     | '/settings'
     | '/account/set-password'
     | '/auth/callback'
@@ -405,6 +443,7 @@ export interface FileRouteTypes {
     | '/byra/automations'
     | '/byra/kpi'
     | '/clients/access'
+    | '/dimensions/tagging'
     | '/settings/account'
     | '/settings/api'
     | '/settings/assistant'
@@ -424,6 +463,7 @@ export interface FileRouteTypes {
     | '/settings/templates'
     | '/byra/'
     | '/clients/'
+    | '/dimensions/'
     | '/extensions/'
     | '/settings/'
     | '/extensions/$sector/$extension'
@@ -434,6 +474,8 @@ export interface FileRouteTypes {
     | '/register'
     | '/reset-password'
     | '/select-company'
+    | '/accounts'
+    | '/chart-of-accounts'
     | '/account/set-password'
     | '/auth/callback'
     | '/auth/email-change'
@@ -446,6 +488,7 @@ export interface FileRouteTypes {
     | '/byra/automations'
     | '/byra/kpi'
     | '/clients/access'
+    | '/dimensions/tagging'
     | '/settings/account'
     | '/settings/api'
     | '/settings/assistant'
@@ -465,6 +508,7 @@ export interface FileRouteTypes {
     | '/settings/templates'
     | '/byra'
     | '/clients'
+    | '/dimensions'
     | '/extensions'
     | '/settings'
     | '/extensions/$sector/$extension'
@@ -476,6 +520,8 @@ export interface FileRouteTypes {
     | '/register'
     | '/reset-password'
     | '/select-company'
+    | '/_app/accounts'
+    | '/_app/chart-of-accounts'
     | '/_app/settings'
     | '/account/set-password'
     | '/auth/callback'
@@ -489,6 +535,7 @@ export interface FileRouteTypes {
     | '/_app/byra/automations'
     | '/_app/byra/kpi'
     | '/_app/clients/access'
+    | '/_app/dimensions/tagging'
     | '/_app/settings/account'
     | '/_app/settings/api'
     | '/_app/settings/assistant'
@@ -508,6 +555,7 @@ export interface FileRouteTypes {
     | '/_app/settings/templates'
     | '/_app/byra/'
     | '/_app/clients/'
+    | '/_app/dimensions/'
     | '/_app/extensions/'
     | '/_app/settings/'
     | '/_app/extensions/$sector/$extension'
@@ -572,6 +620,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/accounts': {
+      id: '/_app/accounts'
+      path: '/accounts'
+      fullPath: '/accounts'
+      preLoaderRoute: typeof AppAccountsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/chart-of-accounts': {
+      id: '/_app/chart-of-accounts'
+      path: '/chart-of-accounts'
+      fullPath: '/chart-of-accounts'
+      preLoaderRoute: typeof AppChartOfAccountsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings': {
@@ -670,6 +732,20 @@ declare module '@tanstack/react-router' {
       path: '/clients/access'
       fullPath: '/clients/access'
       preLoaderRoute: typeof AppClientsAccessRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dimensions/': {
+      id: '/_app/dimensions/'
+      path: '/dimensions'
+      fullPath: '/dimensions/'
+      preLoaderRoute: typeof AppDimensionsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dimensions/tagging': {
+      id: '/_app/dimensions/tagging'
+      path: '/dimensions/tagging'
+      fullPath: '/dimensions/tagging'
+      preLoaderRoute: typeof AppDimensionsTaggingRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/extensions/': {
@@ -869,26 +945,34 @@ const AppSettingsRouteWithChildren = AppSettingsRoute._addFileChildren(
 )
 
 interface AppRouteChildren {
+  AppAccountsRoute: typeof AppAccountsRoute
+  AppChartOfAccountsRoute: typeof AppChartOfAccountsRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
   AppByraAutomationsRoute: typeof AppByraAutomationsRoute
   AppByraKpiRoute: typeof AppByraKpiRoute
   AppClientsAccessRoute: typeof AppClientsAccessRoute
+  AppDimensionsTaggingRoute: typeof AppDimensionsTaggingRoute
   AppByraIndexRoute: typeof AppByraIndexRoute
   AppClientsIndexRoute: typeof AppClientsIndexRoute
+  AppDimensionsIndexRoute: typeof AppDimensionsIndexRoute
   AppExtensionsIndexRoute: typeof AppExtensionsIndexRoute
   AppExtensionsSectorExtensionRoute: typeof AppExtensionsSectorExtensionRoute
   AppExtensionsSectorIndexRoute: typeof AppExtensionsSectorIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAccountsRoute: AppAccountsRoute,
+  AppChartOfAccountsRoute: AppChartOfAccountsRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
   AppByraAutomationsRoute: AppByraAutomationsRoute,
   AppByraKpiRoute: AppByraKpiRoute,
   AppClientsAccessRoute: AppClientsAccessRoute,
+  AppDimensionsTaggingRoute: AppDimensionsTaggingRoute,
   AppByraIndexRoute: AppByraIndexRoute,
   AppClientsIndexRoute: AppClientsIndexRoute,
+  AppDimensionsIndexRoute: AppDimensionsIndexRoute,
   AppExtensionsIndexRoute: AppExtensionsIndexRoute,
   AppExtensionsSectorExtensionRoute: AppExtensionsSectorExtensionRoute,
   AppExtensionsSectorIndexRoute: AppExtensionsSectorIndexRoute,

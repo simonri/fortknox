@@ -171,3 +171,36 @@ chunks,ledger.api.08,done,"all 27 file rows closed (6 ported early by ledger.api
 files,scripts/generate-bas-account-numbers.ts,done,services/api/src/api/cli/ledger/bas_account_numbers.py (`python -m api.cli ledger generate-bas-account-numbers [--check]`; writes the biome-formatted apps/web/src/lib/bookkeeping/bas-account-numbers.ts); tests api/tests/ledger/test_ledger_scripts.py
 files,scripts/generate-taxonomy-registry.ts,done,services/api/src/api/cli/ledger/taxonomy_registry.py (`python -m api.cli ledger generate-taxonomy-registry [--check] [--out]`; openpyxl + zipfile); parity tests/parity/ledger/taxonomy_registry_k2_ab.expected.json.gz byte for byte except _meta.generator
 chunks,ledger.script.01,done,both script rows closed; Accounted had no tests of either script (0 cases); 15 new cases in api/tests/ledger/test_ledger_scripts.py
+files,src/app/(dashboard)/accounts/page.tsx,done,apps/web/src/routes/_app/accounts.tsx
+files,src/app/(dashboard)/chart-of-accounts/loading.tsx,done,apps/web/src/routes/_app/chart-of-accounts.tsx pendingComponent (ListPageSkeleton)
+files,src/app/(dashboard)/chart-of-accounts/page.tsx,done,apps/web/src/routes/_app/chart-of-accounts.tsx; its body ChartOfAccountsManager (bookkeeping.web.03) renders nothing until bookkeeping ports it (stubs/ledger.csv; RULINGS 14)
+files,src/app/(dashboard)/dimensions/loading.tsx,done,pendingComponent (ListPageSkeleton) of apps/web/src/routes/_app/dimensions/index.tsx and dimensions/tagging.tsx (Next applied the segment's loading.tsx to the nested page too)
+files,src/app/(dashboard)/dimensions/page.tsx,done,apps/web/src/routes/_app/dimensions/index.tsx
+files,src/app/(dashboard)/dimensions/tagging/page.tsx,done,apps/web/src/routes/_app/dimensions/tagging.tsx
+files,src/components/accounts/AccountsOverview.tsx,done,apps/web/src/components/accounts/AccountsOverview.tsx (SWR -> useQuery over GET /reconciliation/accounts; next/link -> components/auth/HrefLink)
+files,src/components/accounts/AddAccountMenu.tsx,done,apps/web/src/components/accounts/AddAccountMenu.tsx (ENABLED_EXTENSION_IDS from lib/extensions/enabled-extensions.ts)
+files,src/components/dimensions/BulkTagWorkbench.tsx,done,apps/web/src/components/dimensions/BulkTagWorkbench.tsx (GET /dimensions/tagging/lines and POST /dimensions/tagging/apply through apiFetch)
+files,src/components/dimensions/DimensionCombobox.tsx,done,apps/web/src/components/dimensions/DimensionCombobox.tsx
+files,src/components/dimensions/DimensionValueForm.tsx,done,apps/web/src/components/dimensions/DimensionValueForm.tsx (react-hook-form + zod + @hookform/resolvers added to apps/web: npm_deps keep)
+files,src/components/dimensions/DimensionsManager.tsx,done,apps/web/src/components/dimensions/DimensionsManager.tsx
+files,src/components/dimensions/LineDimensionFields.tsx,done,apps/web/src/components/dimensions/LineDimensionFields.tsx (replaces the web stub); test components/dimensions/line-dimension-fields.test.tsx
+files,src/components/dimensions/RetagLineDialog.tsx,done,apps/web/src/components/dimensions/RetagLineDialog.tsx (POST /bookkeeping/journal-entry-lines/{id}/retag)
+files,src/components/dimensions/__tests__/dimension-label.test.ts,done,apps/web/src/components/dimensions/dimension-label.test.ts
+files,src/components/dimensions/__tests__/dimension-order.test.ts,done,apps/web/src/components/dimensions/dimension-order.test.ts
+files,src/components/dimensions/dimension-label.ts,done,apps/web/src/components/dimensions/dimension-label.ts
+files,src/components/dimensions/dimension-order.ts,done,apps/web/src/components/dimensions/dimension-order.ts
+files,src/lib/bookkeeping/bas-catalog-client.ts,done,apps/web/src/lib/bookkeeping/bas-catalog-client.ts (replaces the web stub; GET /bookkeeping/accounts/bas-catalog through apiFetch)
+files,src/lib/reference-data/hooks.ts,done,apps/web/src/lib/reference-data/hooks.ts (replaces the web stub; SWR -> TanStack Query on the refKeys keys); test lib/reference-data/hooks.test.tsx
+tests,src/components/dimensions/__tests__/dimension-label.test.ts,done,apps/web/src/components/dimensions/dimension-label.test.ts; cases 3/3
+tests,src/components/dimensions/__tests__/dimension-order.test.ts,done,apps/web/src/components/dimensions/dimension-order.test.ts; cases 8/8
+pages,/accounts,done,apps/web/src/routes/_app/accounts.tsx; its rows load from GET /reconciliation/accounts (reconciliation; load_failed until it lands; RULINGS 14)
+pages,/chart-of-accounts,done,apps/web/src/routes/_app/chart-of-accounts.tsx; body is bookkeeping's ChartOfAccountsManager (renders nothing until bookkeeping.web.03; RULINGS 14)
+pages,/dimensions,done,apps/web/src/routes/_app/dimensions/index.tsx
+pages,/dimensions/tagging,done,apps/web/src/routes/_app/dimensions/tagging.tsx
+stubs,web:apps/web/src/components/dimensions/LineDimensionFields.tsx,done,ported: apps/web/src/components/dimensions/LineDimensionFields.tsx
+stubs,web:apps/web/src/lib/bookkeeping/bas-catalog-client.ts,done,ported: apps/web/src/lib/bookkeeping/bas-catalog-client.ts
+stubs,web:apps/web/src/lib/reference-data/hooks.ts useCashAccounts,done,ported: apps/web/src/lib/reference-data/hooks.ts (CashAccountWithBank still exported there)
+stubs,web:apps/web/src/lib/reference-data/hooks.ts useCashAccounts useBookingTemplates,done,ported: apps/web/src/lib/reference-data/hooks.ts (CashAccountWithBank and BookingTemplateWithUsage still exported there)
+stubs,web:apps/web/src/lib/reference-data/hooks.ts useFiscalPeriods,done,ported: apps/web/src/lib/reference-data/hooks.ts
+stubs,web:apps/web/src/lib/reference-data/hooks.ts useAccounts,done,ported: apps/web/src/lib/reference-data/hooks.ts (BASAccount is now types/index.ts BASAccount, re-exported)
+chunks,ledger.web.01,done,"all 20 file rows closed (types.ts and use-bas-reference.ts ported early by ledger.api.08 / ledger.api.01); 11/11 original cases + 8 new (hooks.test.tsx, line-dimension-fields.test.tsx)"

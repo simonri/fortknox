@@ -16,8 +16,8 @@
  */
 
 import type { DimensionDto } from "@/components/dimensions/types";
+import type { CashAccountWithBank } from "@/lib/cash-accounts/labels";
 import { apiFetch } from "@/lib/extensions/api-fetch";
-import type { CashAccountWithBank } from "@/lib/reference-data/hooks";
 import type {
   Article,
   BASAccount,
