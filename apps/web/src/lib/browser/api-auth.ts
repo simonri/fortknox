@@ -5,7 +5,8 @@
  * interceptor sends (providers/auth.tsx registers the same getter here).
  *
  * The token goes only to the API's own origin: a helper pointed at any other URL (a presigned storage link) sends
- * the request exactly as given.
+ * the request exactly as given. A relative URL is resolved the way `fetch` resolves it, against the document, so
+ * `/api/...` on the web app's own origin never carries the token (and with no document it is not an API URL).
  */
 import { apiBaseUrl } from "@/lib/api-base-url";
 
@@ -23,7 +24,7 @@ function isApiUrl(url: string): boolean {
   let target: URL;
   try {
     base = new URL(apiBaseUrl());
-    target = new URL(url, base);
+    target = new URL(url, globalThis.location?.href);
   } catch {
     return false;
   }

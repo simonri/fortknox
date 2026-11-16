@@ -8,6 +8,7 @@ const originalFetch = globalThis.fetch;
 afterEach(() => {
   setBrowserRequestToken(null);
   globalThis.fetch = originalFetch;
+  vi.unstubAllGlobals();
 });
 
 describe("withApiAuth", () => {
@@ -26,6 +27,22 @@ describe("withApiAuth", () => {
       method: "GET",
     });
     expect(new Headers(init.headers).get("Authorization")).toBeNull();
+  });
+
+  it("resolves a relative URL against the document, as fetch does, so the web app's own origin gets no token", async () => {
+    setBrowserRequestToken(() => Promise.resolve("tok"));
+    const relative = "/api/settings/booking-templates/export";
+    // No document: a relative URL is not an API URL.
+    const noDocument = await withApiAuth(relative, { method: "GET" });
+    expect(new Headers(noDocument.headers).get("Authorization")).toBeNull();
+    // The SPA's own origin: fetch sends the request there, so no token.
+    vi.stubGlobal("location", { href: "https://app.example.com/settings" });
+    const onSpa = await withApiAuth(relative, { method: "GET" });
+    expect(new Headers(onSpa.headers).get("Authorization")).toBeNull();
+    // A document on the API's origin resolves the same path to the API, which does get the token.
+    vi.stubGlobal("location", { href: apiUrl("/") });
+    const onApi = await withApiAuth("/settings/export", { method: "GET" });
+    expect(new Headers(onApi.headers).get("Authorization")).toBe("Bearer tok");
   });
 
   it("sends the request without a token when signed out or the lookup fails", async () => {
