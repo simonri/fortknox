@@ -82,8 +82,26 @@ async def read_body_with_cap(chunks: Any, max_bytes: int) -> bytes | None:
 
 
 def get_revenue_account(vat_treatment: str, entity_type: str = "enskild_firma", goods_delivery_country: str | None = None) -> str:
-  """src/lib/bookkeeping/invoice-accounts.ts getRevenueAccount: the revenue account for a VAT treatment and form."""
-  raise PortStub("src/lib/bookkeeping/invoice-accounts.ts:getRevenueAccount")
+  """src/lib/bookkeeping/invoice-accounts.ts getRevenueAccount (ported early by bookkeeping.api.01 for the kontantmetoden
+  cut-off): the revenue account for a VAT treatment and form; goods delivered abroad (`goods_delivery_country`) book
+  the goods accounts 3108/3105 instead of the service accounts 3308/3305."""
+  from api.companies.entity_type import by_entity_type
+
+  match vat_treatment:
+    case "standard_25":
+      return "3001"
+    case "reduced_12":
+      return "3002"
+    case "reduced_6":
+      return "3003"
+    case "reverse_charge":
+      return "3108" if goods_delivery_country else "3308"
+    case "export":
+      return "3105" if goods_delivery_country else "3305"
+    case "exempt":
+      return by_entity_type(entity_type, {"aktiebolag": "3004", "enskild_firma": "3100", "ideell_forening": "3100", "ekonomisk_forening": "3004"})
+    case _:
+      return "3001"
 
 
 def get_default_account_for_category(category: str, entity_type: str) -> str:

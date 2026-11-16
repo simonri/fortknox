@@ -159,6 +159,37 @@ async def next_voucher_number(session: AsyncSession, company_id: UUID | str, fis
 
 
 @_as_rpc_error
+async def detect_voucher_gaps(session: AsyncSession, company_id: UUID | str, fiscal_period_id: UUID | str, series: str = "A") -> list[dict[str, int]]:
+  """`detect_voucher_gaps(p_company_id, p_fiscal_period_id, p_series)` (migration 20260927195505, ported early by
+  bookkeeping.api.01 for the year-end readiness check): the holes in the series' used numbers, seeded with 0 so the
+  numbers before the first voucher count (#3150). Drafts hold no number; every other status does. Rows
+  {gap_start, gap_end} in ascending order."""
+  await _guard_member(session, company_id)
+  rows = (
+    await session.execute(
+      text("""
+        WITH used AS (
+          SELECT 0 AS voucher_number
+          UNION ALL
+          SELECT je.voucher_number FROM journal_entries je
+           WHERE je.company_id = CAST(:c AS uuid) AND je.fiscal_period_id = CAST(:fp AS uuid) AND je.voucher_series = :series
+             AND je.status != 'draft'
+        ),
+        numbered AS (
+          SELECT used.voucher_number, LEAD(used.voucher_number) OVER (ORDER BY used.voucher_number) AS next_number FROM used
+        )
+        SELECT numbered.voucher_number + 1 AS gap_start, numbered.next_number - 1 AS gap_end
+          FROM numbered
+         WHERE numbered.next_number IS NOT NULL AND numbered.next_number > numbered.voucher_number + 1
+         ORDER BY 1
+      """),
+      {"c": str(company_id), "fp": str(fiscal_period_id), "series": series},
+    )
+  ).all()
+  return [{"gap_start": row[0], "gap_end": row[1]} for row in rows]
+
+
+@_as_rpc_error
 async def cancel_orphaned_entry(
   session: AsyncSession, company_id: UUID | str, entry_id: UUID | str, user_id: UUID | str | None = None, gap_explanation: str | None = None
 ) -> dict[str, Any]:

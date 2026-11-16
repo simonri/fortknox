@@ -309,3 +309,10 @@ class SchablonintaktRateNotConfiguredError(Exception):
       + "SCHABLONINTAKT_RATE_BY_CLOSING_YEAR in periodiseringsfond-service.ts."
     )
     self.fiscal_year = fiscal_year
+
+
+async def compute_object_closing_balances(session: Any, company_id: Any, fiscal_period_id: Any, dim_nos: list[str]) -> list[dict[str, Any]]:
+  """The `compute_object_closing_balances(p_company_id, p_fiscal_period_id, p_dim_nos)` RPC (db_objects: closing,
+  python_service): the closed year's closing balance per (balance-sheet account, bag projected onto `dim_nos`), rows
+  {account_number, dimensions, net}. Raises on a database error."""
+  raise PortStub("function:compute_object_closing_balances")

@@ -315,6 +315,12 @@ async def persist_peppol_evidence(session: AsyncSession, *, company_id: UUID, id
   raise PortStub("src/lib/invoices/peppol-delivery.ts:persistPeppolEvidence")
 
 
+def invoice_customer_share(invoice: Mapping[str, Any]) -> Any:
+  """src/lib/invoices/customer-share.ts invoiceCustomerShare: the invoice total less the ROT/RUT deduction not yet
+  reclaimed (signed like the total), öre-rounded; the total as stored when there is no deduction."""
+  raise PortStub("src/lib/invoices/customer-share.ts:invoiceCustomerShare")
+
+
 def invoice_customer_outstanding(invoice: Mapping[str, Any], paid: Any) -> Any:
   """src/lib/invoices/customer-share.ts invoiceCustomerOutstanding: the customer's share of the invoice (total less
   the ROT/RUT deduction not yet reclaimed) less `paid`, öre-rounded."""

@@ -74,3 +74,52 @@ async def generate_income_statement(session: AsyncSession, company_id: UUID | st
   """src/lib/reports/income-statement.ts generateIncomeStatement: the resultaträkning for the period, with
   `net_result` (year_end-sourced dispositions excluded)."""
   raise PortStub("src/lib/reports/income-statement.ts:generateIncomeStatement")
+
+
+async def generate_trial_balance(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str, *, closing_entry: str = "exclude") -> dict[str, Any]:
+  """src/lib/reports/trial-balance.ts generateTrialBalance: {rows, totalDebit, totalCredit, isBalanced}; each row has
+  account_number, account_name, account_class and the opening/period/closing debit and credit (numbers).
+  `closing_entry` is the ClosingEntryMode ('include' counts the period's year-end closing entry)."""
+  raise PortStub("src/lib/reports/trial-balance.ts:generateTrialBalance")
+
+
+async def validate_balance_continuity(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:
+  """src/lib/reports/continuity-check.ts validateBalanceContinuity: {valid, discrepancies: [{account_number,
+  previous_ub_net, current_ib_net, difference}]}, the period's IB entry against the previous period's UB."""
+  raise PortStub("src/lib/reports/continuity-check.ts:validateBalanceContinuity")
+
+
+async def get_opening_balances(
+  session: AsyncSession, company_id: UUID | str, period: dict[str, Any] | None, *, dimensions: dict[str, str] | None = None
+) -> dict[str, Any]:
+  """src/lib/reports/opening-balances.ts getOpeningBalances: {balances: {account_number: {debit, credit}}, obEntryId}
+  from the period's opening_balance entry, or the prior posted history when none is set."""
+  raise PortStub("src/lib/reports/opening-balances.ts:getOpeningBalances")
+
+
+async def fetch_payments_as_of(session: AsyncSession, table: str, invoice_id_column: str, company_id: UUID | str, as_of_date: str) -> dict[str, Any]:
+  """src/lib/reports/reskontra-payments.ts fetchPaymentsAsOf: {paidThrough: {invoice_id: amount}, hasRows: set of
+  invoice ids} for one ledger's payment rows (invoice currency; rows dated on or before `as_of_date` summed)."""
+  raise PortStub("src/lib/reports/reskontra-payments.ts:fetchPaymentsAsOf")
+
+
+async def fetch_credited_after(session: AsyncSession, table: str, company_id: UUID | str, as_of_date: str) -> set[str]:
+  """src/lib/reports/reskontra-payments.ts fetchCreditedAfter: the invoices a kreditfaktura dated after `as_of_date`
+  credited."""
+  raise PortStub("src/lib/reports/reskontra-payments.ts:fetchCreditedAfter")
+
+
+def resolve_outstanding_as_of(invoice: dict[str, Any], total: float, live_outstanding: float, payments: dict[str, Any], as_of_date: str) -> dict[str, Any]:
+  """src/lib/reports/reskontra-payments.ts resolveOutstandingAsOf: {outstanding, basis}, basis 'payment_rows' |
+  'paid_at' | 'credit_note' | 'assumed'."""
+  raise PortStub("src/lib/reports/reskontra-payments.ts:resolveOutstandingAsOf")
+
+
+def outstanding_as_of(invoice: dict[str, Any], total: float, live_outstanding: float, payments: dict[str, Any], as_of_date: str) -> float:
+  """src/lib/reports/reskontra-payments.ts outstandingAsOf: resolveOutstandingAsOf's outstanding alone."""
+  raise PortStub("src/lib/reports/reskontra-payments.ts:outstandingAsOf")
+
+
+def today_iso_date() -> str:
+  """src/lib/reports/reskontra-payments.ts todayIsoDate: the server's local calendar date, YYYY-MM-DD."""
+  raise PortStub("src/lib/reports/reskontra-payments.ts:todayIsoDate")

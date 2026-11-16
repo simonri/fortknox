@@ -144,3 +144,21 @@ def is_dimension_rule_exempt_source(source_type: str | None) -> bool:
 def is_dimension_validation_exempt_source(source_type: str | None) -> bool:
   """src/lib/bookkeeping/dimension-rules.ts isDimensionValidationExemptSource."""
   raise PortStub("src/lib/bookkeeping/dimension-rules.ts:isDimensionValidationExemptSource")
+
+
+def carries_object_balances(account_number: str) -> bool:
+  """src/lib/bookkeeping/dimension-carry.ts carriesObjectBalances: whether the account's IB is split per object (every
+  balance-sheet account except the VAT accounts, 26xx)."""
+  raise PortStub("src/lib/bookkeeping/dimension-carry.ts:carriesObjectBalances")
+
+
+async def fetch_accumulating_dimensions(session: Any, company_id: Any) -> set[str]:
+  """src/lib/bookkeeping/dimension-carry.ts fetchAccumulatingDimensions: the company's dimensions with
+  resets_annually = false, as SIE dimension numbers ('6'). Raises on a read error."""
+  raise PortStub("src/lib/bookkeeping/dimension-carry.ts:fetchAccumulatingDimensions")
+
+
+def split_balance_lines(target_account: str, total: Any, parts: list[dict[str, Any]] | None, line_description: str) -> list[dict[str, Any]]:
+  """src/lib/bookkeeping/dimension-carry.ts splitBalanceLines: one line per object part ({dimensions, amount}) plus an
+  untagged remainder, netting to `total`."""
+  raise PortStub("src/lib/bookkeeping/dimension-carry.ts:splitBalanceLines")

@@ -352,6 +352,9 @@ async def reset_execute(request: Request, ctx: RouteContext, period_id: str) -> 
 async def year_end_preview(ctx: RouteContext, period_id: str) -> Response:
   op_log = ctx.log.bind(periodId=period_id)
   try:
+    # The TS ran both in Promise.all. One AsyncSession cannot run two statements at once, so they run in turn,
+    # validation first: both are read-only, the answer is the same, and when both fail the first error surfaces
+    # (DECISIONS 2026-11-16, year-end port).
     validation = await year_end_service.validate_year_end_readiness(ctx.session, ctx.company_id, ctx.user.id, period_id)
     preview = await year_end_service.preview_year_end_closing(ctx.session, ctx.company_id, ctx.user.id, period_id)
     return JSONResponse({"data": {"validation": validation, "preview": preview}})

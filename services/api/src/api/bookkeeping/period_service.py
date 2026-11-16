@@ -1,6 +1,6 @@
 """Fiscal period transitions: lock, unlock, close, klarmarkera and its undo, the next-period lookup and the period
-status for a date (port of lib/core/bookkeeping/period-service.ts; these functions ported early by
-bookkeeping.api.01, createNextPeriod stays with bookkeeping.api.10).
+status for a date, and the next period's creation (port of lib/core/bookkeeping/period-service.ts, whole; ported early
+by bookkeeping.api.01, createNextPeriod with the year-end service).
 
 The functions raise a plain error with the TS's message on a refusal; the callers (the lock route, the
 fiscal-year service) match on those messages, so their wording is load-bearing.
@@ -19,7 +19,9 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping.js_dates import civil_from_days, days_from_civil
 from api.bookkeeping.rows import SINGLE_ROW_MESSAGE, pg_error_message, pg_row, pg_value
+from api.bookkeeping.validate_period_duration import validate_period_duration
 from api.common.dates import add_days_iso, today_iso_utc
 from api.events.bus import event_bus
 from api.events.types import PeriodLocked, PeriodUnlocked, event
@@ -406,6 +408,104 @@ async def reopen_externally_closed_period(session: AsyncSession, company_id: UUI
   # The lock is gone too, so listeners see the same transition as a plain unlock.
   await event_bus.emit(event(PeriodUnlocked(period=updated, company_id=str(company_id), user_id=str(user_id))), session=session)
   return updated
+
+
+def _next_period_dates(current_end: str) -> tuple[str, str]:
+  """(start, end) of the period after one ending `current_end`: the day after, and twelve months on (setUTCMonth(+12)
+  with its day rollover) then setUTCDate(0), the last day of the month before."""
+  start = add_days_iso(current_end, 1)
+  year, month, day = (int(part) for part in start.split("-"))
+  # setUTCMonth(month + 12): same day twelve months on, a day past the month's end rolling into the next month.
+  rolled = civil_from_days(days_from_civil(year + 1, month, 1) + day - 1)
+  # setUTCDate(0): the last day of the month before the rolled date's month.
+  end_days = days_from_civil(rolled[0], rolled[1], 1) - 1
+  end_year, end_month, end_day = civil_from_days(end_days)
+  return start, f"{end_year:04d}-{end_month:02d}-{end_day:02d}"
+
+
+async def create_next_period(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, current_period_id: UUID | str) -> PeriodRow:
+  """createNextPeriod (ported early by bookkeeping.api.01 for the year-end close): insert the twelve-month period that
+  follows the current one, named "FY 2025" or "FY 2025/2026", chained through previous_period_id. Raises with the TS's
+  messages when the current period is missing, the duration is invalid, a period overlaps or the insert fails."""
+  current = await fetch_period(session, company_id, current_period_id)
+  if current is None:
+    raise PeriodServiceError("Current fiscal period not found")
+
+  next_start, next_end = _next_period_dates(current["period_end"])
+  duration_error = validate_period_duration(next_start, next_end, is_first_period=False)
+  if duration_error:
+    raise PeriodServiceError(duration_error)
+
+  try:
+    async with session.begin_nested():
+      overlapping = (
+        await session.execute(
+          text("""
+            SELECT id FROM fiscal_periods
+             WHERE company_id = :c AND period_start <= CAST(:e AS text)::date AND period_end >= CAST(:s AS text)::date
+             LIMIT 1
+          """),
+          {"c": str(company_id), "s": next_start, "e": next_end},
+        )
+      ).all()
+  except DBAPIError:
+    overlapping = []
+  if overlapping:
+    raise PeriodServiceError("Next fiscal period already exists or overlaps with an existing period")
+
+  start_year, end_year = next_start[:4], next_end[:4]
+  name = f"FY {int(start_year)}" if start_year == end_year else f"FY {int(start_year)}/{int(end_year)}"
+
+  try:
+    async with session.begin_nested():
+      inserted = (
+        (
+          await session.execute(
+            text("""
+              INSERT INTO fiscal_periods (company_id, user_id, name, period_start, period_end, previous_period_id)
+              VALUES (:c, CAST(:u AS text)::uuid, :n, CAST(:s AS text)::date, CAST(:e AS text)::date, CAST(:p AS text)::uuid)
+              RETURNING *
+            """),
+            {"c": str(company_id), "u": str(user_id), "n": name, "s": next_start, "e": next_end, "p": str(current_period_id)},
+          )
+        )
+        .mappings()
+        .one()
+      )
+  except DBAPIError as e:
+    raise PeriodServiceError(f"Failed to create next period: {pg_error_message(e)}") from e
+  new_period = pg_row(inserted)
+
+  # Heal a chain wired across the gap this period fills: a later period claiming the current one as predecessor but
+  # starting the day after the new one now follows the new period. Best-effort.
+  try:
+    async with session.begin_nested():
+      mischained = (
+        await session.execute(
+          text("SELECT id FROM fiscal_periods WHERE company_id = :c AND previous_period_id = CAST(:p AS text)::uuid AND period_start = CAST(:s AS text)::date"),
+          {"c": str(company_id), "p": str(current_period_id), "s": add_days_iso(next_end, 1)},
+        )
+      ).all()
+  except DBAPIError:
+    mischained = []
+  if mischained:
+    successor_ids = [str(row[0]) for row in mischained]
+    try:
+      async with session.begin_nested():
+        await session.execute(
+          text("UPDATE fiscal_periods SET previous_period_id = CAST(:n AS text)::uuid WHERE id = ANY(CAST(:ids AS uuid[])) AND company_id = :c"),
+          {"n": new_period["id"], "ids": successor_ids, "c": str(company_id)},
+        )
+    except DBAPIError as e:
+      log.error(
+        "failed to relink successor onto the newly created period",
+        error=pg_error_message(e),
+        companyId=str(company_id),
+        newPeriodId=new_period["id"],
+        successorIds=successor_ids,
+      )
+
+  return new_period
 
 
 async def find_next_period(session: AsyncSession, company_id: UUID | str, current_period_id: UUID | str) -> PeriodRow | None:

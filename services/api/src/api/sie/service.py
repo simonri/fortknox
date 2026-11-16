@@ -50,3 +50,9 @@ async def acknowledge_sie_opening_balance_review(
   RPC's sqlstate (`sqlstate` attribute, or a DBAPIError's `orig.sqlstate`): 42501 not owner/admin, P0002 period not
   found, 40001/55000/55P03 the snapshot changed or an import holds the period."""
   raise PortStub("function:acknowledge_sie_opening_balance_review")
+
+
+def is_valid_registry_code(code: str) -> bool:
+  """src/lib/import/sie-object-balances.ts isValidRegistryCode: the dimension_values.code CHECK (1-40 chars, none of
+  the characters `"{}`)."""
+  raise PortStub("src/lib/import/sie-object-balances.ts:isValidRegistryCode")
