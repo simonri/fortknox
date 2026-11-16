@@ -121,6 +121,13 @@ class TestDataRoute:
     assert response.status_code == 400
     assert response.json() == {"error": "key is required"}
 
+  @pytest.mark.parametrize("body", [b'{"key": NaN, "value": 1}', b'{"key":"k","value":Infinity}'])
+  async def test_post_a_nan_or_infinity_body_is_not_json(self, client: httpx.AsyncClient, company: UUID, body: bytes) -> None:
+    # request.json() throws a SyntaxError on NaN/Infinity, which the wrapper answers with its 500 envelope.
+    response = await client.post(f"{BASE}/data", content=body, headers={"content-type": "application/json"})
+    assert response.status_code == 500
+    assert response.json()["error"]["code"] == "INTERNAL_ERROR"
+
   async def test_post_upserts_a_key_value_happy_path(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
     # The upsert's conflict target matches no unique constraint: Postgres refuses it (42P10), as it refused
     # Accounted's PostgREST upsert, and nothing is written.
@@ -168,6 +175,11 @@ class TestSettingsRoute:
     await as_viewer(session, user)
     response = await client.patch(f"{BASE}/settings", json={"b": 2})
     assert response.status_code == 403
+
+  async def test_patch_a_nan_body_is_not_json(self, client: httpx.AsyncClient, company: UUID) -> None:
+    response = await client.patch(f"{BASE}/settings", content=b'{"a": NaN}', headers={"content-type": "application/json"})
+    assert response.status_code == 500
+    assert response.json()["error"]["code"] == "INTERNAL_ERROR"
 
   async def test_patch_merges_and_upserts_settings_happy_path(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     await put_row(session, user.id, company, "general/demo", "settings", '{"a": 1}')  # existing settings

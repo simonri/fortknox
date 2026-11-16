@@ -18,6 +18,7 @@ import httpx
 import pytest
 from api.auth import require_auth as require_auth_module
 from api.auth.session_gate import api_session_gate
+from api.common.js_json import js_stringify
 from api.common.route_context import request_user
 from api.integrations import endpoints
 from api.integrations.registry import extension_registry
@@ -25,7 +26,7 @@ from api.integrations.types import ApiRouteDefinition, Extension, ExtensionConte
 from api.models.user import User
 from api.tests.fixtures.pg import insert_company, insert_company_member
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -271,6 +272,17 @@ class TestDispatcherBranches:
     assert own.json() == {"error": {"code": "X", "requestId": "req_own"}}
     assert plain.text == "nope"
     assert "x-request-id" in plain.headers
+
+  @pytest.mark.parametrize("own_id", [[], {}])
+  async def test_an_array_or_object_request_id_is_kept(self, own_id: Any) -> None:
+    # `!body.error.requestId` is false for [] and {} (truthy in JS): the body is left alone.
+    response = Response(content=js_stringify({"error": {"code": "X", "requestId": own_id}}), status_code=409, media_type="application/json")
+    assert endpoints.decorate_response(response, "req_new") is response
+
+  async def test_the_rewritten_envelope_is_json_stringify(self) -> None:
+    # JSON.stringify prints 1.0 as 1; an empty requestId is falsy and replaced.
+    response = Response(content=b'{"error":{"code":"X","requestId":""},"n":1.0}', status_code=409, media_type="application/json")
+    assert endpoints.decorate_response(response, "req_new").body == b'{"error":{"code":"X","requestId":"req_new"},"n":1}'
 
 
 class TestDispatcherTenancy:

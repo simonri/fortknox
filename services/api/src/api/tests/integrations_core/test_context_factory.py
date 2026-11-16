@@ -5,6 +5,8 @@ database. A database error is forced by an `execute` that raises, where the TS m
 replaced by one that records `[module]`-prefixed calls, as the TS replaced createLogger with console calls.
 """
 
+from datetime import UTC, datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -128,6 +130,24 @@ async def test_settings_set_upserts_into_extension_data_table(session: AsyncSess
 
   assert await stored(session, company, "test-ext", "my-key") == {"value": 456}
   assert await scalar(session, "SELECT count(*) FROM extension_data WHERE company_id = :c", c=company) == 1
+
+
+async def test_settings_set_serialises_the_value_as_json_stringify(session: AsyncSession, user: User, company: UUID) -> None:
+  # supabase-js sent JSON.stringify(value): 1.0 is 1, NaN is null, a Date its ISO string, a numeric a number.
+  ctx = make(session, user, company)
+  await ctx.settings.set("float", {"n": 1.0})
+  await ctx.settings.set("nan", {"x": float("nan"), "y": float("inf")})
+  at = datetime(2026, 1, 2, 3, 4, 5, 678000, tzinfo=UTC)
+  await ctx.settings.set("typed", {"at": at, "amount": Decimal("12.50"), "id": UUID("00000000-0000-0000-0000-000000000001")})
+
+  text_of = "SELECT value::text FROM extension_data WHERE company_id = :c AND extension_id = 'test-ext' AND key = :k"
+  assert await scalar(session, text_of, c=company, k="float") == '{"n": 1}'
+  assert await stored(session, company, "test-ext", "nan") == {"x": None, "y": None}
+  assert await stored(session, company, "test-ext", "typed") == {
+    "at": "2026-01-02T03:04:05.678Z",
+    "amount": 12.5,
+    "id": "00000000-0000-0000-0000-000000000001",
+  }
 
 
 async def test_settings_set_throws_when_the_database_returns_an_error(session: AsyncSession, user: User, company: UUID) -> None:

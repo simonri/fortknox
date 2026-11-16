@@ -7,6 +7,7 @@ raises (fake_while_stubbed), so the cases run the real port once purchasing land
 from datetime import UTC, datetime
 
 import pytest
+from api.integrations.js_date import js_date_ms
 from api.integrations.validation import (
   validate_date_not_future,
   validate_max_number,
@@ -154,3 +155,37 @@ class TestValidateDateNotFuture:
 
   def test_rejects_empty_string(self) -> None:
     assert validate_date_not_future("") == "Datum kravs"
+
+  # `new Date(dateStr)` is V8's parser: its legacy forms are dates (local time), and compact or other basic-format
+  # ISO strings that datetime.fromisoformat would read are Invalid Dates, which compare false (null).
+  @pytest.mark.parametrize("date_str", ["2099/01/01", "Jan 1 2099", "2099-1-1", "1/2/2099"])
+  def test_rejects_future_dates_in_v8_legacy_forms(self, date_str: str) -> None:
+    assert validate_date_not_future(date_str) == "Datum kan inte vara i framtiden"
+
+  @pytest.mark.parametrize("date_str", ["2020/01/01", "1/2/2020", "Jan 1 2020"])
+  def test_accepts_past_dates_in_v8_legacy_forms(self, date_str: str) -> None:
+    assert validate_date_not_future(date_str) is None
+
+  @pytest.mark.parametrize("date_str", ["20990101", "20990101T100000", "2099-01-01T10:00:00+02", "2099-W01-1"])
+  def test_v8_invalid_dates_are_not_in_the_future(self, date_str: str) -> None:
+    assert validate_date_not_future(date_str) is None
+
+
+# new Date(s).getTime() recorded from node 26, for inputs whose result does not depend on the server's time zone.
+@pytest.mark.parametrize(
+  ("text", "expected"),
+  [
+    ("20990101", None),
+    ("20990101T100000", None),
+    ("2099-01-01T10:00:00+02", None),
+    ("2099-W01-1", None),
+    ("275760-09-13T00:00:00.001Z", None),
+    ("2099-01-01", 4070908800000),
+    ("Mon, 01 Jan 2099 00:00:00 GMT", 4070908800000),
+    ("1/2/2099 10:00 PM GMT+0200", 4071067200000),
+    ("2099-01-01T24:00:00Z", 4070995200000),
+    ("12/31/1999 23:59:59 UTC", 946684799000),
+  ],
+)
+def test_js_date_ms_matches_v8(text: str, expected: int | None) -> None:
+  assert js_date_ms(text) == expected

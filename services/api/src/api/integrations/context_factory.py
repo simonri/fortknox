@@ -11,7 +11,6 @@ without importing core modules. Where the TS wrapped a Supabase client, this wra
 - services: the banking module's ingestion and cash-account reads (stubs until banking lands).
 """
 
-import json
 from dataclasses import dataclass
 from typing import Any
 
@@ -23,6 +22,7 @@ from api.cash_accounts import service as cash_accounts_service
 from api.common import logger as logger_module
 from api.common.file_storage import file_storage
 from api.common.js_error import database_error_fields
+from api.common.js_json import js_stringify, to_js_value
 from api.companies import public_files
 from api.events.bus import event_bus
 from api.events.types import CoreEvent
@@ -32,7 +32,8 @@ from api.transactions import service as transactions_service
 
 def _jsonb(value: Any) -> str | None:
   """The bind for a jsonb column: JSON text, or SQL NULL for null (what PostgREST stored for a JSON null)."""
-  return None if value is None else json.dumps(value, ensure_ascii=False)
+  # JSON.stringify, as supabase-js serialised the body: 1.0 is 1, NaN is null, a Date its ISO string.
+  return None if value is None else js_stringify(to_js_value(value))
 
 
 def _db_message(error: Exception) -> str:

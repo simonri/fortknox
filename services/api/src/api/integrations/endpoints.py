@@ -14,7 +14,6 @@ Importing this module loads the configured integrations into the registry, as th
 ensureInitialized() at module load.
 """
 
-import json
 import time
 from typing import Annotated, Any
 from urllib.parse import parse_qsl, urlencode
@@ -31,6 +30,7 @@ from api.auth.schemas import UserInfo
 from api.common.db import DBContext, set_session_context
 from api.common.error_messages import get_error_message
 from api.common.js_error import UNDEFINED, truthy
+from api.common.js_json import js_stringify, json_parse, to_js_value
 from api.common.logger import create_logger
 from api.common.route_context import RouteContext, bearer_request_user, with_route_context
 from api.companies.capabilities import require_capability
@@ -92,7 +92,7 @@ def _js_spread(value: Any) -> dict[str, Any]:
 
 def _text_column(value: Any) -> str:
   """A JSON body value bound to a text column the way PostgREST coerced it: a string as is, anything else as JSON."""
-  return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+  return value if isinstance(value, str) else js_stringify(value)
 
 
 _COLUMNS = "id, user_id, extension_id, key, value, created_at, updated_at, company_id"
@@ -116,7 +116,7 @@ async def _upsert(ctx: RouteContext, extension_id: str, key: Any, value: Any) ->
     params: dict[str, Any] = {}
   else:
     statement = _UPSERT.format(value_column=", value", value_bind=", CAST(:v AS jsonb)", value_update=", value = EXCLUDED.value")
-    params = {"v": None if value is None else json.dumps(value, ensure_ascii=False)}
+    params = {"v": None if value is None else js_stringify(to_js_value(value))}
   params.update({"u": str(ctx.user.id), "c": str(ctx.company_id), "e": extension_id, "k": _text_column(key)})
   async with ctx.session.begin_nested():
     row = (await ctx.session.execute(text(statement), params)).mappings().one()
@@ -163,7 +163,7 @@ def generate_request_id() -> str:
 
 
 def _json_bytes(body: Any) -> bytes:
-  return json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode()
+  return js_stringify(body).encode()
 
 
 def decorate_response(response: Response, request_id: str) -> Response:
@@ -181,12 +181,12 @@ def decorate_response(response: Response, request_id: str) -> Response:
     content_type = response.headers.get("content-type") or ""
     if "application/json" in content_type:
       try:
-        body = json.loads(response.body)
+        body = json_parse(response.body)
       except (AttributeError, ValueError, TypeError):
         # A streamed body, or one that isn't valid JSON: leave it alone.
         return response
       error = body.get("error") if isinstance(body, dict) else None
-      if isinstance(error, dict) and isinstance(error.get("code"), str) and not error.get("requestId"):
+      if isinstance(error, dict) and isinstance(error.get("code"), str) and not truthy(error.get("requestId", UNDEFINED)):
         content = _json_bytes({**body, "error": {**error, "requestId": request_id}})
         augmented = Response(content=content, status_code=response.status_code)
         augmented.raw_headers = [(k, v) for k, v in response.raw_headers if k.lower() != b"content-length"] + [(b"content-length", str(len(content)).encode())]
@@ -378,7 +378,7 @@ async def get_extension_data(request: Request, ctx: RouteContext, sector: str, s
 @router.post("/extensions/{sector}/{slug}/data")
 @with_route_context("extension.data.set", require_write=True)
 async def set_extension_data(request: Request, ctx: RouteContext, sector: str, slug: str) -> Response:
-  body = await request.json()
+  body = json_parse(await request.body())  # request.json(): NaN and Infinity are not JSON
   if body is None:
     # `const { key, value } = body` on null throws a TypeError (the wrapper's 500).
     raise TypeError("Cannot destructure property 'key' of 'body' as it is null.")
@@ -431,7 +431,7 @@ async def get_extension_settings(ctx: RouteContext, sector: str, slug: str) -> R
 @router.patch("/extensions/{sector}/{slug}/settings")
 @with_route_context("extension.settings.update", require_write=True)
 async def update_extension_settings(request: Request, ctx: RouteContext, sector: str, slug: str) -> Response:
-  body = await request.json()
+  body = json_parse(await request.body())  # request.json(): NaN and Infinity are not JSON
   extension_id = f"{sector}/{slug}"
 
   # Get existing settings and merge

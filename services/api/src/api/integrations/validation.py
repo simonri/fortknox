@@ -6,10 +6,11 @@ spellings included ("kravs", "Varde maste vara storre an 0").
 
 import math
 import re
-from datetime import UTC, date, datetime, time
+from datetime import datetime
 
 from api.common.js_json import js_number
 from api.common.zod import js_trim
+from api.integrations.js_date import js_date_ms
 from api.payment_files import service as payment_files_service
 
 # What parseFloat accepts after leading whitespace: the longest prefix that is a decimal literal or Infinity.
@@ -87,29 +88,12 @@ def validate_required(value: str | float | int | None) -> str | None:
   return None
 
 
-_DATE_ONLY = re.compile(r"([+-][0-9]{6}|[0-9]{4})(?:-([0-9]{2})(?:-([0-9]{2}))?)?")
-
-
-def _js_date(text: str) -> datetime | None:
-  """`new Date(text)` for the ISO forms: a date-only string is UTC midnight, a date-time without an offset is local
-  time. Anything else is an Invalid Date (None), which compares false against every date."""
-  match = _DATE_ONLY.fullmatch(text)
-  try:
-    if match is not None:
-      year = int(match.group(1))
-      return datetime.combine(date(year, int(match.group(2) or 1), int(match.group(3) or 1)), time(), tzinfo=UTC)
-    parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
-  except ValueError:
-    return None
-  return parsed if parsed.tzinfo is not None else parsed.astimezone()
-
-
 def validate_date_not_future(date_str: str) -> str | None:
   if not date_str:
     return "Datum kravs"
-  parsed = _js_date(date_str)
+  parsed = js_date_ms(date_str)  # `new Date(dateStr)`; None is an Invalid Date, which compares false
   # today.setHours(23, 59, 59, 999): the end of the server's local day
   end_of_today = datetime.now().astimezone().replace(hour=23, minute=59, second=59, microsecond=999000)
-  if parsed is not None and parsed > end_of_today:
+  if parsed is not None and parsed > round(end_of_today.timestamp() * 1000):
     return "Datum kan inte vara i framtiden"
   return None
