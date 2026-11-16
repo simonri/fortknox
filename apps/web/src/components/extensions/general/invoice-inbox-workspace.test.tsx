@@ -270,7 +270,11 @@ function route(path: string): Response {
       200,
     );
   if (path.startsWith("/documents/") && path.endsWith("/inline"))
-    return new Response(new Blob(["%PDF"], { type: "application/pdf" }));
+    // Bytes, not a Blob: jsdom's Blob has no stream(), which Node 22's
+    // undici Response needs to read it as a body.
+    return new Response(new TextEncoder().encode("%PDF"), {
+      headers: { "content-type": "application/pdf" },
+    });
   if (path.startsWith("/documents/"))
     return json({ data: { mime_type: "application/pdf" } });
   if (path === "/extensions/ext/invoice-inbox/purchases")
@@ -460,9 +464,7 @@ describe("InvoiceInboxWorkspace", () => {
     await rendered();
     // The list row shows the subject; selecting it loads the document.
     fireEvent.click(await screen.findByText("Första"));
-    await waitFor(() => expect(created).toEqual(["blob:test/1"]), {
-      timeout: 5000,
-    });
+    await waitFor(() => expect(created).toEqual(["blob:test/1"]));
     const paths = () => apiFetchMock.mock.calls.map((c) => c[0] as string);
     expect(paths()).toContain("/documents/doc-1");
     expect(paths()).toContain("/documents/doc-1/inline");
@@ -478,9 +480,8 @@ describe("InvoiceInboxWorkspace", () => {
     );
 
     fireEvent.click(screen.getByText("Andra"));
-    await waitFor(
-      () => expect(created).toEqual(["blob:test/1", "blob:test/2"]),
-      { timeout: 5000 },
+    await waitFor(() =>
+      expect(created).toEqual(["blob:test/1", "blob:test/2"]),
     );
     expect(revoked).toContain("blob:test/1");
     expect(revoked).not.toContain("blob:test/2");
@@ -490,9 +491,7 @@ describe("InvoiceInboxWorkspace", () => {
     api.items = [item({ email_subject: "Första" })];
     const view = await rendered();
     fireEvent.click(await screen.findByText("Första"));
-    await waitFor(() => expect(created).toEqual(["blob:test/1"]), {
-      timeout: 5000,
-    });
+    await waitFor(() => expect(created).toEqual(["blob:test/1"]));
     view.unmount();
     expect(revoked).toContain("blob:test/1");
   });
