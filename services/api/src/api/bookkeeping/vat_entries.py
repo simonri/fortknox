@@ -4,7 +4,9 @@ Ported early by bookkeeping.api.01 for the kontantmetoden cut-off the year-end r
 RC_BASIS_ACCOUNTS / isReverseChargeBasisAccount, RC_BASIS_OFFSET_ACCOUNT, resolveReverseChargeRate,
 reverseChargeKindForSupplierType and generateReverseChargePurchaseLines with its private basisPairLines,
 pickBasisAccount and fiktivMomsLines. Ported early by bookkeeping.api.03 for the booking templates: getVatRate,
-costAccountReportsRcBasis and generateInputVatLine. The rest of vat-entries.ts stays with bookkeeping.api.09.
+costAccountReportsRcBasis and generateInputVatLine. Ported early by bookkeeping.api.07 for the proposal lines:
+GENERATED_VAT_ACCOUNTS / isGeneratedVatAccount and isReverseChargeBasisLeg. The rest of vat-entries.ts stays with
+bookkeeping.api.09.
 
 Amounts are the TS's doubles (floats) and the lines carry them as the engine's CreateJournalEntryLineInput dicts.
 """
@@ -46,6 +48,39 @@ def is_reverse_charge_vat_account(account: str) -> bool:
   return account in REVERSE_CHARGE_VAT_ACCOUNTS
 
 
+# Every moms account a generated verifikat can carry: the domestic output legs, the fiktiv-moms and import legs, the
+# deductible input leg 2641 and the clearing account 2650. Tells a proposal's moms lines apart from its business line
+# (ported early by bookkeeping.api.07 for proposal-lines.ts).
+GENERATED_VAT_ACCOUNTS: frozenset[str] = frozenset(
+  {
+    "2610",
+    "2611",
+    "2612",
+    "2613",
+    "2616",
+    "2617",
+    "2618",
+    "2620",
+    "2621",
+    "2622",
+    "2623",
+    "2630",
+    "2631",
+    "2632",
+    "2633",
+    "2641",
+    "2642",
+    "2650",
+    *REVERSE_CHARGE_VAT_ACCOUNTS,
+  }
+)
+
+
+def is_generated_vat_account(account: str) -> bool:
+  """True for a moms leg of a generated verifikat (ingående, utgående, fiktiv or clearing)."""
+  return account in GENERATED_VAT_ACCOUNTS
+
+
 # The reverse-charge kind a purchase books when nothing says which: EU services, the most common reverse-charge
 # purchase (ported early by bookkeeping.api.04).
 DEFAULT_REVERSE_CHARGE_KIND: "ReverseChargeKind" = "eu_services"
@@ -77,6 +112,11 @@ RC_BASIS_OFFSET_ACCOUNT = "4598"
 
 def is_reverse_charge_basis_account(account: str) -> bool:
   return account in RC_BASIS_ACCOUNTS
+
+
+def is_reverse_charge_basis_leg(account: str) -> bool:
+  """Either leg of the basis pair: a 44xx/45xx basis account or the 4598 offset (ported early by bookkeeping.api.07)."""
+  return is_reverse_charge_basis_account(account) or account == RC_BASIS_OFFSET_ACCOUNT
 
 
 # The momsdeklaration boxes a reverse-charge purchase's basbelopp lands in.
