@@ -40,7 +40,8 @@ let client: QueryClient;
 
 beforeEach(() => {
   for (const fn of Object.values(fetchers)) fn.mockReset();
-  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  // The app's client retries failed queries (providers/react-query.tsx); the hooks opt out themselves.
+  client = new QueryClient({ defaultOptions: { queries: { retry: 3 } } });
   registerReferenceQueryClient(client);
 });
 

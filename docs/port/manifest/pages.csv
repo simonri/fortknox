@@ -6,7 +6,7 @@ url,file,module,lines,status,notes
 /mfa/verify,src/app/(auth)/mfa/verify/page.tsx,auth,251,done,apps/web/src/routes/mfa/verify.tsx
 /register,src/app/(auth)/register/page.tsx,auth,14,done,apps/web/src/routes/register.tsx
 /reset-password,src/app/(auth)/reset-password/page.tsx,auth,351,done,apps/web/src/routes/reset-password.tsx
-/accounts,src/app/(dashboard)/accounts/page.tsx,ledger,22,todo,
+/accounts,src/app/(dashboard)/accounts/page.tsx,ledger,22,done,apps/web/src/routes/_app/accounts.tsx; its rows load from GET /reconciliation/accounts (reconciliation; load_failed until it lands; RULINGS 14)
 /agent-knowledge,src/app/(dashboard)/agent-knowledge/page.tsx,agent,22,todo,
 /arkiv/avtal/[id],src/app/(dashboard)/arkiv/avtal/[id]/page.tsx,arkiv,12,todo,
 /arkiv/avtal,src/app/(dashboard)/arkiv/avtal/page.tsx,arkiv,15,todo,
@@ -27,7 +27,7 @@ url,file,module,lines,status,notes
 /byra/automations,src/app/(dashboard)/byra/automations/page.tsx,tenancy,60,done,apps/web/src/routes/_app/byra/automations.tsx (getByraMembership is the dashboard context's byraTeam)
 /byra/kpi,src/app/(dashboard)/byra/kpi/page.tsx,tenancy,60,done,apps/web/src/routes/_app/byra/kpi.tsx over GET /byra/kpi (services/api/src/api/teams/page_endpoints.py)
 /byra,src/app/(dashboard)/byra/page.tsx,tenancy,117,done,apps/web/src/routes/_app/byra/index.tsx over GET /byra/overview (services/api/src/api/teams/page_endpoints.py)
-/chart-of-accounts,src/app/(dashboard)/chart-of-accounts/page.tsx,ledger,14,todo,
+/chart-of-accounts,src/app/(dashboard)/chart-of-accounts/page.tsx,ledger,14,done,apps/web/src/routes/_app/chart-of-accounts.tsx; body is bookkeeping's ChartOfAccountsManager (renders nothing until bookkeeping.web.03; RULINGS 14)
 /chat/[id],src/app/(dashboard)/chat/[id]/page.tsx,agent,83,todo,
 /chat/intake,src/app/(dashboard)/chat/intake/page.tsx,agent,26,todo,
 /chat/new,src/app/(dashboard)/chat/new/page.tsx,agent,43,todo,
@@ -37,8 +37,8 @@ url,file,module,lines,status,notes
 /customers/[id],src/app/(dashboard)/customers/[id]/page.tsx,parties,498,todo,
 /customers,src/app/(dashboard)/customers/page.tsx,parties,467,todo,
 /deadlines,src/app/(dashboard)/deadlines/page.tsx,tax,541,todo,
-/dimensions,src/app/(dashboard)/dimensions/page.tsx,ledger,30,todo,
-/dimensions/tagging,src/app/(dashboard)/dimensions/tagging/page.tsx,ledger,18,todo,
+/dimensions,src/app/(dashboard)/dimensions/page.tsx,ledger,30,done,apps/web/src/routes/_app/dimensions/index.tsx
+/dimensions/tagging,src/app/(dashboard)/dimensions/tagging/page.tsx,ledger,18,done,apps/web/src/routes/_app/dimensions/tagging.tsx
 /e/[sector]/[slug],src/app/(dashboard)/e/[sector]/[slug]/page.tsx,workspace,90,todo,
 /expenses/new,src/app/(dashboard)/expenses/new/page.tsx,purchasing,21,todo,
 /expenses,src/app/(dashboard)/expenses/page.tsx,purchasing,1972,todo,

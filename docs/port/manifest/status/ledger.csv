@@ -193,10 +193,10 @@ files,src/lib/bookkeeping/bas-catalog-client.ts,done,apps/web/src/lib/bookkeepin
 files,src/lib/reference-data/hooks.ts,done,apps/web/src/lib/reference-data/hooks.ts (replaces the web stub; SWR -> TanStack Query on the refKeys keys); test lib/reference-data/hooks.test.tsx
 tests,src/components/dimensions/__tests__/dimension-label.test.ts,done,apps/web/src/components/dimensions/dimension-label.test.ts; cases 3/3
 tests,src/components/dimensions/__tests__/dimension-order.test.ts,done,apps/web/src/components/dimensions/dimension-order.test.ts; cases 8/8
-pages,/accounts,done,apps/web/src/routes/_app/accounts.tsx; its rows load from GET /reconciliation/accounts (reconciliation; load_failed until it lands; RULINGS 14)
-pages,/chart-of-accounts,done,apps/web/src/routes/_app/chart-of-accounts.tsx; body is bookkeeping's ChartOfAccountsManager (renders nothing until bookkeeping.web.03; RULINGS 14)
-pages,/dimensions,done,apps/web/src/routes/_app/dimensions/index.tsx
-pages,/dimensions/tagging,done,apps/web/src/routes/_app/dimensions/tagging.tsx
+pages,src/app/(dashboard)/accounts/page.tsx,done,apps/web/src/routes/_app/accounts.tsx; its rows load from GET /reconciliation/accounts (reconciliation; load_failed until it lands; RULINGS 14)
+pages,src/app/(dashboard)/chart-of-accounts/page.tsx,done,apps/web/src/routes/_app/chart-of-accounts.tsx; body is bookkeeping's ChartOfAccountsManager (renders nothing until bookkeeping.web.03; RULINGS 14)
+pages,src/app/(dashboard)/dimensions/page.tsx,done,apps/web/src/routes/_app/dimensions/index.tsx
+pages,src/app/(dashboard)/dimensions/tagging/page.tsx,done,apps/web/src/routes/_app/dimensions/tagging.tsx
 stubs,web:apps/web/src/components/dimensions/LineDimensionFields.tsx,done,ported: apps/web/src/components/dimensions/LineDimensionFields.tsx
 stubs,web:apps/web/src/lib/bookkeeping/bas-catalog-client.ts,done,ported: apps/web/src/lib/bookkeeping/bas-catalog-client.ts
 stubs,web:apps/web/src/lib/reference-data/hooks.ts useCashAccounts,done,ported: apps/web/src/lib/reference-data/hooks.ts (CashAccountWithBank still exported there)

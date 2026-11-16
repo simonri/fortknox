@@ -75,6 +75,10 @@ export const REFERENCE_QUERY_OPTIONS = {
   staleTime: 60_000,
   // Never blank a picker while a refresh is in flight.
   placeholderData: keepPreviousData,
+  // SWR set `error` (and ended `isLoading`) on the first failure and retried
+  // behind it; a TanStack retry would hold the query pending instead, so a
+  // failed load settles at once and the next mount or invalidation retries.
+  retry: false,
 } as const;
 
 const EMPTY: never[] = [];
