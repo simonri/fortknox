@@ -8,8 +8,8 @@ The p_exclude_draft / p_collapse_corrections / p_series parameters of list_fisca
   stays visible with its original (#3149).
 - series filters inside the query, so total_count is the filtered count and pagination holds (#798).
 
-needs_stub: the RPC is bookkeeping's python_service, so every case calls
-api.bookkeeping.service.list_fiscal_period_entries_with_related with the expected values kept. The headers are
+The RPC is bookkeeping's python_service (ported by bookkeeping.api.02), so every case calls
+api.bookkeeping.service.list_fiscal_period_entries_with_related. The headers are
 inserted directly with their final status and balanced lines in the same transaction, as Accounted's helper did.
 """
 
@@ -23,7 +23,7 @@ from api.tests.fixtures.pg import Seeded, commit_checks, seed_company
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.bookkeeping.service.list_fiscal_period_entries_with_related")]
+pytestmark = pytest.mark.asyncio
 
 
 async def _insert_entry(

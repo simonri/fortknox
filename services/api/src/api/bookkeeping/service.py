@@ -13,6 +13,9 @@ from api.bookkeeping.fiscal_year_reset_rpc import fiscal_year_reset_snapshot as 
 from api.bookkeeping.fiscal_year_reset_rpc import get_fiscal_year_reset_eligibility as get_fiscal_year_reset_eligibility
 from api.bookkeeping.fiscal_year_reset_rpc import reset_fiscal_year as reset_fiscal_year
 
+# The verifikat list's period query (db_objects python_service, ported by bookkeeping.api.02).
+from api.bookkeeping.journal_list_rpc import list_fiscal_period_entries_with_related as list_fiscal_period_entries_with_related
+
 # The engine's journal RPCs and the fiscal-year reset RPCs (db_objects python_service, ported early by
 # bookkeeping.api.01).
 from api.bookkeeping.journal_rpc import cancel_orphaned_entry as cancel_orphaned_entry
@@ -431,9 +434,86 @@ def is_bookkeeping_error(err: Any) -> bool:
   )
 
 
+def accounts_not_in_chart_response(err: AccountsNotInChartError) -> Any:
+  """accountsNotInChartResponse: the structured 400, with account_numbers both top-level (legacy frontend callers)
+  and under `details` (the v1 envelope shape)."""
+  from fastapi.responses import JSONResponse
+
+  numbers = list(err.accountNumbers)
+  return JSONResponse(
+    {
+      "error": {
+        "code": err.code,
+        "message": f"Följande konton behöver aktiveras: {', '.join(numbers)}",
+        "account_numbers": numbers,
+        "details": {"account_numbers": numbers},
+      }
+    },
+    status_code=400,
+  )
+
+
+def _error_response_table() -> list[tuple[type[BaseException], int, tuple[str, ...] | None]]:
+  """bookkeepingErrorResponse's branches in order: the class, its HTTP status and the fields its `details` carries
+  (None: no details)."""
+  from api.dimensions.service import DimensionValidationError, MandatoryDimensionMissingError
+
+  return [
+    (JournalEntryNotBalancedError, 400, ("totalDebit", "totalCredit", "kind")),
+    (JournalLineNegativeAmountError, 400, ("accountNumber", "debitAmount", "creditAmount")),
+    (JournalLineBothSidesNonZeroError, 400, ("accountNumber", "debitAmount", "creditAmount")),
+    (FiscalPeriodNotFoundError, 404, None),
+    (EntryDateOutsideFiscalPeriodError, 400, ("entryDate", "periodName", "periodStart", "periodEnd")),
+    (JournalEntryNotFoundError, 404, None),
+    (CannotReverseNonPostedError, 400, ("currentStatus",)),
+    (CannotReverseStornoError, 400, ("sourceType",)),
+    (CannotCorrectNonPostedError, 400, ("currentStatus",)),
+    (CannotEditNonDraftError, 409, ("currentStatus",)),
+    (CannotCancelNonDraftError, 409, ("currentStatus",)),
+    (EntryAlreadyReversedError, 409, None),
+    (CurrencyRevaluationAlreadyExistsError, 409, None),
+    (InvalidMappingResultError, 400, ("debitAccount", "creditAccount")),
+    (MeaninglessCorrectionError, 400, ("reason",)),
+    (CorrectionChainTooDeepError, 409, ("depth", "chainRootVoucher")),
+    (NoOpenPeriodForDateError, 400, ("date",)),
+    (TargetPeriodClosedError, 409, ("date",)),
+    (TargetPeriodLockedError, 409, ("date", "lockDate")),
+    (DimensionValidationError, 400, ("issues",)),
+    (MandatoryDimensionMissingError, 400, ("violations",)),
+  ]
+
+
+def _json_value(value: Any) -> Any:
+  """A field value as JSON.stringify writes it: a Decimal amount as a number, undefined object keys dropped."""
+  if isinstance(value, Decimal):
+    return float(value)
+  if isinstance(value, list | tuple):
+    return [_json_value(v) for v in value]
+  if isinstance(value, dict):
+    return {k: _json_value(v) for k, v in value.items() if v is not UNDEFINED}
+  return value
+
+
 def bookkeeping_error_response(err: Any) -> Any:
-  """The legacy structured response for a typed bookkeeping error (bookkeepingErrorResponse), None for any other."""
-  raise PortStub("src/lib/bookkeeping/errors.ts:bookkeepingErrorResponse")
+  """bookkeepingErrorResponse: the structured `{ error: { code, message, details? } }` response for any typed
+  bookkeeping error, None for any other (callers fall through to their generic handling). 404 for *_NOT_FOUND, 409
+  for concurrent/duplicate conflicts, 500 for BOOKKEEPING_DATABASE_ERROR, 400 otherwise."""
+  from fastapi.responses import JSONResponse
+
+  if isinstance(err, AccountsNotInChartError):
+    return accounts_not_in_chart_response(err)
+  for cls, status, fields in _error_response_table():
+    if isinstance(err, cls):
+      body: dict[str, Any] = {"code": getattr(err, "code", None), "message": str(err)}
+      if fields is not None:
+        body["details"] = _json_value({f: getattr(err, f, UNDEFINED) for f in fields})
+      return JSONResponse({"error": body}, status_code=status)
+  if isinstance(err, BookkeepingDatabaseError):
+    return JSONResponse(
+      {"error": {"code": err.code, "message": str(err), "details": {"operation": err.operation}}},
+      status_code=500 if err.code == "BOOKKEEPING_DATABASE_ERROR" else 409,
+    )
+  return None
 
 
 async def import_sie_journal_entries(
@@ -443,30 +523,6 @@ async def import_sie_journal_entries(
   bookkeeping, python_service): post a batch of imported verifikat. A caller without write access to the company (a
   viewer) is refused with sqlstate 42501."""
   raise PortStub("function:import_sie_journal_entries")
-
-
-async def list_fiscal_period_entries_with_related(
-  session: AsyncSession,
-  company_id: UUID,
-  period_id: UUID,
-  *,
-  include_related: bool = True,
-  status: str | None = None,
-  date_from: str | None = None,
-  date_to: str | None = None,
-  sort_date: Literal["asc", "desc"] = "desc",
-  limit: int = 50,
-  offset: int = 0,
-  exclude_draft: bool = False,
-  collapse_corrections: bool = False,
-  series: str | None = None,
-) -> list[tuple[dict[str, Any], int]]:
-  """The `list_fiscal_period_entries_with_related(...)` RPC (db_objects: bookkeeping, python_service; migrations
-  20260621130500, 20260629160000, 20260927201017): one page of the verifikat list as (entry json, total_count) rows,
-  drafts excluded on request (an explicit status='draft' wins), a correction group collapsed to its live correction
-  (a pure storno stays visible), the voucher-series filter applied before total_count, and same-date vouchers
-  tiebroken in the date-sort direction."""
-  raise PortStub("function:list_fiscal_period_entries_with_related")
 
 
 async def correct_entry_lines_inline(

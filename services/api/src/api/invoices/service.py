@@ -315,6 +315,17 @@ async def persist_peppol_evidence(session: AsyncSession, *, company_id: UUID, id
   raise PortStub("src/lib/invoices/peppol-delivery.ts:persistPeppolEvidence")
 
 
+# src/lib/invoices/matchable-statuses.ts:NON_ISSUED_INVOICE_STATUSES (stub: value copied verbatim, RULINGS ruling 1;
+# pinned by tests/parity/bookkeeping/test_parity_owner_values.py): a draft or cancelled invoice is no underlag.
+NON_ISSUED_INVOICE_STATUSES: tuple[str, ...] = ("draft", "cancelled")
+
+
+def escape_like_pattern(value: str) -> str:
+  """src/lib/invoices/duplicate-payment-guard.ts escapeLikePattern: the needle truncated to MAX_LIKE_NEEDLE_LENGTH,
+  with backslash, % and _ escaped so an ILIKE matches them literally."""
+  raise PortStub("src/lib/invoices/duplicate-payment-guard.ts:escapeLikePattern")
+
+
 def invoice_customer_share(invoice: Mapping[str, Any]) -> Any:
   """src/lib/invoices/customer-share.ts invoiceCustomerShare: the invoice total less the ROT/RUT deduction not yet
   reclaimed (signed like the total), öre-rounded; the total as stored when there is no deduction."""
