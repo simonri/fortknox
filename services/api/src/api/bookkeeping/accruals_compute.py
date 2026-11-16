@@ -5,11 +5,13 @@ All dates are ISO strings (YYYY-MM-DD) handled numerically, independent of serve
 öre math follows the TS (Math.round(total * 100), then whole öre per month).
 """
 
+import math
 from dataclasses import dataclass
-from datetime import date, timedelta
 from decimal import Decimal
 
-from api.money import Number, js_math_round, to_double
+from api.bookkeeping.js_dates import civil_from_days, days_from_civil
+from api.common.js_json import js_to_number
+from api.money import Number, from_double, js_math_round, to_double
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,13 +21,18 @@ class InstallmentPlan:
   amount: Decimal
 
 
+def _js_int(value: float) -> int | None:
+  """The value when Number.isInteger holds for it, else None."""
+  if math.isfinite(value) and value == math.floor(value):
+    return int(value)
+  return None
+
+
 def _parse_iso(value: str) -> tuple[int, int]:
-  try:
-    year = int(value[0:4])
-    month = int(value[5:7])
-  except ValueError:
-    raise ValueError(f"Invalid ISO date: {value}") from None
-  if month < 1 or month > 12:
+  # Number(slice), as the TS: ' 1' and '1.' parse, '0_1' does not.
+  year = _js_int(js_to_number(value[0:4]))
+  month = _js_int(js_to_number(value[5:7]))
+  if year is None or month is None or month < 1 or month > 12:
     raise ValueError(f"Invalid ISO date: {value}")
   return year, month
 
@@ -57,7 +64,8 @@ def list_calendar_months(period_start: str, period_end: str) -> list[str]:
   result: list[str] = []
   for i in range(months):
     total = sy * 12 + (sm - 1) + i
-    result.append(_to_month_iso(total // 12, (total % 12) + 1))
+    # Math.floor(total / 12) and JS's truncating %, which differ from // and % only for a negative year.
+    result.append(_to_month_iso(math.floor(total / 12), int(math.fmod(total, 12)) + 1))
   return result
 
 
@@ -67,12 +75,13 @@ def compute_installment_amounts(total_amount: Number, months: int) -> list[Decim
   requires every installment amount > 0)."""
   if not isinstance(months, int) or months < 1:
     raise ValueError(f"Invalid month count: {months}")
-  total_ore = int(js_math_round(to_double(total_amount) * 100))
-  if total_ore < months:
+  # The TS's doubles throughout: exact for any real amount, and past 2^53 öre the same rounding Node does.
+  total_ore = js_math_round(to_double(total_amount) * 100)
+  if not total_ore >= months:
     raise ValueError(f"Amount {total_amount} is too small to spread over {months} months")
-  base_ore = total_ore // months
+  base_ore = math.floor(total_ore / months)
   remainder = total_ore - base_ore * months
-  return [Decimal(base_ore + (1 if i < remainder else 0)) / 100 for i in range(months)]
+  return [from_double((base_ore + (1 if i < remainder else 0)) / 100) for i in range(months)]
 
 
 def compute_installments(total_amount: Number, period_start: str, period_end: str) -> list[InstallmentPlan]:
@@ -90,6 +99,25 @@ def max_iso_date(*dates: str | None) -> str:
   return max(present)
 
 
+# ±8.64e15 ms, the Date range; toISOString beyond it throws.
+_MAX_DAYS = 100_000_000
+
+
 def day_after(value: str) -> str:
-  """'2026-03-31' → '2026-04-01' (day after, calendar-correct)."""
-  return (date(int(value[0:4]), int(value[5:7]), int(value[8:10])) + timedelta(days=1)).isoformat()
+  """'2026-03-31' → '2026-04-01' (day after, calendar-correct). new Date(Date.UTC(y, m - 1, d + 1)).toISOString():
+  an out-of-range day or month rolls over, a two-digit year is 19xx, and a non-number is toISOString's RangeError."""
+  parts = [js_to_number(value[0:4]), js_to_number(value[5:7]), js_to_number(value[8:10])]
+  if not all(math.isfinite(p) for p in parts):
+    raise ValueError("Invalid time value")
+  # MakeDay: ToIntegerOrInfinity on each part; Date.UTC maps a year 0..99 to 1900..1999.
+  year, month, day = (math.trunc(p) for p in parts)
+  if 0 <= year <= 99:
+    year += 1900
+  ym = year * 12 + (month - 1)
+  days = days_from_civil(math.floor(ym / 12), ym - math.floor(ym / 12) * 12 + 1, 1) + day
+  if abs(days) > _MAX_DAYS:
+    raise ValueError("Invalid time value")
+  y, m, d = civil_from_days(days)
+  year_text = f"{y:04d}" if 0 <= y <= 9999 else f"{'+' if y > 0 else '-'}{abs(y):06d}"
+  # toISOString().slice(0, 10): an expanded (±YYYYYY) year cuts the day off, as it did in the TS.
+  return f"{year_text}-{m:02d}-{d:02d}"[:10]

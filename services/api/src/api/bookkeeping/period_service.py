@@ -16,9 +16,10 @@ from uuid import UUID
 
 import structlog
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping.rows import pg_row, pg_value
+from api.bookkeeping.rows import SINGLE_ROW_MESSAGE, pg_error_message, pg_row, pg_value
 from api.common.dates import add_days_iso, today_iso_utc
 from api.events.bus import event_bus
 from api.events.types import PeriodLocked, PeriodUnlocked, event
@@ -73,22 +74,38 @@ async def fetch_period(session: AsyncSession, company_id: UUID | str, fiscal_per
 
 
 async def _update_period(
-  session: AsyncSession, company_id: UUID | str, fiscal_period_id: str, changes: dict[str, Any], where: str = "", *, extra_sets: str = ""
-) -> PeriodRow | None:
-  """UPDATE ... RETURNING * of one period. `changes` are bound values (datetimes, booleans, None: never a pg_row's
-  text); `extra_sets` is SQL over the row itself."""
+  session: AsyncSession,
+  company_id: UUID | str,
+  fiscal_period_id: str,
+  changes: dict[str, Any],
+  where: str = "",
+  *,
+  extra_sets: str = "",
+  failure: str,
+) -> PeriodRow:
+  """UPDATE ... RETURNING * of one period, `.select().single()` as the TS ran it. `changes` are bound values
+  (datetimes, booleans, None: never a pg_row's text); `extra_sets` is SQL over the row itself. A refused update
+  (inside a savepoint, so the request goes on) or a 0-row one raises PeriodServiceError(f"{failure}: <the
+  PostgREST error's message>"), the TS's `Failed to <op> period: ${updateError?.message}`."""
   sets = ", ".join([f"{column} = :{column}" for column in changes] + ([extra_sets] if extra_sets else []))
-  row = (
-    (
-      await session.execute(
-        text(f"UPDATE fiscal_periods SET {sets} WHERE id = CAST(:id AS text)::uuid AND company_id = :c{where} RETURNING *"),
-        {**changes, "id": fiscal_period_id, "c": company_id},
+  try:
+    async with session.begin_nested():
+      row = (
+        (
+          await session.execute(
+            text(f"UPDATE fiscal_periods SET {sets} WHERE id = CAST(:id AS text)::uuid AND company_id = :c{where} RETURNING *"),
+            {**changes, "id": fiscal_period_id, "c": company_id},
+          )
+        )
+        .mappings()
+        .one_or_none()
       )
-    )
-    .mappings()
-    .one_or_none()
-  )
-  return pg_row(row) if row is not None else None
+  except DBAPIError as e:
+    raise PeriodServiceError(f"{failure}: {pg_error_message(e)}") from e
+  if row is None:
+    # `.single()` on 0 rows: PostgREST's PGRST116.
+    raise PeriodServiceError(f"{failure}: {SINGLE_ROW_MESSAGE}")
+  return pg_row(row)
 
 
 async def _audit(
@@ -162,9 +179,7 @@ async def lock_period(session: AsyncSession, company_id: UUID | str, user_id: UU
       + "Gå till Transaktioner, bokför dem eller markera dem som privata eller ignorerade, och lås perioden därefter."
     )
 
-  updated = await _update_period(session, company_id, str(fiscal_period_id), {"locked_at": datetime.now(UTC)})
-  if updated is None:
-    raise PeriodServiceError("Failed to lock period: undefined")
+  updated = await _update_period(session, company_id, str(fiscal_period_id), {"locked_at": datetime.now(UTC)}, failure="Failed to lock period")
 
   await event_bus.emit(event(PeriodLocked(period=updated, company_id=str(company_id), user_id=str(user_id))), session=session)
   return updated
@@ -182,9 +197,7 @@ async def unlock_period(session: AsyncSession, company_id: UUID | str, user_id: 
     raise PeriodServiceError("Period is not locked")
 
   prior_locked_at = period["locked_at"]
-  updated = await _update_period(session, company_id, str(fiscal_period_id), {"locked_at": None})
-  if updated is None:
-    raise PeriodServiceError("Failed to unlock period: undefined")
+  updated = await _update_period(session, company_id, str(fiscal_period_id), {"locked_at": None}, failure="Failed to unlock period")
 
   await _audit(
     session,
@@ -211,9 +224,9 @@ async def close_period(session: AsyncSession, company_id: UUID | str, user_id: U
   if not period["closing_entry_id"]:
     raise PeriodServiceError("Year-end closing must be executed before closing the period")
 
-  updated = await _update_period(session, company_id, str(fiscal_period_id), {"is_closed": True, "closed_at": datetime.now(UTC)})
-  if updated is None:
-    raise PeriodServiceError("Failed to close period: undefined")
+  updated = await _update_period(
+    session, company_id, str(fiscal_period_id), {"is_closed": True, "closed_at": datetime.now(UTC)}, failure="Failed to close period"
+  )
   return updated
 
 
@@ -346,9 +359,8 @@ async def mark_period_closed_externally(session: AsyncSession, company_id: UUID 
     " AND is_closed = false",
     # `period.locked_at ?? now`: an already-locked year keeps its lock time.
     extra_sets="locked_at = COALESCE(locked_at, :closed_at)",
+    failure="Failed to mark period as externally closed",
   )
-  if updated is None:
-    raise PeriodServiceError("Failed to mark period as externally closed: undefined")
 
   await _audit(
     session,
@@ -379,9 +391,8 @@ async def reopen_externally_closed_period(session: AsyncSession, company_id: UUI
     str(fiscal_period_id),
     {"is_closed": False, "closed_at": None, "closed_externally": False, "locked_at": None},
     " AND is_closed = true AND closed_externally = true AND closing_entry_id IS NULL",
+    failure="Failed to reopen period",
   )
-  if updated is None:
-    raise PeriodServiceError("Failed to reopen period: undefined")
 
   await _audit(
     session,
@@ -476,7 +487,7 @@ async def resolve_period_status_for_date(session: AsyncSession, company_id: UUID
     async with session.begin_nested():
       settings_rows = (await session.execute(text("SELECT bookkeeping_locked_through FROM company_settings WHERE company_id = :c"), {"c": company_id})).all()
     if len(settings_rows) > 1:
-      raise ValueError("JSON object requested, multiple (or no) rows returned")
+      raise ValueError(SINGLE_ROW_MESSAGE)
   except Exception as e:
     return _period_lookup_failed(company_id, date, "company_settings", e)
   lock_through = pg_value(settings_rows[0][0]) if settings_rows else None
@@ -511,7 +522,7 @@ async def resolve_period_status_for_date(session: AsyncSession, company_id: UUID
         .all()
       )
     if len(rows) > 1:
-      raise ValueError("JSON object requested, multiple (or no) rows returned")
+      raise ValueError(SINGLE_ROW_MESSAGE)
   except Exception as e:
     return _period_lookup_failed(company_id, date, "fiscal_periods", e)
 

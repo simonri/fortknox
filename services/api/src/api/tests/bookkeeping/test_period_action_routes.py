@@ -608,3 +608,21 @@ class TestPeriodServiceThroughTheRoutes:
   async def test_entry_count_for_an_unknown_id_is_404(self, client: httpx.AsyncClient, company: UUID) -> None:
     assert (await client.get(f"{URL}/{uuid4()}/entry-count")).status_code == 404
     assert (await client.get(f"{URL}/not-a-uuid/entry-count")).status_code == 404
+
+  async def test_a_period_update_that_finds_no_row_fails_with_the_postgrest_message(self, session: AsyncSession, user: User, company: UUID) -> None:
+    # The TS's `Failed to <op> period: ${updateError?.message}` after .single() on 0 rows (PGRST116).
+    period = await insert_period(session, company, user.id, "2024-01-01", "2024-12-31")
+    with pytest.raises(period_service.PeriodServiceError) as raised:
+      await period_service._update_period(session, company, str(period), {"locked_at": None}, " AND is_closed = true", failure="Failed to unlock period")
+    assert str(raised.value) == "Failed to unlock period: JSON object requested, multiple (or no) rows returned"
+
+  async def test_a_refused_period_update_carries_the_postgres_message_and_keeps_the_transaction(self, session: AsyncSession, user: User, company: UUID) -> None:
+    period = await insert_period(session, company, user.id, "2024-01-01", "2024-12-31")
+    with pytest.raises(period_service.PeriodServiceError) as raised:
+      await period_service._update_period(session, company, str(period), {"name": None}, failure="Failed to lock period")
+    message = str(raised.value)
+    assert message.startswith("Failed to lock period: ")
+    assert "null value in column" in message
+    # Postgres' own message, not the SQL statement SQLAlchemy wraps around it.
+    assert "UPDATE fiscal_periods" not in message
+    assert (await period_row(session, period))["name"] == "FY 2024"

@@ -29,7 +29,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping import period_service
-from api.bookkeeping.rows import pg_row, pg_value
+from api.bookkeeping.rows import pg_error_message, pg_row, pg_value
 from api.bookkeeping.validate_period_duration import PeriodDurationIssue, check_period_duration, parse_date_parts
 from api.common.dates import add_days_iso
 from api.logging import Logger
@@ -278,7 +278,7 @@ async def create_fiscal_period(ctx: OperationContext, input_: dict[str, Any], *,
     if getattr(e.orig, "sqlstate", None) == "23P01":
       return _failure("FISCAL_PERIOD_OVERLAP", {"period_start": start, "period_end": end})
     log.error("fiscal period create failed", error=repr(e))
-    return _failure("FISCAL_PERIOD_CREATE_FAILED", {"reason": _pg_message(e)})
+    return _failure("FISCAL_PERIOD_CREATE_FAILED", {"reason": pg_error_message(e)})
   created_row = pg_row(created)
 
   if period_to_relink is not None:
@@ -298,16 +298,6 @@ async def create_fiscal_period(ctx: OperationContext, input_: dict[str, Any], *,
       )
 
   return OperationOutcome(ok=True, data={"fiscal_period": created_row}, created=True, warnings=warnings)
-
-
-def _pg_message(e: DBAPIError) -> str | None:
-  """The Postgres error's own message (PostgREST's error.message)."""
-  orig = e.orig
-  message = getattr(orig, "message", None) or getattr(getattr(orig, "__cause__", None), "message", None)
-  if isinstance(message, str):
-    return message
-  text_ = str(orig) if orig is not None else str(e)
-  return text_.split("\n", 1)[0] or None
 
 
 async def update_fiscal_period(ctx: OperationContext, fiscal_period_id: str, input_: dict[str, Any], *, dry_run: bool = False) -> OperationOutcome:
@@ -438,7 +428,7 @@ async def update_fiscal_period(ctx: OperationContext, fiscal_period_id: str, inp
         .one_or_none()
       )
   except DBAPIError as e:
-    msg = _pg_message(e) or ""
+    msg = pg_error_message(e) or ""
     # The enforce_period_start_day trigger (and the month-end CHECK) refuse boundaries the checks above let through
     # only on a race.
     if re.search(r"period_start|period_end|first of a month|1st of a month", msg):

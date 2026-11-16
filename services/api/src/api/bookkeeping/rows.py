@@ -5,7 +5,12 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy.exc import DBAPIError
+
 from api.events.pg_timestamptz import postgres_json_timestamptz
+
+# PostgREST's PGRST116 message for `.single()` on zero (or several) rows.
+SINGLE_ROW_MESSAGE = "JSON object requested, multiple (or no) rows returned"
 
 
 def pg_value(value: Any) -> Any:
@@ -29,3 +34,23 @@ def pg_value(value: Any) -> Any:
 def pg_row(mapping: Any) -> dict[str, Any]:
   """A row (a RowMapping or dict, in its select's column order) as PostgREST's JSON object."""
   return {key: pg_value(value) for key, value in dict(mapping).items()}
+
+
+def pg_error_message(e: DBAPIError) -> str:
+  """The Postgres error's own message, as PostgREST's error.message carried it (no SQL text, no driver prefix)."""
+  orig = e.orig
+  message = getattr(orig, "message", None) or getattr(getattr(orig, "__cause__", None), "message", None)
+  if isinstance(message, str):
+    return message
+  text_ = str(orig) if orig is not None else str(e)
+  return text_.split("\n", 1)[0]
+
+
+def pg_error_code(e: DBAPIError) -> str | None:
+  """The SQLSTATE of a database error (PostgREST's error.code)."""
+  orig = e.orig
+  for candidate in (orig, getattr(orig, "__cause__", None)):
+    code = getattr(candidate, "sqlstate", None) or getattr(candidate, "pgcode", None)
+    if isinstance(code, str):
+      return code
+  return None

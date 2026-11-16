@@ -208,7 +208,14 @@ async def apply_cash_mismatch_fix(request: Request, ctx: RouteContext) -> Respon
 
       async with ctx.session.begin_nested():
         clearing = await invoice_entries.create_invoice_payment_journal_entry(
-          ctx.session, ctx.company_id, ctx.user.id, invoice, t.payment_date, None, customer_name or t.counterparty_name or None, t.amount
+          ctx.session,
+          ctx.company_id,
+          ctx.user.id,
+          invoice,
+          t.payment_date,
+          None,
+          (customer_name if customer_name is not None else t.counterparty_name),
+          t.amount,
         )
       if not clearing:
         raise LookupError("clearing entry creation returned null")

@@ -518,9 +518,11 @@ async def accruals_preview(ctx: RouteContext, period_id: str) -> Response:
   try:
     proposal = await closing.build_accruals_proposal(ctx.session, ctx.company_id, period_id)
     try:
-      # Entity type picks the regelverk the materiality wording cites: K1 for enskild firma, K2 for AB.
-      entity_type = await company_context.get_company_entity_type(ctx.session, ctx.company_id)
-      auto_detected = await closing.detect_periodisering(ctx.session, ctx.company_id, period_id, entity_type=entity_type or None)
+      # A savepoint, so a refused read leaves the request's transaction usable, as each Supabase call stood alone.
+      async with ctx.session.begin_nested():
+        # Entity type picks the regelverk the materiality wording cites: K1 for enskild firma, K2 for AB.
+        entity_type = await company_context.get_company_entity_type(ctx.session, ctx.company_id)
+        auto_detected = await closing.detect_periodisering(ctx.session, ctx.company_id, period_id, entity_type=entity_type or None)
     except Exception as err:
       # Auto-detect is best-effort: a malformed invoice description must not break the preflight.
       ctx.log.warning("auto-detect failed", error=str(err))

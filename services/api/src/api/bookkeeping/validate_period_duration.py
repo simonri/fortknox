@@ -6,9 +6,10 @@ NO minimum length: BFL 3 kap 3 § expressly allows a räkenskapsår shorter than
 begins or the year is re-laid, with no floor (Bolagsverket: the first year may be "hur kort som helst").
 """
 
-import calendar
 from dataclasses import dataclass
 from typing import Literal, NamedTuple
+
+from api.bookkeeping.js_dates import last_day_of_month
 
 type PeriodDurationRule = Literal["end_not_after_start", "start_not_first_of_month", "end_not_month_end", "exceeds_18_months"]
 
@@ -61,8 +62,8 @@ def check_period_duration(start: str, end: str, *, is_first_period: bool = False
       "Period start must be the 1st of a month: only the company's first fiscal year may start mid-month (BFL 3 kap. 1 and 3 §§)",
     )
 
-  # End on the last day of a month.
-  if end_parts.day != calendar.monthrange(end_parts.year, end_parts.month)[1]:
+  # End on the last day of a month (new Date(year, month, 0).getDate(), which rolls an out-of-range month over).
+  if end_parts.day != last_day_of_month(end_parts.year, end_parts.month):
     return PeriodDurationIssue("end_not_month_end", "Period end must be the last day of a month")
 
   # Max 18 months per BFL 3 kap. No minimum.
