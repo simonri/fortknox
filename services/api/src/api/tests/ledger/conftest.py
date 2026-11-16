@@ -124,6 +124,7 @@ async def insert_entry(
   description: str = "Verifikat",
   voucher_number: int | None = None,
   voucher_series: str = "A",
+  source_type: str = "manual",
 ) -> tuple[UUID, list[UUID]]:
   """A journal entry with its lines, inserted as a draft and then posted (the immutability triggers' order). Lines
   are (account_number, debit, credit[, dimensions])."""
@@ -136,7 +137,7 @@ async def insert_entry(
   await session.execute(
     text("""
       INSERT INTO journal_entries (id, user_id, company_id, fiscal_period_id, entry_date, description, source_type, status, voucher_series, voucher_number)
-      VALUES (:id, :u, :c, :p, :d, :desc, 'manual', 'draft', :series, :number)
+      VALUES (:id, :u, :c, :p, :d, :desc, :source_type, 'draft', :series, :number)
     """),
     {
       "id": entry_id,
@@ -146,6 +147,7 @@ async def insert_entry(
       "d": entry_date,
       "desc": description,
       "series": voucher_series,
+      "source_type": source_type,
       "number": 0 if status == "draft" else number,
     },
   )

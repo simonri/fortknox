@@ -499,3 +499,11 @@ def is_reverse_charge_basis_leg(account: str) -> bool:
   """src/lib/bookkeeping/vat-entries.ts isReverseChargeBasisLeg: a 45xx reverse-charge basis account or the 4598
   offset."""
   raise PortStub("src/lib/bookkeeping/vat-entries.ts:isReverseChargeBasisLeg")
+
+
+async def create_journal_entry(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, input_: dict[str, Any]) -> dict[str, Any]:
+  """createJournalEntry (src/lib/bookkeeping/engine.ts): draft then commit one verifikat. `input_` is
+  CreateJournalEntryInput (fiscal_period_id, entry_date, description, source_type, source_id?, voucher_series?,
+  lines: [{account_number, debit_amount, credit_amount, line_description?, dimensions?}]). Raises the typed bookkeeping
+  errors. The engine (api.bookkeeping.engine) owns it; once that lands this name re-exports it."""
+  raise PortStub("src/lib/bookkeeping/engine.ts:createJournalEntry")

@@ -1398,7 +1398,7 @@ src/lib/bookkeeping/__tests__/correction-line-account.test.ts,test,bookkeeping,8
 src/lib/bookkeeping/__tests__/counterparty-template-learned-dimensions.test.ts,test,bookkeeping,9,174,todo,
 src/lib/bookkeeping/__tests__/counterparty-templates.test.ts,test,bookkeeping,118,2318,todo,
 src/lib/bookkeeping/__tests__/create-account-prefill.test.ts,test,bookkeeping,7,41,todo,
-src/lib/bookkeeping/__tests__/currency-revaluation.test.ts,test,bookkeeping,45,1502,todo,
+src/lib/bookkeeping/__tests__/currency-revaluation.test.ts,test,bookkeeping,45,1502,done,services/api/src/api/tests/ledger/test_currency_revaluation.py; cases 45/45
 src/lib/bookkeeping/__tests__/currency-utils.test.ts,test,bookkeeping,35,206,todo,
 src/lib/bookkeeping/__tests__/delete-correction-returns-bank-anchors.pg.test.ts,pg_test,banking,4,249,todo,
 src/lib/bookkeeping/__tests__/delete-last-voucher.pg.test.ts,pg_test,bookkeeping,9,293,todo,

@@ -10,3 +10,8 @@ api.reports.service.ink2r_account_mappings,reports,ledger.api.01,src/lib/reports
 api.reports.service.is_account_in_mapping,reports,ledger.api.01,src/lib/reports/ink2/account-mappings.ts:isAccountInMapping
 api.onboarding.service.guard_sandbox,onboarding,ledger.api.01,src/lib/sandbox/guard.ts:guardSandbox
 api.invoices.service.escape_like_pattern,invoicing,ledger.api.01,src/lib/invoices/duplicate-payment-guard.ts:escapeLikePattern
+api.reports.service.fetch_payments_as_of,reports,ledger.api.07,src/lib/reports/reskontra-payments.ts:fetchPaymentsAsOf
+api.reports.service.outstanding_as_of,reports,ledger.api.07,src/lib/reports/reskontra-payments.ts:outstandingAsOf
+api.reports.service.today_iso_date,reports,ledger.api.07,src/lib/reports/reskontra-payments.ts:todayIsoDate
+api.reports.service.PaymentsAsOf,reports,ledger.api.07,"src/lib/reports/reskontra-payments.ts:PaymentsAsOf (the interface as a frozen dataclass: paid_through, has_rows, credited_after; no runtime value in the TS)"
+api.bookkeeping.service.create_journal_entry,bookkeeping,ledger.api.07,"src/lib/bookkeeping/engine.ts:createJournalEntry (same signature as origin/port/bookkeeping's api.bookkeeping.engine stub; service re-exports the engine's once it lands)"

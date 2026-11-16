@@ -100,3 +100,37 @@ def is_account_in_mapping(account_number: str, mapping: dict[str, Any]) -> bool:
   """src/lib/reports/ink2/account-mappings.ts isAccountInMapping: the number falls in one of the mapping's ranges
   (string comparison) and is not one of that range's exclusions."""
   raise PortStub("src/lib/reports/ink2/account-mappings.ts:isAccountInMapping")
+
+
+# src/lib/reports/reskontra-payments.ts (reports.api.07): the as-of-date reskontra reconstruction the balansdagen
+# currency revaluation (ledger, api.currency.revaluation) measures its population with.
+
+
+@dataclass(frozen=True, slots=True)
+class PaymentsAsOf:
+  """PaymentsAsOf: `paid_through` sums each invoice's payment rows dated on or before the as-of date (invoice
+  currency, a roundOre running sum); `has_rows` marks invoices with ANY payment rows (any date); `credited_after` is the
+  optional set of invoices a kreditfaktura dated after the as-of date credited (fetchCreditedAfter)."""
+
+  paid_through: dict[str, Decimal]
+  has_rows: set[str]
+  credited_after: frozenset[str] | None = None
+
+
+async def fetch_payments_as_of(session: AsyncSession, table: str, invoice_id_column: str, company_id: UUID | str, as_of_date: str) -> PaymentsAsOf:
+  """fetchPaymentsAsOf: the company's rows of `invoice_payments` / `supplier_invoice_payments` (keyed by
+  `invoice_id` / `supplier_invoice_id`), aggregated per invoice (str id) as of `as_of_date` (inclusive)."""
+  raise PortStub("src/lib/reports/reskontra-payments.ts:fetchPaymentsAsOf")
+
+
+def outstanding_as_of(invoice: dict[str, Any], total: Decimal, live_outstanding: Decimal, payments: PaymentsAsOf, as_of_date: str) -> Decimal:
+  """outstandingAsOf: an invoice's outstanding (invoice currency) as of the date. `invoice` carries `id` (str) and
+  `paid_at`. Total minus the dated payment rows when it has any, else by paid_at, else a later kreditfaktura, else the
+  live outstanding."""
+  raise PortStub("src/lib/reports/reskontra-payments.ts:outstandingAsOf")
+
+
+def today_iso_date() -> str:
+  """todayIsoDate: the LOCAL calendar date (YYYY-MM-DD) that decides whether an as-of date needs historical
+  reconstruction at all."""
+  raise PortStub("src/lib/reports/reskontra-payments.ts:todayIsoDate")

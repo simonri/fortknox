@@ -1,8 +1,10 @@
-"""TS-behavior fakes for the owner-module stubs the ledger.api.01 route cases reach. Each replaces its stub only while
+"""TS-behavior fakes for the owner-module stubs the ledger route and service cases reach (ledger.api.01, .07). Each replaces its stub only while
 the stub's body still raises PortStub (fake_if_stubbed), so the cases run the real port once the owner lands. Each
 fake is the TS function it stands in for, translated line for line.
 """
 
+from datetime import date
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -11,7 +13,10 @@ from api.agent import service as agent_service
 from api.common.errors import error_response, error_response_from_code
 from api.common.zod import UNDEFINED
 from api.invoices import service as invoices_service
+from api.money import from_double, round_ore_double
 from api.onboarding import service as onboarding_service
+from api.reports import service as reports_service
+from api.reports.service import PaymentsAsOf
 from api.vat import service as vat_service
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
@@ -133,6 +138,48 @@ def escape_like_pattern(value: str) -> str:
   return truncated.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
+# src/lib/reports/reskontra-payments.ts fetchPaymentsAsOf, resolveOutstandingAsOf/outstandingAsOf, todayIsoDate
+def _num(value: Any) -> float:
+  """`Number(value) || 0`."""
+  if value is None:
+    return 0.0
+  f = float(value)
+  return 0.0 if f != f else f
+
+
+async def fetch_payments_as_of(session: AsyncSession, table: str, invoice_id_column: str, company_id: UUID | str, as_of_date: str) -> PaymentsAsOf:
+  assert table in ("invoice_payments", "supplier_invoice_payments") and invoice_id_column in ("invoice_id", "supplier_invoice_id")
+  rows = await session.execute(
+    text(f"SELECT {invoice_id_column} AS invoice_id, amount, payment_date FROM {table} WHERE company_id = :c ORDER BY id"), {"c": company_id}
+  )
+  paid_through: dict[str, Decimal] = {}
+  has_rows: set[str] = set()
+  for row in rows:
+    if not row.invoice_id:
+      continue
+    invoice_id = str(row.invoice_id)
+    has_rows.add(invoice_id)
+    if row.payment_date and row.payment_date.isoformat() <= as_of_date:
+      prev = float(paid_through.get(invoice_id, 0))
+      paid_through[invoice_id] = from_double(round_ore_double(prev + _num(row.amount)))
+  return PaymentsAsOf(paid_through=paid_through, has_rows=has_rows)
+
+
+def outstanding_as_of(invoice: dict[str, Any], total: Decimal, live_outstanding: Decimal, payments: PaymentsAsOf, as_of_date: str) -> Decimal:
+  if invoice["id"] in payments.has_rows:
+    paid = payments.paid_through.get(invoice["id"], Decimal(0))
+    return from_double(round_ore_double(float(total) - float(paid)))
+  if invoice.get("paid_at"):
+    return live_outstanding if str(invoice["paid_at"])[:10] <= as_of_date else total
+  if payments.credited_after is not None and invoice["id"] in payments.credited_after:
+    return total
+  return live_outstanding
+
+
+def today_iso_date() -> str:
+  return date.today().isoformat()
+
+
 def install(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_if_stubbed(monkeypatch, agent_service, "session_failure_response", session_failure_response)
   fake_if_stubbed(monkeypatch, vat_service, "is_vat_treatment_allowed_for_account_class", is_vat_treatment_allowed_for_account_class)
@@ -140,3 +187,6 @@ def install(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_if_stubbed(monkeypatch, vat_service, "is_vat_box_account", is_vat_box_account)
   fake_if_stubbed(monkeypatch, invoices_service, "escape_like_pattern", escape_like_pattern)
   fake_if_stubbed(monkeypatch, onboarding_service, "guard_sandbox", guard_sandbox)
+  fake_if_stubbed(monkeypatch, reports_service, "fetch_payments_as_of", fetch_payments_as_of)
+  fake_if_stubbed(monkeypatch, reports_service, "outstanding_as_of", outstanding_as_of)
+  fake_if_stubbed(monkeypatch, reports_service, "today_iso_date", today_iso_date)

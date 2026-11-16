@@ -3712,7 +3712,7 @@ src/lib/bookkeeping/__tests__/correction-line-account.test.ts,test,api,134,bookk
 src/lib/bookkeeping/__tests__/counterparty-template-learned-dimensions.test.ts,test,api,174,bookkeeping,bookkeeping.api.02,todo,
 src/lib/bookkeeping/__tests__/counterparty-templates.test.ts,test,api,2318,bookkeeping,bookkeeping.api.02,todo,
 src/lib/bookkeeping/__tests__/create-account-prefill.test.ts,test,api,41,bookkeeping,bookkeeping.api.02,todo,
-src/lib/bookkeeping/__tests__/currency-revaluation.test.ts,test,api,1502,bookkeeping,bookkeeping.api.02,todo,
+src/lib/bookkeeping/__tests__/currency-revaluation.test.ts,test,api,1502,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/ledger/test_currency_revaluation.py; ported early by ledger.api.07 (its subject is ledger's)
 src/lib/bookkeeping/__tests__/currency-utils.test.ts,test,api,206,bookkeeping,bookkeeping.api.02,todo,
 src/lib/bookkeeping/__tests__/delete-correction-returns-bank-anchors.pg.test.ts,pg_test,api,249,banking,bookkeeping.api.02,todo,
 src/lib/bookkeeping/__tests__/delete-last-voucher.pg.test.ts,pg_test,api,293,bookkeeping,bookkeeping.api.02,todo,
@@ -3828,11 +3828,11 @@ src/lib/bookkeeping/cash-account-voucher-series.ts,lib,api,71,bookkeeping,bookke
 src/lib/bookkeeping/category-mapping.ts,lib,api,504,bookkeeping,bookkeeping.api.04,todo,
 src/lib/bookkeeping/charset-repair.ts,lib,api,224,bookkeeping,bookkeeping.api.04,todo,
 src/lib/bookkeeping/chart-of-accounts-service.ts,lib,api,742,ledger,ledger.api.07,done,services/api/src/api/accounts/chart_of_accounts_service.py (VAT helpers are vat stubs); parity tests/parity/ledger/account_class_type_conflict.expected.json.gz; ported early by ledger.api.01
-src/lib/bookkeeping/client-account-names.ts,lib,api,109,ledger,ledger.api.07,todo,
+src/lib/bookkeeping/client-account-names.ts,lib,api,109,ledger,ledger.api.07,done,apps/web/src/lib/bookkeeping/client-account-names.ts (copied verbatim; replaces the web stubs AccountChip and CounterpartyTemplatesPanel waited on); also services/api/src/api/accounts/client_account_names.py (for the server reader lib/agent/categorize/read.ts)
 src/lib/bookkeeping/correction-line-account.ts,lib,api,67,bookkeeping,bookkeeping.api.04,todo,
 src/lib/bookkeeping/counterparty-templates.ts,lib,api,1699,bookkeeping,bookkeeping.api.04,todo,
 src/lib/bookkeeping/create-account-prefill.ts,lib,api,22,bookkeeping,bookkeeping.api.04,todo,
-src/lib/bookkeeping/currency-revaluation.ts,lib,api,614,ledger,ledger.api.07,todo,
+src/lib/bookkeeping/currency-revaluation.ts,lib,api,614,ledger,ledger.api.07,done,services/api/src/api/currency/revaluation.py (createJournalEntry is a bookkeeping stub; fetchPaymentsAsOf/outstandingAsOf/todayIsoDate are reports stubs); parity tests/parity/ledger/currency_revaluation_preview.expected.json.gz + fx_exposure_scope.expected.json.gz (docs/port/tools/parity/record_ledger_revaluation.py)
 src/lib/bookkeeping/currency-utils.ts,lib,api,111,ledger,ledger.api.08,todo,
 src/lib/bookkeeping/dimension-carry.ts,lib,api,103,ledger,ledger.api.08,todo,
 src/lib/bookkeeping/dimension-errors.ts,lib,api,154,ledger,ledger.api.08,todo,

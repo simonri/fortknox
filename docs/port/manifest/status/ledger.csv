@@ -115,3 +115,10 @@ chunks,ledger.api.03,done,its bas-data class files were generated and ported ear
 chunks,ledger.api.04,done,its bas-data class files were generated and ported early by ledger.api.01
 chunks,ledger.api.05,done,its bas-data class files were generated and ported early by ledger.api.01
 chunks,ledger.api.06,done,its bas-data class files were generated and ported early by ledger.api.01
+files,src/lib/bookkeeping/client-account-names.ts,done,apps/web/src/lib/bookkeeping/client-account-names.ts (copied verbatim; replaces the web stubs AccountChip and CounterpartyTemplatesPanel waited on); also services/api/src/api/accounts/client_account_names.py (for the server reader lib/agent/categorize/read.ts)
+files,src/lib/bookkeeping/currency-revaluation.ts,done,services/api/src/api/currency/revaluation.py (createJournalEntry is a bookkeeping stub; fetchPaymentsAsOf/outstandingAsOf/todayIsoDate are reports stubs); parity tests/parity/ledger/currency_revaluation_preview.expected.json.gz + fx_exposure_scope.expected.json.gz (docs/port/tools/parity/record_ledger_revaluation.py)
+files,src/lib/bookkeeping/__tests__/currency-revaluation.test.ts,done,services/api/src/api/tests/ledger/test_currency_revaluation.py; ported early by ledger.api.07 (its subject is ledger's)
+tests,src/lib/bookkeeping/__tests__/currency-revaluation.test.ts,done,services/api/src/api/tests/ledger/test_currency_revaluation.py; cases 45/45
+stubs,web:apps/web/src/lib/bookkeeping/client-account-names.ts getAccountName,done,ported: apps/web/src/lib/bookkeeping/client-account-names.ts
+stubs,web:apps/web/src/lib/bookkeeping/client-account-names.ts formatAccountWithName,done,ported: apps/web/src/lib/bookkeeping/client-account-names.ts
+chunks,ledger.api.07,done,all 9 file rows closed (7 ported early by ledger.api.01; client-account-names.ts and currency-revaluation.ts here)

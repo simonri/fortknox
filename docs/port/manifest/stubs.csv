@@ -180,6 +180,11 @@ api.reports.service.ink2r_account_mappings,reports,ledger.api.01,src/lib/reports
 api.reports.service.is_account_in_mapping,reports,ledger.api.01,src/lib/reports/ink2/account-mappings.ts:isAccountInMapping,todo,
 api.onboarding.service.guard_sandbox,onboarding,ledger.api.01,src/lib/sandbox/guard.ts:guardSandbox,todo,
 api.invoices.service.escape_like_pattern,invoicing,ledger.api.01,src/lib/invoices/duplicate-payment-guard.ts:escapeLikePattern,todo,
+api.reports.service.fetch_payments_as_of,reports,ledger.api.07,src/lib/reports/reskontra-payments.ts:fetchPaymentsAsOf,todo,
+api.reports.service.outstanding_as_of,reports,ledger.api.07,src/lib/reports/reskontra-payments.ts:outstandingAsOf,todo,
+api.reports.service.today_iso_date,reports,ledger.api.07,src/lib/reports/reskontra-payments.ts:todayIsoDate,todo,
+api.reports.service.PaymentsAsOf,reports,ledger.api.07,"src/lib/reports/reskontra-payments.ts:PaymentsAsOf (the interface as a frozen dataclass: paid_through, has_rows, credited_after; no runtime value in the TS)",todo,
+api.bookkeeping.service.create_journal_entry,bookkeeping,ledger.api.07,src/lib/bookkeeping/engine.ts:createJournalEntry (same signature as origin/port/bookkeeping's api.bookkeeping.engine stub; service re-exports the engine's once it lands),todo,
 api.bookkeeping.service.get_audit_log,bookkeeping,platform.api.01,src/lib/core/audit/audit-service.ts:getAuditLog,todo,
 api.bookkeeping.service.inline_safe_mime_type,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:inlineSafeMimeType,todo,
 api.bookkeeping.service.document_key_from_proxy_path,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:documentKeyFromProxyPath,todo,
@@ -438,7 +443,7 @@ web:apps/web/src/lib/invoices/editor/preview-request.ts,invoicing,tenancy.web.01
 web:apps/web/src/lib/invoices/invoice-type-toggles.ts,invoicing,tenancy.web.01,"src/lib/invoices/invoice-type-toggles.ts:INVOICE_TYPE_TOGGLES,InvoiceTypeToggle,InvoiceTypeFlags (owner-value stubs, pinned by owner-value-stubs.test.ts); isInvoiceTypeEnabled (throws)",todo,
 web:apps/web/src/lib/invoices/payment-accounts.ts settings helpers,invoicing,tenancy.web.01,"src/lib/invoices/payment-accounts.ts:INVOICE_PAYMENT_ACCOUNT_CURRENCIES (owner-value stub, = CURRENCIES); isNonIbanCurrency,bankCodeLabelKey,hasNonIbanForeignRouting,normalizeInvoicePaymentAccount,summarizeInvoicePaymentAccount,printedLegacySekAccount (throw); Currency is types/index.ts Currency",todo,
 web:apps/web/src/lib/invoices/reminders-enabled.ts,invoicing,tenancy.web.01,"src/lib/invoices/reminders-enabled.ts:REMINDERS_SENDING_ENABLED (owner-value stub, pinned by owner-value-stubs.test.ts)",todo,
-web:apps/web/src/lib/bookkeeping/client-account-names.ts formatAccountWithName,ledger,tenancy.web.01,src/lib/bookkeeping/client-account-names.ts:formatAccountWithName (throws; CounterpartyTemplatesPanel),todo,
+web:apps/web/src/lib/bookkeeping/client-account-names.ts formatAccountWithName,ledger,tenancy.web.01,src/lib/bookkeeping/client-account-names.ts:formatAccountWithName (throws; CounterpartyTemplatesPanel),done,ported: apps/web/src/lib/bookkeeping/client-account-names.ts
 web:apps/web/src/lib/reference-data/invalidate.ts,ledger,tenancy.web.01,"src/lib/reference-data/invalidate.ts:invalidateReferenceData,ReferenceKind (async: rejects, never throws into the caller's success path)",todo,
 web:apps/web/src/lib/reference-data/hooks.ts useCashAccounts useBookingTemplates,ledger,tenancy.web.01,"src/lib/reference-data/hooks.ts:useCashAccounts,useBookingTemplates with cash-accounts/labels.ts CashAccountWithBank and fetchers.ts BookingTemplateWithUsage (throw)",todo,
 web:apps/web/src/lib/parties/first-customer.ts,parties,tenancy.web.01,src/components/settings/InvoicePreviewCard.tsx customers browser read (fetchFirstActiveCustomer; rejects into the preview's error),todo,
@@ -496,7 +501,7 @@ web:apps/web/src/components/providers/PaletteProvider.tsx,import_export,web_shel
 web:apps/web/src/lib/reference-data/hooks.ts useFiscalPeriods,ledger,web_shell.web.01,src/lib/reference-data/hooks.ts:useFiscalPeriods (throws),todo,
 web:apps/web/src/lib/reference-data/fiscal-scope.ts,ledger,web_shell.web.01,"src/lib/reference-data/fiscal-scope.ts:prepareFiscalPeriods,resolveInitialFiscalScope (throw)",todo,
 web:apps/web/src/components/ui/support-link.tsx SupportLink,web_shell,web_shell.web.01,src/components/ui/support-link.tsx:SupportLink (web_shell.web.03; mailto stand-in),done,implemented by web_shell.web.03: apps/web/src/components/ui/support-link.tsx is the full support dialog
-web:apps/web/src/lib/bookkeeping/client-account-names.ts getAccountName,ledger,web_shell.web.02,src/lib/bookkeeping/client-account-names.ts:getAccountName (AccountChip; throws),todo,
+web:apps/web/src/lib/bookkeeping/client-account-names.ts getAccountName,ledger,web_shell.web.02,src/lib/bookkeeping/client-account-names.ts:getAccountName (AccountChip; throws),done,ported: apps/web/src/lib/bookkeeping/client-account-names.ts
 web:apps/web/src/lib/bookkeeping/account-descriptions.ts getAccountDescription,ledger,web_shell.web.02,"src/lib/bookkeeping/account-descriptions.ts:getAccountDescription,AccountType (AccountNumber; throws)",done,ported: apps/web/src/lib/bookkeeping/account-descriptions.ts
 web:apps/web/src/lib/bookkeeping/use-bas-reference.ts useBasReference,ledger,web_shell.web.02,src/lib/bookkeeping/use-bas-reference.ts:useBasReference (AccountNumber; throws),done,ported: apps/web/src/lib/bookkeeping/use-bas-reference.ts
 web:apps/web/src/lib/reference-data/hooks.ts useAccounts,ledger,web_shell.web.02,"src/lib/reference-data/hooks.ts:useAccounts,BASAccount (AccountNumber; throws)",todo,
