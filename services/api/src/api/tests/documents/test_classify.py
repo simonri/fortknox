@@ -205,6 +205,37 @@ class TestClassifyDocument:
     assert out.classification is not None and out.classification.doc_type == "receipt"
     assert "verifikat_kind" not in (await current(session, doc))["signals"]
 
+  async def test_a_failed_lookup_is_logged_and_the_run_carries_on_in_the_same_transaction(
+    self, session: AsyncSession, seeded: Seeded, ai: FakeAi, emitted: list[Any], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    """Python-only: each supabase call of the TS was its own, so a failed lookup could not take later writes down with
+    it. Here the database refuses the verifikat and duplicate lookups (a real error, which aborts a transaction
+    without a savepoint) and the classification is still written, the next document still classified."""
+    purchase = await insert_posted_journal_entry(session, seeded, voucher_number=367, lines=PURCHASE)
+    execute = session.execute
+
+    async def refusing(statement: Any, *args: Any, **kwargs: Any) -> Any:
+      sql = str(statement)
+      if "FROM journal_entries WHERE id = :id" in sql or "content_sha256 = :h" in sql:
+        statement = text("SELECT 1 / 0")
+      return await execute(statement, *args, **kwargs)
+
+    monkeypatch.setattr(session, "execute", refusing)
+    long = "Faktura 4711 från Expisoft AB till Exempelbolaget AB, att betala 11 231,25 kr senast 2026-07-01."
+    ai.answer(answer(doc_type="customer_invoice"))
+    doc = await held_doc(session, seeded, admission_state="admitted", journal_entry_id=purchase)
+    await insert_page(session, seeded, doc, 1, long)
+    out = await classify_document(session, doc, COMPANY)
+    # Without the verifikat the model's direction stands.
+    assert out.status == "classified" and out.classification is not None and out.classification.doc_type == "customer_invoice"
+    assert (await current(session, doc))["signals"] == []
+
+    ai.answer(answer())
+    other = await held_doc(session, seeded, file_name="avtal.pdf")
+    await insert_page(session, seeded, other, 1, "Hyresavtal")
+    assert (await classify_document(session, other, COMPANY)).status == "classified"
+    assert (await current(session, other))["doc_type"] == "agreement.rental"
+
   async def test_tells_the_model_that_who_issued_an_invoice_decides_its_direction(self) -> None:
     system = build_classify_system(COMPANY)
     assert "who issued it decides the type" in system

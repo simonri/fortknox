@@ -126,29 +126,3 @@ def read_lane_for(doc: dict[str, Any]) -> str:
   raise PortStub("src/lib/documents/read/lanes.ts:readLaneFor")
 
 
-# src/lib/documents/preview.ts's constants and needsPreview, and read/image.ts's HEIC_MIME_TYPES: ported early by
-# documents.api.01 for the inline route (the rest of both files stays documents.api.03's).
-PREVIEW_VERSION = "v1"
-# A JPEG, PNG or WebP this small is served as it is: resizing would save little.
-PREVIEW_MIN_BYTES = 1_000_000
-_RESIZABLE = frozenset({"image/jpeg", "image/png", "image/webp"})
-HEIC_MIME_TYPES: tuple[str, ...] = ("image/heic", "image/heif")
-
-
-def needs_preview(mime: str, size_bytes: int | None) -> bool:
-  """Whether the viewer gets a preview instead of the file: every HEIC, and a photo large enough to be worth
-  shrinking. A row without a recorded size is served as it is."""
-  if mime in HEIC_MIME_TYPES:
-    return True
-  return mime in _RESIZABLE and size_bytes is not None and size_bytes > PREVIEW_MIN_BYTES
-
-
-async def ensure_preview(session: AsyncSession, doc: dict[str, Any]) -> bytes | None:
-  """src/lib/documents/preview.ts ensurePreview: the kept (or newly made) JPEG preview of a photo, None when none
-  can be made."""
-  raise PortStub("src/lib/documents/preview.ts:ensurePreview")
-
-
-async def decode_heic_to_jpeg(data: bytes) -> bytes:
-  """src/lib/documents/read/image.ts decodeHeicToJpeg; raises on a file the decoder rejects."""
-  raise PortStub("src/lib/documents/read/image.ts:decodeHeicToJpeg")

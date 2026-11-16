@@ -550,6 +550,11 @@ async def download_documents_bucket_object(storage_path: str) -> StoredObject:
   raise PortStub("supabase storage: documents bucket download (its S3 form is decided with document-service.ts)")
 
 
+async def upload_documents_bucket_object(storage_path: str, data: bytes, content_type: str, *, upsert: bool) -> str | None:
+  """`storage.from('documents').upload(path, data, { contentType, upsert })`: None, or the storage error's message."""
+  raise PortStub("supabase storage: documents bucket upload (its S3 form is decided with document-service.ts)")
+
+
 async def sign_documents_bucket_url(storage_path: str, expires_in_seconds: int) -> tuple[str | None, str | None]:
   """`storage.from('documents').createSignedUrl(path, ttl)`: (signed URL, None) or (None, the storage error)."""
   raise PortStub("supabase storage: documents bucket createSignedUrl (its S3 form is decided with document-service.ts)")

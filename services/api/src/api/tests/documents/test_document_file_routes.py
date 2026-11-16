@@ -13,7 +13,8 @@ from uuid import uuid4
 import httpx
 import pytest
 from api.bookkeeping import service as bookkeeping
-from api.documents import service as documents_service
+from api.documents import preview as documents_preview
+from api.documents.read import image as read_image
 from api.documents.endpoints import resolve_content_type
 from api.documents.extraction_status import derive_extraction_status
 from api.tests.documents.conftest import anonymous, fake_while_stubbed, insert_doc, seed
@@ -151,7 +152,7 @@ class Previews:
     self.calls: list[dict[str, Any]] = []
     self.answer: bytes | None = None
 
-  async def __call__(self, session: Any, doc: dict[str, Any]) -> bytes | None:
+  async def __call__(self, bucket: Any, doc: dict[str, Any]) -> bytes | None:
     self.calls.append(doc)
     return self.answer
 
@@ -171,14 +172,14 @@ class Decoder:
 @pytest.fixture
 def previews(monkeypatch: pytest.MonkeyPatch) -> Previews:
   fake = Previews()
-  monkeypatch.setattr(documents_service, "ensure_preview", fake)
+  monkeypatch.setattr(documents_preview, "ensure_preview", fake)
   return fake
 
 
 @pytest.fixture
 def decoder(monkeypatch: pytest.MonkeyPatch) -> Decoder:
   fake = Decoder()
-  monkeypatch.setattr(documents_service, "decode_heic_to_jpeg", fake)
+  monkeypatch.setattr(read_image, "decode_heic_to_jpeg", fake)
   return fake
 
 
@@ -206,7 +207,12 @@ class TestInline:
   async def test_returns_500_when_the_storage_download_fails(self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, bucket: Bucket) -> None:
     doc = await inline_doc(session, tenant)
     bucket.answer = bookkeeping.StoredObject(data=None, error="boom")
-    assert (await client.get(f"/documents/{doc}/inline")).status_code == 500
+    res = await client.get(f"/documents/{doc}/inline")
+    assert res.status_code == 500
+    # getUserErrorMessage always answers a sentence (its generic Swedish one here), never undefined.
+    assert res.json() == {"error": "Failed to download document: Något gick fel. Försök igen."}
+    bucket.answer = bookkeeping.StoredObject(data=None, error=None)
+    assert (await client.get(f"/documents/{doc}/inline")).json() == {"error": "Failed to download document: Något gick fel. Försök igen."}
 
   async def test_streams_the_file_with_an_rfc_5987_content_disposition_for_an_nfd_filename(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, bucket: Bucket
@@ -343,6 +349,9 @@ class TestInline:
     assert (res.status_code, res.headers["content-type"]) == (200, "application/pdf")
     assert "content-security-policy" not in res.headers
     assert resolve_content_type("kvitto.pdf", "application/octet-stream") == "application/pdf"
+    # `?? dbMimeType ?? 'application/octet-stream'`: an empty stored type is kept, only a missing one falls through.
+    assert resolve_content_type("kvitto.zzz", "") == ""
+    assert resolve_content_type("kvitto.zzz", None) == "application/octet-stream"
 
 
 # ── integrity ───────────────────────────────────────────────────────────────────────────────────────────────────

@@ -53,7 +53,8 @@ from api.common.js_error import database_error_fields
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import safe_parse
-from api.documents import repository, service
+from api.documents import preview, repository, service
+from api.documents.read import image
 from api.documents.classify.classify import record_human_classification
 from api.documents.classify.taxonomy import is_doc_type
 from api.documents.extraction_status import derive_extraction_status
@@ -627,7 +628,8 @@ def resolve_content_type(file_name: str, db_mime_type: str | None) -> str:
   if db_mime_type and db_mime_type != "application/octet-stream":
     return db_mime_type
   ext = file_name.lower().split(".")[-1]
-  return _EXTENSION_MIME_MAP.get(ext) or db_mime_type or "application/octet-stream"
+  # `EXTENSION_MIME_MAP[ext] ?? dbMimeType ?? 'application/octet-stream'`: an empty stored type is kept.
+  return _EXTENSION_MIME_MAP.get(ext) or (db_mime_type if db_mime_type is not None else "application/octet-stream")
 
 
 _STEM = re.compile(r"\.[^.]+$")
@@ -655,13 +657,13 @@ async def inline(request: Request, ctx: RouteContext, id: str) -> Response:
 
   resolved_type = resolve_content_type(doc["file_name"], doc["mime_type"])
   # The viewer gets a photo's preview: made once, kept, a fraction of the size.
-  if not wants_original and service.needs_preview(resolved_type, doc["file_size_bytes"]):
-    preview = await service.ensure_preview(
-      ctx.session, {"id": str(doc["id"]), "company_id": str(doc["company_id"]), "mime": resolved_type, "storage_path": doc["storage_path"]}
+  if not wants_original and preview.needs_preview(resolved_type, doc["file_size_bytes"]):
+    kept = await preview.ensure_preview(
+      preview.documents_bucket(), {"id": str(doc["id"]), "company_id": str(doc["company_id"]), "mime": resolved_type, "storage_path": doc["storage_path"]}
     )
-    if preview:
+    if kept is not None:
       return Response(
-        preview,
+        kept,
         status_code=200,
         headers={
           "Content-Type": "image/jpeg",
@@ -669,13 +671,15 @@ async def inline(request: Request, ctx: RouteContext, id: str) -> Response:
           # The document never changes (WORM) and neither does its preview: the browser may keep it a while.
           "Cache-Control": "private, max-age=3600",
           "X-Content-Type-Options": "nosniff",
-          "X-Preview": service.PREVIEW_VERSION,
+          "X-Preview": preview.PREVIEW_VERSION,
         },
       )
 
   stored = await bookkeeping.download_documents_bucket_object(doc["storage_path"])
   if stored.error is not None or stored.data is None:
-    reason = _message({"message": stored.error}) if stored.error is not None else None
+    # `getUserErrorMessage(downloadError) ?? 'unknown error'`: the message always gives a string (its generic Swedish
+    # sentence for a missing or unknown error), so the fallback never shows.
+    reason = _message({"message": stored.error} if stored.error is not None else None)
     return _error(f"Failed to download document: {reason if isinstance(reason, str) else 'unknown error'}", 500)
 
   content_type = resolved_type
@@ -683,9 +687,9 @@ async def inline(request: Request, ctx: RouteContext, id: str) -> Response:
   file_name = doc["file_name"]
   # An iPhone photo is HEIC, which no browser draws. The reader's decode serves the picture; a file the decoder
   # rejects is served as it is.
-  if content_type in service.HEIC_MIME_TYPES:
+  if content_type in image.HEIC_MIME_TYPES:
     try:
-      body = await service.decode_heic_to_jpeg(stored.data)
+      body = await image.decode_heic_to_jpeg(stored.data)
       content_type = "image/jpeg"
       file_name = f"{_HEIC_SUFFIX.sub('', file_name, count=1)}.jpg"
     except Exception as err:

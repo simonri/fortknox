@@ -10,6 +10,7 @@ import hashlib
 import re
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
@@ -128,8 +129,9 @@ def _error(reason: str) -> ClassifyOutcome:
   return ClassifyOutcome(status="error", reason=reason)
 
 
-def _to_number(value: Any) -> float:
-  return float(value) if value is not None else 0.0
+def _to_number(value: Any) -> Decimal:
+  """An amount as a Decimal (Number(null) is 0); only its sign is compared."""
+  return value if isinstance(value, Decimal) else Decimal(str(value)) if value is not None else Decimal(0)
 
 
 def kind_from_verifikat(entry: dict[str, Any] | None) -> Literal["supplier_invoice", "customer_invoice"] | None:
@@ -170,27 +172,33 @@ async def _verifikat_of(session: AsyncSession, row: dict[str, Any]) -> dict[str,
   entry_id = row.get("journal_entry_id")
   if not entry_id and row.get("journal_entry_line_id"):
     try:
-      entry_id = (
-        await session.execute(text("SELECT journal_entry_id FROM journal_entry_lines WHERE id = :id"), {"id": row["journal_entry_line_id"]})
-      ).scalar_one_or_none()
+      # Each read in a savepoint: a failed statement must not abort the caller's transaction (each supabase call of the
+      # TS was its own), or every later document of the run and the run's commit would fail with it.
+      async with session.begin_nested():
+        entry_id = (
+          await session.execute(text("SELECT journal_entry_id FROM journal_entry_lines WHERE id = :id"), {"id": row["journal_entry_line_id"]})
+        ).scalar_one_or_none()
     except Exception as e:
       log.warn("verifikat line lookup failed", {"doc": str(row["id"]), "reason": str(e)})
       entry_id = None
   if not entry_id:
     return None
   try:
-    source = (await session.execute(text("SELECT id, source_type FROM journal_entries WHERE id = :id"), {"id": entry_id})).first()
-    if source is None:
-      return None
-    lines = (
-      await session.execute(text("SELECT account_number, debit_amount, credit_amount FROM journal_entry_lines WHERE journal_entry_id = :id"), {"id": entry_id})
-    ).all()
+    async with session.begin_nested():
+      source = (await session.execute(text("SELECT id, source_type FROM journal_entries WHERE id = :id"), {"id": entry_id})).first()
+      lines = (
+        await session.execute(
+          text("SELECT account_number, debit_amount, credit_amount FROM journal_entry_lines WHERE journal_entry_id = :id"), {"id": entry_id}
+        )
+      ).all()
   except Exception as e:
     log.warn("verifikat lookup failed", {"doc": str(row["id"]), "reason": str(e)})
     return None
+  if source is None:
+    return None
   return {
     "source_type": source.source_type,
-    "lines": [{"account_number": str(l.account_number), "debit_amount": float(l.debit_amount), "credit_amount": float(l.credit_amount)} for l in lines],
+    "lines": [{"account_number": str(l.account_number), "debit_amount": l.debit_amount, "credit_amount": l.credit_amount} for l in lines],
   }
 
 
@@ -216,16 +224,17 @@ async def classify_document(session: AsyncSession, document_id: UUID | str, comp
   if not get_ai_status().configured:
     return _skipped("ai_unconfigured")
   try:
-    doc = (
-      (
-        await session.execute(
-          text(f"SELECT {_DOCUMENT_COLUMNS}, extracted_data, journal_entry_id, journal_entry_line_id FROM document_attachments WHERE id = :id"),
-          {"id": str(document_id)},
+    async with session.begin_nested():
+      doc = (
+        (
+          await session.execute(
+            text(f"SELECT {_DOCUMENT_COLUMNS}, extracted_data, journal_entry_id, journal_entry_line_id FROM document_attachments WHERE id = :id"),
+            {"id": str(document_id)},
+          )
         )
+        .mappings()
+        .first()
       )
-      .mappings()
-      .first()
-    )
   except Exception as e:
     return _error(f"document fetch failed: {e}")
   if doc is None:
@@ -239,16 +248,17 @@ async def classify_document(session: AsyncSession, document_id: UUID | str, comp
     return _skipped("human_decided")
 
   try:
-    pages = (
-      (
-        await session.execute(
-          text("SELECT page_no, text, reader, has_text_layer FROM document_pages WHERE document_id = :id ORDER BY page_no ASC"),
-          {"id": str(document_id)},
+    async with session.begin_nested():
+      pages = (
+        (
+          await session.execute(
+            text("SELECT page_no, text, reader, has_text_layer FROM document_pages WHERE document_id = :id ORDER BY page_no ASC"),
+            {"id": str(document_id)},
+          )
         )
+        .mappings()
+        .all()
       )
-      .mappings()
-      .all()
-    )
   except Exception as e:
     return _error(f"pages fetch failed: {e}")
   page_list = [dict(p) for p in pages]
@@ -323,16 +333,17 @@ async def _authenticity_signals(
     signals.append("multi_document")
   if content_sha256:
     try:
-      twin = (
-        await session.execute(
-          text("""
-            SELECT document_id FROM document_classifications
-            WHERE company_id = :c AND is_current = true AND content_sha256 = :h AND document_id <> :d
-            LIMIT 1
-          """),
-          {"c": doc["company_id"], "h": content_sha256, "d": doc["id"]},
-        )
-      ).first()
+      async with session.begin_nested():
+        twin = (
+          await session.execute(
+            text("""
+              SELECT document_id FROM document_classifications
+              WHERE company_id = :c AND is_current = true AND content_sha256 = :h AND document_id <> :d
+              LIMIT 1
+            """),
+            {"c": doc["company_id"], "h": content_sha256, "d": doc["id"]},
+          )
+        ).first()
     except Exception as e:
       log.warn("duplicate check failed", {"doc": str(doc["id"]), "reason": str(e)})
     else:
@@ -363,7 +374,8 @@ async def record_human_classification(
   """A person's verdict on type or relevance: the current classification from now on, never overridden by the
   model."""
   try:
-    doc = (await session.execute(text(f"SELECT {_DOCUMENT_COLUMNS} FROM document_attachments WHERE id = :id"), {"id": str(document_id)})).mappings().first()
+    async with session.begin_nested():
+      doc = (await session.execute(text(f"SELECT {_DOCUMENT_COLUMNS} FROM document_attachments WHERE id = :id"), {"id": str(document_id)})).mappings().first()
   except Exception as e:
     return _error(f"document fetch failed: {e}")
   if doc is None:
@@ -419,42 +431,44 @@ async def _persist_classification(
   content_sha256: str | None = None,
 ) -> ClassifyOutcome:
   try:
-    await session.execute(text("UPDATE document_classifications SET is_current = false WHERE document_id = :d AND is_current = true"), {"d": doc["id"]})
+    async with session.begin_nested():
+      await session.execute(text("UPDATE document_classifications SET is_current = false WHERE document_id = :d AND is_current = true"), {"d": doc["id"]})
   except Exception as e:
     return _error(f"retire failed: {e}")
   try:
-    await session.execute(
-      text("""
-        INSERT INTO document_classifications
-          (company_id, document_id, doc_type, confidence, language, is_multi_document, relevance, relevance_reason,
-           addressed_to, summary, suggested_type, model, prompt_sha256, decided_by, decided_by_user_id, signals,
-           content_sha256, rules_version, is_current)
-        VALUES
-          (:company_id, :document_id, :doc_type, :confidence, :language, :is_multi_document, :relevance, :relevance_reason,
-           :addressed_to, :summary, :suggested_type, :model, :prompt_sha256, :decided_by, :decided_by_user_id,
-           CAST(:signals AS text[]), :content_sha256, :rules_version, true)
-      """),
-      {
-        "company_id": doc["company_id"],
-        "document_id": doc["id"],
-        "doc_type": c.doc_type,
-        "confidence": c.confidence,
-        "language": c.language,
-        "is_multi_document": c.is_multi_document,
-        "relevance": c.relevance,
-        "relevance_reason": c.relevance_reason,
-        "addressed_to": c.addressed_to,
-        "summary": c.summary,
-        "suggested_type": c.suggested_type,
-        "model": model,
-        "prompt_sha256": prompt_sha256,
-        "decided_by": decided_by,
-        "decided_by_user_id": user_id,
-        "signals": signals or [],
-        "content_sha256": content_sha256,
-        "rules_version": CLASSIFY_RULES.version,
-      },
-    )
+    async with session.begin_nested():
+      await session.execute(
+        text("""
+          INSERT INTO document_classifications
+            (company_id, document_id, doc_type, confidence, language, is_multi_document, relevance, relevance_reason,
+             addressed_to, summary, suggested_type, model, prompt_sha256, decided_by, decided_by_user_id, signals,
+             content_sha256, rules_version, is_current)
+          VALUES
+            (:company_id, :document_id, :doc_type, :confidence, :language, :is_multi_document, :relevance, :relevance_reason,
+             :addressed_to, :summary, :suggested_type, :model, :prompt_sha256, :decided_by, :decided_by_user_id,
+             CAST(:signals AS text[]), :content_sha256, :rules_version, true)
+        """),
+        {
+          "company_id": doc["company_id"],
+          "document_id": doc["id"],
+          "doc_type": c.doc_type,
+          "confidence": c.confidence,
+          "language": c.language,
+          "is_multi_document": c.is_multi_document,
+          "relevance": c.relevance,
+          "relevance_reason": c.relevance_reason,
+          "addressed_to": c.addressed_to,
+          "summary": c.summary,
+          "suggested_type": c.suggested_type,
+          "model": model,
+          "prompt_sha256": prompt_sha256,
+          "decided_by": decided_by,
+          "decided_by_user_id": user_id,
+          "signals": signals or [],
+          "content_sha256": content_sha256,
+          "rules_version": CLASSIFY_RULES.version,
+        },
+      )
   except Exception as e:
     return _error(f"insert failed: {e}")
   # A document a person already admitted is never put back on hold by the model.
