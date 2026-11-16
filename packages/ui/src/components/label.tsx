@@ -1,21 +1,30 @@
-import { cn } from "@fortknox/ui/lib/utils";
-import { Label as LabelPrimitive } from "radix-ui";
-import type * as React from "react";
+"use client";
 
-function Label({
-  className,
-  ...props
-}: React.ComponentProps<typeof LabelPrimitive.Root>) {
-  return (
-    <LabelPrimitive.Root
-      data-slot="label"
-      className={cn(
-        "flex items-center gap-2 text-12 leading-none font-medium text-white/60 select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
+import { cn } from "@fortknox/ui/lib/utils";
+import * as LabelPrimitive from "@radix-ui/react-label";
+import { cva, type VariantProps } from "class-variance-authority";
+import * as React from "react";
+
+const labelVariants = cva(
+  "text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70",
+);
+
+const Label = React.forwardRef<
+  React.ElementRef<typeof LabelPrimitive.Root>,
+  React.ComponentPropsWithoutRef<typeof LabelPrimitive.Root> &
+    VariantProps<typeof labelVariants>
+>(({ className, ...props }, ref) => (
+  // data-ph-unmask: form field labels are static i18n chrome, readable under
+  // the deny-by-default replay masking (see lib/analytics/replay-masking.ts).
+  // A call site whose label text is user data must add data-ph-mask, which
+  // wins over this default.
+  <LabelPrimitive.Root
+    ref={ref}
+    data-ph-unmask=""
+    className={cn(labelVariants(), className)}
+    {...props}
+  />
+));
+Label.displayName = LabelPrimitive.Root.displayName;
 
 export { Label };

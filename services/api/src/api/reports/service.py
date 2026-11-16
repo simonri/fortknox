@@ -60,3 +60,11 @@ def calculate_cash_position(rows: list[Any], accounts: list[str] | None = None) 
 def calculate_vat_liability(rows: list[Any]) -> float:
   """Net 26xx position, positive = att betala (mirrors ruta 49)."""
   raise PortStub("src/lib/reports/kpi.ts:calculateVatLiability")
+
+
+async def get_dashboard_nav_flags(session: AsyncSession, company_id: UUID) -> dict[str, bool]:
+  """src/lib/dashboard/nav-flags.ts getDashboardNavFlags: the nav-visibility booleans the dashboard layout hands the
+  sidebar, `{"hasWebshop", "hasMileageTrips", "hasExpenseClaims"}`: the get_dashboard_nav_flags RPC (ported as
+  api.common.dashboard_nav_flags) plus the expense_claims probe; an RPC error outside the fallback codes answers false
+  for both RPC flags."""
+  raise PortStub("src/lib/dashboard/nav-flags.ts:getDashboardNavFlags")

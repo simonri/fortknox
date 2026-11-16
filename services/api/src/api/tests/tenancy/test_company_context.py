@@ -107,6 +107,8 @@ class TestGetActiveCompanyId:
 
   async def test_falls_back_to_the_first_membership_when_there_is_no_preference_row(self, session: AsyncSession, user: User) -> None:
     first = await company(session, user)
+    # Both rows share now() inside the test transaction; backdate the first so the created_at order is not a tie.
+    await session.execute(text("UPDATE company_members SET created_at = created_at - interval '1 minute' WHERE company_id = :c"), {"c": first})
     await company(session, user)
     assert await get_active_company_id(session, user.id) == first
 

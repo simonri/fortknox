@@ -55,3 +55,9 @@ async def require_company_admin(session: AsyncSession, user_id: UUID, company_id
   getCompanyRole membership read), else the failure outcome {ok: false, code: 'FORBIDDEN', messageSv, details:
   {required_roles: ['owner', 'admin']}}."""
   raise PortStub("src/lib/operations/access.ts:requireCompanyAdmin")
+
+
+def is_agents_page_enabled(company_id: str | None) -> bool:
+  """src/lib/agent-skills/flag.ts isAgentsPageEnabled: the /agents page rollout. AGENTS_PAGE_COMPANY_IDS unset is on
+  everywhere but production, '*' is on for every company, else a comma-separated allowlist (no company: off)."""
+  raise PortStub("src/lib/agent-skills/flag.ts:isAgentsPageEnabled")

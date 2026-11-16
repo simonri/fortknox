@@ -43,7 +43,7 @@ ACCOUNTED_MCP_PATH = "/api/extensions/ext/mcp-server/mcp"
 # Fortknox API routes that port Accounted routes outside /api (routes.csv): the proxy treated those as pages (the PKCE
 # callback as an auth page, the docs and llms.txt as public, .well-known outside its matcher), never as /api, so the
 # /api branch does not apply to them. The session-gate endpoint is the page gate itself.
-PAGE_ROUTE_PATHS = ("/auth/callback", SESSION_GATE_PATH, "/llms.txt", "/llms-full.txt")
+PAGE_ROUTE_PATHS = ("/auth/callback", SESSION_GATE_PATH, "/llms.txt", "/llms-full.txt", "/manifest.webmanifest")
 PAGE_ROUTE_PREFIXES = ("/docs/", "/.well-known/")
 
 

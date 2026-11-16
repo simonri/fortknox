@@ -1,151 +1,184 @@
-import { Button } from "@fortknox/ui/components/button";
+"use client";
+
 import { cn } from "@fortknox/ui/lib/utils";
-import { XIcon } from "lucide-react";
-import { Dialog as DialogPrimitive } from "radix-ui";
-import type * as React from "react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { X } from "lucide-react";
+import * as React from "react";
 
-function Dialog({
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Root>) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />;
-}
+const Dialog = DialogPrimitive.Root;
 
-function DialogTrigger({
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Trigger>) {
-  return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />;
-}
+const DialogTrigger = DialogPrimitive.Trigger;
 
-function DialogPortal({
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Portal>) {
-  return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />;
-}
+const DialogPortal = DialogPrimitive.Portal;
 
-function DialogClose({
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Close>) {
-  return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
-}
+const DialogClose = DialogPrimitive.Close;
 
-function DialogOverlay({
-  className,
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
-  return (
-    <DialogPrimitive.Overlay
-      data-slot="dialog-overlay"
+const DialogOverlay = React.forwardRef<
+  React.ElementRef<typeof DialogPrimitive.Overlay>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
+>(({ className, ...props }, ref) => (
+  <DialogPrimitive.Overlay
+    ref={ref}
+    className={cn(
+      "fixed inset-0 z-50 bg-black/50 dark:bg-black/60 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      className,
+    )}
+    {...props}
+  />
+));
+DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
+
+const DialogContent = React.forwardRef<
+  React.ElementRef<typeof DialogPrimitive.Content>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
+>(({ className, children, onInteractOutside, ...props }, ref) => (
+  <DialogPortal>
+    <DialogOverlay />
+    <DialogPrimitive.Content
+      ref={ref}
+      // Companion overlays (AccountCombobox's dropdown, HelpPopover panels)
+      // are portaled to document.body so this content's overflow-y-auto can
+      // never clip them. DOM-wise that puts them OUTSIDE the dialog, so Radix
+      // would otherwise dismiss the dialog on a pointerdown inside them:
+      // anything marked data-dialog-companion counts as inside. The agent
+      // sheet and its trigger (data-agent-ui) count as inside for the same
+      // reason: writing to the assistant must never dismiss a dialog.
+      onInteractOutside={(event) => {
+        onInteractOutside?.(event);
+        const target = event.target;
+        if (
+          target instanceof Element &&
+          target.closest("[data-dialog-companion], [data-agent-ui]")
+        ) {
+          event.preventDefault();
+        }
+      }}
       className={cn(
-        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/50",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-function DialogContent({
-  className,
-  children,
-  showCloseButton = true,
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content> & {
-  showCloseButton?: boolean;
-}) {
-  return (
-    <DialogPortal data-slot="dialog-portal">
-      <DialogOverlay />
-      <DialogPrimitive.Content
-        data-slot="dialog-content"
-        className={cn(
-          "bg-panel text-white/85 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 flex flex-col gap-4 overflow-y-auto p-5 outline-none duration-200 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom sm:inset-auto sm:top-[50%] sm:left-[50%] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:max-w-lg sm:w-full sm:max-h-[calc(100dvh-2rem)] sm:rounded-xl sm:border sm:border-white/15 sm:shadow-2xl sm:data-[state=closed]:slide-out-to-bottom-0 sm:data-[state=open]:slide-in-from-bottom-0",
-          className,
-        )}
-        {...props}
-      >
-        {children}
-        {showCloseButton && (
-          <DialogPrimitive.Close
-            data-slot="dialog-close"
-            className="absolute top-3.5 right-3.5 flex size-7 items-center justify-center rounded-md text-white/45 outline-hidden transition-colors duration-150 hover:bg-white/[0.06] hover:text-white/85 focus-visible:ring-1 focus-visible:ring-white/25 disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
-          >
-            <XIcon />
-            <span className="sr-only">Close</span>
-          </DialogPrimitive.Close>
-        )}
-      </DialogPrimitive.Content>
-    </DialogPortal>
-  );
-}
-
-function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="dialog-header"
-      className={cn(
-        "flex flex-col gap-1 pr-8 text-center sm:text-left",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-function DialogFooter({
-  className,
-  showCloseButton = false,
-  children,
-  ...props
-}: React.ComponentProps<"div"> & {
-  showCloseButton?: boolean;
-}) {
-  return (
-    <div
-      data-slot="dialog-footer"
-      className={cn(
-        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+        // grid-cols-[minmax(0,1fr)]: the implicit auto track sizes to the widest
+        // child's min-content, and nowrap text (truncate) counts at full width
+        // there, so one long description widens every sibling past the dialog
+        // edge. minmax(0,1fr) caps the track at the content box.
+        // left: centered in the viewport MINUS the docked agent sheet.
+        // --agent-sheet-w exists as an inline var on <html> ONLY while the
+        // sheet is docked open (AgentSheetProvider); closed/floating falls to
+        // the 0px fallback, making this exactly left-[50%]. Do NOT read
+        // --agent-dock-w here: globals.css seeds that at 10px permanently.
+        // Without the shift a wide dialog centers under the sheet and its
+        // right edge becomes unreachable (sheet is z-60).
+        "fixed left-[calc((100vw-var(--agent-sheet-w,0px))/2)] top-[50%] z-50 grid grid-cols-[minmax(0,1fr)] w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-[var(--shadow-md)] max-h-[calc(100dvh-2rem)] overflow-y-auto scrollbar-visible data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-98 data-[state=open]:zoom-in-98 sm:rounded-xl",
         className,
       )}
       {...props}
     >
       {children}
-      {showCloseButton && (
-        <DialogPrimitive.Close asChild>
-          <Button variant="outline">Close</Button>
-        </DialogPrimitive.Close>
-      )}
-    </div>
-  );
-}
+      <DialogPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
+        <X className="h-4 w-4" />
+        <span className="sr-only">Close</span>
+      </DialogPrimitive.Close>
+    </DialogPrimitive.Content>
+  </DialogPortal>
+));
+DialogContent.displayName = DialogPrimitive.Content.displayName;
 
-function DialogTitle({
+/**
+ * Backdrop for non-modal dialogs. Radix renders no Overlay when the root has
+ * `modal={false}`, so dialogs that opt out of modality (to keep the agent
+ * sheet interactive above them) render this alongside DialogContent to keep
+ * the standard veil. z-40 sits under DialogContent (z-50) and the agent
+ * sheet (z-60).
+ */
+const DialogVeil = () => (
+  <DialogPortal>
+    <div
+      aria-hidden="true"
+      className="fixed inset-0 z-40 bg-black/50 dark:bg-black/60 animate-in fade-in-0"
+    />
+  </DialogPortal>
+);
+
+// Ref-counted so overlapping non-modal dialogs (e.g. the template picker
+// closing in the same commit as the booking dialog opens) cannot fight over
+// the flag: the shell stays inert until the LAST open dialog releases it.
+let dashShellInertCount = 0;
+
+/**
+ * Hand-rolled page modality for `modal={false}` dialogs. Radix non-modal mode
+ * drops the focus trap, aria-hiding, and body pointer-events lock, so the
+ * page behind the DialogVeil would stay keyboard/AT/tap-reachable. `inert` on
+ * the dash shell blocks all of that while the agent sheet and its trigger
+ * (both outside the shell) stay live. Pair with DialogVeil.
+ */
+const useDashShellInert = (open: boolean) => {
+  React.useEffect(() => {
+    if (!open) return;
+    const shell = document.getElementById("dash-shell");
+    if (!shell) return;
+    dashShellInertCount++;
+    shell.inert = true;
+    return () => {
+      dashShellInertCount--;
+      if (dashShellInertCount <= 0) shell.inert = false;
+    };
+  }, [open]);
+};
+
+const DialogHeader = ({
   className,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Title>) {
-  return (
-    <DialogPrimitive.Title
-      data-slot="dialog-title"
-      className={cn(
-        "text-15 leading-tight font-semibold text-white/90",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
+}: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={cn(
+      "flex flex-col space-y-1.5 text-center sm:text-left",
+      className,
+    )}
+    {...props}
+  />
+);
+DialogHeader.displayName = "DialogHeader";
 
-function DialogDescription({
+const DialogFooter = ({
   className,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Description>) {
-  return (
-    <DialogPrimitive.Description
-      data-slot="dialog-description"
-      className={cn("text-12 text-white/50", className)}
-      {...props}
-    />
-  );
-}
+}: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={cn(
+      // On a phone the footer stacks full-width 44px buttons, so no call site
+      // patches its own touch target.
+      "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:space-x-2 sm:gap-0 max-sm:[&>button]:h-11 max-sm:[&>button]:w-full",
+      className,
+    )}
+    {...props}
+  />
+);
+DialogFooter.displayName = "DialogFooter";
+
+const DialogTitle = React.forwardRef<
+  React.ElementRef<typeof DialogPrimitive.Title>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
+>(({ className, ...props }, ref) => (
+  // data-ph-unmask: dialog titles are static i18n chrome in session replays;
+  // a title carrying user data adds data-ph-mask at the call site.
+  <DialogPrimitive.Title
+    ref={ref}
+    data-ph-unmask=""
+    className={cn("break-words text-lg leading-none tracking-tight", className)}
+    {...props}
+  />
+));
+DialogTitle.displayName = DialogPrimitive.Title.displayName;
+
+const DialogDescription = React.forwardRef<
+  React.ElementRef<typeof DialogPrimitive.Description>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>
+>(({ className, ...props }, ref) => (
+  <DialogPrimitive.Description
+    ref={ref}
+    data-ph-unmask=""
+    className={cn("break-words text-sm text-muted-foreground", className)}
+    {...props}
+  />
+));
+DialogDescription.displayName = DialogPrimitive.Description.displayName;
 
 export {
   Dialog,
@@ -158,4 +191,6 @@ export {
   DialogPortal,
   DialogTitle,
   DialogTrigger,
+  DialogVeil,
+  useDashShellInert,
 };

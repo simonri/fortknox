@@ -27,7 +27,8 @@
       "!**/htmlcov",
       "!services/api/openapi.json",
       "!packages/client/src",
-      "!services/api/src/**/templates"
+      "!services/api/src/**/templates",
+      "!apps/web/src/messages/*.json"
     ],
     "maxSize": 2097152
   },

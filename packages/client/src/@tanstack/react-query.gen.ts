@@ -16,6 +16,7 @@ import {
   clientsLanding,
   createApiKey,
   createBookingTemplate,
+  dashboardContext,
   deleteAccount,
   deleteBookingTemplate,
   deleteByraLogo,
@@ -53,6 +54,7 @@ import {
   listEvents,
   listMembers,
   listTeamMembers,
+  manifest,
   migrationResetArchive,
   migrationResetExecute,
   migrationResetPreview,
@@ -96,6 +98,7 @@ import {
   uploadLogo,
   vacationYearBasis,
   version,
+  worklistBadges,
 } from "../sdk.gen.js";
 import type {
   AcceptInviteData,
@@ -106,6 +109,8 @@ import type {
   ClientsLandingData,
   CreateApiKeyData,
   CreateBookingTemplateData,
+  DashboardContextData,
+  DashboardContextError,
   DeleteAccountData,
   DeleteBookingTemplateData,
   DeleteByraLogoData,
@@ -147,6 +152,7 @@ import type {
   ListEventsData,
   ListMembersData,
   ListTeamMembersData,
+  ManifestData,
   MigrationResetArchiveData,
   MigrationResetArchiveError,
   MigrationResetExecuteData,
@@ -207,6 +213,8 @@ import type {
   UploadLogoData,
   VacationYearBasisData,
   VersionData,
+  WorklistBadgesData,
+  WorklistBadgesError,
 } from "../types.gen.js";
 
 export type QueryKey<TOptions extends Options> = [
@@ -2480,3 +2488,89 @@ export const retryWebhookDeliveryMutation = (
   };
   return mutationOptions;
 };
+
+export const dashboardContextQueryKey = (
+  options?: Options<DashboardContextData>,
+) => createQueryKey("dashboardContext", options);
+
+/**
+ * What the dashboard shell renders for the signed-in user
+ *
+ * The server half of Accounted's (dashboard)/layout.tsx: the active company, the switcher list, the byrå team, the
+ * brand-domain bounce, the entitlements and the nav flags, in one read. The host is the one the SPA is served on: the
+ * SPA names it (it calls the API cross-origin), else x-forwarded-host, then host, as the layout read them. Brand
+ * hosts drive navigation (bounce, signpost, switcher partition), never access: membership is the boundary.
+ */
+export const dashboardContextOptions = (
+  options?: Options<DashboardContextData>,
+) =>
+  queryOptions<
+    unknown,
+    DashboardContextError,
+    unknown,
+    ReturnType<typeof dashboardContextQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await dashboardContext({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: dashboardContextQueryKey(options),
+  });
+
+export const worklistBadgesQueryKey = (options: Options<WorklistBadgesData>) =>
+  createQueryKey("worklistBadges", options);
+
+/**
+ * The nav badge counts for one company
+ *
+ * Accounted's useWorklistBadges reads (src/lib/hooks/use-worklist-badges.ts): unbooked bank and skattekonto rows,
+ * and agent operations awaiting review. A company the caller is not a member of counts 0, as RLS answered it.
+ */
+export const worklistBadgesOptions = (options: Options<WorklistBadgesData>) =>
+  queryOptions<
+    unknown,
+    WorklistBadgesError,
+    unknown,
+    ReturnType<typeof worklistBadgesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await worklistBadges({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: worklistBadgesQueryKey(options),
+  });
+
+export const manifestQueryKey = (options?: Options<ManifestData>) =>
+  createQueryKey("manifest", options);
+
+/**
+ * The web app manifest for the requested host
+ */
+export const manifestOptions = (options?: Options<ManifestData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof manifestQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await manifest({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: manifestQueryKey(options),
+  });

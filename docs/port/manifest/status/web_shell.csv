@@ -1,0 +1,218 @@
+table,key,status,notes
+files,src/app/(dashboard)/request-context.ts,replaced,"server-only React cache of the Next dashboard layout: auth is the API's per-request auth dependency (api.auth.dependencies), the active company api.companies.active_company.get_active_company_id, settings GET /settings and /company/current read through @fortknox/client + TanStack Query (one fetch per key per page); the team-memberships and sandbox agent-profile reads go with the layout (web_shell.web.01, FOLLOWUPS)"
+files,src/app/globals.css,done,packages/ui/src/styles/globals.css (Accounted tokens and utilities; next/font variables in apps/web/src/styles.css)
+files,src/app/manifest.ts,done,services/api/src/api/web_shell/service.py build_manifest + endpoints.py GET /manifest.webmanifest (host-aware; linked from apps/web/src/routes/__root.tsx)
+files,src/i18n/__tests__/message-keys.test.ts,done,"apps/web/src/i18n/message-keys.test.ts; cases 3/3, running since web_shell.web.05; the reference floor is relaxed from 500 to 50 until the module web chunks land (DECISIONS/FOLLOWUPS web_shell.web.05)"
+files,src/i18n/config.ts,done,apps/web/src/i18n/config.ts
+files,src/i18n/request.ts,done,apps/web/src/i18n/request.ts (use-intl request config for the SPA; tests apps/web/src/i18n/request.test.ts)
+files,src/lib/browser/__tests__/action-failure.test.ts,done,apps/web/src/lib/browser/action-failure.test.ts; cases 7/7
+files,src/lib/browser/__tests__/copy-to-clipboard.test.ts,done,apps/web/src/lib/browser/copy-to-clipboard.test.ts; cases 6/6
+files,src/lib/browser/__tests__/deferred-tab.test.ts,done,apps/web/src/lib/browser/deferred-tab.test.ts; cases 7/7
+files,src/lib/browser/__tests__/download-file.test.ts,done,apps/web/src/lib/browser/download-file.test.ts; cases 10/10
+files,src/lib/browser/__tests__/post-action.test.ts,done,apps/web/src/lib/browser/post-action.test.ts; cases 9/9
+files,src/lib/browser/action-failure.ts,done,apps/web/src/lib/browser/action-failure.ts
+files,src/lib/browser/copy-to-clipboard.ts,done,apps/web/src/lib/browser/copy-to-clipboard.ts
+files,src/lib/browser/deferred-tab.ts,done,apps/web/src/lib/browser/deferred-tab.ts
+files,src/lib/browser/download-file.ts,done,apps/web/src/lib/browser/download-file.ts (bearer token via apps/web/src/lib/browser/api-auth.ts)
+files,src/lib/browser/panel-request.ts,done,apps/web/src/lib/browser/panel-request.ts (bearer token via apps/web/src/lib/browser/api-auth.ts)
+files,src/lib/browser/post-action.ts,done,apps/web/src/lib/browser/post-action.ts (bearer token via apps/web/src/lib/browser/api-auth.ts)
+files,src/lib/lists/__tests__/group-rows.test.ts,done,apps/web/src/lib/lists/group-rows.test.ts; cases 6/6
+files,src/lib/lists/group-rows.ts,done,apps/web/src/lib/lists/group-rows.ts
+files,src/lib/navigation/__tests__/list-context.test.ts,done,apps/web/src/lib/navigation/list-context.test.ts; cases 15/15
+files,src/lib/navigation/list-context.ts,done,apps/web/src/lib/navigation/list-context.ts
+files,src/lib/theme/__tests__/palettes.test.ts,done,apps/web/src/lib/theme/palettes.test.ts; cases 3/3
+files,src/lib/theme/palettes.ts,done,apps/web/src/lib/theme/palettes.ts
+tests,src/i18n/__tests__/message-keys.test.ts,done,"apps/web/src/i18n/message-keys.test.ts; cases 3/3, running since web_shell.web.05; the reference floor is relaxed from 500 to 50 until the module web chunks land (DECISIONS/FOLLOWUPS web_shell.web.05)"
+tests,src/lib/browser/__tests__/action-failure.test.ts,done,apps/web/src/lib/browser/action-failure.test.ts; cases 7/7
+tests,src/lib/browser/__tests__/copy-to-clipboard.test.ts,done,apps/web/src/lib/browser/copy-to-clipboard.test.ts; cases 6/6
+tests,src/lib/browser/__tests__/deferred-tab.test.ts,done,apps/web/src/lib/browser/deferred-tab.test.ts; cases 7/7
+tests,src/lib/browser/__tests__/download-file.test.ts,done,apps/web/src/lib/browser/download-file.test.ts; cases 10/10
+tests,src/lib/browser/__tests__/post-action.test.ts,done,apps/web/src/lib/browser/post-action.test.ts; cases 9/9
+tests,src/lib/lists/__tests__/group-rows.test.ts,done,apps/web/src/lib/lists/group-rows.test.ts; cases 6/6
+tests,src/lib/navigation/__tests__/list-context.test.ts,done,apps/web/src/lib/navigation/list-context.test.ts; cases 15/15
+tests,src/lib/theme/__tests__/palettes.test.ts,done,apps/web/src/lib/theme/palettes.test.ts; cases 3/3
+chunks,web_shell.api.01,done,"apps/web/src/{i18n,lib/browser,lib/lists,lib/navigation,lib/theme}, packages/ui globals.css, services/api/src/api/web_shell (manifest)"
+files,public/accounted-icon.png,done,apps/web/public/accounted-icon.png
+files,public/agent-avatars/notionists-1.svg,done,apps/web/public/agent-avatars/notionists-1.svg
+files,public/agent-avatars/notionists-2.svg,done,apps/web/public/agent-avatars/notionists-2.svg
+files,public/agent-avatars/notionists-3.svg,done,apps/web/public/agent-avatars/notionists-3.svg
+files,public/agent-avatars/notionists-4.svg,done,apps/web/public/agent-avatars/notionists-4.svg
+files,public/agent-avatars/notionists-5.svg,done,apps/web/public/agent-avatars/notionists-5.svg
+files,public/agent-avatars/notionists-6.svg,done,apps/web/public/agent-avatars/notionists-6.svg
+files,public/agent-avatars/notionists-7.svg,done,apps/web/public/agent-avatars/notionists-7.svg
+files,public/agent-avatars/notionists-8.svg,done,apps/web/public/agent-avatars/notionists-8.svg
+files,public/docs/arkivplan-mall.md,done,"apps/web/public/docs/arkivplan-mall.md (product name rebranded to Fortknox; the stack facts are Accounted's, FOLLOWUPS)"
+files,public/docs/systemdokumentation-mall.md,done,"apps/web/public/docs/systemdokumentation-mall.md (product name rebranded to Fortknox; the stack facts are Accounted's, FOLLOWUPS)"
+files,public/fonts/invoice/LICENSE-Source-Sans-3.md,done,apps/web/public/fonts/invoice/LICENSE-Source-Sans-3.md
+files,public/fonts/invoice/LICENSE-Source-Serif-4.md,done,apps/web/public/fonts/invoice/LICENSE-Source-Serif-4.md
+files,public/fonts/invoice/SourceSans3-Bold.ttf,done,apps/web/public/fonts/invoice/SourceSans3-Bold.ttf
+files,public/fonts/invoice/SourceSans3-BoldItalic.ttf,done,apps/web/public/fonts/invoice/SourceSans3-BoldItalic.ttf
+files,public/fonts/invoice/SourceSans3-Italic.ttf,done,apps/web/public/fonts/invoice/SourceSans3-Italic.ttf
+files,public/fonts/invoice/SourceSans3-Regular.ttf,done,apps/web/public/fonts/invoice/SourceSans3-Regular.ttf
+files,public/fonts/invoice/SourceSerif4-Bold.ttf,done,apps/web/public/fonts/invoice/SourceSerif4-Bold.ttf
+files,public/fonts/invoice/SourceSerif4-BoldItalic.ttf,done,apps/web/public/fonts/invoice/SourceSerif4-BoldItalic.ttf
+files,public/fonts/invoice/SourceSerif4-Italic.ttf,done,apps/web/public/fonts/invoice/SourceSerif4-Italic.ttf
+files,public/fonts/invoice/SourceSerif4-Regular.ttf,done,apps/web/public/fonts/invoice/SourceSerif4-Regular.ttf
+files,public/icons/icon-128.png,done,apps/web/public/icons/icon-128.png
+files,public/icons/icon-144.png,done,apps/web/public/icons/icon-144.png
+files,public/icons/icon-152.png,done,apps/web/public/icons/icon-152.png
+files,public/icons/icon-192.png,done,apps/web/public/icons/icon-192.png
+files,public/icons/icon-384.png,done,apps/web/public/icons/icon-384.png
+files,public/icons/icon-512.png,done,apps/web/public/icons/icon-512.png
+files,public/icons/icon-72.png,done,apps/web/public/icons/icon-72.png
+files,public/icons/icon-96.png,done,apps/web/public/icons/icon-96.png
+files,public/illustrations/about-stockholm.webp,done,apps/web/public/illustrations/about-stockholm.webp
+files,public/illustrations/logo-claude.webp,done,apps/web/public/illustrations/logo-claude.webp
+files,public/illustrations/logo-openai.webp,done,apps/web/public/illustrations/logo-openai.webp
+files,public/logos/Briox_logo.png,done,apps/web/public/logos/Briox_logo.png
+files,public/logos/bankid-seeklogo.svg,done,apps/web/public/logos/bankid-seeklogo.svg
+files,public/logos/banks/danske.png,done,apps/web/public/logos/banks/danske.png
+files,public/logos/banks/handelsbanken.png,done,apps/web/public/logos/banks/handelsbanken.png
+files,public/logos/banks/klarna.png,done,apps/web/public/logos/banks/klarna.png
+files,public/logos/banks/lansforsakringar.png,done,apps/web/public/logos/banks/lansforsakringar.png
+files,public/logos/banks/lunar.png,done,apps/web/public/logos/banks/lunar.png
+files,public/logos/banks/nordea.png,done,apps/web/public/logos/banks/nordea.png
+files,public/logos/banks/northmill.png,done,apps/web/public/logos/banks/northmill.png
+files,public/logos/banks/paypal.png,done,apps/web/public/logos/banks/paypal.png
+files,public/logos/banks/revolut.png,done,apps/web/public/logos/banks/revolut.png
+files,public/logos/banks/seb.png,done,apps/web/public/logos/banks/seb.png
+files,public/logos/banks/stripe.png,done,apps/web/public/logos/banks/stripe.png
+files,public/logos/banks/svea.png,done,apps/web/public/logos/banks/svea.png
+files,public/logos/banks/swedbank.png,done,apps/web/public/logos/banks/swedbank.png
+files,public/logos/banks/wise.png,done,apps/web/public/logos/banks/wise.png
+files,public/logos/bjornlunden.png,done,apps/web/public/logos/bjornlunden.png
+files,public/logos/bokio.png,done,apps/web/public/logos/bokio.png
+files,public/logos/bolagsverket.jpg,done,apps/web/public/logos/bolagsverket.jpg
+files,public/logos/chatgpt.webp,done,apps/web/public/logos/chatgpt.webp
+files,public/logos/claude.webp,done,apps/web/public/logos/claude.webp
+files,public/logos/enable-banking-icon.png,done,apps/web/public/logos/enable-banking-icon.png
+files,public/logos/fortnox.svg,done,apps/web/public/logos/fortnox.svg
+files,public/logos/grok.webp,done,apps/web/public/logos/grok.webp
+files,public/logos/shopify.svg,done,apps/web/public/logos/shopify.svg
+files,public/logos/skatteverket.svg,done,apps/web/public/logos/skatteverket.svg
+files,public/logos/skatteverket_color.svg,done,apps/web/public/logos/skatteverket_color.svg
+files,public/logos/stripeicon.jpeg,done,apps/web/public/logos/stripeicon.jpeg
+files,public/logos/visma.jpeg,done,apps/web/public/logos/visma.jpeg
+files,public/logos/wint.png,done,apps/web/public/logos/wint.png
+files,public/logos/woocommerce.svg,done,apps/web/public/logos/woocommerce.svg
+files,public/logos/zettle.svg,done,apps/web/public/logos/zettle.svg
+files,public/startkort/abacus.webp,done,apps/web/public/startkort/abacus.webp
+files,public/startkort/geese.webp,done,apps/web/public/startkort/geese.webp
+files,public/startkort/ledger.webp,done,apps/web/public/startkort/ledger.webp
+files,public/startkort/sthlm.webp,done,apps/web/public/startkort/sthlm.webp
+files,public/startkort/stopwatch.webp,done,apps/web/public/startkort/stopwatch.webp
+files,public/startkort/venice.webp,done,apps/web/public/startkort/venice.webp
+files,public/sw-register.js,done,apps/web/public/sw-register.js (loaded by apps/web/src/routes/__root.tsx head scripts)
+files,public/sw.template.js,done,"apps/web/public/sw.template.js (stamped to /sw.js with the brand name by apps/web/scripts/write-service-worker.mjs on build and by vite.config.ts in dev, Accounted's inject-public-branding)"
+files,src/app/(dashboard)/layout.tsx,done,apps/web/src/routes/_app.tsx + apps/web/src/components/shell/DashboardShell.tsx + apps/web/src/lib/dashboard/context.ts (route decisions); server reads: services/api/src/api/web_shell/dashboard.py GET /dashboard/context
+files,src/app/(dashboard)/error.tsx,done,apps/web/src/components/shell/DashboardError.tsx (rendered by apps/web/src/components/shell/DashboardPageBoundary.tsx around the _app Outlet)
+files,src/app/(dashboard)/loading.tsx,done,apps/web/src/components/shell/DashboardLoading.tsx (the Suspense fallback of apps/web/src/components/shell/DashboardPageBoundary.tsx around the _app Outlet)
+files,src/app/error.tsx,done,apps/web/src/routes/__root.tsx AppOutletBoundary: CatchBoundary around the root layout Outlet (AppErrorBoundary scope app)
+files,src/app/global-error.tsx,done,"apps/web/src/components/shell/GlobalError.tsx, rendered by apps/web/src/components/error-boundary.tsx around the root providers"
+files,src/app/layout.tsx,done,"apps/web/src/routes/__root.tsx (SpeedInsights dropped, SWR -> TanStack Query, no CSP nonce in the static SPA: DECISIONS)"
+files,src/components/AnalyticsIdentify.tsx,done,apps/web/src/components/AnalyticsIdentify.tsx
+files,src/components/ScrollbarReveal.tsx,done,apps/web/src/components/ScrollbarReveal.tsx
+files,src/components/common/CommandPalette.tsx,done,apps/web/src/components/common/CommandPalette.tsx (tested in apps/web/src/components/shell/DashboardShell.test.tsx)
+files,src/components/common/ContextPicker.tsx,done,apps/web/src/components/common/ContextPicker.tsx
+files,src/components/common/DetailPageSkeleton.tsx,done,apps/web/src/components/common/DetailPageSkeleton.tsx
+files,src/components/common/DetailPager.tsx,done,apps/web/src/components/common/DetailPager.tsx
+files,src/components/common/FiscalYearSelector.tsx,done,apps/web/src/components/common/FiscalYearSelector.tsx (reads ledger's reference-data stubs)
+files,src/components/common/FyPicker.tsx,done,apps/web/src/components/common/FyPicker.tsx (reads ledger's reference-data stubs)
+files,src/components/common/LazyCommandPalette.tsx,done,apps/web/src/components/common/LazyCommandPalette.tsx (next/dynamic -> React.lazy)
+files,src/components/common/ListPageSkeleton.tsx,done,apps/web/src/components/common/ListPageSkeleton.tsx
+files,src/components/ui/page-header.tsx,done,packages/ui/src/components/page-header.tsx (ported early by web_shell.web.01)
+files,src/components/ui/popover-surface.ts,done,packages/ui/src/lib/popover-surface.ts (ported early by web_shell.web.01)
+files,src/components/ui/tooltip-provider.tsx,done,packages/ui/src/components/tooltip-provider.tsx (ported early by web_shell.web.01)
+files,src/components/theme-provider.tsx,done,packages/ui/src/components/theme-provider.tsx (ported early by web_shell.web.01)
+files,src/components/system/AppErrorBoundary.tsx,done,apps/web/src/components/system/AppErrorBoundary.tsx (ported early by web_shell.web.01)
+files,src/components/system/DeployReloadPrompt.tsx,done,apps/web/src/components/system/DeployReloadPrompt.tsx (FORTKNOX_BUILD_ID vs the API's /version) (ported early by web_shell.web.01)
+files,src/components/system/ThemeColorSync.tsx,done,apps/web/src/components/system/ThemeColorSync.tsx (ported early by web_shell.web.01)
+files,src/components/common/fiscal-year-storage.ts,done,apps/web/src/components/common/fiscal-year-storage.ts (ported early by web_shell.web.01)
+files,src/lib/hooks/use-detail-pager.ts,done,apps/web/src/lib/hooks/use-detail-pager.ts (ported early by web_shell.web.01)
+files,src/lib/hooks/detail-pager-guards.ts,done,apps/web/src/lib/hooks/detail-pager-guards.ts (ported early by web_shell.web.01)
+files,src/lib/hooks/__tests__/detail-pager-guards.test.ts,done,apps/web/src/lib/hooks/detail-pager-guards.test.ts; cases 17/17 (ported early by web_shell.web.01)
+tests,src/lib/hooks/__tests__/detail-pager-guards.test.ts,done,apps/web/src/lib/hooks/detail-pager-guards.test.ts; cases 17/17 (ported early by web_shell.web.01)
+files,src/components/ui/support-link.tsx,todo,web_shell.web.03: apps/web/src/components/ui/support-link.tsx is a mailto stand-in (stub web:apps/web/src/components/ui/support-link.tsx SupportLink) until the dialog is ported over workspace's src/lib/support
+stubs,web:apps/web dashboard shell,done,"implemented by web_shell.web.01: apps/web/src/routes/_app.tsx, components/shell/DashboardShell.tsx, GET /dashboard/context"
+chunks,web_shell.web.01,done,"88 of 88 file rows closed (72 assets, 16 shell files); 0 original test cases (none in the chunk); 11 rows of web.02/.03 ported early (detail-pager-guards cases 17/17); new: GET /dashboard/context with 21 pytest cases (1 needs_stub on reports nav flags), 16 vitest cases (route decisions, shell render smoke and props, command palette, page error/loading boundary)"
+files,src/components/ui/badge.tsx,done,packages/ui/src/components/badge.tsx (replaces the Bessel kit file at the same path)
+files,src/components/ui/button.tsx,done,packages/ui/src/components/button.tsx (replaces the Bessel kit file at the same path)
+files,src/components/ui/card.tsx,done,packages/ui/src/components/card.tsx (replaces the Bessel kit file at the same path)
+files,src/components/ui/checkbox.tsx,done,packages/ui/src/components/checkbox.tsx (replaces the Bessel kit file at the same path)
+files,src/components/ui/dialog.tsx,done,packages/ui/src/components/dialog.tsx (replaces the Bessel kit file at the same path)
+files,src/components/ui/dropdown-menu.tsx,done,packages/ui/src/components/dropdown-menu.tsx (replaces the Bessel kit file at the same path); Radix primitive from the radix-ui package
+files,src/components/ui/input.tsx,done,packages/ui/src/components/input.tsx (replaces the Bessel kit file at the same path)
+files,src/components/ui/label.tsx,done,packages/ui/src/components/label.tsx (replaces the Bessel kit file at the same path)
+files,src/components/ui/progress.tsx,done,packages/ui/src/components/progress.tsx (replaces the Bessel kit file at the same path)
+files,src/components/ui/select.tsx,done,packages/ui/src/components/select.tsx (replaces the Bessel kit file at the same path); Radix primitive from the radix-ui package
+files,src/components/ui/separator.tsx,done,packages/ui/src/components/separator.tsx (replaces the Bessel kit file at the same path)
+files,src/components/ui/skeleton.tsx,done,packages/ui/src/components/skeleton.tsx (replaces the Bessel kit file at the same path)
+files,src/components/ui/data-list.tsx,done,packages/ui/src/components/data-list.tsx
+files,src/components/ui/detail-columns.tsx,done,packages/ui/src/components/detail-columns.tsx
+files,src/components/ui/detail-section.tsx,done,packages/ui/src/components/detail-section.tsx
+files,src/components/ui/dry-table.tsx,done,packages/ui/src/components/dry-table.tsx
+files,src/components/ui/segmented-control.tsx,done,packages/ui/src/components/segmented-control.tsx
+files,src/components/ui/provider-marks.tsx,done,packages/ui/src/components/provider-marks.tsx
+files,src/components/ui/row-status.tsx,done,packages/ui/src/components/row-status.tsx
+files,src/components/ui/ai-filled-indicator.tsx,done,packages/ui/src/components/ai-filled-indicator.tsx
+files,src/components/ui/info-tooltip.tsx,done,packages/ui/src/components/info-tooltip.tsx
+files,src/components/ui/destructive-confirm-dialog.tsx,done,packages/ui/src/components/destructive-confirm-dialog.tsx
+files,src/components/ui/account-chip.tsx,done,apps/web/src/components/ui/account-chip.tsx (ledger getAccountName and bookkeeping accountHue stubs)
+files,src/components/ui/account-number.tsx,done,"apps/web/src/components/ui/account-number.tsx (ledger account-descriptions, useBasReference and useAccounts stubs)"
+files,src/components/ui/attn-line.tsx,done,apps/web/src/components/ui/attn-line.tsx
+files,src/components/ui/confirm-dialog.tsx,done,apps/web/src/components/ui/confirm-dialog.tsx
+files,src/components/ui/confirmation-dialog.tsx,done,apps/web/src/components/ui/confirmation-dialog.tsx
+files,src/components/ui/dialog-loading-skeleton.tsx,done,apps/web/src/components/ui/dialog-loading-skeleton.tsx
+files,src/components/ui/empty-state.tsx,done,apps/web/src/components/ui/empty-state.tsx (SupportLink stand-in until web.03)
+files,src/components/ui/extraction-status.tsx,done,apps/web/src/components/ui/extraction-status.tsx (ExtractionStatus type from apps/web/src/lib/hooks/use-document-extraction.ts; the hook lands with web.03)
+files,src/components/ui/help-popover.tsx,done,apps/web/src/components/ui/help-popover.tsx
+files,src/components/ui/open-in-new-tab.tsx,done,apps/web/src/components/ui/open-in-new-tab.tsx
+files,src/components/ui/retention-notice.tsx,done,apps/web/src/components/ui/retention-notice.tsx (tenancy getBranding stub; /settings/backup as a string until the route exists)
+files,src/components/common/ReportDateRange.tsx,done,apps/web/src/components/common/ReportDateRange.tsx (reports drill-down stubs; tests apps/web/src/components/common/ReportDateRange.test.ts)
+files,src/components/ui/__tests__/empty-state-server-boundary.test.ts,done,"apps/web/src/components/ui/empty-state-server-boundary.test.ts; cases 3/3 (the byra/kpi page case skipIf until tenancy ports the route; the RSC scan kept as convention, DECISIONS)"
+tests,src/components/ui/__tests__/empty-state-server-boundary.test.ts,done,"apps/web/src/components/ui/empty-state-server-boundary.test.ts; cases 3/3 (the byra/kpi page case skipIf until tenancy ports the route; the RSC scan kept as convention, DECISIONS)"
+files,src/components/ui/__tests__/toaster-coerce.test.ts,done,apps/web/src/components/ui/toaster-coerce.test.ts; cases 7/7 (coerceToastNode ported early into apps/web/src/components/ui/toaster.tsx)
+tests,src/components/ui/__tests__/toaster-coerce.test.ts,done,apps/web/src/components/ui/toaster-coerce.test.ts; cases 7/7 (coerceToastNode ported early into apps/web/src/components/ui/toaster.tsx)
+files,src/components/ui/toaster.tsx,todo,web_shell.web.03: coerceToastNode ported early by web_shell.web.02 into apps/web/src/components/ui/toaster.tsx; the Toaster component (Radix toast + use-toast) and its root mount stay with web.03
+files,src/lib/hooks/use-document-extraction.ts,todo,web_shell.web.03: the ExtractionStatus type ported early by web_shell.web.02 into apps/web/src/lib/hooks/use-document-extraction.ts; the polling hook stays with web.03
+chunks,web_shell.web.02,done,"43 of 43 file rows closed (36 here, 7 ported early by web.01): 22 kit files to packages/ui/src/components (12 replace Bessel files), 11 app-coupled ones to apps/web/src/components/ui, ReportDateRange to apps/web/src/components/common; original test cases 10/10; new vitest: kit.test.tsx, ReportDateRange.test.ts, template-group-colors.test.ts; 7 stubs (ledger 4, bookkeeping, tenancy, reports)"
+files,src/components/ui/slide-over.tsx,done,packages/ui/src/components/slide-over.tsx
+files,src/components/ui/sortable-row.tsx,done,"packages/ui/src/components/sortable-row.tsx (framer-motion -> motion/react, npm_deps ""keep (motion) only where used"")"
+files,src/components/ui/split-button.tsx,done,"apps/web/src/components/ui/split-button.tsx (use-intl, lib/ui-state/client rememberCreateMode); tests apps/web/src/components/ui/support-split.test.tsx"
+files,src/components/ui/support-link.tsx,done,"apps/web/src/components/ui/support-link.tsx (the full dialog over web stubs of workspace src/lib/support/* and documents shrink-image/upload-size: conversations unavailable, so the mail form; tests apps/web/src/components/ui/support-split.test.tsx)"
+files,src/components/ui/switch.tsx,done,packages/ui/src/components/switch.tsx (replaces the Bessel kit file at the same path; Switch from the radix-ui package)
+files,src/components/ui/table.tsx,done,packages/ui/src/components/table.tsx (replaces the Bessel kit file at the same path)
+files,src/components/ui/tabs.tsx,done,packages/ui/src/components/tabs.tsx (replaces the Bessel kit file at the same path; Tabs from the radix-ui package)
+files,src/components/ui/tag-input.tsx,done,packages/ui/src/components/tag-input.tsx
+files,src/components/ui/textarea.tsx,done,packages/ui/src/components/textarea.tsx (replaces the Bessel kit file at the same path)
+files,src/components/ui/toast.tsx,done,packages/ui/src/components/toast.tsx (Toast from the radix-ui package; npm_deps @radix-ui/react-toast -> @fortknox/ui)
+files,src/components/ui/toaster.tsx,done,"apps/web/src/components/ui/toaster.tsx (coerceToastNode by web_shell.web.02, Toaster by web_shell.web.03); mounted in apps/web/src/routes/__root.tsx in place of sonner"
+files,src/components/ui/toolbar-search.tsx,done,packages/ui/src/components/toolbar-search.tsx
+files,src/components/ui/use-toast.tsx,done,packages/ui/src/hooks/use-toast.ts (one module-state store for the app and the kit)
+files,src/lib/hooks/__tests__/use-range-select.test.ts,done,apps/web/src/lib/hooks/use-range-select.test.ts; cases 11/11
+tests,src/lib/hooks/__tests__/use-range-select.test.ts,done,apps/web/src/lib/hooks/use-range-select.test.ts; cases 11/11
+files,src/lib/hooks/use-agi-submission.ts,done,apps/web/src/lib/hooks/use-agi-submission.ts (useFetch on the API URL /extensions/ext/skatteverket/agi/status; AgiSubmissionState from a salary type stub)
+files,src/lib/hooks/use-can-write.ts,done,apps/web/src/lib/hooks/use-can-write.ts
+files,src/lib/hooks/use-document-extraction.ts,done,apps/web/src/lib/hooks/use-document-extraction.ts (ExtractionStatus by web_shell.web.02; the polling hook on the API URL /documents/:id/extraction-status with the bearer token; UnderlagFacts from a banking type stub)
+files,src/lib/hooks/use-error-toast.ts,done,apps/web/src/lib/hooks/use-error-toast.ts (process.env.NODE_ENV -> import.meta.env.PROD)
+files,src/lib/hooks/use-fetch.ts,done,apps/web/src/lib/hooks/use-fetch.ts (same contract; fetches the URL it is given with the bearer token via lib/browser/api-auth)
+files,src/lib/hooks/use-format.ts,done,apps/web/src/lib/hooks/use-format.ts (formatDateLong copied into apps/web/src/lib/utils.ts)
+files,src/lib/hooks/use-onboarding-navigation.ts,done,apps/web/src/lib/hooks/use-onboarding-navigation.ts (readNavigationDraft/recordNavigation are onboarding PortStubs until onboarding.api.02)
+files,src/lib/hooks/use-range-select.ts,done,apps/web/src/lib/hooks/use-range-select.ts
+files,src/lib/hooks/use-realtime-supabase.ts,replaced,"no Supabase client in Fortknox: the hook returned the browser Supabase client for realtime channels; its two callers (DashboardNav, the transactions page) refresh through the TanStack Query cache in their own chunks (DECISIONS, FOLLOWUPS)"
+files,src/lib/hooks/use-submit-with-account-activation.ts,done,apps/web/src/lib/hooks/use-submit-with-account-activation.ts (POST to the API URL /bookkeeping/accounts/activate with the bearer token)
+files,src/lib/hooks/use-ui-state.ts,done,"apps/web/src/lib/hooks/use-ui-state.ts (reads uiState off the GET /dashboard/context query, apps/web/src/lib/dashboard/query.ts)"
+files,src/lib/hooks/use-unsaved-changes.ts,done,apps/web/src/lib/hooks/use-unsaved-changes.ts
+files,src/lib/hooks/use-worklist-badges.ts,done,"apps/web/src/lib/hooks/use-worklist-badges.ts over new GET /dashboard/worklist-badges (services/api/src/api/web_shell/worklist.py, tests/web_shell/test_worklist_badges.py)"
+stubs,web:apps/web/src/components/ui/support-link.tsx SupportLink,done,implemented by web_shell.web.03: apps/web/src/components/ui/support-link.tsx is the full support dialog
+chunks,web_shell.web.03,done,"31 of 31 file rows closed (4 ported early by web.01; here 26 done, 1 replaced): 10 kit files to packages/ui (4 replace Bessel files, use-toast in packages/ui/src/hooks), split-button, support-link and toaster in apps/web/src/components/ui, 12 hooks in apps/web/src/lib/hooks (use-realtime-supabase replaced); original test cases 11/11 (use-range-select); new: GET /dashboard/worklist-badges with 9 pytest cases, vitest kit-web03.test.tsx (18), hooks-web03.test.tsx (35), test_cors_request_id.py (2), support-split.test.tsx (13); motion added to @fortknox/ui; 9 web stubs (workspace 4, documents 2, onboarding, salary and banking type stubs)"
+files,src/messages/en.json,done,"apps/web/src/messages/en.json, generated by docs/port/tools/port_messages.py en (verbatim text, values rebranded per DECISIONS web_shell.web.04); vitest apps/web/src/messages/catalog.test.ts (4 new: ICU parse of every message, branding, wire identifiers and keys kept)"
+chunks,web_shell.web.04,done,"1 of 1 file rows closed: en.json copied with Fortknox branding by docs/port/tools/port_messages.py; no original test cases (message-keys.test.ts, ported by web_shell.api.01, stays skipped until sv.json lands in web_shell.web.05); 4 new vitest cases; the i18n catalogs stub stays open for web_shell.web.05"
+files,src/messages/sv.json,done,"apps/web/src/messages/sv.json, generated by docs/port/tools/port_messages.py sv (verbatim text, values rebranded per DECISIONS web_shell.web.04/.05); vitest apps/web/src/messages/catalog.test.ts (5 new: namespaces, same keys as en, ICU parse of every message, branding, wire identifiers and keys kept); message-keys.test.ts now runs (floor 50, FOLLOWUPS)"
+stubs,web:apps/web/src/messages + use-intl runtime,done,"implemented by web_shell.api.01 (apps/web/src/i18n, __root.tsx IntlProvider) and web_shell.web.04/.05 (apps/web/src/messages/{en,sv}.json)"
+stubs,web:apps/web i18n catalogs,done,"implemented by web_shell.web.04/.05: apps/web/src/messages/{en,sv}.json, loaded by apps/web/src/i18n/request.ts"
+chunks,web_shell.web.05,done,"1 of 1 file rows closed: sv.json copied with Fortknox branding by docs/port/tools/port_messages.py; no original test cases (message-keys.test.ts 3/3 now run, reference floor relaxed to 50 until the module web chunks land); 5 new vitest cases; closes the i18n catalog stubs for auth.web.01 and tenancy.web.01-07"
+files,src/app/(dashboard)/__tests__/detail-loading-states.test.ts,done,"apps/web/src/routes/_app/-detail-loading-states.test.ts; cases 24/24 (15 loading-state, 9 bare-spinner), each skipped until its segment's route file lands (parties, invoicing, bookkeeping, purchasing, salary); loading.tsx is checked as the route's pendingComponent (PLAN 4.7)"
+tests,src/app/(dashboard)/__tests__/detail-loading-states.test.ts,done,"apps/web/src/routes/_app/-detail-loading-states.test.ts; cases 24/24 (15 loading-state, 9 bare-spinner), each skipped until its segment's route file lands (parties, invoicing, bookkeeping, purchasing, salary); loading.tsx is checked as the route's pendingComponent (PLAN 4.7)"
+stubs,web:apps/web/src/components/ui (Accounted UI kit),done,"implemented by web_shell.web.02/.03: all 61 src/components/{ui,common} rows closed. React/Radix-only primitives live in packages/ui/src/components (import @fortknox/ui/components/<name>), files that read app code (account-chip, attn-line, confirm-dialog, empty-state, toaster, support-link, ...) in apps/web/src/components/ui and apps/web/src/components/common (import @/components/ui/<name>); each files.csv row's notes give its target"
+stubs,web:@fortknox/ui Accounted kit,done,"implemented by web_shell.web.02/.03: all 61 src/components/{ui,common} rows closed. React/Radix-only primitives live in packages/ui/src/components (import @fortknox/ui/components/<name>), files that read app code (account-chip, attn-line, confirm-dialog, empty-state, toaster, support-link, ...) in apps/web/src/components/ui and apps/web/src/components/common (import @/components/ui/<name>); each files.csv row's notes give its target"

@@ -49,3 +49,9 @@ def decide_books_gate(*, pathname: str, search: str, cookie_company_id: str | No
   redirect to /onboarding/books (the OAuth landing pages with their query and a `station`); the books act, /api and
   the auth and account escape hatches pass. Off with NEXT_PUBLIC_ONBOARDING_BOOKS_GATE_OFF."""
   raise PortStub("src/lib/onboarding/books-gate.ts:decideBooksGate")
+
+
+async def ensure_sandbox_agent_profile(session: AsyncSession, company_id: UUID) -> None:
+  """src/lib/sandbox/ensure-agent.ts ensureSandboxAgentProfile: gives a sandbox company its verified agent_profiles
+  row (the demo assistant's identity) when it has none yet."""
+  raise PortStub("src/lib/sandbox/ensure-agent.ts:ensureSandboxAgentProfile")
