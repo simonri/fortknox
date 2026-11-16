@@ -31,7 +31,7 @@ from api.common.error_messages import get_error_message
 from api.common.js_json import utf16_sort_key
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
-from api.common.zod import OMIT, ZodModel, ZString, js_trim, max_len, min_len, refine, regex, trim, uuid, zod_output
+from api.common.zod import OMIT, ZBool, ZodModel, ZString, js_trim, max_len, min_len, refine, regex, trim, uuid, zod_output
 from api.invoices import service as invoicing
 
 _LIST_FAILED = "Verifikationerna kunde inte hämtas. Försök igen."
@@ -400,7 +400,7 @@ class BulkMissingSchema(ZodModel):
   search: Annotated[ZString, max_len(200)] | None = OMIT
   reason: Annotated[ZString, trim(), max_len(200)] | None = OMIT
   # Only count the matching verifikat (no writes), so the UI can confirm the scope first.
-  dry_run: bool | None = OMIT
+  dry_run: ZBool = OMIT
 
 
 @router.post("/bookkeeping/no-doc-required/bulk-missing", summary='Mark every matching verifikat without underlag "Inget underlag krävs"', response_model=None)

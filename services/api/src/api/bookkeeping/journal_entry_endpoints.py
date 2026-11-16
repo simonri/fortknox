@@ -33,7 +33,7 @@ from api.common.errors import error_response
 from api.common.js_json import json_parse
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body, validate_query
-from api.common.zod import ZodModel, ZString, max_len, safe_parse, zod_output
+from api.common.zod import OMIT, ZBool, ZodModel, ZString, max_len, safe_parse, zod_output
 from api.dimensions import service as dimensions
 from api.events.bus import event_bus
 from api.events.types import JournalEntryDeleted, event
@@ -328,7 +328,7 @@ class ReverseJournalEntrySchema(ZodModel):
 
   model_config = {"extra": "forbid"}
 
-  allow_deep_chain: bool | None = None
+  allow_deep_chain: ZBool = OMIT
 
 
 @router.post(f"{_PREFIX}/{{entry_id}}/reverse", summary="Reverse (storno) a posted verifikat", response_model=None)

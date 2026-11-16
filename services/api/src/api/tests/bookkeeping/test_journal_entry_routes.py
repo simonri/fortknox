@@ -163,6 +163,15 @@ class TestReverse:
     assert body["details"]["issues"][0]["field"] == "allow_deep_chain"
     assert calls.args == []
 
+  async def test_rejects_null_and_unknown_keys_as_the_strict_schema_did(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Extra: z.boolean().optional() refuses null, and .strict() refuses a key it does not know."""
+    calls = replace(monkeypatch, engine, "reverse_entry", returns={})
+    for body in ({"allow_deep_chain": None}, {"allow_deep_chain": True, "reason": "x"}):
+      res = await client.post(f"{URL}/{uuid4()}/reverse", json=body)
+      assert res.status_code == 400
+      assert res.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert calls.args == []
+
   async def test_forwards_allow_deep_chain_true_from_the_body(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
     calls = replace(monkeypatch, engine, "reverse_entry", returns={"id": "reversal-1", "source_type": "storno"})
     entry_id = str(uuid4())

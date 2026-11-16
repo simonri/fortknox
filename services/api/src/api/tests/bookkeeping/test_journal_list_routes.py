@@ -583,6 +583,10 @@ class TestBulkMissing:
       assert res.status_code == 400
       assert "Ogiltigt datum" in res.json()["error"]
 
+  async def test_returns_400_for_a_null_dry_run(self, client: httpx.AsyncClient, s: Seeded) -> None:
+    """Extra: dry_run is z.boolean().optional(), which refuses null."""
+    assert (await client.post(BULK, json={"dry_run": None})).status_code == 400
+
   async def test_returns_400_for_an_invalid_series_filter(self, client: httpx.AsyncClient, s: Seeded) -> None:
     assert (await client.post(BULK, json={"series": "AB"})).status_code == 400
 
