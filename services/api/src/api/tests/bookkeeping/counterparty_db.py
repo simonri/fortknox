@@ -79,5 +79,7 @@ async def refuse_template_writes(session: AsyncSession, message: str) -> None:
     )
   )
   await session.execute(
-    text("CREATE TRIGGER refuse_template_write BEFORE INSERT OR UPDATE ON categorization_templates FOR EACH ROW EXECUTE FUNCTION pg_temp.refuse_template_write()")
+    text(
+      "CREATE TRIGGER refuse_template_write BEFORE INSERT OR UPDATE ON categorization_templates FOR EACH ROW EXECUTE FUNCTION pg_temp.refuse_template_write()"
+    )
   )

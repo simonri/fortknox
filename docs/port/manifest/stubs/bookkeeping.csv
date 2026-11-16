@@ -108,3 +108,7 @@ api.documents.service.relink_documents_to_correction,documents,bookkeeping.api.0
 api.vat.service.is_account_vat_treatment,vat,bookkeeping.api.03,src/lib/vat/account-vat-treatment.ts:isAccountVatTreatment (costAccountReportsRcBasis' configured-treatment branch)
 api.vat.service.resolve_vat_treatment_ruta,vat,bookkeeping.api.03,src/lib/vat/account-vat-treatment.ts:resolveVatTreatmentRuta (costAccountReportsRcBasis' configured-treatment branch)
 api.closing.service.DEFAULT_ACCOUNTS_BY_CATEGORY,closing,bookkeeping.api.03,"src/lib/bokslut/assets/asset-service.ts:DEFAULT_ACCOUNTS_BY_CATEGORY (value stub, RULINGS ruling 1; pinned by tests/parity/bookkeeping/test_parity_owner_values.py)"
+api.accounts.service.build_currency_metadata,ledger,bookkeeping.api.04,"src/lib/bookkeeping/currency-utils.ts:buildCurrencyMetadata (buildTransactionEntryLines, ported early)"
+api.documents.service.normalize_merchant_name,documents,bookkeeping.api.04,"src/lib/documents/core-receipt-matcher.ts:normalizeMerchantName (normalizeCounterpartyName, counterpartyTokenSet)"
+api.documents.service.levenshtein_distance,documents,bookkeeping.api.04,src/lib/documents/core-receipt-matcher.ts:levenshteinDistance (the fuzzy matcher tier)
+web:apps/web/src/lib/bookkeeping/account-search.ts foldText,ledger,bookkeeping.api.04,src/lib/bookkeeping/account-search.ts:foldText (throws; correction-line-account)

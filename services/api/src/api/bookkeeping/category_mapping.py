@@ -170,6 +170,18 @@ def get_category_account_mapping(
   return {"debitAccount": BANK_ACCOUNT, "creditAccount": "3999", "vatTreatment": None, "vatDebitAccount": None, "vatCreditAccount": None}
 
 
+def _js_string(value: Any) -> str:
+  """`String(value)`: js_str, with the non-finite numbers as JS prints them (NaN, Infinity, -Infinity), where js_str
+  answers JSON's null."""
+  if is_number(value):
+    f = to_double(value)
+    if math.isnan(f):
+      return "NaN"
+    if math.isinf(f):
+      return "Infinity" if f > 0 else "-Infinity"
+  return js_str(value)
+
+
 def _vat_line(account_number: str, debit: float, credit: float, description: str) -> VatJournalLine:
   return {"account_number": account_number, "debit_amount": from_double(float(debit)), "credit_amount": from_double(float(credit)), "description": description}
 
@@ -253,7 +265,7 @@ def build_mapping_result_from_category(
     # At commit time the override comes from jsonb params, so the signature guarantees no number at runtime.
     if not is_number(vat_amount_override) or not math.isfinite(to_double(vat_amount_override)) or to_double(vat_amount_override) <= 0:
       raise RuntimeError(
-        f"vat_amount must be a positive number, got {js_str(vat_amount_override)}. "
+        f"vat_amount must be a positive number, got {_js_string(vat_amount_override)}. "
         + 'For a document with no moms, use vat_treatment "exempt" instead of vat_amount 0.'
       )
     override = to_double(vat_amount_override)

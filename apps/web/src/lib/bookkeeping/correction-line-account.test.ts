@@ -17,10 +17,7 @@ vi.mock("./account-search", async (importOriginal) => {
     return {
       ...real,
       foldText: (input: string): string =>
-        input
-          .toLowerCase()
-          .normalize("NFD")
-          .replace(/[̀-ͯ]/g, ""),
+        input.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""),
     };
   }
 });

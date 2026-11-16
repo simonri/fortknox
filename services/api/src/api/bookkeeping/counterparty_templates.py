@@ -21,6 +21,7 @@ import unicodedata
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
+from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
 
@@ -244,10 +245,19 @@ def format_counterparty_name(name: str) -> str:
   return " ".join(w.upper() if w in UPPER_SUFFIXES else _capitalize(w) for w in name.split(" "))
 
 
-def calculate_confidence(occurrence_count: int) -> float:
+def _js_log2(x: float) -> float:
+  """`Math.log2`: -Infinity at 0, NaN below it (Python's raises)."""
+  if x == 0:
+    return -math.inf
+  if x < 0 or math.isnan(x):
+    return math.nan
+  return math.log2(x)
+
+
+def calculate_confidence(occurrence_count: int) -> Decimal:
   """Logarithmic confidence: starts low, grows slowly, caps at 0.95."""
-  raw = 0.3 + math.log2(occurrence_count + 1) * 0.15
-  return js_math_round(min(raw, 0.95) * 100) / 100
+  raw = 0.3 + _js_log2(occurrence_count + 1) * 0.15
+  return from_double(js_math_round(min(raw, 0.95) * 100) / 100)
 
 
 # ── Source Priority ───────────────────────────────────────────
@@ -861,7 +871,7 @@ class TemplateUpsertParams:
   vat_account: str | None
   category: str | None
   occurrence_count: int
-  confidence: float
+  confidence: Decimal | float
   last_seen_date: str | None
   source: CategorizationTemplateSource
   line_pattern: Any = None
@@ -977,7 +987,7 @@ async def insert_or_update_template(
         "vat_account": params.vat_account if params.vat_account is not None else existing.get("vat_account"),
         "category": params.category or existing.get("category"),
         "occurrence_count": params.occurrence_count,
-        "confidence": from_double(float(params.confidence)),
+        "confidence": from_double(to_double(params.confidence)),
         "last_seen_date": params.last_seen_date,
         "source": new_source,
         "counterparty_aliases": merged_aliases,
@@ -991,7 +1001,7 @@ async def insert_or_update_template(
       new_count = existing["occurrence_count"] + params.occurrence_count
       values = {
         "occurrence_count": new_count,
-        "confidence": from_double(calculate_confidence(new_count)),
+        "confidence": calculate_confidence(new_count),
         "last_seen_date": params.last_seen_date,
         "source": new_source,
         "counterparty_aliases": merged_aliases,
@@ -1016,7 +1026,7 @@ async def insert_or_update_template(
     "line_pattern": params.line_pattern if params.line_pattern_set else None,
     "default_dimensions": params.default_dimensions if params.default_dimensions is not None else {},
     "occurrence_count": params.occurrence_count,
-    "confidence": from_double(float(params.confidence)),
+    "confidence": from_double(to_double(params.confidence)),
     "last_seen_date": params.last_seen_date,
     "source": params.source,
   }

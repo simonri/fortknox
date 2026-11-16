@@ -61,7 +61,9 @@ async def _validate_entry_dimensions(session: AsyncSession, company_id: Any, lin
   dim_rows = (
     (
       await session.execute(
-        text("SELECT id, sie_dim_no, name, is_active FROM dimensions WHERE company_id = :c AND sie_dim_no IN :nos").bindparams(bindparam("nos", expanding=True)),
+        text("SELECT id, sie_dim_no, name, is_active FROM dimensions WHERE company_id = :c AND sie_dim_no IN :nos").bindparams(
+          bindparam("nos", expanding=True)
+        ),
         {"c": company_id, "nos": [int(n) for n in union]},
       )
     )
@@ -131,7 +133,9 @@ async def _registry(session: AsyncSession, company_id: UUID) -> None:
   await _set_dimensions_enabled(session, company_id, True)
   dim_1, dim_6 = uuid4(), uuid4()
   for dim_id, no, name in ((dim_1, 1, "Kostnadsställe"), (dim_6, 6, "Projekt")):
-    await session.execute(text("INSERT INTO dimensions (id, company_id, sie_dim_no, name) VALUES (:id, :c, :no, :name)"), {"id": dim_id, "c": company_id, "no": no, "name": name})
+    await session.execute(
+      text("INSERT INTO dimensions (id, company_id, sie_dim_no, name) VALUES (:id, :c, :no, :name)"), {"id": dim_id, "c": company_id, "no": no, "name": name}
+    )
   for dim_id, code, active in ((dim_1, "KS01", True), (dim_6, "P001", False), (dim_6, "P002", True)):
     await session.execute(
       text("INSERT INTO dimension_values (company_id, dimension_id, code, name, is_active) VALUES (:c, :d, :code, :code, :a)"),

@@ -139,7 +139,7 @@ class TestNormalizeCounterpartyName:
 
 class TestCalculateConfidence:
   def test_returns_about_0_45_for_occurrence_count_1(self) -> None:
-    assert calculate_confidence(1) == pytest.approx(0.45, abs=0.05)
+    assert calculate_confidence(1) == pytest.approx(Decimal("0.45"), abs=Decimal("0.05"))
 
   def test_grows_logarithmically(self) -> None:
     c1, c5, c10 = calculate_confidence(1), calculate_confidence(5), calculate_confidence(10)
@@ -148,12 +148,12 @@ class TestCalculateConfidence:
     assert c10 - c5 < c5 - c1  # growth slows down
 
   def test_caps_at_0_95(self) -> None:
-    assert calculate_confidence(100) == 0.95
-    assert calculate_confidence(1000) == 0.95
+    assert calculate_confidence(100) == Decimal("0.95")
+    assert calculate_confidence(1000) == Decimal("0.95")
 
   def test_never_exceeds_0_95(self) -> None:
     for i in range(1, 51):
-      assert calculate_confidence(i) <= 0.95
+      assert calculate_confidence(i) <= Decimal("0.95")
 
 
 # ── Lookup ─────────────────────────────────────────────────
@@ -202,7 +202,12 @@ class TestFindCounterpartyTemplate:
     # Era-stability: templates learned from the full bank string must match the stripped working title.
     full = "SPOTIFY AB Kortköp"
     await insert_template(
-      session, company.company_id, counterparty_name=normalize_counterparty_name(full), confidence=Decimal("0.8"), counterparty_aliases=[full.lower()], occurrence_count=1
+      session,
+      company.company_id,
+      counterparty_name=normalize_counterparty_name(full),
+      confidence=Decimal("0.8"),
+      counterparty_aliases=[full.lower()],
+      occurrence_count=1,
     )
     tx = make_transaction(merchant_name=None, description="SPOTIFY AB", original_description=full)
     result = await find_counterparty_template(session, company.company_id, tx)
@@ -217,7 +222,9 @@ class TestFindCounterpartyTemplate:
     assert result.confidence == pytest.approx(0.68, abs=0.005)  # 0.8 * 0.85
 
   async def test_token_subset_matches_a_card_core_descriptor_against_a_legacy_splintered_template(self, session: AsyncSession, company: Seeded) -> None:
-    await insert_template(session, company.company_id, counterparty_name="anthropic claude sub san francisco", confidence=Decimal("0.7"), counterparty_aliases=[])
+    await insert_template(
+      session, company.company_id, counterparty_name="anthropic claude sub san francisco", confidence=Decimal("0.7"), counterparty_aliases=[]
+    )
     result = await find_counterparty_template(session, company.company_id, _bank_line("ANTHROPIC*CLAUDE SUB LONDON"))
     assert result is not None
     assert result.match_method == "token_subset"
@@ -251,7 +258,7 @@ async def _internet_bet_1(session: AsyncSession, company_id: Any, **overrides: A
     "counterparty_aliases": ["internet bet 1"],
     "debit_account": "6530",
     "occurrence_count": 1,
-    "confidence": Decimal(str(calculate_confidence(1))),
+    "confidence": calculate_confidence(1),
     **overrides,
   }
   return await insert_template(session, company_id, **values)
@@ -269,7 +276,7 @@ class TestLinesThatNameNoCounterparty:
     [("the same number (exact tier)", "INTERNET BET 1", 1), ("booking history behind the template (token tier)", "INTERNET BET 7", 5)],
   )
   async def test_does_not_match_on_either(self, session: AsyncSession, company: Seeded, label: str, text_: str, occurrences: int) -> None:
-    await _internet_bet_1(session, company.company_id, occurrence_count=occurrences, confidence=Decimal(str(calculate_confidence(occurrences))))
+    await _internet_bet_1(session, company.company_id, occurrence_count=occurrences, confidence=calculate_confidence(occurrences))
     assert await find_counterparty_template(session, company.company_id, _bank_line(text_)) is None
 
   async def test_a_real_merchant_behind_the_same_bank_wording_still_matches(self, session: AsyncSession, company: Seeded) -> None:
@@ -280,7 +287,7 @@ class TestLinesThatNameNoCounterparty:
       counterparty_aliases=[],
       debit_account="6310",
       occurrence_count=3,
-      confidence=Decimal(str(calculate_confidence(3))),
+      confidence=calculate_confidence(3),
     )
     # Listed after the insurer with more history: without the guard it would win the token tie on "internet".
     await _internet_bet_1(session, company.company_id, occurrence_count=5)
@@ -341,8 +348,8 @@ class TestBuildMappingResultFromCounterpartyTemplate:
     result = build_mapping_result_from_counterparty_template(_match(template, 0.8), tx, "aktiebolag")
     # #2919: the replay books the complete set, basis pair included.
     assert _triples(result) == [("2645", 1250, 0), ("2614", 0, 1250), ("4535", 5000, 0), ("4598", 0, 5000)]
-    debits, credits = _sums(tx, result)
-    assert debits == credits
+    debit_sum, credit_sum = _sums(tx, result)
+    assert debit_sum == credit_sum
     assert _line(build_transaction_entry_lines(tx, result), "6540")["debit_amount"] == 5000  # type: ignore[index]
 
   def test_replays_a_reverse_charge_template_learned_on_a_basis_account_without_a_second_basis_pair(self) -> None:
@@ -381,8 +388,8 @@ class TestBuildMappingResultFromCounterpartyTemplate:
     result = build_mapping_result_from_counterparty_template(_match(template, 0.8), tx, "aktiebolag")
     assert result["direction_mismatch"] is True
     assert _triples(result) == [("2645", 0, 250), ("2614", 250, 0), ("4535", 0, 1000), ("4598", 1000, 0)]
-    debits, credits = _sums(tx, result)
-    assert debits == credits
+    debit_sum, credit_sum = _sums(tx, result)
+    assert debit_sum == credit_sum
     assert _line(build_transaction_entry_lines(tx, result), "6540")["credit_amount"] == 1000  # type: ignore[index]
 
   def test_a_non_registered_company_books_a_learned_25_template_gross(self) -> None:
@@ -475,7 +482,13 @@ class TestUpsertCounterpartyTemplate:
 
   async def test_updates_existing_template_on_re_approval(self, session: AsyncSession, company: Seeded) -> None:
     existing = await insert_template(
-      session, company.company_id, counterparty_name="ica maxi", debit_account="5410", credit_account="1930", occurrence_count=3, counterparty_aliases=["ica maxi"]
+      session,
+      company.company_id,
+      counterparty_name="ica maxi",
+      debit_account="5410",
+      credit_account="1930",
+      occurrence_count=3,
+      counterparty_aliases=["ica maxi"],
     )
     tx = make_transaction(merchant_name="ICA Maxi", date="2024-07-01")
     await upsert_counterparty_template(session, company.company_id, tx, MAPPING_RESULT, "user_approved")
@@ -485,7 +498,13 @@ class TestUpsertCounterpartyTemplate:
 
   async def test_resets_occurrence_count_on_correction(self, session: AsyncSession, company: Seeded) -> None:
     existing = await insert_template(
-      session, company.company_id, counterparty_name="telia sverige", debit_account="6200", credit_account="1930", occurrence_count=10, confidence=Decimal("0.85")
+      session,
+      company.company_id,
+      counterparty_name="telia sverige",
+      debit_account="6200",
+      credit_account="1930",
+      occurrence_count=10,
+      confidence=Decimal("0.85"),
     )
     tx = make_transaction(merchant_name="Telia Sverige AB", date="2024-07-01")
     await upsert_counterparty_template(session, company.company_id, tx, MAPPING_RESULT, "user_approved")
@@ -590,7 +609,7 @@ class TestInsertOrUpdateTemplate:
     await insert_or_update_template(session, company.company_id, _params(occurrence_count=10), existing)
     row = await template_row(session, existing["id"])
     assert row["occurrence_count"] == 15
-    assert row["confidence"] == calculate_confidence(15)
+    assert row["confidence"] == float(calculate_confidence(15))
 
   async def test_respects_source_priority(self, session: AsyncSession, company: Seeded) -> None:
     existing = await insert_template(session, company.company_id, debit_account="5410", credit_account="1930", source="user_approved")
@@ -599,7 +618,9 @@ class TestInsertOrUpdateTemplate:
     assert row["debit_account"] == "6200"  # the correction is applied ...
     assert row["source"] == "user_approved"  # ... without downgrading the source to sie_import
 
-  async def test_does_db_lookup_by_name_then_by_alias_when_existing_template_is_omitted(self, session: AsyncSession, company: Seeded, lookups: list[str]) -> None:
+  async def test_does_db_lookup_by_name_then_by_alias_when_existing_template_is_omitted(
+    self, session: AsyncSession, company: Seeded, lookups: list[str]
+  ) -> None:
     await insert_or_update_template(session, company.company_id, _params())
     # Three calls: select by name + select by alias + insert
     assert lookups == ["name", "alias"]
@@ -686,7 +707,12 @@ class TestPopulateTemplatesFromSieVouchers:
     assert await populate_templates_from_sie_vouchers(session, company.company_id, vouchers) == 1
 
   async def test_rejects_groups_with_insufficient_dominance(self, session: AsyncSession, company: Seeded) -> None:
-    vouchers = [_two_line("Telia", 1, "6212", 1000), _two_line("Telia", 2, "6212", 1000), _two_line("Telia", 3, "6230", 1000), _two_line("Telia", 4, "6230", 1000)]
+    vouchers = [
+      _two_line("Telia", 1, "6212", 1000),
+      _two_line("Telia", 2, "6212", 1000),
+      _two_line("Telia", 3, "6230", 1000),
+      _two_line("Telia", 4, "6230", 1000),
+    ]
     assert await populate_templates_from_sie_vouchers(session, company.company_id, vouchers) == 0
 
   async def test_skips_descriptions_in_skip_set(self, session: AsyncSession, company: Seeded) -> None:
@@ -858,7 +884,10 @@ class TestLinePatternRoundingDiff:
     template = make_categorization_template(
       debit_account="6110",
       credit_account="1930",
-      line_pattern=[{"account": "6110", "type": "business", "side": "debit", "ratio": 0.5}, {"account": "6212", "type": "business", "side": "debit", "ratio": 0.5}],
+      line_pattern=[
+        {"account": "6110", "type": "business", "side": "debit", "ratio": 0.5},
+        {"account": "6212", "type": "business", "side": "debit", "ratio": 0.5},
+      ],
     )
     tx = make_transaction(amount=-100.03)
     result = build_mapping_result_from_counterparty_template(_match(template, 0.9), tx, "enskild_firma")
@@ -868,8 +897,8 @@ class TestLinePatternRoundingDiff:
     rounding = _find(result, "3740")
     assert rounding["credit_amount"] == Decimal("0.01")
     assert rounding["debit_amount"] == 0
-    debits, credits = _sums(tx, result)
-    assert debits == credits
+    debit_sum, credit_sum = _sums(tx, result)
+    assert debit_sum == credit_sum
 
   def test_keeps_an_under_allocating_diff_on_the_business_side(self) -> None:
     template = make_categorization_template(debit_account="6110", credit_account="1930", line_pattern=_expense_triple(0.333))
@@ -921,8 +950,8 @@ class TestDirectionMismatchBuilders:
     assert _find(result, "2645")["credit_amount"] == 1250
     assert _find(result, "2614")["debit_amount"] == 1250
     # The RC pair nets to zero, the business keeps the gross amount, and the whole entry balances
-    debits, credits = _sums(tx, result)
-    assert debits == credits
+    debit_sum, credit_sum = _sums(tx, result)
+    assert debit_sum == credit_sum
     assert _line(build_transaction_entry_lines(tx, result), "4535")["credit_amount"] == 5000  # type: ignore[index]
 
   def test_mirrors_an_income_learned_template_for_an_outgoing_repayment_without_vat_lines(self) -> None:
@@ -1160,13 +1189,17 @@ class TestDefaultDimensionsLearning:
     assert row["default_dimensions"] == {"6": "P001"}
 
   async def test_replaces_the_stored_bag_when_a_re_approval_carries_a_new_one(self, session: AsyncSession, company: Seeded) -> None:
-    existing = await insert_template(session, company.company_id, debit_account="5410", credit_account="1930", occurrence_count=3, default_dimensions={"6": "P001"})
+    existing = await insert_template(
+      session, company.company_id, debit_account="5410", credit_account="1930", occurrence_count=3, default_dimensions={"6": "P001"}
+    )
     tx = make_transaction(merchant_name="telia", date="2026-07-01")
     await upsert_counterparty_template(session, company.company_id, tx, {**BASE_MAPPING_RESULT, "dimensions": {"6": "P002"}}, "user_approved")
     assert (await template_row(session, existing["id"]))["default_dimensions"] == {"6": "P002"}
 
   async def test_an_untagged_booking_never_erases_the_learned_bag(self, session: AsyncSession, company: Seeded) -> None:
-    existing = await insert_template(session, company.company_id, debit_account="5410", credit_account="1930", occurrence_count=3, default_dimensions={"6": "P001"})
+    existing = await insert_template(
+      session, company.company_id, debit_account="5410", credit_account="1930", occurrence_count=3, default_dimensions={"6": "P001"}
+    )
     tx = make_transaction(merchant_name="telia", date="2026-07-01")
     await upsert_counterparty_template(session, company.company_id, tx, BASE_MAPPING_RESULT, "user_approved")
     row = await template_row(session, existing["id"])
@@ -1176,7 +1209,9 @@ class TestDefaultDimensionsLearning:
 
 class TestDefaultDimensionsApplication:
   def test_legacy_single_line_template_match_applies_the_learned_bag(self) -> None:
-    template = make_categorization_template(debit_account="6200", credit_account="1930", vat_treatment="standard_25", default_dimensions={"1": "KS1", "6": "P001"})
+    template = make_categorization_template(
+      debit_account="6200", credit_account="1930", vat_treatment="standard_25", default_dimensions={"1": "KS1", "6": "P001"}
+    )
     result = build_mapping_result_from_counterparty_template(_match(template, 0.85), make_transaction(amount=-1250), "enskild_firma")
     assert result["dimensions"] == {"1": "KS1", "6": "P001"}
 
