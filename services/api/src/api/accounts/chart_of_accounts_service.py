@@ -23,6 +23,7 @@ Inputs are the request's parsed keys (zod_output): a key the caller left out is 
 
 import re
 from collections.abc import Mapping
+from decimal import Decimal
 from typing import Any, Literal, get_args
 
 from sqlalchemy import bindparam, text
@@ -33,6 +34,7 @@ from sqlalchemy.types import Text
 from api.accounts.bas_reference import get_bas_reference
 from api.accounts.ops import LedgerOperationContext, OperationOutcome, attempt, failure, sqlstate
 from api.accounts.usage import get_account_usage_counts
+from api.money import from_double
 from api.vat import service as vat
 
 type ChartAccountType = Literal["asset", "equity", "liability", "revenue", "expense", "untaxed_reserves"]
@@ -79,6 +81,14 @@ def _class_of(account_number: str) -> float:
   """Number(accountNumber[0]): NaN (here nan) for an empty or non-digit first character."""
   first = account_number[:1]
   return int(first) if first.isdigit() and first.isascii() else float("nan")
+
+
+def _rate(value: Any) -> Decimal | None:
+  """A booking rate as the numeric column takes it: the double's shortest digits (0.12, not 0.1199...), which is what
+  PostgREST sent for the JS number."""
+  if value is None or isinstance(value, Decimal):
+    return value
+  return from_double(float(value))
 
 
 def _vat_rule_failure(account_number: str, treatment: str | None, vat_box: str | None) -> OperationOutcome | None:
@@ -209,7 +219,7 @@ async def create_account(ctx: LedgerOperationContext, fields: Mapping[str, Any],
     if _blank(fields, "description")
     else (_js_trim(description) if description is not None else None),
     "default_vat_code": _js_trim(fields.get("default_vat_code") or "") or None,
-    "default_vat_rate": default_vat_rate,
+    "default_vat_rate": _rate(default_vat_rate),
     "default_vat_treatment": treatment,
     "vat_box": fields.get("vat_box"),
     "sru_code": (ref["sru_code"] if ref else None) if _blank(fields, "sru_code") else (_js_trim(sru_code) if sru_code is not None else None),
@@ -333,6 +343,8 @@ async def update_account(ctx: LedgerOperationContext, account_number: str, field
   if dry_run:
     return OperationOutcome(ok=True, dry_run=True, preview={"account_number": account_number, "current": current, "changes": changes})
 
+  if "default_vat_rate" in changes:
+    changes["default_vat_rate"] = _rate(changes["default_vat_rate"])
   assignments = ", ".join(f"{key} = :{key}" for key in changes)
   updated = await attempt(
     session,

@@ -29,7 +29,6 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from sqlalchemy import bindparam, text
 from sqlalchemy.dialects.postgresql import ARRAY
-from sqlalchemy.exc import DBAPIError
 from sqlalchemy.types import Uuid
 from starlette.responses import Response
 
@@ -413,24 +412,19 @@ async def tagging_lines(request: Request, ctx: RouteContext) -> Response:
       entries.sort(key=_voucher_order)
 
   # Step 2: the COMPLETE line set of each qualifying voucher, so voucher-level tagging covers the whole verifikat.
-  try:
-    async with ctx.session.begin_nested():
-      line_rows = (
-        (
-          await ctx.session.execute(
-            text("""
-              SELECT id, account_number, debit_amount, credit_amount, dimensions, journal_entry_id, sort_order
-              FROM journal_entry_lines WHERE journal_entry_id = ANY(:ids) ORDER BY id
-            """).bindparams(bindparam("ids", type_=ARRAY(Uuid()))),
-            {"ids": [e["id"] for e in entries]},
-          )
-        )
-        .mappings()
-        .all()
-      )
-  except DBAPIError as err:
-    log.error("tagging voucher line fetch failed", error=str(err))  # noqa: TRY400 (the TS's log.error)
-    return error_response(err, log, request_id=ctx.request_id)
+  # The ids come from the company-filtered step 1, so the scope holds without a join to the entries.
+  lines_read = await attempt(
+    ctx.session,
+    text("""
+      SELECT id, account_number, debit_amount, credit_amount, dimensions, journal_entry_id, sort_order
+      FROM journal_entry_lines WHERE journal_entry_id = ANY(:ids) ORDER BY id
+    """).bindparams(bindparam("ids", type_=ARRAY(Uuid()))),
+    {"ids": [e["id"] for e in entries]},
+  )
+  if lines_read.error is not None:
+    log.error("tagging voucher line fetch failed", error=str(lines_read.error))
+    return error_response(lines_read.error, log, request_id=ctx.request_id)
+  line_rows = lines_read.rows
 
   lines_by_entry: dict[Any, list[Any]] = defaultdict(list)
   for line in line_rows:

@@ -58,7 +58,7 @@ def iso_day(year: int, month: int, day: int) -> str:
 def shift_days(day: str, delta: int) -> str:
   """`d.setDate(d.getDate() + delta)` on a UTC 'YYYY-MM-DD' day."""
   year, month, dom = (int(part) for part in day.split("-"))
-  return iso_day(*_civil_from_days(_days_from_civil(year, month, dom) + delta))
+  return iso_day(*_civil_from_days(_days_from_civil(year, month - 1, dom) + delta))
 
 
 _PARSE_FLOAT = re.compile(r"[\t\n\v\f\r    -     　﻿]*([+-]?(?:Infinity|\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?))")

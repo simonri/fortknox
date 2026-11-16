@@ -33,7 +33,7 @@ def js_date_only(value: str) -> str | None:
   year, month, day = (int(part) for part in match.groups())
   if not (1 <= month <= 12 and 1 <= day <= 31):
     return None
-  return riksbanken.iso_day(*_civil_from_days(_days_from_civil(year, month, 1) + day - 1))
+  return riksbanken.iso_day(*_civil_from_days(_days_from_civil(year, month - 1, 1) + day - 1))
 
 
 def _error(message: str, status_code: int) -> JSONResponse:
