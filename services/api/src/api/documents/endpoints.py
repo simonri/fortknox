@@ -669,7 +669,7 @@ async def inline(request: Request, ctx: RouteContext, id: str) -> Response:
           # The document never changes (WORM) and neither does its preview: the browser may keep it a while.
           "Cache-Control": "private, max-age=3600",
           "X-Content-Type-Options": "nosniff",
-          "X-Preview": service.preview_version(),
+          "X-Preview": service.PREVIEW_VERSION,
         },
       )
 
@@ -683,7 +683,7 @@ async def inline(request: Request, ctx: RouteContext, id: str) -> Response:
   file_name = doc["file_name"]
   # An iPhone photo is HEIC, which no browser draws. The reader's decode serves the picture; a file the decoder
   # rejects is served as it is.
-  if content_type in service.heic_mime_types():
+  if content_type in service.HEIC_MIME_TYPES:
     try:
       body = await service.decode_heic_to_jpeg(stored.data)
       content_type = "image/jpeg"
