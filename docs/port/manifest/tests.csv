@@ -425,7 +425,7 @@ src/app/api/sandbox/seed/__tests__/salary-vouchers.test.ts,test,onboarding,11,12
 src/app/api/sandbox/seed/__tests__/salary.test.ts,test,onboarding,27,569,todo,
 src/app/api/sandbox/seed/__tests__/staging.test.ts,test,onboarding,1,125,todo,
 src/app/api/sandbox/seed/__tests__/vat-deadline.test.ts,test,onboarding,2,20,todo,
-src/app/api/settings/__tests__/route.test.ts,test,tenancy,50,1151,done,"services/api/src/api/tests/auth/test_settings_route.py; cases 50/50, needs_stub api.companies.service.update_company_settings (the route and settings-service.ts are tenancy's, tenancy.api.02; queued answers as seeded rows, regenerateTaxDeadlinesForUser as a recorder); seams regenerate_tax_deadlines_for_user and count_open_vacation_balances are tenancy PortStubs in stubs/auth.csv, FOLLOWUPS names them and the voucher_series_resolver import"
+src/app/api/settings/__tests__/route.test.ts,test,tenancy,50,1151,done,"services/api/src/api/tests/auth/test_settings_route.py; cases 50/50 over tenancy's api.companies.settings_service (PUT /settings, tenancy.api.02): 26 run, the 24 whose save reaches tax's deadline helpers are needs_stub api.deadlines.service.has_tax_relevant_fields (RULINGS 14); seams api.deadlines.service.regenerate_tax_deadlines_for_user (recorder) and api.companies.settings_service.count_open_vacation_balances"
 src/app/api/settings/api-keys/[id]/__tests__/route.test.ts,test,auth,30,518,done,services/api/src/api/tests/auth/test_api_key_route.py; cases 30/30 (+1 for DELETE)
 src/app/api/settings/api-keys/__tests__/route.test.ts,test,auth,33,772,done,"services/api/src/api/tests/auth/test_api_keys_route.py; cases 33/33 (tenancy's company picker as doubles, api_key_routes.py)"
 src/app/api/settings/booking-templates/[id]/__tests__/route.test.ts,test,tenancy,14,284,done,services/api/src/api/tests/tenancy/test_booking_template_routes.py; cases 14/14
@@ -626,7 +626,7 @@ src/app/api/webshop-orders/__tests__/bulk-book.test.ts,test,webshops,49,1177,tod
 src/app/api/webshop-orders/__tests__/create-invoice.test.ts,test,webshops,16,346,todo,
 src/app/api/webshop-orders/__tests__/list-and-settings.test.ts,test,webshops,10,227,todo,
 src/app/api/webshop-orders/__tests__/mark-booked.test.ts,test,webshops,19,292,todo,
-src/app/invite/[token]/__tests__/invite-cookie.test.ts,test,tenancy,13,235,todo,"blocked by open stubs web:apps/web i18n catalogs / web:apps/web dashboard shell / web:@fortknox/ui Accounted kit (web_shell, wave 0 group 3, not on master): the page and component ports need the Accounted UI kit, both message catalogs and the dashboard layout"
+src/app/invite/[token]/__tests__/invite-cookie.test.ts,test,tenancy,13,235,done,apps/web/src/routes/invite/-invite-cookie.test.ts + services/api/src/api/tests/tenancy/test_invite_cookie_ttl.py (the TTL drift guard against api.auth.invite_tokens); cases 13/13
 src/components/agent/__tests__/agent-status.test.ts,test,agent,11,120,todo,
 src/components/agent/__tests__/attach-staged-operations.test.ts,test,agent,8,143,todo,
 src/components/agent/__tests__/avatars.test.ts,test,agent,6,85,todo,
@@ -664,9 +664,9 @@ src/components/kpi/__tests__/months-table.test.ts,test,reports,4,36,todo,
 src/components/kpi/__tests__/save-preferences.test.ts,test,reports,11,195,todo,
 src/components/onboarding/journey/__tests__/journey-layout.test.ts,test,onboarding,4,84,todo,
 src/components/pending-operations/__tests__/vocabulary.test.ts,test,agent,3,27,todo,
-src/components/settings/__tests__/account-deletion.test.ts,test,tenancy,3,23,todo,"blocked by open stubs web:apps/web i18n catalogs / web:apps/web dashboard shell / web:@fortknox/ui Accounted kit (web_shell, wave 0 group 3, not on master): the page and component ports need the Accounted UI kit, both message catalogs and the dashboard layout"
-src/components/settings/__tests__/invite-expiry.test.ts,test,tenancy,5,31,todo,"blocked by open stubs web:apps/web i18n catalogs / web:apps/web dashboard shell / web:@fortknox/ui Accounted kit (web_shell, wave 0 group 3, not on master): the page and component ports need the Accounted UI kit, both message catalogs and the dashboard layout"
-src/components/settings/__tests__/members-payload.test.ts,test,tenancy,11,130,todo,"blocked by open stubs web:apps/web i18n catalogs / web:apps/web dashboard shell / web:@fortknox/ui Accounted kit (web_shell, wave 0 group 3, not on master): the page and component ports need the Accounted UI kit, both message catalogs and the dashboard layout"
+src/components/settings/__tests__/account-deletion.test.ts,test,tenancy,3,23,done,apps/web/src/components/settings/account-deletion.test.ts; cases 3/3
+src/components/settings/__tests__/invite-expiry.test.ts,test,tenancy,5,31,done,apps/web/src/components/settings/invite-expiry.test.ts; cases 5/5
+src/components/settings/__tests__/members-payload.test.ts,test,tenancy,11,130,done,apps/web/src/components/settings/members-payload.test.ts; cases 11/11
 src/components/skills/__tests__/create-item.test.ts,test,agent,4,63,todo,
 src/components/skills/__tests__/run.test.ts,test,agent,19,177,todo,
 src/components/supplier-invoices/__tests__/supplier-invoice-defaults.test.ts,test,purchasing,7,68,todo,
@@ -2555,7 +2555,7 @@ tests/pg/community-withdraw.pg.test.ts,pg_test,agent,1,16,done,"services/api/src
 tests/pg/company-agent-knowledge.pg.test.ts,pg_test,tenancy,1,16,done,"services/api/src/api/tests/integrity/test_pg_company_agent_knowledge.py; cases 1/1 (1 run; cross-company, viewer insert/delete and other-tenant RLS parts dropped)"
 tests/pg/company-inbound-domains.pg.test.ts,pg_test,tenancy,8,168,done,"services/api/src/api/tests/integrity/test_pg_company_inbound_domains.py; cases 8/8 (constraints, triggers and the admin insert/delete run; the RLS reads are needs_stub on api.companies.scoping.company_scope; the viewer case is split, its refused insert needs_stub on purchasing's api.supplier_invoices.service.claim_custom_domain, the POST /inbox/domain owner/admin gate); tenancy gate: the api.companies.scoping.company_scope cases run (stub closed)"
 tests/pg/company-migration-reset.pg.test.ts,pg_test,import_export,11,1208,todo,
-tests/pg/company-settings-admin-gate.pg.test.ts,pg_test,tenancy,6,103,done,"services/api/src/api/tests/integrity/test_pg_company_settings_admin_gate.py; cases 5/6 (the it.each owner/admin case is one case, two parametrized tests; public.user_is_company_admin and the predicate-carrying UPDATE run as the user for every role; the canRead half and auth's is_company_admin route gate are one parametrized needs_stub test; the EXECUTE-grant case dropped under PLAN 4.1 step 4); tenancy gate: the api.companies.scoping.company_scope cases run (stub closed)"
+tests/pg/company-settings-admin-gate.pg.test.ts,pg_test,tenancy,6,103,done,"services/api/src/api/tests/integrity/test_pg_company_settings_admin_gate.py; cases 5/6 (the it.each owner/admin case is one case, two parametrized tests; public.user_is_company_admin and the predicate-carrying UPDATE run as the user for every role; the canRead half and auth's is_company_admin route gate are one parametrized needs_stub test; the EXECUTE-grant case dropped under PLAN 4.1 step 4); tenancy gate: the api.companies.scoping.company_scope cases run (stub closed), and the is_company_admin gate half runs now that auth landed (needs_stub marker removed)"
 tests/pg/company-skills.pg.test.ts,pg_test,tenancy,1,16,done,"services/api/src/api/tests/integrity/test_pg_company_skills.py; cases 1/1 (2 run, 3 strict xfail (scope move, frozen text, forged review: role-gated trigger); RLS parts dropped)"
 tests/pg/complete-invoice-rows-rpc.pg.test.ts,pg_test,invoicing,10,362,todo,
 tests/pg/connector-keys.pg.test.ts,pg_test,mcp,7,142,todo,
@@ -2762,6 +2762,6 @@ tests/pg/whatsapp-account-deletion.pg.test.ts,pg_test,auth,4,183,done,services/a
 tests/pg/whatsapp-channel.pg.test.ts,pg_test,channels,14,345,todo,
 tests/pg/woocommerce-connections.pg.test.ts,pg_test,webshops,12,372,todo,
 tests/pg/zettle-connections.pg.test.ts,pg_test,webshops,7,161,todo,
-tests/proxy.test.ts,test,auth,16,270,done,"services/api/src/api/tests/auth/test_proxy_guards.py; cases 11/16 (matcher case runs on proxy_matches; 10 white-label verdict cases needs_stub api.companies.service.uses_forbidden_white_label_backend, with the 503/no-store/empty-body/guard-log response pinned by 2 needs_stub wiring tests on the real app; dropped: the 5 Supabase-env guard cases, Supabase/Next build-time plumbing with no Fortknox counterpart, DECISIONS 2026-11-16 auth.api.03)"
+tests/proxy.test.ts,test,auth,16,270,done,"services/api/src/api/tests/auth/test_proxy_guards.py; cases 1/16 (matcher case runs on proxy_matches; dropped: the 10 white-label verdict cases and the 2 guard wiring tests with their subject production-white-label-backend.ts, DECISIONS 2026-11-16 tenancy.api.04 and tenancy gate; the 5 Supabase-env guard cases, Supabase/Next build-time plumbing with no Fortknox counterpart, DECISIONS 2026-11-16 auth.api.03)"
 tests/schema/no-phantom-columns.test.ts,test,platform,24,671,replaced,cases 0/24: Supabase-only scanner and parser cases (schema-guard.ts replaced by platform.knowledge.02)
 tests/tool-pg/query-grammar.tool.test.ts,tool_test,tooling,3,171,replaced,

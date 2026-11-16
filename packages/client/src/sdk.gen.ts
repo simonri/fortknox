@@ -15,12 +15,19 @@ import type {
   AddSignupAccessResponses,
   AuthCallbackData,
   AuthCallbackResponses,
+  ByraKpiData,
+  ByraKpiResponses,
+  ByraOverviewData,
+  ByraOverviewResponses,
   ChangeEmailData,
   ChangeEmailResponses,
   CheckOrgNumberData,
   CheckOrgNumberResponses,
   ClientsLandingData,
+  ClientsLandingErrors,
   ClientsLandingResponses,
+  CompanyProfileData,
+  CompanyProfileResponses,
   CreateApiKeyData,
   CreateApiKeyResponses,
   CreateBookingTemplateData,
@@ -90,6 +97,9 @@ import type {
   HideBookingTemplateData,
   HideBookingTemplateErrors,
   HideBookingTemplateResponses,
+  HostBrandData,
+  HostBrandErrors,
+  HostBrandResponses,
   ImportBookingTemplatesData,
   ImportBookingTemplatesResponses,
   InviteMemberData,
@@ -127,6 +137,10 @@ import type {
   MigrationResetPreviewData,
   MigrationResetPreviewErrors,
   MigrationResetPreviewResponses,
+  NewClientContextData,
+  NewClientContextResponses,
+  NewCompanyContextData,
+  NewCompanyContextResponses,
   PasswordResetData,
   PasswordResetResponses,
   PatchByraBrandData,
@@ -143,6 +157,8 @@ import type {
   PostSessionGateResponses,
   QvaliaWebhookData,
   QvaliaWebhookResponses,
+  RefreshCompanyProfileData,
+  RefreshCompanyProfileResponses,
   RegisterPeppolData,
   RegisterPeppolResponses,
   RemoveMemberData,
@@ -179,6 +195,8 @@ import type {
   RotRutSignalResponses,
   SearchCompaniesData,
   SearchCompaniesResponses,
+  SelectCompanyData,
+  SelectCompanyResponses,
   SetExtensionDataData,
   SetExtensionDataErrors,
   SetExtensionDataResponses,
@@ -192,6 +210,8 @@ import type {
   SetUiStateResponses,
   SignupData,
   SignupResponses,
+  SwitchActiveCompanyData,
+  SwitchActiveCompanyResponses,
   TouchBookingTemplateData,
   TouchBookingTemplateErrors,
   TouchBookingTemplateResponses,
@@ -354,6 +374,23 @@ export const listAuditTrail = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * The brand of the host the web app is served on
+ *
+ * The host is the one the SPA names (it calls the API cross-origin), else the request's forwarded host, then its
+ * Host header, as the layout read headers().get('host'). BRAND_DEV_DOMAIN brands localhost as resolveRequestBrand
+ * did. A failed lookup is no brand: the layout's resolveBrandByHost answered null and the page rendered the platform
+ * defaults.
+ */
+export const hostBrand = <ThrowOnError extends boolean = false>(
+  options?: Options<HostBrandData, ThrowOnError>,
+): RequestResult<HostBrandResponses, HostBrandErrors, ThrowOnError> =>
+  (options?.client ?? client).get<
+    HostBrandResponses,
+    HostBrandErrors,
+    ThrowOnError
+  >({ url: "/brand", ...options });
+
+/**
  * Whether invoices carry ROT/RUT deductions
  */
 export const rotRutSignal = <ThrowOnError extends boolean = false>(
@@ -488,6 +525,42 @@ export const resendInvite = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Switch the active company
+ */
+export const switchActiveCompany = <ThrowOnError extends boolean = false>(
+  options?: Options<SwitchActiveCompanyData, ThrowOnError>,
+): RequestResult<SwitchActiveCompanyResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    SwitchActiveCompanyResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/company/switch", ...options });
+
+/**
+ * The /select-company page's decision
+ */
+export const selectCompany = <ThrowOnError extends boolean = false>(
+  options?: Options<SelectCompanyData, ThrowOnError>,
+): RequestResult<SelectCompanyResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    SelectCompanyResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/select-company", ...options });
+
+/**
+ * The add-a-company journey's team and search flag
+ */
+export const newCompanyContext = <ThrowOnError extends boolean = false>(
+  options?: Options<NewCompanyContextData, ThrowOnError>,
+): RequestResult<NewCompanyContextResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    NewCompanyContextResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/company/new/context", ...options });
+
+/**
  * Withdraw the company's Peppol identifier
  */
 export const deregisterPeppol = <ThrowOnError extends boolean = false>(
@@ -544,6 +617,38 @@ export const requestPeppolAccess = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/settings/peppol/access",
+    ...options,
+  });
+
+/**
+ * The active company's cached Bolagsuppgifter
+ */
+export const companyProfile = <ThrowOnError extends boolean = false>(
+  options?: Options<CompanyProfileData, ThrowOnError>,
+): RequestResult<CompanyProfileResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    CompanyProfileResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/company/profile",
+    ...options,
+  });
+
+/**
+ * Fetch the active company's Bolagsuppgifter live
+ */
+export const refreshCompanyProfile = <ThrowOnError extends boolean = false>(
+  options?: Options<RefreshCompanyProfileData, ThrowOnError>,
+): RequestResult<RefreshCompanyProfileResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    RefreshCompanyProfileResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/company/profile/refresh",
     ...options,
   });
 
@@ -1043,13 +1148,16 @@ export const listClients = <ThrowOnError extends boolean = false>(
 
 /**
  * Where the user lands after login
+ *
+ * The host is the one the SPA names (it calls the API cross-origin, as GET /brand does), else the request's
+ * forwarded host, then its Host header, which is what Accounted's same-origin route read.
  */
 export const clientsLanding = <ThrowOnError extends boolean = false>(
   options?: Options<ClientsLandingData, ThrowOnError>,
-): RequestResult<ClientsLandingResponses, unknown, ThrowOnError> =>
+): RequestResult<ClientsLandingResponses, ClientsLandingErrors, ThrowOnError> =>
   (options?.client ?? client).get<
     ClientsLandingResponses,
-    unknown,
+    ClientsLandingErrors,
     ThrowOnError
   >({ url: "/clients/landing", ...options });
 
@@ -1100,6 +1208,42 @@ export const addSignupAccess = <ThrowOnError extends boolean = false>(
     unknown,
     ThrowOnError
   >({ url: "/clients/signup-access", ...options });
+
+/**
+ * The byrå cockpit's client overview, for its pages
+ *
+ * fetchClientOverview as the cockpit pages (Hem, Klienter) read it: the signed-in user only, no active company
+ * (GET /clients is the withRouteContext route, which needs one).
+ */
+export const byraOverview = <ThrowOnError extends boolean = false>(
+  options?: Options<ByraOverviewData, ThrowOnError>,
+): RequestResult<ByraOverviewResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ByraOverviewResponses, unknown, ThrowOnError>(
+    { url: "/byra/overview", ...options },
+  );
+
+/**
+ * The byrå cockpit's Nyckeltal overview
+ */
+export const byraKpi = <ThrowOnError extends boolean = false>(
+  options?: Options<ByraKpiData, ThrowOnError>,
+): RequestResult<ByraKpiResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ByraKpiResponses, unknown, ThrowOnError>({
+    url: "/byra/kpi",
+    ...options,
+  });
+
+/**
+ * Who may create a byrå client company, and on which team
+ */
+export const newClientContext = <ThrowOnError extends boolean = false>(
+  options?: Options<NewClientContextData, ThrowOnError>,
+): RequestResult<NewClientContextResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    NewClientContextResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/clients/new-client", ...options });
 
 /**
  * Invite info for an invite token (public)

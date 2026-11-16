@@ -5,6 +5,22 @@ export type ClientOptions = {
 };
 
 /**
+ * BrandFontPairOut
+ *
+ * fonts.ts BrandFontPair: the values of the --font-display and --font-body CSS variables.
+ */
+export type BrandFontPairOut = {
+  /**
+   * Display
+   */
+  display: string;
+  /**
+   * Body
+   */
+  body: string;
+};
+
+/**
  * HTTPValidationError
  */
 export type HttpValidationError = {
@@ -12,6 +28,21 @@ export type HttpValidationError = {
    * Detail
    */
   detail?: Array<ValidationError>;
+};
+
+/**
+ * HostBrandOut
+ *
+ * The brand beside what the root layout read from the full brand row for the document head, which PublicBrand
+ * leaves out: the favicon (brand.faviconUrl) and the font pair (null for the default pair, an unknown key or no brand).
+ */
+export type HostBrandOut = {
+  brand: PublicBrandOut | null;
+  /**
+   * Faviconurl
+   */
+  faviconUrl?: string | null;
+  fontPair?: BrandFontPairOut | null;
 };
 
 /**
@@ -54,6 +85,42 @@ export type MeUpdate = {
    * IANA timezone name, e.g. 'Europe/Stockholm'.
    */
   timezone: string;
+};
+
+/**
+ * PublicBrandOut
+ *
+ * public-brand.ts PublicBrand, in its camelCase spelling (apps/web/src/lib/branding/public-brand.ts).
+ */
+export type PublicBrandOut = {
+  /**
+   * Appname
+   */
+  appName: string;
+  /**
+   * Logourl
+   */
+  logoUrl: string | null;
+  /**
+   * Supportemail
+   */
+  supportEmail: string;
+  /**
+   * Authemailfrom
+   */
+  authEmailFrom: string | null;
+  /**
+   * Brandcolor
+   */
+  brandColor: string;
+  /**
+   * Fontkey
+   */
+  fontKey: string;
+  /**
+   * Domain
+   */
+  domain: string;
 };
 
 /**
@@ -197,6 +264,38 @@ export type ListAuditTrailResponses = {
    */
   200: unknown;
 };
+
+export type HostBrandData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Host
+     *
+     * The host the SPA is served on (window.location.host)
+     */
+    host?: string | null;
+  };
+  url: "/brand";
+};
+
+export type HostBrandErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type HostBrandError = HostBrandErrors[keyof HostBrandErrors];
+
+export type HostBrandResponses = {
+  /**
+   * Successful Response
+   */
+  200: HostBrandOut;
+};
+
+export type HostBrandResponse = HostBrandResponses[keyof HostBrandResponses];
 
 export type RotRutSignalData = {
   body?: never;
@@ -366,6 +465,48 @@ export type ResendInviteResponses = {
   200: unknown;
 };
 
+export type SwitchActiveCompanyData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/company/switch";
+};
+
+export type SwitchActiveCompanyResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SelectCompanyData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/select-company";
+};
+
+export type SelectCompanyResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type NewCompanyContextData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/company/new/context";
+};
+
+export type NewCompanyContextResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type DeregisterPeppolData = {
   body?: never;
   path?: never;
@@ -416,6 +557,34 @@ export type RequestPeppolAccessData = {
 };
 
 export type RequestPeppolAccessResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CompanyProfileData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/company/profile";
+};
+
+export type CompanyProfileResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RefreshCompanyProfileData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/company/profile/refresh";
+};
+
+export type RefreshCompanyProfileResponses = {
   /**
    * Successful Response
    */
@@ -992,9 +1161,26 @@ export type ListClientsResponses = {
 export type ClientsLandingData = {
   body?: never;
   path?: never;
-  query?: never;
+  query?: {
+    /**
+     * Host
+     *
+     * The host the SPA is served on (window.location.host)
+     */
+    host?: string | null;
+  };
   url: "/clients/landing";
 };
+
+export type ClientsLandingErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ClientsLandingError =
+  ClientsLandingErrors[keyof ClientsLandingErrors];
 
 export type ClientsLandingResponses = {
   /**
@@ -1053,6 +1239,48 @@ export type AddSignupAccessData = {
 };
 
 export type AddSignupAccessResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ByraOverviewData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/byra/overview";
+};
+
+export type ByraOverviewResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ByraKpiData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/byra/kpi";
+};
+
+export type ByraKpiResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type NewClientContextData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/clients/new-client";
+};
+
+export type NewClientContextResponses = {
   /**
    * Successful Response
    */

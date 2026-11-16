@@ -15,10 +15,10 @@ export interface ApiFetchInit {
   method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   cache?: RequestCache;
   headers?: HeadersInit;
-  /** Sent as given (already serialised), as `fetch` sends a string body. A `FormData` body goes out as multipart:
-   *  the client's default JSON `Content-Type` is dropped so the browser sets the boundary (the inbox upload). */
+  /** Sent as given (already serialised), as `fetch` sends a string body. A FormData body goes out as multipart with
+   *  the boundary the browser picks, as `fetch` sends it (the client's default JSON Content-Type is dropped). */
   body?: string | FormData;
-  /** Aborts the request, as `fetch`'s `signal` does. */
+  /** Aborts the request, as `fetch`'s signal does. */
   signal?: AbortSignal;
 }
 
@@ -27,19 +27,16 @@ export async function apiFetch(
   init: ApiFetchInit = {},
 ): Promise<Response> {
   let raw: Response | undefined;
+  const multipart = init.body instanceof FormData;
   const result = await client.request({
     method: init.method ?? "GET",
     url: path,
     cache: init.cache,
-    headers:
-      init.body instanceof FormData
-        ? {
-            ...Object.fromEntries(new Headers(init.headers).entries()),
-            "Content-Type": null,
-          }
-        : init.headers,
-    body: init.body,
+    headers: multipart
+      ? { ...headerRecord(init.headers), "Content-Type": null }
+      : init.headers,
     signal: init.signal,
+    body: init.body,
     bodySerializer: null,
     // The client reads a failed response's body; it reads this copy so `raw` stays unread.
     parseAs: "stream",
@@ -50,6 +47,12 @@ export async function apiFetch(
   });
   if (!raw) throw result.error;
   return raw;
+}
+
+function headerRecord(
+  headers: HeadersInit | undefined,
+): Record<string, string> {
+  return Object.fromEntries(new Headers(headers).entries());
 }
 
 /** The call shape of an injectable fetcher: Accounted typed it `typeof fetch`, whose DOM type here also demands

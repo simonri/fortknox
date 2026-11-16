@@ -11,9 +11,12 @@ import {
   acceptInvite,
   addSignupAccess,
   authCallback,
+  byraKpi,
+  byraOverview,
   changeEmail,
   checkOrgNumber,
   clientsLanding,
+  companyProfile,
   createApiKey,
   createBookingTemplate,
   dashboardContext,
@@ -45,6 +48,7 @@ import {
   health,
   healthz,
   hideBookingTemplate,
+  hostBrand,
   importBookingTemplates,
   inviteMember,
   inviteToTeam,
@@ -62,6 +66,8 @@ import {
   migrationResetArchive,
   migrationResetExecute,
   migrationResetPreview,
+  newClientContext,
+  newCompanyContext,
   type Options,
   passwordReset,
   patchByraBrand,
@@ -71,6 +77,7 @@ import {
   postHeartbeat,
   postSessionGate,
   qvaliaWebhook,
+  refreshCompanyProfile,
   registerPeppol,
   removeMember,
   removeSignupAccess,
@@ -85,12 +92,14 @@ import {
   revokeTeamInvite,
   rotRutSignal,
   searchCompanies,
+  selectCompany,
   setExtensionData,
   setLocale,
   setPassword,
   setProfile,
   setUiState,
   signup,
+  switchActiveCompany,
   touchBookingTemplate,
   unhideBookingTemplate,
   updateApiKey,
@@ -110,9 +119,13 @@ import type {
   AcceptInviteData,
   AddSignupAccessData,
   AuthCallbackData,
+  ByraKpiData,
+  ByraOverviewData,
   ChangeEmailData,
   CheckOrgNumberData,
   ClientsLandingData,
+  ClientsLandingError,
+  CompanyProfileData,
   CreateApiKeyData,
   CreateBookingTemplateData,
   DashboardContextData,
@@ -153,6 +166,9 @@ import type {
   HealthzData,
   HideBookingTemplateData,
   HideBookingTemplateError,
+  HostBrandData,
+  HostBrandError,
+  HostBrandResponse,
   ImportBookingTemplatesData,
   InviteMemberData,
   InviteToTeamData,
@@ -173,6 +189,8 @@ import type {
   MigrationResetExecuteError,
   MigrationResetPreviewData,
   MigrationResetPreviewError,
+  NewClientContextData,
+  NewCompanyContextData,
   PasswordResetData,
   PatchByraBrandData,
   PatchCurrentCompanyData,
@@ -181,6 +199,7 @@ import type {
   PostHeartbeatData,
   PostSessionGateData,
   QvaliaWebhookData,
+  RefreshCompanyProfileData,
   RegisterPeppolData,
   RemoveMemberData,
   RemoveMemberError,
@@ -203,6 +222,7 @@ import type {
   RevokeTeamInviteError,
   RotRutSignalData,
   SearchCompaniesData,
+  SelectCompanyData,
   SetExtensionDataData,
   SetExtensionDataError,
   SetLocaleData,
@@ -210,6 +230,7 @@ import type {
   SetProfileData,
   SetUiStateData,
   SignupData,
+  SwitchActiveCompanyData,
   TouchBookingTemplateData,
   TouchBookingTemplateError,
   UnhideBookingTemplateData,
@@ -467,6 +488,36 @@ export const listAuditTrailOptions = (options?: Options<ListAuditTrailData>) =>
     queryKey: listAuditTrailQueryKey(options),
   });
 
+export const hostBrandQueryKey = (options?: Options<HostBrandData>) =>
+  createQueryKey("hostBrand", options);
+
+/**
+ * The brand of the host the web app is served on
+ *
+ * The host is the one the SPA names (it calls the API cross-origin), else the request's forwarded host, then its
+ * Host header, as the layout read headers().get('host'). BRAND_DEV_DOMAIN brands localhost as resolveRequestBrand
+ * did. A failed lookup is no brand: the layout's resolveBrandByHost answered null and the page rendered the platform
+ * defaults.
+ */
+export const hostBrandOptions = (options?: Options<HostBrandData>) =>
+  queryOptions<
+    HostBrandResponse,
+    HostBrandError,
+    HostBrandResponse,
+    ReturnType<typeof hostBrandQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await hostBrand({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: hostBrandQueryKey(options),
+  });
+
 export const rotRutSignalQueryKey = (options?: Options<RotRutSignalData>) =>
   createQueryKey("rotRutSignal", options);
 
@@ -698,6 +749,83 @@ export const resendInviteMutation = (
 };
 
 /**
+ * Switch the active company
+ */
+export const switchActiveCompanyMutation = (
+  options?: Partial<Options<SwitchActiveCompanyData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<SwitchActiveCompanyData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SwitchActiveCompanyData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await switchActiveCompany({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * The /select-company page's decision
+ */
+export const selectCompanyMutation = (
+  options?: Partial<Options<SelectCompanyData>>,
+): UseMutationOptions<unknown, DefaultError, Options<SelectCompanyData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SelectCompanyData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await selectCompany({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * The add-a-company journey's team and search flag
+ */
+export const newCompanyContextMutation = (
+  options?: Partial<Options<NewCompanyContextData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<NewCompanyContextData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<NewCompanyContextData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await newCompanyContext({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
  * Withdraw the company's Peppol identifier
  */
 export const deregisterPeppolMutation = (
@@ -785,6 +913,58 @@ export const requestPeppolAccessMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await requestPeppolAccess({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const companyProfileQueryKey = (options?: Options<CompanyProfileData>) =>
+  createQueryKey("companyProfile", options);
+
+/**
+ * The active company's cached Bolagsuppgifter
+ */
+export const companyProfileOptions = (options?: Options<CompanyProfileData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof companyProfileQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await companyProfile({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: companyProfileQueryKey(options),
+  });
+
+/**
+ * Fetch the active company's Bolagsuppgifter live
+ */
+export const refreshCompanyProfileMutation = (
+  options?: Partial<Options<RefreshCompanyProfileData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<RefreshCompanyProfileData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<RefreshCompanyProfileData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await refreshCompanyProfile({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -1639,11 +1819,14 @@ export const clientsLandingQueryKey = (options?: Options<ClientsLandingData>) =>
 
 /**
  * Where the user lands after login
+ *
+ * The host is the one the SPA names (it calls the API cross-origin, as GET /brand does), else the request's
+ * forwarded host, then its Host header, which is what Accounted's same-origin route read.
  */
 export const clientsLandingOptions = (options?: Options<ClientsLandingData>) =>
   queryOptions<
     unknown,
-    DefaultError,
+    ClientsLandingError,
     unknown,
     ReturnType<typeof clientsLandingQueryKey>
   >({
@@ -1763,6 +1946,87 @@ export const addSignupAccessMutation = (
   };
   return mutationOptions;
 };
+
+export const byraOverviewQueryKey = (options?: Options<ByraOverviewData>) =>
+  createQueryKey("byraOverview", options);
+
+/**
+ * The byrå cockpit's client overview, for its pages
+ *
+ * fetchClientOverview as the cockpit pages (Hem, Klienter) read it: the signed-in user only, no active company
+ * (GET /clients is the withRouteContext route, which needs one).
+ */
+export const byraOverviewOptions = (options?: Options<ByraOverviewData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof byraOverviewQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await byraOverview({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: byraOverviewQueryKey(options),
+  });
+
+export const byraKpiQueryKey = (options?: Options<ByraKpiData>) =>
+  createQueryKey("byraKpi", options);
+
+/**
+ * The byrå cockpit's Nyckeltal overview
+ */
+export const byraKpiOptions = (options?: Options<ByraKpiData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof byraKpiQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await byraKpi({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: byraKpiQueryKey(options),
+  });
+
+export const newClientContextQueryKey = (
+  options?: Options<NewClientContextData>,
+) => createQueryKey("newClientContext", options);
+
+/**
+ * Who may create a byrå client company, and on which team
+ */
+export const newClientContextOptions = (
+  options?: Options<NewClientContextData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof newClientContextQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await newClientContext({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: newClientContextQueryKey(options),
+  });
 
 export const getInviteInfoQueryKey = (options?: Options<GetInviteInfoData>) =>
   createQueryKey("getInviteInfo", options);

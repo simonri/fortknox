@@ -16,7 +16,6 @@ import type { ReactNode } from "react";
 import { IntlProvider } from "use-intl";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { DashboardContext } from "@/lib/dashboard/context";
-import { RENDERED_PORT_STUBS } from "@/lib/port-stub";
 import { DashboardShell } from "./DashboardShell";
 
 // The props the shell hands two of its not-yet-ported children, recorded on the way to the real component (the
@@ -165,11 +164,6 @@ describe("DashboardShell", () => {
     expect(document.getElementById("main-content")).not.toBeNull();
     expect(document.getElementById("dash-shell")).not.toBeNull();
     expect(screen.getByText("Hoppa till innehåll")).toBeTruthy();
-    expect(
-      RENDERED_PORT_STUBS.has(
-        "src/contexts/CompanyContext.tsx:CompanyProvider",
-      ),
-    ).toBe(true);
   });
 
   it("replaces the page with the signpost", async () => {

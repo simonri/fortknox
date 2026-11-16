@@ -13,16 +13,41 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SelectCompanyRouteImport } from './routes/select-company'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AccountSetPasswordRouteImport } from './routes/account/set-password'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as AuthEmailChangeRouteImport } from './routes/auth/email-change'
+import { Route as CompaniesNewRouteImport } from './routes/companies/new'
+import { Route as CompaniesNewClientRouteImport } from './routes/companies/new-client'
+import { Route as InviteTokenRouteImport } from './routes/invite/$token'
 import { Route as MfaEnrollRouteImport } from './routes/mfa/enroll'
 import { Route as MfaVerifyRouteImport } from './routes/mfa/verify'
+import { Route as AppByraIndexRouteImport } from './routes/_app/byra/index'
+import { Route as AppByraAutomationsRouteImport } from './routes/_app/byra/automations'
+import { Route as AppByraKpiRouteImport } from './routes/_app/byra/kpi'
+import { Route as AppClientsIndexRouteImport } from './routes/_app/clients/index'
+import { Route as AppClientsAccessRouteImport } from './routes/_app/clients/access'
 import { Route as AppExtensionsIndexRouteImport } from './routes/_app/extensions/index'
+import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
 import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings/account'
 import { Route as AppSettingsApiRouteImport } from './routes/_app/settings/api'
+import { Route as AppSettingsAssistantRouteImport } from './routes/_app/settings/assistant'
+import { Route as AppSettingsBackupRouteImport } from './routes/_app/settings/backup'
+import { Route as AppSettingsBookkeepingRouteImport } from './routes/_app/settings/bookkeeping'
+import { Route as AppSettingsBrandRouteImport } from './routes/_app/settings/brand'
+import { Route as AppSettingsCompanyRouteImport } from './routes/_app/settings/company'
+import { Route as AppSettingsConnectionsRouteImport } from './routes/_app/settings/connections'
+import { Route as AppSettingsFiscalYearsRouteImport } from './routes/_app/settings/fiscal-years'
+import { Route as AppSettingsInvoicingRouteImport } from './routes/_app/settings/invoicing'
+import { Route as AppSettingsMembersRouteImport } from './routes/_app/settings/members'
+import { Route as AppSettingsSalaryRouteImport } from './routes/_app/settings/salary'
 import { Route as AppSettingsSecurityRouteImport } from './routes/_app/settings/security'
+import { Route as AppSettingsSkatteverketRouteImport } from './routes/_app/settings/skatteverket'
+import { Route as AppSettingsTaxRouteImport } from './routes/_app/settings/tax'
+import { Route as AppSettingsTeamRouteImport } from './routes/_app/settings/team'
+import { Route as AppSettingsTemplatesRouteImport } from './routes/_app/settings/templates'
 import { Route as AppExtensionsSectorIndexRouteImport } from './routes/_app/extensions/$sector/index'
 import { Route as AppExtensionsSectorExtensionRouteImport } from './routes/_app/extensions/$sector/$extension'
 
@@ -45,9 +70,19 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SelectCompanyRoute = SelectCompanyRouteImport.update({
+  id: '/select-company',
+  path: '/select-company',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsRoute = AppSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
 const AccountSetPasswordRoute = AccountSetPasswordRouteImport.update({
@@ -65,6 +100,21 @@ const AuthEmailChangeRoute = AuthEmailChangeRouteImport.update({
   path: '/auth/email-change',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CompaniesNewRoute = CompaniesNewRouteImport.update({
+  id: '/companies/new',
+  path: '/companies/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompaniesNewClientRoute = CompaniesNewClientRouteImport.update({
+  id: '/companies/new-client',
+  path: '/companies/new-client',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InviteTokenRoute = InviteTokenRouteImport.update({
+  id: '/invite/$token',
+  path: '/invite/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MfaEnrollRoute = MfaEnrollRouteImport.update({
   id: '/mfa/enroll',
   path: '/mfa/enroll',
@@ -75,25 +125,125 @@ const MfaVerifyRoute = MfaVerifyRouteImport.update({
   path: '/mfa/verify',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppByraIndexRoute = AppByraIndexRouteImport.update({
+  id: '/byra/',
+  path: '/byra/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppByraAutomationsRoute = AppByraAutomationsRouteImport.update({
+  id: '/byra/automations',
+  path: '/byra/automations',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppByraKpiRoute = AppByraKpiRouteImport.update({
+  id: '/byra/kpi',
+  path: '/byra/kpi',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppClientsIndexRoute = AppClientsIndexRouteImport.update({
+  id: '/clients/',
+  path: '/clients/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppClientsAccessRoute = AppClientsAccessRouteImport.update({
+  id: '/clients/access',
+  path: '/clients/access',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppExtensionsIndexRoute = AppExtensionsIndexRouteImport.update({
   id: '/extensions/',
   path: '/extensions/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
 const AppSettingsAccountRoute = AppSettingsAccountRouteImport.update({
-  id: '/settings/account',
-  path: '/settings/account',
-  getParentRoute: () => AppRoute,
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AppSettingsRoute,
 } as any)
 const AppSettingsApiRoute = AppSettingsApiRouteImport.update({
-  id: '/settings/api',
-  path: '/settings/api',
-  getParentRoute: () => AppRoute,
+  id: '/api',
+  path: '/api',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsAssistantRoute = AppSettingsAssistantRouteImport.update({
+  id: '/assistant',
+  path: '/assistant',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsBackupRoute = AppSettingsBackupRouteImport.update({
+  id: '/backup',
+  path: '/backup',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsBookkeepingRoute = AppSettingsBookkeepingRouteImport.update({
+  id: '/bookkeeping',
+  path: '/bookkeeping',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsBrandRoute = AppSettingsBrandRouteImport.update({
+  id: '/brand',
+  path: '/brand',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsCompanyRoute = AppSettingsCompanyRouteImport.update({
+  id: '/company',
+  path: '/company',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsConnectionsRoute = AppSettingsConnectionsRouteImport.update({
+  id: '/connections',
+  path: '/connections',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsFiscalYearsRoute = AppSettingsFiscalYearsRouteImport.update({
+  id: '/fiscal-years',
+  path: '/fiscal-years',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsInvoicingRoute = AppSettingsInvoicingRouteImport.update({
+  id: '/invoicing',
+  path: '/invoicing',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsMembersRoute = AppSettingsMembersRouteImport.update({
+  id: '/members',
+  path: '/members',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsSalaryRoute = AppSettingsSalaryRouteImport.update({
+  id: '/salary',
+  path: '/salary',
+  getParentRoute: () => AppSettingsRoute,
 } as any)
 const AppSettingsSecurityRoute = AppSettingsSecurityRouteImport.update({
-  id: '/settings/security',
-  path: '/settings/security',
-  getParentRoute: () => AppRoute,
+  id: '/security',
+  path: '/security',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsSkatteverketRoute = AppSettingsSkatteverketRouteImport.update({
+  id: '/skatteverket',
+  path: '/skatteverket',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsTaxRoute = AppSettingsTaxRouteImport.update({
+  id: '/tax',
+  path: '/tax',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsTeamRoute = AppSettingsTeamRouteImport.update({
+  id: '/team',
+  path: '/team',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsTemplatesRoute = AppSettingsTemplatesRouteImport.update({
+  id: '/templates',
+  path: '/templates',
+  getParentRoute: () => AppSettingsRoute,
 } as any)
 const AppExtensionsSectorIndexRoute =
   AppExtensionsSectorIndexRouteImport.update({
@@ -113,15 +263,40 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/select-company': typeof SelectCompanyRoute
+  '/settings': typeof AppSettingsRouteWithChildren
   '/account/set-password': typeof AccountSetPasswordRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/email-change': typeof AuthEmailChangeRoute
+  '/companies/new': typeof CompaniesNewRoute
+  '/companies/new-client': typeof CompaniesNewClientRoute
+  '/invite/$token': typeof InviteTokenRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
+  '/byra/automations': typeof AppByraAutomationsRoute
+  '/byra/kpi': typeof AppByraKpiRoute
+  '/clients/access': typeof AppClientsAccessRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/api': typeof AppSettingsApiRoute
+  '/settings/assistant': typeof AppSettingsAssistantRoute
+  '/settings/backup': typeof AppSettingsBackupRoute
+  '/settings/bookkeeping': typeof AppSettingsBookkeepingRoute
+  '/settings/brand': typeof AppSettingsBrandRoute
+  '/settings/company': typeof AppSettingsCompanyRoute
+  '/settings/connections': typeof AppSettingsConnectionsRoute
+  '/settings/fiscal-years': typeof AppSettingsFiscalYearsRoute
+  '/settings/invoicing': typeof AppSettingsInvoicingRoute
+  '/settings/members': typeof AppSettingsMembersRoute
+  '/settings/salary': typeof AppSettingsSalaryRoute
   '/settings/security': typeof AppSettingsSecurityRoute
+  '/settings/skatteverket': typeof AppSettingsSkatteverketRoute
+  '/settings/tax': typeof AppSettingsTaxRoute
+  '/settings/team': typeof AppSettingsTeamRoute
+  '/settings/templates': typeof AppSettingsTemplatesRoute
+  '/byra/': typeof AppByraIndexRoute
+  '/clients/': typeof AppClientsIndexRoute
   '/extensions/': typeof AppExtensionsIndexRoute
+  '/settings/': typeof AppSettingsIndexRoute
   '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
   '/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
 }
@@ -129,16 +304,40 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/select-company': typeof SelectCompanyRoute
   '/account/set-password': typeof AccountSetPasswordRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/email-change': typeof AuthEmailChangeRoute
+  '/companies/new': typeof CompaniesNewRoute
+  '/companies/new-client': typeof CompaniesNewClientRoute
+  '/invite/$token': typeof InviteTokenRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/': typeof AppIndexRoute
+  '/byra/automations': typeof AppByraAutomationsRoute
+  '/byra/kpi': typeof AppByraKpiRoute
+  '/clients/access': typeof AppClientsAccessRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/api': typeof AppSettingsApiRoute
+  '/settings/assistant': typeof AppSettingsAssistantRoute
+  '/settings/backup': typeof AppSettingsBackupRoute
+  '/settings/bookkeeping': typeof AppSettingsBookkeepingRoute
+  '/settings/brand': typeof AppSettingsBrandRoute
+  '/settings/company': typeof AppSettingsCompanyRoute
+  '/settings/connections': typeof AppSettingsConnectionsRoute
+  '/settings/fiscal-years': typeof AppSettingsFiscalYearsRoute
+  '/settings/invoicing': typeof AppSettingsInvoicingRoute
+  '/settings/members': typeof AppSettingsMembersRoute
+  '/settings/salary': typeof AppSettingsSalaryRoute
   '/settings/security': typeof AppSettingsSecurityRoute
+  '/settings/skatteverket': typeof AppSettingsSkatteverketRoute
+  '/settings/tax': typeof AppSettingsTaxRoute
+  '/settings/team': typeof AppSettingsTeamRoute
+  '/settings/templates': typeof AppSettingsTemplatesRoute
+  '/byra': typeof AppByraIndexRoute
+  '/clients': typeof AppClientsIndexRoute
   '/extensions': typeof AppExtensionsIndexRoute
+  '/settings': typeof AppSettingsIndexRoute
   '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
   '/extensions/$sector': typeof AppExtensionsSectorIndexRoute
 }
@@ -148,16 +347,41 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/select-company': typeof SelectCompanyRoute
+  '/_app/settings': typeof AppSettingsRouteWithChildren
   '/account/set-password': typeof AccountSetPasswordRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/email-change': typeof AuthEmailChangeRoute
+  '/companies/new': typeof CompaniesNewRoute
+  '/companies/new-client': typeof CompaniesNewClientRoute
+  '/invite/$token': typeof InviteTokenRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/byra/automations': typeof AppByraAutomationsRoute
+  '/_app/byra/kpi': typeof AppByraKpiRoute
+  '/_app/clients/access': typeof AppClientsAccessRoute
   '/_app/settings/account': typeof AppSettingsAccountRoute
   '/_app/settings/api': typeof AppSettingsApiRoute
+  '/_app/settings/assistant': typeof AppSettingsAssistantRoute
+  '/_app/settings/backup': typeof AppSettingsBackupRoute
+  '/_app/settings/bookkeeping': typeof AppSettingsBookkeepingRoute
+  '/_app/settings/brand': typeof AppSettingsBrandRoute
+  '/_app/settings/company': typeof AppSettingsCompanyRoute
+  '/_app/settings/connections': typeof AppSettingsConnectionsRoute
+  '/_app/settings/fiscal-years': typeof AppSettingsFiscalYearsRoute
+  '/_app/settings/invoicing': typeof AppSettingsInvoicingRoute
+  '/_app/settings/members': typeof AppSettingsMembersRoute
+  '/_app/settings/salary': typeof AppSettingsSalaryRoute
   '/_app/settings/security': typeof AppSettingsSecurityRoute
+  '/_app/settings/skatteverket': typeof AppSettingsSkatteverketRoute
+  '/_app/settings/tax': typeof AppSettingsTaxRoute
+  '/_app/settings/team': typeof AppSettingsTeamRoute
+  '/_app/settings/templates': typeof AppSettingsTemplatesRoute
+  '/_app/byra/': typeof AppByraIndexRoute
+  '/_app/clients/': typeof AppClientsIndexRoute
   '/_app/extensions/': typeof AppExtensionsIndexRoute
+  '/_app/settings/': typeof AppSettingsIndexRoute
   '/_app/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
   '/_app/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
 }
@@ -168,15 +392,40 @@ export interface FileRouteTypes {
     | '/login'
     | '/register'
     | '/reset-password'
+    | '/select-company'
+    | '/settings'
     | '/account/set-password'
     | '/auth/callback'
     | '/auth/email-change'
+    | '/companies/new'
+    | '/companies/new-client'
+    | '/invite/$token'
     | '/mfa/enroll'
     | '/mfa/verify'
+    | '/byra/automations'
+    | '/byra/kpi'
+    | '/clients/access'
     | '/settings/account'
     | '/settings/api'
+    | '/settings/assistant'
+    | '/settings/backup'
+    | '/settings/bookkeeping'
+    | '/settings/brand'
+    | '/settings/company'
+    | '/settings/connections'
+    | '/settings/fiscal-years'
+    | '/settings/invoicing'
+    | '/settings/members'
+    | '/settings/salary'
     | '/settings/security'
+    | '/settings/skatteverket'
+    | '/settings/tax'
+    | '/settings/team'
+    | '/settings/templates'
+    | '/byra/'
+    | '/clients/'
     | '/extensions/'
+    | '/settings/'
     | '/extensions/$sector/$extension'
     | '/extensions/$sector/'
   fileRoutesByTo: FileRoutesByTo
@@ -184,16 +433,40 @@ export interface FileRouteTypes {
     | '/login'
     | '/register'
     | '/reset-password'
+    | '/select-company'
     | '/account/set-password'
     | '/auth/callback'
     | '/auth/email-change'
+    | '/companies/new'
+    | '/companies/new-client'
+    | '/invite/$token'
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/'
+    | '/byra/automations'
+    | '/byra/kpi'
+    | '/clients/access'
     | '/settings/account'
     | '/settings/api'
+    | '/settings/assistant'
+    | '/settings/backup'
+    | '/settings/bookkeeping'
+    | '/settings/brand'
+    | '/settings/company'
+    | '/settings/connections'
+    | '/settings/fiscal-years'
+    | '/settings/invoicing'
+    | '/settings/members'
+    | '/settings/salary'
     | '/settings/security'
+    | '/settings/skatteverket'
+    | '/settings/tax'
+    | '/settings/team'
+    | '/settings/templates'
+    | '/byra'
+    | '/clients'
     | '/extensions'
+    | '/settings'
     | '/extensions/$sector/$extension'
     | '/extensions/$sector'
   id:
@@ -202,16 +475,41 @@ export interface FileRouteTypes {
     | '/login'
     | '/register'
     | '/reset-password'
+    | '/select-company'
+    | '/_app/settings'
     | '/account/set-password'
     | '/auth/callback'
     | '/auth/email-change'
+    | '/companies/new'
+    | '/companies/new-client'
+    | '/invite/$token'
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/_app/'
+    | '/_app/byra/automations'
+    | '/_app/byra/kpi'
+    | '/_app/clients/access'
     | '/_app/settings/account'
     | '/_app/settings/api'
+    | '/_app/settings/assistant'
+    | '/_app/settings/backup'
+    | '/_app/settings/bookkeeping'
+    | '/_app/settings/brand'
+    | '/_app/settings/company'
+    | '/_app/settings/connections'
+    | '/_app/settings/fiscal-years'
+    | '/_app/settings/invoicing'
+    | '/_app/settings/members'
+    | '/_app/settings/salary'
     | '/_app/settings/security'
+    | '/_app/settings/skatteverket'
+    | '/_app/settings/tax'
+    | '/_app/settings/team'
+    | '/_app/settings/templates'
+    | '/_app/byra/'
+    | '/_app/clients/'
     | '/_app/extensions/'
+    | '/_app/settings/'
     | '/_app/extensions/$sector/$extension'
     | '/_app/extensions/$sector/'
   fileRoutesById: FileRoutesById
@@ -221,9 +519,13 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  SelectCompanyRoute: typeof SelectCompanyRoute
   AccountSetPasswordRoute: typeof AccountSetPasswordRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthEmailChangeRoute: typeof AuthEmailChangeRoute
+  CompaniesNewRoute: typeof CompaniesNewRoute
+  CompaniesNewClientRoute: typeof CompaniesNewClientRoute
+  InviteTokenRoute: typeof InviteTokenRoute
   MfaEnrollRoute: typeof MfaEnrollRoute
   MfaVerifyRoute: typeof MfaVerifyRoute
 }
@@ -258,11 +560,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/select-company': {
+      id: '/select-company'
+      path: '/select-company'
+      fullPath: '/select-company'
+      preLoaderRoute: typeof SelectCompanyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/': {
       id: '/_app/'
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings': {
+      id: '/_app/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
     '/account/set-password': {
@@ -286,6 +602,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthEmailChangeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/companies/new': {
+      id: '/companies/new'
+      path: '/companies/new'
+      fullPath: '/companies/new'
+      preLoaderRoute: typeof CompaniesNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/companies/new-client': {
+      id: '/companies/new-client'
+      path: '/companies/new-client'
+      fullPath: '/companies/new-client'
+      preLoaderRoute: typeof CompaniesNewClientRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/invite/$token': {
+      id: '/invite/$token'
+      path: '/invite/$token'
+      fullPath: '/invite/$token'
+      preLoaderRoute: typeof InviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/mfa/enroll': {
       id: '/mfa/enroll'
       path: '/mfa/enroll'
@@ -300,6 +637,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MfaVerifyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/byra/': {
+      id: '/_app/byra/'
+      path: '/byra'
+      fullPath: '/byra/'
+      preLoaderRoute: typeof AppByraIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/byra/automations': {
+      id: '/_app/byra/automations'
+      path: '/byra/automations'
+      fullPath: '/byra/automations'
+      preLoaderRoute: typeof AppByraAutomationsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/byra/kpi': {
+      id: '/_app/byra/kpi'
+      path: '/byra/kpi'
+      fullPath: '/byra/kpi'
+      preLoaderRoute: typeof AppByraKpiRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/clients/': {
+      id: '/_app/clients/'
+      path: '/clients'
+      fullPath: '/clients/'
+      preLoaderRoute: typeof AppClientsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/clients/access': {
+      id: '/_app/clients/access'
+      path: '/clients/access'
+      fullPath: '/clients/access'
+      preLoaderRoute: typeof AppClientsAccessRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/extensions/': {
       id: '/_app/extensions/'
       path: '/extensions'
@@ -307,26 +679,131 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppExtensionsIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings/': {
+      id: '/_app/settings/'
+      path: '/'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof AppSettingsIndexRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/settings/account': {
       id: '/_app/settings/account'
-      path: '/settings/account'
+      path: '/account'
       fullPath: '/settings/account'
       preLoaderRoute: typeof AppSettingsAccountRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppSettingsRoute
     }
     '/_app/settings/api': {
       id: '/_app/settings/api'
-      path: '/settings/api'
+      path: '/api'
       fullPath: '/settings/api'
       preLoaderRoute: typeof AppSettingsApiRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/assistant': {
+      id: '/_app/settings/assistant'
+      path: '/assistant'
+      fullPath: '/settings/assistant'
+      preLoaderRoute: typeof AppSettingsAssistantRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/backup': {
+      id: '/_app/settings/backup'
+      path: '/backup'
+      fullPath: '/settings/backup'
+      preLoaderRoute: typeof AppSettingsBackupRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/bookkeeping': {
+      id: '/_app/settings/bookkeeping'
+      path: '/bookkeeping'
+      fullPath: '/settings/bookkeeping'
+      preLoaderRoute: typeof AppSettingsBookkeepingRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/brand': {
+      id: '/_app/settings/brand'
+      path: '/brand'
+      fullPath: '/settings/brand'
+      preLoaderRoute: typeof AppSettingsBrandRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/company': {
+      id: '/_app/settings/company'
+      path: '/company'
+      fullPath: '/settings/company'
+      preLoaderRoute: typeof AppSettingsCompanyRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/connections': {
+      id: '/_app/settings/connections'
+      path: '/connections'
+      fullPath: '/settings/connections'
+      preLoaderRoute: typeof AppSettingsConnectionsRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/fiscal-years': {
+      id: '/_app/settings/fiscal-years'
+      path: '/fiscal-years'
+      fullPath: '/settings/fiscal-years'
+      preLoaderRoute: typeof AppSettingsFiscalYearsRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/invoicing': {
+      id: '/_app/settings/invoicing'
+      path: '/invoicing'
+      fullPath: '/settings/invoicing'
+      preLoaderRoute: typeof AppSettingsInvoicingRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/members': {
+      id: '/_app/settings/members'
+      path: '/members'
+      fullPath: '/settings/members'
+      preLoaderRoute: typeof AppSettingsMembersRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/salary': {
+      id: '/_app/settings/salary'
+      path: '/salary'
+      fullPath: '/settings/salary'
+      preLoaderRoute: typeof AppSettingsSalaryRouteImport
+      parentRoute: typeof AppSettingsRoute
     }
     '/_app/settings/security': {
       id: '/_app/settings/security'
-      path: '/settings/security'
+      path: '/security'
       fullPath: '/settings/security'
       preLoaderRoute: typeof AppSettingsSecurityRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/skatteverket': {
+      id: '/_app/settings/skatteverket'
+      path: '/skatteverket'
+      fullPath: '/settings/skatteverket'
+      preLoaderRoute: typeof AppSettingsSkatteverketRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/tax': {
+      id: '/_app/settings/tax'
+      path: '/tax'
+      fullPath: '/settings/tax'
+      preLoaderRoute: typeof AppSettingsTaxRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/team': {
+      id: '/_app/settings/team'
+      path: '/team'
+      fullPath: '/settings/team'
+      preLoaderRoute: typeof AppSettingsTeamRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/templates': {
+      id: '/_app/settings/templates'
+      path: '/templates'
+      fullPath: '/settings/templates'
+      preLoaderRoute: typeof AppSettingsTemplatesRouteImport
+      parentRoute: typeof AppSettingsRoute
     }
     '/_app/extensions/$sector/': {
       id: '/_app/extensions/$sector/'
@@ -345,21 +822,73 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AppRouteChildren {
-  AppIndexRoute: typeof AppIndexRoute
+interface AppSettingsRouteChildren {
   AppSettingsAccountRoute: typeof AppSettingsAccountRoute
   AppSettingsApiRoute: typeof AppSettingsApiRoute
+  AppSettingsAssistantRoute: typeof AppSettingsAssistantRoute
+  AppSettingsBackupRoute: typeof AppSettingsBackupRoute
+  AppSettingsBookkeepingRoute: typeof AppSettingsBookkeepingRoute
+  AppSettingsBrandRoute: typeof AppSettingsBrandRoute
+  AppSettingsCompanyRoute: typeof AppSettingsCompanyRoute
+  AppSettingsConnectionsRoute: typeof AppSettingsConnectionsRoute
+  AppSettingsFiscalYearsRoute: typeof AppSettingsFiscalYearsRoute
+  AppSettingsInvoicingRoute: typeof AppSettingsInvoicingRoute
+  AppSettingsMembersRoute: typeof AppSettingsMembersRoute
+  AppSettingsSalaryRoute: typeof AppSettingsSalaryRoute
   AppSettingsSecurityRoute: typeof AppSettingsSecurityRoute
+  AppSettingsSkatteverketRoute: typeof AppSettingsSkatteverketRoute
+  AppSettingsTaxRoute: typeof AppSettingsTaxRoute
+  AppSettingsTeamRoute: typeof AppSettingsTeamRoute
+  AppSettingsTemplatesRoute: typeof AppSettingsTemplatesRoute
+  AppSettingsIndexRoute: typeof AppSettingsIndexRoute
+}
+
+const AppSettingsRouteChildren: AppSettingsRouteChildren = {
+  AppSettingsAccountRoute: AppSettingsAccountRoute,
+  AppSettingsApiRoute: AppSettingsApiRoute,
+  AppSettingsAssistantRoute: AppSettingsAssistantRoute,
+  AppSettingsBackupRoute: AppSettingsBackupRoute,
+  AppSettingsBookkeepingRoute: AppSettingsBookkeepingRoute,
+  AppSettingsBrandRoute: AppSettingsBrandRoute,
+  AppSettingsCompanyRoute: AppSettingsCompanyRoute,
+  AppSettingsConnectionsRoute: AppSettingsConnectionsRoute,
+  AppSettingsFiscalYearsRoute: AppSettingsFiscalYearsRoute,
+  AppSettingsInvoicingRoute: AppSettingsInvoicingRoute,
+  AppSettingsMembersRoute: AppSettingsMembersRoute,
+  AppSettingsSalaryRoute: AppSettingsSalaryRoute,
+  AppSettingsSecurityRoute: AppSettingsSecurityRoute,
+  AppSettingsSkatteverketRoute: AppSettingsSkatteverketRoute,
+  AppSettingsTaxRoute: AppSettingsTaxRoute,
+  AppSettingsTeamRoute: AppSettingsTeamRoute,
+  AppSettingsTemplatesRoute: AppSettingsTemplatesRoute,
+  AppSettingsIndexRoute: AppSettingsIndexRoute,
+}
+
+const AppSettingsRouteWithChildren = AppSettingsRoute._addFileChildren(
+  AppSettingsRouteChildren,
+)
+
+interface AppRouteChildren {
+  AppSettingsRoute: typeof AppSettingsRouteWithChildren
+  AppIndexRoute: typeof AppIndexRoute
+  AppByraAutomationsRoute: typeof AppByraAutomationsRoute
+  AppByraKpiRoute: typeof AppByraKpiRoute
+  AppClientsAccessRoute: typeof AppClientsAccessRoute
+  AppByraIndexRoute: typeof AppByraIndexRoute
+  AppClientsIndexRoute: typeof AppClientsIndexRoute
   AppExtensionsIndexRoute: typeof AppExtensionsIndexRoute
   AppExtensionsSectorExtensionRoute: typeof AppExtensionsSectorExtensionRoute
   AppExtensionsSectorIndexRoute: typeof AppExtensionsSectorIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppSettingsRoute: AppSettingsRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
-  AppSettingsAccountRoute: AppSettingsAccountRoute,
-  AppSettingsApiRoute: AppSettingsApiRoute,
-  AppSettingsSecurityRoute: AppSettingsSecurityRoute,
+  AppByraAutomationsRoute: AppByraAutomationsRoute,
+  AppByraKpiRoute: AppByraKpiRoute,
+  AppClientsAccessRoute: AppClientsAccessRoute,
+  AppByraIndexRoute: AppByraIndexRoute,
+  AppClientsIndexRoute: AppClientsIndexRoute,
   AppExtensionsIndexRoute: AppExtensionsIndexRoute,
   AppExtensionsSectorExtensionRoute: AppExtensionsSectorExtensionRoute,
   AppExtensionsSectorIndexRoute: AppExtensionsSectorIndexRoute,
@@ -372,9 +901,13 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  SelectCompanyRoute: SelectCompanyRoute,
   AccountSetPasswordRoute: AccountSetPasswordRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthEmailChangeRoute: AuthEmailChangeRoute,
+  CompaniesNewRoute: CompaniesNewRoute,
+  CompaniesNewClientRoute: CompaniesNewClientRoute,
+  InviteTokenRoute: InviteTokenRoute,
   MfaEnrollRoute: MfaEnrollRoute,
   MfaVerifyRoute: MfaVerifyRoute,
 }

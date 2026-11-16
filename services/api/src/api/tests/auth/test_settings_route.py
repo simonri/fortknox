@@ -1,13 +1,14 @@
 """Accounted's src/app/api/settings/__tests__/route.test.ts (PUT /api/settings), against PUT /settings.
 
-The route and lib/company/settings-service.ts are tenancy's (tenancy.api.02); the test file was filed with auth's
-chunk, so it is ported here as needs_stub cases against `api.companies.service.update_company_settings` (a PortStub
-until tenancy lands, EXECUTOR's tests-layer rule). They run over the real app and database once the route exists:
+The route and lib/company/settings-service.ts are tenancy's (tenancy.api.02, api.companies.settings_service); the test
+file was filed with auth's chunk. They run over the real app and database:
 the TS's queued company_settings answers become a seeded company_settings row, the role mocks real
 company_members rows, "the deadlines count" real system deadlines rows, and the open vacation balances real
 employee_vacation_balances rows. regenerateTaxDeadlinesForUser (tax's write) stays a recorder, as the TS mocked only
-that function: tenancy's settings service must call it through `api.companies.service.regenerate_tax_deadlines_for_user`
-(the seam these tests replace) or move the recorder to wherever its port calls it.
+that function: the settings service calls it as `api.deadlines.service.regenerate_tax_deadlines_for_user`, the seam
+these tests replace, and the open-balances count as `api.companies.settings_service.count_open_vacation_balances`.
+Every save reaches tax's deadline helpers (has_tax_relevant_fields, should_regenerate_tax_deadlines,
+to_deadline_settings: PortStubs until tax lands), so the module stays needs_stub on them (RULINGS 14).
 """
 
 from datetime import date
@@ -17,12 +18,16 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 import pytest_asyncio
-from api.companies import service as companies_service
+from api.companies import settings_service
+from api.deadlines import service as tax_deadlines
 from api.models.user import User
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.companies.service.update_company_settings")]
+pytestmark = pytest.mark.asyncio
+
+# The cases whose request gets past the refusals to the save: it reaches tax's deadline helpers (RULINGS 14).
+needs_tax = pytest.mark.needs_stub("api.deadlines.service.has_tax_relevant_fields")
 
 
 class Regenerations:
@@ -36,7 +41,7 @@ class Regenerations:
 @pytest.fixture
 def regenerate(monkeypatch: pytest.MonkeyPatch) -> Regenerations:
   recorder = Regenerations()
-  monkeypatch.setattr(companies_service, "regenerate_tax_deadlines_for_user", recorder)
+  monkeypatch.setattr(tax_deadlines, "regenerate_tax_deadlines_for_user", recorder)
   return recorder
 
 
@@ -85,9 +90,9 @@ async def open_vacation_balances(session: AsyncSession, user: User, company_id: 
       await session.execute(
         text("""
           INSERT INTO employees (company_id, user_id, first_name, last_name, personnummer, personnummer_last4, employment_start)
-          VALUES (:c, :u, 'Anna', :ln, '19800101-1234', '1234', '2026-01-01') RETURNING id
+          VALUES (:c, :u, 'Anna', :ln, :pnr, :last4, '2026-01-01') RETURNING id
         """),
-        {"c": company_id, "u": user.id, "ln": f"Andersson {i}"},
+        {"c": company_id, "u": user.id, "ln": f"Andersson {i}", "pnr": f"19800101-{1234 + i}", "last4": str(1234 + i)},
       )
     ).scalar_one()
     await session.execute(
@@ -127,6 +132,7 @@ class TestPutSettings:
     assert (await put(client, {"company_name": "New Name"})).status_code == 403
     assert await column(session, company, "company_name") == "Old Name"
 
+  @needs_tax
   async def test_updates_the_settings_on_the_happy_path(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, regenerate: Regenerations
   ) -> None:
@@ -137,6 +143,7 @@ class TestPutSettings:
     assert res.json()["data"]["company_name"] == "New Name"
     assert regenerate.calls == []
 
+  @needs_tax
   async def test_stores_voucher_series_labels_with_trimmed_names_and_cleared_letters_stripped(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -147,6 +154,7 @@ class TestPutSettings:
     assert res.json()["data"]["voucher_series_labels"] == {"L": "Lön"}
     assert await column(session, company, "voucher_series_labels") == {"L": "Lön"}
 
+  @needs_tax
   async def test_stores_the_standard_voucher_series_set_as_sent(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     from api.bookkeeping.voucher_series_resolver import STANDARD_VOUCHER_SERIES_MAP as standard  # type: ignore[import-not-found]
 
@@ -160,6 +168,7 @@ class TestPutSettings:
   async def test_rejects_a_voucher_series_labels_key_that_is_not_a_single_uppercase_letter(self, client: httpx.AsyncClient, company: UUID) -> None:
     assert (await put(client, {"voucher_series_labels": {"lön": "Lön"}})).status_code == 400
 
+  @needs_tax
   async def test_accepts_the_mileage_enabled_visibility_toggle(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, regenerate: Regenerations
   ) -> None:
@@ -170,6 +179,7 @@ class TestPutSettings:
     assert res.json()["data"]["mileage_enabled"] is True
     assert regenerate.calls == []
 
+  @needs_tax
   async def test_turning_dimensions_on_registers_the_codes_already_on_journal_lines_in_the_save_itself(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -208,6 +218,7 @@ class TestPutSettings:
     ).one()
     assert (row.code, row.name, row.is_active) == ("P001", "P001", False)
 
+  @needs_tax
   async def test_does_not_scan_again_when_the_save_leaves_dimensions_on(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -217,6 +228,7 @@ class TestPutSettings:
     assert res.status_code == 200
     assert res.json()["dimension_codes_imported"] is None
 
+  @needs_tax
   async def test_accepts_the_invoice_type_visibility_toggles(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, regenerate: Regenerations
   ) -> None:
@@ -231,6 +243,7 @@ class TestPutSettings:
     await stored(session, company, entity_type="enskild_firma")
     assert (await put(client, {"proforma_enabled": "nej"})).status_code == 400
 
+  @needs_tax
   async def test_round_trips_share_capital_fields_and_clears_them_with_null(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -261,6 +274,7 @@ class TestPutSettings:
     assert "antal aktier" in res.json()["error"]
     assert await column(session, company, "antal_aktier") == 500
 
+  @needs_tax
   async def test_allows_updating_one_half_when_the_other_half_is_already_stored(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -268,6 +282,7 @@ class TestPutSettings:
     await system_deadlines(session, user, company, 5)
     assert (await put(client, {"aktiekapital": 50000})).status_code == 200
 
+  @needs_tax
   async def test_updates_invoice_email_recipients_and_payment_accounts(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -303,6 +318,7 @@ class TestPutSettings:
     assert res.status_code == 403
     assert res.json()["error"]["code"] == "FORBIDDEN"
 
+  @needs_tax
   async def test_saves_and_clears_the_reply_address_for_an_admin(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     await stored(session, company, entity_type="aktiebolag")
     await as_role(session, user, company, "admin")
@@ -342,6 +358,7 @@ class TestPutSettings:
     res = await put(client, {"invoice_email_cc_addresses": ["billing@example.com"], "invoice_payment_accounts": {"EUR": {"bank_name": "Example Bank"}}})
     assert res.status_code == 400
 
+  @needs_tax
   async def test_regenerates_deadlines_when_unchanged_tax_settings_are_saved(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, regenerate: Regenerations
   ) -> None:
@@ -354,6 +371,7 @@ class TestPutSettings:
     settings_arg = next(a for a in call if isinstance(a, dict))
     assert (settings_arg["entity_type"], settings_arg["f_skatt"]) == ("aktiebolag", True)
 
+  @needs_tax
   async def test_updates_all_three_reminder_thresholds(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     await stored(session, company, entity_type="aktiebolag", reminder_days_level_1=15, reminder_days_level_2=30, reminder_days_level_3=45)
     await system_deadlines(session, user, company, 5)
@@ -362,6 +380,7 @@ class TestPutSettings:
     data = res.json()["data"]
     assert (data["reminder_days_level_1"], data["reminder_days_level_2"], data["reminder_days_level_3"]) == (7, 21, 35)
 
+  @needs_tax
   async def test_regenerates_tax_deadlines_when_the_company_has_none_yet(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, regenerate: Regenerations
   ) -> None:
@@ -372,6 +391,7 @@ class TestPutSettings:
     assert (await put(client, {"company_name": "Self Heal AB"})).status_code == 200
     assert len(regenerate.calls) == 1
 
+  @needs_tax
   async def test_clears_vat_dependent_flags_when_vat_registration_is_turned_off(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, regenerate: Regenerations
   ) -> None:
@@ -396,6 +416,7 @@ class TestPutSettings:
     await stored(session, company, entity_type="aktiebolag", vat_registered=True, vat_number="SE556012579001", moms_period="quarterly", vat_has_eu_trade=False)
     assert (await put(client, {"periodisk_sammanstallning_enabled": True})).status_code == 400
 
+  @needs_tax
   async def test_does_not_regenerate_tax_deadlines_when_the_company_already_has_some(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, regenerate: Regenerations
   ) -> None:
@@ -418,6 +439,7 @@ class TestPutSettings:
     assert (await put(client, {"vat_taxable_base_over_40m": True})).status_code == 400
     assert await column(session, company, "vat_taxable_base_over_40m") is False
 
+  @needs_tax
   async def test_allows_eu_trade_changes_with_quarterly_vat_and_regenerates_deadlines(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, regenerate: Regenerations
   ) -> None:
@@ -434,6 +456,7 @@ class TestPutSettings:
     assert (await put(client, {"vat_has_eu_trade": True})).status_code == 200
     assert len(regenerate.calls) == 1
 
+  @needs_tax
   async def test_returns_404_when_the_settings_row_does_not_exist(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
     await session.execute(text("DELETE FROM company_settings WHERE company_id = :c"), {"c": company})
     assert (await put(client, {"reminder_days_level_1": 10})).status_code == 404
@@ -454,10 +477,11 @@ class TestPutSettings:
     async def broken(*args: Any, **kwargs: Any) -> int:
       raise RuntimeError("connection reset")
 
-    monkeypatch.setattr(companies_service, "count_open_vacation_balances", broken)
+    monkeypatch.setattr(settings_service, "count_open_vacation_balances", broken)
     assert (await put(client, {"salary_vacation_year_basis": "statutory_apr_mar"})).status_code == 500
     assert await column(session, company, "salary_vacation_year_basis") == "calendar"
 
+  @needs_tax
   async def test_accepts_the_oresavrundning_toggle(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
     await stored(session, company)
     res = await put(client, {"salary_net_rounding": True})
@@ -468,6 +492,7 @@ class TestPutSettings:
     await stored(session, company)
     assert (await put(client, {"salary_net_rounding": "yes"})).status_code == 400
 
+  @needs_tax
   async def test_still_saves_the_superseded_bank_app_payment_qr_switch(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
     await stored(session, company)
     res = await put(client, {"invoice_show_payment_qr": True})
@@ -479,6 +504,7 @@ class TestPutSettings:
     await stored(session, company)
     assert (await put(client, {"invoice_show_payment_qr": "on"})).status_code == 400
 
+  @needs_tax
   async def test_accepts_the_invoice_qr_mode(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
     await stored(session, company)
     res = await put(client, {"invoice_qr_mode": "swish"})
@@ -491,6 +517,7 @@ class TestPutSettings:
     for value in ("all", None, True):
       assert (await put(client, {"invoice_qr_mode": value})).status_code == 400, value
 
+  @needs_tax
   async def test_accepts_the_payslip_section_switches(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
     await stored(session, company)
     res = await put(client, {"salary_payslip_show_employer_cost": False, "salary_payslip_show_breakdown": False})
@@ -501,6 +528,7 @@ class TestPutSettings:
     await stored(session, company)
     assert (await put(client, {"salary_payslip_show_breakdown": "hide"})).status_code == 400
 
+  @needs_tax
   async def test_allows_a_bank_details_save_when_stored_vat_state_is_incomplete(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -538,6 +566,7 @@ class TestPutSettings:
     assert res.status_code == 400
     assert "Momsregistreringsnummer" in res.json()["error"]
 
+  @needs_tax
   async def test_allows_an_unrelated_save_when_a_stored_40m_period_conflict_already_exists(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:

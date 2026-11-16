@@ -1,42 +1,46 @@
-import type { ReactNode } from "react";
-import { markPortStub } from "@/lib/port-stub";
+"use client";
 
 /**
- * Stub of Accounted's src/lib/branding/brand-context.tsx (tenancy.web.07), mounted by the shell (web_shell.web.01): renders its
- * children until the owner ports it.
+ * Per-request brand context (WL-12 slice A2).
+ *
+ * The root layout resolves the brand from the request host and provides its
+ * client-safe subset here. `useBranding()` is the client-side migration
+ * target for `getBranding()` call sites: it returns the brand merged over the
+ * sync defaults, and plain `getBranding()` values when the host has no brand,
+ * so an un-migrated call site and a migrated one agree on default hosts.
+ *
+ * Fortknox: the root route mounts the provider (web_shell.web.01) and its loader reads the host's brand from GET
+ * /brand (lib/branding/host-brand.ts), the API half of resolveRequestBrand + toPublicBrand.
  */
+
+import { createContext, type ReactNode, useContext, useMemo } from "react";
+import {
+  type ClientBranding,
+  mergeClientBranding,
+  type PublicBrand,
+} from "./public-brand";
+import { getBranding } from "./service";
+
+const BrandContext = createContext<PublicBrand | null>(null);
+
 export function BrandProvider({
+  brand,
   children,
 }: {
+  brand: PublicBrand | null;
   children: ReactNode;
-  brand: unknown;
 }) {
-  markPortStub("src/lib/branding/brand-context.tsx:BrandProvider");
-  return <>{children}</>;
-}
-
-/** The client-safe branding fields the auth pages read (Accounted's ClientBranding, src/lib/branding/public-brand.ts). */
-export interface ClientBranding {
-  appName: string;
-  appUrl: string;
-  authEmailFrom: string;
-  logoUrl: string | null;
+  return (
+    <BrandContext.Provider value={brand}>{children}</BrandContext.Provider>
+  );
 }
 
 /**
- * Stub of Accounted's useBranding (tenancy.web.07), for the auth pages (auth.web.01): the default host's values,
- * which are api.companies.branding_config's platform defaults (DECISIONS 2026-11-15 tenancy.api.02), with app_url the
- * app's own URL (FORTKNOX_FRONTEND_URL, the API's FORTKNOX_FRONTEND_BASE_URL). tenancy replaces it with the per-host
- * brand merged over getBranding().
+ * The active branding for client components: per-request brand values merged
+ * over `getBranding()` defaults, falling back to plain defaults when the
+ * request host serves no brand.
  */
 export function useBranding(): ClientBranding {
-  markPortStub("src/lib/branding/brand-context.tsx:useBranding");
-  return {
-    appName: "Fortknox",
-    appUrl:
-      import.meta.env.FORTKNOX_FRONTEND_URL ||
-      (typeof window === "undefined" ? "" : window.location.origin),
-    authEmailFrom: "noreply@fortknox.example",
-    logoUrl: null,
-  };
+  const brand = useContext(BrandContext);
+  return useMemo(() => mergeClientBranding(getBranding(), brand), [brand]);
 }

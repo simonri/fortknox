@@ -1,27 +1,62 @@
+"use client";
+
 import { useBranding } from "@/lib/branding/brand-context";
-import { markPortStub } from "@/lib/port-stub";
 import { cn } from "@/lib/utils";
 
-/*
- * Stub of Accounted's src/components/branding/BrandWordmark.tsx (tenancy.web.01), for the auth pages (auth.web.01):
- * the text-only wordmark of the default host, the platform's app name. tenancy replaces it with the real component
- * (the branded host's logo).
- */
-
 interface BrandWordmarkProps {
+  /**
+   * Visual size. `'hero'` is for landing/auth/onboarding hero slots (~the
+   * same vertical weight as the old 240px logo image). `'inline'` matches
+   * the old 30px image used in top-left nav contexts.
+   */
   size?: "hero" | "inline";
+  /**
+   * Force lowercase rendering. Defaults to true to match the existing
+   * font-display + `.toLowerCase()` pattern used elsewhere in the app.
+   */
   lowercase?: boolean;
   className?: string;
 }
 
+/**
+ * Wordmark used in place of the legacy logo image on auth / onboarding /
+ * sandbox / invite surfaces. On a branded host with an uploaded logo it
+ * renders the logo image ALONE (founder call 2026-08-05: byrå logos usually
+ * carry their own name, so logo + text read as a duplicate); otherwise it
+ * renders exactly the text-only wordmark: the active brand's `appName` in
+ * Hedvig Letters Serif at weight 700 (the display font is single-weight on
+ * Google Fonts so 700 ends up synthetically bolded, but that matches the
+ * requested aesthetic).
+ *
+ * Fortknox: next/image becomes a plain <img> with the same box (the logo was `unoptimized` already); `priority`
+ * becomes eager loading with a high fetch priority.
+ */
 export function BrandWordmark({
   size = "hero",
   lowercase = true,
   className,
 }: BrandWordmarkProps) {
-  markPortStub("src/components/branding/BrandWordmark.tsx:BrandWordmark");
   const branding = useBranding();
   const name = lowercase ? branding.appName.toLowerCase() : branding.appName;
+
+  if (branding.logoUrl) {
+    // The logo carries the brand alone; the app name moves into alt text so
+    // the image keeps an accessible name.
+    return (
+      <span className={cn("inline-flex items-center", className)}>
+        <img
+          src={branding.logoUrl}
+          alt={name}
+          width={size === "hero" ? 214 : 88}
+          height={size === "hero" ? 64 : 22}
+          className={cn("w-auto", size === "hero" ? "h-16" : "h-[22px]")}
+          loading={size === "hero" ? "eager" : "lazy"}
+          fetchPriority={size === "hero" ? "high" : undefined}
+          decoding="async"
+        />
+      </span>
+    );
+  }
 
   return (
     <span
