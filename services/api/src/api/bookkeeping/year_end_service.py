@@ -154,7 +154,7 @@ async def validate_year_end_readiness(session: AsyncSession, company_id: UUID | 
 
   params = {"c": company, "p": period_id}
   draft_count = await _count(
-    session, "SELECT count(*) FROM journal_entries WHERE company_id = :c AND fiscal_period_id = CAST(:p AS uuid) AND status = 'draft'", params
+    session, "SELECT count(*) FROM journal_entries WHERE company_id = :c AND fiscal_period_id = CAST(:p AS text)::uuid AND status = 'draft'", params
   )
   drafts = draft_count or 0
   if drafts > 0:
@@ -162,7 +162,7 @@ async def validate_year_end_readiness(session: AsyncSession, company_id: UUID | 
 
   # Voucher continuity across all series.
   voucher_gaps: list[dict[str, Any]] = []
-  series_rows = await _all(session, "SELECT voucher_series FROM voucher_sequences WHERE company_id = :c AND fiscal_period_id = CAST(:p AS uuid)", params)
+  series_rows = await _all(session, "SELECT voucher_series FROM voucher_sequences WHERE company_id = :c AND fiscal_period_id = CAST(:p AS text)::uuid", params)
   series_to_check = [r["voucher_series"] for r in series_rows] if series_rows else ["A"]
   for series in series_to_check:
     try:
@@ -176,7 +176,7 @@ async def validate_year_end_readiness(session: AsyncSession, company_id: UUID | 
   if voucher_gaps:
     explanations = await _all(
       session,
-      "SELECT voucher_series, gap_start, gap_end FROM voucher_gap_explanations WHERE company_id = :c AND fiscal_period_id = CAST(:p AS uuid)",
+      "SELECT voucher_series, gap_start, gap_end FROM voucher_gap_explanations WHERE company_id = :c AND fiscal_period_id = CAST(:p AS text)::uuid",
       params,
     )
     explained = {f"{e['voucher_series']}:{e['gap_start']}:{e['gap_end']}" for e in explanations or []}
@@ -199,14 +199,14 @@ async def validate_year_end_readiness(session: AsyncSession, company_id: UUID | 
     series_params = {**params, "s": series}
     seq = await _one(
       session,
-      "SELECT last_number FROM voucher_sequences WHERE company_id = :c AND fiscal_period_id = CAST(:p AS uuid) AND voucher_series = :s",
+      "SELECT last_number FROM voucher_sequences WHERE company_id = :c AND fiscal_period_id = CAST(:p AS text)::uuid AND voucher_series = :s",
       series_params,
     )
     top = await _one(
       session,
       """
         SELECT voucher_number FROM journal_entries
-         WHERE company_id = :c AND fiscal_period_id = CAST(:p AS uuid) AND voucher_series = :s AND status != 'draft'
+         WHERE company_id = :c AND fiscal_period_id = CAST(:p AS text)::uuid AND voucher_series = :s AND status != 'draft'
          ORDER BY voucher_number DESC NULLS FIRST LIMIT 1
       """,
       series_params,
@@ -287,7 +287,7 @@ async def validate_year_end_readiness(session: AsyncSession, company_id: UUID | 
       )
 
   entry_count = await _count(
-    session, "SELECT count(*) FROM journal_entries WHERE company_id = :c AND fiscal_period_id = CAST(:p AS uuid) AND status = 'posted'", params
+    session, "SELECT count(*) FROM journal_entries WHERE company_id = :c AND fiscal_period_id = CAST(:p AS text)::uuid AND status = 'posted'", params
   )
   if (entry_count or 0) == 0:
     warnings.append("Inga bokförda verifikationer i perioden")
@@ -298,7 +298,7 @@ async def validate_year_end_readiness(session: AsyncSession, company_id: UUID | 
     session,
     """
       SELECT count(*) FROM journal_entries
-       WHERE company_id = :c AND fiscal_period_id = CAST(:p AS uuid) AND source_type = 'currency_revaluation' AND status = 'posted'
+       WHERE company_id = :c AND fiscal_period_id = CAST(:p AS text)::uuid AND source_type = 'currency_revaluation' AND status = 'posted'
          AND entry_date = CAST(:d AS text)::date
     """,
     {**params, "d": period["period_end"]},
@@ -506,7 +506,7 @@ async def preview_year_end_closing(
       closing_lines.append({"account_number": closing_account, "debit_amount": balancing_amount, "credit_amount": 0, "line_description": description})
 
   period_data = await _one(
-    session, "SELECT period_end FROM fiscal_periods WHERE id = CAST(:p AS uuid) AND company_id = :c", {"p": str(fiscal_period_id), "c": company}
+    session, "SELECT period_end FROM fiscal_periods WHERE id = CAST(:p AS text)::uuid AND company_id = :c", {"p": str(fiscal_period_id), "c": company}
   )
 
   currency_revaluation = None
@@ -617,7 +617,7 @@ async def execute_year_end_closing(session: AsyncSession, company_id: UUID | str
   try:
     async with session.begin_nested():
       await session.execute(
-        text("UPDATE fiscal_periods SET closing_entry_id = CAST(:e AS uuid) WHERE id = CAST(:p AS uuid) AND company_id = :c"),
+        text("UPDATE fiscal_periods SET closing_entry_id = CAST(:e AS text)::uuid WHERE id = CAST(:p AS text)::uuid AND company_id = :c"),
         {"e": closing_entry["id"], "p": period_id, "c": company},
       )
   except DBAPIError as e:
@@ -644,7 +644,7 @@ async def execute_year_end_closing(session: AsyncSession, company_id: UUID | str
   try:
     async with session.begin_nested():
       await session.execute(
-        text("UPDATE fiscal_periods SET continuity_verified = :v WHERE id = CAST(:p AS uuid) AND company_id = :c"),
+        text("UPDATE fiscal_periods SET continuity_verified = :v WHERE id = CAST(:p AS text)::uuid AND company_id = :c"),
         {"v": bool(continuity["valid"]), "p": next_period["id"], "c": company},
       )
   except DBAPIError:
@@ -781,8 +781,8 @@ async def generate_opening_balances(
     async with session.begin_nested():
       await session.execute(
         text("""
-          UPDATE fiscal_periods SET opening_balance_entry_id = CAST(:e AS uuid), opening_balances_set = true
-           WHERE id = CAST(:p AS uuid) AND company_id = :c
+          UPDATE fiscal_periods SET opening_balance_entry_id = CAST(:e AS text)::uuid, opening_balances_set = true
+           WHERE id = CAST(:p AS text)::uuid AND company_id = :c
         """),
         {"e": opening_entry["id"], "p": str(next_period_id), "c": company},
       )
@@ -798,7 +798,7 @@ async def _may_have_posted_opening_balance(session: AsyncSession, company_id: UU
     session,
     """
       SELECT id FROM journal_entries
-       WHERE company_id = :c AND fiscal_period_id = CAST(:p AS uuid) AND source_type = 'opening_balance' AND status = 'posted'
+       WHERE company_id = :c AND fiscal_period_id = CAST(:p AS text)::uuid AND source_type = 'opening_balance' AND status = 'posted'
        LIMIT 1
     """,
     {"c": str(company_id), "p": str(fiscal_period_id)},

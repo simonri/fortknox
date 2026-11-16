@@ -172,7 +172,7 @@ async def detect_voucher_gaps(session: AsyncSession, company_id: UUID | str, fis
           SELECT 0 AS voucher_number
           UNION ALL
           SELECT je.voucher_number FROM journal_entries je
-           WHERE je.company_id = CAST(:c AS uuid) AND je.fiscal_period_id = CAST(:fp AS uuid) AND je.voucher_series = :series
+           WHERE je.company_id = CAST(:c AS text)::uuid AND je.fiscal_period_id = CAST(:fp AS text)::uuid AND je.voucher_series = :series
              AND je.status != 'draft'
         ),
         numbered AS (
