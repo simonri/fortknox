@@ -3,7 +3,7 @@
 Re-exported here: DIMENSION_RULE_TYPES and rule_value_problem (api.dimensions.rule_value, ledger.api.01), and from
 ledger.api.08 DIMENSION_RULE_POLICY (api.dimensions.rule_policy), DimensionsBagSchema (api.dimensions.resolver) and
 the typed dimension errors (api.dimensions.errors). The request schemas (lib/api/schemas.ts) import this module while
-they load, so it imports only modules that need nothing beyond api.common and api.money at the top.
+they load, so at the top it imports only ledger modules that import no api package which imports this module.
 
 The bookkeeping engine (bookkeeping.api.01) reaches the line-dimension helpers as `dimensions.X` through this module:
 normalize_line_dimensions, coerce_dimensions_bag and validate_entry_dimensions (api.dimensions.resolver),
