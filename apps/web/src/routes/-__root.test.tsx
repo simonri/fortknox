@@ -12,6 +12,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useBranding } from "@/lib/branding/brand-context";
+import { type HostBrand, NO_HOST_BRAND } from "@/lib/branding/host-brand";
 import type { PublicBrand } from "@/lib/branding/public-brand";
 import { Route as rootRoute } from "./__root";
 
@@ -22,9 +23,17 @@ import { Route as rootRoute } from "./__root";
 vi.mock("../styles.css?url", () => ({ default: "/assets/styles.css" }));
 
 // The host's brand (GET /brand): the platform defaults unless a case brands the host.
-const hostBrand = vi.hoisted(() => ({ value: null as PublicBrand | null }));
-vi.mock("@/lib/branding/host-brand", () => ({
-  loadHostBrand: async () => hostBrand.value,
+const hostBrand = vi.hoisted(() => ({
+  value: null as {
+    brand: PublicBrand | null;
+    faviconUrl: string | null;
+    fontPair: { display: string; body: string } | null;
+  } | null,
+}));
+vi.mock("@/lib/branding/host-brand", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/branding/host-brand")>()),
+  loadHostBrand: async () =>
+    hostBrand.value ?? { brand: null, faviconUrl: null, fontPair: null },
 }));
 
 let root: Root | null = null;
@@ -186,15 +195,7 @@ describe("root layout brand", () => {
   });
 
   it("provides the host's brand to useBranding()", async () => {
-    hostBrand.value = {
-      appName: "Siffra",
-      logoUrl: "https://cdn.siffra.se/logo.png",
-      supportEmail: "support@siffra.se",
-      authEmailFrom: null,
-      brandColor: "#2563eb",
-      fontKey: "default",
-      domain: "app.siffra.se",
-    };
+    hostBrand.value = { ...NO_HOST_BRAND, brand: SIFFRA };
     await mountAt("/varumarke");
 
     await waitFor(() =>
@@ -202,6 +203,125 @@ describe("root layout brand", () => {
         "Siffra https://cdn.siffra.se/logo.png",
       ),
     );
+  });
+});
+
+const SIFFRA: PublicBrand = {
+  appName: "Siffra",
+  logoUrl: "https://cdn.siffra.se/logo.png",
+  supportEmail: "support@siffra.se",
+  authEmailFrom: null,
+  brandColor: "#2563eb",
+  fontKey: "default",
+  domain: "app.siffra.se",
+};
+
+const LORA = {
+  display: "var(--font-lora), Georgia, serif",
+  body: "var(--font-source-sans), system-ui, sans-serif",
+};
+
+function iconHrefs() {
+  return Array.from(document.head.querySelectorAll('link[rel="icon"]')).map(
+    (link) => link.getAttribute("href"),
+  );
+}
+
+async function mountBranded(host: HostBrand | null) {
+  hostBrand.value = host;
+  await mountAt("/varumarke");
+  await waitFor(() =>
+    expect(document.body.textContent).toContain(
+      host?.brand?.appName ?? "Fortknox",
+    ),
+  );
+}
+
+// Accounted's root layout read the host's brand row for the document head as well: generateMetadata's title and
+// appleWebApp.title, the single rel=icon and the <html> font pair style.
+describe("root layout branded document head", () => {
+  it("titles the document with the host brand's app name", async () => {
+    await mountBranded({ ...NO_HOST_BRAND, brand: SIFFRA });
+
+    await waitFor(() =>
+      expect(
+        Array.from(document.querySelectorAll("title")).map(
+          (t) => t.textContent,
+        ),
+      ).toContain("Siffra"),
+    );
+    expect(
+      document.head
+        .querySelector('meta[name="apple-mobile-web-app-title"]')
+        ?.getAttribute("content"),
+    ).toBe("Siffra");
+  });
+
+  it("titles the document with the platform's name on a default host", async () => {
+    await mountBranded(null);
+
+    await waitFor(() =>
+      expect(
+        Array.from(document.querySelectorAll("title")).map(
+          (t) => t.textContent,
+        ),
+      ).toContain("Fortknox"),
+    );
+    expect(
+      document.head
+        .querySelector('meta[name="apple-mobile-web-app-title"]')
+        ?.getAttribute("content"),
+    ).toBe("Fortknox");
+  });
+
+  it("uses the brand's favicon for the one rel=icon", async () => {
+    await mountBranded({
+      brand: SIFFRA,
+      faviconUrl: "https://cdn.siffra.se/icon.png",
+      fontPair: null,
+    });
+
+    await waitFor(() =>
+      expect(iconHrefs()).toEqual(["https://cdn.siffra.se/icon.png"]),
+    );
+  });
+
+  it("falls back to the brand's logo without a favicon", async () => {
+    await mountBranded({ ...NO_HOST_BRAND, brand: SIFFRA });
+
+    await waitFor(() =>
+      expect(iconHrefs()).toEqual(["https://cdn.siffra.se/logo.png"]),
+    );
+  });
+
+  it("falls back to the default mark without a favicon or a logo", async () => {
+    await mountBranded({
+      ...NO_HOST_BRAND,
+      brand: { ...SIFFRA, logoUrl: null },
+    });
+
+    await waitFor(() => expect(iconHrefs()).toEqual(["/favicon.svg"]));
+  });
+
+  it("sets the brand's font pair on <html>", async () => {
+    await mountBranded({
+      brand: { ...SIFFRA, fontKey: "lora" },
+      faviconUrl: null,
+      fontPair: LORA,
+    });
+
+    const html = document.documentElement;
+    expect(html.style.getPropertyValue("--font-display")).toBe(LORA.display);
+    expect(html.style.getPropertyValue("--font-body")).toBe(LORA.body);
+  });
+
+  it("sets no <html> style without a font pair", async () => {
+    await mountBranded({ ...NO_HOST_BRAND, brand: SIFFRA });
+
+    // (The theme provider's color-scheme is its own; the layout adds no font variables.)
+    const html = document.documentElement;
+    expect(html.style.getPropertyValue("--font-display")).toBe("");
+    expect(html.style.getPropertyValue("--font-body")).toBe("");
   });
 });
 

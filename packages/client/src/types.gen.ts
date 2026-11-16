@@ -5,6 +5,22 @@ export type ClientOptions = {
 };
 
 /**
+ * BrandFontPairOut
+ *
+ * fonts.ts BrandFontPair: the values of the --font-display and --font-body CSS variables.
+ */
+export type BrandFontPairOut = {
+  /**
+   * Display
+   */
+  display: string;
+  /**
+   * Body
+   */
+  body: string;
+};
+
+/**
  * HTTPValidationError
  */
 export type HttpValidationError = {
@@ -16,9 +32,17 @@ export type HttpValidationError = {
 
 /**
  * HostBrandOut
+ *
+ * The brand beside what the root layout read from the full brand row for the document head, which PublicBrand
+ * leaves out: the favicon (brand.faviconUrl) and the font pair (null for the default pair, an unknown key or no brand).
  */
 export type HostBrandOut = {
   brand: PublicBrandOut | null;
+  /**
+   * Faviconurl
+   */
+  faviconUrl?: string | null;
+  fontPair?: BrandFontPairOut | null;
 };
 
 /**

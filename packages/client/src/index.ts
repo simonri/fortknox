@@ -259,6 +259,7 @@ export type {
   AddSignupAccessResponses,
   AuthCallbackData,
   AuthCallbackResponses,
+  BrandFontPairOut,
   ByraKpiData,
   ByraKpiResponses,
   ByraOverviewData,

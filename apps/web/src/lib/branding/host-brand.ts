@@ -3,6 +3,10 @@
  * (resolveRequestBrand + toPublicBrand in src/app/layout.tsx) before handing it to the BrandProvider. The SPA reads it
  * from GET /brand (api.companies.brand_endpoints) once per page load: the host cannot change without one.
  *
+ * Besides the client-safe brand, the layout read two things from the full brand row for the document head: the
+ * favicon (brand.faviconUrl, first in the rel=icon order) and the font pair (getBrandFontPair(brand.fontKey), the
+ * <html> --font-display/--font-body style). GET /brand carries both beside the brand.
+ *
  * Fail open, as resolveBrandByHost did: a failed read is no brand, so the page renders the platform defaults rather
  * than an error. A failure is not remembered, so the next navigation asks again.
  */
@@ -10,7 +14,28 @@ import { hostBrand } from "@fortknox/client";
 import { client } from "@/lib/client";
 import type { PublicBrand } from "./public-brand";
 
-type Fetch = (host: string) => Promise<PublicBrand | null>;
+/** fonts.ts BrandFontPair: the values of the --font-display and --font-body CSS variables. */
+export interface BrandFontPair {
+  display: string;
+  body: string;
+}
+
+export interface HostBrand {
+  /** toPublicBrand(brand), for the BrandProvider; null on a default or unknown host. */
+  brand: PublicBrand | null;
+  /** brand.faviconUrl: the square tab icon, preferred over the logo for rel=icon. */
+  faviconUrl: string | null;
+  /** getBrandFontPair(brand.fontKey): null for the default pair, an unknown key or no brand (no <html> style). */
+  fontPair: BrandFontPair | null;
+}
+
+export const NO_HOST_BRAND: HostBrand = {
+  brand: null,
+  faviconUrl: null,
+  fontPair: null,
+};
+
+type Fetch = (host: string) => Promise<HostBrand>;
 
 const fetchHostBrand: Fetch = async (host) => {
   const { data, error } = await hostBrand({
@@ -21,20 +46,26 @@ const fetchHostBrand: Fetch = async (host) => {
     credentials: "omit",
   });
   if (error !== undefined) throw error;
-  return data?.brand ?? null;
+  const brand = data?.brand ?? null;
+  if (brand === null) return NO_HOST_BRAND;
+  return {
+    brand,
+    faviconUrl: data?.faviconUrl ?? null,
+    fontPair: data?.fontPair ?? null,
+  };
 };
 
-let pending: Promise<PublicBrand | null> | null = null;
+let pending: Promise<HostBrand> | null = null;
 
 export function loadHostBrand(
   fetchBrand: Fetch = fetchHostBrand,
-): Promise<PublicBrand | null> {
+): Promise<HostBrand> {
   // The build's prerender has no host to brand: the shell carries the defaults until the browser loads.
-  if (typeof window === "undefined") return Promise.resolve(null);
+  if (typeof window === "undefined") return Promise.resolve(NO_HOST_BRAND);
   if (pending) return pending;
   const read = fetchBrand(window.location.host).catch(() => {
     pending = null;
-    return null;
+    return NO_HOST_BRAND;
   });
   pending = read;
   return read;
