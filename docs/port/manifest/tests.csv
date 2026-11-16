@@ -626,7 +626,7 @@ src/app/api/webshop-orders/__tests__/bulk-book.test.ts,test,webshops,49,1177,tod
 src/app/api/webshop-orders/__tests__/create-invoice.test.ts,test,webshops,16,346,todo,
 src/app/api/webshop-orders/__tests__/list-and-settings.test.ts,test,webshops,10,227,todo,
 src/app/api/webshop-orders/__tests__/mark-booked.test.ts,test,webshops,19,292,todo,
-src/app/invite/[token]/__tests__/invite-cookie.test.ts,test,tenancy,13,235,todo,"blocked by open stubs web:apps/web i18n catalogs / web:apps/web dashboard shell / web:@fortknox/ui Accounted kit (web_shell, wave 0 group 3, not on master): the page and component ports need the Accounted UI kit, both message catalogs and the dashboard layout"
+src/app/invite/[token]/__tests__/invite-cookie.test.ts,test,tenancy,13,235,done,apps/web/src/routes/invite/-invite-cookie.test.ts + services/api/src/api/tests/tenancy/test_invite_cookie_ttl.py (the TTL drift guard against api.auth.invite_tokens); cases 13/13
 src/components/agent/__tests__/agent-status.test.ts,test,agent,11,120,todo,
 src/components/agent/__tests__/attach-staged-operations.test.ts,test,agent,8,143,todo,
 src/components/agent/__tests__/avatars.test.ts,test,agent,6,85,todo,
@@ -664,9 +664,9 @@ src/components/kpi/__tests__/months-table.test.ts,test,reports,4,36,todo,
 src/components/kpi/__tests__/save-preferences.test.ts,test,reports,11,195,todo,
 src/components/onboarding/journey/__tests__/journey-layout.test.ts,test,onboarding,4,84,todo,
 src/components/pending-operations/__tests__/vocabulary.test.ts,test,agent,3,27,todo,
-src/components/settings/__tests__/account-deletion.test.ts,test,tenancy,3,23,todo,"blocked by open stubs web:apps/web i18n catalogs / web:apps/web dashboard shell / web:@fortknox/ui Accounted kit (web_shell, wave 0 group 3, not on master): the page and component ports need the Accounted UI kit, both message catalogs and the dashboard layout"
-src/components/settings/__tests__/invite-expiry.test.ts,test,tenancy,5,31,todo,"blocked by open stubs web:apps/web i18n catalogs / web:apps/web dashboard shell / web:@fortknox/ui Accounted kit (web_shell, wave 0 group 3, not on master): the page and component ports need the Accounted UI kit, both message catalogs and the dashboard layout"
-src/components/settings/__tests__/members-payload.test.ts,test,tenancy,11,130,todo,"blocked by open stubs web:apps/web i18n catalogs / web:apps/web dashboard shell / web:@fortknox/ui Accounted kit (web_shell, wave 0 group 3, not on master): the page and component ports need the Accounted UI kit, both message catalogs and the dashboard layout"
+src/components/settings/__tests__/account-deletion.test.ts,test,tenancy,3,23,done,apps/web/src/components/settings/account-deletion.test.ts; cases 3/3
+src/components/settings/__tests__/invite-expiry.test.ts,test,tenancy,5,31,done,apps/web/src/components/settings/invite-expiry.test.ts; cases 5/5
+src/components/settings/__tests__/members-payload.test.ts,test,tenancy,11,130,done,apps/web/src/components/settings/members-payload.test.ts; cases 11/11
 src/components/skills/__tests__/create-item.test.ts,test,agent,4,63,todo,
 src/components/skills/__tests__/run.test.ts,test,agent,19,177,todo,
 src/components/supplier-invoices/__tests__/supplier-invoice-defaults.test.ts,test,purchasing,7,68,todo,
