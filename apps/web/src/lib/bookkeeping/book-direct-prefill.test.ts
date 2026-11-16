@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
-import type { InvoiceExtractionResult } from "@/types";
-import { roundOre } from "@/lib/money";
 import {
   applyCostAccountSuggestion,
+  type BookDirectFormLine,
+  type BookDirectLineRole,
   buildBookDirectPrefillLines,
   manualBookDirectLines,
   reconcileBookDirectLines,
   toBookDirectPayloadLine,
   withExplicitAccountEdit,
-  type BookDirectFormLine,
-  type BookDirectLineRole,
 } from "@/lib/bookkeeping/book-direct-prefill";
+import { roundOre } from "@/lib/money";
+import type { InvoiceExtractionResult } from "@/types";
 
 function receipt(
   input: { total?: number | null; vat?: number | null; currency?: string } = {},
@@ -53,10 +53,16 @@ function pairs(lines: BookDirectFormLine[]) {
 
 function sums(lines: BookDirectFormLine[]) {
   const debit = roundOre(
-    lines.reduce((sum, line) => sum + (parseFloat(line.debit_amount) || 0), 0),
+    lines.reduce(
+      (sum, line) => sum + (Number.parseFloat(line.debit_amount) || 0),
+      0,
+    ),
   );
   const credit = roundOre(
-    lines.reduce((sum, line) => sum + (parseFloat(line.credit_amount) || 0), 0),
+    lines.reduce(
+      (sum, line) => sum + (Number.parseFloat(line.credit_amount) || 0),
+      0,
+    ),
   );
   return { debit, credit, balanced: debit === credit && debit > 0 };
 }

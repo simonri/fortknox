@@ -28,12 +28,12 @@
  * session; a deleted VAT row leaves the whole total on cost.
  */
 
-import type { InvoiceExtractionResult } from "@/types";
-import { roundOre } from "@/lib/money";
 import {
   sellerVatIsCost,
   type VatRegistration,
 } from "@/lib/bookkeeping/vat-registration";
+import { roundOre } from "@/lib/money";
+import type { InvoiceExtractionResult } from "@/types";
 
 export type BookDirectLineRole = "cost" | "vat" | "settlement";
 
@@ -420,8 +420,8 @@ export function toBookDirectPayloadLine(
 ): BookDirectPayloadLine {
   const payload: BookDirectPayloadLine = {
     account_number: line.account_number.trim(),
-    debit_amount: parseFloat(line.debit_amount) || 0,
-    credit_amount: parseFloat(line.credit_amount) || 0,
+    debit_amount: Number.parseFloat(line.debit_amount) || 0,
+    credit_amount: Number.parseFloat(line.credit_amount) || 0,
   };
   if (line.dimensions && Object.keys(line.dimensions).length > 0) {
     payload.dimensions = line.dimensions;
