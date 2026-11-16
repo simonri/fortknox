@@ -6,9 +6,9 @@ CompanyCreationRefused with the plpgsql SQLSTATE.
 
 - run: the creation rows (company, owner membership, 1930 cash account, active-company preference, trial grants), the
   unknown owner (23503), the foreign team (42501), and the entity-type / empty-name refusals.
-- needs_stub: "runs the whole creation core under the real service_role, including the BAS chart seed" reaches the
-  ledger chart seed (api.accounts.service.seed_chart_of_accounts). Fortknox has no service_role (PLAN 4.1 step 4), so
-  the case is the creation followed by the seed on the server path.
+- "runs the whole creation core under the real service_role, including the BAS chart seed" reaches the ledger chart
+  seed (api.accounts.service.seed_chart_of_accounts, ported at the ledger module gate). Fortknox has no service_role
+  (PLAN 4.1 step 4), so the case is the creation followed by the seed on the server path.
 - dropped (2 cases): "refuses an authenticated caller even for their own user id" and "refuses an anon caller"
   asserted the EXECUTE grant (42501 for the authenticated/anon roles). Fortknox has no client database role; the
   function is a Python service only the server paths (MCP, /api/v1) call with the key's owner (DECISIONS
@@ -55,14 +55,13 @@ class TestCreateCompanyForUser:
     ).scalar_one()
     assert grants > 0
 
-  @pytest.mark.needs_stub("api.accounts.service.seed_chart_of_accounts")
   async def test_runs_the_whole_creation_core_on_the_server_path_including_the_bas_chart_seed(self, session: AsyncSession) -> None:
     user_id = await insert_user(session)
     company_id = await create_company_for_user(session, user_id, "Service AB", "aktiebolag", None)
     await accounts_service.seed_chart_of_accounts(session, company_id, "aktiebolag")
     count = (await session.execute(text("SELECT count(*)::int FROM chart_of_accounts WHERE company_id = :c"), {"c": company_id})).scalar_one()
     # The starter chart is a curated subset (41 accounts on CI), not the full BAS list.
-    assert count > 0
+    assert count == 41
 
   async def test_refuses_an_unknown_owner(self, session: AsyncSession) -> None:
     with pytest.raises(CompanyCreationRefused) as raised:
