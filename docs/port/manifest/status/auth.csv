@@ -293,4 +293,4 @@ chunks,auth.web.01,done,"all 18 file rows closed (the 10 pages, the auth compone
 stubs,web:apps/web/src/components/auth/BankIdAuth.tsx BankIdAuth,done,implemented by auth.web.02: apps/web/src/components/auth/BankIdAuth.tsx
 stubs,web:apps/web/src/components/auth/SessionTimeoutController.tsx,done,implemented by auth.web.02: apps/web/src/components/auth/SessionTimeoutController.tsx
 stubs,web:apps/web/src/components/auth/BrowserSessionGuard.tsx,done,"closed by auth.web.02: Accounted's guard is replaced; the component renders nothing, without markPortStub"
-chunks,auth.web.02,done,"all 10 file rows closed: BankIdAuth, BankIdQrCode, SessionTimeoutController, SessionTimeoutModal ported; BrowserSessionGuard and OAuthButton replaced; TurnstileChallenge and ui-state ported early"
+chunks,auth.web.02,done,"all 9 file rows closed: BankIdAuth, BankIdQrCode, SessionTimeoutController, SessionTimeoutModal ported; BrowserSessionGuard and OAuthButton replaced; TurnstileChallenge and ui-state ported early"
