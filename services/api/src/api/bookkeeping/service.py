@@ -7,6 +7,11 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.accruals_compute import count_calendar_months as count_calendar_months
+
+# The fiscal-year reset RPCs (db_objects python_service, ported early by bookkeeping.api.01).
+from api.bookkeeping.fiscal_year_reset_rpc import fiscal_year_reset_snapshot as fiscal_year_reset_snapshot
+from api.bookkeeping.fiscal_year_reset_rpc import get_fiscal_year_reset_eligibility as get_fiscal_year_reset_eligibility
+from api.bookkeeping.fiscal_year_reset_rpc import reset_fiscal_year as reset_fiscal_year
 from api.bookkeeping.validate_period_duration import parse_date_parts as parse_date_parts
 from api.bookkeeping.validate_period_duration import validate_period_duration as validate_period_duration
 from api.common.port_stub import PortStub
@@ -332,29 +337,6 @@ async def import_sie_journal_entries(
   bookkeeping, python_service): post a batch of imported verifikat. A caller without write access to the company (a
   viewer) is refused with sqlstate 42501."""
   raise PortStub("function:import_sie_journal_entries")
-
-
-async def get_fiscal_year_reset_eligibility(session: AsyncSession, company_id: UUID, period_id: UUID, user_id: UUID | None = None) -> dict[str, Any]:
-  """The `get_fiscal_year_reset_eligibility(p_company_id, p_period_id, p_user_id)` RPC and its helper
-  `fiscal_year_reset_snapshot` (db_objects python_service, moved to bookkeeping with lib/core/bookkeeping/
-  fiscal-year-reset.ts, DECISIONS 2026-11-15): {ok, eligible, blockers: [{code, count?, date?}], period, counts:
-  {vouchers, documents_to_detach}, next_period: {id, name, has_opening_balances} | None}, or {ok: False, code:
-  'FISCAL_YEAR_RESET_FORBIDDEN' | 'FISCAL_YEAR_RESET_NOT_FOUND'}. `user_id` is the acting user on the trusted
-  server path (Accounted's service-role p_user_id); a signed-in caller acts as itself. Owner/admin only."""
-  raise PortStub("function:get_fiscal_year_reset_eligibility")
-
-
-async def reset_fiscal_year(
-  session: AsyncSession, company_id: UUID, period_id: UUID, confirmed_name: str | None, user_id: UUID | None = None
-) -> dict[str, Any]:
-  """The `reset_fiscal_year(p_company_id, p_period_id, p_confirmed_name, p_user_id)` RPC (db_objects: bookkeeping
-  after DECISIONS 2026-11-15, python_service; migrations 20260825150000, 20260904163000): delete every verifikat of
-  an eligible open year (all statuses and source types), detach its documents, flip its SIE imports to undone, reset
-  its voucher sequences, drop import-created dimensions nothing references, and archive each deleted verifikat as a
-  RESET_SNAPSHOT audit row; all or nothing. Returns {ok: True, deleted, detached_documents, period_name} or {ok:
-  False, code: 'FISCAL_YEAR_RESET_FORBIDDEN' | 'FISCAL_YEAR_RESET_NOT_FOUND' | 'FISCAL_YEAR_RESET_INELIGIBLE' (with
-  blockers) | 'FISCAL_YEAR_RESET_CONFIRMATION_MISMATCH' | 'FISCAL_YEAR_RESET_LINKED_ENTRIES'}."""
-  raise PortStub("function:reset_fiscal_year")
 
 
 async def list_fiscal_period_entries_with_related(
