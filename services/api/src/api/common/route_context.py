@@ -38,7 +38,7 @@ from api.common.db import DBContext, set_session_context
 from api.common.errors import error_response, error_response_from_code
 from api.common.observability.timing_headers import should_expose_timing_headers
 from api.companies import service as companies_service
-from api.companies.scoping import scope_session
+from api.companies.scoping import clear_scope, scope_session
 from api.logging import Logger
 from api.models.user import User
 from api.postgres import DBSession
@@ -157,7 +157,11 @@ def with_route_context(
         async def run() -> Response:
           return await handler(**({"request": request} if takes_request else {}), ctx=ctx, **params)
 
-        response = await sie_service.with_sie_period_read(route_session, company_id, "report_export", run) if hold else await run()
+        try:
+          response = await sie_service.with_sie_period_read(route_session, company_id, "report_export", run) if hold else await run()
+        finally:
+          # The scope belongs to this request: a session reused afterwards (tests, background work) starts unscoped.
+          clear_scope(route_session)
         handler_ms = _ms(handler_start)
 
         if "x-request-id" not in response.headers:

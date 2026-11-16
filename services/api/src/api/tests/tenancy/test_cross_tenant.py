@@ -229,6 +229,9 @@ CROSS_TENANT_ROUTES: list[CrossTenantRoute] = [
   CrossTenantRoute("DELETE", "/settings/booking-templates/{id}/hide", _template_row, succeeds_on_own_company=True),
   CrossTenantRoute("POST", "/settings/booking-templates/{id}/touch", _template_row, succeeds_on_own_company=True),
   CrossTenantRoute("POST", "/company/{id}/delete", _company_row, {"confirm_name": "Test AB"}),
+  # /company/{id}/migration-reset (GET, POST) and its /archive call the reset RPC and archive export stubs before
+  # anything else; their non-owner refusals are pinned in test_company_routes.py (the eligibility RPC rejecting a
+  # non-owner, the archive's non-owner replacement member) and they join this table when those stubs close.
 ]
 
 
@@ -250,3 +253,5 @@ async def test_a_member_of_another_company_cannot_act_on_its_rows_by_id(
   else:
     assert 400 <= response.status_code < 500, response.text
   assert (await session.execute(text(state_sql))).scalar_one() == before
+  # The request's scope ends with the request: the session it ran on is unscoped again.
+  assert active_scope(session) is None
