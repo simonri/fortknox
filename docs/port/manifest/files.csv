@@ -1668,7 +1668,7 @@ src/app/sandbox/journey/page.tsx,page,web,205,onboarding,onboarding.web.01,todo,
 src/app/sandbox/page.tsx,page,web,188,onboarding,onboarding.web.01,todo,
 src/components/AnalyticsIdentify.tsx,component,web,96,web_shell,web_shell.web.01,done,apps/web/src/components/AnalyticsIdentify.tsx
 src/components/ScrollbarReveal.tsx,component,web,42,web_shell,web_shell.web.01,done,apps/web/src/components/ScrollbarReveal.tsx
-src/components/accounts/AccountsOverview.tsx,component,web,172,ledger,ledger.web.01,done,apps/web/src/components/accounts/AccountsOverview.tsx (SWR -> useQuery over GET /reconciliation/accounts; next/link -> components/auth/HrefLink)
+src/components/accounts/AccountsOverview.tsx,component,web,172,ledger,ledger.web.01,done,apps/web/src/components/accounts/AccountsOverview.tsx (SWR -> useQuery over GET /reconciliation/accounts
 src/components/accounts/AddAccountMenu.tsx,component,web,74,ledger,ledger.web.01,done,apps/web/src/components/accounts/AddAccountMenu.tsx (ENABLED_EXTENSION_IDS from lib/extensions/enabled-extensions.ts)
 src/components/agent/AgentAvatar.tsx,component,web,60,agent,agent.web.01,todo,
 src/components/agent/AgentChat.tsx,component,web,1497,agent,agent.web.02,todo,

@@ -177,7 +177,7 @@ files,src/app/(dashboard)/chart-of-accounts/page.tsx,done,apps/web/src/routes/_a
 files,src/app/(dashboard)/dimensions/loading.tsx,done,pendingComponent (ListPageSkeleton) of apps/web/src/routes/_app/dimensions/index.tsx and dimensions/tagging.tsx (Next applied the segment's loading.tsx to the nested page too)
 files,src/app/(dashboard)/dimensions/page.tsx,done,apps/web/src/routes/_app/dimensions/index.tsx
 files,src/app/(dashboard)/dimensions/tagging/page.tsx,done,apps/web/src/routes/_app/dimensions/tagging.tsx
-files,src/components/accounts/AccountsOverview.tsx,done,apps/web/src/components/accounts/AccountsOverview.tsx (SWR -> useQuery over GET /reconciliation/accounts; next/link -> components/auth/HrefLink)
+files,src/components/accounts/AccountsOverview.tsx,done,apps/web/src/components/accounts/AccountsOverview.tsx (SWR -> useQuery over GET /reconciliation/accounts, SWR defaults spelled out: no retry, focus and mount re-read; next/link -> components/auth/HrefLink; pinned by AccountsOverview.test.tsx)
 files,src/components/accounts/AddAccountMenu.tsx,done,apps/web/src/components/accounts/AddAccountMenu.tsx (ENABLED_EXTENSION_IDS from lib/extensions/enabled-extensions.ts)
 files,src/components/dimensions/BulkTagWorkbench.tsx,done,apps/web/src/components/dimensions/BulkTagWorkbench.tsx (GET /dimensions/tagging/lines and POST /dimensions/tagging/apply through apiFetch)
 files,src/components/dimensions/DimensionCombobox.tsx,done,apps/web/src/components/dimensions/DimensionCombobox.tsx

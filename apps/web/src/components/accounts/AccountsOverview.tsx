@@ -55,6 +55,12 @@ export default function AccountsOverview() {
   const { data, isLoading, error } = useQuery({
     queryKey: ["/reconciliation/accounts"],
     queryFn: () => fetchAccounts("/reconciliation/accounts"),
+    // SWR's defaults over the app's QueryClient defaults (DECISIONS): `error` on
+    // the first failure (a retry would hold the skeleton up), a re-read on window
+    // focus and on every mount.
+    retry: false,
+    refetchOnWindowFocus: true,
+    staleTime: 0,
   });
   const { cashAccounts } = useCashAccounts({ enabledOnly: true });
   // Accounts with money in them: bank accounts and the skattekonto. Ledger
