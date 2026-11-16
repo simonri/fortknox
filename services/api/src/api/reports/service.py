@@ -68,3 +68,9 @@ async def get_dashboard_nav_flags(session: AsyncSession, company_id: UUID) -> di
   api.common.dashboard_nav_flags) plus the expense_claims probe; an RPC error outside the fallback codes answers false
   for both RPC flags."""
   raise PortStub("src/lib/dashboard/nav-flags.ts:getDashboardNavFlags")
+
+
+async def generate_income_statement(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:
+  """src/lib/reports/income-statement.ts generateIncomeStatement: the resultaträkning for the period, with
+  `net_result` (year_end-sourced dispositions excluded)."""
+  raise PortStub("src/lib/reports/income-statement.ts:generateIncomeStatement")
