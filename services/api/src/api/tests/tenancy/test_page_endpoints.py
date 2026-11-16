@@ -88,9 +88,7 @@ class TestSelectCompany:
   async def test_returns_401_when_unauthenticated(self, app: FastAPI) -> None:
     assert (await anonymous(app, "POST", "/select-company", json={})).status_code == 401
 
-  async def test_an_accepted_invite_cookie_goes_straight_to_the_app(
-    self, client: httpx.AsyncClient, user: User, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
+  async def test_an_accepted_invite_cookie_goes_straight_to_the_app(self, client: httpx.AsyncClient, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
     seen: list[tuple[Any, Any, str]] = []
 
     async def accept(session: AsyncSession, user_id: Any, email: str | None, token: str) -> bool:
@@ -132,9 +130,7 @@ class TestSelectCompany:
     fresh = role("5591234567", name="Nytt AB")
     await set_enrichment(session, user, [fresh, role("5560125790", name="Redan tillagt AB"), role("5569876543", ended="2024-01-01")])
     response = await client.post("/select-company", json={})
-    assert response.json() == {
-      "data": {"redirect": None, "firstName": "Anna", "roles": [fresh], "enrichmentStale": False, "hasPendingInvite": False}
-    }
+    assert response.json() == {"data": {"redirect": None, "firstName": "Anna", "roles": [fresh], "enrichmentStale": False, "hasPendingInvite": False}}
 
   async def test_flags_enrichment_older_than_seven_days_as_stale(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     await set_enrichment(session, user, [role("5591234567")], age=timedelta(days=8))
@@ -165,9 +161,7 @@ class TestNewCompanyContext:
   async def test_returns_401_when_unauthenticated(self, app: FastAPI) -> None:
     assert (await anonymous(app, "POST", "/company/new/context")).status_code == 401
 
-  async def test_binds_to_the_personal_team_never_the_byra_team(
-    self, client: httpx.AsyncClient, session: AsyncSession, user: User, scb_on: None
-  ) -> None:
+  async def test_binds_to_the_personal_team_never_the_byra_team(self, client: httpx.AsyncClient, session: AsyncSession, user: User, scb_on: None) -> None:
     await new_team(session, user, kind="byra")
     personal = await new_team(session, user, kind="personal")
     response = await client.post("/company/new/context")
@@ -217,9 +211,7 @@ class TestByraOverview:
     await make_company(session, user)
     assert (await client.get("/byra/overview")).json() == {"data": {"redirect": "/"}}
 
-  async def test_answers_the_overview_to_byra_staff_without_a_company_of_their_own(
-    self, client: httpx.AsyncClient, session: AsyncSession, user: User
-  ) -> None:
+  async def test_answers_the_overview_to_byra_staff_without_a_company_of_their_own(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     team_id = await new_team(session, user, kind="byra", role="member", name="Siffra")
     assert (await client.get("/byra/overview")).json() == {
       "data": {"redirect": None, "team": {"id": str(team_id), "name": "Siffra"}, "role": "member", "clients": []}

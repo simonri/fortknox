@@ -10,8 +10,8 @@ from api.events.endpoints import router as events_router
 from api.integrations.endpoints import router as integrations_router
 from api.mcp.endpoints import router as mcp_router
 from api.storage.endpoints import router as storage_router
-from api.teams import team_endpoints  # noqa: F401 - registers the /team routes on the teams router
 from api.teams import page_endpoints as teams_page_endpoints  # noqa: F401 - registers the cockpit page routes on the teams router
+from api.teams import team_endpoints  # noqa: F401 - registers the /team routes on the teams router
 from api.teams.endpoints import router as teams_router
 from api.users.endpoints import router as users_router
 from api.web_shell.endpoints import router as web_shell_router

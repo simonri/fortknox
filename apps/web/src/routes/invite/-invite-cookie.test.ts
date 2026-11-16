@@ -208,7 +208,6 @@ describe("a longer-lived cookie is still cleared on a definitive outcome", () =>
 
     const result = await consumeInviteCookie({ post });
 
-    // biome-ignore lint/style/noNonNullAssertion: an accepted read carries a disposition, as the TS asserted.
     expect(isDefinitiveInviteDisposition(result.disposition!)).toBe(true);
     expect(jar.has(INVITE_COOKIE_NAME)).toBe(false);
   });

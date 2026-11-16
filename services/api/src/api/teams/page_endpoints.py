@@ -67,6 +67,4 @@ async def new_client_context(route_session: DBSession, route_user: RouteUser) ->
   # Creation is a commercial act (+1 on the byrå's invoice): owner/admin only, as create_company_with_owner enforces.
   if membership.role not in ("owner", "admin"):
     return JSONResponse({"data": {"redirect": "/clients"}})
-  return JSONResponse(
-    {"data": {"redirect": None, "userId": str(user.id), "teamId": membership.team_id, "companySearchEnabled": parties.is_scb_configured()}}
-  )
+  return JSONResponse({"data": {"redirect": None, "userId": str(user.id), "teamId": membership.team_id, "companySearchEnabled": parties.is_scb_configured()}})
