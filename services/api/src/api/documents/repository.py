@@ -266,3 +266,169 @@ async def save_document_extraction(
     ).scalar_one()
     await session.execute(text("UPDATE document_attachments SET fields_extracted_at = now() WHERE id = CAST(CAST(:d AS text) AS uuid)"), {"d": document_id})
   return str(new_id)
+
+
+# ── The document pipeline's queue and read backfill (documents.api.03) ─────────────────────────────────────────
+
+_CLAIMED_COLUMNS = "j.id, j.company_id, j.document_id, j.kind, j.attempts"
+
+
+def _claimed(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+  return [{**r, "id": str(r["id"]), "company_id": str(r["company_id"]), "document_id": str(r["document_id"])} for r in rows]
+
+
+async def claim_document_jobs(session: AsyncSession, batch_size: int | None, worker: str) -> list[dict[str, Any]]:
+  """The `claim_document_jobs(p_batch_size, p_worker)` RPC: due jobs (queued, failed past their backoff, or running
+  under a worker that died ten minutes ago) taken over by this worker, oldest due first, attempts counted. SKIP LOCKED,
+  so overlapping ticks never take the same job. Refuses a batch size outside (0, 500] (22023)."""
+  if batch_size is None or batch_size <= 0 or batch_size > 500:
+    raise RpcError(f"p_batch_size must be in (0, 500]; got {'<NULL>' if batch_size is None else batch_size}", "22023")
+  result = await session.execute(
+    text(f"""
+      WITH due AS (
+        SELECT j.id
+        FROM document_jobs j
+        WHERE j.attempts < j.max_attempts
+          AND j.run_after <= now()
+          AND (
+            j.status IN ('queued', 'failed')
+            OR (j.status = 'running' AND j.locked_at < now() - interval '10 minutes')
+          )
+        ORDER BY j.run_after ASC, j.created_at ASC
+        LIMIT :n
+        FOR UPDATE SKIP LOCKED
+      )
+      UPDATE document_jobs j
+         SET status = 'running', locked_at = now(), locked_by = :w, attempts = j.attempts + 1
+        FROM due
+       WHERE j.id = due.id
+      RETURNING {_CLAIMED_COLUMNS}
+    """),
+    {"n": batch_size, "w": worker},
+  )
+  return _claimed([dict(r) for r in result.mappings().all()])
+
+
+async def claim_document_job_for(session: AsyncSession, document_id: str, worker: str) -> list[dict[str, Any]]:
+  """The `claim_document_job_for(p_document_id, p_worker)` RPC: this document's oldest unfinished job, now. A failed
+  step is retried at once for the person waiting, backoff or not."""
+  result = await session.execute(
+    text(f"""
+      WITH due AS (
+        SELECT j.id
+        FROM document_jobs j
+        WHERE j.document_id = CAST(CAST(:d AS text) AS uuid)
+          AND j.attempts < j.max_attempts
+          AND (
+            j.status = 'queued'
+            OR j.status = 'failed'
+            OR (j.status = 'running' AND j.locked_at < now() - interval '10 minutes')
+          )
+        ORDER BY j.created_at ASC
+        LIMIT 1
+        FOR UPDATE SKIP LOCKED
+      )
+      UPDATE document_jobs j
+      SET status = 'running', locked_at = now(), locked_by = :w, attempts = j.attempts + 1
+      FROM due
+      WHERE j.id = due.id
+      RETURNING {_CLAIMED_COLUMNS}
+    """),
+    {"d": document_id, "w": worker},
+  )
+  return _claimed([dict(r) for r in result.mappings().all()])
+
+
+async def enqueue_missing_document_extractions(session: AsyncSession, company_ids: list[str] | None, limit: int) -> int:
+  """The `enqueue_missing_document_extractions(p_company_ids, p_limit)` RPC: extract jobs for admitted, typed, read
+  documents (of these companies, or every company for None) that never had one, newest first; how many were queued."""
+  result = await session.execute(
+    text("""
+      WITH missing AS (
+        SELECT d.id, d.company_id
+        FROM document_attachments d
+        WHERE d.fields_extracted_at IS NULL
+          AND d.doc_type IS NOT NULL
+          AND d.admission_state = 'admitted'
+          AND d.page_count > 0
+          AND d.company_id IS NOT NULL
+          AND (CAST(:ids AS uuid[]) IS NULL OR d.company_id = ANY (CAST(:ids AS uuid[])))
+          AND NOT EXISTS (SELECT 1 FROM document_jobs j WHERE j.document_id = d.id AND j.kind = 'extract')
+        ORDER BY d.created_at DESC
+        LIMIT :n
+      ), queued AS (
+        INSERT INTO document_jobs (company_id, document_id, kind)
+        SELECT company_id, id, 'extract' FROM missing
+        ON CONFLICT (document_id, kind) DO NOTHING
+        RETURNING 1
+      )
+      SELECT count(*)::int FROM queued
+    """),
+    {"ids": company_ids, "n": limit},
+  )
+  return int(result.scalar_one())
+
+
+# The ReadableDocumentRow columns both candidate functions return.
+_READABLE_COLUMNS = """
+  d.id, d.company_id, d.storage_path, d.mime_type, d.created_at,
+  d.journal_entry_id, d.journal_entry_line_id, d.doc_type, d.pages_read_at, d.read_error
+"""
+
+# Rows the read stamp cannot land on: enforce_period_lock_documents and block_migration_reset_source_mutation would
+# refuse it.
+_STAMPABLE = """
+  AND NOT EXISTS (
+    SELECT 1
+    FROM journal_entries je
+    JOIN fiscal_periods fp ON fp.id = je.fiscal_period_id
+    WHERE je.id = d.journal_entry_id
+      AND (fp.is_closed OR fp.locked_at IS NOT NULL)
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM company_migration_resets r WHERE r.source_company_id = d.company_id
+  )
+"""
+
+
+def readable_row(row: dict[str, Any]) -> dict[str, Any]:
+  """A document row with its ids as strings, as PostgREST returned them."""
+  ids = ("id", "company_id", "journal_entry_id", "journal_entry_line_id")
+  return {**row, **{k: (str(row[k]) if row.get(k) is not None else None) for k in ids if k in row}}
+
+
+async def document_backfill_candidates(session: AsyncSession, limit: int | None) -> Fetched:
+  """The `document_backfill_candidates(p_limit)` RPC: unread documents the stamp can land on, newest first, structured
+  archives left out; at most 500."""
+  fetched = await fetch(
+    session,
+    f"""
+      SELECT {_READABLE_COLUMNS}
+      FROM document_attachments d
+      WHERE d.pages_read_at IS NULL
+        AND (d.mime_type IS NULL OR d.mime_type NOT IN ('application/xml', 'text/xml', 'application/json'))
+        {_STAMPABLE}
+      ORDER BY d.created_at DESC
+      LIMIT greatest(0, least(coalesce(CAST(:n AS integer), 0), 500))
+    """,
+    {"n": limit},
+  )
+  return Fetched(rows=[readable_row(r) for r in fetched.rows], error=fetched.error)
+
+
+async def document_retry_candidates(session: AsyncSession, reasons: list[str], limit: int | None) -> Fetched:
+  """The `document_retry_candidates(p_reasons, p_limit)` RPC: documents stamped with one of these read errors that the
+  stamp can land on, oldest stamp first; at most 500."""
+  fetched = await fetch(
+    session,
+    f"""
+      SELECT {_READABLE_COLUMNS}
+      FROM document_attachments d
+      WHERE d.read_error = ANY (CAST(:reasons AS text[]))
+        {_STAMPABLE}
+      ORDER BY d.pages_read_at ASC
+      LIMIT greatest(0, least(coalesce(CAST(:n AS integer), 0), 500))
+    """,
+    {"reasons": reasons, "n": limit},
+  )
+  return Fetched(rows=[readable_row(r) for r in fetched.rows], error=fetched.error)

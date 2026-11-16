@@ -210,7 +210,7 @@ async def run_read(session: AsyncSession, ctx: CronContext) -> dict[str, Any]:
   like one that arrived today; history is typed only under a budget (typing is a model call)."""
   budget = backfill_pages_per_day()
 
-  async def on_read(doc: dict[str, Any]) -> None:
+  async def on_read(doc: dict[str, Any], _outcome: dict[str, Any] | None = None) -> None:
     company_id = doc.get("company_id")
     if not company_id or doc.get("doc_type") or not arkiv.is_arkiv_enabled(company_id):
       return

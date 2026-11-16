@@ -39,3 +39,11 @@ async def resolve_underlag_anchoring(session: Any, company_id: Any, items: list[
   journalEntryId}`: whether the item's document reached the verifikat its transaction was booked on (#1548). Stub
   (PLAN 4.10), needed by documents.api.02."""
   raise PortStub("src/lib/transactions/inbox-underlag.ts:resolveUnderlagAnchoring")
+
+
+async def complete_inbox_items_for_booked_transaction(session: Any, company_id: Any, tx_id: str) -> str | None:
+  """src/lib/transactions/inbox-underlag.ts completeInboxItemsForBookedTransaction (without `opts`): when the
+  transaction is already booked, complete its matched inbox items against the anchoring verifikat (underlag link and
+  consumed stamp), best-effort; the verifikat's id, or None when the transaction is not booked. Stub (PLAN 4.10),
+  needed by documents.api.03 (inbox-match.ts)."""
+  raise PortStub("src/lib/transactions/inbox-underlag.ts:completeInboxItemsForBookedTransaction")

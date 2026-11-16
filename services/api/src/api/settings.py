@@ -268,6 +268,9 @@ class Settings(BaseSettings):
   # day the read backfill may spend on history (ARKIV_BACKFILL_PAGES_PER_DAY, default 0: text layers only).
   DOCUMENT_VERIFY_BATCH_SIZE: str = ""
   ARKIV_BACKFILL_PAGES_PER_DAY: str = ""
+  # The model tier that reads history (api.documents.read.lanes): `cheap` moves it to the cheap tier, anything else
+  # (unset included) keeps the extraction tier (Accounted's ARKIV_HISTORY_READER_TIER).
+  ARKIV_HISTORY_READER_TIER: str = ""
 
   model_config = SettingsConfigDict(env_prefix="FORTKNOX_", env_file_encoding="utf-8", case_sensitive=False, env_file=env_file, extra="allow")
 

@@ -293,3 +293,33 @@ def audit_one_in(level: int | None) -> int:
   earned autonomy level for a document type (20 at level 0 and for an unknown level). Stub (PLAN 4.10), needed by
   documents.api.02."""
   raise PortStub("src/lib/arkiv/lint/autonomy.ts:auditOneIn")
+
+
+# What documents.api.03's pipeline queue and reader (src/lib/documents/jobs, read/) need of arkiv (stubs/documents.csv).
+
+
+def arkiv_brain_rollout() -> Literal["all"] | list[str]:
+  """src/lib/arkiv/flag.ts arkivBrainRollout: ARKIV_BRAIN_COMPANY_IDS as 'all' ('*'), or its company ids, each once in
+  order ([] when unset). Stub (PLAN 4.10), needed by documents.api.03."""
+  raise PortStub("src/lib/arkiv/flag.ts:arkivBrainRollout")
+
+
+async def record_arkiv_usage(session: AsyncSession, company_id: str, activity: str, units: float = 1) -> None:
+  """src/lib/arkiv/usage.ts recordArkivUsage: count `units` (rounded) of an activity ('documents' | 'pages_read' |
+  'pages_vision' | 'extractions' | 'asks') for the company today, through the `arkiv_usage_add` RPC. Nothing for a
+  non-positive or non-finite count; never raises (a failure is logged). Stub (PLAN 4.10), needed by documents.api.03."""
+  raise PortStub("src/lib/arkiv/usage.ts:recordArkivUsage")
+
+
+async def derive_document(session: AsyncSession, document_id: str) -> dict[str, Any]:
+  """src/lib/arkiv/agreements/store.ts deriveDocument: the agreement, obligations and deadlines a document's current
+  record derives. `{status: 'derived', agreementId, obligations, deadlines, counterparty, waitingOn}`,
+  `{status: 'skipped', reason}` or `{status: 'error', reason}`. Stub (PLAN 4.10), needed by documents.api.03."""
+  raise PortStub("src/lib/arkiv/agreements/store.ts:deriveDocument")
+
+
+async def record_facts_for_document(session: AsyncSession, document_id: str) -> dict[str, Any]:
+  """src/lib/arkiv/facts/store.ts recordFactsForDocument: the settled fields of the document's current record as facts
+  about the company or its agreement. `{status: 'recorded', facts, subjectKind}`, `{status: 'skipped', reason}` or
+  `{status: 'error', reason}`. Stub (PLAN 4.10), needed by documents.api.03."""
+  raise PortStub("src/lib/arkiv/facts/store.ts:recordFactsForDocument")

@@ -60,9 +60,11 @@ async def enqueue_document_job(session: AsyncSession, company_id: str | UUID, do
 
 def reader_for_mime(mime_type: str | None) -> str | None:
   """The page reader for a mime type ('pdf_text' | 'office' | 'claude_vision' | 'text' | 'html'), 'structured' for a
-  structured archive (XML, JSON) that is never read into pages, None when unknown. Stub (PLAN 4.10), needed by
-  events.api.01 (the document read handler)."""
-  raise PortStub("src/lib/documents/read/types.ts:readerForMime")
+  structured archive (XML, JSON) that is never read into pages, None when unknown (src/lib/documents/read/types.ts
+  readerForMime; the events module's document read handler calls it here)."""
+  from api.documents.read import types
+
+  return types.reader_for_mime(mime_type)
 
 
 # The pipeline pieces of documents.api.02/.03 that documents.api.01's routes and crons call (stubs/documents.csv). The
@@ -97,38 +99,53 @@ def schema_for_type(schema_type: str | None) -> Any:
 
 
 async def run_document_job_for(session: AsyncSession, document_id: str, worker: str) -> Any:
-  """src/lib/documents/jobs/queue.ts runDocumentJobFor: run this document's next due step now."""
-  raise PortStub("src/lib/documents/jobs/queue.ts:runDocumentJobFor")
+  """src/lib/documents/jobs/queue.ts runDocumentJobFor: run this document's next due step now (`{kind, result}`,
+  `{kind, error}`, or None when nothing is due)."""
+  from api.documents import job_queue
+
+  return await job_queue.run_document_job_for(session, document_id, worker)
 
 
 async def enqueue_missing_extractions(session: AsyncSession, limit: int) -> int:
   """src/lib/documents/jobs/queue.ts enqueueMissingExtractions: extract jobs for the brain rollout's admitted
   documents that never had one; how many were queued."""
-  raise PortStub("src/lib/documents/jobs/queue.ts:enqueueMissingExtractions")
+  from api.documents import job_queue
+
+  return await job_queue.enqueue_missing_extractions(session, limit)
 
 
 async def run_document_jobs(session: AsyncSession, *, limit: int, worker: str, budget_ms: int) -> dict[str, int]:
   """src/lib/documents/jobs/queue.ts runDocumentJobs: claim due jobs and run them (`{claimed, done, failed,
   returned}`)."""
-  raise PortStub("src/lib/documents/jobs/queue.ts:runDocumentJobs")
+  from api.documents import job_queue
+
+  return await job_queue.run_document_jobs(session, limit=limit, worker=worker, budget_ms=budget_ms)
 
 
 async def ensure_document_read(session: AsyncSession, company_id: UUID, document_id: str) -> Any:
   """src/lib/documents/read/on-demand.ts ensureDocumentRead: read now what the history lanes left unread."""
-  raise PortStub("src/lib/documents/read/on-demand.ts:ensureDocumentRead")
+  from api.documents.read import on_demand
+
+  return await on_demand.ensure_document_read(session, company_id, document_id)
 
 
 async def read_unread_documents(session: AsyncSession, limit: int, *, budget_ms: int, budget_pages_per_day: int, on_read: Any) -> dict[str, Any]:
-  """src/lib/documents/read/store.ts readUnreadDocuments: the read backfill batch, calling `on_read(doc)` after each
-  document; the counts."""
-  raise PortStub("src/lib/documents/read/store.ts:readUnreadDocuments")
+  """src/lib/documents/read/store.ts readUnreadDocuments: the read backfill batch, calling `on_read(doc, outcome)`
+  after each document read; the counts."""
+  from api.documents.read import store
+
+  return await store.read_unread_documents(session, limit, budget_ms=budget_ms, budget_pages_per_day=budget_pages_per_day, on_read=on_read)
 
 
 def is_booked(doc: dict[str, Any]) -> bool:
   """src/lib/documents/read/lanes.ts isBooked: tied to a verifikat (entry or line)."""
-  raise PortStub("src/lib/documents/read/lanes.ts:isBooked")
+  from api.documents.read import lanes
+
+  return lanes.is_booked(doc)
 
 
 def read_lane_for(doc: dict[str, Any]) -> str:
   """src/lib/documents/read/lanes.ts readLaneFor: 'live' | 'history_tied' | 'history_loose'."""
-  raise PortStub("src/lib/documents/read/lanes.ts:readLaneFor")
+  from api.documents.read import lanes
+
+  return lanes.read_lane_for(doc)

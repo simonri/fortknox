@@ -42,6 +42,10 @@ dependencies = [
   "aiosmtplib>=3.0",
   "pillow>=13.0.0",
   "pillow-heif>=1.8.1",
+  "python-docx>=1.2.0",
+  "openpyxl>=3.1.5",
+  "odfpy>=1.4.1",
+  "pypdfium2>=4.30",
 ]
 
 [dependency-groups]
@@ -55,7 +59,6 @@ dev = [
   "pytest-xdist[psutil]>=3.8.0",
   "taskipy>=1.14.1",
   "sqlalchemy-utils>=0.42.1",
-  "pypdfium2>=4.30",
 ]
 
 [tool.taskipy.tasks]
