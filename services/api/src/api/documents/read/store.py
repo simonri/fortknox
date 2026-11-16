@@ -204,13 +204,15 @@ async def read_unread_documents(
   budget_pages_per_day: int | None = None,
   now: datetime | None = None,
   on_read: OnRead | None = None,
+  commit: Callable[[], Awaitable[None]] | None = None,
 ) -> dict[str, int]:
   """Backfill, in the order someone is waiting and each document read by its lane (phase 9f): unread documents of the
   companies in the rollout, then their documents whose model pages were gated, unconfigured or over budget last time
   (only when a model is configured, and for voucher-tied history only while the company's daily page budget,
   ARKIV_BACKFILL_PAGES_PER_DAY, has room), then the newest unread documents of everyone else, text layers only. The
   platform holds far more unread files than one run reads, so without that order a company switched on today waits
-  behind every other archive. budget_ms stops the batch between documents."""
+  behind every other archive. budget_ms stops the batch between documents. `commit` (the cron passes its session's)
+  makes each document's pages and stamp durable once it is counted, as each PostgREST write was."""
   at = now or datetime.now(UTC)
   budget = max(0, int(budget_pages_per_day or 0))
   counts = {"processed": 0, "read": 0, "skipped": 0, "errors": 0}
@@ -230,6 +232,8 @@ async def read_unread_documents(
       counts["skipped"] += 1
     else:
       counts["errors"] += 1
+    if commit is not None:
+      await commit()
 
   async def walk_by_plan(docs: list[ReadableDocumentRow]) -> bool:
     """False when the reader is missing: that fails every document the same way, so stop and try again next run."""

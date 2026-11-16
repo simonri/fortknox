@@ -274,4 +274,4 @@ stubs,api.documents.service.read_unread_documents,done,documents.api.03: api.doc
 stubs,api.documents.service.is_booked,done,documents.api.03: api.documents.read.lanes.is_booked
 stubs,api.documents.service.read_lane_for,done,documents.api.03: api.documents.read.lanes.read_lane_for
 stubs,api.documents.service.reader_for_mime,done,documents.api.03: api.documents.read.types.reader_for_mime
-chunks,documents.api.03,done,"all 37 rows closed (14 ported early by documents.api.01); read and queue tests 84/84 plus 9 port cases; new stubs: arkiv arkiv_brain_rollout, record_arkiv_usage, derive_document, record_facts_for_document; banking complete_inbox_items_for_booked_transaction"
+chunks,documents.api.03,done,"all 37 rows closed (14 ported early by documents.api.01); read and queue tests 84/84 plus 11 port cases; new stubs: arkiv arkiv_brain_rollout, record_arkiv_usage, derive_document, record_facts_for_document; banking complete_inbox_items_for_booked_transaction"

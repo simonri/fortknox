@@ -5,15 +5,16 @@ An upload queues a read job and returns; the worker cron claims due jobs (SKIP L
 job twice) and runs read, classify, extract and derive, each step queueing the next. A failed step retries with
 backoff until max_attempts and keeps its last error.
 
-The claim, the steps and the settles run in the caller's transaction (the cron's, or the pipeline route's), where each
-was its own PostgREST call in the TS. A step runs in a savepoint: a database error inside it is rolled back to the
+The claim, the steps and the settles run in the caller's session, where each was its own PostgREST call in the TS. The
+cron hands its commit in, so the claim and every settle are committed as they happen; the pipeline route's single step
+stays in the request's transaction. A step runs in a savepoint: a database error inside it is rolled back to the
 savepoint so the settle that follows still lands, while a step that fails on an outcome (an error the step reported,
 not one the database raised) keeps what it wrote, as the TS did (DECISIONS, documents.api.03).
 """
 
 import re
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Any
 
@@ -70,10 +71,17 @@ async def _claim(session: Any, claim: Any) -> list[ClaimedJob]:
     raise RuntimeError(f"claim failed: {_db_message(err)}") from err
 
 
-async def run_document_jobs(session: Any, *, limit: int, worker: str, budget_ms: int, now: Clock | None = None) -> dict[str, int]:
+async def run_document_jobs(
+  session: Any, *, limit: int, worker: str, budget_ms: int, now: Clock | None = None, commit: Callable[[], Awaitable[None]] | None = None
+) -> dict[str, int]:
+  """Claim due jobs and run them. `commit` (the cron passes its session's) makes the claim and each settle durable as
+  it happens, as each PostgREST call was: a worker that dies mid-batch leaves its claims counted (attempts, the
+  ten-minute takeover) and its finished jobs settled, instead of rolling them back to be claimed again forever."""
   clock = now or _date_now
   deadline = clock() + budget_ms
   jobs = await _claim(session, lambda: repository.claim_document_jobs(session, limit, worker))
+  if commit is not None:
+    await commit()
   summary = {"claimed": len(jobs), "done": 0, "failed": 0, "returned": 0}
   identities: dict[str, CompanyIdentity] = {}
 
@@ -81,12 +89,14 @@ async def run_document_jobs(session: Any, *, limit: int, worker: str, budget_ms:
     if clock() > deadline:
       await _settle_job(session, job, {"status": "queued", "attempts": job["attempts"] - 1})
       summary["returned"] += 1
-      continue
-    outcome = await _run_claimed(session, job, identities, clock)
-    if "error" in outcome:
-      summary["failed"] += 1
     else:
-      summary["done"] += 1
+      outcome = await _run_claimed(session, job, identities, clock)
+      if "error" in outcome:
+        summary["failed"] += 1
+      else:
+        summary["done"] += 1
+    if commit is not None:
+      await commit()
   return summary
 
 

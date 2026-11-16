@@ -114,12 +114,12 @@ async def enqueue_missing_extractions(session: AsyncSession, limit: int) -> int:
   return await job_queue.enqueue_missing_extractions(session, limit)
 
 
-async def run_document_jobs(session: AsyncSession, *, limit: int, worker: str, budget_ms: int) -> dict[str, int]:
+async def run_document_jobs(session: AsyncSession, *, limit: int, worker: str, budget_ms: int, commit: Any = None) -> dict[str, int]:
   """src/lib/documents/jobs/queue.ts runDocumentJobs: claim due jobs and run them (`{claimed, done, failed,
   returned}`)."""
   from api.documents import job_queue
 
-  return await job_queue.run_document_jobs(session, limit=limit, worker=worker, budget_ms=budget_ms)
+  return await job_queue.run_document_jobs(session, limit=limit, worker=worker, budget_ms=budget_ms, commit=commit)
 
 
 async def ensure_document_read(session: AsyncSession, company_id: UUID, document_id: str) -> Any:
@@ -129,12 +129,14 @@ async def ensure_document_read(session: AsyncSession, company_id: UUID, document
   return await on_demand.ensure_document_read(session, company_id, document_id)
 
 
-async def read_unread_documents(session: AsyncSession, limit: int, *, budget_ms: int, budget_pages_per_day: int, on_read: Any) -> dict[str, Any]:
+async def read_unread_documents(
+  session: AsyncSession, limit: int, *, budget_ms: int, budget_pages_per_day: int, on_read: Any, commit: Any = None
+) -> dict[str, Any]:
   """src/lib/documents/read/store.ts readUnreadDocuments: the read backfill batch, calling `on_read(doc, outcome)`
   after each document read; the counts."""
   from api.documents.read import store
 
-  return await store.read_unread_documents(session, limit, budget_ms=budget_ms, budget_pages_per_day=budget_pages_per_day, on_read=on_read)
+  return await store.read_unread_documents(session, limit, budget_ms=budget_ms, budget_pages_per_day=budget_pages_per_day, on_read=on_read, commit=commit)
 
 
 def is_booked(doc: dict[str, Any]) -> bool:

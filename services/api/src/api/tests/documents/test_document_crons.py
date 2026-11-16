@@ -241,7 +241,7 @@ class ReadBackfill:
     self.docs: list[dict[str, Any]] = []
     self.counts = {"processed": 3, "read": 2, "skipped": 1, "errors": 0}
 
-  async def __call__(self, session: Any, limit: int, *, budget_ms: int, budget_pages_per_day: int, on_read: Any) -> dict[str, Any]:
+  async def __call__(self, session: Any, limit: int, *, budget_ms: int, budget_pages_per_day: int, on_read: Any, commit: Any = None) -> dict[str, Any]:
     self.calls.append((limit, {"budget_ms": budget_ms, "budget_pages_per_day": budget_pages_per_day}))
     for doc in self.docs:
       await on_read(doc)
@@ -360,8 +360,8 @@ class TestJobsCron:
       calls["missing"] = limit
       return 2
 
-    async def run(_session: Any, *, limit: int, worker: str, budget_ms: int) -> dict[str, int]:
-      calls["run"] = {"limit": limit, "budget_ms": budget_ms, "worker": worker}
+    async def run(_session: Any, *, limit: int, worker: str, budget_ms: int, commit: Any = None) -> dict[str, int]:
+      calls["run"] = {"limit": limit, "budget_ms": budget_ms, "worker": worker, "commits": commit is not None}
       return {"claimed": 3, "done": 2, "failed": 1, "returned": 0}
 
     monkeypatch.setattr(documents_service, "enqueue_missing_extractions", missing)
@@ -371,6 +371,7 @@ class TestJobsCron:
     assert calls["missing"] == 20
     assert (calls["run"]["limit"], calls["run"]["budget_ms"]) == (8, 180_000)
     assert calls["run"]["worker"].startswith("cron:")
+    assert calls["run"]["commits"] is True
 
   async def test_raises_when_the_queue_cannot_be_claimed(self, session: AsyncSession, ctx: CronContext, monkeypatch: pytest.MonkeyPatch) -> None:
     async def missing(_session: Any, limit: int) -> int:

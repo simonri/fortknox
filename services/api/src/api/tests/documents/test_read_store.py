@@ -270,6 +270,26 @@ class TestReadUnreadDocuments:
     # The unread batch comes from the one function that knows which rows the stamp can land on.
     assert ("document_backfill_candidates", {"p_limit": 10}) in candidates.calls
 
+  async def test_commits_each_document_once_it_is_counted(self, session: AsyncSession, seeded: Seeded, reading: Reading) -> None:
+    """The port's case: each PostgREST write of the TS was its own commit; the cron hands its commit in so one
+    document's failure never takes the batch's reads with it."""
+    await insert_doc(session, seeded)
+    await insert_doc(session, seeded, mime_type="application/octet-stream")
+    reading.outcome = read_ok((1, "pdf_text"))
+    commits: list[int] = []
+    counted: list[int] = []
+
+    async def commit() -> None:
+      commits.append(len(await rows(session, "SELECT id FROM document_attachments WHERE pages_read_at IS NOT NULL AND company_id = :c", c=seeded.company_id)))
+
+    async def on_read(_doc: dict[str, Any], _out: dict[str, Any]) -> None:
+      counted.append(1)
+
+    assert (await store.read_unread_documents(session, 10, on_read=on_read, commit=commit))["processed"] == 2
+    # One commit per document, each after its stamp.
+    assert commits == [1, 2]
+    assert counted == [1]
+
   async def test_stops_the_batch_at_the_first_document_the_missing_reader_fails_leaving_the_rest_unread(
     self, session: AsyncSession, seeded: Seeded, reading: Reading
   ) -> None:

@@ -224,7 +224,10 @@ async def run_read(session: AsyncSession, ctx: CronContext) -> dict[str, Any]:
     except Exception as err:
       ctx.log.warning("classify not queued after backfill read", doc=str(doc["id"]), reason=str(err))
 
-  counts = await service.read_unread_documents(session, READ_BATCH, budget_ms=READ_TIME_BUDGET_MS, budget_pages_per_day=budget, on_read=on_read)
+  # Each document's read is committed as it is counted (the store's `commit`), as each PostgREST write was.
+  counts = await service.read_unread_documents(
+    session, READ_BATCH, budget_ms=READ_TIME_BUDGET_MS, budget_pages_per_day=budget, on_read=on_read, commit=session.commit
+  )
   ctx.log.info("document read backfill", **counts)
   return {"ok": True, **counts}
 
@@ -286,7 +289,10 @@ async def run_jobs(session: AsyncSession, ctx: CronContext) -> dict[str, Any]:
   VERCEL_DEPLOYMENT_ID)."""
   try:
     backfilled = await service.enqueue_missing_extractions(session, JOBS_BACKFILL_LIMIT)
-    summary = await service.run_document_jobs(session, limit=JOBS_BATCH, worker=f"cron:{settings.RELEASE or 'local'}", budget_ms=JOBS_TIME_BUDGET_MS)
+    # The claim and each settle are committed as they happen (the queue's `commit`), as each PostgREST call was.
+    summary = await service.run_document_jobs(
+      session, limit=JOBS_BATCH, worker=f"cron:{settings.RELEASE or 'local'}", budget_ms=JOBS_TIME_BUDGET_MS, commit=session.commit
+    )
   except Exception as err:
     ctx.log.error("document jobs failed", reason=str(err))  # noqa: TRY400 (logged as the TS logged it)
     raise

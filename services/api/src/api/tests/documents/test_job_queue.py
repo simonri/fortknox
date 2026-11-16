@@ -353,6 +353,40 @@ class TestRunDocumentJobs:
       await run(session, limit=0)
 
 
+class TestRunDocumentJobsCommits:
+  async def test_commits_the_claim_and_each_settle_as_they_happen(
+    self, session: AsyncSession, seeded: Seeded, steps: Steps, monkeypatch: pytest.MonkeyPatch, arkiv_fake: ArkivFake
+  ) -> None:
+    """The port's case: in the TS the claim and every settle were their own committed calls, so a worker that died
+    mid-batch left the attempts counted. The cron hands its commit in for the same durability."""
+    arkiv_fake.rollout = [str(seeded.company_id)]
+    order: list[str] = []
+    claim, settle = repository.claim_document_jobs, job_queue._settle_job
+
+    async def claimed(*args: Any) -> Any:
+      order.append("claim")
+      return await claim(*args)
+
+    async def settled(*args: Any) -> None:
+      order.append("settle")
+      await settle(*args)
+
+    async def extract_document(_session: Any, document_id: str, _identity: Any) -> Any:
+      order.append("step")
+      return {"status": "skipped", "reason": "no_type"}
+
+    async def commit() -> None:
+      order.append("commit")
+
+    monkeypatch.setattr(repository, "claim_document_jobs", claimed)
+    monkeypatch.setattr(job_queue, "_settle_job", settled)
+    monkeypatch.setattr(job_queue, "extract_document", extract_document)
+    await add_job(session, seeded, await insert_doc(session, seeded), "extract", due_minutes_ago=2)
+    await add_job(session, seeded, await insert_doc(session, seeded), "extract")
+    assert (await run(session, commit=commit))["done"] == 2
+    assert order == ["claim", "commit", "step", "settle", "commit", "step", "settle", "commit"]
+
+
 class TestRunDocumentJobFor:
   async def test_runs_the_one_due_step_of_a_document_now_and_settles_it(self, session: AsyncSession, seeded: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
     claims: list[tuple[str, str]] = []
