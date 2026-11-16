@@ -67,7 +67,17 @@ async def _retro_match(session: AsyncSession, supplier_invoice: dict[str, Any], 
   invoice = _row(found)
   supplier = None
   if invoice.get("supplier_id"):
-    supplier_row = (await session.execute(text("SELECT * FROM suppliers WHERE id = CAST(:id AS uuid)"), {"id": str(invoice["supplier_id"])})).mappings().first()
+    # Scoped like the TS's RLS-filtered embed (supplier:suppliers(*)): raw SQL bypasses the CompanyScoped criteria.
+    supplier_row = (
+      (
+        await session.execute(
+          text("SELECT * FROM suppliers WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)"),
+          {"id": str(invoice["supplier_id"]), "c": company_id},
+        )
+      )
+      .mappings()
+      .first()
+    )
     supplier = _row(supplier_row) if supplier_row else None
   invoice["supplier"] = supplier
 

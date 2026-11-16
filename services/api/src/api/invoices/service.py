@@ -67,7 +67,7 @@ DEDUCTION_LINE_ERRORS: dict[str, str] = {
 }
 
 # src/lib/invoices/rot-rut-rules.ts:DEDUCTION_TYPE_LABELS (owner value stub for bookkeeping.api.06's 1513 line texts, copied
-# verbatim; pinned by tests/parity/bookkeeping/test_parity_api06_owner_values.py)
+# verbatim; pinned by tests/parity/bookkeeping/test_parity_invoice_lines.py against api06_owner_values.expected.json.gz)
 DEDUCTION_TYPE_LABELS: dict[str, dict[str, str]] = {
   "rot": {"short": "ROT", "ledger": "ROT-avdrag", "noun": "ROT-avdrag", "refused": "Nekat ROT-avdrag", "capSubject": "ROT-avdraget"},
   "rut": {"short": "RUT", "ledger": "RUT-avdrag", "noun": "RUT-avdrag", "refused": "Nekat RUT-avdrag", "capSubject": "RUT-avdraget"},
@@ -145,6 +145,14 @@ def mentions_period_placeholder(texts: list[str | None]) -> bool:
 def parse_custom_issuance_lines(raw_body: Any) -> dict[str, Any]:
   """The user-edited issuance lines of mark-sent/send: {ok: true, lines} or {ok: false, error, details}."""
   raise PortStub("src/lib/invoices/issuance-custom-lines.ts:parseCustomIssuanceLines")
+
+
+def get_display_total(invoice: Mapping[str, Any], company: Mapping[str, Any] | None) -> dict[str, Any]:
+  """src/lib/invoices/rounding.ts getDisplayTotal: {displayed, rounding_delta, applies}. Rounding is enabled by
+  `invoice.ore_rounding ?? company.ore_rounding ?? True`; it applies to SEK only, when the total has öre: displayed is
+  the total rounded half away from zero, rounding_delta `Math.round((displayed - total) * 100) / 100`. Otherwise the
+  total itself with delta 0. Stub (PLAN 4.10) for bookkeeping.api.06's early port of proposePaymentLines."""
+  raise PortStub("src/lib/invoices/rounding.ts:getDisplayTotal")
 
 
 @dataclass(frozen=True, slots=True)

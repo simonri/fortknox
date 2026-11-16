@@ -132,8 +132,9 @@ async def resolve_user_labels_from_profiles(session: AsyncSession, user_ids: lis
 
 
 # src/lib/reports/vat-declaration.ts:ACCOUNT_RUTA (owner value stub, RULINGS 1: copied verbatim for bookkeeping.api.06's
-# goods-delivery test, pinned by tests/parity/bookkeeping/test_parity_api06_owner_values.py): the momsdeklaration box and
-# natural side of each VAT/revenue account, in the TS object's iteration order (integer keys ascending).
+# goods-delivery test, pinned by tests/parity/bookkeeping/test_parity_invoice_lines.py against
+# api06_owner_values.expected.json.gz): the momsdeklaration box and natural side of each VAT/revenue account, in the TS
+# object's iteration order (integer keys ascending).
 ACCOUNT_RUTA: dict[str, dict[str, str]] = {
   "2610": {"box": "ruta10", "side": "credit"},
   "2611": {"box": "ruta10", "side": "credit"},

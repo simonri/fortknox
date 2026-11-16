@@ -4,10 +4,11 @@ Accounted's tests mocked the engine's findFiscalPeriod ('period-1') and createJo
 the entry) and read the input it was called with; `captured` replaces the same two engine functions and records the
 inputs. Owner stubs the line builders call are faked with their TS bodies only while they are still PortStubs
 (`fake_while_stubbed`): ledger's currency-utils (resolveSekAmountOrNull / resolveSekAmount / buildCurrencyMetadata)
-and dimension resolver, invoicing's getVatTreatmentForRate and computeDeduction (with computeLineNet and the
-deduction rates of rot-rut-rules.ts).
+and dimension resolver, invoicing's getVatTreatmentForRate, computeDeduction (with computeLineNet and the deduction
+rates of rot-rut-rules.ts) and getDisplayTotal.
 """
 
+import math
 from decimal import Decimal
 from typing import Any
 
@@ -82,6 +83,23 @@ def compute_deduction(item: Any) -> float:
   return js_math_round(capped * 100) / 100
 
 
+def get_display_total(invoice: Any, company: Any) -> dict[str, Any]:
+  """rounding.ts getDisplayTotal: SEK only, `invoice.ore_rounding ?? company?.ore_rounding ?? true`, half a krona
+  rounds away from zero."""
+  enabled = invoice.get("ore_rounding")
+  if enabled is None and company is not None:
+    enabled = company.get("ore_rounding")
+  if enabled is None:
+    enabled = True
+  total = to_double(invoice["total"])
+  if not enabled or invoice.get("currency") != "SEK":
+    return {"displayed": total, "rounding_delta": 0.0, "applies": False}
+  rounded = math.copysign(1.0, total) * js_math_round(abs(total)) if total != 0 else total
+  if rounded == total:
+    return {"displayed": total, "rounding_delta": 0.0, "applies": False}
+  return {"displayed": rounded, "rounding_delta": js_math_round((rounded - total) * 100) / 100, "applies": True}
+
+
 def fake_invoice_owner_stubs(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_engine_owner_stubs(monkeypatch)
   fake_currency_owner_stubs(monkeypatch)
@@ -90,6 +108,7 @@ def fake_invoice_owner_stubs(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_while_stubbed(monkeypatch, dimensions, "merge_dimension_bags", merge_dimension_bags, None, None)
   fake_while_stubbed(monkeypatch, invoicing, "get_vat_treatment_for_rate", get_vat_treatment_for_rate, 25)
   fake_while_stubbed(monkeypatch, invoicing, "compute_deduction", compute_deduction, {})
+  fake_while_stubbed(monkeypatch, invoicing, "get_display_total", get_display_total, {"total": 1, "currency": "SEK"}, None)
 
 
 class Captured:

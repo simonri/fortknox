@@ -3728,7 +3728,7 @@ src/lib/bookkeeping/__tests__/fiscal-period-warnings.test.ts,test,api,105,bookke
 src/lib/bookkeeping/__tests__/fiscal-year-gaps.test.ts,test,api,38,bookkeeping,bookkeeping.api.05,done,services/api/src/api/tests/bookkeeping/test_fiscal_year_gaps.py and apps/web/src/lib/bookkeeping/fiscal-year-gaps.test.ts; cases 4/4
 src/lib/bookkeeping/__tests__/form-accounts.test.ts,test,api,23,bookkeeping,bookkeeping.api.05,done,services/api/src/api/tests/bookkeeping/test_form_accounts.py; cases 0/2; 2 needs_stub(api.accounts.service.get_bas_reference); ported early by bookkeeping.api.03 with its subject
 src/lib/bookkeeping/__tests__/fx-line-slot.test.ts,test,api,263,bookkeeping,bookkeeping.api.05,done,apps/web/src/lib/bookkeeping/fx-line-slot.test.ts; cases 20/20
-src/lib/bookkeeping/__tests__/gron-teknik-entries.test.ts,test,api,347,bookkeeping,bookkeeping.api.06,done,"services/api/src/api/tests/bookkeeping/test_gron_teknik_entries.py; cases 4/11; 7 needs_stub(api.bookkeeping.service.propose_send_lines, propose_payment_lines, create_rot_rut_payout_entry, create_rot_rut_reclaim_entry: bookkeeping.api.07's same-module stubs)"
+src/lib/bookkeeping/__tests__/gron-teknik-entries.test.ts,test,api,347,bookkeeping,bookkeeping.api.06,done,"services/api/src/api/tests/bookkeeping/test_gron_teknik_entries.py; cases 11/11 (the proposal and payout/reclaim cases run against propose-send-lines.ts, propose-payment-lines.ts and rot-rut-entries.ts, ported early by bookkeeping.api.06)"
 src/lib/bookkeeping/__tests__/invoice-accrual-booking.test.ts,test,api,370,bookkeeping,bookkeeping.api.08,todo,"filed with its subject's chunk bookkeeping.api.08 (inventory.py test-subject fix, DECISIONS 2026-11-16 bookkeeping.api.02 fix round)"
 src/lib/bookkeeping/__tests__/invoice-cash-lines-ore.test.ts,test,api,183,bookkeeping,bookkeeping.api.06,done,services/api/src/api/tests/bookkeeping/test_invoice_cash_lines_ore.py; cases 10/10
 src/lib/bookkeeping/__tests__/invoice-entries-goods-delivery.test.ts,test,api,218,bookkeeping,bookkeeping.api.06,done,services/api/src/api/tests/bookkeeping/test_invoice_entries_goods_delivery.py; cases 10/10
@@ -3864,10 +3864,10 @@ src/lib/bookkeeping/own-account-detector.ts,lib,api,144,bookkeeping,bookkeeping.
 src/lib/bookkeeping/payment-sync.ts,lib,api,403,bookkeeping,bookkeeping.api.07,done,services/api/src/api/bookkeeping/payment_sync.py; ported early by bookkeeping.api.01 (whole file)
 src/lib/bookkeeping/proposal-lines.ts,lib,api,576,bookkeeping,bookkeeping.api.07,todo,
 src/lib/bookkeeping/proposal.ts,lib,api,324,bookkeeping,bookkeeping.api.07,todo,
-src/lib/bookkeeping/propose-payment-lines.ts,lib,api,364,bookkeeping,bookkeeping.api.07,todo,
-src/lib/bookkeeping/propose-send-lines.ts,lib,api,88,bookkeeping,bookkeeping.api.07,todo,
+src/lib/bookkeeping/propose-payment-lines.ts,lib,api,364,bookkeeping,bookkeeping.api.07,done,ported early by bookkeeping.api.06: services/api/src/api/bookkeeping/propose_payment_lines.py whole (getDisplayTotal is invoicing's stub api.invoices.service.get_display_total); parity services/api/src/api/tests/parity/bookkeeping/test_parity_propose_lines.py
+src/lib/bookkeeping/propose-send-lines.ts,lib,api,88,bookkeeping,bookkeeping.api.07,done,ported early by bookkeeping.api.06: services/api/src/api/bookkeeping/propose_send_lines.py whole; parity services/api/src/api/tests/parity/bookkeeping/test_parity_propose_lines.py
 src/lib/bookkeeping/reminder-fee-entries.ts,lib,api,132,bookkeeping,bookkeeping.api.07,todo,
-src/lib/bookkeeping/rot-rut-entries.ts,lib,api,266,bookkeeping,bookkeeping.api.07,todo,
+src/lib/bookkeeping/rot-rut-entries.ts,lib,api,266,bookkeeping,bookkeeping.api.07,done,ported early by bookkeeping.api.06: services/api/src/api/bookkeeping/rot_rut_entries.py whole
 src/lib/bookkeeping/settlement-account.ts,lib,api,174,bookkeeping,bookkeeping.api.07,todo,
 src/lib/bookkeeping/slp-lines.ts,lib,api,54,bookkeeping,bookkeeping.api.07,todo,
 src/lib/bookkeeping/suggest-fiscal-period.ts,lib,api,170,bookkeeping,bookkeeping.api.07,todo,

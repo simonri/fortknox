@@ -691,30 +691,3 @@ class PackSyncResult:
 async def sync_system_packs(session: AsyncSession, *, dry_run: bool = False) -> PackSyncResult:
   """Reconcile the system booking templates with `packs/*.yaml`; idempotent (a matching database writes nothing)."""
   raise PortStub("src/lib/packs/sync.ts:syncSystemPacks")
-
-
-# ── Same-module stubs for bookkeeping.api.07 (needed by bookkeeping.api.06's gron-teknik-entries cases) ──────────
-
-
-def propose_send_lines(input_: dict[str, Any]) -> list[dict[str, Any]]:
-  """src/lib/bookkeeping/propose-send-lines.ts proposeSendLines: the send dialog's proposed registration / credit-note
-  rows ({invoice, entityType}) as form lines (amounts as strings). Stub until bookkeeping.api.07."""
-  raise PortStub("src/lib/bookkeeping/propose-send-lines.ts:proposeSendLines")
-
-
-def propose_payment_lines(input_: dict[str, Any]) -> list[dict[str, Any]]:
-  """src/lib/bookkeeping/propose-payment-lines.ts proposePaymentLines: the payment dialog's proposed rows ({invoice,
-  accountingMethod, entityType, paymentAccount?, exchangeRateDifference?}) as form lines. Stub until bookkeeping.api.07."""
-  raise PortStub("src/lib/bookkeeping/propose-payment-lines.ts:proposePaymentLines")
-
-
-async def create_rot_rut_payout_entry(session: AsyncSession, company_id: Any, user_id: Any, params: dict[str, Any]) -> dict[str, Any] | None:
-  """src/lib/bookkeeping/rot-rut-entries.ts createRotRutPayoutEntry: Skatteverket's payout of a ROT/RUT/grön teknik
-  request (Dr 1930 / Cr 1513, öresavrundning on 3740). Stub until bookkeeping.api.07."""
-  raise PortStub("src/lib/bookkeeping/rot-rut-entries.ts:createRotRutPayoutEntry")
-
-
-async def create_rot_rut_reclaim_entry(session: AsyncSession, company_id: Any, user_id: Any, params: dict[str, Any]) -> dict[str, Any] | None:
-  """src/lib/bookkeeping/rot-rut-entries.ts createRotRutReclaimEntry: a refused deduction moved back to the customer
-  (Dr 1510 / Cr 1513 per invoice leg). Stub until bookkeeping.api.07."""
-  raise PortStub("src/lib/bookkeeping/rot-rut-entries.ts:createRotRutReclaimEntry")

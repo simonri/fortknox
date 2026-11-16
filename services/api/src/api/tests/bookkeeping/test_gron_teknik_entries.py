@@ -6,16 +6,18 @@ Worked example: labour 20 000 + material 60 000 kr exkl. moms, solceller, 25 % m
 15 000 kr. Travel 1 000 + 250 kr moms on an unflagged row. Total 101 250: debit 1510 86 250, debit 1513 15 000, credit
 3001 81 000, credit 2611 20 250.
 
-The proposal and payout/reclaim cases exercise propose-send-lines.ts, propose-payment-lines.ts and rot-rut-entries.ts,
-bookkeeping.api.07's subjects: they run against its same-module stubs (needs_stub) until that chunk lands.
+The proposal and payout/reclaim cases exercise propose-send-lines.ts, propose-payment-lines.ts and rot-rut-entries.ts
+(bookkeeping.api.07's subjects, ported early by bookkeeping.api.06).
 """
 
 from decimal import Decimal as D
 from typing import Any
 
 import pytest
-from api.bookkeeping import service as bookkeeping
 from api.bookkeeping.invoice_entries import create_credit_note_journal_entry, create_invoice_cash_entry, create_invoice_journal_entry
+from api.bookkeeping.propose_payment_lines import propose_payment_lines
+from api.bookkeeping.propose_send_lines import propose_send_lines
+from api.bookkeeping.rot_rut_entries import create_rot_rut_payout_entry, create_rot_rut_reclaim_entry
 from api.money import js_math_round, to_double
 from api.tests.bookkeeping.invoice_fakes import Captured
 
@@ -177,7 +179,7 @@ async def test_kontantmetoden_the_bank_gets_the_customer_share_1513_the_reductio
   assert side_sum(input_["lines"], "debit_amount") == side_sum(input_["lines"], "credit_amount")
 
 
-# ── Proposals (bookkeeping.api.07's propose-send-lines.ts / propose-payment-lines.ts) ────────────────────────────
+# ── Proposals (propose-send-lines.ts / propose-payment-lines.ts) ────────────────────────────────────────
 
 
 def _proposal_invoice(**overrides: Any) -> dict[str, Any]:
@@ -198,18 +200,16 @@ def _proposal_invoice(**overrides: Any) -> dict[str, Any]:
   }
 
 
-@pytest.mark.needs_stub("api.bookkeeping.service.propose_send_lines")
 async def test_the_send_preview_splits_the_receivable_the_same_way(captured: Captured) -> None:
-  lines = bookkeeping.propose_send_lines({"invoice": _proposal_invoice(), "entityType": "aktiebolag"})
+  lines = propose_send_lines({"invoice": _proposal_invoice(), "entityType": "aktiebolag"})
   lines1513 = [line for line in lines if line["account_number"] == "1513"]
   assert [line["debit_amount"] for line in lines1513] == ["3750", "11250"]
   assert lines1513[0]["line_description"] == "Skattereduktion grön teknik faktura 1001"
   assert next(line for line in lines if line["account_number"] == "1510")["debit_amount"] == "86250"
 
 
-@pytest.mark.needs_stub("api.bookkeeping.service.propose_payment_lines")
 async def test_the_cash_method_payment_preview_names_gron_teknik_on_its_1513_legs(captured: Captured) -> None:
-  lines = bookkeeping.propose_payment_lines({"invoice": _proposal_invoice(deduction_total=15000), "accountingMethod": "cash", "entityType": "aktiebolag"})
+  lines = propose_payment_lines({"invoice": _proposal_invoice(deduction_total=15000), "accountingMethod": "cash", "entityType": "aktiebolag"})
   assert next(line for line in lines if line["account_number"] == "1930")["debit_amount"] == "86250"
   legs1513 = [line for line in lines if line["account_number"] == "1513"]
   assert [leg["debit_amount"] for leg in legs1513] == ["3750", "11250"]
@@ -217,9 +217,8 @@ async def test_the_cash_method_payment_preview_names_gron_teknik_on_its_1513_leg
     assert leg["line_description"] == "Skattereduktion grön teknik faktura 1001"
 
 
-@pytest.mark.needs_stub("api.bookkeeping.service.propose_payment_lines")
 async def test_a_rot_invoice_names_rot_on_its_cash_method_1513_leg(captured: Captured) -> None:
-  lines = bookkeeping.propose_payment_lines(
+  lines = propose_payment_lines(
     {
       "invoice": _proposal_invoice(
         total=12500,
@@ -235,12 +234,11 @@ async def test_a_rot_invoice_names_rot_on_its_cash_method_1513_leg(captured: Cap
   assert next(line for line in lines if line["account_number"] == "1513")["line_description"] == "ROT-avdrag faktura 1001"
 
 
-# ── Payout and reclaim vouchers (bookkeeping.api.07's rot-rut-entries.ts) ────────────────────────────────────────
+# ── Payout and reclaim vouchers (rot-rut-entries.ts) ────────────────────────────────────────────────────
 
 
-@pytest.mark.needs_stub("api.bookkeeping.service.create_rot_rut_payout_entry")
 async def test_the_payout_voucher_text(captured: Captured) -> None:
-  await bookkeeping.create_rot_rut_payout_entry(
+  await create_rot_rut_payout_entry(
     None,  # type: ignore[arg-type]
     "company-1",
     "user-1",
@@ -252,9 +250,8 @@ async def test_the_payout_voucher_text(captured: Captured) -> None:
   assert side_sum(by_account(input_, "1513"), "credit_amount") == D("15000.4")
 
 
-@pytest.mark.needs_stub("api.bookkeeping.service.create_rot_rut_payout_entry")
 async def test_the_rot_payout_voucher_text_is_unchanged(captured: Captured) -> None:
-  await bookkeeping.create_rot_rut_payout_entry(
+  await create_rot_rut_payout_entry(
     None,  # type: ignore[arg-type]
     "company-1",
     "user-1",
@@ -263,9 +260,8 @@ async def test_the_rot_payout_voucher_text_is_unchanged(captured: Captured) -> N
   assert captured.input["description"] == "Utbetalning ROT-avdrag från Skatteverket (ROT 2026-07)"
 
 
-@pytest.mark.needs_stub("api.bookkeeping.service.create_rot_rut_reclaim_entry")
 async def test_the_reclaim_voucher_text(captured: Captured) -> None:
-  await bookkeeping.create_rot_rut_reclaim_entry(
+  await create_rot_rut_reclaim_entry(
     None,  # type: ignore[arg-type]
     "company-1",
     "user-1",
@@ -285,9 +281,8 @@ async def test_the_reclaim_voucher_text(captured: Captured) -> None:
   ]
 
 
-@pytest.mark.needs_stub("api.bookkeeping.service.create_rot_rut_reclaim_entry")
 async def test_the_rut_reclaim_voucher_text_is_unchanged(captured: Captured) -> None:
-  await bookkeeping.create_rot_rut_reclaim_entry(
+  await create_rot_rut_reclaim_entry(
     None,  # type: ignore[arg-type]
     "company-1",
     "user-1",
