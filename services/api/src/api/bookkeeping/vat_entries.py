@@ -211,3 +211,24 @@ def generate_input_vat_line(total_amount: float, vat_rate: float = 0.25) -> dict
     "credit_amount": 0,
     "line_description": f"Ingående moms {js_number(vat_rate * 100)}%",
   }
+
+
+def generate_sales_vat_lines(*, vat_treatment: Any, base_amount: float, direction: str = "sales") -> list[dict[str, Any]]:
+  """generateSalesVatLines (ported early by bookkeeping.api.06 for the invoice line builders): the output VAT line of a
+  sale, Cr 2611/2621/2631 for `base * rate` rounded to the öre; no line at rate 0 or for a treatment without an output
+  account. `direction` is carried as the TS config carried it and not read."""
+  vat_rate = get_vat_rate(vat_treatment)
+  if vat_rate == 0:
+    return []
+  vat_amount = js_math_round(float(base_amount) * vat_rate * 100) / 100
+  account = {"standard_25": "2611", "reduced_12": "2621", "reduced_6": "2631"}.get(vat_treatment)
+  if account is None:
+    return []
+  return [
+    {
+      "account_number": account,
+      "debit_amount": 0,
+      "credit_amount": vat_amount,
+      "line_description": f"Utgående moms {js_number(vat_rate * 100)}%",
+    }
+  ]

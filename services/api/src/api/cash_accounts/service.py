@@ -58,6 +58,16 @@ async def list_for_company(session: AsyncSession, company_id: str, opts: dict[st
   raise PortStub("src/lib/cash-accounts/service.ts:listForCompany")
 
 
+async def find_pairable_cash_account_by_iban(
+  session: AsyncSession, company_id: UUID | str, iban: str, opts: dict[str, Any] | None = None
+) -> dict[str, Any] | None:
+  """src/lib/cash-accounts/service.ts findPairableCashAccountByIban: the one enabled, non-orphaned cash account an
+  own-account transfer may pair with by (normalized) IBAN; `{"excludeCashAccountId": id}` names the transaction's own
+  account (its same-currency rows on that IBAN never pair). None when nothing, or more than one candidate, survives.
+  Stub (PLAN 4.10) for bookkeeping.api.06's own-account detector."""
+  raise PortStub("src/lib/cash-accounts/service.ts:findPairableCashAccountByIban")
+
+
 async def get_primary(session: AsyncSession, company_id: str, currency: str | None = None) -> dict[str, Any] | None:
   """The primary cash account, optionally for one currency, falling back to the global primary."""
   raise PortStub("src/lib/cash-accounts/service.ts:getPrimary")

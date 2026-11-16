@@ -110,6 +110,18 @@ def get_revenue_account(vat_treatment: str, entity_type: str = "enskild_firma", 
       return "3001"
 
 
+def get_output_vat_account(vat_treatment: str) -> str:
+  """src/lib/bookkeeping/invoice-accounts.ts getOutputVatAccount (bookkeeping.api.06): the output VAT account of a
+  treatment, 2611 for anything but the reduced rates."""
+  match vat_treatment:
+    case "reduced_12":
+      return "2621"
+    case "reduced_6":
+      return "2631"
+    case _:
+      return "2611"
+
+
 def get_default_account_for_category(category: str, entity_type: str) -> str:
   """src/lib/bookkeeping/category-mapping.ts getDefaultAccountForCategory: a transaction category's default account
   (ported by bookkeeping.api.04 in api.bookkeeping.category_mapping; imported at call time, as that module reaches

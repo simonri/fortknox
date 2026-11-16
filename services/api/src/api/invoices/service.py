@@ -66,6 +66,20 @@ DEDUCTION_LINE_ERRORS: dict[str, str] = {
   "gronTeknikMixed": "Grön teknik kan inte kombineras med ROT- eller RUT-rader på samma faktura: Skatteverket prövar dem i olika e-tjänster och ger inte båda för samma arbete. Dela upp i separata fakturor.",  # noqa: E501
 }
 
+# src/lib/invoices/rot-rut-rules.ts:DEDUCTION_TYPE_LABELS (owner value stub for bookkeeping.api.06's 1513 line texts, copied
+# verbatim; pinned by tests/parity/bookkeeping/test_parity_api06_owner_values.py)
+DEDUCTION_TYPE_LABELS: dict[str, dict[str, str]] = {
+  "rot": {"short": "ROT", "ledger": "ROT-avdrag", "noun": "ROT-avdrag", "refused": "Nekat ROT-avdrag", "capSubject": "ROT-avdraget"},
+  "rut": {"short": "RUT", "ledger": "RUT-avdrag", "noun": "RUT-avdrag", "refused": "Nekat RUT-avdrag", "capSubject": "RUT-avdraget"},
+  "gron_teknik": {
+    "short": "Grön teknik",
+    "ledger": "Skattereduktion grön teknik",
+    "noun": "skattereduktion grön teknik",
+    "refused": "Nekad skattereduktion grön teknik",
+    "capSubject": "Skattereduktionen för grön teknik",
+  },
+}
+
 # src/lib/invoices/payment-accounts.ts:NON_IBAN_CURRENCIES (stub: value copied verbatim)
 NON_IBAN_CURRENCIES = ("USD", "GBP")
 
@@ -84,6 +98,26 @@ def get_vat_treatment_for_rate(rate: float) -> str:
   """src/lib/invoices/vat-rules.ts getVatTreatmentForRate: 25 → standard_25, 12 → reduced_12, 6 → reduced_6, 0 →
   exempt, anything else standard_25. Stub (PLAN 4.10) for bookkeeping.api.02's accruals_from_invoices."""
   raise PortStub("src/lib/invoices/vat-rules.ts:getVatTreatmentForRate")
+
+
+def compute_deduction(item: Mapping[str, Any]) -> float:
+  """src/lib/invoices/rot-rut-rules.ts computeDeduction: one item's ROT/RUT/grön teknik deduction in invoice currency
+  (the kind's percent of the net line incl. VAT, capped at it, öre-rounded; 0 without a deduction or a known rate).
+  Stub (PLAN 4.10) for bookkeeping.api.06's invoice line builders."""
+  raise PortStub("src/lib/invoices/rot-rut-rules.ts:computeDeduction")
+
+
+def find_supplier_invoice_match(transaction: Mapping[str, Any], unpaid_invoices: list[Mapping[str, Any]]) -> dict[str, Any] | None:
+  """src/lib/invoices/supplier-invoice-matching.ts findSupplierInvoiceMatch: the best supplier invoice for an expense
+  transaction ({supplierInvoice, confidence, matchMethod, ambiguous?}) or None. Stub (PLAN 4.10) for
+  bookkeeping.api.06's supplier-invoice retro-match handler."""
+  raise PortStub("src/lib/invoices/supplier-invoice-matching.ts:findSupplierInvoiceMatch")
+
+
+async def log_match_event(session: AsyncSession, user_id: Any, transaction_id: Any, action: str, opts: Mapping[str, Any] | None = None) -> None:
+  """src/lib/invoices/match-log.ts logMatchEvent: append a payment_match_log row; never raises. Stub (PLAN 4.10) for
+  bookkeeping.api.06's supplier-invoice retro-match handler."""
+  raise PortStub("src/lib/invoices/match-log.ts:logMatchEvent")
 
 
 def to_single_line(text: str | None) -> str:
