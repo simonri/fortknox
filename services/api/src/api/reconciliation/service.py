@@ -35,4 +35,5 @@ RESIDUAL_KINDS: dict[str, dict[str, str]] = {
 """src/lib/reconciliation/residual.ts RESIDUAL_KINDS: per residual kind of a bank match, its BAS account, Swedish and
 English label and the direction it applies to. Owner-value stub (RULINGS 2026-11-15 ruling 1) for bookkeeping.api.07's
 early port of supplier-payment-lines.ts (the 6570 bank fee), pinned by
-tests/parity/bookkeeping/test_parity_supplier_bank_match.py; reconciliation replaces it with the port."""
+tests/parity/bookkeeping/test_parity_api07.py (test_residual_kinds_match_ts); reconciliation replaces it with the
+port."""
