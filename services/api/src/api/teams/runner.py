@@ -87,7 +87,7 @@ def _error_shape(err: BaseException) -> RunnerError:
 
 
 def _now_ms() -> float:
-  return time.time() * 1000
+  return time.time_ns() // 1_000_000
 
 
 async def run_across_companies[T](
