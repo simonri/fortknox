@@ -53,4 +53,5 @@ def resolve_booking_account(direction: AccrualDirection, item: Mapping[str, Any]
   P&L account (the entry generators keep VAT/AP/AR lines untouched while the net moves to 17xx/29xx)."""
   if not item_has_accrual(item):
     return pl_account
-  return item.get("accrual_balance_account") or suggest_balance_account(direction, pl_account)
+  account = item.get("accrual_balance_account")  # `??`: an empty string is kept
+  return account if account is not None else suggest_balance_account(direction, pl_account)

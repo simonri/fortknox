@@ -109,7 +109,7 @@ async def list_journal_entries(request: Request, ctx: RouteContext) -> Response:
   sort_date = _param(request, "sort_date")
   # A single uppercase letter A-Z; any other value is ignored.
   series_raw = _param(request, "series")
-  series_filter = series_raw if series_raw and _SERIES.match(series_raw) else None
+  series_filter = series_raw if series_raw and _SERIES.fullmatch(series_raw) else None
   # Free-text search over the verifikationstext, scoped to the selected period (never widens it).
   search = js_trim(_param(request, "search") or "") or None
   # sort_by: a comma-separated priority list of `${column}_${direction}` tokens; unknown tokens ignored, repeated
@@ -379,8 +379,9 @@ async def batch_no_document_required(request: Request, ctx: RouteContext) -> Res
 
 
 def _is_iso_date(value: str) -> bool:
-  """A real calendar date in YYYY-MM-DD form (rejects 9999-99-99 and 2026-02-30)."""
-  if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value, re.ASCII):
+  """A real calendar date in YYYY-MM-DD form (rejects 9999-99-99 and 2026-02-30). Years 0000-0099 are rejected too:
+  the TS built Date.UTC(y, ...), which maps 0-99 to 1900+y, so its getUTCFullYear() === y check failed for them."""
+  if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value, re.ASCII) or int(value[:4]) < 100:
     return False
   try:
     datetime(int(value[:4]), int(value[5:7]), int(value[8:]), tzinfo=UTC)

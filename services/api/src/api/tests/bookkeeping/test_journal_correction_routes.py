@@ -24,6 +24,7 @@ import pytest_asyncio
 from api.accounts import account_backfill
 from api.bookkeeping import engine, journal_entry_corrections, storno_service
 from api.bookkeeping.service import CannotCorrectNonPostedError, JournalEntryNotBalancedError, MeaninglessCorrectionError, TargetPeriodLockedError
+from api.common.port_stub import PortStub
 from api.models.user import User
 from api.reports import service as reports
 from api.tests.bookkeeping.conftest import anonymous
@@ -35,6 +36,7 @@ from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
+from structlog.testing import capture_logs
 
 pytestmark = pytest.mark.asyncio
 
@@ -339,6 +341,18 @@ class TestRattelseLog:
     assert [r["actor_label"] for r in res.json()["data"]] == [None]
     assert labels.args == []
 
+  async def test_surfaces_a_missing_port_of_the_label_lookup_instead_of_a_null_label(
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    """Extra: a PortStub is not a failed best-effort lookup; it propagates instead of reading as actor_label null."""
+    replace(monkeypatch, reports, "resolve_user_labels_from_profiles", raises=PortStub("src/lib/reports/x.ts:resolveUserLabelsFromProfiles"))
+    entry_id = await entry(session, s, number=1)
+    await log_row(session, s, entry_id, user.id, "lines", "2026-07-23T12:00:00Z")
+    with capture_logs() as logs:
+      res = await client.get(f"{URL}/{entry_id}/rattelse-log")
+    assert res.status_code == 500
+    assert any("PortStub" in str(rec.get("error")) for rec in logs)
+
   async def test_still_returns_200_with_actor_label_null_when_the_lookup_fails(
     self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -349,16 +363,6 @@ class TestRattelseLog:
     assert res.status_code == 200
     assert res.json()["data"][0]["actor"] == str(user.id)
     assert res.json()["data"][0]["actor_label"] is None
-
-  async def test_still_returns_200_with_actor_label_null_when_the_label_reader_is_unavailable(
-    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, user: User
-  ) -> None:
-    """The TS's "service client cannot be created": here the label reader is reports' unported stub."""
-    entry_id = await entry(session, s, number=1)
-    await log_row(session, s, entry_id, user.id, "lines", "2026-07-23T12:00:00Z")
-    res = await client.get(f"{URL}/{entry_id}/rattelse-log")
-    assert res.status_code == 200
-    assert res.json()["data"][0]["actor_label"] in (None, user.email)
 
   async def test_returns_500_with_a_swedish_message_when_the_query_fails(
     self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch

@@ -11,7 +11,7 @@ from uuid import uuid4
 
 import pytest
 from api.bookkeeping import accruals_service, engine
-from api.bookkeeping.accruals_accounts import is_valid_balance_account, suggest_balance_account
+from api.bookkeeping.accruals_accounts import is_valid_balance_account, resolve_booking_account, suggest_balance_account
 from api.bookkeeping.accruals_service import AccrualScheduleSpec, cancel_schedules_for_source, create_accrual_schedule
 from api.bookkeeping.invoice_entries import books_bank_line_in_bank_direction
 from api.bookkeeping.service import CannotReverseNonPostedError, EntryAlreadyReversedError
@@ -173,6 +173,15 @@ class TestSuggestBalanceAccount:
   async def test_always_suggests_2970_for_revenue(self) -> None:
     assert suggest_balance_account("revenue", "3001") == "2970"
     assert suggest_balance_account("revenue", "3041") == "2970"
+
+  async def test_resolve_booking_account_keeps_an_explicit_account_even_when_empty(self) -> None:
+    """Extra: `item.accrual_balance_account ?? suggestBalanceAccount(...)`: only null/undefined fall back."""
+    period = {"accrual_period_start": "2026-01-01", "accrual_period_end": "2026-12-31"}
+    assert resolve_booking_account("expense", {**period, "accrual_balance_account": "1790"}, "5010") == "1790"
+    assert resolve_booking_account("expense", {**period, "accrual_balance_account": ""}, "5010") == ""
+    assert resolve_booking_account("expense", {**period, "accrual_balance_account": None}, "5010") == suggest_balance_account("expense", "5010")
+    assert resolve_booking_account("revenue", period, "3001") == "2970"
+    assert resolve_booking_account("expense", {"accrual_balance_account": "1790"}, "5010") == "5010"
 
   async def test_is_valid_balance_account_mirrors_the_db_check_ranges(self) -> None:
     cases = [("expense", "1730", True), ("expense", "1790", True), ("expense", "2970", False), ("expense", "5010", False)]

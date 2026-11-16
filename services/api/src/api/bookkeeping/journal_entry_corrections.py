@@ -24,6 +24,7 @@ from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutco
 from api.bookkeeping.rows import pg_row
 from api.bookkeeping.service import is_bookkeeping_error
 from api.common.error_messages import get_error_message
+from api.common.port_stub import PortStub
 from api.reports import service as reports
 
 STORNO_HINT = "använd rättelseverifikat (storno)."
@@ -152,6 +153,9 @@ async def get_journal_entry_rattelse_log(ctx: OperationContext, entry_id: str) -
     try:
       async with ctx.session.begin_nested():
         labels = await reports.resolve_user_labels_from_profiles(ctx.session, actor_ids)
+    except PortStub:
+      # Another module's missing port is not a failed best-effort lookup: surface it.
+      raise
     except Exception:
       labels = {}
   return OperationOutcome(ok=True, data=[{**row, "actor_label": labels.get(row["actor"]) if row["actor"] else None} for row in rows])

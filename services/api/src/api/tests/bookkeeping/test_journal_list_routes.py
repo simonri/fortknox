@@ -183,6 +183,15 @@ class TestList:
     res = await client.get(URL, params={"period_id": str(s.fiscal_period_id), "search": "A209"})
     assert set(ids(res)) == {str(labelled), str(mentions)}
 
+  async def test_ignores_a_series_filter_with_a_trailing_newline(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    """Extra: /^[A-Z]$/.test('A\\n') is false in JS, so the filter is dropped and every series is listed (Python's `$`
+    would also match before the newline)."""
+    a = await entry(session, s, number=1, series="A")
+    b = await entry(session, s, number=1, series="B")
+    res = await client.get(URL, params={"period_id": str(s.fiscal_period_id), "series": "A\n"})
+    assert res.status_code == 200
+    assert set(ids(res)) == {str(a), str(b)}
+
   async def test_accepts_a_209_and_a_dash_209_as_voucher_labels(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
     labelled = await entry(session, s, number=209, description="Kontorsmaterial")
     for needle in ("a 209", "A-209"):
@@ -578,7 +587,8 @@ class TestBulkMissing:
     assert (await client.post(BULK, json={"period_id": "nope"})).status_code == 400
 
   async def test_returns_400_for_a_shaped_but_invalid_date(self, client: httpx.AsyncClient, s: Seeded) -> None:
-    for value in ("2026-02-30", "9999-99-99"):
+    # 0050-01-01 too: Date.UTC maps years 0-99 to 1900+y, so the TS refine's getUTCFullYear() check refused them.
+    for value in ("2026-02-30", "9999-99-99", "0050-01-01", "0099-12-31"):
       res = await client.post(BULK, json={"date_from": value})
       assert res.status_code == 400
       assert "Ogiltigt datum" in res.json()["error"]

@@ -77,22 +77,10 @@ async def set_journal_entry_note(ctx: OperationContext, entry_id: str, raw_notes
       },
     )
 
-  # Notes-only UPDATE: the journal_entries immutability trigger allows exactly this on committed entries.
+  # Notes-only UPDATE through the engine (the only journal writer): the immutability trigger allows exactly this on
+  # committed entries.
   try:
-    async with ctx.session.begin_nested():
-      rows = (
-        (
-          await ctx.session.execute(
-            text("""
-              UPDATE journal_entries SET notes = :notes WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c
-              RETURNING id, voucher_series, voucher_number
-            """),
-            {**params, "notes": notes},
-          )
-        )
-        .mappings()
-        .all()
-      )
+    rows = await engine.set_entry_notes(ctx.session, ctx.company_id, entry_id, notes)
   except DBAPIError as e:
     return OperationOutcome(ok=False, code="JOURNAL_ENTRY_NOTE_FAILED", message_sv=get_error_message(e))
   # Zero rows = the entry doesn't exist in this company: report it instead of a phantom success.

@@ -841,6 +841,27 @@ async def _release_bank_rows(session: AsyncSession, company: str, entry_id: str)
     )
 
 
+async def set_entry_notes(session: AsyncSession, company_id: UUID | str, entry_id: str, notes: str | None) -> list[dict[str, Any]]:
+  """`.update({ notes }).eq('id', id).eq('company_id', company).select('id, voucher_series, voucher_number')`: the
+  internal note (anteckning), annotation metadata the journal_entries immutability trigger allows on posted entries
+  too. Returns the updated rows (none when the entry is not the company's); a refused UPDATE raises DBAPIError."""
+  async with session.begin_nested():
+    return [
+      dict(row)
+      for row in (
+        await session.execute(
+          text("""
+            UPDATE journal_entries SET notes = :notes WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c
+            RETURNING id, voucher_series, voucher_number
+          """),
+          {"id": entry_id, "c": str(company_id), "notes": notes},
+        )
+      )
+      .mappings()
+      .all()
+    ]
+
+
 async def delete_last_voucher(session: AsyncSession, company_id: UUID | str, entry_id: str) -> dict[str, Any]:
   """The delete_last_voucher RPC (api.bookkeeping.journal_rpc), the engine's door for removing a draft or the last
   verifikat of a series. Raises journal_rpc.RpcError with the SQL's message on a refusal."""
