@@ -108,6 +108,9 @@ async def redate_journal_entry(ctx: OperationContext, entry_id: str, input_: dic
     result = await storno_service.recordate_entry(
       ctx.session, ctx.company_id, ctx.user_id, entry_id, input_["new_entry_date"], allow_deep_chain=input_.get("allow_deep_chain")
     )
+  except PortStub:
+    # Another module's missing port is not a failed recordate: surface it.
+    raise
   except Exception as err:
     if not is_bookkeeping_error(err):
       ctx.log.error("recordate failed", error=repr(err), entryId=entry_id)  # noqa: TRY400 - the TS log.error

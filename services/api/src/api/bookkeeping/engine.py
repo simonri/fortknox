@@ -3,7 +3,8 @@
 
 Ported early by bookkeeping.api.01: validateBalance, assertLinesWellFormed, getNextVoucherNumber, findFiscalPeriod,
 createDraftEntry, commitEntry, createJournalEntry, cancelOrphanedEntry, reverseEntry and getSwedishLocalDate;
-updateDraftEntry by bookkeeping.api.02 (the draft PATCH). The rest of engine.ts (cancelDraftEntry, the asset
+updateDraftEntry by bookkeeping.api.02 (the draft PATCH), with the note write and the storno/rättelse writes
+storno_service's correctEntry makes. The rest of engine.ts (cancelDraftEntry, the asset
 disposal/depreciation commits, the opening-balance replacement, the SIE chunk wrappers) stays with bookkeeping.api.05.
 
 Entries are the journal_entries row as PostgREST's JSON carried it (api.bookkeeping.rows), with its `lines`. Input
@@ -740,6 +741,16 @@ def _is_uuid(value: Any) -> bool:
   return True
 
 
+def is_uuid(value: Any) -> bool:
+  """An id PostgREST could have compared with a uuid column (anything else matched no row)."""
+  return _is_uuid(value)
+
+
+async def resolve_active_account_ids(session: AsyncSession, company_id: UUID | str, account_numbers: list[str]) -> dict[str, str]:
+  """account_number → id of the company's ACTIVE chart rows for the given numbers."""
+  return await _resolve_account_ids(session, company_id, [{"account_number": n} for n in account_numbers])
+
+
 async def _release_bank_rows(session: AsyncSession, company: str, entry_id: str) -> None:
   """Bank rows booked by the reversed entry go back to Att bokföra: the pointer rows through
   release_reversed_entry_transactions, the junction-linked rows (bulk-booked, residual, 1:N splits) here."""
@@ -882,3 +893,91 @@ async def correct_entry_lines_inline(
   """The correct_entry_lines_inline RPC (api.bookkeeping.journal_rpc): the engine's door for an inline line rättelse.
   Raises journal_rpc.RpcError with the SQL's message and SQLSTATE on a refusal."""
   return await journal_rpc.correct_entry_lines_inline(session, company_id, entry_id, strike_line_ids, new_lines, user_id)
+
+
+# ── The storno + rättelse writes (storno-service.ts correctEntry; bookkeeping.api.02) ─────────────────────────────
+# api.bookkeeping.storno_service orchestrates the correction; every journal write it makes goes through these.
+
+
+async def entry_with_lines(session: AsyncSession, entry_id: str) -> Entry | None:
+  """A journal_entries row with its `lines` (sort order), or None when it does not exist or the read failed."""
+  return await _entry_with_lines(session, entry_id)
+
+
+def build_line_values(lines: list[LineInput], account_ids: dict[str, str]) -> list[dict[str, Any]]:
+  """The journal_entry_lines values for input lines (createDraftEntry's and correctEntry's line inserts)."""
+  return _build_line_values(lines, account_ids)
+
+
+def storno_line_values(original_lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
+  """correctEntry's reversal lines: each original line with debit and credit swapped (öre-rounded), its account_id,
+  currency facts (amount_in_currency negated), tax code and dimensions bag kept, text prefixed 'Storno: '."""
+  out = []
+  for index, line in enumerate(original_lines):
+    amount_in_currency = line.get("amount_in_currency")
+    out.append(
+      {
+        "account_number": line["account_number"],
+        "account_id": line.get("account_id") or None,
+        "debit_amount": js_round2(to_double(line.get("credit_amount")) if line.get("credit_amount") else 0),
+        "credit_amount": js_round2(to_double(line.get("debit_amount")) if line.get("debit_amount") else 0),
+        "currency": line.get("currency") or "SEK",
+        "amount_in_currency": -to_double(amount_in_currency) if amount_in_currency else None,
+        "exchange_rate": line.get("exchange_rate") or None,
+        "line_description": f"Storno: {line.get('line_description') or ''}",
+        "tax_code": line.get("tax_code") or None,
+        "dimensions": json.dumps(dimensions.normalize_line_dimensions(line)),
+        "sort_order": index,
+      }
+    )
+  return out
+
+
+async def insert_correction_entry_header(session: AsyncSession, values: dict[str, Any]) -> str:
+  """Insert a storno ('storno', reverses_id) or rättelse ('correction', correction_of_id) header as a draft; returns
+  its id. A refused insert raises DBAPIError."""
+  async with session.begin_nested():
+    return (
+      await session.execute(
+        text("""
+          INSERT INTO journal_entries (company_id, user_id, fiscal_period_id, voucher_number, voucher_series, entry_date, description,
+                                       source_type, reverses_id, correction_of_id, status)
+          VALUES (:company_id, :user_id, CAST(:fiscal_period_id AS uuid), :voucher_number, :voucher_series, CAST(:entry_date AS text)::date,
+                  :description, :source_type, CAST(:reverses_id AS uuid), CAST(:correction_of_id AS uuid), 'draft')
+          RETURNING id::text
+        """),
+        {"reverses_id": None, "correction_of_id": None, **values},
+      )
+    ).scalar_one()
+
+
+async def insert_entry_lines(session: AsyncSession, entry_id: str, values: list[dict[str, Any]]) -> DBAPIError | None:
+  """One `.insert(lineInserts)`: every line or none. Returns the error, if any."""
+  try:
+    await _insert_lines(session, entry_id, values)
+  except DBAPIError as e:
+    return e
+  return None
+
+
+async def post_entry(session: AsyncSession, entry_id: str) -> DBAPIError | None:
+  """`.update({ status: 'posted' }).eq('id', id)`: the error, if any."""
+  return await _set_status(session, entry_id, "posted")
+
+
+async def mark_entry_reversed(session: AsyncSession, entry_id: str, reversal_id: str) -> bool:
+  """The original → reversed with reversed_by_id, CAS on 'posted'. False when the update failed or matched no row."""
+  try:
+    async with session.begin_nested():
+      updated = (
+        await session.execute(
+          text(
+            "UPDATE journal_entries SET status = 'reversed', reversed_by_id = CAST(:r AS uuid)"
+            + " WHERE id = CAST(:id AS uuid) AND status = 'posted' RETURNING id"
+          ),
+          {"r": reversal_id, "id": entry_id},
+        )
+      ).all()
+  except DBAPIError:
+    return False
+  return bool(updated)

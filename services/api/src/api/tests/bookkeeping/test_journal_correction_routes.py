@@ -8,8 +8,8 @@
 - journal-entries/[id]/references/__tests__/route.test.ts (5)
 - journal-entries/[id]/transactions/__tests__/route.test.ts (4)
 
-correct/recordate replace storno_service.correct_entry / recordate_entry as the TS mocked correctEntry and
-recordateEntry (storno-service.ts is bookkeeping.api.11's; its stubs stand meanwhile). The metadata rättelse runs the
+correct/recordate run storno_service.correct_entry / recordate_entry (storno-service.ts, ported early) against real
+rows, where the TS mocked correctEntry and recordateEntry. The metadata rättelse runs the
 ported correct_entry_metadata against real rows; the RPC-result cases replace it with a refusal carrying the TS's
 SQLSTATE, as the TS mocked supabase.rpc. strike-lines runs the ported correct_entry_lines_inline against real rows
 (the BAS backfill, ledger's stub, is faked).
@@ -22,15 +22,14 @@ import httpx
 import pytest
 import pytest_asyncio
 from api.accounts import account_backfill
-from api.bookkeeping import engine, journal_entry_corrections, storno_service
-from api.bookkeeping.service import CannotCorrectNonPostedError, JournalEntryNotBalancedError, MeaninglessCorrectionError, TargetPeriodLockedError
+from api.bookkeeping import engine, journal_entry_corrections
 from api.common.port_stub import PortStub
 from api.models.user import User
 from api.reports import service as reports
-from api.tests.bookkeeping.conftest import anonymous
+from api.tests.bookkeeping.conftest import anonymous, insert_period
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs, insert_accounts
 from api.tests.bookkeeping.journal_fixtures import entry, ledger, replace
-from api.tests.fixtures.pg import Line, Seeded, insert_transaction
+from api.tests.fixtures.pg import Line, Seeded, insert_document, insert_transaction
 from api.tests.tenancy.conftest import make_company
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -64,59 +63,123 @@ async def s(session: AsyncSession, user: User, company: UUID) -> Seeded:
 # ── correct ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 
+CORRECTED = [{"account_number": "1510", "debit_amount": 1000, "credit_amount": 0}, {"account_number": "3001", "debit_amount": 0, "credit_amount": 1000}]
+
+
+async def entries_of(session: AsyncSession, s: Seeded) -> list[tuple[str, str]]:
+  rows = await session.execute(
+    text("SELECT source_type, status FROM journal_entries WHERE company_id = :c ORDER BY created_at, voucher_number"), {"c": s.company_id}
+  )
+  return [tuple(r) for r in rows]  # type: ignore[misc]
+
+
 class TestCorrect:
+  """correct_entry (storno_service) runs for real against the posted entry; the TS mocked correctEntry."""
+
   async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
     res = await anonymous(app, "POST", f"{URL}/{uuid4()}/correct", json={"lines": LINES})
     assert res.status_code == 401
     assert res.json() == {"error": "Unauthorized"}
 
-  async def test_returns_400_when_lines_are_missing(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
-    calls = replace(monkeypatch, storno_service, "correct_entry", returns={})
-    assert (await client.post(f"{URL}/{uuid4()}/correct", json={})).status_code == 400
-    assert calls.args == []
+  async def test_returns_400_when_lines_are_missing(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    entry_id = await entry(session, s, number=1)
+    assert (await client.post(f"{URL}/{entry_id}/correct", json={})).status_code == 400
+    assert await entries_of(session, s) == [("manual", "posted")]
 
-  async def test_returns_400_when_lines_array_is_empty(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
-    calls = replace(monkeypatch, storno_service, "correct_entry", returns={})
-    assert (await client.post(f"{URL}/{uuid4()}/correct", json={"lines": []})).status_code == 400
-    assert calls.args == []
+  async def test_returns_400_when_lines_array_is_empty(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    entry_id = await entry(session, s, number=1)
+    assert (await client.post(f"{URL}/{entry_id}/correct", json={"lines": []})).status_code == 400
+    assert await entries_of(session, s) == [("manual", "posted")]
 
-  async def test_returns_reversal_and_corrected_entries_on_success(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
-    result = {"reversal": {"id": "reversal-1", "source_type": "storno"}, "corrected": {"id": "corrected-1", "source_type": "correction"}}
-    calls = replace(monkeypatch, storno_service, "correct_entry", returns=result)
-    res = await client.post(f"{URL}/entry-1/correct", json={"lines": LINES})
+  async def test_returns_reversal_and_corrected_entries_on_success(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    entry_id = await entry(session, s, number=1, description="Försäljning")
+    res = await client.post(f"{URL}/{entry_id}/correct", json={"lines": CORRECTED})
     assert res.status_code == 200
-    assert res.json()["data"] == result
-    assert calls.args[0][1:] == (s.company_id, s.user_id, "entry-1", LINES)
-    assert calls.kwargs[0]["description"] is None
+    data = res.json()["data"]
+    reversal, corrected = data["reversal"], data["corrected"]
+    assert (reversal["source_type"], reversal["status"], reversal["reverses_id"], reversal["description"]) == (
+      "storno",
+      "posted",
+      str(entry_id),
+      "Storno: Försäljning",
+    )
+    assert [(ln["account_number"], ln["debit_amount"], ln["credit_amount"]) for ln in reversal["lines"]] == [("1930", 0, 1000), ("3001", 1000, 0)]
+    assert (corrected["source_type"], corrected["status"], corrected["correction_of_id"]) == ("correction", "posted", str(entry_id))
+    assert corrected["description"] == "Rättelse: Försäljning"
+    assert [(ln["account_number"], ln["debit_amount"], ln["credit_amount"]) for ln in corrected["lines"]] == [("1510", 1000, 0), ("3001", 0, 1000)]
+    assert (reversal["voucher_number"], corrected["voucher_number"]) == (2, 3)
+    assert "transactionRelinkError" not in data and "documentRelinkError" not in data
+    original = (await session.execute(text("SELECT status, reversed_by_id::text FROM journal_entries WHERE id = :id"), {"id": entry_id})).one()
+    assert tuple(original) == ("reversed", reversal["id"])
 
-  async def test_threads_an_optional_description_through_to_correct_entry(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
-    calls = replace(monkeypatch, storno_service, "correct_entry", returns={"reversal": {}, "corrected": {}})
+  async def test_moves_the_bank_row_and_the_underlag_to_the_correction(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    """Extra: relinkTransactionsToEntry / relinkDocumentsToEntry."""
+    entry_id = await entry(session, s, number=1)
+    tx = await insert_transaction(session, s.company_id, s.user_id, amount=1000, journal_entry_id=entry_id)
+    doc = await insert_document(session, s, entry_id)
+    # The bank side stays 1930 D 1000 (the bank-anchor trigger refuses moving a row onto a different settlement).
+    lines = [
+      {"account_number": "1930", "debit_amount": 1000, "credit_amount": 0},
+      {"account_number": "3001", "debit_amount": 0, "credit_amount": 800},
+      {"account_number": "2440", "debit_amount": 0, "credit_amount": 200},
+    ]
+    res = await client.post(f"{URL}/{entry_id}/correct", json={"lines": lines})
+    assert res.status_code == 200
+    corrected_id = res.json()["data"]["corrected"]["id"]
+    tx_entry = (await session.execute(text("SELECT journal_entry_id::text FROM transactions WHERE id = :id"), {"id": tx})).scalar_one()
+    doc_entry = (await session.execute(text("SELECT journal_entry_id::text FROM document_attachments WHERE id = :id"), {"id": doc})).scalar_one()
+    assert (tx_entry, doc_entry) == (corrected_id, corrected_id)
+
+  async def test_threads_an_optional_description_through_to_correct_entry(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    entry_id = await entry(session, s, number=1)
     description = "Rättelse: Skulder till närstående personer, kortfristig del"
-    res = await client.post(f"{URL}/entry-1/correct", json={"lines": LINES, "description": description})
+    res = await client.post(f"{URL}/{entry_id}/correct", json={"lines": CORRECTED, "description": description})
     assert res.status_code == 200
-    assert calls.kwargs[0]["description"] == description
+    assert res.json()["data"]["corrected"]["description"] == description
 
-  async def test_returns_400_when_description_is_blank(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
-    calls = replace(monkeypatch, storno_service, "correct_entry", returns={})
-    res = await client.post(f"{URL}/entry-1/correct", json={"lines": LINES, "description": "   "})
+  async def test_returns_400_when_description_is_blank(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    entry_id = await entry(session, s, number=1)
+    res = await client.post(f"{URL}/{entry_id}/correct", json={"lines": CORRECTED, "description": "   "})
     assert res.status_code == 400
     assert res.json()["error"].startswith("Valideringsfel: ")
     assert "description" in res.json()["error"]
-    assert calls.args == []
+    assert await entries_of(session, s) == [("manual", "posted")]
 
   async def test_maps_an_unbalanced_correction_engine_error_to_the_canonical_envelope(
-    self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession
   ) -> None:
-    replace(monkeypatch, storno_service, "correct_entry", raises=JournalEntryNotBalancedError(1000, 500, "correction"))
-    res = await client.post(f"{URL}/entry-1/correct", json={"lines": LINES})
+    entry_id = await entry(session, s, number=1)
+    unbalanced = [{"account_number": "1510", "debit_amount": 1000, "credit_amount": 0}, {"account_number": "3001", "debit_amount": 0, "credit_amount": 500}]
+    res = await client.post(f"{URL}/{entry_id}/correct", json={"lines": unbalanced})
     assert res.status_code == 400
     assert res.json()["error"]["code"] == "JOURNAL_ENTRY_NOT_BALANCED"
+    assert await entries_of(session, s) == [("manual", "posted")]
 
-  async def test_maps_a_not_posted_engine_error_to_the_canonical_envelope(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
-    replace(monkeypatch, storno_service, "correct_entry", raises=CannotCorrectNonPostedError("draft"))
-    res = await client.post(f"{URL}/entry-1/correct", json={"lines": LINES})
+  async def test_maps_a_not_posted_engine_error_to_the_canonical_envelope(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    draft = await entry(session, s, number=1, status="draft")
+    res = await client.post(f"{URL}/{draft}/correct", json={"lines": CORRECTED})
     assert res.status_code == 400
     assert res.json()["error"]["code"] == "CANNOT_CORRECT_NON_POSTED"
+
+  async def test_refuses_a_correction_identical_to_the_original(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    """Extra: isIdenticalToOriginal / netsToZeroPerAccount."""
+    entry_id = await entry(session, s, number=1)
+    res = await client.post(f"{URL}/{entry_id}/correct", json={"lines": LINES})
+    assert res.status_code == 400
+    assert res.json()["error"]["details"]["reason"] == "identical_to_original"
+    same_account = [{"account_number": "1930", "debit_amount": 100, "credit_amount": 0}, {"account_number": "1930", "debit_amount": 0, "credit_amount": 100}]
+    res = await client.post(f"{URL}/{entry_id}/correct", json={"lines": same_account})
+    assert res.json()["error"]["details"]["reason"] == "net_zero_per_account"
+    assert await entries_of(session, s) == [("manual", "posted")]
+
+  async def test_refuses_an_account_outside_the_chart_before_writing_anything(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    """Extra: step 0 resolves the accounts before the storno, so no voucher number is burned."""
+    entry_id = await entry(session, s, number=1)
+    lines = [{"account_number": "1510", "debit_amount": 1000, "credit_amount": 0}, {"account_number": "3999", "debit_amount": 0, "credit_amount": 1000}]
+    res = await client.post(f"{URL}/{entry_id}/correct", json={"lines": lines})
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "ACCOUNTS_NOT_IN_CHART"
+    assert await entries_of(session, s) == [("manual", "posted")]
 
 
 # ── correct-metadata ─────────────────────────────────────────────────────────────────────────────────────────
@@ -308,6 +371,8 @@ async def rattelse_count(session: AsyncSession, entry_id: UUID) -> int:
 
 
 class TestRecordate:
+  """recordate_entry (storno_service) runs for real; the TS mocked recordateEntry."""
+
   async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
     res = await anonymous(app, "POST", f"{URL}/{uuid4()}/recordate", json={"new_entry_date": "2025-07-03"})
     assert res.status_code == 401
@@ -325,27 +390,47 @@ class TestRecordate:
     assert res.json()["error"].startswith("Valideringsfel: ")
     assert "new_entry_date" in res.json()["error"]
 
-  async def test_returns_reversal_and_corrected_entries_on_success(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
-    result = {"reversal": {"id": "reversal-1"}, "corrected": {"id": "corrected-1", "entry_date": "2025-07-03"}}
-    calls = replace(monkeypatch, storno_service, "recordate_entry", returns=result)
-    res = await client.post(f"{URL}/entry-1/recordate", json={"new_entry_date": "2025-07-03"})
+  async def test_returns_reversal_and_corrected_entries_on_success(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    period_2025 = await insert_period(session, s.company_id, s.user_id, "2025-01-01", "2025-12-31", name="2025")
+    entry_id = await entry(
+      session, s, number=1, entry_date="2026-07-03", lines=(Line("6110", debit_amount=250, dimensions={"6": "P1"}), Line("1930", credit_amount=250))
+    )
+    res = await client.post(f"{URL}/{entry_id}/recordate", json={"new_entry_date": "2025-07-03"})
     assert res.status_code == 200
-    assert res.json()["data"]["corrected"] == result["corrected"]
-    assert calls.args[0][1:] == (s.company_id, s.user_id, "entry-1", "2025-07-03")
+    reversal, corrected = res.json()["data"]["reversal"], res.json()["data"]["corrected"]
+    assert (reversal["entry_date"], reversal["fiscal_period_id"]) == ("2026-07-03", str(s.fiscal_period_id))
+    assert (corrected["entry_date"], corrected["fiscal_period_id"], corrected["correction_of_id"]) == ("2025-07-03", str(period_2025), str(entry_id))
+    # The lines are copied whole, dimensions bag included.
+    assert [(ln["account_number"], ln["debit_amount"], ln["credit_amount"], ln["dimensions"]) for ln in corrected["lines"]] == [
+      ("6110", 250, 0, {"6": "P1"}),
+      ("1930", 0, 250, {}),
+    ]
 
-  async def test_maps_a_no_op_move_to_a_400_with_the_typed_reason(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
-    replace(monkeypatch, storno_service, "recordate_entry", raises=MeaninglessCorrectionError("no_date_change"))
-    res = await client.post(f"{URL}/entry-1/recordate", json={"new_entry_date": "2026-07-03"})
+  async def test_maps_a_no_op_move_to_a_400_with_the_typed_reason(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    entry_id = await entry(session, s, number=1, entry_date="2026-07-03")
+    res = await client.post(f"{URL}/{entry_id}/recordate", json={"new_entry_date": "2026-07-03"})
     assert res.status_code == 400
     assert res.json()["error"]["code"] == "MEANINGLESS_CORRECTION"
     assert res.json()["error"]["details"]["reason"] == "no_date_change"
 
-  async def test_maps_a_locked_target_period_to_a_409_with_the_typed_code(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
-    replace(monkeypatch, storno_service, "recordate_entry", raises=TargetPeriodLockedError("2025-07-03", "2025-12-31"))
-    res = await client.post(f"{URL}/entry-1/recordate", json={"new_entry_date": "2025-07-03"})
+  async def test_maps_a_locked_target_period_to_a_409_with_the_typed_code(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    await insert_period(session, s.company_id, s.user_id, "2025-01-01", "2025-12-31", name="2025")
+    await session.execute(
+      text("INSERT INTO company_settings (company_id, user_id, bookkeeping_locked_through) VALUES (:c, :u, DATE '2025-12-31')"),
+      {"c": s.company_id, "u": s.user_id},
+    )
+    entry_id = await entry(session, s, number=1, entry_date="2026-07-03")
+    res = await client.post(f"{URL}/{entry_id}/recordate", json={"new_entry_date": "2025-07-03"})
     assert res.status_code == 409
     assert res.json()["error"]["code"] == "TARGET_PERIOD_LOCKED"
     assert res.json()["error"]["details"]["lockDate"] == "2025-12-31"
+    assert await entries_of(session, s) == [("manual", "posted")]
+
+  async def test_refuses_a_date_no_period_covers(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    """Extra: NoOpenPeriodForDateError; a fix never creates a period."""
+    entry_id = await entry(session, s, number=1, entry_date="2026-07-03")
+    res = await client.post(f"{URL}/{entry_id}/recordate", json={"new_entry_date": "2024-07-03"})
+    assert res.json()["error"]["code"] == "NO_OPEN_PERIOD_FOR_DATE"
 
 
 # ── rattelse-log ─────────────────────────────────────────────────────────────────────────────────────────────

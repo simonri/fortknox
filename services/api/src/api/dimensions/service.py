@@ -107,6 +107,13 @@ def normalize_line_dimensions(line: Any) -> dict[str, str]:
   raise PortStub("src/lib/bookkeeping/dimension-resolver.ts:normalizeLineDimensions")
 
 
+def dimensions_bag_key(dimensions: dict[str, str] | None = None) -> str:
+  """src/lib/bookkeeping/dimension-resolver.ts dimensionsBagKey: a stable serialization of a NORMALIZED bag for
+  grouping keys (keys sorted as Array.prototype.sort sorts strings; '' for no bag). Stub (PLAN 4.10) for
+  bookkeeping.api.02's storno_service.correct_entry (port/ledger has it as api.dimensions.resolver.dimensions_bag_key)."""
+  raise PortStub("src/lib/bookkeeping/dimension-resolver.ts:dimensionsBagKey")
+
+
 def coerce_dimensions_bag(raw: Any) -> dict[str, str] | None:
   """src/lib/bookkeeping/dimension-resolver.ts coerceDimensionsBag: an untyped bag through DimensionsBagSchema and
   normalizeLineDimensions; None when invalid or empty."""

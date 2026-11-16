@@ -34,3 +34,12 @@ def reader_for_mime(mime_type: str | None) -> str | None:
   structured archive (XML, JSON) that is never read into pages, None when unknown. Stub (PLAN 4.10), needed by
   events.api.01 (the document read handler)."""
   raise PortStub("src/lib/documents/read/types.ts:readerForMime")
+
+
+async def relink_documents_to_correction(session: AsyncSession, user_id: UUID | str, from_entry_id: str, to_entry_id: str) -> int:
+  """The `relink_documents_to_correction(p_user_id, p_from_entry_id, p_to_entry_id)` RPC (db_objects: documents,
+  python_service): move a reversed entry's document_attachments to its posted correction (target.correction_of_id =
+  source, both in the user's company) under gnubok.allow_correction_relink, clearing the line link, audited; returns
+  the number moved. A refusal raises with the SQL's message. Stub (PLAN 4.10) for bookkeeping.api.02's
+  storno_service.correct_entry."""
+  raise PortStub("function:relink_documents_to_correction")
