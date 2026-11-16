@@ -6,6 +6,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping.accruals_compute import count_calendar_months as count_calendar_months
 from api.bookkeeping.validate_period_duration import parse_date_parts as parse_date_parts
 from api.bookkeeping.validate_period_duration import validate_period_duration as validate_period_duration
 from api.common.port_stub import PortStub
@@ -64,11 +65,6 @@ def resolve_upstream_storage_url(object_path: str, query: list[tuple[str, str]])
 async def read_body_with_cap(chunks: Any, max_bytes: int) -> bytes | None:
   """Read an async iterator of body chunks, None as soon as it exceeds max_bytes."""
   raise PortStub("src/lib/core/documents/storage-proxy.ts:readBodyWithCap")
-
-
-def count_calendar_months(period_start: str, period_end: str) -> int:
-  """Calendar months a period touches, both ends inclusive."""
-  raise PortStub("src/lib/bookkeeping/accruals/compute.ts:countCalendarMonths")
 
 
 def get_revenue_account(vat_treatment: str, entity_type: str = "enskild_firma", goods_delivery_country: str | None = None) -> str:

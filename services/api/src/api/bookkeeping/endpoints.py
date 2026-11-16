@@ -1,6 +1,10 @@
 """The bookkeeping routes. Importing the route files registers them on the module's one router."""
 
-from api.bookkeeping import period_endpoints  # noqa: F401 - registers the fiscal-period routes
+from api.bookkeeping import (
+    accrual_endpoints,  # noqa: F401 - registers the accrual routes
+    fix_cash_mismatch_endpoints,  # noqa: F401 - registers the cash-mismatch fix
+    period_endpoints,  # noqa: F401 - registers the fiscal-period routes
+)
 from api.bookkeeping.router import router
 
 __all__ = ["router"]
