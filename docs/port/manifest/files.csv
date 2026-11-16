@@ -3988,7 +3988,7 @@ src/lib/company/settings-service.ts,lib,api,603,tenancy,tenancy.api.04,done,serv
 src/lib/company/snapshot-bank.ts,lib,api,57,tenancy,tenancy.api.04,done,services/api/src/api/companies/company_helpers.py bankgiro_from_tic_snapshot (ported early by tenancy.api.03; validateBankgiroNumber is a purchasing stub)
 src/lib/company/switch-client.ts,lib,web,75,tenancy,tenancy.web.07,todo,
 src/lib/company/tab-guard.ts,lib,api,239,tenancy,tenancy.api.04,done,"apps/web/src/lib/company/tab-guard.ts, copied verbatim (browser logic; ported early by tenancy.api.03)"
-src/lib/company/tic-refresh.ts,lib,api,88,tenancy,tenancy.api.04,todo,
+src/lib/company/tic-refresh.ts,lib,api,88,tenancy,tenancy.api.04,done,services/api/src/api/companies/tic_refresh.py refresh_company_profile (the server action as a service returning its result codes; the web chunk porting CompanyProfileSection adds the endpoint); ensureTicSnapshot is the agent stub api.agent.service.ensure_tic_snapshot; the RLS UPDATE policies become an owner/admin predicate on the writes; tests tests/tenancy/test_tic_refresh.py
 src/lib/company-lookup/__tests__/entity-type-map.test.ts,test,api,120,company_lookup,company_lookup.api.03,todo,
 src/lib/company-lookup/__tests__/fetch-company-lookup.test.ts,test,api,166,company_lookup,company_lookup.api.03,todo,
 src/lib/company-lookup/__tests__/fetch-company-search.test.ts,test,api,108,company_lookup,company_lookup.api.03,todo,
@@ -4211,11 +4211,11 @@ src/lib/documents/upload-file-name.ts,lib,api,23,documents,documents.api.03,todo
 src/lib/documents/upload-size.ts,lib,api,107,documents,documents.api.03,todo,
 src/lib/documents/upload-types.ts,lib,api,102,documents,documents.api.03,todo,
 src/lib/documents/voucher-ref-resolver.ts,lib,api,314,documents,documents.api.03,todo,
-src/lib/domains/__tests__/legacy-redirect.test.ts,test,api,30,tenancy,tenancy.api.04,todo,
-src/lib/domains/__tests__/production-white-label-backend.test.ts,test,api,196,tenancy,tenancy.api.04,todo,
-src/lib/domains/__tests__/trusted-app-origin.test.ts,test,api,187,tenancy,tenancy.api.04,todo,
-src/lib/domains/legacy-redirect.ts,lib,api,25,tenancy,tenancy.api.04,todo,
-src/lib/domains/production-white-label-backend.ts,lib,api,171,tenancy,tenancy.api.04,todo,
+src/lib/domains/__tests__/legacy-redirect.test.ts,test,api,30,tenancy,tenancy.api.04,dropped,"cases 0/3: the subject (legacy-redirect.ts) is dropped, Fortknox has no legacy host"
+src/lib/domains/__tests__/production-white-label-backend.test.ts,test,api,196,tenancy,tenancy.api.04,dropped,"cases 0/14: the subject (production-white-label-backend.ts) is dropped, Fortknox has no Supabase or Vercel project to pin"
+src/lib/domains/__tests__/trusted-app-origin.test.ts,test,api,187,tenancy,tenancy.api.04,done,"services/api/src/api/tests/tenancy/test_trusted_origin.py; cases 11/12 (the Vercel deployment-own hostnames case dropped with those hosts, DECISIONS tenancy.api.01)"
+src/lib/domains/legacy-redirect.ts,lib,api,25,tenancy,tenancy.api.04,dropped,"next.config.ts redirect exclusions for Accounted's legacy host app.gnubok.se after its app.accounted.se cutover; Fortknox starts on its own domain with no legacy host (PLAN 1 Hosting, Data: start fresh)"
+src/lib/domains/production-white-label-backend.ts,lib,api,171,tenancy,tenancy.api.04,dropped,"proxy.ts guard pinning Accounted's hosted hosts (accounted.se, app.gnubok.se) to its production Supabase project and Vercel project id; Fortknox has neither Supabase nor Vercel (one compose stack per deployment behind Traefik, PLAN 1 Hosting)"
 src/lib/domains/trusted-app-origin.ts,lib,api,235,tenancy,tenancy.api.04,done,services/api/src/api/companies/trusted_origin.py (ported early by tenancy.api.01); canonical origin = FORTKNOX_FRONTEND_BASE_URL; Vercel deployment-own hosts dropped (no Vercel)
 src/lib/email/__tests__/__snapshots__/auth-templates.test.ts.snap,test,api,0,platform,platform.api.03,done,"services/api/src/api/tests/platform/snapshots/auth_templates.json (the vitest snapshots, evaluated and copied verbatim)"
 src/lib/email/__tests__/__snapshots__/brand-mail-snapshots.test.ts.snap,test,api,0,platform,platform.api.03,done,"services/api/src/api/tests/platform/snapshots/brand_mail.json (the vitest snapshots, evaluated and copied verbatim)"
@@ -4243,18 +4243,18 @@ src/lib/email/send-team-invite.ts,lib,api,73,platform,platform.api.03,done,servi
 src/lib/email/service.ts,lib,api,68,platform,platform.api.03,done,"services/api/src/api/mailer/service.py (EmailService protocol, NoopEmailService, get/register_email_service); the SMTP implementation is the channels email integration's"
 src/lib/email/standard-webhook.ts,lib,api,78,platform,platform.api.03,done,"services/api/src/api/mailer/standard_webhook.py (Buffer base64 decoding ported, parity test_parity_mail.py)"
 src/lib/email/user-text.ts,lib,api,41,platform,platform.api.03,done,services/api/src/api/mailer/user_text.py
-src/lib/entitlements/__tests__/capability-grants-connector.pg.test.ts,pg_test,api,105,mcp,tenancy.api.04,todo,
+src/lib/entitlements/__tests__/capability-grants-connector.pg.test.ts,pg_test,api,105,mcp,tenancy.api.04,done,services/api/src/api/tests/integrity/test_pg_capability_grants_connector.py; cases 4/4 (company_has_capability is dropped: the resolver is api.companies.service.has_capability)
 src/lib/entitlements/__tests__/capability-grants.pg.test.ts,pg_test,api,302,platform,tenancy.api.04,done,"services/api/src/api/tests/integrity/test_pg_capability_grants.py; cases 17/18 (scope constraint and trial-grant rows run; the resolver cases needs_stub api.companies.service.has_capability (company_has_capability is dropped), company_capability_grant_rows and api.companies.scoping.company_scope; the seeding case's resolver assertion is its own case; 'forbids a member from self-granting (no INSERT policy)' dropped under PLAN 4.1 step 4)"
-src/lib/entitlements/__tests__/capability-maps.test.ts,test,api,105,tenancy,tenancy.api.04,todo,
-src/lib/entitlements/__tests__/extension-gating.test.ts,test,api,24,tenancy,tenancy.api.04,todo,
-src/lib/entitlements/__tests__/has-capability.test.ts,test,api,1034,tenancy,tenancy.api.04,todo,
-src/lib/entitlements/__tests__/multi-user.test.ts,test,api,279,tenancy,tenancy.api.04,todo,
-src/lib/entitlements/has-capability.ts,lib,api,666,tenancy,tenancy.api.04,todo,
+src/lib/entitlements/__tests__/capability-maps.test.ts,test,api,105,tenancy,tenancy.api.04,done,services/api/src/api/tests/tenancy/test_entitlement_keys.py; cases 6/6
+src/lib/entitlements/__tests__/extension-gating.test.ts,test,api,24,tenancy,tenancy.api.04,done,services/api/src/api/tests/tenancy/test_entitlement_keys.py; cases 3/3
+src/lib/entitlements/__tests__/has-capability.test.ts,test,api,1034,tenancy,tenancy.api.04,done,services/api/src/api/tests/tenancy/test_capabilities.py; cases 57/59 (the two PGRST202 direct-read fallback cases dropped as Supabase plumbing; RPC-parameter cases spy on company_capability_grant_rows; self-host copy names Fortknox/FORTKNOX_CONNECTOR_KEY)
+src/lib/entitlements/__tests__/multi-user.test.ts,test,api,279,tenancy,tenancy.api.04,done,services/api/src/api/tests/tenancy/test_multi_user.py; cases 26/27 (the PGRST202 deploy-race case dropped: no RPC to be missing)
+src/lib/entitlements/has-capability.ts,lib,api,666,tenancy,tenancy.api.04,done,"services/api/src/api/companies/capabilities.py (has_capability, get_company_ids_with_capability, require_capability, capability_blocked_response/error, get_company_entitlements with to_wire) and the company_capability_grant_rows RPC; the PGRST202 direct-read fallback and its teamId option have no counterpart; dev bypass is FORTKNOX_ENV=development, FORTKNOX_FORCE_PAYWALL/DISABLE_PAYWALL"
 src/lib/entitlements/keys.ts,lib,api,190,tenancy,tenancy.api.04,done,services/api/src/api/companies/entitlement_keys.py (ported early by tenancy.api.01)
 src/lib/entitlements/multi-user-state.ts,lib,api,75,tenancy,tenancy.api.04,done,services/api/src/api/companies/entitlements.py compute_multi_user_state/is_membership_dormant (ported early by tenancy.api.01)
 src/lib/entitlements/multi-user.ts,lib,api,146,tenancy,tenancy.api.04,done,"services/api/src/api/companies/entitlements.py get_multi_user_state/is_membership_active/is_multi_user_enforced over the ported company_multi_user_state (ported early by tenancy.api.01); the PGRST202/grants-read fallback has no counterpart (the state is a Python service, never absent)"
-src/lib/entitlements/own-credentials.ts,lib,api,51,tenancy,tenancy.api.04,todo,
-src/lib/entitlements/team-agreement.ts,lib,api,66,tenancy,tenancy.api.04,todo,
+src/lib/entitlements/own-credentials.ts,lib,api,51,tenancy,tenancy.api.04,done,"services/api/src/api/companies/own_credentials.py over FORTKNOX_ENABLE_BANKING_*, FORTKNOX_SKATTEVERKET_*_CLIENT_ID and FORTKNOX_QVALIA_* settings fields"
+src/lib/entitlements/team-agreement.ts,lib,api,66,tenancy,tenancy.api.04,done,"services/api/src/api/companies/team_agreement.py get_team_agreement (plain SQL, no service client needed without RLS); tests tests/tenancy/test_team_agreement.py"
 src/lib/env/__tests__/public-flags.test.ts,test,api,53,platform,platform.api.03,done,services/api/src/api/tests/platform/test_public_flags.py; cases 6/6
 src/lib/env/public-flags.ts,lib,api,65,platform,platform.api.03,done,"services/api/src/api/common/public_flags.py flag_enabled, is_self_hosted (settings.is_self_hosted() uses flag_enabled on FORTKNOX_SELF_HOSTED); web side apps/web/src/lib/analytics/enabled.ts (platform.api.01)"
 src/lib/errors/__tests__/database-error-floor.test.ts,test,api,198,platform,platform.api.04,done,services/api/src/api/tests/platform/test_errors_database_error_floor.py; cases 23/23
@@ -5111,12 +5111,12 @@ src/lib/pending-operations/schemas/voucher-note.ts,lib,api,19,agent,agent.api.13
 src/lib/pending-operations/skatteverket-commit.ts,lib,api,101,agent,agent.api.13,todo,
 src/lib/pending-operations/tool-name.ts,lib,api,29,agent,agent.api.13,todo,
 src/lib/pending-operations/unattended-limit.ts,lib,api,147,agent,agent.api.13,todo,
-src/lib/portfolio/__tests__/overview.test.ts,test,api,339,tenancy,tenancy.api.04,todo,
-src/lib/portfolio/__tests__/runner.test.ts,test,api,156,tenancy,tenancy.api.04,todo,
-src/lib/portfolio/__tests__/scope-utils.test.ts,test,api,127,tenancy,tenancy.api.04,todo,
-src/lib/portfolio/__tests__/scope.test.ts,test,api,255,tenancy,tenancy.api.04,todo,
+src/lib/portfolio/__tests__/overview.test.ts,test,api,339,tenancy,tenancy.api.04,done,services/api/src/api/tests/tenancy/test_portfolio_overview_lib.py; cases 16/16
+src/lib/portfolio/__tests__/runner.test.ts,test,api,156,tenancy,tenancy.api.04,done,services/api/src/api/tests/tenancy/test_portfolio_runner.py; cases 9/9
+src/lib/portfolio/__tests__/scope-utils.test.ts,test,api,127,tenancy,tenancy.api.04,done,services/api/src/api/tests/tenancy/test_portfolio_scope_utils.py; cases 11/14 (the three pickEmbedded cases dropped: no PostgREST embeds; sortCompaniesByName is api.teams.portfolio.sort_companies_by_name)
+src/lib/portfolio/__tests__/scope.test.ts,test,api,255,tenancy,tenancy.api.04,done,services/api/src/api/tests/tenancy/test_portfolio_scope.py; cases 11/11
 src/lib/portfolio/overview.ts,lib,api,207,tenancy,tenancy.api.04,done,services/api/src/api/teams/portfolio.py fetch_portfolio_overview and the filters (ported early by tenancy.api.02); its tests stay with tenancy.api.04
-src/lib/portfolio/runner.ts,lib,api,193,tenancy,tenancy.api.04,todo,
+src/lib/portfolio/runner.ts,lib,api,193,tenancy,tenancy.api.04,done,services/api/src/api/teams/runner.py run_across_companies (asyncio worker pool; a timed-out invocation is cancelled) and summarize_company_result
 src/lib/portfolio/scope-utils.ts,lib,api,96,tenancy,tenancy.api.04,done,services/api/src/api/teams/portfolio.py (ported early by tenancy.api.02); its tests stay with tenancy.api.04
 src/lib/portfolio/scope.ts,lib,api,214,tenancy,tenancy.api.04,done,services/api/src/api/teams/portfolio.py resolve_company_scope (ported early by tenancy.api.02); its tests stay with tenancy.api.04
 src/lib/processing-history/__tests__/append.test.ts,test,api,121,platform,platform.api.06,done,services/api/src/api/tests/platform/test_processing_history.py; cases 6/6; real Postgres rows and FK refusal; the @ts-expect-error case checks every catalog type against processing_event_types
@@ -5669,8 +5669,8 @@ src/lib/sandbox/guard.ts,lib,api,60,onboarding,onboarding.api.02,todo,
 src/lib/security/__tests__/csp.test.ts,test,api,215,platform,platform.api.06,done,services/api/src/api/tests/platform/test_csp.py; cases 14/14; Next's getScriptNonceFromHeader ported into the test as the oracle
 src/lib/security/__tests__/next-config-headers.test.ts,test,api,58,platform,platform.api.06,done,"services/api/src/api/tests/platform/test_next_config_headers.py; cases 3/3; the subject, next.config.ts poweredByHeader and headers(), is api.common.security.headers (ported by platform.api.06 next to csp.py, whose STATIC_POLICY_SOURCE and builder it uses: next.config.ts has no files.csv row, so no other module owns it); applying it at the edge goes with web_shell (FOLLOWUPS)"
 src/lib/security/csp.ts,lib,api,207,platform,platform.api.06,done,"services/api/src/api/common/security/csp.py (directives verbatim; cspOriginsFromEnv reads FORTKNOX_API_BASE_URL/CSP_WS_URL/TURNSTILE_SITE_KEY where Accounted read the Supabase URLs; an empty CSP_WS_URL stays empty, as ??)"
-src/lib/settings/__tests__/mcp-connections.test.ts,test,api,47,tenancy,tenancy.api.04,todo,
-src/lib/settings/mcp-connections.ts,lib,api,52,tenancy,tenancy.api.04,todo,
+src/lib/settings/__tests__/mcp-connections.test.ts,test,api,47,tenancy,tenancy.api.04,done,apps/web/src/lib/settings/mcp-connections.test.ts (vitest); cases 7/7
+src/lib/settings/mcp-connections.ts,lib,api,52,tenancy,tenancy.api.04,done,"apps/web/src/lib/settings/mcp-connections.ts, copied verbatim (browser-safe readout for McpConnectionsPanel; nothing server-side imports it)"
 src/lib/skatteverket/__tests__/bank-counterpart.test.ts,test,api,143,skatteverket,skatteverket.api.05,todo,
 src/lib/skatteverket/__tests__/format.test.ts,test,api,30,skatteverket,skatteverket.api.05,todo,
 src/lib/skatteverket/__tests__/interest-period.test.ts,test,api,94,skatteverket,skatteverket.api.05,todo,

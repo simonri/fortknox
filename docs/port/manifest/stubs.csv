@@ -55,7 +55,7 @@ api.customers.service.PERSONAL_NUMBER_INPUT_RE,parties,platform.api.02,src/lib/c
 api.companies.service.get_branding,tenancy,platform.api.03,src/lib/branding/service.ts:getBranding (with the BrandingConfig dataclass),done,ported: services/api/src/api/companies/branding_config.py
 api.companies.service.resolve_brand_for_company,tenancy,platform.api.03,src/lib/branding/resolve.ts:resolveBrandForCompany (with the Brand dataclass),done,ported: services/api/src/api/companies/branding.py
 api.companies.service.resolve_brand_for_team,tenancy,platform.api.03,src/lib/branding/resolve.ts:resolveBrandForTeam,done,ported: services/api/src/api/companies/branding.py
-api.companies.service.has_capability,tenancy,platform.api.03,src/lib/entitlements/has-capability.ts:hasCapability,todo,
+api.companies.service.has_capability,tenancy,platform.api.03,src/lib/entitlements/has-capability.ts:hasCapability,done,ported: services/api/src/api/companies/capabilities.py
 api.invoices.service.get_amount_to_pay,invoicing,platform.api.03,src/lib/invoices/rounding.ts:getAmountToPay (with the AmountToPay dataclass),todo,
 api.invoices.service.company_with_invoice_payment_account,invoicing,platform.api.03,src/lib/invoices/payment-accounts.ts:companyWithInvoicePaymentAccount,todo,
 api.invoices.service.customer_greeting_name,invoicing,platform.api.03,src/lib/invoices/customer-greeting-name.ts:customerGreetingName,todo,
@@ -140,7 +140,7 @@ api.companies.scoping.company_scope,tenancy,auth.api.03,PLAN 4.2: the CompanySco
 api.bookkeeping.service.list_fiscal_period_entries_with_related,bookkeeping,bookkeeping.api.02,"function:list_fiscal_period_entries_with_related (RPC, db_objects python_service)",todo,
 api.bookkeeping.service.correct_entry_lines_inline,bookkeeping,import_export.api.08,"function:correct_entry_lines_inline (RPC, db_objects python_service)",todo,
 api.bookkeeping.service.cancel_orphaned_entry,bookkeeping,bookkeeping.tests.02,"function:cancel_orphaned_entry (RPC, db_objects platform/python_service; writes journal_entries, PLAN 4.3)",todo,
-api.companies.service.company_capability_grant_rows,tenancy,tenancy.api.04,"function:company_capability_grant_rows (RPC, db_objects python_service; with the CapabilityGrantRow dataclass)",todo,
+api.companies.service.company_capability_grant_rows,tenancy,tenancy.api.04,"function:company_capability_grant_rows (RPC, db_objects python_service; with the CapabilityGrantRow dataclass)",done,ported: services/api/src/api/companies/capabilities.py (with CapabilityGrantRow)
 api.sie.service.preview_opening_balance_split,import_export,import_export.api.08,src/lib/import/opening-balance/split-per-project.ts:previewOpeningBalanceSplit,todo,
 api.sie.service.split_opening_balances_per_project,import_export,import_export.api.08,src/lib/import/opening-balance/split-per-project.ts:splitOpeningBalancesPerProject,todo,
 api.cash_accounts.service.heal_cash_account_twins,banking,platform.tests.01,"function:heal_cash_account_twins (RPC, db_objects python_service) with its platform helpers capture/check_cash_twin_expected_state and cash_repair_state_hash",todo,
@@ -216,3 +216,4 @@ api.bookkeeping.service.get_default_account_for_category,bookkeeping,tenancy.api
 api.payment_files.service.validate_bankgiro_number,purchasing,tenancy.api.03,src/lib/bankgiro/luhn.ts:validateBankgiroNumber,todo,
 api.onboarding.service.should_arm_books_gate,onboarding,tenancy.api.03,src/lib/onboarding/books-gate.ts:shouldArmBooksGate,todo,
 api.auth.service.is_email_on_brand_allowlist,auth,tenancy.api.03,"src/lib/auth/brand-signup-gate.ts:isEmailOnBrandAllowlist (interface is_email_on_brand_allowlist(session, brand_id, email): reads brand_signup_allowlist on the caller's session; fail-closed, a query error returns False)",todo,
+api.agent.service.ensure_tic_snapshot,agent,tenancy.api.04,"src/lib/agent/composer/tic-fetch.ts:ensureTicSnapshot (with the TicSnapshotResult dataclass; cookieHeader/origin self-fetch params dropped, upgrade_v1 and timeout_ms kept)",todo,

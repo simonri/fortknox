@@ -60,3 +60,4 @@ api.bookkeeping.service.get_default_account_for_category,bookkeeping,tenancy.api
 api.payment_files.service.validate_bankgiro_number,purchasing,tenancy.api.03,src/lib/bankgiro/luhn.ts:validateBankgiroNumber
 api.onboarding.service.should_arm_books_gate,onboarding,tenancy.api.03,src/lib/onboarding/books-gate.ts:shouldArmBooksGate
 api.auth.service.is_email_on_brand_allowlist,auth,tenancy.api.03,"src/lib/auth/brand-signup-gate.ts:isEmailOnBrandAllowlist (interface is_email_on_brand_allowlist(session, brand_id, email): reads brand_signup_allowlist on the caller's session; fail-closed, a query error returns False)"
+api.agent.service.ensure_tic_snapshot,agent,tenancy.api.04,"src/lib/agent/composer/tic-fetch.ts:ensureTicSnapshot (with the TicSnapshotResult dataclass; cookieHeader/origin self-fetch params dropped, upgrade_v1 and timeout_ms kept)"
