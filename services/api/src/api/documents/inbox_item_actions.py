@@ -20,6 +20,7 @@ api.documents.document_actions); each statement runs through `repository.fetch` 
 from typing import Annotated, Any, Literal, TypedDict
 
 from api.common.invariants.uuid import is_uuid
+from api.common.js_error import truthy
 from api.common.js_json import js_stringify, to_js_value
 from api.common.pdf.number_text import js_date_parse_ms
 from api.common.zod import OMIT, ZMoney, ZodModel, ZString, max_len, refine, regex, trim
@@ -56,10 +57,13 @@ def _object(v: Any) -> dict[str, Any] | None:
   return v if isinstance(v, dict) else None
 
 
-def reading_summary(extracted: dict[str, Any] | None) -> dict[str, Any]:
-  supplier = _object((extracted or {}).get("supplier"))
-  invoice = _object((extracted or {}).get("invoice"))
-  totals = _object((extracted or {}).get("totals"))
+def reading_summary(extracted: Any) -> dict[str, Any]:
+  """`extracted?.supplier` and friends: a jsonb reading that is not an object (an array, a string, a number) has none
+  of these keys, so the summary fields come back null rather than failing the whole page."""
+  reading = _object(extracted) or {}
+  supplier = _object(reading.get("supplier"))
+  invoice = _object(reading.get("invoice"))
+  totals = _object(reading.get("totals"))
   name = supplier.get("name") if supplier else None
   total = totals.get("total") if totals else None
   currency = invoice.get("currency") if invoice else None
@@ -201,7 +205,8 @@ async def get_inbox_item(ctx: OperationContext, inbox_item_id: str) -> Outcome:
       return failed(doc.error)
     document = doc.first
     file_name = document.get("file_name") if document is not None else None
-    if row.get("extracted_data") is None and document is not None and document.get("extracted_data"):
+    # `document?.extracted_data` is JS truthiness: an empty object or array still stands in; 0, '' and false do not.
+    if row.get("extracted_data") is None and document is not None and truthy(document.get("extracted_data")):
       row["extracted_data"] = document["extracted_data"]
       row["extraction_skipped"] = False
 
@@ -358,23 +363,37 @@ class UpdateInboxItemFieldsSchema(ZodModel):
 
 
 def _spread(v: Any) -> dict[str, Any]:
-  """`{...v}` for a reading's sub-object: an object's own keys; null, undefined and scalars add nothing."""
-  return dict(v) if isinstance(v, dict) else {}
+  """`{...v}`: an object's own keys; an array's or a string's indices (a string per UTF-16 code unit); null,
+  undefined, numbers and booleans add nothing."""
+  if isinstance(v, dict):
+    return dict(v)
+  if isinstance(v, list):
+    return {str(i): x for i, x in enumerate(v)}
+  if isinstance(v, str):
+    units = v.encode("utf-16-le", "surrogatepass")
+    return {str(i): units[2 * i : 2 * i + 2].decode("utf-16-le", "surrogatepass") for i in range(len(units) // 2)}
+  return {}
 
 
-def merge_inbox_item_fields(current: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+def _prop(v: Any, key: str) -> Any:
+  """`v.key` for a jsonb reading: only an object has the reading's named keys (an array or a string answers undefined)."""
+  return v.get(key) if isinstance(v, dict) else None
+
+
+def merge_inbox_item_fields(current: Any, body: dict[str, Any]) -> dict[str, Any]:
   """Merge a correction (the schema's parse output: only the keys the request named) into the item's reading. The
   spread of the current reading comes first on purpose: naming surviving keys one by one once wiped documentKind,
   merchantCategory, legibility and more on the first manual edit. A hand-set TOTALT stops being a promoted prominent
   amount."""
+  line_items, vat_breakdown, confidence = _prop(current, "lineItems"), _prop(current, "vatBreakdown"), _prop(current, "confidence")
   merged = {
-    **current,
-    "supplier": {**_spread(current.get("supplier")), **_spread(body.get("supplier"))},
-    "invoice": {**_spread(current.get("invoice")), **_spread(body.get("invoice"))},
-    "totals": {**_spread(current.get("totals")), **_spread(body.get("totals"))},
-    "lineItems": current.get("lineItems") if current.get("lineItems") is not None else [],
-    "vatBreakdown": current.get("vatBreakdown") if current.get("vatBreakdown") is not None else [],
-    "confidence": current.get("confidence") if current.get("confidence") is not None else 0,
+    **_spread(current),
+    "supplier": {**_spread(_prop(current, "supplier")), **_spread(body.get("supplier"))},
+    "invoice": {**_spread(_prop(current, "invoice")), **_spread(body.get("invoice"))},
+    "totals": {**_spread(_prop(current, "totals")), **_spread(body.get("totals"))},
+    "lineItems": line_items if line_items is not None else [],
+    "vatBreakdown": vat_breakdown if vat_breakdown is not None else [],
+    "confidence": confidence if confidence is not None else 0,
   }
   if isinstance(body.get("totals"), dict) and "total" in body["totals"]:
     merged["totalSource"] = None
@@ -401,8 +420,8 @@ async def update_inbox_item_fields(ctx: OperationContext, inbox_item_id: str, bo
   if item.get("created_supplier_invoice_id"):
     return {"ok": False, "code": "INBOX_ITEM_EDIT_LOCKED", "details": {"supplier_invoice_id": item["created_supplier_invoice_id"]}}
 
-  current = item.get("extracted_data")
-  merged = merge_inbox_item_fields(current if isinstance(current, dict) else {}, body)
+  # `(item.extracted_data ?? {})`, spread as JS does: a non-object reading contributes its indices or nothing.
+  merged = merge_inbox_item_fields(item.get("extracted_data"), body)
 
   if dry_run:
     return {"ok": True, "dryRun": True, "preview": {"inbox_item_id": item["id"], "extracted_data": merged}}

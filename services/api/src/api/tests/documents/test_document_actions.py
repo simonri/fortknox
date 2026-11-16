@@ -194,6 +194,26 @@ class TestInboxItems:
     assert (data["processed"], data["underlag_status"]) == (False, None)
     assert await get_inbox_item(ctx_of(session, seeded), "x") == {"ok": False, "code": "INBOX_ITEM_NOT_FOUND"}
 
+  @pytest.mark.parametrize("reading", [{}, []])
+  async def test_an_empty_document_reading_still_stands_in_as_js_truthiness_has_it(self, session: AsyncSession, seeded: Seeded, reading: Any) -> None:
+    """`document?.extracted_data` is truthy for {} and []: it replaces the item's null reading and clears extraction_skipped."""
+    doc = await insert_doc(session, seeded, extracted_data=reading)
+    item = await insert_item(session, seeded, document_id=doc, extraction_skipped=True)
+    data = (await get_inbox_item(ctx_of(session, seeded), str(item)))["data"]
+    assert (data["extracted_data"], data["extraction_skipped"]) == (reading, False)
+
+  async def test_a_reading_that_is_not_an_object_lists_with_a_null_summary(self, session: AsyncSession, seeded: Seeded) -> None:
+    """`extracted?.supplier` on an array, a string or a number is undefined: the summary is null and the page still lists."""
+    items = [await insert_item(session, seeded, extracted_data=reading) for reading in (["ICA", 125], "kvitto", 42)]
+    listed = await list_inbox_items_page(ctx_of(session, seeded), {})
+    by_id = {i["inbox_item_id"]: i for i in listed["data"]["inbox_items"]}
+    for item in items:
+      assert {k: by_id[item][k] for k in ("vendor_name", "amount", "currency", "invoice_date")} == dict.fromkeys(
+        ("vendor_name", "amount", "currency", "invoice_date")
+      )
+    single = (await get_inbox_item(ctx_of(session, seeded), str(items[0])))["data"]
+    assert (single["vendor_name"], single["extracted_data"]) == (None, ["ICA", 125])
+
   async def test_lists_the_unprocessed_items_and_reports_a_booked_matchs_verifikat(
     self, session: AsyncSession, seeded: Seeded, booked_state: dict[str, Any]
   ) -> None:
@@ -270,4 +290,24 @@ class TestInboxItems:
       "vatBreakdown": [],
       "confidence": 0,
       "documentKind": "credit_note",
+    }
+
+  @pytest.mark.parametrize(
+    ("reading", "spread"),
+    [(["ICA", 125], {"0": "ICA", "1": 125}), ("ab\U0001f600", {"0": "a", "1": "b", "2": "\ud83d", "3": "\ude00"}), (42, {})],
+  )
+  async def test_a_correction_spreads_a_non_object_reading_as_js_does(
+    self, session: AsyncSession, seeded: Seeded, reading: Any, spread: dict[str, Any]
+  ) -> None:
+    """`{...current}` spreads an array's or a string's indices (per UTF-16 code unit) and nothing of a number."""
+    item = await insert_item(session, seeded, extracted_data=reading)
+    out = await update_inbox_item_fields(ctx_of(session, seeded), str(item), {"supplier": {"name": "Nya AB"}}, dry_run=True)
+    assert out["preview"]["extracted_data"] == {
+      **spread,
+      "supplier": {"name": "Nya AB"},
+      "invoice": {},
+      "totals": {},
+      "lineItems": [],
+      "vatBreakdown": [],
+      "confidence": 0,
     }
