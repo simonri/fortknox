@@ -1399,11 +1399,11 @@ src/lib/bookkeeping/__tests__/counterparty-template-learned-dimensions.test.ts,t
 src/lib/bookkeeping/__tests__/counterparty-templates.test.ts,test,bookkeeping,118,2318,todo,
 src/lib/bookkeeping/__tests__/create-account-prefill.test.ts,test,bookkeeping,7,41,todo,
 src/lib/bookkeeping/__tests__/currency-revaluation.test.ts,test,bookkeeping,45,1502,done,services/api/src/api/tests/ledger/test_currency_revaluation.py; cases 45/45
-src/lib/bookkeeping/__tests__/currency-utils.test.ts,test,bookkeeping,35,206,todo,
+src/lib/bookkeeping/__tests__/currency-utils.test.ts,test,bookkeeping,35,206,done,services/api/src/api/tests/ledger/test_currency_utils.py; cases 35/35; ported early by ledger.api.08
 src/lib/bookkeeping/__tests__/delete-correction-returns-bank-anchors.pg.test.ts,pg_test,banking,4,249,todo,
 src/lib/bookkeeping/__tests__/delete-last-voucher.pg.test.ts,pg_test,bookkeeping,9,293,todo,
-src/lib/bookkeeping/__tests__/dimension-resolver.test.ts,test,bookkeeping,29,337,todo,
-src/lib/bookkeeping/__tests__/dimension-rules.test.ts,test,bookkeeping,21,381,todo,
+src/lib/bookkeeping/__tests__/dimension-resolver.test.ts,test,bookkeeping,29,337,done,services/api/src/api/tests/ledger/test_dimension_resolver.py; cases 29/29; ported early by ledger.api.08
+src/lib/bookkeeping/__tests__/dimension-rules.test.ts,test,bookkeeping,21,381,done,services/api/src/api/tests/ledger/test_dimension_rules.py; cases 21/21; ported early by ledger.api.08
 src/lib/bookkeeping/__tests__/engine-dimension-validation.test.ts,test,bookkeeping,29,807,todo,
 src/lib/bookkeeping/__tests__/engine.pg.test.ts,pg_test,platform,14,362,done,services/api/src/api/tests/integrity/test_pg_engine_triggers.py; cases 14/14 (12 run; commit_journal_entry and next_voucher_number cases needs_stub api.bookkeeping.service; the two commits run one after the other in the test transaction)
 src/lib/bookkeeping/__tests__/engine.test.ts,test,bookkeeping,52,1866,todo,
@@ -1556,9 +1556,9 @@ src/lib/core/documents/__tests__/document-service.test.ts,test,bookkeeping,92,19
 src/lib/core/documents/__tests__/office-magic-bytes.test.ts,test,bookkeeping,4,47,todo,
 src/lib/core/documents/__tests__/storage-proxy.test.ts,test,bookkeeping,14,190,todo,
 src/lib/core/documents/__tests__/supplier-invoice-underlag.test.ts,test,bookkeeping,17,463,todo,
-src/lib/currency/__tests__/currencies.test.ts,test,ledger,3,52,todo,
-src/lib/currency/__tests__/riksbanken.test.ts,test,ledger,32,495,todo,cases 5/32: convertToSEK and formatCurrencyAmount ported by ledger.api.01 (tests/ledger/test_ledger_services.py TestConvertAndFormat); the fetch cases stay with ledger.api.08
-src/lib/currency/__tests__/supplier-invoice-rate.test.ts,test,ledger,15,239,todo,
+src/lib/currency/__tests__/currencies.test.ts,test,ledger,3,52,done,services/api/src/api/tests/ledger/test_riksbanken.py TestCurrencies; cases 3/3
+src/lib/currency/__tests__/riksbanken.test.ts,test,ledger,32,495,done,services/api/src/api/tests/ledger/test_riksbanken.py (27) + test_ledger_services.py TestConvertAndFormat (5); cases 32/32
+src/lib/currency/__tests__/supplier-invoice-rate.test.ts,test,ledger,15,239,done,services/api/src/api/tests/ledger/test_supplier_invoice_rate.py; cases 15/15
 src/lib/customers/__tests__/default-payment-terms.test.ts,test,parties,5,42,todo,
 src/lib/customers/__tests__/delete-guard.test.ts,test,parties,7,91,todo,
 src/lib/customers/__tests__/mask-personal-number.test.ts,test,parties,7,62,todo,
@@ -1569,7 +1569,7 @@ src/lib/customers/__tests__/sort.test.ts,test,parties,5,35,todo,
 src/lib/dashboard/__tests__/nav-flags.test.ts,test,reports,5,86,todo,
 src/lib/dates/__tests__/iso.test.ts,test,platform,7,40,done,services/api/src/api/tests/platform/test_dates_iso.py; cases 7/7
 src/lib/deadlines/__tests__/complete-tax-deadline.test.ts,test,tax,4,81,todo,
-src/lib/dimensions/__tests__/create-dimension-value.test.ts,test,ledger,9,165,todo,
+src/lib/dimensions/__tests__/create-dimension-value.test.ts,test,ledger,9,165,done,services/api/src/api/tests/ledger/test_create_dimension_value.py; cases 9/9
 src/lib/docs/content/__tests__/reference.test.ts,test,public_api,10,110,todo,
 src/lib/documents/__tests__/channel-context-notes.test.ts,test,documents,13,210,todo,
 src/lib/documents/__tests__/core-receipt-matcher.test.ts,test,documents,40,321,todo,
@@ -2135,10 +2135,10 @@ src/lib/reconciliation/__tests__/suggestions.test.ts,test,reconciliation,11,280,
 src/lib/reconciliation/__tests__/unattended-sweep.test.ts,test,reconciliation,8,249,todo,
 src/lib/reconciliation/__tests__/voucher-candidate.test.ts,test,reconciliation,11,77,todo,
 src/lib/reconciliation/__tests__/voucher-search.test.ts,test,reconciliation,5,47,todo,
-src/lib/reference-data/__tests__/fetchers.test.ts,test,ledger,9,141,todo,
-src/lib/reference-data/__tests__/fiscal-scope.test.ts,test,ledger,9,89,todo,
-src/lib/reference-data/__tests__/keys.test.ts,test,ledger,5,57,todo,
-src/lib/reference-data/__tests__/seed.test.ts,test,ledger,3,38,todo,
+src/lib/reference-data/__tests__/fetchers.test.ts,test,ledger,9,141,done,apps/web/src/lib/reference-data/fetchers.test.ts; cases 9/9
+src/lib/reference-data/__tests__/fiscal-scope.test.ts,test,ledger,9,89,done,apps/web/src/lib/reference-data/fiscal-scope.test.ts; cases 9/9
+src/lib/reference-data/__tests__/keys.test.ts,test,ledger,5,57,done,apps/web/src/lib/reference-data/keys.test.ts; cases 5/5
+src/lib/reference-data/__tests__/seed.test.ts,test,ledger,3,38,done,apps/web/src/lib/reference-data/seed.test.ts; cases 3/3
 src/lib/reports/__tests__/app-releases.test.ts,test,reports,8,113,todo,
 src/lib/reports/__tests__/ar-ledger.test.ts,test,reports,27,873,todo,
 src/lib/reports/__tests__/ar-reconciliation.test.ts,test,reports,12,360,todo,
