@@ -473,8 +473,8 @@ files,src/lib/bookkeeping/__tests__/fiscal-period-warnings.test.ts,todo,"filed w
 tests,src/lib/bookkeeping/__tests__/fiscal-period-warnings.test.ts,todo,"filed with its subject's chunk bookkeeping.api.05 (inventory.py test-subject fix, DECISIONS 2026-11-16 bookkeeping.api.02 fix round)"
 files,src/lib/bookkeeping/__tests__/fiscal-year-gaps.test.ts,todo,"filed with its subject's chunk bookkeeping.api.05 (inventory.py test-subject fix, DECISIONS 2026-11-16 bookkeeping.api.02 fix round)"
 tests,src/lib/bookkeeping/__tests__/fiscal-year-gaps.test.ts,todo,"filed with its subject's chunk bookkeeping.api.05 (inventory.py test-subject fix, DECISIONS 2026-11-16 bookkeeping.api.02 fix round)"
-files,src/lib/bookkeeping/__tests__/form-accounts.test.ts,done,services/api/src/api/tests/bookkeeping/test_form_accounts.py; cases 2/2 (both needs_stub api.accounts.service.get_bas_reference); ported early by bookkeeping.api.03 with its subject
-tests,src/lib/bookkeeping/__tests__/form-accounts.test.ts,done,services/api/src/api/tests/bookkeeping/test_form_accounts.py; cases 2/2 (both needs_stub api.accounts.service.get_bas_reference); ported early by bookkeeping.api.03 with its subject
+files,src/lib/bookkeeping/__tests__/form-accounts.test.ts,done,services/api/src/api/tests/bookkeeping/test_form_accounts.py; cases 0/2; 2 needs_stub(api.accounts.service.get_bas_reference); ported early by bookkeeping.api.03 with its subject
+tests,src/lib/bookkeeping/__tests__/form-accounts.test.ts,done,services/api/src/api/tests/bookkeeping/test_form_accounts.py; cases 0/2; 2 needs_stub(api.accounts.service.get_bas_reference); ported early by bookkeeping.api.03 with its subject
 files,src/lib/bookkeeping/__tests__/fx-line-slot.test.ts,todo,"filed with its subject's chunk bookkeeping.api.05 (inventory.py test-subject fix, DECISIONS 2026-11-16 bookkeeping.api.02 fix round)"
 tests,src/lib/bookkeeping/__tests__/fx-line-slot.test.ts,todo,"filed with its subject's chunk bookkeeping.api.05 (inventory.py test-subject fix, DECISIONS 2026-11-16 bookkeeping.api.02 fix round)"
 files,src/lib/bookkeeping/__tests__/gron-teknik-entries.test.ts,todo,"filed with its subject's chunk bookkeeping.api.06 (inventory.py test-subject fix, DECISIONS 2026-11-16 bookkeeping.api.02 fix round)"
@@ -535,8 +535,8 @@ files,src/lib/bookkeeping/__tests__/supplier-payment-amounts.test.ts,todo,"filed
 tests,src/lib/bookkeeping/__tests__/supplier-payment-amounts.test.ts,todo,"filed with its subject's chunk bookkeeping.api.08 (inventory.py test-subject fix, DECISIONS 2026-11-16 bookkeeping.api.02 fix round)"
 files,src/lib/bookkeeping/__tests__/supplier-payment-lines.test.ts,todo,"filed with its subject's chunk bookkeeping.api.08 (inventory.py test-subject fix, DECISIONS 2026-11-16 bookkeeping.api.02 fix round)"
 tests,src/lib/bookkeeping/__tests__/supplier-payment-lines.test.ts,todo,"filed with its subject's chunk bookkeeping.api.08 (inventory.py test-subject fix, DECISIONS 2026-11-16 bookkeeping.api.02 fix round)"
-files,src/lib/bookkeeping/__tests__/template-accounts-exist.test.ts,done,services/api/src/api/tests/bookkeeping/test_template_accounts_exist.py; cases 5/5 (3 needs_stub api.accounts.service.get_bas_reference)
-tests,src/lib/bookkeeping/__tests__/template-accounts-exist.test.ts,done,services/api/src/api/tests/bookkeeping/test_template_accounts_exist.py; cases 5/5 (3 needs_stub api.accounts.service.get_bas_reference)
+files,src/lib/bookkeeping/__tests__/template-accounts-exist.test.ts,done,services/api/src/api/tests/bookkeeping/test_template_accounts_exist.py; cases 2/5; 3 needs_stub(api.accounts.service.get_bas_reference)
+tests,src/lib/bookkeeping/__tests__/template-accounts-exist.test.ts,done,services/api/src/api/tests/bookkeeping/test_template_accounts_exist.py; cases 2/5; 3 needs_stub(api.accounts.service.get_bas_reference)
 files,src/lib/bookkeeping/__tests__/template-embeddings.test.ts,done,services/api/src/api/tests/bookkeeping/test_template_embeddings.py; cases 2/2
 tests,src/lib/bookkeeping/__tests__/template-embeddings.test.ts,done,services/api/src/api/tests/bookkeeping/test_template_embeddings.py; cases 2/2
 files,src/lib/bookkeeping/__tests__/template-group-colors.test.ts,todo,"filed with its subject's chunk bookkeeping.api.08 (inventory.py test-subject fix, DECISIONS 2026-11-16 bookkeeping.api.02 fix round)"
