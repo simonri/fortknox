@@ -20,3 +20,9 @@ async def backfill_standard_bas_accounts(session: Any, company_id: Any, user_id:
   """src/lib/bookkeeping/account-backfill.ts backfillStandardBASAccounts: seed the standard BAS accounts among
   `account_numbers` the company's chart lacks; returns the numbers seeded (non-BAS and deactivated ones are not)."""
   raise PortStub("src/lib/bookkeeping/account-backfill.ts:backfillStandardBASAccounts")
+
+
+def resolve_sek_amount_or_null(amount: Any, amount_sek: Any, currency: str | None, exchange_rate: Any) -> Any:
+  """src/lib/bookkeeping/currency-utils.ts resolveSekAmountOrNull: the amount itself for SEK (or no currency), else the
+  stored SEK amount öre-rounded, else amount * exchange_rate öre-rounded (a positive rate), else None."""
+  raise PortStub("src/lib/bookkeeping/currency-utils.ts:resolveSekAmountOrNull")
