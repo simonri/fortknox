@@ -33,13 +33,23 @@ export type LoginOptions = {
   params?: Record<string, string>;
 };
 
+export type LogoutOptions = { returnTo?: string };
+
+/** The absolute URL a logout lands on: `returnTo` resolved against the app's origin, or the origin itself. */
+export function logoutReturnUrl(returnTo?: string): string {
+  if (!returnTo) return window.location.origin;
+  return new URL(returnTo, window.location.origin).toString();
+}
+
 export type Auth = {
   isLoading: boolean;
   isAuthenticated: boolean;
   user: AuthUser | null;
   error: Error | null;
   login: (options?: LoginOptions) => Promise<void>;
-  logout: () => void;
+  /** Ends the session (the Auth0 session too, not only the SDK's cache) and lands on `returnTo`, an app path or an
+   *  absolute URL on the app's origin, or the origin's root when none is given. */
+  logout: (options?: LogoutOptions) => void;
   /** The current access token (the bearer the API client sends), or undefined when signed out. */
   getAccessToken: () => Promise<string | undefined>;
 };
@@ -94,7 +104,13 @@ function DevAuthProvider({ children }: { children: ReactNode }) {
       error: null,
       login: (options?: LoginOptions) =>
         navigate({ href: options?.returnTo ?? "/" }),
-      logout: () => void navigate({ to: "/" }),
+      logout: (options?: LogoutOptions) => {
+        if (options?.returnTo) {
+          window.location.assign(logoutReturnUrl(options.returnTo));
+        } else {
+          void navigate({ to: "/" });
+        }
+      },
       getAccessToken: token,
     }),
     [navigate, token],
@@ -154,8 +170,10 @@ function Auth0Bridge({ children }: { children: ReactNode }) {
             ...(options?.prompt ? { prompt: options.prompt } : {}),
           },
         }),
-      logout: () =>
-        void logout({ logoutParams: { returnTo: window.location.origin } }),
+      logout: (options?: LogoutOptions) =>
+        void logout({
+          logoutParams: { returnTo: logoutReturnUrl(options?.returnTo) },
+        }),
       getAccessToken: async () => (token ? token() : undefined),
     }),
     [isLoading, isAuthenticated, user, error, loginWithRedirect, logout, token],

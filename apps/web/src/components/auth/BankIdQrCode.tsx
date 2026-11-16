@@ -1,0 +1,74 @@
+import QRCode from "qrcode";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { bankIdQrData } from "@/lib/auth/bankid-qr";
+
+interface BankIdQrCodeProps {
+  qrStartToken: string;
+  qrStartSecret: string;
+}
+
+/**
+ * Port of Accounted's src/components/auth/BankIdQrCode.tsx: the animated BankID QR code.
+ * Computes HMAC-SHA256 every second per BankID spec (lib/auth/bankid-qr.ts):
+ *   bankid.{qrStartToken}.{time}.{hmac_sha256(qrStartSecret, time)}
+ */
+export function BankIdQrCode({
+  qrStartToken,
+  qrStartSecret,
+}: BankIdQrCodeProps) {
+  const [svgData, setSvgData] = useState<string>("");
+  const elapsedRef = useRef(0);
+  const tokenRef = useRef(qrStartToken);
+  const secretRef = useRef(qrStartSecret);
+
+  // Update refs when tokens change (order regeneration)
+  useEffect(() => {
+    tokenRef.current = qrStartToken;
+    secretRef.current = qrStartSecret;
+    elapsedRef.current = 0;
+  }, [qrStartToken, qrStartSecret]);
+
+  const generateQr = useCallback(async () => {
+    const token = tokenRef.current;
+    const secret = secretRef.current;
+    const time = elapsedRef.current;
+
+    try {
+      const qrData = await bankIdQrData(token, secret, time);
+
+      const svg = await QRCode.toString(qrData, {
+        type: "svg",
+        margin: 1,
+        width: 200,
+        color: { dark: "#141414", light: "#ffffff" },
+      });
+      setSvgData(svg);
+    } catch {
+      // Silently fail: next tick will retry
+    }
+
+    elapsedRef.current++;
+  }, []);
+
+  useEffect(() => {
+    // Generate immediately, then every second
+    generateQr();
+    const interval = setInterval(generateQr, 1000);
+    return () => clearInterval(interval);
+  }, [generateQr]);
+
+  if (!svgData) {
+    return (
+      <div className="flex h-[200px] w-[200px] items-center justify-center rounded-lg border bg-white">
+        <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="inline-flex rounded-lg border bg-white p-2"
+      dangerouslySetInnerHTML={{ __html: svgData }}
+    />
+  );
+}

@@ -316,7 +316,7 @@ function RegisterClient() {
       // Accounted's older answer carried a magic-link token_hash, exchanged
       // for a session in place (verifyOtp). Auth0 has no such exchange
       // (PLAN 9 chooses the BankID sign-in), so that answer is a failed
-      // signup here until auth.web.02 brings it.
+      // signup here until that exchange exists (FOLLOWUPS auth.web.02).
       setFormError({ kind: "unknown", message: t("register_failed_default") });
     } catch (error) {
       console.error(

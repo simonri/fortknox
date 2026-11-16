@@ -251,8 +251,8 @@ function LoginClient({ initialMethod }: { initialMethod: LoginMethod | null }) {
       setFormError({ kind: "bankid", message: tAuth("login_failed_bankid") });
       return;
     }
-    // A completed BankID login becomes an Auth0 session through the exchange PLAN 9 chooses; BankIdAuth
-    // (auth.web.02) brings it, and the rest of the flow then runs through /auth/callback like the email method.
+    // A completed BankID login (BankIdAuth's tokenHash answer) becomes an Auth0 session through the exchange PLAN 9
+    // chooses (FOLLOWUPS auth.web.02); then the rest of the flow runs through /auth/callback like the email method.
   };
 
   // Universal Login takes the password; the callback finishes the sign-in.

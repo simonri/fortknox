@@ -25,6 +25,11 @@ const seen = vi.hoisted(() => ({
   navItems: [] as unknown[],
   seedSettings: [] as unknown[],
 }));
+// The session-timeout controller (auth.web.02) polls the API's heartbeat as the signed-in user; this shell test
+// renders without an auth provider or an API, so it stands in as nothing, as its stub rendered.
+vi.mock("@/components/auth/SessionTimeoutController", () => ({
+  SessionTimeoutController: () => null,
+}));
 vi.mock("@/components/dashboard/DashboardNav", async (importOriginal) => {
   const mod =
     await importOriginal<
