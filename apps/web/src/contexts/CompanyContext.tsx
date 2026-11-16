@@ -64,3 +64,22 @@ export function useCompany(): CompanyContextValue {
 export function useCompanyOptional(): CompanyContextValue | null {
   return useContext(CompanyContext);
 }
+
+/**
+ * useCapability as the TS wrote it, over the value the shell provides (the invoice inbox, integrations_core.web.04):
+ * outside a provider it answers true. Non-throwing, like the provider.
+ */
+export function useCapability(key: string): boolean {
+  markPortStub("src/contexts/CompanyContext.tsx:useCapability");
+  const ctx = useContext(CompanyContext);
+  if (!ctx) return true;
+  return ctx.capabilities.includes(key);
+}
+
+/** useAssistantAvailable as the TS wrote it (the invoice inbox, integrations_core.web.04): true outside a provider. */
+export function useAssistantAvailable(): boolean {
+  markPortStub("src/contexts/CompanyContext.tsx:useAssistantAvailable");
+  const ctx = useContext(CompanyContext);
+  if (!ctx) return true;
+  return ctx.assistantAvailable;
+}

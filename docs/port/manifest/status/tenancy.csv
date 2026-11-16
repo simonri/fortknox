@@ -609,3 +609,4 @@ stubs,api.companies.service.resolve_active_company,done,ported: services/api/src
 stubs,api.companies.service.is_multi_user_enforced,done,ported: services/api/src/api/companies/entitlements.py (re-exported)
 stubs,api.companies.service.MULTI_USER_GRACE_DAYS,done,ported: services/api/src/api/companies/entitlements.py (re-exported)
 stubs,api.worker.cron_placeholders.companies_booking_templates_sync,done,replaced by the Dramatiq actor booking_templates.sync (services/api/src/api/companies/jobs.py); placeholder row deleted
+files,src/lib/company/entity-type.ts,done,"services/api/src/api/companies/entity_type.py (every reader, over api.companies.forms); also web: apps/web/src/lib/company/entity-type.ts (ENTITY_TYPES, isEntityType, usesPersonnummerAsOrgNumber, integrations_core.web.04)"

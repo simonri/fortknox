@@ -1,4 +1,4 @@
-import { markPortStub } from "@/lib/port-stub";
+import { markPortStub, PortStub } from "@/lib/port-stub";
 
 /**
  * Stub of Accounted's src/lib/documents/upload-size.ts (documents.api.03): isShrinkableImage, which SupportLink
@@ -9,4 +9,23 @@ import { markPortStub } from "@/lib/port-stub";
 export function isShrinkableImage(_type: string | null | undefined): boolean {
   markPortStub("src/lib/documents/upload-size.ts:isShrinkableImage");
   return false;
+}
+
+/** exceedsHostedUploadLimit, read by the invoice inbox's upload (InvoiceInboxWorkspace, integrations_core.web.04). */
+export function exceedsHostedUploadLimit(_size: number): boolean {
+  throw new PortStub(
+    "src/lib/documents/upload-size.ts:exceedsHostedUploadLimit",
+  );
+}
+
+/** exceedsInboxUploadLimit, read by the invoice inbox's upload (integrations_core.web.04). */
+export function exceedsInboxUploadLimit(_size: number): boolean {
+  throw new PortStub(
+    "src/lib/documents/upload-size.ts:exceedsInboxUploadLimit",
+  );
+}
+
+/** inboxTooLargeMessage, read by the invoice inbox's upload (integrations_core.web.04). */
+export function inboxTooLargeMessage(_size: number): string {
+  throw new PortStub("src/lib/documents/upload-size.ts:inboxTooLargeMessage");
 }

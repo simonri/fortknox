@@ -19,9 +19,12 @@ import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as AuthEmailChangeRouteImport } from './routes/auth/email-change'
 import { Route as MfaEnrollRouteImport } from './routes/mfa/enroll'
 import { Route as MfaVerifyRouteImport } from './routes/mfa/verify'
+import { Route as AppExtensionsIndexRouteImport } from './routes/_app/extensions/index'
 import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings/account'
 import { Route as AppSettingsApiRouteImport } from './routes/_app/settings/api'
 import { Route as AppSettingsSecurityRouteImport } from './routes/_app/settings/security'
+import { Route as AppExtensionsSectorIndexRouteImport } from './routes/_app/extensions/$sector/index'
+import { Route as AppExtensionsSectorExtensionRouteImport } from './routes/_app/extensions/$sector/$extension'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -72,6 +75,11 @@ const MfaVerifyRoute = MfaVerifyRouteImport.update({
   path: '/mfa/verify',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppExtensionsIndexRoute = AppExtensionsIndexRouteImport.update({
+  id: '/extensions/',
+  path: '/extensions/',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsAccountRoute = AppSettingsAccountRouteImport.update({
   id: '/settings/account',
   path: '/settings/account',
@@ -87,6 +95,18 @@ const AppSettingsSecurityRoute = AppSettingsSecurityRouteImport.update({
   path: '/settings/security',
   getParentRoute: () => AppRoute,
 } as any)
+const AppExtensionsSectorIndexRoute =
+  AppExtensionsSectorIndexRouteImport.update({
+    id: '/extensions/$sector/',
+    path: '/extensions/$sector/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppExtensionsSectorExtensionRoute =
+  AppExtensionsSectorExtensionRouteImport.update({
+    id: '/extensions/$sector/$extension',
+    path: '/extensions/$sector/$extension',
+    getParentRoute: () => AppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -101,6 +121,9 @@ export interface FileRoutesByFullPath {
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/api': typeof AppSettingsApiRoute
   '/settings/security': typeof AppSettingsSecurityRoute
+  '/extensions/': typeof AppExtensionsIndexRoute
+  '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
+  '/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -115,6 +138,9 @@ export interface FileRoutesByTo {
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/api': typeof AppSettingsApiRoute
   '/settings/security': typeof AppSettingsSecurityRoute
+  '/extensions': typeof AppExtensionsIndexRoute
+  '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
+  '/extensions/$sector': typeof AppExtensionsSectorIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -131,6 +157,9 @@ export interface FileRoutesById {
   '/_app/settings/account': typeof AppSettingsAccountRoute
   '/_app/settings/api': typeof AppSettingsApiRoute
   '/_app/settings/security': typeof AppSettingsSecurityRoute
+  '/_app/extensions/': typeof AppExtensionsIndexRoute
+  '/_app/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
+  '/_app/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -147,6 +176,9 @@ export interface FileRouteTypes {
     | '/settings/account'
     | '/settings/api'
     | '/settings/security'
+    | '/extensions/'
+    | '/extensions/$sector/$extension'
+    | '/extensions/$sector/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -161,6 +193,9 @@ export interface FileRouteTypes {
     | '/settings/account'
     | '/settings/api'
     | '/settings/security'
+    | '/extensions'
+    | '/extensions/$sector/$extension'
+    | '/extensions/$sector'
   id:
     | '__root__'
     | '/_app'
@@ -176,6 +211,9 @@ export interface FileRouteTypes {
     | '/_app/settings/account'
     | '/_app/settings/api'
     | '/_app/settings/security'
+    | '/_app/extensions/'
+    | '/_app/extensions/$sector/$extension'
+    | '/_app/extensions/$sector/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -262,6 +300,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MfaVerifyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/extensions/': {
+      id: '/_app/extensions/'
+      path: '/extensions'
+      fullPath: '/extensions/'
+      preLoaderRoute: typeof AppExtensionsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings/account': {
       id: '/_app/settings/account'
       path: '/settings/account'
@@ -283,6 +328,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsSecurityRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/extensions/$sector/': {
+      id: '/_app/extensions/$sector/'
+      path: '/extensions/$sector'
+      fullPath: '/extensions/$sector/'
+      preLoaderRoute: typeof AppExtensionsSectorIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/extensions/$sector/$extension': {
+      id: '/_app/extensions/$sector/$extension'
+      path: '/extensions/$sector/$extension'
+      fullPath: '/extensions/$sector/$extension'
+      preLoaderRoute: typeof AppExtensionsSectorExtensionRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -291,6 +350,9 @@ interface AppRouteChildren {
   AppSettingsAccountRoute: typeof AppSettingsAccountRoute
   AppSettingsApiRoute: typeof AppSettingsApiRoute
   AppSettingsSecurityRoute: typeof AppSettingsSecurityRoute
+  AppExtensionsIndexRoute: typeof AppExtensionsIndexRoute
+  AppExtensionsSectorExtensionRoute: typeof AppExtensionsSectorExtensionRoute
+  AppExtensionsSectorIndexRoute: typeof AppExtensionsSectorIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -298,6 +360,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsAccountRoute: AppSettingsAccountRoute,
   AppSettingsApiRoute: AppSettingsApiRoute,
   AppSettingsSecurityRoute: AppSettingsSecurityRoute,
+  AppExtensionsIndexRoute: AppExtensionsIndexRoute,
+  AppExtensionsSectorExtensionRoute: AppExtensionsSectorExtensionRoute,
+  AppExtensionsSectorIndexRoute: AppExtensionsSectorIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

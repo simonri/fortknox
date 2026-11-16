@@ -15,8 +15,11 @@ export interface ApiFetchInit {
   method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   cache?: RequestCache;
   headers?: HeadersInit;
-  /** Sent as given (already serialised), as `fetch` sends a string body. */
-  body?: string;
+  /** Sent as given (already serialised), as `fetch` sends a string body. A `FormData` body goes out as multipart:
+   *  the client's default JSON `Content-Type` is dropped so the browser sets the boundary (the inbox upload). */
+  body?: string | FormData;
+  /** Aborts the request, as `fetch`'s `signal` does. */
+  signal?: AbortSignal;
 }
 
 export async function apiFetch(
@@ -28,8 +31,15 @@ export async function apiFetch(
     method: init.method ?? "GET",
     url: path,
     cache: init.cache,
-    headers: init.headers,
+    headers:
+      init.body instanceof FormData
+        ? {
+            ...Object.fromEntries(new Headers(init.headers).entries()),
+            "Content-Type": null,
+          }
+        : init.headers,
     body: init.body,
+    signal: init.signal,
     bodySerializer: null,
     // The client reads a failed response's body; it reads this copy so `raw` stays unread.
     parseAs: "stream",
@@ -59,4 +69,5 @@ export const apiFetcher: Fetcher = (input, init) =>
     cache: init?.cache,
     headers: init?.headers,
     body: init?.body as string | undefined,
+    signal: init?.signal ?? undefined,
   });
