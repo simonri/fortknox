@@ -73,7 +73,9 @@ async def balances(session: AsyncSession, period_id: Any) -> dict[str, float]:
 
 
 class TestYearEndPreviewRoute:
-  async def test_answers_the_readiness_and_the_preview_of_a_real_year(self, client: httpx.AsyncClient, user: User, company: UUID, session: AsyncSession) -> None:
+  async def test_answers_the_readiness_and_the_preview_of_a_real_year(
+    self, client: httpx.AsyncClient, user: User, company: UUID, session: AsyncSession
+  ) -> None:
     s = await year_2024(session, user, company)
     res = await client.get(f"{URL}/{s.fiscal_period_id}/year-end")
     assert res.status_code == 200, res.text
@@ -209,7 +211,5 @@ class TestYearEndCloseRoute:
     monkeypatch.setattr(reports, "generate_trial_balance", drifting)
     with pytest.raises(year_end_service.YearEndError, match=r"^Resultatkonton \(klass 3-8\) saknar nollställning efter bokslut: nettot är -0\.02 SEK$"):
       await year_end_service.execute_year_end_closing(session, company, user.id, str(s.fiscal_period_id))
-    storno = (
-      await session.execute(text("SELECT count(*) FROM journal_entries WHERE company_id = :c AND source_type = 'storno'"), {"c": company})
-    ).scalar()
+    storno = (await session.execute(text("SELECT count(*) FROM journal_entries WHERE company_id = :c AND source_type = 'storno'"), {"c": company})).scalar()
     assert storno == 1

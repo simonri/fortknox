@@ -180,7 +180,14 @@ class TestWithADispositionBookedByHand:
     s = await fy2025(session, "ideell_forening")
     opening(ib, "2069", 0, 30000)
     await entry(
-      session, s, 12, "manual", Line("2067", credit_amount=30000), Line("2069", debit_amount=30000), Line("2069", credit_amount=12000), Line("8999", debit_amount=12000)
+      session,
+      s,
+      12,
+      "manual",
+      Line("2067", credit_amount=30000),
+      Line("2069", debit_amount=30000),
+      Line("2069", credit_amount=12000),
+      Line("8999", debit_amount=12000),
     )
     assert await generate(session, s) is None
     assert posts.inputs == []
@@ -255,7 +262,13 @@ class TestPreviewResultAppropriation:
     s = await fy2025(session, "ideell_forening")
     next_period(monkeypatch, s)
     await entry(
-      session, s, 1172, "manual", Line("2067", credit_amount="35059.47"), Line("2069", debit_amount="35059.47"), Line("2069", credit_amount="10612.53"),
+      session,
+      s,
+      1172,
+      "manual",
+      Line("2067", credit_amount="35059.47"),
+      Line("2069", debit_amount="35059.47"),
+      Line("2069", credit_amount="10612.53"),
       Line("8999", debit_amount="10612.53"),
     )
     assert await preview_result_appropriation(session, s.company_id, **closing("ideell_forening", 35059.47)) == {
@@ -289,7 +302,9 @@ class TestPreviewResultAppropriation:
     assert result is not None
     assert (result["amount"], result["skipped_reason"], result["disposed_by"]) == (20000, None, ["A12"])
 
-  async def test_discloses_the_skip_when_a_live_omforing_is_already_booked_in_the_next_period(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_discloses_the_skip_when_a_live_omforing_is_already_booked_in_the_next_period(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
     s = await fy2025(session)
     next_period(monkeypatch, s)
     await entry(session, s, 1, "result_appropriation", Line("2099", debit_amount=30000), Line("2098", credit_amount=30000))
@@ -312,7 +327,9 @@ class TestCarryAfterDispositionsMovedOffTooOften:
     await entry(session, s, 176, "import", Line("2091", credit_amount="151178.05"), Line("2099", debit_amount="151178.05"))
     carry = await carry_after_dispositions(session, s.company_id, str(s.fiscal_period_id), "aktiebolag", 151986.05)
     assert carry is not None
-    assert (carry.ib_net, carry.remaining, carry.over_moved, carry.moved_by) == (151986.05, 0, -151178.05, ["A181", "A176"])
+    assert (carry.ib_net, carry.remaining, carry.over_moved) == (151986.05, 0, -151178.05)
+    # The vouchers come in line-id order, as fetchEntryLines sorted them: random uuids here, a fixed queue in the TS.
+    assert sorted(carry.moved_by) == ["A176", "A181"]
 
   async def test_reports_no_over_move_for_a_carry_disposed_exactly_once(self, session: AsyncSession) -> None:
     s = await fy2025(session)

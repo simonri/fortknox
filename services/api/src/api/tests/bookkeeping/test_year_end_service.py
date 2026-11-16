@@ -27,7 +27,16 @@ from api.bookkeeping.prior_result import PriorResultCarry
 from api.currency import revaluation
 from api.reports import service as reports
 from api.tests.bookkeeping.year_end_fakes import install_year_end_fakes
-from api.tests.fixtures.pg import Line, Seeded, insert_company, insert_company_member, insert_draft_journal_entry, insert_posted_journal_entry, insert_user, scalar
+from api.tests.fixtures.pg import (
+  Line,
+  Seeded,
+  insert_company,
+  insert_company_member,
+  insert_draft_journal_entry,
+  insert_posted_journal_entry,
+  insert_user,
+  scalar,
+)
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -73,7 +82,8 @@ async def insert_year(
     text("""
       INSERT INTO fiscal_periods (id, user_id, company_id, name, period_start, period_end, is_closed, closed_at, locked_at, continuity_verified,
                                   previous_period_id)
-      VALUES (:id, :u, :c, :n, CAST(CAST(:s AS text) AS date), CAST(CAST(:e AS text) AS date), :closed, CASE WHEN :closed THEN now() END, CASE WHEN :locked THEN now() END, :cv, :prev)
+      VALUES (:id, :u, :c, :n, CAST(CAST(:s AS text) AS date), CAST(CAST(:e AS text) AS date), :closed, CASE WHEN :closed THEN now() END,
+              CASE WHEN :locked THEN now() END, :cv, :prev)
     """),
     {
       "id": period_id,
@@ -252,7 +262,7 @@ class TestValidateYearEndReadiness:
     assert found is not None
     assert found["message"] == (
       "Konto 2099 Årets resultat bär fortfarande 20 000 kr från föregående års resultat. "
-      "Flytta det till 2098 eller 2091 (resultatdisposition) innan bokslutet, annars räknas det in i årets resultat."
+      + "Flytta det till 2098 eller 2091 (resultatdisposition) innan bokslutet, annars räknas det in i årets resultat."
     )
 
   async def test_names_2069_2068_and_2067_for_an_ideell_forening(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -839,7 +849,9 @@ class TestPreviewYearEndClosing:
     result = await preview(session, s)
     assert (result["closingAccount"], result["closingAccountName"]) == ("2010", "Eget kapital")
 
-  async def test_flags_bolagsskatt_missing_for_ab_profit_year_without_any_89xx_tax_account(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_flags_bolagsskatt_missing_for_ab_profit_year_without_any_89xx_tax_account(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
     s = await books(session)
     trial_balance(
       monkeypatch, [row("3001", "Tjänsteintäkter", 0, 500000), row("5010", "Lokalhyra", 200000, 0), row("8811", "Avsättning till periodiseringsfond", 75000, 0)]
@@ -893,7 +905,12 @@ class TestPreviewDisclosesTheOmforing:
     s = await books(session)
     trial_balance(
       monkeypatch,
-      [row("2099", "Årets resultat", 0, 20000), row("3001", "Intäkter", 0, 100000), row("5010", "Lokalhyra", 70000, 0), row("8999", "Årets resultat", 20000, 0)],
+      [
+        row("2099", "Årets resultat", 0, 20000),
+        row("3001", "Intäkter", 0, 100000),
+        row("5010", "Lokalhyra", 70000, 0),
+        row("8999", "Årets resultat", 20000, 0),
+      ],
     )
 
     async def reval(*args: Any) -> dict[str, Any]:

@@ -78,9 +78,7 @@ async def generate_trial_balance(session: AsyncSession, company_id: Any, fiscal_
 async def validate_balance_continuity(session: AsyncSession, company_id: Any, fiscal_period_id: str) -> dict[str, Any]:
   """continuity-check.ts in brief: the period's IB entry per balance-sheet account against the previous period's
   closing balance (closing entry included)."""
-  period = (
-    (await session.execute(text("SELECT * FROM fiscal_periods WHERE id = CAST(:p AS uuid)"), {"p": str(fiscal_period_id)})).mappings().one()
-  )
+  period = (await session.execute(text("SELECT * FROM fiscal_periods WHERE id = CAST(:p AS uuid)"), {"p": str(fiscal_period_id)})).mappings().one()
   if period["previous_period_id"] is None or period["opening_balance_entry_id"] is None:
     return {"valid": True, "discrepancies": []}
   previous = await generate_trial_balance(session, company_id, str(period["previous_period_id"]), closing_entry="include")

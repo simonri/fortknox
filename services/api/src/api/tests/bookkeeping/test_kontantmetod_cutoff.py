@@ -147,7 +147,11 @@ class TestBuildCutoffLinesSkulder:
   def test_balances_when_the_account_split_cannot_divide_evenly(self) -> None:
     lines = build_cutoff_lines(
       [],
-      [payable(outstanding=100.01, vat=0, net_by_account=[{"account": "5410", "amount": 1}, {"account": "6110", "amount": 1}, {"account": "6210", "amount": 1}])],
+      [
+        payable(
+          outstanding=100.01, vat=0, net_by_account=[{"account": "5410", "amount": 1}, {"account": "6110", "amount": 1}, {"account": "6210", "amount": 1}]
+        )
+      ],
       "aktiebolag",
     ).payable_lines
     totals = total(lines)
@@ -245,7 +249,11 @@ class TestBuildCutoffLinesOmvandBetalningsskyldighet:
 def test_the_fiktiv_moms_label_prints_the_rate_as_js_does(rate: float, pct: str) -> None:
   lines = build_cutoff_lines(
     [],
-    [payable(outstanding=100, vat=0, reverse_charge=True, reverse_charge_groups=[{"rate": rate, "base": 100, "nonBasisBase": 100, "supplierType": "non_eu_business"}])],
+    [
+      payable(
+        outstanding=100, vat=0, reverse_charge=True, reverse_charge_groups=[{"rate": rate, "base": 100, "nonBasisBase": 100, "supplierType": "non_eu_business"}]
+      )
+    ],
     "aktiebolag",
   ).payable_lines
   assert any(l["line_description"] == f"Fiktiv ingående moms {pct}% (omvänd skattskyldighet)" for l in lines)

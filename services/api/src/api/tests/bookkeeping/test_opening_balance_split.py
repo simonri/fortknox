@@ -266,9 +266,7 @@ class TestGenerateOpeningBalances:
   async def test_books_the_ib_per_account_when_the_database_refuses_the_split_post(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     registry(monkeypatch, {"6"})
     rpc(monkeypatch, [{"account_number": "1470", "dimensions": {"6": "P1"}, "net": 1300}])
-    posts = self.posts(
-      monkeypatch, BookkeepingDatabaseError("create_entry_lines", 'violates check constraint "jel_dimensions_well_formed"', "23514"), FLAT
-    )
+    posts = self.posts(monkeypatch, BookkeepingDatabaseError("create_entry_lines", 'violates check constraint "jel_dimensions_well_formed"', "23514"), FLAT)
     assert await self.generate(session) == FLAT
     assert len(posts.calls) == 2
     retry_input, retry_kwargs = posts.calls[1]
@@ -307,7 +305,9 @@ class TestGenerateOpeningBalances:
     assert await self.generate(session) == FLAT
     assert len(posts.calls) == 2
 
-  async def test_does_not_retry_when_the_next_period_already_holds_a_posted_ib(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, split: None) -> None:
+  async def test_does_not_retry_when_the_next_period_already_holds_a_posted_ib(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, split: None
+  ) -> None:
     s = await seed_company(session)
     self.next_id = str(s.fiscal_period_id)
     await insert_posted_journal_entry(session, s, voucher_number=1, source_type="opening_balance")
