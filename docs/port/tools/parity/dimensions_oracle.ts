@@ -5,20 +5,35 @@
  */
 import {
   DimensionValidationError,
-  MandatoryDimensionMissingError,
   type DimensionValidationIssue,
+  MandatoryDimensionMissingError,
   type MandatoryDimensionViolation,
 } from "@/lib/bookkeeping/dimension-errors";
-import { assertMandatoryDimensions, type AccountDimensionRule } from "@/lib/bookkeeping/dimension-rules";
+import {
+  type AccountDimensionRule,
+  assertMandatoryDimensions,
+} from "@/lib/bookkeeping/dimension-rules";
 
 export function dimensionValidationErrorOf(issues: DimensionValidationIssue[]) {
   const error = new DimensionValidationError(issues);
-  return { name: error.name, code: error.code, message: error.message, issues: error.issues };
+  return {
+    name: error.name,
+    code: error.code,
+    message: error.message,
+    issues: error.issues,
+  };
 }
 
-export function mandatoryDimensionMissingErrorOf(violations: MandatoryDimensionViolation[]) {
+export function mandatoryDimensionMissingErrorOf(
+  violations: MandatoryDimensionViolation[],
+) {
   const error = new MandatoryDimensionMissingError(violations);
-  return { name: error.name, code: error.code, message: error.message, violations: error.violations };
+  return {
+    name: error.name,
+    code: error.code,
+    message: error.message,
+    violations: error.violations,
+  };
 }
 
 export function assertMandatoryDimensionsOutcome(
@@ -30,6 +45,11 @@ export function assertMandatoryDimensionsOutcome(
     return null;
   } catch (error) {
     if (!(error instanceof MandatoryDimensionMissingError)) throw error;
-    return { name: error.name, code: error.code, message: error.message, violations: error.violations };
+    return {
+      name: error.name,
+      code: error.code,
+      message: error.message,
+      violations: error.violations,
+    };
   }
 }
