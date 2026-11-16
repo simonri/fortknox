@@ -885,3 +885,81 @@ class TestIgnoredDatabaseErrors:
     assert response.status_code == 200
     assert (await one(session, "SELECT role FROM team_members WHERE team_id = :t AND user_id = :u", t=team_id, u=user.id)).role == "member"
     assert (await one(session, "SELECT status FROM team_invitations WHERE id = :i", i=invite_id)).status == "pending"
+
+  # tenancy gate: the follow-up reads the TS also ran with their error ignored.
+
+  async def test_an_invite_to_an_explicit_team_answers_404_when_the_memberships_read_fails(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    team_id = await byra_with_caller(session, user)
+    failed = fail_sql(monkeypatch, "FROM team_members tm LEFT JOIN teams t")
+    response = await client.post("/team/invite", json={"email": "konsult@byra.se", "teamId": str(team_id)})
+    assert failed
+    assert response.status_code == 404
+    assert response.json()["error"] == "Team hittades inte."
+
+  async def test_an_invite_without_a_team_answers_the_legacy_403_when_the_memberships_read_fails(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await byra_with_caller(session, user)
+    failed = fail_sql(monkeypatch, "FROM team_members tm LEFT JOIN teams t")
+    response = await client.post("/team/invite", json={"email": "konsult@byra.se"})
+    assert failed
+    assert response.status_code == 403
+    assert response.json()["error"] == "Teaminbjudningar är inaktiverade. Bjud in via enskilda företag."
+
+  async def test_team_members_answers_the_no_team_payload_when_the_memberships_read_fails(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await byra_with_caller(session, user)
+    await make_company(session, user)
+    failed = fail_sql(monkeypatch, "FROM team_members tm LEFT JOIN teams t")
+    response = await client.get("/team/members")
+    assert failed
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert (data["hasTeam"], data["teams"], data["teamId"], data["ownsCompany"]) == (False, [], None, True)
+
+  async def test_team_members_answers_owns_company_false_when_the_owned_company_read_fails(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await make_company(session, user)
+    failed = fail_sql(monkeypatch, "FROM company_members WHERE user_id = :u AND role = 'owner'")
+    response = await client.get("/team/members")
+    assert failed
+    assert response.status_code == 200
+    assert response.json()["data"]["hasTeam"] is False
+    assert response.json()["data"]["ownsCompany"] is False
+
+  async def test_demoting_an_owner_answers_409_when_the_owner_count_fails(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    _, target = await roster(session, user, caller_role="owner", target_role="owner", owners=2)
+    failed = fail_sql(monkeypatch, "FROM team_members WHERE team_id = :t AND role = 'owner'")
+    response = await client.patch(f"/team/members/{target}", json={"role": "admin"})
+    assert failed
+    assert response.status_code == 409
+    assert response.json()["error"] == "Teamet måste ha minst en ägare."
+    assert await target_role(session, target) == "owner"
+
+  async def test_removing_an_owner_answers_409_when_the_owner_count_fails(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    _, target = await roster(session, user, caller_role="owner", target_role="owner", owners=2)
+    failed = fail_sql(monkeypatch, "FROM team_members WHERE team_id = :t AND role = 'owner'")
+    response = await client.delete(f"/team/members/{target}")
+    assert failed
+    assert response.status_code == 409
+    assert response.json()["error"] == "Teamet måste ha minst en ägare."
+    assert await target_role(session, target) == "owner"
+
+
+class TestAcceptNullBody:
+  async def test_a_json_null_body_is_an_unhandled_error_not_the_missing_token_400(self, app: FastAPI) -> None:
+    # The TS read `body.token` on null, which threw: Next answered 500. Any other non-object body answers 400.
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app, raise_app_exceptions=False), base_url="http://test") as raw:
+      null_body = await raw.post("/team/accept", content=b"null", headers={"content-type": "application/json"})
+      array_body = await raw.post("/team/accept", content=b"[]", headers={"content-type": "application/json"})
+    assert null_body.status_code == 500
+    assert array_body.status_code == 400
+    assert array_body.json()["error"] == "Token saknas."

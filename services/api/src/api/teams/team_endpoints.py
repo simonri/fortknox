@@ -151,6 +151,10 @@ async def accept_invite(request: Request, route_session: DBSession, route_user: 
   if isinstance(user, Response):
     return user
   body = json_parse(await request.body())
+  if body is None:
+    # The TS read `body.token` on a JSON null, which threw (Next answered 500); any other non-object body read
+    # `token` as undefined and answered 400.
+    raise TypeError("Cannot read properties of null (reading 'token')")
   token = body.get("token") if isinstance(body, dict) else None
   if not token:
     return JSONResponse({"error": "Token saknas."}, status_code=400)
@@ -240,19 +244,24 @@ class TeamInviteSchema(ZodModel):
 
 
 async def _memberships(session: DBSession, user_id: Any) -> list[Any]:
-  """Every team membership of the user, with the team's id, name, kind and created_at (null when the team is gone)."""
-  return list(
-    (
-      await session.execute(
-        text("""
-          SELECT tm.team_id, tm.role, t.id AS t_id, t.name AS t_name, t.kind AS t_kind, t.created_at AS t_created_at
-          FROM team_members tm LEFT JOIN teams t ON t.id = tm.team_id
-          WHERE tm.user_id = :u
-        """),
-        {"u": user_id},
+  """Every team membership of the user, with the team's id, name, kind and created_at (null when the team is gone).
+  A failed read is no memberships, as the TS's `memberships ?? []` ignored the error."""
+  try:
+    async with session.begin_nested():
+      return list(
+        (
+          await session.execute(
+            text("""
+              SELECT tm.team_id, tm.role, t.id AS t_id, t.name AS t_name, t.kind AS t_kind, t.created_at AS t_created_at
+              FROM team_members tm LEFT JOIN teams t ON t.id = tm.team_id
+              WHERE tm.user_id = :u
+            """),
+            {"u": user_id},
+          )
+        ).all()
       )
-    ).all()
-  )
+  except SQLAlchemyError:
+    return []
 
 
 def _by_team_created(a: Any, b: Any) -> int:
@@ -452,7 +461,12 @@ async def list_team_members(request: Request, route_session: DBSession, route_us
 
   if not memberships:
     # Not in any team: does the user own a company (could start a team)?
-    owned = (await session.execute(text("SELECT id FROM company_members WHERE user_id = :u AND role = 'owner' LIMIT 1"), {"u": user.id})).first()
+    # A failed read is no owned company (`ownsCompany: !!ownedCompany` with the error ignored).
+    try:
+      async with session.begin_nested():
+        owned = (await session.execute(text("SELECT id FROM company_members WHERE user_id = :u AND role = 'owner' LIMIT 1"), {"u": user.id})).first()
+    except SQLAlchemyError:
+      owned = None
     return JSONResponse(
       {
         "data": {
@@ -602,7 +616,12 @@ async def _resolve_target_and_caller(session: DBSession, member_id: str, caller_
 
 
 async def _count_team_owners(session: DBSession, team_id: Any) -> int:
-  return (await session.execute(text("SELECT count(*) FROM team_members WHERE team_id = :t AND role = 'owner'"), {"t": team_id})).scalar_one()
+  """countTeamOwners: `count ?? 0`, so a failed read counts no owners (and the last-owner guard answers 409)."""
+  try:
+    async with session.begin_nested():
+      return (await session.execute(text("SELECT count(*) FROM team_members WHERE team_id = :t AND role = 'owner'"), {"t": team_id})).scalar_one()
+  except SQLAlchemyError:
+    return 0
 
 
 def _member_data(target: Any, role: str) -> dict[str, Any]:
