@@ -114,6 +114,13 @@ def dimensions_bag_key(dimensions: dict[str, str] | None = None) -> str:
   raise PortStub("src/lib/bookkeeping/dimension-resolver.ts:dimensionsBagKey")
 
 
+def merge_dimension_bags(base: dict[str, str] | None = None, override: dict[str, str] | None = None) -> dict[str, str] | None:
+  """src/lib/bookkeeping/dimension-resolver.ts mergeDimensionBags: `override` wins per key over `base`, normalized; None
+  when neither is given or the merge is empty. Stub (PLAN 4.10) for bookkeeping.api.02's accruals_from_invoices
+  (port/ledger has it as api.dimensions.resolver.merge_dimension_bags)."""
+  raise PortStub("src/lib/bookkeeping/dimension-resolver.ts:mergeDimensionBags")
+
+
 def coerce_dimensions_bag(raw: Any) -> dict[str, str] | None:
   """src/lib/bookkeeping/dimension-resolver.ts coerceDimensionsBag: an untyped bag through DimensionsBagSchema and
   normalizeLineDimensions; None when invalid or empty."""

@@ -20,3 +20,9 @@ def resolve_sek_amount_or_null(amount: Any, amount_sek: Any, currency: str | Non
   """src/lib/bookkeeping/currency-utils.ts resolveSekAmountOrNull: the amount itself for SEK (or no currency), else the
   stored SEK amount öre-rounded, else amount * exchange_rate öre-rounded (a positive rate), else None."""
   raise PortStub("src/lib/bookkeeping/currency-utils.ts:resolveSekAmountOrNull")
+
+
+def resolve_sek_amount(amount: Any, amount_sek: Any, currency: str | None, exchange_rate: Any) -> Any:
+  """src/lib/bookkeeping/currency-utils.ts resolveSekAmount: resolveSekAmountOrNull, falling back to the amount itself.
+  Stub (PLAN 4.10) for bookkeeping.api.02's accruals_from_invoices (port/ledger has it in api.currency.currency_utils)."""
+  raise PortStub("src/lib/bookkeeping/currency-utils.ts:resolveSekAmount")

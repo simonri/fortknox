@@ -1,7 +1,7 @@
 """The other modules' functions the ported engine calls, faked with their TS bodies while they are still PortStubs
 (ledger's dimension resolver/rules and account backfill, banking's release_reversed_entry_transactions, invoicing's
-customer share and ROT/RUT reclaim reversal, documents' relink_documents_to_correction). `fake_while_stubbed` swaps a fake in only while the owner's stub raises,
-so these tests run the real code once the owners land.
+customer share and ROT/RUT reclaim reversal, documents' relink_documents_to_correction). `fake_while_stubbed` swaps
+a fake in only while the owner's stub raises, so these tests run the real code once the owners land.
 """
 
 import json
