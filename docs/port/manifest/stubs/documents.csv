@@ -59,3 +59,7 @@ api.arkiv.service.record_arkiv_usage,arkiv,documents.api.03,src/lib/arkiv/usage.
 api.arkiv.service.derive_document,arkiv,documents.api.03,src/lib/arkiv/agreements/store.ts:deriveDocument
 api.arkiv.service.record_facts_for_document,arkiv,documents.api.03,src/lib/arkiv/facts/store.ts:recordFactsForDocument
 api.transactions.service.complete_inbox_items_for_booked_transaction,banking,documents.api.03,src/lib/transactions/inbox-underlag.ts:completeInboxItemsForBookedTransaction
+api.reconciliation.service.insert_attachment_row,reconciliation,documents.tests.01,src/lib/reconciliation/attachments-store.ts:insertAttachmentRow
+api.bookkeeping.service.verifikat_without_documents,bookkeeping,documents.tests.01,function:verifikat_without_documents
+api.transactions.service.transactions_without_documents,banking,documents.tests.01,function:transactions_without_documents
+api.agent.service.NEEDS_DOC_SOURCE_TYPES,agent,documents.tests.01,src/lib/worklist/types.ts:NEEDS_DOC_SOURCE_TYPES

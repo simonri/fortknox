@@ -1,17 +1,20 @@
 """Port of tests/pg/teams-kind-deterministic-attachment.pg.test.ts.
 
 1. teams.kind: default 'personal', CHECK ('personal' | 'byra').
-2. AFTER UPDATE OF role on team_members re-syncs team-sourced company_members roles; source='direct' rows are
+2. ensure_user_team picks the user's PERSONAL team deterministically (api.teams.service.ensure_user_team, the port of
+   the RPC; the caller is passed explicitly where the RPC read auth.uid()).
+3. AFTER UPDATE OF role on team_members re-syncs team-sourced company_members roles; source='direct' rows are
    never touched; the company_members owner-only guard lets the cascade through (pg_trigger_depth() > 1).
-3. teams.kind is ops-only on UPDATE; rename stays allowed.
+4. teams.kind is ops-only on UPDATE; rename stays allowed.
 
-Not here: the ensure_user_team block (3 cases), which tests that RPC (python_service, tenancy) and moves with its
-port, and "a plain team member cannot rename", which is an RLS policy (PLAN 4.1 step 4: a service-level check).
+Not here: "a plain team member cannot rename", which is an RLS policy (PLAN 4.1 step 4: a service-level check, and
+Fortknox has no team rename service yet).
 """
 
 from uuid import UUID, uuid4
 
 import pytest
+from api.teams.service import ensure_user_team
 from api.tests.fixtures.pg import as_user, insert_user, refused, scalar
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -68,6 +71,44 @@ class TestTeamsKindColumn:
     async with refused(session) as refusal:
       await session.execute(text("INSERT INTO teams (id, name, created_by, kind) VALUES (:id, 'Bad Kind', :u, 'corporate')"), {"id": uuid4(), "u": user_id})
     assert refusal.sqlstate == "23514"
+
+
+class TestEnsureUserTeamDeterminism:
+  async def test_returns_the_personal_team_even_when_a_byra_membership_was_created_first(self, session: AsyncSession) -> None:
+    byra_owner = await insert_user(session)
+    byra_team = await insert_team(session, byra_owner, kind="byra", name="Siffra")
+    consultant = await insert_user(session)
+    # The byrå membership row is inserted BEFORE the personal team exists, so a bare LIMIT 1 with no ORDER BY would
+    # typically surface it first.
+    await insert_team_member(session, byra_team, consultant, "member")
+    personal_team = await insert_team(session, consultant, kind="personal")
+
+    async with as_user(session, consultant):
+      resolved = await ensure_user_team(session, consultant)
+    assert resolved == personal_team
+    assert resolved != byra_team
+
+  async def test_a_byra_only_member_gets_a_fresh_personal_team_never_the_byra_team(self, session: AsyncSession) -> None:
+    byra_owner = await insert_user(session)
+    byra_team = await insert_team(session, byra_owner, kind="byra")
+    consultant = await insert_user(session)
+    await insert_team_member(session, byra_team, consultant, "member")
+
+    async with as_user(session, consultant):
+      team_id = await ensure_user_team(session, consultant)
+      assert team_id != byra_team
+      team = (await session.execute(text("SELECT name, kind FROM teams WHERE id = :id"), {"id": team_id})).one()
+      assert (team.name, team.kind) == ("Personal", "personal")
+
+  async def test_creates_a_personal_team_with_an_owner_membership_for_a_teamless_user(self, session: AsyncSession) -> None:
+    user_id = await insert_user(session)
+
+    async with as_user(session, user_id):
+      team_id = await ensure_user_team(session, user_id)
+      role = await scalar(session, "SELECT role FROM team_members WHERE team_id = :t AND user_id = :u", t=team_id, u=user_id)
+      assert role == "owner"
+      # Idempotent: a second call returns the same team.
+      assert await ensure_user_team(session, user_id) == team_id
 
 
 class TestTeamRoleUpdateResync:

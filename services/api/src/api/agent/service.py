@@ -9,6 +9,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.common.port_stub import PortStub
 
 
+# src/lib/worklist/types.ts NEEDS_DOC_SOURCE_TYPES: the journal source types whose posted entries need underlag (the
+# missing-document surfaces verifikat_without_documents and transactions_without_documents share this list). A value
+# stub (RULINGS ruling 1): agent owns the worklist and replaces this line when it ports types.ts.
+NEEDS_DOC_SOURCE_TYPES: tuple[str, ...] = (
+  "manual",
+  "bank_transaction",
+  "supplier_invoice_registered",
+  "supplier_invoice_paid",
+  "supplier_invoice_cash_payment",
+  "import",
+  "webshop_order",
+  "inbox_item",
+)
+
+
 @dataclass(frozen=True, slots=True)
 class TicSnapshotResult:
   """src/lib/agent/composer/tic-fetch.ts TicSnapshotResult: the company's TIC snapshot and where it came from."""

@@ -630,3 +630,14 @@ async def sweep_floating_supplier_invoice_documents(session: AsyncSession, *, li
   supplier-invoice documents left floating although the invoice has a posted verifikat (FloatingDocumentSweepResult).
   Cross-company: runs from the reanchor cron."""
   raise PortStub("src/lib/core/documents/supplier-invoice-underlag.ts:sweepFloatingSupplierInvoiceDocuments")
+
+
+async def verifikat_without_documents(
+  session: AsyncSession, company_id: UUID | None, search: str | None = None, fiscal_period_offset: int = 0, limit: int = 50, offset: int = 0
+) -> dict[str, Any]:
+  """The `verifikat_without_documents(p_company_id, p_search, ..., p_limit, p_offset)` RPC (db_objects: bookkeeping,
+  python_service): posted entries of a needs-doc source type (agent's NEEDS_DOC_SOURCE_TYPES) with no current-version
+  document_attachments row, no journal_entry_no_doc_required waiver and no supplier-invoice reference (registration
+  or payment FK, or a supplier_invoice_payments row) whose retained document is anchored to an entry (BFL 5 kap 7 §
+  hänvisning): `{ok, total_count, verifikat: [{journal_entry_id, source_type, ...}]}`."""
+  raise PortStub("function:verifikat_without_documents")

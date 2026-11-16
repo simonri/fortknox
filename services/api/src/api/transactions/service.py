@@ -47,3 +47,15 @@ async def complete_inbox_items_for_booked_transaction(session: Any, company_id: 
   consumed stamp), best-effort; the verifikat's id, or None when the transaction is not booked. Stub (PLAN 4.10),
   needed by documents.api.03 (inbox-match.ts)."""
   raise PortStub("src/lib/transactions/inbox-underlag.ts:completeInboxItemsForBookedTransaction")
+
+
+async def transactions_without_documents(
+  session: Any, company_id: Any, search: str | None = None, limit: int = 50, offset: int = 0
+) -> dict[str, Any]:
+  """The `transactions_without_documents(p_company_id, p_search, p_limit, p_offset)` RPC (db_objects: banking,
+  python_service): the bank-driven rows of the missing-underlag set, `{ok, total_count, transactions: [{id,
+  transaction_id, journal_entry_id, cash_account_id, cash_account_ledger, ...}]}`. Its predicate is
+  verifikat_without_documents' (posted, needs-doc source type, no current document_attachments row, no
+  journal_entry_no_doc_required waiver, no supplier-invoice reference carrying an anchored retained document), so its
+  rows are a strict subset of that surface. A NULL company answers an empty ok result."""
+  raise PortStub("function:transactions_without_documents")
