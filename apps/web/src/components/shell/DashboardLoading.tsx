@@ -3,8 +3,9 @@ import { Skeleton } from "@fortknox/ui/components/skeleton";
 import { useLocation } from "@tanstack/react-router";
 
 /**
- * Shared loading fallback for the dashboard (Accounted's src/app/(dashboard)/loading.tsx): the `_app` layout
- * route's pendingComponent, and what the shell shows while its context loads. In Accounted it was the Suspense
+ * Shared loading fallback for the dashboard (Accounted's src/app/(dashboard)/loading.tsx): the Suspense fallback
+ * DashboardPageBoundary puts around the `_app` layout's Outlet, and what `_app` shows while its context loads. In
+ * Accounted it was the Suspense
  * fallback for Hem (app/(dashboard)/page.tsx) and for every child route that
  * has no loading.tsx of its own. The top bar carries the title, so the
  * fallback is the bar plus hairline-separated rows: the silhouette of every

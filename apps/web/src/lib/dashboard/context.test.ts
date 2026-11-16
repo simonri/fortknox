@@ -30,6 +30,7 @@ const base = {
   appName: "Fortknox",
   hideAssistantFab: false,
   uiState: {},
+  extensionNavItems: [],
   companyContext,
 };
 

@@ -105,8 +105,8 @@ files,public/startkort/venice.webp,done,apps/web/public/startkort/venice.webp
 files,public/sw-register.js,done,apps/web/public/sw-register.js (loaded by apps/web/src/routes/__root.tsx head scripts)
 files,public/sw.template.js,done,"apps/web/public/sw.template.js (stamped to /sw.js with the brand name by apps/web/scripts/write-service-worker.mjs on build and by vite.config.ts in dev, Accounted's inject-public-branding)"
 files,src/app/(dashboard)/layout.tsx,done,apps/web/src/routes/_app.tsx + apps/web/src/components/shell/DashboardShell.tsx + apps/web/src/lib/dashboard/context.ts (route decisions); server reads: services/api/src/api/web_shell/dashboard.py GET /dashboard/context
-files,src/app/(dashboard)/error.tsx,done,apps/web/src/components/shell/DashboardError.tsx (the _app route's errorComponent)
-files,src/app/(dashboard)/loading.tsx,done,apps/web/src/components/shell/DashboardLoading.tsx (the _app route's pendingComponent)
+files,src/app/(dashboard)/error.tsx,done,apps/web/src/components/shell/DashboardError.tsx (rendered by apps/web/src/components/shell/DashboardPageBoundary.tsx around the _app Outlet)
+files,src/app/(dashboard)/loading.tsx,done,apps/web/src/components/shell/DashboardLoading.tsx (the Suspense fallback of apps/web/src/components/shell/DashboardPageBoundary.tsx around the _app Outlet)
 files,src/app/error.tsx,done,apps/web/src/routes/__root.tsx errorComponent (AppErrorBoundary scope app)
 files,src/app/global-error.tsx,done,"apps/web/src/components/shell/GlobalError.tsx, rendered by apps/web/src/components/error-boundary.tsx around the root providers"
 files,src/app/layout.tsx,done,"apps/web/src/routes/__root.tsx (SpeedInsights dropped, SWR -> TanStack Query, no CSP nonce in the static SPA: DECISIONS)"
@@ -134,4 +134,4 @@ files,src/lib/hooks/__tests__/detail-pager-guards.test.ts,done,apps/web/src/lib/
 tests,src/lib/hooks/__tests__/detail-pager-guards.test.ts,done,apps/web/src/lib/hooks/detail-pager-guards.test.ts; cases 19/19 (ported early by web_shell.web.01)
 files,src/components/ui/support-link.tsx,todo,web_shell.web.03: apps/web/src/components/ui/support-link.tsx is a mailto stand-in (stub web:apps/web/src/components/ui/support-link.tsx SupportLink) until the dialog is ported over workspace's src/lib/support
 stubs,web:apps/web dashboard shell,done,"implemented by web_shell.web.01: apps/web/src/routes/_app.tsx, components/shell/DashboardShell.tsx, GET /dashboard/context"
-chunks,web_shell.web.01,done,"88 of 88 file rows closed (72 assets, 16 shell files); 0 original test cases (none in the chunk); 11 rows of web.02/.03 ported early (detail-pager-guards cases 19/19); new: GET /dashboard/context with 16 pytest cases (1 needs_stub on reports nav flags), 11 vitest cases (route decisions, shell render smoke, command palette)"
+chunks,web_shell.web.01,done,"88 of 88 file rows closed (72 assets, 16 shell files); 0 original test cases (none in the chunk); 11 rows of web.02/.03 ported early (detail-pager-guards cases 19/19); new: GET /dashboard/context with 21 pytest cases (1 needs_stub on reports nav flags), 16 vitest cases (route decisions, shell render smoke and props, command palette, page error/loading boundary)"

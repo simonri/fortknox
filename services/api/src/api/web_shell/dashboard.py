@@ -39,6 +39,7 @@ from api.companies.branding_config import get_branding
 from api.companies.capabilities import get_company_entitlements
 from api.companies.entity_type import parse_entity_type
 from api.companies.home_domain import is_company_homed_on_host, partition_companies_by_home_domain, resolve_cockpit_href
+from api.companies.permissions import user_company_ids
 from api.integrations import service as integrations_service
 from api.models.banking import BankConnection, CashAccount
 from api.models.bookkeeping import FiscalPeriod
@@ -107,13 +108,20 @@ async def _team_memberships(session: AsyncSession, user_id: UUID) -> list[dict[s
   return [{"team_id": str(r["team_id"]), "role": r["role"], "teams": r["teams"]} for r in rows]
 
 
-async def _company_memberships(session: AsyncSession, user_id: UUID) -> list[dict[str, Any]]:
-  """company_members with the companies embed (company_id, role, companies:{...}), as the layout selected them."""
+async def _company_memberships(session: AsyncSession, user_id: UUID, visible: list[UUID]) -> list[dict[str, Any]]:
+  """company_members with the companies embed (company_id, role, companies:{...}), as the layout selected them.
+
+  The layout read under RLS: company_members_select and companies_select both scope to user_company_ids(), so a
+  membership of an archived company never came back. `visible` is that set."""
   columns = ", ".join(f"c.{c} AS c_{c}" for c in COMPANY_COLUMNS)
   rows = (
     await session.execute(
-      text(f"SELECT cm.company_id, cm.role, {columns} FROM company_members cm LEFT JOIN companies c ON c.id = cm.company_id WHERE cm.user_id = :u"),
-      {"u": user_id},
+      text(f"""
+        SELECT cm.company_id, cm.role, {columns}
+        FROM company_members cm LEFT JOIN companies c ON c.id = cm.company_id
+        WHERE cm.user_id = :u AND cm.company_id = ANY(:visible)
+      """),
+      {"u": user_id, "visible": visible},
     )
   ).mappings()
   out: list[dict[str, Any]] = []
@@ -234,7 +242,9 @@ async def build_dashboard_context(session: AsyncSession, user: User, request: Da
   user_prefs = await _optional_one(
     session, "SELECT ui_state, hide_assistant_fab FROM user_preferences WHERE user_id = :u", {"u": user.id}, columns={"ui_state": JSONB}
   )
-  all_memberships = await _company_memberships(session, user.id)
+  # The companies RLS let the layout's reads see (user_company_ids()): an archived company drops out.
+  visible_company_ids = await user_company_ids(session, user.id)
+  all_memberships = await _company_memberships(session, user.id, visible_company_ids)
 
   byra_team = _byra_team(team_memberships)
   byra_membership_team = next((m["teams"] for m in team_memberships if (m["teams"] or {}).get("kind") == "byra"), None)
@@ -260,6 +270,8 @@ async def build_dashboard_context(session: AsyncSession, user: User, request: Da
     "appName": branding.app_name,
     "hideAssistantFab": (user_prefs or {}).get("hide_assistant_fab") is True,
     "uiState": _value((user_prefs or {}).get("ui_state") or {}),
+    # Static, needs no company: the layout passed getExtensionNavItems() to DashboardNav in all three shells.
+    "extensionNavItems": await _until_ported([], integrations_service.get_extension_nav_items, "getExtensionNavItems"),
   }
 
   if company_id is None:
@@ -274,17 +286,22 @@ async def build_dashboard_context(session: AsyncSession, user: User, request: Da
   active = next((m for m in all_memberships if m["company_id"] == cid), None)
   company_row = active["companies"] if active is not None else None
 
+  # The layout handed the reference-data seed `settingsError ? undefined : settings`: a failed read seeds nothing, a
+  # missing row seeds null. `settingsError` carries the difference; `settings` is None for both.
+  settings_error = False
   try:
     async with session.begin_nested():
       settings_row = await settings_service.read_settings_row(session, company_id)
   except SQLAlchemyError as e:
     log.warn("dashboard context: settings read failed", {"error": repr(e)})
     settings_row = None
+    settings_error = True
   settings = _row(settings_row) if settings_row is not None else None
   names = await _optional_all(
     session,
-    "SELECT company_id, company_name FROM company_settings WHERE company_id IN (SELECT company_id FROM company_members WHERE user_id = :u)",
-    {"u": user.id},
+    # RLS scoped the layout's bare company_settings select to user_company_ids().
+    "SELECT company_id, company_name FROM company_settings WHERE company_id = ANY(:visible)",
+    {"visible": visible_company_ids},
   )
   name_by_company: dict[str, str | None] = {n["company_id"]: n["company_name"] for n in names or []}
   brand_by_team = await resolve_brands_for_teams(
@@ -382,6 +399,7 @@ async def build_dashboard_context(session: AsyncSession, user: User, request: Da
       "lockedCompanyIds": sorted(dormant),
     },
     "settings": settings,
+    "settingsError": settings_error,
     "seed": {"fiscalPeriods": seed_fiscal_periods or [], "cashAccounts": seed_cash_accounts or []},
     "nav": {
       "companyName": (settings or {}).get("company_name") or "Min verksamhet",
@@ -399,7 +417,6 @@ async def build_dashboard_context(session: AsyncSession, user: User, request: Da
       "userName": (user_profile or {}).get("full_name"),
       "userEmail": user.email,
     },
-    "extensionNavItems": await _until_ported([], integrations_service.get_extension_nav_items, "getExtensionNavItems"),
     "agentIdentity": {
       "displayName": (agent_profile or {}).get("display_name"),
       "avatarId": (agent_profile or {}).get("avatar_id"),

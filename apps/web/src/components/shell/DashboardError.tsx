@@ -4,9 +4,9 @@ import { useEffect } from "react";
 import { SupportLink } from "@/components/ui/support-link";
 
 /**
- * The dashboard's error boundary (Accounted's src/app/(dashboard)/error.tsx), the `_app` layout route's
- * errorComponent: an error in any dashboard page renders this inside the shell, and "Försök igen" re-renders the
- * route (Next's reset()).
+ * The dashboard's error boundary (Accounted's src/app/(dashboard)/error.tsx), rendered by DashboardPageBoundary
+ * around the `_app` layout's Outlet: an error in any dashboard page renders this inside the shell, and "Försök igen"
+ * re-renders the page (Next's reset()). Errors of the shell itself go to the root route's AppError.
  */
 export function DashboardError({ error, reset }: ErrorComponentProps) {
   useEffect(() => {

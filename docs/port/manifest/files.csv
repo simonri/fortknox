@@ -74,7 +74,7 @@ src/app/(dashboard)/dimensions/page.tsx,page,web,30,ledger,ledger.web.01,todo,
 src/app/(dashboard)/dimensions/tagging/page.tsx,page,web,18,ledger,ledger.web.01,todo,
 src/app/(dashboard)/e/[sector]/[slug]/loading.tsx,layout,web,107,workspace,workspace.web.01,todo,
 src/app/(dashboard)/e/[sector]/[slug]/page.tsx,page,web,90,workspace,workspace.web.01,todo,
-src/app/(dashboard)/error.tsx,layout,web,29,web_shell,web_shell.web.01,done,apps/web/src/components/shell/DashboardError.tsx (the _app route's errorComponent)
+src/app/(dashboard)/error.tsx,layout,web,29,web_shell,web_shell.web.01,done,apps/web/src/components/shell/DashboardError.tsx (rendered by apps/web/src/components/shell/DashboardPageBoundary.tsx around the _app Outlet)
 src/app/(dashboard)/expenses/loading.tsx,layout,web,5,purchasing,purchasing.web.01,todo,
 src/app/(dashboard)/expenses/new/page.tsx,page,web,21,purchasing,purchasing.web.01,todo,
 src/app/(dashboard)/expenses/page.tsx,page,web,1972,purchasing,purchasing.web.01,todo,
@@ -100,7 +100,7 @@ src/app/(dashboard)/invoices/rot-rut/page.tsx,page,web,702,invoicing,invoicing.w
 src/app/(dashboard)/kpi/loading.tsx,layout,web,23,reports,reports.web.01,todo,
 src/app/(dashboard)/kpi/page.tsx,page,web,269,reports,reports.web.01,todo,
 src/app/(dashboard)/layout.tsx,layout,web,659,web_shell,web_shell.web.01,done,apps/web/src/routes/_app.tsx + apps/web/src/components/shell/DashboardShell.tsx + apps/web/src/lib/dashboard/context.ts (route decisions); server reads: services/api/src/api/web_shell/dashboard.py GET /dashboard/context
-src/app/(dashboard)/loading.tsx,layout,web,71,web_shell,web_shell.web.01,done,apps/web/src/components/shell/DashboardLoading.tsx (the _app route's pendingComponent)
+src/app/(dashboard)/loading.tsx,layout,web,71,web_shell,web_shell.web.01,done,apps/web/src/components/shell/DashboardLoading.tsx (the Suspense fallback of apps/web/src/components/shell/DashboardPageBoundary.tsx around the _app Outlet)
 src/app/(dashboard)/mileage/loading.tsx,layout,web,5,purchasing,purchasing.web.01,todo,
 src/app/(dashboard)/mileage/page.tsx,page,web,817,purchasing,purchasing.web.01,todo,
 src/app/(dashboard)/onboarding/books/page.tsx,page,web,80,onboarding,onboarding.web.01,todo,
@@ -4250,7 +4250,7 @@ src/lib/entitlements/__tests__/extension-gating.test.ts,test,api,24,tenancy,tena
 src/lib/entitlements/__tests__/has-capability.test.ts,test,api,1034,tenancy,tenancy.api.04,done,services/api/src/api/tests/tenancy/test_capabilities.py; cases 57/59 (the two PGRST202 direct-read fallback cases dropped as Supabase plumbing; RPC-parameter cases spy on company_capability_grant_rows; self-host copy names Fortknox/FORTKNOX_CONNECTOR_KEY)
 src/lib/entitlements/__tests__/multi-user.test.ts,test,api,279,tenancy,tenancy.api.04,done,services/api/src/api/tests/tenancy/test_multi_user.py; cases 26/27 (the PGRST202 deploy-race case dropped: no RPC to be missing)
 src/lib/entitlements/has-capability.ts,lib,api,666,tenancy,tenancy.api.04,done,"services/api/src/api/companies/capabilities.py (has_capability, get_company_ids_with_capability, require_capability, capability_blocked_response/error, get_company_entitlements with to_wire) and the company_capability_grant_rows RPC; the PGRST202 direct-read fallback and its teamId option have no counterpart; dev bypass is FORTKNOX_ENV=development, FORTKNOX_FORCE_PAYWALL/DISABLE_PAYWALL"
-src/lib/entitlements/keys.ts,lib,api,190,tenancy,tenancy.api.04,done,services/api/src/api/companies/entitlement_keys.py (ported early by tenancy.api.01)
+src/lib/entitlements/keys.ts,lib,api,190,tenancy,tenancy.api.04,done,"services/api/src/api/companies/entitlement_keys.py (ported early by tenancy.api.01); also web: apps/web/src/lib/entitlements/keys.ts (CAPABILITY, EXTENSION_REQUIRED_CAPABILITY, requiredCapabilityForExtension; web_shell.web.01)"
 src/lib/entitlements/multi-user-state.ts,lib,api,75,tenancy,tenancy.api.04,done,services/api/src/api/companies/entitlements.py compute_multi_user_state/is_membership_dormant (ported early by tenancy.api.01)
 src/lib/entitlements/multi-user.ts,lib,api,146,tenancy,tenancy.api.04,done,"services/api/src/api/companies/entitlements.py get_multi_user_state/is_membership_active/is_multi_user_enforced over the ported company_multi_user_state (ported early by tenancy.api.01); the PGRST202/grants-read fallback has no counterpart (the state is a Python service, never absent)"
 src/lib/entitlements/own-credentials.ts,lib,api,51,tenancy,tenancy.api.04,done,"services/api/src/api/companies/own_credentials.py over FORTKNOX_ENABLE_BANKING_*, FORTKNOX_SKATTEVERKET_*_CLIENT_ID and FORTKNOX_QVALIA_* settings fields"

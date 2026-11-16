@@ -8,8 +8,8 @@ import {
   useRouter,
 } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { DashboardError } from "@/components/shell/DashboardError";
 import { DashboardLoading } from "@/components/shell/DashboardLoading";
+import { DashboardPageBoundary } from "@/components/shell/DashboardPageBoundary";
 import { DashboardShell } from "@/components/shell/DashboardShell";
 import { AppErrorBoundary } from "@/components/system/AppErrorBoundary";
 import { client } from "@/lib/client";
@@ -21,14 +21,16 @@ import {
 import { useAuth } from "@/providers/auth";
 
 /**
- * The dashboard layout (Accounted's src/app/(dashboard)/layout.tsx, error.tsx and loading.tsx). The server half of
- * the layout is GET /dashboard/context (api.web_shell.dashboard); this route renders one of its three shells and
- * makes the redirects that depend on the route (lib/dashboard/context.ts resolveDashboardShell).
+ * The dashboard layout (Accounted's src/app/(dashboard)/layout.tsx). The server half of the layout is
+ * GET /dashboard/context (api.web_shell.dashboard); this route renders one of its three shells and makes the
+ * redirects that depend on the route (lib/dashboard/context.ts resolveDashboardShell).
+ *
+ * The route sets no errorComponent or pendingComponent of its own: TanStack would wrap the whole layout in them.
+ * error.tsx and loading.tsx sat inside the layout, around the page, which is DashboardPageBoundary around the
+ * Outlet; an error of the layout itself reaches the root route's AppError, as it reached app/error.tsx.
  */
 export const Route = createFileRoute("/_app")({
   component: DashboardLayout,
-  errorComponent: DashboardError,
-  pendingComponent: DashboardLoading,
 });
 
 function DashboardLayout() {
@@ -90,7 +92,9 @@ function DashboardLayout() {
 
   return (
     <DashboardShell context={context} showSignpost={decision.showSignpost}>
-      <Outlet />
+      <DashboardPageBoundary>
+        <Outlet />
+      </DashboardPageBoundary>
     </DashboardShell>
   );
 }

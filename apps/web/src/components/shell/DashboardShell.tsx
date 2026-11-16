@@ -80,7 +80,7 @@ export function DashboardShell({
               companyName={context.appName.toLowerCase()}
               entityType="enskild_firma"
               isSandbox={false}
-              extensionNavItems={[]}
+              extensionNavItems={context.extensionNavItems}
             />
             <main id="main-content" className={MAIN_PANEL_CLASS}>
               <MainContainer companyId={null}>{children}</MainContainer>
@@ -115,7 +115,8 @@ export function DashboardShell({
         companyId={companyId}
         fiscalPeriods={context.seed.fiscalPeriods}
         cashAccounts={context.seed.cashAccounts}
-        settings={context.settings ?? undefined}
+        // undefined: not fetched, do not seed; null: no settings row yet, seed null (lib/reference-data/seed.ts).
+        settings={context.settingsError ? undefined : context.settings}
       >
         <SessionTimeoutController />
         <BrowserSessionGuard />

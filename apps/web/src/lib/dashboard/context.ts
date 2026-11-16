@@ -49,6 +49,8 @@ interface DashboardContextBase {
     agent_panel?: unknown;
     trial_expired_ack?: Record<string, boolean>;
   } & Record<string, unknown>;
+  /** getExtensionNavItems(): static, so every shell's sidebar carries it, with or without a company. */
+  extensionNavItems: ExtensionNavItem[];
   companyContext: CompanyContextValue;
 }
 
@@ -65,10 +67,12 @@ export interface StaleCompanyContext extends DashboardContextBase {
 export interface CompanyDashboardContext extends DashboardContextBase {
   shell: "company";
   companyId: string;
+  /** The company_settings row, or null when the company has none yet (or the read failed: see settingsError). */
   settings: Record<string, unknown> | null;
+  /** The settings read failed: the reference-data seed gets `undefined` (not fetched) instead of `settings`. */
+  settingsError: boolean;
   seed: { fiscalPeriods: unknown[]; cashAccounts: unknown[] };
   nav: DashboardNavData;
-  extensionNavItems: ExtensionNavItem[];
   agentIdentity: {
     displayName: string | null;
     avatarId: string | null;

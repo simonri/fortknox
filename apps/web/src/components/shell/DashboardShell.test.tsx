@@ -14,15 +14,37 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { IntlProvider } from "use-intl";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { DashboardContext } from "@/lib/dashboard/context";
 import { RENDERED_PORT_STUBS } from "@/lib/port-stub";
 import { DashboardShell } from "./DashboardShell";
 
+// The props the shell hands two of its not-yet-ported children, recorded.
+const seen = vi.hoisted(() => ({
+  navItems: [] as unknown[],
+  seedSettings: [] as unknown[],
+}));
+vi.mock("@/components/dashboard/DashboardNav", () => ({
+  default: (props: { extensionNavItems?: unknown }) => {
+    seen.navItems.push(props.extensionNavItems);
+    return null;
+  },
+}));
+vi.mock("@/components/providers/ReferenceDataSeed", () => ({
+  ReferenceDataSeed: (props: { settings?: unknown; children: ReactNode }) => {
+    seen.seedSettings.push(props.settings);
+    return props.children;
+  },
+}));
+
 // A render smoke test of the dashboard chrome with every not-yet-ported owner stubbed: the stubs the shell mounts on
 // every page must render (children or nothing), never throw a PortStub.
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  seen.navItems.length = 0;
+  seen.seedSettings.length = 0;
+});
 // jsdom has no layout: the shell resets the panel's scroll on every route change.
 beforeAll(() => {
   Element.prototype.scrollTo = () => {};
@@ -54,8 +76,10 @@ const companyShell: DashboardContext = {
   appName: "Fortknox",
   hideAssistantFab: false,
   uiState: {},
+  extensionNavItems: [],
   companyContext,
   settings: null,
+  settingsError: false,
   seed: { fiscalPeriods: [], cashAccounts: [] },
   nav: {
     companyName: "Acme AB",
@@ -73,7 +97,6 @@ const companyShell: DashboardContext = {
     userName: "Anna",
     userEmail: "a@b.se",
   },
-  extensionNavItems: [],
   agentIdentity: { displayName: "Anna", avatarId: null, isVerified: true },
   activeCompanyHomed: true,
   signpost: {
@@ -179,5 +202,59 @@ describe("DashboardShell", () => {
     expect(screen.getByText("Visa rapport: Momsdeklaration")).toBeTruthy();
     // The verified assistant takes the question too, under its own name.
     expect(screen.getByText('Fråga Anna istället: "moms"')).toBeTruthy();
+  });
+  it("hands the extension nav items to the sidebar in every shell", async () => {
+    const items = [{ href: "/e/demo", label: "Demo", icon: "Puzzle" }];
+    const noCompany: DashboardContext = {
+      ...companyShell,
+      shell: "no_company",
+      companyId: null,
+      extensionNavItems: items,
+    } as DashboardContext;
+    const stale: DashboardContext = {
+      ...companyShell,
+      shell: "stale_company",
+      extensionNavItems: items,
+    } as DashboardContext;
+    for (const context of [
+      noCompany,
+      stale,
+      { ...companyShell, extensionNavItems: items },
+    ]) {
+      await renderInRouter(() => (
+        <DashboardShell context={context} showSignpost={false}>
+          <p>Sidan</p>
+        </DashboardShell>
+      ));
+      await screen.findByText("Sidan");
+      expect(seen.navItems.at(-1)).toEqual(items);
+      cleanup();
+    }
+  });
+
+  it("seeds null for a missing settings row, nothing for a failed read", async () => {
+    for (const [context, expected] of [
+      [{ ...companyShell, settings: null, settingsError: false }, null],
+      [{ ...companyShell, settings: null, settingsError: true }, undefined],
+      [
+        {
+          ...companyShell,
+          settings: { company_id: "c1" },
+          settingsError: false,
+        },
+        { company_id: "c1" },
+      ],
+    ] as const) {
+      await renderInRouter(() => (
+        <DashboardShell context={context} showSignpost={false}>
+          <p>Sidan</p>
+        </DashboardShell>
+      ));
+      await screen.findByText("Sidan");
+      expect(seen.seedSettings.at(-1)).toStrictEqual(expected);
+      expect(seen.seedSettings.length).toBeGreaterThan(0);
+      cleanup();
+      seen.seedSettings.length = 0;
+    }
   });
 });

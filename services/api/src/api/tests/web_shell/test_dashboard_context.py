@@ -21,6 +21,7 @@ from api.tests.tenancy.conftest import make_company, new_team
 from api.web_shell import dashboard
 from fastapi import FastAPI
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 URL = "/dashboard/context"
@@ -71,6 +72,8 @@ class TestDashboardContext:
     assert body["companyId"] is None
     assert body["bounceUrl"] is None
     assert body["user"] == {"id": str(user.id), "email": user.email, "fullName": None, "isAnonymous": False}
+    assert body["extensionNavItems"] == []
+    assert "settingsError" not in body
     assert body["companyContext"] == {
       "company": None,
       "role": None,
@@ -261,6 +264,79 @@ class TestDashboardContext:
     body = (await client.get(URL, params={"host": "app.siffra.se"})).json()
     assert body["activeCompanyHomed"] is True
     assert body["companyContext"]["byraTeam"]["cockpitHref"] == "/clients"
+
+  async def test_archived_company_drops_out_of_the_switcher(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    # RLS (user_company_ids()) hid an archived company's membership and settings rows from the layout's reads.
+    byra = await new_team(session, user, kind="byra", role="owner")
+    await insert_brand(session, byra, "app.siffra.se")
+    active = await make_company(session, user, name="Aktivt AB")
+    archived = await make_company(session, user, name="Arkiverat AB", role="member", active=False, team_id=byra)
+    await set_settings(session, archived, company_name="Arkiverat Nytt AB")
+    await session.execute(text("UPDATE companies SET archived_at = now() WHERE id = :c"), {"c": archived})
+    body = (await client.get(URL)).json()
+    ctx = body["companyContext"]
+    assert [e["company"]["id"] for e in ctx["companies"]] == [str(active)]
+    # Homed on the brand's domain, it would otherwise be a foreign signpost entry on the canonical host.
+    assert ctx["foreignCompanies"] == []
+    assert body["signpost"]["homedCompanies"] == [{"id": str(active), "name": "Aktivt AB"}]
+    assert body["signpost"]["foreignCompanies"] == []
+    assert ctx["lockedCompanyIds"] == []
+
+  async def test_archived_active_company_is_stale(self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
+    other = await make_company(session, user, name="Annat AB", active=False)
+    archived = await make_company(session, user, name="Arkiverat AB")
+    await session.execute(text("UPDATE companies SET archived_at = now() WHERE id = :c"), {"c": archived})
+
+    # Should the resolver still answer the archived company, the memberships read no longer returns it.
+    async def still_archived(_session: AsyncSession, _user_id: object) -> object:
+      return archived
+
+    monkeypatch.setattr(dashboard, "get_active_company_id", still_archived)
+    body = (await client.get(URL)).json()
+    assert body["shell"] == "stale_company"
+    assert [e["company"]["id"] for e in body["companyContext"]["companies"]] == [str(other)]
+
+  async def test_extension_nav_items_in_every_shell(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, other_user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    # Static, needs no company: the layout passed getExtensionNavItems() to DashboardNav in all three shells.
+    items = [{"href": "/e/demo", "label": "Demo", "icon": "Puzzle"}]
+    monkeypatch.setattr(dashboard.integrations_service, "get_extension_nav_items", lambda: items)
+    # Every row first: a request leaves the session acting as the user, whose triggers then refuse the inserts.
+    theirs = await make_company(session, other_user)
+    mine = await make_company(session, user, active=False)
+    # The active company each shell resolves to: none, one the user is not a member of, their own.
+    for shell, active in (("no_company", None), ("stale_company", theirs), ("company", mine)):
+
+      async def resolve(_session: AsyncSession, _user_id: object, active: object = active) -> object:
+        return active
+
+      monkeypatch.setattr(dashboard, "get_active_company_id", resolve)
+      body = (await client.get(URL)).json()
+      assert (body["shell"], body["extensionNavItems"]) == (shell, items)
+
+  async def test_missing_settings_row_is_null_not_an_error(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    company_id = await make_company(session, user)
+    await session.execute(text("DELETE FROM company_settings WHERE company_id = :c"), {"c": company_id})
+    body = (await client.get(URL)).json()
+    # The seed gets null (no settings row yet), not undefined (not fetched).
+    assert body["settings"] is None
+    assert body["settingsError"] is False
+
+  async def test_failed_settings_read_is_flagged(self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
+    company_id = await make_company(session, user)
+    await set_settings(session, company_id, company_name="Acme Konsult AB")
+
+    async def broken(_session: AsyncSession, _company_id: object) -> object:
+      raise SQLAlchemyError("boom")
+
+    monkeypatch.setattr(dashboard.settings_service, "read_settings_row", broken)
+    body = (await client.get(URL)).json()
+    assert body["shell"] == "company"
+    assert body["settings"] is None
+    assert body["settingsError"] is True
+    # The layout's other settings readers fall back as for a missing row.
+    assert body["nav"]["companyName"] == "Min verksamhet"
 
   @pytest.mark.needs_stub("api.reports.service.get_dashboard_nav_flags")
   async def test_nav_flags_come_from_reports(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
