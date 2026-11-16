@@ -123,3 +123,9 @@ def outstanding_as_of(invoice: dict[str, Any], total: float, live_outstanding: f
 def today_iso_date() -> str:
   """src/lib/reports/reskontra-payments.ts todayIsoDate: the server's local calendar date, YYYY-MM-DD."""
   raise PortStub("src/lib/reports/reskontra-payments.ts:todayIsoDate")
+
+
+async def resolve_user_labels_from_profiles(session: AsyncSession, user_ids: list[str]) -> dict[str, str]:
+  """src/lib/reports/behandlingshistorik.ts resolveUserLabelsFromProfiles: each user's label (email, else full name)
+  by user id, for the users that have one. Stub (PLAN 4.10) for bookkeeping.api.02's rättelse log."""
+  raise PortStub("src/lib/reports/behandlingshistorik.ts:resolveUserLabelsFromProfiles")

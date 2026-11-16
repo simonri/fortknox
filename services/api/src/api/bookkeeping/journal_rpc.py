@@ -1,6 +1,7 @@
 """The engine's journal RPCs as a service (db_objects python_service, ported early by bookkeeping.api.01):
 `commit_journal_entry` (migration 20260921173226, its latest body), `next_voucher_number` (20260702093000) and
-`cancel_orphaned_entry` (20260929220100); `delete_last_voucher` (20260920190000) by bookkeeping.api.02. Only
+`cancel_orphaned_entry` (20260929220100); `delete_last_voucher` (20260920190000) and `correct_entry_metadata`
+(20260723210000) by bookkeeping.api.02. Only
 api.bookkeeping.engine calls them (PLAN 4.3).
 
 They run in the caller's transaction. A refusal the SQL raised is raised here as RpcError with the same message and
@@ -14,6 +15,7 @@ service-role client was. The actor columns the SQL took from p_actor_type/p_acto
 import functools
 import json
 from collections.abc import Awaitable, Callable
+from datetime import date
 from typing import Any
 from uuid import UUID
 
@@ -562,3 +564,114 @@ async def delete_last_voucher(session: AsyncSession, company_id: UUID | str, ent
     await audit(f"Deleted voucher {entry['voucher_series']}{entry['voucher_number']}{ib} (delete_last_voucher RPC, caller: {caller})", snapshot)
 
   return {"deleted": True, "voucher_series": entry["voucher_series"], "voucher_number": entry["voucher_number"], "was_period_ib": is_period_ib}
+
+
+# ── correct_entry_metadata (migration 20260723210000; ported by bookkeeping.api.02) ──────────────────────────
+
+
+@_as_rpc_error
+async def correct_entry_metadata(
+  session: AsyncSession,
+  company_id: UUID | str,
+  entry_id: UUID | str,
+  description: str | None = None,
+  entry_date: str | None = None,
+  user_id: UUID | str | None = None,
+) -> dict[str, Any]:
+  """`correct_entry_metadata(p_company_id, p_entry_id, p_description, p_entry_date, p_user_id)`: metadata rättelse
+  (BFL 5 kap 9 §) of a POSTED verifikat's description and/or date within its own period, in an open, unlocked period
+  and after the company lock date, by a writer. The immutable journal_entry_rattelse_log row is written before the
+  carve-out UPDATE. A signed-in caller must be a member and is the actor; p_user_id names the actor for a backend
+  caller. Nothing changed answers {changed: false, log_id: null}."""
+  c = str(company_id)
+  session_user = await _context_user(session)
+  actor = str(user_id) if user_id is not None else (str(session_user) if session_user is not None else None)
+  if session_user is not None:
+    member = (await session.execute(text("SELECT public.caller_is_company_member(:c)"), {"c": c})).scalar_one()
+    if not member:
+      raise RpcError(f"unauthorized: caller is not a member of company {company_id}", "42501")
+    actor = str(session_user)
+  role = (
+    (await session.execute(text("SELECT role FROM company_members WHERE company_id = :c AND user_id = :u"), {"c": c, "u": actor})).scalar_one_or_none()
+    if actor is not None
+    else None
+  )
+  if role is None or role not in ("owner", "admin", "member"):
+    raise RpcError("Endast användare med skrivbehörighet kan rätta verifikat.")
+
+  entry = (
+    (
+      await session.execute(
+        text("""
+          SELECT je.id, je.status, je.description, je.entry_date, je.source_type, je.fiscal_period_id, je.company_id AS entry_company_id
+            FROM journal_entries je WHERE je.id = CAST(CAST(:id AS text) AS uuid) FOR UPDATE OF je
+        """),
+        {"id": str(entry_id)},
+      )
+    )
+    .mappings()
+    .one_or_none()
+  )
+  if entry is None or str(entry["entry_company_id"]) != c:
+    raise RpcError("Verifikationen hittades inte.")
+  if entry["status"] != "posted":
+    raise RpcError("Endast bokförda verifikat kan rättas (utkast redigeras direkt).")
+
+  trimmed = description.strip(" ") if description is not None else None
+  new_desc = trimmed or entry["description"]
+  new_date = date.fromisoformat(entry_date) if entry_date is not None else entry["entry_date"]
+  if new_desc is not None and len(new_desc) > 500:
+    raise RpcError("Beskrivningen får vara högst 500 tecken.")
+  if entry["source_type"] == "storno":
+    raise RpcError("Stornoverifikat kan inte rättas — rätta eller återför originalverifikatet i stället.")
+  if new_date != entry["entry_date"] and entry["source_type"] in ("opening_balance", "year_end", "vat_settlement"):
+    raise RpcError("Datumet på den här verifikationstypen kan inte ändras.")
+
+  period = (
+    (await session.execute(text("SELECT is_closed, locked_at, period_start, period_end FROM fiscal_periods WHERE id = :fp"), {"fp": entry["fiscal_period_id"]}))
+    .mappings()
+    .one_or_none()
+  )
+  if period is not None and (period["is_closed"] or period["locked_at"] is not None):
+    raise RpcError("Perioden är stängd eller låst — använd rättelseverifikat (storno).")
+  if period is not None and new_date != entry["entry_date"] and (new_date < period["period_start"] or new_date > period["period_end"]):
+    span = f"{period['period_start'].isoformat()} – {period['period_end'].isoformat()}"
+    raise RpcError(f'Nytt datum måste ligga inom samma bokföringsperiod ({span}). Använd "Flytta till annat datum" för att byta period.')
+  lock_date = (await session.execute(text("SELECT bookkeeping_locked_through FROM company_settings WHERE company_id = :c"), {"c": c})).scalar_one_or_none()
+  if lock_date is not None and (entry["entry_date"] <= lock_date or new_date <= lock_date):
+    raise RpcError(f"Bokföringen är låst t.o.m. {lock_date.isoformat()} — använd rättelseverifikat (storno).")
+
+  if new_desc == entry["description"] and new_date == entry["entry_date"]:
+    return {"changed": False, "log_id": None}
+
+  log_id = (
+    await session.execute(
+      text("""
+        INSERT INTO journal_entry_rattelse_log
+          (company_id, journal_entry_id, rattelse_type, old_description, new_description, old_entry_date, new_entry_date, actor)
+        VALUES (:c, :id, 'metadata', :old_desc, :new_desc, :old_date, :new_date, CAST(:actor AS uuid))
+        RETURNING id::text
+      """),
+      {
+        "c": c,
+        "id": entry["id"],
+        "old_desc": entry["description"],
+        "new_desc": new_desc,
+        "old_date": entry["entry_date"],
+        "new_date": new_date,
+        "actor": actor,
+      },
+    )
+  ).scalar_one()
+  async with sanctioned(session, "gnubok.allow_metadata_rattelse"):
+    await session.execute(
+      text("UPDATE journal_entries SET description = :d, entry_date = :dt WHERE id = :id"), {"d": new_desc, "dt": new_date, "id": entry["id"]}
+    )
+  return {
+    "changed": True,
+    "log_id": log_id,
+    "old_description": entry["description"],
+    "new_description": new_desc,
+    "old_entry_date": entry["entry_date"].isoformat(),
+    "new_entry_date": new_date.isoformat(),
+  }

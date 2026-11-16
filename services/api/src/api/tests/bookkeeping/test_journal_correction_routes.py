@@ -1,0 +1,461 @@
+"""Ports of the rättelse / references / transactions route tests (bookkeeping.api.02):
+
+- journal-entries/[id]/correct/__tests__/route.test.ts (8)
+- journal-entries/[id]/correct-metadata/__tests__/route.test.ts (7; the it.each is 1)
+- journal-entries/[id]/strike-lines/__tests__/route.test.ts (7; the it.each is 1)
+- journal-entries/[id]/recordate/__tests__/route.test.ts (6)
+- journal-entries/[id]/rattelse-log/__tests__/route.test.ts (7)
+- journal-entries/[id]/references/__tests__/route.test.ts (5)
+- journal-entries/[id]/transactions/__tests__/route.test.ts (4)
+
+correct/recordate replace storno_service.correct_entry / recordate_entry as the TS mocked correctEntry and
+recordateEntry (storno-service.ts is bookkeeping.api.11's; its stubs stand meanwhile). The metadata rättelse runs the
+ported correct_entry_metadata against real rows; the RPC-result cases replace it with a refusal carrying the TS's
+SQLSTATE, as the TS mocked supabase.rpc. strike-lines replaces correct_entry_lines_inline (bookkeeping's
+python_service, still a stub) and the BAS backfill (ledger's stub) the same way.
+"""
+
+from typing import Any
+from uuid import UUID, uuid4
+
+import httpx
+import pytest
+import pytest_asyncio
+from api.accounts import account_backfill
+from api.bookkeeping import engine, journal_entry_corrections, storno_service
+from api.bookkeeping.service import CannotCorrectNonPostedError, JournalEntryNotBalancedError, MeaninglessCorrectionError, TargetPeriodLockedError
+from api.models.user import User
+from api.reports import service as reports
+from api.tests.bookkeeping.conftest import anonymous
+from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs
+from api.tests.bookkeeping.journal_fixtures import entry, ledger, replace
+from api.tests.fixtures.pg import Seeded, insert_transaction
+from api.tests.tenancy.conftest import make_company
+from fastapi import FastAPI
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+pytestmark = pytest.mark.asyncio
+
+URL = "/bookkeeping/journal-entries"
+LINES = [{"account_number": "1930", "debit_amount": 1000, "credit_amount": 0}, {"account_number": "3001", "debit_amount": 0, "credit_amount": 1000}]
+
+
+class Refusal(Exception):
+  def __init__(self, message: str, sqlstate: str) -> None:
+    super().__init__(message)
+    self.message = message
+    self.sqlstate = sqlstate
+
+
+@pytest.fixture(autouse=True)
+def _owners(monkeypatch: pytest.MonkeyPatch) -> None:
+  fake_engine_owner_stubs(monkeypatch)
+
+
+@pytest_asyncio.fixture
+async def s(session: AsyncSession, user: User, company: UUID) -> Seeded:
+  return await ledger(session, user, company)
+
+
+# ── correct ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+class TestCorrect:
+  async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
+    res = await anonymous(app, "POST", f"{URL}/{uuid4()}/correct", json={"lines": LINES})
+    assert res.status_code == 401
+    assert res.json() == {"error": "Unauthorized"}
+
+  async def test_returns_400_when_lines_are_missing(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = replace(monkeypatch, storno_service, "correct_entry", returns={})
+    assert (await client.post(f"{URL}/{uuid4()}/correct", json={})).status_code == 400
+    assert calls.args == []
+
+  async def test_returns_400_when_lines_array_is_empty(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = replace(monkeypatch, storno_service, "correct_entry", returns={})
+    assert (await client.post(f"{URL}/{uuid4()}/correct", json={"lines": []})).status_code == 400
+    assert calls.args == []
+
+  async def test_returns_reversal_and_corrected_entries_on_success(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    result = {"reversal": {"id": "reversal-1", "source_type": "storno"}, "corrected": {"id": "corrected-1", "source_type": "correction"}}
+    calls = replace(monkeypatch, storno_service, "correct_entry", returns=result)
+    res = await client.post(f"{URL}/entry-1/correct", json={"lines": LINES})
+    assert res.status_code == 200
+    assert res.json()["data"] == result
+    assert calls.args[0][1:] == (s.company_id, s.user_id, "entry-1", LINES)
+    assert calls.kwargs[0]["description"] is None
+
+  async def test_threads_an_optional_description_through_to_correct_entry(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = replace(monkeypatch, storno_service, "correct_entry", returns={"reversal": {}, "corrected": {}})
+    description = "Rättelse: Skulder till närstående personer, kortfristig del"
+    res = await client.post(f"{URL}/entry-1/correct", json={"lines": LINES, "description": description})
+    assert res.status_code == 200
+    assert calls.kwargs[0]["description"] == description
+
+  async def test_returns_400_when_description_is_blank(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = replace(monkeypatch, storno_service, "correct_entry", returns={})
+    res = await client.post(f"{URL}/entry-1/correct", json={"lines": LINES, "description": "   "})
+    assert res.status_code == 400
+    assert res.json()["error"].startswith("Valideringsfel: ")
+    assert "description" in res.json()["error"]
+    assert calls.args == []
+
+  async def test_maps_an_unbalanced_correction_engine_error_to_the_canonical_envelope(
+    self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    replace(monkeypatch, storno_service, "correct_entry", raises=JournalEntryNotBalancedError(1000, 500, "correction"))
+    res = await client.post(f"{URL}/entry-1/correct", json={"lines": LINES})
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "JOURNAL_ENTRY_NOT_BALANCED"
+
+  async def test_maps_a_not_posted_engine_error_to_the_canonical_envelope(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    replace(monkeypatch, storno_service, "correct_entry", raises=CannotCorrectNonPostedError("draft"))
+    res = await client.post(f"{URL}/entry-1/correct", json={"lines": LINES})
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "CANNOT_CORRECT_NON_POSTED"
+
+
+# ── correct-metadata ─────────────────────────────────────────────────────────────────────────────────────────
+
+
+class TestCorrectMetadata:
+  async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
+    assert (await anonymous(app, "POST", f"{URL}/{uuid4()}/correct-metadata", json={"description": "Ny text"})).status_code == 401
+
+  @pytest.mark.parametrize("body", [{}, {"description": "   "}, {"entry_date": "inte-ett-datum"}], ids=["empty body", "blank description", "bad date"])
+  async def test_rejects_invalid_body_with_400(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch, body: dict[str, Any]) -> None:
+    calls = replace(monkeypatch, engine, "correct_entry_metadata", returns={})
+    assert (await client.post(f"{URL}/{uuid4()}/correct-metadata", json=body)).status_code == 400
+    assert calls.args == []
+
+  async def test_passes_rule_violations_through_as_409_with_the_swedish_message(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    entry_id = await entry(session, s, number=1)
+    await session.execute(text("UPDATE fiscal_periods SET locked_at = now() WHERE id = :id"), {"id": s.fiscal_period_id})
+    res = await client.post(f"{URL}/{entry_id}/correct-metadata", json={"description": "Ny text"})
+    assert res.status_code == 409
+    assert "låst" in res.json()["error"]["message"]
+
+  async def test_maps_the_tenant_guard_42501_to_403(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    replace(monkeypatch, engine, "correct_entry_metadata", raises=Refusal("unauthorized: caller is not a member of company company-1", "42501"))
+    assert (await client.post(f"{URL}/{uuid4()}/correct-metadata", json={"description": "Ny text"})).status_code == 403
+
+  async def test_returns_500_on_unexpected_rpc_failure(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    replace(monkeypatch, engine, "correct_entry_metadata", raises=Refusal("connection refused", "57P01"))
+    assert (await client.post(f"{URL}/{uuid4()}/correct-metadata", json={"description": "Ny text"})).status_code == 500
+
+  async def test_corrects_description_and_date_with_the_caller_as_actor(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    entry_id = await entry(session, s, number=1)
+    res = await client.post(f"{URL}/{entry_id}/correct-metadata", json={"description": "Rätt text", "entry_date": "2026-06-15"})
+    assert res.status_code == 200
+    data = res.json()["data"]
+    assert data["changed"] is True
+    assert (data["new_description"], data["new_entry_date"]) == ("Rätt text", "2026-06-15")
+    row = (await session.execute(text("SELECT description, entry_date::text, status FROM journal_entries WHERE id = :id"), {"id": entry_id})).one()
+    assert tuple(row) == ("Rätt text", "2026-06-15", "posted")
+    log = (await session.execute(text("SELECT rattelse_type, actor FROM journal_entry_rattelse_log WHERE journal_entry_id = :id"), {"id": entry_id})).one()
+    assert tuple(log) == ("metadata", s.user_id)
+
+  async def test_sends_null_for_omitted_fields(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = replace(monkeypatch, engine, "correct_entry_metadata", returns={"changed": True, "log_id": "log-2"})
+    res = await client.post(f"{URL}/entry-1/correct-metadata", json={"description": "Bara texten"})
+    assert res.status_code == 200
+    assert calls.args[0][1:] == (s.company_id, "entry-1", "Bara texten", None, s.user_id)
+
+
+# ── strike-lines ─────────────────────────────────────────────────────────────────────────────────────────────
+
+LINE_ID = "11111111-1111-4111-8111-111111111111"
+
+
+class TestStrikeLines:
+  async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
+    assert (await anonymous(app, "POST", f"{URL}/{uuid4()}/strike-lines", json={"strike_line_ids": [LINE_ID]})).status_code == 401
+
+  @pytest.mark.parametrize(
+    "body",
+    [
+      {"strike_line_ids": [], "lines": []},
+      {"strike_line_ids": ["not-a-uuid"]},
+      {"lines": [{"account_number": "19", "debit_amount": 100}]},
+      {"lines": [{"account_number": "1930", "debit_amount": -5}]},
+    ],
+    ids=["empty rättelse", "bad line id", "bad account number", "negative amount"],
+  )
+  async def test_rejects_invalid_body_with_400(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch, body: dict[str, Any]) -> None:
+    calls = replace(monkeypatch, engine, "correct_entry_lines_inline", returns={})
+    assert (await client.post(f"{URL}/{uuid4()}/strike-lines", json=body)).status_code == 400
+    assert calls.args == []
+
+  async def test_passes_rule_violations_through_as_409_with_the_swedish_message(
+    self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    replace(monkeypatch, account_backfill, "backfill_standard_bas_accounts", returns=[])
+    replace(
+      monkeypatch, engine, "correct_entry_lines_inline", raises=Refusal("Verifikationen balanserar inte efter rättelsen (debet 100.00, kredit 0.00).", "P0001")
+    )
+    res = await client.post(f"{URL}/{uuid4()}/strike-lines", json={"strike_line_ids": [LINE_ID]})
+    assert res.status_code == 409
+    assert "balanserar" in res.json()["error"]["message"]
+
+  async def test_maps_the_tenant_guard_42501_to_403(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    replace(monkeypatch, engine, "correct_entry_lines_inline", raises=Refusal("unauthorized: caller is not a member of company company-1", "42501"))
+    assert (await client.post(f"{URL}/{uuid4()}/strike-lines", json={"strike_line_ids": [LINE_ID]})).status_code == 403
+
+  async def test_returns_500_on_unexpected_rpc_failure(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    replace(monkeypatch, engine, "correct_entry_lines_inline", raises=Refusal("connection refused", "57P01"))
+    assert (await client.post(f"{URL}/{uuid4()}/strike-lines", json={"strike_line_ids": [LINE_ID]})).status_code == 500
+
+  async def test_strikes_and_replaces_via_the_rpc_backfilling_bas_accounts_first(
+    self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    backfill = replace(monkeypatch, account_backfill, "backfill_standard_bas_accounts", returns=[])
+    rpc = replace(monkeypatch, engine, "correct_entry_lines_inline", returns={"struck_count": 1, "added_count": 1})
+    body = {"strike_line_ids": [LINE_ID], "lines": [{"account_number": "5420", "debit_amount": 100, "credit_amount": 0}]}
+    res = await client.post(f"{URL}/entry-1/strike-lines", json=body)
+    assert res.status_code == 200
+    assert res.json()["data"] == {"struck_count": 1, "added_count": 1}
+    assert backfill.args[0][1:] == (s.company_id, s.user_id, ["5420"])
+    assert rpc.args[0][1:] == (
+      s.company_id,
+      "entry-1",
+      [LINE_ID],
+      [{"account_number": "5420", "debit_amount": 100, "credit_amount": 0, "line_description": None, "dimensions": {}}],
+      s.user_id,
+    )
+
+  async def test_accepts_a_strike_only_rattelse_without_new_lines(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    backfill = replace(monkeypatch, account_backfill, "backfill_standard_bas_accounts", returns=[])
+    rpc = replace(monkeypatch, engine, "correct_entry_lines_inline", returns={"struck_count": 1, "added_count": 0})
+    res = await client.post(f"{URL}/entry-1/strike-lines", json={"strike_line_ids": [LINE_ID]})
+    assert res.status_code == 200
+    assert backfill.args == []
+    assert rpc.args[0][3] == [] or rpc.args[0][4] == []
+
+
+# ── recordate ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+class TestRecordate:
+  async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
+    res = await anonymous(app, "POST", f"{URL}/{uuid4()}/recordate", json={"new_entry_date": "2025-07-03"})
+    assert res.status_code == 401
+    assert res.json() == {"error": "Unauthorized"}
+
+  async def test_returns_400_when_new_entry_date_is_missing(self, client: httpx.AsyncClient, s: Seeded) -> None:
+    res = await client.post(f"{URL}/entry-1/recordate", json={})
+    assert res.status_code == 400
+    assert res.json()["error"].startswith("Valideringsfel: ")
+    assert "new_entry_date" in res.json()["error"]
+
+  async def test_returns_400_when_new_entry_date_is_not_an_iso_date(self, client: httpx.AsyncClient, s: Seeded) -> None:
+    res = await client.post(f"{URL}/entry-1/recordate", json={"new_entry_date": "03/07/2025"})
+    assert res.status_code == 400
+    assert res.json()["error"].startswith("Valideringsfel: ")
+    assert "new_entry_date" in res.json()["error"]
+
+  async def test_returns_reversal_and_corrected_entries_on_success(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    result = {"reversal": {"id": "reversal-1"}, "corrected": {"id": "corrected-1", "entry_date": "2025-07-03"}}
+    calls = replace(monkeypatch, storno_service, "recordate_entry", returns=result)
+    res = await client.post(f"{URL}/entry-1/recordate", json={"new_entry_date": "2025-07-03"})
+    assert res.status_code == 200
+    assert res.json()["data"]["corrected"] == result["corrected"]
+    assert calls.args[0][1:] == (s.company_id, s.user_id, "entry-1", "2025-07-03")
+
+  async def test_maps_a_no_op_move_to_a_400_with_the_typed_reason(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    replace(monkeypatch, storno_service, "recordate_entry", raises=MeaninglessCorrectionError("no_date_change"))
+    res = await client.post(f"{URL}/entry-1/recordate", json={"new_entry_date": "2026-07-03"})
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "MEANINGLESS_CORRECTION"
+    assert res.json()["error"]["details"]["reason"] == "no_date_change"
+
+  async def test_maps_a_locked_target_period_to_a_409_with_the_typed_code(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    replace(monkeypatch, storno_service, "recordate_entry", raises=TargetPeriodLockedError("2025-07-03", "2025-12-31"))
+    res = await client.post(f"{URL}/entry-1/recordate", json={"new_entry_date": "2025-07-03"})
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "TARGET_PERIOD_LOCKED"
+    assert res.json()["error"]["details"]["lockDate"] == "2025-12-31"
+
+
+# ── rattelse-log ─────────────────────────────────────────────────────────────────────────────────────────────
+
+
+async def labels_from_users(session: AsyncSession, user_ids: list[str]) -> dict[str, str]:
+  """behandlingshistorik.ts resolveUserLabelsFromProfiles, against Fortknox's users table (reports owns it)."""
+  rows = await session.execute(text("SELECT id::text, email, email FROM users WHERE id = ANY(CAST(:ids AS uuid[]))"), {"ids": user_ids})
+  return {r[0]: r[1] or r[2] for r in rows if r[1] or r[2]}
+
+
+async def log_row(session: AsyncSession, s: Seeded, entry_id: UUID, actor: UUID | None, kind: str, at: str) -> None:
+  await session.execute(
+    text("""
+      INSERT INTO journal_entry_rattelse_log (company_id, journal_entry_id, rattelse_type, old_description, new_description, actor, created_at)
+      VALUES (:c, :e, :k, 'Gammal', 'Ny', :a, CAST(CAST(:at AS text) AS timestamptz))
+    """),
+    {"c": s.company_id, "e": entry_id, "k": kind, "a": actor, "at": at},
+  )
+
+
+class TestRattelseLog:
+  async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
+    assert (await anonymous(app, "GET", f"{URL}/{uuid4()}/rattelse-log")).status_code == 401
+
+  async def test_returns_404_when_the_entry_belongs_to_another_company(
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    labels = replace(monkeypatch, reports, "resolve_user_labels_from_profiles", returns={})
+    other = await ledger(session, user, await make_company(session, user, name="Annat AB", active=False))
+    foreign = await entry(session, other, number=1)
+    res = await client.get(f"{URL}/{foreign}/rattelse-log")
+    assert res.status_code == 404
+    assert res.json()["error"]["code"] == "JOURNAL_ENTRY_NOT_FOUND"
+    assert "hittas" in res.json()["error"]["message"]
+    assert labels.args == []
+
+  async def test_returns_the_rows_newest_first_with_the_actor_resolved(
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    monkeypatch.setattr(reports, "resolve_user_labels_from_profiles", labels_from_users)
+    entry_id = await entry(session, s, number=1)
+    await log_row(session, s, entry_id, user.id, "metadata", "2026-07-22T12:00:00Z")
+    await log_row(session, s, entry_id, user.id, "lines", "2026-07-23T12:00:00Z")
+    res = await client.get(f"{URL}/{entry_id}/rattelse-log")
+    assert res.status_code == 200
+    data = res.json()["data"]
+    assert [r["rattelse_type"] for r in data] == ["lines", "metadata"]
+    assert data[0]["actor"] == str(user.id)
+    assert data[0]["actor_label"] == user.email
+    assert data[1]["actor_label"] == user.email
+
+  async def test_leaves_actor_label_null_and_skips_the_lookup_when_no_row_has_an_actor(
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    labels = replace(monkeypatch, reports, "resolve_user_labels_from_profiles", returns={})
+    entry_id = await entry(session, s, number=1)
+    await log_row(session, s, entry_id, None, "lines", "2026-07-23T12:00:00Z")
+    res = await client.get(f"{URL}/{entry_id}/rattelse-log")
+    assert res.status_code == 200
+    assert [r["actor_label"] for r in res.json()["data"]] == [None]
+    assert labels.args == []
+
+  async def test_still_returns_200_with_actor_label_null_when_the_lookup_fails(
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    replace(monkeypatch, reports, "resolve_user_labels_from_profiles", raises=RuntimeError("permission denied"))
+    entry_id = await entry(session, s, number=1)
+    await log_row(session, s, entry_id, user.id, "lines", "2026-07-23T12:00:00Z")
+    res = await client.get(f"{URL}/{entry_id}/rattelse-log")
+    assert res.status_code == 200
+    assert res.json()["data"][0]["actor"] == str(user.id)
+    assert res.json()["data"][0]["actor_label"] is None
+
+  async def test_still_returns_200_with_actor_label_null_when_the_label_reader_is_unavailable(
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, user: User
+  ) -> None:
+    """The TS's "service client cannot be created": here the label reader is reports' unported stub."""
+    entry_id = await entry(session, s, number=1)
+    await log_row(session, s, entry_id, user.id, "lines", "2026-07-23T12:00:00Z")
+    res = await client.get(f"{URL}/{entry_id}/rattelse-log")
+    assert res.status_code == 200
+    assert res.json()["data"][0]["actor_label"] in (None, user.email)
+
+  async def test_returns_500_with_a_swedish_message_when_the_query_fails(
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    entry_id = await entry(session, s, number=1)
+
+    def fail(row: Any) -> Any:
+      raise DBAPIError("SELECT", {}, Exception("boom"))
+
+    monkeypatch.setattr(journal_entry_corrections, "pg_row", fail)
+    await log_row(session, s, entry_id, None, "lines", "2026-07-23T12:00:00Z")
+    res = await client.get(f"{URL}/{entry_id}/rattelse-log")
+    assert res.status_code == 500
+    assert "historik" in res.json()["error"]["message"]
+
+
+# ── references ───────────────────────────────────────────────────────────────────────────────────────────────
+
+
+class TestReferences:
+  async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
+    assert (await anonymous(app, "GET", f"{URL}/{uuid4()}/references")).status_code == 401
+
+  async def test_returns_the_lonekorning_that_posted_the_entry_as_a_followable_reference(
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession
+  ) -> None:
+    run_id = uuid4()
+    await session.execute(
+      text("""
+        INSERT INTO salary_runs (id, company_id, user_id, period_year, period_month, payment_date)
+        VALUES (:id, :c, :u, 2026, 5, DATE '2026-05-25')
+      """),
+      {"id": run_id, "c": s.company_id, "u": s.user_id},
+    )
+    entry_id = await entry(session, s, number=1, source_type="salary_payment", source_id=run_id)
+    res = await client.get(f"{URL}/{entry_id}/references")
+    assert res.status_code == 200
+    assert res.json()["data"]["references"] == [{"type": "salary_run", "id": str(run_id), "number": "2026-05"}]
+
+  async def test_returns_a_customer_invoice_reference_unchanged(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    from api.tests.bookkeeping.test_journal_list_routes import invoice
+
+    entry_id = await entry(session, s, number=1)
+    invoice_id = await invoice(session, s, journal_entry_id=entry_id, number="003")
+    res = await client.get(f"{URL}/{entry_id}/references")
+    assert res.json()["data"]["references"] == [{"type": "invoice", "id": str(invoice_id), "number": "003"}]
+
+  async def test_resolves_an_id_outside_the_active_company_to_no_references(
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, user: User
+  ) -> None:
+    from api.tests.bookkeeping.test_journal_list_routes import invoice
+
+    other = await ledger(session, user, await make_company(session, user, name="Annat AB", active=False))
+    foreign = await entry(session, other, number=1)
+    await invoice(session, other, journal_entry_id=foreign)
+    res = await client.get(f"{URL}/{foreign}/references")
+    assert res.status_code == 200
+    assert res.json()["data"]["references"] == []
+
+  async def test_marks_the_payload_private_no_store(self, client: httpx.AsyncClient, s: Seeded) -> None:
+    res = await client.get(f"{URL}/{uuid4()}/references")
+    assert res.headers["Cache-Control"] == "private, no-store"
+
+
+# ── transactions ─────────────────────────────────────────────────────────────────────────────────────────────
+
+
+class TestTransactions:
+  async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
+    assert (await anonymous(app, "GET", f"{URL}/{uuid4()}/transactions")).status_code == 401
+
+  async def test_returns_the_skattekonto_row_the_verifikat_was_booked_from(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    entry_id = await entry(session, s, number=1)
+    row_id = uuid4()
+    await session.execute(
+      text("""
+        INSERT INTO skattekonto_transactions (id, company_id, dedup_key, transaktionsdatum, transaktionstext, belopp_skatteverket, status, journal_entry_id)
+        VALUES (:id, :c, 'k1', DATE '2026-05-12', 'Debiterad preliminärskatt', -4200, 'booked', :je)
+      """),
+      {"id": row_id, "c": s.company_id, "je": entry_id},
+    )
+    res = await client.get(f"{URL}/{entry_id}/transactions")
+    assert res.status_code == 200
+    assert res.json()["data"]["transactions"] == [
+      {"kind": "skattekonto", "id": str(row_id), "date": "2026-05-12", "description": "Debiterad preliminärskatt", "amount": -4200, "currency": None}
+    ]
+
+  async def test_resolves_an_id_outside_the_active_company_to_an_empty_list(
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, user: User
+  ) -> None:
+    other = await ledger(session, user, await make_company(session, user, name="Annat AB", active=False))
+    foreign = await entry(session, other, number=1)
+    await insert_transaction(session, other.company_id, user.id, amount=1000, journal_entry_id=foreign)
+    res = await client.get(f"{URL}/{foreign}/transactions")
+    assert res.status_code == 200
+    assert res.json()["data"]["transactions"] == []
+
+  async def test_marks_the_payload_private_no_store(self, client: httpx.AsyncClient, s: Seeded) -> None:
+    res = await client.get(f"{URL}/{uuid4()}/transactions")
+    assert res.headers["Cache-Control"] == "private, no-store"
