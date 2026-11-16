@@ -11,6 +11,7 @@ import { useEffect } from "react";
 import { DashboardError } from "@/components/shell/DashboardError";
 import { DashboardLoading } from "@/components/shell/DashboardLoading";
 import { DashboardShell } from "@/components/shell/DashboardShell";
+import { AppErrorBoundary } from "@/components/system/AppErrorBoundary";
 import { client } from "@/lib/client";
 import {
   type DashboardContext,
@@ -36,7 +37,11 @@ function DashboardLayout() {
   const router = useRouter();
   const { pathname } = useLocation();
 
-  const { data, isLoading: isContextLoading } = useQuery({
+  const {
+    data,
+    error,
+    isLoading: isContextLoading,
+  } = useQuery({
     ...dashboardContextOptions({
       client,
       query: {
@@ -60,6 +65,17 @@ function DashboardLayout() {
     if (decision?.kind === "bounce") window.location.replace(decision.url);
     else if (decision?.kind === "redirect") router.history.replace(decision.to);
   }, [decision?.kind, decision, router]);
+
+  // A failed layout read (e.g. the active company could not be resolved) escaped Accounted's (dashboard)/error.tsx,
+  // which never catches its own sibling layout, to the app-wide boundary: one hard reload, then the manual fallback.
+  if (error) {
+    return (
+      <AppErrorBoundary
+        error={error instanceof Error ? error : new Error(String(error))}
+        scope="app"
+      />
+    );
+  }
 
   if (
     isLoading ||
