@@ -464,7 +464,7 @@ describe("WhatsAppLinkPanel", () => {
         })
         .getAttribute("href"),
     ).toBe("https://wa.me/46700000000?text=ABC123");
-    expect(screen.getByText("Koden gäller i 10 min till.")).toBeTruthy();
+    expect(await screen.findByText("Koden gäller i 10 min till.")).toBeTruthy();
     expect(calls().find((c) => c.path === `${WA}/link/start`)?.init).toEqual({
       method: "POST",
     });
