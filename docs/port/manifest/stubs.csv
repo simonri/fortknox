@@ -98,7 +98,10 @@ api.worker.cron_placeholders.supplier_invoices_update_overdue,purchasing,events.
 api.cash_accounts.service.list_for_company,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:listForCompany,todo,
 api.cash_accounts.service.get_primary,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:getPrimary,todo,
 api.transactions.service.ingest_transactions,banking,integrations_core.api.01,src/lib/transactions/ingest.ts:ingestTransactions,todo,
-web:apps/web/src/lib/browser/copy-to-clipboard.ts,web_shell,integrations_core.web.05,src/lib/browser/copy-to-clipboard.ts:copyToClipboard,todo,
+web:apps/web/src/lib/browser/copy-to-clipboard.ts,web_shell,integrations_core.web.05,src/lib/browser/copy-to-clipboard.ts:copyToClipboard,done,implemented by web_shell.api.01: apps/web/src/lib/browser/copy-to-clipboard.ts (inbox-address-copy.ts reads it)
+web:apps/web/src/lib/auth/sign-out.ts signOut,auth,integrations_core.web.01,"src/lib/supabase/client.ts:createClient().auth.signOut (the browser sign-out of the anonymous sandbox session before /register, reporting { error }; ExtensionSandboxLockState)",todo,
+web:apps/web/src/components/import/TheaterCanvas.tsx,import_export,integrations_core.web.01,src/components/import/TheaterCanvas.tsx:default (handle and props kept; rendering throws; ArcimMigrationTheater),todo,
+web:apps/web/src/lib/import/theater-model.ts TheaterModel,import_export,integrations_core.web.01,src/lib/import/theater-model.ts:TheaterModel/TheaterBucket (types only; ArcimMigrationTheater),todo,
 api.bookkeeping.service.get_audit_log,bookkeeping,platform.api.01,src/lib/core/audit/audit-service.ts:getAuditLog,todo,
 api.bookkeeping.service.inline_safe_mime_type,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:inlineSafeMimeType,todo,
 api.bookkeeping.service.document_key_from_proxy_path,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:documentKeyFromProxyPath,todo,

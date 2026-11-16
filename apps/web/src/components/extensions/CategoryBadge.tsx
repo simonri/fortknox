@@ -1,0 +1,25 @@
+"use client";
+
+import { Badge } from "@fortknox/ui/components/badge";
+import { useTranslations } from "use-intl";
+import type { ExtensionCategory } from "@/lib/extensions/types";
+
+const CATEGORY_LABEL_KEY: Record<ExtensionCategory, string> = {
+  accounting: "category_accounting",
+  reports: "category_reports",
+  import: "category_import",
+  operations: "category_operations",
+};
+
+export default function CategoryBadge({
+  category,
+}: {
+  category: ExtensionCategory;
+}) {
+  const t = useTranslations("extensions");
+  return (
+    <Badge variant="outline" className="text-[11px] font-medium">
+      {t(CATEGORY_LABEL_KEY[category])}
+    </Badge>
+  );
+}

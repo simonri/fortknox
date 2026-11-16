@@ -42,9 +42,9 @@ url,file,module,lines,status,notes
 /e/[sector]/[slug],src/app/(dashboard)/e/[sector]/[slug]/page.tsx,workspace,90,todo,
 /expenses/new,src/app/(dashboard)/expenses/new/page.tsx,purchasing,21,todo,
 /expenses,src/app/(dashboard)/expenses/page.tsx,purchasing,1972,todo,
-/extensions/[sector]/[extension],src/app/(dashboard)/extensions/[sector]/[extension]/page.tsx,integrations_core,126,todo,
-/extensions/[sector],src/app/(dashboard)/extensions/[sector]/page.tsx,integrations_core,60,todo,
-/extensions,src/app/(dashboard)/extensions/page.tsx,integrations_core,54,todo,
+/extensions/[sector]/[extension],src/app/(dashboard)/extensions/[sector]/[extension]/page.tsx,integrations_core,126,done,apps/web/src/routes/_app/extensions/$sector/$extension.tsx
+/extensions/[sector],src/app/(dashboard)/extensions/[sector]/page.tsx,integrations_core,60,done,apps/web/src/routes/_app/extensions/$sector/index.tsx
+/extensions,src/app/(dashboard)/extensions/page.tsx,integrations_core,54,done,apps/web/src/routes/_app/extensions/index.tsx
 /help,src/app/(dashboard)/help/page.tsx,public_api,414,todo,
 /import,src/app/(dashboard)/import/page.tsx,import_export,2933,todo,
 /invoices/[id]/credit,src/app/(dashboard)/invoices/[id]/credit/page.tsx,invoicing,13,todo,

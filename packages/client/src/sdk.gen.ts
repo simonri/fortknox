@@ -54,6 +54,9 @@ import type {
   EuTradeSignalResponses,
   ExportBookingTemplatesData,
   ExportBookingTemplatesResponses,
+  ExtensionCatalogData,
+  ExtensionCatalogErrors,
+  ExtensionCatalogResponses,
   GetByraBrandData,
   GetByraBrandResponses,
   GetCurrentCompanyData,
@@ -1635,6 +1638,28 @@ export const updateExtensionSettings = <ThrowOnError extends boolean = false>(
     url: "/extensions/{sector}/{slug}/settings",
     ...options,
   });
+
+/**
+ * The sector and extension registry the /extensions pages render
+ *
+ * The server half of Accounted's /extensions, /extensions/[sector] and /extensions/[sector]/[extension] pages,
+ * which read the registry at render: lib/extensions/sectors.ts's SECTORS, the keys of
+ * _generated/workspace-map.tsx's WORKSPACES, and getRequestAppName(). The registry follows
+ * FORTKNOX_INTEGRATIONS_ENABLED, so the web app reads it here instead of shipping a copy. The host resolves as
+ * GET /dashboard/context resolves it: the SPA's, else x-forwarded-host, then host.
+ */
+export const extensionCatalog = <ThrowOnError extends boolean = false>(
+  options?: Options<ExtensionCatalogData, ThrowOnError>,
+): RequestResult<
+  ExtensionCatalogResponses,
+  ExtensionCatalogErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ExtensionCatalogResponses,
+    ExtensionCatalogErrors,
+    ThrowOnError
+  >({ url: "/extensions/catalog", ...options });
 
 /**
  * What the dashboard shell renders for the signed-in user

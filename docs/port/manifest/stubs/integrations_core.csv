@@ -3,3 +3,6 @@ api.cash_accounts.service.list_for_company,banking,integrations_core.api.01,src/
 api.cash_accounts.service.get_primary,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:getPrimary
 api.transactions.service.ingest_transactions,banking,integrations_core.api.01,src/lib/transactions/ingest.ts:ingestTransactions
 web:apps/web/src/lib/browser/copy-to-clipboard.ts,web_shell,integrations_core.web.05,src/lib/browser/copy-to-clipboard.ts:copyToClipboard
+web:apps/web/src/lib/auth/sign-out.ts signOut,auth,integrations_core.web.01,"src/lib/supabase/client.ts:createClient().auth.signOut (the browser sign-out of the anonymous sandbox session before /register, reporting { error }; ExtensionSandboxLockState)"
+web:apps/web/src/components/import/TheaterCanvas.tsx,import_export,integrations_core.web.01,src/components/import/TheaterCanvas.tsx:default (handle and props kept; rendering throws; ArcimMigrationTheater)
+web:apps/web/src/lib/import/theater-model.ts TheaterModel,import_export,integrations_core.web.01,src/lib/import/theater-model.ts:TheaterModel/TheaterBucket (types only; ArcimMigrationTheater)

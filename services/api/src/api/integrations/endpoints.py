@@ -2,7 +2,8 @@
 
 Ports of src/app/api/extensions/[sector]/[slug]/data/route.ts (GET/POST/DELETE /extensions/{sector}/{slug}/data),
 src/app/api/extensions/[sector]/[slug]/settings/route.ts (GET/PATCH /extensions/{sector}/{slug}/settings) and
-src/app/api/extensions/ext/[...path]/route.ts (/extensions/ext/{extension_id}/{route path}, every method).
+src/app/api/extensions/ext/[...path]/route.ts (/extensions/ext/{extension_id}/{route path}, every method). Plus
+GET /extensions/catalog, the registry the three /extensions pages read at render (integrations_core.web.01).
 
 The data and settings routes key their rows by `<sector>/<slug>`, unlike the context factory, which keys them by the
 bare extension id. Their upserts name `(user_id, extension_id, key)` as the conflict target, which no longer matches
@@ -19,7 +20,7 @@ from typing import Annotated, Any
 from urllib.parse import parse_qsl, urlencode
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
@@ -29,15 +30,20 @@ from api.auth.require_auth import require_auth
 from api.auth.schemas import UserInfo
 from api.common.db import DBContext, set_session_context
 from api.common.error_messages import get_error_message
+from api.common.http import private_no_store
 from api.common.js_error import UNDEFINED, truthy
 from api.common.js_json import js_stringify, json_parse, to_js_value
 from api.common.logger import create_logger
 from api.common.route_context import RouteContext, bearer_request_user, with_route_context
+from api.companies.branding import get_request_app_name
 from api.companies.capabilities import require_capability
 from api.companies.context import require_company_id
+from api.companies.http import RouteUser
+from api.companies.http import require_auth as require_route_user
 from api.companies.scoping import clear_scope, scope_session
 from api.events.pg_timestamptz import postgres_json_timestamptz
 from api.integrations import sectors
+from api.integrations.catalog import workspace_keys
 from api.integrations.context_factory import create_extension_context
 from api.integrations.loader import load_extensions
 from api.integrations.registry import extension_registry
@@ -444,3 +450,33 @@ async def update_extension_settings(request: Request, ctx: RouteContext, sector:
     return JSONResponse(_error_body(e), status_code=500)
 
   return JSONResponse({"data": data["value"]})
+
+
+# ── /extensions/catalog ──────────────────────────────────────────────────────────────────────────────────────────
+
+
+@router.get("/extensions/catalog", summary="The sector and extension registry the /extensions pages render", response_model=None)
+async def extension_catalog(
+  request: Request,
+  route_session: DBSession,
+  route_user: RouteUser,
+  host: Annotated[str | None, Query(description="The host the SPA is served on (window.location.host)")] = None,
+) -> Response:
+  """The server half of Accounted's /extensions, /extensions/[sector] and /extensions/[sector]/[extension] pages,
+  which read the registry at render: lib/extensions/sectors.ts's SECTORS, the keys of
+  _generated/workspace-map.tsx's WORKSPACES, and getRequestAppName(). The registry follows
+  FORTKNOX_INTEGRATIONS_ENABLED, so the web app reads it here instead of shipping a copy. The host resolves as
+  GET /dashboard/context resolves it: the SPA's, else x-forwarded-host, then host."""
+  user = await require_route_user(route_session, route_user)
+  if isinstance(user, Response):
+    return private_no_store(user)
+  if host is None:
+    host = request.headers.get("x-forwarded-host")
+  if host is None:
+    host = request.headers.get("host") or ""
+  body = {
+    "sectors": sectors.sectors(),
+    "workspaces": sorted(workspace_keys()),
+    "appName": await get_request_app_name(host, session=route_session),
+  }
+  return private_no_store(JSONResponse(body))

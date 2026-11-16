@@ -12,6 +12,9 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppExtensionsIndexRouteImport } from './routes/_app/extensions/index'
+import { Route as AppExtensionsSectorIndexRouteImport } from './routes/_app/extensions/$sector/index'
+import { Route as AppExtensionsSectorExtensionRouteImport } from './routes/_app/extensions/$sector/$extension'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -27,27 +30,70 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppExtensionsIndexRoute = AppExtensionsIndexRouteImport.update({
+  id: '/extensions/',
+  path: '/extensions/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppExtensionsSectorIndexRoute =
+  AppExtensionsSectorIndexRouteImport.update({
+    id: '/extensions/$sector/',
+    path: '/extensions/$sector/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppExtensionsSectorExtensionRoute =
+  AppExtensionsSectorExtensionRouteImport.update({
+    id: '/extensions/$sector/$extension',
+    path: '/extensions/$sector/$extension',
+    getParentRoute: () => AppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
+  '/extensions/': typeof AppExtensionsIndexRoute
+  '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
+  '/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/': typeof AppIndexRoute
+  '/extensions': typeof AppExtensionsIndexRoute
+  '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
+  '/extensions/$sector': typeof AppExtensionsSectorIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/extensions/': typeof AppExtensionsIndexRoute
+  '/_app/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
+  '/_app/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/extensions/'
+    | '/extensions/$sector/$extension'
+    | '/extensions/$sector/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/login' | '/'
-  id: '__root__' | '/_app' | '/login' | '/_app/'
+  to:
+    | '/login'
+    | '/'
+    | '/extensions'
+    | '/extensions/$sector/$extension'
+    | '/extensions/$sector'
+  id:
+    | '__root__'
+    | '/_app'
+    | '/login'
+    | '/_app/'
+    | '/_app/extensions/'
+    | '/_app/extensions/$sector/$extension'
+    | '/_app/extensions/$sector/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -78,15 +124,42 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/extensions/': {
+      id: '/_app/extensions/'
+      path: '/extensions'
+      fullPath: '/extensions/'
+      preLoaderRoute: typeof AppExtensionsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/extensions/$sector/': {
+      id: '/_app/extensions/$sector/'
+      path: '/extensions/$sector'
+      fullPath: '/extensions/$sector/'
+      preLoaderRoute: typeof AppExtensionsSectorIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/extensions/$sector/$extension': {
+      id: '/_app/extensions/$sector/$extension'
+      path: '/extensions/$sector/$extension'
+      fullPath: '/extensions/$sector/$extension'
+      preLoaderRoute: typeof AppExtensionsSectorExtensionRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
   AppIndexRoute: typeof AppIndexRoute
+  AppExtensionsIndexRoute: typeof AppExtensionsIndexRoute
+  AppExtensionsSectorExtensionRoute: typeof AppExtensionsSectorExtensionRoute
+  AppExtensionsSectorIndexRoute: typeof AppExtensionsSectorIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppIndexRoute: AppIndexRoute,
+  AppExtensionsIndexRoute: AppExtensionsIndexRoute,
+  AppExtensionsSectorExtensionRoute: AppExtensionsSectorExtensionRoute,
+  AppExtensionsSectorIndexRoute: AppExtensionsSectorIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
