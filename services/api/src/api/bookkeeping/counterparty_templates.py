@@ -362,13 +362,7 @@ async def find_counterparty_templates_batch(
   (distance <= 2 for names of up to 10 chars, <= 3 above)."""
   result: dict[str, CounterpartyTemplateMatch] = {}
 
-  rows = (
-    await session.execute(
-      text("SELECT * FROM categorization_templates WHERE company_id = :c AND is_active = true"),
-      {"c": company_id},
-    )
-  ).mappings()
-  all_templates = [pg_row(r) for r in rows]
+  all_templates = await _select_all(session, _ACTIVE_TEMPLATES_SQL, {"c": company_id})
   if not all_templates:
     return result
 
@@ -487,19 +481,14 @@ async def load_counterparty_template_match(session: AsyncSession, company_id: UU
   cannot read as a uuid made the PostgREST read fail, which read as no row)."""
   if not _is_uuid(template_id):
     return None
-  row = (
-    (
-      await session.execute(
-        text("SELECT * FROM categorization_templates WHERE id = CAST(:id AS uuid) AND company_id = :c AND is_active = true"),
-        {"id": template_id, "c": company_id},
-      )
-    )
-    .mappings()
-    .one_or_none()
+  row = await _select_one(
+    session,
+    "SELECT * FROM categorization_templates WHERE id = CAST(:id AS uuid) AND company_id = :c AND is_active = true",
+    {"id": template_id, "c": company_id},
   )
   if row is None:
     return None
-  [template] = await prune_learned_template_dimensions(session, company_id, [pg_row(row)])
+  [template] = await prune_learned_template_dimensions(session, company_id, [row])
   return CounterpartyTemplateMatch(template, "exact_alias", _num(template["confidence"]))
 
 
@@ -877,6 +866,20 @@ class TemplateUpsertParams:
   line_pattern: Any = None
   line_pattern_set: bool = False
   default_dimensions: dict[str, str] | None = None
+
+
+_ACTIVE_TEMPLATES_SQL = "SELECT * FROM categorization_templates WHERE company_id = :c AND is_active = true"
+
+
+async def _select_all(session: AsyncSession, sql: str, params: dict[str, Any]) -> list[dict[str, Any]] | None:
+  """The rows of a read, or None when it failed (supabase-js handed back {data: null, error}); in a savepoint, so a
+  failed read does not abort the caller's transaction."""
+  try:
+    async with session.begin_nested():
+      rows = (await session.execute(text(sql), params)).mappings().all()
+  except SQLAlchemyError:
+    return None
+  return [pg_row(r) for r in rows]
 
 
 async def _select_one(session: AsyncSession, sql: str, params: dict[str, Any]) -> dict[str, Any] | None:
@@ -1473,13 +1476,8 @@ async def populate_templates_from_sie_vouchers(
     return 0
 
   # Step 4: Batch write
-  rows = (
-    await session.execute(
-      text("SELECT * FROM categorization_templates WHERE company_id = :c AND is_active = true"),
-      {"c": company_id},
-    )
-  ).mappings()
-  existing_templates = [pg_row(r) for r in rows]
+  # A failed read went on with no existing templates (the TS read `data` and ignored the error).
+  existing_templates = await _select_all(session, _ACTIVE_TEMPLATES_SQL, {"c": company_id}) or []
 
   # Keyed by counterparty_name, then by alias: a renamed template keeps its old bank-derived key as an alias, and a
   # SIE re-import must update that row rather than insert a duplicate.

@@ -11,6 +11,7 @@ bodies while they are stubs (counterparty_fakes).
 from datetime import date
 from decimal import Decimal
 from typing import Any
+from uuid import uuid4
 
 import pytest
 import pytest_asyncio
@@ -35,6 +36,7 @@ from api.tests.bookkeeping.counterparty_db import insert_template, refuse_templa
 from api.tests.bookkeeping.counterparty_fakes import fake_counterparty_owner_stubs
 from api.tests.fixtures.accounted_rows import make_categorization_template, make_sie_voucher, make_transaction
 from api.tests.fixtures.pg import Seeded, seed_company
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -197,6 +199,15 @@ class TestFindCounterpartyTemplate:
 
   async def test_returns_none_when_no_templates_exist(self, session: AsyncSession, company: Seeded) -> None:
     assert await find_counterparty_template(session, company.company_id, make_transaction(merchant_name="Unknown Company")) is None
+
+  async def test_a_failed_template_read_reads_as_no_match_and_leaves_the_transaction_usable(self, session: AsyncSession, company: Seeded) -> None:
+    # Extra (no TS counterpart): the TS read `data` and ignored the error, so a failed read matched nothing.
+    await insert_template(session, company.company_id, confidence=Decimal("0.8"))
+    await session.execute(text("ALTER TABLE categorization_templates RENAME TO categorization_templates_gone"))
+    assert await find_counterparty_template(session, company.company_id, make_transaction(merchant_name="Telia Sverige AB")) is None
+    assert await ct.load_counterparty_template_match(session, company.company_id, str(uuid4())) is None
+    await session.execute(text("ALTER TABLE categorization_templates_gone RENAME TO categorization_templates"))
+    assert len(await template_rows(session, company.company_id)) == 1
 
   async def test_anchors_identity_on_original_description(self, session: AsyncSession, company: Seeded) -> None:
     # Era-stability: templates learned from the full bank string must match the stripped working title.
@@ -743,7 +754,7 @@ class TestPopulateTemplatesFromSieVouchers:
     vouchers = [_two_line("Telia", i + 1, "6212", 1000) for i in range(38)] + [_two_line("Telia", 39 + i, "6230", 1000) for i in range(2)]
     assert await populate_templates_from_sie_vouchers(session, company.company_id, vouchers) == 1
     # dominance = 38/40 = 0.95, confidence = 0.95 * (1 - 1/38) ≈ 0.925 (the stored figure is pinned against Node by
-    # tests/parity/bookkeeping/test_parity_counterparty_templates.py)
+    # tests/bookkeeping/test_counterparty_populate_parity.py, 0.93 as Node computes it)
 
   async def test_recognizes_1510_receivables_as_settlement_account(self, session: AsyncSession, company: Seeded) -> None:
     lines = [{"account": "1510", "amount": 10000}, {"account": "3001", "amount": -10000}]

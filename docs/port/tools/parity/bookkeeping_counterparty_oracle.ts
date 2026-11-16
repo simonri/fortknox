@@ -10,7 +10,9 @@ import { buildMappingResultFromCategory } from "@/lib/bookkeeping/category-mappi
 import {
   buildMappingResultFromCounterpartyTemplate,
   type CounterpartyTemplateMatch,
+  populateTemplatesFromSieVouchers,
 } from "@/lib/bookkeeping/counterparty-templates";
+import type { SIEVoucher } from "@/lib/import/types";
 import type {
   CategorizationTemplate,
   EntityType,
@@ -52,6 +54,45 @@ export function categoryMapping(
       reverseChargeKind as never,
     ),
   );
+}
+
+/**
+ * populateTemplatesFromSieVouchers against a supabase stand-in with no existing templates that records every
+ * insert payload (the capturing mock of counterparty-templates.test.ts): the rows the SIE history import learns.
+ */
+export async function populateCapture(
+  vouchers: SIEVoucher[],
+  recencyMonths?: number,
+): Promise<{ count: number; rows: unknown[] }> {
+  const rows: unknown[] = [];
+  const from = (_table: string) => {
+    const result = { data: [], error: null };
+    const chain: object = new Proxy(
+      {},
+      {
+        get(_target, prop) {
+          if (prop === "then") {
+            return (resolve: (v: unknown) => void) => resolve(result);
+          }
+          if (prop === "insert") {
+            return (payload: unknown) => {
+              rows.push(payload);
+              return Promise.resolve({ data: null, error: null });
+            };
+          }
+          return () => chain;
+        },
+      },
+    );
+    return chain;
+  };
+  const count = await populateTemplatesFromSieVouchers(
+    { from } as never,
+    "company-1",
+    vouchers,
+    recencyMonths === undefined ? undefined : { recencyMonths },
+  );
+  return { count, rows };
 }
 
 export function counterpartyMapping(
