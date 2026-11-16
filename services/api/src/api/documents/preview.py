@@ -22,6 +22,7 @@ from PIL import Image, ImageOps
 from api.bookkeeping import service as bookkeeping
 from api.common.logger import create_logger
 from api.documents.read import image
+from api.money import js_math_round
 
 log = create_logger("documents/preview")
 
@@ -49,13 +50,13 @@ def needs_preview(mime: str, size_bytes: int | None) -> bool:
 
 
 def _fit_inside(width: int, height: int, box: int) -> tuple[int, int]:
-  """sharp's `fit: 'inside'` with `withoutEnlargement`: the long edge to the box, the other edge rounded, never
+  """sharp's `fit: 'inside'` with `withoutEnlargement`: the long edge to the box, the other edge rounded half up, never
   larger than the original."""
   if width <= box and height <= box:
     return width, height
   if width >= height:
-    return box, max(1, round(height * box / width))
-  return max(1, round(width * box / height)), box
+    return box, max(1, int(js_math_round(height * box / width)))
+  return max(1, int(js_math_round(width * box / height))), box
 
 
 def _render_preview(data: bytes) -> bytes:

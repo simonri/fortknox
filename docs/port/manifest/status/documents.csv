@@ -191,3 +191,4 @@ tests,src/lib/documents/__tests__/inbox-convert-booking-moment.test.ts,done,"ser
 stubs,api.documents.service.ensure_preview,done,ported early by documents.api.01: api.documents.preview.ensure_preview (over the documents bucket: bookkeeping's download and upload stubs)
 stubs,api.documents.service.decode_heic_to_jpeg,done,ported early by documents.api.01: api.documents.read.image.decode_heic_to_jpeg (pillow-heif)
 chunks,documents.api.01,done,"all 76 rows closed; the subjects of seven test rows ported early (DECISIONS 2026-11-16, documents.api.01 fix round)"
+files,src/lib/documents/read/image.ts,todo,"documents.api.03: fitImageForModel; decodeHeicToJpeg, IMAGE_MAX_DIMENSION and HEIC_MIME_TYPES are already in services/api/src/api/documents/read/image.py (ported early by documents.api.01 for the preview)"

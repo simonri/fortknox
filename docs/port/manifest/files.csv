@@ -4193,7 +4193,7 @@ src/lib/documents/read/__tests__/store-lanes.test.ts,test,api,140,documents,docu
 src/lib/documents/read/__tests__/store.test.ts,test,api,223,documents,documents.api.03,todo,
 src/lib/documents/read/__tests__/text.test.ts,test,api,25,documents,documents.api.03,todo,
 src/lib/documents/read/__tests__/vision.test.ts,test,api,42,documents,documents.api.03,todo,
-src/lib/documents/read/image.ts,lib,api,61,documents,documents.api.03,todo,
+src/lib/documents/read/image.ts,lib,api,61,documents,documents.api.03,todo,"documents.api.03: fitImageForModel; decodeHeicToJpeg, IMAGE_MAX_DIMENSION and HEIC_MIME_TYPES are already in services/api/src/api/documents/read/image.py (ported early by documents.api.01 for the preview)"
 src/lib/documents/read/lanes.ts,lib,api,110,documents,documents.api.03,todo,
 src/lib/documents/read/office.ts,lib,api,11,documents,documents.api.03,todo,
 src/lib/documents/read/on-demand.ts,lib,api,38,documents,documents.api.03,todo,

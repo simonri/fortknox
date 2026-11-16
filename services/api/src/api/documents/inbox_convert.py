@@ -38,6 +38,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping import service as bookkeeping
 from api.common.api_schemas.purchasing import CreateSupplierInvoiceSchema
+from api.common.logger import Logger
 from api.currency import service as currency
 from api.dimensions import service as dimensions
 from api.documents import repository
@@ -59,7 +60,7 @@ class OperationContext:
   session: AsyncSession
   company_id: UUID
   user_id: UUID
-  log: Any
+  log: Logger
 
 
 @dataclass(frozen=True, slots=True)
@@ -257,7 +258,7 @@ async def convert_inbox_item_to_supplier_invoice(
   try:
     arrival_number = await supplier_invoices.get_next_arrival_number(session, company_id)
   except Exception as arrival_error:
-    log.exception("inbox convert: arrival number allocation failed", error=str(arrival_error))
+    log.error("inbox convert: arrival number allocation failed", {"error": str(arrival_error)})  # noqa: TRY400 - the TS log.error, no traceback
     return _refuse("SI_CREATE_FAILED", {"step": "arrival_number"})
 
   inserted = await repository.fetch(
@@ -374,7 +375,7 @@ async def convert_inbox_item_to_supplier_invoice(
           items_with_ids = [{**line, "id": id_by_sort_order.get(line["sort_order"])} for line in items]
           schedule_result = await bookkeeping.create_schedules_for_supplier_invoice(session, company_id, user_id, invoice, items_with_ids, journal_entry["id"])
           if schedule_result.get("failed", 0) > 0:
-            log.error("accrual schedule creation failed on inbox convert", supplierInvoiceId=str(invoice_id), failed=schedule_result["failed"])
+            log.error("accrual schedule creation failed on inbox convert", {"supplierInvoiceId": str(invoice_id), "failed": schedule_result["failed"]})
       else:
         # None means no fiscal period covers invoice_date (every other failure raises). Roll back so the item is never
         # marked converted against an unbooked invoice (an orphan understating 2440/2641).
