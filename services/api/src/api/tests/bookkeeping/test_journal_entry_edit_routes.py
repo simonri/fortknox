@@ -118,7 +118,8 @@ class TestDelete:
     await session.execute(text("SET LOCAL session_replication_role = replica"))
     await session.execute(
       text("""
-        INSERT INTO expense_claims (user_id, company_id, journal_entry_id, status, payout_batch_id, description, expense_date, amount_sek, claimant_name, expense_account)
+        INSERT INTO expense_claims (user_id, company_id, journal_entry_id, status, payout_batch_id, description, expense_date, amount_sek,
+                                    claimant_name, expense_account)
         VALUES (:u, :c, :je, 'paid', gen_random_uuid(), 'Taxi', DATE '2026-06-01', 100, 'Anna', '5800')
       """),
       {"u": s.user_id, "c": s.company_id, "je": entry_id},
