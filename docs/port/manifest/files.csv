@@ -1,25 +1,25 @@
 path,kind,layer,lines,module,chunk,status,notes
 src/README.md,lib,api,17,dev_knowledge,dev_knowledge.api.01,done,services/api/src/api/README.md (rewritten for the Python package layout)
-src/__tests__/proxy.test.ts,test,api,211,platform,auth.api.01,done,"services/api/src/api/tests/platform/test_proxy_csp.py; cases 9/9 (the matcher spelling and the 36-path partition run over api.common.security csp/headers; the per-request nonce cases needs_stub api.auth.service.proxy_csp_headers, src/proxy.ts being auth.api.03's)"
-src/app/(auth)/account/set-password/page.tsx,page,web,180,auth,auth.web.01,todo,
-src/app/(auth)/auth/callback/__tests__/bankid-pending.test.ts,test,api,257,auth,auth.api.01,todo,
-src/app/(auth)/auth/callback/__tests__/email-change-status.test.ts,test,api,99,auth,auth.api.01,todo,
-src/app/(auth)/auth/callback/__tests__/email-change-stock-links.test.ts,test,api,147,auth,auth.api.01,todo,
-src/app/(auth)/auth/callback/__tests__/route.test.ts,test,api,388,auth,auth.api.01,todo,
-src/app/(auth)/auth/callback/route.ts,route,api,525,auth,auth.api.01,todo,
-src/app/(auth)/auth/email-change/page.tsx,page,web,97,auth,auth.web.01,todo,
-src/app/(auth)/loading.tsx,layout,web,5,auth,auth.web.01,todo,
-src/app/(auth)/login/__tests__/password-reset-redirect.test.ts,test,api,20,auth,auth.web.01,todo,
-src/app/(auth)/login/login-client.tsx,component,web,952,auth,auth.web.01,todo,
-src/app/(auth)/login/page.tsx,page,web,29,auth,auth.web.01,todo,
-src/app/(auth)/mfa/enroll/page.tsx,page,web,338,auth,auth.web.01,todo,
-src/app/(auth)/mfa/verify/page.tsx,page,web,251,auth,auth.web.01,todo,
-src/app/(auth)/register/__tests__/invite-email-prefill.test.ts,test,api,199,auth,auth.web.01,todo,
-src/app/(auth)/register/page.tsx,page,web,14,auth,auth.web.01,todo,
-src/app/(auth)/register/register-client.tsx,component,web,988,auth,auth.web.01,todo,
-src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,test,api,365,auth,auth.api.01,todo,
-src/app/(auth)/reset-password/invite-handoff.ts,lib,api,135,auth,auth.api.01,todo,
-src/app/(auth)/reset-password/page.tsx,page,web,351,auth,auth.web.01,todo,
+src/__tests__/proxy.test.ts,test,api,211,platform,auth.api.01,done,"services/api/src/api/tests/platform/test_proxy_csp.py; cases 9/9 (the matcher spelling and the 36-path partition run over api.common.security csp/headers; the per-request nonce cases run over api.auth.service.proxy_csp_headers, which auth.api.03 implemented and wires on every API response through api.auth.proxy_csp.ProxyCspMiddleware)"
+src/app/(auth)/account/set-password/page.tsx,page,web,180,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/app/(auth)/auth/callback/__tests__/bankid-pending.test.ts,test,api,257,auth,auth.api.01,done,"services/api/src/api/tests/auth/test_auth_callback.py; cases 8/8 (+4: unverified stays pending, a reset wins over a verified address, a recovery link that reaches the API, last_password_reset parsing; the confirmation click as the sign-in after Auth0's verification, a reset as Auth0's last_password_reset; real bankid_identities rows, the in-memory identity provider)"
+src/app/(auth)/auth/callback/__tests__/email-change-status.test.ts,test,api,99,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_callback.py; cases 4/4 (the API's own DB-held change and its two tokens)
+src/app/(auth)/auth/callback/__tests__/email-change-stock-links.test.ts,test,api,147,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_callback.py; cases 8/8
+src/app/(auth)/auth/callback/__tests__/route.test.ts,test,api,388,auth,auth.api.01,done,"services/api/src/api/tests/auth/test_auth_callback.py; cases 18/18 (+2 for an invite accepted without an email claim and one to a company the user already belongs to; a verified/exchanged link is a request with the verified token, a rejected one a request without it)"
+src/app/(auth)/auth/callback/route.ts,route,api,525,auth,auth.api.01,done,"services/api/src/api/auth/callback.py POST /auth/callback: the post-login step the web /auth/callback page calls after Auth0's redirect (email-change status, BankID-pending promotion, recovery/invite routing, MFA step-up, invite acceptance, silent team, safe_return_to landing); answers {redirect, set_cookies, delete_cookies}"
+src/app/(auth)/auth/email-change/page.tsx,page,web,97,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/app/(auth)/loading.tsx,layout,web,5,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/app/(auth)/login/__tests__/password-reset-redirect.test.ts,test,api,20,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/app/(auth)/login/login-client.tsx,component,web,952,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14); and web:apps/web branding components (tenancy)"
+src/app/(auth)/login/page.tsx,page,web,29,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/app/(auth)/mfa/enroll/page.tsx,page,web,338,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14); and web:apps/web branding components (tenancy)"
+src/app/(auth)/mfa/verify/page.tsx,page,web,251,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14); and web:apps/web branding components (tenancy)"
+src/app/(auth)/register/__tests__/invite-email-prefill.test.ts,test,api,199,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/app/(auth)/register/page.tsx,page,web,14,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/app/(auth)/register/register-client.tsx,component,web,988,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14); and web:apps/web branding components (tenancy)"
+src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,test,api,365,auth,auth.api.01,done,apps/web/src/lib/auth/invite-handoff.test.ts; cases 13/19 (the 5 page-wiring cases and the per-locale wording case are written and skipped until auth.web.01 ports the page and catalogues; FOLLOWUPS names them)
+src/app/(auth)/reset-password/invite-handoff.ts,lib,api,135,auth,auth.api.01,done,apps/web/src/lib/auth/invite-handoff.ts (browser code with apps/web/src/lib/auth/mfa.ts mfaStepUpApplies; the /reset-password page calling it lands with auth.web.01)
+src/app/(auth)/reset-password/page.tsx,page,web,351,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
 src/app/(dashboard)/__tests__/detail-loading-states.test.ts,test,api,41,web_shell,auth.web.01,todo,
 src/app/(dashboard)/accounts/page.tsx,page,web,22,ledger,ledger.web.01,todo,
 src/app/(dashboard)/agent-knowledge/loading.tsx,layout,web,5,agent,agent.web.01,todo,
@@ -138,8 +138,8 @@ src/app/(dashboard)/sales-orders/[id]/page.tsx,page,web,512,invoicing,invoicing.
 src/app/(dashboard)/sales-orders/loading.tsx,layout,web,5,invoicing,invoicing.web.03,todo,
 src/app/(dashboard)/sales-orders/new/page.tsx,page,web,28,invoicing,invoicing.web.03,todo,
 src/app/(dashboard)/sales-orders/page.tsx,page,web,283,invoicing,invoicing.web.03,todo,
-src/app/(dashboard)/settings/account/page.tsx,page,web,5,auth,auth.web.01,todo,
-src/app/(dashboard)/settings/api/page.tsx,page,web,5,auth,auth.web.01,todo,
+src/app/(dashboard)/settings/account/page.tsx,page,web,5,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/app/(dashboard)/settings/api/page.tsx,page,web,5,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14); and web:apps/web settings sections (tenancy)"
 src/app/(dashboard)/settings/assistant/page.tsx,page,web,10,tenancy,tenancy.web.01,todo,
 src/app/(dashboard)/settings/backup/page.tsx,page,web,24,tenancy,tenancy.web.01,todo,
 src/app/(dashboard)/settings/banking/page.tsx,page,web,13,banking,banking.web.01,todo,
@@ -158,7 +158,7 @@ src/app/(dashboard)/settings/page.tsx,page,web,5,tenancy,tenancy.web.01,todo,
 src/app/(dashboard)/settings/payments/page.tsx,page,web,7,webshops,webshops.web.01,todo,
 src/app/(dashboard)/settings/peppol/page.tsx,page,web,5,peppol,peppol.web.01,todo,
 src/app/(dashboard)/settings/salary/page.tsx,page,web,5,tenancy,tenancy.web.01,todo,
-src/app/(dashboard)/settings/security/page.tsx,page,web,5,auth,auth.web.01,todo,
+src/app/(dashboard)/settings/security/page.tsx,page,web,5,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14); and web:apps/web settings sections (tenancy)"
 src/app/(dashboard)/settings/sending/page.tsx,page,web,5,channels,channels.web.01,todo,
 src/app/(dashboard)/settings/skatteverket/page.tsx,page,web,12,tenancy,tenancy.web.01,todo,
 src/app/(dashboard)/settings/tax/page.tsx,page,web,5,tenancy,tenancy.web.01,todo,
@@ -201,12 +201,12 @@ src/app/.well-known/oauth-protected-resource/[...path]/route.ts,route,api,27,mcp
 src/app/.well-known/oauth-protected-resource/__tests__/route.test.ts,test,api,41,mcp,mcp.api.01,todo,
 src/app/.well-known/oauth-protected-resource/route.ts,route,api,12,mcp,mcp.api.01,todo,
 src/app/.well-known/skills/index.json/route.ts,route,api,40,public_api,public_api.api.01,todo,
-src/app/api/account/delete/__tests__/route.test.ts,test,api,268,auth,auth.api.01,todo,
-src/app/api/account/delete/route.ts,route,api,148,auth,auth.api.01,todo,
-src/app/api/account/email/__tests__/route.test.ts,test,api,425,auth,auth.api.01,todo,
-src/app/api/account/email/route.ts,route,api,190,auth,auth.api.01,todo,
-src/app/api/account/password/__tests__/route.test.ts,test,api,304,auth,auth.api.01,todo,
-src/app/api/account/password/route.ts,route,api,119,auth,auth.api.01,todo,
+src/app/api/account/delete/__tests__/route.test.ts,test,api,268,auth,auth.api.01,done,services/api/src/api/tests/auth/test_account_routes.py; cases 10/10 (real erasure; the ban is the Auth0 user deletion
+src/app/api/account/delete/route.ts,route,api,148,auth,auth.api.01,done,"services/api/src/api/users/account.py delete_account, POST /account/delete (event and mail-grant seams are stubs of events and channels)"
+src/app/api/account/email/__tests__/route.test.ts,test,api,425,auth,auth.api.01,done,services/api/src/api/tests/auth/test_account_email_route.py; cases 17/17 (updateUser as the DB-held change and its two mails; the claim RPCs as recorders)
+src/app/api/account/email/route.ts,route,api,190,auth,auth.api.01,done,"services/api/src/api/users/account_email.py POST /account/email (the pending change held on users and confirmed through POST /auth/callback, api.auth.email_change_request; channels' claim_email_change_request stub as the best-effort gate)"
+src/app/api/account/password/__tests__/route.test.ts,test,api,304,auth,auth.api.01,done,services/api/src/api/tests/auth/test_account_routes.py; cases 9/9 (GoTrue's AAL2 guard on a change is the route's own check)
+src/app/api/account/password/route.ts,route,api,119,auth,auth.api.01,done,"services/api/src/api/users/account.py set_password, POST /account/password"
 src/app/api/agent/__tests__/conversations.test.ts,test,api,176,agent,agent.api.01,todo,
 src/app/api/agent/__tests__/feedback.test.ts,test,api,184,agent,agent.api.01,todo,
 src/app/api/agent/__tests__/invoke.test.ts,test,api,282,agent,agent.api.01,todo,
@@ -293,14 +293,14 @@ src/app/api/assets/route.ts,route,api,137,assets,assets.api.01,todo,
 src/app/api/audit-trail/__tests__/audit-log.pg.test.ts,pg_test,api,37,platform,platform.api.01,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 2/2
 src/app/api/audit-trail/__tests__/route.test.ts,test,api,139,platform,platform.api.01,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 6/6 (the route runs through with_route_context: 401 {error: Unauthorized})
 src/app/api/audit-trail/route.ts,route,api,30,platform,platform.api.01,done,services/api/src/api/audit/endpoints.py (GET /audit-trail under with_route_context); active company and getAuditLog are tenancy/bookkeeping stubs
-src/app/api/auth/email-hook/__tests__/route.test.ts,test,api,360,auth,auth.api.01,todo,
-src/app/api/auth/email-hook/route.ts,route,api,280,auth,auth.api.01,todo,
-src/app/api/auth/heartbeat/__tests__/route.test.ts,test,api,217,auth,auth.api.01,todo,
-src/app/api/auth/heartbeat/route.ts,route,api,145,auth,auth.api.01,todo,
-src/app/api/auth/password-reset/__tests__/route.test.ts,test,api,101,auth,auth.api.01,todo,
-src/app/api/auth/password-reset/route.ts,route,api,93,auth,auth.api.01,todo,
-src/app/api/auth/signup/__tests__/route.test.ts,test,api,191,auth,auth.api.01,todo,
-src/app/api/auth/signup/route.ts,route,api,135,auth,auth.api.01,todo,
+src/app/api/auth/email-hook/__tests__/route.test.ts,test,api,360,auth,auth.api.01,done,"services/api/src/api/tests/auth/test_email_hook.py; cases 17/17 (+1 pinning the TS's brand-before-token order; the it.each over untrusted destinations as one parametrized case; mail service as a recorder, tenancy's brand registry as a double)"
+src/app/api/auth/email-hook/route.ts,route,api,280,auth,auth.api.01,done,"services/api/src/api/auth/email_hook.py POST /auth/email-hook (GoTrue's Send Email payload, Standard Webhooks under FORTKNOX_AUTH_EMAIL_HOOK_SECRET, posted by the Auth0 custom email provider Action; platform's auth templates and brand sender)"
+src/app/api/auth/heartbeat/__tests__/route.test.ts,test,api,217,auth,auth.api.01,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 8/8 (the cookie is the Redis slot)
+src/app/api/auth/heartbeat/route.ts,route,api,145,auth,auth.api.01,done,"services/api/src/api/auth/session_endpoints.py, registered on api.users.endpoints.router at GET/POST /auth/heartbeat"
+src/app/api/auth/password-reset/__tests__/route.test.ts,test,api,101,auth,auth.api.01,done,"services/api/src/api/tests/auth/test_signup_routes.py; cases 5/5 (+5 for what GoTrue did inside resetPasswordForEmail: unknown address, the 60 s window, a linked email identity, a failed send, a failed brand read; redirectTo asserted as the sent mail's link and the ticket's landing)"
+src/app/api/auth/password-reset/route.ts,route,api,93,auth,auth.api.01,done,"services/api/src/api/auth/signup.py POST /auth/password-reset (Auth0 Management API password-change ticket plus the recovery mail sent by the API under the resolved host's brand, Turnstile verified server-side, tenancy's buildPasswordResetRedirectTo)"
+src/app/api/auth/signup/__tests__/route.test.ts,test,api,191,auth,auth.api.01,done,services/api/src/api/tests/auth/test_signup_routes.py; cases 10/10 (+1 pinning the Auth0 signup answers; the forwarded captcha as the server-side siteverify; the gate as a recorder)
+src/app/api/auth/signup/route.ts,route,api,135,auth,auth.api.01,done,"services/api/src/api/auth/signup.py POST /auth/signup (Auth0 /dbconnections/signup through api.auth.identity behind brand_signup_gate, Turnstile verified server-side, Auth0's existing-account answer as status 'duplicate')"
 src/app/api/billing/__tests__/checkout.test.ts,test,api,354,billing,billing.api.01,todo,
 src/app/api/billing/__tests__/invoices.test.ts,test,api,173,billing,billing.api.01,todo,
 src/app/api/billing/__tests__/portal.test.ts,test,api,222,billing,billing.api.01,todo,
@@ -1098,11 +1098,11 @@ src/app/api/sandbox/seed/route.ts,route,api,1109,onboarding,onboarding.api.01,to
 src/app/api/sandbox/seed/salary-vouchers.ts,lib,api,248,onboarding,onboarding.api.01,todo,
 src/app/api/sandbox/seed/salary.ts,lib,api,791,onboarding,onboarding.api.01,todo,
 src/app/api/sandbox/seed/vat-deadline.ts,lib,api,33,onboarding,onboarding.api.01,todo,
-src/app/api/settings/__tests__/route.test.ts,test,api,1151,tenancy,auth.api.01,todo,
-src/app/api/settings/api-keys/[id]/__tests__/route.test.ts,test,api,518,auth,auth.api.01,todo,
-src/app/api/settings/api-keys/[id]/route.ts,route,api,279,auth,auth.api.01,todo,
-src/app/api/settings/api-keys/__tests__/route.test.ts,test,api,772,auth,auth.api.01,todo,
-src/app/api/settings/api-keys/route.ts,route,api,362,auth,auth.api.01,todo,
+src/app/api/settings/__tests__/route.test.ts,test,api,1151,tenancy,auth.api.01,done,"services/api/src/api/tests/auth/test_settings_route.py; cases 50/50, needs_stub api.companies.service.update_company_settings (the route and settings-service.ts are tenancy's, tenancy.api.02; queued answers as seeded rows, regenerateTaxDeadlinesForUser as a recorder); seams regenerate_tax_deadlines_for_user and count_open_vacation_balances are tenancy PortStubs in stubs/auth.csv, FOLLOWUPS names them and the voucher_series_resolver import"
+src/app/api/settings/api-keys/[id]/__tests__/route.test.ts,test,api,518,auth,auth.api.01,done,services/api/src/api/tests/auth/test_api_key_route.py; cases 30/30 (+1 for DELETE)
+src/app/api/settings/api-keys/[id]/route.ts,route,api,279,auth,auth.api.01,done,services/api/src/api/api_keys/endpoints.py DELETE/PATCH /settings/api-keys/{key_id}
+src/app/api/settings/api-keys/__tests__/route.test.ts,test,api,772,auth,auth.api.01,done,"services/api/src/api/tests/auth/test_api_keys_route.py; cases 33/33 (tenancy's company picker as doubles, api_key_routes.py)"
+src/app/api/settings/api-keys/route.ts,route,api,362,auth,auth.api.01,done,services/api/src/api/api_keys/endpoints.py GET/POST /settings/api-keys
 src/app/api/settings/booking-templates/[id]/__tests__/route.test.ts,test,api,284,tenancy,tenancy.api.01,todo,
 src/app/api/settings/booking-templates/[id]/hide/__tests__/route.test.ts,test,api,198,tenancy,tenancy.api.01,todo,
 src/app/api/settings/booking-templates/[id]/hide/route.ts,route,api,82,tenancy,tenancy.api.01,todo,
@@ -1257,12 +1257,12 @@ src/app/api/transactions/bulk-book/route.ts,route,api,44,banking,banking.api.02,
 src/app/api/transactions/route.ts,route,api,172,banking,banking.api.02,todo,
 src/app/api/transactions/suggest-categories/__tests__/route.test.ts,test,api,243,banking,banking.api.02,todo,
 src/app/api/transactions/suggest-categories/route.ts,route,api,36,banking,banking.api.02,todo,
-src/app/api/user/locale/route.ts,route,api,44,auth,auth.api.01,todo,
-src/app/api/user/preferences/__tests__/route.test.ts,test,api,155,auth,auth.api.01,todo,
-src/app/api/user/preferences/route.ts,route,api,108,auth,auth.api.01,todo,
-src/app/api/user/profile/route.ts,route,api,66,auth,auth.api.01,todo,
-src/app/api/user/ui-state/__tests__/route.test.ts,test,api,256,auth,auth.api.01,todo,
-src/app/api/user/ui-state/route.ts,route,api,112,auth,auth.api.01,todo,
+src/app/api/user/locale/route.ts,route,api,44,auth,auth.api.01,done,services/api/src/api/users/endpoints.py POST /user/locale
+src/app/api/user/preferences/__tests__/route.test.ts,test,api,155,auth,auth.api.01,done,services/api/src/api/tests/auth/test_user_routes.py; cases 12/12 (the cleared cookie is the cleared Redis timeout slot)
+src/app/api/user/preferences/route.ts,route,api,108,auth,auth.api.01,done,services/api/src/api/users/endpoints.py GET/PATCH /user/preferences
+src/app/api/user/profile/route.ts,route,api,66,auth,auth.api.01,done,services/api/src/api/users/endpoints.py POST /user/profile (user_metadata sync through api.auth.identity)
+src/app/api/user/ui-state/__tests__/route.test.ts,test,api,256,auth,auth.api.01,done,services/api/src/api/tests/auth/test_user_routes.py; cases 20/20 (+7 for Zod datetime calendar checks)
+src/app/api/user/ui-state/route.ts,route,api,112,auth,auth.api.01,done,services/api/src/api/users/endpoints.py POST /user/ui-state
 src/app/api/v1/companies/[companyId]/__tests__/cursor-pagination.test.ts,test,api,641,public_api,public_api.api.01,todo,
 src/app/api/v1/companies/[companyId]/accounts/[number]/route.ts,route,api,13,public_api,public_api.api.01,todo,
 src/app/api/v1/companies/[companyId]/accounts/__tests__/account-writes.test.ts,test,api,417,public_api,public_api.api.01,todo,
@@ -1725,15 +1725,15 @@ src/components/arkiv/UploadDrop.tsx,component,web,209,arkiv,arkiv.web.01,todo,
 src/components/arkiv/palette.ts,component,web,10,arkiv,arkiv.web.01,todo,
 src/components/arkiv/useFieldLabel.ts,component,web,7,arkiv,arkiv.web.01,todo,
 src/components/articles/ArticleForm.tsx,component,web,623,parties,parties.web.02,todo,
-src/components/auth/AuthFormError.tsx,component,web,35,auth,auth.web.01,todo,
-src/components/auth/AuthPageSkeleton.tsx,component,web,16,auth,auth.web.01,todo,
-src/components/auth/BankIdAuth.tsx,component,web,752,auth,auth.web.02,todo,
-src/components/auth/BankIdQrCode.tsx,component,web,86,auth,auth.web.02,todo,
-src/components/auth/BrowserSessionGuard.tsx,component,web,101,auth,auth.web.02,todo,
-src/components/auth/OAuthButton.tsx,component,web,97,auth,auth.web.02,todo,
-src/components/auth/SessionTimeoutController.tsx,component,web,257,auth,auth.web.02,todo,
-src/components/auth/SessionTimeoutModal.tsx,component,web,56,auth,auth.web.02,todo,
-src/components/auth/TurnstileChallenge.tsx,component,web,184,auth,auth.web.02,todo,
+src/components/auth/AuthFormError.tsx,component,web,35,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/components/auth/AuthPageSkeleton.tsx,component,web,16,auth,auth.web.01,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/components/auth/BankIdAuth.tsx,component,web,752,auth,auth.web.02,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/components/auth/BankIdQrCode.tsx,component,web,86,auth,auth.web.02,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/components/auth/BrowserSessionGuard.tsx,component,web,101,auth,auth.web.02,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/components/auth/OAuthButton.tsx,component,web,97,auth,auth.web.02,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/components/auth/SessionTimeoutController.tsx,component,web,257,auth,auth.web.02,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/components/auth/SessionTimeoutModal.tsx,component,web,56,auth,auth.web.02,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
+src/components/auth/TurnstileChallenge.tsx,component,web,184,auth,auth.web.02,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14)"
 src/components/billing/SubscriptionTouchpoint.tsx,component,web,98,billing,billing.web.01,todo,
 src/components/billing/TrialExpiredDialog.tsx,component,web,86,billing,billing.web.01,todo,
 src/components/billing/UpgradeNote.tsx,component,web,46,billing,billing.web.01,todo,
@@ -3055,7 +3055,7 @@ src/extensions/general/stripe/types.ts,extension,api,50,webshops,webshops.api.03
 src/extensions/general/tic/__tests__/bankid-client.test.ts,test,api,176,company_lookup,company_lookup.api.02,todo,
 src/extensions/general/tic/__tests__/bankid-complete.test.ts,test,api,1692,company_lookup,company_lookup.api.02,todo,
 src/extensions/general/tic/__tests__/bankid-confirmation-mail.test.ts,test,api,222,company_lookup,company_lookup.api.02,todo,
-src/extensions/general/tic/__tests__/bankid-enrichment.pg.test.ts,pg_test,api,72,auth,company_lookup.api.02,todo,
+src/extensions/general/tic/__tests__/bankid-enrichment.pg.test.ts,pg_test,api,72,auth,company_lookup.api.02,done,services/api/src/api/tests/auth/test_user_scoped_rows.py TestBankidEnrichment
 src/extensions/general/tic/__tests__/bankid-flow-cookie.test.ts,test,api,292,company_lookup,company_lookup.api.02,todo,
 src/extensions/general/tic/__tests__/bankid-flow-result.test.ts,test,api,80,company_lookup,company_lookup.api.02,todo,
 src/extensions/general/tic/__tests__/bankid-pending.test.ts,test,api,155,company_lookup,company_lookup.api.02,todo,
@@ -3473,68 +3473,68 @@ src/lib/articles/currency-scope.ts,lib,api,65,parties,parties.api.01,todo,
 src/lib/articles/ensure-article-number.ts,lib,api,30,parties,parties.api.01,todo,
 src/lib/articles/sort.ts,lib,api,31,parties,parties.api.01,todo,
 src/lib/articles/validate-revenue-account.ts,lib,api,70,parties,parties.api.01,todo,
-src/lib/auth/__tests__/api-keys.test.ts,test,api,576,auth,auth.api.01,todo,
-src/lib/auth/__tests__/api-mfa-gate.test.ts,test,api,47,auth,auth.api.01,todo,
-src/lib/auth/__tests__/bankid.test.ts,test,api,131,auth,auth.api.01,todo,
-src/lib/auth/__tests__/brand-signup-gate.test.ts,test,api,317,auth,auth.api.01,todo,
-src/lib/auth/__tests__/browser-session-cookies.test.ts,test,api,73,auth,auth.api.01,todo,
-src/lib/auth/__tests__/classify-auth-error.test.ts,test,api,61,auth,auth.api.01,todo,
-src/lib/auth/__tests__/consume-invite-cookie.test.ts,test,api,316,auth,auth.api.01,todo,
-src/lib/auth/__tests__/cron.test.ts,test,api,64,auth,auth.api.01,todo,
-src/lib/auth/__tests__/email-change-claim.pg.test.ts,pg_test,api,176,channels,auth.api.01,todo,
-src/lib/auth/__tests__/generated-password.test.ts,test,api,178,auth,auth.api.01,todo,
-src/lib/auth/__tests__/gotrue-providers.test.ts,test,api,267,auth,auth.api.01,todo,
-src/lib/auth/__tests__/has-password.test.ts,test,api,31,auth,auth.api.01,todo,
-src/lib/auth/__tests__/invite-tokens.test.ts,test,api,54,auth,auth.api.01,todo,
-src/lib/auth/__tests__/login-method.test.ts,test,api,36,auth,auth.api.01,todo,
-src/lib/auth/__tests__/mfa.test.ts,test,api,78,auth,auth.api.01,todo,
-src/lib/auth/__tests__/oauth-allowlist.test.ts,test,api,312,auth,auth.api.01,todo,
-src/lib/auth/__tests__/oauth-codes.test.ts,test,api,145,auth,auth.api.01,todo,
-src/lib/auth/__tests__/oauth-flow-binding.test.ts,test,api,216,auth,auth.api.01,todo,
-src/lib/auth/__tests__/oauth-flows.test.ts,test,api,368,auth,auth.api.01,todo,
-src/lib/auth/__tests__/rate-limit-http.test.ts,test,api,198,auth,auth.api.01,todo,
-src/lib/auth/__tests__/require-auth.test.ts,test,api,427,auth,auth.api.01,todo,
-src/lib/auth/__tests__/require-write.test.ts,test,api,261,auth,auth.api.01,todo,
-src/lib/auth/__tests__/safe-return-to.test.ts,test,api,85,auth,auth.api.01,todo,
-src/lib/auth/__tests__/scope-catalog.test.ts,test,api,158,auth,auth.api.01,todo,
-src/lib/auth/__tests__/scopes.test.ts,test,api,47,auth,auth.api.01,todo,
-src/lib/auth/__tests__/session-timeout-shared.test.ts,test,api,71,auth,auth.api.01,todo,
-src/lib/auth/__tests__/session-timeout.test.ts,test,api,330,auth,auth.api.01,todo,
-src/lib/auth/__tests__/turnstile.test.ts,test,api,143,auth,auth.api.01,todo,
-src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts,pg_test,api,266,platform,auth.api.01,todo,"blocked by open stub api.auth.service.unlink_old_address_identities (auth, wave 0 after platform): the GoTrue trigger it tests becomes auth's Auth0 email-change rule; chunk auth.api.01 ports it"
-src/lib/auth/__tests__/webmail-search.test.ts,test,api,78,auth,auth.api.01,todo,
-src/lib/auth/api-keys.ts,lib,api,365,auth,auth.api.01,todo,
-src/lib/auth/api-mfa-gate.ts,lib,api,49,auth,auth.api.01,todo,
-src/lib/auth/bankid-flags.ts,lib,api,19,auth,auth.api.01,todo,
-src/lib/auth/bankid.ts,lib,api,141,auth,auth.api.01,todo,
-src/lib/auth/brand-signup-gate.ts,lib,api,224,auth,auth.api.02,todo,
-src/lib/auth/browser-session-cookies.ts,lib,api,114,auth,auth.api.02,todo,
-src/lib/auth/claims.ts,lib,api,48,auth,auth.api.02,todo,
-src/lib/auth/classify-auth-error.ts,lib,api,62,auth,auth.api.02,todo,
-src/lib/auth/consume-invite-cookie.ts,lib,api,195,auth,auth.api.02,todo,
-src/lib/auth/cron.ts,lib,api,263,auth,auth.api.02,todo,
-src/lib/auth/generated-password.ts,lib,api,92,auth,auth.api.02,todo,
-src/lib/auth/gotrue-providers.ts,lib,api,206,auth,auth.api.02,todo,
-src/lib/auth/has-password.ts,lib,api,20,auth,auth.api.02,todo,
-src/lib/auth/invite-tokens.ts,lib,api,31,auth,auth.api.02,todo,
-src/lib/auth/login-method.ts,lib,api,23,auth,auth.api.02,todo,
-src/lib/auth/mfa.ts,lib,api,74,auth,auth.api.02,todo,
-src/lib/auth/oauth-allowlist.ts,lib,api,275,auth,auth.api.02,todo,
-src/lib/auth/oauth-codes.ts,lib,api,117,auth,auth.api.02,todo,
-src/lib/auth/oauth-flow-binding.ts,lib,api,169,auth,auth.api.02,todo,
-src/lib/auth/oauth-flow-crypto.ts,lib,api,35,auth,auth.api.02,todo,
-src/lib/auth/oauth-flows.ts,lib,api,369,auth,auth.api.02,todo,
-src/lib/auth/protected-resource-metadata.ts,lib,api,46,auth,auth.api.02,todo,
-src/lib/auth/rate-limit-http.ts,lib,api,142,auth,auth.api.02,todo,
-src/lib/auth/require-auth.ts,lib,api,149,auth,auth.api.02,todo,
-src/lib/auth/require-write.ts,lib,api,184,auth,auth.api.02,todo,
-src/lib/auth/safe-return-to.ts,lib,api,46,auth,auth.api.02,todo,
-src/lib/auth/scope-catalog.ts,lib,api,584,auth,auth.api.02,todo,
-src/lib/auth/scopes.ts,lib,api,514,auth,auth.api.03,todo,
-src/lib/auth/session-timeout-shared.ts,lib,api,58,auth,auth.api.03,todo,
-src/lib/auth/session-timeout.ts,lib,api,404,auth,auth.api.03,todo,
-src/lib/auth/turnstile.ts,lib,api,49,auth,auth.api.03,todo,
-src/lib/auth/webmail-search.ts,lib,api,129,auth,auth.api.03,todo,
+src/lib/auth/__tests__/api-keys.test.ts,test,api,576,auth,auth.api.01,done,services/api/src/api/tests/auth/test_api_keys.py; cases 49/49 (+6 for the RPC port on Postgres and its Redis window)
+src/lib/auth/__tests__/api-mfa-gate.test.ts,test,api,47,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
+src/lib/auth/__tests__/bankid.test.ts,test,api,131,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 16/16
+src/lib/auth/__tests__/brand-signup-gate.test.ts,test,api,317,auth,auth.api.01,done,"services/api/src/api/tests/auth/test_brand_signup_gate.py; cases 20/20 (real brands, allowlist and invitation rows; tenancy's brand resolution as a double)"
+src/lib/auth/__tests__/browser-session-cookies.test.ts,test,api,73,auth,auth.api.01,replaced,cases 0/7: the sb-* cookie hygiene has no Auth0 counterpart (the SPA SDK's session is not in document.cookie)
+src/lib/auth/__tests__/classify-auth-error.test.ts,test,api,61,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 5/5
+src/lib/auth/__tests__/consume-invite-cookie.test.ts,test,api,316,auth,auth.api.01,done,apps/web/src/lib/auth/consume-invite-cookie.test.ts; cases 23/23 (the injected post in place of the stubbed fetch)
+src/lib/auth/__tests__/cron.test.ts,test,api,64,auth,auth.api.01,done,services/api/src/api/tests/auth/test_cron.py; cases 6/6
+src/lib/auth/__tests__/email-change-claim.pg.test.ts,pg_test,api,176,channels,auth.api.01,done,"services/api/src/api/tests/auth/test_pg_email_change_claim.py; cases 9/10, needs_stub api.mail.service.claim_email_change_request (channels ports the RPCs); the case that an end-user role cannot read or write email_change_requests is dropped: no end-user database role (PLAN 4.1 step 4)"
+src/lib/auth/__tests__/generated-password.test.ts,test,api,178,auth,auth.api.01,done,services/api/src/api/tests/auth/test_generated_password.py; cases 10/10
+src/lib/auth/__tests__/gotrue-providers.test.ts,test,api,267,auth,auth.api.01,replaced,cases 0/20: GoTrue /auth/v1/settings has no Fortknox caller; the provider list is the Auth0 tenant's connection configuration
+src/lib/auth/__tests__/has-password.test.ts,test,api,31,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
+src/lib/auth/__tests__/invite-tokens.test.ts,test,api,54,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 7/7
+src/lib/auth/__tests__/login-method.test.ts,test,api,36,auth,auth.api.01,done,apps/web/src/lib/auth/login-method.test.ts; cases 4/4
+src/lib/auth/__tests__/mfa.test.ts,test,api,78,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 10/10
+src/lib/auth/__tests__/oauth-allowlist.test.ts,test,api,312,auth,auth.api.01,replaced,cases 0/22: the MCP OAuth client registration allowlist is Auth0's (PLAN 4.4 Auth0 DCR); nothing in Fortknox registers MCP clients
+src/lib/auth/__tests__/oauth-codes.test.ts,test,api,145,auth,auth.api.01,done,services/api/src/api/tests/auth/test_oauth_codes.py; cases 11/11
+src/lib/auth/__tests__/oauth-flow-binding.test.ts,test,api,216,auth,auth.api.01,done,services/api/src/api/tests/auth/test_oauth_flow_binding.py; cases 12/12 (tenancy's trusted-origin resolution as a double)
+src/lib/auth/__tests__/oauth-flows.test.ts,test,api,368,auth,auth.api.01,done,services/api/src/api/tests/auth/test_oauth_flows.py; cases 22/22 (real oauth_flows rows in place of the recorded query chain; tenancy's brand lookup as a double)
+src/lib/auth/__tests__/rate-limit-http.test.ts,test,api,198,auth,auth.api.01,done,"services/api/src/api/tests/auth/test_rate_limit_http.py; cases 7/11 (the 4 'credential names' cases choose between Upstash's three REST credential pairs, which have no counterpart: the limiter uses Fortknox's one Redis setting)"
+src/lib/auth/__tests__/require-auth.test.ts,test,api,427,auth,auth.api.01,done,"services/api/src/api/tests/auth/test_require_auth.py; cases 26/26 (the getClaims/getUser fallback cases as Auth0 JWT pinning and outage cases, DECISIONS 2026-11-15; +6 for the has_verified_factor claim and erased accounts)"
+src/lib/auth/__tests__/require-write.test.ts,test,api,261,auth,auth.api.01,done,services/api/src/api/tests/auth/test_require_write.py; cases 20/20
+src/lib/auth/__tests__/safe-return-to.test.ts,test,api,85,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 14/14
+src/lib/auth/__tests__/scope-catalog.test.ts,test,api,158,auth,auth.api.01,done,services/api/src/api/tests/auth/test_scope_catalog.py; cases 12/14 (the 2 cases that read apps/web/src/messages are written but skip until auth.web.01 copies the catalogues)
+src/lib/auth/__tests__/scopes.test.ts,test,api,47,auth,auth.api.01,done,services/api/src/api/tests/auth/test_scope_catalog.py; cases 8/8
+src/lib/auth/__tests__/session-timeout-shared.test.ts,test,api,71,auth,auth.api.01,done,apps/web/src/lib/auth/session-timeout-shared.test.ts; cases 6/6
+src/lib/auth/__tests__/session-timeout.test.ts,test,api,330,auth,auth.api.01,done,services/api/src/api/tests/auth/test_session_timeout.py; cases 22/22
+src/lib/auth/__tests__/turnstile.test.ts,test,api,143,auth,auth.api.01,done,apps/web/src/lib/auth/turnstile.test.ts; cases 5/8 (the 3 integration-contract cases are written and skipped until auth.web.01 ports the pages and catalogues; FOLLOWUPS names them)
+src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts,pg_test,api,266,platform,auth.api.01,done,"services/api/src/api/tests/auth/test_unlink_old_address_identities.py; cases 9/9 (identities in the identity provider, audit entry in the auth/audit log; +1 for the case-only change)"
+src/lib/auth/__tests__/webmail-search.test.ts,test,api,78,auth,auth.api.01,done,apps/web/src/lib/auth/webmail-search.test.ts; cases 10/10
+src/lib/auth/api-keys.ts,lib,api,365,auth,auth.api.01,done,services/api/src/api/api_keys/service.py
+src/lib/auth/api-mfa-gate.ts,lib,api,49,auth,auth.api.01,done,services/api/src/api/auth/mfa_gate.py (Accounted's /api paths kept; api_path_skips_mfa_gate_internal for paths as FastAPI mounts them)
+src/lib/auth/bankid-flags.ts,lib,api,19,auth,auth.api.01,done,services/api/src/api/auth/bankid.py is_bankid_enabled (FORTKNOX_BANKID_ENABLED)
+src/lib/auth/bankid.ts,lib,api,141,auth,auth.api.01,done,services/api/src/api/auth/bankid.py
+src/lib/auth/brand-signup-gate.ts,lib,api,224,auth,auth.api.02,done,services/api/src/api/auth/brand_signup_gate.py (tenancy's brand resolution stubs; ported early by auth.api.01)
+src/lib/auth/browser-session-cookies.ts,lib,api,114,auth,auth.api.02,replaced,"scrubs duplicate sb-* Supabase auth cookies; the Auth0 SPA SDK keeps no auth cookies on the app's origin, so there is nothing to scrub"
+src/lib/auth/claims.ts,lib,api,48,auth,auth.api.02,done,services/api/src/api/auth/dependencies.py user_info_from_claims (Auth0 namespaced claims; pinning is decode_access_token's issuer/audience check; ported early by auth.api.01)
+src/lib/auth/classify-auth-error.ts,lib,api,62,auth,auth.api.02,done,services/api/src/api/auth/classify_auth_error.py (ported early by auth.api.01)
+src/lib/auth/consume-invite-cookie.ts,lib,api,195,auth,auth.api.02,done,apps/web/src/lib/auth/consume-invite-cookie.ts (browser code; the POST goes to the API's /team/accept through the bearer-authenticated client; ported early by auth.api.01)
+src/lib/auth/cron.ts,lib,api,263,auth,auth.api.02,done,"services/api/src/api/auth/cron.py, re-exported from api.auth.service (ported early by auth.api.01)"
+src/lib/auth/generated-password.ts,lib,api,92,auth,auth.api.02,done,services/api/src/api/auth/passwords.py generate_auth_password (ported early by auth.api.01)
+src/lib/auth/gotrue-providers.ts,lib,api,206,auth,auth.api.02,replaced,listed GoTrue's enabled external providers for the login buttons; Auth0 Universal Login (PLAN 4.4) renders the tenant's enabled connections itself
+src/lib/auth/has-password.ts,lib,api,20,auth,auth.api.02,done,services/api/src/api/auth/passwords.py user_has_password (ported early by auth.api.01)
+src/lib/auth/invite-tokens.ts,lib,api,31,auth,auth.api.02,done,services/api/src/api/auth/invite_tokens.py (ported early by auth.api.01)
+src/lib/auth/login-method.ts,lib,api,23,auth,auth.api.02,done,apps/web/src/lib/auth/login-method.ts (the browser cookie hint; ported early by auth.api.01)
+src/lib/auth/mfa.ts,lib,api,74,auth,auth.api.02,done,services/api/src/api/auth/mfa.py (ported early by auth.api.01)
+src/lib/auth/oauth-allowlist.ts,lib,api,275,auth,auth.api.02,replaced,"Accounted's own MCP OAuth server (DCR redirect allowlist), replaced by Auth0 DCR per PLAN 4.4; its only importers are app/api/mcp-oauth/*"
+src/lib/auth/oauth-codes.ts,lib,api,117,auth,auth.api.02,done,services/api/src/api/auth/oauth_codes.py (key from FORTKNOX_CREDENTIALS_ENCRYPTION_KEY; ported early by auth.api.01)
+src/lib/auth/oauth-flow-binding.ts,lib,api,169,auth,auth.api.02,done,services/api/src/api/auth/oauth_flow_binding.py (the caller passes the bearer-authenticated session reader; DECISIONS 2026-11-16; ported early by auth.api.01)
+src/lib/auth/oauth-flow-crypto.ts,lib,api,35,auth,auth.api.02,done,services/api/src/api/auth/oauth_flow_crypto.py (key SHA-256('oauth-flows:v1:' + FORTKNOX_CREDENTIALS_ENCRYPTION_KEY); ported early by auth.api.01)
+src/lib/auth/oauth-flows.ts,lib,api,369,auth,auth.api.02,done,services/api/src/api/auth/oauth_flows.py (tenancy's resolve_brand_by_host stub; ported early by auth.api.01)
+src/lib/auth/protected-resource-metadata.ts,lib,api,46,auth,auth.api.02,done,"services/api/src/api/auth/protected_resource_metadata.py (Auth0 issuer as authorization server, MCP_RESOURCE_URL as resource; DECISIONS 2026-11-16; tests/auth/test_protected_resource_metadata.py, the route tests stay mcp's)"
+src/lib/auth/rate-limit-http.ts,lib,api,142,auth,auth.api.02,done,services/api/src/api/auth/rate_limit_http.py (Upstash's sliding window as one Lua script on Fortknox's Redis; ported early by auth.api.01)
+src/lib/auth/require-auth.ts,lib,api,149,auth,auth.api.02,done,services/api/src/api/auth/require_auth.py (ported early by auth.api.01)
+src/lib/auth/require-write.ts,lib,api,184,auth,auth.api.02,done,"services/api/src/api/auth/service.py require_write_permission, is_company_admin, company_admin_required_response, get_company_role (ported early by auth.api.01)"
+src/lib/auth/safe-return-to.ts,lib,api,46,auth,auth.api.02,done,services/api/src/api/auth/safe_return_to.py (ported early by auth.api.01)
+src/lib/auth/scope-catalog.ts,lib,api,584,auth,auth.api.02,done,services/api/src/api/api_keys/scope_catalog.py (values generated from the TS module; ported early by auth.api.01)
+src/lib/auth/scopes.ts,lib,api,514,auth,auth.api.03,done,services/api/src/api/api_keys/scopes.py (values generated from the TS module; ported early by auth.api.01)
+src/lib/auth/session-timeout-shared.ts,lib,api,58,auth,auth.api.03,done,apps/web/src/lib/auth/session-timeout-shared.ts (the browser half; ported early by auth.api.01)
+src/lib/auth/session-timeout.ts,lib,api,404,auth,auth.api.03,done,services/api/src/api/auth/session_timeout.py (signed state in Redis per user+session; ported early by auth.api.01)
+src/lib/auth/turnstile.ts,lib,api,49,auth,auth.api.03,done,apps/web/src/lib/auth/turnstile.ts (FORTKNOX_TURNSTILE_SITE_KEY; ported early by auth.api.01; the server-side siteverify is services/api/src/api/auth/turnstile.py)
+src/lib/auth/webmail-search.ts,lib,api,129,auth,auth.api.03,done,apps/web/src/lib/auth/webmail-search.ts (login/register client helper; ported early by auth.api.01)
 src/lib/bank-sync/__tests__/bank-search.test.ts,test,api,129,banking,banking.api.05,todo,
 src/lib/bank-sync/__tests__/ingest-route.test.ts,test,api,38,banking,banking.api.05,todo,
 src/lib/bank-sync/__tests__/initial-sync-error.test.ts,test,api,38,banking,banking.api.05,todo,
@@ -5700,18 +5700,18 @@ src/lib/skatteverket/sync-order.ts,lib,api,21,skatteverket,skatteverket.api.06,t
 src/lib/stripe/__tests__/subscription-sync.test.ts,test,api,162,billing,billing.api.01,todo,
 src/lib/stripe/client.ts,lib,api,31,billing,billing.api.01,todo,
 src/lib/stripe/subscription-sync.ts,lib,api,181,billing,billing.api.01,todo,
-src/lib/supabase/__tests__/fetch-all.test.ts,test,api,113,auth,auth.api.03,todo,
-src/lib/supabase/__tests__/middleware.test.ts,test,api,1398,auth,auth.api.03,todo,
-src/lib/supabase/__tests__/proxy-timing.test.ts,test,api,83,auth,auth.api.03,todo,
+src/lib/supabase/__tests__/fetch-all.test.ts,test,api,113,auth,auth.api.03,done,services/api/src/api/tests/auth/test_proxy_timing_fetch_all.py; cases 9/9
+src/lib/supabase/__tests__/middleware.test.ts,test,api,1398,auth,auth.api.03,done,"services/api/src/api/tests/auth/test_session_gate.py; cases 89/92 (the getClaims error/throw cases of both gates run against a failing identity-provider factor lookup, the failure Fortknox has once the token is verified; 3 dropped: the stale-refresh-token cookie cleanup and the two rotated-auth-cookie carry-overs are supabase-js cookie plumbing with no counterpart under Auth0 bearer tokens); lookups and adapters on real Postgres in test_session_gate_db.py"
+src/lib/supabase/__tests__/proxy-timing.test.ts,test,api,83,auth,auth.api.03,done,services/api/src/api/tests/auth/test_proxy_timing_fetch_all.py; cases 10/10
 src/lib/supabase/__tests__/rls.pg.test.ts,pg_test,api,34,platform,auth.api.03,done,"services/api/src/api/tests/integrity/test_pg_tenant_isolation.py; cases 1/1, needs_stub api.companies.scoping.company_scope (RLS becomes the CompanyScoped hook, PLAN 4.2)"
-src/lib/supabase/__tests__/server.test.ts,test,api,47,auth,auth.api.03,todo,
-src/lib/supabase/__tests__/service-client.test.ts,test,api,84,auth,auth.api.03,todo,
-src/lib/supabase/client.ts,lib,api,18,auth,auth.api.03,todo,
-src/lib/supabase/fetch-all.ts,lib,api,117,auth,auth.api.03,todo,
-src/lib/supabase/middleware.ts,lib,api,1260,auth,auth.api.03,todo,
-src/lib/supabase/proxy-timing.ts,lib,api,115,auth,auth.api.03,todo,
-src/lib/supabase/server.ts,lib,api,70,auth,auth.api.03,todo,
-src/lib/supabase/service-client.ts,lib,api,63,auth,auth.api.03,todo,
+src/lib/supabase/__tests__/server.test.ts,test,api,47,auth,auth.api.03,dropped,"cases 0/1; asserts createServiceClient builds a cookie-free supabase-js service-role client (Supabase plumbing, PLAN 6.1)"
+src/lib/supabase/__tests__/service-client.test.ts,test,api,84,auth,auth.api.03,dropped,"cases 0/6; asserts supabase-js auth options (persistSession/autoRefreshToken off, no refresh ticker) on createServiceRoleClient (Supabase plumbing, PLAN 6.1)"
+src/lib/supabase/client.ts,lib,api,18,auth,auth.api.03,replaced,the Supabase browser client: the web app reaches the API through @fortknox/client (apps/web/src/lib/client.ts) with the Auth0 bearer token
+src/lib/supabase/fetch-all.ts,lib,api,117,auth,auth.api.03,done,"services/api/src/api/auth/fetch_all.py fetch_all_rows (query_fn(from_, to) answers the PostgREST {data, error} shape; errors through db_error(error, None))"
+src/lib/supabase/middleware.ts,lib,api,1260,auth,auth.api.03,done,"services/api/src/api/auth/proxy.py update_session (the decision engine) + services/api/src/api/auth/session_gate.py (DatabaseProxyDeps; the API dependency on api.api's router for the /api branch; POST /auth/session-gate for the page branches, which the SPA's route guard calls: auth.web wires it, FOLLOWUPS)"
+src/lib/supabase/proxy-timing.ts,lib,api,115,auth,auth.api.03,done,services/api/src/api/auth/proxy_timing.py
+src/lib/supabase/server.ts,lib,api,70,auth,auth.api.03,replaced,"the Supabase cookie-session and service-role clients: an AsyncSession per request (api.postgres DBSession) with the verified bearer user, and no RLS to bypass (PLAN 4.1 step 4)"
+src/lib/supabase/service-client.ts,lib,api,63,auth,auth.api.03,replaced,createServiceRoleClient's refresh-ticker guard: a supabase-js client concern; the API uses SQLAlchemy sessions (api.postgres)
 src/lib/supplier-invoices/__tests__/create.test.ts,test,api,146,purchasing,purchasing.api.05,todo,
 src/lib/supplier-invoices/__tests__/credit-note.test.ts,test,api,61,purchasing,purchasing.api.05,todo,
 src/lib/supplier-invoices/__tests__/credit-target.test.ts,test,api,194,purchasing,purchasing.api.05,todo,
@@ -5837,8 +5837,8 @@ src/lib/transactions/transaction-method.ts,lib,api,252,banking,banking.api.09,to
 src/lib/transactions/unbooked.ts,lib,api,155,banking,banking.api.09,todo,
 src/lib/transactions/underlag-read.ts,lib,api,169,banking,banking.api.09,todo,
 src/lib/transactions/underlag-status.ts,lib,api,47,banking,banking.api.09,todo,
-src/lib/ui-state/__tests__/client.test.ts,test,api,61,auth,auth.web.02,todo,
-src/lib/ui-state/client.ts,lib,web,44,auth,auth.web.02,todo,
+src/lib/ui-state/__tests__/client.test.ts,test,api,61,auth,auth.web.02,done,apps/web/src/lib/ui-state/client.test.ts (ported early from auth.web.02 by the auth gate)
+src/lib/ui-state/client.ts,lib,web,44,auth,auth.web.02,done,"apps/web/src/lib/ui-state/client.ts (ported by the auth gate; POST /user/ui-state through the generated API client, bearer token; UserUiState shape copied from src/types, ported early from auth.web.02)"
 src/lib/utils.ts,lib,api,241,platform,platform.api.06,done,"services/api/src/api/common/format.py (formatDateTime, formatAmount, formatWholeKr, formatDateLong, swedishToday, formatOrgNumber, utcDateStamp) and common/utils.py (sleep, chunk, isValidExchangeRate, withTimeout, isSaneDateString re-export), parity tests/parity/platform/test_parity_utils.py; cn() is the web app's (apps/web)"
 src/lib/vat/__tests__/account-vat-box.test.ts,test,api,120,vat,vat.api.01,todo,
 src/lib/vat/__tests__/account-vat-treatment.test.ts,test,api,351,vat,vat.api.01,todo,
@@ -5918,7 +5918,7 @@ src/lib/worklist/visible-total.ts,lib,api,39,agent,agent.api.14,todo,
 src/lib/xml/escape.ts,lib,api,14,platform,platform.api.06,done,services/api/src/api/common/xml.py
 src/messages/en.json,messages,web,12527,web_shell,web_shell.web.04,todo,
 src/messages/sv.json,messages,web,12527,web_shell,web_shell.web.05,todo,
-src/proxy.ts,lib,api,189,auth,auth.api.03,todo,
+src/proxy.ts,lib,api,189,auth,auth.api.03,done,"services/api/src/api/auth/service.py proxy_csp_headers (the CSP nonce half), stamped on every API response of a path the proxy owned and forwarded to the route as x-nonce/content-security-policy by api.auth.proxy_csp.ProxyCspMiddleware (the SPA document paths are the edge's, FOLLOWUPS web_shell) + api.auth.proxy / api.auth.session_gate (updateSession); the Supabase-env 503 is replaced by settings refusing to start in production without the Auth0 config, the white-label backend guard is the tenancy stub api.companies.service.uses_forbidden_white_label_backend, wired by tenancy when it ports production-white-label-backend.ts (DECISIONS 2026-11-16)"
 src/types/globals.d.ts,lib,api,1,platform,platform.api.06,dropped,TypeScript ambient `declare module '*.css'`; nothing to port in Python
 src/types/index.ts,lib,api,4790,platform,platform.api.07,done,"services/api/src/api/common/shared_types.py: all 258 exported types (string unions as Literal aliases, interfaces as TypedDicts, number as Decimal or int, DECISIONS 2026-11-15) and the six runtime values; CURRENCIES and INVOICE_QR_MODES moved here from api_schemas/enums.py, whose CurrencySchema/InvoiceQrModeSchema now alias them; AccountVatTreatment/AccountVatBox imported from api.vat; parity: tests/parity/platform/test_parity_shared_types.py (runtime values in order, every union's values and every object type's keys, optionality, nullability and kinds against the TS compiler)"
 src/types/skatteverket.ts,lib,api,149,platform,platform.api.08,done,"services/api/src/api/common/skatteverket_types.py: all 7 exported interfaces as TypedDicts (belopp_* Decimal, ids/voucher numbers/counts int; inline types SkattekontoLedgerTwinCombinedWith, SkattekontoBatchResultSummary; DECISIONS 2026-11-15); 0 original test cases, 4 parity tests added in tests/parity/platform/test_parity_shared_types.py (every type's keys, optionality, nullability, kinds and literals against the TS compiler)"
@@ -6125,7 +6125,7 @@ tests/fixtures/receipt-images/receipt.webp,doc,knowledge,0,platform,platform.kno
 tests/fixtures/receipt-images.ts,doc,knowledge,17,platform,platform.knowledge.01,done,"services/api/src/api/tests/fixtures/receipt_images.py (RECEIPT_IMAGE_FORMATS, receipt_image); 0 original test cases, checked by services/api/src/api/tests/platform/test_test_helpers.py"
 tests/helpers.ts,doc,knowledge,939,platform,platform.knowledge.01,done,"services/api/src/api/tests/fixtures/accounted_rows.py: every make* factory (makeInvoice, makeCustomer, makeCompanySettings ported early by platform.api.03; makeReceipt, makeTransaction, makeFiscalPeriod, makeJournalEntry, makeJournalEntryLine, makeDocumentAttachment, makeSupplier, makeSupplierInvoice, makeInvoiceInboxItem, makeCategorizationTemplate, makeSIEVoucher by platform.knowledge.01), defaults verbatim, fractional numbers as Decimal. Replaced: createMockSupabase/createQueuedMockSupabase/createTableMockSupabase and NO_VERIFIED_FACTORS by real Postgres (the session fixture) and dev auth; createMockRequest/parseJsonResponse/createMockRouteParams by the httpx client fixture"
 tests/pdf-text.ts,doc,knowledge,47,platform,platform.knowledge.01,done,"services/api/src/api/tests/fixtures/pdf_text.py pdf_text_strings (JS regex semantics kept: ASCII \b, `.` stops at CR/LF, odd hex nibble dropped); services/api/src/api/tests/platform/test_pdf_text_helper.py 9 cases recorded from the TS helper in Node; for WeasyPrint output the text path is pypdfium2 (PLAN 4.6)"
-tests/pg/account-deletion-rpcs.pg.test.ts,pg_test,api,184,auth,auth.tests.01,todo,
+tests/pg/account-deletion-rpcs.pg.test.ts,pg_test,api,184,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_account_deletion.py; cases 8/9 (through api.common.account_erasure.anonymize_user_account; 'exists and is SECURITY DEFINER' as 'not a SQL function', anon call-time denial as the not-signed-in refusal, auth.users scrub as the users tombstone; dropped: the anon/PUBLIC EXECUTE-grant case, no roles or grants under PLAN 4.1 step 4)"
 tests/pg/account-dimension-rules.pg.test.ts,pg_test,api,232,ledger,ledger.tests.01,todo,
 tests/pg/account-erasure.pg.test.ts,pg_test,api,599,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_account_erasure.py; cases 4/5 (4 run: the FK ratchet now over FKs to public.users with Accounted's ERASED/RETAINED lists unchanged, the erase_user_personal_data reach check, and both behavioural cases through api.common.account_erasure.anonymize_user_account, ported by this chunk; auth.users assertions read the users tombstone, the auth.identities/refresh_tokens/sessions ones are dropped as Auth0's; 'cannot be executed by anon, authenticated or service_role' dropped under PLAN 4.1 step 4; plus a guards test of the port)"
 tests/pg/account-reconciliation-attachments.pg.test.ts,pg_test,api,188,documents,documents.tests.01,todo,
@@ -6136,14 +6136,14 @@ tests/pg/agent-atom-registry.pg.test.ts,pg_test,api,95,agent,agent.tests.01,todo
 tests/pg/agent-quota-caller-guard.pg.test.ts,pg_test,api,128,agent,agent.tests.01,todo,
 tests/pg/ai-usage-events.pg.test.ts,pg_test,api,45,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_ai_usage_events.py; cases 2/3 (2 run; 'shows a company member nothing' asserted anon/authenticated grants only, dropped under PLAN 4.1 step 4)"
 tests/pg/annual-report-versions.pg.test.ts,pg_test,api,739,closing,closing.tests.01,todo,
-tests/pg/api-key-allowlist-atomic.pg.test.ts,pg_test,api,342,auth,auth.tests.01,todo,
-tests/pg/api-key-allowlist-fail-closed.pg.test.ts,pg_test,api,188,auth,auth.tests.01,todo,
-tests/pg/api-key-audit-noise.pg.test.ts,pg_test,api,72,auth,auth.tests.01,todo,
-tests/pg/api-key-companies.pg.test.ts,pg_test,api,288,auth,auth.tests.01,todo,
-tests/pg/api-key-company-access.pg.test.ts,pg_test,api,295,auth,auth.tests.01,todo,
+tests/pg/api-key-allowlist-atomic.pg.test.ts,pg_test,api,342,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_api_key_allowlist_atomic.py; cases 11/13 (through api.api_keys.service; dropped: the EXECUTE-grant and SECURITY DEFINER/search_path cases, no roles and no SQL function left under PLAN 4.1 step 4/5)"
+tests/pg/api-key-allowlist-fail-closed.pg.test.ts,pg_test,api,188,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_api_key_allowlist_fail_closed.py; cases 7/7 (kept trigger revoke_api_key_on_emptied_allowlist; the last case keeps SECURITY DEFINER + search_path and drops its anon/authenticated half, PLAN 4.1 step 4)"
+tests/pg/api-key-audit-noise.pg.test.ts,pg_test,api,72,auth,auth.tests.01,done,"services/api/src/api/tests/integrity/test_pg_api_key_audit_noise.py; cases 1/1; the telemetry UPDATEs of validate_and_increment_api_key (python_service, auth) stand in for the RPC"
+tests/pg/api-key-companies.pg.test.ts,pg_test,api,288,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_api_key_companies.py; cases 10/11 (dropped: RLS enabled/no policies/no anon-authenticated privileges, PLAN 4.1 step 4)"
+tests/pg/api-key-company-access.pg.test.ts,pg_test,api,295,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_api_key_company_access.py; cases 13/14 ('no overload of the old signatures' as 'no SQL function of the three ported RPCs left'; dropped: the EXECUTE-grant case, PLAN 4.1 step 4)"
 tests/pg/api-key-unattended-commit-limit.pg.test.ts,pg_test,api,138,bookkeeping,bookkeeping.tests.01,todo,
-tests/pg/api-keys-sod-ack-and-agent-write.pg.test.ts,pg_test,api,193,auth,auth.tests.01,todo,
-tests/pg/api-keys-unbound.pg.test.ts,pg_test,api,41,auth,auth.tests.01,todo,
+tests/pg/api-keys-sod-ack-and-agent-write.pg.test.ts,pg_test,api,193,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_api_keys_sod_ack_and_unbound.py; cases 6/6 (sod_acknowledged_by references users, the auth.users counterpart)"
+tests/pg/api-keys-unbound.pg.test.ts,pg_test,api,41,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_api_keys_sod_ack_and_unbound.py; cases 1/1 (the company from fixtures in place of tenancy's create_company_for_user, which is not under test)"
 tests/pg/arkiv-agreements.pg.test.ts,pg_test,api,135,arkiv,arkiv.tests.01,todo,
 tests/pg/arkiv-expectations.pg.test.ts,pg_test,api,37,arkiv,arkiv.tests.01,todo,
 tests/pg/arkiv-facts.pg.test.ts,pg_test,api,102,arkiv,arkiv.tests.01,todo,
@@ -6166,10 +6166,10 @@ tests/pg/bank-disconnect.pg.test.ts,pg_test,api,190,banking,banking.tests.01,tod
 tests/pg/bank-ingest-route.pg.test.ts,pg_test,api,233,banking,banking.tests.01,todo,
 tests/pg/bank-reconciliation-references.pg.test.ts,pg_test,api,128,reconciliation,reconciliation.tests.01,todo,
 tests/pg/bank-session-attachment.pg.test.ts,pg_test,api,191,documents,documents.tests.01,todo,
-tests/pg/bank-session-revocation.pg.test.ts,pg_test,api,146,auth,auth.tests.01,todo,
+tests/pg/bank-session-revocation.pg.test.ts,pg_test,api,146,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_bank_session_revocation.py; cases 12/14 (against api.auth.bank_session_revocation, ported here; the races on a scratch database with two committing sessions; dropped: 'denies authenticated/anon access to claims and completion' and 'authenticated caller cannot read the marker table', no roles/RLS under PLAN 4.1 step 4)"
 tests/pg/bank-supersede.pg.test.ts,pg_test,api,235,banking,banking.tests.01,todo,
 tests/pg/bank-sync-result.pg.test.ts,pg_test,api,279,banking,banking.tests.01,todo,
-tests/pg/bankid-consumed-sessions.pg.test.ts,pg_test,api,99,auth,auth.tests.01,todo,
+tests/pg/bankid-consumed-sessions.pg.test.ts,pg_test,api,99,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_auth_tables.py; cases 3/4 (dropped: RLS on with no policies, PLAN 4.1 step 4)"
 tests/pg/bas2026-retired-12xx-labels.pg.test.ts,pg_test,api,171,platform,platform.tests.01,dropped,"cases 0/6; all 6 run the one-time data backfill migration 20260908120449_backfill_bas2026_retired_12xx_labels.sql over existing production charts; Fortknox starts fresh with no ETL (PLAN 1 Data) and its baseline is schema-only, so the migration has no counterpart (DECISIONS 2026-11-15)"
 tests/pg/behandlingshistorik-audit-triggers.pg.test.ts,pg_test,api,307,platform,platform.tests.01,done,services/api/src/api/tests/integrity/test_pg_behandlingshistorik_audit_triggers.py; cases 8/8 (the tests row was closed when it was ported; this closes the file row to match)
 tests/pg/bfl-retention-expiry.pg.test.ts,pg_test,api,160,bookkeeping,bookkeeping.tests.01,todo,
@@ -6299,7 +6299,7 @@ tests/pg/normalize-country-code.pg.test.ts,pg_test,api,81,platform,platform.test
 tests/pg/notice-dismissals.pg.test.ts,pg_test,api,193,agent,agent.tests.01,todo,
 tests/pg/null-safe-tenant-guards.pg.test.ts,pg_test,api,76,platform,platform.tests.02,done,services/api/src/api/tests/integrity/test_pg_null_safe_tenant_guards.py; cases 3/3 (3 run)
 tests/pg/oauth-flows.pg.test.ts,pg_test,api,165,mcp,mcp.tests.01,todo,
-tests/pg/oauth-used-codes-lockdown.pg.test.ts,pg_test,api,54,auth,auth.tests.01,todo,
+tests/pg/oauth-used-codes-lockdown.pg.test.ts,pg_test,api,54,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_auth_tables.py; cases 1/4 (dropped: the three anon/authenticated SELECT/INSERT denials, no such roles under PLAN 4.1 step 4)"
 tests/pg/observed-parties-rpc.pg.test.ts,pg_test,api,239,parties,parties.tests.01,todo,
 tests/pg/onboarding-books-summary-rpc.pg.test.ts,pg_test,api,318,onboarding,onboarding.tests.01,todo,
 tests/pg/own-knowledge-in-flows.pg.test.ts,pg_test,api,16,platform,platform.knowledge.01,done,"services/api/src/api/tests/integrity/test_pg_own_knowledge_in_flows.py; cases 1/1 (1 run, every assertion kept)"
@@ -6427,11 +6427,11 @@ tests/pg/voucher-delete-registers.pg.test.ts,pg_test,api,528,bookkeeping,bookkee
 tests/pg/voucher-series-labels.pg.test.ts,pg_test,api,113,bookkeeping,bookkeeping.tests.03,todo,
 tests/pg/voucher-series-standard-default.pg.test.ts,pg_test,api,96,bookkeeping,bookkeeping.tests.03,todo,
 tests/pg/webshop-orders.pg.test.ts,pg_test,api,504,webshops,webshops.tests.01,todo,
-tests/pg/whatsapp-account-deletion.pg.test.ts,pg_test,api,183,auth,auth.tests.01,todo,
+tests/pg/whatsapp-account-deletion.pg.test.ts,pg_test,api,183,auth,auth.tests.01,done,services/api/src/api/tests/auth/test_pg_account_deletion.py; cases 4/4 (through api.common.account_erasure.anonymize_user_account)
 tests/pg/whatsapp-channel.pg.test.ts,pg_test,api,345,channels,channels.tests.01,todo,
 tests/pg/woocommerce-connections.pg.test.ts,pg_test,api,372,webshops,webshops.tests.01,todo,
 tests/pg/zettle-connections.pg.test.ts,pg_test,api,161,webshops,webshops.tests.01,todo,
-tests/proxy.test.ts,test,api,270,auth,auth.tests.01,todo,
+tests/proxy.test.ts,test,api,270,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_proxy_guards.py; cases 11/16 (matcher case runs on proxy_matches; 10 white-label verdict cases needs_stub api.companies.service.uses_forbidden_white_label_backend, with the 503/no-store/empty-body/guard-log response pinned by 2 needs_stub wiring tests on the real app; dropped: the 5 Supabase-env guard cases, Supabase/Next build-time plumbing with no Fortknox counterpart, DECISIONS 2026-11-16 auth.api.03)"
 tests/schema/no-phantom-columns.test.ts,test,api,671,platform,platform.tests.03,replaced,"its 24 cases test schema-guard.ts (replaced by platform.knowledge.02): the Supabase query-chain scanner and the migration-replay parser; SQLAlchemy models, real-Postgres tests and the schema_diff gate cover phantom columns, and the full-archive contract case goes with tests/pg/full-archive-coverage.pg.test.ts (PLAN 6.1)"
 tests/schema/schema-guard.ts,doc,knowledge,1650,platform,platform.knowledge.02,replaced,"a TS-AST + migration-replay phantom-column detector for Supabase query builders, needed because createQueuedMockSupabase let any column resolve (a test helper, not doc/knowledge); Fortknox queries go through SQLAlchemy models (attribute errors at import), every DB test runs on real Postgres, and the schema_diff gate (PLAN 4.1) checks models against the baseline. Raw text() SQL is the remaining gap, logged in docs/port/FOLLOWUPS.md. Its companion tests/schema/no-phantom-columns.test.ts (platform.tests) loses its subject"
 tests/stubs/server-only.ts,doc,knowledge,14,platform,platform.knowledge.02,dropped,vitest alias for Next.js's build-time server-only guard; the TanStack/Vite web app has no server-only package and the server code is Python

@@ -214,7 +214,7 @@ gnubok_update_cash_account,src/lib/operations/cash-accounts.ts,banking,,todo,
 gnubok_get_company_settings,src/lib/operations/company-settings.ts,tenancy,,todo,
 gnubok_update_bookkeeping_lock,src/lib/operations/company-settings.ts,agent,,todo,
 gnubok_update_company_settings,src/lib/operations/company-settings.ts,tenancy,,todo,
-gnubok_update_company_tax_profile,src/lib/operations/company-settings.ts,auth,,todo,
+gnubok_update_company_tax_profile,src/lib/operations/company-settings.ts,auth,,todo,"blocked by open stub api.operations.company_settings.settings_update_tax_profile (agent, wave 6): src/lib/operations/company-settings.ts settingsUpdateTaxProfile; the MCP module registers the tool over it (scope companies:write is in auth's scope catalog already)"
 gnubok_list_dimension_retag_log,src/lib/operations/dimension-retag.ts,ledger,,todo,
 gnubok_create_dimension_rule,src/lib/operations/dimension-rules.ts,ledger,,todo,
 gnubok_delete_dimension_rule,src/lib/operations/dimension-rules.ts,ledger,,todo,

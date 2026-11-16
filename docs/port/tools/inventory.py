@@ -218,6 +218,18 @@ def load_overlay() -> dict[tuple[str, str], dict]:
   return out
 
 
+def overlay_duplicates() -> dict[tuple[str, str], list[str]]:
+  """Keys written by more than one status file. load_overlay lets the later file win, so a merge that re-adds another
+  module's row would silently override it; --check refuses that."""
+  owners: dict[tuple[str, str], list[str]] = defaultdict(list)
+  for f in sorted((MANIFEST / "status").glob("*.csv")):
+    with f.open() as fh:
+      for r in csv.DictReader(fh):
+        if f.name not in owners[(r["table"], r["key"])]:
+          owners[(r["table"], r["key"])].append(f.name)
+  return {k: v for k, v in owners.items() if len(v) > 1}
+
+
 OVERLAY: dict[tuple[str, str], dict] = {}
 
 
@@ -516,6 +528,12 @@ def main() -> int:
     print("UNMAPPED", r.get("path") or r.get("file") or r.get("tool") or r.get("key") or r)
   if args.check and unmapped:
     return 1
+  if args.check:
+    duplicates = overlay_duplicates()
+    for (table, key), owners in sorted(duplicates.items()):
+      print(f"status key {table},{key} appears in more than one status file: {', '.join(owners)}")
+    if duplicates:
+      return 1
   if args.require_done:
     pending = [r for name in ("files", "routes", "pages", "mcp_tools", "crons", "events", "tests", "db_objects", "stubs", "chunks")
                for r in csv.DictReader((MANIFEST / f"{name}.csv").open()) if r["status"] not in ("done", "replaced", "dropped")]

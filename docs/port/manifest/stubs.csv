@@ -1,4 +1,37 @@
 stub,owner_module,needed_by_chunk,ts_source,status,notes
+api.companies.service.list_user_companies_for_picker,tenancy,auth.api.01,src/lib/company/company-picker.ts:listUserCompaniesForPicker,todo,
+api.companies.service.resolve_company_selection,tenancy,auth.api.01,src/lib/company/company-picker.ts:resolveCompanySelection,todo,
+api.events.bus.emit,events,auth.api.01,src/lib/events/bus.ts:eventBus.emit,todo,
+api.mail.service.prepare_grant_revocation,channels,auth.api.01,src/lib/mail-search/service.ts:prepareGrantRevocation,todo,
+api.companies.service.normalize_host,tenancy,auth.api.01,src/lib/branding/resolve.ts:normalizeHost,todo,
+api.companies.service.resolve_brand_by_host,tenancy,auth.api.01,src/lib/branding/resolve.ts:resolveBrandByHost,todo,
+api.companies.service.resolve_brand_result_by_host,tenancy,auth.api.01,src/lib/branding/resolve.ts:resolveBrandResultByHost (with the BrandResult dataclass),todo,
+api.companies.service.BrandLookupFailedError,tenancy,auth.api.01,src/lib/domains/trusted-app-origin.ts:BrandLookupFailedError (class value stub; pinned by test_tenancy_stub_values.py),todo,
+api.companies.service.get_canonical_app_origin,tenancy,auth.api.01,src/lib/domains/trusted-app-origin.ts:getCanonicalAppOrigin,todo,
+api.companies.service.resolve_trusted_app_origin,tenancy,auth.api.01,src/lib/domains/trusted-app-origin.ts:resolveTrustedAppOrigin,todo,
+api.companies.service.request_host,tenancy,auth.api.01,src/lib/domains/trusted-app-origin.ts:requestHost,todo,
+api.companies.service.resolve_request_app_origin,tenancy,auth.api.01,src/lib/domains/trusted-app-origin.ts:resolveRequestAppOrigin,todo,
+api.companies.service.build_password_reset_redirect_to,tenancy,auth.api.01,src/lib/domains/trusted-app-origin.ts:buildPasswordResetRedirectTo,todo,
+api.companies.service.resolve_landing_destination,tenancy,auth.api.01,src/lib/company/landing-server.ts:resolveLandingDestination,todo,
+api.companies.service.accept_pending_team_invite_by_token,tenancy,auth.api.01,src/lib/company/pending-invites.ts:acceptPendingTeamInviteByToken (with the TeamInviteAcceptOutcome dataclass),todo,
+api.mail.service.claim_email_change_request,channels,auth.api.01,function:claim_email_change_request (RPC,todo,
+api.mail.service.release_email_change_request,channels,auth.api.01,function:release_email_change_request (RPC,todo,
+api.mail.service.sync_profile_email,channels,auth.api.01,function:sync_profile_email (trigger function on auth.users,todo,
+api.companies.service.update_company_settings,tenancy,auth.api.01,src/lib/company/settings-service.ts:updateCompanySettings (behind PUT /settings,todo,
+api.companies.service.regenerate_tax_deadlines_for_user,tenancy,auth.api.01,src/lib/tax/deadline-generator.ts:regenerateTaxDeadlinesForUser (the seam update_company_settings calls and test_settings_route.py replaces with a recorder; tenancy points it at tax's port),todo,
+api.companies.service.count_open_vacation_balances,tenancy,auth.api.01,src/lib/company/settings-service.ts:checkVacationBasisChange (the open employee_vacation_balances count; the seam test_settings_route.py replaces to make the guard fail closed),todo,
+api.companies.service.resolve_active_company,tenancy,auth.api.03,"function:resolve_active_company (RPC, db_objects python_service; with the ActiveCompany dataclass; the session gate's ungated active-company resolution)",todo,
+api.companies.service.is_multi_user_enforced,tenancy,auth.api.03,src/lib/entitlements/multi-user.ts:isMultiUserEnforced,todo,
+api.companies.service.MULTI_USER_GRACE_DAYS,tenancy,auth.api.03,src/lib/entitlements/multi-user-state.ts:MULTI_USER_GRACE_DAYS (value stub),todo,
+api.onboarding.service.decide_books_gate,onboarding,auth.api.03,src/lib/onboarding/books-gate.ts:decideBooksGate (with the BooksGateDecision dataclass),todo,
+api.onboarding.service.BOOKS_GATE_COOKIE,onboarding,auth.api.03,src/lib/onboarding/books-gate.ts:BOOKS_GATE_COOKIE (value stub),todo,
+api.companies.service.uses_forbidden_white_label_backend,tenancy,auth.api.03,"src/lib/domains/production-white-label-backend.ts:usesForbiddenWhiteLabelBackend (src/proxy.ts's white-label backend guard; not called until tenancy wires it into api.auth.session_gate, DECISIONS 2026-11-16)",todo,
+web:apps/web/src/components/ui (Accounted UI kit),web_shell,auth.web.01,"src/components/ui/{button,input,label,dialog,attn-line,use-toast,...}.tsx (web_shell.web.02/.03, wave 0 group 3): the kit every auth page and component imports; packages/ui still holds Bessel's kit",todo,
+web:apps/web/src/messages + use-intl runtime,web_shell,auth.web.01,"src/messages/{sv,en}.json and src/i18n/{config,request}.ts (web_shell.api.01, web_shell.web.04/.05, wave 0 group 3): the auth namespace every auth page reads through useTranslations",todo,
+web:apps/web branding components,tenancy,auth.web.01,"src/components/branding/{BrandWordmark,SourceCodeFooter}.tsx and src/lib/branding/brand-context.tsx (tenancy.web.01/.07): the login, register and MFA pages' brand chrome",todo,
+web:apps/web settings sections,tenancy,auth.web.01,"src/components/settings/sections/{ApiSettingsContent,SecuritySettingsContent}.tsx (tenancy.web.06/.07): the bodies of /settings/api and /settings/security",todo,
+api.operations.company_settings.settings_update_tax_profile,agent,auth.api.02,"src/lib/operations/company-settings.ts:settingsUpdateTaxProfile (agent.api.07): the operation behind mcp_tools gnubok_update_company_tax_profile, which the MCP module (wave 6) registers over it",todo,
+api.company_lookup.bankid.link_bankid_identity,company_lookup,auth.api.01,"src/extensions/general/tic/index.ts BankID complete handler and lib/bankid-pending.ts (company_lookup.api.02): the only writer of bankid_identities, inserting the signed-in user's own row (policy bankid_identities_insert)",todo,
 api.bookkeeping.service.get_audit_log,bookkeeping,platform.api.01,src/lib/core/audit/audit-service.ts:getAuditLog,todo,
 api.bookkeeping.service.inline_safe_mime_type,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:inlineSafeMimeType,todo,
 api.bookkeeping.service.document_key_from_proxy_path,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:documentKeyFromProxyPath,todo,
@@ -7,9 +40,9 @@ api.bookkeeping.service.read_body_with_cap,bookkeeping,platform.api.01,src/lib/c
 api.bookkeeping.service.opaque_document_csp,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:OPAQUE_DOCUMENT_CSP,todo,
 api.companies.service.get_active_company_id,tenancy,platform.api.01,src/lib/company/context.ts:getActiveCompanyId,todo,
 api.reports.service.record_app_release,reports,platform.api.01,src/lib/reports/app-releases.ts:recordAppRelease,todo,
-api.auth.service.require_write_permission,auth,platform.api.01,src/lib/auth/require-write.ts:requireWritePermission,todo,
-api.auth.service.is_company_admin,auth,platform.api.01,src/lib/auth/require-write.ts:isCompanyAdmin,todo,
-api.auth.service.company_admin_required_response,auth,platform.api.01,src/lib/auth/require-write.ts:companyAdminRequiredResponse,todo,
+api.auth.service.require_write_permission,auth,platform.api.01,src/lib/auth/require-write.ts:requireWritePermission,done,implemented by auth.api.01
+api.auth.service.is_company_admin,auth,platform.api.01,src/lib/auth/require-write.ts:isCompanyAdmin,done,implemented by auth.api.01
+api.auth.service.company_admin_required_response,auth,platform.api.01,src/lib/auth/require-write.ts:companyAdminRequiredResponse,done,implemented by auth.api.01
 api.sie.service.with_sie_period_read,import_export,platform.api.01,src/lib/import/sie-period-read.ts:withSIEPeriodRead,todo,
 api.vat.service.normalize_vat_number,vat,platform.api.02,src/lib/vat/vat-number.ts:normalizeVatNumber,todo,
 api.vat.service.default_vat_rate_for_treatment,vat,platform.api.02,src/lib/vat/supplier-invoice-line-checks.ts:defaultVatRateForTreatment,todo,
@@ -147,11 +180,11 @@ api.cash_accounts.service.heal_cash_account_twins,banking,platform.tests.01,"fun
 api.cash_accounts.service.verify_cash_account_twin_repair,banking,platform.tests.01,"function:verify_cash_account_twin_repair (RPC, db_objects python_service)",todo,
 api.reports.full_archive_export.estimate_archive_size,reports,mcp.api.04,src/lib/reports/full-archive-export.ts:estimateArchiveSize (with the ArchiveSizeEstimate dataclass; needed by mcp_tools gnubok_audit_package),todo,
 api.reports.full_archive_export.generate_full_archive,reports,mcp.api.04,src/lib/reports/full-archive-export.ts:generateFullArchive (needed by mcp_tools gnubok_audit_package),todo,
-api.auth.service.report_cron_failure,auth,auth.api.01,src/lib/auth/cron.ts:reportCronFailure (tested by src/lib/__tests__/cron-reporting.test.ts),todo,
-api.auth.service.verify_cron_secret,auth,auth.api.01,src/lib/auth/cron.ts:verifyCronSecret (tested by src/lib/__tests__/cron-reporting.test.ts),todo,
-api.auth.service.proxy_csp_headers,auth,auth.api.01,src/proxy.ts:proxy (its CSP nonce half; tested by src/__tests__/proxy.test.ts),todo,
-api.auth.service.unlink_old_address_identities,auth,auth.api.01,function:unlink_old_address_identities (db_objects platform/python_service; the GoTrue trigger's rule on Auth0; tested by src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts),todo,
-api.auth.service.CRON_REPORT_THROTTLE_MS,auth,auth.api.01,"src/lib/auth/cron.ts:CRON_REPORT_THROTTLE_MS (stub: value copied verbatim, 15 min)",todo,
-api.auth.service.should_report_cron_failure,auth,auth.api.01,src/lib/auth/cron.ts:shouldReportCronFailure,todo,
-api.auth.service.report_cron_success,auth,auth.api.01,src/lib/auth/cron.ts:reportCronSuccess,todo,
-api.auth.service.reset_cron_reporting_state,auth,auth.api.01,src/lib/auth/cron.ts:resetCronReportingState,todo,
+api.auth.service.report_cron_failure,auth,auth.api.01,src/lib/auth/cron.ts:reportCronFailure (tested by src/lib/__tests__/cron-reporting.test.ts),done,implemented by auth.api.01
+api.auth.service.verify_cron_secret,auth,auth.api.01,src/lib/auth/cron.ts:verifyCronSecret (tested by src/lib/__tests__/cron-reporting.test.ts),done,implemented by auth.api.01
+api.auth.service.proxy_csp_headers,auth,auth.api.01,src/proxy.ts:proxy (its CSP nonce half; tested by src/__tests__/proxy.test.ts),done,implemented (src/proxy.ts prepareContentSecurityPolicy); the needs_stub marker in tests/platform/test_proxy_csp.py is removed and its 7 nonce cases run
+api.auth.service.unlink_old_address_identities,auth,auth.api.01,function:unlink_old_address_identities (db_objects platform/python_service; the GoTrue trigger's rule on Auth0; tested by src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts),done,implemented by auth.api.01
+api.auth.service.CRON_REPORT_THROTTLE_MS,auth,auth.api.01,"src/lib/auth/cron.ts:CRON_REPORT_THROTTLE_MS (stub: value copied verbatim, 15 min)",done,implemented by auth.api.01
+api.auth.service.should_report_cron_failure,auth,auth.api.01,src/lib/auth/cron.ts:shouldReportCronFailure,done,implemented by auth.api.01
+api.auth.service.report_cron_success,auth,auth.api.01,src/lib/auth/cron.ts:reportCronSuccess,done,implemented by auth.api.01
+api.auth.service.reset_cron_reporting_state,auth,auth.api.01,src/lib/auth/cron.ts:resetCronReportingState,done,implemented by auth.api.01

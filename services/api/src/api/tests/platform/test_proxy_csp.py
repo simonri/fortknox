@@ -1,6 +1,6 @@
 """Port of src/__tests__/proxy.test.ts: the edge proxy's half of the Content-Security-Policy contract.
 
-- needs_stub: the per-request nonce cases test src/proxy.ts itself (auth.api.03), whose CSP half is the stub
+- run: the per-request nonce cases test src/proxy.ts itself (auth.api.03), whose CSP half is
   api.auth.service.proxy_csp_headers(pathname, request_headers) -> (response headers, forwarded request headers).
   Accounted's NextResponse `x-middleware-request-*` headers are the forwarded dict; the updateSession double's view of
   the request is the same dict; the redirect/401/503 cases are responses the proxy builds itself, so they keep the
@@ -19,7 +19,6 @@ from api.auth.service import proxy_csp_headers
 from api.common.security.csp import CSP_NONCE_HEADER, PROXY_MATCHER_EXCLUSIONS, STATIC_POLICY_SOURCE, proxy_owns_content_security_policy
 from api.common.security.headers import INLINE_DOCUMENT_SOURCE
 
-PROXY_STUB = pytest.mark.needs_stub("api.auth.service.proxy_csp_headers")
 NONCE = re.compile(r"'nonce-([^']+)'")
 
 
@@ -28,7 +27,6 @@ def _nonce(policy: str | None) -> str | None:
   return match.group(1) if match else None
 
 
-@PROXY_STUB
 class TestPerRequestNonce:
   def test_sets_the_nonce_policy_on_the_response_and_forwards_the_same_policy_and_nonce_upstream(self) -> None:
     response, forwarded = proxy_csp_headers("/login", {})
