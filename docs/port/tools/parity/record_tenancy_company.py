@@ -13,7 +13,9 @@ helpers that api.companies.company_helpers ports.
 | parse_start_month_day.expected.json.gz         | src/lib/company/first-year-defaults.ts#parseStartMonthDay   | parse_start_month_day                  |
 | format_iban_groups.expected.json.gz            | src/lib/company/connection-iban.ts#formatIbanGroups         | format_iban_groups                     |
 | unique_connection_iban.expected.json.gz        | src/lib/company/connection-iban.ts#uniqueConnectionIban     | unique_connection_iban                 |
-| compute_fiscal_period.expected.json.gz         | src/lib/company/compute-fiscal-period.ts#computeFiscalPeriod, through company_oracle.ts#computeFiscalPeriodAt (clock frozen) | compute_fiscal_period |
+| compute_fiscal_period.expected.json.gz         | src/lib/company/compute-fiscal-period.ts#computeFiscalPeriod (1) | compute_fiscal_period |
+
+(1) through company_oracle.ts#computeFiscalPeriodAt, with the clock frozen.
 
 Every clock argument is passed explicitly (`today`, `now`, `to`), and computeFiscalPeriod runs under a frozen clock,
 so a re-record against the same Accounted commit reproduces the files byte for byte. The inputs are seeded.
@@ -24,7 +26,7 @@ import math
 import random
 import subprocess
 import tempfile
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -82,7 +84,7 @@ def settings(rng: random.Random) -> object:
 def fiscal_year_cases(rng: random.Random, n: int) -> list[list[object]]:
   out: list[list[object]] = []
   # Every start month against the last and first instant of every month of a year.
-  for month in [*range(0, 14), None]:
+  for month in [*range(14), None]:
     for form in ("aktiebolag", "enskild_firma"):
       for m in range(1, 13):
         first = datetime(2026, m, 1, tzinfo=UTC)
@@ -140,7 +142,11 @@ def first_year_cases(rng: random.Random, n: int) -> list[list[object]]:
   now = 1_784_851_200_000.0  # 2026-07-24T00:00:00Z
   opts_choices: list[object] = [UNDEFINED, {}, {"noClosedPeriod": True}, {"noClosedPeriod": False}, {"noClosedPeriod": UNDEFINED}]
   out: list[list[object]] = []
-  for reg in [None, UNDEFINED, 0.0, -0.0, math.nan, math.inf, -math.inf, 1.0, -1.0, 0.5, -0.5, 8.64e15, 8.64e15 + 1, -8.64e15, -8.64e15 - 1, 8.64e15 - 0.5, 253402300800000.0, 253402300799999.0, -62135596800000.0, -62135596800001.0]:
+  specials: list[object] = [None, UNDEFINED, 0.0, -0.0, math.nan, math.inf, -math.inf, 1.0, -1.0, 0.5, -0.5]
+  # The JS Date range edges, and Python's datetime range edges (years 1 and 9999).
+  specials += [8.64e15, 8.64e15 + 1, -8.64e15, -8.64e15 - 1, 8.64e15 - 0.5]
+  specials += [253402300800000.0, 253402300799999.0, -62135596800000.0, -62135596800001.0]
+  for reg in specials:
     for opts in opts_choices:
       out.append([reg, now, opts])
   # Right at the 12- and 18-month boundary, with fractional milliseconds TimeClip truncates.
@@ -169,11 +175,46 @@ def first_year_cases(rng: random.Random, n: int) -> list[list[object]]:
 
 
 def start_month_day_cases(rng: random.Random, n: int) -> list[list[object]]:
-  out: list[list[object]] = [[v] for v in [
-    None, UNDEFINED, "", "07-01", "7-1", "01-01", "12-31", "13-01", "00-01", "0-1", "1-1", "001-01", "07-001", "07", "07-",
-    "-01", " 07-01", "07-01 ", "07-01\n", "\n07-01", "07-01\r", "07/01", "07-01-2026", "０７-01", "07-０１", "٠٧-01", "7-31",
-    "09-30", "10-15", "11-5", "+1-01", "1e1-01", "0x1-01", "99-99", "12-1\u2028",
-  ]]
+  out: list[list[object]] = [
+    [v]
+    for v in [
+      None,
+      UNDEFINED,
+      "",
+      "07-01",
+      "7-1",
+      "01-01",
+      "12-31",
+      "13-01",
+      "00-01",
+      "0-1",
+      "1-1",
+      "001-01",
+      "07-001",
+      "07",
+      "07-",
+      "-01",
+      " 07-01",
+      "07-01 ",
+      "07-01\n",
+      "\n07-01",
+      "07-01\r",
+      "07/01",
+      "07-01-2026",
+      "０７-01",
+      "07-０１",
+      "٠٧-01",
+      "7-31",
+      "09-30",
+      "10-15",
+      "11-5",
+      "+1-01",
+      "1e1-01",
+      "0x1-01",
+      "99-99",
+      "12-1\u2028",
+    ]
+  ]
   while len(out) < n:
     month = rng.randint(0, 14)
     day = rng.randint(0, 32)
@@ -200,11 +241,33 @@ def spaced(rng: random.Random, value: str) -> str:
 
 
 def iban_group_cases(rng: random.Random, n: int) -> list[list[object]]:
-  out: list[list[object]] = [[v] for v in [
-    "", "S", "SE12", "SE123", "SE4550000000058398257466", "SE45 5000 0000 0583 9825 7466", "DE89370400440532013000",
-    "GB29NWBK60161331926819", "SE45\n5000000005839825\n7466", "SE455000\u20280000058398257466", "abcd\refgh", " SE45 ", "\tSE45",
-    "SE4550000000058398257466\n", "😀SE455000", "SE45😀5000", "SE4😀55", "ABC😀😀D", "\ud83d", "ÅÄÖ123456789", "\u00a0\u00a0\u00a0\u00a0x", "SE45  5000",
-  ]]
+  out: list[list[object]] = [
+    [v]
+    for v in [
+      "",
+      "S",
+      "SE12",
+      "SE123",
+      "SE4550000000058398257466",
+      "SE45 5000 0000 0583 9825 7466",
+      "DE89370400440532013000",
+      "GB29NWBK60161331926819",
+      "SE45\n5000000005839825\n7466",
+      "SE455000\u20280000058398257466",
+      "abcd\refgh",
+      " SE45 ",
+      "\tSE45",
+      "SE4550000000058398257466\n",
+      "😀SE455000",
+      "SE45😀5000",
+      "SE4😀55",
+      "ABC😀😀D",
+      "\ud83d",
+      "ÅÄÖ123456789",
+      "\u00a0\u00a0\u00a0\u00a0x",
+      "SE45  5000",
+    ]
+  ]
   while len(out) < n:
     value = spaced(rng, iban(rng, rng.choice(["SE", "NO", "DE", "FI"])))
     out.append([value[: rng.randint(0, len(value))] if rng.random() < 0.2 else value])
@@ -215,15 +278,43 @@ def unique_iban_cases(rng: random.Random, n: int) -> list[list[object]]:
   a = "SE4550000000058398257466"
   b = "SE3550000000054910000003"
   out: list[list[object]] = [
-    [None], [UNDEFINED], ["rows"], [{"iban": a}], [5], [[]], [[None]], [[5, "x", True]], [[[a]]], [[{"iban": a}]],
-    [[{"iban": a}, {"iban": a}]], [[{"iban": a}, {"iban": b}]], [[{"iban": a}, {"iban": "SE45 5000 0000 0583 9825 7466"}]],
-    [[{"iban": a.lower()}]], [[{"iban": None}, {"iban": a}]], [[{"iban": 123}, {"iban": a}]], [[{"iban": "bogus"}, {"iban": a}]],
-    [[{"iban": "SE12"}]], [[{"iban": "SE45ABCDEFGHIJK"}]], [[{"iban": "SE45ABCDEFGHIJ"}]], [[{"iban": "SE45" + "A" * 30}]],
-    [[{"iban": "SE45" + "A" * 31}]], [[{"iban": "se45 abcd efgh ijk"}]], [[{"iban": "SE45\u00a0ABCDEFGHIJK"}]],
-    [[{"iban": "SE45\u2028ABCDEFGHIJK"}]], [[{"iban": "SE45\ufeffABCDEFGHIJK"}]], [[{"iban": "SE45\u200bABCDEFGHIJK"}]],
-    [[{"iban": "SE45ßBCDEFGHIJK"}]], [[{"iban": "SE45ﬀBCDEFGHIJK"}]], [[{"iban": "SE45ıBCDEFGHIJK"}]], [[{"iban": "SE45ABCDEFGHIJK\n"}]],
-    [[{"iban": "SE٤٥ABCDEFGHIJK"}]], [[{"iban": a}, {"iban": b}, {"iban": a}]], [[{"iban": b}, {"iban": "bogus"}, {"iban": b}]],
-    [[{"nope": a}]], [[{"iban": [a]}]], [[{"iban": {"$undefined": True}}, {"iban": a}]],
+    [None],
+    [UNDEFINED],
+    ["rows"],
+    [{"iban": a}],
+    [5],
+    [[]],
+    [[None]],
+    [[5, "x", True]],
+    [[[a]]],
+    [[{"iban": a}]],
+    [[{"iban": a}, {"iban": a}]],
+    [[{"iban": a}, {"iban": b}]],
+    [[{"iban": a}, {"iban": "SE45 5000 0000 0583 9825 7466"}]],
+    [[{"iban": a.lower()}]],
+    [[{"iban": None}, {"iban": a}]],
+    [[{"iban": 123}, {"iban": a}]],
+    [[{"iban": "bogus"}, {"iban": a}]],
+    [[{"iban": "SE12"}]],
+    [[{"iban": "SE45ABCDEFGHIJK"}]],
+    [[{"iban": "SE45ABCDEFGHIJ"}]],
+    [[{"iban": "SE45" + "A" * 30}]],
+    [[{"iban": "SE45" + "A" * 31}]],
+    [[{"iban": "se45 abcd efgh ijk"}]],
+    [[{"iban": "SE45\u00a0ABCDEFGHIJK"}]],
+    [[{"iban": "SE45\u2028ABCDEFGHIJK"}]],
+    [[{"iban": "SE45\ufeffABCDEFGHIJK"}]],
+    [[{"iban": "SE45\u200bABCDEFGHIJK"}]],
+    [[{"iban": "SE45ßBCDEFGHIJK"}]],
+    [[{"iban": "SE45ﬀBCDEFGHIJK"}]],
+    [[{"iban": "SE45ıBCDEFGHIJK"}]],
+    [[{"iban": "SE45ABCDEFGHIJK\n"}]],
+    [[{"iban": "SE٤٥ABCDEFGHIJK"}]],
+    [[{"iban": a}, {"iban": b}, {"iban": a}]],
+    [[{"iban": b}, {"iban": "bogus"}, {"iban": b}]],
+    [[{"nope": a}]],
+    [[{"iban": [a]}]],
+    [[{"iban": {"$undefined": True}}, {"iban": a}]],
   ]
   pool = [iban(rng) for _ in range(6)]
   while len(out) < n:
@@ -244,14 +335,23 @@ def fiscal_period_cases(rng: random.Random, n: int) -> list[list[object]]:
   nows = ["2026-07-24T12:00:00.000Z", "2023-03-15T00:00:00.000Z", "2024-12-31T23:59:59.999Z", "2027-01-01T00:00:00.000Z", "2099-06-01T08:00:00.000Z"]
   out: list[list[object]] = []
   for now in nows:
-    for month in [*range(0, 14), None]:
+    for month in [*range(14), None]:
       for form in ("aktiebolag", "enskild_firma", "ekonomisk_forening", None):
         out.append([now, {"fiscal_year_start_month": month, "entity_type": form}])
     out.append([now, {}])
   first_years = [
-    ("2026-03-15", "2026-12-31"), ("2026-03-01", "2027-06-30"), ("2026-01-01", "2027-06-30"), ("2026-01-01", "2027-07-31"),
-    ("2025-07-01", "2026-12-31"), ("2026-05-01", "2026-04-30"), ("2026-05-01", "2026-05-01"), ("2026-02-01", "2026-02-28"),
-    ("2026-02-01", "2026-02-27"), ("2024-02-01", "2024-02-29"), ("2026-12-01", "2027-12-31"), ("2026-12-15", "2028-05-31"),
+    ("2026-03-15", "2026-12-31"),
+    ("2026-03-01", "2027-06-30"),
+    ("2026-01-01", "2027-06-30"),
+    ("2026-01-01", "2027-07-31"),
+    ("2025-07-01", "2026-12-31"),
+    ("2026-05-01", "2026-04-30"),
+    ("2026-05-01", "2026-05-01"),
+    ("2026-02-01", "2026-02-28"),
+    ("2026-02-01", "2026-02-27"),
+    ("2024-02-01", "2024-02-29"),
+    ("2026-12-01", "2027-12-31"),
+    ("2026-12-15", "2028-05-31"),
   ]
   for now in nows[:2]:
     for start, end in first_years:
