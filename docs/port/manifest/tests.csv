@@ -2762,6 +2762,6 @@ tests/pg/whatsapp-account-deletion.pg.test.ts,pg_test,auth,4,183,done,services/a
 tests/pg/whatsapp-channel.pg.test.ts,pg_test,channels,14,345,todo,
 tests/pg/woocommerce-connections.pg.test.ts,pg_test,webshops,12,372,todo,
 tests/pg/zettle-connections.pg.test.ts,pg_test,webshops,7,161,todo,
-tests/proxy.test.ts,test,auth,16,270,done,"services/api/src/api/tests/auth/test_proxy_guards.py; cases 11/16 (matcher case runs on proxy_matches; 10 white-label verdict cases needs_stub api.companies.service.uses_forbidden_white_label_backend; dropped: the 5 Supabase-env guard cases, Supabase/Next build-time plumbing with no Fortknox counterpart, DECISIONS 2026-11-16 auth.api.03)"
+tests/proxy.test.ts,test,auth,16,270,done,"services/api/src/api/tests/auth/test_proxy_guards.py; cases 11/16 (matcher case runs on proxy_matches; 10 white-label verdict cases needs_stub api.companies.service.uses_forbidden_white_label_backend, with the 503/no-store/empty-body/guard-log response pinned by 2 needs_stub wiring tests on the real app; dropped: the 5 Supabase-env guard cases, Supabase/Next build-time plumbing with no Fortknox counterpart, DECISIONS 2026-11-16 auth.api.03)"
 tests/schema/no-phantom-columns.test.ts,test,platform,24,671,replaced,cases 0/24: Supabase-only scanner and parser cases (schema-guard.ts replaced by platform.knowledge.02)
 tests/tool-pg/query-grammar.tool.test.ts,tool_test,tooling,3,171,replaced,

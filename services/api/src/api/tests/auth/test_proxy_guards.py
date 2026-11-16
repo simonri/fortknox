@@ -12,12 +12,20 @@ True where the proxy answered the empty no-store 503 and logged `operation: whit
 handed the request on to session handling. Tenancy wires the guard into the session gate and pins that response when
 it ports the file (DECISIONS 2026-11-16); the inputs here are Accounted's own hosts and projects, which tenancy's port
 carries or renames together with these cases.
+
+TestWhiteLabelGuardWiring pins what the proxy did with a True verdict, on the real app: an empty no-store 503 before
+session handling, one error log (`operation: white_label_backend_guard`, alert, the request URL's hostname, the
+backend classification), and the request URL's host as the input, never x-forwarded-host. The gate must call the guard
+through the api.companies.service module, so the patch here reaches it.
 """
 
 from urllib.parse import urlsplit
 
+import httpx
 import pytest
+import structlog
 from api.auth.proxy_csp import proxy_matches
+from api.companies import service as companies_service
 from api.companies.service import uses_forbidden_white_label_backend
 
 STAGING_URL = "https://metjnjrhvujscngnpzdv.supabase.co"
@@ -85,3 +93,43 @@ class TestProductionWhiteLabelProxyGuard:
   def test_uses_the_request_url_host_and_ignores_x_forwarded_host(self) -> None:
     assert blocked("https://preview.vercel.app/login") is False
     assert blocked("https://brand-a.accounted.se/login") is True
+
+
+GUARD_MESSAGE = "Blocked production white-label host from a non-production backend"
+
+
+@pytest.mark.asyncio
+@needs_guard
+class TestWhiteLabelGuardWiring:
+  async def test_answers_an_empty_non_cacheable_503_and_logs_the_guard_event(self, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[str] = []
+
+    def guard(request_hostname: str, backend_url: str | None, **_: object) -> bool:
+      seen.append(request_hostname)
+      return True
+
+    monkeypatch.setattr(companies_service, "uses_forbidden_white_label_backend", guard)
+    with structlog.testing.capture_logs() as logs:
+      response = await client.get("/user/preferences", headers={"host": "brand-a.accounted.se", "x-forwarded-host": "preview.vercel.app"})
+
+    assert response.status_code == 503
+    assert response.headers["cache-control"] == "no-store"
+    assert response.content == b""
+    assert seen and set(seen) == {"brand-a.accounted.se"}
+    events = [entry for entry in logs if entry.get("event") == GUARD_MESSAGE]
+    assert len(events) == 1
+    assert events[0]["log_level"] == "error"
+    assert {k: events[0][k] for k in ("alert", "operation", "requestHostname", "backendClassification")} == {
+      "alert": True,
+      "operation": "white_label_backend_guard",
+      "requestHostname": "brand-a.accounted.se",
+      "backendClassification": "non_production",
+    }
+
+  async def test_hands_the_request_on_to_session_handling_when_the_backend_is_allowed(self, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(companies_service, "uses_forbidden_white_label_backend", lambda *_args, **_kwargs: False)
+    with structlog.testing.capture_logs() as logs:
+      response = await client.get("/user/preferences", headers={"host": "demo.partner-brand.se"})
+
+    assert response.status_code != 503
+    assert not [entry for entry in logs if entry.get("event") == GUARD_MESSAGE]
