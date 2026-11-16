@@ -19,23 +19,38 @@ import type { DashboardContext } from "@/lib/dashboard/context";
 import { RENDERED_PORT_STUBS } from "@/lib/port-stub";
 import { DashboardShell } from "./DashboardShell";
 
-// The props the shell hands two of its not-yet-ported children, recorded.
+// The props the shell hands two of its not-yet-ported children, recorded on the way to the real component (the
+// stub until its owner lands), so the smoke test below still renders it.
 const seen = vi.hoisted(() => ({
   navItems: [] as unknown[],
   seedSettings: [] as unknown[],
 }));
-vi.mock("@/components/dashboard/DashboardNav", () => ({
-  default: (props: { extensionNavItems?: unknown }) => {
-    seen.navItems.push(props.extensionNavItems);
-    return null;
-  },
-}));
-vi.mock("@/components/providers/ReferenceDataSeed", () => ({
-  ReferenceDataSeed: (props: { settings?: unknown; children: ReactNode }) => {
-    seen.seedSettings.push(props.settings);
-    return props.children;
-  },
-}));
+vi.mock("@/components/dashboard/DashboardNav", async (importOriginal) => {
+  const mod =
+    await importOriginal<
+      typeof import("@/components/dashboard/DashboardNav")
+    >();
+  return {
+    ...mod,
+    default: (props: Parameters<typeof mod.default>[0]) => {
+      seen.navItems.push(props.extensionNavItems);
+      return mod.default(props);
+    },
+  };
+});
+vi.mock("@/components/providers/ReferenceDataSeed", async (importOriginal) => {
+  const mod =
+    await importOriginal<
+      typeof import("@/components/providers/ReferenceDataSeed")
+    >();
+  return {
+    ...mod,
+    ReferenceDataSeed: (props: Parameters<typeof mod.ReferenceDataSeed>[0]) => {
+      seen.seedSettings.push(props.settings);
+      return mod.ReferenceDataSeed(props);
+    },
+  };
+});
 
 // A render smoke test of the dashboard chrome with every not-yet-ported owner stubbed: the stubs the shell mounts on
 // every page must render (children or nothing), never throw a PortStub.
