@@ -1,20 +1,17 @@
-"""Integration (former extension) services. Stubs for the parts other modules need before integrations_core is
-ported (PLAN 4.10)."""
+"""Integration (former extension) services that other modules read.
 
-from typing import TypedDict
+`get_extension_nav_items` was a PortStub for web_shell's GET /dashboard/context until integrations_core landed; it now
+answers from the ported sector registry (api.integrations.sectors, src/lib/extensions/sectors.ts).
+"""
 
-from api.common.port_stub import PortStub
+from api.integrations.sectors import NavItem
+from api.integrations.sectors import get_extension_nav_items as _sector_nav_items
 
-
-class ExtensionNavItem(TypedDict):
-  """One sidebar entry of getExtensionNavItems: an extension workspace's quick action."""
-
-  href: str
-  label: str
-  icon: str
+ExtensionNavItem = NavItem
+"""One sidebar entry of getExtensionNavItems: an extension workspace's quick action."""
 
 
 def get_extension_nav_items() -> list[ExtensionNavItem]:
   """src/lib/extensions/sectors.ts getExtensionNavItems: the registered extensions that have a workspace and a
   quickAction href, ordered by quickAction.order, as sidebar entries."""
-  raise PortStub("src/lib/extensions/sectors.ts:getExtensionNavItems")
+  return _sector_nav_items()
