@@ -9,3 +9,11 @@ export function getAccountName(_accountNumber: string): string {
     "src/lib/bookkeeping/client-account-names.ts:getAccountName",
   );
 }
+
+/** Stub of formatAccountWithName (ledger.api.07), which the settings counterparty templates panel (tenancy.web.01)
+ *  renders account numbers with. */
+export function formatAccountWithName(_accountNumber: string): string {
+  throw new PortStub(
+    "src/lib/bookkeeping/client-account-names.ts:formatAccountWithName",
+  );
+}

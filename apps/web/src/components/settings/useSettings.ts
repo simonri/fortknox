@@ -10,9 +10,10 @@ import {
 } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { apiFetch } from "@/lib/extensions/api-fetch";
+import type { CompanySettings } from "@/types";
 
-/** A company_settings row (Accounted's types/index.ts CompanySettings), loosely typed until the shared row types land. */
-export type CompanySettings = Record<string, unknown>;
+/** A company_settings row (Accounted's types/index.ts CompanySettings). */
+export type { CompanySettings };
 
 export interface SettingsState {
   settings: CompanySettings | null;
