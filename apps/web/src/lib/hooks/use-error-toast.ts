@@ -58,8 +58,7 @@ interface NormalizedError {
 }
 
 async function normalize(input: unknown): Promise<NormalizedError> {
-  // Response: try to read JSON body and X-Request-Id header (cross-origin, the header is readable only when the
-  // API exposes it; the envelope's requestId covers the structured errors either way)
+  // Response: try to read JSON body and X-Request-Id header (the API's CORS config exposes it to the web app)
   if (input instanceof Response) {
     const requestId = input.headers.get("X-Request-Id") ?? undefined;
     let body: unknown = null;

@@ -16,6 +16,7 @@ import {
 } from "@/contexts/CompanyContext";
 import { apiUrl } from "@/lib/api-base-url";
 import { setBrowserRequestToken } from "@/lib/browser/api-auth";
+import { dashboardContextQuery } from "@/lib/dashboard/query";
 
 const toastMock = vi.hoisted(() => vi.fn());
 vi.mock("@fortknox/ui/hooks/use-toast", () => ({
@@ -501,6 +502,43 @@ describe("useUiState", () => {
     });
     await waitFor(() => expect(result.current.loaded).toBe(true));
     expect(result.current.uiState).toEqual({});
+  });
+
+  it("re-reads ui_state on mount once the cached context is a minute old, as the SWR read did", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    const { queryKey } = dashboardContextQuery();
+    queryClient.setQueryData(
+      queryKey,
+      { uiState: { create_mode: { bookkeeping: "mall" } } } as never,
+      { updatedAt: Date.now() - 30_000 },
+    );
+    const fresh = renderHook(() => useUiState(), { wrapper });
+    expect(fresh.result.current.uiState).toEqual({
+      create_mode: { bookkeeping: "mall" },
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+    fresh.unmount();
+
+    queryClient.setQueryData(
+      queryKey,
+      { uiState: { create_mode: { bookkeeping: "mall" } } } as never,
+      { updatedAt: Date.now() - 61_000 },
+    );
+    fetchMock.mockResolvedValue(
+      json({ uiState: { create_mode: { bookkeeping: "manuell" } } }),
+    );
+    const stale = renderHook(() => useUiState(), { wrapper });
+    await waitFor(() =>
+      expect(stale.result.current.uiState).toEqual({
+        create_mode: { bookkeeping: "manuell" },
+      }),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
 

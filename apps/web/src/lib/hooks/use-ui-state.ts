@@ -12,9 +12,12 @@ import type { UserUiState } from "@/lib/ui-state/client";
  *
  * Accounted selected the row through Supabase under RLS. Fortknox reads it from
  * GET /dashboard/context, which already carries the caller's ui_state for the
- * shell: the hook shares the dashboard layout's cache entry and never refetches
- * it on its own (staleTime Infinity on this observer), as the SWR read revalidated
- * at most once a minute and never on focus.
+ * shell: the hook shares the dashboard layout's cache entry. Its observer keeps
+ * the SWR reference options (REFERENCE_SWR_OPTIONS): the entry counts as fresh
+ * for 60 s (dedupingInterval), and a page that mounts the hook after that
+ * re-reads it (revalidateIfStale, refetchOnMount's default), so a mode saved
+ * with rememberCreateMode seeds SplitButton on a later visit. No focus refetch
+ * (the app-wide default).
  *
  * Errors degrade to an empty state: the UI falls back to its defaults.
  */
@@ -24,7 +27,7 @@ export function useUiState(): {
 } {
   const { data, isError } = useQuery({
     ...dashboardContextQuery(),
-    staleTime: Number.POSITIVE_INFINITY,
+    staleTime: 60_000,
     select: (body) =>
       ((body as DashboardContext).uiState as UserUiState | null) ?? {},
   });

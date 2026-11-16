@@ -130,8 +130,8 @@ files,src/components/system/ThemeColorSync.tsx,done,apps/web/src/components/syst
 files,src/components/common/fiscal-year-storage.ts,done,apps/web/src/components/common/fiscal-year-storage.ts (ported early by web_shell.web.01)
 files,src/lib/hooks/use-detail-pager.ts,done,apps/web/src/lib/hooks/use-detail-pager.ts (ported early by web_shell.web.01)
 files,src/lib/hooks/detail-pager-guards.ts,done,apps/web/src/lib/hooks/detail-pager-guards.ts (ported early by web_shell.web.01)
-files,src/lib/hooks/__tests__/detail-pager-guards.test.ts,done,apps/web/src/lib/hooks/detail-pager-guards.test.ts; cases 19/19 (ported early by web_shell.web.01)
-tests,src/lib/hooks/__tests__/detail-pager-guards.test.ts,done,apps/web/src/lib/hooks/detail-pager-guards.test.ts; cases 19/19 (ported early by web_shell.web.01)
+files,src/lib/hooks/__tests__/detail-pager-guards.test.ts,done,apps/web/src/lib/hooks/detail-pager-guards.test.ts; cases 17/17 (ported early by web_shell.web.01)
+tests,src/lib/hooks/__tests__/detail-pager-guards.test.ts,done,apps/web/src/lib/hooks/detail-pager-guards.test.ts; cases 17/17 (ported early by web_shell.web.01)
 files,src/components/ui/support-link.tsx,todo,web_shell.web.03: apps/web/src/components/ui/support-link.tsx is a mailto stand-in (stub web:apps/web/src/components/ui/support-link.tsx SupportLink) until the dialog is ported over workspace's src/lib/support
 stubs,web:apps/web dashboard shell,done,"implemented by web_shell.web.01: apps/web/src/routes/_app.tsx, components/shell/DashboardShell.tsx, GET /dashboard/context"
 chunks,web_shell.web.01,done,"88 of 88 file rows closed (72 assets, 16 shell files); 0 original test cases (none in the chunk); 11 rows of web.02/.03 ported early (detail-pager-guards cases 19/19); new: GET /dashboard/context with 21 pytest cases (1 needs_stub on reports nav flags), 16 vitest cases (route decisions, shell render smoke and props, command palette, page error/loading boundary)"

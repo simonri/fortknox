@@ -1658,7 +1658,7 @@ src/lib/extensions/__tests__/sectors.test.ts,test,integrations_core,10,112,todo,
 src/lib/extensions/__tests__/type-decoupling.test.ts,test,integrations_core,1,16,todo,
 src/lib/extensions/__tests__/validation.test.ts,test,integrations_core,38,177,todo,
 src/lib/feed-sync/__tests__/cursor-window.test.ts,test,banking,13,121,todo,
-src/lib/hooks/__tests__/detail-pager-guards.test.ts,test,web_shell,17,199,done,apps/web/src/lib/hooks/detail-pager-guards.test.ts; cases 19/19 (ported early by web_shell.web.01)
+src/lib/hooks/__tests__/detail-pager-guards.test.ts,test,web_shell,17,199,done,apps/web/src/lib/hooks/detail-pager-guards.test.ts; cases 17/17 (ported early by web_shell.web.01)
 src/lib/hooks/__tests__/use-range-select.test.ts,test,web_shell,11,136,done,apps/web/src/lib/hooks/use-range-select.test.ts; cases 11/11
 src/lib/http/__tests__/execution-budget.test.ts,test,platform,7,96,done,"services/api/src/api/tests/platform/test_execution_budget.py; cases 7/7; 4 needs_stub (import_export withRetry, TokenBucketRateLimiter, FortnoxClient), each with a counterpart on the budget primitive it goes through; plus a real Postgres statement timeout"
 src/lib/http/__tests__/fetch-with-timeout.test.ts,test,platform,5,124,done,services/api/src/api/tests/platform/test_fetch_with_timeout.py; cases 5/5; plus api.common.fetch over a hanging transport

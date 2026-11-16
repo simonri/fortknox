@@ -169,10 +169,12 @@ describe("SupportLink", () => {
   it("refuses an attachment type support cannot open", async () => {
     render(wrap(<SupportLink />));
     fireEvent.click(screen.getByRole("button", { name: "Kontakta support" }));
-    await screen.findByRole("dialog");
-    const input = document.querySelector(
-      'input[type="file"]',
-    ) as HTMLInputElement;
+    // The dialog opens before its mail form (it follows the conversations check), so wait for the input itself.
+    const input = await waitFor(() => {
+      const found = document.querySelector('input[type="file"]');
+      expect(found).not.toBeNull();
+      return found as HTMLInputElement;
+    });
     expect(input.accept).toBe(SUPPORT_ATTACHMENT_ACCEPT);
     const file = new File(["x"], "notes.txt", { type: "text/plain" });
     await act(async () => {
@@ -189,10 +191,12 @@ describe("SupportLink", () => {
   it("lists an accepted attachment and lets it be removed", async () => {
     render(wrap(<SupportLink />));
     fireEvent.click(screen.getByRole("button", { name: "Kontakta support" }));
-    await screen.findByRole("dialog");
-    const input = document.querySelector(
-      'input[type="file"]',
-    ) as HTMLInputElement;
+    // The dialog opens before its mail form (it follows the conversations check), so wait for the input itself.
+    const input = await waitFor(() => {
+      const found = document.querySelector('input[type="file"]');
+      expect(found).not.toBeNull();
+      return found as HTMLInputElement;
+    });
     const file = new File(["pdf"], "kvitto.pdf", { type: "application/pdf" });
     await act(async () => {
       fireEvent.change(input, { target: { files: [file] } });

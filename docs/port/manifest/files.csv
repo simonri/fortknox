@@ -4317,7 +4317,7 @@ src/lib/extensions/validation.ts,lib,api,62,integrations_core,integrations_core.
 src/lib/extensions/workspace-registry.tsx,lib,web,13,integrations_core,integrations_core.web.05,todo,
 src/lib/feed-sync/__tests__/cursor-window.test.ts,test,api,121,banking,banking.api.06,todo,
 src/lib/feed-sync/cursor-window.ts,lib,api,119,banking,banking.api.06,todo,
-src/lib/hooks/__tests__/detail-pager-guards.test.ts,test,web,199,web_shell,web_shell.web.03,done,apps/web/src/lib/hooks/detail-pager-guards.test.ts; cases 19/19 (ported early by web_shell.web.01)
+src/lib/hooks/__tests__/detail-pager-guards.test.ts,test,web,199,web_shell,web_shell.web.03,done,apps/web/src/lib/hooks/detail-pager-guards.test.ts; cases 17/17 (ported early by web_shell.web.01)
 src/lib/hooks/__tests__/use-range-select.test.ts,test,web,136,web_shell,web_shell.web.03,done,apps/web/src/lib/hooks/use-range-select.test.ts; cases 11/11
 src/lib/hooks/detail-pager-guards.ts,lib,web,93,web_shell,web_shell.web.03,done,apps/web/src/lib/hooks/detail-pager-guards.ts (ported early by web_shell.web.01)
 src/lib/hooks/use-agi-submission.ts,lib,web,42,web_shell,web_shell.web.03,done,apps/web/src/lib/hooks/use-agi-submission.ts (useFetch on the API URL /extensions/ext/skatteverket/agi/status; AgiSubmissionState from a salary type stub)
