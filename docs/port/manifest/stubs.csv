@@ -98,6 +98,7 @@ api.worker.cron_placeholders.supplier_invoices_update_overdue,purchasing,events.
 api.cash_accounts.service.list_for_company,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:listForCompany,todo,
 api.cash_accounts.service.get_primary,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:getPrimary,todo,
 api.transactions.service.ingest_transactions,banking,integrations_core.api.01,src/lib/transactions/ingest.ts:ingestTransactions,todo,
+web:apps/web/src/lib/browser/copy-to-clipboard.ts,web_shell,integrations_core.web.05,src/lib/browser/copy-to-clipboard.ts:copyToClipboard,todo,
 api.bookkeeping.service.get_audit_log,bookkeeping,platform.api.01,src/lib/core/audit/audit-service.ts:getAuditLog,todo,
 api.bookkeeping.service.inline_safe_mime_type,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:inlineSafeMimeType,todo,
 api.bookkeeping.service.document_key_from_proxy_path,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:documentKeyFromProxyPath,todo,

@@ -6,11 +6,12 @@ spellings included ("kravs", "Varde maste vara storre an 0").
 
 import math
 import re
+import time
 from datetime import datetime
 
 from api.common.js_json import js_number
-from api.common.zod import js_trim
-from api.integrations.js_date import js_date_ms
+from api.common.zod import _JS_WS, js_trim
+from api.integrations.js_date import js_date_ms, js_end_of_local_day_ms
 from api.payment_files import service as payment_files_service
 
 # What parseFloat accepts after leading whitespace: the longest prefix that is a decimal literal or Infinity.
@@ -37,7 +38,8 @@ def validate_swedish_personal_number(pnr: str) -> str | None:
   if not pnr:
     return "Personnummer kravs"
 
-  cleaned = re.sub(r"[-\s]", "", pnr)
+  # pnr.replace(/[-\s]/g, ''): JS \s (WhiteSpace and LineTerminator), not Python's Unicode \s
+  cleaned = "".join(ch for ch in pnr if ch != "-" and ch not in _JS_WS)
   if not re.fullmatch(r"[0-9]{12}", cleaned):
     return "Format: YYYYMMDD-XXXX (12 siffror)"
 
@@ -88,12 +90,17 @@ def validate_required(value: str | float | int | None) -> str | None:
   return None
 
 
+def _now_ms() -> int:
+  """Date.now()."""
+  return time.time_ns() // 1_000_000
+
+
 def validate_date_not_future(date_str: str) -> str | None:
   if not date_str:
     return "Datum kravs"
   parsed = js_date_ms(date_str)  # `new Date(dateStr)`; None is an Invalid Date, which compares false
   # today.setHours(23, 59, 59, 999): the end of the server's local day
-  end_of_today = datetime.now().astimezone().replace(hour=23, minute=59, second=59, microsecond=999000)
-  if parsed is not None and parsed > round(end_of_today.timestamp() * 1000):
+  end_of_today = js_end_of_local_day_ms(_now_ms())
+  if parsed is not None and parsed > end_of_today:
     return "Datum kan inte vara i framtiden"
   return None

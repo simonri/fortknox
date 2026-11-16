@@ -4,10 +4,14 @@ The Luhn check is purchasing's (api.payment_files, still a PortStub): its TS tra
 raises (fake_while_stubbed), so the cases run the real port once purchasing lands.
 """
 
+import os
+import time
+from collections.abc import Iterator
 from datetime import UTC, datetime
 
 import pytest
-from api.integrations.js_date import js_date_ms
+from api.integrations import validation
+from api.integrations.js_date import js_date_ms, js_end_of_local_day_ms
 from api.integrations.validation import (
   validate_date_not_future,
   validate_max_number,
@@ -71,6 +75,15 @@ class TestValidateSwedishPersonalNumber:
 
   def test_handles_spaces_in_input(self) -> None:
     assert validate_swedish_personal_number("1981 1228 9874") is None
+
+  # /[-\s]/g is JS whitespace (recorded from node): U+001C..U+001F and U+0085 stay, U+FEFF goes.
+  @pytest.mark.parametrize("separator", ["\x1c", "\x1f", "\x85"])
+  def test_keeps_characters_python_but_not_js_counts_as_whitespace(self, separator: str) -> None:
+    assert validate_swedish_personal_number(f"19811228{separator}9874") == "Format: YYYYMMDD-XXXX (12 siffror)"
+
+  @pytest.mark.parametrize("separator", ["\ufeff", "\u00a0", "\u2028", "\u3000"])
+  def test_strips_js_whitespace(self, separator: str) -> None:
+    assert validate_swedish_personal_number(f"19811228{separator}9874") is None
 
 
 class TestValidatePositiveNumber:
@@ -169,6 +182,58 @@ class TestValidateDateNotFuture:
   @pytest.mark.parametrize("date_str", ["20990101", "20990101T100000", "2099-01-01T10:00:00+02", "2099-W01-1"])
   def test_v8_invalid_dates_are_not_in_the_future(self, date_str: str) -> None:
     assert validate_date_not_future(date_str) is None
+
+
+@pytest.fixture
+def stockholm() -> Iterator[None]:
+  previous = os.environ.get("TZ")
+  os.environ["TZ"] = "Europe/Stockholm"
+  time.tzset()
+  try:
+    yield
+  finally:
+    if previous is None:
+      del os.environ["TZ"]
+    else:
+      os.environ["TZ"] = previous
+    time.tzset()
+
+
+def _freeze_now(monkeypatch: pytest.MonkeyPatch, iso: str) -> None:
+  instant = int(datetime.fromisoformat(iso).timestamp() * 1000)
+  monkeypatch.setattr(validation, "_now_ms", lambda: instant)
+
+
+# today.setHours(23, 59, 59, 999) on a DST changeover day takes the offset in force at 23:59 local, not now's.
+# Expected values recorded from node 26 with TZ=Europe/Stockholm.
+@pytest.mark.usefixtures("stockholm")
+class TestEndOfTodayOnDstChangeoverDays:
+  @pytest.mark.parametrize(
+    ("now", "end_of_day"),
+    [("2026-10-24T23:30:00+00:00", 1792969199999), ("2026-03-29T00:30:00+00:00", 1774821599999)],
+  )
+  def test_end_of_local_day_matches_set_hours(self, now: str, end_of_day: int) -> None:
+    assert js_end_of_local_day_ms(int(datetime.fromisoformat(now).timestamp() * 1000)) == end_of_day
+
+  @pytest.mark.parametrize(
+    ("date_str", "expected"),
+    [
+      ("2026-10-25T23:30", None),
+      ("2026-10-25T22:59:59.999Z", None),
+      ("2026-10-25T23:00:00Z", "Datum kan inte vara i framtiden"),
+    ],
+  )
+  def test_autumn_changeover_day(self, monkeypatch: pytest.MonkeyPatch, date_str: str, expected: str | None) -> None:
+    _freeze_now(monkeypatch, "2026-10-24T23:30:00+00:00")  # 01:30 CEST, before the clocks go back
+    assert validate_date_not_future(date_str) == expected
+
+  @pytest.mark.parametrize(
+    ("date_str", "expected"),
+    [("2026-03-29T21:59:59.999Z", None), ("2026-03-29T22:30:00Z", "Datum kan inte vara i framtiden")],
+  )
+  def test_spring_changeover_day(self, monkeypatch: pytest.MonkeyPatch, date_str: str, expected: str | None) -> None:
+    _freeze_now(monkeypatch, "2026-03-29T00:30:00+00:00")  # 01:30 CET, before the clocks go forward
+    assert validate_date_not_future(date_str) == expected
 
 
 # new Date(s).getTime() recorded from node 26, for inputs whose result does not depend on the server's time zone.

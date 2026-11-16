@@ -2,3 +2,4 @@ stub,owner_module,needed_by_chunk,ts_source
 api.cash_accounts.service.list_for_company,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:listForCompany
 api.cash_accounts.service.get_primary,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:getPrimary
 api.transactions.service.ingest_transactions,banking,integrations_core.api.01,src/lib/transactions/ingest.ts:ingestTransactions
+web:apps/web/src/lib/browser/copy-to-clipboard.ts,web_shell,integrations_core.web.05,src/lib/browser/copy-to-clipboard.ts:copyToClipboard
