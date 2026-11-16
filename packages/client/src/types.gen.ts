@@ -198,6 +198,1039 @@ export type ListAuditTrailResponses = {
   200: unknown;
 };
 
+export type RotRutSignalData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/rot-rut-signal";
+};
+
+export type RotRutSignalResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetSettingsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings";
+};
+
+export type GetSettingsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateSettingsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings";
+};
+
+export type UpdateSettingsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type VacationYearBasisData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/vacation-year-basis";
+};
+
+export type VacationYearBasisResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListMembersData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/company/members";
+};
+
+export type ListMembersResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RemoveMemberData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/company/members/{id}";
+};
+
+export type RemoveMemberErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RemoveMemberError = RemoveMemberErrors[keyof RemoveMemberErrors];
+
+export type RemoveMemberResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type InviteMemberData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/company/members/invite";
+};
+
+export type InviteMemberResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RevokeInviteData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/company/members/invite/{id}";
+};
+
+export type RevokeInviteErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RevokeInviteError = RevokeInviteErrors[keyof RevokeInviteErrors];
+
+export type RevokeInviteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ResendInviteData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/company/members/invite/{id}";
+};
+
+export type ResendInviteErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ResendInviteError = ResendInviteErrors[keyof ResendInviteErrors];
+
+export type ResendInviteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeregisterPeppolData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/peppol";
+};
+
+export type DeregisterPeppolResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetPeppolData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/peppol";
+};
+
+export type GetPeppolResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RegisterPeppolData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/peppol";
+};
+
+export type RegisterPeppolResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RequestPeppolAccessData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/peppol/access";
+};
+
+export type RequestPeppolAccessResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteBookingTemplateData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/booking-templates";
+};
+
+export type DeleteBookingTemplateResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListBookingTemplatesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/booking-templates";
+};
+
+export type ListBookingTemplatesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateBookingTemplateData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/booking-templates";
+};
+
+export type CreateBookingTemplateResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateBookingTemplateData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/settings/booking-templates/{id}";
+};
+
+export type UpdateBookingTemplateErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateBookingTemplateError =
+  UpdateBookingTemplateErrors[keyof UpdateBookingTemplateErrors];
+
+export type UpdateBookingTemplateResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UnhideBookingTemplateData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/settings/booking-templates/{id}/hide";
+};
+
+export type UnhideBookingTemplateErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UnhideBookingTemplateError =
+  UnhideBookingTemplateErrors[keyof UnhideBookingTemplateErrors];
+
+export type UnhideBookingTemplateResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type HideBookingTemplateData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/settings/booking-templates/{id}/hide";
+};
+
+export type HideBookingTemplateErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type HideBookingTemplateError =
+  HideBookingTemplateErrors[keyof HideBookingTemplateErrors];
+
+export type HideBookingTemplateResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type TouchBookingTemplateData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/settings/booking-templates/{id}/touch";
+};
+
+export type TouchBookingTemplateErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type TouchBookingTemplateError =
+  TouchBookingTemplateErrors[keyof TouchBookingTemplateErrors];
+
+export type TouchBookingTemplateResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ExportBookingTemplatesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/booking-templates/export";
+};
+
+export type ExportBookingTemplatesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ImportBookingTemplatesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/booking-templates/import";
+};
+
+export type ImportBookingTemplatesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteCounterpartyTemplateData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/counterparty-templates";
+};
+
+export type DeleteCounterpartyTemplateResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListCounterpartyTemplatesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/counterparty-templates";
+};
+
+export type ListCounterpartyTemplatesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RenameCounterpartyTemplateData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/counterparty-templates";
+};
+
+export type RenameCounterpartyTemplateResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type EuTradeSignalData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/eu-trade-signal";
+};
+
+export type EuTradeSignalResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type KuSignalData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/ku-signal";
+};
+
+export type KuSignalResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteInvoiceFontData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/invoice-font";
+};
+
+export type DeleteInvoiceFontResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UploadInvoiceFontData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/invoice-font";
+};
+
+export type UploadInvoiceFontResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteLogoData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/logo";
+};
+
+export type DeleteLogoResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UploadLogoData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/logo";
+};
+
+export type UploadLogoResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListCompaniesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/company";
+};
+
+export type ListCompaniesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CheckOrgNumberData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/company/check-org-number";
+};
+
+export type CheckOrgNumberResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SearchCompaniesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/company/search";
+};
+
+export type SearchCompaniesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetCurrentCompanyData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/company/current";
+};
+
+export type GetCurrentCompanyResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PatchCurrentCompanyData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/company/current";
+};
+
+export type PatchCurrentCompanyResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteCompanyData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/company/{id}/delete";
+};
+
+export type DeleteCompanyErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteCompanyError = DeleteCompanyErrors[keyof DeleteCompanyErrors];
+
+export type DeleteCompanyResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MigrationResetPreviewData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/company/{id}/migration-reset";
+};
+
+export type MigrationResetPreviewErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MigrationResetPreviewError =
+  MigrationResetPreviewErrors[keyof MigrationResetPreviewErrors];
+
+export type MigrationResetPreviewResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MigrationResetExecuteData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/company/{id}/migration-reset";
+};
+
+export type MigrationResetExecuteErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MigrationResetExecuteError =
+  MigrationResetExecuteErrors[keyof MigrationResetExecuteErrors];
+
+export type MigrationResetExecuteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MigrationResetArchiveData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/company/{id}/migration-reset/archive";
+};
+
+export type MigrationResetArchiveErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MigrationResetArchiveError =
+  MigrationResetArchiveErrors[keyof MigrationResetArchiveErrors];
+
+export type MigrationResetArchiveResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetByraBrandData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/byra/brand";
+};
+
+export type GetByraBrandResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PatchByraBrandData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/byra/brand";
+};
+
+export type PatchByraBrandResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteByraLogoData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/byra/brand/logo";
+};
+
+export type DeleteByraLogoResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UploadByraLogoData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/byra/brand/logo";
+};
+
+export type UploadByraLogoResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListClientsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/clients";
+};
+
+export type ListClientsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ClientsLandingData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/clients/landing";
+};
+
+export type ClientsLandingResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RemoveSignupAccessData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/clients/signup-access";
+};
+
+export type RemoveSignupAccessResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetSignupAccessData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/clients/signup-access";
+};
+
+export type GetSignupAccessResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PatchSignupAccessData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/clients/signup-access";
+};
+
+export type PatchSignupAccessResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type AddSignupAccessData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/clients/signup-access";
+};
+
+export type AddSignupAccessResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetInviteInfoData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/team/accept";
+};
+
+export type GetInviteInfoResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type AcceptInviteData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/team/accept";
+};
+
+export type AcceptInviteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type InviteToTeamData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/team/invite";
+};
+
+export type InviteToTeamResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RevokeTeamInviteData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/team/invite/{id}";
+};
+
+export type RevokeTeamInviteErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RevokeTeamInviteError =
+  RevokeTeamInviteErrors[keyof RevokeTeamInviteErrors];
+
+export type RevokeTeamInviteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ResendTeamInviteData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/team/invite/{id}";
+};
+
+export type ResendTeamInviteErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ResendTeamInviteError =
+  ResendTeamInviteErrors[keyof ResendTeamInviteErrors];
+
+export type ResendTeamInviteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListTeamMembersData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/team/members";
+};
+
+export type ListTeamMembersResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RemoveTeamMemberData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/team/members/{id}";
+};
+
+export type RemoveTeamMemberErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RemoveTeamMemberError =
+  RemoveTeamMemberErrors[keyof RemoveTeamMemberErrors];
+
+export type RemoveTeamMemberResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateTeamMemberRoleData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/team/members/{id}";
+};
+
+export type UpdateTeamMemberRoleErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateTeamMemberRoleError =
+  UpdateTeamMemberRoleErrors[keyof UpdateTeamMemberRoleErrors];
+
+export type UpdateTeamMemberRoleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type SetLocaleData = {
   body?: never;
   path?: never;

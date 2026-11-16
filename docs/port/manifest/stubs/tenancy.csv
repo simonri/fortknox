@@ -1,0 +1,74 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.auth.service.generate_invite_token,auth,tenancy.api.01,src/lib/auth/invite-tokens.ts:generateInviteToken (auth.api.01 ports it as api.auth.invite_tokens)
+api.auth.service.get_invite_expiry,auth,tenancy.api.01,src/lib/auth/invite-tokens.ts:getInviteExpiry
+api.auth.service.provision_invited_user,auth,tenancy.api.01,"@supabase/auth-js auth.admin.inviteUserByEmail (invite provisioning with signups off, via Auth0; with the ProvisionError class)"
+api.bookkeeping.service.BookingTemplateLineSchema,bookkeeping,tenancy.api.01,"src/lib/bookkeeping/booking-template-schemas.ts:BookingTemplateLineSchema (value stub, with the BookingTemplateCategory/EntityType/LineType aliases from lib/packs/schema.ts; pinned by tests/tenancy/test_owner_value_stubs.py)"
+api.bookkeeping.service.find_counterparty_template,bookkeeping,tenancy.api.01,src/lib/bookkeeping/counterparty-templates.ts:findCounterpartyTemplate (with the CounterpartyTemplateMatch dataclass)
+api.bookkeeping.service.fetch_entry_lines,bookkeeping,tenancy.api.01,src/lib/bookkeeping/entry-lines.ts:fetchEntryLines
+api.bookkeeping.service.detect_file_magic,bookkeeping,tenancy.api.01,src/lib/core/documents/document-service.ts:detectFileMagic
+api.bookkeeping.service.sync_system_packs,bookkeeping,tenancy.api.01,src/lib/packs/sync.ts:syncSystemPacks (with the PackSyncResult dataclass)
+api.invoices.service.LOGO_UPLOAD_MAX_BYTES,invoicing,tenancy.api.01,"src/lib/invoices/branding-constants.ts:LOGO_UPLOAD_MAX_MB/LOGO_UPLOAD_MAX_BYTES/INVOICE_FONT_UPLOAD_MAX_MB/INVOICE_FONT_UPLOAD_MAX_BYTES (value stubs, pinned by tests/tenancy/test_owner_value_stubs.py)"
+api.invoices.service.detect_invoice_font_file_format,invoicing,tenancy.api.01,src/lib/invoices/font-files.ts:detectInvoiceFontFileFormat
+api.invoices.service.get_invoice_font_content_type,invoicing,tenancy.api.01,src/lib/invoices/font-files.ts:getInvoiceFontContentType
+api.invoices.service.peppol_access_request_schema,invoicing,tenancy.api.01,src/lib/invoices/peppol-settings-service.ts:PeppolAccessRequestSchema
+api.invoices.service.request_peppol_access_for_company,invoicing,tenancy.api.01,"src/lib/invoices/peppol-settings-service.ts:requestPeppolAccessForCompany (with the PeppolOperationContext and OperationOutcome dataclasses)"
+api.invoices.service.get_peppol_registration_status,invoicing,tenancy.api.01,src/lib/invoices/peppol-settings-service.ts:getPeppolRegistrationStatus
+api.invoices.service.register_peppol_participant,invoicing,tenancy.api.01,src/lib/invoices/peppol-settings-service.ts:registerPeppolParticipant
+api.invoices.service.is_stale_peppol_pending,invoicing,tenancy.api.01,src/lib/invoices/peppol-registration.ts:isStalePeppolPending
+api.invoices.service.can_retry_peppol_registration,invoicing,tenancy.api.01,src/lib/invoices/peppol-registration.ts:canRetryPeppolRegistration
+api.invoices.service.deregister_company_from_peppol_receiving,invoicing,tenancy.api.01,src/lib/invoices/peppol-registration.ts:deregisterCompanyFromPeppolReceiving (with the PeppolDeregistration dataclass)
+api.invoices.service.resolve_peppol_transport,invoicing,tenancy.api.01,src/lib/invoices/peppol-transport.ts:getPeppolTransportAvailability+getPeppolTransport
+api.agent.service.session_failure_response,agent,tenancy.api.01,src/lib/operations/session.ts:sessionFailureResponse
+api.migration_providers.service.get_company_migration_reset_eligibility,import_export,tenancy.api.01,"function:get_company_migration_reset_eligibility (RPC, db_objects python_service)"
+api.migration_providers.service.reset_company_for_migration,import_export,tenancy.api.01,"function:reset_company_for_migration (RPC, db_objects python_service)"
+api.events.bus.emit,events,tenancy.api.01,src/lib/events/index.ts:eventBus.emit (company.deleted)
+api.parties.service.is_scb_configured,parties,tenancy.api.01,src/lib/parties/scb/config.ts:isScbConfigured
+api.parties.service.scb_search_by_name,parties,tenancy.api.01,"src/lib/parties/scb/client.ts:createScbClient(...).searchByName (with ScbApiError, ScbCandidate, ScbSearchResult)"
+api.company_lookup.service.COMPANY_SUGGEST_MAX,company_lookup,tenancy.api.01,"src/lib/company-lookup/types.ts:COMPANY_SUGGEST_MAX (value stub, pinned by tests/tenancy/test_owner_value_stubs.py)"
+api.company_lookup.service.to_company_suggestion,company_lookup,tenancy.api.01,src/lib/company-lookup/scb-suggestion.ts:toCompanySuggestion
+api.mail.service.end_company_grants,channels,tenancy.api.01,src/lib/mail-search/service.ts:getMailSearchService().endCompanyGrants
+api.mail.service.check_email_exists,channels,tenancy.api.01,"function:check_email_exists (RPC, db_objects python_service)"
+api.accounts.service.seed_chart_of_accounts,ledger,tenancy.api.01,"function:seed_chart_of_accounts (db_objects python_service, called by correct_company_entity_type)"
+api.deadlines.service.days_until_deadline,tax,tenancy.api.01,src/lib/deadlines/status-engine.ts:daysUntilDeadline
+api.deadlines.service.ACTION_NEEDED_THRESHOLD_DAYS,tax,tenancy.api.01,"src/lib/deadlines/status-engine.ts:ACTION_NEEDED_THRESHOLD_DAYS (value stub, pinned by tests/tenancy/test_owner_value_stubs.py)"
+api.invoices.service.get_contrast_ratio,invoicing,tenancy.api.02,src/lib/invoices/contrast-check.ts:getContrastRatio
+api.reports.service.fetch_kpi_aggregates,reports,tenancy.api.02,src/lib/reports/kpi-aggregates.ts:fetchKpiAggregates
+api.reports.service.build_opening_balances,reports,tenancy.api.02,src/lib/reports/kpi-aggregates.ts:buildOpeningBalances
+api.reports.service.build_trial_balance_rows,reports,tenancy.api.02,src/lib/reports/kpi-aggregates.ts:buildTrialBalanceRows
+api.reports.service.calculate_cash_position,reports,tenancy.api.02,src/lib/reports/kpi.ts:calculateCashPosition
+api.reports.service.calculate_vat_liability,reports,tenancy.api.02,src/lib/reports/kpi.ts:calculateVatLiability
+api.migration_providers.service.compute_prior_opening_balances,import_export,tenancy.api.02,"function:compute_prior_opening_balances (RPC, db_objects python_service)"
+api.deadlines.service.has_tax_relevant_fields,tax,tenancy.api.02,src/lib/tax/deadline-generator.ts:hasTaxRelevantFields
+api.deadlines.service.should_regenerate_tax_deadlines,tax,tenancy.api.02,src/lib/tax/deadline-generator.ts:shouldRegenerateTaxDeadlines
+api.deadlines.service.to_deadline_settings,tax,tenancy.api.02,src/lib/tax/deadline-generator.ts:toDeadlineSettings
+api.deadlines.service.regenerate_tax_deadlines_for_user,tax,tenancy.api.02,src/lib/tax/deadline-generator.ts:regenerateTaxDeadlinesForUser
+api.cash_accounts.service.propagate_legacy_payee_write,banking,tenancy.api.02,src/lib/cash-accounts/invoice-payee.ts:propagateLegacyPayeeWrite
+api.dimensions.service.import_existing_dimension_codes,ledger,tenancy.api.02,src/lib/dimensions/import-existing.ts:importExistingDimensionCodes
+api.agent.service.require_company_admin,agent,tenancy.api.02,src/lib/operations/access.ts:requireCompanyAdmin
+api.auth.service.hash_invite_token,auth,tenancy.api.02,src/lib/auth/invite-tokens.ts:hashInviteToken
+api.public_v1.service.with_api_v1,public_api,tenancy.api.02,src/lib/api/v1/with-api-v1.ts:withApiV1 (mounts api.teams.portfolio.handle_portfolio_overview as GET /api/v1/portfolio/overview)
+api.public_v1.service.v1_validation_error,public_api,tenancy.api.02,src/lib/api/v1/errors.ts:v1ValidationError
+api.public_v1.service.ok,public_api,tenancy.api.02,src/lib/api/v1/response.ts:ok
+api.parties.service.is_legal_person_org_number,parties,tenancy.api.03,src/lib/parties/scb/org-number.ts:isLegalPersonOrgNumber
+api.parties.service.scb_lookup_by_org_number,parties,tenancy.api.03,"src/lib/parties/scb/client.ts:createScbClient(...).lookupByOrgNumber (with the ScbFact and ScbLookupResult dataclasses, map.ts ScbFact)"
+api.vat.service.is_valid_swedish_vat_number,vat,tenancy.api.03,src/lib/vat/vat-number.ts:isValidSwedishVatNumber
+api.vat.service.derive_swedish_vat_number,vat,tenancy.api.03,src/lib/vat/vat-number.ts:deriveSwedishVatNumber
+api.bookkeeping.service.parse_date_parts,bookkeeping,tenancy.api.03,src/lib/bookkeeping/validate-period-duration.ts:parseDateParts
+api.bookkeeping.service.validate_period_duration,bookkeeping,tenancy.api.03,src/lib/bookkeeping/validate-period-duration.ts:validatePeriodDuration
+api.bookkeeping.service.get_revenue_account,bookkeeping,tenancy.api.03,src/lib/bookkeeping/invoice-accounts.ts:getRevenueAccount
+api.bookkeeping.service.get_default_account_for_category,bookkeeping,tenancy.api.03,src/lib/bookkeeping/category-mapping.ts:getDefaultAccountForCategory
+api.payment_files.service.validate_bankgiro_number,purchasing,tenancy.api.03,src/lib/bankgiro/luhn.ts:validateBankgiroNumber
+api.onboarding.service.should_arm_books_gate,onboarding,tenancy.api.03,src/lib/onboarding/books-gate.ts:shouldArmBooksGate
+api.auth.service.is_email_on_brand_allowlist,auth,tenancy.api.03,"src/lib/auth/brand-signup-gate.ts:isEmailOnBrandAllowlist (interface is_email_on_brand_allowlist(session, brand_id, email): reads brand_signup_allowlist on the caller's session; fail-closed, a query error returns False)"
+api.agent.service.ensure_tic_snapshot,agent,tenancy.api.04,"src/lib/agent/composer/tic-fetch.ts:ensureTicSnapshot (with the TicSnapshotResult dataclass; cookieHeader/origin self-fetch params dropped, upgrade_v1 and timeout_ms kept; the RLS-scoped supabase client becomes the caller user_id: the companies read must find the row only when user_id is a member (caller_is_company_member: no row means fallback, no fetch) and the tic_snapshot persist must match only when user_id is owner/admin (companies_update policy, user_is_company_admin), so a plain member gets the fetched snapshot but writes nothing)"
+api.supplier_invoices.service.claim_custom_domain,purchasing,tenancy.tests.01,"src/extensions/general/invoice-inbox/lib/custom-domains.ts:claimCustomDomain with the POST /inbox/domain owner/admin gate (index.ts isCompanyAdmin); stands in for the company_inbound_domains_insert policy"
+web:apps/web i18n catalogs,web_shell,tenancy.web.01-07,"src/messages/{sv,en}.json and src/lib/i18n (web_shell.web.04/05): every tenancy page and settings component reads its strings with useTranslations/getTranslations (PLAN 4.7: copied verbatim with use-intl)"
+web:apps/web dashboard shell,web_shell,tenancy.web.01-07,"src/app/(dashboard)/layout.tsx, src/app/layout.tsx and the dashboard navigation (web_shell.web.01): the settings, byrå and client pages render inside it"
+web:@fortknox/ui Accounted kit,web_shell,tenancy.web.01-07,src/components/ui/* and src/components/common/* (web_shell.web.01-03): 61 of the settings components import @/components/ui/*
+mcp:src/extensions/general/mcp-server/server.ts tool registry,mcp,tenancy (mcp_tools rows),"the gnubok_* tool definitions and the server's company routing (mcp.api.04): gnubok_client_overview, gnubok_create_company, gnubok_list_companies, gnubok_lookup_company, gnubok_portfolio_readiness, gnubok_remember_fact, gnubok_run_across_companies, gnubok_stage_across_companies are defined in that file"
+agent:src/lib/operations/company-settings.ts operations,agent,tenancy (mcp_tools rows),the operation registry (agent.api.07/.09) that defines gnubok_get_company_settings and gnubok_update_company_settings over tenancy's settings service
+api.mail.service.claim_sending_domain,channels,tenancy (gate),"src/extensions/general/email/lib/sending-domains.ts:claimSendingDomain (owner/admin-only insert, test_pg_company_sending_domains.py)"
+api.mail.service.update_sending_domain_settings,channels,tenancy (gate),src/extensions/general/email/lib/sending-domains.ts:updateSendingDomainSettings (owner/admin-only update)
+api.mail.service.remove_sending_domain,channels,tenancy (gate),src/extensions/general/email/lib/sending-domains.ts:removeSendingDomain (owner/admin-only delete)
+agent:src/lib/agent-skills writers,agent,tenancy (gate),"src/lib/agent-skills/{company-skills,knowledge-choices,agent-bundle}.ts and src/app/api/skills (agent.api.01-03): the only readers/writers of company_skills and company_agent_knowledge, whose role predicates (no viewer writes; team-shared skills) they enforce"
+mcp:src/app/api/mcp-oauth and settings/oauth-clients routes,mcp,tenancy (gate),"src/app/api/mcp-oauth/{register,token}/route.ts and src/app/api/settings/oauth-clients (mcp.api.01): the only readers and writers of oauth_client_registrations, scoped to the caller's user_id"

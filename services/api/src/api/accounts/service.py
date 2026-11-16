@@ -8,3 +8,9 @@ from api.common.port_stub import PortStub
 def get_bas_reference(account_number: str) -> dict[str, Any] | None:
   """The BAS 2026 reference account (`{account_number, account_name, account_class, ...}`), or None."""
   raise PortStub("src/lib/bookkeeping/bas-reference.ts:getBASReference")
+
+
+async def seed_chart_of_accounts(session: Any, company_id: Any, entity_type: str) -> None:
+  """The `seed_chart_of_accounts(p_company_id, p_entity_type)` function (db_objects: ledger, python_service): seed
+  the company's BAS chart of accounts for its legal form."""
+  raise PortStub("function:seed_chart_of_accounts")

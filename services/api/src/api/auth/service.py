@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.auth.brand_signup_gate import is_email_on_brand_allowlist
 from api.auth.cron import (
   CRON_REPORT_FAILURE_THRESHOLD,
   CRON_REPORT_THROTTLE_MS,
@@ -20,7 +21,9 @@ from api.auth.cron import (
   verify_cron_secret,
 )
 from api.auth.email_change import unlink_old_address_identities
+from api.auth.invite_tokens import generate_invite_token, get_invite_expiry, hash_invite_token
 from api.common.errors import error_response_from_code
+from api.common.port_stub import PortStub
 from api.common.security.csp import (
   CSP_NONCE_HEADER,
   build_content_security_policy,
@@ -36,10 +39,16 @@ __all__ = [
   "CRON_REPORT_THROTTLE_MS",
   "MAX_TRACKED_CRON_KEYS",
   "CompanyRoleResult",
+  "ProvisionError",
   "WritePermissionResult",
   "company_admin_required_response",
+  "generate_invite_token",
   "get_company_role",
+  "get_invite_expiry",
+  "hash_invite_token",
   "is_company_admin",
+  "is_email_on_brand_allowlist",
+  "provision_invited_user",
   "proxy_csp_headers",
   "report_cron_failure",
   "report_cron_success",
@@ -137,3 +146,16 @@ def proxy_csp_headers(pathname: str, request_headers: Mapping[str, str]) -> tupl
   forwarded[CSP_NONCE_HEADER] = nonce
   forwarded["content-security-policy"] = policy
   return {"content-security-policy": policy}, forwarded
+
+
+@dataclass(frozen=True, slots=True)
+class ProvisionError:
+  code: str | None
+  message: str
+
+
+async def provision_invited_user(email: str, redirect_to: str) -> ProvisionError | None:
+  """GoTrue's auth.admin.inviteUserByEmail, for a deployment whose public signup is off: creates the invitee's
+  account and mails a set-password link landing on `redirect_to`. The error (code, message) on failure, None on
+  success. Fortknox provisions through Auth0."""
+  raise PortStub("@supabase/auth-js:auth.admin.inviteUserByEmail")

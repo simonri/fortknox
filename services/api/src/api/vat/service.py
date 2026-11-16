@@ -75,6 +75,16 @@ def normalize_vat_number(raw: str) -> str:
   raise PortStub("src/lib/vat/vat-number.ts:normalizeVatNumber")
 
 
+def is_valid_swedish_vat_number(value: str) -> bool:
+  """Structural validity: the literal "SE" followed by exactly 12 digits."""
+  raise PortStub("src/lib/vat/vat-number.ts:isValidSwedishVatNumber")
+
+
+def derive_swedish_vat_number(org_number: str | None) -> str | None:
+  """ "SE" + the canonical 10-digit identity (normalize_org_number) + "01"; None without a usable identity."""
+  raise PortStub("src/lib/vat/vat-number.ts:deriveSwedishVatNumber")
+
+
 def default_vat_rate_for_treatment(vat_treatment: str | None) -> float:
   raise PortStub("src/lib/vat/supplier-invoice-line-checks.ts:defaultVatRateForTreatment")
 

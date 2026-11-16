@@ -167,6 +167,113 @@ async def generate_delivery_note_number(session: AsyncSession, company_id: UUID)
   raise PortStub("function:generate_delivery_note_number")
 
 
+# ── Branding constants, invoice font files, Peppol settings (stubs for tenancy.api.01) ───────────────────────
+
+# src/lib/invoices/branding-constants.ts (stub values copied verbatim).
+LOGO_UPLOAD_MAX_MB = 10
+LOGO_UPLOAD_MAX_BYTES = LOGO_UPLOAD_MAX_MB * 1024 * 1024
+INVOICE_FONT_UPLOAD_MAX_MB = 5
+INVOICE_FONT_UPLOAD_MAX_BYTES = INVOICE_FONT_UPLOAD_MAX_MB * 1024 * 1024
+
+type InvoiceFontFileFormat = Literal["ttf", "woff"]
+
+
+def detect_invoice_font_file_format(content: bytes) -> InvoiceFontFileFormat | None:
+  """'ttf' or 'woff' by the file's signature, else None."""
+  raise PortStub("src/lib/invoices/font-files.ts:detectInvoiceFontFileFormat")
+
+
+def get_invoice_font_content_type(file_format: InvoiceFontFileFormat) -> str:
+  raise PortStub("src/lib/invoices/font-files.ts:getInvoiceFontContentType")
+
+
+@dataclass(frozen=True, slots=True)
+class PeppolOperationContext:
+  """The `{ supabase, companyId, userId, log }` context of lib/invoices/peppol-settings-service.ts."""
+
+  session: AsyncSession
+  company_id: UUID
+  user_id: UUID
+  log: Any
+
+
+@dataclass(frozen=True, slots=True)
+class OperationOutcome:
+  """lib/operations/types.ts OperationOutcome: ok with `data` (or a dry-run `preview`), or a failure carrying either
+  a thrown `error` or a registry `code` with `details` and an optional Swedish message."""
+
+  ok: bool
+  data: Any = None
+  dry_run: bool = False
+  preview: Any = None
+  code: str | None = None
+  details: Any = None
+  error: BaseException | None = None
+  message_sv: str | None = None
+
+
+def peppol_access_request_schema() -> Any:
+  """PeppolAccessRequestSchema: the POST /settings/peppol/access body schema."""
+  raise PortStub("src/lib/invoices/peppol-settings-service.ts:PeppolAccessRequestSchema")
+
+
+async def request_peppol_access_for_company(ctx: PeppolOperationContext, body: Any, *, requester_email: str | None) -> OperationOutcome:
+  """The company asks for Peppol access: writes the request row (service role) and tells the operators by mail.
+  Success data: {access, created}."""
+  raise PortStub("src/lib/invoices/peppol-settings-service.ts:requestPeppolAccessForCompany")
+
+
+async def get_peppol_registration_status(ctx: PeppolOperationContext) -> OperationOutcome:
+  """Receiving status for the company. Success data: {transport, receiving_supported, access, participant,
+  registration (the full row or None)}."""
+  raise PortStub("src/lib/invoices/peppol-settings-service.ts:getPeppolRegistrationStatus")
+
+
+async def register_peppol_participant(ctx: PeppolOperationContext) -> OperationOutcome:
+  """Publish the company's Peppol identifier for receiving. Success data: {registration}; a transport verdict fails
+  with code PEPPOL_REGISTRATION_REJECTED | PEPPOL_REGISTRATION_FAILED and details {reason, code}."""
+  raise PortStub("src/lib/invoices/peppol-settings-service.ts:registerPeppolParticipant")
+
+
+def is_stale_peppol_pending(row: Mapping[str, Any]) -> bool:
+  """A pending registration row untouched for more than five minutes."""
+  raise PortStub("src/lib/invoices/peppol-registration.ts:isStalePeppolPending")
+
+
+def can_retry_peppol_registration(row: Mapping[str, Any]) -> bool:
+  """Whether the row's stored error code is worth retrying."""
+  raise PortStub("src/lib/invoices/peppol-registration.ts:canRetryPeppolRegistration")
+
+
+@dataclass(frozen=True, slots=True)
+class PeppolDeregistration:
+  """deregisterCompanyFromPeppolReceiving's result: ok with the closed `registration`, or a failure `code` (a
+  transport verdict, PEPPOL_REGISTRATION_REJECTED | PEPPOL_REGISTRATION_FAILED, carries `reason` and `detail`)."""
+
+  ok: bool
+  registration: Mapping[str, Any] | None = None
+  code: str | None = None
+  reason: str | None = None
+  detail: str | None = None
+
+
+async def deregister_company_from_peppol_receiving(session: AsyncSession, company_id: UUID, transport: Any) -> PeppolDeregistration:
+  """Withdraw the company's identifier from the Access Point and close its registration row."""
+  raise PortStub("src/lib/invoices/peppol-registration.ts:deregisterCompanyFromPeppolReceiving")
+
+
+def resolve_peppol_transport() -> Any | None:
+  """The configured Peppol transport (getPeppolTransportAvailability + getPeppolTransport), or None when no access
+  point is switched on."""
+  raise PortStub("src/lib/invoices/peppol-transport.ts:getPeppolTransport")
+
+
+def get_contrast_ratio(hex_fg: str, hex_bg: str) -> float:
+  """The WCAG 2.x contrast ratio of two `#rrggbb` colors, in [1, 21] (argument order does not matter). Raises
+  ValueError("Invalid hex color: <hex>") on anything else."""
+  raise PortStub("src/lib/invoices/contrast-check.ts:getContrastRatio")
+
+
 # ── Peppol transport and delivery records (needed by events.api.01, POST /webhooks/peppol/qvalia) ──────────────────
 
 # src/lib/invoices/transports/qvalia.ts:QVALIA_PROVIDER (stub: value copied verbatim; invoicing owns it). Pinned, with

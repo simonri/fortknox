@@ -25,6 +25,12 @@ async def finish_sandbox_seed(session: AsyncSession, user_id: UUID, attempt_id: 
   raise PortStub("function:finish_sandbox_seed")
 
 
+def should_arm_books_gate(*, team_kind: str | None, has_live_company: bool | None) -> bool:
+  """src/lib/onboarding/books-gate.ts shouldArmBooksGate: whether creating a company arms the first-session books
+  gate: only a first company (has_live_company is False) on a non-byrå team, and only while the gate is enabled."""
+  raise PortStub("src/lib/onboarding/books-gate.ts:shouldArmBooksGate")
+
+
 # src/lib/onboarding/books-gate.ts:BOOKS_GATE_COOKIE (stub value, copied verbatim; onboarding replaces it with the real
 # port).
 BOOKS_GATE_COOKIE = "gnubok-books-gate"

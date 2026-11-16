@@ -3,7 +3,7 @@ path,schedule,module,source,status,notes
 /api/import/sie/worker/cron,* * * * *,import_export,vercel,todo,
 /api/deadlines/status/cron,0 6 * * *,tax,vercel,todo,
 /api/invoices/recurring/cron,0 * * * *,invoicing,vercel,todo,
-/api/settings/booking-templates/sync/cron,30 4 * * *,tenancy,vercel,todo,
+/api/settings/booking-templates/sync/cron,30 4 * * *,tenancy,vercel,replaced,"actor booking_templates.sync, CronTrigger 30 4 * * * UTC (services/api/src/api/companies/jobs.py)"
 /api/tax-deadlines/cron,0 0 * * *,tax,vercel,todo,
 /api/extensions/enable-banking/sync/cron,0 * * * *,banking,vercel,todo,
 /api/extensions/enable-banking/health-probe/cron,30 4 * * *,banking,vercel,todo,

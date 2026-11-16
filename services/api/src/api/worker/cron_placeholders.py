@@ -57,7 +57,6 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/import/sie/worker/cron", "* * * * *", "import_export", "sie.worker"),
   _route("/api/deadlines/status/cron", "0 6 * * *", "tax", "deadlines.status"),
   _route("/api/invoices/recurring/cron", "0 * * * *", "invoicing", "invoices.recurring"),
-  _route("/api/settings/booking-templates/sync/cron", "30 4 * * *", "tenancy", "companies.booking_templates_sync"),
   _route("/api/tax-deadlines/cron", "0 0 * * *", "tax", "deadlines.tax_deadlines"),
   _route("/api/extensions/enable-banking/sync/cron", "0 * * * *", "banking", "open_banking.sync"),
   _route("/api/extensions/enable-banking/health-probe/cron", "30 4 * * *", "banking", "open_banking.health_probe"),
