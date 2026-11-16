@@ -13,12 +13,20 @@ import type {
   AcceptInviteResponses,
   AddSignupAccessData,
   AddSignupAccessResponses,
+  AuthCallbackData,
+  AuthCallbackResponses,
+  ChangeEmailData,
+  ChangeEmailResponses,
   CheckOrgNumberData,
   CheckOrgNumberResponses,
   ClientsLandingData,
   ClientsLandingResponses,
+  CreateApiKeyData,
+  CreateApiKeyResponses,
   CreateBookingTemplateData,
   CreateBookingTemplateResponses,
+  DeleteAccountData,
+  DeleteAccountResponses,
   DeleteBookingTemplateData,
   DeleteBookingTemplateResponses,
   DeleteByraLogoData,
@@ -34,6 +42,8 @@ import type {
   DeleteLogoResponses,
   DeregisterPeppolData,
   DeregisterPeppolResponses,
+  EmailHookData,
+  EmailHookResponses,
   EuTradeSignalData,
   EuTradeSignalResponses,
   ExportBookingTemplatesData,
@@ -42,6 +52,8 @@ import type {
   GetByraBrandResponses,
   GetCurrentCompanyData,
   GetCurrentCompanyResponses,
+  GetHeartbeatData,
+  GetHeartbeatResponses,
   GetInviteInfoData,
   GetInviteInfoResponses,
   GetMcpConnectorData,
@@ -50,6 +62,8 @@ import type {
   GetMeResponses,
   GetPeppolData,
   GetPeppolResponses,
+  GetPreferencesData,
+  GetPreferencesResponses,
   GetSettingsData,
   GetSettingsResponses,
   GetSignupAccessData,
@@ -69,6 +83,8 @@ import type {
   InviteToTeamResponses,
   KuSignalData,
   KuSignalResponses,
+  ListApiKeysData,
+  ListApiKeysResponses,
   ListAuditTrailData,
   ListAuditTrailResponses,
   ListBookingTemplatesData,
@@ -79,6 +95,8 @@ import type {
   ListCompaniesResponses,
   ListCounterpartyTemplatesData,
   ListCounterpartyTemplatesResponses,
+  ListEventsData,
+  ListEventsResponses,
   ListMembersData,
   ListMembersResponses,
   ListTeamMembersData,
@@ -92,12 +110,22 @@ import type {
   MigrationResetPreviewData,
   MigrationResetPreviewErrors,
   MigrationResetPreviewResponses,
+  PasswordResetData,
+  PasswordResetResponses,
   PatchByraBrandData,
   PatchByraBrandResponses,
   PatchCurrentCompanyData,
   PatchCurrentCompanyResponses,
+  PatchPreferencesData,
+  PatchPreferencesResponses,
   PatchSignupAccessData,
   PatchSignupAccessResponses,
+  PostHeartbeatData,
+  PostHeartbeatResponses,
+  PostSessionGateData,
+  PostSessionGateResponses,
+  QvaliaWebhookData,
+  QvaliaWebhookResponses,
   RegisterPeppolData,
   RegisterPeppolResponses,
   RemoveMemberData,
@@ -118,6 +146,12 @@ import type {
   ResendTeamInviteData,
   ResendTeamInviteErrors,
   ResendTeamInviteResponses,
+  RetryWebhookDeliveryData,
+  RetryWebhookDeliveryErrors,
+  RetryWebhookDeliveryResponses,
+  RevokeApiKeyData,
+  RevokeApiKeyErrors,
+  RevokeApiKeyResponses,
   RevokeInviteData,
   RevokeInviteErrors,
   RevokeInviteResponses,
@@ -128,12 +162,25 @@ import type {
   RotRutSignalResponses,
   SearchCompaniesData,
   SearchCompaniesResponses,
+  SetLocaleData,
+  SetLocaleResponses,
+  SetPasswordData,
+  SetPasswordResponses,
+  SetProfileData,
+  SetProfileResponses,
+  SetUiStateData,
+  SetUiStateResponses,
+  SignupData,
+  SignupResponses,
   TouchBookingTemplateData,
   TouchBookingTemplateErrors,
   TouchBookingTemplateResponses,
   UnhideBookingTemplateData,
   UnhideBookingTemplateErrors,
   UnhideBookingTemplateResponses,
+  UpdateApiKeyData,
+  UpdateApiKeyErrors,
+  UpdateApiKeyResponses,
   UpdateBookingTemplateData,
   UpdateBookingTemplateErrors,
   UpdateBookingTemplateResponses,
@@ -784,11 +831,7 @@ export const listCompanies = <ThrowOnError extends boolean = false>(
     ListCompaniesResponses,
     unknown,
     ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/company",
-    ...options,
-  });
+  >({ url: "/company", ...options });
 
 /**
  * Check whether the caller already has a company with an org number
@@ -800,11 +843,7 @@ export const checkOrgNumber = <ThrowOnError extends boolean = false>(
     CheckOrgNumberResponses,
     unknown,
     ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/company/check-org-number",
-    ...options,
-  });
+  >({ url: "/company/check-org-number", ...options });
 
 /**
  * Search SCB's register by company name
@@ -816,11 +855,7 @@ export const searchCompanies = <ThrowOnError extends boolean = false>(
     SearchCompaniesResponses,
     unknown,
     ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/company/search",
-    ...options,
-  });
+  >({ url: "/company/search", ...options });
 
 /**
  * The active company id
@@ -832,11 +867,7 @@ export const getCurrentCompany = <ThrowOnError extends boolean = false>(
     GetCurrentCompanyResponses,
     unknown,
     ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/company/current",
-    ...options,
-  });
+  >({ url: "/company/current", ...options });
 
 /**
  * Update the active company's framework or legal form
@@ -864,11 +895,7 @@ export const deleteCompany = <ThrowOnError extends boolean = false>(
     DeleteCompanyResponses,
     DeleteCompanyErrors,
     ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/company/{id}/delete",
-    ...options,
-  });
+  >({ url: "/company/{id}/delete", ...options });
 
 /**
  * Migration reset eligibility
@@ -937,11 +964,7 @@ export const getByraBrand = <ThrowOnError extends boolean = false>(
   options?: Options<GetByraBrandData, ThrowOnError>,
 ): RequestResult<GetByraBrandResponses, unknown, ThrowOnError> =>
   (options?.client ?? client).get<GetByraBrandResponses, unknown, ThrowOnError>(
-    {
-      security: [{ scheme: "bearer", type: "http" }],
-      url: "/byra/brand",
-      ...options,
-    },
+    { url: "/byra/brand", ...options },
   );
 
 /**
@@ -954,11 +977,7 @@ export const patchByraBrand = <ThrowOnError extends boolean = false>(
     PatchByraBrandResponses,
     unknown,
     ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/byra/brand",
-    ...options,
-  });
+  >({ url: "/byra/brand", ...options });
 
 /**
  * Remove the byrå's brand logo
@@ -970,11 +989,7 @@ export const deleteByraLogo = <ThrowOnError extends boolean = false>(
     DeleteByraLogoResponses,
     unknown,
     ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/byra/brand/logo",
-    ...options,
-  });
+  >({ url: "/byra/brand/logo", ...options });
 
 /**
  * Upload the byrå's brand logo
@@ -986,11 +1001,7 @@ export const uploadByraLogo = <ThrowOnError extends boolean = false>(
     UploadByraLogoResponses,
     unknown,
     ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/byra/brand/logo",
-    ...options,
-  });
+  >({ url: "/byra/brand/logo", ...options });
 
 /**
  * The byrå cockpit's client list
@@ -1014,11 +1025,7 @@ export const clientsLanding = <ThrowOnError extends boolean = false>(
     ClientsLandingResponses,
     unknown,
     ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/clients/landing",
-    ...options,
-  });
+  >({ url: "/clients/landing", ...options });
 
 /**
  * Remove an email from the brand's signup allowlist
@@ -1030,11 +1037,7 @@ export const removeSignupAccess = <ThrowOnError extends boolean = false>(
     RemoveSignupAccessResponses,
     unknown,
     ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/clients/signup-access",
-    ...options,
-  });
+  >({ url: "/clients/signup-access", ...options });
 
 /**
  * Signup mode and allowlist of the byrå's brand
@@ -1046,11 +1049,7 @@ export const getSignupAccess = <ThrowOnError extends boolean = false>(
     GetSignupAccessResponses,
     unknown,
     ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/clients/signup-access",
-    ...options,
-  });
+  >({ url: "/clients/signup-access", ...options });
 
 /**
  * Switch the brand between open and invite-only signup
@@ -1062,11 +1061,7 @@ export const patchSignupAccess = <ThrowOnError extends boolean = false>(
     PatchSignupAccessResponses,
     unknown,
     ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/clients/signup-access",
-    ...options,
-  });
+  >({ url: "/clients/signup-access", ...options });
 
 /**
  * Add an email to the brand's signup allowlist
@@ -1078,11 +1073,7 @@ export const addSignupAccess = <ThrowOnError extends boolean = false>(
     AddSignupAccessResponses,
     unknown,
     ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/clients/signup-access",
-    ...options,
-  });
+  >({ url: "/clients/signup-access", ...options });
 
 /**
  * Invite info for an invite token (public)
@@ -1106,11 +1097,7 @@ export const acceptInvite = <ThrowOnError extends boolean = false>(
     AcceptInviteResponses,
     unknown,
     ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/team/accept",
-    ...options,
-  });
+  >({ url: "/team/accept", ...options });
 
 /**
  * Invite a consultant to a byrå team
@@ -1122,11 +1109,7 @@ export const inviteToTeam = <ThrowOnError extends boolean = false>(
     InviteToTeamResponses,
     unknown,
     ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/team/invite",
-    ...options,
-  });
+  >({ url: "/team/invite", ...options });
 
 /**
  * Revoke a pending byrå-team invitation
@@ -1142,11 +1125,7 @@ export const revokeTeamInvite = <ThrowOnError extends boolean = false>(
     RevokeTeamInviteResponses,
     RevokeTeamInviteErrors,
     ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/team/invite/{id}",
-    ...options,
-  });
+  >({ url: "/team/invite/{id}", ...options });
 
 /**
  * Re-send a pending byrå-team invitation
@@ -1162,11 +1141,7 @@ export const resendTeamInvite = <ThrowOnError extends boolean = false>(
     ResendTeamInviteResponses,
     ResendTeamInviteErrors,
     ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/team/invite/{id}",
-    ...options,
-  });
+  >({ url: "/team/invite/{id}", ...options });
 
 /**
  * The roster of one of the caller's teams
@@ -1178,11 +1153,7 @@ export const listTeamMembers = <ThrowOnError extends boolean = false>(
     ListTeamMembersResponses,
     unknown,
     ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/team/members",
-    ...options,
-  });
+  >({ url: "/team/members", ...options });
 
 /**
  * Remove a member from a byrå team
@@ -1223,3 +1194,321 @@ export const updateTeamMemberRole = <ThrowOnError extends boolean = false>(
     url: "/team/members/{id}",
     ...options,
   });
+
+/**
+ * Set the UI language
+ */
+export const setLocale = <ThrowOnError extends boolean = false>(
+  options?: Options<SetLocaleData, ThrowOnError>,
+): RequestResult<SetLocaleResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<SetLocaleResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/user/locale",
+    ...options,
+  });
+
+/**
+ * Get the user's UI preferences
+ */
+export const getPreferences = <ThrowOnError extends boolean = false>(
+  options?: Options<GetPreferencesData, ThrowOnError>,
+): RequestResult<GetPreferencesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetPreferencesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/user/preferences",
+    ...options,
+  });
+
+/**
+ * Update the user's UI preferences
+ */
+export const patchPreferences = <ThrowOnError extends boolean = false>(
+  options?: Options<PatchPreferencesData, ThrowOnError>,
+): RequestResult<PatchPreferencesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).patch<
+    PatchPreferencesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/user/preferences",
+    ...options,
+  });
+
+/**
+ * Set the user's display name
+ */
+export const setProfile = <ThrowOnError extends boolean = false>(
+  options?: Options<SetProfileData, ThrowOnError>,
+): RequestResult<SetProfileResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<SetProfileResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/user/profile",
+    ...options,
+  });
+
+/**
+ * Merge the user's UI state
+ */
+export const setUiState = <ThrowOnError extends boolean = false>(
+  options?: Options<SetUiStateData, ThrowOnError>,
+): RequestResult<SetUiStateResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<SetUiStateResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/user/ui-state",
+    ...options,
+  });
+
+/**
+ * Session timeout state
+ */
+export const getHeartbeat = <ThrowOnError extends boolean = false>(
+  options?: Options<GetHeartbeatData, ThrowOnError>,
+): RequestResult<GetHeartbeatResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<GetHeartbeatResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/auth/heartbeat",
+      ...options,
+    },
+  );
+
+/**
+ * Record activity and return the session timeout state
+ */
+export const postHeartbeat = <ThrowOnError extends boolean = false>(
+  options?: Options<PostHeartbeatData, ThrowOnError>,
+): RequestResult<PostHeartbeatResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    PostHeartbeatResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/auth/heartbeat",
+    ...options,
+  });
+
+/**
+ * Session gate verdict for a page navigation
+ */
+export const postSessionGate = <ThrowOnError extends boolean = false>(
+  options?: Options<PostSessionGateData, ThrowOnError>,
+): RequestResult<PostSessionGateResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    PostSessionGateResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/auth/session-gate",
+    ...options,
+  });
+
+/**
+ * Delete the caller's account
+ */
+export const deleteAccount = <ThrowOnError extends boolean = false>(
+  options?: Options<DeleteAccountData, ThrowOnError>,
+): RequestResult<DeleteAccountResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    DeleteAccountResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/account/delete",
+    ...options,
+  });
+
+/**
+ * Set or change the caller's password
+ */
+export const setPassword = <ThrowOnError extends boolean = false>(
+  options?: Options<SetPasswordData, ThrowOnError>,
+): RequestResult<SetPasswordResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<SetPasswordResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/account/password",
+      ...options,
+    },
+  );
+
+/**
+ * Create an email+password account
+ */
+export const signup = <ThrowOnError extends boolean = false>(
+  options?: Options<SignupData, ThrowOnError>,
+): RequestResult<SignupResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<SignupResponses, unknown, ThrowOnError>({
+    url: "/auth/signup",
+    ...options,
+  });
+
+/**
+ * Request a password recovery mail
+ */
+export const passwordReset = <ThrowOnError extends boolean = false>(
+  options?: Options<PasswordResetData, ThrowOnError>,
+): RequestResult<PasswordResetResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    PasswordResetResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/auth/password-reset", ...options });
+
+/**
+ * Send an auth mail (signed Standard Webhooks call)
+ */
+export const emailHook = <ThrowOnError extends boolean = false>(
+  options?: Options<EmailHookData, ThrowOnError>,
+): RequestResult<EmailHookResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<EmailHookResponses, unknown, ThrowOnError>({
+    url: "/auth/email-hook",
+    ...options,
+  });
+
+/**
+ * Post-login step of the web callback (where to land, cookies to set)
+ */
+export const authCallback = <ThrowOnError extends boolean = false>(
+  options?: Options<AuthCallbackData, ThrowOnError>,
+): RequestResult<AuthCallbackResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    AuthCallbackResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/auth/callback",
+    ...options,
+  });
+
+/**
+ * Request a login-address change
+ */
+export const changeEmail = <ThrowOnError extends boolean = false>(
+  options?: Options<ChangeEmailData, ThrowOnError>,
+): RequestResult<ChangeEmailResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<ChangeEmailResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/account/email",
+      ...options,
+    },
+  );
+
+/**
+ * List the company's API keys
+ */
+export const listApiKeys = <ThrowOnError extends boolean = false>(
+  options?: Options<ListApiKeysData, ThrowOnError>,
+): RequestResult<ListApiKeysResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListApiKeysResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/api-keys",
+    ...options,
+  });
+
+/**
+ * Create an API key
+ */
+export const createApiKey = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateApiKeyData, ThrowOnError>,
+): RequestResult<CreateApiKeyResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateApiKeyResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/api-keys",
+    ...options,
+  });
+
+/**
+ * Revoke an API key
+ */
+export const revokeApiKey = <ThrowOnError extends boolean = false>(
+  options: Options<RevokeApiKeyData, ThrowOnError>,
+): RequestResult<RevokeApiKeyResponses, RevokeApiKeyErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    RevokeApiKeyResponses,
+    RevokeApiKeyErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/api-keys/{key_id}",
+    ...options,
+  });
+
+/**
+ * Update an API key's limit and companies
+ */
+export const updateApiKey = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateApiKeyData, ThrowOnError>,
+): RequestResult<UpdateApiKeyResponses, UpdateApiKeyErrors, ThrowOnError> =>
+  (options.client ?? client).patch<
+    UpdateApiKeyResponses,
+    UpdateApiKeyErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/settings/api-keys/{key_id}",
+    ...options,
+  });
+
+/**
+ * Poll the event log
+ */
+export const listEvents = <ThrowOnError extends boolean = false>(
+  options?: Options<ListEventsData, ThrowOnError>,
+): RequestResult<ListEventsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListEventsResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/events",
+    ...options,
+  });
+
+/**
+ * Qvalia delivery-status callback
+ *
+ * No session auth by design: authenticity comes from the provider.
+ *
+ * - QVALIA_WEBHOOK_SIGNING_SECRET set (the target state, ADA CASA 7.2): every delivery must carry
+ * `X-Qvalia-Signature: t=<unix>,v1=<hex>` over `<t>.<raw body>`, 5-minute window; the shared header is not consulted.
+ * - Only QVALIA_WEBHOOK_SECRET set (transition): the shared-secret header, compared constant-time, with a warning on
+ * every request that signatures are not verified.
+ *
+ * The raw body is hashed before parsing. Replays are harmless (the event table dedupes on the provider event id), and
+ * unknown submissions answer 200.
+ */
+export const qvaliaWebhook = <ThrowOnError extends boolean = false>(
+  options?: Options<QvaliaWebhookData, ThrowOnError>,
+): RequestResult<QvaliaWebhookResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    QvaliaWebhookResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/webhooks/peppol/qvalia", ...options });
+
+/**
+ * Retry a webhook delivery.
+ */
+export const retryWebhookDelivery = <ThrowOnError extends boolean = false>(
+  options: Options<RetryWebhookDeliveryData, ThrowOnError>,
+): RequestResult<
+  RetryWebhookDeliveryResponses,
+  RetryWebhookDeliveryErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    RetryWebhookDeliveryResponses,
+    RetryWebhookDeliveryErrors,
+    ThrowOnError
+  >({ url: "/v1/webhook-deliveries/{id}/retry", ...options });

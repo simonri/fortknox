@@ -1,10 +1,10 @@
 """Port of src/lib/__tests__/cron-reporting.test.ts: cron failure reporting (src/lib/auth/cron.ts).
 
-needs_stub: the subject is auth's (auth.api.02), stubbed in api.auth.service (report_cron_failure,
+The subject is auth's (src/lib/auth/cron.ts), ported early by auth.api.01 as api.auth.cron and re-exported from api.auth.service (report_cron_failure,
 report_cron_success, should_report_cron_failure, reset_cron_reporting_state, verify_cron_secret; the value
 CRON_REPORT_THROTTLE_MS is copied). Events are captured with platform's observability sink (api.common.observability,
 ported), as Accounted's test registered a capturing sink. verifyCronSecret took a Request and read process.env
-CRON_SECRET; the stub takes the Authorization header and the path, and the cases set FORTKNOX_CRON_SECRET (an extra
+CRON_SECRET; the port takes the Authorization header and the path, and the cases set FORTKNOX_CRON_SECRET (an extra
 setting) through monkeypatch. Expected values are kept.
 """
 
@@ -23,8 +23,6 @@ from api.auth.service import (
 )
 from api.common.observability.sink import register_observability_sink, reset_observability_sink
 from api.settings import settings
-
-pytestmark = pytest.mark.needs_stub("api.auth.service.report_cron_failure")
 
 
 @dataclass

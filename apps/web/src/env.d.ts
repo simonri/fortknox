@@ -14,6 +14,8 @@ interface ImportMetaEnv {
   readonly FORTKNOX_SELF_HOSTED?: string;
   // PostHog project token (public). Unset: analytics stays off.
   readonly FORTKNOX_POSTHOG_PROJECT_TOKEN?: string;
+  // Cloudflare Turnstile public site key (RULINGS ruling 7). Unset: the challenge stays off.
+  readonly FORTKNOX_TURNSTILE_SITE_KEY?: string;
 }
 
 interface ImportMeta {

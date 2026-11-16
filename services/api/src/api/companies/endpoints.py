@@ -46,6 +46,7 @@ from api.companies.http import RouteUser, require_auth
 from api.companies.router import router
 from api.company_lookup import service as company_lookup
 from api.events import bus as events
+from api.events.types import CompanyDeleted, event
 from api.mail import service as mail_service
 from api.migration_providers import service as migration_service
 from api.parties import service as parties
@@ -451,7 +452,7 @@ async def delete_company(request: Request, route_session: DBSession, route_user:
     log.error("Failed to write audit_log row for company archive", {"companyId": company_id_text, "error": str(e)})
 
   # 8. Emit the event.
-  await events.emit({"type": "company.deleted", "payload": {"companyId": company_id_text, "userId": str(user.id), "archivedAt": archived_at}})
+  await events.event_bus.emit(event(CompanyDeleted(company_id=company_id_text, user_id=str(user.id), archived_at=archived_at)), session=session)
 
   # 9. Clear the legacy company cookie if it named this company.
   response = JSONResponse({"data": {"companyId": company_id_text, "archivedAt": archived_at}})

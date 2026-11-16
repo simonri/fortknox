@@ -53,15 +53,15 @@ class DeleteSeams:
 def seams(monkeypatch: pytest.MonkeyPatch) -> DeleteSeams:
   s = DeleteSeams()
 
-  async def emit(event: dict[str, Any]) -> None:
-    s.emitted.append(event)
+  async def emit(event: Any, *, session: Any) -> None:
+    s.emitted.append({"type": event.type, "payload": event.payload.to_wire()})
 
   async def end_company_grants(company_id: UUID, user_id: UUID) -> None:
     if s.end_error is not None:
       raise s.end_error
     s.ended.append((company_id, user_id))
 
-  monkeypatch.setattr(endpoints.events, "emit", emit)
+  monkeypatch.setattr(endpoints.events.event_bus, "emit", emit)
   monkeypatch.setattr(endpoints.mail_service, "end_company_grants", end_company_grants)
   return s
 

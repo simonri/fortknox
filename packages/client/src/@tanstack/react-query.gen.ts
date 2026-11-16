@@ -10,9 +10,13 @@ import { client } from "../client.gen.js";
 import {
   acceptInvite,
   addSignupAccess,
+  authCallback,
+  changeEmail,
   checkOrgNumber,
   clientsLanding,
+  createApiKey,
   createBookingTemplate,
+  deleteAccount,
   deleteBookingTemplate,
   deleteByraLogo,
   deleteCompany,
@@ -20,14 +24,17 @@ import {
   deleteInvoiceFont,
   deleteLogo,
   deregisterPeppol,
+  emailHook,
   euTradeSignal,
   exportBookingTemplates,
   getByraBrand,
   getCurrentCompany,
+  getHeartbeat,
   getInviteInfo,
   getMcpConnector,
   getMe,
   getPeppol,
+  getPreferences,
   getSettings,
   getSignupAccess,
   health,
@@ -37,20 +44,27 @@ import {
   inviteMember,
   inviteToTeam,
   kuSignal,
+  listApiKeys,
   listAuditTrail,
   listBookingTemplates,
   listClients,
   listCompanies,
   listCounterpartyTemplates,
+  listEvents,
   listMembers,
   listTeamMembers,
   migrationResetArchive,
   migrationResetExecute,
   migrationResetPreview,
   type Options,
+  passwordReset,
   patchByraBrand,
   patchCurrentCompany,
+  patchPreferences,
   patchSignupAccess,
+  postHeartbeat,
+  postSessionGate,
+  qvaliaWebhook,
   registerPeppol,
   removeMember,
   removeSignupAccess,
@@ -59,12 +73,20 @@ import {
   requestPeppolAccess,
   resendInvite,
   resendTeamInvite,
+  retryWebhookDelivery,
+  revokeApiKey,
   revokeInvite,
   revokeTeamInvite,
   rotRutSignal,
   searchCompanies,
+  setLocale,
+  setPassword,
+  setProfile,
+  setUiState,
+  signup,
   touchBookingTemplate,
   unhideBookingTemplate,
+  updateApiKey,
   updateBookingTemplate,
   updateMe,
   updateSettings,
@@ -78,9 +100,13 @@ import {
 import type {
   AcceptInviteData,
   AddSignupAccessData,
+  AuthCallbackData,
+  ChangeEmailData,
   CheckOrgNumberData,
   ClientsLandingData,
+  CreateApiKeyData,
   CreateBookingTemplateData,
+  DeleteAccountData,
   DeleteBookingTemplateData,
   DeleteByraLogoData,
   DeleteCompanyData,
@@ -89,16 +115,19 @@ import type {
   DeleteInvoiceFontData,
   DeleteLogoData,
   DeregisterPeppolData,
+  EmailHookData,
   EuTradeSignalData,
   ExportBookingTemplatesData,
   GetByraBrandData,
   GetCurrentCompanyData,
+  GetHeartbeatData,
   GetInviteInfoData,
   GetMcpConnectorData,
   GetMcpConnectorResponse,
   GetMeData,
   GetMeResponse,
   GetPeppolData,
+  GetPreferencesData,
   GetSettingsData,
   GetSignupAccessData,
   HealthData,
@@ -109,11 +138,13 @@ import type {
   InviteMemberData,
   InviteToTeamData,
   KuSignalData,
+  ListApiKeysData,
   ListAuditTrailData,
   ListBookingTemplatesData,
   ListClientsData,
   ListCompaniesData,
   ListCounterpartyTemplatesData,
+  ListEventsData,
   ListMembersData,
   ListTeamMembersData,
   MigrationResetArchiveData,
@@ -122,9 +153,14 @@ import type {
   MigrationResetExecuteError,
   MigrationResetPreviewData,
   MigrationResetPreviewError,
+  PasswordResetData,
   PatchByraBrandData,
   PatchCurrentCompanyData,
+  PatchPreferencesData,
   PatchSignupAccessData,
+  PostHeartbeatData,
+  PostSessionGateData,
+  QvaliaWebhookData,
   RegisterPeppolData,
   RemoveMemberData,
   RemoveMemberError,
@@ -137,16 +173,27 @@ import type {
   ResendInviteError,
   ResendTeamInviteData,
   ResendTeamInviteError,
+  RetryWebhookDeliveryData,
+  RetryWebhookDeliveryError,
+  RevokeApiKeyData,
+  RevokeApiKeyError,
   RevokeInviteData,
   RevokeInviteError,
   RevokeTeamInviteData,
   RevokeTeamInviteError,
   RotRutSignalData,
   SearchCompaniesData,
+  SetLocaleData,
+  SetPasswordData,
+  SetProfileData,
+  SetUiStateData,
+  SignupData,
   TouchBookingTemplateData,
   TouchBookingTemplateError,
   UnhideBookingTemplateData,
   UnhideBookingTemplateError,
+  UpdateApiKeyData,
+  UpdateApiKeyError,
   UpdateBookingTemplateData,
   UpdateBookingTemplateError,
   UpdateMeData,
@@ -1888,6 +1935,542 @@ export const updateTeamMemberRoleMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await updateTeamMemberRole({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Set the UI language
+ */
+export const setLocaleMutation = (
+  options?: Partial<Options<SetLocaleData>>,
+): UseMutationOptions<unknown, DefaultError, Options<SetLocaleData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SetLocaleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await setLocale({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getPreferencesQueryKey = (options?: Options<GetPreferencesData>) =>
+  createQueryKey("getPreferences", options);
+
+/**
+ * Get the user's UI preferences
+ */
+export const getPreferencesOptions = (options?: Options<GetPreferencesData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getPreferencesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getPreferences({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getPreferencesQueryKey(options),
+  });
+
+/**
+ * Update the user's UI preferences
+ */
+export const patchPreferencesMutation = (
+  options?: Partial<Options<PatchPreferencesData>>,
+): UseMutationOptions<unknown, DefaultError, Options<PatchPreferencesData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PatchPreferencesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await patchPreferences({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Set the user's display name
+ */
+export const setProfileMutation = (
+  options?: Partial<Options<SetProfileData>>,
+): UseMutationOptions<unknown, DefaultError, Options<SetProfileData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SetProfileData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await setProfile({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Merge the user's UI state
+ */
+export const setUiStateMutation = (
+  options?: Partial<Options<SetUiStateData>>,
+): UseMutationOptions<unknown, DefaultError, Options<SetUiStateData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SetUiStateData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await setUiState({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getHeartbeatQueryKey = (options?: Options<GetHeartbeatData>) =>
+  createQueryKey("getHeartbeat", options);
+
+/**
+ * Session timeout state
+ */
+export const getHeartbeatOptions = (options?: Options<GetHeartbeatData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getHeartbeatQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getHeartbeat({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getHeartbeatQueryKey(options),
+  });
+
+/**
+ * Record activity and return the session timeout state
+ */
+export const postHeartbeatMutation = (
+  options?: Partial<Options<PostHeartbeatData>>,
+): UseMutationOptions<unknown, DefaultError, Options<PostHeartbeatData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PostHeartbeatData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await postHeartbeat({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Session gate verdict for a page navigation
+ */
+export const postSessionGateMutation = (
+  options?: Partial<Options<PostSessionGateData>>,
+): UseMutationOptions<unknown, DefaultError, Options<PostSessionGateData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PostSessionGateData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await postSessionGate({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete the caller's account
+ */
+export const deleteAccountMutation = (
+  options?: Partial<Options<DeleteAccountData>>,
+): UseMutationOptions<unknown, DefaultError, Options<DeleteAccountData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<DeleteAccountData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteAccount({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Set or change the caller's password
+ */
+export const setPasswordMutation = (
+  options?: Partial<Options<SetPasswordData>>,
+): UseMutationOptions<unknown, DefaultError, Options<SetPasswordData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SetPasswordData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await setPassword({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Create an email+password account
+ */
+export const signupMutation = (
+  options?: Partial<Options<SignupData>>,
+): UseMutationOptions<unknown, DefaultError, Options<SignupData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SignupData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await signup({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Request a password recovery mail
+ */
+export const passwordResetMutation = (
+  options?: Partial<Options<PasswordResetData>>,
+): UseMutationOptions<unknown, DefaultError, Options<PasswordResetData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PasswordResetData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await passwordReset({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Send an auth mail (signed Standard Webhooks call)
+ */
+export const emailHookMutation = (
+  options?: Partial<Options<EmailHookData>>,
+): UseMutationOptions<unknown, DefaultError, Options<EmailHookData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<EmailHookData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await emailHook({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Post-login step of the web callback (where to land, cookies to set)
+ */
+export const authCallbackMutation = (
+  options?: Partial<Options<AuthCallbackData>>,
+): UseMutationOptions<unknown, DefaultError, Options<AuthCallbackData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<AuthCallbackData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await authCallback({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Request a login-address change
+ */
+export const changeEmailMutation = (
+  options?: Partial<Options<ChangeEmailData>>,
+): UseMutationOptions<unknown, DefaultError, Options<ChangeEmailData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ChangeEmailData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await changeEmail({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listApiKeysQueryKey = (options?: Options<ListApiKeysData>) =>
+  createQueryKey("listApiKeys", options);
+
+/**
+ * List the company's API keys
+ */
+export const listApiKeysOptions = (options?: Options<ListApiKeysData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listApiKeysQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listApiKeys({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listApiKeysQueryKey(options),
+  });
+
+/**
+ * Create an API key
+ */
+export const createApiKeyMutation = (
+  options?: Partial<Options<CreateApiKeyData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateApiKeyData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateApiKeyData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createApiKey({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Revoke an API key
+ */
+export const revokeApiKeyMutation = (
+  options?: Partial<Options<RevokeApiKeyData>>,
+): UseMutationOptions<
+  unknown,
+  RevokeApiKeyError,
+  Options<RevokeApiKeyData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RevokeApiKeyError,
+    Options<RevokeApiKeyData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await revokeApiKey({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Update an API key's limit and companies
+ */
+export const updateApiKeyMutation = (
+  options?: Partial<Options<UpdateApiKeyData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateApiKeyError,
+  Options<UpdateApiKeyData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateApiKeyError,
+    Options<UpdateApiKeyData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateApiKey({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listEventsQueryKey = (options?: Options<ListEventsData>) =>
+  createQueryKey("listEvents", options);
+
+/**
+ * Poll the event log
+ */
+export const listEventsOptions = (options?: Options<ListEventsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listEventsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listEvents({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listEventsQueryKey(options),
+  });
+
+/**
+ * Qvalia delivery-status callback
+ *
+ * No session auth by design: authenticity comes from the provider.
+ *
+ * - QVALIA_WEBHOOK_SIGNING_SECRET set (the target state, ADA CASA 7.2): every delivery must carry
+ * `X-Qvalia-Signature: t=<unix>,v1=<hex>` over `<t>.<raw body>`, 5-minute window; the shared header is not consulted.
+ * - Only QVALIA_WEBHOOK_SECRET set (transition): the shared-secret header, compared constant-time, with a warning on
+ * every request that signatures are not verified.
+ *
+ * The raw body is hashed before parsing. Replays are harmless (the event table dedupes on the provider event id), and
+ * unknown submissions answer 200.
+ */
+export const qvaliaWebhookMutation = (
+  options?: Partial<Options<QvaliaWebhookData>>,
+): UseMutationOptions<unknown, DefaultError, Options<QvaliaWebhookData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<QvaliaWebhookData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await qvaliaWebhook({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Retry a webhook delivery.
+ */
+export const retryWebhookDeliveryMutation = (
+  options?: Partial<Options<RetryWebhookDeliveryData>>,
+): UseMutationOptions<
+  unknown,
+  RetryWebhookDeliveryError,
+  Options<RetryWebhookDeliveryData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RetryWebhookDeliveryError,
+    Options<RetryWebhookDeliveryData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await retryWebhookDelivery({
         ...options,
         ...fnOptions,
         throwOnError: true,

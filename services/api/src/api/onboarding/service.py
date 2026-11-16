@@ -1,6 +1,7 @@
 """Onboarding services. Stubs for the parts other modules need before onboarding is ported (PLAN 4.10)."""
 
-from typing import Any
+from dataclasses import dataclass
+from typing import Any, Literal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -28,3 +29,23 @@ def should_arm_books_gate(*, team_kind: str | None, has_live_company: bool | Non
   """src/lib/onboarding/books-gate.ts shouldArmBooksGate: whether creating a company arms the first-session books
   gate: only a first company (has_live_company is False) on a non-byrå team, and only while the gate is enabled."""
   raise PortStub("src/lib/onboarding/books-gate.ts:shouldArmBooksGate")
+
+
+# src/lib/onboarding/books-gate.ts:BOOKS_GATE_COOKIE (stub value, copied verbatim; onboarding replaces it with the real
+# port).
+BOOKS_GATE_COOKIE = "gnubok-books-gate"
+
+
+@dataclass(frozen=True, slots=True)
+class BooksGateDecision:
+  """books-gate.ts BooksGateDecision: `pass`, or `redirect` to `to`."""
+
+  action: Literal["pass", "redirect"]
+  to: str | None = None
+
+
+def decide_books_gate(*, pathname: str, search: str, cookie_company_id: str | None, active_company_id: str | None) -> BooksGateDecision:
+  """The first-session books gate (issue #2438): while the gate cookie names the active company, dashboard paths
+  redirect to /onboarding/books (the OAuth landing pages with their query and a `station`); the books act, /api and
+  the auth and account escape hatches pass. Off with NEXT_PUBLIC_ONBOARDING_BOOKS_GATE_OFF."""
+  raise PortStub("src/lib/onboarding/books-gate.ts:decideBooksGate")

@@ -1,12 +1,12 @@
 url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
-/auth/callback,GET,src/app/(auth)/auth/callback/route.ts,auth,,custom,,525,todo,
+/auth/callback,GET,src/app/(auth)/auth/callback/route.ts,auth,,custom,,525,done,services/api/src/api/auth/callback.py POST /auth/callback (the web page keeps GET /auth/callback and calls it)
 /.well-known/oauth-authorization-server,GET,src/app/.well-known/oauth-authorization-server/route.ts,mcp,,custom,,48,todo,
 /.well-known/oauth-protected-resource/[...path],GET,src/app/.well-known/oauth-protected-resource/[...path]/route.ts,mcp,,custom,,27,todo,
 /.well-known/oauth-protected-resource,GET,src/app/.well-known/oauth-protected-resource/route.ts,mcp,,custom,,12,todo,
 /.well-known/skills/index.json,GET,src/app/.well-known/skills/index.json/route.ts,public_api,,custom,,40,todo,
-/api/account/delete,POST,src/app/api/account/delete/route.ts,auth,,route_context,yes,148,todo,
-/api/account/email,POST,src/app/api/account/email/route.ts,auth,,custom,,190,todo,
-/api/account/password,POST,src/app/api/account/password/route.ts,auth,,custom,,119,todo,
+/api/account/delete,POST,src/app/api/account/delete/route.ts,auth,,route_context,yes,148,done,services/api/src/api/users/account.py POST /account/delete
+/api/account/email,POST,src/app/api/account/email/route.ts,auth,,custom,,190,done,services/api/src/api/users/account_email.py POST /account/email
+/api/account/password,POST,src/app/api/account/password/route.ts,auth,,custom,,119,done,services/api/src/api/users/account.py POST /account/password
 /api/agent/ask,POST,src/app/api/agent/ask/route.ts,agent,,custom,yes,191,todo,
 /api/agent/categorize/cron,GET,src/app/api/agent/categorize/cron/route.ts,agent,,custom,yes,62,todo,
 /api/agent/categorize/outcome,POST,src/app/api/agent/categorize/outcome/route.ts,agent,,custom,,86,todo,
@@ -50,10 +50,10 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/assets/[id],DELETE GET PATCH,src/app/api/assets/[id]/route.ts,assets,,route_context,yes,207,todo,
 /api/assets,GET POST,src/app/api/assets/route.ts,assets,,route_context,yes,137,todo,
 /api/audit-trail,GET,src/app/api/audit-trail/route.ts,platform,,route_context,,30,done,GET /audit-trail (services/api/src/api/audit/endpoints.py)
-/api/auth/email-hook,POST,src/app/api/auth/email-hook/route.ts,auth,,custom,yes,280,todo,
-/api/auth/heartbeat,GET POST,src/app/api/auth/heartbeat/route.ts,auth,,custom,,145,todo,
-/api/auth/password-reset,POST,src/app/api/auth/password-reset/route.ts,auth,,route_context,,93,todo,
-/api/auth/signup,POST,src/app/api/auth/signup/route.ts,auth,,route_context,,135,todo,
+/api/auth/email-hook,POST,src/app/api/auth/email-hook/route.ts,auth,,custom,yes,280,done,services/api/src/api/auth/email_hook.py POST /auth/email-hook
+/api/auth/heartbeat,GET POST,src/app/api/auth/heartbeat/route.ts,auth,,custom,,145,done,services/api/src/api/users/endpoints.py GET POST /auth/heartbeat
+/api/auth/password-reset,POST,src/app/api/auth/password-reset/route.ts,auth,,route_context,,93,done,services/api/src/api/auth/signup.py POST /auth/password-reset
+/api/auth/signup,POST,src/app/api/auth/signup/route.ts,auth,,route_context,,135,done,services/api/src/api/auth/signup.py POST /auth/signup
 /api/billing/checkout,POST,src/app/api/billing/checkout/route.ts,billing,,route_context,,158,todo,
 /api/billing/invoices,GET,src/app/api/billing/invoices/route.ts,billing,,route_context,,85,todo,
 /api/billing/portal,POST,src/app/api/billing/portal/route.ts,billing,,route_context,,62,todo,
@@ -197,8 +197,8 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/documents,GET POST,src/app/api/documents/route.ts,documents,,route_context,yes,153,todo,
 /api/documents/search,GET,src/app/api/documents/search/route.ts,documents,,route_context,,32,todo,
 /api/documents/verify/cron,GET,src/app/api/documents/verify/cron/route.ts,documents,,custom,,272,todo,
-/api/events/cleanup/cron,GET,src/app/api/events/cleanup/cron/route.ts,events,,custom,,67,todo,
-/api/events,GET,src/app/api/events/route.ts,events,,route_context,,223,todo,
+/api/events/cleanup/cron,GET,src/app/api/events/cleanup/cron/route.ts,events,,custom,,67,replaced,Dramatiq actor events.cleanup (services/api/src/api/events/jobs.py)
+/api/events,GET,src/app/api/events/route.ts,events,,route_context,,223,done,GET /events (services/api/src/api/events/endpoints.py)
 /api/expense-claims/[id],DELETE,src/app/api/expense-claims/[id]/route.ts,purchasing,,route_context,yes,27,todo,
 /api/expense-claims/payouts,GET POST,src/app/api/expense-claims/payouts/route.ts,purchasing,,route_context,yes,35,todo,
 /api/expense-claims,GET POST,src/app/api/expense-claims/route.ts,purchasing,,route_context,yes,43,todo,
@@ -481,8 +481,8 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/sales-orders,GET POST,src/app/api/sales-orders/route.ts,invoicing,,route_context,yes,62,todo,
 /api/sandbox/cleanup/cron,GET,src/app/api/sandbox/cleanup/cron/route.ts,onboarding,,custom,,104,todo,
 /api/sandbox/seed,POST,src/app/api/sandbox/seed/route.ts,onboarding,,route_context,yes,1109,todo,
-/api/settings/api-keys/[id],DELETE PATCH,src/app/api/settings/api-keys/[id]/route.ts,auth,,route_context,,279,todo,
-/api/settings/api-keys,GET POST,src/app/api/settings/api-keys/route.ts,auth,,route_context,,362,todo,
+/api/settings/api-keys/[id],DELETE PATCH,src/app/api/settings/api-keys/[id]/route.ts,auth,,route_context,,279,done,services/api/src/api/api_keys/endpoints.py DELETE PATCH /settings/api-keys/{key_id}
+/api/settings/api-keys,GET POST,src/app/api/settings/api-keys/route.ts,auth,,route_context,,362,done,services/api/src/api/api_keys/endpoints.py GET POST /settings/api-keys
 /api/settings/booking-templates/[id]/hide,DELETE POST,src/app/api/settings/booking-templates/[id]/hide/route.ts,tenancy,,route_context,,82,done,services/api/src/api/companies/settings_endpoints.py (POST/DELETE /settings/booking-templates/{id}/hide)
 /api/settings/booking-templates/[id],PUT,src/app/api/settings/booking-templates/[id]/route.ts,tenancy,,route_context,,94,done,services/api/src/api/companies/settings_endpoints.py (PUT /settings/booking-templates/{id})
 /api/settings/booking-templates/[id]/touch,POST,src/app/api/settings/booking-templates/[id]/touch/route.ts,tenancy,,route_context,,38,done,services/api/src/api/companies/settings_endpoints.py (POST /settings/booking-templates/{id}/touch)
@@ -563,10 +563,10 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/transactions/bulk-book,POST,src/app/api/transactions/bulk-book/route.ts,banking,,route_context,yes,44,todo,
 /api/transactions,GET POST,src/app/api/transactions/route.ts,banking,,route_context,yes,172,todo,
 /api/transactions/suggest-categories,POST,src/app/api/transactions/suggest-categories/route.ts,banking,,route_context,,36,todo,
-/api/user/locale,POST,src/app/api/user/locale/route.ts,auth,,custom,,44,todo,
-/api/user/preferences,GET PATCH,src/app/api/user/preferences/route.ts,auth,,custom,,108,todo,
-/api/user/profile,POST,src/app/api/user/profile/route.ts,auth,,route_context,,66,todo,
-/api/user/ui-state,POST,src/app/api/user/ui-state/route.ts,auth,,custom,,112,todo,
+/api/user/locale,POST,src/app/api/user/locale/route.ts,auth,,custom,,44,done,services/api/src/api/users/endpoints.py POST /user/locale
+/api/user/preferences,GET PATCH,src/app/api/user/preferences/route.ts,auth,,custom,,108,done,services/api/src/api/users/endpoints.py GET PATCH /user/preferences
+/api/user/profile,POST,src/app/api/user/profile/route.ts,auth,,route_context,,66,done,services/api/src/api/users/endpoints.py POST /user/profile
+/api/user/ui-state,POST,src/app/api/user/ui-state/route.ts,auth,,custom,,112,done,services/api/src/api/users/endpoints.py POST /user/ui-state
 /api/v1/companies/[companyId]/accounts/[number],DELETE PATCH,src/app/api/v1/companies/[companyId]/accounts/[number]/route.ts,public_api,yes,custom,,13,todo,
 /api/v1/companies/[companyId]/accounts/activate,POST,src/app/api/v1/companies/[companyId]/accounts/activate/route.ts,public_api,yes,custom,,10,todo,
 /api/v1/companies/[companyId]/accounts/deactivate,POST,src/app/api/v1/companies/[companyId]/accounts/deactivate/route.ts,public_api,yes,custom,,10,todo,
@@ -791,11 +791,11 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/v1/openapi.json,GET,src/app/api/v1/openapi.json/route.ts,public_api,yes,custom,,23,todo,
 /api/v1/operations/[id],GET,src/app/api/v1/operations/[id]/route.ts,agent,yes,custom,,158,todo,
 /api/v1/portfolio/overview,GET,src/app/api/v1/portfolio/overview/route.ts,tenancy,yes,custom,,324,done,"services/api/src/api/teams/portfolio.py handle_portfolio_overview (query validation, scope, overview, snake_case data); mounting under /api/v1 through withApiV1 is public_api's stub api.public_v1.service.with_api_v1"
-/api/v1/webhook-deliveries/[id]/retry,POST,src/app/api/v1/webhook-deliveries/[id]/retry/route.ts,events,yes,custom,,237,todo,
+/api/v1/webhook-deliveries/[id]/retry,POST,src/app/api/v1/webhook-deliveries/[id]/retry/route.ts,events,yes,custom,,237,done,"POST /v1 and /api/v1 webhook-deliveries/{id}/retry (services/api/src/api/webhooks/endpoints.py), behind the public_v1.run_v1 stub"
 /api/vat/validate,POST,src/app/api/vat/validate/route.ts,vat,,route_context,,38,todo,
 /api/version,GET,src/app/api/version/route.ts,platform,,custom,,31,done,GET /version (services/api/src/api/common/endpoints.py)
-/api/webhooks/dispatch/cron,GET,src/app/api/webhooks/dispatch/cron/route.ts,events,,custom,,63,todo,
-/api/webhooks/peppol/qvalia,POST,src/app/api/webhooks/peppol/qvalia/route.ts,events,,custom,yes,154,todo,
+/api/webhooks/dispatch/cron,GET,src/app/api/webhooks/dispatch/cron/route.ts,events,,custom,,63,replaced,Dramatiq actor webhooks.dispatch (services/api/src/api/webhooks/jobs.py)
+/api/webhooks/peppol/qvalia,POST,src/app/api/webhooks/peppol/qvalia/route.ts,events,,custom,yes,154,done,POST /webhooks/peppol/qvalia (services/api/src/api/webhooks/endpoints.py)
 /api/webshop-orders/[id]/book,POST,src/app/api/webshop-orders/[id]/book/route.ts,webshops,,route_context,yes,110,todo,
 /api/webshop-orders/[id]/create-invoice,POST,src/app/api/webshop-orders/[id]/create-invoice/route.ts,webshops,,route_context,yes,339,todo,
 /api/webshop-orders/[id]/mark-booked,DELETE POST,src/app/api/webshop-orders/[id]/mark-booked/route.ts,webshops,,route_context,yes,190,todo,

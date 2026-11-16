@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, HTTPException, status
 
 from api.auth.dependencies import verify_token
 from api.auth.schemas import UserInfo
@@ -15,6 +15,9 @@ async def get_current_db_user(
   session: DBSession,
 ) -> User:
   user = await user_service.get_or_create_by_sub(session, user_info.sub, user_info.email)
+  if await user_service.is_anonymized(session, user.id):
+    # An erased account's token is dead (as require_auth refuses it).
+    raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token", headers={"WWW-Authenticate": "Bearer"})
   # The acting user for the triggers. The tenancy module's RequestContext adds the company and actor.
   await set_session_context(session, DBContext(user_id=user.id))
   return user

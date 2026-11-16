@@ -1,7 +1,7 @@
 chunk,module,layer,wave,files,lines,first,last,status,notes
-auth.api.01,auth,api,0,19,3315,src/app/(auth)/auth/callback/route.ts,src/lib/auth/bankid.ts,todo,
-auth.api.02,auth,api,0,23,3468,src/lib/auth/brand-signup-gate.ts,src/lib/auth/scope-catalog.ts,todo,
-auth.api.03,auth,api,0,12,2986,src/lib/auth/scopes.ts,src/proxy.ts,todo,
+auth.api.01,auth,api,0,19,3315,src/app/(auth)/auth/callback/route.ts,src/lib/auth/bankid.ts,done,"all 19 source rows closed; tests ported (some needs_stub on tenancy/channels stubs, web-page contract cases with auth.web.01)"
+auth.api.02,auth,api,0,23,3468,src/lib/auth/brand-signup-gate.ts,src/lib/auth/scope-catalog.ts,done,"all 23 source rows closed (19 ported early by auth.api.01, 3 replaced, protected-resource-metadata.ts ported here)"
+auth.api.03,auth,api,0,12,2986,src/lib/auth/scopes.ts,src/proxy.ts,done,"12 of 12 file rows closed (5 ported early by auth.api.01; fetch-all, proxy-timing, middleware, proxy ported; 3 Supabase client factories replaced; rls.pg closed by platform); test cases 108/118 ported (9/9, 10/10, 89/92; server.test.ts 0/1 and service-client.test.ts 0/6 dropped as Supabase plumbing)"
 auth.web.01,auth,web,0,15,3271,src/app/(auth)/account/set-password/page.tsx,src/components/auth/AuthPageSkeleton.tsx,todo,
 auth.web.02,auth,web,0,8,1577,src/components/auth/BankIdAuth.tsx,src/lib/ui-state/client.ts,todo,
 dev_knowledge.api.01,dev_knowledge,api,0,1,17,src/README.md,src/README.md,done,
@@ -18,8 +18,8 @@ dev_knowledge.package.10,dev_knowledge,package,0,18,2661,.claude/skills/swedish-
 dev_knowledge.knowledge.01,dev_knowledge,knowledge,0,19,2471,.claude/loops.md,CLAUDE.md,done,
 dev_knowledge.knowledge.02,dev_knowledge,knowledge,0,21,3362,DECISIONS.md,docs/SELF-HOSTING.md,done,
 dev_knowledge.knowledge.03,dev_knowledge,knowledge,0,50,2246,docs/SOVEREIGN.md,supabase/bootstrap.sql,done,
-events.api.01,events,api,0,16,3320,src/app/api/events/cleanup/cron/route.ts,src/lib/webhooks/signing.ts,todo,
-events.api.02,events,api,0,2,753,src/lib/webhooks/url-guard.ts,src/lib/webhooks/verification.ts,todo,
+events.api.01,events,api,0,16,3320,src/app/api/events/cleanup/cron/route.ts,src/lib/webhooks/signing.ts,done,
+events.api.02,events,api,0,2,753,src/lib/webhooks/url-guard.ts,src/lib/webhooks/verification.ts,done,both rows ported early by events.api.01
 integrations_core.api.01,integrations_core,api,0,16,1768,src/app/api/extensions/[sector]/[slug]/data/route.ts,src/lib/extensions/validation.ts,todo,
 integrations_core.web.01,integrations_core,web,0,11,708,src/app/(dashboard)/extensions/[sector]/[extension]/page.tsx,src/components/extensions/general/ArcimMigrationTheater.tsx,todo,
 integrations_core.web.02,integrations_core,web,0,1,3894,src/components/extensions/general/ArcimMigrationWorkspace.tsx,src/components/extensions/general/ArcimMigrationWorkspace.tsx,todo,
@@ -314,7 +314,7 @@ workspace.web.01,workspace,web,6,7,1383,src/app/(dashboard)/e/[sector]/[slug]/lo
 agent.tests.01,agent,tests,6,13,1894,tests/pg/agent-atom-registry.pg.test.ts,tests/pg/tax-assessment-notices.pg.test.ts,todo,
 arkiv.tests.01,arkiv,tests,6,8,691,tests/pg/arkiv-agreements.pg.test.ts,tests/pg/arkiv-usage.pg.test.ts,todo,
 assets.tests.01,assets,tests,3,4,1904,tests/pg/asset-depreciation-atomic.pg.test.ts,tests/pg/tax-depreciation-elections.pg.test.ts,todo,
-auth.tests.01,auth,tests,0,13,2355,tests/pg/account-deletion-rpcs.pg.test.ts,tests/proxy.test.ts,todo,
+auth.tests.01,auth,tests,0,13,2355,tests/pg/account-deletion-rpcs.pg.test.ts,tests/proxy.test.ts,done,13 of 13 file rows closed; cases 88/104 (16 dropped: roles/grants/RLS under PLAN 4.1 step 4 and the Supabase-env proxy guard); 10 proxy cases needs_stub on tenancy's white-label guard
 banking.tests.01,banking,tests,2,11,3094,tests/pg/bank-account-selection.pg.test.ts,tests/pg/cash-account-promotion.pg.test.ts,todo,
 banking.tests.02,banking,tests,2,13,3433,tests/pg/cash-account-twin-heal.pg.test.ts,tests/pg/transaction-assistant-reads.pg.test.ts,todo,
 banking.tests.03,banking,tests,2,6,1395,tests/pg/transaction_voucher_links.pg.test.ts,tests/pg/transactions-transaction-method.pg.test.ts,todo,

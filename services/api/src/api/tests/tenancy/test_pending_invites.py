@@ -19,7 +19,7 @@ from api.companies.pending_invites import (
 from api.models.user import User
 from api.tests.fixtures.pg import insert_company, insert_company_member, insert_user
 from api.tests.fixtures.pg import set_active_company as set_preference
-from api.tests.tenancy.conftest import fake_while_stubbed, new_team
+from api.tests.tenancy.conftest import new_team
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -37,11 +37,6 @@ def past() -> datetime:
   return datetime.now(UTC) - timedelta(days=1)
 
 
-@pytest.fixture(autouse=True)
-def hashed(monkeypatch: pytest.MonkeyPatch) -> None:
-  fake_while_stubbed(monkeypatch, auth_service, "hash_invite_token", lambda t: f"hash-{t}", "x")
-
-
 async def company_invite(session: AsyncSession, **overrides: Any) -> tuple[UUID, UUID]:
   """A pending admin invitation to a fresh company (pendingInvite()); returns (invitation id, company id)."""
   inviter = await insert_user(session)
@@ -54,7 +49,7 @@ async def company_invite(session: AsyncSession, **overrides: Any) -> tuple[UUID,
         INSERT INTO company_invitations (company_id, email, role, token_hash, invited_by, status, expires_at)
         VALUES (:c, :email, :role, :h, :u, :status, :expires_at) RETURNING id
       """),
-      {"c": company_id, "h": f"hash-{TOKEN}", "u": inviter, **values},
+      {"c": company_id, "h": auth_service.hash_invite_token(TOKEN), "u": inviter, **values},
     )
   ).scalar_one()
   return invite_id, company_id
@@ -71,7 +66,7 @@ async def team_invite(session: AsyncSession, *, kind: str = "byra", name: str = 
         INSERT INTO team_invitations (team_id, email, role, token_hash, invited_by, status, expires_at)
         VALUES (:t, :email, :role, :h, :u, :status, :expires_at) RETURNING id
       """),
-      {"t": team_id, "h": f"hash-{TOKEN}", "u": inviter, **values},
+      {"t": team_id, "h": auth_service.hash_invite_token(TOKEN), "u": inviter, **values},
     )
   ).scalar_one()
   return invite_id, team_id

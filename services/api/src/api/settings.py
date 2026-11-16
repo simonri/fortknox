@@ -48,6 +48,9 @@ class Settings(BaseSettings):
   # NEXT_PUBLIC_TURNSTILE_SITE_KEY).
   CSP_WS_URL: str | None = None  # unset derives it; an explicit empty value stays empty, as `??` keeps ''
   TURNSTILE_SITE_KEY: str = ""
+  # Turnstile secret (Accounted kept it in Supabase Auth): POST /auth/signup and /auth/password-reset verify the
+  # browser's token with it before calling Auth0. Empty: the check is off (api.auth.turnstile).
+  TURNSTILE_SECRET_KEY: str = ""
 
   CORS_ORIGINS: list[str] = Field(
     default=[
@@ -140,6 +143,35 @@ class Settings(BaseSettings):
   # Self-hosted deployment (Accounted's NEXT_PUBLIC_SELF_HOSTED): disables forced MFA, session timeouts, analytics
   # and the entitlement paywall, and lifts the hosted upload ceiling. On only for exactly "true" (flagEnabled).
   SELF_HOSTED: str = ""
+  # Hosted only: users without a verified factor must enrol one (Accounted's NEXT_PUBLIC_REQUIRE_MFA, lib/auth/mfa.ts).
+  # A user who has a factor is stepped up to AAL2 whatever this says. On only for exactly "true".
+  REQUIRE_MFA: str = ""
+  # BankID through TIC's Identity API (Accounted's NEXT_PUBLIC_BANKID_ENABLED; never on a self-hosted deployment),
+  # and the 32-byte hex AES-256-GCM key personnummer are encrypted with in bankid_identities.personal_number_enc.
+  BANKID_ENABLED: str = ""
+  BANKID_ENCRYPTION_KEY: str = ""
+  # The namespace of the custom claims the Auth0 post-login Action adds to access tokens (app_metadata, the
+  # authentication methods), as Auth0 requires for non-standard claims.
+  AUTH0_CLAIMS_NAMESPACE: str = "https://fortknox.example/"
+  # Auth0 Management API (machine-to-machine app with read:users, update:users, delete:users, create:user_tickets and the
+  # authentication-method scopes): password and email writes, bans, factor lookups. Empty: the in-memory identity
+  # provider, which development and tests use.
+  AUTH0_MGMT_CLIENT_ID: str = ""
+  AUTH0_MGMT_CLIENT_SECRET: str = ""
+  # Shared secret for a scheduler that still calls in over HTTP (Accounted's CRON_SECRET, api.auth.cron); the
+  # APScheduler/Dramatiq crons do not use it.
+  CRON_SECRET: str = ""
+  # Standard Webhooks secret ("v1,whsec_<base64>") the auth-mail sender signs POST /auth/email-hook with (Accounted's
+  # SUPABASE_SEND_EMAIL_HOOK_SECRET; in Fortknox the Auth0 custom email provider Action). Empty: the hook answers 500.
+  AUTH_EMAIL_HOOK_SECRET: str = ""
+  # Session idle/absolute timeouts (api.auth.session_timeout; Accounted's NEXT_PUBLIC_SESSION_* and
+  # SESSION_TIMEOUT_SECRET). Kept as raw strings and parsed per call, as Accounted read process.env: a garbage value
+  # falls back to the default. Empty secret: the timeout state is never persisted, so the feature is off.
+  SESSION_IDLE_TIMEOUT_MS: str | None = None
+  SESSION_ABSOLUTE_TIMEOUT_MS: str | None = None
+  SESSION_WARNING_MS: str | None = None
+  SESSION_TIMEOUT_FORCE_ALL: str = ""
+  SESSION_TIMEOUT_SECRET: str = ""
 
   # PostHog (hosted only; api.common.analytics). The project token is public; the secret API key is not and only
   # signs identity hashes for PostHog Support.
@@ -291,6 +323,12 @@ class Settings(BaseSettings):
         missing.append("AUTH0_DOMAIN")
       if not self.AUTH0_AUDIENCE:
         missing.append("AUTH0_AUDIENCE")
+      # The MFA step-up asks Auth0 for the user's factors and fails closed: without the Management API every AAL1
+      # session would be refused at runtime.
+      if not self.AUTH0_MGMT_CLIENT_ID:
+        missing.append("AUTH0_MGMT_CLIENT_ID")
+      if not self.AUTH0_MGMT_CLIENT_SECRET:
+        missing.append("AUTH0_MGMT_CLIENT_SECRET")
 
       if missing:
         raise ValueError(f"Missing required environment variables for production: {', '.join(missing)}")

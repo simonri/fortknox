@@ -1,8 +1,9 @@
 """Whether `new URL(input)` parses, and with which scheme: the failure paths of the WHATWG URL Standard's basic URL
 parser (no base URL), as Node's URL implements them.
 
-Only what decides success is ported: scheme, authority, host and port. Path, query and fragment never make the
-parser fail, so they are skipped. Hosts go through the Standard's host parser: IPv6 literals, opaque hosts of
+What decides success is ported: scheme, authority, host and port (path, query and fragment never make the parser
+fail). For special URLs other than file:, `url_pathname` and `url_search` also give the path and query as `new URL`
+serializes them (pinned by tests/parity/events/test_parity_events.py). Hosts go through the Standard's host parser: IPv6 literals, opaque hosts of
 non-special schemes, percent-decoding, UTS #46 domain-to-ASCII (`CheckHyphens=false`, `CheckBidi=true`,
 `CheckJoiners=true`, `UseSTD3ASCIIRules=false`, `Transitional_Processing=false`, `VerifyDnsLength=false`; the
 mapping table, ContextJ and Bidi rules come from the `idna` package), the forbidden domain code points and the IPv4
@@ -125,6 +126,86 @@ def url_origin(value: str) -> str | None:
   if port and int(port) != _DEFAULT_PORTS[scheme]:
     return f"{scheme}://{hostname}:{int(port)}"
   return f"{scheme}://{hostname}"
+
+
+# The percent-encode sets of the URL Standard (§1.3), applied to code points after the C0 control set.
+_QUERY_SET = set(' "#<>')
+_SPECIAL_QUERY_SET = _QUERY_SET | {"'"}
+_PATH_SET = _QUERY_SET | set("?^`{}")
+_SINGLE_DOT = {".", "%2e"}
+_DOUBLE_DOT = {"..", ".%2e", "%2e.", "%2e%2e"}
+
+
+def _percent_encode(value: str, encode_set: set[str]) -> str:
+  out: list[str] = []
+  for ch in value:
+    if ord(ch) < 0x20 or ord(ch) > 0x7E or ch in encode_set:
+      # A lone surrogate is U+FFFD, as the USVString conversion of `new URL(input)` makes it.
+      data = ch.encode("utf-8") if not 0xD800 <= ord(ch) <= 0xDFFF else "\ufffd".encode()
+      out.append("".join(f"%{b:02X}" for b in data))
+    else:
+      out.append(ch)
+  return "".join(out)
+
+
+def _special_path_and_query(value: str) -> tuple[str, str] | None:
+  """`(new URL(value).pathname, new URL(value).search)` for a special URL other than file:, None where `new URL`
+  throws. The path state of the basic URL parser: '\\' separates segments as '/' does, '.' and '..' segments (also
+  as '%2e', any case) are removed, each segment is percent-encoded with the path set and the query with the special
+  query set; the fragment is dropped."""
+  protocol = url_protocol(value)
+  if protocol is None:
+    return None
+  scheme = protocol[:-1]
+  if scheme not in _SPECIAL or scheme == "file":
+    raise ValueError(f"url_pathname/url_search cover special schemes other than file:, not {scheme}:")
+  s = value.strip("".join(chr(c) for c in range(0x21)))
+  s = s.replace("\t", "").replace("\n", "").replace("\r", "")
+  rest = s[s.index(":") + 1 :].lstrip("/\\")
+  end = next((k for k, ch in enumerate(rest) if ch in "/?#\\"), len(rest))
+  rest = rest[end:]
+  hash_at = rest.find("#")
+  if hash_at >= 0:
+    rest = rest[:hash_at]
+  query_at = rest.find("?")
+  path, query = (rest, None) if query_at < 0 else (rest[:query_at], rest[query_at + 1 :])
+  # Path start state: a leading '/' or '\\' is consumed; the rest splits on either.
+  if path[:1] in ("/", "\\"):
+    path = path[1:]
+  segments: list[str] = []
+  raw_segments = path.replace("\\", "/").split("/")
+  for k, raw in enumerate(raw_segments):
+    last = k == len(raw_segments) - 1
+    buffer = _percent_encode(raw, _PATH_SET)
+    lowered = buffer.lower()
+    if lowered in _DOUBLE_DOT:
+      if segments:
+        segments.pop()
+      if last:
+        segments.append("")
+    elif lowered in _SINGLE_DOT:
+      if last:
+        segments.append("")
+    else:
+      segments.append(buffer)
+  pathname = "".join("/" + segment for segment in segments)
+  search = "" if not query else "?" + _percent_encode(query, _SPECIAL_QUERY_SET)
+  return pathname, search
+
+
+def url_pathname(value: str) -> str | None:
+  """`new URL(value).pathname` for an http(s)/ws(s)/ftp URL ("https://h/a\\b" is "/a/b"), None where `new URL`
+  throws. Pinned against Node by test_url_pathname_and_search_match_new_url in
+  tests/parity/events/test_parity_events.py."""
+  parts = _special_path_and_query(value)
+  return None if parts is None else parts[0]
+
+
+def url_search(value: str) -> str | None:
+  """`new URL(value).search` ("?x=1", "" for no or an empty query) for an http(s)/ws(s)/ftp URL, None where
+  `new URL` throws."""
+  parts = _special_path_and_query(value)
+  return None if parts is None else parts[1]
 
 
 def _parse(raw: str) -> str:

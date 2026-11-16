@@ -1,11 +1,11 @@
 url,file,module,lines,status,notes
-/account/set-password,src/app/(auth)/account/set-password/page.tsx,auth,180,todo,
-/auth/email-change,src/app/(auth)/auth/email-change/page.tsx,auth,97,todo,
-/login,src/app/(auth)/login/page.tsx,auth,29,todo,
-/mfa/enroll,src/app/(auth)/mfa/enroll/page.tsx,auth,338,todo,
-/mfa/verify,src/app/(auth)/mfa/verify/page.tsx,auth,251,todo,
-/register,src/app/(auth)/register/page.tsx,auth,14,todo,
-/reset-password,src/app/(auth)/reset-password/page.tsx,auth,351,todo,
+/account/set-password,src/app/(auth)/account/set-password/page.tsx,auth,180,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14); the page's auth.web.01 file rows wait on the same stubs"
+/auth/email-change,src/app/(auth)/auth/email-change/page.tsx,auth,97,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14); the page's auth.web.01 file rows wait on the same stubs"
+/login,src/app/(auth)/login/page.tsx,auth,29,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14); the page's auth.web.01 file rows wait on the same stubs"
+/mfa/enroll,src/app/(auth)/mfa/enroll/page.tsx,auth,338,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14); the page's auth.web.01 file rows wait on the same stubs"
+/mfa/verify,src/app/(auth)/mfa/verify/page.tsx,auth,251,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14); the page's auth.web.01 file rows wait on the same stubs"
+/register,src/app/(auth)/register/page.tsx,auth,14,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14); the page's auth.web.01 file rows wait on the same stubs"
+/reset-password,src/app/(auth)/reset-password/page.tsx,auth,351,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14); the page's auth.web.01 file rows wait on the same stubs"
 /accounts,src/app/(dashboard)/accounts/page.tsx,ledger,22,todo,
 /agent-knowledge,src/app/(dashboard)/agent-knowledge/page.tsx,agent,22,todo,
 /arkiv/avtal/[id],src/app/(dashboard)/arkiv/avtal/[id]/page.tsx,arkiv,12,todo,
@@ -78,8 +78,8 @@ url,file,module,lines,status,notes
 /sales-orders/[id],src/app/(dashboard)/sales-orders/[id]/page.tsx,invoicing,512,todo,
 /sales-orders/new,src/app/(dashboard)/sales-orders/new/page.tsx,invoicing,28,todo,
 /sales-orders,src/app/(dashboard)/sales-orders/page.tsx,invoicing,283,todo,
-/settings/account,src/app/(dashboard)/settings/account/page.tsx,auth,5,todo,
-/settings/api,src/app/(dashboard)/settings/api/page.tsx,auth,5,todo,
+/settings/account,src/app/(dashboard)/settings/account/page.tsx,auth,5,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14); the page's auth.web.01 file rows wait on the same stubs"
+/settings/api,src/app/(dashboard)/settings/api/page.tsx,auth,5,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14); the page's auth.web.01 file rows wait on the same stubs"
 /settings/assistant,src/app/(dashboard)/settings/assistant/page.tsx,tenancy,10,todo,"blocked by open stubs web:apps/web i18n catalogs / web:apps/web dashboard shell / web:@fortknox/ui Accounted kit (web_shell, wave 0 group 3, not on master): the page and component ports need the Accounted UI kit, both message catalogs and the dashboard layout; the gate's page run waits for them"
 /settings/backup,src/app/(dashboard)/settings/backup/page.tsx,tenancy,24,todo,"blocked by open stubs web:apps/web i18n catalogs / web:apps/web dashboard shell / web:@fortknox/ui Accounted kit (web_shell, wave 0 group 3, not on master): the page and component ports need the Accounted UI kit, both message catalogs and the dashboard layout; the gate's page run waits for them"
 /settings/banking,src/app/(dashboard)/settings/banking/page.tsx,banking,13,todo,
@@ -96,7 +96,7 @@ url,file,module,lines,status,notes
 /settings/payments,src/app/(dashboard)/settings/payments/page.tsx,webshops,7,todo,
 /settings/peppol,src/app/(dashboard)/settings/peppol/page.tsx,peppol,5,todo,
 /settings/salary,src/app/(dashboard)/settings/salary/page.tsx,tenancy,5,todo,"blocked by open stubs web:apps/web i18n catalogs / web:apps/web dashboard shell / web:@fortknox/ui Accounted kit (web_shell, wave 0 group 3, not on master): the page and component ports need the Accounted UI kit, both message catalogs and the dashboard layout; the gate's page run waits for them"
-/settings/security,src/app/(dashboard)/settings/security/page.tsx,auth,5,todo,
+/settings/security,src/app/(dashboard)/settings/security/page.tsx,auth,5,todo,"blocked by open stubs web:apps/web/src/components/ui (Accounted UI kit) and web:apps/web/src/messages + use-intl runtime (web_shell, wave 0 group 3, not on master; ruling 14); the page's auth.web.01 file rows wait on the same stubs"
 /settings/sending,src/app/(dashboard)/settings/sending/page.tsx,channels,5,todo,
 /settings/skatteverket,src/app/(dashboard)/settings/skatteverket/page.tsx,tenancy,12,todo,"blocked by open stubs web:apps/web i18n catalogs / web:apps/web dashboard shell / web:@fortknox/ui Accounted kit (web_shell, wave 0 group 3, not on master): the page and component ports need the Accounted UI kit, both message catalogs and the dashboard layout; the gate's page run waits for them"
 /settings/tax,src/app/(dashboard)/settings/tax/page.tsx,tenancy,5,todo,"blocked by open stubs web:apps/web i18n catalogs / web:apps/web dashboard shell / web:@fortknox/ui Accounted kit (web_shell, wave 0 group 3, not on master): the page and component ports need the Accounted UI kit, both message catalogs and the dashboard layout; the gate's page run waits for them"
