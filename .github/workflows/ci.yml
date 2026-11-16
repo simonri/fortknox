@@ -106,9 +106,7 @@ jobs:
       # PLAN §4.8: core must work with every integration disabled (Accounted's core-build ran with
       # {"extensions":[]}). An empty FORTKNOX_INTEGRATIONS_ENABLED is the core-only build.
       - name: Tests with every integration disabled
-        env:
-          FORTKNOX_INTEGRATIONS_ENABLED: ""
-        run: FORTKNOX_ENV=testing uv run python -m pytest . -n auto --maxprocesses=15 -q
+        run: FORTKNOX_INTEGRATIONS_ENABLED= FORTKNOX_ENV=testing uv run python -m pytest . -n auto --maxprocesses=15 -q
 
   web:
     name: Web
