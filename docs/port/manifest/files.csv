@@ -3867,7 +3867,7 @@ src/lib/bookkeeping/proposal.ts,lib,api,324,bookkeeping,bookkeeping.api.07,todo,
 src/lib/bookkeeping/propose-payment-lines.ts,lib,api,364,bookkeeping,bookkeeping.api.07,done,ported early by bookkeeping.api.06: services/api/src/api/bookkeeping/propose_payment_lines.py whole (getDisplayTotal is invoicing's stub api.invoices.service.get_display_total); parity services/api/src/api/tests/parity/bookkeeping/test_parity_propose_lines.py
 src/lib/bookkeeping/propose-send-lines.ts,lib,api,88,bookkeeping,bookkeeping.api.07,done,ported early by bookkeeping.api.06: services/api/src/api/bookkeeping/propose_send_lines.py whole; parity services/api/src/api/tests/parity/bookkeeping/test_parity_propose_lines.py
 src/lib/bookkeeping/reminder-fee-entries.ts,lib,api,132,bookkeeping,bookkeeping.api.07,todo,
-src/lib/bookkeeping/rot-rut-entries.ts,lib,api,266,bookkeeping,bookkeeping.api.07,done,ported early by bookkeeping.api.06: services/api/src/api/bookkeeping/rot_rut_entries.py whole
+src/lib/bookkeeping/rot-rut-entries.ts,lib,api,266,bookkeeping,bookkeeping.api.07,done,ported early by bookkeeping.api.06: services/api/src/api/bookkeeping/rot_rut_entries.py whole; parity services/api/src/api/tests/parity/bookkeeping/test_parity_rot_rut_entries.py
 src/lib/bookkeeping/settlement-account.ts,lib,api,174,bookkeeping,bookkeeping.api.07,todo,
 src/lib/bookkeeping/slp-lines.ts,lib,api,54,bookkeeping,bookkeeping.api.07,todo,
 src/lib/bookkeeping/suggest-fiscal-period.ts,lib,api,170,bookkeeping,bookkeeping.api.07,todo,
