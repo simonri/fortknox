@@ -18,13 +18,29 @@ import { client } from "@/lib/client";
 
 export type AuthUser = { sub: string; email: string | null };
 
+/**
+ * How a sign-in leaves for Auth0 Universal Login (the auth pages, auth.web.01). `returnTo` is where the app lands
+ * once Auth0 sends the browser back (the auth pages pass their /auth/callback step); the rest become authorization
+ * parameters: the address to pre-fill, the signup screen, an MFA step-up, or a parameter the post-login Action reads.
+ */
+export type LoginOptions = {
+  returnTo?: string;
+  loginHint?: string;
+  screenHint?: "login" | "signup";
+  acrValues?: string;
+  prompt?: "login";
+  params?: Record<string, string>;
+};
+
 export type Auth = {
   isLoading: boolean;
   isAuthenticated: boolean;
   user: AuthUser | null;
   error: Error | null;
-  login: () => Promise<void>;
+  login: (options?: LoginOptions) => Promise<void>;
   logout: () => void;
+  /** The current access token (the bearer the API client sends), or undefined when signed out. */
+  getAccessToken: () => Promise<string | undefined>;
 };
 
 /** `dev` signs in without Auth0 as FORTKNOX_DEV_USER_EMAIL, sending `Bearer dev:<email>`; the API accepts that
@@ -75,10 +91,12 @@ function DevAuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: true,
       user: { sub: `dev|${DEV_USER_EMAIL}`, email: DEV_USER_EMAIL },
       error: null,
-      login: () => navigate({ to: "/" }),
+      login: (options?: LoginOptions) =>
+        navigate({ href: options?.returnTo ?? "/" }),
       logout: () => void navigate({ to: "/" }),
+      getAccessToken: token,
     }),
-    [navigate],
+    [navigate, token],
   );
 
   return <AuthContext.Provider value={auth}>{children}</AuthContext.Provider>;
@@ -122,11 +140,24 @@ function Auth0Bridge({ children }: { children: ReactNode }) {
       isAuthenticated,
       user: user?.sub ? { sub: user.sub, email: user.email ?? null } : null,
       error: error ?? null,
-      login: () => loginWithRedirect(),
+      login: (options?: LoginOptions) =>
+        loginWithRedirect({
+          appState: options?.returnTo
+            ? { returnTo: options.returnTo }
+            : undefined,
+          authorizationParams: {
+            ...options?.params,
+            ...(options?.loginHint ? { login_hint: options.loginHint } : {}),
+            ...(options?.screenHint ? { screen_hint: options.screenHint } : {}),
+            ...(options?.acrValues ? { acr_values: options.acrValues } : {}),
+            ...(options?.prompt ? { prompt: options.prompt } : {}),
+          },
+        }),
       logout: () =>
         void logout({ logoutParams: { returnTo: window.location.origin } }),
+      getAccessToken: async () => (token ? token() : undefined),
     }),
-    [isLoading, isAuthenticated, user, error, loginWithRedirect, logout],
+    [isLoading, isAuthenticated, user, error, loginWithRedirect, logout, token],
   );
 
   return <AuthContext.Provider value={auth}>{children}</AuthContext.Provider>;
