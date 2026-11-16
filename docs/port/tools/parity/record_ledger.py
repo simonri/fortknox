@@ -16,6 +16,8 @@ Python module per TS file (same names, snake_case), in the TS order.
 | classify_account.expected.json.gz               | src/lib/bookkeeping/account-classifier.ts#classifyAccount | api.accounts.account_classifier.classify_account  |
 | classify_account_heuristic.expected.json.gz     | src/lib/bookkeeping/account-classifier-heuristic.ts#classifyAccountHeuristic | api.accounts.account_classifier.classify_account_heuristic |
 | account_class_type_conflict.expected.json.gz    | src/lib/bookkeeping/chart-of-accounts-service.ts#accountClassTypeConflict | api.accounts.chart_of_accounts_service.account_class_type_conflict |
+| format_currency_amount.expected.json.gz         | src/lib/currency/riksbanken.ts#formatCurrencyAmount       | api.currency.riksbanken.format_currency_amount    |
+| convert_to_sek.expected.json.gz                 | src/lib/currency/riksbanken.ts#convertToSEK              | api.currency.riksbanken.convert_to_sek            |
 
 Deterministic: a re-record against the same Accounted commit reproduces every file byte for byte.
 """
@@ -110,6 +112,26 @@ def account_numbers(known: list[str]) -> list[str]:
   return [n for n in out if not (n in seen or seen.add(n))]
 
 
+CURRENCIES = ["SEK", "EUR", "USD", "GBP", "NOK", "DKK", "CHF"]
+NEG_ZERO = {"$num": "-0"}
+
+
+def amounts() -> list[object]:
+  """Money-shaped doubles: zero (both signs), fractions and half-öre ties, negatives, thousands groups, large values."""
+  base: list[object] = [0, NEG_ZERO, 0.004, 0.005, 0.01, 0.1, 0.125, 0.135, 0.5, 0.995, 1, 1.005, 1.015, 2.675, 9.995]
+  base += [12.3, 99.99, 100, 999.995, 1000, 1234.5, 1234.56, 12345.678, 99999.995, 100000, 1234567.891, 12345678.9]
+  base += [987654321.12, 1e12, 1e15 + 0.3, 2**53, 1e21, 1.5e-7]
+  return base + [-a for a in base if isinstance(a, int | float) and a != 0]
+
+
+def record_riksbanken(t: Path) -> None:
+  riks = "src/lib/currency/riksbanken.ts"
+  values = amounts()
+  run(riks, "formatCurrencyAmount", [[a, c] for a in values for c in CURRENCIES], LEDGER / "format_currency_amount.expected.json.gz", t)
+  rates = [1, 11.42, 10.4567, 0.9876, 13.5, 1.55, 0.1, 0]
+  run(riks, "convertToSEK", [[a, r] for a in values for r in rates], LEDGER / "convert_to_sek.expected.json.gz", t)
+
+
 def main() -> None:
   LEDGER.mkdir(parents=True, exist_ok=True)
   with tempfile.TemporaryDirectory() as tmp:
@@ -143,6 +165,7 @@ def main() -> None:
       LEDGER / "account_class_type_conflict.expected.json.gz",
       t,
     )
+    record_riksbanken(t)
 
 
 if __name__ == "__main__":

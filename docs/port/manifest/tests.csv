@@ -1557,7 +1557,7 @@ src/lib/core/documents/__tests__/office-magic-bytes.test.ts,test,bookkeeping,4,4
 src/lib/core/documents/__tests__/storage-proxy.test.ts,test,bookkeeping,14,190,todo,
 src/lib/core/documents/__tests__/supplier-invoice-underlag.test.ts,test,bookkeeping,17,463,todo,
 src/lib/currency/__tests__/currencies.test.ts,test,ledger,3,52,todo,
-src/lib/currency/__tests__/riksbanken.test.ts,test,ledger,32,495,todo,
+src/lib/currency/__tests__/riksbanken.test.ts,test,ledger,32,495,todo,cases 5/32: convertToSEK and formatCurrencyAmount ported by ledger.api.01 (tests/ledger/test_ledger_services.py TestConvertAndFormat); the fetch cases stay with ledger.api.08
 src/lib/currency/__tests__/supplier-invoice-rate.test.ts,test,ledger,15,239,todo,
 src/lib/customers/__tests__/default-payment-terms.test.ts,test,parties,5,42,todo,
 src/lib/customers/__tests__/delete-guard.test.ts,test,parties,7,91,todo,

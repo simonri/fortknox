@@ -4073,7 +4073,7 @@ src/lib/core/documents/supplier-invoice-underlag.ts,lib,api,349,bookkeeping,book
 src/lib/currency/__tests__/currencies.test.ts,test,api,52,ledger,ledger.api.08,todo,
 src/lib/currency/__tests__/riksbanken.test.ts,test,api,495,ledger,ledger.api.08,todo,
 src/lib/currency/__tests__/supplier-invoice-rate.test.ts,test,api,239,ledger,ledger.api.08,todo,
-src/lib/currency/riksbanken.ts,lib,api,414,ledger,ledger.api.08,done,services/api/src/api/currency/riksbanken.py; ported early by ledger.api.01
+src/lib/currency/riksbanken.ts,lib,api,414,ledger,ledger.api.08,done,services/api/src/api/currency/riksbanken.py; ported early by ledger.api.01; parity tests/parity/ledger/test_parity_riksbanken.py
 src/lib/currency/supplier-invoice-rate.ts,lib,api,229,ledger,ledger.api.08,todo,
 src/lib/customers/__tests__/default-payment-terms.test.ts,test,api,42,parties,parties.api.01,todo,
 src/lib/customers/__tests__/delete-guard.test.ts,test,api,91,parties,parties.api.01,todo,

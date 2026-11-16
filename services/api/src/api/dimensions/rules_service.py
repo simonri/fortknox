@@ -165,7 +165,7 @@ async def create_account_dimension_rule(ctx: LedgerOperationContext, body: Mappi
   rule = await _read_rule(ctx, inserted.first["id"] if inserted.first else None)
   if rule.error is not None or not rule.first:
     return _failed(rule.error or Exception("rule read failed"))
-  return OperationOutcome(ok=True, data={"rule": to_rule_dto(rule.first)})
+  return OperationOutcome(ok=True, data={"rule": to_rule_dto(rule.first)}, created=True)
 
 
 async def update_account_dimension_rule(ctx: LedgerOperationContext, rule_id: str, body: Mapping[str, Any], *, dry_run: bool = False) -> OperationOutcome:

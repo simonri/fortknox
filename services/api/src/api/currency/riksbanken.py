@@ -24,7 +24,7 @@ from api.accounts.account_classifier import js_parse_int
 from api.common import fetch as fetch_module
 from api.common.format import _civil_from_days, _days_from_civil, intl_decimal
 from api.common.shared_types import Currency, ExchangeRate
-from api.money import from_double
+from api.money import Number, from_double, to_double
 
 log = structlog.get_logger("riksbanken")
 
@@ -221,9 +221,9 @@ def _fallback_rate(currency: Currency) -> ExchangeRate:
   return {"currency": currency, "rate": Decimal(_FALLBACK_RATES[currency]), "date": utc_today()}
 
 
-def convert_to_sek(amount: float, exchange_rate: float) -> float:
-  """amount * exchangeRate, as doubles."""
-  return float(amount) * float(exchange_rate)
+def convert_to_sek(amount: Number, exchange_rate: Number) -> Decimal:
+  """amount * exchangeRate: the double product the TS computed, returned as its Decimal."""
+  return from_double(to_double(amount) * to_double(exchange_rate))
 
 
 _SYMBOLS = {"SEK": "kr", "EUR": "€", "USD": "$", "GBP": "£", "NOK": "kr", "DKK": "kr", "CHF": "CHF"}

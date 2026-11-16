@@ -204,6 +204,7 @@ class OperationOutcome:
 
   ok: bool
   data: Any = None
+  created: bool = False
   dry_run: bool = False
   preview: Any = None
   code: str | None = None

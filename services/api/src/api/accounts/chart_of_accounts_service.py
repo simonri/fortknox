@@ -270,7 +270,7 @@ async def create_account(ctx: LedgerOperationContext, fields: Mapping[str, Any],
       return _exists_failure(account_number, existing.first["is_active"] if existing.first else None)
     log.error("account create failed", error=str(inserted.error))
     return failure("UNKNOWN_ERROR", error=inserted.error)
-  return OperationOutcome(ok=True, data=inserted.first)
+  return OperationOutcome(ok=True, data=inserted.first, created=True)
 
 
 _UPDATABLE_FIELDS = ("account_name", "description", "default_vat_code", "default_vat_rate", "default_vat_treatment", "vat_box", "sru_code", "is_active")

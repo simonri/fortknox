@@ -175,7 +175,7 @@ async def create_dimension(ctx: LedgerOperationContext, body: Mapping[str, Any],
     log.error("dimension create failed", error=str(result.error))
     return failure("UNKNOWN_ERROR", error=result.error)
 
-  return OperationOutcome(ok=True, data={"dimension": result.first})
+  return OperationOutcome(ok=True, data={"dimension": result.first}, created=True)
 
 
 async def create_dimension_value(ctx: LedgerOperationContext, dimension_id: str, body: Mapping[str, Any], *, dry_run: bool = False) -> OperationOutcome:
@@ -229,7 +229,7 @@ async def create_dimension_value(ctx: LedgerOperationContext, dimension_id: str,
       return failure("DIMENSION_VALUE_DUPLICATE_CODE", details={"code": body["code"]})
     log.error("dimension value insert failed", error=str(inserted.error))
     return failure("DIMENSION_VALUE_CREATE_FAILED", details={"reason": get_error_message(inserted.error)})
-  return OperationOutcome(ok=True, data=inserted.first)
+  return OperationOutcome(ok=True, data=inserted.first, created=True)
 
 
 async def update_dimension(ctx: LedgerOperationContext, dimension_id: str, body: Mapping[str, Any], *, dry_run: bool = False) -> OperationOutcome:
