@@ -213,8 +213,10 @@ class SessionGateRefusal(Exception):
     self.verdict = verdict
 
 
-# The scope key where SessionGateCookieMiddleware collects the passing gate's cookie writes.
+# The scope key where SessionGateCookieMiddleware collects the passing gate's cookie writes, and the one for its
+# response headers (X-Proxy-Timing outside production).
 GATE_COOKIES_SCOPE_KEY = "fortknox.session_gate_cookies"
+GATE_HEADERS_SCOPE_KEY = "fortknox.session_gate_headers"
 
 
 def set_verdict_cookies(response: Response, cookies: list[CookieWrite]) -> None:
@@ -224,10 +226,11 @@ def set_verdict_cookies(response: Response, cookies: list[CookieWrite]) -> None:
 
 
 class SessionGateCookieMiddleware:
-  """Carries a passing gate's cookie writes onto whatever response the request ends with (Accounted's supabaseResponse:
-  NextResponse.next() with the cookies set, which Next merged into the route's response). FastAPI drops a dependency's
-  Response when the route returns its own Response object or raises, so the writes travel in the ASGI scope instead
-  and are appended here at `http.response.start`, the route's own error answers included."""
+  """Carries a passing gate's cookie writes and response headers onto whatever response the request ends with
+  (Accounted's supabaseResponse: NextResponse.next() with the cookies and X-Proxy-Timing set, which Next merged into
+  the route's response). FastAPI drops a dependency's Response when the route returns its own Response object or
+  raises, so the writes travel in the ASGI scope instead and are applied here at `http.response.start`, the route's
+  own error answers included. A header the route set itself is kept."""
 
   def __init__(self, app: ASGIApp) -> None:
     self.app = app
@@ -237,27 +240,37 @@ class SessionGateCookieMiddleware:
       await self.app(scope, receive, send)
       return
     cookies: list[CookieWrite] = []
+    gate_headers: dict[str, str] = {}
     scope[GATE_COOKIES_SCOPE_KEY] = cookies
+    scope[GATE_HEADERS_SCOPE_KEY] = gate_headers
 
     async def send_with_cookies(message: Message) -> None:
-      if message["type"] == "http.response.start" and cookies:
-        carrier = Response()
-        set_verdict_cookies(carrier, cookies)
+      if message["type"] == "http.response.start" and (cookies or gate_headers):
         headers = MutableHeaders(scope=message)
-        for value in carrier.headers.getlist("set-cookie"):
-          headers.append("set-cookie", value)
+        for name, value in gate_headers.items():
+          if name not in headers:
+            headers[name] = value
+        if cookies:
+          carrier = Response()
+          set_verdict_cookies(carrier, cookies)
+          for value in carrier.headers.getlist("set-cookie"):
+            headers.append("set-cookie", value)
       await send(message)
 
     await self.app(scope, receive, send_with_cookies)
 
 
-def _carry_verdict_cookies(request: Request, response: Response, cookies: list[CookieWrite]) -> None:
-  carried: list[CookieWrite] | None = request.scope.get(GATE_COOKIES_SCOPE_KEY)
-  if carried is None:
+def _carry_verdict(request: Request, response: Response, verdict: ProxyResponse) -> None:
+  carried_cookies: list[CookieWrite] | None = request.scope.get(GATE_COOKIES_SCOPE_KEY)
+  carried_headers: dict[str, str] | None = request.scope.get(GATE_HEADERS_SCOPE_KEY)
+  if carried_cookies is None or carried_headers is None:
     # Not behind SessionGateCookieMiddleware (an app without it): FastAPI's own responses still get them.
-    set_verdict_cookies(response, cookies)
+    for name, value in verdict.headers.items():
+      response.headers[name] = value
+    set_verdict_cookies(response, verdict.cookies)
   else:
-    carried.extend(cookies)
+    carried_headers.update(verdict.headers)
+    carried_cookies.extend(verdict.cookies)
 
 
 async def session_gate_refusal_handler(_request: Request, exc: Exception) -> Response:
@@ -320,9 +333,7 @@ async def api_session_gate(request: Request, response: Response, session: DBSess
   verdict = await update_session(proxy_request, user, DatabaseProxyDeps(session), timing=timing, started_ms=started)
   if not verdict.passed:
     raise SessionGateRefusal(verdict)
-  for name, value in verdict.headers.items():
-    response.headers[name] = value
-  _carry_verdict_cookies(request, response, verdict.cookies)
+  _carry_verdict(request, response, verdict)
 
 
 # ── The page adapter ──────────────────────────────────────────────────────────────────────────────────────────

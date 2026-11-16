@@ -19,7 +19,7 @@ from api.auth.session_gate import DatabaseProxyDeps, accounted_api_path
 from api.auth.session_timeout import api_request_skips_session_timeout
 from api.common.port_stub import PortStub
 from api.companies import service as companies
-from api.settings import settings
+from api.settings import Environment, settings
 from api.tests.fixtures.pg import insert_company, insert_company_member, insert_user
 from api.tests.integrity.test_pg_brands import insert_brand, insert_team
 from sqlalchemy import text
@@ -305,6 +305,39 @@ class TestAdapters:
     finally:
       app.dependency_overrides[request_user] = previous
     assert "gnubok-auth-method" not in res.headers.get("set-cookie", "")
+
+  @pytest.mark.parametrize("signed_in", [True, False])
+  async def test_a_routes_own_response_carries_x_proxy_timing_outside_production(
+    self, client: httpx.AsyncClient, app: Any, user: Any, monkeypatch: pytest.MonkeyPatch, signed_in: bool
+  ) -> None:
+    # Accounted's updateSession set X-Proxy-Timing on NextResponse.next(), which Next merged into every /api
+    # response outside production; /user/preferences answers with its own JSONResponse (200) or raises (401).
+    from api.auth.schemas import UserInfo
+    from api.common.route_context import request_user
+
+    monkeypatch.setattr(settings, "ENV", Environment.testing)
+    monkeypatch.setattr(settings, "EXPOSE_TIMING_HEADERS", "")
+    previous = app.dependency_overrides[request_user]
+    app.dependency_overrides[request_user] = (lambda: UserInfo(sub=user.auth0_sub, email=user.email, aal="aal1")) if signed_in else (lambda: None)
+    try:
+      res = await client.get("/user/preferences")
+    finally:
+      app.dependency_overrides[request_user] = previous
+    assert res.status_code == (200 if signed_in else 401), res.text
+    assert res.headers.get("x-proxy-timing"), dict(res.headers)
+
+  async def test_x_proxy_timing_stays_off_in_production(self, client: httpx.AsyncClient, app: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    from api.common.route_context import request_user
+
+    monkeypatch.setattr(settings, "ENV", Environment.production)
+    monkeypatch.setattr(settings, "EXPOSE_TIMING_HEADERS", "")
+    previous = app.dependency_overrides[request_user]
+    app.dependency_overrides[request_user] = lambda: None
+    try:
+      res = await client.get("/user/preferences")
+    finally:
+      app.dependency_overrides[request_user] = previous
+    assert "x-proxy-timing" not in res.headers
 
   async def test_the_body_size_limits_413_carries_the_proxy_csp(self, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
     from api import middlewares
