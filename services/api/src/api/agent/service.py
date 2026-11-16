@@ -8,7 +8,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
 
-
 # src/lib/worklist/types.ts NEEDS_DOC_SOURCE_TYPES: the journal source types whose posted entries need underlag (the
 # missing-document surfaces verifikat_without_documents and transactions_without_documents share this list). A value
 # stub (RULINGS ruling 1): agent owns the worklist and replaces this line when it ports types.ts.

@@ -6128,7 +6128,7 @@ tests/pdf-text.ts,doc,knowledge,47,platform,platform.knowledge.01,done,"services
 tests/pg/account-deletion-rpcs.pg.test.ts,pg_test,api,184,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_account_deletion.py; cases 8/9 (through api.common.account_erasure.anonymize_user_account; 'exists and is SECURITY DEFINER' as 'not a SQL function', anon call-time denial as the not-signed-in refusal, auth.users scrub as the users tombstone; dropped: the anon/PUBLIC EXECUTE-grant case, no roles or grants under PLAN 4.1 step 4)"
 tests/pg/account-dimension-rules.pg.test.ts,pg_test,api,232,ledger,ledger.tests.01,todo,
 tests/pg/account-erasure.pg.test.ts,pg_test,api,599,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_account_erasure.py; cases 4/5 (4 run: the FK ratchet now over FKs to public.users with Accounted's ERASED/RETAINED lists unchanged, the erase_user_personal_data reach check, and both behavioural cases through api.common.account_erasure.anonymize_user_account, ported by this chunk; auth.users assertions read the users tombstone, the auth.identities/refresh_tokens/sessions ones are dropped as Auth0's; 'cannot be executed by anon, authenticated or service_role' dropped under PLAN 4.1 step 4; plus a guards test of the port)"
-tests/pg/account-reconciliation-attachments.pg.test.ts,pg_test,api,188,documents,documents.tests.01,todo,
+tests/pg/account-reconciliation-attachments.pg.test.ts,pg_test,api,188,documents,documents.tests.01,done,"services/api/src/api/tests/documents/test_pg_account_reconciliation_attachments.py; cases 7/7 (RLS reads on company_scope; 'no DELETE policy' as the no-delete trigger refusing the member too; the viewer and attach-as-someone-else INSERT cases needs_stub api.reconciliation.service.insert_attachment_row, which carries the insert policy)"
 tests/pg/account-reconciliations.pg.test.ts,pg_test,api,151,reconciliation,reconciliation.tests.01,todo,
 tests/pg/account-usage-counts-rpc.pg.test.ts,pg_test,api,185,ledger,ledger.tests.01,todo,
 tests/pg/accrual-schedules.pg.test.ts,pg_test,api,378,bookkeeping,bookkeeping.tests.01,todo,
@@ -6165,7 +6165,7 @@ tests/pg/bank-consent-erasure.pg.test.ts,pg_test,api,118,banking,banking.tests.0
 tests/pg/bank-disconnect.pg.test.ts,pg_test,api,190,banking,banking.tests.01,todo,
 tests/pg/bank-ingest-route.pg.test.ts,pg_test,api,233,banking,banking.tests.01,todo,
 tests/pg/bank-reconciliation-references.pg.test.ts,pg_test,api,128,reconciliation,reconciliation.tests.01,todo,
-tests/pg/bank-session-attachment.pg.test.ts,pg_test,api,191,documents,documents.tests.01,todo,
+tests/pg/bank-session-attachment.pg.test.ts,pg_test,api,191,documents,documents.tests.01,done,"services/api/src/api/tests/auth/test_pg_bank_session_attachment.py (against api.auth.bank_session_attach, auth's port of the RPC; the 4 races on a scratch database with two committing sessions); cases 20/21; dropped: 'keeps the mutation service-only for anon/authenticated' (EXECUTE grants; no roles or grants under PLAN 4.1 step 4)"
 tests/pg/bank-session-revocation.pg.test.ts,pg_test,api,146,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_bank_session_revocation.py; cases 12/14 (against api.auth.bank_session_revocation, ported here; the races on a scratch database with two committing sessions; dropped: 'denies authenticated/anon access to claims and completion' and 'authenticated caller cannot read the marker table', no roles/RLS under PLAN 4.1 step 4)"
 tests/pg/bank-supersede.pg.test.ts,pg_test,api,235,banking,banking.tests.01,todo,
 tests/pg/bank-sync-result.pg.test.ts,pg_test,api,279,banking,banking.tests.01,todo,
@@ -6227,19 +6227,19 @@ tests/pg/default-privileges.pg.test.ts,pg_test,api,218,platform,platform.tests.0
 tests/pg/definer-function-grants.pg.test.ts,pg_test,api,371,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_definer_function_grants.py; cases 3/9 (2 run against api.rate_limit.inbox: non-member refused, member and server path counted; 1 needs_stub: the trusted server path still numbers, api.invoices.service.peek_next_invoice_number/generate_delivery_note_number and api.supplier_invoices.service.get_next_arrival_number); 6 dropped under PLAN 4.1 step 4: the 3 grant ratchets and the 3 anon-shaped-caller refusals (no anon caller; a user-less caller is the trusted server path, DECISIONS 2026-11-15)"
 tests/pg/delete-last-voucher-ib.pg.test.ts,pg_test,api,157,bookkeeping,bookkeeping.tests.01,todo,
 tests/pg/depreciation-schedule-storno-release.pg.test.ts,pg_test,api,294,assets,assets.tests.01,todo,
-tests/pg/detach-underlag-duplicate.pg.test.ts,pg_test,api,260,documents,documents.tests.01,todo,
+tests/pg/detach-underlag-duplicate.pg.test.ts,pg_test,api,260,documents,documents.tests.01,done,"services/api/src/api/tests/documents/test_pg_detach_underlag_duplicate.py (against api.documents.repository.detach_underlag_duplicate); cases 8/8 ('not a member' answered by the port's writer-role refusal, the JWT branch being the route context: DECISIONS documents.api.01)"
 tests/pg/detect-voucher-gaps.pg.test.ts,pg_test,api,56,bookkeeping,bookkeeping.tests.01,todo,
 tests/pg/dimension-retag.pg.test.ts,pg_test,api,551,ledger,ledger.tests.01,todo,
 tests/pg/dimensions-generated-cutover.pg.test.ts,pg_test,api,99,ledger,ledger.tests.01,todo,
 tests/pg/dimensions-substrate.pg.test.ts,pg_test,api,472,ledger,ledger.tests.01,todo,
-tests/pg/document-backfill-candidates.pg.test.ts,pg_test,api,96,documents,documents.tests.01,todo,
-tests/pg/document-classifications.pg.test.ts,pg_test,api,69,documents,documents.tests.01,todo,
-tests/pg/document-integrity-checks.pg.test.ts,pg_test,api,413,documents,documents.tests.01,todo,
-tests/pg/document-jobs.pg.test.ts,pg_test,api,210,documents,documents.tests.01,todo,
-tests/pg/document-pages.pg.test.ts,pg_test,api,92,documents,documents.tests.01,todo,
-tests/pg/document-surfaces-unification.pg.test.ts,pg_test,api,835,documents,documents.tests.01,todo,
-tests/pg/documents-bucket-company-scope.pg.test.ts,pg_test,api,261,documents,documents.tests.01,todo,
-tests/pg/documents-bucket-worm.pg.test.ts,pg_test,api,254,documents,documents.tests.01,todo,
+tests/pg/document-backfill-candidates.pg.test.ts,pg_test,api,96,documents,documents.tests.01,done,"services/api/src/api/tests/documents/test_pg_document_backfill_candidates.py; cases 4/5; dropped: 'is for the service role only' (EXECUTE grants, PLAN 4.1 step 4)"
+tests/pg/document-classifications.pg.test.ts,pg_test,api,69,documents,documents.tests.01,done,"services/api/src/api/tests/documents/test_pg_document_classifications_and_pages.py (TestDocumentClassifications); cases 4/4 (RLS read on company_scope; the 'members cannot write' half not ported: RLS with no write policy, and no member write path exists)"
+tests/pg/document-integrity-checks.pg.test.ts,pg_test,api,413,documents,documents.tests.01,done,"services/api/src/api/tests/documents/test_pg_document_integrity_checks.py; cases 15/19 (the closed/locked legacy stamp parametrized); dropped 4: service_role-only EXECUTE, pg_policy/relrowsecurity, role table grants, authenticated INSERT (no roles, grants or RLS under PLAN 4.1 step 4)"
+tests/pg/document-jobs.pg.test.ts,pg_test,api,210,documents,documents.tests.01,done,"services/api/src/api/tests/documents/test_pg_document_jobs.py; cases 10/11 (RLS reads on company_scope; the queue-hidden-from-members, member EXECUTE denials and member UPDATE halves not ported: RLS/grants with no member path); not ported: the agents read policy case (agent's policy row 'agents.view software agents and your own')"
+tests/pg/document-pages.pg.test.ts,pg_test,api,92,documents,documents.tests.01,done,"services/api/src/api/tests/documents/test_pg_document_classifications_and_pages.py (TestDocumentPagesAndSearch); cases 3/4 ('another company even with the company id in hand' through GET /documents/search, which searches the active company only); dropped: 'refuses page writes from a member' (RLS, PLAN 4.1 step 4; only api.documents.read.store writes pages)"
+tests/pg/document-surfaces-unification.pg.test.ts,pg_test,api,835,documents,documents.tests.01,done,"services/api/src/api/tests/documents/test_pg_document_surfaces_unification.py; cases 13/13 (11 needs_stub api.bookkeeping.service.verifikat_without_documents / api.transactions.service.transactions_without_documents; the two migration backfills run verbatim; the reversed registration is posted, then reversed)"
+tests/pg/documents-bucket-company-scope.pg.test.ts,pg_test,api,261,documents,documents.tests.01,replaced,"cases 0/12; Supabase storage.objects RLS policies (company-scoped read and insert, Phase A legacy coexistence) with no counterpart: objects are in S3 and no client holds storage credentials (PLAN 4.1 step 4, 4.6); company scoping of document bytes is the documents routes' (services/api/src/api/tests/documents/test_document_file_routes.py: 404 outside the active company, 404 for a non-member) (DECISIONS documents.tests.01)"
+tests/pg/documents-bucket-worm.pg.test.ts,pg_test,api,254,documents,documents.tests.01,done,"services/api/src/api/tests/documents/test_documents_bucket_worm.py; cases 3/6 (no DELETE/PATCH/POST under the /storage proxy, the client-reachable storage surface; DELETE of the legacy and company-scoped keys refused); dropped 3: the pg_policy ratchet probes over storage.objects (PLAN 4.1 step 4)"
 tests/pg/employee-opening-balances.pg.test.ts,pg_test,api,202,import_export,import_export.tests.01,todo,
 tests/pg/employee-recurring-lines.pg.test.ts,pg_test,api,208,invoicing,invoicing.tests.01,todo,
 tests/pg/employee-vacation-balances.pg.test.ts,pg_test,api,180,salary,salary.tests.01,todo,
@@ -6403,7 +6403,7 @@ tests/pg/supplier-payment-batches.pg.test.ts,pg_test,api,846,purchasing,purchasi
 tests/pg/targeted-fk-indexes.pg.test.ts,pg_test,api,224,platform,platform.tests.02,done,services/api/src/api/tests/integrity/test_pg_targeted_fk_indexes.py; cases 4/4 (4 run)
 tests/pg/tax-assessment-notices.pg.test.ts,pg_test,api,111,agent,agent.tests.01,todo,
 tests/pg/tax-depreciation-elections.pg.test.ts,pg_test,api,192,assets,assets.tests.01,todo,
-tests/pg/teams-kind-deterministic-attachment.pg.test.ts,pg_test,api,345,documents,documents.tests.01,todo,
+tests/pg/teams-kind-deterministic-attachment.pg.test.ts,pg_test,api,345,documents,documents.tests.01,done,"services/api/src/api/tests/integrity/test_pg_teams_kind_deterministic_attachment.py; cases 13/14 (ensure_user_team through api.teams.service.ensure_user_team); dropped 1 (a plain member cannot rename: RLS, PLAN 4.1 step 4; no team rename service)"
 tests/pg/transaction-assistant-reads.pg.test.ts,pg_test,api,94,banking,banking.tests.02,todo,
 tests/pg/transaction_voucher_links.pg.test.ts,pg_test,api,367,banking,banking.tests.03,todo,
 tests/pg/transactions-cash-account-backfill.pg.test.ts,pg_test,api,304,banking,banking.tests.03,todo,

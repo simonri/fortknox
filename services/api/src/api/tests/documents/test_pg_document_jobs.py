@@ -68,9 +68,7 @@ class TestDocumentJobs:
     doc = await insert_document(session, s)
     assert await enqueue_document_job(session, s.company_id, doc, "read") is True
     assert await enqueue_document_job(session, s.company_id, doc, "read") is False
-    await session.execute(
-      text("UPDATE document_jobs SET status = 'done', attempts = 1, result = 'read 1 pages (pdf_text)' WHERE document_id = :d"), {"d": doc}
-    )
+    await session.execute(text("UPDATE document_jobs SET status = 'done', attempts = 1, result = 'read 1 pages (pdf_text)' WHERE document_id = :d"), {"d": doc})
     assert await enqueue_document_job(session, s.company_id, doc, "read") is True
     rows = (await session.execute(text("SELECT status, attempts, result FROM document_jobs WHERE document_id = :d"), {"d": doc})).all()
     assert [tuple(r) for r in rows] == [("queued", 0, None)]
@@ -120,8 +118,8 @@ class TestDocumentJobs:
     assert await enqueue_missing_document_extractions(session, [str(other.company_id)], 50) == 1
     assert await enqueue_missing_document_extractions(session, [str(other.company_id)], 50) == 0
     queued = (
-      await session.execute(text("SELECT document_id FROM document_jobs WHERE company_id = :c AND kind = 'extract'"), {"c": other.company_id})
-    ).scalars().all()
+      (await session.execute(text("SELECT document_id FROM document_jobs WHERE company_id = :c AND kind = 'extract'"), {"c": other.company_id})).scalars().all()
+    )
     assert queued == [typed]
     await session.execute(text("UPDATE document_jobs SET status = 'failed', attempts = max_attempts WHERE document_id = :d"), {"d": typed})
     assert await enqueue_missing_document_extractions(session, [str(other.company_id)], 50) == 0
@@ -209,10 +207,14 @@ class TestDocumentExtractions:
     async def read(user_id: UUID) -> dict[str, list[Any]]:
       async with company_scope(session, user_id, s.company_id):
         extractions = (
-          await session.execute(
-            select(DocumentExtraction.review_fields).where(DocumentExtraction.document_id == record["document_id"], DocumentExtraction.is_current.is_(True))
+          (
+            await session.execute(
+              select(DocumentExtraction.review_fields).where(DocumentExtraction.document_id == record["document_id"], DocumentExtraction.is_current.is_(True))
+            )
           )
-        ).scalars().all()
+          .scalars()
+          .all()
+        )
         activities = (await session.execute(select(Activity.kind).where(Activity.id == record["activity_id"]))).scalars().all()
       return {"extractions": list(extractions), "activities": list(activities)}
 

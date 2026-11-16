@@ -49,9 +49,7 @@ async def complete_inbox_items_for_booked_transaction(session: Any, company_id: 
   raise PortStub("src/lib/transactions/inbox-underlag.ts:completeInboxItemsForBookedTransaction")
 
 
-async def transactions_without_documents(
-  session: Any, company_id: Any, search: str | None = None, limit: int = 50, offset: int = 0
-) -> dict[str, Any]:
+async def transactions_without_documents(session: Any, company_id: Any, search: str | None = None, limit: int = 50, offset: int = 0) -> dict[str, Any]:
   """The `transactions_without_documents(p_company_id, p_search, p_limit, p_offset)` RPC (db_objects: banking,
   python_service): the bank-driven rows of the missing-underlag set, `{ok, total_count, transactions: [{id,
   transaction_id, journal_entry_id, cash_account_id, cash_account_ledger, ...}]}`. Its predicate is

@@ -26,7 +26,7 @@ async def get_account_gl_lines_for_matching(
   raise PortStub("function:get_account_gl_lines_for_matching")
 
 
-async def insert_attachment_row(session: AsyncSession, company_id: UUID, input: dict[str, Any]) -> dict[str, Any]:
+async def insert_attachment_row(session: AsyncSession, company_id: UUID, attachment: dict[str, Any]) -> dict[str, Any]:
   """src/lib/reconciliation/attachments-store.ts insertAttachmentRow: insert an account_reconciliation_attachments row
   (account_key, through_date, file_name, mime_type, size_bytes, storage_bucket, storage_path, sha256, note,
   uploaded_by) and return it as an AttachmentRow; a failed insert raises `Kunde inte spara underlag: <message>`.

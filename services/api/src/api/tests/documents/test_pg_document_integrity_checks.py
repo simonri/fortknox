@@ -191,8 +191,8 @@ class TestDocumentIntegrityChecksTable:
 
   async def test_carries_the_indexes_the_queue_and_the_tenant_read_need(self, session: AsyncSession) -> None:
     names = (
-      await session.execute(text("SELECT indexname FROM pg_indexes WHERE schemaname = 'public' AND tablename = 'document_integrity_checks'"))
-    ).scalars().all()
+      (await session.execute(text("SELECT indexname FROM pg_indexes WHERE schemaname = 'public' AND tablename = 'document_integrity_checks'"))).scalars().all()
+    )
     assert "idx_document_integrity_checks_document" in names
     assert "idx_document_integrity_checks_company" in names
 

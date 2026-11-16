@@ -27,7 +27,9 @@ def make_hash() -> str:
   return uuid4().hex.ljust(64, "0")
 
 
-async def attach_document(session: AsyncSession, s: Seeded, journal_entry_id: UUID | None, *, file_name: str = "underlag.pdf", sha256: str | None = None) -> UUID:
+async def attach_document(
+  session: AsyncSession, s: Seeded, journal_entry_id: UUID | None, *, file_name: str = "underlag.pdf", sha256: str | None = None
+) -> UUID:
   document_id = uuid4()
   await session.execute(
     text("""
