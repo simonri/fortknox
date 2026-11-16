@@ -41,3 +41,23 @@ export function convertLibraryToBookingTemplate(
     "src/lib/bookkeeping/template-library.ts:convertLibraryToBookingTemplate",
   );
 }
+
+/** A single concrete booking row, as produced by the manual-booking forms
+ *  (BookDirectlyDialog / JournalEntryForm). Amounts are strings straight from
+ *  the inputs; either debit or credit is set, not both. */
+export interface BookingRowInput {
+  account_number: string;
+  debit_amount: string;
+  credit_amount: string;
+}
+
+/** Stub of deriveTemplateLinesFromBooking, the "Spara som mall" derivation of BookDirectlyDialog
+ *  (integrations_core.web.03). */
+export function deriveTemplateLinesFromBooking(
+  _rows: BookingRowInput[],
+  _accountNames: Record<string, string> = {},
+): BookingTemplateLibraryLine[] {
+  throw new PortStub(
+    "src/lib/bookkeeping/template-library.ts:deriveTemplateLinesFromBooking",
+  );
+}

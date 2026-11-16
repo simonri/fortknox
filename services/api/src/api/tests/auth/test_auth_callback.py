@@ -284,7 +284,11 @@ class TestPendingBankId:
     idp.users[SUB].last_password_reset = "2026-11-16T09:00:00.000Z"
     assert location(await callback(client, code="xyz")) == "/"
     assert await verified_at(session, pending_user) == []
-    assert idp.calls_to("update_user") == [(SUB, {"app_metadata": {"has_password": False, "bankid_pending": None}})]
+    # Then the reset's password is adopted (TestPasswordResetAdoption): has_password flips as POST /account/password did.
+    assert idp.calls_to("update_user") == [
+      (SUB, {"app_metadata": {"has_password": False, "bankid_pending": None}}),
+      (SUB, {"app_metadata": {"has_password": True, "bankid_pending": None}}),
+    ]
     assert "bankid_linked" not in idp.users[SUB].app_metadata
 
   async def test_revokes_when_the_account_already_carries_a_google_identity(
@@ -515,3 +519,59 @@ class TestCompanyInviteWithoutAnEmailClaim:
     assert status == "accepted"
     role = (await session.execute(text("SELECT role FROM company_members WHERE company_id = :c AND user_id = :u"), {"c": company, "u": user.id})).scalar_one()
     assert role == "admin"
+
+
+async def users_has_password(session: AsyncSession, sub: str) -> bool | None:
+  return (await session.execute(text("SELECT has_password FROM users WHERE auth0_sub = :s"), {"s": sub})).scalar_one_or_none()
+
+
+class TestPasswordResetAdoption:
+  """No TS counterpart: Accounted's reset saved the password through POST /account/password, which flipped
+  has_password. Auth0's ticket page never calls the API, so the first sign-in after the reset flips it
+  (adopt_provider_password, DECISIONS 2026-11-16 auth gate) and asks the page for a fresh token."""
+
+  async def test_flips_has_password_after_a_reset_at_the_provider(
+    self, client: httpx.AsyncClient, as_user: Any, session: AsyncSession, idp: InMemoryIdentityProvider
+  ) -> None:
+    idp.add_user(SUB, EMAIL, app_metadata={"has_password": False, "bankid_linked": True}, last_password_reset="2026-11-16T10:00:00.000Z")
+    signed_in(as_user, app_metadata={"has_password": False, "bankid_linked": True})
+    answer = await callback(client, code="xyz")
+    assert answer["refresh_session"] is True
+    assert idp.users[SUB].app_metadata == {"has_password": True, "bankid_linked": True}
+    assert await users_has_password(session, SUB) is True
+
+  async def test_leaves_a_bankid_only_account_without_a_reset_alone(
+    self, client: httpx.AsyncClient, as_user: Any, session: AsyncSession, idp: InMemoryIdentityProvider
+  ) -> None:
+    idp.add_user(SUB, EMAIL, app_metadata={"has_password": False, "bankid_linked": True})
+    signed_in(as_user, app_metadata={"has_password": False, "bankid_linked": True})
+    answer = await callback(client, code="xyz")
+    assert answer["refresh_session"] is False
+    assert idp.calls_to("update_user") == []
+    assert await users_has_password(session, SUB) is False
+
+  async def test_asks_for_a_fresh_token_when_the_provider_already_holds_the_flag(
+    self, client: httpx.AsyncClient, as_user: Any, session: AsyncSession, idp: InMemoryIdentityProvider
+  ) -> None:
+    idp.add_user(SUB, EMAIL, app_metadata={"has_password": True})
+    signed_in(as_user, app_metadata={"has_password": False})
+    answer = await callback(client, code="xyz")
+    assert answer["refresh_session"] is True
+    assert idp.calls_to("update_user") == []
+    assert await users_has_password(session, SUB) is True
+
+  async def test_never_reads_the_provider_for_a_token_that_is_not_bankid_only(
+    self, client: httpx.AsyncClient, as_user: Any, idp: InMemoryIdentityProvider
+  ) -> None:
+    idp.add_user(SUB, EMAIL, last_password_reset="2026-11-16T10:00:00.000Z")
+    signed_in(as_user, app_metadata={"provider": "email"})
+    answer = await callback(client, code="xyz")
+    assert answer["refresh_session"] is False
+    assert idp.calls_to("get_user") == []
+
+  async def test_a_provider_failure_never_blocks_the_sign_in(self, client: httpx.AsyncClient, as_user: Any, idp: InMemoryIdentityProvider) -> None:
+    idp.fail["get_user"] = RuntimeError("down")
+    signed_in(as_user, app_metadata={"has_password": False})
+    answer = await callback(client, code="xyz")
+    assert answer["refresh_session"] is False
+    assert location(answer) == "/"

@@ -87,6 +87,16 @@ export function formatDate(date: Date | string): string {
 }
 
 /**
+ * formatDateTime of Accounted's src/lib/utils.ts (platform), copied for the invoice inbox's received-mail list
+ * (InvoiceInboxWorkspace, integrations_core.web.04).
+ */
+export function formatDateTime(date: Date | string): string {
+  const d = typeof date === "string" ? parseISO(date) : date;
+  if (!isValid(d)) return INVALID_DATE_PLACEHOLDER;
+  return formatDateFns(d, "yyyy-MM-dd HH:mm");
+}
+
+/**
  * formatDateLong of Accounted's src/lib/utils.ts (platform), copied for useFormat (web_shell.web.03).
  *
  * Long-form date for metadata/audit contexts (e.g. "9 maj 2026" / "May 9, 2026").

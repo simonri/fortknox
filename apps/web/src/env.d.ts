@@ -10,6 +10,11 @@ interface ImportMetaEnv {
   readonly FORTKNOX_AUTH0_DOMAIN?: string;
   readonly FORTKNOX_AUTH0_CLIENT_ID?: string;
   readonly FORTKNOX_AUTH0_AUDIENCE?: string;
+  // The namespace of the post-login Action's access-token claims (the API's FORTKNOX_AUTH0_CLAIMS_NAMESPACE).
+  readonly FORTKNOX_AUTH0_CLAIMS_NAMESPACE?: string;
+  // The paths of Auth0's ticket pages on the tenant domain (Classic and New Universal Login differ).
+  readonly FORTKNOX_AUTH0_RECOVERY_TICKET_PATH?: string;
+  readonly FORTKNOX_AUTH0_VERIFY_TICKET_PATH?: string;
   // "true" on a self-hosted deployment (Accounted's NEXT_PUBLIC_SELF_HOSTED): no analytics, among other things.
   readonly FORTKNOX_SELF_HOSTED?: string;
   // "true" when every hosted user must enrol MFA (Accounted's NEXT_PUBLIC_REQUIRE_MFA; the API reads its own

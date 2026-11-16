@@ -16,6 +16,8 @@ import pytest
 from api.common.route_context import request_user
 from api.companies.branding import clear_brand_cache
 from api.companies.branding_config import get_branding
+from api.integrations import catalog
+from api.integrations import service as integrations_service
 from api.models.user import User
 from api.tests.tenancy.conftest import make_company, new_team
 from api.web_shell import dashboard
@@ -72,7 +74,8 @@ class TestDashboardContext:
     assert body["companyId"] is None
     assert body["bounceUrl"] is None
     assert body["user"] == {"id": str(user.id), "email": user.email, "fullName": None, "isAnonymous": False}
-    assert body["extensionNavItems"] == []
+    # getExtensionNavItems is build-time in Accounted: every shell gets the enabled workspaces' quick actions.
+    assert body["extensionNavItems"] == integrations_service.get_extension_nav_items()
     assert "settingsError" not in body
     assert body["companyContext"] == {
       "company": None,
@@ -246,7 +249,16 @@ class TestDashboardContext:
       "arkivEnabled": False,
       "agentsEnabled": False,
     }
-    assert body["extensionNavItems"] == []
+
+  async def test_extension_nav_items_come_from_the_enabled_registry(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await make_company(session, user)
+    monkeypatch.setattr(catalog.settings, "INTEGRATIONS_ENABLED", "tic,bolagsverket")
+    body = (await client.get(URL)).json()
+    assert body["extensionNavItems"] == [{"href": "/e/general/tic", "label": "Företagsprofil", "icon": "Briefcase"}]
+    monkeypatch.setattr(catalog.settings, "INTEGRATIONS_ENABLED", "")
+    assert (await client.get(URL)).json()["extensionNavItems"] == []
 
   async def test_mileage_setting_shows_korjournal(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     company_id = await make_company(session, user)

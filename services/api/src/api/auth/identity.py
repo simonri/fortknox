@@ -109,6 +109,12 @@ class IdentityProvider(Protocol):
     """The accounts whose address is `email` (case-insensitive), for GoTrue's "address already registered" check."""
     ...
 
+  async def create_user(self, email: str) -> IdentityUser:
+    """An email+password account for `email` created by the server (GoTrue's admin invite): a random password nobody
+    knows, the address unverified until the owner follows a ticket. IdentityError `email_exists` when the address
+    already has an account."""
+    ...
+
   async def create_password_reset_ticket(self, sub: str, *, result_url: str, identity: Identity | None = None) -> str:
     """A password-change link for the account's email (password) identity (Auth0's Management API
     POST /tickets/password-change), valid as long as GoTrue's recovery link was (24 hours), marking the address
@@ -220,6 +226,14 @@ class InMemoryIdentityProvider:
   async def find_users_by_email(self, email: str) -> list[IdentityUser]:
     self._check("find_users_by_email", email, {})
     return [copy.deepcopy(u) for u in self.users.values() if u.email and u.email.lower() == email.lower()]
+
+  async def create_user(self, email: str) -> IdentityUser:
+    self._check("create_user", email, {})
+    if any(u.email and u.email.lower() == email.lower() for u in self.users.values()):
+      raise IdentityError("The user already exists.", code="email_exists", status=409)
+    from api.auth.passwords import generate_auth_password
+
+    return copy.deepcopy(self.add_user(new_sub(), email, password=generate_auth_password()))
 
   def calls_to(self, method: str) -> list[tuple[str, dict[str, Any]]]:
     return [(sub, args) for name, sub, args in self.calls if name == method]
@@ -342,6 +356,17 @@ class Auth0ManagementProvider:
 
     data = await self._request("GET", f"/users-by-email?email={quote(email.lower(), safe='')}") or []
     return [_identity_user(d) for d in data]
+
+  async def create_user(self, email: str) -> IdentityUser:
+    from api.auth.passwords import generate_auth_password
+
+    # Auth0 answers 409 "The user already exists." for a taken address, which _auth0_error maps to email_exists.
+    created = await self._request(
+      "POST",
+      "/users",
+      json={"connection": DATABASE_CONNECTION, "email": email, "email_verified": False, "verify_email": False, "password": generate_auth_password()},
+    )
+    return _identity_user(created)
 
   async def create_password_reset_ticket(self, sub: str, *, result_url: str, identity: Identity | None = None) -> str:
     body: dict[str, Any] = {"user_id": sub, "result_url": result_url, "ttl_sec": PASSWORD_RESET_TICKET_TTL_SEC, "mark_email_as_verified": True}

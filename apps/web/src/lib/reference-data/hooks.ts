@@ -62,3 +62,6 @@ export function useBookingTemplates(): ReferenceListState & {
 } {
   throw new PortStub("src/lib/reference-data/hooks.ts:useBookingTemplates");
 }
+
+/** Accounted re-exported tenancy's useCompanySettings here (src/components/settings/useSettings.ts). */
+export { useCompanySettings } from "@/components/settings/useSettings";

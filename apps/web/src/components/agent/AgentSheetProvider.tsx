@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useContext } from "react";
-import { markPortStub } from "@/lib/port-stub";
+import { markPortStub, PortStub } from "@/lib/port-stub";
 
 /**
  * Stub of Accounted's src/components/agent/AgentSheetProvider.tsx (agent.web.02). The dashboard shell
@@ -13,8 +13,25 @@ export interface AgentIdentity {
   isVerified: boolean;
 }
 
+export interface OpenAgentSheetArgs {
+  intentId: string;
+  intentArgs?: Record<string, unknown>;
+  contextRef?: string;
+  seedUserMessage?: string;
+  resumeConversationId?: string;
+}
+
 export interface AgentSheetContextValue {
   identity: AgentIdentity;
+  /** The sheet comes with the owner: calling it throws. The invoice inbox (integrations_core.web.04) offers it only
+   *  to a verified identity, which the stub's default is not. */
+  openAgentSheet: (args: OpenAgentSheetArgs) => void;
+}
+
+function openAgentSheetStub(_args: OpenAgentSheetArgs): void {
+  throw new PortStub(
+    "src/components/agent/AgentSheetProvider.tsx:openAgentSheet",
+  );
 }
 
 const UNVERIFIED: AgentIdentity = {
@@ -37,7 +54,9 @@ export function AgentSheetProvider({
     "src/components/agent/AgentSheetProvider.tsx:AgentSheetProvider",
   );
   return (
-    <AgentSheetContext.Provider value={{ identity }}>
+    <AgentSheetContext.Provider
+      value={{ identity, openAgentSheet: openAgentSheetStub }}
+    >
       {children}
     </AgentSheetContext.Provider>
   );

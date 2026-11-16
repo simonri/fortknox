@@ -4,7 +4,7 @@ import { Button } from "@fortknox/ui/components/button";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { Link } from "@tanstack/react-router";
 import { AlertTriangle, CreditCard, ExternalLink } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
 import {
   SettingsBackLink,
@@ -174,8 +174,11 @@ export function BankingSettingsContent() {
       {hasBankingExtension && BankingPanel ? (
         // No BankSyncStatusChip here: on this page the chip links to itself,
         // and the panel now carries its own single attention sentence. The
-        // chip stays on /transactions.
-        <BankingPanel />
+        // chip stays on /transactions. Fortknox: the registry's panels are React.lazy (next/dynamic), so it renders
+        // under Suspense with no fallback, as next/dynamic's default loading rendered nothing.
+        <Suspense fallback={null}>
+          <BankingPanel />
+        </Suspense>
       ) : (
         <div className="pt-8">
           <EmptyState

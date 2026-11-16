@@ -2830,6 +2830,56 @@
         }
       }
     },
+    "/extensions/catalog": {
+      "get": {
+        "tags": [
+          "integrations"
+        ],
+        "summary": "The sector and extension registry the /extensions pages render",
+        "description": "The server half of Accounted's /extensions, /extensions/[sector] and /extensions/[sector]/[extension] pages,\nwhich read the registry at render: lib/extensions/sectors.ts's SECTORS, the keys of\n_generated/workspace-map.tsx's WORKSPACES, and getRequestAppName(). The registry follows\nFORTKNOX_INTEGRATIONS_ENABLED, so the web app reads it here instead of shipping a copy. The host resolves as\nGET /dashboard/context resolves it: the SPA's, else x-forwarded-host, then host.",
+        "operationId": "extension_catalog",
+        "parameters": [
+          {
+            "name": "host",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The host the SPA is served on (window.location.host)",
+              "title": "Host"
+            },
+            "description": "The host the SPA is served on (window.location.host)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/dashboard/context": {
       "get": {
         "tags": [

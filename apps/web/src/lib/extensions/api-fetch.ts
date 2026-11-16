@@ -72,4 +72,5 @@ export const apiFetcher: Fetcher = (input, init) =>
     cache: init?.cache,
     headers: init?.headers,
     body: init?.body as string | undefined,
+    signal: init?.signal ?? undefined,
   });

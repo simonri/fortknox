@@ -11,6 +11,8 @@ to set or clear, which the web page applies:
   token_hash links (the DB-held change, api.auth.email_change_request; no session needed, a click from a logged-out
   mailbox counts) and for the stock-link shapes (?message= / ?error= / ?code= with flow=email_change);
 - pending BankID promotion or revocation (security audit 2026-09);
+- has_password for a password reset finished at Auth0 (adopt_provider_password), with `refresh_session` so the
+  page re-reads its token;
 - recovery and admin invites to /reset-password (an invite token in `next` becomes the pre-auth invite cookie);
 - an MFA step-up owed (AAL1 with a verified factor) to /mfa/verify, carrying an MCP OAuth consent resume;
 - company-invite acceptance from the invite cookie, then byrå-team invite acceptance (tenancy), the silent personal
@@ -76,9 +78,14 @@ class CallbackResult:
   redirect: str
   set_cookies: list[dict[str, Any]] = field(default_factory=list)
   delete_cookies: list[str] = field(default_factory=list)
+  # The account's app_metadata changed under this session (adopt_provider_password): the web page fetches a fresh
+  # access token before it navigates, so the claims it reads (has_password) are the new ones.
+  refresh_session: bool = False
 
   def response(self) -> JSONResponse:
-    return JSONResponse({"redirect": self.redirect, "set_cookies": self.set_cookies, "delete_cookies": self.delete_cookies})
+    return JSONResponse(
+      {"redirect": self.redirect, "set_cookies": self.set_cookies, "delete_cookies": self.delete_cookies, "refresh_session": self.refresh_session}
+    )
 
 
 def _secure() -> bool:
@@ -102,6 +109,39 @@ def has_foreign_credential(user: IdentityUser) -> bool:
   if user.last_password_reset:
     return True
   return user.app_metadata.get("has_password") is True
+
+
+async def adopt_provider_password(session: AsyncSession, user_id: uuid.UUID, sub: str) -> bool:
+  """has_password for a password set at the identity provider (DECISIONS 2026-11-16 auth gate).
+
+  Accounted's /reset-password saved the new password through POST /account/password, which flips has_password
+  (app_metadata and users.has_password): the unlock path for a BankID-only user who enrolled MFA and got locked out.
+  In Fortknox the reset finishes on Auth0's password-change ticket page, which never calls the API, so the first
+  sign-in after it does the flip: a provider account with `last_password_reset` (the stamp a ticket leaves, as
+  has_foreign_credential reads it) and has_password not yet true gets both flags, as POST /account/password writes
+  them. Called only for a token whose has_password is false (the BankID-only state). Returns True when the
+  provider's has_password is true afterwards (flipped now, or already flipped and the token is stale), so the web
+  page refreshes its token. Failures are logged and never block the sign-in; the next one retries."""
+  try:
+    provider = identity_provider()
+    current = await provider.get_user(sub)
+    if current is None:
+      return False
+    if current.app_metadata.get("has_password") is True:
+      flipped_before = True
+    elif current.last_password_reset:
+      flipped_before = False
+      await provider.update_user(sub, app_metadata={**current.app_metadata, "has_password": True})
+    else:
+      return False
+    async with session.begin_nested():
+      await session.execute(text("UPDATE users SET has_password = true WHERE id = :u AND has_password IS DISTINCT FROM true"), {"u": user_id})
+    if not flipped_before:
+      log.info("[auth/callback] has_password set after a provider password reset", userId=str(user_id))
+    return True
+  except Exception as e:
+    log.error("[auth/callback] has_password adoption failed", error=repr(e))  # noqa: TRY400 - logged, never blocks the sign-in
+    return False
 
 
 async def _promote_pending(session: AsyncSession, user_id: uuid.UUID) -> None:
@@ -251,6 +291,81 @@ def _invite_cookie(value: str) -> dict[str, Any]:
   return {"name": INVITE_COOKIE_NAME, "value": value, "path": "/", "http_only": False, "secure": _secure(), "same_site": "lax", "max_age": 7 * 24 * 60 * 60}
 
 
+async def _signed_in_result(
+  session: AsyncSession, body: CallbackBody, info: UserInfo, user: User, next_value: str, resume_oauth: str | None, request_host: str
+) -> CallbackResult:
+  """Where a completed sign-in goes: recovery and invite exits, the MFA step-up, invite acceptance, the landing."""
+  redirect_path = safe_return_to(next_value, "/")
+  invite_consumed = False
+
+  if body.type == "recovery" or next_value == "/reset-password":
+    return CallbackResult(redirect="/reset-password")
+
+  if body.type == "invite":
+    result = CallbackResult(redirect="/reset-password")
+    match = _INVITE_IN_NEXT.match(next_value)
+    if match:
+      result.set_cookies.append(_invite_cookie(match.group(1)))
+    return result
+
+  # An MFA step-up owed: AAL1 while a verified factor exists.
+  if info.aal != "aal2" and await has_verified_factor(info) is True:
+    verify = "/mfa/verify"
+    if resume_oauth:
+      verify = f"{verify}?{urlencode({'returnTo': resume_oauth})}"
+    return CallbackResult(redirect=verify)
+
+  invite_token = body.invite_token
+  # The token may carry no email claim (Auth0 adds none by default): the users row, then the identity provider.
+  email = await account_email(info, user.email)
+  if invite_token:
+    try:
+      company_id = await _accept_company_invite(session, user, email, invite_token)
+    except Exception as e:
+      log.error("[auth/callback] invite acceptance failed", error=repr(e))  # noqa: TRY400 - the TS console.error
+      company_id = None
+    if company_id is not None:
+      return CallbackResult(
+        redirect="/",
+        set_cookies=[
+          {
+            "name": COMPANY_COOKIE_NAME,
+            "value": company_id,
+            "path": "/",
+            "http_only": True,
+            "secure": _secure(),
+            "same_site": "lax",
+            "max_age": 60 * 60 * 24 * 365,
+          }
+        ],
+        delete_cookies=[INVITE_COOKIE_NAME],
+      )
+
+    # Byrå-team invite: accepted before the silent team and the landing, so the landing sees the membership.
+    try:
+      outcome = await companies_service.accept_pending_team_invite_by_token(session, user.id, email, invite_token)
+      if outcome.status in ("accepted", "already_member"):
+        invite_consumed = True
+    except Exception as e:
+      log.error("[auth/callback] team invite acceptance failed", error=repr(e))  # noqa: TRY400 - the TS console.error
+
+  await _ensure_silent_team(session, user)
+
+  if resume_oauth:
+    redirect_path = resume_oauth
+  else:
+    try:
+      redirect_path = await companies_service.resolve_landing_destination(session, user.id, request_host)
+    except Exception as e:
+      log.error("[auth/callback] landing resolution failed", error=repr(e))  # noqa: TRY400 - the TS console.error
+      redirect_path = "/"
+
+  result = CallbackResult(redirect=redirect_path)
+  if invite_consumed:
+    result.delete_cookies.append(INVITE_COOKIE_NAME)
+  return result
+
+
 async def handle_callback(session: AsyncSession, body: CallbackBody, info: UserInfo | None, request_host: str) -> CallbackResult:
   next_value = body.next if body.next is not None else "/"
   resume_oauth = oauth_resume_path(next_value)
@@ -277,74 +392,11 @@ async def handle_callback(session: AsyncSession, body: CallbackBody, info: UserI
 
   if authenticated:
     assert user is not None and info is not None
-    redirect_path = safe_return_to(next_value, "/")
-    invite_consumed = False
-
-    if body.type == "recovery" or next_value == "/reset-password":
-      return CallbackResult(redirect="/reset-password")
-
-    if body.type == "invite":
-      result = CallbackResult(redirect="/reset-password")
-      match = _INVITE_IN_NEXT.match(next_value)
-      if match:
-        result.set_cookies.append(_invite_cookie(match.group(1)))
-      return result
-
-    # An MFA step-up owed: AAL1 while a verified factor exists.
-    if info.aal != "aal2" and await has_verified_factor(info) is True:
-      verify = "/mfa/verify"
-      if resume_oauth:
-        verify = f"{verify}?{urlencode({'returnTo': resume_oauth})}"
-      return CallbackResult(redirect=verify)
-
-    invite_token = body.invite_token
-    # The token may carry no email claim (Auth0 adds none by default): the users row, then the identity provider.
-    email = await account_email(info, user.email)
-    if invite_token:
-      try:
-        company_id = await _accept_company_invite(session, user, email, invite_token)
-      except Exception as e:
-        log.error("[auth/callback] invite acceptance failed", error=repr(e))  # noqa: TRY400 - the TS console.error
-        company_id = None
-      if company_id is not None:
-        return CallbackResult(
-          redirect="/",
-          set_cookies=[
-            {
-              "name": COMPANY_COOKIE_NAME,
-              "value": company_id,
-              "path": "/",
-              "http_only": True,
-              "secure": _secure(),
-              "same_site": "lax",
-              "max_age": 60 * 60 * 24 * 365,
-            }
-          ],
-          delete_cookies=[INVITE_COOKIE_NAME],
-        )
-
-      # Byrå-team invite: accepted before the silent team and the landing, so the landing sees the membership.
-      try:
-        outcome = await companies_service.accept_pending_team_invite_by_token(session, user.id, email, invite_token)
-        if outcome.status in ("accepted", "already_member"):
-          invite_consumed = True
-      except Exception as e:
-        log.error("[auth/callback] team invite acceptance failed", error=repr(e))  # noqa: TRY400 - the TS console.error
-
-    await _ensure_silent_team(session, user)
-
-    if resume_oauth:
-      redirect_path = resume_oauth
-    else:
-      try:
-        redirect_path = await companies_service.resolve_landing_destination(session, user.id, request_host)
-      except Exception as e:
-        log.error("[auth/callback] landing resolution failed", error=repr(e))  # noqa: TRY400 - the TS console.error
-        redirect_path = "/"
-
-    result = CallbackResult(redirect=redirect_path)
-    if invite_consumed:
-      result.delete_cookies.append(INVITE_COOKIE_NAME)
+    refresh_session = False
+    if info.app_metadata.get("has_password") is False:
+      refresh_session = await adopt_provider_password(session, user.id, info.sub)
+    result = await _signed_in_result(session, body, info, user, next_value, resume_oauth, request_host)
+    result.refresh_session = refresh_session
     return result
 
   # Failed: a coarse flow hint so the login page shows the right copy.

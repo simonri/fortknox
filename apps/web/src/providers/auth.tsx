@@ -12,19 +12,46 @@ import {
   useEffect,
   useMemo,
 } from "react";
+import { InviteProblemFlash } from "@/components/auth/InviteProblemFlash";
 import { isSessionEndedError, setAccessTokenRefresher } from "@/lib/auth-token";
 import { setBrowserRequestToken } from "@/lib/browser/api-auth";
 import { client } from "@/lib/client";
 
 export type AuthUser = { sub: string; email: string | null };
 
+/**
+ * How a sign-in leaves for Auth0 Universal Login (the auth pages, auth.web.01). `returnTo` is where the app lands
+ * once Auth0 sends the browser back (the auth pages pass their /auth/callback step); the rest become authorization
+ * parameters: the address to pre-fill, the signup screen, an MFA step-up, or a parameter the post-login Action reads.
+ */
+export type LoginOptions = {
+  returnTo?: string;
+  loginHint?: string;
+  screenHint?: "login" | "signup";
+  acrValues?: string;
+  prompt?: "login";
+  params?: Record<string, string>;
+};
+
+export type LogoutOptions = { returnTo?: string };
+
+/** The absolute URL a logout lands on: `returnTo` resolved against the app's origin, or the origin itself. */
+export function logoutReturnUrl(returnTo?: string): string {
+  if (!returnTo) return window.location.origin;
+  return new URL(returnTo, window.location.origin).toString();
+}
+
 export type Auth = {
   isLoading: boolean;
   isAuthenticated: boolean;
   user: AuthUser | null;
   error: Error | null;
-  login: () => Promise<void>;
-  logout: () => void;
+  login: (options?: LoginOptions) => Promise<void>;
+  /** Ends the session (the Auth0 session too, not only the SDK's cache) and lands on `returnTo`, an app path or an
+   *  absolute URL on the app's origin, or the origin's root when none is given. */
+  logout: (options?: LogoutOptions) => void;
+  /** The current access token (the bearer the API client sends), or undefined when signed out. */
+  getAccessToken: () => Promise<string | undefined>;
 };
 
 /** `dev` signs in without Auth0 as FORTKNOX_DEV_USER_EMAIL, sending `Bearer dev:<email>`; the API accepts that
@@ -75,10 +102,18 @@ function DevAuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: true,
       user: { sub: `dev|${DEV_USER_EMAIL}`, email: DEV_USER_EMAIL },
       error: null,
-      login: () => navigate({ to: "/" }),
-      logout: () => void navigate({ to: "/" }),
+      login: (options?: LoginOptions) =>
+        navigate({ href: options?.returnTo ?? "/" }),
+      logout: (options?: LogoutOptions) => {
+        if (options?.returnTo) {
+          window.location.assign(logoutReturnUrl(options.returnTo));
+        } else {
+          void navigate({ to: "/" });
+        }
+      },
+      getAccessToken: token,
     }),
-    [navigate],
+    [navigate, token],
   );
 
   return <AuthContext.Provider value={auth}>{children}</AuthContext.Provider>;
@@ -122,18 +157,44 @@ function Auth0Bridge({ children }: { children: ReactNode }) {
       isAuthenticated,
       user: user?.sub ? { sub: user.sub, email: user.email ?? null } : null,
       error: error ?? null,
-      login: () => loginWithRedirect(),
-      logout: () =>
-        void logout({ logoutParams: { returnTo: window.location.origin } }),
+      login: (options?: LoginOptions) =>
+        loginWithRedirect({
+          appState: options?.returnTo
+            ? { returnTo: options.returnTo }
+            : undefined,
+          authorizationParams: {
+            ...options?.params,
+            ...(options?.loginHint ? { login_hint: options.loginHint } : {}),
+            ...(options?.screenHint ? { screen_hint: options.screenHint } : {}),
+            ...(options?.acrValues ? { acr_values: options.acrValues } : {}),
+            ...(options?.prompt ? { prompt: options.prompt } : {}),
+          },
+        }),
+      logout: (options?: LogoutOptions) =>
+        void logout({
+          logoutParams: { returnTo: logoutReturnUrl(options?.returnTo) },
+        }),
+      getAccessToken: async () => (token ? token() : undefined),
     }),
-    [isLoading, isAuthenticated, user, error, loginWithRedirect, logout],
+    [isLoading, isAuthenticated, user, error, loginWithRedirect, logout, token],
   );
 
   return <AuthContext.Provider value={auth}>{children}</AuthContext.Provider>;
 }
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+export function AuthProvider({
+  children: pageChildren,
+}: {
+  children: ReactNode;
+}) {
   const navigate = useNavigate();
+  // The invite toast the /auth/callback page kept across its hard navigation (lib/auth/invite-problem-flash).
+  const children = (
+    <>
+      {pageChildren}
+      <InviteProblemFlash />
+    </>
+  );
 
   if (AUTH_MODE === "dev") {
     return <DevAuthProvider>{children}</DevAuthProvider>;

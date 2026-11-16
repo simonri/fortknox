@@ -32,6 +32,13 @@ import { BankingSettingsContent } from "./BankingSettingsContent";
  * two hints' gating and the param consumed by a replace), with the banking panel itself integrations_core's stub.
  */
 
+// The registry lazy-imports banking's panel, a throwing stub until banking ports it; the section's own behaviour is
+// under test here, so the panel stands in as nothing.
+vi.mock(
+  "@/extensions/general/enable-banking/components/BankingSettingsPanel",
+  () => ({ default: () => null }),
+);
+
 const toastMock = vi.hoisted(() => vi.fn());
 vi.mock("@fortknox/ui/hooks/use-toast", () => ({
   useToast: () => ({ toast: toastMock }),

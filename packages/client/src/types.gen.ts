@@ -1975,6 +1975,37 @@ export type UpdateExtensionSettingsResponses = {
   200: unknown;
 };
 
+export type ExtensionCatalogData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Host
+     *
+     * The host the SPA is served on (window.location.host)
+     */
+    host?: string | null;
+  };
+  url: "/extensions/catalog";
+};
+
+export type ExtensionCatalogErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ExtensionCatalogError =
+  ExtensionCatalogErrors[keyof ExtensionCatalogErrors];
+
+export type ExtensionCatalogResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type DashboardContextData = {
   body?: never;
   path?: never;

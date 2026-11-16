@@ -59,6 +59,9 @@ class SignupBody(ZodModel):
   captchaToken: Annotated[ZString, max_len(4096)] | None = None
   # Post-signup resume path (MCP OAuth consent); same-origin enforced.
   next: Annotated[ZString, max_len(2048)] | None = None
+  # Fortknox: the invite cookie's value, sent by the register page because a cross-origin API never receives the
+  # cookie (dev's two ports, the api. subdomain). The Cookie header stays the fallback for a same-origin caller.
+  invite_token: Annotated[ZString, max_len(4096)] | None = None
 
 
 class PasswordResetBody(ZodModel):
@@ -102,8 +105,8 @@ async def signup(request: Request, session: DBSession) -> JSONResponse:
     return failed.response
 
   host = _forwarded_host(request)
-  # The invite cookie is set by /invite/[token] before it redirects to /register.
-  invite_token = read_invite_token_from_cookie_header(request.headers.get("cookie"))
+  # The invite cookie is set by /invite/[token] before it redirects to /register; the page sends its value.
+  invite_token = body.invite_token or read_invite_token_from_cookie_header(request.headers.get("cookie"))
 
   gate = await evaluate_brand_signup_gate(session, host=host, email=body.email, invite_token=invite_token)
   if not gate.allowed and gate.lookup_failed:
