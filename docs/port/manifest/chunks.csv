@@ -87,7 +87,7 @@ ledger.api.05,ledger,api,1,2,2835,src/lib/bookkeeping/bas-data/class-5-external-
 ledger.api.06,ledger,api,1,1,2061,src/lib/bookkeeping/bas-data/class-7-personnel.ts,src/lib/bookkeeping/bas-data/class-7-personnel.ts,done,its bas-data class files were generated and ported early by ledger.api.01
 ledger.api.07,ledger,api,1,9,3484,src/lib/bookkeeping/bas-data/class-8-financial.ts,src/lib/bookkeeping/currency-revaluation.ts,done,all 9 file rows closed (7 ported early by ledger.api.01; client-account-names.ts and currency-revaluation.ts here)
 ledger.api.08,ledger,api,1,19,3212,src/lib/bookkeeping/currency-utils.ts,src/lib/reference-data/seed.ts,done,"all 27 file rows closed (6 ported early by ledger.api.01); also ported early: the bookkeeping-owned currency-utils, dimension-resolver and dimension-rules tests and ledger.web.01 components/dimensions/types.ts"
-ledger.script.01,ledger,script,1,2,432,scripts/generate-bas-account-numbers.ts,scripts/generate-taxonomy-registry.ts,todo,
+ledger.script.01,ledger,script,1,2,432,scripts/generate-bas-account-numbers.ts,scripts/generate-taxonomy-registry.ts,done,both script rows closed; Accounted had no tests of either script (0 cases); 15 new cases in api/tests/ledger/test_ledger_scripts.py
 ledger.web.01,ledger,web,1,20,3364,src/app/(dashboard)/accounts/page.tsx,src/lib/reference-data/hooks.ts,todo,
 banking.api.01,banking,api,2,13,3490,src/app/api/cash-accounts/[id]/primary/route.ts,src/app/api/transactions/[id]/categorize/route.ts,todo,
 banking.api.02,banking,api,2,18,2775,src/app/api/transactions/[id]/duplicate-payment-check/route.ts,src/app/api/transactions/suggest-categories/route.ts,todo,

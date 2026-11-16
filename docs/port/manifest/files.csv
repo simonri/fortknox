@@ -6037,11 +6037,11 @@ scripts/create-extension.ts,script,script,346,tooling,,replaced,
 scripts/data/tax-tables/2026/allmanna-tabeller-manad.txt,script,script,7966,tooling,,replaced,
 scripts/export-docs-to-website.mts,script,script,144,public_api,public_api.script.01,todo,
 scripts/fit-categorize-calibration.ts,script,script,98,agent,agent.script.01,todo,
-scripts/generate-bas-account-numbers.ts,script,script,56,ledger,ledger.script.01,todo,
+scripts/generate-bas-account-numbers.ts,script,script,56,ledger,ledger.script.01,done,services/api/src/api/cli/ledger/bas_account_numbers.py (`python -m api.cli ledger generate-bas-account-numbers [--check]`; writes the biome-formatted apps/web/src/lib/bookkeeping/bas-account-numbers.ts); tests api/tests/ledger/test_ledger_scripts.py
 scripts/generate-crontabs.ts,script,script,299,tooling,,replaced,
 scripts/generate-extension-registry.ts,script,script,295,tooling,,replaced,
 scripts/generate-skill-bodies.ts,script,script,267,agent,agent.script.01,todo,
-scripts/generate-taxonomy-registry.ts,script,script,376,ledger,ledger.script.01,todo,
+scripts/generate-taxonomy-registry.ts,script,script,376,ledger,ledger.script.01,done,services/api/src/api/cli/ledger/taxonomy_registry.py (`python -m api.cli ledger generate-taxonomy-registry [--check] [--out]`; openpyxl + zipfile); parity tests/parity/ledger/taxonomy_registry_k2_ab.expected.json.gz byte for byte except _meta.generator
 scripts/heal-twin-cash-accounts.ts,script,script,238,banking,banking.script.01,todo,
 scripts/import-tax-tables.ts,script,script,235,salary,salary.script.01,todo,
 scripts/inject-public-branding.mjs,script,script,33,tooling,,replaced,
