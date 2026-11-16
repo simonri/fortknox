@@ -160,7 +160,15 @@ async def cash_row(session: AsyncSession, s: Seeded, ledger: str, *, currency: s
         INSERT INTO cash_accounts (company_id, ledger_account, currency, iban, is_primary, enabled, source, bank_connection_id)
         VALUES (:c, :l, :cur, :iban, false, :en, :src, :b) RETURNING id
       """),
-      {"c": s.company_id, "l": ledger, "cur": currency, "iban": IBAN, "en": enabled, "src": "enable_banking" if connection_id else "manual", "b": connection_id},
+      {
+        "c": s.company_id,
+        "l": ledger,
+        "cur": currency,
+        "iban": IBAN,
+        "en": enabled,
+        "src": "enable_banking" if connection_id else "manual",
+        "b": connection_id,
+      },
     )
   ).scalar_one()
 

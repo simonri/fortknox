@@ -104,8 +104,8 @@ class Captured:
     return self.inputs[0]
 
 
-@pytest.fixture
-def captured(monkeypatch: pytest.MonkeyPatch) -> Captured:
+def make_captured(monkeypatch: pytest.MonkeyPatch) -> Captured:
+  """The `captured` fixture (tests/bookkeeping/conftest.py)."""
   fake_invoice_owner_stubs(monkeypatch)
   state = Captured()
 

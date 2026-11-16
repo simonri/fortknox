@@ -41,7 +41,9 @@ def bus(monkeypatch: pytest.MonkeyPatch) -> tuple[EventBus, Recorder]:
 
 
 async def supplier_invoice(session: AsyncSession, s: Seeded, **cols: Any) -> UUID:
-  supplier = await scalar(session, "INSERT INTO suppliers (user_id, company_id, name) VALUES (:u, :c, 'Rosholm Dell') RETURNING id", u=s.user_id, c=s.company_id)
+  supplier = await scalar(
+    session, "INSERT INTO suppliers (user_id, company_id, name) VALUES (:u, :c, 'Rosholm Dell') RETURNING id", u=s.user_id, c=s.company_id
+  )
   values = {"status": "registered", "total": 29890, "remaining_amount": 29890, "invoice_date": date(2026, 6, 5), "due_date": date(2026, 7, 5), **cols}
   return await scalar(
     session,
@@ -88,7 +90,9 @@ async def test_never_books_on_supplier_invoice_confirmed(session: AsyncSession, 
   s = await seed_company(session)
   invoice_id = await supplier_invoice(session, s)
   assert bus_.handlers_for("supplier_invoice.confirmed") == []
-  payload = SupplierInvoiceConfirmed(inbox_item={"id": "inbox-1"}, supplier_invoice={"id": str(invoice_id)}, user_id=str(s.user_id), company_id=str(s.company_id))
+  payload = SupplierInvoiceConfirmed(
+    inbox_item={"id": "inbox-1"}, supplier_invoice={"id": str(invoice_id)}, user_id=str(s.user_id), company_id=str(s.company_id)
+  )
   await bus_.emit(event(payload), session=session)
   assert await scalar(session, "SELECT count(*) FROM journal_entries WHERE company_id = :c", c=s.company_id) == 0
   assert recorder.match_events == []

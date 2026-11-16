@@ -22,6 +22,7 @@ from api.common.errors import error_response, error_response_from_code
 from api.common.js_error import UNDEFINED
 from api.common.route_context import request_user
 from api.models.user import User
+from api.tests.bookkeeping.invoice_fakes import Captured, make_captured
 from api.tests.tenancy.conftest import fake_while_stubbed, make_company
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -101,3 +102,10 @@ async def anonymous(app: FastAPI, method: str, url: str, **kwargs: Any) -> httpx
       return await anon.request(method, url, **kwargs)
   finally:
     app.dependency_overrides[request_user] = override
+
+
+@pytest.fixture
+def captured(monkeypatch: pytest.MonkeyPatch) -> Captured:
+  """bookkeeping.api.06's invoice-entry tests: the engine's find_fiscal_period / create_journal_entry replaced as the TS
+  mocked findFiscalPeriod / createJournalEntry, the inputs recorded."""
+  return make_captured(monkeypatch)

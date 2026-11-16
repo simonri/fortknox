@@ -10,7 +10,6 @@ from decimal import Decimal as D
 from typing import Any
 
 import pytest
-from api.bookkeeping import invoice_entries
 from api.bookkeeping.invoice_entries import (
   InvoiceFxRateMissingError,
   create_credit_note_journal_entry,
@@ -21,9 +20,7 @@ from api.bookkeeping.invoice_entries import (
   get_revenue_account,
 )
 from api.money import round_ore, to_double
-from api.tests.bookkeeping.invoice_fakes import Captured, captured, make_invoice, make_item  # noqa: F401
-
-pytestmark = pytest.mark.asyncio
+from api.tests.bookkeeping.invoice_fakes import Captured, make_invoice, make_item
 
 
 def find(input_: dict[str, Any], account: str) -> dict[str, Any] | None:
@@ -110,6 +107,7 @@ class TestGetOutputVatAccount:
 # ── Negative rows ────────────────────────────────────────────────────────────────────────────────────────────────
 
 
+@pytest.mark.asyncio
 async def test_books_a_negative_0_percent_row_avrundning_on_3740_as_a_debit(captured: Captured) -> None:
   invoice = make_invoice(
     subtotal=999.5,
@@ -155,11 +153,13 @@ def _expect_net_balanced(lines: list[dict[str, Any]], ar_account: str) -> None:
   no_negative_sides(lines)
 
 
+@pytest.mark.asyncio
 async def test_foreign_negative_row_registration_1510_is_the_net_and_balances(captured: Captured) -> None:
   await register(_eur_invoice_with_rabatt(), "aktiebolag")
   _expect_net_balanced(captured.input["lines"], "1510")
 
 
+@pytest.mark.asyncio
 async def test_foreign_negative_row_cash_entry_1930_is_the_net_and_balances(captured: Captured) -> None:
   await cash(_eur_invoice_with_rabatt(), "2024-07-01", "aktiebolag")
   _expect_net_balanced(captured.input["lines"], "1930")
@@ -168,6 +168,7 @@ async def test_foreign_negative_row_cash_entry_1930_is_the_net_and_balances(capt
 # ── Per-line VAT ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 
+@pytest.mark.asyncio
 async def test_single_rate_invoice_creates_one_revenue_and_one_vat_line(captured: Captured) -> None:
   invoice = make_invoice(
     subtotal=1000,
@@ -190,6 +191,7 @@ async def test_single_rate_invoice_creates_one_revenue_and_one_vat_line(captured
   assert find(input_, "2611")["credit_amount"] == 250  # type: ignore[index]
 
 
+@pytest.mark.asyncio
 async def test_mixed_25_12_creates_two_revenue_and_two_vat_lines(captured: Captured) -> None:
   invoice = make_invoice(
     subtotal=1000,
@@ -211,9 +213,15 @@ async def test_mixed_25_12_creates_two_revenue_and_two_vat_lines(captured: Captu
   assert find(input_, "2621")["credit_amount"] == 48  # type: ignore[index]
 
 
+@pytest.mark.asyncio
 async def test_reverse_charge_creates_single_3308_no_vat_lines(captured: Captured) -> None:
   invoice = make_invoice(
-    subtotal=5000, vat_amount=0, total=5000, vat_treatment="reverse_charge", vat_rate=0, items=[make_item(quantity=1, unit_price=5000, line_total=5000, vat_rate=0, vat_amount=0)]
+    subtotal=5000,
+    vat_amount=0,
+    total=5000,
+    vat_treatment="reverse_charge",
+    vat_rate=0,
+    items=[make_item(quantity=1, unit_price=5000, line_total=5000, vat_rate=0, vat_amount=0)],
   )
   await register(invoice)
   input_ = captured.input
@@ -223,6 +231,7 @@ async def test_reverse_charge_creates_single_3308_no_vat_lines(captured: Capture
   assert [line for line in input_["lines"] if line["account_number"].startswith("26")] == []
 
 
+@pytest.mark.asyncio
 async def test_balance_debit_1510_equals_sum_of_revenue_and_vat_credits(captured: Captured) -> None:
   invoice = make_invoice(
     subtotal=2000,
@@ -244,6 +253,7 @@ async def test_balance_debit_1510_equals_sum_of_revenue_and_vat_credits(captured
 # ── Per-article revenue account override ─────────────────────────────────────────────────────────────────────────
 
 
+@pytest.mark.asyncio
 async def test_without_an_override_two_25_lines_collapse_into_one_3001_line(captured: Captured) -> None:
   invoice = make_invoice(
     subtotal=1000,
@@ -262,6 +272,7 @@ async def test_without_an_override_two_25_lines_collapse_into_one_3001_line(capt
   assert len(vat) == 1 and vat[0]["credit_amount"] == 250
 
 
+@pytest.mark.asyncio
 async def test_splits_one_rate_into_two_revenue_accounts_with_a_single_vat_line(captured: Captured) -> None:
   invoice = make_invoice(
     subtotal=1000,
@@ -282,6 +293,7 @@ async def test_splits_one_rate_into_two_revenue_accounts_with_a_single_vat_line(
   assert dsum(input_["lines"], "debit_amount") == dsum(input_["lines"], "credit_amount") == 1250
 
 
+@pytest.mark.asyncio
 async def test_credits_a_selected_liability_account_without_treating_the_principal_as_revenue(captured: Captured) -> None:
   invoice = make_invoice(
     subtotal=10000,
@@ -299,6 +311,7 @@ async def test_credits_a_selected_liability_account_without_treating_the_princip
   assert not any(line["account_number"].startswith("26") for line in input_["lines"])
 
 
+@pytest.mark.asyncio
 async def test_ignores_a_per_line_override_on_reverse_charge(captured: Captured) -> None:
   invoice = make_invoice(
     subtotal=5000,
@@ -313,6 +326,7 @@ async def test_ignores_a_per_line_override_on_reverse_charge(captured: Captured)
   assert find(captured.input, "3041") is None
 
 
+@pytest.mark.asyncio
 async def test_absorbs_rounding_on_the_last_account_so_a_split_rate_still_balances(captured: Captured) -> None:
   invoice = make_invoice(
     subtotal=20.01,
@@ -335,6 +349,7 @@ async def test_absorbs_rounding_on_the_last_account_so_a_split_rate_still_balanc
 # ── Credit note per-line VAT ─────────────────────────────────────────────────────────────────────────────────────
 
 
+@pytest.mark.asyncio
 async def test_credit_note_reverses_per_rate_lines_for_mixed_rates(captured: Captured) -> None:
   credit_note = make_invoice(
     invoice_number="KR-1001",
@@ -357,8 +372,11 @@ async def test_credit_note_reverses_per_rate_lines_for_mixed_rates(captured: Cap
   assert dsum(input_["lines"], "debit_amount") == dsum(input_["lines"], "credit_amount")
 
 
+@pytest.mark.asyncio
 @pytest.mark.parametrize(("deduction_type", "tax_credit", "customer_credit"), [("rot", 3750, 8750), ("rut", 6250, 6250)])
-async def test_credit_note_reverses_the_receivable_split_across_1510_and_1513(captured: Captured, deduction_type: str, tax_credit: int, customer_credit: int) -> None:
+async def test_credit_note_reverses_the_receivable_split_across_1510_and_1513(
+  captured: Captured, deduction_type: str, tax_credit: int, customer_credit: int
+) -> None:
   credit_note = make_invoice(
     invoice_number="KR-1002",
     subtotal=-10000,
@@ -380,6 +398,7 @@ async def test_credit_note_reverses_the_receivable_split_across_1510_and_1513(ca
 # ── Cash entry per-line VAT ──────────────────────────────────────────────────────────────────────────────────────
 
 
+@pytest.mark.asyncio
 async def test_cash_method_with_mixed_rates_creates_per_rate_revenue_and_vat(captured: Captured) -> None:
   invoice = make_invoice(
     subtotal=1000,
@@ -400,6 +419,7 @@ async def test_cash_method_with_mixed_rates_creates_per_rate_revenue_and_vat(cap
   assert dsum(input_["lines"], "debit_amount") == dsum(input_["lines"], "credit_amount")
 
 
+@pytest.mark.asyncio
 async def test_cash_method_credits_a_selected_liability_account_at_payment(captured: Captured) -> None:
   invoice = make_invoice(
     subtotal=10000,
@@ -418,6 +438,7 @@ async def test_cash_method_credits_a_selected_liability_account_at_payment(captu
 # ── EUR ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
+@pytest.mark.asyncio
 async def test_eur_invoice_converts_amounts_to_sek_using_the_exchange_rate(captured: Captured) -> None:
   invoice = make_invoice(
     currency="EUR",
@@ -443,6 +464,7 @@ async def test_eur_invoice_converts_amounts_to_sek_using_the_exchange_rate(captu
   assert dsum(input_["lines"], "debit_amount") == dsum(input_["lines"], "credit_amount")
 
 
+@pytest.mark.asyncio
 async def test_eur_export_invoice_computes_revenue_via_the_rate(captured: Captured) -> None:
   invoice = make_invoice(
     currency="EUR",
@@ -458,6 +480,7 @@ async def test_eur_export_invoice_computes_revenue_via_the_rate(captured: Captur
   assert find(captured.input, "1510")["debit_amount"] == 11500  # type: ignore[index]
 
 
+@pytest.mark.asyncio
 async def test_sek_invoice_still_works_unchanged(captured: Captured) -> None:
   invoice = make_invoice(subtotal=800, vat_amount=200, total=1000, items=[make_item(line_total=800, vat_rate=25, vat_amount=200)])
   await register(invoice)
@@ -489,6 +512,7 @@ def _eur_without_rate(**overrides: Any) -> dict[str, Any]:
   )
 
 
+@pytest.mark.asyncio
 async def test_registration_refuses_invoice_fx_rate_missing_and_posts_nothing(captured: Captured) -> None:
   with pytest.raises(InvoiceFxRateMissingError) as raised:
     await register(_eur_without_rate())
@@ -496,6 +520,7 @@ async def test_registration_refuses_invoice_fx_rate_missing_and_posts_nothing(ca
   assert captured.inputs == []
 
 
+@pytest.mark.asyncio
 async def test_refuses_a_zero_exchange_rate_the_same_way(captured: Captured) -> None:
   with pytest.raises(InvoiceFxRateMissingError) as raised:
     await register(_eur_without_rate(exchange_rate=0))
@@ -503,12 +528,14 @@ async def test_refuses_a_zero_exchange_rate_the_same_way(captured: Captured) -> 
   assert captured.inputs == []
 
 
+@pytest.mark.asyncio
 async def test_cash_entry_refuses_too(captured: Captured) -> None:
   with pytest.raises(InvoiceFxRateMissingError):
     await cash(_eur_without_rate(), "2024-06-20")
   assert captured.inputs == []
 
 
+@pytest.mark.asyncio
 async def test_credit_note_refuses_too(captured: Captured) -> None:
   credit_note = _eur_without_rate(
     credited_invoice_id="inv-original",
@@ -522,6 +549,7 @@ async def test_credit_note_refuses_too(captured: Captured) -> None:
   assert captured.inputs == []
 
 
+@pytest.mark.asyncio
 async def test_a_rot_invoice_in_eur_without_a_rate_is_refused(captured: Captured) -> None:
   invoice = _eur_without_rate(items=[make_item(line_total=1000, unit_price=1000, quantity=1, vat_rate=25, vat_amount=250, deduction_type="rot")])
   with pytest.raises(InvoiceFxRateMissingError):
@@ -529,6 +557,7 @@ async def test_a_rot_invoice_in_eur_without_a_rate_is_refused(captured: Captured
   assert captured.inputs == []
 
 
+@pytest.mark.asyncio
 async def test_the_rot_1513_leg_converts_at_the_rate_and_the_split_balances(captured: Captured) -> None:
   invoice = _eur_without_rate(
     exchange_rate=11.5, items=[make_item(line_total=1000, unit_price=1000, quantity=1, vat_rate=25, vat_amount=250, deduction_type="rot")]
@@ -540,14 +569,18 @@ async def test_the_rot_1513_leg_converts_at_the_rate_and_the_split_balances(capt
   assert round(dsum(input_["lines"], "debit_amount") * 100) == round(dsum(input_["lines"], "credit_amount") * 100)
 
 
+@pytest.mark.asyncio
 async def test_a_sek_invoice_with_no_exchange_rate_is_unaffected(captured: Captured) -> None:
-  invoice = make_invoice(currency="SEK", exchange_rate=None, subtotal=1000, vat_amount=250, total=1250, items=[make_item(line_total=1000, vat_rate=25, vat_amount=250)])
+  invoice = make_invoice(
+    currency="SEK", exchange_rate=None, subtotal=1000, vat_amount=250, total=1250, items=[make_item(line_total=1000, vat_rate=25, vat_amount=250)]
+  )
   await register(invoice)
   lines = captured.input["lines"]
   assert dsum(lines, "debit_amount") == 1250
   assert dsum(lines, "debit_amount") == dsum(lines, "credit_amount")
 
 
+@pytest.mark.asyncio
 async def test_an_eur_invoice_with_a_rate_still_books_and_balances(captured: Captured) -> None:
   await register(_eur_without_rate(exchange_rate=11.5))
   input_ = captured.input
@@ -564,6 +597,7 @@ def _eur_header_only(**overrides: Any) -> dict[str, Any]:
   return _eur_without_rate(**{"items": [], **overrides})
 
 
+@pytest.mark.asyncio
 async def test_header_only_registration_without_rate_or_sek_refuses(captured: Captured) -> None:
   with pytest.raises(InvoiceFxRateMissingError) as raised:
     await register(_eur_header_only())
@@ -571,6 +605,7 @@ async def test_header_only_registration_without_rate_or_sek_refuses(captured: Ca
   assert captured.inputs == []
 
 
+@pytest.mark.asyncio
 async def test_header_only_registration_books_from_the_sek_columns_without_a_rate(captured: Captured) -> None:
   await register(_eur_header_only(subtotal_sek=11500, vat_amount_sek=2875, total_sek=14375))
   input_ = captured.input
@@ -580,6 +615,7 @@ async def test_header_only_registration_books_from_the_sek_columns_without_a_rat
   assert round(dsum(input_["lines"], "debit_amount") * 100) == round(dsum(input_["lines"], "credit_amount") * 100)
 
 
+@pytest.mark.asyncio
 async def test_header_only_registration_with_a_rate_books_converted_lines(captured: Captured) -> None:
   await register(_eur_header_only(exchange_rate=11.5))
   input_ = captured.input
@@ -588,12 +624,14 @@ async def test_header_only_registration_with_a_rate_books_converted_lines(captur
   assert find(input_, "1510")["debit_amount"] == 14375  # type: ignore[index]
 
 
+@pytest.mark.asyncio
 async def test_header_only_cash_entry_without_rate_refuses(captured: Captured) -> None:
   with pytest.raises(InvoiceFxRateMissingError):
     await cash(_eur_header_only(), "2024-07-01")
   assert captured.inputs == []
 
 
+@pytest.mark.asyncio
 async def test_header_only_credit_note_without_rate_refuses(captured: Captured) -> None:
   credit_note = _eur_header_only(invoice_number="KR-1001", credited_invoice_id="inv-original", subtotal=-1000, vat_amount=-250, total=-1250)
   with pytest.raises(InvoiceFxRateMissingError):
@@ -601,6 +639,7 @@ async def test_header_only_credit_note_without_rate_refuses(captured: Captured) 
   assert captured.inputs == []
 
 
+@pytest.mark.asyncio
 async def test_full_payment_without_rate_or_total_sek_refuses(captured: Captured) -> None:
   with pytest.raises(InvoiceFxRateMissingError) as raised:
     await pay(_eur_header_only(), "2024-07-15")
@@ -608,12 +647,14 @@ async def test_full_payment_without_rate_or_total_sek_refuses(captured: Captured
   assert captured.inputs == []
 
 
+@pytest.mark.asyncio
 async def test_partial_payment_without_rate_refuses(captured: Captured) -> None:
   with pytest.raises(InvoiceFxRateMissingError):
     await pay(_eur_header_only(), "2024-07-15", None, None, 400)
   assert captured.inputs == []
 
 
+@pytest.mark.asyncio
 async def test_partial_payment_with_rate_converts_the_partial_amount(captured: Captured) -> None:
   await pay(_eur_header_only(exchange_rate=11.5), "2024-07-15", None, None, 400)
   input_ = captured.input
@@ -622,12 +663,14 @@ async def test_partial_payment_with_rate_converts_the_partial_amount(captured: C
   assert find(input_, "1510")["credit_amount"] == 4600  # type: ignore[index]
 
 
+@pytest.mark.asyncio
 async def test_payment_keeps_identical_numbers_when_total_sek_is_present_without_a_rate(captured: Captured) -> None:
   await pay(_eur_header_only(total_sek=11500), "2024-07-15")
   assert find(captured.input, "1930")["debit_amount"] == 11500  # type: ignore[index]
   assert find(captured.input, "1510")["credit_amount"] == 11500  # type: ignore[index]
 
 
+@pytest.mark.asyncio
 async def test_a_sek_invoice_without_items_or_rate_is_unaffected(captured: Captured) -> None:
   await register(make_invoice(currency="SEK", exchange_rate=None, subtotal=1000, vat_amount=250, total=1250, items=[]))
   lines = captured.input["lines"]
@@ -638,37 +681,46 @@ async def test_a_sek_invoice_without_items_or_rate_is_unaffected(captured: Captu
 # ── Descriptions with counterparty names ─────────────────────────────────────────────────────────────────────────
 
 
+@pytest.mark.asyncio
 async def test_registration_description_includes_the_customer_name(captured: Captured) -> None:
   await register(make_invoice(items=[make_item()]), "enskild_firma", "Foretag AB")
   assert captured.input["description"] == "Kundfaktura 1001, Foretag AB"
 
 
+@pytest.mark.asyncio
 async def test_registration_description_without_customer_name(captured: Captured) -> None:
   await register(make_invoice(items=[make_item()]), "enskild_firma")
   assert captured.input["description"] == "Kundfaktura 1001"
 
 
+@pytest.mark.asyncio
 async def test_payment_description_includes_the_customer_name(captured: Captured) -> None:
   await pay(make_invoice(total=1250), "2024-07-15", None, "Foretag AB")
   assert captured.input["description"] == "Inbetalning kundfaktura 1001, Foretag AB"
 
 
+@pytest.mark.asyncio
 async def test_payment_description_without_customer_name(captured: Captured) -> None:
   await pay(make_invoice(total=1250), "2024-07-15")
   assert captured.input["description"] == "Inbetalning kundfaktura 1001"
 
 
+@pytest.mark.asyncio
 async def test_credit_note_description_includes_the_customer_name(captured: Captured) -> None:
-  credit_note = make_invoice(invoice_number="KR-1001", subtotal=-1000, vat_amount=-250, total=-1250, items=[make_item(quantity=-1, line_total=-1000, vat_amount=-250)])
+  credit_note = make_invoice(
+    invoice_number="KR-1001", subtotal=-1000, vat_amount=-250, total=-1250, items=[make_item(quantity=-1, line_total=-1000, vat_amount=-250)]
+  )
   await credit(credit_note, "enskild_firma", "Foretag AB")
   assert captured.input["description"] == "Kreditfaktura KR-1001, Foretag AB"
 
 
+@pytest.mark.asyncio
 async def test_cash_entry_description_includes_the_customer_name(captured: Captured) -> None:
   await cash(make_invoice(items=[make_item()]), "2024-07-01", "enskild_firma", "Foretag AB")
   assert captured.input["description"] == "Kontantbetalning kundfaktura 1001, Foretag AB"
 
 
+@pytest.mark.asyncio
 async def test_cash_entry_description_without_customer_name(captured: Captured) -> None:
   await cash(make_invoice(items=[make_item()]), "2024-07-01", "enskild_firma")
   assert captured.input["description"] == "Kontantbetalning kundfaktura 1001"
@@ -677,6 +729,7 @@ async def test_cash_entry_description_without_customer_name(captured: Captured) 
 # ── Payment: exchange rate difference ────────────────────────────────────────────────────────────────────────────
 
 
+@pytest.mark.asyncio
 async def test_sek_payment_creates_a_simple_2_line_entry(captured: Captured) -> None:
   await pay(make_invoice(total=1250), "2024-07-15")
   input_ = captured.input
@@ -685,6 +738,7 @@ async def test_sek_payment_creates_a_simple_2_line_entry(captured: Captured) -> 
   assert find(input_, "1510")["credit_amount"] == 1250  # type: ignore[index]
 
 
+@pytest.mark.asyncio
 async def test_eur_payment_with_a_gain_creates_3_lines(captured: Captured) -> None:
   await pay(make_invoice(currency="EUR", exchange_rate=11.5, total=1000, total_sek=11500), "2024-07-15", 200)
   input_ = captured.input
@@ -695,6 +749,7 @@ async def test_eur_payment_with_a_gain_creates_3_lines(captured: Captured) -> No
   assert dsum(input_["lines"], "debit_amount") == dsum(input_["lines"], "credit_amount")
 
 
+@pytest.mark.asyncio
 async def test_eur_payment_with_a_loss_creates_3_lines(captured: Captured) -> None:
   await pay(make_invoice(currency="EUR", exchange_rate=11.5, total=1000, total_sek=11500), "2024-07-15", -300)
   input_ = captured.input
@@ -708,11 +763,13 @@ async def test_eur_payment_with_a_loss_creates_3_lines(captured: Captured) -> No
 # ── paymentAccount (settlement-account resolution) ───────────────────────────────────────────────────────────────
 
 
+@pytest.mark.asyncio
 async def test_payment_defaults_the_bank_leg_to_1930(captured: Captured) -> None:
   await pay(make_invoice(total=1250), "2024-07-15")
   assert find(captured.input, "1930")["debit_amount"] == 1250  # type: ignore[index]
 
 
+@pytest.mark.asyncio
 async def test_payment_books_the_bank_leg_to_the_resolved_account(captured: Captured) -> None:
   await pay(make_invoice(total=1250), "2024-07-15", None, None, None, "1940")
   input_ = captured.input
@@ -721,6 +778,7 @@ async def test_payment_books_the_bank_leg_to_the_resolved_account(captured: Capt
   assert find(input_, "1510")["credit_amount"] == 1250  # type: ignore[index]
 
 
+@pytest.mark.asyncio
 async def test_payment_books_the_fx_branch_bank_leg_to_the_resolved_account(captured: Captured) -> None:
   await pay(make_invoice(currency="EUR", exchange_rate=11.5, total=1000, total_sek=11500), "2024-07-15", 200, None, None, "1940")
   input_ = captured.input
@@ -730,11 +788,13 @@ async def test_payment_books_the_fx_branch_bank_leg_to_the_resolved_account(capt
   assert find(input_, "3960")["credit_amount"] == 200  # type: ignore[index]
 
 
+@pytest.mark.asyncio
 async def test_cash_entry_defaults_the_bank_leg_to_1930(captured: Captured) -> None:
   await cash(make_invoice(total=1198), "2024-07-01")
   assert find(captured.input, "1930")["debit_amount"] == 1198  # type: ignore[index]
 
 
+@pytest.mark.asyncio
 async def test_cash_entry_books_the_bank_leg_to_the_resolved_account(captured: Captured) -> None:
   await cash(make_invoice(subtotal=1000, vat_amount=198, total=1198), "2024-07-01", "enskild_firma", None, settlement_account_number="1940")
   input_ = captured.input
@@ -752,6 +812,7 @@ def defined(line: dict[str, Any] | None) -> dict[str, Any]:
   return {k: v for k, v in (line or {}).items() if v is not None}
 
 
+@pytest.mark.asyncio
 async def test_single_rot_line_books_1513_3750_and_1510_8750(captured: Captured) -> None:
   invoice = make_invoice(
     subtotal=10000,
@@ -770,6 +831,7 @@ async def test_single_rot_line_books_1513_3750_and_1510_8750(captured: Captured)
   assert dsum(input_["lines"], "debit_amount") == dsum(input_["lines"], "credit_amount") == 12500
 
 
+@pytest.mark.asyncio
 async def test_discounted_rot_line_books_the_net_based_deduction(captured: Captured) -> None:
   invoice = make_invoice(
     subtotal=8000,
@@ -777,9 +839,7 @@ async def test_discounted_rot_line_books_the_net_based_deduction(captured: Captu
     total=10000,
     deduction_total=3000,
     items=[
-      make_item(
-        quantity=1, unit_price=10000, discount_percent=20, line_total=8000, vat_rate=25, vat_amount=2000, deduction_type="rot", deduction_amount=3000
-      )
+      make_item(quantity=1, unit_price=10000, discount_percent=20, line_total=8000, vat_rate=25, vat_amount=2000, deduction_type="rot", deduction_amount=3000)
     ],
   )
   await register(invoice)
@@ -789,6 +849,7 @@ async def test_discounted_rot_line_books_the_net_based_deduction(captured: Captu
   assert dsum(input_["lines"], "debit_amount") == dsum(input_["lines"], "credit_amount")
 
 
+@pytest.mark.asyncio
 async def test_mixed_invoice_rot_line_and_non_deduction_line(captured: Captured) -> None:
   invoice = make_invoice(
     subtotal=14000,
@@ -807,6 +868,7 @@ async def test_mixed_invoice_rot_line_and_non_deduction_line(captured: Captured)
   assert dsum(input_["lines"], "debit_amount") == dsum(input_["lines"], "credit_amount") == 17500
 
 
+@pytest.mark.asyncio
 async def test_rut_line_at_50_percent_books_1513_3125(captured: Captured) -> None:
   invoice = make_invoice(
     subtotal=5000,
@@ -824,12 +886,16 @@ async def test_rut_line_at_50_percent_books_1513_3125(captured: Captured) -> Non
   assert dsum(input_["lines"], "debit_amount") == dsum(input_["lines"], "credit_amount")
 
 
+@pytest.mark.asyncio
 async def test_no_deduction_type_no_1513_line(captured: Captured) -> None:
-  await register(make_invoice(subtotal=1000, vat_amount=250, total=1250, items=[make_item(quantity=1, unit_price=1000, line_total=1000, vat_rate=25, vat_amount=250)]))
+  await register(
+    make_invoice(subtotal=1000, vat_amount=250, total=1250, items=[make_item(quantity=1, unit_price=1000, line_total=1000, vat_rate=25, vat_amount=250)])
+  )
   assert find(captured.input, "1513") is None
   assert find(captured.input, "1510")["debit_amount"] == 1250  # type: ignore[index]
 
 
+@pytest.mark.asyncio
 async def test_two_rot_lines_per_line_1513_debits_sum_to_the_deduction_total(captured: Captured) -> None:
   invoice = make_invoice(
     subtotal=10000,
@@ -852,6 +918,7 @@ async def test_two_rot_lines_per_line_1513_debits_sum_to_the_deduction_total(cap
 # ── Dimensions propagation (PR7): registration ───────────────────────────────────────────────────────────────────
 
 
+@pytest.mark.asyncio
 async def test_1510_and_vat_carry_the_default_revenue_the_merged_item_bag(captured: Captured) -> None:
   invoice = make_invoice(
     subtotal=1000,
@@ -874,6 +941,7 @@ async def test_1510_and_vat_carry_the_default_revenue_the_merged_item_bag(captur
   assert rev[1]["credit_amount"] == 400 and rev[1]["dimensions"] == {"1": "KS02"}
 
 
+@pytest.mark.asyncio
 async def test_items_with_the_identical_merged_bag_aggregate_into_one_revenue_line(captured: Captured) -> None:
   invoice = make_invoice(
     subtotal=1000,
@@ -891,6 +959,7 @@ async def test_items_with_the_identical_merged_bag_aggregate_into_one_revenue_li
   assert rev[0]["credit_amount"] == 1000 and rev[0]["dimensions"] == {"1": "KS01", "6": "P001"}
 
 
+@pytest.mark.asyncio
 async def test_per_rate_rounding_remainder_is_absorbed_by_the_last_dimension_bucket(captured: Captured) -> None:
   invoice = make_invoice(
     subtotal=20.01,
@@ -913,6 +982,7 @@ async def test_per_rate_rounding_remainder_is_absorbed_by_the_last_dimension_buc
   assert debit == credit_ == D("25.01")
 
 
+@pytest.mark.asyncio
 async def test_rot_1513_line_carries_the_item_merged_bag(captured: Captured) -> None:
   invoice = make_invoice(
     subtotal=10000,
@@ -932,6 +1002,7 @@ async def test_rot_1513_line_carries_the_item_merged_bag(captured: Captured) -> 
   assert find(input_, "1510")["dimensions"] == {"1": "KS01"}  # type: ignore[index]
 
 
+@pytest.mark.asyncio
 async def test_fallback_path_carries_the_invoice_default_on_revenue_and_vat(captured: Captured) -> None:
   await register(make_invoice(subtotal=1000, vat_amount=250, total=1250, default_dimensions={"1": "KS01", "6": "P001"}, items=[]))
   input_ = captured.input
@@ -941,6 +1012,7 @@ async def test_fallback_path_carries_the_invoice_default_on_revenue_and_vat(capt
   assert find(input_, "1510")["dimensions"] == bag  # type: ignore[index]
 
 
+@pytest.mark.asyncio
 async def test_no_default_and_no_item_bags_leaves_dimensions_undefined(captured: Captured) -> None:
   await register(make_invoice(subtotal=1000, vat_amount=250, total=1250, items=[make_item(unit_price=1000, line_total=1000, vat_rate=25, vat_amount=250)]))
   input_ = captured.input
@@ -954,6 +1026,7 @@ async def test_no_default_and_no_item_bags_leaves_dimensions_undefined(captured:
 # ── Dimensions propagation (PR7): payment, cash entry, credit note ───────────────────────────────────────────────
 
 
+@pytest.mark.asyncio
 async def test_sek_payment_both_legs_carry_the_invoice_default(captured: Captured) -> None:
   await pay(make_invoice(total=1250, default_dimensions={"1": "KS01", "6": "P001"}), "2024-07-15")
   input_ = captured.input
@@ -962,6 +1035,7 @@ async def test_sek_payment_both_legs_carry_the_invoice_default(captured: Capture
     assert line["dimensions"] == {"1": "KS01", "6": "P001"}
 
 
+@pytest.mark.asyncio
 async def test_fx_payment_the_3960_line_carries_the_default_too(captured: Captured) -> None:
   await pay(make_invoice(currency="EUR", exchange_rate=11.5, total=1000, total_sek=11500, default_dimensions={"6": "P001"}), "2024-07-15", 200)
   input_ = captured.input
@@ -970,17 +1044,20 @@ async def test_fx_payment_the_3960_line_carries_the_default_too(captured: Captur
     assert find(input_, account)["dimensions"] == {"6": "P001"}  # type: ignore[index]
 
 
+@pytest.mark.asyncio
 async def test_fx_loss_payment_the_7960_line_carries_the_default_too(captured: Captured) -> None:
   await pay(make_invoice(currency="EUR", exchange_rate=11.5, total=1000, total_sek=11500, default_dimensions={"6": "P001"}), "2024-07-15", -300)
   assert find(captured.input, "7960")["dimensions"] == {"6": "P001"}  # type: ignore[index]
 
 
+@pytest.mark.asyncio
 async def test_no_default_bag_payment_lines_carry_no_dimensions(captured: Captured) -> None:
   await pay(make_invoice(total=1250), "2024-07-15")
   for line in captured.input["lines"]:
     assert line.get("dimensions") is None
 
 
+@pytest.mark.asyncio
 async def test_cash_entry_1930_default_revenue_merged_bag_vat_default(captured: Captured) -> None:
   invoice = make_invoice(
     subtotal=1000,
@@ -996,6 +1073,7 @@ async def test_cash_entry_1930_default_revenue_merged_bag_vat_default(captured: 
   assert find(input_, "2611")["dimensions"] == {"1": "KS01"}  # type: ignore[index]
 
 
+@pytest.mark.asyncio
 async def test_credit_note_swapped_lines_keep_the_item_bags_1510_the_default(captured: Captured) -> None:
   credit_note = make_invoice(
     invoice_number="KR-1001",
@@ -1031,6 +1109,7 @@ def _rot_invoice() -> dict[str, Any]:
   )
 
 
+@pytest.mark.asyncio
 async def test_cash_method_rot_1930_reduced_by_the_deduction(captured: Captured) -> None:
   await cash(_rot_invoice())
   input_ = captured.input
@@ -1039,6 +1118,7 @@ async def test_cash_method_rot_1930_reduced_by_the_deduction(captured: Captured)
   assert dsum(input_["lines"], "debit_amount") == dsum(input_["lines"], "credit_amount")
 
 
+@pytest.mark.asyncio
 async def test_cash_method_rot_with_a_non_default_payment_account(captured: Captured) -> None:
   await cash(_rot_invoice(), "2024-07-01", "enskild_firma", None, settlement_account_number="1940")
   input_ = captured.input
@@ -1051,6 +1131,7 @@ async def test_cash_method_rot_with_a_non_default_payment_account(captured: Capt
 # ── Payment settles the outstanding amount, not the total ────────────────────────────────────────────────────────
 
 
+@pytest.mark.asyncio
 async def test_rot_invoice_payment_clears_1510_by_total_minus_the_deduction(captured: Captured) -> None:
   await pay(make_invoice(subtotal=10000, vat_amount=2500, total=12500, deduction_total=3750, paid_amount=0, remaining_amount=8750), "2024-07-15")
   input_ = captured.input
@@ -1059,22 +1140,26 @@ async def test_rot_invoice_payment_clears_1510_by_total_minus_the_deduction(capt
   assert input_["description"].startswith("Inbetalning kundfaktura")
 
 
+@pytest.mark.asyncio
 async def test_part_paid_invoice_payment_clears_only_the_remainder(captured: Captured) -> None:
   await pay(make_invoice(total=1250, paid_amount=500, remaining_amount=750), "2024-07-15")
   assert find(captured.input, "1930")["debit_amount"] == 750  # type: ignore[index]
   assert find(captured.input, "1510")["credit_amount"] == 750  # type: ignore[index]
 
 
+@pytest.mark.asyncio
 async def test_remaining_amount_at_the_default_0_is_treated_as_unmaintained(captured: Captured) -> None:
   await pay(make_invoice(total=12500, deduction_total=3750, paid_amount=None, remaining_amount=0), "2024-07-15")
   assert find(captured.input, "1510")["credit_amount"] == 8750  # type: ignore[index]
 
 
+@pytest.mark.asyncio
 async def test_legacy_row_without_remaining_amount_derives_it_from_total_minus_paid(captured: Captured) -> None:
   await pay(make_invoice(total=1250, paid_amount=250), "2024-07-15")
   assert find(captured.input, "1510")["credit_amount"] == 1000  # type: ignore[index]
 
 
+@pytest.mark.asyncio
 async def test_fully_outstanding_invoice_books_the_full_total(captured: Captured) -> None:
   await pay(make_invoice(total=1250, paid_amount=0, remaining_amount=1250), "2024-07-15")
   assert find(captured.input, "1510")["credit_amount"] == 1250  # type: ignore[index]
@@ -1083,6 +1168,7 @@ async def test_fully_outstanding_invoice_books_the_full_total(captured: Captured
 # ── Bank origins ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 
+@pytest.mark.asyncio
 @pytest.mark.parametrize("kind", ["cash", "accrual"])
 async def test_preserves_the_bank_source(captured: Captured, kind: str) -> None:
   invoice = make_invoice()
@@ -1096,4 +1182,3 @@ async def test_preserves_the_bank_source(captured: Captured, kind: str) -> None:
   assert input_["bank_booking_context"] == [
     {"transaction_id": "tx-source", "cash_account_id": "cash-source", "settlement_account": "1940", "date": "2024-06-15", "amount": 1250, "currency": "SEK"}
   ]
-

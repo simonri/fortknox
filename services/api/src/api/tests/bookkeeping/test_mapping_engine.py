@@ -67,7 +67,13 @@ class TestSaveUserMappingRule:
     await save_user_mapping_rule(session, s.company_id, "ICA Maxi", "5410", "1930", False)
     [rule] = await rules_of(session, s)
     assert (rule["rule_name"], rule["rule_type"], rule["priority"], rule["merchant_pattern"]) == ("Learned: ICA Maxi", "merchant_name", 10, "ICA Maxi")
-    assert (rule["debit_account"], rule["credit_account"], rule["risk_level"], rule["confidence_score"], rule["source"]) == ("5410", "1930", "NONE", D("0.95"), "auto")
+    assert (rule["debit_account"], rule["credit_account"], rule["risk_level"], rule["confidence_score"], rule["source"]) == (
+      "5410",
+      "1930",
+      "NONE",
+      D("0.95"),
+      "auto",
+    )
     assert rule["default_private"] is False and rule["requires_review"] is False
 
   async def test_saves_a_user_described_rule_with_priority_5_and_confidence_098(self, session: AsyncSession, templates: Templates) -> None:

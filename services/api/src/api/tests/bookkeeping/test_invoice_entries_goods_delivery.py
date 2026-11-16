@@ -8,7 +8,7 @@ import pytest
 from api.bookkeeping.invoice_entries import create_credit_note_journal_entry, create_invoice_cash_entry, create_invoice_journal_entry, get_revenue_account
 from api.money import to_double
 from api.reports.service import ACCOUNT_RUTA
-from api.tests.bookkeeping.invoice_fakes import Captured, captured  # noqa: F401
+from api.tests.bookkeeping.invoice_fakes import Captured
 
 
 def make_item(**overrides: Any) -> dict[str, Any]:
@@ -83,8 +83,6 @@ class TestGetRevenueAccountWithAGoodsDeliveryAbroad:
   def test_lands_each_account_in_the_box_the_invoice_header_names(self) -> None:
     assert ACCOUNT_RUTA[get_revenue_account("export", "aktiebolag", "NO")]["box"] == "ruta36"
     assert ACCOUNT_RUTA[get_revenue_account("reverse_charge", "aktiebolag", "DE")]["box"] == "ruta35"
-
-
 
 
 @pytest.mark.asyncio

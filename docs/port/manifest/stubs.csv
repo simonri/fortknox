@@ -153,6 +153,16 @@ api.sie.service.undo_sie_import_chunk,import_export,bookkeeping.api.05,"function
 api.sie.service.undo_sie_duplicate_repair_chunk,import_export,bookkeeping.api.05,"function:undo_sie_duplicate_repair_chunk (RPC, db_objects import_export/python_service; engine.reverse_sie_import_chunk)",todo,
 api.sie.service.commit_opening_balance_replacement,import_export,bookkeeping.api.05,"function:commit_opening_balance_replacement (RPC, db_objects import_export/python_service; engine.replace_opening_balance_entry)",todo,
 web:apps/web/src/lib/cash-accounts/ledger-slots.ts CURRENCY_LEDGER_DEFAULTS,banking,bookkeeping.api.05,"src/lib/cash-accounts/ledger-slots.ts:CURRENCY_LEDGER_DEFAULTS (owner-value stub, RULINGS 1, pinned by apps/web/src/lib/cash-accounts/ledger-slots.test.ts; fx-line-slot)",todo,
+api.invoices.service.compute_deduction,invoicing,bookkeeping.api.06,src/lib/invoices/rot-rut-rules.ts:computeDeduction,todo,
+api.invoices.service.DEDUCTION_TYPE_LABELS,invoicing,bookkeeping.api.06,"src/lib/invoices/rot-rut-rules.ts:DEDUCTION_TYPE_LABELS (owner-value stub, RULINGS 1, pinned by tests/parity/bookkeeping/test_parity_invoice_lines.py)",todo,
+api.invoices.service.find_supplier_invoice_match,invoicing,bookkeeping.api.06,src/lib/invoices/supplier-invoice-matching.ts:findSupplierInvoiceMatch,todo,
+api.invoices.service.log_match_event,invoicing,bookkeeping.api.06,src/lib/invoices/match-log.ts:logMatchEvent,todo,
+api.cash_accounts.service.find_pairable_cash_account_by_iban,banking,bookkeeping.api.06,src/lib/cash-accounts/service.ts:findPairableCashAccountByIban,todo,
+api.reports.service.ACCOUNT_RUTA,reports,bookkeeping.api.06,"src/lib/reports/vat-declaration.ts:ACCOUNT_RUTA (owner-value stub, RULINGS 1, pinned by tests/parity/bookkeeping/test_parity_invoice_lines.py)",todo,
+api.bookkeeping.service.propose_send_lines,bookkeeping,bookkeeping.api.06,"src/lib/bookkeeping/propose-send-lines.ts:proposeSendLines (same module, bookkeeping.api.07)",todo,
+api.bookkeeping.service.propose_payment_lines,bookkeeping,bookkeeping.api.06,"src/lib/bookkeeping/propose-payment-lines.ts:proposePaymentLines (same module, bookkeeping.api.07)",todo,
+api.bookkeeping.service.create_rot_rut_payout_entry,bookkeeping,bookkeeping.api.06,"src/lib/bookkeeping/rot-rut-entries.ts:createRotRutPayoutEntry (same module, bookkeeping.api.07)",todo,
+api.bookkeeping.service.create_rot_rut_reclaim_entry,bookkeeping,bookkeeping.api.06,"src/lib/bookkeeping/rot-rut-entries.ts:createRotRutReclaimEntry (same module, bookkeeping.api.07)",todo,
 api.auth.service.extract_bearer_token,auth,events.api.01,src/lib/auth/api-keys.ts:extractBearerToken,done,implemented by auth.api.01 as api.api_keys.service.extract_bearer_token (events/endpoints.py imports it there)
 api.auth.service.validate_api_key,auth,events.api.01,src/lib/auth/api-keys.ts:validateApiKey,done,implemented by auth.api.01 as api.api_keys.service.validate_api_key (events/endpoints.py imports it there)
 api.auth.service.has_scope,auth,events.api.01,src/lib/auth/api-keys.ts:hasScope,done,implemented by auth.api.01 as api.api_keys.service.has_scope (events/endpoints.py imports it there)

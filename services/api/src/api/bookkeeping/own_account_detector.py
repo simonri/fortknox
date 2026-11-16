@@ -7,8 +7,8 @@ own-account move.
 """
 
 import re
-from datetime import date
 from collections.abc import Mapping
+from datetime import date
 from typing import Any, TypedDict
 from uuid import UUID
 

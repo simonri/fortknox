@@ -8,7 +8,7 @@ import pytest
 from api.bookkeeping.invoice_entries import create_invoice_cash_entry
 from api.bookkeeping.invoice_lines import build_invoice_cash_lines, invoice_cash_bank_sek
 from api.money import to_double
-from api.tests.bookkeeping.invoice_fakes import Captured, captured, fake_invoice_owner_stubs  # noqa: F401
+from api.tests.bookkeeping.invoice_fakes import Captured, fake_invoice_owner_stubs
 
 
 @pytest.fixture(autouse=True)
@@ -91,7 +91,11 @@ class TestBuildInvoiceCashLinesWithAKnownBankAmount:
 
   def test_rot_the_customer_share_is_what_is_owed(self) -> None:
     rot = invoice(
-      total=1252.5, subtotal=1002, vat_amount=250.5, deduction_total=375.75, items=[item(unit_price=1002, line_total=1002, vat_amount=250.5, deduction_type="rot")]
+      total=1252.5,
+      subtotal=1002,
+      vat_amount=250.5,
+      deduction_total=375.75,
+      items=[item(unit_price=1002, line_total=1002, vat_amount=250.5, deduction_type="rot")],
     )
     before = build_invoice_cash_lines(rot, "aktiebolag")["lines"]
     assert before[0]["account_number"] == "1930" and before[0]["debit_amount"] == D("876.75")

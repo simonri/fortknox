@@ -17,7 +17,7 @@ import pytest
 from api.bookkeeping import service as bookkeeping
 from api.bookkeeping.invoice_entries import create_credit_note_journal_entry, create_invoice_cash_entry, create_invoice_journal_entry
 from api.money import js_math_round, to_double
-from api.tests.bookkeeping.invoice_fakes import Captured, captured  # noqa: F401
+from api.tests.bookkeeping.invoice_fakes import Captured
 
 pytestmark = pytest.mark.asyncio
 
@@ -209,9 +209,7 @@ async def test_the_send_preview_splits_the_receivable_the_same_way(captured: Cap
 
 @pytest.mark.needs_stub("api.bookkeeping.service.propose_payment_lines")
 async def test_the_cash_method_payment_preview_names_gron_teknik_on_its_1513_legs(captured: Captured) -> None:
-  lines = bookkeeping.propose_payment_lines(
-    {"invoice": _proposal_invoice(deduction_total=15000), "accountingMethod": "cash", "entityType": "aktiebolag"}
-  )
+  lines = bookkeeping.propose_payment_lines({"invoice": _proposal_invoice(deduction_total=15000), "accountingMethod": "cash", "entityType": "aktiebolag"})
   assert next(line for line in lines if line["account_number"] == "1930")["debit_amount"] == "86250"
   legs1513 = [line for line in lines if line["account_number"] == "1513"]
   assert [leg["debit_amount"] for leg in legs1513] == ["3750", "11250"]
