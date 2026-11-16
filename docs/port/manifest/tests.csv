@@ -2477,11 +2477,11 @@ scripts/checks/__tests__/table-without-grant.test.ts,test,tooling,34,479,replace
 scripts/checks/__tests__/ui-uniformity.test.ts,test,tooling,11,151,replaced,
 scripts/self-host/__tests__/shell-syntax.test.ts,test,tooling,13,223,replaced,
 tests/pg/account-deletion-rpcs.pg.test.ts,pg_test,auth,9,184,done,"services/api/src/api/tests/auth/test_pg_account_deletion.py; cases 8/9 (through api.common.account_erasure.anonymize_user_account; 'exists and is SECURITY DEFINER' as 'not a SQL function', anon call-time denial as the not-signed-in refusal, auth.users scrub as the users tombstone; dropped: the anon/PUBLIC EXECUTE-grant case, no roles or grants under PLAN 4.1 step 4)"
-tests/pg/account-dimension-rules.pg.test.ts,pg_test,ledger,10,232,todo,
+tests/pg/account-dimension-rules.pg.test.ts,pg_test,ledger,10,232,done,"services/api/src/api/tests/ledger/test_pg_account_dimension_rules.py; cases 10/10 (the two RLS cases inside tenancy's company_scope: ORM reads see only the member's company, a cross-company ORM write is CrossTenantWriteError; registry seeded through api.dimensions.ensure)"
 tests/pg/account-erasure.pg.test.ts,pg_test,platform,5,599,done,"services/api/src/api/tests/integrity/test_pg_account_erasure.py; cases 4/5 (4 run: the FK ratchet now over FKs to public.users with Accounted's ERASED/RETAINED lists unchanged, the erase_user_personal_data reach check, and both behavioural cases through api.common.account_erasure.anonymize_user_account, ported by this chunk; auth.users assertions read the users tombstone, the auth.identities/refresh_tokens/sessions ones are dropped as Auth0's; 'cannot be executed by anon, authenticated or service_role' dropped under PLAN 4.1 step 4; plus a guards test of the port)"
 tests/pg/account-reconciliation-attachments.pg.test.ts,pg_test,documents,7,188,todo,
 tests/pg/account-reconciliations.pg.test.ts,pg_test,reconciliation,7,151,todo,
-tests/pg/account-usage-counts-rpc.pg.test.ts,pg_test,ledger,4,185,todo,
+tests/pg/account-usage-counts-rpc.pg.test.ts,pg_test,ledger,4,185,done,services/api/src/api/tests/ledger/test_pg_account_usage_counts.py; cases 4/4 (through api.accounts.usage.get_account_usage_counts; usage_count compared as int where the TS compared String())
 tests/pg/accrual-schedules.pg.test.ts,pg_test,bookkeeping,14,378,todo,
 tests/pg/agent-atom-registry.pg.test.ts,pg_test,agent,4,95,todo,
 tests/pg/agent-quota-caller-guard.pg.test.ts,pg_test,agent,4,128,todo,
@@ -2530,8 +2530,8 @@ tests/pg/booking-template-hidden.pg.test.ts,pg_test,bookkeeping,7,196,todo,
 tests/pg/booking-template-pack-slug.pg.test.ts,pg_test,bookkeeping,6,97,todo,
 tests/pg/brand-signup-allowlist.pg.test.ts,pg_test,platform,12,336,done,"services/api/src/api/tests/integrity/test_pg_brand_signup_allowlist.py; cases 9/12 (5 run: signup_mode default/CHECK, allowlist CHECK/unique/cascade; 4 needs_stub api.companies.service.create_company_for_brand_signup; 3 dropped under PLAN 4.1 step 4: the two RLS cases, which become api/companies/permissions.py checks with the brand_signup_allowlist policy rows left open for tenancy, and 'not executable by authenticated sessions')"
 tests/pg/brands.pg.test.ts,pg_test,platform,11,237,done,"services/api/src/api/tests/integrity/test_pg_brands.py; cases 9/11 (9 run: defaults, team cascade, unique team/domain, hex/hostname/status CHECKs; the 2 RLS cases dropped under PLAN 4.1 step 4, policy row brands.brands_select left open for tenancy)"
-tests/pg/bulk-book-dimensions.pg.test.ts,pg_test,ledger,4,219,todo,
-tests/pg/bulk-book-mixed-currency.pg.test.ts,pg_test,ledger,4,240,todo,
+tests/pg/bulk-book-dimensions.pg.test.ts,pg_test,ledger,4,219,done,"services/api/src/api/tests/ledger/test_pg_bulk_book_dimensions.py; cases 4/4, all needs_stub api.transactions.service.bulk_book_transactions (banking ports the RPC); called as the member under as_user"
+tests/pg/bulk-book-mixed-currency.pg.test.ts,pg_test,ledger,4,240,done,"services/api/src/api/tests/ledger/test_pg_bulk_book_mixed_currency.py; cases 4/4, all needs_stub api.transactions.service.bulk_book_transactions (banking ports the RPC); called as the member under as_user"
 tests/pg/bulk-book-transactions-service-actor.pg.test.ts,pg_test,banking,6,198,todo,
 tests/pg/bulk-book-transactions.pg.test.ts,pg_test,banking,12,527,todo,
 tests/pg/byra-client-company-creation.pg.test.ts,pg_test,tenancy,10,255,done,"services/api/src/api/tests/integrity/test_pg_byra_client_company_creation.py; cases 10/10 (create_company_with_owner as the signed-in user, create_company_for_user on the server path; refusals are CompanyCreationRefused with the plpgsql SQLSTATE)"
@@ -2574,9 +2574,9 @@ tests/pg/delete-last-voucher-ib.pg.test.ts,pg_test,bookkeeping,2,157,todo,
 tests/pg/depreciation-schedule-storno-release.pg.test.ts,pg_test,assets,10,294,todo,
 tests/pg/detach-underlag-duplicate.pg.test.ts,pg_test,documents,8,260,todo,
 tests/pg/detect-voucher-gaps.pg.test.ts,pg_test,bookkeeping,4,56,todo,
-tests/pg/dimension-retag.pg.test.ts,pg_test,ledger,17,551,todo,
-tests/pg/dimensions-generated-cutover.pg.test.ts,pg_test,ledger,3,99,todo,
-tests/pg/dimensions-substrate.pg.test.ts,pg_test,ledger,19,472,todo,
+tests/pg/dimension-retag.pg.test.ts,pg_test,ledger,17,551,done,"services/api/src/api/tests/ledger/test_pg_dimension_retag.py; cases 17/17 (through api.dimensions.retag_service.retag_line_dimensions: RAISE EXCEPTIONs as RetagRefused with message and SQLSTATE; the service-role caller is a call without a session user; the closed flag reads '' where the SQL wrote 'false', DECISIONS)"
+tests/pg/dimensions-generated-cutover.pg.test.ts,pg_test,ledger,3,99,done,services/api/src/api/tests/ledger/test_pg_dimensions_generated_cutover.py; cases 3/3
+tests/pg/dimensions-substrate.pg.test.ts,pg_test,ledger,19,472,done,"services/api/src/api/tests/ledger/test_pg_dimensions_substrate.py; cases 19/19 (ensure_company_dimensions through api.dimensions.ensure; the two RLS cases inside company_scope; commitEntry posts with the fixtures' draft -> posted instead of the commit_journal_entry PortStub, DECISIONS)"
 tests/pg/document-backfill-candidates.pg.test.ts,pg_test,documents,5,96,todo,
 tests/pg/document-classifications.pg.test.ts,pg_test,documents,4,69,todo,
 tests/pg/document-integrity-checks.pg.test.ts,pg_test,documents,19,413,todo,
@@ -2710,15 +2710,15 @@ tests/pg/security-api-keys-provider-tokens.pg.test.ts,pg_test,import_export,10,2
 tests/pg/security-role-gates-and-posting-integrity.pg.test.ts,pg_test,platform,17,425,done,"services/api/src/api/tests/integrity/test_pg_security_role_gates_and_posting_integrity.py; cases 15/17 (7 run: the viewer insert refused by enforce_company_writer_role and the 5 owner-seat cases on the kept member/invitation/team/company triggers, the first-owner self-insert as the INSERT the dropped create_team_with_owner made, and the last assertion of 'tightens the leftover grants' (no seed_asset_categories function); the 'accepts a draft' half of the direct-header case (a member's direct draft insert, voucher_number 0, returns one row), split from its refusal; 3 strict xfail with Accounted's expected values, the direct-header case's posted refusal among them: the journal insert-shape, voucher-sequence and posted-line checks fire only for current_user IN (anon, authenticated), FOLLOWUPS; 5 needs_stub: next_voucher_number x2, import_sie_journal_entries, commit_journal_entry (bookkeeping), create_document_version (documents); 2 dropped: companies_insert foreign team (RLS WITH CHECK, PLAN 4.1 step 4; policy row stays todo for tenancy, FOLLOWUPS), validate_version_chain (RPC dropped); the leftover grants' EXECUTE assertions dropped under PLAN 4.1 step 4)"
 tests/pg/securitydefiner_write_rpc_tenant_guards.pg.test.ts,pg_test,platform,8,256,done,"services/api/src/api/tests/integrity/test_pg_securitydefiner_write_rpc_tenant_guards.py; cases 2/8 (2 needs_stub: api.sie.service.mark_entry_as_opening_balance, api.supplier_invoices.service.rotate_company_inbox; 6 dropped: the reserve_voucher_range/release_voucher_range cases, both RPCs dropped with no TS or SQL caller)"
 tests/pg/self-billing-invoice.pg.test.ts,pg_test,billing,4,102,todo,
-tests/pg/settlement-dimensions.pg.test.ts,pg_test,ledger,7,589,todo,
+tests/pg/settlement-dimensions.pg.test.ts,pg_test,ledger,7,589,done,"services/api/src/api/tests/ledger/test_pg_settlement_dimensions.py; cases 7/7 as tests.csv counts them; all 26 parametrizations ported: the 13 coerce_dimensions_bag cases run against api.dimensions.resolver.coerce_dimensions_bag with the TS results recorded by run.mjs, the 7 match_batch_allocate cases needs_stub api.reconciliation.service.match_batch_allocate and the 3+3 FX residual cases needs_stub api.invoices.service.link_invoice_to_voucher / api.supplier_invoices.service.link_supplier_invoice_to_voucher"
 tests/pg/shared-bank-renewal.pg.test.ts,pg_test,banking,12,148,todo,
 tests/pg/shopify-connections.pg.test.ts,pg_test,webshops,5,130,todo,
 tests/pg/sie-duplicate-repair.pg.test.ts,pg_test,import_export,7,155,todo,
 tests/pg/sie-job-failure-retry-cap.pg.test.ts,pg_test,import_export,4,199,todo,
 tests/pg/sie-legacy-import-dead-end.pg.test.ts,pg_test,import_export,16,298,todo,
-tests/pg/sie-observer-concurrency.pg.test.ts,pg_test,ledger,4,102,todo,
+tests/pg/sie-observer-concurrency.pg.test.ts,pg_test,ledger,4,102,done,"services/api/src/api/tests/ledger/test_pg_sie_observer_concurrency.py; cases 4/4 on a scratch database with two committing sessions; 3 run, 'excludes admission and ordinary year-end writes' needs_stub api.sie.service.start_sie_import_job (import_export); the service_role switch dropped (PLAN 4.1 step 4)"
 tests/pg/sie-repair-race.pg.test.ts,pg_test,import_export,1,53,todo,
-tests/pg/sie-report-lease-concurrency.pg.test.ts,pg_test,ledger,6,149,todo,
+tests/pg/sie-report-lease-concurrency.pg.test.ts,pg_test,ledger,6,149,done,"services/api/src/api/tests/ledger/test_pg_sie_report_lease_concurrency.py; cases 6/6 as tests.csv counts (all 11 parametrizations ported) on a scratch database; 'continues checking both attachment and detachment of a bank pointer' runs, the other 10 needs_stub api.sie.service acquire_/finish_sie_period_read and start_sie_import_job (import_export) and api.bookkeeping.service commit_journal_entry/next_voucher_number (bookkeeping)"
 tests/pg/sie-rpc-statement-timeout.pg.test.ts,pg_test,import_export,1,13,todo,
 tests/pg/sie-sandbox-cleanup.pg.test.ts,pg_test,onboarding,8,156,todo,
 tests/pg/skattekonto-booking-invariants.pg.test.ts,pg_test,tax,7,171,todo,

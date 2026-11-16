@@ -39,3 +39,33 @@ async def split_opening_balances_per_project(
   accounts_changed, journal_entry_id, lines_struck, lines_added}} or {ok: False, code: 'OB_SPLIT_PERIOD_LOCKED' |
   'OB_SPLIT_FAILED' | ..., details, partialPostedIds}."""
   raise PortStub("src/lib/import/opening-balance/split-per-project.ts:splitOpeningBalancesPerProject")
+
+
+async def start_sie_import_job(
+  session: AsyncSession,
+  company_id: UUID,
+  actor: UUID,
+  period_id: UUID,
+  filename: str,
+  file_hash: str,
+  manifest: dict[str, Any],
+  supersedes_import_id: UUID | None = None,
+) -> dict[str, Any]:
+  """The `start_sie_import_job(p_company_id, p_actor, p_period_id, p_filename, p_file_hash, p_manifest,
+  p_supersedes_import_id)` RPC (db_objects: import_export, python_service): admit an SIE import job and take the
+  period's exclusive execution hold; returns the new sie_imports row. Refused with SQLSTATE 55000 while a report read
+  lease holds the period; under a lock_timeout it fails with 55P03 behind an uncommitted observer of the period."""
+  raise PortStub("function:start_sie_import_job")
+
+
+async def acquire_sie_period_read(session: AsyncSession, company_id: UUID, purpose: str) -> UUID:
+  """The `acquire_sie_period_read(p_company_id, p_purpose)` RPC (db_objects: import_export, python_service): take a
+  report read lease on the company's SIE periods and return its token. Under a lock_timeout it fails with 55P03
+  behind an uncommitted import hold."""
+  raise PortStub("function:acquire_sie_period_read")
+
+
+async def finish_sie_period_read(session: AsyncSession, company_id: UUID, token: UUID, require_valid: bool = True) -> None:
+  """The `finish_sie_period_read(p_company_id, p_token, p_require_valid)` RPC (db_objects: import_export,
+  python_service): release a report read lease."""
+  raise PortStub("function:finish_sie_period_read")

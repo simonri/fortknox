@@ -30,3 +30,13 @@ async def claim_custom_domain(session: AsyncSession, company_id: UUID, user_id: 
   isCompanyAdmin check, plus the company_inbound_domains_insert policy Fortknox does not have). On success
   {ok: True, data: <the row>}; the other refusals keep the TS's status and Swedish error."""
   raise PortStub("src/extensions/general/invoice-inbox/lib/custom-domains.ts:claimCustomDomain")
+
+
+async def link_supplier_invoice_to_voucher(
+  session: AsyncSession, supplier_invoice_id: UUID, journal_entry_id: UUID, user_id: UUID, company_id: UUID, notes: str | None = None
+) -> dict[str, Any]:
+  """The `link_supplier_invoice_to_voucher(p_supplier_invoice_id, p_journal_entry_id, p_user_id, p_company_id,
+  p_notes)` RPC (db_objects: purchasing, python_service): settle a supplier invoice against an existing posted payment
+  verifikat, booking an FX residual verifikat tagged with the invoice's default_dimensions when the SEK amounts
+  differ. Returns the RPC's jsonb `{ok, code?, fx_journal_entry_id?, fx_residual_sek?, ...}`."""
+  raise PortStub("function:link_supplier_invoice_to_voucher")

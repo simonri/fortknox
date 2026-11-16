@@ -320,3 +320,13 @@ def escape_like_pattern(value: str) -> str:
   """src/lib/invoices/duplicate-payment-guard.ts escapeLikePattern: the needle truncated to MAX_LIKE_NEEDLE_LENGTH,
   with backslash, % and _ escaped so an ILIKE matches them literally."""
   raise PortStub("src/lib/invoices/duplicate-payment-guard.ts:escapeLikePattern")
+
+
+async def link_invoice_to_voucher(
+  session: AsyncSession, invoice_id: UUID, journal_entry_id: UUID, user_id: UUID, company_id: UUID, notes: str | None = None
+) -> dict[str, Any]:
+  """The `link_invoice_to_voucher(p_invoice_id, p_journal_entry_id, p_user_id, p_company_id, p_notes)` RPC
+  (db_objects: invoicing, python_service): settle a customer invoice against an existing posted payment verifikat,
+  booking an FX residual verifikat tagged with the invoice's default_dimensions when the SEK amounts differ. Returns
+  the RPC's jsonb `{ok, code?, fx_journal_entry_id?, fx_residual_sek?, ...}`."""
+  raise PortStub("function:link_invoice_to_voucher")

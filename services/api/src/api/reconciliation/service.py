@@ -24,3 +24,14 @@ async def get_account_gl_lines_for_matching(
   entry_description, source_type and linked_transaction_count. A signed-in caller that is not a member of the company
   gets no rows; the trusted server path (no user) reads every company."""
   raise PortStub("function:get_account_gl_lines_for_matching")
+
+
+async def match_batch_allocate(
+  session: AsyncSession, tx_id: UUID, allocations: list[dict[str, Any]], company_id: UUID, user_id: UUID | None = None
+) -> dict[str, Any]:
+  """The `match_batch_allocate(p_tx_id, p_allocations, p_company_id, p_user_id)` RPC (db_objects: reconciliation,
+  python_service): settle one bank transaction against customer and supplier invoices on one payment verifikat (öre
+  and FX residual lines included; each document's lines carry its default_dimensions, the bank leg only a bag every
+  document shares). Returns the RPC's jsonb `{ok, code?, journal_entry_id?, ...}`. The acting user is the session's
+  (auth.uid()), else `user_id`."""
+  raise PortStub("function:match_batch_allocate")
