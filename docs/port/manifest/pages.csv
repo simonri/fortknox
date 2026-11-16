@@ -120,8 +120,8 @@ url,file,module,lines,status,notes
 /dpa,src/app/(public)/dpa/page.tsx,workspace,260,todo,
 /invoice-action/[token],src/app/(public)/invoice-action/[token]/page.tsx,invoicing,354,todo,
 /privacy,src/app/(public)/privacy/page.tsx,workspace,368,todo,
-/companies/new,src/app/companies/new/page.tsx,tenancy,40,done,apps/web/src/routes/companies/new.tsx over POST /company/new/context (ensure_user_team); the journey is an onboarding stub
-/companies/new-client,src/app/companies/new-client/page.tsx,tenancy,43,done,apps/web/src/routes/companies/new-client.tsx over GET /clients/new-client (the owner/admin gate); the journey is an onboarding stub
+/companies/new,src/app/companies/new/page.tsx,tenancy,40,done,apps/web/src/routes/companies/new.tsx over POST /company/new/context (ensure_user_team); the journey is an onboarding stub. Gate page run: the route answers 500 until parties ports api.parties.service.is_scb_configured (its companySearchEnabled; RULINGS 14)
+/companies/new-client,src/app/companies/new-client/page.tsx,tenancy,43,done,apps/web/src/routes/companies/new-client.tsx over GET /clients/new-client (the owner/admin gate); the journey is an onboarding stub. Gate page run: the route answers 500 until parties ports api.parties.service.is_scb_configured (its companySearchEnabled; RULINGS 14)
 /docs/api/anslut-claude,src/app/docs/api/anslut-claude/page.tsx,public_api,18,todo,
 /docs/api/changelog,src/app/docs/api/changelog/page.tsx,public_api,17,todo,
 /docs/api/cli,src/app/docs/api/cli/page.tsx,public_api,18,todo,
