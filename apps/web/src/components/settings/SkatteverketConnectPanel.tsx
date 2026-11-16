@@ -22,10 +22,10 @@ import {
 import { useOmbudAppointWithToasts } from "@/components/skatteverket/ombud-appoint";
 import { useCapability } from "@/contexts/CompanyContext";
 import { isSelfHosted } from "@/lib/analytics/enabled";
+import { apiUrl } from "@/lib/api-base-url";
 import { useBranding } from "@/lib/branding/brand-context";
 import { CAPABILITY } from "@/lib/entitlements/keys";
 import { getErrorMessage as getUserErrorMessage } from "@/lib/errors/get-error-message";
-import { apiUrl } from "@/lib/api-base-url";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { isAllowedSkvPopupOrigin } from "@/lib/skatteverket/popup-origin";
 

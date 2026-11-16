@@ -13,7 +13,6 @@ import {
 } from "@fortknox/ui/components/select";
 import { Textarea } from "@fortknox/ui/components/textarea";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
-import { apiFetch } from "@/lib/extensions/api-fetch";
 import { Plus, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslations } from "use-intl";
@@ -22,6 +21,7 @@ import {
   applyTemplate,
   convertLibraryToBookingTemplate,
 } from "@/lib/bookkeeping/template-library";
+import { apiFetch } from "@/lib/extensions/api-fetch";
 import { formatCurrency } from "@/lib/utils";
 import type {
   BookingTemplateLibrary,

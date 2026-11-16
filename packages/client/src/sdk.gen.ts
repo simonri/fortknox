@@ -25,6 +25,8 @@ import type {
   CheckOrgNumberResponses,
   ClientsLandingData,
   ClientsLandingResponses,
+  CompanyProfileData,
+  CompanyProfileResponses,
   CreateApiKeyData,
   CreateApiKeyResponses,
   CreateBookingTemplateData,
@@ -151,6 +153,8 @@ import type {
   PostSessionGateResponses,
   QvaliaWebhookData,
   QvaliaWebhookResponses,
+  RefreshCompanyProfileData,
+  RefreshCompanyProfileResponses,
   RegisterPeppolData,
   RegisterPeppolResponses,
   RemoveMemberData,
@@ -609,6 +613,38 @@ export const requestPeppolAccess = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/settings/peppol/access",
+    ...options,
+  });
+
+/**
+ * The active company's cached Bolagsuppgifter
+ */
+export const companyProfile = <ThrowOnError extends boolean = false>(
+  options?: Options<CompanyProfileData, ThrowOnError>,
+): RequestResult<CompanyProfileResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    CompanyProfileResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/company/profile",
+    ...options,
+  });
+
+/**
+ * Fetch the active company's Bolagsuppgifter live
+ */
+export const refreshCompanyProfile = <ThrowOnError extends boolean = false>(
+  options?: Options<RefreshCompanyProfileData, ThrowOnError>,
+): RequestResult<RefreshCompanyProfileResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    RefreshCompanyProfileResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/company/profile/refresh",
     ...options,
   });
 

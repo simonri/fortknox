@@ -16,6 +16,7 @@ import {
   changeEmail,
   checkOrgNumber,
   clientsLanding,
+  companyProfile,
   createApiKey,
   createBookingTemplate,
   dashboardContext,
@@ -75,6 +76,7 @@ import {
   postHeartbeat,
   postSessionGate,
   qvaliaWebhook,
+  refreshCompanyProfile,
   registerPeppol,
   removeMember,
   removeSignupAccess,
@@ -121,6 +123,7 @@ import type {
   ChangeEmailData,
   CheckOrgNumberData,
   ClientsLandingData,
+  CompanyProfileData,
   CreateApiKeyData,
   CreateBookingTemplateData,
   DashboardContextData,
@@ -192,6 +195,7 @@ import type {
   PostHeartbeatData,
   PostSessionGateData,
   QvaliaWebhookData,
+  RefreshCompanyProfileData,
   RegisterPeppolData,
   RemoveMemberData,
   RemoveMemberError,
@@ -905,6 +909,58 @@ export const requestPeppolAccessMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await requestPeppolAccess({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const companyProfileQueryKey = (options?: Options<CompanyProfileData>) =>
+  createQueryKey("companyProfile", options);
+
+/**
+ * The active company's cached Bolagsuppgifter
+ */
+export const companyProfileOptions = (options?: Options<CompanyProfileData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof companyProfileQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await companyProfile({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: companyProfileQueryKey(options),
+  });
+
+/**
+ * Fetch the active company's Bolagsuppgifter live
+ */
+export const refreshCompanyProfileMutation = (
+  options?: Partial<Options<RefreshCompanyProfileData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<RefreshCompanyProfileData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<RefreshCompanyProfileData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await refreshCompanyProfile({
         ...options,
         ...fnOptions,
         throwOnError: true,

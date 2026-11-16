@@ -563,6 +563,34 @@ export type RequestPeppolAccessResponses = {
   200: unknown;
 };
 
+export type CompanyProfileData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/company/profile";
+};
+
+export type CompanyProfileResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RefreshCompanyProfileData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/company/profile/refresh";
+};
+
+export type RefreshCompanyProfileResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type DeleteBookingTemplateData = {
   body?: never;
   path?: never;

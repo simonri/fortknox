@@ -662,6 +662,54 @@
         ]
       }
     },
+    "/company/profile": {
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "The active company's cached Bolagsuppgifter",
+        "operationId": "company_profile",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/company/profile/refresh": {
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Fetch the active company's Bolagsuppgifter live",
+        "operationId": "refresh_company_profile",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/settings/booking-templates": {
       "get": {
         "tags": [

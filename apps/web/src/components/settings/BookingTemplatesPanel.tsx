@@ -27,6 +27,7 @@ import { useLocale, useTranslations } from "use-intl";
 import { SettingsGroup } from "@/components/settings/SettingsRows";
 import { TemplateForm } from "@/components/settings/TemplateForm";
 import { HelpPopover } from "@/components/ui/help-popover";
+import { apiUrl } from "@/lib/api-base-url";
 import {
   GROUP_LABEL_KEYS,
   libraryTemplateGroup,
@@ -34,7 +35,6 @@ import {
 import { convertLibraryToBookingTemplate } from "@/lib/bookkeeping/template-library";
 import { downloadFile } from "@/lib/browser/download-file";
 import type { ErrorLocale } from "@/lib/errors/get-error-message";
-import { apiUrl } from "@/lib/api-base-url";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useCanWrite } from "@/lib/hooks/use-can-write";
 import { useBookingTemplates } from "@/lib/reference-data/hooks";
