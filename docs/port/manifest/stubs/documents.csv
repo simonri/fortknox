@@ -8,3 +8,29 @@ api.arkiv.service.link_by_person,arkiv,documents.api.01,src/lib/arkiv/agreements
 api.arkiv.service.agreement_kind_for,arkiv,documents.api.01,src/lib/arkiv/agreements/derive.ts:agreementKindFor
 api.arkiv.service.has_fact_predicates,arkiv,documents.api.01,src/lib/arkiv/facts/predicates.ts:hasFactPredicates
 api.arkiv.service.document_title,arkiv,documents.api.01,src/lib/arkiv/documents/title.ts:documentTitle
+api.bookkeeping.service.validate_document_file,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:validateDocumentFile
+api.bookkeeping.service.validate_document_magic_bytes,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:validateDocumentMagicBytes
+api.bookkeeping.service.upload_document,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:uploadDocument
+api.bookkeeping.service.create_new_version,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:createNewVersion
+api.bookkeeping.service.link_to_journal_entry,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:linkToJournalEntry
+api.bookkeeping.service.delete_document,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:deleteDocument
+api.bookkeeping.service.download_document_object,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:downloadDocumentObject
+api.bookkeeping.service.download_documents_bucket_object,bookkeeping,documents.api.01,supabase storage documents bucket download (the S3 form decided with document-service.ts)
+api.bookkeeping.service.sign_documents_bucket_url,bookkeeping,documents.api.01,supabase storage documents bucket createSignedUrl (the S3 form decided with document-service.ts)
+api.bookkeeping.service.get_invoice_references_for_journal_entries,bookkeeping,documents.api.01,src/lib/core/bookkeeping/journal-entry-references.ts:getInvoiceReferencesForJournalEntries
+api.bookkeeping.service.sweep_floating_supplier_invoice_documents,bookkeeping,documents.api.01,src/lib/core/documents/supplier-invoice-underlag.ts:sweepFloatingSupplierInvoiceDocuments
+api.transactions.service.read_underlag_facts,banking,documents.api.01,src/lib/transactions/underlag-read.ts:readUnderlagFacts
+api.supplier_invoices.service.fetch_own_company_identity,purchasing,documents.api.01,src/extensions/general/invoice-inbox/lib/extract-invoice-fields.ts:fetchOwnCompanyIdentity
+api.supplier_invoices.service.extract_invoice_fields,purchasing,documents.api.01,src/extensions/general/invoice-inbox/lib/extract-invoice-fields.ts:extractInvoiceFields
+api.documents.service.remove_document,documents,documents.api.01,src/lib/documents/document-actions.ts:removeDocument (documents.api.02)
+api.documents.service.record_human_fields,documents,documents.api.01,src/lib/documents/extract/store.ts:recordHumanFields (documents.api.02)
+api.documents.service.schema_for_type,documents,documents.api.01,src/lib/documents/extract/schemas.ts:schemaForType (documents.api.02)
+api.documents.service.run_document_job_for,documents,documents.api.01,src/lib/documents/jobs/queue.ts:runDocumentJobFor (documents.api.03)
+api.documents.service.enqueue_missing_extractions,documents,documents.api.01,src/lib/documents/jobs/queue.ts:enqueueMissingExtractions (documents.api.03)
+api.documents.service.run_document_jobs,documents,documents.api.01,src/lib/documents/jobs/queue.ts:runDocumentJobs (documents.api.03)
+api.documents.service.ensure_document_read,documents,documents.api.01,src/lib/documents/read/on-demand.ts:ensureDocumentRead (documents.api.03)
+api.documents.service.read_unread_documents,documents,documents.api.01,src/lib/documents/read/store.ts:readUnreadDocuments (documents.api.03)
+api.documents.service.is_booked,documents,documents.api.01,src/lib/documents/read/lanes.ts:isBooked (documents.api.03)
+api.documents.service.read_lane_for,documents,documents.api.01,src/lib/documents/read/lanes.ts:readLaneFor (documents.api.03)
+api.documents.service.ensure_preview,documents,documents.api.01,src/lib/documents/preview.ts:ensurePreview (documents.api.03)
+api.documents.service.decode_heic_to_jpeg,documents,documents.api.01,src/lib/documents/read/image.ts:decodeHeicToJpeg (documents.api.03)

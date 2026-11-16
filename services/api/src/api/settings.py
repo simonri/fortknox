@@ -263,6 +263,12 @@ class Settings(BaseSettings):
   QVALIA_API_KEY: str = ""
   QVALIA_PARTNER_REG_NO: str = ""
 
+  # Documents crons (api.documents.jobs), read at call time as Accounted read process.env: the integrity verify
+  # batch (DOCUMENT_VERIFY_BATCH_SIZE, default 200 when unset or not a number) and the vision pages per company and
+  # day the read backfill may spend on history (ARKIV_BACKFILL_PAGES_PER_DAY, default 0: text layers only).
+  DOCUMENT_VERIFY_BATCH_SIZE: str = ""
+  ARKIV_BACKFILL_PAGES_PER_DAY: str = ""
+
   model_config = SettingsConfigDict(env_prefix="FORTKNOX_", env_file_encoding="utf-8", case_sensitive=False, env_file=env_file, extra="allow")
 
   def get_postgres_dsn(self, driver: Literal["asyncpg", "psycopg2"]) -> str:

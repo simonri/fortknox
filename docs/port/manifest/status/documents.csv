@@ -39,3 +39,128 @@ stubs,web:apps/web/src/lib/documents/upload-size.ts exceedsHostedUploadLimit,don
 stubs,web:apps/web/src/lib/documents/upload-size.ts isShrinkableImage,done,documents.api.01: the port
 stubs,web:apps/web/src/lib/documents/shrink-image.ts shrinkImageForUpload,done,documents.api.01: the verbatim copy
 stubs,web:apps/web/src/lib/documents/direct-upload.ts,done,documents.api.01: the port (apiFetch for the API paths)
+files,src/app/api/documents/route.ts,done,services/api/src/api/documents/endpoints.py (POST/GET /documents)
+routes,src/app/api/documents/route.ts,done,services/api/src/api/documents/endpoints.py (POST/GET /documents)
+files,src/app/api/documents/[id]/route.ts,done,"services/api/src/api/documents/endpoints.py (GET/DELETE /documents/{id} (removeDocument: documents stub, documents.api.02))"
+routes,src/app/api/documents/[id]/route.ts,done,"services/api/src/api/documents/endpoints.py (GET/DELETE /documents/{id} (removeDocument: documents stub, documents.api.02))"
+files,src/app/api/documents/[id]/admission/route.ts,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/admission)
+routes,src/app/api/documents/[id]/admission/route.ts,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/admission)
+files,src/app/api/documents/[id]/classification/route.ts,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/classification)
+routes,src/app/api/documents/[id]/classification/route.ts,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/classification)
+files,src/app/api/documents/[id]/detach/route.ts,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/detach; detach_underlag_duplicate ported in services/api/src/api/documents/repository.py)
+routes,src/app/api/documents/[id]/detach/route.ts,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/detach; detach_underlag_duplicate ported in services/api/src/api/documents/repository.py)
+files,src/app/api/documents/[id]/extraction/fields/route.ts,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/extraction/fields)
+routes,src/app/api/documents/[id]/extraction/fields/route.ts,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/extraction/fields)
+files,src/app/api/documents/[id]/extraction/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/extraction)
+routes,src/app/api/documents/[id]/extraction/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/extraction)
+files,src/app/api/documents/[id]/extraction-status/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/extraction-status; deriveExtractionStatus in services/api/src/api/documents/extraction_status.py)
+routes,src/app/api/documents/[id]/extraction-status/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/extraction-status; deriveExtractionStatus in services/api/src/api/documents/extraction_status.py)
+files,src/app/api/documents/[id]/inline/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/inline)
+routes,src/app/api/documents/[id]/inline/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/inline)
+files,src/app/api/documents/[id]/integrity/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/integrity)
+routes,src/app/api/documents/[id]/integrity/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/integrity)
+files,src/app/api/documents/[id]/link/route.ts,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/link)
+routes,src/app/api/documents/[id]/link/route.ts,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/link)
+files,src/app/api/documents/[id]/links/[linkId]/route.ts,done,services/api/src/api/documents/endpoints.py (DELETE /documents/{id}/links/{link_id})
+routes,src/app/api/documents/[id]/links/[linkId]/route.ts,done,services/api/src/api/documents/endpoints.py (DELETE /documents/{id}/links/{link_id})
+files,src/app/api/documents/[id]/links/route.ts,done,services/api/src/api/documents/endpoints.py (GET/POST /documents/{id}/links)
+routes,src/app/api/documents/[id]/links/route.ts,done,services/api/src/api/documents/endpoints.py (GET/POST /documents/{id}/links)
+files,src/app/api/documents/[id]/pipeline/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/pipeline)
+routes,src/app/api/documents/[id]/pipeline/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/pipeline)
+files,src/app/api/documents/[id]/text/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/text)
+routes,src/app/api/documents/[id]/text/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/text)
+files,src/app/api/documents/[id]/versions/route.ts,done,services/api/src/api/documents/endpoints.py (GET/POST /documents/{id}/versions)
+routes,src/app/api/documents/[id]/versions/route.ts,done,services/api/src/api/documents/endpoints.py (GET/POST /documents/{id}/versions)
+files,src/app/api/documents/counts/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/counts)
+routes,src/app/api/documents/counts/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/counts)
+files,src/app/api/documents/inbox-available/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/inbox-available)
+routes,src/app/api/documents/inbox-available/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/inbox-available)
+files,src/app/api/documents/search/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/search; search_document_pages ported in services/api/src/api/documents/repository.py)
+routes,src/app/api/documents/search/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/search; search_document_pages ported in services/api/src/api/documents/repository.py)
+files,src/app/api/documents/verify/cron/route.ts,replaced,"Dramatiq actor documents.verify, 0 3 * * * UTC (services/api/src/api/documents/jobs.py)"
+routes,src/app/api/documents/verify/cron/route.ts,replaced,Dramatiq actor documents.verify (services/api/src/api/documents/jobs.py)
+crons,/api/documents/verify/cron,replaced,"actor documents.verify, 0 3 * * * UTC (services/api/src/api/documents/jobs.py)"
+stubs,api.worker.cron_placeholders.documents_verify,done,documents.api.01: the real actor documents.verify in services/api/src/api/documents/jobs.py
+files,src/app/api/documents/reanchor/cron/route.ts,replaced,"Dramatiq actor documents.reanchor, 30 3 * * * UTC (services/api/src/api/documents/jobs.py)"
+routes,src/app/api/documents/reanchor/cron/route.ts,replaced,Dramatiq actor documents.reanchor (services/api/src/api/documents/jobs.py)
+crons,/api/documents/reanchor/cron,replaced,"actor documents.reanchor, 30 3 * * * UTC (services/api/src/api/documents/jobs.py)"
+stubs,api.worker.cron_placeholders.documents_reanchor,done,documents.api.01: the real actor documents.reanchor in services/api/src/api/documents/jobs.py
+files,src/app/api/documents/read/cron/route.ts,replaced,"Dramatiq actor documents.read, */5 * * * * UTC (services/api/src/api/documents/jobs.py)"
+routes,src/app/api/documents/read/cron/route.ts,replaced,Dramatiq actor documents.read (services/api/src/api/documents/jobs.py)
+crons,/api/documents/read/cron,replaced,"actor documents.read, */5 * * * * UTC (services/api/src/api/documents/jobs.py)"
+stubs,api.worker.cron_placeholders.documents_read,done,documents.api.01: the real actor documents.read in services/api/src/api/documents/jobs.py
+files,src/app/api/documents/classify/cron/route.ts,replaced,"Dramatiq actor documents.classify, 2-59/5 * * * * UTC (services/api/src/api/documents/jobs.py)"
+routes,src/app/api/documents/classify/cron/route.ts,replaced,Dramatiq actor documents.classify (services/api/src/api/documents/jobs.py)
+crons,/api/documents/classify/cron,replaced,"actor documents.classify, 2-59/5 * * * * UTC (services/api/src/api/documents/jobs.py)"
+stubs,api.worker.cron_placeholders.documents_classify,done,documents.api.01: the real actor documents.classify in services/api/src/api/documents/jobs.py
+files,src/app/api/documents/jobs/cron/route.ts,replaced,"Dramatiq actor documents.jobs, * * * * * UTC (services/api/src/api/documents/jobs.py)"
+routes,src/app/api/documents/jobs/cron/route.ts,replaced,Dramatiq actor documents.jobs (services/api/src/api/documents/jobs.py)
+crons,/api/documents/jobs/cron,replaced,"actor documents.jobs, * * * * * UTC (services/api/src/api/documents/jobs.py)"
+stubs,api.worker.cron_placeholders.documents_jobs,done,documents.api.01: the real actor documents.jobs in services/api/src/api/documents/jobs.py
+files,src/extensions/general/document-extraction/index.ts,done,services/api/src/api/documents/extraction_extension.py (registered in api.integrations.loader FIRST_PARTY_ENTRY_POINTS)
+files,src/extensions/general/document-extraction/manifest.json,done,the catalog entry is api.integrations.catalog's (integrations_core); the entry point line is in api.integrations.loader
+db_objects,function:detach_underlag_duplicate,done,services/api/src/api/documents/repository.py
+db_objects,function:search_document_pages,done,services/api/src/api/documents/repository.py
+db_objects,function:next_documents_for_integrity_check,done,services/api/src/api/documents/repository.py
+files,src/app/api/documents/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_routes.py (TestPostDocuments); cases 9/9
+tests,src/app/api/documents/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_routes.py (TestPostDocuments); cases 9/9
+files,src/app/api/documents/[id]/__tests__/route.test.ts,done,"services/api/src/api/tests/documents/test_document_routes.py (TestGetDocument, TestDeleteDocument); cases 15/15; 8 DELETE cases needs_stub api.documents.service.remove_document (removeDocument/deleteDocument rules, documents.api.02 and bookkeeping.api.12)"
+tests,src/app/api/documents/[id]/__tests__/route.test.ts,done,"services/api/src/api/tests/documents/test_document_routes.py (TestGetDocument, TestDeleteDocument); cases 15/15; 8 DELETE cases needs_stub api.documents.service.remove_document (removeDocument/deleteDocument rules, documents.api.02 and bookkeeping.api.12)"
+files,src/app/api/documents/[id]/admission/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestAdmission); cases 6/6
+tests,src/app/api/documents/[id]/admission/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestAdmission); cases 6/6
+files,src/app/api/documents/[id]/classification/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestClassification); cases 6/6
+tests,src/app/api/documents/[id]/classification/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestClassification); cases 6/6
+files,src/app/api/documents/[id]/detach/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestDetach); cases 5/5 (the ported RPC runs for real)
+tests,src/app/api/documents/[id]/detach/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestDetach); cases 5/5 (the ported RPC runs for real)
+files,src/app/api/documents/[id]/extraction/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestExtraction); cases 3/3
+tests,src/app/api/documents/[id]/extraction/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestExtraction); cases 3/3
+files,src/app/api/documents/[id]/extraction/fields/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestExtractionFields); cases 5/5
+tests,src/app/api/documents/[id]/extraction/fields/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestExtractionFields); cases 5/5
+files,src/app/api/documents/[id]/extraction-status/__tests__/route.test.ts,done,"services/api/src/api/tests/documents/test_document_file_routes.py (TestDeriveExtractionStatus, TestExtractionStatusRoute); cases 11/11; 1 needs_stub api.transactions.service.read_underlag_facts"
+tests,src/app/api/documents/[id]/extraction-status/__tests__/route.test.ts,done,"services/api/src/api/tests/documents/test_document_file_routes.py (TestDeriveExtractionStatus, TestExtractionStatusRoute); cases 11/11; 1 needs_stub api.transactions.service.read_underlag_facts"
+files,src/app/api/documents/[id]/inline/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_file_routes.py (TestInline); cases 13/13
+tests,src/app/api/documents/[id]/inline/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_file_routes.py (TestInline); cases 13/13
+files,src/app/api/documents/[id]/integrity/__tests__/route.test.ts,done,"services/api/src/api/tests/documents/test_document_file_routes.py (TestIntegrity); cases 11/11 (the two source-text checks are behavior checks here: no download before the membership read, superseded versions 404)"
+tests,src/app/api/documents/[id]/integrity/__tests__/route.test.ts,done,"services/api/src/api/tests/documents/test_document_file_routes.py (TestIntegrity); cases 11/11 (the two source-text checks are behavior checks here: no download before the membership read, superseded versions 404)"
+files,src/app/api/documents/[id]/link/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestLink); cases 12/12
+tests,src/app/api/documents/[id]/link/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestLink); cases 12/12
+files,src/app/api/documents/[id]/links/[linkId]/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestRetireLink); cases 1/1
+tests,src/app/api/documents/[id]/links/[linkId]/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestRetireLink); cases 1/1
+files,src/app/api/documents/[id]/links/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestLinks); cases 5/5
+tests,src/app/api/documents/[id]/links/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestLinks); cases 5/5
+files,src/app/api/documents/[id]/pipeline/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestPipeline); cases 5/5 (documentTitle faked while arkiv's stub)
+tests,src/app/api/documents/[id]/pipeline/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestPipeline); cases 5/5 (documentTitle faked while arkiv's stub)
+files,src/app/api/documents/[id]/text/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestText); cases 3/3
+tests,src/app/api/documents/[id]/text/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestText); cases 3/3
+files,src/app/api/documents/[id]/versions/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestVersions); cases 4/4
+tests,src/app/api/documents/[id]/versions/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestVersions); cases 4/4
+files,src/app/api/documents/counts/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestCounts); cases 14/14
+tests,src/app/api/documents/counts/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestCounts); cases 14/14
+files,src/app/api/documents/inbox-available/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestInboxAvailable); cases 4/4
+tests,src/app/api/documents/inbox-available/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestInboxAvailable); cases 4/4
+files,src/app/api/documents/search/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestSearch); cases 4/4 (the search RPC runs for real)
+tests,src/app/api/documents/search/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestSearch); cases 4/4 (the search RPC runs for real)
+files,src/app/api/documents/classify/cron/__tests__/route.test.ts,done,"services/api/src/api/tests/documents/test_document_crons.py (TestClassifyCron); cases 1/2; dropped 1 (CRON_SECRET 401: crons are actors, PLAN 4.5)"
+tests,src/app/api/documents/classify/cron/__tests__/route.test.ts,done,"services/api/src/api/tests/documents/test_document_crons.py (TestClassifyCron); cases 1/2; dropped 1 (CRON_SECRET 401: crons are actors, PLAN 4.5)"
+files,src/app/api/documents/jobs/cron/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_crons.py (TestJobsCron); cases 2/3; dropped 1 (CRON_SECRET 401); the 500 raises in the actor
+tests,src/app/api/documents/jobs/cron/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_crons.py (TestJobsCron); cases 2/3; dropped 1 (CRON_SECRET 401); the 500 raises in the actor
+files,src/app/api/documents/read/cron/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_crons.py (TestReadCron); cases 4/5; dropped 1 (CRON_SECRET 401)
+tests,src/app/api/documents/read/cron/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_crons.py (TestReadCron); cases 4/5; dropped 1 (CRON_SECRET 401)
+files,src/app/api/documents/reanchor/cron/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_crons.py (TestReanchorCron); cases 1/3; dropped 2 (CRON_SECRET 401; missing Supabase configuration: no Supabase)
+tests,src/app/api/documents/reanchor/cron/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_crons.py (TestReanchorCron); cases 1/3; dropped 2 (CRON_SECRET 401; missing Supabase configuration: no Supabase)
+files,src/app/api/documents/verify/cron/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_crons.py (TestVerifyCron); cases 10/12; dropped 2 (CRON_SECRET 401; maxDuration declaration); the queue-fetch 500 raises in the actor
+tests,src/app/api/documents/verify/cron/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_crons.py (TestVerifyCron); cases 10/12; dropped 2 (CRON_SECRET 401; maxDuration declaration); the queue-fetch 500 raises in the actor
+files,src/extensions/general/document-extraction/__tests__/handler.test.ts,done,services/api/src/api/tests/documents/test_extraction_extension.py; cases 11/11
+tests,src/extensions/general/document-extraction/__tests__/handler.test.ts,done,services/api/src/api/tests/documents/test_extraction_extension.py; cases 11/11
+tests,src/lib/documents/__tests__/channel-context-notes.test.ts,done,services/api/src/api/tests/documents/test_channel_context_notes.py; also web: apps/web/src/lib/documents/channel-context-notes.test.ts (verbatim); cases 13/13
+tests,src/lib/documents/classify/__tests__/classify.test.ts,done,services/api/src/api/tests/documents/test_classify.py; cases 16/16
+tests,src/lib/documents/classify/__tests__/classify-backfill.test.ts,done,services/api/src/api/tests/documents/test_classify.py (TestClassifyUnclassifiedDocuments); cases 3/3
+tests,src/lib/documents/classify/__tests__/stale.test.ts,done,services/api/src/api/tests/documents/test_classify_stale.py; cases 3/3 (the oldest-first case expects 4 candidates: the TS double ignored .limit(limit * 2))
+tests,src/lib/documents/__tests__/upload-file-name.test.ts,done,services/api/src/api/tests/documents/test_upload_names.py; cases 4/4
+tests,src/lib/documents/__tests__/upload-types.test.ts,done,services/api/src/api/tests/documents/test_upload_names.py; cases 5/5
+tests,src/lib/documents/__tests__/filename-voucher-ref.test.ts,done,services/api/src/api/tests/documents/test_upload_names.py; cases 15/15
+tests,src/lib/documents/__tests__/provenance.test.ts,done,services/api/src/api/tests/documents/test_provenance.py; cases 5/5
+tests,src/lib/documents/__tests__/inbox-kind.test.ts,done,apps/web/src/lib/documents/inbox-kind.test.ts (verbatim); also services/api/src/api/tests/documents/test_inbox_kind.py; cases 15/15
+tests,src/lib/documents/__tests__/inbox-field-visibility.test.ts,done,apps/web/src/lib/documents/inbox-field-visibility.test.ts (verbatim); cases 6/6
+tests,src/lib/documents/__tests__/upload-size.test.ts,done,apps/web/src/lib/documents/upload-size.test.ts (NEXT_PUBLIC_SELF_HOSTED stubbed as FORTKNOX_SELF_HOSTED); cases 15/15
+tests,src/lib/documents/__tests__/direct-upload.test.ts,done,apps/web/src/lib/documents/direct-upload.test.ts (verbatim: the tests inject fetchImpl); cases 5/5

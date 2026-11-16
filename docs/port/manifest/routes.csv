@@ -173,30 +173,30 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/dimensions/rules,GET POST,src/app/api/dimensions/rules/route.ts,ledger,,route_context,yes,63,todo,
 /api/dimensions/tagging/apply,POST,src/app/api/dimensions/tagging/apply/route.ts,ledger,,route_context,yes,63,todo,
 /api/dimensions/tagging/lines,GET,src/app/api/dimensions/tagging/lines/route.ts,ledger,,route_context,yes,229,todo,
-/api/documents/[id]/admission,POST,src/app/api/documents/[id]/admission/route.ts,documents,,route_context,yes,59,todo,
-/api/documents/[id]/classification,POST,src/app/api/documents/[id]/classification/route.ts,documents,,route_context,yes,54,todo,
-/api/documents/[id]/detach,POST,src/app/api/documents/[id]/detach/route.ts,documents,,route_context,,48,todo,
-/api/documents/[id]/extraction/fields,POST,src/app/api/documents/[id]/extraction/fields/route.ts,documents,,route_context,yes,59,todo,
-/api/documents/[id]/extraction,GET,src/app/api/documents/[id]/extraction/route.ts,documents,,route_context,,47,todo,
-/api/documents/[id]/extraction-status,GET,src/app/api/documents/[id]/extraction-status/route.ts,documents,,route_context,,90,todo,
-/api/documents/[id]/inline,GET,src/app/api/documents/[id]/inline/route.ts,documents,,route_context,,163,todo,
-/api/documents/[id]/integrity,GET,src/app/api/documents/[id]/integrity/route.ts,documents,,route_context,yes,116,todo,
-/api/documents/[id]/link,POST,src/app/api/documents/[id]/link/route.ts,documents,,route_context,yes,134,todo,
-/api/documents/[id]/links/[linkId],DELETE,src/app/api/documents/[id]/links/[linkId]/route.ts,documents,,route_context,,27,todo,
-/api/documents/[id]/links,GET POST,src/app/api/documents/[id]/links/route.ts,documents,,route_context,,82,todo,
-/api/documents/[id]/pipeline,GET,src/app/api/documents/[id]/pipeline/route.ts,documents,,route_context,yes,127,todo,
-/api/documents/[id],DELETE GET,src/app/api/documents/[id]/route.ts,documents,,route_context,yes,98,todo,
-/api/documents/[id]/text,GET,src/app/api/documents/[id]/text/route.ts,documents,,route_context,yes,53,todo,
-/api/documents/[id]/versions,GET POST,src/app/api/documents/[id]/versions/route.ts,documents,,route_context,yes,92,todo,
-/api/documents/classify/cron,GET,src/app/api/documents/classify/cron/route.ts,documents,,custom,,53,todo,
-/api/documents/counts,GET,src/app/api/documents/counts/route.ts,documents,,route_context,,157,todo,
-/api/documents/inbox-available,GET,src/app/api/documents/inbox-available/route.ts,documents,,route_context,yes,115,todo,
-/api/documents/jobs/cron,GET,src/app/api/documents/jobs/cron/route.ts,documents,,custom,yes,40,todo,
-/api/documents/read/cron,GET,src/app/api/documents/read/cron/route.ts,documents,,custom,,50,todo,
-/api/documents/reanchor/cron,GET,src/app/api/documents/reanchor/cron/route.ts,documents,,custom,,40,todo,
-/api/documents,GET POST,src/app/api/documents/route.ts,documents,,route_context,yes,153,todo,
-/api/documents/search,GET,src/app/api/documents/search/route.ts,documents,,route_context,,32,todo,
-/api/documents/verify/cron,GET,src/app/api/documents/verify/cron/route.ts,documents,,custom,,272,todo,
+/api/documents/[id]/admission,POST,src/app/api/documents/[id]/admission/route.ts,documents,,route_context,yes,59,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/admission)
+/api/documents/[id]/classification,POST,src/app/api/documents/[id]/classification/route.ts,documents,,route_context,yes,54,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/classification)
+/api/documents/[id]/detach,POST,src/app/api/documents/[id]/detach/route.ts,documents,,route_context,,48,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/detach; detach_underlag_duplicate ported in services/api/src/api/documents/repository.py)
+/api/documents/[id]/extraction/fields,POST,src/app/api/documents/[id]/extraction/fields/route.ts,documents,,route_context,yes,59,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/extraction/fields)
+/api/documents/[id]/extraction,GET,src/app/api/documents/[id]/extraction/route.ts,documents,,route_context,,47,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/extraction)
+/api/documents/[id]/extraction-status,GET,src/app/api/documents/[id]/extraction-status/route.ts,documents,,route_context,,90,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/extraction-status; deriveExtractionStatus in services/api/src/api/documents/extraction_status.py)
+/api/documents/[id]/inline,GET,src/app/api/documents/[id]/inline/route.ts,documents,,route_context,,163,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/inline)
+/api/documents/[id]/integrity,GET,src/app/api/documents/[id]/integrity/route.ts,documents,,route_context,yes,116,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/integrity)
+/api/documents/[id]/link,POST,src/app/api/documents/[id]/link/route.ts,documents,,route_context,yes,134,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/link)
+/api/documents/[id]/links/[linkId],DELETE,src/app/api/documents/[id]/links/[linkId]/route.ts,documents,,route_context,,27,done,services/api/src/api/documents/endpoints.py (DELETE /documents/{id}/links/{link_id})
+/api/documents/[id]/links,GET POST,src/app/api/documents/[id]/links/route.ts,documents,,route_context,,82,done,services/api/src/api/documents/endpoints.py (GET/POST /documents/{id}/links)
+/api/documents/[id]/pipeline,GET,src/app/api/documents/[id]/pipeline/route.ts,documents,,route_context,yes,127,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/pipeline)
+/api/documents/[id],DELETE GET,src/app/api/documents/[id]/route.ts,documents,,route_context,yes,98,done,"services/api/src/api/documents/endpoints.py (GET/DELETE /documents/{id} (removeDocument: documents stub, documents.api.02))"
+/api/documents/[id]/text,GET,src/app/api/documents/[id]/text/route.ts,documents,,route_context,yes,53,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/text)
+/api/documents/[id]/versions,GET POST,src/app/api/documents/[id]/versions/route.ts,documents,,route_context,yes,92,done,services/api/src/api/documents/endpoints.py (GET/POST /documents/{id}/versions)
+/api/documents/classify/cron,GET,src/app/api/documents/classify/cron/route.ts,documents,,custom,,53,replaced,Dramatiq actor documents.classify (services/api/src/api/documents/jobs.py)
+/api/documents/counts,GET,src/app/api/documents/counts/route.ts,documents,,route_context,,157,done,services/api/src/api/documents/endpoints.py (GET /documents/counts)
+/api/documents/inbox-available,GET,src/app/api/documents/inbox-available/route.ts,documents,,route_context,yes,115,done,services/api/src/api/documents/endpoints.py (GET /documents/inbox-available)
+/api/documents/jobs/cron,GET,src/app/api/documents/jobs/cron/route.ts,documents,,custom,yes,40,replaced,Dramatiq actor documents.jobs (services/api/src/api/documents/jobs.py)
+/api/documents/read/cron,GET,src/app/api/documents/read/cron/route.ts,documents,,custom,,50,replaced,Dramatiq actor documents.read (services/api/src/api/documents/jobs.py)
+/api/documents/reanchor/cron,GET,src/app/api/documents/reanchor/cron/route.ts,documents,,custom,,40,replaced,Dramatiq actor documents.reanchor (services/api/src/api/documents/jobs.py)
+/api/documents,GET POST,src/app/api/documents/route.ts,documents,,route_context,yes,153,done,services/api/src/api/documents/endpoints.py (POST/GET /documents)
+/api/documents/search,GET,src/app/api/documents/search/route.ts,documents,,route_context,,32,done,services/api/src/api/documents/endpoints.py (GET /documents/search; search_document_pages ported in services/api/src/api/documents/repository.py)
+/api/documents/verify/cron,GET,src/app/api/documents/verify/cron/route.ts,documents,,custom,,272,replaced,Dramatiq actor documents.verify (services/api/src/api/documents/jobs.py)
 /api/events/cleanup/cron,GET,src/app/api/events/cleanup/cron/route.ts,events,,custom,,67,replaced,Dramatiq actor events.cleanup (services/api/src/api/events/jobs.py)
 /api/events,GET,src/app/api/events/route.ts,events,,route_context,,223,done,GET /events (services/api/src/api/events/endpoints.py)
 /api/expense-claims/[id],DELETE,src/app/api/expense-claims/[id]/route.ts,purchasing,,route_context,yes,27,todo,

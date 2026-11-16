@@ -43,6 +43,32 @@ api.arkiv.service.link_by_person,arkiv,documents.api.01,src/lib/arkiv/agreements
 api.arkiv.service.agreement_kind_for,arkiv,documents.api.01,src/lib/arkiv/agreements/derive.ts:agreementKindFor,todo,
 api.arkiv.service.has_fact_predicates,arkiv,documents.api.01,src/lib/arkiv/facts/predicates.ts:hasFactPredicates,todo,
 api.arkiv.service.document_title,arkiv,documents.api.01,src/lib/arkiv/documents/title.ts:documentTitle,todo,
+api.bookkeeping.service.validate_document_file,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:validateDocumentFile,todo,
+api.bookkeeping.service.validate_document_magic_bytes,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:validateDocumentMagicBytes,todo,
+api.bookkeeping.service.upload_document,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:uploadDocument,todo,
+api.bookkeeping.service.create_new_version,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:createNewVersion,todo,
+api.bookkeeping.service.link_to_journal_entry,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:linkToJournalEntry,todo,
+api.bookkeeping.service.delete_document,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:deleteDocument,todo,
+api.bookkeeping.service.download_document_object,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:downloadDocumentObject,todo,
+api.bookkeeping.service.download_documents_bucket_object,bookkeeping,documents.api.01,supabase storage documents bucket download (the S3 form decided with document-service.ts),todo,
+api.bookkeeping.service.sign_documents_bucket_url,bookkeeping,documents.api.01,supabase storage documents bucket createSignedUrl (the S3 form decided with document-service.ts),todo,
+api.bookkeeping.service.get_invoice_references_for_journal_entries,bookkeeping,documents.api.01,src/lib/core/bookkeeping/journal-entry-references.ts:getInvoiceReferencesForJournalEntries,todo,
+api.bookkeeping.service.sweep_floating_supplier_invoice_documents,bookkeeping,documents.api.01,src/lib/core/documents/supplier-invoice-underlag.ts:sweepFloatingSupplierInvoiceDocuments,todo,
+api.transactions.service.read_underlag_facts,banking,documents.api.01,src/lib/transactions/underlag-read.ts:readUnderlagFacts,todo,
+api.supplier_invoices.service.fetch_own_company_identity,purchasing,documents.api.01,src/extensions/general/invoice-inbox/lib/extract-invoice-fields.ts:fetchOwnCompanyIdentity,todo,
+api.supplier_invoices.service.extract_invoice_fields,purchasing,documents.api.01,src/extensions/general/invoice-inbox/lib/extract-invoice-fields.ts:extractInvoiceFields,todo,
+api.documents.service.remove_document,documents,documents.api.01,src/lib/documents/document-actions.ts:removeDocument (documents.api.02),todo,
+api.documents.service.record_human_fields,documents,documents.api.01,src/lib/documents/extract/store.ts:recordHumanFields (documents.api.02),todo,
+api.documents.service.schema_for_type,documents,documents.api.01,src/lib/documents/extract/schemas.ts:schemaForType (documents.api.02),todo,
+api.documents.service.run_document_job_for,documents,documents.api.01,src/lib/documents/jobs/queue.ts:runDocumentJobFor (documents.api.03),todo,
+api.documents.service.enqueue_missing_extractions,documents,documents.api.01,src/lib/documents/jobs/queue.ts:enqueueMissingExtractions (documents.api.03),todo,
+api.documents.service.run_document_jobs,documents,documents.api.01,src/lib/documents/jobs/queue.ts:runDocumentJobs (documents.api.03),todo,
+api.documents.service.ensure_document_read,documents,documents.api.01,src/lib/documents/read/on-demand.ts:ensureDocumentRead (documents.api.03),todo,
+api.documents.service.read_unread_documents,documents,documents.api.01,src/lib/documents/read/store.ts:readUnreadDocuments (documents.api.03),todo,
+api.documents.service.is_booked,documents,documents.api.01,src/lib/documents/read/lanes.ts:isBooked (documents.api.03),todo,
+api.documents.service.read_lane_for,documents,documents.api.01,src/lib/documents/read/lanes.ts:readLaneFor (documents.api.03),todo,
+api.documents.service.ensure_preview,documents,documents.api.01,src/lib/documents/preview.ts:ensurePreview (documents.api.03),todo,
+api.documents.service.decode_heic_to_jpeg,documents,documents.api.01,src/lib/documents/read/image.ts:decodeHeicToJpeg (documents.api.03),todo,
 api.auth.service.extract_bearer_token,auth,events.api.01,src/lib/auth/api-keys.ts:extractBearerToken,done,implemented by auth.api.01 as api.api_keys.service.extract_bearer_token (events/endpoints.py imports it there)
 api.auth.service.validate_api_key,auth,events.api.01,src/lib/auth/api-keys.ts:validateApiKey,done,implemented by auth.api.01 as api.api_keys.service.validate_api_key (events/endpoints.py imports it there)
 api.auth.service.has_scope,auth,events.api.01,src/lib/auth/api-keys.ts:hasScope,done,implemented by auth.api.01 as api.api_keys.service.has_scope (events/endpoints.py imports it there)
@@ -76,8 +102,8 @@ api.worker.cron_placeholders.stripe_payments_transactions,webshops,events.api.01
 api.worker.cron_placeholders.woocommerce_orders,webshops,events.api.01,src/app/api/extensions/woocommerce/orders/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.shopify_orders,webshops,events.api.01,src/app/api/extensions/shopify/orders/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.zettle_orders,webshops,events.api.01,src/app/api/extensions/zettle/orders/cron/route.ts:GET,todo,
-api.worker.cron_placeholders.documents_verify,documents,events.api.01,src/app/api/documents/verify/cron/route.ts:GET,todo,
-api.worker.cron_placeholders.documents_reanchor,documents,events.api.01,src/app/api/documents/reanchor/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.documents_verify,documents,events.api.01,src/app/api/documents/verify/cron/route.ts:GET,done,documents.api.01: the real actor documents.verify in services/api/src/api/documents/jobs.py
+api.worker.cron_placeholders.documents_reanchor,documents,events.api.01,src/app/api/documents/reanchor/cron/route.ts:GET,done,documents.api.01: the real actor documents.reanchor in services/api/src/api/documents/jobs.py
 api.worker.cron_placeholders.onboarding_sandbox_cleanup,onboarding,events.api.01,src/app/api/sandbox/cleanup/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.backup_auto_sync,import_export,events.api.01,src/app/api/extensions/cloud-backup/auto-sync/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.operations_expire_pending,agent,events.api.01,src/app/api/pending-operations/expire/cron/route.ts:GET,todo,
@@ -98,9 +124,9 @@ api.worker.cron_placeholders.peppol_inbound,peppol,events.api.01,src/app/api/pep
 api.worker.cron_placeholders.agent_categorize,agent,events.api.01,src/app/api/agent/categorize/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.peppol_outbound_status,peppol,events.api.01,src/app/api/peppol/outbound/status/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.parties_resolver,parties,events.api.01,src/app/api/parties/resolver/cron/route.ts:GET,todo,
-api.worker.cron_placeholders.documents_read,documents,events.api.01,src/app/api/documents/read/cron/route.ts:GET,todo,
-api.worker.cron_placeholders.documents_classify,documents,events.api.01,src/app/api/documents/classify/cron/route.ts:GET,todo,
-api.worker.cron_placeholders.documents_jobs,documents,events.api.01,src/app/api/documents/jobs/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.documents_read,documents,events.api.01,src/app/api/documents/read/cron/route.ts:GET,done,documents.api.01: the real actor documents.read in services/api/src/api/documents/jobs.py
+api.worker.cron_placeholders.documents_classify,documents,events.api.01,src/app/api/documents/classify/cron/route.ts:GET,done,documents.api.01: the real actor documents.classify in services/api/src/api/documents/jobs.py
+api.worker.cron_placeholders.documents_jobs,documents,events.api.01,src/app/api/documents/jobs/cron/route.ts:GET,done,documents.api.01: the real actor documents.jobs in services/api/src/api/documents/jobs.py
 api.worker.cron_placeholders.arkiv_derive,arkiv,events.api.01,src/app/api/arkiv/derive/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.arkiv_lint,arkiv,events.api.01,src/app/api/arkiv/lint/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.agent_community_sync,agent,events.api.01,src/app/api/community/sync/cron/route.ts:GET,todo,

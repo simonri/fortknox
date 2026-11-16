@@ -18,7 +18,7 @@ from api.bookkeeping import service as bookkeeping
 from api.documents import repository
 from api.documents import service as documents_service
 from api.events import bus
-from api.tests.documents.conftest import ArkivFake, anonymous, insert_classification, insert_doc, insert_page, make_viewer, row, rows, seed
+from api.tests.documents.conftest import ArkivFake, anonymous, insert_doc, insert_page, make_viewer, row, rows, seed
 from api.tests.fixtures.pg import Line, Seeded, insert_posted_journal_entry
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -691,6 +691,3 @@ class TestText:
     res = await client.get(f"/documents/{doc}/text")
     assert res.status_code == 200
     assert len(res.json()["data"]["pages"]) == 1
-
-
-__all__ = ["insert_classification"]
