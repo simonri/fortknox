@@ -21,6 +21,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping.actor_context import get_actor
 from api.bookkeeping.rows import pg_error_code, pg_error_message
 from api.common.db import current_db_context, sanctioned
 
@@ -116,6 +117,13 @@ async def commit_journal_entry(
     )
   ).scalar_one()
 
+  # p_actor_type / p_actor_label: the run_with_actor() scope (api.bookkeeping.actor_context), NULL outside one. The
+  # SQL set the audit GUCs for its own statement only, so the COMMIT audit row carries the actor and nothing after it.
+  actor = get_actor()
+  if actor is not None:
+    await session.execute(
+      text("SELECT set_config('app.actor_type', :t, true), set_config('app.actor_label', :l, true)"), {"t": actor.type, "l": actor.label or ""}
+    )
   await session.execute(
     text("""
       UPDATE journal_entries
@@ -127,12 +135,18 @@ async def commit_journal_entry(
       "n": next_number,
       "method": commit_method,
       "rubric": rubric_version,
-      "actor_type": ctx.actor_type if ctx is not None else None,
-      "actor_label": ctx.actor_label if ctx is not None else None,
+      "actor_type": actor.type if actor is not None else None,
+      "actor_label": actor.label if actor is not None else None,
       "id": str(entry_id),
       "c": str(company_id),
     },
   )
+  # A refused UPDATE rolls the savepoint back, and the GUCs with it; on success the request's own actor is back.
+  if actor is not None:
+    await session.execute(
+      text("SELECT set_config('app.actor_type', :t, true), set_config('app.actor_label', :l, true)"),
+      {"t": (ctx.actor_type if ctx is not None else None) or "", "l": (ctx.actor_label if ctx is not None else None) or ""},
+    )
   return {"voucher_number": next_number}
 
 

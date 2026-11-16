@@ -287,7 +287,6 @@ class TestDefaultVoucherSeriesPerSourceType:
   def test_rejects_an_unknown_source_type_key(self) -> None:
     assert not ok(S, {"default_voucher_series_per_source_type": {"not_a_source_type": "A"}})
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.standard_voucher_series_map")
   def test_accepts_the_full_standard_set(self) -> None:
     # The settings action sends every source type.
     standard = standard_voucher_series_map()

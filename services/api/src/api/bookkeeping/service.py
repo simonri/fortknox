@@ -117,8 +117,10 @@ def get_default_account_for_category(category: str, entity_type: str) -> str:
 
 
 def standard_voucher_series_map() -> dict[str, str]:
-  """STANDARD_VOUCHER_SERIES_MAP: the preset voucher series per journal_entries.source_type."""
-  raise PortStub("src/lib/bookkeeping/voucher-series-resolver.ts:STANDARD_VOUCHER_SERIES_MAP")
+  """STANDARD_VOUCHER_SERIES_MAP: the preset voucher series per journal_entries.source_type (a copy)."""
+  from api.bookkeeping.voucher_series_resolver import STANDARD_VOUCHER_SERIES_MAP
+
+  return dict(STANDARD_VOUCHER_SERIES_MAP)
 
 
 # ── Typed bookkeeping errors (lib/bookkeeping/errors.ts, ported early by bookkeeping.api.01) ─────────────────
