@@ -4,7 +4,6 @@ from typing import Any
 
 from api.common.port_stub import PortStub
 
-
 # src/lib/bokslut/assets/asset-service.ts:DEFAULT_ACCOUNTS_BY_CATEGORY (value stub, RULINGS 2026-11-15 ruling 1:
 # copied verbatim for bookkeeping.api.03's template-accounts-exist check, pinned by
 # tests/parity/bookkeeping/test_parity_owner_values.py). The default asset / accumulated-depreciation / expense

@@ -105,3 +105,6 @@ api.accounts.service.resolve_sek_amount,ledger,bookkeeping.api.02,src/lib/bookke
 api.invoices.service.get_vat_treatment_for_rate,invoicing,bookkeeping.api.02,src/lib/invoices/vat-rules.ts:getVatTreatmentForRate
 api.invoices.service.to_single_line,invoicing,bookkeeping.api.02,src/lib/invoices/display.ts:toSingleLine
 api.documents.service.relink_documents_to_correction,documents,bookkeeping.api.02,"function:relink_documents_to_correction (RPC, db_objects documents python_service)"
+api.vat.service.is_account_vat_treatment,vat,bookkeeping.api.03,src/lib/vat/account-vat-treatment.ts:isAccountVatTreatment (costAccountReportsRcBasis' configured-treatment branch)
+api.vat.service.resolve_vat_treatment_ruta,vat,bookkeeping.api.03,src/lib/vat/account-vat-treatment.ts:resolveVatTreatmentRuta (costAccountReportsRcBasis' configured-treatment branch)
+api.closing.service.DEFAULT_ACCOUNTS_BY_CATEGORY,closing,bookkeeping.api.03,"src/lib/bokslut/assets/asset-service.ts:DEFAULT_ACCOUNTS_BY_CATEGORY (value stub, RULINGS ruling 1; pinned by tests/parity/bookkeeping/test_parity_owner_values.py)"

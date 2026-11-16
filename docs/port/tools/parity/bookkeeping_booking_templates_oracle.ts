@@ -7,6 +7,7 @@
 
 import {
   BOOKING_TEMPLATES,
+  type BookingTemplate,
   buildMappingResultFromTemplate,
   findMatchingTemplates,
   getAdvancedTemplates,
@@ -16,13 +17,13 @@ import {
   getTemplatesByGroup,
   getTemplatesByMcc,
   searchTemplates,
-  validateTemplateForEntity,
-  type BookingTemplate,
   type TemplateGroup,
+  validateTemplateForEntity,
 } from "@/lib/bookkeeping/booking-templates";
 import type { EntityType, Transaction } from "@/types";
 
-const ids = (templates: readonly BookingTemplate[]): string[] => templates.map((t) => t.id);
+const ids = (templates: readonly BookingTemplate[]): string[] =>
+  templates.map((t) => t.id);
 
 /** The whole catalogue, in order, every key as declared. */
 export function templates(): readonly BookingTemplate[] {
@@ -31,7 +32,10 @@ export function templates(): readonly BookingTemplate[] {
 
 /** getTemplateGroups(), with each group's templates as ids. */
 export function groups(): unknown[] {
-  return getTemplateGroups().map((g) => ({ ...g, templates: ids(g.templates) }));
+  return getTemplateGroups().map((g) => ({
+    ...g,
+    templates: ids(g.templates),
+  }));
 }
 
 export function byGroup(group: TemplateGroup): string[] {
@@ -50,11 +54,17 @@ export function search(query: string, entityType?: EntityType): string[] {
   return ids(searchTemplates(query, entityType));
 }
 
-export function common(entityType?: EntityType, direction?: "expense" | "income" | "transfer"): string[] {
+export function common(
+  entityType?: EntityType,
+  direction?: "expense" | "income" | "transfer",
+): string[] {
   return ids(getCommonTemplates(entityType, direction));
 }
 
-export function advanced(entityType?: EntityType, direction?: "expense" | "income" | "transfer"): string[] {
+export function advanced(
+  entityType?: EntityType,
+  direction?: "expense" | "income" | "transfer",
+): string[] {
   return ids(getAdvancedTemplates(entityType, direction));
 }
 
@@ -63,11 +73,16 @@ export function validate(id: string, entityType: EntityType): unknown {
 }
 
 /** findMatchingTemplates over a partial transaction: [{id, confidence}] in result order. */
-export function match(transaction: Partial<Transaction>, entityType?: EntityType): unknown[] {
-  return findMatchingTemplates(transaction as Transaction, entityType).map((m) => ({
-    id: m.template.id,
-    confidence: m.confidence,
-  }));
+export function match(
+  transaction: Partial<Transaction>,
+  entityType?: EntityType,
+): unknown[] {
+  return findMatchingTemplates(transaction as Transaction, entityType).map(
+    (m) => ({
+      id: m.template.id,
+      confidence: m.confidence,
+    }),
+  );
 }
 
 /** buildMappingResultFromTemplate for a catalogue template with `overrides` spread over it. */
@@ -79,5 +94,10 @@ export function mapping(
   vatRegistered?: boolean | null,
 ): unknown {
   const template = { ...getTemplateById(id)!, ...overrides };
-  return buildMappingResultFromTemplate(template, transaction as Transaction, entityType, vatRegistered);
+  return buildMappingResultFromTemplate(
+    template,
+    transaction as Transaction,
+    entityType,
+    vatRegistered,
+  );
 }

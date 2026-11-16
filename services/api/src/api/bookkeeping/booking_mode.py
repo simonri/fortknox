@@ -15,7 +15,7 @@ The settings and original rows are the TS's loose objects: a key may be missing,
 from collections.abc import Mapping
 from typing import Any, Literal, NotRequired, TypedDict
 
-from api.common.js_error import truthy
+from api.common.js_error import UNDEFINED, truthy
 from api.money import Number, js_math_round, to_double
 
 type InvoiceBookingMoment = Literal["issue", "payment", "manual"]
@@ -61,14 +61,14 @@ def _method(accounting_method: Any) -> Any:
 def _ore_nonzero(amount: Any) -> bool:
   """`Math.round(Math.abs(amount ?? 0) * 100) !== 0` (the abs is harmless where the TS left it out: only zero-ness
   is tested and Math.round(-x) is zero exactly when Math.round(x) is)."""
-  value = 0.0 if amount is None else to_double(amount)
+  value = 0.0 if amount is None or amount is UNDEFINED else to_double(amount)
   return js_math_round(abs(value) * 100) != 0
 
 
 def books_invoices_on_issue(settings: Mapping[str, Any] | None) -> bool:
   """Whether issuing an invoice books it inline. No settings row matches the historical default (accrual, book at
   issue)."""
-  if settings is None:
+  if settings is None or settings is UNDEFINED:
     return True
   return _method(settings.get("accounting_method")) == "accrual" and not truthy(settings.get("defer_invoice_booking"))
 
@@ -78,7 +78,7 @@ def invoice_booking_moment(settings: Mapping[str, Any] | None) -> InvoiceBooking
   from books_invoices_on_issue so a UI never re-derives it from accounting_method."""
   if books_invoices_on_issue(settings):
     return "issue"
-  return "payment" if settings is not None and settings.get("accounting_method") == "cash" else "manual"
+  return "payment" if isinstance(settings, Mapping) and settings.get("accounting_method") == "cash" else "manual"
 
 
 def cash_partial_block_reason(
@@ -99,7 +99,7 @@ def cash_partial_block_reason(
     return None
   if not truthy(pays_remaining_in_full):
     return "partial_payment"
-  prior = 0.0 if prior_paid_amount is None else to_double(prior_paid_amount)
+  prior = 0.0 if prior_paid_amount is None or prior_paid_amount is UNDEFINED else to_double(prior_paid_amount)
   if js_math_round(prior * 100) != 0:
     return "previously_partially_paid"
   return None
@@ -116,7 +116,7 @@ def credit_note_needs_journal_entry(accounting_method: str, original: Mapping[st
   """
   if _method(accounting_method) == "accrual":
     return True
-  if original is None:
+  if original is None or original is UNDEFINED:
     return False
   return (
     truthy(original.get("journal_entry_id")) or original.get("status") == "paid" or truthy(original.get("paid_at")) or _ore_nonzero(original.get("paid_amount"))
@@ -132,7 +132,7 @@ def supplier_credit_note_needs_journal_entry(accounting_method: str, original: M
   """
   if _method(accounting_method) == "accrual":
     return True
-  if original is None:
+  if original is None or original is UNDEFINED:
     return False
   return (
     truthy(original.get("registration_journal_entry_id"))
