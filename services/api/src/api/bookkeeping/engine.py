@@ -2,9 +2,9 @@
 (PLAN 4.3).
 
 Ported early by bookkeeping.api.01: validateBalance, assertLinesWellFormed, getNextVoucherNumber, findFiscalPeriod,
-createDraftEntry, commitEntry, createJournalEntry, cancelOrphanedEntry, reverseEntry and getSwedishLocalDate. The
-rest of engine.ts (updateDraftEntry, cancelDraftEntry, the asset disposal/depreciation commits, the opening-balance
-replacement, the SIE chunk wrappers) stays with bookkeeping.api.05.
+createDraftEntry, commitEntry, createJournalEntry, cancelOrphanedEntry, reverseEntry and getSwedishLocalDate;
+updateDraftEntry by bookkeeping.api.02 (the draft PATCH). The rest of engine.ts (cancelDraftEntry, the asset
+disposal/depreciation commits, the opening-balance replacement, the SIE chunk wrappers) stays with bookkeeping.api.05.
 
 Entries are the journal_entries row as PostgREST's JSON carried it (api.bookkeeping.rows), with its `lines`. Input
 lines are CreateJournalEntryLineInput dicts (account_number, debit_amount, credit_amount, line_description?,
@@ -32,6 +32,7 @@ from api.bookkeeping.rows import pg_error_code, pg_error_message, pg_row
 from api.bookkeeping.service import (
   AccountsNotInChartError,
   BookkeepingDatabaseError,
+  CannotEditNonDraftError,
   CannotReverseNonPostedError,
   CannotReverseStornoError,
   CorrectionChainTooDeepError,
@@ -329,6 +330,129 @@ async def create_draft_entry(
   result = await _entry_with_lines(session, entry_id)
   await event_bus.emit(event(JournalEntryDrafted(entry=result, user_id=str(user_id), company_id=str(company_id))), session=session)
   return result  # type: ignore[return-value]
+
+
+async def update_draft_entry(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, entry_id: str, input_: dict[str, Any]) -> Entry:
+  """updateDraftEntry (ported early by bookkeeping.api.02): edit a DRAFT in place, header and lines. Only drafts are
+  editable (a posted entry is corrected with storno or inline rättelse); the same balance, dimension, period and
+  account gates as createDraftEntry run before any write, so a refusal leaves the draft untouched. source_type,
+  source_id and status are preserved, and the dimension policy reads the STORED source_type."""
+  try:
+    async with session.begin_nested():
+      existing = (
+        (
+          await session.execute(
+            text("SELECT id, status, voucher_series, source_type FROM journal_entries WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c"),
+            {"id": entry_id, "c": str(company_id)},
+          )
+        )
+        .mappings()
+        .one_or_none()
+      )
+  except DBAPIError:
+    existing = None
+  if existing is None:
+    raise JournalEntryNotFoundError()
+  if existing["status"] != "draft":
+    raise CannotEditNonDraftError(existing["status"])
+
+  assert_lines_well_formed(input_["lines"])
+  valid, total_debit, total_credit = validate_balance(input_["lines"])
+  if not valid:
+    raise JournalEntryNotBalancedError(total_debit, total_credit, "draft")
+
+  stored_source_type = existing["source_type"]
+  rule_exempt = dimensions.is_dimension_rule_exempt_source(stored_source_type)
+  rules = [] if rule_exempt else await dimensions.fetch_active_dimension_rules(session, company_id)
+  if rules is None:
+    log.warning("dimension rule fetch failed: defaults/fixed skipped (fail-open)", companyId=str(company_id))
+  lines = dimensions.apply_dimension_rules(input_["lines"], rules) if rules else input_["lines"]
+  if not dimensions.is_dimension_validation_exempt_source(stored_source_type):
+    await dimensions.validate_entry_dimensions(session, company_id, lines)
+
+  try:
+    async with session.begin_nested():
+      period = (
+        (
+          await session.execute(
+            text(
+              "SELECT name, to_char(period_start, 'YYYY-MM-DD') AS period_start, to_char(period_end, 'YYYY-MM-DD') AS period_end"
+              + " FROM fiscal_periods WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c"
+            ),
+            {"id": str(input_["fiscal_period_id"]), "c": str(company_id)},
+          )
+        )
+        .mappings()
+        .one_or_none()
+      )
+  except DBAPIError:
+    period = None
+  if period is None:
+    raise FiscalPeriodNotFoundError()
+  entry_date = str(input_["entry_date"])
+  if entry_date < period["period_start"] or entry_date > period["period_end"]:
+    raise EntryDateOutsideFiscalPeriodError(entry_date, period["name"], period["period_start"], period["period_end"])
+
+  account_ids = await _resolve_account_ids(session, company_id, input_["lines"])
+  all_numbers = list(dict.fromkeys(line["account_number"] for line in input_["lines"]))
+  missing = [n for n in all_numbers if n not in account_ids]
+  if missing:
+    seeded = await account_backfill.backfill_standard_bas_accounts(session, company_id, user_id, missing)
+    if seeded:
+      account_ids.update(await _resolve_account_ids(session, company_id, input_["lines"]))
+      missing = [n for n in all_numbers if n not in account_ids]
+    if missing:
+      raise AccountsNotInChartError(missing)
+
+  series = input_.get("voucher_series") or existing["voucher_series"] or "A"
+
+  # The header first: a locked/closed period refuses this write (enforce_period_lock) before any line is touched.
+  try:
+    async with session.begin_nested():
+      await session.execute(
+        text("""
+          UPDATE journal_entries
+             SET fiscal_period_id = CAST(CAST(:fp AS text) AS uuid), entry_date = CAST(:d AS text)::date, description = :description,
+                 voucher_series = :series, notes = :notes
+           WHERE id = CAST(:id AS uuid) AND company_id = :c
+        """),
+        {
+          "fp": str(input_["fiscal_period_id"]),
+          "d": entry_date,
+          "description": input_["description"],
+          "series": series,
+          "notes": input_.get("notes") or None,
+          "id": entry_id,
+          "c": str(company_id),
+        },
+      )
+  except DBAPIError as e:
+    raise _database_error("create_draft_entry", e) from e
+
+  # Replace the lines: delete the old set, insert the new one.
+  try:
+    async with session.begin_nested():
+      await session.execute(text("DELETE FROM journal_entry_lines WHERE journal_entry_id = CAST(:id AS uuid)"), {"id": entry_id})
+  except DBAPIError as e:
+    raise _database_error("create_entry_lines", e) from e
+  values = _build_line_values(lines, account_ids)
+  try:
+    await _insert_lines(session, entry_id, values)
+  except DBAPIError as e:
+    log.error(
+      "update draft: insert journal_entry_lines failed",
+      error=pg_error_message(e),
+      operation="create_entry_lines",
+      companyId=str(company_id),
+      userId=str(user_id),
+      entityType="journal_entry",
+      entityId=entry_id,
+      lineCount=len(values),
+      pgCode=pg_error_code(e),
+    )
+    raise _database_error("create_entry_lines", e) from e
+
+  return await _entry_with_lines(session, entry_id)  # type: ignore[return-value]
 
 
 async def _rule_lines(session: AsyncSession, company_id: UUID | str, entry_id: str) -> list[dict[str, Any]]:
@@ -715,3 +839,9 @@ async def _release_bank_rows(session: AsyncSession, company: str, entry_id: str)
       {"c": company, "ids": release_ids},
       entryId=entry_id,
     )
+
+
+async def delete_last_voucher(session: AsyncSession, company_id: UUID | str, entry_id: str) -> dict[str, Any]:
+  """The delete_last_voucher RPC (api.bookkeeping.journal_rpc), the engine's door for removing a draft or the last
+  verifikat of a series. Raises journal_rpc.RpcError with the SQL's message on a refusal."""
+  return await journal_rpc.delete_last_voucher(session, company_id, entry_id)

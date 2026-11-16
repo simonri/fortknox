@@ -8,7 +8,7 @@ operation outcomes through the session door).
 
 # ruff: noqa: TRY400 - log.error is the TS log.error, logged without a traceback
 
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
@@ -16,13 +16,16 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from starlette.responses import Response
 
-from api.bookkeeping import engine, journal_queries, journal_rpc
+from api.agent import service as operations
+from api.bookkeeping import engine, journal_entry_edits, journal_queries, journal_rpc, payment_sync, supplier_invoice_underlag
 from api.bookkeeping.cash_account_voucher_series import resolve_cash_account_voucher_series
+from api.bookkeeping.fiscal_year_service import OperationContext
 from api.bookkeeping.router import router
 from api.bookkeeping.rows import pg_row
+from api.bookkeeping.service import bookkeeping_error_response
 from api.bookkeeping.voucher_series_resolver import resolve_default_series_for_source
 from api.common.api_schemas.enums import VoucherSequenceNextQuerySchema
-from api.common.api_schemas.journal import RetagLineDimensionsSchema
+from api.common.api_schemas.journal import CreateJournalEntrySchema, RetagLineDimensionsSchema
 from api.common.api_schemas.periods import SaveGapExplanationSchema, VoucherGapQuerySchema
 from api.common.dates import today_iso_utc
 from api.common.error_messages import get_error_message
@@ -30,12 +33,18 @@ from api.common.errors import error_response
 from api.common.js_json import json_parse
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body, validate_query
-from api.common.zod import ZodModel, safe_parse
+from api.common.zod import ZodModel, ZString, max_len, safe_parse, zod_output
 from api.dimensions import service as dimensions
+from api.events.bus import event_bus
+from api.events.types import JournalEntryDeleted, event
 
 _PREFIX = "/bookkeeping/journal-entries"
 
 _NOT_FOUND = "Verifikationen kunde inte hittas."
+
+
+def _operation_context(ctx: RouteContext) -> OperationContext:
+  return OperationContext(session=ctx.session, company_id=ctx.company_id, user_id=ctx.user.id, log=ctx.log)
 
 
 # ── GET /bookkeeping/journal-entries/rattelse-flags (before /{id}, which would capture it) ────────────────────
@@ -76,6 +85,127 @@ async def get_journal_entry(ctx: RouteContext, entry_id: str) -> Response:
     # JOURNAL_ENTRY_NOT_FOUND registry).
     return JSONResponse({"error": _NOT_FOUND}, status_code=404)
   return JSONResponse({"data": entry})
+
+
+# ── DELETE /bookkeeping/journal-entries/{id} ─────────────────────────────────────────────────────────────────
+
+
+@router.delete(f"{_PREFIX}/{{entry_id}}", summary="Delete a draft or the last verifikat of its series", response_model=None)
+@with_route_context("bookkeeping.journal_entry.delete", require_write=True)
+async def delete_journal_entry(ctx: RouteContext, entry_id: str) -> Response:
+  """Registers that hang on a verifikat live outside the GL, with ON DELETE SET NULL FKs. delete_last_voucher reverts
+  the utlägg, the supplier payment rows and the supplier invoice's paid state itself, in the same transaction (and
+  refuses while an utlägg carries payout state); nothing here may touch those afterwards. Customer invoice payments are
+  reverted by the payment sync below, whose links are read while the entry still exists. The documents the delete
+  orphans are captured first, so a supplier invoice's retained document can be re-anchored to another of its
+  verifikat."""
+  session, company_id = ctx.session, ctx.company_id
+  entry_before: dict[str, Any] | None = None
+  try:
+    async with session.begin_nested():
+      row = (
+        (
+          await session.execute(
+            text("SELECT id, source_type, source_id FROM journal_entries WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c"),
+            {"id": entry_id, "c": company_id},
+          )
+        )
+        .mappings()
+        .one_or_none()
+      )
+    entry_before = pg_row(row) if row is not None else None
+  except DBAPIError:
+    entry_before = None
+
+  customer_payment_entry = entry_before if entry_before and payment_sync.is_customer_payment_source_type(entry_before["source_type"]) else None
+  # Read now: after the delete the FKs are cleared and the rows can no longer be found by entry id. A failed read
+  # refuses the delete (the wrapper's 500), so the sync never reverts the wrong share.
+  payment_links = await payment_sync.load_payment_entry_links(session, company_id, customer_payment_entry) if customer_payment_entry else None
+
+  try:
+    async with session.begin_nested():
+      linked_docs = [
+        str(r[0])
+        for r in await session.execute(
+          text("SELECT id FROM document_attachments WHERE company_id = :c AND journal_entry_id = CAST(CAST(:id AS text) AS uuid)"),
+          {"c": company_id, "id": entry_id},
+        )
+      ]
+  except DBAPIError:
+    linked_docs = []
+
+  try:
+    data = await engine.delete_last_voucher(session, company_id, entry_id)
+  except journal_rpc.RpcError as error:
+    ctx.log.error("delete_last_voucher failed", entryId=entry_id, error=error.message)
+    return JSONResponse({"error": get_error_message(error, context="journal_entry", status_code=400)}, status_code=400)
+
+  if customer_payment_entry:
+    try:
+      async with session.begin_nested():
+        await payment_sync.sync_invoice_status_from_payment_entry(session, company_id, customer_payment_entry, payment_links)
+    except Exception as sync_error:
+      ctx.log.warning("payment status sync failed after delete", entryId=entry_id, error=repr(sync_error))
+
+  reanchored = await supplier_invoice_underlag.reanchor_orphaned_supplier_invoice_documents(session, company_id, linked_docs)
+  if reanchored > 0:
+    ctx.log.info("re-anchored supplier invoice documents after voucher delete", entryId=entry_id, count=reanchored)
+
+  await event_bus.emit(
+    event(
+      JournalEntryDeleted(
+        entry_id=entry_id,
+        voucher_series=data["voucher_series"],
+        voucher_number=data["voucher_number"],
+        user_id=str(ctx.user.id),
+        company_id=str(company_id),
+      )
+    ),
+    session=session,
+  )
+  return JSONResponse({"data": data})
+
+
+# ── PATCH /bookkeeping/journal-entries/{id} ──────────────────────────────────────────────────────────────────
+
+
+@router.patch(f"{_PREFIX}/{{entry_id}}", summary="Edit a draft verifikat in place", response_model=None)
+@with_route_context("bookkeeping.journal_entry.update", require_write=True)
+async def update_journal_entry(request: Request, ctx: RouteContext, entry_id: str) -> Response:
+  """Only drafts are editable (the engine refuses a committed entry with a 409; the immutability trigger is the
+  backstop). Rules in journal_entry_edits, shared with the v1 operation journal-entries.update-draft."""
+  try:
+    body = zod_output(await validate_body(request, CreateJournalEntrySchema))
+  except ValidationFailed as e:
+    return e.response
+  outcome = await journal_entry_edits.update_draft_journal_entry(_operation_context(ctx), entry_id, body)
+  if not outcome.ok:
+    # Typed bookkeeping errors keep the envelope this route has always answered (the entry form reads its details).
+    typed = bookkeeping_error_response(outcome.error) if outcome.error is not None else None
+    return typed if typed is not None else operations.session_failure_response(outcome, ctx.log, ctx.request_id)
+  if outcome.dry_run:
+    return JSONResponse({"data": outcome.preview})
+  return JSONResponse({"data": outcome.data})
+
+
+# ── PATCH /bookkeeping/journal-entries/{id}/notes ────────────────────────────────────────────────────────────
+
+
+class UpdateNotesSchema(ZodModel):
+  notes: Annotated[ZString, max_len(2000)] | None
+
+
+@router.patch(f"{_PREFIX}/{{entry_id}}/notes", summary="Set the verifikat's internal note", response_model=None)
+@with_route_context("bookkeeping.journal_entry.notes", require_write=True)
+async def update_journal_entry_notes(request: Request, ctx: RouteContext, entry_id: str) -> Response:
+  try:
+    body = await validate_body(request, UpdateNotesSchema)
+  except ValidationFailed as e:
+    return e.response
+  outcome = await journal_entry_edits.set_journal_entry_note(_operation_context(ctx), entry_id, body.notes)
+  if not outcome.ok:
+    return operations.session_failure_response(outcome, ctx.log, ctx.request_id)
+  return JSONResponse({"data": {"updated": True}})
 
 
 # ── GET /bookkeeping/journal-entries/{id}/chain ──────────────────────────────────────────────────────────────

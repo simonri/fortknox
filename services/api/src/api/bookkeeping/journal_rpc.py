@@ -1,6 +1,7 @@
 """The engine's journal RPCs as a service (db_objects python_service, ported early by bookkeeping.api.01):
 `commit_journal_entry` (migration 20260921173226, its latest body), `next_voucher_number` (20260702093000) and
-`cancel_orphaned_entry` (20260929220100). Only api.bookkeeping.engine calls them (PLAN 4.3).
+`cancel_orphaned_entry` (20260929220100); `delete_last_voucher` (20260920190000) by bookkeeping.api.02. Only
+api.bookkeeping.engine calls them (PLAN 4.3).
 
 They run in the caller's transaction. A refusal the SQL raised is raised here as RpcError with the same message and
 SQLSTATE, which the engine wraps in BookkeepingDatabaseError as it wrapped the PostgREST error.
@@ -11,6 +12,7 @@ service-role client was. The actor columns the SQL took from p_actor_type/p_acto
 """
 
 import functools
+import json
 from collections.abc import Awaitable, Callable
 from typing import Any
 from uuid import UUID
@@ -310,3 +312,239 @@ async def cancel_orphaned_entry(
     "voucher_number": entry["voucher_number"],
     "gap_recorded": gap_recorded,
   }
+
+
+# ── delete_last_voucher (migration 20260920190000, its latest body; ported by bookkeeping.api.02) ─────────────
+
+
+@_as_rpc_error
+async def delete_last_voucher(session: AsyncSession, company_id: UUID | str, entry_id: UUID | str) -> dict[str, Any]:
+  """`delete_last_voucher(p_company_id, p_entry_id)`: delete a draft, or the LAST posted verifikat of its series in an
+  open period, for an owner/admin. A posted delete first reverts the registers that hang on the verifikat in the same
+  transaction (refusing while an utlägg carries payout state or sits on a payslip): the utlägg, the supplier payment
+  rows and the supplier invoice's paid state, and the bank lines tied to them; it restores a storno's original, hands
+  a correction's bank anchors back to the corrected original (#2364), clears an opening-balance pointer, unlinks the
+  documents, deletes the entry, steps the voucher sequence back and writes the audit row."""
+  c = str(company_id)
+  caller = await _context_user(session)
+  role = (
+    (await session.execute(text("SELECT role FROM company_members WHERE company_id = :c AND user_id = :u"), {"c": c, "u": caller})).scalar_one_or_none()
+    if caller is not None
+    else None
+  )
+  if role is None or role not in ("owner", "admin"):
+    raise RpcError("Only company owners and admins can delete vouchers")
+
+  entry = (
+    (
+      await session.execute(
+        text("SELECT * FROM journal_entries WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c FOR UPDATE"),
+        {"id": str(entry_id), "c": c},
+      )
+    )
+    .mappings()
+    .one_or_none()
+  )
+  if entry is None:
+    raise RpcError("Journal entry not found")
+  eid = entry["id"]
+  if entry["status"] not in ("posted", "draft"):
+    raise RpcError(f"Only posted or draft entries can be deleted (current status: {entry['status']})")
+
+  snapshot = (
+    await session.execute(
+      text("""
+        SELECT to_jsonb(e) || jsonb_build_object('lines', COALESCE(
+                 (SELECT jsonb_agg(to_jsonb(l)) FROM journal_entry_lines l WHERE l.journal_entry_id = e.id), '[]'::jsonb))
+          FROM journal_entries e WHERE e.id = :id
+      """),
+      {"id": eid},
+    )
+  ).scalar_one()
+
+  async def audit(description: str, old_state: Any) -> None:
+    await session.execute(
+      text("""
+        INSERT INTO audit_log (user_id, company_id, action, table_name, record_id, actor_id, old_state, description)
+        VALUES (:u, :c, 'DELETE', 'journal_entries', :id, app.current_user_id(), CAST(:old AS jsonb), :d)
+      """),
+      {"u": entry["user_id"], "c": c, "id": eid, "old": json.dumps(old_state), "d": description},
+    )
+
+  if entry["status"] == "draft":
+    async with sanctioned(session, "gnubok.allow_delete"):
+      await session.execute(text("UPDATE document_attachments SET journal_entry_id = NULL WHERE journal_entry_id = :id"), {"id": eid})
+      await session.execute(text("DELETE FROM journal_entries WHERE id = :id"), {"id": eid})
+      await audit(f"Deleted draft journal entry (delete_last_voucher RPC, caller: {caller})", snapshot)
+    return {"deleted": True, "voucher_series": entry["voucher_series"], "voucher_number": entry["voucher_number"], "was_draft": True}
+
+  period = (await session.execute(text("SELECT * FROM fiscal_periods WHERE id = :fp FOR UPDATE"), {"fp": entry["fiscal_period_id"]})).mappings().one_or_none()
+  if period is not None and period["is_closed"]:
+    raise RpcError("Cannot delete voucher in a closed fiscal period")
+  if period is not None and period["locked_at"] is not None:
+    raise RpcError("Cannot delete voucher in a locked fiscal period")
+
+  series_key = {"c": c, "fp": entry["fiscal_period_id"], "s": entry["voucher_series"]}
+  await session.execute(text("SELECT 1 FROM voucher_sequences WHERE company_id = :c AND fiscal_period_id = :fp AND voucher_series = :s FOR UPDATE"), series_key)
+  max_voucher = (
+    await session.execute(
+      text("""
+        SELECT MAX(voucher_number) FROM journal_entries
+         WHERE company_id = :c AND fiscal_period_id = :fp AND voucher_series = :s AND status NOT IN ('cancelled', 'draft')
+      """),
+      series_key,
+    )
+  ).scalar_one()
+  # plpgsql `IF a != NULL` is not true: a NULL max lets the delete through.
+  if max_voucher is not None and entry["voucher_number"] != max_voucher:
+    raise RpcError(
+      f"Kan bara radera det sista verifikatet i serien. {entry['voucher_series']} har nummer {entry['voucher_number']} men senaste är {max_voucher}"
+    )
+
+  ref_count = (
+    await session.execute(
+      text("SELECT COUNT(*) FROM journal_entries WHERE company_id = :c AND status <> 'cancelled' AND (reverses_id = :id OR correction_of_id = :id)"),
+      {"c": c, "id": eid},
+    )
+  ).scalar_one()
+  if ref_count > 0:
+    raise RpcError(f"Cannot delete: other entries reference this voucher ({ref_count} references)")
+
+  # Registers that hang on this verifikat: refusals first, mutations after.
+  claim_ids = [
+    r[0]
+    for r in await session.execute(
+      text("""
+        SELECT ec.id FROM expense_claims ec
+         WHERE ec.company_id = :c AND (ec.journal_entry_id = :id OR (:source_type = 'expense_claim' AND ec.id = :source_id))
+         FOR UPDATE
+      """),
+      {"c": c, "id": eid, "source_type": entry["source_type"], "source_id": entry["source_id"]},
+    )
+  ]
+  if claim_ids:
+    paid_out = (
+      await session.execute(
+        text("SELECT 1 FROM expense_claims WHERE id = ANY(:ids) AND (status = 'paid' OR payout_batch_id IS NOT NULL) LIMIT 1"), {"ids": claim_ids}
+      )
+    ).scalar_one_or_none()
+    if paid_out is not None:
+      raise RpcError("Verifikatet kan inte raderas: utlägget är redan utbetalt eller ligger i en utbetalning. Ångra utbetalningen först.")
+    on_payslip = (
+      await session.execute(text("SELECT 1 FROM salary_line_items WHERE source_expense_claim_id = ANY(:ids) LIMIT 1"), {"ids": claim_ids})
+    ).scalar_one_or_none()
+    if on_payslip is not None:
+      raise RpcError("Verifikatet kan inte raderas: utlägget ligger på ett lönebesked. Ta bort raden från lönebeskedet först.")
+
+  # Supplier payment rows on this entry, removed by id and kept whole in the snapshot.
+  removed_payments = (
+    await session.execute(
+      text("""
+        WITH removed AS (DELETE FROM supplier_invoice_payments sip WHERE sip.company_id = :c AND sip.journal_entry_id = :id RETURNING sip.*)
+        SELECT COALESCE(jsonb_agg(to_jsonb(r)), '[]'::jsonb) FROM removed r
+      """),
+      {"c": c, "id": eid},
+    )
+  ).scalar_one()
+
+  # Revert each invoice by exactly its removed share; a payment verifikat without a payment row (cash payment: always
+  # a full payment) reverts the invoice in full.
+  touched = [
+    r[0]
+    for r in await session.execute(
+      text("""
+        WITH share AS (
+          SELECT (p ->> 'supplier_invoice_id')::uuid AS invoice_id, SUM((p ->> 'amount')::numeric) AS amount
+            FROM jsonb_array_elements(CAST(:removed AS jsonb)) p GROUP BY 1
+        ),
+        target AS (
+          SELECT si.id, GREATEST(ROUND(si.paid_amount - COALESCE(s.amount, si.paid_amount), 2), 0) AS new_paid
+            FROM supplier_invoices si LEFT JOIN share s ON s.invoice_id = si.id
+           WHERE si.company_id = :c AND (s.invoice_id IS NOT NULL OR si.payment_journal_entry_id = :id)
+           FOR UPDATE OF si
+        ),
+        reverted AS (
+          UPDATE supplier_invoices si
+             SET paid_amount = t.new_paid,
+                 remaining_amount = ROUND(si.total - t.new_paid, 2),
+                 status = CASE
+                   WHEN t.new_paid > 0 THEN 'partially_paid'
+                   WHEN si.due_date IS NOT NULL AND si.due_date < CURRENT_DATE THEN 'overdue'
+                   WHEN si.approved_at IS NOT NULL THEN 'approved'
+                   ELSE 'registered'
+                 END,
+                 paid_at = CASE WHEN t.new_paid > 0 THEN si.paid_at ELSE NULL END,
+                 payment_journal_entry_id = CASE WHEN si.payment_journal_entry_id = :id THEN NULL ELSE si.payment_journal_entry_id END,
+                 paid_with_private_funds = CASE WHEN t.new_paid > 0 THEN si.paid_with_private_funds ELSE false END
+            FROM target t
+           WHERE si.id = t.id
+          RETURNING si.id
+        )
+        SELECT id FROM reverted
+      """),
+      {"c": c, "id": eid, "removed": json.dumps(removed_payments)},
+    )
+  ]
+
+  # Release the bank lines tied to this entry or its payment rows.
+  if touched:
+    await session.execute(
+      text("""
+        UPDATE transactions t SET journal_entry_id = NULL, supplier_invoice_id = NULL, is_business = NULL, category = NULL
+         WHERE t.company_id = :c AND t.supplier_invoice_id = ANY(:touched)
+           AND (t.journal_entry_id = :id OR t.id IN (
+             SELECT (p ->> 'transaction_id')::uuid FROM jsonb_array_elements(CAST(:removed AS jsonb)) p WHERE p ->> 'transaction_id' IS NOT NULL
+           ))
+      """),
+      {"c": c, "id": eid, "touched": touched, "removed": json.dumps(removed_payments)},
+    )
+
+  if claim_ids:
+    await session.execute(text("DELETE FROM expense_claims WHERE company_id = :c AND id = ANY(:ids)"), {"c": c, "ids": claim_ids})
+
+  snapshot = {
+    **snapshot,
+    "register_effects": {
+      "removed_expense_claim_ids": [str(i) for i in claim_ids],
+      "removed_supplier_payments": removed_payments,
+      "reverted_supplier_invoice_ids": [str(i) for i in touched],
+    },
+  }
+
+  async with sanctioned(session, "gnubok.allow_delete"):
+    if entry["reverses_id"] is not None:
+      await session.execute(
+        text("UPDATE journal_entries SET status = 'posted', reversed_by_id = NULL WHERE id = :o AND company_id = :c"), {"o": entry["reverses_id"], "c": c}
+      )
+
+    # #2364: a correction carries the bank anchors correctEntry moved off the original; return them before the FKs
+    # drop them with the row.
+    if entry["correction_of_id"] is not None:
+      anchor = {"c": c, "id": eid, "orig": entry["correction_of_id"]}
+      await session.execute(text("UPDATE transactions SET journal_entry_id = :orig WHERE company_id = :c AND journal_entry_id = :id"), anchor)
+      await session.execute(
+        text("""
+          DELETE FROM transaction_voucher_links l
+           WHERE l.company_id = :c AND l.journal_entry_id = :id
+             AND EXISTS (SELECT 1 FROM transaction_voucher_links x WHERE x.transaction_id = l.transaction_id AND x.journal_entry_id = :orig)
+        """),
+        anchor,
+      )
+      await session.execute(text("UPDATE transaction_voucher_links SET journal_entry_id = :orig WHERE company_id = :c AND journal_entry_id = :id"), anchor)
+
+    is_period_ib = period is not None and period["opening_balance_entry_id"] == eid
+    if is_period_ib:
+      await session.execute(text("UPDATE fiscal_periods SET opening_balances_set = false WHERE id = :fp"), {"fp": entry["fiscal_period_id"]})
+      await session.execute(text("UPDATE fiscal_periods SET opening_balance_entry_id = NULL WHERE id = :fp"), {"fp": entry["fiscal_period_id"]})
+    await session.execute(text("UPDATE sie_imports SET opening_balance_entry_id = NULL WHERE opening_balance_entry_id = :id"), {"id": eid})
+
+    await session.execute(text("UPDATE document_attachments SET journal_entry_id = NULL WHERE journal_entry_id = :id"), {"id": eid})
+    await session.execute(text("DELETE FROM journal_entries WHERE id = :id"), {"id": eid})
+    await session.execute(
+      text("UPDATE voucher_sequences SET last_number = GREATEST(last_number - 1, 0) WHERE company_id = :c AND fiscal_period_id = :fp AND voucher_series = :s"),
+      series_key,
+    )
+    ib = " (was period IB)" if is_period_ib else ""
+    await audit(f"Deleted voucher {entry['voucher_series']}{entry['voucher_number']}{ib} (delete_last_voucher RPC, caller: {caller})", snapshot)
+
+  return {"deleted": True, "voucher_series": entry["voucher_series"], "voucher_number": entry["voucher_number"], "was_period_ib": is_period_ib}
