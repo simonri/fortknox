@@ -14,6 +14,7 @@ without further input.
 | [tools/inventory.py](tools/inventory.py) | Regenerates the manifest and briefs; `--check` fails on unmapped rows, `--require-done` on open rows. |
 | [tools/wave_args.py](tools/wave_args.py) | Prints the Workflow args for a wave (pending chunks only). |
 | [workflows/](workflows/) | `wave0_foundation.js`, `port_wave.js`, `wave7_integration.js`. |
+| [RESIDUALS.md](RESIDUALS.md) | Verifier findings left open on partial chunks of modules that landed. Wave 7 burns them down. |
 | [RULINGS.md](RULINGS.md) | Binding answers to questions executors raised during execution. |
 | [DECISIONS.md](DECISIONS.md), [FOLLOWUPS.md](FOLLOWUPS.md) | Logs written during execution. |
 

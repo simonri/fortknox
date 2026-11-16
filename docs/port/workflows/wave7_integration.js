@@ -76,7 +76,7 @@ out.stubs = await step(
   "stub burn-down",
   "Stubs",
   "port/integration-stubs",
-  "Burn down docs/port/manifest/stubs.csv: for every open stub, port the real implementation into its owner module (the TS source is in the row), close it in the status overlay, remove the PortStub; then remove the needs_stub markers and make those tests pass. Done when `grep -rn PortStub services apps packages` finds nothing outside the PortStub class itself and stubs.csv has no open rows.",
+  "Burn down docs/port/manifest/stubs.csv: for every open stub, port the real implementation into its owner module (the TS source is in the row), close it in the status overlay, remove the PortStub; then remove the needs_stub markers and make those tests pass. Then fix every finding still listed in docs/port/RESIDUALS.md, with tests, deleting each entry as you fix it. Done when RESIDUALS.md has no entries left, `grep -rn PortStub services apps packages` finds nothing outside the PortStub class itself and stubs.csv has no open rows.",
 );
 
 phase("Journeys");
