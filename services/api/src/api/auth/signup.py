@@ -28,7 +28,7 @@ from pydantic import BeforeValidator
 from api.auth.brand_signup_gate import evaluate_brand_signup_gate, read_invite_token_from_cookie_header
 from api.auth.email_hook import AuthMail, AuthMailError, MailBrand, build_action_url, deliver_auth_mails, parse_url, resolve_mail_brand
 from api.auth.identity import IdentityError, identity_provider
-from api.auth.rate_limit_http import check_rate_limit
+from api.auth import rate_limit_http
 from api.auth.safe_return_to import safe_return_to
 from api.auth.turnstile import verify_turnstile
 from api.common.error_messages import get_error_message
@@ -166,6 +166,7 @@ async def password_reset(request: Request) -> JSONResponse:
 
 # GoTrue's per-user recovery mail frequency (its SMTP max_frequency default) and its refusal inside the window.
 RECOVERY_MAIL_WINDOW_MS = 60_000
+RECOVERY_MAIL_KEY_PREFIX = "auth:recovery-mail-sent"
 RECOVERY_RATE_LIMITED = "For security purposes, you can only request this after 60 seconds."
 
 
@@ -183,10 +184,11 @@ async def send_recovery_mail(email: str, *, origin: str, redirect_to: str, brand
   email_identity = next(i for i in account.identities if i.provider == "email")
   linked = email_identity if account.identities[0] is not email_identity else None
 
-  limit = await check_rate_limit(
-    prefix="auth:recovery-mail", identifier=hashlib.sha256(email.encode()).hexdigest(), max_requests=1, window_ms=RECOVERY_MAIL_WINDOW_MS
-  )
-  if not limit.ok:
+  # GoTrue's recovery_sent_at: refused while a mail went out to this address less than 60 s ago, stamped only once
+  # the mail was sent (a failed ticket or send leaves the address free to retry). Fails open without Redis.
+  redis = rate_limit_http.get_redis()
+  sent_key = f"{RECOVERY_MAIL_KEY_PREFIX}:{hashlib.sha256(email.encode()).hexdigest()}"
+  if redis is not None and await redis.exists(sent_key):
     raise IdentityError(RECOVERY_RATE_LIMITED, code="over_email_send_rate_limit", status=429)
 
   ticket_url = await provider.create_password_reset_ticket(account.sub, result_url=f"{origin}/login", identity=linked)
@@ -200,3 +202,5 @@ async def send_recovery_mail(email: str, *, origin: str, redirect_to: str, brand
     await deliver_auth_mails(brand, [mail])
   except AuthMailError as e:
     raise IdentityError("Error sending recovery email", code="unexpected_failure", status=500) from e
+  if redis is not None:
+    await redis.set(sent_key, "1", px=RECOVERY_MAIL_WINDOW_MS)

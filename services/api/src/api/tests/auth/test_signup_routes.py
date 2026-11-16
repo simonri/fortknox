@@ -9,7 +9,10 @@ resolveBrandResultByHost is the double with app.testbrand.example registered. "F
 """
 
 import re
+import time
+from collections.abc import Iterator
 from typing import Any
+from uuid import uuid4
 from urllib.parse import quote
 
 import httpx
@@ -18,7 +21,7 @@ from api.auth import signup as signup_module
 from api.auth import turnstile
 from api.auth.brand_signup_gate import BrandSignupGateResult
 from api.auth.identity import IdentityError, InMemoryIdentityProvider
-from api.auth.rate_limit_http import RateLimitResult
+from api.auth import rate_limit_http
 from api.companies import service as companies_service
 from api.companies.service import BrandResult
 from api.mailer.service import SendEmailResult
@@ -155,15 +158,15 @@ class TestSignup:
 
 
 class RecoveryWindow:
-  """check_rate_limit for the per-address recovery mail window: records the identifiers, answers `ok`."""
+  """The per-address recovery-mail stamp on the test Redis, under a fresh key prefix per test."""
 
-  def __init__(self) -> None:
-    self.ok = True
-    self.calls: list[dict[str, Any]] = []
+  def __init__(self, prefix: str) -> None:
+    self.prefix = prefix
 
-  async def __call__(self, **kwargs: Any) -> RateLimitResult:
-    self.calls.append(kwargs)
-    return RateLimitResult(ok=self.ok)
+  async def keys(self) -> list[str]:
+    redis = rate_limit_http.get_redis()
+    assert redis is not None
+    return [key async for key in redis.scan_iter(f"{self.prefix}:*")]
 
 
 def recovery_link(options: Any) -> str:
@@ -181,10 +184,12 @@ class TestPasswordReset:
     idp.add_user("auth0|kund", "kund@example.com")
 
   @pytest.fixture(autouse=True)
-  def window(self, monkeypatch: pytest.MonkeyPatch) -> RecoveryWindow:
-    recorder = RecoveryWindow()
-    monkeypatch.setattr(signup_module, "check_rate_limit", recorder)
-    return recorder
+  def window(self, monkeypatch: pytest.MonkeyPatch) -> Iterator[RecoveryWindow]:
+    rate_limit_http.reset_for_tests()
+    prefix = f"test-recovery-{uuid4().hex}"
+    monkeypatch.setattr(signup_module, "RECOVERY_MAIL_KEY_PREFIX", prefix)
+    yield RecoveryWindow(prefix)
+    rate_limit_http.reset_for_tests()
 
   async def test_400s_on_invalid_body(self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider, mailer: Mailer) -> None:
     res = await post(client, "/auth/password-reset", {"email": "not-an-email"})
@@ -247,20 +252,50 @@ class TestPasswordReset:
     assert res.json()["data"]["status"] == "sent"
     assert idp.calls_to("create_password_reset_ticket") == []
     assert mailer.sent == []
-    assert window.calls == []
+    assert await window.keys() == []
 
   async def test_refuses_a_second_recovery_mail_within_the_minute_with_gotrue_s_code(
-    self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider, mailer: Mailer, window: RecoveryWindow
+    self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider, mailer: Mailer, window: RecoveryWindow, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    window.ok = False
+    # GoTrue measured 60 s from recovery_sent_at, not a clock-aligned window: a second request 1 s later that crosses
+    # a minute boundary (12:00:59.9 then 12:01:00.9) is still refused.
+    minute = 1_800_000_000 - 1_800_000_000 % 60
+    monkeypatch.setattr(time, "time", lambda: minute + 59.9)
+    first = await post(client, "/auth/password-reset", {"email": "kund@example.com"}, {"host": "app.accounted.test"})
+    monkeypatch.setattr(time, "time", lambda: minute + 60.9)
     res = await post(client, "/auth/password-reset", {"email": "kund@example.com"}, {"host": "app.accounted.test"})
+    assert first.status_code == 200
     assert res.status_code == 429
     assert res.json()["error"]["code"] == "over_email_send_rate_limit"
-    [call] = window.calls
-    assert (call["max_requests"], call["window_ms"]) == (1, 60_000)
-    assert "kund@example.com" not in call["identifier"]
-    assert idp.calls_to("create_password_reset_ticket") == []
-    assert mailer.sent == []
+    assert res.json()["error"]["message"]
+    assert len(idp.calls_to("create_password_reset_ticket")) == 1
+    assert len(mailer.sent) == 1
+    [key] = await window.keys()
+    assert "kund@example.com" not in key
+    redis = rate_limit_http.get_redis()
+    assert redis is not None
+    assert 0 < await redis.pttl(key) <= 60_000
+
+  async def test_allows_a_retry_after_a_failed_send(self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider, mailer: Mailer, window: RecoveryWindow) -> None:
+    # GoTrue stamped recovery_sent_at only once the mail went out: a failed send leaves the address free to retry.
+    mailer.result = SendEmailResult(success=False, error="smtp down")
+    failed = await post(client, "/auth/password-reset", {"email": "kund@example.com"}, {"host": "app.accounted.test"})
+    assert failed.status_code == 500
+    assert await window.keys() == []
+    mailer.result = SendEmailResult(success=True, message_id="msg-2")
+    retry = await post(client, "/auth/password-reset", {"email": "kund@example.com"}, {"host": "app.accounted.test"})
+    assert retry.status_code == 200
+    assert len(mailer.sent) == 2
+    assert len(await window.keys()) == 1
+
+  async def test_allows_a_retry_after_a_failed_ticket(self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider, mailer: Mailer, window: RecoveryWindow) -> None:
+    idp.fail["create_password_reset_ticket"] = IdentityError("boom", code="unexpected_failure", status=500)
+    failed = await post(client, "/auth/password-reset", {"email": "kund@example.com"}, {"host": "app.accounted.test"})
+    assert failed.status_code == 500
+    del idp.fail["create_password_reset_ticket"]
+    retry = await post(client, "/auth/password-reset", {"email": "kund@example.com"}, {"host": "app.accounted.test"})
+    assert retry.status_code == 200
+    assert len(mailer.sent) == 1
 
   async def test_names_a_linked_email_identity_behind_a_google_primary(self, client: httpx.AsyncClient, idp: InMemoryIdentityProvider, mailer: Mailer) -> None:
     from api.auth.identity import Identity
