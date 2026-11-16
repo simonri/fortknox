@@ -20,7 +20,9 @@ MODEL_PAGE_CONCURRENCY = 3
 
 
 async def map_limit[T, R](items: list[T], limit: int, fn: Callable[[T], Awaitable[R]]) -> list[R]:
-  """Each item through fn, at most `limit` at a time, results in the items' order."""
+  """Each item through fn, at most `limit` at a time, results in the items' order. A failure comes out as the error
+  fn raised, not wrapped in the task group's ExceptionGroup, as Promise.all rejected with it: the store stamps its
+  message and tells a missing reader (ReaderUnavailableError) from a broken document by its type."""
   out: list[R | None] = [None] * len(items)
   position = 0
 
@@ -31,9 +33,15 @@ async def map_limit[T, R](items: list[T], limit: int, fn: Callable[[T], Awaitabl
       position += 1
       out[i] = await fn(items[i])
 
-  async with anyio.create_task_group() as tg:
-    for _ in range(min(limit, len(items))):
-      tg.start_soon(worker)
+  try:
+    async with anyio.create_task_group() as tg:
+      for _ in range(min(limit, len(items))):
+        tg.start_soon(worker)
+  except ExceptionGroup as group:
+    first: BaseException = group
+    while isinstance(first, BaseExceptionGroup):
+      first = first.exceptions[0]  # pyright: ignore[reportUnknownMemberType]
+    raise first from None
   return out  # type: ignore[return-value]
 
 

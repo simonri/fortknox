@@ -15,7 +15,7 @@ import pytest
 from api.bookkeeping import service as bookkeeping
 from api.documents import repository
 from api.documents import service as documents_service
-from api.documents.read import on_demand, router, search, store
+from api.documents.read import lanes, on_demand, pdf, router, search, store, vision
 from api.documents.read.lanes import ReadPlan
 from api.documents.read.types import ReaderUnavailableError, ReadOk, ReadOptions, ReadPage, ReadSkipped, WordBox
 from api.tests.documents.conftest import ArkivFake, fake_while_stubbed, insert_doc, insert_page, row, rows
@@ -177,6 +177,56 @@ class TestReadAndStoreDocument:
     reading.raises = ValueError("invalid PDF structure")
     assert await store.read_and_store_document(session, await readable(session, doc)) == {"status": "error", "reason": "read_failed: invalid PDF structure"}
     assert (await doc_row(session, doc))["read_error"] == "read_failed: invalid PDF structure"
+
+  # Port cases: the real router under the store, its page readers stood in for. A page that fails inside the router's
+  # page tasks reaches the store as its own error (Promise.all's rejection), not as the task group's ExceptionGroup.
+
+  async def test_port_stamps_a_scanned_page_the_model_failed_on_with_the_models_own_message(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    oversized = "400 messages.0.content.0.image.source.base64: image exceeds 5 MB maximum: 6721660 bytes > 5242880 bytes"
+    real_router_with_pages(monkeypatch, RuntimeError(oversized))
+    doc = await insert_doc(session, seeded)
+    assert await store.read_and_store_document(session, await readable(session, doc)) == {"status": "error", "reason": f"read_failed: {oversized}"}
+    stamped = await doc_row(session, doc)
+    assert stamped["read_error"] == f"read_failed: {oversized}"
+    # Which is the stamp the on-demand rule knows a later reader cures.
+    assert lanes.needs_read_on_demand(stamped) is True
+
+  async def test_port_leaves_unread_a_document_whose_page_task_found_the_reader_missing(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    real_router_with_pages(monkeypatch, ReaderUnavailableError("pdf_text", "Cannot find native binding"))
+    doc = await insert_doc(session, seeded)
+    out = await store.read_and_store_document(session, await readable(session, doc))
+    assert out == {"status": "error", "reason": "reader_unavailable: pdf_text: Cannot find native binding"}
+    stamped = await doc_row(session, doc)
+    assert (stamped["pages_read_at"], stamped["read_error"]) == (None, None)
+
+
+_REAL_READ_DOCUMENT_BYTES = router.read_document_bytes
+
+
+def real_router_with_pages(monkeypatch: pytest.MonkeyPatch, failure: Exception) -> None:
+  """The real router over a two-page scan whose second page fails with `failure`."""
+  monkeypatch.setattr(router, "read_document_bytes", _REAL_READ_DOCUMENT_BYTES)
+
+  async def read_pdf_text_layer(_data: bytes) -> pdf.PdfReadResult:
+    return pdf.PdfReadResult(pages=[], pages_needing_vision=[1, 2], page_count=2)
+
+  async def extract_single_page_pdf(_data: bytes, page_no: int) -> bytes:
+    if page_no == 2 and isinstance(failure, ReaderUnavailableError):
+      raise failure
+    return b"%PDF-page"
+
+  async def transcribe_with_model(document: Any, *, tier: Any = None) -> vision.VisionOutcome:
+    if document.file_name == "page-2.pdf":
+      raise failure
+    return vision.VisionOk(text="Sida")
+
+  monkeypatch.setattr(pdf, "read_pdf_text_layer", read_pdf_text_layer)
+  monkeypatch.setattr(pdf, "extract_single_page_pdf", extract_single_page_pdf)
+  monkeypatch.setattr(vision, "transcribe_with_model", transcribe_with_model)
 
 
 class TestStorableText:

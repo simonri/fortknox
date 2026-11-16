@@ -1602,14 +1602,14 @@ src/lib/documents/extract/__tests__/schemas.test.ts,test,documents,4,50,done,ser
 src/lib/documents/extract/__tests__/store.test.ts,test,documents,9,185,done,services/api/src/api/tests/documents/test_extract.py; cases 9/9
 src/lib/documents/jobs/__tests__/queue.test.ts,test,documents,17,239,done,services/api/src/api/tests/documents/test_job_queue.py; cases 17/17 plus one port case (a step the trigger refuses rolls back to its savepoint)
 src/lib/documents/read/__tests__/image.test.ts,test,documents,4,42,done,services/api/src/api/tests/documents/test_read.py (TestFitImageForModel); cases 4/4
-src/lib/documents/read/__tests__/lanes.test.ts,test,documents,9,80,done,services/api/src/api/tests/documents/test_read.py (lanes); cases 9/9
+src/lib/documents/read/__tests__/lanes.test.ts,test,documents,9,80,done,services/api/src/api/tests/documents/test_read.py (lanes); cases 9/9 plus 1 port case (legacy office stamps cured)
 src/lib/documents/read/__tests__/on-demand.test.ts,test,documents,3,58,done,services/api/src/api/tests/documents/test_read_store.py (TestEnsureDocumentRead); cases 3/3
-src/lib/documents/read/__tests__/pdf.test.ts,test,documents,4,84,done,"services/api/src/api/tests/documents/test_read.py (TestReadPdfTextLayer; PDFs made with WeasyPrint); cases 4/4 plus the it.skipIf picture-page case, run unconditionally"
+src/lib/documents/read/__tests__/pdf.test.ts,test,documents,4,84,done,services/api/src/api/tests/documents/test_read.py (TestReadPdfTextLayer; PDFs made with WeasyPrint); cases 5/5 (the it.skipIf picture-page case runs unconditionally)
 src/lib/documents/read/__tests__/reader-unavailable.test.ts,test,documents,2,35,done,services/api/src/api/tests/documents/test_read.py (TestNativeReaderLoaders); cases 2/2
-src/lib/documents/read/__tests__/router.test.ts,test,documents,13,195,done,services/api/src/api/tests/documents/test_read.py (TestReadDocumentBytes); cases 13/13
+src/lib/documents/read/__tests__/router.test.ts,test,documents,13,195,done,services/api/src/api/tests/documents/test_read.py (TestReadDocumentBytes); cases 13/13 plus 3 port cases (page failures unwrapped)
 src/lib/documents/read/__tests__/search.test.ts,test,documents,3,39,done,services/api/src/api/tests/documents/test_read_store.py (TestSearchDocumentPages); cases 3/3
 src/lib/documents/read/__tests__/store-lanes.test.ts,test,documents,6,140,done,"services/api/src/api/tests/documents/test_read_store.py (TestPlanForDocument, TestTheMeter, TestTheLanesAndTheBudget); cases 6/6"
-src/lib/documents/read/__tests__/store.test.ts,test,documents,15,223,done,"services/api/src/api/tests/documents/test_read_store.py (TestReadAndStoreDocument, TestStorableText, TestReadUnreadDocuments); cases 15/15"
+src/lib/documents/read/__tests__/store.test.ts,test,documents,15,223,done,"services/api/src/api/tests/documents/test_read_store.py (TestReadAndStoreDocument, TestStorableText, TestReadUnreadDocuments); cases 15/15 plus 2 port cases (page failures through the real router)"
 src/lib/documents/read/__tests__/text.test.ts,test,documents,4,25,done,services/api/src/api/tests/documents/test_read.py (TestHtmlToText); cases 4/4
 src/lib/documents/read/__tests__/vision.test.ts,test,documents,4,42,done,"services/api/src/api/tests/documents/test_read.py (TestIsReaderCommentary, TestTranscribeWithModel); cases 4/4"
 src/lib/domains/__tests__/legacy-redirect.test.ts,test,tenancy,3,30,dropped,"cases 0/3: the subject (legacy-redirect.ts) is dropped, Fortknox has no legacy host"

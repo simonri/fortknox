@@ -6,8 +6,10 @@ test stands in for one with monkeypatch. The PDF cases make their PDFs in the te
 WeasyPrint here) and read them with the real reader.
 """
 
+import gzip
 import io
 import os
+import struct
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -16,7 +18,16 @@ import anyio
 import pytest
 from api.ai.types import ExtractionOk, PdfDocument
 from api.documents.read import image, office, pdf, router, vision
-from api.documents.read.lanes import HISTORY_AGE_DAYS, ReadPlan, history_reader_tier, is_acting_type, needs_read_on_demand, read_lane_for, read_plan_for
+from api.documents.read.lanes import (
+  HISTORY_AGE_DAYS,
+  LEGACY_OFFICE_STAMPS,
+  ReadPlan,
+  history_reader_tier,
+  is_acting_type,
+  needs_read_on_demand,
+  read_lane_for,
+  read_plan_for,
+)
 from api.documents.read.pdf import PdfReadResult
 from api.documents.read.text import html_to_text, read_text_document
 from api.documents.read.types import ReaderUnavailableError, ReadOk, ReadOptions, ReadPage, ReadSkipped
@@ -107,6 +118,13 @@ class TestNeedsReadOnDemand:
     assert needs_read_on_demand({"pages_read_at": "x", "read_error": "unsupported_mime", "mime_type": "image/heic"}) is True
     assert needs_read_on_demand({"pages_read_at": "x", "read_error": "unsupported_mime", "mime_type": "application/zip"}) is False
     assert needs_read_on_demand({"pages_read_at": "x", "read_error": "read_failed: Invalid PDF structure.", "mime_type": "application/pdf"}) is False
+
+  async def test_port_reads_again_the_legacy_office_and_rtf_files_the_first_office_reader_stamped(self) -> None:
+    for stamp in LEGACY_OFFICE_STAMPS:
+      assert needs_read_on_demand({"pages_read_at": "x", "read_error": stamp, "mime_type": "application/msword"}) is True
+    # The reader's own failures are final, as any other read failure.
+    for failure in ("read_failed: office: the Word document is encrypted", "read_failed: office: unknown archive format"):
+      assert needs_read_on_demand({"pages_read_at": "x", "read_error": failure, "mime_type": "application/msword"}) is False
 
 
 class TestHistoryReaderTier:
@@ -401,6 +419,47 @@ class TestReadDocumentBytes:
     assert isinstance(out, ReadOk) and out.reader == "html"
     assert out.pages[0].text == "Faktura 1 249 kr"
 
+  # Port cases: Promise.all rejected with the page's own error; the task group must not wrap it in an ExceptionGroup.
+
+  async def test_port_a_page_the_model_fails_on_fails_the_read_with_its_own_error(self, readers: Readers) -> None:
+    readers.local = PdfReadResult(pages=[text_page(1, "Sida 1")], pages_needing_vision=[2, 3], page_count=3)
+
+    async def transcribe(document: PdfDocument) -> VisionOk:
+      if document.file_name == "page-3.pdf":
+        raise RuntimeError("image exceeds 5 MB maximum: 6721660 bytes > 5242880 bytes")
+      await anyio.sleep(0.005)
+      return VisionOk(text="Sida")
+
+    readers.transcribe = transcribe
+    with pytest.raises(RuntimeError, match=r"^image exceeds 5 MB maximum") as caught:
+      await router.read_document_bytes(b"%PDF-", "application/pdf")
+    assert type(caught.value) is RuntimeError
+
+  async def test_port_a_reader_missing_inside_a_page_task_is_still_reader_unavailable(self, readers: Readers, monkeypatch: pytest.MonkeyPatch) -> None:
+    readers.local = PdfReadResult(pages=[], pages_needing_vision=[1], page_count=1)
+
+    async def extract_single_page_pdf(_data: bytes, _page_no: int) -> bytes:
+      raise ReaderUnavailableError("pdf_text", "Cannot find native binding")
+
+    monkeypatch.setattr(pdf, "extract_single_page_pdf", extract_single_page_pdf)
+    with pytest.raises(ReaderUnavailableError, match="pdf_text: Cannot find native binding"):
+      await router.read_document_bytes(b"%PDF-", "application/pdf")
+
+  async def test_port_map_limit_keeps_the_order_and_raises_the_first_failure_unwrapped(self) -> None:
+    async def double(n: int) -> int:
+      await anyio.sleep(0.001 * (5 - n))
+      return n * 2
+
+    assert await router.map_limit([1, 2, 3, 4], 3, double) == [2, 4, 6, 8]
+
+    async def fail(n: int) -> int:
+      if n == 2:
+        raise ValueError("invalid PDF structure")
+      return n
+
+    with pytest.raises(ValueError, match="^invalid PDF structure$"):
+      await router.map_limit([1, 2, 3], 2, fail)
+
 
 # ── image.test.ts ────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -575,6 +634,78 @@ class TestReadOfficeDocument:
 
     assert (await office.read_office_document(b"a;b\n1;2\n"))[0].text == "| a | b |\n| --- | --- |\n| 1 | 2 |"
 
-  async def test_fails_a_legacy_binary_office_file_as_a_read_failure_not_a_missing_reader(self) -> None:
-    with pytest.raises(ValueError, match="legacy binary"):
-      await office.read_office_document(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\0" * 64)
+  # The legacy formats AnyDoc read: fixtures written by LibreOffice from a docx/xlsx/odp made in the test's own style
+  # (fixtures/*.gz; the .ppt's thumbnail blanked so it compresses). LibreOffice writes .doc text uncompressed
+  # (UTF-16); the compressed (cp1252) pieces are covered by the synthetic stream below.
+
+  async def test_reads_a_word_97_document_and_its_table(self) -> None:
+    assert (await office.read_office_document(fixture("avtal.doc")))[0].text == (
+      "Avtal\n\nHyran är 19 300 kr för lokalen på Åsgatan\n\n| Konto | Belopp |\n| --- | --- |\n| 1930 | 100 |"
+    )
+
+  async def test_reads_an_excel_97_workbook_whole_numbers_and_dates_as_the_xlsx_reader_does(self) -> None:
+    assert (await office.read_office_document(fixture("konton.xls")))[0].text == (
+      "## Blad1\n\n| Konto | Belopp | Datum |\n| --- | --- | --- |\n| 1930 | 100 | 2026-09-17 00:00:00 |\n| Ö | 12.5 |  |"
+    )
+
+  async def test_reads_a_powerpoint_97_presentation_slide_by_slide(self) -> None:
+    assert (await office.read_office_document(fixture("stamma.ppt")))[0].text == (
+      "## Slide 1\n\nÅrsstämma 2026\nBeslut om utdelning\n\n## Slide 2\n\nStyrelsen föreslår 50 000 kr"
+    )
+
+  async def test_reads_rtf_without_its_font_colour_and_style_tables(self) -> None:
+    assert (await office.read_office_document(fixture("avtal.rtf")))[0].text == (
+      "Avtal\n\nHyran är 19 300 kr för lokalen på Åsgatan\n\n| Konto | Belopp |\n| --- | --- |\n| 1930 | 100 |"
+    )
+
+  async def test_reads_rtf_escapes_unicode_hidden_destinations_and_binary_data(self) -> None:
+    rtf = (
+      rb"{\rtf1\ansi\ansicpg1252{\fonttbl{\f0 Arial;}}{\*\generator Foo;}"
+      + rb"Hyran \'e4r 19\~300 kr\par"
+      + rb"{\uc1\u8364?}50 \{netto\} \\ {\pict\bin4 }}}}}\u-3913?ok\par"
+      + rb"\pard\intbl Konto\cell Belopp\cell\row\pard Slut}"
+    )
+    assert (await office.read_office_document(rtf))[0].text == (
+      "Hyran är 19\N{NO-BREAK SPACE}300 kr\n\n\N{EURO SIGN}50 {netto} \\ \uf0b7ok\n\n| Konto | Belopp |\n| --- | --- |\n\nSlut"
+    )
+
+  async def test_reads_compressed_word_pieces_and_keeps_only_a_fields_result(self) -> None:
+    text = "Kvitto för hyra\rSida \x13 PAGE \x143\x15\r".encode("cp1252")
+    word_document, table = word_streams(text)
+    assert office._word_text_to_markdown(office._doc_text(word_document, table)) == "Kvitto för hyra\n\nSida 3"  # pyright: ignore[reportPrivateUsage]
+
+  async def test_fails_a_broken_or_encrypted_legacy_file_as_a_read_failure_never_a_cured_one(self) -> None:
+    for data, message in [
+      (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\0" * 64, ""),
+      (word_streams(b"x\r", flags=0x0100)[0], "the Word document is encrypted"),
+    ]:
+      with pytest.raises(Exception) as caught:
+        if message:
+          office._doc_text(data, b"")  # pyright: ignore[reportPrivateUsage]
+        else:
+          await office.read_office_document(data)
+      assert not isinstance(caught.value, ReaderUnavailableError)
+      assert message in str(caught.value)
+      assert f"read_failed: {caught.value}" not in LEGACY_OFFICE_STAMPS
+
+
+def fixture(name: str) -> bytes:
+  with open(os.path.join(os.path.dirname(__file__), "fixtures", f"{name}.gz"), "rb") as fh:
+    return gzip.decompress(fh.read())
+
+
+def word_streams(text: bytes, *, flags: int = 0) -> tuple[bytes, bytes]:
+  """A minimal Word 97 WordDocument stream (the FIB with ccpText and the CLX pointer) holding `text` as one compressed
+  piece at offset 1024, and its 0Table stream holding the piece table."""
+  word = bytearray(1024 + len(text))
+  struct.pack_into("<HH", word, 0, 0xA5EC, 0xC1)
+  struct.pack_into("<H", word, 0x0A, flags)
+  struct.pack_into("<H", word, 32, 14)  # csw
+  struct.pack_into("<H", word, 62, 22)  # cslw
+  struct.pack_into("<I", word, 64 + 3 * 4, len(text))  # ccpText
+  struct.pack_into("<H", word, 152, 93)  # cbRgFcLcb
+  word[1024:] = text
+  plc = struct.pack("<II", 0, len(text)) + struct.pack("<HIH", 0, (1024 * 2) | 0x40000000, 0)
+  table = b"\x02" + struct.pack("<I", len(plc)) + plc
+  struct.pack_into("<II", word, 154 + 33 * 8, 0, len(table))  # fcClx, lcbClx
+  return bytes(word), table

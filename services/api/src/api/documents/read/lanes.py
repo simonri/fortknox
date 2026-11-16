@@ -101,13 +101,22 @@ ON_DEMAND_REASONS: tuple[str, ...] = ("ai_gated", "partial:ai_gated", "partial:b
 
 _OVERSIZED_RE = re.compile(r"exceeds 5 MB maximum")
 
+# The stamps the first office reader of this port left on legacy Office files and RTF, which it could not read and
+# the reader reads now (DECISIONS, documents.api.03). The reader's own failures are worded otherwise, so a file that
+# is really broken is not read again on every question.
+LEGACY_OFFICE_STAMPS: tuple[str, ...] = (
+  "read_failed: office: legacy binary Office files (.doc, .xls, .ppt) are not read here",
+  "read_failed: office: RTF is not read here",
+)
+
 
 def is_cured_failure(doc: dict[str, Any]) -> bool:
   """Failures a later reader cures: a photo over the model's 5 MB limit (read before downscaling existed) and a HEIC
   stamped unsupported (read before it was decoded). Stamped once, they were never tried again, so an agent asking for
-  the page got nothing (prod 2026-09-24: 5 photos on verifikat, 4 HEICs)."""
+  the page got nothing (prod 2026-09-24: 5 photos on verifikat, 4 HEICs). Also the legacy Office and RTF files this
+  port's first office reader stamped (LEGACY_OFFICE_STAMPS)."""
   reason = doc.get("read_error") or ""
-  if _OVERSIZED_RE.search(reason):
+  if _OVERSIZED_RE.search(reason) or reason in LEGACY_OFFICE_STAMPS:
     return True
   return reason == "unsupported_mime" and doc.get("mime_type") in ("image/heic", "image/heif")
 
