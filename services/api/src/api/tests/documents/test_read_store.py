@@ -213,7 +213,10 @@ class TestReadAndStoreDocument:
     async def download_csv(storage_path: str, _company_id: Any) -> bookkeeping.StoredObject:
       return bookkeeping.StoredObject(data=b"Konto;Belopp\n1930;100\n", resolved_path=storage_path)
 
-    fake_while_stubbed(monkeypatch, bookkeeping, "download_document_object", download_csv)
+    # The `reading` fixture already stands in for the download while it is bookkeeping's stub (with %PDF- bytes, which
+    # the office lane now reads as a PDF); replace that stand-in, never a ported download.
+    if bookkeeping.download_document_object.__module__ == __name__:
+      monkeypatch.setattr(bookkeeping, "download_document_object", download_csv)
     doc = await insert_doc(session, seeded, mime_type="text/csv", file_name="export.csv")
     reason = "read_failed: unsupported input: unrecognized file content: name the format explicitly"
     assert await store.read_and_store_document(session, await readable(session, doc)) == {"status": "error", "reason": reason}

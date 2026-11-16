@@ -469,9 +469,7 @@ class TestLinks:
     assert len(data) == 1
     assert list(data[0]) == ["id", "target_kind", "target_id", "basis", "method", "confidence", "created_at"]
 
-  async def test_port_shows_none_of_another_companys_links(
-    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession
-  ) -> None:
+  async def test_port_shows_none_of_another_companys_links(self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession) -> None:
 
     other = await seed(session, name="Annat AB")
     foreign = await insert_doc(session, other)
