@@ -223,6 +223,98 @@ class TestAdapters:
       }
     }
 
+  @staticmethod
+  def assert_clears_the_hint(res: httpx.Response) -> None:
+    cookies = [v for k, v in res.headers.multi_items() if k == "set-cookie"]
+    hint = [c for c in cookies if c.startswith("gnubok-auth-method=")]
+    assert len(hint) == 1, cookies
+    attrs = [a.strip().lower() for a in hint[0].split(";")]
+    assert attrs[0] in ("gnubok-auth-method=", 'gnubok-auth-method=""')
+    assert "max-age=0" in attrs
+    assert "path=/" in attrs
+    assert "samesite=lax" in attrs
+
+  async def test_a_request_that_mints_a_session_state_clears_the_auth_method_hint(
+    self, client: httpx.AsyncClient, app: Any, user: Any, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    from api.auth.schemas import UserInfo
+    from api.auth.session_timeout import session_timeout_store
+    from api.common.route_context import request_user
+
+    monkeypatch.setattr(settings, "SELF_HOSTED", "")
+    monkeypatch.setattr(settings, "SESSION_TIMEOUT_SECRET", "gate-test-secret")
+    monkeypatch.setattr(settings, "SESSION_IDLE_TIMEOUT_MS", "30000")
+    monkeypatch.setattr(settings, "SESSION_ABSOLUTE_TIMEOUT_MS", "60000")
+    await session_timeout_store.clear_user(str(user.id))
+    previous = app.dependency_overrides[request_user]
+    app.dependency_overrides[request_user] = lambda: UserInfo(sub=user.auth0_sub, email=user.email, session_id="session-mint", aal="aal1")
+    try:
+      res = await client.get("/user/preferences", headers={"Cookie": "gnubok-auth-method=bankid"})
+      minted = await session_timeout_store.get(str(user.id), "session-mint")
+    finally:
+      app.dependency_overrides[request_user] = previous
+      await session_timeout_store.clear_user(str(user.id))
+    assert res.status_code < 400, res.text
+    assert minted
+    self.assert_clears_the_hint(res)
+
+  async def test_the_session_timeout_401_clears_the_auth_method_hint(
+    self, client: httpx.AsyncClient, app: Any, user: Any, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    from api.auth.schemas import UserInfo
+    from api.auth.session_timeout import create_session_timeout_state, now_ms, session_timeout_store, sign_session_timeout_state
+    from api.common.route_context import request_user
+
+    monkeypatch.setattr(settings, "SELF_HOSTED", "")
+    monkeypatch.setattr(settings, "SESSION_TIMEOUT_SECRET", "gate-test-secret")
+    monkeypatch.setattr(settings, "SESSION_IDLE_TIMEOUT_MS", "30000")
+    monkeypatch.setattr(settings, "SESSION_ABSOLUTE_TIMEOUT_MS", "60000")
+    state = create_session_timeout_state(user_id=str(user.id), session_id="session-1", method="password", auto_logout=True, now=now_ms() - 60_000)
+    await session_timeout_store.set(str(user.id), "session-1", sign_session_timeout_state(state) or "")
+    previous = app.dependency_overrides[request_user]
+    app.dependency_overrides[request_user] = lambda: UserInfo(sub=user.auth0_sub, email=user.email, session_id="session-1", aal="aal1")
+    try:
+      res = await client.get("/user/preferences", headers={"Cookie": "gnubok-auth-method=password"})
+    finally:
+      app.dependency_overrides[request_user] = previous
+      await session_timeout_store.clear_user(str(user.id))
+    assert res.status_code == 401
+    assert res.json()["error"]["code"] == "SESSION_EXPIRED"
+    self.assert_clears_the_hint(res)
+
+  async def test_an_anonymous_callers_route_401_still_clears_the_auth_method_hint(self, client: httpx.AsyncClient, app: Any) -> None:
+    from api.common.route_context import request_user
+
+    previous = app.dependency_overrides[request_user]
+    app.dependency_overrides[request_user] = lambda: None
+    try:
+      res = await client.get("/user/preferences", headers={"Cookie": "gnubok-auth-method=password"})
+    finally:
+      app.dependency_overrides[request_user] = previous
+    assert res.status_code == 401
+    self.assert_clears_the_hint(res)
+
+  async def test_a_request_without_the_hint_cookie_gets_no_cookie_write(self, client: httpx.AsyncClient, app: Any, user: Any) -> None:
+    from api.auth.schemas import UserInfo
+    from api.common.route_context import request_user
+
+    previous = app.dependency_overrides[request_user]
+    app.dependency_overrides[request_user] = lambda: UserInfo(sub=user.auth0_sub, email=user.email, aal="aal1")
+    try:
+      res = await client.get("/user/preferences")
+    finally:
+      app.dependency_overrides[request_user] = previous
+    assert "gnubok-auth-method" not in res.headers.get("set-cookie", "")
+
+  async def test_the_body_size_limits_413_carries_the_proxy_csp(self, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    from api import middlewares
+
+    monkeypatch.setattr(middlewares, "MAX_BODY_BYTES", 8)
+    res = await client.post("/account/password", content=b"x" * 64, headers={"Content-Type": "application/json"})
+    assert res.status_code == 413
+    assert res.json()["error"] == "PayloadTooLarge"
+    assert "'nonce-" in res.headers["content-security-policy"]
+
   async def test_an_aal1_session_of_an_enrolled_user_gets_the_gates_swedish_403_through_a_real_route(
     self, client: httpx.AsyncClient, app: Any, user: Any, monkeypatch: pytest.MonkeyPatch
   ) -> None:

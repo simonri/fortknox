@@ -19,11 +19,13 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.datastructures import MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from api.auth.brand_signup_gate import is_email_on_brand_allowlist
 from api.auth.mfa import mfa_step_up_applies
 from api.auth.mfa_gate import accounted_internal_path, api_path_skips_mfa_gate
-from api.auth.proxy import BooksGate, GateUser, HostBrand, ProxyRequest, ProxyResponse, ResolvedCompany, update_session
+from api.auth.proxy import BooksGate, CookieWrite, GateUser, HostBrand, ProxyRequest, ProxyResponse, ResolvedCompany, update_session
 from api.auth.proxy_timing import create_proxy_timings, now_ms, timed
 from api.auth.require_auth import OptionalUserInfo, has_verified_factor
 from api.auth.schemas import UserInfo
@@ -211,10 +213,59 @@ class SessionGateRefusal(Exception):
     self.verdict = verdict
 
 
+# The scope key where SessionGateCookieMiddleware collects the passing gate's cookie writes.
+GATE_COOKIES_SCOPE_KEY = "fortknox.session_gate_cookies"
+
+
+def set_verdict_cookies(response: Response, cookies: list[CookieWrite]) -> None:
+  """The gate's cookie writes as Set-Cookie headers on `response` (Accounted's copyResponseCookies on its 401/403)."""
+  for c in cookies:
+    response.set_cookie(c.name, c.value, max_age=c.max_age, path=c.path, secure=c.secure, httponly=c.http_only, samesite=c.same_site)
+
+
+class SessionGateCookieMiddleware:
+  """Carries a passing gate's cookie writes onto whatever response the request ends with (Accounted's supabaseResponse:
+  NextResponse.next() with the cookies set, which Next merged into the route's response). FastAPI drops a dependency's
+  Response when the route returns its own Response object or raises, so the writes travel in the ASGI scope instead
+  and are appended here at `http.response.start`, the route's own error answers included."""
+
+  def __init__(self, app: ASGIApp) -> None:
+    self.app = app
+
+  async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+    if scope["type"] != "http":
+      await self.app(scope, receive, send)
+      return
+    cookies: list[CookieWrite] = []
+    scope[GATE_COOKIES_SCOPE_KEY] = cookies
+
+    async def send_with_cookies(message: Message) -> None:
+      if message["type"] == "http.response.start" and cookies:
+        carrier = Response()
+        set_verdict_cookies(carrier, cookies)
+        headers = MutableHeaders(scope=message)
+        for value in carrier.headers.getlist("set-cookie"):
+          headers.append("set-cookie", value)
+      await send(message)
+
+    await self.app(scope, receive, send_with_cookies)
+
+
+def _carry_verdict_cookies(request: Request, response: Response, cookies: list[CookieWrite]) -> None:
+  carried: list[CookieWrite] | None = request.scope.get(GATE_COOKIES_SCOPE_KEY)
+  if carried is None:
+    # Not behind SessionGateCookieMiddleware (an app without it): FastAPI's own responses still get them.
+    set_verdict_cookies(response, cookies)
+  else:
+    carried.extend(cookies)
+
+
 async def session_gate_refusal_handler(_request: Request, exc: Exception) -> Response:
   assert isinstance(exc, SessionGateRefusal)
   verdict = exc.verdict
-  return JSONResponse(verdict.body, status_code=verdict.status, headers=verdict.headers)
+  response = JSONResponse(verdict.body, status_code=verdict.status, headers=verdict.headers)
+  set_verdict_cookies(response, verdict.cookies)
+  return response
 
 
 def accounted_api_path(path: str) -> str:
@@ -233,9 +284,10 @@ def is_page_route_path(path: str) -> bool:
 
 
 async def api_session_gate(request: Request, response: Response, session: DBSession, info: OptionalUserInfo) -> None:
-  """The gate's `/api` branch for one internal API request: nothing to do without a signed-in caller."""
+  """The gate's `/api` branch for one internal API request (an anonymous caller passes; the gate may still clear a
+  leftover auth-method hint cookie)."""
   path = request.url.path
-  if is_page_route_path(path) or info is None:
+  if is_page_route_path(path):
     return
   # Accounted's authMs timed getUser(); here the token was verified by the request_user dependency before this
   # runs, so authMs times the account lookups that stand in for getUser (the erased check, the user row).
@@ -254,7 +306,11 @@ async def api_session_gate(request: Request, response: Response, session: DBSess
   config = get_session_timeout_config()
   has_authorization = proxy_request.header("authorization") is not None
   user: GateUser | None
-  if config.enabled and not api_request_skips_session_timeout(proxy_request.pathname, has_authorization):
+  if info is None:
+    # No signed-in caller: the /api branch passes (the route's own auth answers); it only clears a leftover
+    # auth-method hint cookie.
+    user = None
+  elif config.enabled and not api_request_skips_session_timeout(proxy_request.pathname, has_authorization):
     user = await timed(timing, "authMs", lambda: gate_user(session, info))
   else:
     mfa_gate_could_refuse = not api_path_skips_mfa_gate(proxy_request.pathname, has_authorization) and mfa_step_up_applies(info) and info.aal != "aal2"
@@ -266,6 +322,7 @@ async def api_session_gate(request: Request, response: Response, session: DBSess
     raise SessionGateRefusal(verdict)
   for name, value in verdict.headers.items():
     response.headers[name] = value
+  _carry_verdict_cookies(request, response, verdict.cookies)
 
 
 # ── The page adapter ──────────────────────────────────────────────────────────────────────────────────────────
