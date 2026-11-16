@@ -3,15 +3,7 @@
 import asyncio
 
 import pytest
-from api.teams.runner import (
-  FULL_MAX_CHARS,
-  SUMMARY_MAX_CHARS,
-  SUMMARY_ROW_LIMIT,
-  RunnerCompany,
-  RunnerError,
-  run_across_companies,
-  summarize_company_result,
-)
+from api.teams.runner import FULL_MAX_CHARS, SUMMARY_MAX_CHARS, SUMMARY_ROW_LIMIT, RunnerCompany, RunnerError, run_across_companies, summarize_company_result
 
 COMPANIES = [RunnerCompany(c, f"{c.upper()} AB") for c in "abcdef"]
 
