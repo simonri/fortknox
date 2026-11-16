@@ -2,9 +2,9 @@ table,key,status,notes
 tests,tests/pg/teams-kind-deterministic-attachment.pg.test.ts,todo,"services/api/src/api/tests/integrity/test_pg_teams_kind_deterministic_attachment.py; cases 10/14; dropped 1 (a plain member cannot rename: RLS, PLAN 4.1 step 4); the other 3 test ensure_user_team (python_service, tenancy) and move with its port"
 files,src/lib/documents/classify/taxonomy.ts,done,services/api/src/api/documents/classify/taxonomy.py; also web: apps/web/src/lib/documents/classify/taxonomy.ts (verbatim)
 files,src/lib/documents/classify/rules.ts,done,services/api/src/api/documents/classify/rules.py
-files,src/lib/documents/classify/classify.ts,done,services/api/src/api/documents/classify/classify.py (system prompt and taxonomy checked against Node byte for byte)
+files,src/lib/documents/classify/classify.ts,done,services/api/src/api/documents/classify/classify.py; parity: services/api/src/api/tests/parity/documents/classify_system/classify_prompt/content_hash
 files,src/lib/documents/classify/stale.ts,done,services/api/src/api/documents/classify/stale.py
-files,src/lib/documents/channel-context-notes.ts,done,services/api/src/api/documents/channel_context_notes.py; also web: apps/web/src/lib/documents/channel-context-notes.ts (verbatim)
+files,src/lib/documents/channel-context-notes.ts,done,services/api/src/api/documents/channel_context_notes.py; also web: apps/web/src/lib/documents/channel-context-notes.ts (verbatim); parity: services/api/src/api/tests/parity/documents/channel_context_notes
 files,src/lib/documents/locked-period.ts,done,ported early by documents.api.01: services/api/src/api/documents/locked_period.py
 files,src/lib/documents/__tests__/channel-context-notes.test.ts,done,services/api/src/api/tests/documents/test_channel_context_notes.py; also web: apps/web/src/lib/documents/channel-context-notes.test.ts (verbatim); cases 13/13
 files,src/lib/documents/classify/__tests__/classify.test.ts,done,services/api/src/api/tests/documents/test_classify.py; cases 16/16
@@ -17,7 +17,7 @@ stubs,web:apps/web/src/lib/documents/channel-context-notes.ts renderChannelParti
 stubs,web:apps/web/src/lib/documents/classify/taxonomy.ts,done,documents.api.01: the verbatim copy
 files,src/lib/documents/upload-file-name.ts,done,ported early by documents.api.01: services/api/src/api/documents/upload_types.py (uploaded_file_base_name)
 files,src/lib/documents/upload-types.ts,done,ported early by documents.api.01: services/api/src/api/documents/upload_types.py
-files,src/lib/documents/filename-voucher-ref.ts,done,ported early by documents.api.01: services/api/src/api/documents/filename_voucher_ref.py
+files,src/lib/documents/filename-voucher-ref.ts,done,ported early by documents.api.01: services/api/src/api/documents/filename_voucher_ref.py; parity: services/api/src/api/tests/parity/documents/voucher_ref_from_file_name
 files,src/lib/documents/provenance.ts,done,ported early by documents.api.01: services/api/src/api/documents/provenance.py
 files,src/lib/documents/inbox-kind.ts,done,ported early by documents.api.01: services/api/src/api/documents/inbox_kind.py; also web: apps/web/src/lib/documents/inbox-kind.ts (verbatim)
 files,src/lib/documents/inbox-field-visibility.ts,done,ported early by documents.api.01: apps/web/src/lib/documents/inbox-field-visibility.ts (verbatim; only the Underlag rail reads it)
@@ -167,13 +167,13 @@ tests,src/lib/documents/__tests__/direct-upload.test.ts,done,apps/web/src/lib/do
 files,src/lib/documents/deletion.ts,done,ported early by documents.api.01: services/api/src/api/documents/deletion.py
 files,src/lib/documents/__tests__/deletion.test.ts,done,services/api/src/api/tests/documents/test_deletion.py; cases 11/11 (the pin reads run against real rows)
 tests,src/lib/documents/__tests__/deletion.test.ts,done,services/api/src/api/tests/documents/test_deletion.py; cases 11/11 (the pin reads run against real rows)
-files,src/lib/documents/core-receipt-matcher.ts,done,ported early by documents.api.01: services/api/src/api/documents/core_receipt_matcher.py (checked against Node on 37 merchant pairs)
+files,src/lib/documents/core-receipt-matcher.ts,done,ported early by documents.api.01: services/api/src/api/documents/core_receipt_matcher.py; parity: services/api/src/api/tests/parity/documents/merchant_similarity/amount_variance/match_confidence/match_score (the 39 test pairs) and the two normalizers
 files,src/lib/documents/voucher-ref-resolver.ts,done,ported early by documents.api.01: services/api/src/api/documents/voucher_ref_resolver.py
 files,src/lib/documents/underlag-import.ts,done,ported early by documents.api.01: services/api/src/api/documents/underlag_import.py
 files,src/lib/documents/unlinked-documents.ts,done,ported early by documents.api.01: services/api/src/api/documents/unlinked_documents.py
 files,src/lib/documents/preview.ts,done,"ported early by documents.api.01: services/api/src/api/documents/preview.py (sharp -> Pillow per npm_deps.csv; decodeHeicToJpeg and IMAGE_MAX_DIMENSION of read/image.ts in services/api/src/api/documents/read/image.py, heic-convert -> pillow-heif)"
 files,src/lib/documents/link-documents.ts,done,ported early by documents.api.01: apps/web/src/lib/documents/link-documents.ts (a browser helper; POST /documents/{id}/link through apiFetch)
-files,src/lib/documents/inbox-convert.ts,done,"ported early by documents.api.01: services/api/src/api/documents/inbox_convert.py (the owners' rules through their stubs: bookkeeping, ledger currency/dimensions, purchasing, vat)"
+files,src/lib/documents/inbox-convert.ts,done,"ported early by documents.api.01: services/api/src/api/documents/inbox_convert.py (the owners' rules through their stubs: bookkeeping, ledger currency/dimensions, purchasing, vat); parity: services/api/src/api/tests/parity/documents/priced_invoice (the priced-item arithmetic; the folded cases needs_stub)"
 files,src/lib/documents/__tests__/core-receipt-matcher.test.ts,done,services/api/src/api/tests/documents/test_core_receipt_matcher.py; cases 40/40
 tests,src/lib/documents/__tests__/core-receipt-matcher.test.ts,done,services/api/src/api/tests/documents/test_core_receipt_matcher.py; cases 40/40
 files,src/lib/documents/__tests__/voucher-ref-resolver.test.ts,done,services/api/src/api/tests/documents/test_voucher_ref_resolver.py; cases 15/15

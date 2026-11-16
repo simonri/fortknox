@@ -46,7 +46,7 @@ from api.documents.channel_context_notes import render_channel_context_notes
 from api.documents.inbox_kind import resolve_inbox_kind
 from api.events import bus
 from api.events.types import CoreEvent, SupplierInvoiceConfirmed, SupplierInvoiceRegistered, event
-from api.money import round_ore, to_double
+from api.money import Number, round_ore, to_double
 from api.supplier_invoices import service as supplier_invoices
 from api.vat import service as vat
 
@@ -89,6 +89,26 @@ def _failed(error: Any) -> ConvertOutcome:
 def _given(body: CreateSupplierInvoiceSchema, name: str) -> bool:
   """Whether the request carried the field at all (`body.x !== undefined`)."""
   return name in body.model_fields_set and getattr(body, name) is not None
+
+
+def price_line(amount: Number | None, quantity: Number | None, unit_price: Number | None, vat_rate: Number) -> tuple[Decimal, Decimal]:
+  """A priced item's line_total and vat_amount, as convertInboxItemToSupplierInvoice computed them inline: an amount
+  is the line total, else quantity (1) times unit price (0), each through roundOre on the TS's doubles, and the moms is
+  roundOre(line_total * vat_rate). Pinned by tests/parity/documents/priced_invoice.expected.json.gz."""
+  if amount is not None:
+    line_total = round_ore(amount)
+  else:
+    line_total = round_ore(to_double(quantity if quantity is not None else 1) * to_double(unit_price if unit_price is not None else 0))
+  return line_total, round_ore(to_double(line_total) * to_double(vat_rate))
+
+
+def invoice_totals(items: list[dict[str, Any]]) -> tuple[Decimal, Decimal, Decimal]:
+  """The invoice's unrounded subtotal and moms over the (folded) items, and its total rounded to the öre. The stored
+  subtotal and vat_amount are these through round_ore."""
+  subtotal = sum((Decimal(str(i["line_total"])) for i in items), Decimal(0))
+  total_vat = sum((Decimal(str(i["vat_amount"])) for i in items), Decimal(0))
+  # `total` and `total_sek` must round identically or a SEK invoice ends up one öre apart.
+  return subtotal, total_vat, round_ore(subtotal + total_vat)
 
 
 async def _one(session: AsyncSession, sql: str, params: dict[str, Any]) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
@@ -177,11 +197,7 @@ async def convert_inbox_item_to_supplier_invoice(
   priced_items: list[dict[str, Any]] = []
   for index, line in enumerate(body.items):
     vat_rate = line.vat_rate if line.vat_rate is not None else vat.default_vat_rate_for_treatment(vat_treatment)
-    if line.amount is not None:
-      line_total = round_ore(line.amount)
-    else:
-      line_total = round_ore(to_double(line.quantity if line.quantity is not None else 1) * to_double(line.unit_price if line.unit_price is not None else 0))
-    vat_amount = round_ore(to_double(line_total) * to_double(vat_rate))
+    line_total, vat_amount = price_line(line.amount, line.quantity, line.unit_price, vat_rate)
     accrues = bool(line.accrual_period_start and line.accrual_period_end)
     priced_items.append(
       {
@@ -214,10 +230,7 @@ async def convert_inbox_item_to_supplier_invoice(
   )
   items: list[dict[str, Any]] = seller_vat_fold["lines"] if seller_vat_fold else priced_items
 
-  subtotal = sum((Decimal(str(i["line_total"])) for i in items), Decimal(0))
-  total_vat = sum((Decimal(str(i["vat_amount"])) for i in items), Decimal(0))
-  # `total` and `total_sek` must round identically or a SEK invoice ends up one öre apart.
-  total = round_ore(subtotal + total_vat)
+  subtotal, total_vat, total = invoice_totals(items)
   sek = currency.supplier_invoice_sek_amounts(rate, subtotal=subtotal, vat_amount=total_vat, total=total)
 
   # WhatsApp-sourced items: when the request carries NO notes field at all, default to the rendered chat context.

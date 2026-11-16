@@ -20,8 +20,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.ai import get_ai_service, get_ai_status
 from api.ai.types import AiMeter, GenerateStructuredRequest, StructuredSchema
 from api.arkiv import service as arkiv
+from api.common.js_regex import js_re
 from api.common.logger import create_logger
-from api.common.zod import ZBool, ZNumber, ZodModel, ZString, gte, lte, safe_parse
+from api.common.zod import ZBool, ZNumber, ZodModel, ZString, gte, js_trim, lte, safe_parse
 from api.documents.classify.rules import CLASSIFY_RULES
 from api.documents.classify.taxonomy import DOC_TYPE_DESCRIPTIONS, DOC_TYPES, DocType
 from api.documents.locked_period import is_period_lock_refusal
@@ -352,13 +353,14 @@ async def _authenticity_signals(
   return signals
 
 
-_WS = re.compile(r"\s+")
+# JS \s and String.prototype.trim: not Python's Unicode whitespace (JS has U+FEFF, Python has U+001C-U+001F and U+0085).
+_WS = js_re(r"\s+")
 
 
 def content_hash(texts: list[str]) -> str | None:
   """The page text with whitespace folded, so the same document read twice hashes the same; None when there is
   nothing to hash."""
-  folded = "\n".join(_WS.sub(" ", t.lower()).strip() for t in texts).strip()
+  folded = js_trim("\n".join(js_trim(_WS.sub(" ", t.lower())) for t in texts))
   return _sha256(folded) if len(folded.encode("utf-16-le")) // 2 >= 40 else None
 
 

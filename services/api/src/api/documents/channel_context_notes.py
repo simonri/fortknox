@@ -30,7 +30,7 @@ def _utf16_len(s: str) -> int:
 
 
 def _utf16_slice(s: str, end: int) -> str:
-  return s.encode("utf-16-le")[: end * 2].decode("utf-16-le", errors="ignore")
+  return s.encode("utf-16-le")[: end * 2].decode("utf-16-le", errors="surrogatepass")
 
 
 def render_channel_participant(p: dict[str, Any]) -> str:

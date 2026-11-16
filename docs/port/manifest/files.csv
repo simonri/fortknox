@@ -4141,15 +4141,15 @@ src/lib/documents/__tests__/upload-file-name.test.ts,test,api,28,documents,docum
 src/lib/documents/__tests__/upload-size.test.ts,test,api,141,documents,documents.api.01,done,apps/web/src/lib/documents/upload-size.test.ts (NEXT_PUBLIC_SELF_HOSTED stubbed as FORTKNOX_SELF_HOSTED); cases 15/15
 src/lib/documents/__tests__/upload-types.test.ts,test,api,61,documents,documents.api.01,done,services/api/src/api/tests/documents/test_upload_names.py; cases 5/5
 src/lib/documents/__tests__/voucher-ref-resolver.test.ts,test,api,193,documents,documents.api.01,done,services/api/src/api/tests/documents/test_voucher_ref_resolver.py; cases 15/15
-src/lib/documents/channel-context-notes.ts,lib,api,119,documents,documents.api.01,done,services/api/src/api/documents/channel_context_notes.py; also web: apps/web/src/lib/documents/channel-context-notes.ts (verbatim)
+src/lib/documents/channel-context-notes.ts,lib,api,119,documents,documents.api.01,done,services/api/src/api/documents/channel_context_notes.py; also web: apps/web/src/lib/documents/channel-context-notes.ts (verbatim); parity: services/api/src/api/tests/parity/documents/channel_context_notes
 src/lib/documents/classify/__tests__/classify-backfill.test.ts,test,api,57,documents,documents.api.01,done,services/api/src/api/tests/documents/test_classify.py (TestClassifyUnclassifiedDocuments); cases 3/3
 src/lib/documents/classify/__tests__/classify.test.ts,test,api,273,documents,documents.api.01,done,services/api/src/api/tests/documents/test_classify.py; cases 16/16
 src/lib/documents/classify/__tests__/stale.test.ts,test,api,83,documents,documents.api.01,done,services/api/src/api/tests/documents/test_classify_stale.py; cases 3/3 (the oldest-first case expects 4 candidates: the TS double ignored .limit(limit * 2))
-src/lib/documents/classify/classify.ts,lib,api,418,documents,documents.api.01,done,services/api/src/api/documents/classify/classify.py (system prompt and taxonomy checked against Node byte for byte)
+src/lib/documents/classify/classify.ts,lib,api,418,documents,documents.api.01,done,services/api/src/api/documents/classify/classify.py; parity: services/api/src/api/tests/parity/documents/classify_system/classify_prompt/content_hash
 src/lib/documents/classify/rules.ts,lib,api,42,documents,documents.api.01,done,services/api/src/api/documents/classify/rules.py
 src/lib/documents/classify/stale.ts,lib,api,74,documents,documents.api.01,done,services/api/src/api/documents/classify/stale.py
 src/lib/documents/classify/taxonomy.ts,lib,api,76,documents,documents.api.01,done,services/api/src/api/documents/classify/taxonomy.py; also web: apps/web/src/lib/documents/classify/taxonomy.ts (verbatim)
-src/lib/documents/core-receipt-matcher.ts,lib,api,394,documents,documents.api.02,done,ported early by documents.api.01: services/api/src/api/documents/core_receipt_matcher.py (checked against Node on 37 merchant pairs)
+src/lib/documents/core-receipt-matcher.ts,lib,api,394,documents,documents.api.02,done,ported early by documents.api.01: services/api/src/api/documents/core_receipt_matcher.py; parity: services/api/src/api/tests/parity/documents/merchant_similarity/amount_variance/match_confidence/match_score (the 39 test pairs) and the two normalizers
 src/lib/documents/deletion.ts,lib,api,165,documents,documents.api.02,done,ported early by documents.api.01: services/api/src/api/documents/deletion.py
 src/lib/documents/direct-upload.ts,lib,api,109,documents,documents.api.02,done,"ported early by documents.api.01: apps/web/src/lib/documents/direct-upload.ts (API paths minus /api through apiFetch, the signed Storage URL fetched as it is)"
 src/lib/documents/document-actions.ts,lib,api,258,documents,documents.api.02,todo,
@@ -4170,8 +4170,8 @@ src/lib/documents/extract/locate.ts,lib,api,51,documents,documents.api.02,todo,
 src/lib/documents/extract/merge.ts,lib,api,109,documents,documents.api.02,todo,
 src/lib/documents/extract/schemas.ts,lib,api,521,documents,documents.api.02,todo,
 src/lib/documents/extract/store.ts,lib,api,246,documents,documents.api.02,todo,
-src/lib/documents/filename-voucher-ref.ts,lib,api,178,documents,documents.api.02,done,ported early by documents.api.01: services/api/src/api/documents/filename_voucher_ref.py
-src/lib/documents/inbox-convert.ts,lib,api,492,documents,documents.api.02,done,"ported early by documents.api.01: services/api/src/api/documents/inbox_convert.py (the owners' rules through their stubs: bookkeeping, ledger currency/dimensions, purchasing, vat)"
+src/lib/documents/filename-voucher-ref.ts,lib,api,178,documents,documents.api.02,done,ported early by documents.api.01: services/api/src/api/documents/filename_voucher_ref.py; parity: services/api/src/api/tests/parity/documents/voucher_ref_from_file_name
+src/lib/documents/inbox-convert.ts,lib,api,492,documents,documents.api.02,done,"ported early by documents.api.01: services/api/src/api/documents/inbox_convert.py (the owners' rules through their stubs: bookkeeping, ledger currency/dimensions, purchasing, vat); parity: services/api/src/api/tests/parity/documents/priced_invoice (the priced-item arithmetic; the folded cases needs_stub)"
 src/lib/documents/inbox-field-visibility.ts,lib,api,63,documents,documents.api.02,done,ported early by documents.api.01: apps/web/src/lib/documents/inbox-field-visibility.ts (verbatim; only the Underlag rail reads it)
 src/lib/documents/inbox-item-actions.ts,lib,api,530,documents,documents.api.02,todo,
 src/lib/documents/inbox-kind.ts,lib,api,103,documents,documents.api.03,done,ported early by documents.api.01: services/api/src/api/documents/inbox_kind.py; also web: apps/web/src/lib/documents/inbox-kind.ts (verbatim)
