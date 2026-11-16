@@ -11,8 +11,8 @@
 correct/recordate replace storno_service.correct_entry / recordate_entry as the TS mocked correctEntry and
 recordateEntry (storno-service.ts is bookkeeping.api.11's; its stubs stand meanwhile). The metadata rättelse runs the
 ported correct_entry_metadata against real rows; the RPC-result cases replace it with a refusal carrying the TS's
-SQLSTATE, as the TS mocked supabase.rpc. strike-lines replaces correct_entry_lines_inline (bookkeeping's
-python_service, still a stub) and the BAS backfill (ledger's stub) the same way.
+SQLSTATE, as the TS mocked supabase.rpc. strike-lines runs the ported correct_entry_lines_inline against real rows
+(the BAS backfill, ledger's stub, is faked).
 """
 
 from typing import Any
@@ -28,9 +28,9 @@ from api.common.port_stub import PortStub
 from api.models.user import User
 from api.reports import service as reports
 from api.tests.bookkeeping.conftest import anonymous
-from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs
+from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs, insert_accounts
 from api.tests.bookkeeping.journal_fixtures import entry, ledger, replace
-from api.tests.fixtures.pg import Seeded, insert_transaction
+from api.tests.fixtures.pg import Line, Seeded, insert_transaction
 from api.tests.tenancy.conftest import make_company
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -172,6 +172,9 @@ LINE_ID = "11111111-1111-4111-8111-111111111111"
 
 
 class TestStrikeLines:
+  """Every case runs the ported correct_entry_lines_inline against real rows. The TS mocked supabase.rpc; its 42501 is
+  a membership revoked between the route's check and the RPC, its unexpected failure a statement the RPC cannot run."""
+
   async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
     assert (await anonymous(app, "POST", f"{URL}/{uuid4()}/strike-lines", json={"strike_line_ids": [LINE_ID]})).status_code == 401
 
@@ -185,55 +188,120 @@ class TestStrikeLines:
     ],
     ids=["empty rättelse", "bad line id", "bad account number", "negative amount"],
   )
-  async def test_rejects_invalid_body_with_400(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch, body: dict[str, Any]) -> None:
-    calls = replace(monkeypatch, engine, "correct_entry_lines_inline", returns={})
-    assert (await client.post(f"{URL}/{uuid4()}/strike-lines", json=body)).status_code == 400
-    assert calls.args == []
+  async def test_rejects_invalid_body_with_400(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, body: dict[str, Any]) -> None:
+    entry_id = await entry(session, s, number=1)
+    assert (await client.post(f"{URL}/{entry_id}/strike-lines", json=body)).status_code == 400
+    assert await rattelse_count(session, entry_id) == 0
 
-  async def test_passes_rule_violations_through_as_409_with_the_swedish_message(
-    self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
-    replace(monkeypatch, account_backfill, "backfill_standard_bas_accounts", returns=[])
-    replace(
-      monkeypatch, engine, "correct_entry_lines_inline", raises=Refusal("Verifikationen balanserar inte efter rättelsen (debet 100.00, kredit 0.00).", "P0001")
-    )
-    res = await client.post(f"{URL}/{uuid4()}/strike-lines", json={"strike_line_ids": [LINE_ID]})
+  async def test_passes_rule_violations_through_as_409_with_the_swedish_message(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    entry_id = await entry(session, s, number=1)
+    revenue = (await line_ids(session, entry_id))["3001"]
+    body = {"strike_line_ids": [revenue], "lines": [{"account_number": "3001", "debit_amount": 0, "credit_amount": 500}]}
+    res = await client.post(f"{URL}/{entry_id}/strike-lines", json=body)
     assert res.status_code == 409
-    assert "balanserar" in res.json()["error"]["message"]
+    assert res.json()["error"]["message"] == "Verifikationen balanserar inte efter rättelsen (debet 1000.00, kredit 500.00)."
+    assert set((await line_ids(session, entry_id)).values()) >= {revenue}
 
-  async def test_maps_the_tenant_guard_42501_to_403(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
-    replace(monkeypatch, engine, "correct_entry_lines_inline", raises=Refusal("unauthorized: caller is not a member of company company-1", "42501"))
-    assert (await client.post(f"{URL}/{uuid4()}/strike-lines", json={"strike_line_ids": [LINE_ID]})).status_code == 403
+  async def test_maps_the_tenant_guard_42501_to_403(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    entry_id = await entry(session, s, number=1)
 
-  async def test_returns_500_on_unexpected_rpc_failure(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
-    replace(monkeypatch, engine, "correct_entry_lines_inline", raises=Refusal("connection refused", "57P01"))
-    assert (await client.post(f"{URL}/{uuid4()}/strike-lines", json={"strike_line_ids": [LINE_ID]})).status_code == 500
+    async def revoke_membership(sess: AsyncSession, company_id: Any, user_id: Any, numbers: list[str]) -> list[str]:
+      await sess.execute(text("DELETE FROM company_members WHERE company_id = :c AND user_id = :u"), {"c": company_id, "u": user_id})
+      return []
+
+    monkeypatch.setattr(account_backfill, "backfill_standard_bas_accounts", revoke_membership)
+    body = {"strike_line_ids": [(await line_ids(session, entry_id))["3001"]], "lines": [{"account_number": "3001", "debit_amount": 0, "credit_amount": 1000}]}
+    assert (await client.post(f"{URL}/{entry_id}/strike-lines", json=body)).status_code == 403
+
+  async def test_returns_500_on_unexpected_rpc_failure(
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    entry_id = await entry(session, s, number=1)
+
+    async def break_search_path(sess: AsyncSession, company_id: Any, user_id: Any, numbers: list[str]) -> list[str]:
+      # The RPC's unqualified table names stop resolving: an error that is neither a rule nor the tenant guard.
+      await sess.execute(text("SET LOCAL search_path TO pg_catalog"))
+      return []
+
+    monkeypatch.setattr(account_backfill, "backfill_standard_bas_accounts", break_search_path)
+    body = {"strike_line_ids": [(await line_ids(session, entry_id))["3001"]], "lines": [{"account_number": "3001", "debit_amount": 0, "credit_amount": 1000}]}
+    with capture_logs() as logs:
+      res = await client.post(f"{URL}/{entry_id}/strike-lines", json=body)
+    await session.execute(text("SET LOCAL search_path TO public"))
+    assert res.status_code == 500
+    assert res.json()["error"]["code"] == "JOURNAL_RATTELSE_FAILED"
+    assert any(rec.get("event") == "correct_entry_lines_inline failed" for rec in logs)
 
   async def test_strikes_and_replaces_via_the_rpc_backfilling_bas_accounts_first(
-    self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    entry_id = await entry(session, s, number=1, lines=(Line("6110", debit_amount=100), Line("1930", credit_amount=100)))
+    cost = (await line_ids(session, entry_id))["6110"]
+    seeded: list[list[str]] = []
+
+    async def backfill(sess: AsyncSession, company_id: Any, user_id: Any, numbers: list[str]) -> list[str]:
+      """account-backfill.ts seeds the standard BAS accounts the chart lacks (ledger's stub meanwhile)."""
+      assert (company_id, user_id) == (s.company_id, s.user_id)
+      seeded.append(numbers)
+      await insert_accounts(sess, company_id, user_id, *numbers)
+      return numbers
+
+    monkeypatch.setattr(account_backfill, "backfill_standard_bas_accounts", backfill)
+    body = {"strike_line_ids": [cost], "lines": [{"account_number": "5420", "debit_amount": 100, "credit_amount": 0}]}
+    res = await client.post(f"{URL}/{entry_id}/strike-lines", json=body)
+    assert res.status_code == 200
+    data = res.json()["data"]
+    assert (data["struck_count"], data["added_count"], data["total_debit"], data["total_credit"]) == (1, 1, 100, 100)
+    assert seeded == [["5420"]]
+    lines = (
+      await session.execute(
+        text(
+          "SELECT account_number, debit_amount, credit_amount, account_id IS NOT NULL FROM journal_entry_lines WHERE journal_entry_id = :e ORDER BY sort_order"
+        ),
+        {"e": entry_id},
+      )
+    ).all()
+    assert [(a, int(d), int(c)) for a, d, c, _ in lines] == [("1930", 0, 100), ("5420", 100, 0)]
+    # The added line is linked to the chart row the backfill seeded.
+    assert lines[-1][3] is True
+    log = (
+      await session.execute(
+        text(
+          "SELECT id::text, rattelse_type, actor, jsonb_array_length(struck_lines), added_lines -> 0 ->> 'account_number'"
+          + " FROM journal_entry_rattelse_log WHERE journal_entry_id = :e"
+        ),
+        {"e": entry_id},
+      )
+    ).one()
+    assert tuple(log) == (data["log_id"], "lines", s.user_id, 1, "5420")
+
+  async def test_accepts_a_strike_only_rattelse_without_new_lines(
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     backfill = replace(monkeypatch, account_backfill, "backfill_standard_bas_accounts", returns=[])
-    rpc = replace(monkeypatch, engine, "correct_entry_lines_inline", returns={"struck_count": 1, "added_count": 1})
-    body = {"strike_line_ids": [LINE_ID], "lines": [{"account_number": "5420", "debit_amount": 100, "credit_amount": 0}]}
-    res = await client.post(f"{URL}/entry-1/strike-lines", json=body)
-    assert res.status_code == 200
-    assert res.json()["data"] == {"struck_count": 1, "added_count": 1}
-    assert backfill.args[0][1:] == (s.company_id, s.user_id, ["5420"])
-    assert rpc.args[0][1:] == (
-      s.company_id,
-      "entry-1",
-      [LINE_ID],
-      [{"account_number": "5420", "debit_amount": 100, "credit_amount": 0, "line_description": None, "dimensions": {}}],
-      s.user_id,
+    entry_id = await entry(
+      session,
+      s,
+      number=1,
+      lines=(Line("6110", debit_amount=100), Line("1930", credit_amount=100), Line("6110", debit_amount=50), Line("6110", credit_amount=50)),
     )
-
-  async def test_accepts_a_strike_only_rattelse_without_new_lines(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
-    backfill = replace(monkeypatch, account_backfill, "backfill_standard_bas_accounts", returns=[])
-    rpc = replace(monkeypatch, engine, "correct_entry_lines_inline", returns={"struck_count": 1, "added_count": 0})
-    res = await client.post(f"{URL}/entry-1/strike-lines", json={"strike_line_ids": [LINE_ID]})
+    rows = (
+      (await session.execute(text("SELECT id::text FROM journal_entry_lines WHERE journal_entry_id = :e ORDER BY sort_order"), {"e": entry_id})).scalars().all()
+    )
+    res = await client.post(f"{URL}/{entry_id}/strike-lines", json={"strike_line_ids": [rows[2], rows[3]]})
     assert res.status_code == 200
+    assert (res.json()["data"]["struck_count"], res.json()["data"]["added_count"]) == (2, 0)
     assert backfill.args == []
-    assert rpc.args[0][3] == [] or rpc.args[0][4] == []
+    assert await rattelse_count(session, entry_id) == 1
+
+
+async def line_ids(session: AsyncSession, entry_id: UUID) -> dict[str, str]:
+  rows = await session.execute(text("SELECT account_number, id::text FROM journal_entry_lines WHERE journal_entry_id = :e"), {"e": entry_id})
+  return dict(rows.all())
+
+
+async def rattelse_count(session: AsyncSession, entry_id: UUID) -> int:
+  return (await session.execute(text("SELECT count(*) FROM journal_entry_rattelse_log WHERE journal_entry_id = :e"), {"e": entry_id})).scalar_one()
 
 
 # ── recordate ────────────────────────────────────────────────────────────────────────────────────────────────

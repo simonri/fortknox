@@ -1,7 +1,7 @@
 """The engine's journal RPCs as a service (db_objects python_service, ported early by bookkeeping.api.01):
 `commit_journal_entry` (migration 20260921173226, its latest body), `next_voucher_number` (20260702093000) and
-`cancel_orphaned_entry` (20260929220100); `delete_last_voucher` (20260920190000) and `correct_entry_metadata`
-(20260723210000) by bookkeeping.api.02. Only
+`cancel_orphaned_entry` (20260929220100); `delete_last_voucher` (20260920190000), `correct_entry_metadata`
+(20260723210000) and `correct_entry_lines_inline` (20260831150000) by bookkeeping.api.02. Only
 api.bookkeeping.engine calls them (PLAN 4.3).
 
 They run in the caller's transaction. A refusal the SQL raised is raised here as RpcError with the same message and
@@ -14,8 +14,10 @@ service-role client was. The actor columns the SQL took from p_actor_type/p_acto
 
 import functools
 import json
+import re
 from collections.abc import Awaitable, Callable
 from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 from uuid import UUID
 
@@ -674,4 +676,380 @@ async def correct_entry_metadata(
     "new_description": new_desc,
     "old_entry_date": entry["entry_date"].isoformat(),
     "new_entry_date": new_date.isoformat(),
+  }
+
+
+# ── correct_entry_lines_inline (migration 20260831150000, its latest body; ported by bookkeeping.api.02) ──────────
+
+_STORNO = "använd rättelseverifikat (storno)."
+_ANCHORED = "Raden mot konto {} kan inte ändras: verifikationen är kopplad till en banktransaktion eller betalning. Använd rättelseverifikat (storno)."
+
+
+def _numeric_text(value: Any) -> str:
+  """`round(x, 2)` rendered by RAISE's %: the numeric's text, two decimals."""
+  return str(Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+
+@_as_rpc_error
+async def correct_entry_lines_inline(
+  session: AsyncSession,
+  company_id: UUID | str,
+  entry_id: UUID | str,
+  strike_line_ids: list[UUID | str] | None,
+  new_lines: list[dict[str, Any]] | None = None,
+  user_id: UUID | str | None = None,
+) -> dict[str, Any]:
+  """`correct_entry_lines_inline(p_company_id, p_entry_id, p_strike_line_ids, p_new_lines, p_user_id)`: inline
+  rättelse (BFL 5 kap 5 §) of a POSTED verifikat in an open, unlocked period after the company lock date, by a
+  writer: strike lines of the entry and add SEK replacement lines (at most 100) so that it still balances with at
+  least two lines and changes something. A verifikat anchored to a bank row or a payment may only be corrected so the
+  bank account keeps matching the bank (reskontra sides stay net-preserving). The immutable journal_entry_rattelse_log
+  row records the struck and added lines. A signed-in caller must be a member and is the actor; p_user_id names the
+  actor for a backend caller. Returns {log_id, struck_count, added_count, total_debit, total_credit}.
+
+  The SQL's casts, the jsonb keys of the no-change check and the reconciliation sums run as SQL, as the function did."""
+  c = str(company_id)
+  session_user = await _context_user(session)
+  actor = str(user_id) if user_id is not None else (str(session_user) if session_user is not None else None)
+  if session_user is not None:
+    member = (await session.execute(text("SELECT public.caller_is_company_member(:c)"), {"c": c})).scalar_one()
+    if not member:
+      raise RpcError(f"unauthorized: caller is not a member of company {company_id}", "42501")
+    actor = str(session_user)
+  role = (
+    (await session.execute(text("SELECT role FROM company_members WHERE company_id = :c AND user_id = :u"), {"c": c, "u": actor})).scalar_one_or_none()
+    if actor is not None
+    else None
+  )
+  if role is None or role not in ("owner", "admin", "member"):
+    raise RpcError("Endast användare med skrivbehörighet kan rätta verifikat.")
+
+  if new_lines is None or not isinstance(new_lines, list):
+    raise RpcError("Nya rader måste vara en lista.")
+  strike_ids: list[str] = list(
+    (
+      await session.execute(
+        text("SELECT ARRAY(SELECT DISTINCT unnest(COALESCE(CAST(:ids AS uuid[]), '{}'::uuid[])))::text[]"),
+        {"ids": [str(i) for i in strike_line_ids] if strike_line_ids is not None else None},
+      )
+    ).scalar_one()
+  )
+  strike_count = len(strike_ids)
+  if strike_count == 0 and len(new_lines) == 0:
+    raise RpcError("Rättelsen måste stryka eller lägga till minst en rad.")
+  if len(new_lines) > 100:
+    raise RpcError("Högst 100 nya rader per rättelse.")
+
+  await session.execute(text("SELECT public.lock_cash_account_company(:c)"), {"c": c})
+
+  entry = (
+    (
+      await session.execute(
+        text("""
+          SELECT je.id, je.status, je.entry_date, je.source_type, je.fiscal_period_id, je.company_id AS entry_company_id
+            FROM journal_entries je WHERE je.id = CAST(CAST(:id AS text) AS uuid) FOR UPDATE OF je
+        """),
+        {"id": str(entry_id)},
+      )
+    )
+    .mappings()
+    .one_or_none()
+  )
+  if entry is None or str(entry["entry_company_id"]) != c:
+    raise RpcError("Verifikationen hittades inte.")
+  if entry["status"] != "posted":
+    raise RpcError("Endast bokförda verifikat kan rättas (utkast redigeras direkt).")
+  if entry["source_type"] in ("storno", "year_end", "vat_settlement"):
+    raise RpcError("Den här verifikationstypen kan inte rättas radvis: använd dess egen rättelsefunktion.")
+  is_ob = entry["source_type"] == "opening_balance"
+
+  period = (
+    (await session.execute(text("SELECT is_closed, locked_at, opening_balance_entry_id FROM fiscal_periods WHERE id = :fp"), {"fp": entry["fiscal_period_id"]}))
+    .mappings()
+    .one_or_none()
+  )
+  if period is not None and (period["is_closed"] or period["locked_at"] is not None):
+    raise RpcError(f"Perioden är stängd eller låst: {_STORNO}")
+  lock_date = (await session.execute(text("SELECT bookkeeping_locked_through FROM company_settings WHERE company_id = :c"), {"c": c})).scalar_one_or_none()
+  if lock_date is not None and entry["entry_date"] <= lock_date:
+    raise RpcError(f"Bokföringen är låst t.o.m. {lock_date.isoformat()}: {_STORNO}")
+
+  if is_ob:
+    linked_ob = period["opening_balance_entry_id"] if period is not None else None
+    if linked_ob is None or str(linked_ob) != str(entry["id"]):
+      raise RpcError("Verifikationen är inte periodens aktuella ingående balans.")
+    has_bokslut = (
+      await session.execute(
+        text("""
+          SELECT EXISTS (SELECT 1 FROM journal_entries je2 WHERE je2.company_id = :c AND je2.fiscal_period_id = :fp
+                                                            AND je2.source_type = 'year_end' AND je2.status = 'posted')
+        """),
+        {"c": c, "fp": entry["fiscal_period_id"]},
+      )
+    ).scalar_one()
+    if has_bokslut:
+      raise RpcError("Perioden har ett bokslut. Återför bokslutet innan ingående balanser kan rättas.")
+
+  params = {"c": c, "e": entry["id"], "ids": strike_ids, "nl": json.dumps(new_lines, default=str)}
+  owned = (
+    await session.execute(text("SELECT count(*) FROM journal_entry_lines jel WHERE jel.journal_entry_id = :e AND jel.id = ANY (CAST(:ids AS uuid[]))"), params)
+  ).scalar_one()
+  if owned != strike_count:
+    raise RpcError("En eller flera rader som ska strykas hör inte till verifikationen.")
+  foreign = (
+    await session.execute(
+      text("""
+        SELECT EXISTS (SELECT 1 FROM journal_entry_lines jel WHERE jel.journal_entry_id = :e AND jel.id = ANY (CAST(:ids AS uuid[]))
+                                                            AND jel.currency IS NOT NULL AND jel.currency <> 'SEK')
+      """),
+      params,
+    )
+  ).scalar_one()
+  if foreign:
+    raise RpcError(f"Rader i utländsk valuta kan inte strykas: {_STORNO}")
+  attached = (
+    await session.execute(text("SELECT EXISTS (SELECT 1 FROM document_attachments da WHERE da.journal_entry_line_id = ANY (CAST(:ids AS uuid[])))"), params)
+  ).scalar_one()
+  if attached:
+    raise RpcError(f"En rad som ska strykas har ett kopplat underlag: {_STORNO}")
+
+  # The replacement lines, one at a time as the loop read them (a bad amount fails its cast where the loop reached it).
+  new_count, new_debit, new_credit = 0, Decimal(0), Decimal(0)
+  for index in range(len(new_lines)):
+    acc, debit, credit = (
+      await session.execute(
+        text("""
+          SELECT btrim(COALESCE(l ->> 'account_number', '')),
+                 round(COALESCE((l ->> 'debit_amount')::numeric, 0), 2),
+                 round(COALESCE((l ->> 'credit_amount')::numeric, 0), 2)
+            FROM (SELECT CAST(:nl AS jsonb) -> CAST(:i AS int) AS l) x
+        """),
+        {"nl": params["nl"], "i": index},
+      )
+    ).one()
+    if re.fullmatch(r"[0-9]{4}", acc) is None:
+      raise RpcError(f'Ogiltigt kontonummer: "{acc}".')
+    in_chart = (
+      await session.execute(
+        text("SELECT EXISTS (SELECT 1 FROM chart_of_accounts coa WHERE coa.company_id = :c AND coa.account_number = :a)"), {"c": c, "a": acc}
+      )
+    ).scalar_one()
+    if not in_chart:
+      raise RpcError(f"Kontot {acc} finns inte i kontoplanen.")
+    if is_ob and acc[0] not in ("1", "2"):
+      raise RpcError(f"Resultatkonton (klass 3-8) kan inte användas i ingående balanser (konto {acc}).")
+    if debit < 0 or credit < 0:
+      raise RpcError(f"Belopp kan inte vara negativa (konto {acc}).")
+    if debit > 0 and credit > 0:
+      raise RpcError(f"En rad kan inte ha både debet och kredit (konto {acc}).")
+    if debit == 0 and credit == 0:
+      raise RpcError(f"En rad måste ha ett belopp (konto {acc}).")
+    new_count += 1
+    new_debit += debit
+    new_credit += credit
+
+  rem_debit, rem_credit, rem_count = (
+    await session.execute(
+      text("""
+        SELECT COALESCE(sum(jel.debit_amount), 0), COALESCE(sum(jel.credit_amount), 0), count(*)
+          FROM journal_entry_lines jel WHERE jel.journal_entry_id = :e AND NOT (jel.id = ANY (CAST(:ids AS uuid[])))
+      """),
+      params,
+    )
+  ).one()
+  if rem_count + new_count < 2:
+    raise RpcError('Verifikationen måste ha minst två rader efter rättelsen. Använd "Återför (storno)" för att makulera hela verifikationen.')
+  if abs((rem_debit + new_debit) - (rem_credit + new_credit)) >= Decimal("0.005"):
+    raise RpcError(
+      f"Verifikationen balanserar inte efter rättelsen (debet {_numeric_text(rem_debit + new_debit)}, kredit {_numeric_text(rem_credit + new_credit)})."
+    )
+  if rem_debit + new_debit < Decimal("0.005"):
+    raise RpcError('Rättelsen skulle nollställa verifikationen. Använd "Återför (storno)" i stället.')
+
+  # A rättelse must change something; the keys include the dimensions bag as canonical jsonb text.
+  struck_keys, struck_json, added_keys = (
+    await session.execute(
+      text("""
+        SELECT s.keys, s.lines, a.keys
+          FROM (SELECT COALESCE(array_agg(k ORDER BY k), '{}') AS keys,
+                       COALESCE(jsonb_agg(to_jsonb(jel) ORDER BY jel.sort_order), '[]'::jsonb)::text AS lines
+                  FROM journal_entry_lines jel,
+                       LATERAL (SELECT jel.account_number || '|' || round(jel.debit_amount, 2)::text || '|'
+                                       || round(jel.credit_amount, 2)::text || '|' || COALESCE(jel.line_description, '') || '|'
+                                       || COALESCE(jel.dimensions, '{}'::jsonb)::text) AS key(k)
+                 WHERE jel.journal_entry_id = :e AND jel.id = ANY (CAST(:ids AS uuid[]))) s,
+               (SELECT COALESCE(array_agg(k ORDER BY k), '{}') AS keys
+                  FROM (SELECT btrim(l ->> 'account_number') || '|'
+                               || round(COALESCE((l ->> 'debit_amount')::numeric, 0), 2)::text || '|'
+                               || round(COALESCE((l ->> 'credit_amount')::numeric, 0), 2)::text || '|'
+                               || COALESCE(NULLIF(btrim(COALESCE(l ->> 'line_description', '')), ''), '') || '|'
+                               || COALESCE(l -> 'dimensions', '{}'::jsonb)::text AS k
+                          FROM jsonb_array_elements(CAST(:nl AS jsonb)) AS l) keys) a
+      """),
+      params,
+    )
+  ).one()
+  if list(struck_keys) == list(added_keys):
+    raise RpcError("Rättelsen ändrar ingenting.")
+
+  # Reconciliation guard: an entry anchored to a bank row or payment keeps its anchored side matching it.
+  links = (
+    (
+      await session.execute(
+        text("""
+          SELECT EXISTS (
+                   SELECT 1 FROM (
+                     SELECT j.source_id AS transaction_id FROM journal_entries j
+                      WHERE j.company_id = :c AND j.id = :e AND j.source_type = 'bank_transaction'
+                     UNION
+                     SELECT (bc ->> 'transaction_id')::uuid FROM journal_entries j, LATERAL jsonb_array_elements(j.bank_booking_context) bc
+                      WHERE j.company_id = :c AND j.id = :e
+                   ) origin WHERE NOT EXISTS (
+                     SELECT 1 FROM transactions t WHERE t.company_id = :c AND t.id = origin.transaction_id
+                       AND (t.journal_entry_id = :e OR EXISTS (
+                         SELECT 1 FROM transaction_voucher_links l WHERE l.transaction_id = t.id
+                           AND l.journal_entry_id = :e AND l.role = 'bank_line'))
+                   )
+                 ) AS bank_origin_unlinked,
+                 EXISTS (SELECT 1 FROM transactions t WHERE t.journal_entry_id = :e)
+                   OR EXISTS (SELECT 1 FROM transaction_voucher_links tvl WHERE tvl.journal_entry_id = :e) AS bank_anchored,
+                 EXISTS (SELECT 1 FROM invoice_payments ip WHERE ip.journal_entry_id = :e) AS invoice_linked,
+                 EXISTS (SELECT 1 FROM supplier_invoice_payments sp WHERE sp.journal_entry_id = :e) AS supplier_linked
+        """),
+        params,
+      )
+    )
+    .mappings()
+    .one()
+  )
+  bank_origin_unlinked = links["bank_origin_unlinked"]
+  bank_linked = bank_origin_unlinked or links["bank_anchored"]
+  if bank_linked or links["invoice_linked"] or links["supplier_linked"]:
+    deltas = (
+      await session.execute(
+        text("""
+          SELECT x.acc, sum(x.delta)
+            FROM (SELECT jel.account_number AS acc, -(jel.debit_amount - jel.credit_amount) AS delta
+                    FROM journal_entry_lines jel WHERE jel.journal_entry_id = :e AND jel.id = ANY (CAST(:ids AS uuid[]))
+                  UNION ALL
+                  SELECT btrim(l ->> 'account_number'),
+                         round(COALESCE((l ->> 'debit_amount')::numeric, 0), 2) - round(COALESCE((l ->> 'credit_amount')::numeric, 0), 2)
+                    FROM jsonb_array_elements(CAST(:nl AS jsonb)) AS l) x
+           GROUP BY x.acc
+        """),
+        params,
+      )
+    ).all()
+    for acc, delta in deltas:
+      if abs(delta) < Decimal("0.005"):
+        continue
+      is_cash = bank_linked and (
+        acc.startswith("19")
+        or (
+          await session.execute(text("SELECT EXISTS (SELECT 1 FROM cash_accounts ca WHERE ca.company_id = :c AND ca.ledger_account = :a)"), {"c": c, "a": acc})
+        ).scalar_one()
+      )
+      if is_cash:
+        if bank_origin_unlinked:
+          raise RpcError(_ANCHORED.format(acc))
+        anchor, post_net = (
+          await session.execute(
+            text("""
+              SELECT (SELECT sum(x.amount)
+                        FROM (SELECT COALESCE((SELECT sum(tvl.allocated_amount) FROM transaction_voucher_links tvl
+                                                WHERE tvl.transaction_id = t.id AND tvl.journal_entry_id = :e AND tvl.role = 'bank_line'),
+                                              t.amount) AS amount
+                                FROM transactions t
+                               WHERE t.company_id = :c
+                                 AND (t.journal_entry_id = :e
+                                      OR EXISTS (SELECT 1 FROM transaction_voucher_links tvl
+                                                  WHERE tvl.transaction_id = t.id AND tvl.journal_entry_id = :e AND tvl.role = 'bank_line'))
+                                 AND COALESCE((SELECT ca.ledger_account FROM cash_accounts ca WHERE ca.id = t.cash_account_id),
+                                              (SELECT ca.ledger_account FROM cash_accounts ca
+                                                WHERE ca.company_id = :c AND ca.is_primary ORDER BY ca.created_at LIMIT 1),
+                                              '1930') = :a) x),
+                     (SELECT COALESCE(sum(jel.debit_amount - jel.credit_amount), 0) FROM journal_entry_lines jel
+                       WHERE jel.journal_entry_id = :e AND jel.account_number = :a AND NOT (jel.id = ANY (CAST(:ids AS uuid[]))))
+                     + COALESCE((SELECT sum(round(COALESCE((l ->> 'debit_amount')::numeric, 0), 2) - round(COALESCE((l ->> 'credit_amount')::numeric, 0), 2))
+                                   FROM jsonb_array_elements(CAST(:nl AS jsonb)) AS l WHERE btrim(l ->> 'account_number') = :a), 0)
+            """),
+            {**params, "a": acc},
+          )
+        ).one()
+        if anchor is None:
+          raise RpcError(_ANCHORED.format(acc))
+        if abs(post_net - anchor) >= Decimal("0.005"):
+          raise RpcError(
+            f"Raden mot konto {acc} kan inte ändras så: verifikationen är kopplad till en banktransaktion på {_numeric_text(anchor)} kr, och kontots"
+            + f" belopp efter rättelsen skulle bli {_numeric_text(post_net)} kr. Rättelsen måste få bankkontot att stämma med banken, annars:"
+            + " använd rättelseverifikat (storno)."
+          )
+      elif (links["invoice_linked"] and acc.startswith("15")) or (links["supplier_linked"] and acc.startswith("24")):
+        raise RpcError(_ANCHORED.format(acc))
+
+  added_ids: list[str] = []
+  async with sanctioned(session, "gnubok.allow_line_rattelse"):
+    await session.execute(text("DELETE FROM journal_entry_lines WHERE journal_entry_id = :e AND id = ANY (CAST(:ids AS uuid[]))"), params)
+    sort = (
+      await session.execute(text("SELECT COALESCE(max(jel.sort_order), 0) FROM journal_entry_lines jel WHERE jel.journal_entry_id = :e"), params)
+    ).scalar_one()
+    for index in range(len(new_lines)):
+      sort += 1
+      # cost_center/project are GENERATED from dimensions: never inserted explicitly.
+      new_id = (
+        await session.execute(
+          text("""
+            INSERT INTO journal_entry_lines (journal_entry_id, account_number, account_id, debit_amount, credit_amount, line_description, sort_order,
+                                             dimensions, currency)
+            SELECT :e, btrim(l ->> 'account_number'),
+                   (SELECT coa.id FROM chart_of_accounts coa WHERE coa.company_id = :c AND coa.account_number = btrim(l ->> 'account_number')
+                     ORDER BY (coa.is_active IS TRUE) DESC, coa.created_at LIMIT 1),
+                   round(COALESCE((l ->> 'debit_amount')::numeric, 0), 2),
+                   round(COALESCE((l ->> 'credit_amount')::numeric, 0), 2),
+                   NULLIF(btrim(COALESCE(l ->> 'line_description', '')), ''),
+                   :sort,
+                   COALESCE(l -> 'dimensions', '{}'::jsonb),
+                   'SEK'
+              FROM (SELECT CAST(:nl AS jsonb) -> CAST(:i AS int) AS l) x
+            RETURNING id::text
+          """),
+          {**params, "i": index, "sort": sort},
+        )
+      ).scalar_one()
+      added_ids.append(new_id)
+
+  # Authoritative post-state from the table: still balanced to the öre with two lines, or everything rolls back.
+  fin_debit, fin_credit, fin_count = (
+    await session.execute(
+      text("SELECT COALESCE(sum(debit_amount), 0), COALESCE(sum(credit_amount), 0), count(*) FROM journal_entry_lines WHERE journal_entry_id = :e"), params
+    )
+  ).one()
+  if abs(fin_debit - fin_credit) >= Decimal("0.005") or fin_count < 2 or fin_debit < Decimal("0.005"):
+    raise RpcError("Internt fel: verifikationen balanserar inte efter rättelsen: ändringen har återställts.")
+  # A lock or close that committed while this ran aborts it.
+  period = (
+    (await session.execute(text("SELECT is_closed, locked_at FROM fiscal_periods WHERE id = :fp"), {"fp": entry["fiscal_period_id"]})).mappings().one_or_none()
+  )
+  if period is not None and (period["is_closed"] or period["locked_at"] is not None):
+    raise RpcError(f"Perioden är stängd eller låst: {_STORNO}")
+
+  log_id = (
+    await session.execute(
+      text("""
+        INSERT INTO journal_entry_rattelse_log (company_id, journal_entry_id, rattelse_type, struck_lines, added_lines, actor)
+        SELECT :c, :e, 'lines', CAST(:struck AS jsonb),
+               (SELECT COALESCE(jsonb_agg(to_jsonb(jel) ORDER BY jel.sort_order), '[]'::jsonb) FROM journal_entry_lines jel
+                 WHERE jel.id = ANY (CAST(:added AS uuid[]))),
+               CAST(:actor AS uuid)
+        RETURNING id::text
+      """),
+      {"c": c, "e": entry["id"], "struck": struck_json, "added": added_ids, "actor": actor},
+    )
+  ).scalar_one()
+  return {
+    "log_id": log_id,
+    "struck_count": strike_count,
+    "added_count": new_count,
+    "total_debit": float(_numeric_text(fin_debit)),
+    "total_credit": float(_numeric_text(fin_credit)),
   }

@@ -877,10 +877,8 @@ async def correct_entry_metadata(
 
 
 async def correct_entry_lines_inline(
-  session: AsyncSession, company_id: UUID | str, entry_id: str, strike_line_ids: list[str], new_lines: list[dict[str, Any]], user_id: UUID | str
+  session: AsyncSession, company_id: UUID | str, entry_id: str, strike_line_ids: list[str], new_lines: list[dict[str, Any]], user_id: UUID | str | None
 ) -> dict[str, Any]:
-  """The correct_entry_lines_inline RPC (api.bookkeeping.service, bookkeeping's python_service): the engine's door
-  for an inline line rättelse. Raises with the SQL's message and SQLSTATE on a refusal."""
-  from api.bookkeeping import service
-
-  return await service.correct_entry_lines_inline(session, company_id, entry_id, strike_line_ids, new_lines, user_id)  # type: ignore[arg-type]
+  """The correct_entry_lines_inline RPC (api.bookkeeping.journal_rpc): the engine's door for an inline line rättelse.
+  Raises journal_rpc.RpcError with the SQL's message and SQLSTATE on a refusal."""
+  return await journal_rpc.correct_entry_lines_inline(session, company_id, entry_id, strike_line_ids, new_lines, user_id)
