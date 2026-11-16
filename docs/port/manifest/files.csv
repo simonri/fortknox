@@ -4127,19 +4127,19 @@ src/lib/docs/nav.ts,lib,api,95,public_api,public_api.api.13,todo,
 src/lib/documents/__tests__/channel-context-notes.test.ts,test,api,210,documents,documents.api.01,done,services/api/src/api/tests/documents/test_channel_context_notes.py; also web: apps/web/src/lib/documents/channel-context-notes.test.ts (verbatim); cases 13/13
 src/lib/documents/__tests__/core-receipt-matcher.test.ts,test,api,321,documents,documents.api.01,todo,
 src/lib/documents/__tests__/deletion.test.ts,test,api,126,documents,documents.api.01,todo,
-src/lib/documents/__tests__/direct-upload.test.ts,test,api,133,documents,documents.api.01,todo,
-src/lib/documents/__tests__/filename-voucher-ref.test.ts,test,api,179,documents,documents.api.01,todo,
+src/lib/documents/__tests__/direct-upload.test.ts,test,api,133,documents,documents.api.01,done,apps/web/src/lib/documents/direct-upload.test.ts (verbatim: the tests inject fetchImpl); cases 5/5
+src/lib/documents/__tests__/filename-voucher-ref.test.ts,test,api,179,documents,documents.api.01,done,services/api/src/api/tests/documents/test_upload_names.py; cases 15/15
 src/lib/documents/__tests__/inbox-convert-booking-moment.test.ts,test,api,139,documents,documents.api.01,todo,
-src/lib/documents/__tests__/inbox-field-visibility.test.ts,test,api,72,documents,documents.api.01,todo,
-src/lib/documents/__tests__/inbox-kind.test.ts,test,api,120,documents,documents.api.01,todo,
+src/lib/documents/__tests__/inbox-field-visibility.test.ts,test,api,72,documents,documents.api.01,done,apps/web/src/lib/documents/inbox-field-visibility.test.ts (verbatim); cases 6/6
+src/lib/documents/__tests__/inbox-kind.test.ts,test,api,120,documents,documents.api.01,done,apps/web/src/lib/documents/inbox-kind.test.ts (verbatim); also services/api/src/api/tests/documents/test_inbox_kind.py for the Python port; cases 15/15
 src/lib/documents/__tests__/link-documents.test.ts,test,api,192,documents,documents.api.01,todo,
 src/lib/documents/__tests__/preview.test.ts,test,api,87,documents,documents.api.01,todo,
-src/lib/documents/__tests__/provenance.test.ts,test,api,58,documents,documents.api.01,todo,
+src/lib/documents/__tests__/provenance.test.ts,test,api,58,documents,documents.api.01,done,services/api/src/api/tests/documents/test_provenance.py; cases 5/5
 src/lib/documents/__tests__/underlag-import.test.ts,test,api,378,documents,documents.api.01,todo,
 src/lib/documents/__tests__/unlinked-documents.test.ts,test,api,113,documents,documents.api.01,todo,
-src/lib/documents/__tests__/upload-file-name.test.ts,test,api,28,documents,documents.api.01,todo,
-src/lib/documents/__tests__/upload-size.test.ts,test,api,141,documents,documents.api.01,todo,
-src/lib/documents/__tests__/upload-types.test.ts,test,api,61,documents,documents.api.01,todo,
+src/lib/documents/__tests__/upload-file-name.test.ts,test,api,28,documents,documents.api.01,done,services/api/src/api/tests/documents/test_upload_names.py; cases 4/4
+src/lib/documents/__tests__/upload-size.test.ts,test,api,141,documents,documents.api.01,done,apps/web/src/lib/documents/upload-size.test.ts (NEXT_PUBLIC_SELF_HOSTED stubbed as FORTKNOX_SELF_HOSTED); cases 15/15
+src/lib/documents/__tests__/upload-types.test.ts,test,api,61,documents,documents.api.01,done,services/api/src/api/tests/documents/test_upload_names.py; cases 5/5
 src/lib/documents/__tests__/voucher-ref-resolver.test.ts,test,api,193,documents,documents.api.01,todo,
 src/lib/documents/channel-context-notes.ts,lib,api,119,documents,documents.api.01,done,services/api/src/api/documents/channel_context_notes.py; also web: apps/web/src/lib/documents/channel-context-notes.ts (verbatim)
 src/lib/documents/classify/__tests__/classify-backfill.test.ts,test,api,57,documents,documents.api.01,done,services/api/src/api/tests/documents/test_classify.py (TestClassifyUnclassifiedDocuments); cases 3/3
@@ -4151,7 +4151,7 @@ src/lib/documents/classify/stale.ts,lib,api,74,documents,documents.api.01,done,s
 src/lib/documents/classify/taxonomy.ts,lib,api,76,documents,documents.api.01,done,services/api/src/api/documents/classify/taxonomy.py; also web: apps/web/src/lib/documents/classify/taxonomy.ts (verbatim)
 src/lib/documents/core-receipt-matcher.ts,lib,api,394,documents,documents.api.02,todo,
 src/lib/documents/deletion.ts,lib,api,165,documents,documents.api.02,todo,
-src/lib/documents/direct-upload.ts,lib,api,109,documents,documents.api.02,todo,
+src/lib/documents/direct-upload.ts,lib,api,109,documents,documents.api.02,done,"ported early by documents.api.01: apps/web/src/lib/documents/direct-upload.ts (API paths minus /api through apiFetch, the signed Storage URL fetched as it is)"
 src/lib/documents/document-actions.ts,lib,api,258,documents,documents.api.02,todo,
 src/lib/documents/extract/__tests__/acting.test.ts,test,api,26,documents,documents.api.02,todo,
 src/lib/documents/extract/__tests__/audit-sample.test.ts,test,api,16,documents,documents.api.02,todo,
@@ -4170,18 +4170,18 @@ src/lib/documents/extract/locate.ts,lib,api,51,documents,documents.api.02,todo,
 src/lib/documents/extract/merge.ts,lib,api,109,documents,documents.api.02,todo,
 src/lib/documents/extract/schemas.ts,lib,api,521,documents,documents.api.02,todo,
 src/lib/documents/extract/store.ts,lib,api,246,documents,documents.api.02,todo,
-src/lib/documents/filename-voucher-ref.ts,lib,api,178,documents,documents.api.02,todo,
+src/lib/documents/filename-voucher-ref.ts,lib,api,178,documents,documents.api.02,done,ported early by documents.api.01: services/api/src/api/documents/filename_voucher_ref.py
 src/lib/documents/inbox-convert.ts,lib,api,492,documents,documents.api.02,todo,
-src/lib/documents/inbox-field-visibility.ts,lib,api,63,documents,documents.api.02,todo,
+src/lib/documents/inbox-field-visibility.ts,lib,api,63,documents,documents.api.02,done,ported early by documents.api.01: apps/web/src/lib/documents/inbox-field-visibility.ts (verbatim; only the Underlag rail reads it)
 src/lib/documents/inbox-item-actions.ts,lib,api,530,documents,documents.api.02,todo,
-src/lib/documents/inbox-kind.ts,lib,api,103,documents,documents.api.03,todo,
+src/lib/documents/inbox-kind.ts,lib,api,103,documents,documents.api.03,done,ported early by documents.api.01: services/api/src/api/documents/inbox_kind.py; also web: apps/web/src/lib/documents/inbox-kind.ts (verbatim)
 src/lib/documents/inbox-match.ts,lib,api,163,documents,documents.api.03,todo,
 src/lib/documents/jobs/__tests__/queue.test.ts,test,api,239,documents,documents.api.03,todo,
 src/lib/documents/jobs/queue.ts,lib,api,235,documents,documents.api.03,todo,
 src/lib/documents/link-documents.ts,lib,api,140,documents,documents.api.03,todo,
 src/lib/documents/locked-period.ts,lib,api,51,documents,documents.api.03,done,ported early by documents.api.01: services/api/src/api/documents/locked_period.py
 src/lib/documents/preview.ts,lib,api,103,documents,documents.api.03,todo,
-src/lib/documents/provenance.ts,lib,api,65,documents,documents.api.03,todo,
+src/lib/documents/provenance.ts,lib,api,65,documents,documents.api.03,done,ported early by documents.api.01: services/api/src/api/documents/provenance.py
 src/lib/documents/read/__tests__/image.test.ts,test,api,42,documents,documents.api.03,todo,
 src/lib/documents/read/__tests__/lanes.test.ts,test,api,80,documents,documents.api.03,todo,
 src/lib/documents/read/__tests__/on-demand.test.ts,test,api,58,documents,documents.api.03,todo,
@@ -4204,12 +4204,12 @@ src/lib/documents/read/store.ts,lib,api,260,documents,documents.api.03,todo,
 src/lib/documents/read/text.ts,lib,api,62,documents,documents.api.03,todo,
 src/lib/documents/read/types.ts,lib,api,108,documents,documents.api.03,todo,
 src/lib/documents/read/vision.ts,lib,api,55,documents,documents.api.03,todo,
-src/lib/documents/shrink-image.ts,lib,api,94,documents,documents.api.03,todo,
+src/lib/documents/shrink-image.ts,lib,api,94,documents,documents.api.03,done,ported early by documents.api.01: apps/web/src/lib/documents/shrink-image.ts (verbatim; browser canvas)
 src/lib/documents/underlag-import.ts,lib,api,293,documents,documents.api.03,todo,
 src/lib/documents/unlinked-documents.ts,lib,api,158,documents,documents.api.03,todo,
-src/lib/documents/upload-file-name.ts,lib,api,23,documents,documents.api.03,todo,
-src/lib/documents/upload-size.ts,lib,api,107,documents,documents.api.03,todo,
-src/lib/documents/upload-types.ts,lib,api,102,documents,documents.api.03,todo,
+src/lib/documents/upload-file-name.ts,lib,api,23,documents,documents.api.03,done,ported early by documents.api.01: services/api/src/api/documents/upload_types.py (uploaded_file_base_name)
+src/lib/documents/upload-size.ts,lib,api,107,documents,documents.api.03,done,ported early by documents.api.01: apps/web/src/lib/documents/upload-size.ts (browser only; isSelfHosted from lib/analytics/enabled: FORTKNOX_SELF_HOSTED)
+src/lib/documents/upload-types.ts,lib,api,102,documents,documents.api.03,done,ported early by documents.api.01: services/api/src/api/documents/upload_types.py
 src/lib/documents/voucher-ref-resolver.ts,lib,api,314,documents,documents.api.03,todo,
 src/lib/domains/__tests__/legacy-redirect.test.ts,test,api,30,tenancy,tenancy.api.04,dropped,"cases 0/3: the subject (legacy-redirect.ts) is dropped, Fortknox has no legacy host"
 src/lib/domains/__tests__/production-white-label-backend.test.ts,test,api,196,tenancy,tenancy.api.04,dropped,"cases 0/14: the subject (production-white-label-backend.ts) is dropped, Fortknox has no Supabase or Vercel project to pin"
