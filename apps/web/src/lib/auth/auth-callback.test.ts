@@ -39,6 +39,12 @@ describe("auth0TicketUrl", () => {
     ).toBe("https://tenant.auth0.com/lo/reset?ticket=x#");
   });
 
+  it("sends an invite ticket to the reset page: it is a password-change ticket", () => {
+    expect(auth0TicketUrl("invite", "inv1", env)).toBe(
+      "https://tenant.eu.auth0.com/u/reset-verify?ticket=inv1#",
+    );
+  });
+
   it("keeps the API's own email-change tokens, and does nothing without a tenant", () => {
     expect(auth0TicketUrl("email_change", "x", env)).toBeNull();
     expect(auth0TicketUrl("recovery", "x", { domain: "" })).toBeNull();
@@ -278,6 +284,112 @@ describe("finishCallback", () => {
     await done;
     expect(navigate).toHaveBeenCalledWith("/login?error=auth_error&flow=oauth");
     error.mockRestore();
+  });
+
+  it("re-reads the token before navigating when the API changed the account's claims", async () => {
+    const order: string[] = [];
+    const refreshSession = vi.fn(async () => {
+      order.push("refresh");
+    });
+    const navigate = vi.fn(() => {
+      order.push("navigate");
+    });
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        redirect: "/",
+        set_cookies: [],
+        delete_cookies: [],
+        refresh_session: true,
+      }),
+    }));
+    await finishCallback(new URLSearchParams("next=%2F"), {
+      getAccessToken: async () => "t",
+      fetch: fetchMock as unknown as typeof fetch,
+      navigate,
+      writeCookie: vi.fn(),
+      readInviteCookie: () => null,
+      refreshSession,
+      host: "app.fortknox.example",
+    });
+    expect(order).toEqual(["refresh", "navigate"]);
+  });
+
+  it("ends the Auth0 session on the way to the error notice when the post-login step fails", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const response of [
+      { ok: false, status: 502, json: async () => ({}) },
+      {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          redirect: "/login?error=auth_error&flow=signup",
+          set_cookies: [],
+          delete_cookies: [],
+        }),
+      },
+    ]) {
+      const endSession = vi.fn();
+      const navigate = vi.fn();
+      await finishCallback(new URLSearchParams("next=%2F"), {
+        getAccessToken: async () => "t",
+        fetch: (async () => response) as unknown as typeof fetch,
+        navigate,
+        writeCookie: vi.fn(),
+        readInviteCookie: () => null,
+        endSession,
+        host: "app.fortknox.example",
+      });
+      expect(endSession).toHaveBeenCalledWith(
+        "/login?error=auth_error&flow=signup",
+      );
+      expect(navigate).not.toHaveBeenCalled();
+    }
+    error.mockRestore();
+  });
+
+  it("only navigates to the error notice when no session came out of the sign-in", async () => {
+    const endSession = vi.fn();
+    const navigate = vi.fn();
+    await finishCallback(new URLSearchParams("flow=oauth"), {
+      getAccessToken: null,
+      fetch: (async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          redirect: "/login?error=auth_error&flow=oauth",
+          set_cookies: [],
+          delete_cookies: [],
+        }),
+      })) as unknown as typeof fetch,
+      navigate,
+      writeCookie: vi.fn(),
+      readInviteCookie: () => null,
+      endSession,
+      host: "app.fortknox.example",
+    });
+    expect(endSession).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith("/login?error=auth_error&flow=oauth");
+  });
+
+  it("keeps the cached token when the answer asks for nothing", async () => {
+    const refreshSession = vi.fn(async () => {});
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ redirect: "/", set_cookies: [], delete_cookies: [] }),
+    }));
+    await finishCallback(new URLSearchParams("next=%2F"), {
+      getAccessToken: async () => "t",
+      fetch: fetchMock as unknown as typeof fetch,
+      navigate: vi.fn(),
+      writeCookie: vi.fn(),
+      readInviteCookie: () => null,
+      refreshSession,
+      host: "app.fortknox.example",
+    });
+    expect(refreshSession).not.toHaveBeenCalled();
   });
 });
 

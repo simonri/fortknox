@@ -23,7 +23,7 @@ export const Route = createFileRoute("/auth/callback")({
 });
 
 function AuthCallbackPage() {
-  const { isLoading, isAuthenticated, getAccessToken } = useAuth();
+  const { isLoading, isAuthenticated, getAccessToken, logout } = useAuth();
   const started = useRef(false);
 
   useEffect(() => {
@@ -34,8 +34,9 @@ function AuthCallbackPage() {
     // provider's own effect, which runs after this one in the commit where the session settles.
     void finishCallback(params, {
       getAccessToken: isAuthenticated ? getAccessToken : null,
+      endSession: (returnTo) => logout({ returnTo }),
     });
-  }, [isLoading, isAuthenticated, getAccessToken]);
+  }, [isLoading, isAuthenticated, getAccessToken, logout]);
 
   return <AuthPageSkeleton />;
 }

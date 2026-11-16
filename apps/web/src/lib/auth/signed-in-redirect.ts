@@ -19,6 +19,23 @@ export function leaveAuthPageSignedIn(
   assign(nextPath);
 }
 
+/**
+ * Whether a signed-in visitor stays on /login instead of being sent on. A session-timeout re-login (`?reason=idle|
+ * absolute`) waits for the timeout's own logout. A failed post-login step (`?error=auth_error`) keeps Accounted's
+ * callback-error notice on screen: there a failed /auth/callback always meant no session, while here Auth0's session
+ * exists before the API's step runs (the callback page also ends that session, lib/auth/auth-callback finishCallback).
+ */
+export function keepsSignedInVisitorOnLogin(query: {
+  reason: string | null;
+  error: string | null;
+}): boolean {
+  return (
+    query.reason === "idle" ||
+    query.reason === "absolute" ||
+    query.error === "auth_error"
+  );
+}
+
 function isAuthPagePath(path: string): boolean {
   const pathname = path.split(/[?#]/, 1)[0];
   return /^\/(login|register)(\/|$)/.test(pathname);

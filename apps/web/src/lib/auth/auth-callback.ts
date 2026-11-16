@@ -11,6 +11,7 @@
  */
 
 import { apiUrl } from "@/lib/api-base-url";
+import { refreshAccessToken } from "@/lib/auth-token";
 import { MFA_VERIFY_RETURN } from "@/lib/auth/auth-settings";
 import {
   consumeInviteCookie,
@@ -48,6 +49,10 @@ export interface FinishCallbackDeps {
   navigate?: (url: string) => void;
   writeCookie?: (assignment: string) => void;
   readInviteCookie?: () => string | null;
+  /** Fetches a fresh access token (bypassing the SDK cache), for an answer that changed the account's claims. */
+  refreshSession?: () => Promise<void>;
+  /** Ends the Auth0 session and lands on `returnTo` (the auth context's logout). */
+  endSession?: (returnTo: string) => void;
   /** Records an invite problem for the destination page's toast (lib/auth/invite-problem-flash). */
   stashInviteProblem?: typeof stashInviteProblem;
   host?: string;
@@ -70,6 +75,14 @@ export async function finishCallback(
       // biome-ignore lint/suspicious/noDocumentCookie: the API's cookie writes, as the route's response set them
       document.cookie = assignment;
     });
+
+  // A failed post-login step lands on the login page's error notice. In Accounted that meant no session; here the
+  // Auth0 session already exists, so it is ended on the way (the logout returns to the same URL), and none of the
+  // skipped post-login rules (MFA step-up, invite, landing) can be bypassed by staying signed in.
+  const leaveOnFailure = (url: string) => {
+    if (deps.getAccessToken && deps.endSession) deps.endSession(url);
+    else navigate(url);
+  };
 
   const tokenHash = params.get("token_hash");
   const type = params.get("type");
@@ -101,11 +114,22 @@ export async function finishCallback(
   } catch (error) {
     console.error("[auth/callback] post-login step failed", error);
     const flow = params.get("flow") === "oauth" ? "oauth" : "signup";
-    navigate(`/login?error=auth_error&flow=${flow}`);
+    leaveOnFailure(`/login?error=auth_error&flow=${flow}`);
+    return;
+  }
+
+  // The API's own failure answer (it rejected the bearer, or no session came out of the sign-in).
+  if (answer.redirect.startsWith("/login?error=auth_error")) {
+    leaveOnFailure(answer.redirect);
     return;
   }
 
   for (const assignment of cookieAssignments(answer)) writeCookie(assignment);
+  // The API set has_password after a password reset finished at Auth0 (api.auth.callback adopt_provider_password):
+  // the cached token still carries the old claims, which /mfa/enroll and /account/set-password read.
+  if (deps.getAccessToken && answer.refresh_session) {
+    await (deps.refreshSession ?? refreshAccessToken)();
+  }
   if (deps.getAccessToken && params.get("method") === "password") {
     setSessionAuthMethodHint("password");
     persistLoginMethodHint("email");
@@ -209,6 +233,8 @@ export interface CallbackAnswer {
   redirect: string;
   set_cookies: CallbackCookieWrite[];
   delete_cookies: string[];
+  /** The account's app_metadata changed under this session: re-read the token before navigating. */
+  refresh_session?: boolean;
 }
 
 const DEFAULT_RECOVERY_TICKET_PATH = "/u/reset-verify";
@@ -237,8 +263,9 @@ export function auth0TicketUrl(
     .replace(/^https?:\/\//, "")
     .replace(/\/+$/, "");
   if (!domain) return null;
+  // An invite's ticket is a password-change ticket too (api.auth.service provision_invited_user).
   const path =
-    type === "recovery"
+    type === "recovery" || type === "invite"
       ? env.recoveryPath || DEFAULT_RECOVERY_TICKET_PATH
       : env.verifyPath || DEFAULT_VERIFY_TICKET_PATH;
   return `https://${domain}${path.startsWith("/") ? path : `/${path}`}?ticket=${encodeURIComponent(ticket)}#`;

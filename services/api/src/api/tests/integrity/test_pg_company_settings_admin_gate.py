@@ -114,7 +114,6 @@ _GATE_CASES = [
 
 
 class TestRouteGateAndScopedRead:
-  @pytest.mark.needs_stub("api.auth.service.is_company_admin")
   @pytest.mark.parametrize(("who", "gate", "can_read"), _GATE_CASES)
   async def test_the_route_gate_and_the_scoped_read_agree_with_the_predicate(self, session: AsyncSession, who: str, gate: bool, can_read: bool) -> None:
     if who in ("owner", "admin", "member", "viewer"):
