@@ -72,18 +72,24 @@ class Recorder:
 
   def __init__(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     self.statements: list[str] = []
+    self.params: list[Any] = []
     self._failures: list[tuple[re.Pattern[str], str]] = []
     original = session.execute
 
     async def execute(statement: Any, *args: Any, **kwargs: Any) -> Any:
       sql = " ".join(str(statement).split())
       self.statements.append(sql)
+      self.params.append(args[0] if args else kwargs.get("params"))
       for pattern, code in self._failures:
         if pattern.search(sql):
           raise DBAPIError(sql, {}, Exception(f"{code}: injected"))
       return await original(statement, *args, **kwargs)
 
     monkeypatch.setattr(session, "execute", execute)
+
+  def reset(self) -> None:
+    self.statements.clear()
+    self.params.clear()
 
   def fail(self, pattern: str, code: str = "57014") -> None:
     self._failures.append((re.compile(pattern), code))
@@ -250,7 +256,7 @@ async def test_reverts_a_fully_paid_supplier_invoice_back_to_approved(session: A
   je = await payment_entry(session, s, "supplier_invoice_paid", si)
   sip = await payment_row(session, s, "supplier_invoice_payments", si, 1000, je)
   tx = await bank_row(session, s, entry_id=je, supplier_invoice_id=si)
-  recorder.statements.clear()
+  recorder.reset()
 
   await sync_invoice_status_from_payment_entry(session, s.company_id, entry_ref(je, "supplier_invoice_paid", si))
 
@@ -274,7 +280,7 @@ async def test_reverts_a_partially_paid_supplier_invoice_to_partially_paid(sessi
   si = await supplier_invoice(session, s, total=1500, paid_amount=1000, status="partially_paid", remaining_amount=500)
   je = await payment_entry(session, s, "supplier_invoice_paid", si)
   await payment_row(session, s, "supplier_invoice_payments", si, 500, je)
-  recorder.statements.clear()
+  recorder.reset()
 
   await sync_invoice_status_from_payment_entry(session, s.company_id, entry_ref(je, "supplier_invoice_paid", si))
 
@@ -290,7 +296,7 @@ async def test_routes_customer_invoice_entries_through_the_invoices_table(sessio
   je = await payment_entry(session, s, "invoice_paid", inv)
   tx = await bank_row(session, s, invoice_id=inv)
   await payment_row(session, s, "invoice_payments", inv, 1000, je, tx)
-  recorder.statements.clear()
+  recorder.reset()
 
   await sync_invoice_status_from_payment_entry(session, s.company_id, entry_ref(je, "invoice_paid", inv))
 
@@ -303,7 +309,7 @@ async def test_handles_invoice_cash_payment_the_same_way_as_invoice_paid(session
   inv = await customer_invoice(session, s, total=500, paid_amount=500)
   je = await payment_entry(session, s, "invoice_cash_payment", inv)
   await payment_row(session, s, "invoice_payments", inv, 500, je)
-  recorder.statements.clear()
+  recorder.reset()
 
   await sync_invoice_status_from_payment_entry(session, s.company_id, entry_ref(je, "invoice_cash_payment", inv))
 
@@ -318,7 +324,7 @@ async def test_handles_supplier_invoice_cash_payment_the_same_way(session: Async
   si = await supplier_invoice(session, s, total=1000, paid_amount=1000)
   je = await payment_entry(session, s, "supplier_invoice_cash_payment", si)
   await payment_row(session, s, "supplier_invoice_payments", si, 1000, je)
-  recorder.statements.clear()
+  recorder.reset()
 
   await sync_invoice_status_from_payment_entry(session, s.company_id, entry_ref(je, "supplier_invoice_cash_payment", si))
 
@@ -379,12 +385,14 @@ async def test_releases_the_linked_bank_transactions(session: AsyncSession, reco
   tx8 = await bank_row(session, s, entry_id=je, invoice_id=inv)
   tx9 = await bank_row(session, s, entry_id=je, invoice_id=inv)
   await payment_row(session, s, "invoice_payments", inv, Decimal("5212.5"), je, tx9)
-  recorder.statements.clear()
+  recorder.reset()
 
   await sync_invoice_status_from_payment_entry(session, s.company_id, entry_ref(je, "invoice_paid", inv))
 
   # One update by id, deduplicated (tx-9 is both on the entry and on the payment row).
-  assert [verb for verb, t in recorder.touched() if t == "transactions"].count("UPDATE") == 1
+  updates = [i for i, sql in enumerate(recorder.statements) if sql.startswith("UPDATE transactions")]
+  assert len(updates) == 1
+  assert recorder.params[updates[0]]["ids"] == [str(tx8), str(tx9)]
   for tx in (tx8, tx9):
     released = await row(session, "transactions", tx, TX_COLS)
     assert released == {"journal_entry_id": None, "invoice_id": None, "supplier_invoice_id": None, "is_business": None, "category": None}
@@ -436,7 +444,7 @@ async def test_selects_supplier_invoices_total_never_the_non_existent_total_amou
   si = await supplier_invoice(session, s, total=1000, paid_amount=1000)
   je = await payment_entry(session, s, "supplier_invoice_paid", si)
   await payment_row(session, s, "supplier_invoice_payments", si, 1000, je)
-  recorder.statements.clear()
+  recorder.reset()
 
   await sync_invoice_status_from_payment_entry(session, s.company_id, entry_ref(je, "supplier_invoice_paid", si))
 
@@ -465,7 +473,7 @@ async def test_aborts_the_whole_sync_when_the_supplier_invoice_read_errors(sessi
   je = await payment_entry(session, s, "supplier_invoice_paid", si)
   tx1 = await bank_row(session, s, entry_id=je, supplier_invoice_id=si)
   sip = await payment_row(session, s, "supplier_invoice_payments", si, 1000, je, tx1)
-  recorder.statements.clear()
+  recorder.reset()
   recorder.fail(r"^SELECT paid_amount, total, due_date FROM supplier_invoices", "42703")
 
   await sync_invoice_status_from_payment_entry(session, s.company_id, entry_ref(je, "supplier_invoice_paid", si))
@@ -483,7 +491,7 @@ async def test_still_cleans_up_when_the_supplier_invoice_row_no_longer_exists(se
   je = await payment_entry(session, s, "supplier_invoice_paid", si)
   tx3 = await bank_row(session, s, supplier_invoice_id=si)
   sip = await payment_row(session, s, "supplier_invoice_payments", si, 1000, je, tx3)
-  recorder.statements.clear()
+  recorder.reset()
 
   # The source id names no supplier invoice of this company: the select finds no row (PGRST116), not a failure.
   await sync_invoice_status_from_payment_entry(session, s.company_id, entry_ref(je, "supplier_invoice_paid", uuid4()), links([(sip, 1000, tx3)]))
@@ -506,7 +514,7 @@ async def test_reverts_only_this_payment_deletes_its_row_by_id_and_never_queries
   sip1 = await payment_row(session, s, "supplier_invoice_payments", si, 1500, je1)
   tx2 = await bank_row(session, s, supplier_invoice_id=si)
   sip2 = await payment_row(session, s, "supplier_invoice_payments", si, 2250, je2, tx2)
-  recorder.statements.clear()
+  recorder.reset()
 
   await sync_invoice_status_from_payment_entry(session, s.company_id, entry_ref(je2, "supplier_invoice_paid", si), links([(sip2, 2250, tx2)]))
 
@@ -538,7 +546,7 @@ async def test_load_reads_this_invoices_payment_rows_and_the_bank_rows_pointing_
   # Another invoice's row on the same entry, and another company's: neither is this invoice's.
   other_inv = await customer_invoice(session, s, total=50, paid_amount=50)
   await payment_row(session, s, "invoice_payments", other_inv, 50, je)
-  recorder.statements.clear()
+  recorder.reset()
 
   result = await load_payment_entry_links(session, s.company_id, entry_ref(je, "invoice_paid", inv))
 
@@ -588,7 +596,7 @@ async def test_aborts_the_sync_when_its_own_link_load_fails(session: AsyncSessio
   si = await supplier_invoice(session, s, total=1000, paid_amount=1000)
   je = await payment_entry(session, s, "supplier_invoice_paid", si)
   sip = await payment_row(session, s, "supplier_invoice_payments", si, 1000, je)
-  recorder.statements.clear()
+  recorder.reset()
   recorder.fail(r"^SELECT id::text AS id, amount, transaction_id::text AS transaction_id FROM supplier_invoice_payments")
 
   assert await sync_invoice_status_from_payment_entry(session, s.company_id, entry_ref(je, "supplier_invoice_paid", si)) is None
@@ -620,7 +628,7 @@ async def test_does_not_delete_or_release_when_the_customer_invoice_read_errors(
   je = await payment_entry(session, s, "invoice_paid", inv)
   tx1 = await bank_row(session, s, invoice_id=inv)
   ip = await payment_row(session, s, "invoice_payments", inv, 500, je, tx1)
-  recorder.statements.clear()
+  recorder.reset()
   recorder.fail(r"FROM invoices", "42703")
 
   await sync_invoice_status_from_payment_entry(session, s.company_id, entry_ref(je, "invoice_paid", inv), links([(ip, 500, tx1)]))
@@ -652,7 +660,7 @@ async def test_still_cleans_up_when_the_customer_invoice_no_longer_exists(sessio
   je = await payment_entry(session, s, "invoice_paid", inv)
   tx1 = await bank_row(session, s, invoice_id=inv)
   ip = await payment_row(session, s, "invoice_payments", inv, 500, je, tx1)
-  recorder.statements.clear()
+  recorder.reset()
 
   # The invoice id names no invoice of this company: the select finds no row (PGRST116), which is not a failure.
   missing = uuid4()
