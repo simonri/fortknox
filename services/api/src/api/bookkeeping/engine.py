@@ -112,7 +112,9 @@ async def get_next_voucher_number(session: AsyncSession, company_id: UUID | str,
   try:
     return await journal_rpc.next_voucher_number(session, company_id, fiscal_period_id, series)
   except journal_rpc.RpcError as e:
-    raise _database_error("get_next_voucher_number", e) from e
+    # The TS threw with the message only (no pgCode), and without a cause: a chained RpcError would be read as the
+    # error itself by get_structured_error (as_js follows one __cause__ hop to the driver fields).
+    raise BookkeepingDatabaseError("get_next_voucher_number", e.message) from None
 
 
 async def _resolve_account_ids(session: AsyncSession, company_id: UUID | str, lines: list[LineInput], *, include_inactive: bool = False) -> dict[str, str]:
@@ -131,7 +133,7 @@ async def _resolve_account_ids(session: AsyncSession, company_id: UUID | str, li
         )
       ).all()
   except DBAPIError as e:
-    raise _database_error("resolve_account_ids", e) from e
+    raise BookkeepingDatabaseError("resolve_account_ids", pg_error_message(e)) from e
   return {number: account_id for account_id, number in rows}
 
 
@@ -523,7 +525,7 @@ async def commit_entry(
       commitMethod=commit_method,
       pgCode=e.code,
     )
-    raise _database_error("commit_entry", e) from e
+    raise _database_error("commit_entry", e) from None  # no cause, as in the TS (see get_next_voucher_number)
 
   result = await _entry_with_lines(session, entry_id)
   await event_bus.emit(event(JournalEntryCommitted(entry=result, user_id=str(user_id), company_id=str(company_id))), session=session)
@@ -1028,7 +1030,7 @@ async def commit_sie_import_chunk(session: AsyncSession, job: dict[str, Any], ch
   try:
     data = await sie.import_sie_chunk(session, job["company_id"], job["id"], job["worker_id"], job["job_attempt"], phase, chunk)
   except (journal_rpc.RpcError, DBAPIError) as e:
-    raise BookkeepingDatabaseError("import_sie_chunk", _rpc_failure(e)[0]) from e
+    raise BookkeepingDatabaseError("import_sie_chunk", _rpc_failure(e)[0]) from None  # no cause, as in the TS
   if not data:
     raise BookkeepingDatabaseError("import_sie_chunk", "Missing completion receipt")
   return data
@@ -1043,7 +1045,7 @@ async def reverse_sie_import_chunk(session: AsyncSession, job: dict[str, Any]) -
   try:
     data = await rpc(session, job["company_id"], job["id"], job["worker_id"], job["job_attempt"])
   except (journal_rpc.RpcError, DBAPIError) as e:
-    raise BookkeepingDatabaseError(rpc_name, _rpc_failure(e)[0]) from e
+    raise BookkeepingDatabaseError(rpc_name, _rpc_failure(e)[0]) from None  # no cause, as in the TS
   return data  # type: ignore[return-value]
 
 
@@ -1190,7 +1192,7 @@ async def commit_asset_disposal(
       journalEntryId=entry_id,
       pgCode=e.code,
     )
-    raise BookkeepingDatabaseError("commit_asset_disposal", e.message, e.code) from e
+    raise BookkeepingDatabaseError("commit_asset_disposal", e.message, e.code) from None  # no cause, as in the TS
 
   if not entry_id:
     return None
@@ -1271,7 +1273,7 @@ async def create_asset_depreciation_entry(
       journalEntryId=draft["id"],
       pgCode=pg_code,
     )
-    raise BookkeepingDatabaseError("commit_asset_depreciation", message, pg_code) from e
+    raise BookkeepingDatabaseError("commit_asset_depreciation", message, pg_code) from None
 
   row = (data[0] if data else None) if isinstance(data, list) else data
   if not row or not row.get("schedule_id"):
@@ -1377,7 +1379,7 @@ async def replace_opening_balance_entry(
       fiscalPeriodId=str(input_["fiscal_period_id"]),
       pgCode=pg_code,
     )
-    raise BookkeepingDatabaseError("replace_opening_balance", message, pg_code) from e
+    raise BookkeepingDatabaseError("replace_opening_balance", message, pg_code) from None  # no cause, as in the TS
 
   row = (data[0] if data else None) if isinstance(data, list) else data
   if not row or not row.get("new_entry_id") or not row.get("storno_entry_id"):
