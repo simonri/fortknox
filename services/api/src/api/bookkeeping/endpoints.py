@@ -3,7 +3,9 @@
 from api.bookkeeping import (
   accrual_endpoints,  # noqa: F401 - registers the accrual routes
   fix_cash_mismatch_endpoints,  # noqa: F401 - registers the cash-mismatch fix
+  journal_entry_endpoints,  # noqa: F401 - registers the verifikat, voucher-gap and voucher-sequence routes
   period_endpoints,  # noqa: F401 - registers the fiscal-period routes
+  rules_endpoints,  # noqa: F401 - registers the Regler routes
   year_end_endpoints,  # noqa: F401 - registers the year-end routes
 )
 from api.bookkeeping.router import router

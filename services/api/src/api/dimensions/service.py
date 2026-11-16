@@ -162,3 +162,11 @@ def split_balance_lines(target_account: str, total: Any, parts: list[dict[str, A
   """src/lib/bookkeeping/dimension-carry.ts splitBalanceLines: one line per object part ({dimensions, amount}) plus an
   untagged remainder, netting to `total`."""
   raise PortStub("src/lib/bookkeeping/dimension-carry.ts:splitBalanceLines")
+
+
+async def retag_line_dimensions(session: Any, company_id: Any, line_id: str, dimensions: dict[str, str], reason: str, user_id: Any = None) -> Any:
+  """The retag_line_dimensions RPC (db_objects: ledger, python_service): change only the dimension bag of a posted
+  line, audited in dimension_retag_log; returns `{changed, log_id, old_dimensions?, new_dimensions?}`. A refusal is
+  raised with the SQL's message in `.message` and its SQLSTATE in `.sqlstate` (P0001 for a rule, 42501 for the
+  tenant guard). Stub (PLAN 4.10) for bookkeeping.api.02's POST /bookkeeping/journal-entry-lines/{id}/retag."""
+  raise PortStub("function:retag_line_dimensions")
