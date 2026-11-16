@@ -207,8 +207,8 @@ src/app/api/expense-claims/suggest-template/__tests__/route.test.ts,test,purchas
 src/app/api/export/articles/__tests__/route.test.ts,test,parties,3,107,todo,
 src/app/api/export/customers/__tests__/route.test.ts,test,parties,8,197,todo,
 src/app/api/export/suppliers/__tests__/route.test.ts,test,parties,2,79,todo,
-src/app/api/extensions/[sector]/[slug]/data/__tests__/route.test.ts,test,integrations_core,7,122,todo,
-src/app/api/extensions/[sector]/[slug]/settings/__tests__/route.test.ts,test,integrations_core,4,91,todo,
+src/app/api/extensions/[sector]/[slug]/data/__tests__/route.test.ts,test,integrations_core,7,122,done,services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestDataRoute; cases 7/7 (+4: first of a repeated query key
+src/app/api/extensions/[sector]/[slug]/settings/__tests__/route.test.ts,test,integrations_core,4,91,done,services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestSettingsRoute; cases 4/4 (+1: NaN body is not JSON; PATCH happy path pins Accounted's 42P10 500)
 src/app/api/extensions/arcim-migration/cleanup/cron/__tests__/route.test.ts,test,import_export,5,72,todo,
 src/app/api/extensions/arcim-migration/complete-invoice-lines/cron/__tests__/route.test.ts,test,import_export,5,54,todo,
 src/app/api/extensions/arcim-migration/worker/cron/__tests__/route.test.ts,test,import_export,3,31,todo,
@@ -217,7 +217,7 @@ src/app/api/extensions/enable-banking/callback/__tests__/finalize-page.test.ts,t
 src/app/api/extensions/enable-banking/callback/__tests__/route.test.ts,test,banking,35,378,todo,
 src/app/api/extensions/enable-banking/health-probe/cron/__tests__/route.test.ts,test,banking,9,222,todo,
 src/app/api/extensions/enable-banking/sync/cron/__tests__/route.test.ts,test,banking,25,687,todo,
-src/app/api/extensions/ext/[...path]/__tests__/route.test.ts,test,integrations_core,10,332,todo,
+src/app/api/extensions/ext/[...path]/__tests__/route.test.ts,test,integrations_core,10,332,done,services/api/src/api/tests/integrations_core/test_extension_dispatcher.py; cases 10/10 (+7: untested branches
 src/app/api/extensions/invoice-inbox/sweep/cron/__tests__/route.test.ts,test,purchasing,3,85,todo,
 src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/__tests__/route.test.ts,test,purchasing,3,105,todo,
 src/app/api/extensions/push-notifications/cron/__tests__/route.test.ts,test,channels,4,114,todo,
@@ -647,11 +647,11 @@ src/components/dashboard/__tests__/nav-row-claim.test.ts,test,reports,6,40,todo,
 src/components/dashboard/__tests__/system-notice.test.ts,test,reports,7,85,todo,
 src/components/dimensions/__tests__/dimension-label.test.ts,test,ledger,3,27,todo,
 src/components/dimensions/__tests__/dimension-order.test.ts,test,ledger,8,85,todo,
-src/components/extensions/general/__tests__/arcim-document-import-flow.test.ts,test,integrations_core,28,495,todo,
-src/components/extensions/general/__tests__/bulk-book-inbox-totals.test.ts,test,integrations_core,14,147,todo,
-src/components/extensions/general/__tests__/inbox-address-copy.test.ts,test,integrations_core,6,69,todo,
-src/components/extensions/general/__tests__/mail-connections.test.ts,test,integrations_core,20,212,todo,
-src/components/extensions/general/__tests__/receipt-hunt-run.test.ts,test,integrations_core,10,143,todo,
+src/components/extensions/general/__tests__/arcim-document-import-flow.test.ts,test,integrations_core,28,495,done,"apps/web/src/components/extensions/general/arcim-document-import-flow.test.ts; cases 28/28 (+1: the default fetcher sends the API path, method and JSON body through the generated client)"
+src/components/extensions/general/__tests__/bulk-book-inbox-totals.test.ts,test,integrations_core,14,147,done,apps/web/src/components/extensions/general/bulk-book-inbox-totals.test.ts; cases 14/14
+src/components/extensions/general/__tests__/inbox-address-copy.test.ts,test,integrations_core,6,69,todo,"blocked by open stub web:apps/web/src/lib/browser/copy-to-clipboard.ts (web_shell.api.01, wave 0 group 3, not on master): copyInboxAddress wraps copyToClipboard"
+src/components/extensions/general/__tests__/mail-connections.test.ts,test,integrations_core,20,212,done,apps/web/src/components/extensions/general/mail-connections.test.ts; cases 20/20 (fetch receives the client's Request: path without /api and method compared)
+src/components/extensions/general/__tests__/receipt-hunt-run.test.ts,test,integrations_core,10,143,done,apps/web/src/components/extensions/general/receipt-hunt-run.test.ts; cases 10/10
 src/components/invoices/__tests__/entry-row-pointer-targets.test.ts,test,invoicing,10,130,todo,
 src/components/invoices/__tests__/invoice-editor-flow-gron-teknik.test.ts,test,invoicing,4,44,todo,
 src/components/invoices/__tests__/invoice-editor-flow.test.ts,test,invoicing,49,519,todo,
@@ -1651,12 +1651,12 @@ src/lib/events/handlers/__tests__/event-log-handler.test.ts,test,events,15,272,d
 src/lib/expenses/__tests__/expense-claims-service.test.ts,test,purchasing,35,733,todo,
 src/lib/expenses/__tests__/expense-payout-candidates.test.ts,test,purchasing,6,69,todo,
 src/lib/expenses/__tests__/payer.test.ts,test,purchasing,9,63,todo,
-src/lib/extensions/__tests__/context-factory.test.ts,test,integrations_core,13,165,todo,
-src/lib/extensions/__tests__/payment-links.test.ts,test,integrations_core,14,275,todo,
-src/lib/extensions/__tests__/registry.test.ts,test,integrations_core,7,161,todo,
-src/lib/extensions/__tests__/sectors.test.ts,test,integrations_core,10,112,todo,
-src/lib/extensions/__tests__/type-decoupling.test.ts,test,integrations_core,1,16,todo,
-src/lib/extensions/__tests__/validation.test.ts,test,integrations_core,38,177,todo,
+src/lib/extensions/__tests__/context-factory.test.ts,test,integrations_core,13,165,done,services/api/src/api/tests/integrations_core/test_context_factory.py; cases 13/13 (+3: upload refuses an existing path
+src/lib/extensions/__tests__/payment-links.test.ts,test,integrations_core,14,275,done,services/api/src/api/tests/integrations_core/test_payment_links.py; cases 14/14 (it.each as 4 parametrized cases: 17 tests)
+src/lib/extensions/__tests__/registry.test.ts,test,integrations_core,7,161,done,services/api/src/api/tests/integrations_core/test_registry.py; cases 7/7
+src/lib/extensions/__tests__/sectors.test.ts,test,integrations_core,10,112,done,services/api/src/api/tests/integrations_core/test_sectors.py; cases 10/10 (+4 on the enabled set)
+src/lib/extensions/__tests__/type-decoupling.test.ts,test,integrations_core,1,16,done,services/api/src/api/tests/integrations_core/test_type_decoupling.py; cases 1/1 (api.common.shared_types imports no integration code)
+src/lib/extensions/__tests__/validation.test.ts,test,integrations_core,38,177,done,services/api/src/api/tests/integrations_core/test_validation.py; cases 38/38 (+9: V8 legacy date forms
 src/lib/feed-sync/__tests__/cursor-window.test.ts,test,banking,13,121,todo,
 src/lib/hooks/__tests__/detail-pager-guards.test.ts,test,web_shell,17,199,done,apps/web/src/lib/hooks/detail-pager-guards.test.ts; cases 17/17 (ported early by web_shell.web.01)
 src/lib/hooks/__tests__/use-range-select.test.ts,test,web_shell,11,136,done,apps/web/src/lib/hooks/use-range-select.test.ts; cases 11/11
@@ -2591,7 +2591,7 @@ tests/pg/employee-vacation-balances.pg.test.ts,pg_test,salary,7,180,todo,
 tests/pg/employees-jamkning-check.pg.test.ts,pg_test,salary,20,379,todo,
 tests/pg/expense-claims.pg.test.ts,pg_test,purchasing,9,203,todo,
 tests/pg/expense-payout-batch-rpc.pg.test.ts,pg_test,purchasing,9,426,todo,
-tests/pg/extension-wrappers.pg.test.ts,pg_test,integrations_core,12,197,todo,
+tests/pg/extension-wrappers.pg.test.ts,pg_test,integrations_core,12,197,done,services/api/src/api/tests/integrations_core/test_pg_extension_wrappers.py; cases 12/12 (+1: empty search_path and delegation to the extensions function)
 tests/pg/fiscal-period-tax-adjustments.pg.test.ts,pg_test,bookkeeping,8,201,todo,
 tests/pg/full-archive-coverage.pg.test.ts,pg_test,platform,11,203,done,"services/api/src/api/tests/integrity/test_pg_full_archive_coverage.py; cases 11/11, all run against the typed value stub api.reports.full_archive_export (MASTER_DATA_DUMP_TABLES, ARCHIVE_COVERED_ELSEWHERE_TABLES, ARCHIVE_EXCLUDED_TABLES), pinned to the TS by tests/parity/platform/test_parity_full_archive.py"
 tests/pg/get_account_gl_lines_for_matching.pg.test.ts,pg_test,reconciliation,12,558,todo,

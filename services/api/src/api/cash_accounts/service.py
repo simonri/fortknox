@@ -50,3 +50,14 @@ async def propagate_legacy_payee_write(session: AsyncSession, company_id: UUID, 
   """Write a settings body's legacy payment-instruction fields (bank_name ... bic, invoice_payment_accounts) through
   to the default payee cash account per currency (migration 20260904010000). Raises on failure."""
   raise PortStub("src/lib/cash-accounts/invoice-payee.ts:propagateLegacyPayeeWrite")
+
+
+async def list_for_company(session: AsyncSession, company_id: str, opts: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+  """The company's cash_accounts rows sorted `is_primary DESC, ledger_account ASC`; `{"enabledOnly": True}` keeps the
+  enabled ones."""
+  raise PortStub("src/lib/cash-accounts/service.ts:listForCompany")
+
+
+async def get_primary(session: AsyncSession, company_id: str, currency: str | None = None) -> dict[str, Any] | None:
+  """The primary cash account, optionally for one currency, falling back to the global primary."""
+  raise PortStub("src/lib/cash-accounts/service.ts:getPrimary")

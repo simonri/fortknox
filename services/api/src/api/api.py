@@ -7,6 +7,7 @@ from api.auth.session_gate import api_session_gate
 from api.common.endpoints import router as platform_router
 from api.companies.endpoints import router as companies_router
 from api.events.endpoints import router as events_router
+from api.integrations.endpoints import router as integrations_router
 from api.mcp.endpoints import router as mcp_router
 from api.storage.endpoints import router as storage_router
 from api.teams import team_endpoints  # noqa: F401 - registers the /team routes on the teams router
@@ -36,4 +37,5 @@ router.include_router(api_keys_router)
 router.include_router(events_router)
 router.include_router(webhooks_router)
 router.include_router(webhooks_api_v1_alias)
+router.include_router(integrations_router)
 router.include_router(web_shell_router)

@@ -22,6 +22,7 @@ import {
   deleteByraLogo,
   deleteCompany,
   deleteCounterpartyTemplate,
+  deleteExtensionData,
   deleteInvoiceFont,
   deleteLogo,
   deregisterPeppol,
@@ -30,6 +31,8 @@ import {
   exportBookingTemplates,
   getByraBrand,
   getCurrentCompany,
+  getExtensionData,
+  getExtensionSettings,
   getHeartbeat,
   getInviteInfo,
   getMcpConnector,
@@ -81,6 +84,7 @@ import {
   revokeTeamInvite,
   rotRutSignal,
   searchCompanies,
+  setExtensionData,
   setLocale,
   setPassword,
   setProfile,
@@ -90,6 +94,7 @@ import {
   unhideBookingTemplate,
   updateApiKey,
   updateBookingTemplate,
+  updateExtensionSettings,
   updateMe,
   updateSettings,
   updateTeamMemberRole,
@@ -117,6 +122,8 @@ import type {
   DeleteCompanyData,
   DeleteCompanyError,
   DeleteCounterpartyTemplateData,
+  DeleteExtensionDataData,
+  DeleteExtensionDataError,
   DeleteInvoiceFontData,
   DeleteLogoData,
   DeregisterPeppolData,
@@ -125,6 +132,10 @@ import type {
   ExportBookingTemplatesData,
   GetByraBrandData,
   GetCurrentCompanyData,
+  GetExtensionDataData,
+  GetExtensionDataError,
+  GetExtensionSettingsData,
+  GetExtensionSettingsError,
   GetHeartbeatData,
   GetInviteInfoData,
   GetMcpConnectorData,
@@ -189,6 +200,8 @@ import type {
   RevokeTeamInviteError,
   RotRutSignalData,
   SearchCompaniesData,
+  SetExtensionDataData,
+  SetExtensionDataError,
   SetLocaleData,
   SetPasswordData,
   SetProfileData,
@@ -202,6 +215,8 @@ import type {
   UpdateApiKeyError,
   UpdateBookingTemplateData,
   UpdateBookingTemplateError,
+  UpdateExtensionSettingsData,
+  UpdateExtensionSettingsError,
   UpdateMeData,
   UpdateMeError,
   UpdateMeResponse,
@@ -2479,6 +2494,143 @@ export const retryWebhookDeliveryMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await retryWebhookDelivery({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete Extension Data
+ */
+export const deleteExtensionDataMutation = (
+  options?: Partial<Options<DeleteExtensionDataData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteExtensionDataError,
+  Options<DeleteExtensionDataData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteExtensionDataError,
+    Options<DeleteExtensionDataData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteExtensionData({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getExtensionDataQueryKey = (
+  options: Options<GetExtensionDataData>,
+) => createQueryKey("getExtensionData", options);
+
+/**
+ * Get Extension Data
+ */
+export const getExtensionDataOptions = (
+  options: Options<GetExtensionDataData>,
+) =>
+  queryOptions<
+    unknown,
+    GetExtensionDataError,
+    unknown,
+    ReturnType<typeof getExtensionDataQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getExtensionData({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getExtensionDataQueryKey(options),
+  });
+
+/**
+ * Set Extension Data
+ */
+export const setExtensionDataMutation = (
+  options?: Partial<Options<SetExtensionDataData>>,
+): UseMutationOptions<
+  unknown,
+  SetExtensionDataError,
+  Options<SetExtensionDataData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SetExtensionDataError,
+    Options<SetExtensionDataData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await setExtensionData({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getExtensionSettingsQueryKey = (
+  options: Options<GetExtensionSettingsData>,
+) => createQueryKey("getExtensionSettings", options);
+
+/**
+ * Get Extension Settings
+ */
+export const getExtensionSettingsOptions = (
+  options: Options<GetExtensionSettingsData>,
+) =>
+  queryOptions<
+    unknown,
+    GetExtensionSettingsError,
+    unknown,
+    ReturnType<typeof getExtensionSettingsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getExtensionSettings({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getExtensionSettingsQueryKey(options),
+  });
+
+/**
+ * Update Extension Settings
+ */
+export const updateExtensionSettingsMutation = (
+  options?: Partial<Options<UpdateExtensionSettingsData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateExtensionSettingsError,
+  Options<UpdateExtensionSettingsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateExtensionSettingsError,
+    Options<UpdateExtensionSettingsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateExtensionSettings({
         ...options,
         ...fnOptions,
         throwOnError: true,

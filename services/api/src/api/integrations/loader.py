@@ -1,0 +1,47 @@
+"""Load and register the configured integrations (port of src/lib/extensions/loader.ts and of
+src/lib/extensions/_generated/extension-list.ts).
+
+Accounted's generator wrote FIRST_PARTY_EXTENSIONS, an import of each enabled extension's entry point in config
+order. Here `FIRST_PARTY_ENTRY_POINTS` maps an integration id to its `module:attribute` entry point, and
+`first_party_extensions()` imports the enabled ones (api.integrations.catalog) in config order. Each former extension
+is a module of its own wave (PLAN 4.8): it adds its line here when it lands, so an enabled id without a line has no
+`Extension` yet and is skipped.
+
+`load_extensions()` also sets the context factory the registry builds event-handler contexts with, the other half of
+what lib/init.ts did for extensions. Idempotent: safe to call more than once.
+"""
+
+import importlib
+
+from api.integrations.catalog import configured_extension_ids
+from api.integrations.context_factory import create_extension_context
+from api.integrations.registry import extension_registry, set_context_factory
+from api.integrations.types import Extension
+
+FIRST_PARTY_ENTRY_POINTS: dict[str, str] = {}
+"""Integration id -> `api.<module>.<file>:<Extension value>`, one line per ported former extension."""
+
+_loaded = False
+
+
+def first_party_extensions() -> list[Extension]:
+  """FIRST_PARTY_EXTENSIONS: the enabled integrations' Extension values, in config order."""
+  extensions: list[Extension] = []
+  for extension_id in configured_extension_ids():
+    entry_point = FIRST_PARTY_ENTRY_POINTS.get(extension_id)
+    if entry_point is None:
+      continue
+    module_name, attribute = entry_point.split(":", 1)
+    extensions.append(getattr(importlib.import_module(module_name), attribute))
+  return extensions
+
+
+def load_extensions() -> None:
+  global _loaded
+  if _loaded:
+    return
+  _loaded = True
+
+  set_context_factory(create_extension_context)
+  for extension in first_party_extensions():
+    extension_registry.register(extension)

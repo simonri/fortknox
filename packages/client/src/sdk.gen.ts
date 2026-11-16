@@ -39,6 +39,9 @@ import type {
   DeleteCompanyResponses,
   DeleteCounterpartyTemplateData,
   DeleteCounterpartyTemplateResponses,
+  DeleteExtensionDataData,
+  DeleteExtensionDataErrors,
+  DeleteExtensionDataResponses,
   DeleteInvoiceFontData,
   DeleteInvoiceFontResponses,
   DeleteLogoData,
@@ -55,6 +58,12 @@ import type {
   GetByraBrandResponses,
   GetCurrentCompanyData,
   GetCurrentCompanyResponses,
+  GetExtensionDataData,
+  GetExtensionDataErrors,
+  GetExtensionDataResponses,
+  GetExtensionSettingsData,
+  GetExtensionSettingsErrors,
+  GetExtensionSettingsResponses,
   GetHeartbeatData,
   GetHeartbeatResponses,
   GetInviteInfoData,
@@ -167,6 +176,9 @@ import type {
   RotRutSignalResponses,
   SearchCompaniesData,
   SearchCompaniesResponses,
+  SetExtensionDataData,
+  SetExtensionDataErrors,
+  SetExtensionDataResponses,
   SetLocaleData,
   SetLocaleResponses,
   SetPasswordData,
@@ -189,6 +201,9 @@ import type {
   UpdateBookingTemplateData,
   UpdateBookingTemplateErrors,
   UpdateBookingTemplateResponses,
+  UpdateExtensionSettingsData,
+  UpdateExtensionSettingsErrors,
+  UpdateExtensionSettingsResponses,
   UpdateMeData,
   UpdateMeErrors,
   UpdateMeResponses,
@@ -1520,6 +1535,106 @@ export const retryWebhookDelivery = <ThrowOnError extends boolean = false>(
     RetryWebhookDeliveryErrors,
     ThrowOnError
   >({ url: "/v1/webhook-deliveries/{id}/retry", ...options });
+
+/**
+ * Delete Extension Data
+ */
+export const deleteExtensionData = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteExtensionDataData, ThrowOnError>,
+): RequestResult<
+  DeleteExtensionDataResponses,
+  DeleteExtensionDataErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteExtensionDataResponses,
+    DeleteExtensionDataErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/extensions/{sector}/{slug}/data",
+    ...options,
+  });
+
+/**
+ * Get Extension Data
+ */
+export const getExtensionData = <ThrowOnError extends boolean = false>(
+  options: Options<GetExtensionDataData, ThrowOnError>,
+): RequestResult<
+  GetExtensionDataResponses,
+  GetExtensionDataErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetExtensionDataResponses,
+    GetExtensionDataErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/extensions/{sector}/{slug}/data",
+    ...options,
+  });
+
+/**
+ * Set Extension Data
+ */
+export const setExtensionData = <ThrowOnError extends boolean = false>(
+  options: Options<SetExtensionDataData, ThrowOnError>,
+): RequestResult<
+  SetExtensionDataResponses,
+  SetExtensionDataErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    SetExtensionDataResponses,
+    SetExtensionDataErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/extensions/{sector}/{slug}/data",
+    ...options,
+  });
+
+/**
+ * Get Extension Settings
+ */
+export const getExtensionSettings = <ThrowOnError extends boolean = false>(
+  options: Options<GetExtensionSettingsData, ThrowOnError>,
+): RequestResult<
+  GetExtensionSettingsResponses,
+  GetExtensionSettingsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetExtensionSettingsResponses,
+    GetExtensionSettingsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/extensions/{sector}/{slug}/settings",
+    ...options,
+  });
+
+/**
+ * Update Extension Settings
+ */
+export const updateExtensionSettings = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateExtensionSettingsData, ThrowOnError>,
+): RequestResult<
+  UpdateExtensionSettingsResponses,
+  UpdateExtensionSettingsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateExtensionSettingsResponses,
+    UpdateExtensionSettingsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/extensions/{sector}/{slug}/settings",
+    ...options,
+  });
 
 /**
  * What the dashboard shell renders for the signed-in user

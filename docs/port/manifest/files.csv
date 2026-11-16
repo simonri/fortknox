@@ -78,9 +78,9 @@ src/app/(dashboard)/error.tsx,layout,web,29,web_shell,web_shell.web.01,done,apps
 src/app/(dashboard)/expenses/loading.tsx,layout,web,5,purchasing,purchasing.web.01,todo,
 src/app/(dashboard)/expenses/new/page.tsx,page,web,21,purchasing,purchasing.web.01,todo,
 src/app/(dashboard)/expenses/page.tsx,page,web,1972,purchasing,purchasing.web.01,todo,
-src/app/(dashboard)/extensions/[sector]/[extension]/page.tsx,page,web,126,integrations_core,integrations_core.web.01,todo,
-src/app/(dashboard)/extensions/[sector]/page.tsx,page,web,60,integrations_core,integrations_core.web.01,todo,
-src/app/(dashboard)/extensions/page.tsx,page,web,54,integrations_core,integrations_core.web.01,todo,
+src/app/(dashboard)/extensions/[sector]/[extension]/page.tsx,page,web,126,integrations_core,integrations_core.web.01,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/app/(dashboard)/extensions/[sector]/page.tsx,page,web,60,integrations_core,integrations_core.web.01,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/app/(dashboard)/extensions/page.tsx,page,web,54,integrations_core,integrations_core.web.01,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
 src/app/(dashboard)/help/page.tsx,page,web,414,public_api,public_api.web.01,todo,
 src/app/(dashboard)/hem-reads.ts,lib,api,33,workspace,workspace.api.01,todo,
 src/app/(dashboard)/hem-sections.tsx,component,web,313,workspace,workspace.web.01,todo,
@@ -596,10 +596,10 @@ src/app/api/export/customers/__tests__/route.test.ts,test,api,197,parties,partie
 src/app/api/export/customers/route.ts,route,api,115,parties,parties.api.01,todo,
 src/app/api/export/suppliers/__tests__/route.test.ts,test,api,79,parties,parties.api.01,todo,
 src/app/api/export/suppliers/route.ts,route,api,105,parties,parties.api.01,todo,
-src/app/api/extensions/[sector]/[slug]/data/__tests__/route.test.ts,test,api,122,integrations_core,integrations_core.api.01,todo,
-src/app/api/extensions/[sector]/[slug]/data/route.ts,route,api,105,integrations_core,integrations_core.api.01,todo,
-src/app/api/extensions/[sector]/[slug]/settings/__tests__/route.test.ts,test,api,91,integrations_core,integrations_core.api.01,todo,
-src/app/api/extensions/[sector]/[slug]/settings/route.ts,route,api,65,integrations_core,integrations_core.api.01,todo,
+src/app/api/extensions/[sector]/[slug]/data/__tests__/route.test.ts,test,api,122,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestDataRoute; cases 7/7 (+4: first of a repeated query key
+src/app/api/extensions/[sector]/[slug]/data/route.ts,route,api,105,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/endpoints.py GET POST DELETE /extensions/{sector}/{slug}/data
+src/app/api/extensions/[sector]/[slug]/settings/__tests__/route.test.ts,test,api,91,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestSettingsRoute; cases 4/4 (+1: NaN body is not JSON; PATCH happy path pins Accounted's 42P10 500)
+src/app/api/extensions/[sector]/[slug]/settings/route.ts,route,api,65,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/endpoints.py GET PATCH /extensions/{sector}/{slug}/settings
 src/app/api/extensions/arcim-migration/cleanup/cron/__tests__/route.test.ts,test,api,72,import_export,import_export.api.01,todo,
 src/app/api/extensions/arcim-migration/cleanup/cron/route.ts,route,api,18,import_export,import_export.api.01,todo,
 src/app/api/extensions/arcim-migration/complete-invoice-lines/cron/__tests__/route.test.ts,test,api,54,import_export,import_export.api.01,todo,
@@ -616,8 +616,8 @@ src/app/api/extensions/enable-banking/health-probe/cron/__tests__/route.test.ts,
 src/app/api/extensions/enable-banking/health-probe/cron/route.ts,route,api,161,banking,banking.api.01,todo,
 src/app/api/extensions/enable-banking/sync/cron/__tests__/route.test.ts,test,api,687,banking,banking.api.01,todo,
 src/app/api/extensions/enable-banking/sync/cron/route.ts,route,api,536,banking,banking.api.01,todo,
-src/app/api/extensions/ext/[...path]/__tests__/route.test.ts,test,api,332,integrations_core,integrations_core.api.01,todo,
-src/app/api/extensions/ext/[...path]/route.ts,route,api,319,integrations_core,integrations_core.api.01,todo,
+src/app/api/extensions/ext/[...path]/__tests__/route.test.ts,test,api,332,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_extension_dispatcher.py; cases 10/10 (+7: untested branches
+src/app/api/extensions/ext/[...path]/route.ts,route,api,319,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/endpoints.py dispatch_extension_route (GET POST PUT DELETE PATCH /extensions/ext/{path}); loads the integrations at import as route.ts called ensureInitialized()
 src/app/api/extensions/invoice-inbox/sweep/cron/__tests__/route.test.ts,test,api,85,purchasing,purchasing.api.01,todo,
 src/app/api/extensions/invoice-inbox/sweep/cron/route.ts,route,api,48,purchasing,purchasing.api.01,todo,
 src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/__tests__/route.test.ts,test,api,105,purchasing,purchasing.api.01,todo,
@@ -1868,50 +1868,50 @@ src/components/dimensions/types.ts,component,web,59,ledger,ledger.web.01,todo,
 src/components/docs/DocsLayout.tsx,component,web,110,public_api,public_api.web.01,todo,
 src/components/expenses/ExpenseClaimantFields.tsx,component,web,121,purchasing,purchasing.web.02,todo,
 src/components/expenses/PayerChoiceSelect.tsx,component,web,82,purchasing,purchasing.web.02,todo,
-src/components/extensions/CategoryBadge.tsx,component,web,21,integrations_core,integrations_core.web.01,todo,
-src/components/extensions/ExtensionCard.tsx,component,web,44,integrations_core,integrations_core.web.01,todo,
-src/components/extensions/ExtensionSandboxLockState.tsx,component,web,80,integrations_core,integrations_core.web.01,todo,
-src/components/extensions/ExtensionUpsellState.tsx,component,web,42,integrations_core,integrations_core.web.01,todo,
-src/components/extensions/ExtensionWorkspaceLoader.tsx,component,web,42,integrations_core,integrations_core.web.01,todo,
-src/components/extensions/ExtensionWorkspaceShell.tsx,component,web,19,integrations_core,integrations_core.web.01,todo,
-src/components/extensions/SectorCard.tsx,component,web,40,integrations_core,integrations_core.web.01,todo,
-src/components/extensions/general/ArcimMigrationTheater.tsx,component,web,180,integrations_core,integrations_core.web.01,todo,
-src/components/extensions/general/ArcimMigrationWorkspace.tsx,component,web,3894,integrations_core,integrations_core.web.02,todo,
-src/components/extensions/general/BookDirectlyDialog.tsx,component,web,1122,integrations_core,integrations_core.web.03,todo,
-src/components/extensions/general/BulkBookInboxDialog.tsx,component,web,337,integrations_core,integrations_core.web.03,todo,
-src/components/extensions/general/CalendarWorkspace.tsx,component,web,133,integrations_core,integrations_core.web.03,todo,
-src/components/extensions/general/CloudBackupWorkspace.tsx,component,web,25,integrations_core,integrations_core.web.03,todo,
-src/components/extensions/general/EditKonteringDialog.tsx,component,web,155,integrations_core,integrations_core.web.03,todo,
-src/components/extensions/general/EnableBankingWorkspace.tsx,component,web,24,integrations_core,integrations_core.web.03,todo,
-src/components/extensions/general/InboxCreditNotePanel.tsx,component,web,236,integrations_core,integrations_core.web.03,todo,
-src/components/extensions/general/InboxCustomDomainDialog.tsx,component,web,352,integrations_core,integrations_core.web.03,todo,
-src/components/extensions/general/InboxMailDoor.tsx,component,web,105,integrations_core,integrations_core.web.03,todo,
-src/components/extensions/general/InboxPipeline.tsx,component,web,60,integrations_core,integrations_core.web.03,todo,
-src/components/extensions/general/InvoiceCompletionRecovery.tsx,component,web,61,integrations_core,integrations_core.web.03,todo,
-src/components/extensions/general/InvoiceInboxSkeleton.tsx,component,web,48,integrations_core,integrations_core.web.03,todo,
-src/components/extensions/general/InvoiceInboxWorkspace.tsx,component,web,3897,integrations_core,integrations_core.web.04,todo,
-src/components/extensions/general/MailConnectionsPanel.tsx,component,web,302,integrations_core,integrations_core.web.05,todo,
-src/components/extensions/general/ProviderMigrationProgress.tsx,component,web,101,integrations_core,integrations_core.web.05,todo,
-src/components/extensions/general/PushNotificationsWorkspace.tsx,component,web,15,integrations_core,integrations_core.web.05,todo,
-src/components/extensions/general/ReceiptHuntStatus.tsx,component,web,83,integrations_core,integrations_core.web.05,todo,
-src/components/extensions/general/RegisterExpenseDialog.tsx,component,web,335,integrations_core,integrations_core.web.05,todo,
-src/components/extensions/general/TicWorkspace.tsx,component,web,769,integrations_core,integrations_core.web.05,todo,
-src/components/extensions/general/WhatsAppLinkPanel.tsx,component,web,333,integrations_core,integrations_core.web.05,todo,
-src/components/extensions/general/WhatsAppMark.tsx,component,web,45,integrations_core,integrations_core.web.05,todo,
-src/components/extensions/general/__tests__/arcim-document-import-flow.test.ts,test,web,495,integrations_core,integrations_core.web.01,todo,
-src/components/extensions/general/__tests__/bulk-book-inbox-totals.test.ts,test,web,147,integrations_core,integrations_core.web.01,todo,
-src/components/extensions/general/__tests__/inbox-address-copy.test.ts,test,web,69,integrations_core,integrations_core.web.01,todo,
-src/components/extensions/general/__tests__/mail-connections.test.ts,test,web,212,integrations_core,integrations_core.web.01,todo,
-src/components/extensions/general/__tests__/receipt-hunt-run.test.ts,test,web,143,integrations_core,integrations_core.web.01,todo,
-src/components/extensions/general/arcim-connect-track.ts,component,web,32,integrations_core,integrations_core.web.05,todo,
-src/components/extensions/general/arcim-document-import-flow.ts,component,web,450,integrations_core,integrations_core.web.05,todo,
-src/components/extensions/general/bulk-book-inbox-totals.ts,component,web,106,integrations_core,integrations_core.web.05,todo,
-src/components/extensions/general/inbox-address-copy.ts,component,web,35,integrations_core,integrations_core.web.05,todo,
-src/components/extensions/general/mail-connections.ts,component,web,225,integrations_core,integrations_core.web.05,todo,
-src/components/extensions/general/receipt-hunt-run.ts,component,web,128,integrations_core,integrations_core.web.05,todo,
-src/components/extensions/general/use-mail-connections.ts,component,web,45,integrations_core,integrations_core.web.05,todo,
-src/components/extensions/general/use-receipt-hunt.ts,component,web,93,integrations_core,integrations_core.web.05,todo,
-src/components/extensions/shared/EmptyExtensionState.tsx,component,web,21,integrations_core,integrations_core.web.05,todo,
+src/components/extensions/CategoryBadge.tsx,component,web,21,integrations_core,integrations_core.web.01,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/ExtensionCard.tsx,component,web,44,integrations_core,integrations_core.web.01,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/ExtensionSandboxLockState.tsx,component,web,80,integrations_core,integrations_core.web.01,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/ExtensionUpsellState.tsx,component,web,42,integrations_core,integrations_core.web.01,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/ExtensionWorkspaceLoader.tsx,component,web,42,integrations_core,integrations_core.web.01,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/ExtensionWorkspaceShell.tsx,component,web,19,integrations_core,integrations_core.web.01,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/SectorCard.tsx,component,web,40,integrations_core,integrations_core.web.01,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/general/ArcimMigrationTheater.tsx,component,web,180,integrations_core,integrations_core.web.01,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/general/ArcimMigrationWorkspace.tsx,component,web,3894,integrations_core,integrations_core.web.02,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/general/BookDirectlyDialog.tsx,component,web,1122,integrations_core,integrations_core.web.03,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/general/BulkBookInboxDialog.tsx,component,web,337,integrations_core,integrations_core.web.03,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/general/CalendarWorkspace.tsx,component,web,133,integrations_core,integrations_core.web.03,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/general/CloudBackupWorkspace.tsx,component,web,25,integrations_core,integrations_core.web.03,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/general/EditKonteringDialog.tsx,component,web,155,integrations_core,integrations_core.web.03,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/general/EnableBankingWorkspace.tsx,component,web,24,integrations_core,integrations_core.web.03,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/general/InboxCreditNotePanel.tsx,component,web,236,integrations_core,integrations_core.web.03,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/general/InboxCustomDomainDialog.tsx,component,web,352,integrations_core,integrations_core.web.03,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/general/InboxMailDoor.tsx,component,web,105,integrations_core,integrations_core.web.03,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/general/InboxPipeline.tsx,component,web,60,integrations_core,integrations_core.web.03,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/general/InvoiceCompletionRecovery.tsx,component,web,61,integrations_core,integrations_core.web.03,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/general/InvoiceInboxSkeleton.tsx,component,web,48,integrations_core,integrations_core.web.03,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/general/InvoiceInboxWorkspace.tsx,component,web,3897,integrations_core,integrations_core.web.04,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/general/MailConnectionsPanel.tsx,component,web,302,integrations_core,integrations_core.web.05,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/general/ProviderMigrationProgress.tsx,component,web,101,integrations_core,integrations_core.web.05,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/general/PushNotificationsWorkspace.tsx,component,web,15,integrations_core,integrations_core.web.05,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/general/ReceiptHuntStatus.tsx,component,web,83,integrations_core,integrations_core.web.05,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/general/RegisterExpenseDialog.tsx,component,web,335,integrations_core,integrations_core.web.05,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/general/TicWorkspace.tsx,component,web,769,integrations_core,integrations_core.web.05,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/general/WhatsAppLinkPanel.tsx,component,web,333,integrations_core,integrations_core.web.05,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/general/WhatsAppMark.tsx,component,web,45,integrations_core,integrations_core.web.05,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/components/extensions/general/__tests__/arcim-document-import-flow.test.ts,test,web,495,integrations_core,integrations_core.web.01,done,"apps/web/src/components/extensions/general/arcim-document-import-flow.test.ts; cases 28/28 (+1: the default fetcher sends the API path, method and JSON body through the generated client)"
+src/components/extensions/general/__tests__/bulk-book-inbox-totals.test.ts,test,web,147,integrations_core,integrations_core.web.01,done,apps/web/src/components/extensions/general/bulk-book-inbox-totals.test.ts; cases 14/14
+src/components/extensions/general/__tests__/inbox-address-copy.test.ts,test,web,69,integrations_core,integrations_core.web.01,todo,"blocked by open stub web:apps/web/src/lib/browser/copy-to-clipboard.ts (web_shell.api.01, wave 0 group 3, not on master): copyInboxAddress wraps copyToClipboard"
+src/components/extensions/general/__tests__/mail-connections.test.ts,test,web,212,integrations_core,integrations_core.web.01,done,apps/web/src/components/extensions/general/mail-connections.test.ts; cases 20/20 (fetch receives the client's Request: path without /api and method compared)
+src/components/extensions/general/__tests__/receipt-hunt-run.test.ts,test,web,143,integrations_core,integrations_core.web.01,done,apps/web/src/components/extensions/general/receipt-hunt-run.test.ts; cases 10/10
+src/components/extensions/general/arcim-connect-track.ts,component,web,32,integrations_core,integrations_core.web.05,done,"apps/web/src/components/extensions/general/arcim-connect-track.ts (posthog-js, isAnalyticsEnabled; no 'use client')"
+src/components/extensions/general/arcim-document-import-flow.ts,component,web,450,integrations_core,integrations_core.web.05,done,"apps/web/src/components/extensions/general/arcim-document-import-flow.ts (endpoint /extensions/ext/arcim-migration/import-documents; default fetcher apiFetcher, apps/web/src/lib/extensions/api-fetch.ts; Fetcher type for typeof fetch; supportsUnderlagImport from the web copy apps/web/src/lib/providers/underlag-import.ts)"
+src/components/extensions/general/bulk-book-inbox-totals.ts,component,web,106,integrations_core,integrations_core.web.05,done,"apps/web/src/components/extensions/general/bulk-book-inbox-totals.ts (extracted_data typed as UnderlagExtraction, the two InvoiceExtractionResult fields it reads: apps/web has no src/types port)"
+src/components/extensions/general/inbox-address-copy.ts,component,web,35,integrations_core,integrations_core.web.05,todo,"blocked by open stub web:apps/web/src/lib/browser/copy-to-clipboard.ts (web_shell.api.01, wave 0 group 3, not on master): copyInboxAddress wraps copyToClipboard"
+src/components/extensions/general/mail-connections.ts,component,web,225,integrations_core,integrations_core.web.05,done,apps/web/src/components/extensions/general/mail-connections.ts (MAIL_ROUTE_BASE /extensions/ext/mail; requests through apiFetch)
+src/components/extensions/general/receipt-hunt-run.ts,component,web,128,integrations_core,integrations_core.web.05,done,apps/web/src/components/extensions/general/receipt-hunt-run.ts
+src/components/extensions/general/use-mail-connections.ts,component,web,45,integrations_core,integrations_core.web.05,done,apps/web/src/components/extensions/general/use-mail-connections.ts
+src/components/extensions/general/use-receipt-hunt.ts,component,web,93,integrations_core,integrations_core.web.05,done,apps/web/src/components/extensions/general/use-receipt-hunt.ts (POST /receipt-hunt/run through apiFetch)
+src/components/extensions/shared/EmptyExtensionState.tsx,component,web,21,integrations_core,integrations_core.web.05,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
 src/components/import/AccountMappingStep.tsx,component,web,820,import_export,import_export.web.02,todo,
 src/components/import/ArticlesEditStep.tsx,component,web,340,import_export,import_export.web.02,todo,
 src/components/import/BankFileColumnMappingStep.tsx,component,web,441,import_export,import_export.web.02,todo,
@@ -2407,7 +2407,7 @@ src/components/ui/toolbar-search.tsx,component,web,42,web_shell,web_shell.web.03
 src/components/ui/tooltip-provider.tsx,component,web,22,web_shell,web_shell.web.03,done,packages/ui/src/components/tooltip-provider.tsx (ported early by web_shell.web.01)
 src/components/ui/use-toast.tsx,component,web,187,web_shell,web_shell.web.03,done,packages/ui/src/hooks/use-toast.ts (one module-state store for the app and the kit)
 src/contexts/CompanyContext.tsx,lib,web,128,tenancy,tenancy.web.07,todo,"blocked by open stubs web:apps/web i18n catalogs / web:apps/web dashboard shell / web:@fortknox/ui Accounted kit (web_shell, wave 0 group 3, not on master): the page and component ports need the Accounted UI kit, both message catalogs and the dashboard layout"
-src/extensions/extensions.schema.json,extension,api,43,integrations_core,integrations_core.api.01,todo,
+src/extensions/extensions.schema.json,extension,api,43,integrations_core,integrations_core.api.01,done,"services/api/src/api/integrations/catalog.py KNOWN_EXTENSION_IDS; extensions.config.json becomes FORTKNOX_INTEGRATIONS_ENABLED (unset: the shipped 16, empty: core-only)"
 src/extensions/general/_example-branding/README.md,extension,api,21,tenancy,tenancy.api.02,replaced,fork branding is FORTKNOX_BRANDING_* or register_branding_service (DECISIONS 2026-11-15 tenancy.api.02)
 src/extensions/general/_example-branding/index.ts,extension,api,29,tenancy,tenancy.api.02,replaced,"a fork sets FORTKNOX_BRANDING_* or calls api.companies.branding_config.register_branding_service (no per-fork extension loader, PLAN 4.8)"
 src/extensions/general/_example-branding/manifest.json,extension,api,19,tenancy,tenancy.api.02,dropped,"a copy-paste fork template for Accounted's extension loader, which Fortknox flattens away (PLAN 4.8)"
@@ -2631,7 +2631,7 @@ src/extensions/general/enable-banking/lib/transaction-label.ts,extension,api,104
 src/extensions/general/enable-banking/lib/trigger-sync.ts,extension,api,388,banking,banking.api.05,todo,
 src/extensions/general/enable-banking/manifest.json,extension,api,20,banking,banking.api.05,todo,
 src/extensions/general/enable-banking/types.ts,extension,api,59,banking,banking.api.05,todo,
-src/extensions/general/example-logger/index.ts,extension,api,34,integrations_core,integrations_core.api.01,todo,
+src/extensions/general/example-logger/index.ts,extension,api,34,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/example_logger.py (not wired into the loader; as in Accounted)
 src/extensions/general/invoice-inbox/__tests__/book-direct-route.test.ts,test,api,552,purchasing,purchasing.api.02,todo,
 src/extensions/general/invoice-inbox/__tests__/convert-route.test.ts,test,api,918,purchasing,purchasing.api.02,todo,
 src/extensions/general/invoice-inbox/__tests__/custom-domain-routes.test.ts,test,api,256,purchasing,purchasing.api.02,todo,
@@ -4293,28 +4293,28 @@ src/lib/expenses/expense-claims-service.ts,lib,api,821,purchasing,purchasing.api
 src/lib/expenses/expense-payout-candidates.ts,lib,api,115,purchasing,purchasing.api.04,todo,
 src/lib/expenses/payer.ts,lib,api,66,purchasing,purchasing.api.04,todo,
 src/lib/export/register-export.ts,lib,api,45,import_export,import_export.api.06,todo,
-src/lib/extensions/__tests__/context-factory.test.ts,test,api,165,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/__tests__/payment-links.test.ts,test,api,275,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/__tests__/registry.test.ts,test,api,161,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/__tests__/sectors.test.ts,test,api,112,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/__tests__/type-decoupling.test.ts,test,api,16,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/__tests__/validation.test.ts,test,api,177,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/_generated/enabled-extensions.ts,lib,api,20,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/_generated/extension-list.ts,lib,api,37,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/_generated/sector-definitions.ts,lib,api,211,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/_generated/workspace-map.tsx,lib,web,13,integrations_core,integrations_core.web.05,todo,
-src/lib/extensions/context-factory.ts,lib,api,158,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/i18n.ts,lib,api,95,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/icon-resolver.tsx,lib,web,78,integrations_core,integrations_core.web.05,todo,
-src/lib/extensions/loader.ts,lib,api,20,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/payment-links.ts,lib,api,163,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/registry.ts,lib,api,120,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/sectors.ts,lib,api,77,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/settings-panel-registry.tsx,lib,web,39,integrations_core,integrations_core.web.05,todo,
-src/lib/extensions/types.ts,lib,api,239,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/use-extension-data.ts,lib,web,86,integrations_core,integrations_core.web.05,todo,
-src/lib/extensions/validation.ts,lib,api,62,integrations_core,integrations_core.api.01,todo,
-src/lib/extensions/workspace-registry.tsx,lib,web,13,integrations_core,integrations_core.web.05,todo,
+src/lib/extensions/__tests__/context-factory.test.ts,test,api,165,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_context_factory.py; cases 13/13 (+3: upload refuses an existing path
+src/lib/extensions/__tests__/payment-links.test.ts,test,api,275,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_payment_links.py; cases 14/14 (it.each as 4 parametrized cases: 17 tests)
+src/lib/extensions/__tests__/registry.test.ts,test,api,161,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_registry.py; cases 7/7
+src/lib/extensions/__tests__/sectors.test.ts,test,api,112,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_sectors.py; cases 10/10 (+4 on the enabled set)
+src/lib/extensions/__tests__/type-decoupling.test.ts,test,api,16,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_type_decoupling.py; cases 1/1 (api.common.shared_types imports no integration code)
+src/lib/extensions/__tests__/validation.test.ts,test,api,177,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_validation.py; cases 38/38 (+9: V8 legacy date forms
+src/lib/extensions/_generated/enabled-extensions.ts,lib,api,20,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/catalog.py enabled_extension_ids() / is_extension_enabled()
+src/lib/extensions/_generated/extension-list.ts,lib,api,37,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/loader.py FIRST_PARTY_ENTRY_POINTS / first_party_extensions() (each former extension adds its entry point when it lands)
+src/lib/extensions/_generated/sector-definitions.ts,lib,api,211,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/catalog.py ACCOUNTED_DEFINITIONS (every schema id's manifest definition) / extension_definitions()
+src/lib/extensions/_generated/workspace-map.tsx,lib,web,13,integrations_core,integrations_core.web.05,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
+src/lib/extensions/context-factory.ts,lib,api,158,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/context_factory.py
+src/lib/extensions/i18n.ts,lib,api,95,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/i18n.py
+src/lib/extensions/icon-resolver.tsx,lib,web,78,integrations_core,integrations_core.web.05,done,apps/web/src/lib/extensions/icon-resolver.tsx
+src/lib/extensions/loader.ts,lib,api,20,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/loader.py load_extensions() (also sets the context factory)
+src/lib/extensions/payment-links.ts,lib,api,163,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/payment_links.py
+src/lib/extensions/registry.ts,lib,api,120,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/registry.py
+src/lib/extensions/sectors.ts,lib,api,77,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/sectors.py
+src/lib/extensions/settings-panel-registry.tsx,lib,web,39,integrations_core,integrations_core.web.05,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master); also each panel is its integration's own component (banking, cloud_backup, stripe, woocommerce, shopify, zettle), ported with that module"
+src/lib/extensions/types.ts,lib,api,239,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/types.py
+src/lib/extensions/use-extension-data.ts,lib,web,86,integrations_core,integrations_core.web.05,done,apps/web/src/lib/extensions/use-extension-data.ts (/extensions/{sector}/{slug}/data through apiFetch)
+src/lib/extensions/validation.ts,lib,api,62,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/validation.py (new Date(str) via integrations/js_date.py: V8's ISO and legacy parser)
+src/lib/extensions/workspace-registry.tsx,lib,web,13,integrations_core,integrations_core.web.05,todo,"blocked by open stubs web:@fortknox/ui Accounted kit / web:apps/web i18n catalogs / web:apps/web dashboard shell (web_shell, wave 0 group 3, not on master): the extension pages, cards, shell and workspaces import @/components/ui/*, useTranslations and the dashboard layout"
 src/lib/feed-sync/__tests__/cursor-window.test.ts,test,api,121,banking,banking.api.06,todo,
 src/lib/feed-sync/cursor-window.ts,lib,api,119,banking,banking.api.06,todo,
 src/lib/hooks/__tests__/detail-pager-guards.test.ts,test,web,199,web_shell,web_shell.web.03,done,apps/web/src/lib/hooks/detail-pager-guards.test.ts; cases 17/17 (ported early by web_shell.web.01)
@@ -6246,7 +6246,7 @@ tests/pg/employee-vacation-balances.pg.test.ts,pg_test,api,180,salary,salary.tes
 tests/pg/employees-jamkning-check.pg.test.ts,pg_test,api,379,salary,salary.tests.01,todo,
 tests/pg/expense-claims.pg.test.ts,pg_test,api,203,purchasing,purchasing.tests.01,todo,
 tests/pg/expense-payout-batch-rpc.pg.test.ts,pg_test,api,426,purchasing,purchasing.tests.01,todo,
-tests/pg/extension-wrappers.pg.test.ts,pg_test,api,197,integrations_core,integrations_core.tests.01,todo,
+tests/pg/extension-wrappers.pg.test.ts,pg_test,api,197,integrations_core,integrations_core.tests.01,done,services/api/src/api/tests/integrations_core/test_pg_extension_wrappers.py; cases 12/12 (+1: empty search_path and delegation to the extensions function); wrappers are platform's sql_keep functions in 0001_baseline
 tests/pg/fiscal-period-tax-adjustments.pg.test.ts,pg_test,api,201,bookkeeping,bookkeeping.tests.01,todo,
 tests/pg/fixtures.ts,doc,knowledge,360,tooling,,replaced,
 tests/pg/full-archive-coverage.pg.test.ts,pg_test,api,203,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_full_archive_coverage.py; cases 11/11, all run against the typed value stub api.reports.full_archive_export (MASTER_DATA_DUMP_TABLES, ARCHIVE_COVERED_ELSEWHERE_TABLES, ARCHIVE_EXCLUDED_TABLES), pinned to the TS by tests/parity/platform/test_parity_full_archive.py"
@@ -6849,7 +6849,7 @@ docker/setup.sh,doc,knowledge,84,dev_knowledge,dev_knowledge.knowledge.02,replac
 .compliance/dsar_runbook.md,doc,knowledge,23,dev_knowledge,dev_knowledge.knowledge.01,done,".compliance/dsar_runbook.md (copied, carried-from note)"
 .compliance/evidence/supabase-staging-2026-07-22.md,doc,knowledge,16,dev_knowledge,dev_knowledge.knowledge.01,dropped,Deployment evidence of Accounted's Supabase staging migrations; not true for Fortknox
 .compliance/ropa.yaml,doc,knowledge,986,dev_knowledge,dev_knowledge.knowledge.01,done,".compliance/ropa.yaml (copied; product/controller -> Fortknox, header note: vendors to re-review before switch-on)"
-extensions.config.json,doc,knowledge,1,integrations_core,integrations_core.knowledge.01,todo,
+extensions.config.json,doc,knowledge,1,integrations_core,integrations_core.knowledge.01,replaced,"FORTKNOX_INTEGRATIONS_ENABLED (services/api/src/api/settings.py); the shipped list is api.integrations.catalog.ACCOUNTED_ENABLED_IDS, pinned by tests/integrations_core/test_sectors.py; documented in services/api/.env.example"
 DECISIONS.md,doc,knowledge,1228,dev_knowledge,dev_knowledge.knowledge.02,done,"DECISIONS.md (fresh Fortknox log, same convention) + docs/decisions/accounted.md (Accounted's 2026-09-01..2026-10-03 entries verbatim, carried-from note) + docs/decisions/accounted-2026-08.md (Accounted's docs/decisions/2026-08.md verbatim; no files.csv row because inventory skips docs/decisions/, FOLLOWUPS)"
 CLAUDE.md,doc,knowledge,122,dev_knowledge,dev_knowledge.knowledge.01,done,"CLAUDE.md (merged: hard rules 1-7 verbatim with Python paths, prohibitions, When Uncertain, First Principles, Definition of Done, Domain architecture, rules index, Decision Log)"
 AGENTS.md,doc,knowledge,37,dev_knowledge,dev_knowledge.knowledge.01,done,AGENTS.md (pointer file with Fortknox rule paths; Accounted operator-specific Codex constraints dropped: one person's Supabase/Docker environment)
