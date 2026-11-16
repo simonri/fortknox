@@ -1,6 +1,8 @@
 """Bookkeeping services. Stubs for the parts other modules need before bookkeeping is ported (PLAN 4.10)."""
 
 from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
 from typing import Annotated, Any, ClassVar, Literal
 from uuid import UUID
 
@@ -633,9 +635,9 @@ async def sweep_floating_supplier_invoice_documents(session: AsyncSession, *, li
 
 
 async def verifikat_without_documents(
-  session: AsyncSession, company_id: UUID | None, search: str | None = None, fiscal_period_offset: int = 0, limit: int = 50, offset: int = 0
+  session: AsyncSession, company_id: UUID | None, since: date | None = None, min_amount: Decimal | int = 0, limit: int = 20, offset: int = 0
 ) -> dict[str, Any]:
-  """The `verifikat_without_documents(p_company_id, p_search, ..., p_limit, p_offset)` RPC (db_objects: bookkeeping,
+  """The `verifikat_without_documents(p_company_id, p_since, p_min_amount, p_limit, p_offset)` RPC (db_objects: bookkeeping,
   python_service): posted entries of a needs-doc source type (agent's NEEDS_DOC_SOURCE_TYPES) with no current-version
   document_attachments row, no journal_entry_no_doc_required waiver and no supplier-invoice reference (registration
   or payment FK, or a supplier_invoice_payments row) whose retained document is anchored to an entry (BFL 5 kap 7 §

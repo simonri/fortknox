@@ -1,5 +1,6 @@
 """Banking services. Stubs for the parts other modules need before banking is ported (PLAN 4.10)."""
 
+from datetime import date
 from typing import Any
 
 from api.common.port_stub import PortStub
@@ -49,8 +50,8 @@ async def complete_inbox_items_for_booked_transaction(session: Any, company_id: 
   raise PortStub("src/lib/transactions/inbox-underlag.ts:completeInboxItemsForBookedTransaction")
 
 
-async def transactions_without_documents(session: Any, company_id: Any, search: str | None = None, limit: int = 50, offset: int = 0) -> dict[str, Any]:
-  """The `transactions_without_documents(p_company_id, p_search, p_limit, p_offset)` RPC (db_objects: banking,
+async def transactions_without_documents(session: Any, company_id: Any, since: date | None = None, limit: int = 20, offset: int = 0) -> dict[str, Any]:
+  """The `transactions_without_documents(p_company_id, p_since, p_limit, p_offset)` RPC (db_objects: banking,
   python_service): the bank-driven rows of the missing-underlag set, `{ok, total_count, transactions: [{id,
   transaction_id, journal_entry_id, cash_account_id, cash_account_ledger, ...}]}`. Its predicate is
   verifikat_without_documents' (posted, needs-doc source type, no current document_attachments row, no

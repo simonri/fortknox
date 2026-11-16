@@ -43,11 +43,11 @@ TRANSACTIONS_STUB = "api.transactions.service.transactions_without_documents"
 
 
 async def verifikat_surface(session: AsyncSession, company_id: UUID | None) -> dict[str, Any]:
-  return await verifikat_without_documents(session, company_id, None, 0, 100, 0)
+  return await verifikat_without_documents(session, company_id, since=None, min_amount=0, limit=100, offset=0)
 
 
 async def transactions_surface(session: AsyncSession, company_id: UUID | None) -> dict[str, Any]:
-  return await transactions_without_documents(session, company_id, None, 100, 0)
+  return await transactions_without_documents(session, company_id, since=None, limit=100, offset=0)
 
 
 def verifikat_ids(result: dict[str, Any]) -> list[str]:
@@ -353,7 +353,7 @@ class TestDocumentSurfacesUnification:
   @pytest.mark.needs_stub(TRANSACTIONS_STUB)
   async def test_tenant_guard_on_the_transactions_surface_null_company(self, session: AsyncSession) -> None:
     await matrix(session)
-    res = await transactions_without_documents(session, None, None, 20, 0)
+    res = await transactions_without_documents(session, None, since=None, limit=20, offset=0)
     assert len(res.get("transactions") or []) == 0
 
 
@@ -543,7 +543,7 @@ class TestTransactionsWithoutDocumentsBankAccount:
     ]
     tx_with, tx_without = [str(await scalar(session, "SELECT source_id FROM journal_entries WHERE id = :id", id=e)) for e in entries]
 
-    res = await transactions_without_documents(session, s.company_id, None, 100, 0)
+    res = await transactions_without_documents(session, s.company_id, since=None, limit=100, offset=0)
     by_id = {str(t["id"]): t for t in res["transactions"]}
     assert (str(by_id[tx_with]["cash_account_id"]), by_id[tx_with]["cash_account_ledger"]) == (str(cash_account_id), "1940")
     assert (by_id[tx_without]["cash_account_id"], by_id[tx_without]["cash_account_ledger"]) == (None, None)
