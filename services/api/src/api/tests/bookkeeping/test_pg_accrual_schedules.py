@@ -1,16 +1,17 @@
 """Port of tests/pg/accrual-schedules.pg.test.ts (migration 20260623120000_accrual_schedules): the CHECK constraints
 of accrual_schedules and accrual_schedule_installments, the posted-installment immutability trigger, the verifikat
-protection of an installment's journal entry, tenant isolation, and the accrual columns on supplier_invoice_items.
+protection of an installment's journal entry, tenant isolation, the delete guards, and the accrual columns on
+supplier_invoice_items.
 
 Rows are written as the TS wrote them through the superuser pool: outside any user context, so the writer-role
 triggers stay inert. Accounted's RLS isolation case runs inside api.companies.scoping.company_scope, the CompanyScoped
 hook that replaces RLS (PLAN 4.2).
 
-Dropped under PLAN 4.1 step 4: 'lets owners delete only unposted rows' is the USING clause of the two DELETE policies
-("delete own-company accrual_installments": journal_entry_id IS NULL; "delete own-company accrual_schedules": no
-posted installment). Fortknox has no RLS, and no write path deletes accrual rows apart from the creation cleanup of a
-schedule that has no installments yet (api.bookkeeping.accruals_service.create_schedule); FOLLOWUPS records that the
-audit-preserving delete condition has no database guard now.
+'lets owners delete only unposted rows' pinned the integrity half of the two DELETE policies ("delete own-company
+accrual_installments": journal_entry_id IS NULL; "delete own-company accrual_schedules": no posted installment). The
+tenancy half is the app's (PLAN 4.1 step 4); the integrity half is kept in SQL (PLAN 4.1 step 5) as the BEFORE DELETE
+triggers enforce_accrual_installment_delete_guard and enforce_accrual_schedule_delete_guard (revision
+0005_accrual_delete_guards). Where RLS filtered the posted row out (rowCount 0), the trigger raises.
 """
 
 from typing import Any
@@ -19,7 +20,7 @@ from uuid import UUID, uuid4
 import pytest
 from api.companies.scoping import company_scope
 from api.models.bookkeeping import AccrualSchedule, AccrualScheduleInstallment
-from api.tests.fixtures.pg import Seeded, insert_draft_journal_entry, insert_user, refused, seed_company
+from api.tests.fixtures.pg import Seeded, as_user, insert_draft_journal_entry, insert_user, refused, seed_company
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -253,6 +254,28 @@ class TestAccrualTenantIsolation:
       stranger_installments = (await session.execute(select(AccrualScheduleInstallment.id).where(AccrualScheduleInstallment.schedule_id == schedule_id))).all()
     assert stranger_schedules == []
     assert stranger_installments == []
+
+  async def test_lets_owners_delete_only_unposted_rows(self, session: AsyncSession) -> None:
+    ctx = await seed_schedule_context(session)
+    schedule_id = await insert_schedule(session, ctx)
+    entry_id = await insert_draft_journal_entry(session, ctx.seeded)
+    posted_id = await insert_installment(session, ctx, schedule_id, period_month="2026-01-01", status="posted", journal_entry_id=entry_id)
+    pending_id = await insert_installment(session, ctx, schedule_id, period_month="2026-02-01")
+
+    # Accounted's DELETE policies filtered these rows out (rowCount 0); the delete-guard triggers refuse them.
+    async with as_user(session, ctx.user_id, ctx.company_id):
+      async with refused(session, "(?i)cannot delete a posted accrual installment"):
+        await session.execute(text("DELETE FROM accrual_schedule_installments WHERE id = :id"), {"id": posted_id})
+
+      async with refused(session, "(?i)cannot delete an accrual schedule with posted installments"):
+        await session.execute(text("DELETE FROM accrual_schedules WHERE id = :id"), {"id": schedule_id})
+
+      pending = await session.execute(text("DELETE FROM accrual_schedule_installments WHERE id = :id"), {"id": pending_id})
+      assert pending.rowcount == 1  # type: ignore[attr-defined]
+
+    remaining = (await session.execute(text("SELECT id FROM accrual_schedule_installments WHERE schedule_id = :s"), {"s": schedule_id})).scalars().all()
+    assert remaining == [posted_id]
+    assert (await session.execute(text("SELECT count(*) FROM accrual_schedules WHERE id = :s"), {"s": schedule_id})).scalar_one() == 1
 
 
 class TestInvoiceItemAccrualColumns:

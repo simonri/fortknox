@@ -17,3 +17,7 @@
 + ^column public\.alembic_version\.version_num character varying\(32\) not null$  # alembic
 + ^constraint public\.alembic_version\.alembic_version_pkc PRIMARY KEY \(version_num\)$  # alembic
 + ^index CREATE UNIQUE INDEX alembic_version_pkc ON public\.alembic_version USING btree \(version_num\)$  # alembic
+
+# The integrity half of the accrual DELETE policies, kept in SQL (revision 0005_accrual_delete_guards, DECISIONS 2026-11-17).
++ ^function public\.enforce_accrual_(installment|schedule)_delete_guard\(\)  # accrual delete guards
++ ^trigger public\.accrual_(schedule_installments|schedules)\.enforce_accrual_(installment|schedule)_delete_guard  # accrual delete guards
