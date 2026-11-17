@@ -6,7 +6,10 @@ Accounted's methods took an RLS-scoped Supabase client and filtered by company_i
 company_id predicate is the tenancy.
 """
 
+import re
 from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Set as AbstractSet
+from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
@@ -23,7 +26,17 @@ from api.cash_accounts.ledger_slots import default_ledger_for_currency, holder_a
 from api.common.port_stub import PortStub
 
 __all__ = [
+  "describe_cash_account_siblings",
   "find_free_ledger_account",
+  "find_orphaned_counter_ledger",
+  "find_pairable_cash_account_by_iban",
+  "get_orphaned_counter_ledgers",
+  "guard_booked_counter_lines",
+  "guard_counter_legs",
+  "load_cash_account_topology",
+  "physical_account_key",
+  "same_cash_account",
+  "should_repoint_to_sibling",
   "get_primary",
   "get_revoked_connection_ids",
   "has_open_transactions",
@@ -113,16 +126,6 @@ async def list_for_company(session: AsyncSession, company_id: str | UUID, opts: 
     log.error("listForCompany failed", companyId=str(company_id), error=_db_message(e))  # noqa: TRY400 - logged as the TS log.error did
     return []
   return [dict(r) for r in rows]
-
-
-async def find_pairable_cash_account_by_iban(
-  session: AsyncSession, company_id: UUID | str, iban: str, opts: dict[str, Any] | None = None
-) -> dict[str, Any] | None:
-  """src/lib/cash-accounts/service.ts findPairableCashAccountByIban: the one enabled, non-orphaned cash account an
-  own-account transfer may pair with by (normalized) IBAN; `{"excludeCashAccountId": id}` names the transaction's own
-  account (its same-currency rows on that IBAN never pair). None when nothing, or more than one candidate, survives.
-  Stub (PLAN 4.10) for bookkeeping.api.06's own-account detector."""
-  raise PortStub("src/lib/cash-accounts/service.ts:findPairableCashAccountByIban")
 
 
 def primary_ineligible_reason(account: Any) -> str | None:
@@ -345,3 +348,314 @@ async def reenable_if_unused(session: AsyncSession, company_id: UUID | str, row:
     raise CashAccountServiceError("cash_accounts re-enable failed: the account changed while it was being turned back on, try again")
   log.info("re-enabled a disabled cash account: transactions are being put on it", companyId=str(company_id), cashAccountId=str(row["id"]))
   return True
+
+
+# ---------------------------------------------------------------------------
+# Cash-account topology: twins, orphans and siblings (issue #1643). Ported early by banking.api.01 for the book and
+# categorize routes' counter-leg guards.
+# ---------------------------------------------------------------------------
+
+_CASH_LEDGER = re.compile(r"^19\d{2}$")
+
+
+def _currency_key(currency: Any) -> str:
+  return str(currency if currency is not None else "").upper()
+
+
+def _id(value: Any) -> str | None:
+  return None if value is None else str(value)
+
+
+@dataclass
+class CashAccountTopology:
+  """Every cash_accounts row of the company with its connection's status. `orphaned`: ledgers of rows that are not
+  live while a live row carries the same (IBAN, currency)."""
+
+  rows: list[dict[str, Any]]
+  statuses: dict[str, str]
+  orphaned: set[str]
+
+  def is_live(self, row: Mapping[str, Any]) -> bool:
+    """A row on an ACTIVE connection, enabled: the live claim on that physical account."""
+    cid = _id(row.get("bank_connection_id"))
+    return bool(row.get("enabled")) and cid is not None and self.statuses.get(cid) == "active"
+
+  def is_released(self, row: Mapping[str, Any]) -> bool:
+    """A row no connection holds a claim on any more: no bank_connection_id, or a REVOKED connection."""
+    cid = _id(row.get("bank_connection_id"))
+    return cid is None or self.statuses.get(cid) == "revoked"
+
+
+def physical_account_key(row: Mapping[str, Any]) -> str | None:
+  """Normalized IBAN plus currency, or None for rows without an IBAN (manual, CSV, kassa)."""
+  iban = normalize_iban(row.get("iban"))
+  return f"{iban}|{_currency_key(row.get('currency'))}" if iban else None
+
+
+def same_cash_account(a: str | None, b: str | None, physical_key_by_id: Mapping[str, str]) -> bool:
+  """Whether two cash_accounts row ids may be the same bank account (ingest's content-dedup guard): a None id stays
+  compatible; two ids match only when both carry an equal physical key."""
+  if a is None or b is None or a == b:
+    return True
+  key_a = physical_key_by_id.get(a)
+  return key_a is not None and key_a == physical_key_by_id.get(b)
+
+
+async def load_cash_account_topology(session: AsyncSession, company_id: UUID | str) -> CashAccountTopology | None:
+  """The topology, or None when the row lookup fails. A failed connection lookup degrades to "no connection is known
+  to be active": nothing is orphaned and no row ranks as live."""
+  try:
+    async with session.begin_nested():
+      rows = [dict(r) for r in (await session.execute(text("SELECT * FROM cash_accounts WHERE company_id = :c"), {"c": company_id})).mappings().all()]
+  except DBAPIError as e:
+    log.warning("cash_accounts topology lookup failed", companyId=str(company_id), error=_db_message(e))
+    return None
+  for row in rows:
+    row["id"] = str(row["id"])
+    row["bank_connection_id"] = _id(row.get("bank_connection_id"))
+  connection_ids = list(dict.fromkeys(r["bank_connection_id"] for r in rows if r["bank_connection_id"] is not None))
+  statuses = await _connection_statuses(session, company_id, connection_ids)
+  topology = CashAccountTopology(rows=rows, statuses=statuses, orphaned=set())
+  live_by_account: dict[str, dict[str, Any]] = {}
+  for row in rows:
+    key = physical_account_key(row)
+    if key and topology.is_live(row):
+      live_by_account[key] = row
+  for row in rows:
+    if topology.is_live(row):
+      continue
+    key = physical_account_key(row)
+    if not key:
+      continue
+    live = live_by_account.get(key)
+    if live and live["ledger_account"] != row["ledger_account"]:
+      topology.orphaned.add(row["ledger_account"])
+  return topology
+
+
+def _twin_ledgers_of(topology: CashAccountTopology, own: Mapping[str, Any] | None, settlement_account: str) -> set[str]:
+  """Ledgers of the OTHER rows representing the same physical account as `own`, whatever their liveness."""
+  twins: set[str] = set()
+  own_key = physical_account_key(own) if own else None
+  if not own or not own_key:
+    return twins
+  for row in topology.rows:
+    if row["id"] == own["id"] or row["ledger_account"] == settlement_account:
+      continue
+    if physical_account_key(row) != own_key:
+      continue
+    twins.add(row["ledger_account"])
+  return twins
+
+
+async def find_pairable_cash_account_by_iban(
+  session: AsyncSession, company_id: UUID | str, iban: str, opts: Mapping[str, Any] | None = None
+) -> dict[str, Any] | None:
+  """The one enabled, non-orphaned cash account an own-account transfer may pair with by (normalized) IBAN;
+  `{"excludeCashAccountId": id}` names the transaction's own account (its same-currency rows on that IBAN never
+  pair). None when nothing, or more than one candidate, survives."""
+  wanted = normalize_iban(iban)
+  if not wanted:
+    return None
+  topology = await load_cash_account_topology(session, company_id)
+  if not topology:
+    return None
+  on_iban = [r for r in topology.rows if normalize_iban(r.get("iban")) == wanted]
+  if not on_iban:
+    return None
+  own_id = _id((opts or {}).get("excludeCashAccountId"))
+  own = next((r for r in on_iban if r["id"] == own_id), None) if own_id else None
+  rows = [r for r in on_iban if r["enabled"] and r["id"] != own_id and r["ledger_account"] not in topology.orphaned]
+  if own:
+    own_currency = _currency_key(own.get("currency"))
+    rows = [r for r in rows if _currency_key(r.get("currency")) != own_currency]
+  if not rows:
+    return None
+  if len(rows) > 1:
+    log.warning(
+      "several pairable cash accounts share the counterparty IBAN: not pairing", companyId=str(company_id), ledgers=[r["ledger_account"] for r in rows]
+    )
+    return None
+  return rows[0]
+
+
+def _describe_siblings_from_topology(topology: CashAccountTopology, own_row: Mapping[str, Any]) -> dict[str, Any]:
+  def to_sibling(row: Mapping[str, Any]) -> dict[str, Any]:
+    return {
+      "id": row["id"],
+      "ledger_account": row["ledger_account"],
+      "currency": row.get("currency"),
+      "live": topology.is_live(row),
+      "released": topology.is_released(row),
+    }
+
+  own = to_sibling(own_row)
+  wanted = normalize_iban(own_row.get("iban"))
+  if not wanted:
+    return {"own": own, "siblings": []}
+  own_currency = _currency_key(own_row.get("currency"))
+  seen: set[str] = set()
+  siblings: list[dict[str, Any]] = []
+  for row in topology.rows:
+    if row["id"] == own_row["id"] or row["ledger_account"] == own_row["ledger_account"]:
+      continue
+    # A row the user deselected is never a destination.
+    if not row["enabled"]:
+      continue
+    if normalize_iban(row.get("iban")) != wanted or _currency_key(row.get("currency")) != own_currency:
+      continue
+    if row["ledger_account"] in seen:
+      continue
+    seen.add(row["ledger_account"])
+    siblings.append(to_sibling(row))
+  return {"own": own, "siblings": siblings}
+
+
+async def describe_cash_account_siblings(session: AsyncSession, company_id: UUID | str, cash_account_id: str) -> dict[str, Any] | None:
+  """The transaction's own row plus the OTHER enabled rows carrying the same (IBAN, currency): `{own, siblings}`
+  with `{id, ledger_account, currency, live, released}` each. None when the row is missing or a lookup fails."""
+  topology = await load_cash_account_topology(session, company_id)
+  if not topology:
+    return None
+  own_row = next((r for r in topology.rows if r["id"] == str(cash_account_id)), None)
+  if not own_row:
+    return None
+  return _describe_siblings_from_topology(topology, own_row)
+
+
+def should_repoint_to_sibling(described: Mapping[str, Any], sibling: Mapping[str, Any]) -> bool:
+  """Move onto a live sibling always; onto a dead one only when the own row is released and no sibling is live."""
+  if sibling["live"]:
+    return True
+  if not described["own"]["released"]:
+    return False
+  return not any(row["live"] for row in described["siblings"])
+
+
+async def list_sibling_cash_accounts(session: AsyncSession, company_id: UUID | str, cash_account_id: str) -> list[dict[str, Any]]:
+  described = await describe_cash_account_siblings(session, company_id, cash_account_id)
+  return described["siblings"] if described else []
+
+
+async def list_sibling_ledger_accounts(session: AsyncSession, company_id: UUID | str, cash_account_id: str) -> list[str]:
+  return [row["ledger_account"] for row in await list_sibling_cash_accounts(session, company_id, cash_account_id)]
+
+
+async def get_orphaned_counter_ledgers(session: AsyncSession, company_id: UUID | str) -> set[str]:
+  """Ledgers that must never be proposed or accepted as a booking's counter-account (orphaned twins)."""
+  topology = await load_cash_account_topology(session, company_id)
+  return topology.orphaned if topology else set()
+
+
+def find_orphaned_counter_ledger(accounts: Iterable[str | None], settlement_account: str, orphaned_ledgers: AbstractSet[str]) -> str | None:
+  """The first 19xx account (other than the settlement account) in the orphaned set, or None."""
+  for account in accounts:
+    if not account or account == settlement_account:
+      continue
+    if not _CASH_LEDGER.search(account):
+      continue
+    if account in orphaned_ledgers:
+      return account
+  return None
+
+
+async def guard_counter_legs(
+  session: AsyncSession, company_id: UUID | str, mapping_result: dict[str, Any], settlement_account: str, settlement_cash_account_id: Any
+) -> dict[str, Any]:
+  """Commit-time guard of every categorize path: a 19xx counter leg that is a twin of the settlement row is
+  rewritten to the settlement account (refused when that books the account against itself); a remaining orphaned
+  19xx counter leg is refused. `{mappingResult, refusedLedger}`."""
+
+  def is_counter_cash_leg(a: Any) -> bool:
+    return bool(a) and a != settlement_account and bool(_CASH_LEDGER.search(a))
+
+  def legs_of(result: Mapping[str, Any]) -> list[str]:
+    return [
+      a
+      for a in [result.get("debit_account"), result.get("credit_account"), *[ln.get("account_number") for ln in result.get("vat_lines") or []]]
+      if is_counter_cash_leg(a)
+    ]
+
+  legs = legs_of(mapping_result)
+  if not legs:
+    return {"mappingResult": mapping_result, "refusedLedger": None}
+  topology = await load_cash_account_topology(session, company_id)
+  if not topology:
+    return {"mappingResult": mapping_result, "refusedLedger": None}
+  own_id = _id(settlement_cash_account_id)
+  own = next((r for r in topology.rows if r["id"] == own_id), None) if own_id else None
+  twins = _twin_ledgers_of(topology, own, settlement_account)
+
+  result = mapping_result
+  rewritten_twin = next((leg for leg in legs if leg in twins), None)
+  if rewritten_twin:
+
+    def rewrite(a: Any) -> Any:
+      return settlement_account if a in twins else a
+
+    result = {
+      **mapping_result,
+      "debit_account": rewrite(mapping_result.get("debit_account")),
+      "credit_account": rewrite(mapping_result.get("credit_account")),
+      "vat_lines": [{**ln, "account_number": rewrite(ln.get("account_number"))} for ln in mapping_result.get("vat_lines") or []],
+    }
+    if result["debit_account"] == settlement_account and result["credit_account"] == settlement_account:
+      return {"mappingResult": mapping_result, "refusedLedger": rewritten_twin}
+
+  orphaned = find_orphaned_counter_ledger(legs_of(result), settlement_account, topology.orphaned)
+  return {"mappingResult": result, "refusedLedger": orphaned}
+
+
+async def guard_booked_counter_lines(
+  session: AsyncSession, company_id: UUID | str, account_numbers: Sequence[str], settlement_cash_account_id: Any
+) -> dict[str, Any]:
+  """Line-level guard of the free-form booking dialog: `{refusedLedger, repointCashAccountId}`. Two or more 19xx
+  ledgers including the own one: a twin or orphaned counter line is refused. A single foreign 19xx line that is a
+  twin of the own row: re-point the row there when shouldRepointToSibling says so, else refuse."""
+  clean = {"refusedLedger": None, "repointCashAccountId": None}
+  cash_legs = list(dict.fromkeys(a for a in account_numbers if _CASH_LEDGER.search(a)))
+  own_id = _id(settlement_cash_account_id)
+  if not cash_legs or not own_id:
+    return clean
+
+  if len(cash_legs) == 1:
+    try:
+      async with session.begin_nested():
+        own_rows = (
+          await session.execute(
+            text("SELECT ledger_account FROM cash_accounts WHERE id = CAST(:id AS uuid) AND company_id = :c"), {"id": own_id, "c": company_id}
+          )
+        ).all()
+    except DBAPIError as e:
+      log.warning("cash_accounts own-row lookup failed", companyId=str(company_id), error=_db_message(e))
+      return clean
+    own_ledger = own_rows[0].ledger_account if len(own_rows) == 1 else None
+    if not own_ledger or own_ledger == cash_legs[0]:
+      return clean
+    topology = await load_cash_account_topology(session, company_id)
+    own = next((r for r in topology.rows if r["id"] == own_id), None) if topology else None
+    if not topology or not own:
+      return clean
+    if cash_legs[0] not in _twin_ledgers_of(topology, own, own_ledger):
+      return clean
+    described = _describe_siblings_from_topology(topology, own)
+    sibling = next((r for r in described["siblings"] if r["ledger_account"] == cash_legs[0]), None)
+    if sibling and should_repoint_to_sibling(described, sibling):
+      return {"refusedLedger": None, "repointCashAccountId": sibling["id"]}
+    return {"refusedLedger": cash_legs[0], "repointCashAccountId": None}
+
+  topology = await load_cash_account_topology(session, company_id)
+  if not topology:
+    return clean
+  own = next((r for r in topology.rows if r["id"] == own_id), None)
+  if not own:
+    return clean
+  settlement_account = own["ledger_account"]
+  if settlement_account not in cash_legs:
+    return clean
+  twins = _twin_ledgers_of(topology, own, settlement_account)
+  counter_legs = [a for a in cash_legs if a != settlement_account]
+  twin = next((a for a in counter_legs if a in twins), None)
+  if twin:
+    return {"refusedLedger": twin, "repointCashAccountId": None}
+  return {"refusedLedger": find_orphaned_counter_ledger(counter_legs, settlement_account, topology.orphaned), "repointCashAccountId": None}
