@@ -110,7 +110,7 @@ parties.api.01,parties,api,2,39,3332,src/app/api/articles/[id]/route.ts,src/lib/
 parties.api.02,parties,api,2,16,3142,src/lib/parties/ledger-key.ts,src/lib/parties/resolver/preclean.ts,done,"all 16 file rows closed (13 ported early by parties.api.01; party-api.ts, refresh.ts and its test here)"
 parties.api.03,parties,api,2,8,1718,src/lib/parties/resolver/run.ts,src/lib/suppliers/match-supplier.ts,done,all file rows closed (11 of 13 ported early by parties.api.01; match-supplier.ts and its test here)
 parties.script.01,parties,script,2,9,1259,scripts/parties/README.md,scripts/repair-customer-personal-number-in-org-number.ts,done,"9 of 9 file rows closed (6 done, 3 dropped); Accounted had no tests of these scripts (0 cases); 22 new cases: 5 parity (test_parity_scripts.py) + 17 in test_parties_scripts.py"
-parties.web.01,parties,web,2,14,3118,src/app/(dashboard)/articles/[id]/loading.tsx,src/app/(dashboard)/suppliers/page.tsx,todo,
+parties.web.01,parties,web,2,14,3118,src/app/(dashboard)/articles/[id]/loading.tsx,src/app/(dashboard)/suppliers/page.tsx,done,14 of 14 file rows closed (all done) and 7 of 7 pages; 17 web.02/web.03 components ported early; Accounted had no tests of these pages (0 cases); 1 new case (GET /currencies)
 parties.web.02,parties,web,2,17,3447,src/components/articles/ArticleForm.tsx,src/components/parties/use-registry-autofill.ts,todo,
 parties.web.03,parties,web,2,2,995,src/components/suppliers/SupplierForm.tsx,src/components/suppliers/SupplierInvoiceReviewContent.tsx,todo,
 reconciliation.api.01,reconciliation,api,2,21,2223,src/app/api/reconciliation/accounts/[accountKey]/attachments/[attachmentId]/route.ts,src/lib/reconciliation/bank-logos.ts,todo,

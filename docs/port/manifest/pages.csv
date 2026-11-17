@@ -14,8 +14,8 @@ url,file,module,lines,status,notes
 /arkiv/granska,src/app/(dashboard)/arkiv/granska/page.tsx,arkiv,17,todo,
 /arkiv/historik,src/app/(dashboard)/arkiv/historik/page.tsx,arkiv,20,todo,
 /arkiv,src/app/(dashboard)/arkiv/page.tsx,arkiv,11,todo,
-/articles/[id],src/app/(dashboard)/articles/[id]/page.tsx,parties,377,todo,
-/articles,src/app/(dashboard)/articles/page.tsx,parties,497,todo,
+/articles/[id],src/app/(dashboard)/articles/[id]/page.tsx,parties,377,done,apps/web/src/routes/_app/articles/$id.tsx
+/articles,src/app/(dashboard)/articles/page.tsx,parties,497,done,apps/web/src/routes/_app/articles/index.tsx
 /assets/[id]/dispose,src/app/(dashboard)/assets/[id]/dispose/page.tsx,assets,507,todo,
 /assets,src/app/(dashboard)/assets/page.tsx,assets,269,todo,
 /bookkeeping/[id],src/app/(dashboard)/bookkeeping/[id]/page.tsx,bookkeeping,1335,done,apps/web/src/routes/_app/bookkeeping/$id.tsx
@@ -34,8 +34,8 @@ url,file,module,lines,status,notes
 /chat,src/app/(dashboard)/chat/page.tsx,agent,10,todo,
 /clients/access,src/app/(dashboard)/clients/access/page.tsx,tenancy,37,done,apps/web/src/routes/_app/clients/access.tsx (getByraMembership is the dashboard context's byraTeam)
 /clients,src/app/(dashboard)/clients/page.tsx,tenancy,51,done,apps/web/src/routes/_app/clients/index.tsx over GET /byra/overview
-/customers/[id],src/app/(dashboard)/customers/[id]/page.tsx,parties,498,todo,
-/customers,src/app/(dashboard)/customers/page.tsx,parties,467,todo,
+/customers/[id],src/app/(dashboard)/customers/[id]/page.tsx,parties,498,done,apps/web/src/routes/_app/customers/$id.tsx
+/customers,src/app/(dashboard)/customers/page.tsx,parties,467,done,apps/web/src/routes/_app/customers/index.tsx
 /deadlines,src/app/(dashboard)/deadlines/page.tsx,tax,541,todo,
 /dimensions,src/app/(dashboard)/dimensions/page.tsx,ledger,30,done,apps/web/src/routes/_app/dimensions/index.tsx
 /dimensions/tagging,src/app/(dashboard)/dimensions/tagging/page.tsx,ledger,18,done,apps/web/src/routes/_app/dimensions/tagging.tsx
@@ -59,7 +59,7 @@ url,file,module,lines,status,notes
 /onboarding/books,src/app/(dashboard)/onboarding/books/page.tsx,onboarding,80,todo,
 /orders,src/app/(dashboard)/orders/page.tsx,invoicing,694,todo,
 /,src/app/(dashboard)/page.tsx,workspace,214,todo,
-/parties,src/app/(dashboard)/parties/page.tsx,parties,394,todo,
+/parties,src/app/(dashboard)/parties/page.tsx,parties,394,done,apps/web/src/routes/_app/parties/index.tsx
 /pending,src/app/(dashboard)/pending/page.tsx,agent,1334,todo,
 /purchases,src/app/(dashboard)/purchases/page.tsx,purchasing,10,todo,
 /quotes,src/app/(dashboard)/quotes/page.tsx,invoicing,17,todo,
@@ -111,8 +111,8 @@ url,file,module,lines,status,notes
 /supplier-invoices/new,src/app/(dashboard)/supplier-invoices/new/page.tsx,purchasing,25,todo,
 /supplier-invoices,src/app/(dashboard)/supplier-invoices/page.tsx,purchasing,946,todo,
 /supplier-invoices/payment-files,src/app/(dashboard)/supplier-invoices/payment-files/page.tsx,purchasing,438,todo,
-/suppliers/[id],src/app/(dashboard)/suppliers/[id]/page.tsx,parties,455,todo,
-/suppliers,src/app/(dashboard)/suppliers/page.tsx,parties,287,todo,
+/suppliers/[id],src/app/(dashboard)/suppliers/[id]/page.tsx,parties,455,done,apps/web/src/routes/_app/suppliers/$id.tsx
+/suppliers,src/app/(dashboard)/suppliers/page.tsx,parties,287,done,apps/web/src/routes/_app/suppliers/index.tsx
 /transactions,src/app/(dashboard)/transactions/page.tsx,banking,5223,todo,
 /onboarding/agent,src/app/(onboarding)/onboarding/agent/page.tsx,onboarding,289,todo,
 /onboarding,src/app/(onboarding)/onboarding/page.tsx,onboarding,172,todo,

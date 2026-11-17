@@ -147,24 +147,24 @@ routes,src/app/api/parties/[id]/enrich/route.ts,done,POST /parties/{party_id}/en
 routes,src/app/api/parties/[id]/enrich/candidates/route.ts,done,GET /parties/{party_id}/enrich/candidates
 routes,src/app/api/parties/resolver/cron/route.ts,replaced,"replaced: actor parties.resolver (services/api/src/api/parties/jobs.py), no HTTP cron route (PLAN 4.5)"
 crons,/api/parties/resolver/cron,replaced,"actor parties.resolver, services/api/src/api/parties/jobs.py (45 5 * * * UTC)"
-files,src/lib/parties/ledger-key.ts,done,ported early by parties.api.01: services/api/src/api/parties/ledger_key.py
+files,src/lib/parties/ledger-key.ts,done,"ported early by parties.api.01: services/api/src/api/parties/ledger_key.py; also web: apps/web/src/lib/parties/ledger-key.ts (preClean, displayNameFromVoucherText, stripTrailingWhenAndWho; parties.web.01)"
 files,src/lib/parties/name-extract.ts,done,ported early by parties.api.01: services/api/src/api/parties/name_extract.py
 files,src/lib/parties/observed.ts,done,ported early by parties.api.01: services/api/src/api/parties/observed.py (with the get_observed_parties RPC)
-files,src/lib/parties/register.ts,done,ported early by parties.api.01: services/api/src/api/parties/register.py
-files,src/lib/parties/list.ts,done,ported early by parties.api.01: services/api/src/api/parties/list.py
-files,src/lib/parties/registry-name.ts,done,ported early by parties.api.01: services/api/src/api/parties/registry_name.py
-files,src/lib/parties/registry-summary.ts,done,ported early by parties.api.01: services/api/src/api/parties/registry_summary.py
-files,src/lib/parties/registry-form-fill.ts,done,ported early by parties.api.01: services/api/src/api/parties/registry_form_fill.py
-files,src/lib/parties/registry-search.ts,done,ported early by parties.api.01: services/api/src/api/parties/registry_search.py
-files,src/lib/parties/suggest.ts,done,ported early by parties.api.01: services/api/src/api/parties/suggest.py (get_ledger_key_evidence is reports' stub)
+files,src/lib/parties/register.ts,done,ported early by parties.api.01: services/api/src/api/parties/register.py; also web: apps/web/src/lib/parties/register.ts (the response types; parties.web.01)
+files,src/lib/parties/list.ts,done,ported early by parties.api.01: services/api/src/api/parties/list.py; also web: apps/web/src/lib/parties/list.ts (the response types; parties.web.01)
+files,src/lib/parties/registry-name.ts,done,ported early by parties.api.01: services/api/src/api/parties/registry_name.py; also web: apps/web/src/lib/parties/registry-name.ts (whole; parties.web.01)
+files,src/lib/parties/registry-summary.ts,done,ported early by parties.api.01: services/api/src/api/parties/registry_summary.py; also web: apps/web/src/lib/parties/registry-summary.ts (whole; parties.web.01)
+files,src/lib/parties/registry-form-fill.ts,done,ported early by parties.api.01: services/api/src/api/parties/registry_form_fill.py; also web: apps/web/src/lib/parties/registry-form-fill.ts (whole; parties.web.01)
+files,src/lib/parties/registry-search.ts,done,ported early by parties.api.01: services/api/src/api/parties/registry_search.py; also web: apps/web/src/lib/parties/registry-search.ts (the response types; parties.web.01)
+files,src/lib/parties/suggest.ts,done,ported early by parties.api.01: services/api/src/api/parties/suggest.py (get_ledger_key_evidence is reports' stub); also web: apps/web/src/lib/parties/suggest.ts (SuggestionReason; parties.web.01)
 files,src/lib/parties/resolver/model-reading.ts,done,ported early by parties.api.01: services/api/src/api/parties/resolver/model_reading.py
 files,src/lib/parties/resolver/plan.ts,done,ported early by parties.api.01: services/api/src/api/parties/resolver/plan.py
 files,src/lib/parties/resolver/preclean.ts,done,ported early by parties.api.01: services/api/src/api/parties/resolver/preclean.py
 files,src/lib/parties/resolver/run.ts,done,ported early by parties.api.01: services/api/src/api/parties/resolver/run.py
-files,src/lib/parties/scb/client.ts,done,ported early by parties.api.01: services/api/src/api/parties/scb/client.py
+files,src/lib/parties/scb/client.ts,done,ported early by parties.api.01: services/api/src/api/parties/scb/client.py; also web: apps/web/src/lib/parties/scb/client.ts (the search types; parties.web.01)
 files,src/lib/parties/scb/config.ts,done,ported early by parties.api.01: services/api/src/api/parties/scb/config.py (env FORTKNOX_SCB_*)
 files,src/lib/parties/scb/map.ts,done,ported early by parties.api.01: services/api/src/api/parties/scb/map.py
-files,src/lib/parties/scb/org-number.ts,done,ported early by parties.api.01: services/api/src/api/parties/scb/org_number.py
+files,src/lib/parties/scb/org-number.ts,done,ported early by parties.api.01: services/api/src/api/parties/scb/org_number.py; also web: apps/web/src/lib/parties/scb/org-number.ts (whole; parties.web.01)
 files,src/lib/parties/scb/transport.ts,done,ported early by parties.api.01: services/api/src/api/parties/scb/transport.py (PKCS#12 client certificate via cryptography + httpx)
 files,src/lib/parties/__tests__/ledger-key.test.ts,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_ledger_key_and_names.py
 tests,src/lib/parties/__tests__/ledger-key.test.ts,done,cases 24/24; services/api/src/api/tests/parties/test_ledger_key_and_names.py (ported early by parties.api.01)
@@ -261,7 +261,7 @@ chunks,parties.api.02,done,"all 16 file rows closed (13 ported early by parties.
 files,src/lib/suppliers/match-supplier.ts,done,services/api/src/api/suppliers/match.py
 files,src/lib/suppliers/__tests__/match-supplier.test.ts,done,services/api/src/api/tests/parties/test_match_supplier.py
 tests,src/lib/suppliers/__tests__/match-supplier.test.ts,done,"cases 24/24; services/api/src/api/tests/parties/test_match_supplier.py (real Postgres; query shapes observed by wrapping _scan/_first_id; plus 3 fix-round cases: js_trim blank, supplier_identity_from -> match_supplier_id composition, camelCase blob)"
-chunks,parties.api.03,done,"all file rows closed (11 of 13 ported early by parties.api.01; match-supplier.ts and its test here)"
+chunks,parties.api.03,done,all file rows closed (11 of 13 ported early by parties.api.01; match-supplier.ts and its test here)
 files,scripts/parties/README.md,done,docs/parties/resolver-phase0.md (adapted: commands rewritten to api.cli parties; Accounted's measurements kept as its history)
 files,scripts/parties/benchmark-observed.ts,dropped,"bound to Accounted's Supabase staging project (asserted project ref), PostgREST's 8 s limit, RLS cost and an oracle sliced from a Supabase migration; get_observed_parties is a Python service (DECISIONS 2026-11-17, FOLLOWUPS)"
 files,scripts/parties/draw-golden-set.sql,done,services/api/src/api/parties/golden_draws.py (SQL verbatim; key function swapped for pg_temp over the Python normalizer); command api.cli parties draw-golden-set; tests api/tests/parties/test_parties_scripts.py
@@ -272,3 +272,42 @@ files,scripts/parties/observed-benchmark.md,dropped,the run book and measurement
 files,scripts/parties/seed-observed-benchmark.ts,dropped,"seeds Accounted's Supabase staging project through Supabase auth admin and the TS SIE worker; staging-only by assertion (DECISIONS 2026-11-17, FOLLOWUPS)"
 files,scripts/repair-customer-personal-number-in-org-number.ts,done,services/api/src/api/customers/personal_number_repair.py; command api.cli parties repair-customer-personal-number-in-org-number [--confirm] [--company]; tests api/tests/parties/test_parties_scripts.py (real Postgres; encryption through salary's encrypt_personnummer stub via the owner fake)
 chunks,parties.script.01,done,"9 of 9 file rows closed (6 done, 3 dropped); Accounted had no tests of these scripts (0 cases); 22 new cases: 5 parity (test_parity_scripts.py) + 17 in test_parties_scripts.py"
+files,src/app/(dashboard)/articles/[id]/loading.tsx,done,apps/web/src/routes/_app/articles/$id.tsx pendingComponent (DetailPageSkeleton)
+files,src/app/(dashboard)/articles/[id]/page.tsx,done,apps/web/src/routes/_app/articles/$id.tsx (keyed by id; apiFetch for the article routes; the housework label reads the web copy of invoicing's rot-rut-rules.ts)
+files,src/app/(dashboard)/articles/loading.tsx,done,"apps/web/src/routes/_app/articles/index.tsx pendingComponent (ArticlesLoading, the loading.tsx skeleton verbatim)"
+files,src/app/(dashboard)/articles/page.tsx,done,"apps/web/src/routes/_app/articles/index.tsx (the browser Supabase read is GET /articles?include_inactive=1; React.lazy + Suspense for next/dynamic; the export menu and the import button are reports' and import_export's non-throwing stubs, which render nothing)"
+files,src/app/(dashboard)/customers/[id]/loading.tsx,done,apps/web/src/routes/_app/customers/$id.tsx pendingComponent (DetailPageSkeleton)
+files,src/app/(dashboard)/customers/[id]/page.tsx,done,apps/web/src/routes/_app/customers/$id.tsx (keyed by id; apiFetch for the customer and personal-number routes; invoice links go to the not yet routed /invoices/$id; getCountryName and invoiceNumberDisplay are web copies of vat's and invoicing's helpers)
+files,src/app/(dashboard)/customers/loading.tsx,done,"apps/web/src/routes/_app/customers/index.tsx pendingComponent (CustomersLoading, the loading.tsx skeleton verbatim)"
+files,src/app/(dashboard)/customers/page.tsx,done,apps/web/src/routes/_app/customers/index.tsx (useCustomers/useCompanySettings from lib/reference-data; React.lazy + Suspense for next/dynamic; export menu and import button are non-throwing stubs)
+files,src/app/(dashboard)/parties/loading.tsx,done,apps/web/src/routes/_app/parties/index.tsx pendingComponent (ListPageSkeleton)
+files,src/app/(dashboard)/parties/page.tsx,done,apps/web/src/routes/_app/parties/index.tsx (apiFetch for the /parties routes; the refresh runs through lib/parties/refresh.ts with the same post helper)
+files,src/app/(dashboard)/suppliers/[id]/loading.tsx,done,apps/web/src/routes/_app/suppliers/$id.tsx pendingComponent (DetailPageSkeleton)
+files,src/app/(dashboard)/suppliers/[id]/page.tsx,done,"apps/web/src/routes/_app/suppliers/$id.tsx (keyed by id; apiFetch for the supplier routes; GET /supplier-invoices is purchasing's and not ported, so the invoice list stays empty until it lands)"
+files,src/app/(dashboard)/suppliers/loading.tsx,done,"apps/web/src/routes/_app/suppliers/index.tsx pendingComponent (SuppliersLoading, the loading.tsx skeleton verbatim)"
+files,src/app/(dashboard)/suppliers/page.tsx,done,"apps/web/src/routes/_app/suppliers/index.tsx (the browser Supabase read is GET /suppliers, same filter and order; React.lazy + Suspense for next/dynamic; export menu and import button are non-throwing stubs)"
+pages,src/app/(dashboard)/articles/[id]/page.tsx,done,apps/web/src/routes/_app/articles/$id.tsx
+pages,src/app/(dashboard)/articles/page.tsx,done,apps/web/src/routes/_app/articles/index.tsx
+pages,src/app/(dashboard)/customers/[id]/page.tsx,done,apps/web/src/routes/_app/customers/$id.tsx
+pages,src/app/(dashboard)/customers/page.tsx,done,apps/web/src/routes/_app/customers/index.tsx
+pages,src/app/(dashboard)/parties/page.tsx,done,apps/web/src/routes/_app/parties/index.tsx
+pages,src/app/(dashboard)/suppliers/[id]/page.tsx,done,apps/web/src/routes/_app/suppliers/$id.tsx
+pages,src/app/(dashboard)/suppliers/page.tsx,done,apps/web/src/routes/_app/suppliers/index.tsx
+files,src/components/articles/ArticleForm.tsx,done,"ported early by parties.web.01: apps/web/src/components/articles/ArticleForm.tsx (currencies from the new GET /currencies; UnitPicker is invoicing's stub, a plain text input; web copies of invoicing's posting-account.ts, units.ts and part of rot-rut-rules.ts)"
+files,src/components/customers/CustomerForm.tsx,done,ported early by parties.web.01: apps/web/src/components/customers/CustomerForm.tsx (POST /vat/validate is vat's and not ported: the VIES check lands on the form's failed-check toast; web copy of vat's country-codes.ts)
+files,src/components/suppliers/SupplierForm.tsx,done,ported early by parties.web.01: apps/web/src/components/suppliers/SupplierForm.tsx
+files,src/components/parties/AccountChip.tsx,done,ported early by parties.web.01: apps/web/src/components/parties/AccountChip.tsx
+files,src/components/parties/AccountNub.tsx,done,ported early by parties.web.01: apps/web/src/components/parties/AccountNub.tsx
+files,src/components/parties/BrandMark.tsx,done,ported early by parties.web.01: apps/web/src/components/parties/BrandMark.tsx
+files,src/components/parties/CounterpartList.tsx,done,ported early by parties.web.01: apps/web/src/components/parties/CounterpartList.tsx
+files,src/components/parties/MergeDialog.tsx,done,ported early by parties.web.01: apps/web/src/components/parties/MergeDialog.tsx
+files,src/components/parties/PartyDossier.tsx,done,ported early by parties.web.01: apps/web/src/components/parties/PartyDossier.tsx
+files,src/components/parties/PartyFactsSection.tsx,done,ported early by parties.web.01: apps/web/src/components/parties/PartyFactsSection.tsx
+files,src/components/parties/RegistryAutofillNote.tsx,done,ported early by parties.web.01: apps/web/src/components/parties/RegistryAutofillNote.tsx
+files,src/components/parties/RegistryFacts.tsx,done,ported early by parties.web.01: apps/web/src/components/parties/RegistryFacts.tsx
+files,src/components/parties/ScbPickerDialog.tsx,done,ported early by parties.web.01: apps/web/src/components/parties/ScbPickerDialog.tsx
+files,src/components/parties/SuggestionQueue.tsx,done,ported early by parties.web.01: apps/web/src/components/parties/SuggestionQueue.tsx
+files,src/components/parties/format.ts,done,ported early by parties.web.01: apps/web/src/components/parties/format.ts
+files,src/components/parties/use-party-dossier.ts,done,ported early by parties.web.01: apps/web/src/components/parties/use-party-dossier.ts
+files,src/components/parties/use-registry-autofill.ts,done,"ported early by parties.web.01: apps/web/src/components/parties/use-registry-autofill.ts (registryLookupKey goes through the web normalizeOrgNumber, whose luhnValidate is purchasing's non-throwing stub answering false: no lookup fires until purchasing lands)"
+chunks,parties.web.01,done,14 of 14 file rows closed (all done) and 7 of 7 pages; 17 web.02/web.03 components ported early; Accounted had no tests of these pages (0 cases); 1 new case (GET /currencies)

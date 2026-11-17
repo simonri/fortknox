@@ -30,10 +30,10 @@ src/app/(dashboard)/arkiv/dokument/[id]/page.tsx,page,web,13,arkiv,arkiv.web.01,
 src/app/(dashboard)/arkiv/granska/page.tsx,page,web,17,arkiv,arkiv.web.01,todo,
 src/app/(dashboard)/arkiv/historik/page.tsx,page,web,20,arkiv,arkiv.web.01,todo,
 src/app/(dashboard)/arkiv/page.tsx,page,web,11,arkiv,arkiv.web.01,todo,
-src/app/(dashboard)/articles/[id]/loading.tsx,layout,web,6,parties,parties.web.01,todo,
-src/app/(dashboard)/articles/[id]/page.tsx,page,web,377,parties,parties.web.01,todo,
-src/app/(dashboard)/articles/loading.tsx,layout,web,40,parties,parties.web.01,todo,
-src/app/(dashboard)/articles/page.tsx,page,web,497,parties,parties.web.01,todo,
+src/app/(dashboard)/articles/[id]/loading.tsx,layout,web,6,parties,parties.web.01,done,apps/web/src/routes/_app/articles/$id.tsx pendingComponent (DetailPageSkeleton)
+src/app/(dashboard)/articles/[id]/page.tsx,page,web,377,parties,parties.web.01,done,apps/web/src/routes/_app/articles/$id.tsx (keyed by id; apiFetch for the article routes; the housework label reads the web copy of invoicing's rot-rut-rules.ts)
+src/app/(dashboard)/articles/loading.tsx,layout,web,40,parties,parties.web.01,done,"apps/web/src/routes/_app/articles/index.tsx pendingComponent (ArticlesLoading, the loading.tsx skeleton verbatim)"
+src/app/(dashboard)/articles/page.tsx,page,web,497,parties,parties.web.01,done,"apps/web/src/routes/_app/articles/index.tsx (the browser Supabase read is GET /articles?include_inactive=1; React.lazy + Suspense for next/dynamic; the export menu and the import button are reports' and import_export's non-throwing stubs, which render nothing)"
 src/app/(dashboard)/assets/[id]/dispose/page.tsx,page,web,507,assets,assets.web.01,todo,
 src/app/(dashboard)/assets/loading.tsx,layout,web,5,assets,assets.web.01,todo,
 src/app/(dashboard)/assets/page.tsx,page,web,269,assets,assets.web.01,todo,
@@ -63,10 +63,10 @@ src/app/(dashboard)/clients/NewClientCompanyButton.tsx,component,web,28,tenancy,
 src/app/(dashboard)/clients/access/SignupAccessManager.tsx,component,web,282,tenancy,tenancy.web.01,done,apps/web/src/components/clients/SignupAccessManager.tsx
 src/app/(dashboard)/clients/access/page.tsx,page,web,37,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/clients/access.tsx (getByraMembership is the dashboard context's byraTeam)
 src/app/(dashboard)/clients/page.tsx,page,web,51,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/clients/index.tsx over GET /byra/overview
-src/app/(dashboard)/customers/[id]/loading.tsx,layout,web,6,parties,parties.web.01,todo,
-src/app/(dashboard)/customers/[id]/page.tsx,page,web,498,parties,parties.web.01,todo,
-src/app/(dashboard)/customers/loading.tsx,layout,web,40,parties,parties.web.01,todo,
-src/app/(dashboard)/customers/page.tsx,page,web,467,parties,parties.web.01,todo,
+src/app/(dashboard)/customers/[id]/loading.tsx,layout,web,6,parties,parties.web.01,done,apps/web/src/routes/_app/customers/$id.tsx pendingComponent (DetailPageSkeleton)
+src/app/(dashboard)/customers/[id]/page.tsx,page,web,498,parties,parties.web.01,done,apps/web/src/routes/_app/customers/$id.tsx (keyed by id; apiFetch for the customer and personal-number routes; invoice links go to the not yet routed /invoices/$id; getCountryName and invoiceNumberDisplay are web copies of vat's and invoicing's helpers)
+src/app/(dashboard)/customers/loading.tsx,layout,web,40,parties,parties.web.01,done,"apps/web/src/routes/_app/customers/index.tsx pendingComponent (CustomersLoading, the loading.tsx skeleton verbatim)"
+src/app/(dashboard)/customers/page.tsx,page,web,467,parties,parties.web.01,done,apps/web/src/routes/_app/customers/index.tsx (useCustomers/useCompanySettings from lib/reference-data; React.lazy + Suspense for next/dynamic; export menu and import button are non-throwing stubs)
 src/app/(dashboard)/deadlines/loading.tsx,layout,web,28,tax,tax.web.01,todo,
 src/app/(dashboard)/deadlines/page.tsx,page,web,541,tax,tax.web.01,todo,
 src/app/(dashboard)/dimensions/loading.tsx,layout,web,5,ledger,ledger.web.01,done,pendingComponent (ListPageSkeleton) of apps/web/src/routes/_app/dimensions/index.tsx and dimensions/tagging.tsx (Next applied the segment's loading.tsx to the nested page too)
@@ -107,8 +107,8 @@ src/app/(dashboard)/onboarding/books/page.tsx,page,web,80,onboarding,onboarding.
 src/app/(dashboard)/orders/loading.tsx,layout,web,5,invoicing,invoicing.web.02,todo,
 src/app/(dashboard)/orders/page.tsx,page,web,694,invoicing,invoicing.web.02,todo,
 src/app/(dashboard)/page.tsx,page,web,214,workspace,workspace.web.01,todo,
-src/app/(dashboard)/parties/loading.tsx,layout,web,5,parties,parties.web.01,todo,
-src/app/(dashboard)/parties/page.tsx,page,web,394,parties,parties.web.01,todo,
+src/app/(dashboard)/parties/loading.tsx,layout,web,5,parties,parties.web.01,done,apps/web/src/routes/_app/parties/index.tsx pendingComponent (ListPageSkeleton)
+src/app/(dashboard)/parties/page.tsx,page,web,394,parties,parties.web.01,done,apps/web/src/routes/_app/parties/index.tsx (apiFetch for the /parties routes; the refresh runs through lib/parties/refresh.ts with the same post helper)
 src/app/(dashboard)/pending/loading.tsx,layout,web,35,agent,agent.web.01,todo,
 src/app/(dashboard)/pending/page.tsx,page,web,1334,agent,agent.web.01,todo,
 src/app/(dashboard)/purchases/page.tsx,page,web,10,purchasing,purchasing.web.01,todo,
@@ -177,10 +177,10 @@ src/app/(dashboard)/supplier-invoices/new/page.tsx,page,web,25,purchasing,purcha
 src/app/(dashboard)/supplier-invoices/page.tsx,page,web,946,purchasing,purchasing.web.02,todo,
 src/app/(dashboard)/supplier-invoices/payment-files/loading.tsx,layout,web,5,purchasing,purchasing.web.02,todo,
 src/app/(dashboard)/supplier-invoices/payment-files/page.tsx,page,web,438,purchasing,purchasing.web.02,todo,
-src/app/(dashboard)/suppliers/[id]/loading.tsx,layout,web,6,parties,parties.web.01,todo,
-src/app/(dashboard)/suppliers/[id]/page.tsx,page,web,455,parties,parties.web.01,todo,
-src/app/(dashboard)/suppliers/loading.tsx,layout,web,40,parties,parties.web.01,todo,
-src/app/(dashboard)/suppliers/page.tsx,page,web,287,parties,parties.web.01,todo,
+src/app/(dashboard)/suppliers/[id]/loading.tsx,layout,web,6,parties,parties.web.01,done,apps/web/src/routes/_app/suppliers/$id.tsx pendingComponent (DetailPageSkeleton)
+src/app/(dashboard)/suppliers/[id]/page.tsx,page,web,455,parties,parties.web.01,done,"apps/web/src/routes/_app/suppliers/$id.tsx (keyed by id; apiFetch for the supplier routes; GET /supplier-invoices is purchasing's and not ported, so the invoice list stays empty until it lands)"
+src/app/(dashboard)/suppliers/loading.tsx,layout,web,40,parties,parties.web.01,done,"apps/web/src/routes/_app/suppliers/index.tsx pendingComponent (SuppliersLoading, the loading.tsx skeleton verbatim)"
+src/app/(dashboard)/suppliers/page.tsx,page,web,287,parties,parties.web.01,done,"apps/web/src/routes/_app/suppliers/index.tsx (the browser Supabase read is GET /suppliers, same filter and order; React.lazy + Suspense for next/dynamic; export menu and import button are non-throwing stubs)"
 src/app/(dashboard)/transactions/loading.tsx,layout,web,38,banking,banking.web.01,todo,
 src/app/(dashboard)/transactions/page.tsx,page,web,5223,banking,banking.web.02,todo,
 src/app/(onboarding)/layout.tsx,layout,web,62,onboarding,onboarding.web.01,todo,
@@ -1724,7 +1724,7 @@ src/components/arkiv/QuestionCard.tsx,component,web,314,arkiv,arkiv.web.01,todo,
 src/components/arkiv/UploadDrop.tsx,component,web,209,arkiv,arkiv.web.01,todo,
 src/components/arkiv/palette.ts,component,web,10,arkiv,arkiv.web.01,todo,
 src/components/arkiv/useFieldLabel.ts,component,web,7,arkiv,arkiv.web.01,todo,
-src/components/articles/ArticleForm.tsx,component,web,623,parties,parties.web.02,todo,
+src/components/articles/ArticleForm.tsx,component,web,623,parties,parties.web.02,done,"ported early by parties.web.01: apps/web/src/components/articles/ArticleForm.tsx (currencies from the new GET /currencies; UnitPicker is invoicing's stub, a plain text input; web copies of invoicing's posting-account.ts, units.ts and part of rot-rut-rules.ts)"
 src/components/auth/AuthFormError.tsx,component,web,35,auth,auth.web.01,done,apps/web/src/components/auth/AuthFormError.tsx
 src/components/auth/AuthPageSkeleton.tsx,component,web,16,auth,auth.web.01,done,apps/web/src/components/auth/AuthPageSkeleton.tsx
 src/components/auth/BankIdAuth.tsx,component,web,752,auth,auth.web.02,done,"apps/web/src/components/auth/BankIdAuth.tsx (the TIC routes on the API origin, /extensions/ext/tic/bankid/*, with credentials and the bearer; wire, states, copy and BankIdResult as Accounted; the routes are company_lookup's and the login completion's Auth0 exchange is PLAN 9's, FOLLOWUPS); tests apps/web/src/components/auth/BankIdAuth.test.tsx"
@@ -1818,7 +1818,7 @@ src/components/common/ListPageSkeleton.tsx,component,web,38,web_shell,web_shell.
 src/components/common/ReportDateRange.tsx,component,web,369,web_shell,web_shell.web.02,done,apps/web/src/components/common/ReportDateRange.tsx (reports drill-down stubs; tests apps/web/src/components/common/ReportDateRange.test.ts)
 src/components/common/fiscal-year-storage.ts,component,web,9,web_shell,web_shell.web.02,done,apps/web/src/components/common/fiscal-year-storage.ts (ported early by web_shell.web.01)
 src/components/customers/CustomerCombobox.tsx,component,web,473,parties,parties.web.02,todo,
-src/components/customers/CustomerForm.tsx,component,web,669,parties,parties.web.02,todo,
+src/components/customers/CustomerForm.tsx,component,web,669,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/customers/CustomerForm.tsx (POST /vat/validate is vat's and not ported: the VIES check lands on the form's failed-check toast; web copy of vat's country-codes.ts)
 src/components/dashboard/AgentPromo.tsx,component,web,80,reports,reports.web.01,todo,
 src/components/dashboard/AiTaskAction.tsx,component,web,24,reports,reports.web.01,todo,
 src/components/dashboard/AttGoraSection.tsx,component,web,669,reports,reports.web.01,todo,
@@ -2053,20 +2053,20 @@ src/components/orders/CreateInvoiceFromOrderDialog.tsx,component,web,141,invoici
 src/components/orders/MarkOrderBookedDialog.tsx,component,web,254,invoicing,invoicing.web.07,todo,
 src/components/orders/OrderBookingDialog.tsx,component,web,214,invoicing,invoicing.web.07,todo,
 src/components/orders/PaymentMethodMappingForm.tsx,component,web,219,invoicing,invoicing.web.07,todo,
-src/components/parties/AccountChip.tsx,component,web,1,parties,parties.web.02,todo,
-src/components/parties/AccountNub.tsx,component,web,4,parties,parties.web.02,todo,
-src/components/parties/BrandMark.tsx,component,web,46,parties,parties.web.02,todo,
-src/components/parties/CounterpartList.tsx,component,web,180,parties,parties.web.02,todo,
-src/components/parties/MergeDialog.tsx,component,web,159,parties,parties.web.02,todo,
-src/components/parties/PartyDossier.tsx,component,web,364,parties,parties.web.02,todo,
-src/components/parties/PartyFactsSection.tsx,component,web,206,parties,parties.web.02,todo,
-src/components/parties/RegistryAutofillNote.tsx,component,web,53,parties,parties.web.02,todo,
-src/components/parties/RegistryFacts.tsx,component,web,59,parties,parties.web.02,todo,
-src/components/parties/ScbPickerDialog.tsx,component,web,169,parties,parties.web.02,todo,
-src/components/parties/SuggestionQueue.tsx,component,web,233,parties,parties.web.02,todo,
-src/components/parties/format.ts,component,web,60,parties,parties.web.02,todo,
-src/components/parties/use-party-dossier.ts,component,web,44,parties,parties.web.02,todo,
-src/components/parties/use-registry-autofill.ts,component,web,104,parties,parties.web.02,todo,
+src/components/parties/AccountChip.tsx,component,web,1,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/AccountChip.tsx
+src/components/parties/AccountNub.tsx,component,web,4,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/AccountNub.tsx
+src/components/parties/BrandMark.tsx,component,web,46,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/BrandMark.tsx
+src/components/parties/CounterpartList.tsx,component,web,180,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/CounterpartList.tsx
+src/components/parties/MergeDialog.tsx,component,web,159,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/MergeDialog.tsx
+src/components/parties/PartyDossier.tsx,component,web,364,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/PartyDossier.tsx
+src/components/parties/PartyFactsSection.tsx,component,web,206,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/PartyFactsSection.tsx
+src/components/parties/RegistryAutofillNote.tsx,component,web,53,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/RegistryAutofillNote.tsx
+src/components/parties/RegistryFacts.tsx,component,web,59,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/RegistryFacts.tsx
+src/components/parties/ScbPickerDialog.tsx,component,web,169,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/ScbPickerDialog.tsx
+src/components/parties/SuggestionQueue.tsx,component,web,233,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/SuggestionQueue.tsx
+src/components/parties/format.ts,component,web,60,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/format.ts
+src/components/parties/use-party-dossier.ts,component,web,44,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/use-party-dossier.ts
+src/components/parties/use-registry-autofill.ts,component,web,104,parties,parties.web.02,done,"ported early by parties.web.01: apps/web/src/components/parties/use-registry-autofill.ts (registryLookupKey goes through the web normalizeOrgNumber, whose luhnValidate is purchasing's non-throwing stub answering false: no lookup fires until purchasing lands)"
 src/components/pending-operations/OperationPreview.tsx,component,web,839,agent,agent.web.03,todo,
 src/components/pending-operations/__tests__/vocabulary.test.ts,test,web,27,agent,agent.web.04,todo,
 src/components/pending-operations/use-account-names.ts,component,web,21,agent,agent.web.03,todo,
@@ -2298,7 +2298,7 @@ src/components/supplier-invoices/supplier-invoice-defaults.ts,component,web,47,p
 src/components/supplier-invoices/use-inbox-prefill.ts,component,web,240,purchasing,purchasing.web.04,todo,
 src/components/supplier-invoices/use-supplier-invoice-data.ts,component,web,60,purchasing,purchasing.web.04,todo,
 src/components/supplier-invoices/use-supplier-invoice-submit.ts,component,web,585,purchasing,purchasing.web.04,todo,
-src/components/suppliers/SupplierForm.tsx,component,web,456,parties,parties.web.03,todo,
+src/components/suppliers/SupplierForm.tsx,component,web,456,parties,parties.web.03,done,ported early by parties.web.01: apps/web/src/components/suppliers/SupplierForm.tsx
 src/components/suppliers/SupplierInvoiceReviewContent.tsx,component,web,539,parties,parties.web.03,todo,
 src/components/support/SupportDialogHost.tsx,component,web,31,workspace,workspace.web.01,todo,
 src/components/system/AppErrorBoundary.tsx,component,web,106,web_shell,web_shell.web.02,done,apps/web/src/components/system/AppErrorBoundary.tsx (ported early by web_shell.web.01)
@@ -4994,17 +4994,17 @@ src/lib/parties/__tests__/registry-summary.test.ts,test,api,82,parties,parties.a
 src/lib/parties/__tests__/suggest.test.ts,test,api,317,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_suggest.py
 src/lib/parties/ai-name.ts,lib,api,105,parties,parties.api.01,done,services/api/src/api/parties/ai_name.py
 src/lib/parties/classify.ts,lib,api,104,parties,parties.api.01,done,services/api/src/api/parties/classify.py
-src/lib/parties/ledger-key.ts,lib,api,169,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/ledger_key.py
-src/lib/parties/list.ts,lib,api,335,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/list.py
+src/lib/parties/ledger-key.ts,lib,api,169,parties,parties.api.02,done,"ported early by parties.api.01: services/api/src/api/parties/ledger_key.py; also web: apps/web/src/lib/parties/ledger-key.ts (preClean, displayNameFromVoucherText, stripTrailingWhenAndWho; parties.web.01)"
+src/lib/parties/list.ts,lib,api,335,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/list.py; also web: apps/web/src/lib/parties/list.ts (the response types; parties.web.01)
 src/lib/parties/name-extract.ts,lib,api,285,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/name_extract.py
 src/lib/parties/observed.ts,lib,api,66,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/observed.py (with the get_observed_parties RPC)
 src/lib/parties/party-api.ts,lib,api,122,parties,parties.api.02,done,services/api/src/api/parties/party_api.py (party_for_api; expand_party; PartyForApi ZodModel schema); tests services/api/src/api/tests/parties/test_party_api.py
 src/lib/parties/refresh.ts,lib,api,23,parties,parties.api.02,done,web: apps/web/src/lib/parties/refresh.ts (a browser helper; paths minus /api)
-src/lib/parties/register.ts,lib,api,575,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/register.py
-src/lib/parties/registry-form-fill.ts,lib,api,118,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/registry_form_fill.py
-src/lib/parties/registry-name.ts,lib,api,43,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/registry_name.py
-src/lib/parties/registry-search.ts,lib,api,76,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/registry_search.py
-src/lib/parties/registry-summary.ts,lib,api,157,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/registry_summary.py
+src/lib/parties/register.ts,lib,api,575,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/register.py; also web: apps/web/src/lib/parties/register.ts (the response types; parties.web.01)
+src/lib/parties/registry-form-fill.ts,lib,api,118,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/registry_form_fill.py; also web: apps/web/src/lib/parties/registry-form-fill.ts (whole; parties.web.01)
+src/lib/parties/registry-name.ts,lib,api,43,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/registry_name.py; also web: apps/web/src/lib/parties/registry-name.ts (whole; parties.web.01)
+src/lib/parties/registry-search.ts,lib,api,76,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/registry_search.py; also web: apps/web/src/lib/parties/registry-search.ts (the response types; parties.web.01)
+src/lib/parties/registry-summary.ts,lib,api,157,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/registry_summary.py; also web: apps/web/src/lib/parties/registry-summary.ts (whole; parties.web.01)
 src/lib/parties/resolver/__tests__/directory.test.ts,test,api,75,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_resolver.py
 src/lib/parties/resolver/__tests__/model-reading.test.ts,test,api,71,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_resolver.py
 src/lib/parties/resolver/__tests__/plan.test.ts,test,api,122,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_resolver.py
@@ -5018,12 +5018,12 @@ src/lib/parties/resolver/preclean.ts,lib,api,199,parties,parties.api.02,done,por
 src/lib/parties/resolver/run.ts,lib,api,418,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/parties/resolver/run.py
 src/lib/parties/scb/__tests__/fixtures/volvo-je.json,test,api,101,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/tests/parties/fixtures/volvo-je.json (copied verbatim)
 src/lib/parties/scb/__tests__/scb.test.ts,test,api,234,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_registry_and_scb.py
-src/lib/parties/scb/client.ts,lib,api,168,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/parties/scb/client.py
+src/lib/parties/scb/client.ts,lib,api,168,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/parties/scb/client.py; also web: apps/web/src/lib/parties/scb/client.ts (the search types; parties.web.01)
 src/lib/parties/scb/config.ts,lib,api,41,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/parties/scb/config.py (env FORTKNOX_SCB_*)
 src/lib/parties/scb/map.ts,lib,api,264,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/parties/scb/map.py
-src/lib/parties/scb/org-number.ts,lib,api,22,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/parties/scb/org_number.py
+src/lib/parties/scb/org-number.ts,lib,api,22,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/parties/scb/org_number.py; also web: apps/web/src/lib/parties/scb/org-number.ts (whole; parties.web.01)
 src/lib/parties/scb/transport.ts,lib,api,89,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/parties/scb/transport.py (PKCS#12 client certificate via cryptography + httpx)
-src/lib/parties/suggest.ts,lib,api,501,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/parties/suggest.py (get_ledger_key_evidence is reports' stub)
+src/lib/parties/suggest.ts,lib,api,501,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/parties/suggest.py (get_ledger_key_evidence is reports' stub); also web: apps/web/src/lib/parties/suggest.ts (SuggestionReason; parties.web.01)
 src/lib/payments/__tests__/batch-eligibility.test.ts,test,api,156,banking,banking.api.06,todo,
 src/lib/payments/__tests__/batch-service.test.ts,test,api,770,banking,banking.api.06,todo,
 src/lib/payments/__tests__/pain001-supplier.test.ts,test,api,276,banking,banking.api.06,todo,
