@@ -18,7 +18,7 @@ from api.documents import service as documents_service
 from api.documents.read import lanes, on_demand, pdf, router, search, store, vision
 from api.documents.read.lanes import ReadPlan
 from api.documents.read.types import ReaderUnavailableError, ReadOk, ReadOptions, ReadPage, ReadSkipped, WordBox
-from api.tests.documents.conftest import ArkivFake, fake_while_stubbed, insert_doc, insert_page, row, rows
+from api.tests.documents.conftest import ArkivFake, insert_doc, insert_page, row, rows
 from api.tests.fixtures.pg import Seeded, insert_posted_journal_entry
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -69,7 +69,8 @@ def reading(monkeypatch: pytest.MonkeyPatch) -> Reading:
     return r.preview
 
   monkeypatch.setattr(router, "read_document_bytes", read_document_bytes)
-  fake_while_stubbed(monkeypatch, bookkeeping, "download_document_object", download_document_object)
+  # The TS mocked the download (the bucket holds no objects for these rows).
+  monkeypatch.setattr(bookkeeping, "download_document_object", download_document_object)
   monkeypatch.setattr(store, "kept_preview", kept_preview)
   monkeypatch.setattr(store, "get_ai_status", lambda: _Status(True))
   return r
@@ -213,10 +214,9 @@ class TestReadAndStoreDocument:
     async def download_csv(storage_path: str, _company_id: Any) -> bookkeeping.StoredObject:
       return bookkeeping.StoredObject(data=b"Konto;Belopp\n1930;100\n", resolved_path=storage_path)
 
-    # The `reading` fixture already stands in for the download while it is bookkeeping's stub (with %PDF- bytes, which
-    # the office lane now reads as a PDF); replace that stand-in, never a ported download.
-    if bookkeeping.download_document_object.__module__ == __name__:
-      monkeypatch.setattr(bookkeeping, "download_document_object", download_csv)
+    # The `reading` fixture's download answers %PDF- bytes, which the office lane reads as a PDF: this case downloads
+    # the CSV instead.
+    monkeypatch.setattr(bookkeeping, "download_document_object", download_csv)
     doc = await insert_doc(session, seeded, mime_type="text/csv", file_name="export.csv")
     reason = "read_failed: unsupported input: unrecognized file content: name the format explicitly"
     assert await store.read_and_store_document(session, await readable(session, doc)) == {"status": "error", "reason": reason}
