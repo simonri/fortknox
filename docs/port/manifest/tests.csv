@@ -1462,13 +1462,13 @@ src/lib/bookkeeping/__tests__/transaction-entries.test.ts,test,bookkeeping,44,10
 src/lib/bookkeeping/__tests__/update-draft-entry.test.ts,test,bookkeeping,3,57,done,services/api/src/api/tests/bookkeeping/test_api02_lib_subjects.py; cases 3/3
 src/lib/bookkeeping/__tests__/validate-period-duration.test.ts,test,bookkeeping,26,132,done,services/api/src/api/tests/bookkeeping/test_period_math.py; cases 26/26; ported early by bookkeeping.api.01; also web: apps/web/src/lib/bookkeeping/validate-period-duration.test.ts (cases 26/26 plus parseDateParts and checkPeriodDuration cases)
 src/lib/bookkeeping/__tests__/vat-amount-override.test.ts,test,bookkeeping,4,44,done,services/api/src/api/tests/bookkeeping/test_vat_amount_override.py; cases 4/4
-src/lib/bookkeeping/__tests__/vat-entries.test.ts,test,bookkeeping,43,345,todo,"filed under bookkeeping.api.02 by the generator; subject vat-entries.ts (bookkeeping.api.09) is ported in part; its cases are open and go with bookkeeping.api.09, which closes this row"
-src/lib/bookkeeping/__tests__/vat-registration.test.ts,test,bookkeeping,11,105,todo,"filed with its subject's chunk bookkeeping.api.09 (inventory.py test-subject fix, DECISIONS 2026-11-16 bookkeeping.api.02 fix round)"
+src/lib/bookkeeping/__tests__/vat-entries.test.ts,test,bookkeeping,43,345,done,services/api/src/api/tests/bookkeeping/test_vat_entries.py; cases 43/43 (2 needs_stub api.vat.service.resolve_vat_treatment_ruta / is_account_vat_treatment: costAccountReportsRcBasis with a chart row)
+src/lib/bookkeeping/__tests__/vat-registration.test.ts,test,bookkeeping,11,105,done,services/api/src/api/tests/bookkeeping/test_vat_registration.py; cases 11/11
 src/lib/bookkeeping/__tests__/voucher-atomicity.test.ts,test,bookkeeping,9,400,done,services/api/src/api/tests/bookkeeping/test_voucher_atomicity.py; cases 9/9
-src/lib/bookkeeping/__tests__/voucher-enter-key.test.ts,test,bookkeeping,19,209,todo,"filed with its subject's chunk bookkeeping.api.09 (inventory.py test-subject fix, DECISIONS 2026-11-16 bookkeeping.api.02 fix round)"
-src/lib/bookkeeping/__tests__/voucher-gap-label.test.ts,test,bookkeeping,3,17,todo,"filed with its subject's chunk bookkeeping.api.09 (inventory.py test-subject fix, DECISIONS 2026-11-16 bookkeeping.api.02 fix round)"
+src/lib/bookkeeping/__tests__/voucher-enter-key.test.ts,test,bookkeeping,19,209,done,"apps/web/src/lib/bookkeeping/voucher-enter-key.test.ts (vitest, verbatim); cases 19/19"
+src/lib/bookkeeping/__tests__/voucher-gap-label.test.ts,test,bookkeeping,3,17,done,"apps/web/src/lib/bookkeeping/voucher-gap-label.test.ts (vitest, verbatim); cases 3/3"
 src/lib/bookkeeping/__tests__/voucher-series-defaults.pg.test.ts,pg_test,bookkeeping,3,105,done,services/api/src/api/tests/bookkeeping/test_pg_journal_entry_triggers_api02.py; cases 3/3
-src/lib/bookkeeping/__tests__/voucher-series-resolver.test.ts,test,bookkeeping,43,367,todo,"filed under bookkeeping.api.02 by the generator; subject voucher-series-resolver.ts (bookkeeping.api.09) is ported in part (resolveDefaultSeriesForSource, parseVoucher, STANDARD_VOUCHER_SERIES_MAP); its cases are open and go with bookkeeping.api.09, which closes this row"
+src/lib/bookkeeping/__tests__/voucher-series-resolver.test.ts,test,bookkeeping,43,367,done,services/api/src/api/tests/bookkeeping/test_voucher_series_resolver.py; cases 43/43; the web copy runs the same file as vitest (apps/web/src/lib/bookkeeping/voucher-series-resolver.test.ts)
 src/lib/bookkeeping/accruals/__tests__/account-suggestions.test.ts,test,bookkeeping,3,33,done,services/api/src/api/tests/bookkeeping/test_accruals_api02.py; cases 3/3
 src/lib/bookkeeping/accruals/__tests__/compute.test.ts,test,bookkeeping,12,115,done,services/api/src/api/tests/bookkeeping/test_period_math.py; cases 12/12; ported early by bookkeeping.api.01
 src/lib/bookkeeping/accruals/__tests__/dissolution-dimension-exemption.test.ts,test,bookkeeping,2,238,done,services/api/src/api/tests/bookkeeping/test_accruals_service_api02.py; cases 2/2
@@ -1530,12 +1530,12 @@ src/lib/connect/instance/__tests__/config.test.ts,test,mcp,6,56,todo,
 src/lib/connect/instance/__tests__/sync.test.ts,test,mcp,10,254,todo,
 src/lib/connect/instance/__tests__/upstreams.test.ts,test,mcp,11,122,todo,
 src/lib/connect/upstreams/__tests__/skatteverket-oauth.test.ts,test,mcp,6,80,todo,
-src/lib/core/audit/__tests__/audit-service.test.ts,test,bookkeeping,2,43,todo,
+src/lib/core/audit/__tests__/audit-service.test.ts,test,bookkeeping,2,43,done,services/api/src/api/tests/bookkeeping/test_audit_service.py; cases 2/2 (real Postgres instead of the builder mock)
 src/lib/core/bookkeeping/__tests__/correct-correction.pg.test.ts,pg_test,platform,1,173,done,"services/api/src/api/tests/integrity/test_pg_correction_chains.py; cases 1/1, needs_stub api.bookkeeping.service.commit_journal_entry; the api.bookkeeping.service needs_stub markers (commit_journal_entry, next_voucher_number, the typed error classes) were dropped when bookkeeping.api.01 ported them early, so those cases run"
-src/lib/core/bookkeeping/__tests__/correction-chain.test.ts,test,bookkeeping,7,145,todo,
+src/lib/core/bookkeeping/__tests__/correction-chain.test.ts,test,bookkeeping,7,145,done,services/api/src/api/tests/bookkeeping/test_correction_chain.py; cases 7/7 (real Postgres chains)
 src/lib/core/bookkeeping/__tests__/correction-document-relink.pg.test.ts,pg_test,documents,9,333,todo,
 src/lib/core/bookkeeping/__tests__/correction-junction-relink.pg.test.ts,pg_test,platform,4,281,done,services/api/src/api/tests/integrity/test_pg_correction_junction_relink.py; cases 4/4 (3 run as the user; the tenant case is needs_stub api.companies.scoping.company_scope); tenancy gate: the api.companies.scoping.company_scope cases run (stub closed)
-src/lib/core/bookkeeping/__tests__/fiscal-year-reset.test.ts,test,bookkeeping,8,169,todo,
+src/lib/core/bookkeeping/__tests__/fiscal-year-reset.test.ts,test,bookkeeping,8,169,done,services/api/src/api/tests/bookkeeping/test_fiscal_year_reset.py; cases 8/8
 src/lib/core/bookkeeping/__tests__/journal-entry-references.test.ts,test,bookkeeping,32,566,todo,
 src/lib/core/bookkeeping/__tests__/journal-entry-transactions.test.ts,test,bookkeeping,5,106,todo,
 src/lib/core/bookkeeping/__tests__/kontantmetod-cutoff.test.ts,test,bookkeeping,80,1579,todo,"services/api/src/api/tests/bookkeeping/test_kontantmetod_cutoff.py (the pure cases) and test_kontantmetod_collect.py (marker inspection and collectKontantmetodCutoff against the database); cases 61/80, ported early by bookkeeping.api.01 with the functions they cover; 1 replaced (the PostgREST 1000-row paging case: the collector runs one SELECT, which has no page cap); 18 left for bookkeeping.api.10 with the rest of the file (buildCutoffNote 3, cutoffPreviewFingerprint 1, postKontantmetodCutoff 14)"
@@ -1548,7 +1548,7 @@ src/lib/core/bookkeeping/__tests__/recordate-entry.test.ts,test,bookkeeping,7,20
 src/lib/core/bookkeeping/__tests__/result-appropriation-repair.test.ts,test,bookkeeping,14,340,todo,
 src/lib/core/bookkeeping/__tests__/result-appropriation.test.ts,test,bookkeeping,23,498,done,services/api/src/api/tests/bookkeeping/test_result_appropriation.py; cases 23/23; ported early by bookkeeping.api.01
 src/lib/core/bookkeeping/__tests__/storno-service.test.ts,test,bookkeeping,32,869,todo,
-src/lib/core/bookkeeping/__tests__/year-end-invariants.pg.test.ts,pg_test,closing,6,253,todo,
+src/lib/core/bookkeeping/__tests__/year-end-invariants.pg.test.ts,pg_test,closing,6,253,done,services/api/src/api/tests/bookkeeping/test_pg_year_end_invariants.py; cases 6/6
 src/lib/core/bookkeeping/__tests__/year-end-service.test.ts,test,bookkeeping,55,1699,done,services/api/src/api/tests/bookkeeping/test_year_end_service.py; cases 55/55; ported early by bookkeeping.api.01
 src/lib/core/documents/__tests__/customer-invoice-underlag.test.ts,test,bookkeeping,9,151,todo,
 src/lib/core/documents/__tests__/document-immutability.pg.test.ts,pg_test,documents,16,499,todo,
