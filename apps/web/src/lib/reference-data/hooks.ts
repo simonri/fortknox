@@ -4,6 +4,7 @@ import type {
   BookingTemplateLibrary,
   CashAccount,
   FiscalPeriod,
+  BASAccount as FullBASAccount,
 } from "@/types";
 
 /**
@@ -23,11 +24,12 @@ export function useFiscalPeriods(): ReferenceListState & {
   throw new PortStub("src/lib/reference-data/hooks.ts:useFiscalPeriods");
 }
 
-/** The chart row (types/index.ts BASAccount) as AccountNumber (web_shell.web.02) reads it, until the owner lands. */
-export type BASAccount = {
-  account_number: string;
-  account_name: string;
-} & Record<string, unknown>;
+/**
+ * The chart row, types/index.ts BASAccount, as Accounted's hooks.ts imports it. It was a loose
+ * `{ account_number, account_name } & Record<string, unknown>` until AccountCombobox (bookkeeping.web.03) took the
+ * real BASAccount[] its callers hand it from useAccounts.
+ */
+export type BASAccount = FullBASAccount;
 
 /** Stub of useAccounts (ledger.web.01), which AccountNumber (web_shell.web.02) reads. */
 export function useAccounts(_activeOnly = true): ReferenceListState & {

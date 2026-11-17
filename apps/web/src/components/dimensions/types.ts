@@ -27,3 +27,23 @@ export interface DimensionDto {
   /** Sorted by code by the API. */
   values: DimensionValueDto[];
 }
+
+// The rule DTOs, copied as types only for EditAccountDialog (bookkeeping.web.03).
+export type DimensionRuleType = "required" | "default" | "fixed";
+
+/**
+ * Per-account dimension rule as served by GET /api/dimensions/rules —
+ * a flattened join row (rule + dimension + optional pinned value).
+ */
+export interface AccountDimensionRuleDto {
+  account_dimension_rule_id: string;
+  account_number: string;
+  dimension_id: string;
+  sie_dim_no: number;
+  dimension_name: string;
+  rule_type: DimensionRuleType;
+  value_id: string | null;
+  value_code: string | null;
+  value_name: string | null;
+  is_active: boolean;
+}
