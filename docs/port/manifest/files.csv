@@ -477,8 +477,8 @@ src/app/api/company/members/route.ts,route,api,87,tenancy,tenancy.api.01,done,se
 src/app/api/company/route.ts,route,api,54,tenancy,tenancy.api.01,done,services/api/src/api/companies/endpoints.py (GET /company)
 src/app/api/company/search/__tests__/route.test.ts,test,api,133,tenancy,tenancy.api.01,done,services/api/src/api/tests/tenancy/test_company_routes.py; cases 9/9 (1 needs_stub on api.company_lookup.service.to_company_suggestion)
 src/app/api/company/search/route.ts,route,api,57,tenancy,tenancy.api.01,done,services/api/src/api/companies/endpoints.py; SCB search is a parties stub (GET /company/search)
-src/app/api/connect/bank/[...path]/__tests__/route.test.ts,test,api,236,banking,banking.api.01,todo,"todo: not ported yet (next banking.api.01 slice): the /connect/bank proxy, with lib/connect/hosted/* (with-connector-auth, upstream-budget, ledger, state; mcp.api.05/06) behind stubs and the mcp get_authorization_header stub"
-src/app/api/connect/bank/[...path]/route.ts,route,api,359,banking,banking.api.01,todo,"todo: not ported yet (next banking.api.01 slice): the /connect/bank proxy, with lib/connect/hosted/* (with-connector-auth, upstream-budget, ledger, state; mcp.api.05/06) behind stubs and the mcp get_authorization_header stub"
+src/app/api/connect/bank/[...path]/__tests__/route.test.ts,test,api,236,banking,banking.api.01,done,services/api/src/api/tests/banking/test_connect_bank_proxy.py
+src/app/api/connect/bank/[...path]/route.ts,route,api,359,banking,banking.api.01,done,services/api/src/api/open_banking/connect_proxy.py (GET/POST/DELETE /connect/bank/{path}); lib/connect/hosted/* are api.mcp.service stubs
 src/app/api/connect/entitlements/__tests__/route.test.ts,test,api,127,billing,billing.api.01,todo,
 src/app/api/connect/entitlements/route.ts,route,api,99,billing,billing.api.01,todo,
 src/app/api/connect/skv/api/[...path]/__tests__/route.test.ts,test,api,123,skatteverket,skatteverket.api.01,todo,

@@ -148,7 +148,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/company/members,GET,src/app/api/company/members/route.ts,tenancy,,route_context,,87,done,services/api/src/api/companies/members_endpoints.py (GET /company/members)
 /api/company,GET,src/app/api/company/route.ts,tenancy,,custom,,54,done,services/api/src/api/companies/endpoints.py (GET /company)
 /api/company/search,GET,src/app/api/company/search/route.ts,tenancy,,custom,,57,done,services/api/src/api/companies/endpoints.py; SCB search is a parties stub (GET /company/search)
-/api/connect/bank/[...path],DELETE GET POST,src/app/api/connect/bank/[...path]/route.ts,banking,,custom,,359,todo,"todo: not ported yet (next banking.api.01 slice): the /connect/bank proxy, with lib/connect/hosted/* (with-connector-auth, upstream-budget, ledger, state; mcp.api.05/06) behind stubs and the mcp get_authorization_header stub"
+/api/connect/bank/[...path],DELETE GET POST,src/app/api/connect/bank/[...path]/route.ts,banking,,custom,,359,done,GET/POST/DELETE /connect/bank/{path:path} (services/api/src/api/open_banking/connect_proxy.py)
 /api/connect/entitlements,GET POST,src/app/api/connect/entitlements/route.ts,billing,,custom,,99,todo,
 /api/connect/skv/api/[...path],DELETE GET PATCH POST PUT,src/app/api/connect/skv/api/[...path]/route.ts,skatteverket,,custom,,132,todo,
 /api/connect/skv/oauth/authorize-url,POST,src/app/api/connect/skv/oauth/authorize-url/route.ts,skatteverket,,custom,,88,todo,

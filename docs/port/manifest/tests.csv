@@ -146,7 +146,7 @@ src/app/api/company/current/__tests__/route.test.ts,test,tenancy,14,247,done,ser
 src/app/api/company/members/invite/[id]/__tests__/route.test.ts,test,tenancy,14,342,done,services/api/src/api/tests/tenancy/test_member_routes.py; cases 14/14
 src/app/api/company/members/invite/__tests__/route.test.ts,test,tenancy,22,608,done,services/api/src/api/tests/tenancy/test_member_routes.py; cases 22/22
 src/app/api/company/search/__tests__/route.test.ts,test,tenancy,9,133,done,services/api/src/api/tests/tenancy/test_company_routes.py; cases 9/9 (1 needs_stub on api.company_lookup.service.to_company_suggestion)
-src/app/api/connect/bank/[...path]/__tests__/route.test.ts,test,banking,18,236,todo,"cases 0/18; todo: not ported yet (next banking.api.01 slice): the /connect/bank proxy, with lib/connect/hosted/* (with-connector-auth, upstream-budget, ledger, state; mcp.api.05/06) behind stubs and the mcp get_authorization_header stub"
+src/app/api/connect/bank/[...path]/__tests__/route.test.ts,test,banking,18,236,done,"cases 18/18 (test_connect_bank_proxy.py; the wrapper, JWT, budget, ledger and state signer are faked as in the TS)"
 src/app/api/connect/entitlements/__tests__/route.test.ts,test,billing,6,127,todo,
 src/app/api/connect/skv/api/[...path]/__tests__/route.test.ts,test,skatteverket,9,123,todo,
 src/app/api/connect/skv/oauth/authorize-url/__tests__/route.test.ts,test,skatteverket,5,67,todo,

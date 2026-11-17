@@ -5376,3 +5376,90 @@ export type CategorizeTransactionResponses = {
    */
   200: unknown;
 };
+
+export type ConnectBankDeleteData = {
+  body?: never;
+  path: {
+    /**
+     * Path
+     */
+    path: string;
+  };
+  query?: never;
+  url: "/connect/bank/{path}";
+};
+
+export type ConnectBankDeleteErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ConnectBankDeleteError =
+  ConnectBankDeleteErrors[keyof ConnectBankDeleteErrors];
+
+export type ConnectBankDeleteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ConnectBankGetData = {
+  body?: never;
+  path: {
+    /**
+     * Path
+     */
+    path: string;
+  };
+  query?: never;
+  url: "/connect/bank/{path}";
+};
+
+export type ConnectBankGetErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ConnectBankGetError =
+  ConnectBankGetErrors[keyof ConnectBankGetErrors];
+
+export type ConnectBankGetResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ConnectBankPostData = {
+  body?: never;
+  path: {
+    /**
+     * Path
+     */
+    path: string;
+  };
+  query?: never;
+  url: "/connect/bank/{path}";
+};
+
+export type ConnectBankPostErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ConnectBankPostError =
+  ConnectBankPostErrors[keyof ConnectBankPostErrors];
+
+export type ConnectBankPostResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};

@@ -55,6 +55,20 @@ api.vat.service.is_account_vat_treatment,vat,banking.api.01,src/lib/vat/account-
 api.vat.service.resolve_vat_treatment_ruta,vat,banking.api.01,src/lib/vat/account-vat-treatment.ts:resolveVatTreatmentRuta (categorize account_override: reconcileRcBasisWithCostAccount),todo,
 api.mcp.service.bank_connector_mode,mcp,banking.api.01,src/lib/connect/instance/upstreams.ts:bankConnectorMode (Enable Banking requests via the hosted connector),todo,
 api.mcp.service.get_authorization_header,mcp,banking.api.01,src/lib/connect/upstreams/enable-banking-jwt.ts:getAuthorizationHeader (the Enable Banking API JWT),todo,
+api.mcp.service.with_connector_auth,mcp,banking.api.01,src/lib/connect/hosted/with-connector-auth.ts:withConnectorAuth (+ ConnectorContext,todo,
+api.mcp.service.reserve_upstream,mcp,banking.api.01,src/lib/connect/hosted/upstream-budget.ts:reserveUpstream (/connect/bank proxy),todo,
+api.mcp.service.count_held_connections,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:countHeldConnections (/connect/bank proxy),todo,
+api.mcp.service.delete_pending_connection_by_id,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:deletePendingConnectionById (/connect/bank proxy),todo,
+api.mcp.service.create_pending_connection,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:createPendingConnection (/connect/bank proxy),todo,
+api.mcp.service.find_pending_by_state,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:findPendingByState (/connect/bank proxy),todo,
+api.mcp.service.activate_by_pending_state,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:activateByPendingState (/connect/bank proxy),todo,
+api.mcp.service.find_by_handle,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:findByHandle (/connect/bank proxy),todo,
+api.mcp.service.find_by_account_uid,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:findByAccountUid (/connect/bank proxy),todo,
+api.mcp.service.touch_connection,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:touchConnection (/connect/bank proxy),todo,
+api.mcp.service.revoke_by_handle,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:revokeByHandle (/connect/bank proxy),todo,
+api.mcp.service.sign_connector_state,mcp,banking.api.01,src/lib/connect/hosted/state.ts:signConnectorState (/connect/bank proxy),todo,
+api.mcp.service.verify_connector_state,mcp,banking.api.01,src/lib/connect/hosted/state.ts:verifyConnectorState (/connect/bank proxy; the Enable Banking callback's connector bounce),todo,
+api.mcp.service.is_connector_state,mcp,banking.api.01,src/lib/connect/hosted/state.ts:isConnectorState (the Enable Banking callback's connector bounce),todo,
 api.bookkeeping.engine.create_journal_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/engine.ts:createJournalEntry (same module, bookkeeping.api.05)",done,ported: services/api/src/api/bookkeeping/engine.py
 api.bookkeeping.engine.reverse_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/engine.ts:reverseEntry (same module, bookkeeping.api.05)",done,ported: services/api/src/api/bookkeeping/engine.py
 api.bookkeeping.invoice_entries.create_invoice_payment_journal_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/invoice-entries.ts:createInvoicePaymentJournalEntry (same module, bookkeeping.api.06)",done,ported: services/api/src/api/bookkeeping/invoice_entries.py
