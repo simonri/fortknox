@@ -233,6 +233,7 @@ class TestCancelOrphanedEntry:
       await cancel_orphaned_entry(session, seeded.company_id, entry)
     assert raised.value.sqlstate == "22023"
     assert (await cancel_orphaned_entry(session, seeded.company_id, entry, seeded.user_id))["cancelled"] is True
+    assert await entry_status(session, entry) == ("cancelled", 2)
     # Never stricter than commit_journal_entry: a former member's orphan is cleanable by the backend.
     former = await insert_user(session)
     orphan = await insert_posted_journal_entry(session, seeded, voucher_number=2, user_id=former)
@@ -353,10 +354,12 @@ class TestCancelOrphanedEntry:
     )
     with pytest.raises(RpcError, match="bookkeeping is locked through 2026-06-30"):
       await cancel_orphaned_entry(session, seeded.company_id, entry, seeded.user_id)
+    assert await entry_status(session, entry) == ("posted", 2)
     await session.execute(text("UPDATE company_settings SET bookkeeping_locked_through = NULL WHERE company_id = :c"), {"c": seeded.company_id})
     await session.execute(text("UPDATE fiscal_periods SET locked_at = now() WHERE id = :p"), {"p": seeded.fiscal_period_id})
     with pytest.raises(RpcError, match="is closed or locked"):
       await cancel_orphaned_entry(session, seeded.company_id, entry, seeded.user_id)
+    assert await entry_status(session, entry) == ("posted", 2)
 
   async def test_refuses_a_viewer_a_stranger_and_an_entry_of_another_company(self, session: AsyncSession) -> None:
     seeded = await _seed(session)
@@ -369,15 +372,19 @@ class TestCancelOrphanedEntry:
         with pytest.raises(RpcError, match="no write access") as raised:
           await cancel_orphaned_entry(session, seeded.company_id, entry)
       assert raised.value.sqlstate == "42501"
+    # Own company id, foreign entry id: not found, never cancelled.
     other = await seed_company(session)
-    with pytest.raises(RpcError, match="not found in company") as missing:
-      await cancel_orphaned_entry(session, other.company_id, entry, other.user_id)
+    async with as_user(session, other.user_id, other.company_id):
+      with pytest.raises(RpcError, match="not found in company") as missing:
+        await cancel_orphaned_entry(session, other.company_id, entry)
     assert missing.value.sqlstate == "P0002"
+    assert await entry_status(session, entry) == ("posted", 2)
 
   async def test_cancels_a_draft_as_it_is_and_is_idempotent_on_a_cancelled_entry(self, session: AsyncSession) -> None:
     seeded = await _seed(session)
     draft = await insert_draft_journal_entry(session, seeded)
-    first = await cancel_orphaned_entry(session, seeded.company_id, draft, seeded.user_id)
+    first = await cancel_orphaned_entry(session, seeded.company_id, draft, seeded.user_id, "ignored for drafts")
     assert first == {"cancelled": True, "previous_status": "draft", "gap_recorded": False}
     again = await cancel_orphaned_entry(session, seeded.company_id, draft, seeded.user_id)
     assert again == {"cancelled": False, "previous_status": "cancelled", "gap_recorded": False}
+    assert await scalar(session, "SELECT count(*) FROM voucher_gap_explanations WHERE company_id = :c", c=seeded.company_id) == 0
