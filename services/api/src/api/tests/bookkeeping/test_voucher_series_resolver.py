@@ -104,6 +104,13 @@ class TestParseVoucher:
     for value in ("", "-", "123", "AA1", "A0", "A--1", "A  1"):
       assert parse_voucher(value) is None
 
+  def test_reads_the_number_as_a_double_like_parse_int(self) -> None:
+    # parseInt('9' * 400) is Infinity, so parseVoucher returns null; past 4300 digits Python's int() would raise.
+    assert parse_voucher("A" + "9" * 400) is None
+    assert parse_voucher("A" + "9" * 5000) is None
+    assert parse_voucher("A99999999999999999") == ("A", 10**17)
+    assert parse_voucher("A9007199254740993") == ("A", 2**53)
+
 
 class TestVoucherSeriesPresets:
   def test_offers_the_conventional_swedish_series_in_a_stable_order(self) -> None:

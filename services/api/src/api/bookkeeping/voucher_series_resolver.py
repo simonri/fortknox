@@ -3,6 +3,7 @@ a default series per company_settings, naming and listing the series, formatting
 resolveDefaultSeriesForSource was ported early by bookkeeping.api.01 for the engine, parseVoucher and
 STANDARD_VOUCHER_SERIES_MAP by bookkeeping.api.02, the rest by bookkeeping.api.09. All pure."""
 
+import math
 import re
 from collections.abc import Iterable, Mapping
 from typing import Any
@@ -145,13 +146,17 @@ _VOUCHER_LABEL = re.compile(r"^([A-Z])[ -]?(\d+)$", re.ASCII)
 
 def parse_voucher(formatted: Any) -> tuple[str, int] | None:
   """parseVoucher: a voucher label as users type it ("A209", "a 209", "A-209") as (series, number), or None. The
-  series is one letter A-Z, the number a positive integer."""
+  series is one letter A-Z, the number a positive integer.
+
+  The digits are read as a double, as `parseInt(digits, 10)` does: a run past the double range is Infinity and parses
+  to None (never an int of hundreds of digits, nor Python's int-string limit error), and 17+ digit numbers round as
+  JS rounds them. The int returned is that double's exact value."""
   if not isinstance(formatted, str):
     return None
   match = _VOUCHER_LABEL.match(js_trim(formatted).upper())
   if not match:
     return None
-  number = int(match.group(2))
-  if number <= 0:
+  number = float(match.group(2))
+  if not math.isfinite(number) or number <= 0:
     return None
-  return match.group(1), number
+  return match.group(1), int(number)

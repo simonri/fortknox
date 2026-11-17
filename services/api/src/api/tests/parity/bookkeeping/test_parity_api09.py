@@ -1,26 +1,57 @@
 """bookkeeping.api.09 against Accounted, recorded by docs/port/tools/parity/record_bookkeeping_api09.py:
 
 - api.bookkeeping.vat_entries: REVERSE_CHARGE_KINDS, REVERSE_CHARGE_TREATMENT_KINDS, is_reverse_charge_kind,
-  reverse_charge_kind_ruta;
-- api.bookkeeping.vat_registration: seller_vat_is_cost, fold_seller_vat_into_cost, seller_vat_as_cost_note;
+  reverse_charge_kind_ruta, reverse_charge_kind_for_supplier_type, get_vat_rate, resolve_reverse_charge_rate,
+  cost_account_reports_rc_basis (with and without the chart row), generate_sales_vat_lines,
+  generate_reverse_charge_purchase_lines, generate_reverse_charge_basis_lines, generate_input_vat_line,
+  extract_net_amount, extract_vat_amount;
+- api.bookkeeping.vat_registration: is_not_vat_registered, vat_treatment_for_registration, seller_vat_is_cost,
+  fold_seller_vat_into_cost, seller_vat_as_cost_note;
 - api.bookkeeping.voucher_series_resolver: VOUCHER_SERIES_PRESETS, voucher_series_label,
-  build_voucher_series_options, is_standard_voucher_series_map, apply_default_series_to_map, format_voucher.
+  build_voucher_series_options, is_standard_voucher_series_map, resolve_default_series_for_source,
+  apply_default_series_to_map, format_voucher, parse_voucher.
 
-fold_seller_vat_into_cost keeps the TS's doubles: the recorded amounts go in as floats (the doubles JS read) and its
+The amount functions keep the TS's doubles: the recorded amounts go in as floats (the doubles JS read) and their
 floats come back as the Decimal of their shortest digits (what JS wrote), so the comparison is still exact.
+parse_voucher's int is the exact value of the double parseInt produced, so it is compared as that double (JS wrote
+1e+25 for the double whose exact value is 10000000000000000905969664).
 """
 
 from decimal import Decimal
 from typing import Any
 
-from api.bookkeeping.vat_entries import REVERSE_CHARGE_KINDS, REVERSE_CHARGE_TREATMENT_KINDS, is_reverse_charge_kind, reverse_charge_kind_ruta
-from api.bookkeeping.vat_registration import fold_seller_vat_into_cost, seller_vat_as_cost_note, seller_vat_is_cost
+import pytest
+from api.bookkeeping.vat_entries import (
+  REVERSE_CHARGE_KINDS,
+  REVERSE_CHARGE_TREATMENT_KINDS,
+  cost_account_reports_rc_basis,
+  extract_net_amount,
+  extract_vat_amount,
+  generate_input_vat_line,
+  generate_reverse_charge_basis_lines,
+  generate_reverse_charge_purchase_lines,
+  generate_sales_vat_lines,
+  get_vat_rate,
+  is_reverse_charge_kind,
+  resolve_reverse_charge_rate,
+  reverse_charge_kind_for_supplier_type,
+  reverse_charge_kind_ruta,
+)
+from api.bookkeeping.vat_registration import (
+  fold_seller_vat_into_cost,
+  is_not_vat_registered,
+  seller_vat_as_cost_note,
+  seller_vat_is_cost,
+  vat_treatment_for_registration,
+)
 from api.bookkeeping.voucher_series_resolver import (
   VOUCHER_SERIES_PRESETS,
   apply_default_series_to_map,
   build_voucher_series_options,
   format_voucher,
   is_standard_voucher_series_map,
+  parse_voucher,
+  resolve_default_series_for_source,
   voucher_series_label,
 )
 from api.common.js_error import UNDEFINED
@@ -107,3 +138,85 @@ def test_apply_default_series_to_map_matches_ts(parity_fixture, assert_parity) -
 
 def test_format_voucher_matches_ts(parity_fixture, assert_parity) -> None:
   assert_parity(lambda entry: format_voucher({k: _defined(v) for k, v in entry.items()}), parity_fixture("bookkeeping/api09_format_voucher.expected.json.gz"))
+
+
+def _floats_in_out(fn: Any) -> Any:
+  """`fn` over the recorded args as the doubles JS read, its floats back as the Decimal of their shortest digits."""
+  return lambda *args: _from_float(fn(*_to_float(list(args))))
+
+
+def test_get_vat_rate_matches_ts(parity_fixture, assert_parity) -> None:
+  assert_parity(_floats_in_out(get_vat_rate), parity_fixture("bookkeeping/api09_get_vat_rate.expected.json.gz"))
+
+
+def test_resolve_reverse_charge_rate_matches_ts(parity_fixture, assert_parity) -> None:
+  assert_parity(_floats_in_out(resolve_reverse_charge_rate), parity_fixture("bookkeeping/api09_resolve_reverse_charge_rate.expected.json.gz"))
+
+
+def test_reverse_charge_kind_for_supplier_type_matches_ts(parity_fixture, assert_parity) -> None:
+  assert_parity(reverse_charge_kind_for_supplier_type, parity_fixture("bookkeeping/api09_reverse_charge_kind_for_supplier_type.expected.json.gz"))
+
+
+def test_cost_account_reports_rc_basis_without_row_matches_ts(parity_fixture, assert_parity) -> None:
+  # The no-row call (accountVatTreatment undefined): the 44xx/45xx range stands in.
+  assert_parity(cost_account_reports_rc_basis, parity_fixture("bookkeeping/api09_cost_account_reports_rc_basis.expected.json.gz"))
+
+
+@pytest.mark.needs_stub("src/lib/vat/account-vat-treatment.ts:isAccountVatTreatment")
+def test_cost_account_reports_rc_basis_with_row_matches_ts(parity_fixture, assert_parity) -> None:
+  # The chart row's default_vat_treatment decides through the vat module's isAccountVatTreatment and
+  # resolveVatTreatmentRuta, PortStubs until vat lands.
+  assert_parity(cost_account_reports_rc_basis, parity_fixture("bookkeeping/api09_cost_account_reports_rc_basis_row.expected.json.gz"))
+
+
+def test_generate_sales_vat_lines_matches_ts(parity_fixture, assert_parity) -> None:
+  assert_parity(
+    _floats_in_out(
+      lambda config: generate_sales_vat_lines(vat_treatment=config["vatTreatment"], base_amount=config["baseAmount"], direction=config["direction"])
+    ),
+    parity_fixture("bookkeeping/api09_sales_vat_lines.expected.json.gz"),
+  )
+
+
+def test_generate_reverse_charge_purchase_lines_matches_ts(parity_fixture, assert_parity) -> None:
+  assert_parity(
+    _floats_in_out(lambda p: generate_reverse_charge_purchase_lines(base=p["base"], kind=p["kind"], rate=p.get("rate"), basis_base=p.get("basisBase"))),
+    parity_fixture("bookkeeping/api09_rc_purchase_lines.expected.json.gz"),
+  )
+
+
+def test_generate_reverse_charge_basis_lines_matches_ts(parity_fixture, assert_parity) -> None:
+  assert_parity(_floats_in_out(generate_reverse_charge_basis_lines), parity_fixture("bookkeeping/api09_rc_basis_lines.expected.json.gz"))
+
+
+def test_generate_input_vat_line_matches_ts(parity_fixture, assert_parity) -> None:
+  # A one-arg case is the call with the rate left out (the 25 % default).
+  assert_parity(_floats_in_out(generate_input_vat_line), parity_fixture("bookkeeping/api09_input_vat_line.expected.json.gz"))
+
+
+def test_extract_net_amount_matches_ts(parity_fixture, assert_parity) -> None:
+  assert_parity(_floats_in_out(extract_net_amount), parity_fixture("bookkeeping/api09_extract_net_amount.expected.json.gz"))
+
+
+def test_extract_vat_amount_matches_ts(parity_fixture, assert_parity) -> None:
+  assert_parity(_floats_in_out(extract_vat_amount), parity_fixture("bookkeeping/api09_extract_vat_amount.expected.json.gz"))
+
+
+def test_is_not_vat_registered_matches_ts(parity_fixture, assert_parity) -> None:
+  assert_parity(is_not_vat_registered, parity_fixture("bookkeeping/api09_is_not_vat_registered.expected.json.gz"))
+
+
+def test_vat_treatment_for_registration_matches_ts(parity_fixture, assert_parity) -> None:
+  assert_parity(vat_treatment_for_registration, parity_fixture("bookkeeping/api09_vat_treatment_for_registration.expected.json.gz"))
+
+
+def test_parse_voucher_matches_ts(parity_fixture, assert_parity) -> None:
+  def parse(text: Any) -> Any:
+    voucher = parse_voucher(text)
+    return None if voucher is None else {"series": voucher[0], "number": from_double(float(voucher[1]))}
+
+  assert_parity(parse, parity_fixture("bookkeeping/api09_parse_voucher.expected.json.gz"))
+
+
+def test_resolve_default_series_for_source_matches_ts(parity_fixture, assert_parity) -> None:
+  assert_parity(resolve_default_series_for_source, parity_fixture("bookkeeping/api09_resolve_default_series.expected.json.gz"))
