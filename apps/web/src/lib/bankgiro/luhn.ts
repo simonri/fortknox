@@ -31,7 +31,7 @@ export function luhnCheckDigit(digits: string): number {
   for (let i = digits.length - 1; i >= 0; i--) {
     const posFromRight = digits.length - 1 - i;
     const weight = posFromRight % 2 === 0 ? 2 : 1;
-    let product = parseInt(digits[i], 10) * weight;
+    let product = Number.parseInt(digits[i], 10) * weight;
     if (product > 9) product -= 9;
     sum += product;
   }
@@ -44,6 +44,6 @@ export function luhnCheckDigit(digits: string): number {
 export function luhnValidate(number: string): boolean {
   if (number.length < 2) return false;
   const payload = number.slice(0, -1);
-  const checkDigit = parseInt(number[number.length - 1], 10);
+  const checkDigit = Number.parseInt(number[number.length - 1], 10);
   return luhnCheckDigit(payload) === checkDigit;
 }
