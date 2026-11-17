@@ -286,12 +286,11 @@ class Vies:
     return self.result
 
 
-def install(monkeypatch: pytest.MonkeyPatch, vies: Vies) -> list[str]:
-  """Install the fakes; returns the list sync_draft_vat_headers_for_customer appends each customer id to."""
-  synced: list[str] = []
+def install(monkeypatch: pytest.MonkeyPatch, vies: Vies, synced: list[str]) -> None:
+  """Install the fakes; sync_draft_vat_headers_for_customer appends '<company>:<customer>' to `synced`."""
 
   async def sync_draft_vat_headers_for_customer(session: Any, company_id: Any, customer_id: Any) -> int:
-    synced.append(str(customer_id))
+    synced.append(f"{company_id}:{customer_id}")
     return 0
 
   fake_if_stubbed(monkeypatch, salary_service, "encrypt_personnummer", encrypt_personnummer)
@@ -307,4 +306,3 @@ def install(monkeypatch: pytest.MonkeyPatch, vies: Vies) -> list[str]:
   fake_if_stubbed(monkeypatch, reports_service, "decimal_column", _column("decimal"))
   fake_if_stubbed(monkeypatch, reports_service, "integer_column", _column("integer"))
   fake_if_stubbed(monkeypatch, sie_service, "parse_export_format", parse_export_format)
-  return synced

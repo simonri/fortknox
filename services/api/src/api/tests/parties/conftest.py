@@ -6,7 +6,6 @@ user's active company, and a queued Supabase result is the row a test inserts (a
 database refuses: `refuse`). Owner-module stubs the routes reach are faked with their TS behavior (owner_fakes).
 """
 
-from collections.abc import Iterator
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -36,13 +35,11 @@ def synced_drafts() -> list[str]:
 
 
 @pytest.fixture(autouse=True)
-def _owner_fakes(monkeypatch: pytest.MonkeyPatch, vies: owner_fakes.Vies, synced_drafts: list[str]) -> Iterator[None]:
-  synced = owner_fakes.install(monkeypatch, vies)
+def _owner_fakes(monkeypatch: pytest.MonkeyPatch, vies: owner_fakes.Vies, synced_drafts: list[str]) -> None:
+  owner_fakes.install(monkeypatch, vies, synced_drafts)
   # The request schemas import the country helpers by name.
   for name in ("normalize_country_code", "default_country_for_party", "check_country_consistency"):
     owner_fakes.fake_if_stubbed(monkeypatch, party_schemas, name, getattr(owner_fakes, name))
-  yield
-  synced_drafts.extend(synced)
 
 
 @pytest_asyncio.fixture
