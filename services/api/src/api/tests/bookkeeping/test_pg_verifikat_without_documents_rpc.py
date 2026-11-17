@@ -163,7 +163,7 @@ async def test_blocks_an_authenticated_caller_from_another_tenant(session: Async
 
 async def test_rejects_a_null_company_id_for_authenticated_callers(session: AsyncSession, world: World) -> None:
   """NOT IN -> UNKNOWN bypass."""
-  async with as_user(session, world.s.user_id, world.s.company_id):
+  async with as_user(session, world.s.user_id):
     res = await call(session, None)
   assert res["ok"] is False
   assert res.get("code") == "VERIFIKAT_WITHOUT_DOCUMENTS_FORBIDDEN"

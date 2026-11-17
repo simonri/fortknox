@@ -11,13 +11,12 @@ Three invariants, all against the real column:
      company only when it asks for it.
 
 Accounted re-ran its latest default-setting migration file. Fortknox's migrations are squashed into the baseline, so
-case 3 re-runs the same statement that migration was (`ALTER COLUMN ... SET DEFAULT <map>`) with the map the baseline
-ships, read from the baseline SQL. The test session rolls back, so the re-applied default never leaks.
+case 3 re-runs the same statement that migration was (`ALTER COLUMN ... SET DEFAULT <map>`) with the column's current
+default, which is what the latest migration set. The test session rolls back, so the re-applied default never leaks.
 """
 
 import json
 import re
-from pathlib import Path
 from typing import Any
 from uuid import UUID
 
@@ -29,16 +28,23 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-BASELINE_SQL = Path(__file__).resolve().parents[4] / "migrations" / "baseline" / "0001_baseline.sql"
-
 LEGACY_ALL_A: dict[str, str] = dict.fromkeys(STANDARD_VOUCHER_SERIES_MAP, "A")
 
 
-def baseline_default_ddl() -> str:
-  """The default-setting migration as the baseline carries it: the column's DEFAULT expression, re-stated."""
-  match = re.search(r"^\s*default_voucher_series_per_source_type jsonb DEFAULT ('.*?'::jsonb) NOT NULL,$", BASELINE_SQL.read_text(), re.M)
-  assert match is not None, "baseline no longer defines default_voucher_series_per_source_type"
-  return f"ALTER TABLE public.company_settings ALTER COLUMN default_voucher_series_per_source_type SET DEFAULT {match.group(1)}"
+async def latest_default_ddl(session: AsyncSession) -> str:
+  """The latest default-setting migration: the column's current DEFAULT expression, re-stated."""
+  expr = (
+    await session.execute(
+      text("""
+        SELECT pg_get_expr(d.adbin, d.adrelid)
+          FROM pg_attrdef d
+          JOIN pg_attribute a ON a.attrelid = d.adrelid AND a.attnum = d.adnum
+         WHERE d.adrelid = 'public.company_settings'::regclass
+           AND a.attname = 'default_voucher_series_per_source_type'
+      """)
+    )
+  ).scalar_one()
+  return f"ALTER TABLE public.company_settings ALTER COLUMN default_voucher_series_per_source_type SET DEFAULT {expr}"
 
 
 async def insert_settings(session: AsyncSession) -> UUID:
@@ -92,7 +98,7 @@ async def test_re_applying_the_migration_leaves_an_existing_all_a_row_untouched(
     {"c": existing, "m": json.dumps(LEGACY_ALL_A)},
   )
 
-  await session.execute(text(baseline_default_ddl()))
+  await session.execute(text(await latest_default_ddl(session)))
 
   assert await read_map(session, existing) == LEGACY_ALL_A
   # ...while a row created afterwards still starts on the standard set.

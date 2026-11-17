@@ -2756,7 +2756,7 @@ tests/pg/vat-totals-closing-entry.pg.test.ts,pg_test,closing,6,282,todo,
 tests/pg/verifikat-without-documents-rpc.pg.test.ts,pg_test,bookkeeping,8,217,done,services/api/src/api/tests/bookkeeping/test_pg_verifikat_without_documents_rpc.py; cases 8/8
 tests/pg/voucher-delete-registers.pg.test.ts,pg_test,bookkeeping,13,528,done,services/api/src/api/tests/bookkeeping/test_pg_voucher_delete_registers.py; cases 13/13 (against api.bookkeeping.journal_rpc.delete_last_voucher through the engine)
 tests/pg/voucher-series-labels.pg.test.ts,pg_test,bookkeeping,7,113,done,services/api/src/api/tests/bookkeeping/test_pg_voucher_series_labels.py; cases 7/7
-tests/pg/voucher-series-standard-default.pg.test.ts,pg_test,bookkeeping,3,96,done,"services/api/src/api/tests/bookkeeping/test_pg_voucher_series_standard_default.py; cases 3/3 (the migration re-run re-applies the baseline's SET DEFAULT, DECISIONS)"
+tests/pg/voucher-series-standard-default.pg.test.ts,pg_test,bookkeeping,3,96,done,"services/api/src/api/tests/bookkeeping/test_pg_voucher_series_standard_default.py; cases 3/3 (the migration re-run re-applies the column's current SET DEFAULT, DECISIONS)"
 tests/pg/webshop-orders.pg.test.ts,pg_test,webshops,17,504,todo,
 tests/pg/whatsapp-account-deletion.pg.test.ts,pg_test,auth,4,183,done,services/api/src/api/tests/auth/test_pg_account_deletion.py; cases 4/4 (through api.common.account_erasure.anonymize_user_account)
 tests/pg/whatsapp-channel.pg.test.ts,pg_test,channels,14,345,todo,
