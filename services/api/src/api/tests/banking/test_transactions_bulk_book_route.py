@@ -82,7 +82,9 @@ async def books(session: AsyncSession, company: UUID, user: User) -> None:
     await insert_account(session, company, user.id, account)
 
 
-async def tx(session: AsyncSession, company: UUID, user: User, amount: Any, *, currency: str | None = "SEK", description: str = "Swish", day: date = DAY) -> UUID:
+async def tx(
+  session: AsyncSession, company: UUID, user: User, amount: Any, *, currency: str | None = "SEK", description: str = "Swish", day: date = DAY
+) -> UUID:
   async with replica(session):
     tx_id = await insert_transaction(session, company, user.id, amount=Decimal(str(amount)), tx_date=day, description=description, currency="SEK")
     if currency != "SEK":
@@ -117,7 +119,9 @@ class TestBulkBook:
     res = await anonymous(app, "POST", "/transactions/bulk-book", json={"tx_ids": [str(uuid4())], "existing_journal_entry_id": str(uuid4())})
     assert res.status_code == 401
 
-  async def test_returns_400_when_neither_template_id_nor_existing_journal_entry_id_is_set(self, client: httpx.AsyncClient, company: UUID, seams: Seams) -> None:
+  async def test_returns_400_when_neither_template_id_nor_existing_journal_entry_id_is_set(
+    self, client: httpx.AsyncClient, company: UUID, seams: Seams
+  ) -> None:
     assert (await post(client, {"tx_ids": [str(uuid4())]})).status_code == 400
 
   async def test_returns_400_when_both_template_id_and_existing_journal_entry_id_are_set(self, client: httpx.AsyncClient, company: UUID, seams: Seams) -> None:
@@ -210,7 +214,9 @@ class TestMixedCurrencyGuard:
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
   ) -> None:
     t1, t2 = await self.mixed(session, company, user)
-    res = await post(client, {"tx_ids": [str(t1), str(t2)], "template_id": str(uuid4()), "mode": "sum_per_account", "entry_description": "Samlingsverifikation"})
+    res = await post(
+      client, {"tx_ids": [str(t1), str(t2)], "template_id": str(uuid4()), "mode": "sum_per_account", "entry_description": "Samlingsverifikation"}
+    )
     assert res.status_code == 400
     assert res.json()["error"]["code"] == "BULK_BOOK_MIXED_CURRENCY"
 
@@ -254,7 +260,9 @@ class TestMixedCurrencyGuard:
     assert res.status_code == 200, res.text
     assert res.json()["data"]["mode"] == "create_new"
 
-  async def test_treats_null_currency_as_sek_and_still_books(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams) -> None:
+  async def test_treats_null_currency_as_sek_and_still_books(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
+  ) -> None:
     await books(session, company, user)
     t1 = await tx(session, company, user, 100, currency=None, description="Legacy row")
     t2 = await tx(session, company, user, 100)
@@ -324,7 +332,9 @@ class TestDuplicateGuard:
     assert recorded.payload["dismissed_journal_entry_id"] == CANDIDATE["journal_entry_id"]
     assert recorded.payload["via"] == "bulk_book_force"
 
-  async def test_fails_open_when_detection_itself_throws(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams) -> None:
+  async def test_fails_open_when_detection_itself_throws(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
+  ) -> None:
     t1, t2, je = await self.selection(session, company, user)
     seams.detect_error = RuntimeError("detector down")
     res = await post(client, {"tx_ids": [str(t1), str(t2)], "existing_journal_entry_id": str(je)})
@@ -339,7 +349,9 @@ class TestDimensionPolicy:
     await set_settings(session, company, dimensions_enabled=True)
     dim = (
       await session.execute(
-        text("INSERT INTO dimensions (company_id, sie_dim_no, name, resets_annually, is_system, sort_order) VALUES (:c, 6, 'Projekt', false, true, 20) RETURNING id"),
+        text(
+          "INSERT INTO dimensions (company_id, sie_dim_no, name, resets_annually, is_system, sort_order) VALUES (:c, 6, 'Projekt', false, true, 20) RETURNING id"
+        ),
         {"c": company},
       )
     ).scalar_one()
@@ -374,7 +386,8 @@ class TestDimensionPolicy:
     assert any(line["account_number"] == "3001" and line.get("dimensions") == {"6": "P001"} for line in new_entry["lines"])
     booked = (
       await session.execute(
-        text("SELECT dimensions FROM journal_entry_lines WHERE journal_entry_id = :je AND account_number = '3001'"), {"je": res.json()["data"]["journal_entry_id"]}
+        text("SELECT dimensions FROM journal_entry_lines WHERE journal_entry_id = :je AND account_number = '3001'"),
+        {"je": res.json()["data"]["journal_entry_id"]},
       )
     ).scalar_one()
     assert booked == {"6": "P001"}

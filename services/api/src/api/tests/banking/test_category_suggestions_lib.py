@@ -10,13 +10,7 @@ from typing import Any
 
 import pytest
 from api.tests.fixtures.accounted_rows import make_transaction
-from api.transactions.category_suggestions import (
-  build_merchant_history,
-  get_suggested_categories,
-  get_suggested_templates,
-  merchant_history_for,
-  row_proposal,
-)
+from api.transactions.category_suggestions import build_merchant_history, get_suggested_categories, get_suggested_templates, merchant_history_for, row_proposal
 
 
 def tx(**overrides: Any) -> dict[str, Any]:
@@ -122,7 +116,9 @@ class TestMappingRulesOnCustomAccounts:
     assert "konto 4020" in result[0]["match_reason"]
 
   def test_keeps_the_exact_category_for_rules_on_accounts_inside_the_fixed_maps(self) -> None:
-    result = get_suggested_categories(tx(merchant_name="Anthropic", description="ANTHROPIC* CLAUDE"), [rule(merchant_pattern="Anthropic", debit_account="5420")], {})
+    result = get_suggested_categories(
+      tx(merchant_name="Anthropic", description="ANTHROPIC* CLAUDE"), [rule(merchant_pattern="Anthropic", debit_account="5420")], {}
+    )
     assert len(result) == 1
     assert (result[0]["category"], result[0]["account"], result[0]["source"]) == ("expense_software", "5420", "mapping_rule")
     assert "match_reason" not in result[0]

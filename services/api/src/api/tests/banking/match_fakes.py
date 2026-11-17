@@ -469,3 +469,65 @@ async def insert_items(session: AsyncSession, invoice_id: UUID, items: list[dict
     cols = ", ".join(values)
     params = ", ".join(f":{k}" for k in values)
     await session.execute(text(f"INSERT INTO invoice_items ({cols}) VALUES ({params})"), values)
+
+
+_ARRIVAL = iter(range(1, 10**6))
+
+
+async def insert_supplier(session: AsyncSession, company: UUID, user_id: UUID, *, name: str = "Leverantor AB", supplier_type: str = "swedish_business") -> UUID:
+  supplier_id = uuid4()
+  await session.execute(
+    text("INSERT INTO suppliers (id, user_id, company_id, name, supplier_type, country) VALUES (:id, :u, :c, :name, :type, 'SE')"),
+    {"id": supplier_id, "u": user_id, "c": company, "name": name, "type": supplier_type},
+  )
+  return supplier_id
+
+
+async def insert_supplier_invoice(
+  session: AsyncSession,
+  company: UUID,
+  user_id: UUID,
+  *,
+  status: str = "registered",
+  total: Decimal | int | float = 1000,
+  paid_amount: Decimal | int | float = 0,
+  remaining_amount: Decimal | int | float | None = None,
+  currency: str = "SEK",
+  supplier_id: UUID | None = None,
+  supplier_type: str = "swedish_business",
+  supplier_name: str = "Leverantor AB",
+  **columns: Any,
+) -> UUID:
+  """A supplier_invoices row (with a supplier unless one is given); `default_dimensions` as a dict."""
+  supplier_id = supplier_id or await insert_supplier(session, company, user_id, name=supplier_name, supplier_type=supplier_type)
+  if isinstance(columns.get("default_dimensions"), dict):
+    columns["default_dimensions"] = json.dumps(columns["default_dimensions"])
+  values: dict[str, Any] = {
+    "id": uuid4(),
+    "user_id": user_id,
+    "company_id": company,
+    "supplier_id": supplier_id,
+    "arrival_number": next(_ARRIVAL),
+    "supplier_invoice_number": "LF-100",
+    "invoice_date": date(2026, 4, 1),
+    "due_date": date(2026, 5, 1),
+    "status": status,
+    "currency": currency,
+    "total": Decimal(str(total)),
+    "paid_amount": Decimal(str(paid_amount)),
+    "remaining_amount": Decimal(str(total)) if remaining_amount is None else Decimal(str(remaining_amount)),
+    **columns,
+  }
+  cols = ", ".join(values)
+  params = ", ".join(f"CAST(:{k} AS jsonb)" if k == "default_dimensions" else f":{k}" for k in values)
+  await session.execute(text(f"INSERT INTO supplier_invoices ({cols}) VALUES ({params})"), values)
+  return values["id"]
+
+
+async def insert_supplier_items(session: AsyncSession, supplier_invoice_id: UUID, items: list[dict[str, Any]]) -> None:
+  """supplier_invoice_items rows (account_number, line_total, vat_rate, vat_amount, ...), in the given order."""
+  for i, item in enumerate(items):
+    values = {"supplier_invoice_id": supplier_invoice_id, "sort_order": i, "description": item.get("description", f"Rad {i + 1}"), **item}
+    cols = ", ".join(values)
+    params = ", ".join(f":{k}" for k in values)
+    await session.execute(text(f"INSERT INTO supplier_invoice_items ({cols}) VALUES ({params})"), values)
