@@ -320,7 +320,7 @@ async def _insert_document(session: AsyncSession, values: dict[str, Any]) -> tup
               ) VALUES (
                 CAST(CAST(:id AS text) AS uuid), CAST(:user_id AS uuid), CAST(:company_id AS uuid), :storage_path, :file_name,
                 :file_size_bytes, :mime_type, :sha256_hash, 1, true, CAST(:user_id AS uuid), :upload_source,
-                CAST(:digitization_date AS timestamptz), CAST(CAST(:journal_entry_id AS text) AS uuid),
+                CAST(CAST(:digitization_date AS text) AS timestamptz), CAST(CAST(:journal_entry_id AS text) AS uuid),
                 CAST(CAST(:journal_entry_line_id AS text) AS uuid)
               ) RETURNING *
             """),
