@@ -12,10 +12,22 @@ import { apiFetch } from "@/lib/extensions/api-fetch";
 export function useInlineDocumentUrl(
   documentId: string | null | undefined,
 ): string | null {
-  const [loaded, setLoaded] = useState<{ id: string; url: string } | null>(
-    null,
-  );
+  return useInlineDocument(documentId).url;
+}
 
+/**
+ * useInlineDocumentUrl with the read's outcome: `failed` is true once the read for this id was refused or did not
+ * reach the API, so a pane can show its not-previewable fallback where Accounted's `<object>` fell back to its
+ * content (DocumentViewerPane). Both are null/false while the read is in flight and for a null id.
+ */
+export function useInlineDocument(documentId: string | null | undefined): {
+  url: string | null;
+  failed: boolean;
+} {
+  const [loaded, setLoaded] = useState<{
+    id: string;
+    url: string | null;
+  } | null>(null);
   useEffect(() => {
     if (!documentId) return;
     let cancelled = false;
@@ -23,13 +35,18 @@ export function useInlineDocumentUrl(
     (async () => {
       try {
         const res = await apiFetch(`/documents/${documentId}/inline`);
-        if (!res.ok || cancelled) return;
+        if (cancelled) return;
+        if (!res.ok) {
+          setLoaded({ id: documentId, url: null });
+          return;
+        }
         const blob = await res.blob();
         if (cancelled) return;
         url = URL.createObjectURL(blob);
         setLoaded({ id: documentId, url });
       } catch {
         // A failed read leaves the preview empty, as a broken inline src did.
+        if (!cancelled) setLoaded({ id: documentId, url: null });
       }
     })();
     return () => {
@@ -38,7 +55,8 @@ export function useInlineDocumentUrl(
     };
   }, [documentId]);
 
-  return loaded && loaded.id === documentId ? loaded.url : null;
+  if (!loaded || loaded.id !== documentId) return { url: null, failed: false };
+  return { url: loaded.url, failed: loaded.url === null };
 }
 
 /**
