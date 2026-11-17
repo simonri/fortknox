@@ -37,3 +37,10 @@ api.mcp.service.is_connector_state,mcp,banking.api.01,src/lib/connect/hosted/sta
 api.sie.service.build_sie_account_rows,import_export,banking.api.01,src/lib/import/account-sync.ts:buildSIEAccountRows (cash-accounts/configuration.ts buildBankChartAccounts for the Enable Banking callback)
 api.reconciliation.service.run_unattended_reconciliation_sweep,reconciliation,banking.api.01,src/lib/reconciliation/unattended-sweep.ts:runUnattendedReconciliationSweep (the sync cron's SIE-overlap sweep)
 api.reconciliation.service.to_sweep_summary,reconciliation,banking.api.01,src/lib/reconciliation/unattended-sweep.ts:toSweepSummary (the sync cron's last_sie_sweep stamp)
+api.reconciliation.service.scope_transactions_to_account,reconciliation,banking.api.02,src/lib/reconciliation/bank-reconciliation.ts:scopeTransactionsToAccount (GET /transactions)
+api.reconciliation.service.fetch_junction_linked_tx_ids,reconciliation,banking.api.02,src/lib/reconciliation/bank-reconciliation.ts:fetchJunctionLinkedTxIds (GET /transactions?unmatched=true)
+api.invoices.service.detect_duplicate_payment_voucher,invoicing,banking.api.02,"src/lib/invoices/duplicate-payment-detection.ts:detectDuplicatePaymentVoucher (duplicate-payment-check, match-invoice)"
+api.invoices.service.detect_explaining_voucher_set_for_transaction,invoicing,banking.api.02,src/lib/invoices/duplicate-payment-detection.ts:detectExplainingVoucherSetForTransaction (duplicate-payment-check)
+api.invoices.service.get_best_invoice_match,invoicing,banking.api.02,src/lib/invoices/invoice-matching.ts:getBestInvoiceMatch (batch-match-invoices)
+api.invoices.service.load_open_rot_rut_payout_requests,invoicing,banking.api.02,src/lib/invoices/rot-rut-payout-candidates.ts:loadOpenRotRutPayoutRequests (batch-match-invoices)
+api.invoices.service.find_rot_rut_payout_match,invoicing,banking.api.02,src/lib/invoices/rot-rut-payout-matching.ts:findRotRutPayoutMatch (batch-match-invoices)

@@ -3,8 +3,10 @@
 from datetime import date
 from typing import Any
 
+from sqlalchemy import text
+
 from api.common.port_stub import PortStub
-from api.transactions import inbox_underlag
+from api.transactions import inbox_underlag, underlag_read
 
 
 def normalise_swish(value: str | None) -> str:
@@ -35,9 +37,10 @@ async def bulk_book_transactions(
 
 def read_underlag_facts(extracted: Any) -> dict[str, Any] | None:
   """src/lib/transactions/underlag-read.ts readUnderlagFacts: the facts a booking needs off a document's extraction
-  (supplier, totals, moms and its rate), None for no extraction. Stub (PLAN 4.10), needed by documents.api.01
-  (GET /documents/{id}/extraction-status)."""
-  raise PortStub("src/lib/transactions/underlag-read.ts:readUnderlagFacts")
+  (supplier, totals, moms and its rate), None for no extraction (api.transactions.underlag_read, ported early by
+  banking.api.02)."""
+  facts = underlag_read.read_underlag_facts(extracted)
+  return dict(facts) if facts is not None else None
 
 
 async def resolve_booked_journal_entry_ids(session: Any, company_id: Any, tx_ids: list[str]) -> dict[str, str]:
@@ -83,7 +86,28 @@ async def count_unbooked_bank_transactions(session: Any, company_id: Any, *, fro
 
 
 async def release_reversed_entry_transactions(session: Any, company_id: Any, entry_id: Any) -> dict[str, int]:
-  """The `release_reversed_entry_transactions(p_company_id, p_entry_id)` RPC (db_objects: banking, python_service):
-  reset the bank rows whose pointer names a reversed verifikat (is_business, category, journal_entry_id,
-  reconciliation_method) and drop their links to other verifikat in one statement; {released, dropped}."""
-  raise PortStub("function:release_reversed_entry_transactions")
+  """The `release_reversed_entry_transactions(p_company_id, p_entry_id)` RPC (db_objects: banking, python_service;
+  ported by banking.api.02), storno helper #2061: in one statement, reset the bank rows whose pointer names the
+  reversed verifikat (journal_entry_id, is_business, category, reconciliation_method) and drop those rows'
+  transaction_voucher_links to OTHER verifikat (a residual booking's supplementary anchor). Links to the reversed
+  entry itself are left for the engine's junction cleanup. {released, dropped}."""
+  row = (
+    await session.execute(
+      text("""
+        WITH released AS (
+          UPDATE transactions
+             SET journal_entry_id = NULL, is_business = NULL, category = NULL, reconciliation_method = NULL
+           WHERE company_id = CAST(:c AS uuid) AND journal_entry_id = CAST(:e AS uuid)
+           RETURNING id
+        ),
+        dropped AS (
+          DELETE FROM transaction_voucher_links l
+           WHERE l.company_id = CAST(:c AS uuid) AND l.journal_entry_id <> CAST(:e AS uuid) AND l.transaction_id IN (SELECT id FROM released)
+           RETURNING l.id
+        )
+        SELECT (SELECT count(*) FROM released) AS released, (SELECT count(*) FROM dropped) AS dropped
+      """),
+      {"c": str(company_id), "e": str(entry_id)},
+    )
+  ).one()
+  return {"released": int(row.released), "dropped": int(row.dropped)}

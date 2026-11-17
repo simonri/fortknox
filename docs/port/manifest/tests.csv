@@ -478,14 +478,14 @@ src/app/api/team/invite/[id]/__tests__/route.test.ts,test,tenancy,13,246,done,se
 src/app/api/team/invite/__tests__/route.test.ts,test,tenancy,13,327,done,services/api/src/api/tests/tenancy/test_team_routes.py; cases 13/13
 src/app/api/team/members/[id]/__tests__/route.test.ts,test,tenancy,18,241,done,services/api/src/api/tests/tenancy/test_team_routes.py; cases 18/18
 src/app/api/team/members/__tests__/route.test.ts,test,tenancy,8,220,done,services/api/src/api/tests/tenancy/test_team_routes.py; cases 8/8
-src/app/api/transactions/[id]/__tests__/route.test.ts,test,banking,20,375,todo,
+src/app/api/transactions/[id]/__tests__/route.test.ts,test,banking,20,375,done,"cases 20/20 (test_transaction_record_route.py; it.each parametrized, 21 pytest items)"
 src/app/api/transactions/[id]/attach-document/__tests__/route.test.ts,test,banking,24,420,done,cases 24/24 (test_transaction_attach_document_route.py)
 src/app/api/transactions/[id]/book/__tests__/route.test.ts,test,banking,31,930,done,cases 31/31 (test_transaction_book_route.py)
 src/app/api/transactions/[id]/cash-account/__tests__/route.test.ts,test,banking,17,262,done,"cases 17/17 (test_transaction_cash_account_route.py; it.each and the three booked/matched columns are parametrized, 21 pytest items)"
 src/app/api/transactions/[id]/categorize/__tests__/route.test.ts,test,banking,50,2084,done,"cases 50/50 (test_transaction_categorize_route.py; it.each parametrized, plus a receipts cross-tenant case)"
 src/app/api/transactions/[id]/categorize/__tests__/suggestion-band-currency.test.ts,test,banking,4,370,done,"cases 4/4 (test_transaction_categorize_suggestion_bands.py: the recorded sweep filters become band-edge rows; TestSweepCurrencyFilter observes the currency.eq.EUR and currency.is.null,currency.eq.SEK filters through LIMIT 5, mutation-checked)"
-src/app/api/transactions/[id]/duplicate-payment-check/__tests__/route.test.ts,test,banking,5,116,todo,
-src/app/api/transactions/[id]/ignore/__tests__/route.test.ts,test,banking,13,223,todo,
+src/app/api/transactions/[id]/duplicate-payment-check/__tests__/route.test.ts,test,banking,5,116,done,cases 5/5 (test_transaction_duplicate_payment_check_route.py)
+src/app/api/transactions/[id]/ignore/__tests__/route.test.ts,test,banking,13,223,done,cases 13/13 (test_transaction_ignore_route.py)
 src/app/api/transactions/[id]/link-journal-entry/__tests__/route.test.ts,test,banking,14,543,todo,
 src/app/api/transactions/[id]/match-batch/__tests__/route.test.ts,test,banking,15,528,todo,
 src/app/api/transactions/[id]/match-expense-payout/__tests__/route.test.ts,test,banking,9,204,todo,
@@ -496,10 +496,10 @@ src/app/api/transactions/[id]/match-rot-rut-payout/__tests__/route.test.ts,test,
 src/app/api/transactions/[id]/match-supplier-invoice/__tests__/door-parity.test.ts,test,banking,2,345,todo,
 src/app/api/transactions/[id]/match-supplier-invoice/__tests__/route.test.ts,test,banking,49,1205,todo,
 src/app/api/transactions/[id]/match-supplier-invoice/preview/__tests__/route.test.ts,test,banking,18,562,todo,
-src/app/api/transactions/[id]/uncategorize/__tests__/route.test.ts,test,banking,7,141,todo,
-src/app/api/transactions/[id]/underlag/__tests__/route.test.ts,test,banking,6,111,todo,
-src/app/api/transactions/__tests__/route.test.ts,test,banking,9,243,todo,
-src/app/api/transactions/batch-match-invoices/__tests__/route.test.ts,test,banking,5,131,todo,
+src/app/api/transactions/[id]/uncategorize/__tests__/route.test.ts,test,banking,7,141,done,cases 7/7 (test_transaction_uncategorize_route.py; success runs the real engine storno)
+src/app/api/transactions/[id]/underlag/__tests__/route.test.ts,test,banking,6,111,done,cases 6/6 (test_transaction_underlag_route.py)
+src/app/api/transactions/__tests__/route.test.ts,test,banking,9,243,done,cases 9/9 (test_transactions_list_route.py)
+src/app/api/transactions/batch-match-invoices/__tests__/route.test.ts,test,banking,5,131,done,cases 5/5 (test_transactions_batch_match_invoices_route.py)
 src/app/api/transactions/bulk-book/__tests__/route.test.ts,test,banking,18,676,todo,
 src/app/api/transactions/suggest-categories/__tests__/route.test.ts,test,banking,8,243,todo,
 src/app/api/user/preferences/__tests__/route.test.ts,test,auth,12,155,done,services/api/src/api/tests/auth/test_user_routes.py; cases 12/12 (the cleared cookie is the cleared Redis timeout slot)

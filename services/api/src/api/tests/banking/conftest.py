@@ -28,6 +28,7 @@ from api.invoices import service as invoices_service
 from api.invoices.service import OperationOutcome
 from api.models.user import User
 from api.onboarding import service as onboarding_service
+from api.reconciliation import service as reconciliation_service
 from api.sie import service as sie_service
 from api.tests.ledger.owner_fakes import fake_if_stubbed
 from api.tests.ledger.owner_fakes import guard_sandbox as _guard_sandbox
@@ -149,7 +150,47 @@ def _sru(number: str) -> str | None:
     return None
 
 
+# src/lib/reconciliation/bank-reconciliation.ts scopeTransactionsToAccount / fetchJunctionLinkedTxIds
+_SCOPE_CURRENCY = re.compile(r"^[A-Z]{3}$")
+_SCOPE_CASH_ACCOUNT_ID = re.compile(r"^[0-9a-fA-F-]{36}$")
+
+
+def scope_transactions_to_account(
+  cash_account_id: str | None, currency: str, include_unassigned: bool = True, *, alias: str = ""
+) -> tuple[str, dict[str, Any]]:
+  if not _SCOPE_CURRENCY.match(currency):
+    raise ValueError(f"scopeTransactionsToAccount: invalid currency {currency!r}")
+  col = f"{alias}." if alias else ""
+  params: dict[str, Any] = {"scope_currency": currency}
+  if cash_account_id:
+    if not _SCOPE_CASH_ACCOUNT_ID.match(cash_account_id):
+      raise ValueError("scopeTransactionsToAccount: invalid cashAccountId (expected UUID)")
+    params["scope_cash_account_id"] = cash_account_id
+    if include_unassigned:
+      return f"({col}currency = :scope_currency AND ({col}cash_account_id = CAST(:scope_cash_account_id AS uuid) OR {col}cash_account_id IS NULL))", params
+    return f"({col}currency = :scope_currency AND {col}cash_account_id = CAST(:scope_cash_account_id AS uuid))", params
+  return f"({col}currency = :scope_currency)", params
+
+
+async def fetch_junction_linked_tx_ids(session: AsyncSession, company_id: Any, transaction_ids: list[str]) -> set[str]:
+  out: set[str] = set()
+  for start in range(0, len(transaction_ids), 150):
+    chunk = transaction_ids[start : start + 150]
+    try:
+      async with session.begin_nested():
+        rows = await session.execute(
+          text("SELECT transaction_id FROM transaction_voucher_links WHERE company_id = :c AND transaction_id = ANY(CAST(:ids AS uuid[]))"),
+          {"c": company_id, "ids": chunk},
+        )
+    except Exception:
+      return out
+    out |= {str(r[0]) for r in rows}
+  return out
+
+
 def install(monkeypatch: pytest.MonkeyPatch) -> None:
+  fake_if_stubbed(monkeypatch, reconciliation_service, "scope_transactions_to_account", scope_transactions_to_account)
+  fake_if_stubbed(monkeypatch, reconciliation_service, "fetch_junction_linked_tx_ids", fetch_junction_linked_tx_ids)
   fake_if_stubbed(monkeypatch, agent_service, "session_failure_response", _session_failure_response)
   fake_if_stubbed(monkeypatch, agent_service, "require_company_admin", require_company_admin)
   fake_if_stubbed(monkeypatch, invoices_service, "normalize_invoice_payment_account", normalize_invoice_payment_account)

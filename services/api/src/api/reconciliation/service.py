@@ -79,3 +79,21 @@ English label and the direction it applies to. Owner-value stub (RULINGS 2026-11
 early port of supplier-payment-lines.ts (the 6570 bank fee), pinned by
 tests/parity/bookkeeping/test_parity_api07.py (test_residual_kinds_match_ts); reconciliation replaces it with the
 port."""
+
+
+def scope_transactions_to_account(
+  cash_account_id: str | None, currency: str, include_unassigned: bool = True, *, alias: str = ""
+) -> tuple[str, dict[str, Any]]:
+  """src/lib/reconciliation/bank-reconciliation.ts scopeTransactionsToAccount as an SQL condition and its parameters
+  (`scope_currency`, `scope_cash_account_id`): with a cash account, `currency = cur AND (cash_account_id = X OR
+  cash_account_id IS NULL)` when it claims the unassigned rows (the primary account) else `currency = cur AND
+  cash_account_id = X`; without one, `currency = cur`. Raises ValueError for a currency that is not three capitals or
+  a cash account id that is not UUID-shaped. Stub (PLAN 4.10) for banking.api.02's GET /transactions."""
+  raise PortStub("src/lib/reconciliation/bank-reconciliation.ts:scopeTransactionsToAccount")
+
+
+async def fetch_junction_linked_tx_ids(session: AsyncSession, company_id: Any, transaction_ids: list[str]) -> set[str]:
+  """src/lib/reconciliation/bank-reconciliation.ts fetchJunctionLinkedTxIds: the ids among `transaction_ids` anchored
+  through transaction_voucher_links (company-scoped), read in chunks of 150; a failed chunk ends the read with what it
+  had. Stub (PLAN 4.10) for banking.api.02's GET /transactions?unmatched=true."""
+  raise PortStub("src/lib/reconciliation/bank-reconciliation.ts:fetchJunctionLinkedTxIds")

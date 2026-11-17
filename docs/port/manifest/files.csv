@@ -1211,7 +1211,7 @@ src/app/api/team/members/[id]/__tests__/route.test.ts,test,api,241,tenancy,tenan
 src/app/api/team/members/[id]/route.ts,route,api,223,tenancy,tenancy.api.02,done,services/api/src/api/teams/team_endpoints.py (PATCH/DELETE /team/members/{id})
 src/app/api/team/members/__tests__/route.test.ts,test,api,220,tenancy,tenancy.api.02,done,services/api/src/api/tests/tenancy/test_team_routes.py; cases 8/8
 src/app/api/team/members/route.ts,route,api,173,tenancy,tenancy.api.02,done,services/api/src/api/teams/team_endpoints.py (GET /team/members)
-src/app/api/transactions/[id]/__tests__/route.test.ts,test,api,375,banking,banking.api.02,todo,
+src/app/api/transactions/[id]/__tests__/route.test.ts,test,api,375,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transaction_record_route.py
 src/app/api/transactions/[id]/attach-document/__tests__/route.test.ts,test,api,420,banking,banking.api.01,done,services/api/src/api/tests/banking/test_transaction_attach_document_route.py
 src/app/api/transactions/[id]/attach-document/route.ts,route,api,70,banking,banking.api.01,done,services/api/src/api/transactions/endpoints.py (POST/DELETE /transactions/{id}/attach-document)
 src/app/api/transactions/[id]/book/__tests__/route.test.ts,test,api,930,banking,banking.api.01,done,services/api/src/api/tests/banking/test_transaction_book_route.py
@@ -1221,10 +1221,10 @@ src/app/api/transactions/[id]/cash-account/route.ts,route,api,56,banking,banking
 src/app/api/transactions/[id]/categorize/__tests__/route.test.ts,test,api,2084,banking,banking.api.01,done,services/api/src/api/tests/banking/test_transaction_categorize_route.py (+ categorize_fakes.py)
 src/app/api/transactions/[id]/categorize/__tests__/suggestion-band-currency.test.ts,test,api,370,banking,banking.api.01,done,services/api/src/api/tests/banking/test_transaction_categorize_suggestion_bands.py
 src/app/api/transactions/[id]/categorize/route.ts,route,api,782,banking,banking.api.01,done,services/api/src/api/transactions/endpoints.py (POST /transactions/{id}/categorize)
-src/app/api/transactions/[id]/duplicate-payment-check/__tests__/route.test.ts,test,api,116,banking,banking.api.02,todo,
-src/app/api/transactions/[id]/duplicate-payment-check/route.ts,route,api,94,banking,banking.api.02,todo,
-src/app/api/transactions/[id]/ignore/__tests__/route.test.ts,test,api,223,banking,banking.api.02,todo,
-src/app/api/transactions/[id]/ignore/route.ts,route,api,71,banking,banking.api.02,todo,
+src/app/api/transactions/[id]/duplicate-payment-check/__tests__/route.test.ts,test,api,116,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transaction_duplicate_payment_check_route.py
+src/app/api/transactions/[id]/duplicate-payment-check/route.ts,route,api,94,banking,banking.api.02,done,services/api/src/api/transactions/records_endpoints.py (GET /transactions/{id}/duplicate-payment-check; detectors are invoicing stubs)
+src/app/api/transactions/[id]/ignore/__tests__/route.test.ts,test,api,223,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transaction_ignore_route.py
+src/app/api/transactions/[id]/ignore/route.ts,route,api,71,banking,banking.api.02,done,services/api/src/api/transactions/records_endpoints.py (POST/DELETE /transactions/{id}/ignore)
 src/app/api/transactions/[id]/link-journal-entry/__tests__/route.test.ts,test,api,543,banking,banking.api.02,todo,
 src/app/api/transactions/[id]/link-journal-entry/route.ts,route,api,85,banking,banking.api.02,todo,
 src/app/api/transactions/[id]/match-batch/__tests__/route.test.ts,test,api,528,banking,banking.api.02,todo,
@@ -1243,18 +1243,18 @@ src/app/api/transactions/[id]/match-supplier-invoice/__tests__/route.test.ts,tes
 src/app/api/transactions/[id]/match-supplier-invoice/preview/__tests__/route.test.ts,test,api,562,banking,banking.api.02,todo,
 src/app/api/transactions/[id]/match-supplier-invoice/preview/route.ts,route,api,156,banking,banking.api.02,todo,
 src/app/api/transactions/[id]/match-supplier-invoice/route.ts,route,api,384,banking,banking.api.02,todo,
-src/app/api/transactions/[id]/refresh-exchange-rate/route.ts,route,api,30,banking,banking.api.02,todo,
-src/app/api/transactions/[id]/route.ts,route,api,67,banking,banking.api.02,todo,
-src/app/api/transactions/[id]/uncategorize/__tests__/route.test.ts,test,api,141,banking,banking.api.02,todo,
-src/app/api/transactions/[id]/uncategorize/route.ts,route,api,77,banking,banking.api.02,todo,
-src/app/api/transactions/[id]/underlag/__tests__/route.test.ts,test,api,111,banking,banking.api.02,todo,
-src/app/api/transactions/[id]/underlag/route.ts,route,api,68,banking,banking.api.02,todo,
-src/app/api/transactions/__tests__/route.test.ts,test,api,243,banking,banking.api.02,todo,
-src/app/api/transactions/batch-match-invoices/__tests__/route.test.ts,test,api,131,banking,banking.api.02,todo,
-src/app/api/transactions/batch-match-invoices/route.ts,route,api,88,banking,banking.api.02,todo,
+src/app/api/transactions/[id]/refresh-exchange-rate/route.ts,route,api,30,banking,banking.api.02,done,services/api/src/api/transactions/records_endpoints.py (POST /transactions/{id}/refresh-exchange-rate)
+src/app/api/transactions/[id]/route.ts,route,api,67,banking,banking.api.02,done,services/api/src/api/transactions/records_endpoints.py (DELETE/PATCH /transactions/{id})
+src/app/api/transactions/[id]/uncategorize/__tests__/route.test.ts,test,api,141,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transaction_uncategorize_route.py
+src/app/api/transactions/[id]/uncategorize/route.ts,route,api,77,banking,banking.api.02,done,services/api/src/api/transactions/records_endpoints.py (POST /transactions/{id}/uncategorize)
+src/app/api/transactions/[id]/underlag/__tests__/route.test.ts,test,api,111,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transaction_underlag_route.py
+src/app/api/transactions/[id]/underlag/route.ts,route,api,68,banking,banking.api.02,done,services/api/src/api/transactions/records_endpoints.py (GET /transactions/{id}/underlag)
+src/app/api/transactions/__tests__/route.test.ts,test,api,243,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transactions_list_route.py
+src/app/api/transactions/batch-match-invoices/__tests__/route.test.ts,test,api,131,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transactions_batch_match_invoices_route.py
+src/app/api/transactions/batch-match-invoices/route.ts,route,api,88,banking,banking.api.02,done,services/api/src/api/transactions/records_endpoints.py (POST /transactions/batch-match-invoices; matchers are invoicing stubs)
 src/app/api/transactions/bulk-book/__tests__/route.test.ts,test,api,676,banking,banking.api.02,todo,
 src/app/api/transactions/bulk-book/route.ts,route,api,44,banking,banking.api.02,todo,
-src/app/api/transactions/route.ts,route,api,172,banking,banking.api.02,todo,
+src/app/api/transactions/route.ts,route,api,172,banking,banking.api.02,done,services/api/src/api/transactions/records_endpoints.py (GET/POST /transactions)
 src/app/api/transactions/suggest-categories/__tests__/route.test.ts,test,api,243,banking,banking.api.02,todo,
 src/app/api/transactions/suggest-categories/route.ts,route,api,36,banking,banking.api.02,todo,
 src/app/api/user/locale/route.ts,route,api,44,auth,auth.api.01,done,services/api/src/api/users/endpoints.py POST /user/locale
@@ -5818,7 +5818,7 @@ src/lib/transactions/dedup-preview.ts,lib,api,149,banking,banking.api.07,todo,
 src/lib/transactions/direct-booking.ts,lib,api,35,banking,banking.api.07,todo,
 src/lib/transactions/document-attach.ts,lib,api,335,banking,banking.api.08,done,ported early by banking.api.01: services/api/src/api/transactions/document_attach.py
 src/lib/transactions/external-id.ts,lib,api,275,banking,banking.api.08,todo,
-src/lib/transactions/ignore.ts,lib,api,127,banking,banking.api.08,todo,
+src/lib/transactions/ignore.ts,lib,api,127,banking,banking.api.08,done,ported early by banking.api.02: services/api/src/api/transactions/ignore.py
 src/lib/transactions/inbox-underlag-reconcile.ts,lib,api,418,banking,banking.api.08,todo,
 src/lib/transactions/inbox-underlag.ts,lib,api,433,banking,banking.api.08,done,ported early by banking.api.01: services/api/src/api/transactions/inbox_underlag.py (re-exported from api.transactions.service)
 src/lib/transactions/ingest.ts,lib,api,1338,banking,banking.api.08,todo,
@@ -5835,7 +5835,7 @@ src/lib/transactions/purchases-without-underlag.ts,lib,api,115,banking,banking.a
 src/lib/transactions/split-match.ts,lib,api,21,banking,banking.api.09,todo,
 src/lib/transactions/transaction-method.ts,lib,api,252,banking,banking.api.09,todo,
 src/lib/transactions/unbooked.ts,lib,api,155,banking,banking.api.09,todo,
-src/lib/transactions/underlag-read.ts,lib,api,169,banking,banking.api.09,todo,
+src/lib/transactions/underlag-read.ts,lib,api,169,banking,banking.api.09,done,ported early by banking.api.02: services/api/src/api/transactions/underlag_read.py (whole file)
 src/lib/transactions/underlag-status.ts,lib,api,47,banking,banking.api.09,todo,
 src/lib/ui-state/__tests__/client.test.ts,test,api,61,auth,auth.web.02,done,apps/web/src/lib/ui-state/client.test.ts (ported early from auth.web.02 by the auth gate)
 src/lib/ui-state/client.ts,lib,web,44,auth,auth.web.02,done,"apps/web/src/lib/ui-state/client.ts (ported by the auth gate; POST /user/ui-state through the generated API client, bearer token; UserUiState shape copied from src/types, ported early from auth.web.02)"

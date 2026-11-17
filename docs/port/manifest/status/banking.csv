@@ -110,3 +110,38 @@ files,src/lib/bank-sync/trigger-sync-contract.ts,done,"ported early by banking.a
 files,src/lib/bank-sync/ingest-route.ts,todo,"partial, ported early by banking.api.01: isBankRoutingConflict, isBankRouteUnresolved, BANK_ROUTE_NEEDS_CONFIGURATION_MESSAGE and persistBankRouteNeedsConfiguration in services/api/src/api/open_banking/bank_sync.py; resolveBankIngestRoute (resolve_bank_ingest_route RPC) goes with sync.ts"
 db_objects,function:persist_bank_sync_result,done,services/api/src/api/open_banking/bank_sync.py persist_bank_sync_result_rpc
 db_objects,function:persist_bank_sync_failure,done,services/api/src/api/open_banking/bank_sync.py persist_bank_sync_failure
+files,src/app/api/transactions/route.ts,done,services/api/src/api/transactions/records_endpoints.py (GET/POST /transactions)
+files,src/app/api/transactions/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_transactions_list_route.py
+files,src/app/api/transactions/[id]/route.ts,done,services/api/src/api/transactions/records_endpoints.py (DELETE/PATCH /transactions/{id})
+files,src/app/api/transactions/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_transaction_record_route.py
+files,src/app/api/transactions/[id]/refresh-exchange-rate/route.ts,done,services/api/src/api/transactions/records_endpoints.py (POST /transactions/{id}/refresh-exchange-rate)
+files,src/app/api/transactions/[id]/ignore/route.ts,done,services/api/src/api/transactions/records_endpoints.py (POST/DELETE /transactions/{id}/ignore)
+files,src/app/api/transactions/[id]/ignore/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_transaction_ignore_route.py
+files,src/app/api/transactions/[id]/uncategorize/route.ts,done,services/api/src/api/transactions/records_endpoints.py (POST /transactions/{id}/uncategorize)
+files,src/app/api/transactions/[id]/uncategorize/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_transaction_uncategorize_route.py
+files,src/app/api/transactions/[id]/underlag/route.ts,done,services/api/src/api/transactions/records_endpoints.py (GET /transactions/{id}/underlag)
+files,src/app/api/transactions/[id]/underlag/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_transaction_underlag_route.py
+files,src/app/api/transactions/[id]/duplicate-payment-check/route.ts,done,services/api/src/api/transactions/records_endpoints.py (GET /transactions/{id}/duplicate-payment-check; detectors are invoicing stubs)
+files,src/app/api/transactions/[id]/duplicate-payment-check/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_transaction_duplicate_payment_check_route.py
+files,src/app/api/transactions/batch-match-invoices/route.ts,done,services/api/src/api/transactions/records_endpoints.py (POST /transactions/batch-match-invoices; matchers are invoicing stubs)
+files,src/app/api/transactions/batch-match-invoices/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_transactions_batch_match_invoices_route.py
+files,src/lib/transactions/ignore.ts,done,ported early by banking.api.02: services/api/src/api/transactions/ignore.py
+files,src/lib/transactions/underlag-read.ts,done,ported early by banking.api.02: services/api/src/api/transactions/underlag_read.py (whole file)
+routes,src/app/api/transactions/route.ts,done,GET/POST /transactions
+routes,src/app/api/transactions/[id]/route.ts,done,DELETE/PATCH /transactions/{transaction_id}
+routes,src/app/api/transactions/[id]/refresh-exchange-rate/route.ts,done,POST /transactions/{transaction_id}/refresh-exchange-rate
+routes,src/app/api/transactions/[id]/ignore/route.ts,done,POST/DELETE /transactions/{transaction_id}/ignore
+routes,src/app/api/transactions/[id]/uncategorize/route.ts,done,POST /transactions/{transaction_id}/uncategorize
+routes,src/app/api/transactions/[id]/underlag/route.ts,done,GET /transactions/{transaction_id}/underlag
+routes,src/app/api/transactions/[id]/duplicate-payment-check/route.ts,done,GET /transactions/{transaction_id}/duplicate-payment-check
+routes,src/app/api/transactions/batch-match-invoices/route.ts,done,POST /transactions/batch-match-invoices
+tests,src/app/api/transactions/__tests__/route.test.ts,done,cases 9/9 (test_transactions_list_route.py)
+tests,src/app/api/transactions/[id]/__tests__/route.test.ts,done,"cases 20/20 (test_transaction_record_route.py; it.each parametrized, 21 pytest items)"
+tests,src/app/api/transactions/[id]/ignore/__tests__/route.test.ts,done,cases 13/13 (test_transaction_ignore_route.py)
+tests,src/app/api/transactions/[id]/uncategorize/__tests__/route.test.ts,done,cases 7/7 (test_transaction_uncategorize_route.py; success runs the real engine storno)
+tests,src/app/api/transactions/[id]/underlag/__tests__/route.test.ts,done,cases 6/6 (test_transaction_underlag_route.py)
+tests,src/app/api/transactions/[id]/duplicate-payment-check/__tests__/route.test.ts,done,cases 5/5 (test_transaction_duplicate_payment_check_route.py)
+tests,src/app/api/transactions/batch-match-invoices/__tests__/route.test.ts,done,cases 5/5 (test_transactions_batch_match_invoices_route.py)
+db_objects,function:release_reversed_entry_transactions,done,services/api/src/api/transactions/service.py release_reversed_entry_transactions (banking.api.02)
+stubs,api.transactions.service.release_reversed_entry_transactions,done,ported: services/api/src/api/transactions/service.py (banking.api.02)
+stubs,api.transactions.service.read_underlag_facts,done,"ported: services/api/src/api/transactions/underlag_read.py, delegated from service.py (banking.api.02); the documents extraction-status case keeps its needs_stub marker for wave 7 to lift"

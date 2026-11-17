@@ -8271,6 +8271,443 @@
         }
       }
     },
+    "/transactions": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "List bank transactions",
+        "description": "The company's bank transactions, newest first, capped at 500 with `has_more`. `unmatched=true` keeps unbooked,\nnon-ignored rows (and drops rows anchored only through transaction_voucher_links); `reconciled=true` keeps booked\nones; `only_ignored=true` the ignored ones. `account_number` scopes to one cash account (its id, plus the\nunassigned rows for the primary), `currency` to a currency, `date_from`/`date_to` to a date range. Every row carries\nits transaction_voucher_links (journal_entry_id, role).",
+        "operationId": "list_transactions",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Create a bank transaction by hand",
+        "description": "A bank transaction typed in by hand (the \"L\u00e4gg till transaktion\" form), validated server-side. A database\nrefusal (e.g. the transactions_date_sane_range CHECK) is invalid input: 400 with the PG code.",
+        "operationId": "create_transaction",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/{transaction_id}": {
+      "delete": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Delete a hand-typed transaction",
+        "description": "Delete an unbooked row the user typed in. Never a bank-synced or file-imported row (ignore those), never one\nwith match history (api.transactions.manage, shared with the v1 door).",
+        "operationId": "delete_transaction",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Edit a transaction's title",
+        "description": "Edit the title (description) of a row that is still a mutable staging label: not booked, not\nconfirmed-matched. The bank's original title stays in original_description; passing it back restores the \"not\nedited\" tag (api.transactions.manage update_transaction).",
+        "operationId": "update_transaction_title",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/refresh-exchange-rate": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Fill in a transaction's exchange rate",
+        "description": "The Riksbanken rate and SEK amount of an unbooked foreign-currency row that lacks them. The sandbox never calls\nRiksbanken.",
+        "operationId": "refresh_exchange_rate",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/ignore": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Ignore a bank transaction",
+        "description": "Take a row that is not an aff\u00e4rsh\u00e4ndelse off the unmatched lists without a verifikation (r\u00e4nteint\u00e4kter noise,\nPSD2 ghost rows). No verifikat is written, so a locked period does not block it (#1661). Refused once the row is\nbooked through any anchor: /uncategorize (storno) is the way back then.",
+        "operationId": "ignore_transaction",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Stop ignoring a bank transaction",
+        "description": "Reverse an ignore: the row returns to the unmatched list. Nothing to storno, no verifikation was made.",
+        "operationId": "unignore_transaction",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/uncategorize": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Uncategorize a booked transaction",
+        "description": "Storno the row's posted verifikat (never a delete) and reset is_business, category and journal_entry_id.",
+        "operationId": "uncategorize_transaction",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/underlag": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "The underlag behind a transaction",
+        "description": "The underlag a transaction has, from either door: the document pinned to the row (transactions.document_id) or\nthe inbox item the matcher paired with it. Returns the document to show, where it came from, and the facts read\noff it: the inbox item's reading, or for a document that never went through the inbox its own extraction.",
+        "operationId": "transaction_underlag",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/duplicate-payment-check": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Duplicate-payment pre-flight",
+        "description": "The verifikation that already books this bank row (`candidate`, 1:1) and the set of posted unlinked vouchers\nwhose bank legs add up exactly to it (`candidate_set`), so the match dialogs can warn before a doomed submit. Same\ndetectors as the match-invoice and match-batch pre-flights. Both fail open. The selected columns stay narrow:\nnothing here may leak description or counterparty fields (GDPR Art.5(1)(c)).",
+        "operationId": "duplicate_payment_check",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/batch-match-invoices": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Suggest invoice matches for income rows",
+        "description": "Invoice matching for the 50 newest uncategorized income rows without a suggestion. Rows that match no invoice\nare tried against the open ROT/RUT payout requests (Skatteverkets utbetalning).",
+        "operationId": "batch_match_invoices",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/extensions/enable-banking/callback": {
       "get": {
         "summary": "Enable Banking PSD2 authorization callback",

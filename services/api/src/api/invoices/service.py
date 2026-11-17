@@ -489,3 +489,43 @@ def invoice_amount_sek(amount: Any, currency: str, total: Any = None, total_sek:
   """duplicate-guard-currency.ts invoiceAmountSek: an invoice amount in SEK from a stored conversion (total_sek
   pro-rated, else the rate), None when none establishes one."""
   raise PortStub("src/lib/invoices/duplicate-guard-currency.ts:invoiceAmountSek")
+
+
+# ── Stubs for banking.api.02 (the /transactions routes) ──
+
+
+async def detect_duplicate_payment_voucher(session: AsyncSession, args: Mapping[str, Any]) -> dict[str, Any] | None:
+  """src/lib/invoices/duplicate-payment-detection.ts detectDuplicatePaymentVoucher: the posted, unlinked verifikat
+  whose 19xx leg already books this bank row (`args` {companyId, transactionId, transactionDate, transactionAmount,
+  transactionCurrency, transactionAmountSek, transactionExchangeRate}), as a DuplicateVoucherCandidate
+  {journal_entry_id, voucher_label, entry_date, description, amount, bank_account_number, reason, amount_verified,
+  unverified_reason}, or None. Stub (PLAN 4.10) for banking.api.02 (duplicate-payment-check, match-invoice)."""
+  raise PortStub("src/lib/invoices/duplicate-payment-detection.ts:detectDuplicatePaymentVoucher")
+
+
+async def detect_explaining_voucher_set_for_transaction(session: AsyncSession, company_id: Any, transaction: str | Mapping[str, Any]) -> dict[str, Any] | None:
+  """src/lib/invoices/duplicate-payment-detection.ts detectExplainingVoucherSetForTransaction: the set of posted
+  unlinked vouchers whose bank legs add up exactly to the row (an id, or the row {id, date, amount, currency,
+  amount_sek, exchange_rate, cash_account_id, journal_entry_id}), as an ExplainingVoucherSet {vouchers, total,
+  bank_account_number, same_date}, or None. Stub (PLAN 4.10) for banking.api.02 (duplicate-payment-check)."""
+  raise PortStub("src/lib/invoices/duplicate-payment-detection.ts:detectExplainingVoucherSetForTransaction")
+
+
+async def get_best_invoice_match(session: AsyncSession, company_id: Any, transaction: Mapping[str, Any], min_confidence: float = 0.80) -> dict[str, Any] | None:
+  """src/lib/invoices/invoice-matching.ts getBestInvoiceMatch: the best open customer invoice for an income row
+  ({invoice, confidence, ...}) when its confidence reaches `min_confidence`, else None. Stub (PLAN 4.10) for
+  banking.api.02 (batch-match-invoices)."""
+  raise PortStub("src/lib/invoices/invoice-matching.ts:getBestInvoiceMatch")
+
+
+async def load_open_rot_rut_payout_requests(session: AsyncSession, company_id: Any) -> list[dict[str, Any]]:
+  """src/lib/invoices/rot-rut-payout-candidates.ts loadOpenRotRutPayoutRequests: the company's open, unsettled ROT/RUT
+  payout requests {id, name, deduction_type, status, requested_total, decided_total, settlement_journal_entry_id};
+  [] on a read error. Stub (PLAN 4.10) for banking.api.02 (batch-match-invoices)."""
+  raise PortStub("src/lib/invoices/rot-rut-payout-candidates.ts:loadOpenRotRutPayoutRequests")
+
+
+def find_rot_rut_payout_match(transaction: Mapping[str, Any], open_requests: list[dict[str, Any]]) -> dict[str, Any] | None:
+  """src/lib/invoices/rot-rut-payout-matching.ts findRotRutPayoutMatch: the one open begäran whose expected payout
+  equals a SEK income row ({request, ...}), or None. Stub (PLAN 4.10) for banking.api.02 (batch-match-invoices)."""
+  raise PortStub("src/lib/invoices/rot-rut-payout-matching.ts:findRotRutPayoutMatch")

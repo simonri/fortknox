@@ -421,7 +421,6 @@ db_objects,function:refresh_sales_order_completion,todo,also kept in SQL in 0003
 db_objects,function:release_bank_row_when_verifikat_deleted,done,disposition=sql_integrity trigger releases a bank row's categorisation when its verifikat is gone (derived state on every delete path); in 0003_reviewed_functions
 db_objects,function:release_invoice_completion_work,todo,disposition=python_service RPC of the arcim invoice-completion worker (invoice-completion-worker.ts); goes with the import_export worker port
 db_objects,function:release_provider_migration_job,todo,disposition=python_service RPC of the arcim migration-job worker (migration-job-worker.ts); goes with the import_export worker port
-db_objects,function:release_reversed_entry_transactions,todo,disposition=python_service RPC called from lib/bookkeeping/engine.ts; ported with the banking service
 db_objects,function:release_rot_rut_settlement_on_reversal,done,disposition=sql_integrity trigger clears the ROT/RUT payout settlement link when the entry is reversed (derived state); in 0003_reviewed_functions
 db_objects,function:release_voucher_range,dropped,disposition=drop old SIE import rollback RPC with no TS or SQL caller left (only a pg test); nothing to port
 db_objects,function:release_webshop_order_on_invoice_cancel,done,disposition=sql_integrity trigger clears webshop_orders.invoice_id when the invoice is cancelled (derived state); in 0003_reviewed_functions
