@@ -98,6 +98,10 @@ def _iso_day(ms: float) -> str:
   return (datetime(1970, 1, 1, tzinfo=UTC) + timedelta(milliseconds=ms)).date().isoformat()
 
 
+def _day(ms: float) -> date:
+  return (datetime(1970, 1, 1, tzinfo=UTC) + timedelta(milliseconds=ms)).date()
+
+
 def _date_text(value: Any) -> str:
   return value.isoformat() if isinstance(value, date) else str(value)
 
@@ -155,7 +159,7 @@ async def detect_booked_duplicate_transaction(
        WHERE company_id = :c AND date >= CAST(:lo AS date) AND date <= CAST(:hi AS date) AND id <> CAST(:id AS uuid)
        ORDER BY id ASC LIMIT 500
     """,
-    {"c": company_id, "lo": _iso_day(target_ms - window_ms), "hi": _iso_day(target_ms + window_ms), "id": str(target["id"])},
+    {"c": company_id, "lo": _day(target_ms - window_ms), "hi": _day(target_ms + window_ms), "id": str(target["id"])},
   )
   if not rows:
     return None

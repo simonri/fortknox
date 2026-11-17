@@ -8178,6 +8178,98 @@
           }
         }
       }
+    },
+    "/transactions/{transaction_id}/book": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Book a transaction on explicit lines",
+        "description": "The booking dialog: a verifikat on the caller's own lines, linked to the transaction in a CAS on its pointer.\nRefuses an already-booked row, warns on a booking-time duplicate (force=true bound to the reviewed candidate), a\ntwin/orphaned 19xx counter line, and a bank line on the wrong side; a posted verifikat that loses the link race is\nreversed (storno).",
+        "operationId": "book_transaction",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/categorize": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Categorize a transaction",
+        "description": "Business or private, by category, booking template or learned counterparty template: builds the mapping,\nbooks the verifikat and links it to the transaction in a CAS. Refuses an already-booked row, a booking-time\nduplicate (force bound to the candidate), an orphaned/twin counter leg, accounts missing from the kontoplan, a\npayment an open invoice covers (unless confirm_no_match) and a private marking in a locked period; a verifikat that\ncannot be created is a typed refusal, never a categorized-but-unbooked row (#1947).",
+        "operationId": "categorize_transaction",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

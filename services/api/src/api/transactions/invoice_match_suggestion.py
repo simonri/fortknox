@@ -32,9 +32,9 @@ _ANY_BALANCE = re.compile(r"^1\d{3}$")
 _CASH = re.compile(r"^19\d{2}$")
 
 
-def _currency_sql(currency: str) -> str:
+def _currency_sql(currency: str, column: str) -> str:
   """currencyRowFilter: 'currency.is.null,currency.eq.SEK' for SEK, else `currency.eq.<code>`."""
-  return "(currency IS NULL OR currency = 'SEK')" if currency == "SEK" else "currency = :sweep_currency"
+  return f"({column} IS NULL OR {column} = 'SEK')" if currency == "SEK" else f"{column} = :sweep_currency"
 
 
 async def _rows(session: AsyncSession, sql: Any, params: dict[str, Any]) -> list[dict[str, Any]]:
@@ -46,10 +46,10 @@ async def _rows(session: AsyncSession, sql: Any, params: dict[str, Any]) -> list
     return []
 
 
-def _window(tx_date: Any, days: int) -> tuple[str, str]:
+def _window(tx_date: Any, days: int) -> tuple[date, date]:
   raw = tx_date.isoformat() if isinstance(tx_date, date) else str(tx_date)[:10]
   day = datetime.fromisoformat(raw).replace(tzinfo=UTC)
-  return (day - timedelta(days=days)).date().isoformat(), (day + timedelta(days=days)).date().isoformat()
+  return (day - timedelta(days=days)).date(), (day + timedelta(days=days)).date()
 
 
 async def find_invoice_match_suggestion(session: AsyncSession, company_id: UUID | str, input_: Mapping[str, Any], log: Logger) -> dict[str, Any] | None:
@@ -117,7 +117,7 @@ async def find_invoice_match_suggestion(session: AsyncSession, company_id: UUID 
                    (SELECT s.name FROM suppliers s WHERE s.id = si.supplier_id) AS supplier_name
               FROM supplier_invoices si
              WHERE si.company_id = :c AND si.supplier_id = ANY(:ids) AND si.status IN ('registered', 'approved', 'partially_paid', 'overdue')
-               AND {_currency_sql(sweep["currency"]).replace("currency", "si.currency")}
+               AND {_currency_sql(sweep["currency"], "si.currency")}
                AND si.remaining_amount >= :lo AND si.remaining_amount <= :hi AND si.invoice_date >= CAST(:dlo AS date) AND si.invoice_date <= CAST(:dhi AS date)
              ORDER BY si.invoice_date DESC LIMIT 5
           """).bindparams(_IDS),
@@ -174,7 +174,7 @@ async def find_invoice_match_suggestion(session: AsyncSession, company_id: UUID 
       sql = text(f"""
         SELECT {columns} FROM invoices i
          WHERE i.company_id = :c {customer} AND i.status IN ('sent', 'overdue', 'partially_paid')
-           AND {_currency_sql(sweep["currency"]).replace("currency", "i.currency")}
+           AND {_currency_sql(sweep["currency"], "i.currency")}
            AND i.remaining_amount >= :lo AND i.remaining_amount <= :hi AND i.due_date >= CAST(:dlo AS date) AND i.due_date <= CAST(:dhi AS date)
          ORDER BY i.due_date DESC LIMIT {limit}
       """)

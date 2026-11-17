@@ -40,9 +40,11 @@ import {
   bokslutChecklist,
   bokslutChecklistSet,
   bokslutReadiness,
+  bookTransaction,
   bulkMissingNoDocumentRequired,
   byraKpi,
   byraOverview,
+  categorizeTransaction,
   changeEmail,
   checkOrgNumber,
   classification,
@@ -304,9 +306,13 @@ import type {
   BokslutChecklistSetError,
   BokslutReadinessData,
   BokslutReadinessError,
+  BookTransactionData,
+  BookTransactionError,
   BulkMissingNoDocumentRequiredData,
   ByraKpiData,
   ByraOverviewData,
+  CategorizeTransactionData,
+  CategorizeTransactionError,
   ChangeEmailData,
   CheckOrgNumberData,
   ClassificationData,
@@ -7160,6 +7166,71 @@ export const attachDocumentMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await attachDocument({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Book a transaction on explicit lines
+ *
+ * The booking dialog: a verifikat on the caller's own lines, linked to the transaction in a CAS on its pointer.
+ * Refuses an already-booked row, warns on a booking-time duplicate (force=true bound to the reviewed candidate), a
+ * twin/orphaned 19xx counter line, and a bank line on the wrong side; a posted verifikat that loses the link race is
+ * reversed (storno).
+ */
+export const bookTransactionMutation = (
+  options?: Partial<Options<BookTransactionData>>,
+): UseMutationOptions<
+  unknown,
+  BookTransactionError,
+  Options<BookTransactionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    BookTransactionError,
+    Options<BookTransactionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bookTransaction({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Categorize a transaction
+ *
+ * Business or private, by category, booking template or learned counterparty template: builds the mapping,
+ * books the verifikat and links it to the transaction in a CAS. Refuses an already-booked row, a booking-time
+ * duplicate (force bound to the candidate), an orphaned/twin counter leg, accounts missing from the kontoplan, a
+ * payment an open invoice covers (unless confirm_no_match) and a private marking in a locked period; a verifikat that
+ * cannot be created is a typed refusal, never a categorized-but-unbooked row (#1947).
+ */
+export const categorizeTransactionMutation = (
+  options?: Partial<Options<CategorizeTransactionData>>,
+): UseMutationOptions<
+  unknown,
+  CategorizeTransactionError,
+  Options<CategorizeTransactionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CategorizeTransactionError,
+    Options<CategorizeTransactionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await categorizeTransaction({
         ...options,
         ...fnOptions,
         throwOnError: true,

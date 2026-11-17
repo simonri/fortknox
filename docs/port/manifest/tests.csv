@@ -480,10 +480,10 @@ src/app/api/team/members/[id]/__tests__/route.test.ts,test,tenancy,18,241,done,s
 src/app/api/team/members/__tests__/route.test.ts,test,tenancy,8,220,done,services/api/src/api/tests/tenancy/test_team_routes.py; cases 8/8
 src/app/api/transactions/[id]/__tests__/route.test.ts,test,banking,20,375,todo,
 src/app/api/transactions/[id]/attach-document/__tests__/route.test.ts,test,banking,24,420,done,cases 24/24 (test_transaction_attach_document_route.py)
-src/app/api/transactions/[id]/book/__tests__/route.test.ts,test,banking,31,930,todo,"cases 0/31; not ported yet (banking.api.01 partial): blocked on is-booked.ts, booking-duplicate-detection/guard.ts, inbox-underlag.ts, categorize-core.ts and the bookkeeping helpers they import (banking.api.07-09)"
+src/app/api/transactions/[id]/book/__tests__/route.test.ts,test,banking,31,930,done,cases 31/31 (test_transaction_book_route.py)
 src/app/api/transactions/[id]/cash-account/__tests__/route.test.ts,test,banking,17,262,done,"cases 17/17 (test_transaction_cash_account_route.py; it.each and the three booked/matched columns are parametrized, 21 pytest items)"
-src/app/api/transactions/[id]/categorize/__tests__/route.test.ts,test,banking,50,2084,todo,"cases 0/50; not ported yet (banking.api.01 partial): blocked on is-booked.ts, booking-duplicate-detection/guard.ts, inbox-underlag.ts, categorize-core.ts and the bookkeeping helpers they import (banking.api.07-09)"
-src/app/api/transactions/[id]/categorize/__tests__/suggestion-band-currency.test.ts,test,banking,4,370,todo,"cases 0/4; not ported yet (banking.api.01 partial): blocked on is-booked.ts, booking-duplicate-detection/guard.ts, inbox-underlag.ts, categorize-core.ts and the bookkeeping helpers they import (banking.api.07-09)"
+src/app/api/transactions/[id]/categorize/__tests__/route.test.ts,test,banking,50,2084,done,"cases 50/50 (test_transaction_categorize_route.py; it.each parametrized, plus a receipts cross-tenant case)"
+src/app/api/transactions/[id]/categorize/__tests__/suggestion-band-currency.test.ts,test,banking,4,370,done,cases 4/4 (test_transaction_categorize_suggestion_bands.py: the recorded sweep filters become band-edge rows)
 src/app/api/transactions/[id]/duplicate-payment-check/__tests__/route.test.ts,test,banking,5,116,todo,
 src/app/api/transactions/[id]/ignore/__tests__/route.test.ts,test,banking,13,223,todo,
 src/app/api/transactions/[id]/link-journal-entry/__tests__/route.test.ts,test,banking,14,543,todo,

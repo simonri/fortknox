@@ -542,9 +542,9 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/team/members/[id],DELETE PATCH,src/app/api/team/members/[id]/route.ts,tenancy,,route_context,,223,done,services/api/src/api/teams/team_endpoints.py (PATCH/DELETE /team/members/{id})
 /api/team/members,GET,src/app/api/team/members/route.ts,tenancy,,route_context,,173,done,services/api/src/api/teams/team_endpoints.py (GET /team/members)
 /api/transactions/[id]/attach-document,DELETE POST,src/app/api/transactions/[id]/attach-document/route.ts,banking,,route_context,yes,70,done,POST/DELETE /transactions/{transaction_id}/attach-document
-/api/transactions/[id]/book,POST,src/app/api/transactions/[id]/book/route.ts,banking,,route_context,yes,312,todo,"not ported yet (banking.api.01 partial): blocked on is-booked.ts, booking-duplicate-detection/guard.ts, inbox-underlag.ts, categorize-core.ts and the bookkeeping helpers they import (banking.api.07-09)"
+/api/transactions/[id]/book,POST,src/app/api/transactions/[id]/book/route.ts,banking,,route_context,yes,312,done,POST /transactions/{transaction_id}/book
 /api/transactions/[id]/cash-account,PATCH,src/app/api/transactions/[id]/cash-account/route.ts,banking,,route_context,,56,done,PATCH /transactions/{transaction_id}/cash-account
-/api/transactions/[id]/categorize,POST,src/app/api/transactions/[id]/categorize/route.ts,banking,,route_context,yes,782,todo,"not ported yet (banking.api.01 partial): blocked on is-booked.ts, booking-duplicate-detection/guard.ts, inbox-underlag.ts, categorize-core.ts and the bookkeeping helpers they import (banking.api.07-09)"
+/api/transactions/[id]/categorize,POST,src/app/api/transactions/[id]/categorize/route.ts,banking,,route_context,yes,782,done,POST /transactions/{transaction_id}/categorize
 /api/transactions/[id]/duplicate-payment-check,GET,src/app/api/transactions/[id]/duplicate-payment-check/route.ts,banking,,route_context,,94,todo,
 /api/transactions/[id]/ignore,DELETE POST,src/app/api/transactions/[id]/ignore/route.ts,banking,,route_context,,71,todo,
 /api/transactions/[id]/link-journal-entry,POST,src/app/api/transactions/[id]/link-journal-entry/route.ts,banking,,route_context,yes,85,todo,

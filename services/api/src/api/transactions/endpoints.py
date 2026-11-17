@@ -11,6 +11,7 @@ Success shapes and failure envelopes are those of the TS routes.
 
 import calendar
 import contextlib
+from datetime import date
 from typing import Any
 
 from fastapi import APIRouter, Request
@@ -294,7 +295,7 @@ async def _ensure_fiscal_period(ctx: RouteContext, tx_date: str, fiscal_year_sta
             """SELECT id FROM fiscal_periods
                WHERE company_id = :c AND period_start <= CAST(:d AS date) AND period_end >= CAST(:d AS date) AND is_closed = false LIMIT 1"""
           ),
-          {"c": ctx.company_id, "d": tx_date},
+          {"c": ctx.company_id, "d": date.fromisoformat(tx_date)},
         )
       ).all()
   except DBAPIError:
@@ -322,7 +323,7 @@ async def _ensure_fiscal_period(ctx: RouteContext, tx_date: str, fiscal_year_sta
           VALUES (:u, :c, :n, CAST(:s AS date), CAST(:e AS date))
           ON CONFLICT (company_id, period_start, period_end) DO UPDATE SET user_id = EXCLUDED.user_id, name = EXCLUDED.name
         """),
-        {"u": ctx.user.id, "c": ctx.company_id, "n": name, "s": period_start, "e": period_end},
+        {"u": ctx.user.id, "c": ctx.company_id, "n": name, "s": date.fromisoformat(period_start), "e": date.fromisoformat(period_end)},
       )
   except DBAPIError as e:
     log.error("failed to create fiscal period", error=str(e.orig))  # noqa: TRY400 - logged as the TS log.error did
@@ -338,7 +339,8 @@ async def _execute_soft(ctx: RouteContext, sql: str, params: dict[str, Any]) -> 
   """A write whose failure the TS read as `{ error }` and did not raise on."""
   try:
     async with ctx.session.begin_nested():
-      return (await ctx.session.execute(text(sql), params)).mappings().all()
+      result = await ctx.session.execute(text(sql), params)
+      return result.mappings().all() if result.returns_rows else []
   except DBAPIError:
     return None
 

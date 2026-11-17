@@ -94,12 +94,18 @@ import type {
   BokslutReadinessData,
   BokslutReadinessErrors,
   BokslutReadinessResponses,
+  BookTransactionData,
+  BookTransactionErrors,
+  BookTransactionResponses,
   BulkMissingNoDocumentRequiredData,
   BulkMissingNoDocumentRequiredResponses,
   ByraKpiData,
   ByraKpiResponses,
   ByraOverviewData,
   ByraOverviewResponses,
+  CategorizeTransactionData,
+  CategorizeTransactionErrors,
+  CategorizeTransactionResponses,
   ChangeEmailData,
   ChangeEmailResponses,
   CheckOrgNumberData,
@@ -4830,5 +4836,56 @@ export const attachDocument = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/transactions/{transaction_id}/attach-document",
+    ...options,
+  });
+
+/**
+ * Book a transaction on explicit lines
+ *
+ * The booking dialog: a verifikat on the caller's own lines, linked to the transaction in a CAS on its pointer.
+ * Refuses an already-booked row, warns on a booking-time duplicate (force=true bound to the reviewed candidate), a
+ * twin/orphaned 19xx counter line, and a bank line on the wrong side; a posted verifikat that loses the link race is
+ * reversed (storno).
+ */
+export const bookTransaction = <ThrowOnError extends boolean = false>(
+  options: Options<BookTransactionData, ThrowOnError>,
+): RequestResult<
+  BookTransactionResponses,
+  BookTransactionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    BookTransactionResponses,
+    BookTransactionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/book",
+    ...options,
+  });
+
+/**
+ * Categorize a transaction
+ *
+ * Business or private, by category, booking template or learned counterparty template: builds the mapping,
+ * books the verifikat and links it to the transaction in a CAS. Refuses an already-booked row, a booking-time
+ * duplicate (force bound to the candidate), an orphaned/twin counter leg, accounts missing from the kontoplan, a
+ * payment an open invoice covers (unless confirm_no_match) and a private marking in a locked period; a verifikat that
+ * cannot be created is a typed refusal, never a categorized-but-unbooked row (#1947).
+ */
+export const categorizeTransaction = <ThrowOnError extends boolean = false>(
+  options: Options<CategorizeTransactionData, ThrowOnError>,
+): RequestResult<
+  CategorizeTransactionResponses,
+  CategorizeTransactionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CategorizeTransactionResponses,
+    CategorizeTransactionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/categorize",
     ...options,
   });

@@ -5318,3 +5318,61 @@ export type AttachDocumentResponses = {
    */
   200: unknown;
 };
+
+export type BookTransactionData = {
+  body?: never;
+  path: {
+    /**
+     * Transaction Id
+     */
+    transaction_id: string;
+  };
+  query?: never;
+  url: "/transactions/{transaction_id}/book";
+};
+
+export type BookTransactionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type BookTransactionError =
+  BookTransactionErrors[keyof BookTransactionErrors];
+
+export type BookTransactionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CategorizeTransactionData = {
+  body?: never;
+  path: {
+    /**
+     * Transaction Id
+     */
+    transaction_id: string;
+  };
+  query?: never;
+  url: "/transactions/{transaction_id}/categorize";
+};
+
+export type CategorizeTransactionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CategorizeTransactionError =
+  CategorizeTransactionErrors[keyof CategorizeTransactionErrors];
+
+export type CategorizeTransactionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
