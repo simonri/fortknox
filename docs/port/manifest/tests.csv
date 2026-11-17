@@ -2652,7 +2652,7 @@ tests/pg/parties-substrate.pg.test.ts,pg_test,parties,9,266,done,"cases 8/9; ser
 tests/pg/party-merge-undo.pg.test.ts,pg_test,parties,4,135,done,cases 4/4; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestMergeParties
 tests/pg/party-promotion.pg.test.ts,pg_test,parties,5,112,done,cases 5/5; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestPromoteParties
 tests/pg/party-role-link-trigger.pg.test.ts,pg_test,parties,6,110,done,cases 6/6; services/api/src/api/tests/parties/test_party_substrate_pg.py TestLinkPartyOnRoleWrite
-tests/pg/party-suggestions.pg.test.ts,pg_test,parties,12,364,done,"cases 15/15; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestApplyPartySuggestions, TestDecideParties, TestUndoPartyDecisions; 3 needs_stub on api.reports.service.get_ledger_key_evidence (TestGetLedgerKeyEvidence)"
+tests/pg/party-suggestions.pg.test.ts,pg_test,parties,12,364,done,"cases 12/12; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestApplyPartySuggestions, TestDecideParties, TestUndoPartyDecisions; 3 needs_stub on api.reports.service.get_ledger_key_evidence (TestGetLedgerKeyEvidence)"
 tests/pg/payment-company-consistency.pg.test.ts,pg_test,tenancy,8,203,done,"services/api/src/api/tests/integrity/test_pg_payment_company_consistency.py; cases 8/8 (enforce_payment_company_consistency, kept SQL)"
 tests/pg/payment-match-log-actions.pg.test.ts,pg_test,banking,2,65,todo,
 tests/pg/payroll-rates-calendar.pg.test.ts,pg_test,tax,1,26,todo,
