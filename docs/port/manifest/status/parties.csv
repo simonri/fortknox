@@ -199,7 +199,6 @@ tests,src/lib/parties/resolver/__tests__/run.test.ts,done,cases 7/7; services/ap
 files,src/lib/parties/scb/__tests__/scb.test.ts,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_registry_and_scb.py
 tests,src/lib/parties/scb/__tests__/scb.test.ts,done,cases 16/16; services/api/src/api/tests/parties/test_registry_and_scb.py (ported early by parties.api.01)
 files,src/lib/parties/scb/__tests__/fixtures/volvo-je.json,done,ported early by parties.api.01: services/api/src/api/tests/parties/fixtures/volvo-je.json (copied verbatim)
-tests,src/lib/parties/scb/__tests__/fixtures/volvo-je.json,done,fixture copied verbatim to services/api/src/api/tests/parties/fixtures/volvo-je.json (ported early by parties.api.01)
 files,tests/pg/party-merge-undo.pg.test.ts,done,services/api/src/api/tests/parties/test_party_rpcs_pg.py
 tests,tests/pg/party-merge-undo.pg.test.ts,done,cases 4/4; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestMergeParties
 files,tests/pg/party-promotion.pg.test.ts,done,services/api/src/api/tests/parties/test_party_rpcs_pg.py
