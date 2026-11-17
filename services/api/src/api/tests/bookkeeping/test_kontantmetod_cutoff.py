@@ -1,7 +1,7 @@
-"""The cases of src/lib/core/bookkeeping/__tests__/kontantmetod-cutoff.test.ts for the functions bookkeeping.api.01
-ported early (distributeOre, buildCutoffLines, reverseLines, nextDay, cutoffCollectionsEqual), line for line. The
-collector and the marker inspection run against the database in test_year_end_service.py's cut-off gate cases; the
-posting, the note and the fingerprint stay with bookkeeping.api.10."""
+"""The pure cases of src/lib/core/bookkeeping/__tests__/kontantmetod-cutoff.test.ts (distributeOre,
+buildCutoffLines, reverseLines, nextDay, cutoffCollectionsEqual, cutoffPreviewFingerprint, buildCutoffNote), line for
+line. The collector and the marker inspection run against the database in test_kontantmetod_collect.py, the writer
+(postKontantmetodCutoff) in test_kontantmetod_post.py."""
 
 from dataclasses import replace
 from typing import Any
@@ -14,7 +14,9 @@ from api.bookkeeping.kontantmetod_cutoff import (
   CutoffPayable,
   CutoffReceivable,
   build_cutoff_lines,
+  build_cutoff_note,
   cutoff_collections_equal,
+  cutoff_preview_fingerprint,
   distribute_ore,
   next_day,
   reverse_lines,
@@ -210,6 +212,40 @@ class TestCutoffSnapshot:
     assert cutoff_collections_equal(first, reordered) is True
     assert cutoff_collections_equal(first, replace(reordered, receivables=[receivable(id="a", outstanding=1300), receivable(id="b")])) is False
     assert cutoff_collections_equal(first, replace(reordered, undated_settlements=["F-9"])) is False
+
+  def test_fingerprints_the_exact_preview_and_all_derivation_inputs_canonically(self) -> None:
+    first = CutoffCollection(
+      receivables=[receivable(id="b"), receivable(id="a")],
+      payables=[payable(id="p")],
+      unknown_vat_treatment=[],
+      stray_vat_on_zero_rate=[],
+      undated_settlements=[],
+    )
+    reordered = replace(first, receivables=list(reversed(first.receivables)))
+
+    def fingerprint(collection: CutoffCollection, entity_type: str, period_end: str) -> str:
+      lines = build_cutoff_lines(collection.receivables, collection.payables, entity_type)
+      return cutoff_preview_fingerprint(collection=collection, lines=lines, entity_type=entity_type, period_end=period_end)
+
+    reference = fingerprint(first, "aktiebolag", "2026-12-31")
+    assert fingerprint(reordered, "aktiebolag", "2026-12-31") == reference
+    assert fingerprint(first, "enskild_firma", "2026-12-31") != reference
+    assert fingerprint(first, "aktiebolag", "2027-06-30") != reference
+
+
+class TestBuildCutoffNote:
+  """BFL 5 kap 6-7 §: traceability."""
+
+  def test_names_the_invoices_an_aggregate_verifikat_covers(self) -> None:
+    assert build_cutoff_note("Kundfordringar", ["F-1", "F-2"]) == "Kundfordringar (2 st): F-1, F-2"
+
+  def test_truncates_a_long_list_to_a_pointer_rather_than_an_unbounded_note(self) -> None:
+    note = build_cutoff_note("Kundfordringar", [f"F-{i + 1}" for i in range(60)])
+    assert "(60 st)" in note
+    assert "och 10 till" in note
+
+  def test_is_explicit_when_no_invoice_numbers_exist(self) -> None:
+    assert build_cutoff_note("Skulder", ["", "  "]) == "Skulder: inga fakturanummer registrerade"
 
 
 class TestBuildCutoffLinesOmvandBetalningsskyldighet:

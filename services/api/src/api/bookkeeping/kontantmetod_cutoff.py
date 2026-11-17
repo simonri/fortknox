@@ -1,11 +1,13 @@
-"""Kontantmetoden year-end cut-off, the assessment half (port of lib/core/bookkeeping/kontantmetod-cutoff.ts, in part,
-and kontantmetod-cutoff-suspension.ts, whole; ported early by bookkeeping.api.01 for the year-end readiness check).
+"""Kontantmetoden year-end cut-off (port of lib/core/bookkeeping/kontantmetod-cutoff.ts and
+kontantmetod-cutoff-suspension.ts, both whole).
 
-Ported: the constants, hasIncompleteKontantmetodCutoffPair, distributeOre, signedLine, buildCutoffLines,
+The assessment half (the constants, hasIncompleteKontantmetodCutoffPair, distributeOre, signedLine, buildCutoffLines,
 cutoffLinesEqual, inspectKontantmetodCutoffPostings, reverseLines, nextDay, undatedSettlementsNote,
-sortedCutoffCollection, cutoffCollectionsEqual, collectKontantmetodCutoff and assessKontantmetodCutoff. NOT YET
-PORTED, left for bookkeeping.api.10: cutoffPreviewFingerprint, buildCutoffNote, KontantmetodCutoffPartialError,
-KontantmetodCutoffMarkerError and postKontantmetodCutoff (posting is suspended anyway, #3440).
+sortedCutoffCollection, cutoffCollectionsEqual, collectKontantmetodCutoff, assessKontantmetodCutoff) was ported early
+by bookkeeping.api.01 for the year-end readiness check; the writer half (cutoffPreviewFingerprint, buildCutoffNote,
+KontantmetodCutoffPartialError, KontantmetodCutoffMarkerError, recordCutoffMarker, assertReversalPeriodPostable,
+postKontantmetodCutoff) by bookkeeping.api.10. Posting is suspended anyway (#3440): the callers check
+is_kontantmetod_cutoff_suspended first.
 
 Under kontantmetoden (bokslutsmetoden) open customer and supplier invoices never reach 1510 / 2440 during the year,
 but BFL 5 kap 2 § requires them booked at räkenskapsårets utgång: two aggregate verifikat (fordringar, skulder) on
@@ -13,6 +15,7 @@ the last day, each reversed on the first day of the next period. Money is the TS
 whole öre so a verifikat balances.
 """
 
+import hashlib
 import math
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal
@@ -23,6 +26,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping import engine, period_service
 from api.bookkeeping.rows import pg_error_message, pg_row
 from api.bookkeeping.service import get_revenue_account
 from api.bookkeeping.vat_entries import (
@@ -32,9 +36,10 @@ from api.bookkeeping.vat_entries import (
   reverse_charge_kind_for_supplier_type,
 )
 from api.common.dates import add_days_iso
-from api.common.js_json import js_number
+from api.common.js_json import js_number, js_stringify, utf16_sort_key
 from api.common.port_stub import PortStub
 from api.common.structured_errors import get_error_entry
+from api.common.zod import js_trim
 from api.invoices import service as invoicing
 from api.money import js_math_round, round_ore_double
 from api.reports import service as reports
@@ -689,3 +694,334 @@ async def assess_kontantmetod_cutoff(
   lines = build_cutoff_lines(collection.receivables, collection.payables, entity_type)
   postings = await inspect_kontantmetod_cutoff_postings(session, company_id, period["id"], next_fiscal_period_id, period["period_end"], lines)
   return KontantmetodCutoffAssessment(collection=collection, lines=lines, postings=postings)
+
+
+# ── The staging fingerprint and the writer (bookkeeping.api.10) ─────────────────────────────────────────────────────
+
+
+def _canonical_lines(lines: list[dict[str, Any]]) -> list[str]:
+  return sorted(
+    (
+      js_stringify(
+        {
+          "account_number": line["account_number"],
+          "debit_amount": round_ore_double(float(line["debit_amount"])),
+          "credit_amount": round_ore_double(float(line["credit_amount"])),
+          "line_description": line.get("line_description"),
+        }
+      )
+      for line in lines
+    ),
+    key=utf16_sort_key,
+  )
+
+
+def _receivable_json(row: CutoffReceivable) -> dict[str, Any]:
+  # The TS object as collectKontantmetodCutoff builds it, in its key order.
+  return {
+    "id": row.id,
+    "reference": row.reference,
+    "vatTreatment": row.vat_treatment,
+    "goodsDeliveryCountry": row.goods_delivery_country,
+    "outstanding": row.outstanding,
+    "vat": row.vat,
+  }
+
+
+def _payable_json(row: CutoffPayable) -> dict[str, Any]:
+  out: dict[str, Any] = {"id": row.id, "reference": row.reference, "outstanding": row.outstanding, "vat": row.vat, "reverseCharge": row.reverse_charge}
+  # `reverseChargeGroups: undefined` is left out by JSON.stringify.
+  if row.reverse_charge_groups is not None:
+    out["reverseChargeGroups"] = [
+      {"rate": g["rate"], "base": g["base"], "nonBasisBase": g["nonBasisBase"], "supplierType": g["supplierType"]} for g in row.reverse_charge_groups
+    ]
+  out["netByAccount"] = [{"account": b["account"], "amount": b["amount"]} for b in row.net_by_account]
+  return out
+
+
+def cutoff_preview_fingerprint(*, collection: CutoffCollection, lines: CutoffLines, entity_type: str, period_end: str) -> str:
+  """sha256 (hex) over the exact preview and every input it was derived from: the sorted collection, the entity type,
+  the period end, the vändning date and the canonical cut-off lines. A staged cut-off whose fingerprint no longer
+  matches is stale."""
+  sorted_collection = sorted_cutoff_collection(collection)
+  payload = js_stringify(
+    {
+      "collection": {
+        "receivables": [_receivable_json(r) for r in sorted_collection.receivables],
+        "payables": [_payable_json(p) for p in sorted_collection.payables],
+        "unknownVatTreatment": sorted_collection.unknown_vat_treatment,
+        "strayVatOnZeroRate": sorted_collection.stray_vat_on_zero_rate,
+        "undatedSettlements": sorted_collection.undated_settlements,
+      },
+      "entity_type": entity_type,
+      "period_end": period_end,
+      "reversal_date": next_day(period_end),
+      "receivable_lines": _canonical_lines(lines.receivable_lines),
+      "payable_lines": _canonical_lines(lines.payable_lines),
+    }
+  )
+  return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def build_cutoff_note(label: str, references: list[str]) -> str:
+  """The invoice references an aggregate verifikat covers, for its `notes` (BFL 5 kap 6-7 §: motpart and underlag
+  must be traceable). Truncated past 50 references: the note is a pointer to the reskontra, not a replacement."""
+  named = [ref for ref in references if ref and len(js_trim(ref)) > 0]
+  if not named:
+    return f"{label}: inga fakturanummer registrerade"
+  limit = 50
+  shown = ", ".join(named[:limit])
+  rest = len(named) - min(len(named), limit)
+  if rest > 0:
+    return f"{label} ({len(named)} st): {shown} och {rest} till. " + "Fullständig specifikation finns i reskontran per bokslutsdagen."
+  return f"{label} ({len(named)} st): {shown}"
+
+
+@dataclass
+class PostCutoffResult:
+  # The posted verifikat (an engine Entry, or {"id": ...} for a pair an earlier run already posted).
+  receivable_entry: dict[str, Any] | None = None
+  receivable_reversal: dict[str, Any] | None = None
+  payable_entry: dict[str, Any] | None = None
+  payable_reversal: dict[str, Any] | None = None
+
+
+class KontantmetodCutoffPartialError(Exception):
+  """Part of the cut-off committed: `posted_ids` names what did (and the compensating storno, when it ran)."""
+
+  name = "KontantmetodCutoffPartialError"
+
+  def __init__(self, message: str, posted_ids: dict[str, str], cause: BaseException | None) -> None:
+    super().__init__(message)
+    self.message = message
+    self.posted_ids = posted_ids
+    self.cause = cause
+
+
+class KontantmetodCutoffMarkerError(Exception):
+  """A cut-off verifikat committed but could not be recorded as one."""
+
+  name = "KontantmetodCutoffMarkerError"
+
+  def __init__(self, message: str, cause: BaseException | None = None) -> None:
+    super().__init__(message)
+    self.message = message
+    self.cause = cause
+
+
+async def record_cutoff_marker(
+  session: AsyncSession, company_id: UUID | str, fiscal_period_id: str, kind: KontantmetodCutoffKind, journal_entry_id: str
+) -> None:
+  """Record what the writer just created. Never fails silently: an unmarked vändning is counted as new VAT activity
+  in the next period's momsdeklaration, so the caller treats a failure here exactly like a failed vändning."""
+  try:
+    async with session.begin_nested():
+      await session.execute(
+        text("""
+          INSERT INTO kontantmetod_cutoff_entries (company_id, fiscal_period_id, kind, journal_entry_id)
+          VALUES (:c, CAST(:p AS text)::uuid, :k, CAST(:e AS text)::uuid)
+        """),
+        {"c": str(company_id), "p": str(fiscal_period_id), "k": kind, "e": str(journal_entry_id)},
+      )
+  except DBAPIError as e:
+    raise KontantmetodCutoffMarkerError(f"Bokslutsavgränsningen kunde inte märkas i redovisningen: {pg_error_message(e)}", e) from e
+
+
+_NEXT_PERIOD_MISSING = "Kontantmetodens bokslutsavgränsning kräver att nästa räkenskapsår är upplagt: vändningen bokas första dagen på det nya året."
+
+
+async def _assert_reversal_period_postable(session: AsyncSession, company_id: UUID | str, next_fiscal_period_id: str, reversal_date: str) -> None:
+  """Assert the vändning can be posted BEFORE any cut-off entry exists: next period missing, closed or locked is a
+  refusal that posts nothing, leaving the compensating storno a genuine last resort."""
+  if not next_fiscal_period_id:
+    raise ValueError(_NEXT_PERIOD_MISSING)
+  try:
+    period = await period_service.fetch_period(session, company_id, next_fiscal_period_id)
+  except DBAPIError:
+    period = None
+  if period is None:
+    raise ValueError(_NEXT_PERIOD_MISSING)
+  if period["is_closed"] or period["locked_at"]:
+    raise ValueError("Nästa räkenskapsår är stängt eller låst: vändningen av bokslutsavgränsningen kan inte bokföras. Lås upp perioden och försök igen.")
+  if reversal_date < period["period_start"] or reversal_date > period["period_end"]:
+    raise ValueError(f"Vändningsdatumet {reversal_date} ligger utanför nästa räkenskapsår: kontrollera periodernas datum.")
+
+
+async def _create_entry(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, input_: dict[str, Any]) -> dict[str, Any]:
+  # Each verifikat is its own savepoint, as each was its own RPC in the TS: a refused one leaves the transaction usable
+  # for the compensating storno.
+  async with session.begin_nested():
+    return await engine.create_journal_entry(session, company_id, user_id, input_)
+
+
+async def _reverse_entry(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, entry_id: str, reversal_date: str) -> dict[str, Any]:
+  async with session.begin_nested():
+    return await engine.reverse_entry(session, company_id, user_id, entry_id, reversal_date)
+
+
+async def post_kontantmetod_cutoff(
+  session: AsyncSession,
+  company_id: UUID | str,
+  user_id: UUID | str,
+  *,
+  fiscal_period_id: str,
+  next_fiscal_period_id: str,
+  period_end: str,
+  receivables: list[CutoffReceivable],
+  payables: list[CutoffPayable],
+  entity_type: str,
+  unknown_vat_treatment: list[str] | None = None,
+  stray_vat_on_zero_rate: list[str] | None = None,
+) -> PostCutoffResult:
+  """Post the cut-off verifikat and their vändningar.
+
+  Refuses outright unless the vändning can be posted and every invoice has a known, consistent vat_treatment: a
+  cut-off without its vändning leaves 1510/2440 permanently inflated and makes every new-year payment double-book.
+  If a vändning (or a marker) still fails after its cut-off committed, the cut-off is stornoed through
+  reverse_entry (BFL 5 kap 5 §: posted entries are never edited or deleted) and KontantmetodCutoffPartialError is
+  raised."""
+  if unknown_vat_treatment:
+    raise ValueError(
+      f"{len(unknown_vat_treatment)} fakturor saknar momsinställning och kan inte tas med i bokslutsavgränsningen: "
+      + f"{', '.join(unknown_vat_treatment[:10])}. Komplettera fakturorna och kör om."
+    )
+  if stray_vat_on_zero_rate:
+    raise ValueError(
+      f"{len(stray_vat_on_zero_rate)} fakturor har moms trots en momsfri momsinställning (export, omvänd betalningsskyldighet eller undantagen) "
+      + "och kan inte tas med i bokslutsavgränsningen: "
+      + f"{', '.join(stray_vat_on_zero_rate[:10])}. Rätta fakturorna och kör om."
+    )
+
+  built = build_cutoff_lines(receivables, payables, entity_type)
+  receivable_lines, payable_lines = built.receivable_lines, built.payable_lines
+  reversal_date = next_day(period_end)
+  result = PostCutoffResult()
+  if not receivable_lines and not payable_lines:
+    return result
+
+  await _assert_reversal_period_postable(session, company_id, next_fiscal_period_id, reversal_date)
+
+  # The TS summed the line amounts as doubles, left to right.
+  receivable_total = 0.0
+  for line in receivable_lines:
+    receivable_total += line["debit_amount"]
+  payable_total = 0.0
+  for line in payable_lines:
+    payable_total += line["credit_amount"]
+  expected = CutoffLines(receivable_lines=receivable_lines, payable_lines=payable_lines, receivable_total=receivable_total, payable_total=payable_total)
+  existing = await inspect_kontantmetod_cutoff_postings(session, company_id, fiscal_period_id, next_fiscal_period_id, period_end, expected)
+  if has_incomplete_kontantmetod_cutoff_pair(existing, expected):
+    raise ValueError(
+      "Kontantmetodens bokslutsavgränsning är delvis eller dubbelt bokförd för perioden. Kontrollera och rätta verifikaten innan du försöker igen."
+    )
+
+  if existing.receivable_entry_id and existing.receivable_reversal_id:
+    result.receivable_entry = {"id": existing.receivable_entry_id}
+    result.receivable_reversal = {"id": existing.receivable_reversal_id}
+  if existing.payable_entry_id and existing.payable_reversal_id:
+    result.payable_entry = {"id": existing.payable_entry_id}
+    result.payable_reversal = {"id": existing.payable_reversal_id}
+
+  async def post_pair(lines: list[dict[str, Any]], label: str, references: list[str]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """A cut-off/vändning pair, each verifikat marked as what it is. On a vändning failure, or a failure to record
+    either marker, the cut-off is stornoed so the pair is all-or-nothing from the ledger's point of view."""
+    is_receivable = label == "Kundfordringar"
+    description = KONTANTMETOD_CUTOFF_DESCRIPTIONS["receivable" if is_receivable else "payable"]
+    reversal_description = KONTANTMETOD_CUTOFF_DESCRIPTIONS["receivableReversal" if is_receivable else "payableReversal"]
+    kind: KontantmetodCutoffKind = "receivable" if is_receivable else "payable"
+    reversal_kind: KontantmetodCutoffKind = "receivable_reversal" if is_receivable else "payable_reversal"
+
+    entry = await _create_entry(
+      session,
+      company_id,
+      user_id,
+      {
+        "fiscal_period_id": fiscal_period_id,
+        "entry_date": period_end,
+        "description": description,
+        "source_type": "year_end",
+        "source_id": fiscal_period_id,
+        "notes": build_cutoff_note(label, references),
+        "lines": lines,
+      },
+    )
+
+    try:
+      await record_cutoff_marker(session, company_id, fiscal_period_id, kind, entry["id"])
+
+      reversal = await _create_entry(
+        session,
+        company_id,
+        user_id,
+        {
+          "fiscal_period_id": next_fiscal_period_id,
+          "entry_date": reversal_date,
+          "description": reversal_description,
+          "source_type": "year_end",
+          "source_id": fiscal_period_id,
+          "notes": build_cutoff_note(f"Vändning {label.lower()}", references),
+          "lines": reverse_lines(lines),
+        },
+      )
+
+      try:
+        await record_cutoff_marker(session, company_id, fiscal_period_id, reversal_kind, reversal["id"])
+      except Exception:
+        # The vändning committed but is not recorded as one, so the VAT functions would count it. Storno it here; the
+        # outer handler then stornoes the cut-off, and both periods net back to zero.
+        try:
+          await _reverse_entry(session, company_id, user_id, reversal["id"], reversal_date)
+        except Exception as storno_error:
+          log.error(  # noqa: TRY400 - the TS log.error, without a traceback
+            "unmarked cut-off vändning could not be stornoed: it will be counted in the next momsdeklaration until corrected by hand",
+            error=str(storno_error),
+            companyId=str(company_id),
+            entryId=reversal["id"],
+          )
+        raise
+
+      return entry, reversal
+    except Exception as reversal_error:
+      # Compensate: an un-reversed cut-off is worse than no cut-off at all. Storno in the same period as the cut-off so
+      # the pair nets to zero inside the year being closed.
+      storno_id: str | None = None
+      try:
+        storno = await _reverse_entry(session, company_id, user_id, entry["id"], period_end)
+        storno_id = storno["id"]
+      except Exception as storno_error:
+        log.error(  # noqa: TRY400 - the TS log.error, without a traceback
+          "cut-off reversal failed AND the compensating storno failed: 1510/2440 left inflated, manual correction required",
+          error=str(storno_error),
+          companyId=str(company_id),
+          entryId=entry["id"],
+        )
+      key = "receivable" if is_receivable else "payable"
+      posted_ids = {f"{key}_entry_id": entry["id"]}
+      if storno_id:
+        posted_ids[f"{key}_storno_entry_id"] = storno_id
+      message = (
+        f"Bokslutsavgränsningen för {label.lower()} kunde inte märkas och har återförts"
+        if isinstance(reversal_error, KontantmetodCutoffMarkerError)
+        else f"Vändningen för {label.lower()} kunde inte bokföras"
+      )
+      raise KontantmetodCutoffPartialError(message, posted_ids, reversal_error) from reversal_error
+
+  if receivable_lines and result.receivable_entry is None:
+    result.receivable_entry, result.receivable_reversal = await post_pair(receivable_lines, "Kundfordringar", [r.reference for r in receivables])
+
+  if payable_lines and result.payable_entry is None:
+    try:
+      result.payable_entry, result.payable_reversal = await post_pair(payable_lines, "Leverantörsskulder", [p.reference for p in payables])
+    except Exception as err:
+      completed_ids: dict[str, str] = {}
+      if result.receivable_entry is not None:
+        completed_ids["receivable_entry_id"] = result.receivable_entry["id"]
+      if result.receivable_reversal is not None:
+        completed_ids["receivable_reversal_entry_id"] = result.receivable_reversal["id"]
+      if not completed_ids:
+        raise
+      if isinstance(err, KontantmetodCutoffPartialError):
+        raise KontantmetodCutoffPartialError(err.message, {**completed_ids, **err.posted_ids}, err.cause) from err
+      raise KontantmetodCutoffPartialError("Leverantörsskuldernas bokslutsavgränsning kunde inte slutföras", completed_ids, err) from err
+
+  return result

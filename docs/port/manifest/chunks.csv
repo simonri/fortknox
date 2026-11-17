@@ -63,7 +63,7 @@ bookkeeping.api.06,bookkeeping,api,1,13,3436,src/lib/bookkeeping/handlers/suppli
 bookkeeping.api.07,bookkeeping,api,1,12,2688,src/lib/bookkeeping/payment-sync.ts,src/lib/bookkeeping/supplier-invoice-description.ts,done,all 26 rows closed (12 lib + 14 test files)
 bookkeeping.api.08,bookkeeping,api,1,10,3040,src/lib/bookkeeping/supplier-invoice-entries.ts,src/lib/bookkeeping/vat-amount-override.ts,done,all 10 file rows closed; 275/275 test cases ported; parity test_parity_api08.py
 bookkeeping.api.09,bookkeeping,api,1,11,3033,src/lib/bookkeeping/vat-entries.ts,src/lib/core/bookkeeping/journal-entry-edits.ts,done,
-bookkeeping.api.10,bookkeeping,api,1,8,3425,src/lib/core/bookkeeping/journal-entry-references.ts,src/lib/core/bookkeeping/prior-result-carry.ts,todo,
+bookkeeping.api.10,bookkeeping,api,1,8,3425,src/lib/core/bookkeeping/journal-entry-references.ts,src/lib/core/bookkeeping/prior-result-carry.ts,done,
 bookkeeping.api.11,bookkeeping,api,1,6,3138,src/lib/core/bookkeeping/prior-result-guard.ts,src/lib/core/documents/customer-invoice-underlag.ts,todo,
 bookkeeping.api.12,bookkeeping,api,1,8,2730,src/lib/core/documents/document-service.ts,src/lib/rules/service.ts,todo,
 bookkeeping.script.01,bookkeeping,script,1,2,736,scripts/undo-year-end-closing.ts,scripts/validate-packs.ts,todo,

@@ -1,7 +1,8 @@
 """Followable references from a verifikation back to its underlag (port of
-src/lib/core/bookkeeping/journal-entry-references.ts, in part: getJournalEntryUnderlagReferences and
-getInvoiceReferencesForJournalEntries, ported early by bookkeeping.api.02 for GET .../references and the
-missing-underlag resolution; getInvoicesExplainingJournalEntries stays with bookkeeping.api.10).
+src/lib/core/bookkeeping/journal-entry-references.ts, whole: getJournalEntryUnderlagReferences and
+getInvoiceReferencesForJournalEntries ported early by bookkeeping.api.02 for GET .../references and the
+missing-underlag resolution; getInvoicesExplainingJournalEntries, INVOICE_SOURCED_ENTRY_TYPES and LINK_LOOKUP_CHUNK by
+bookkeeping.api.10).
 
 A reference is the customer or supplier invoice that identifies what the affärshändelse avser and who the motpart
 is, or the lönekörning that computed it: the verifieringskedja is followable from the verifikat side too (BFL 5 kap
@@ -18,6 +19,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping.correction_chain import MAX_CHAIN_WALK
 from api.invoices.service import NON_ISSUED_INVOICE_STATUSES
 
 type UnderlagReferenceType = Literal["invoice", "supplier_invoice", "salary_run"]
@@ -150,4 +152,133 @@ async def get_invoice_references_for_journal_entries(session: AsyncSession, comp
     params,
   ):
     add(row["journal_entry_id"], row["invoice_id"])
+  return result
+
+
+# Source types the invoice engine writes with source_id = the id of the register invoice (an `invoices` row; credit
+# notes are rows there too) that the entry books. For these the entry's own source columns are the link.
+# `rot_rut_payout` is deliberately absent: its source_id is the ROT/RUT request, not an invoice.
+INVOICE_SOURCED_ENTRY_TYPES: frozenset[str] = frozenset({"invoice_created", "invoice_paid", "invoice_cash_payment", "credit_note", "reminder_fee"})
+
+# Ids per lookup (Accounted's PostgREST `.in()` URL-length convention, kept so the batching is the same).
+LINK_LOOKUP_CHUNK = 100
+
+
+class ExplainableJournalEntry(TypedDict, total=False):
+  """The columns get_invoices_explaining_journal_entries reads off an entry."""
+
+  id: str
+  source_type: str | None
+  source_id: str | None
+  # Storno: the entry this one cancels (reverse_entry / correct_entry).
+  reverses_id: str | None
+  # Rättelse: the entry this one replaces (correct_entry).
+  correction_of_id: str | None
+
+
+def _chunks(ids: list[str], size: int) -> list[list[str]]:
+  return [ids[i : i + size] for i in range(0, len(ids), size)]
+
+
+async def fetch_chain_parents(session: AsyncSession, company_id: UUID | str, ids: list[str]) -> list[ExplainableJournalEntry]:
+  """The parent rows the chain walk reads, by id, company-scoped."""
+  rows = await _rows(
+    session,
+    """
+      SELECT id::text, source_type, source_id::text, reverses_id::text, correction_of_id::text FROM journal_entries
+       WHERE company_id = :c AND id = ANY(CAST(:ids AS uuid[]))
+       ORDER BY id
+    """,
+    {"c": str(company_id), "ids": ids},
+  )
+  return [
+    {"id": r["id"], "source_type": r["source_type"], "source_id": r["source_id"], "reverses_id": r["reverses_id"], "correction_of_id": r["correction_of_id"]}
+    for r in rows
+  ]
+
+
+async def get_invoices_explaining_journal_entries(
+  session: AsyncSession, company_id: UUID | str, entries: Sequence[ExplainableJournalEntry]
+) -> dict[str, list[str]]:
+  """Which register invoices explain each of the given journal entries, through every link the register keeps:
+
+  1. the engine's own entries: source_id IS the invoice id (INVOICE_SOURCED_ENTRY_TYPES);
+  2. the invoice side: invoices.journal_entry_id and invoice_payments.journal_entry_id
+     (get_invoice_references_for_journal_entries);
+  3. the rättelse chain: a storno or correction carries reverses_id / correction_of_id and is explained by whatever
+     explains the entry it cancels or replaces, walked upwards until an attribution is found, under the same
+     MAX_CHAIN_WALK cap correction_chain_depth applies (reverse_entry copies the original's polymorphic source_id,
+     correct_entry copies nothing, and the register never points at a storno).
+
+  Values are invoice ids per entry id; an entry is present only when at least one invoice explains it. An engine
+  entry is attributed by its source_id whether or not that invoice still exists (a missing one is a data defect for
+  the caller to report), and a chain entry inherits its root's attribution the same way. An explicit link on the
+  entry itself wins over an inherited one. Parents are fetched by id, company scoped and chunked, so the storno of a
+  May invoice booked in June is resolved from June's entries alone (#2351)."""
+  result: dict[str, list[str]] = {}
+  if not entries:
+    return result
+
+  # Chain entries waiting for their parent's attribution, by parent id.
+  waiting_on: dict[str, list[str]] = {}
+  # Links between an attributed entry and the root that explains it (0 for its own source_id or invoice-side link).
+  depth_of: dict[str, int] = {}
+  # Every id considered so far (the batch plus fetched parents): a cycle or a shared parent is never fetched twice.
+  seen: set[str] = {e["id"] for e in entries}
+
+  def assign(entry_id: str, invoice_ids: list[str], depth: int) -> None:
+    """Attribute an entry and every descendant waiting on it. Iterative, with the depth carried: a descendant more
+    than MAX_CHAIN_WALK links below the root resolves to no invoice, the cap the fetched walk applies."""
+    queue: list[tuple[str, int]] = [(entry_id, depth)]
+    i = 0
+    while i < len(queue):
+      current, d = queue[i]
+      if current not in result:
+        result[current] = invoice_ids if i == 0 else list(invoice_ids)
+        depth_of[current] = d
+        if d < MAX_CHAIN_WALK:
+          queue.extend((child, d + 1) for child in waiting_on.get(current, []))
+      i += 1
+
+  frontier: list[ExplainableJournalEntry] = list(entries)
+  hop = 0
+  while frontier:
+    unresolved: list[ExplainableJournalEntry] = []
+    for entry in frontier:
+      source_id = entry.get("source_id")
+      if source_id and (entry.get("source_type") or "") in INVOICE_SOURCED_ENTRY_TYPES:
+        assign(entry["id"], [source_id], 0)
+      else:
+        unresolved.append(entry)
+
+    for ids in _chunks([e["id"] for e in unresolved], LINK_LOOKUP_CHUNK):
+      refs = await get_invoice_references_for_journal_entries(session, company_id, ids)
+      for entry_id, invoice_ids in refs.items():
+        assign(entry_id, invoice_ids, 0)
+
+    parent_ids: list[str] = []
+    for entry in unresolved:
+      if entry["id"] in result:
+        continue
+      parent_id = entry.get("correction_of_id") or entry.get("reverses_id") or None
+      if not parent_id:
+        continue
+      inherited = result.get(parent_id)
+      if inherited is not None:
+        depth = depth_of.get(parent_id, 0) + 1
+        if depth <= MAX_CHAIN_WALK:
+          assign(entry["id"], list(inherited), depth)
+        continue
+      waiting_on.setdefault(parent_id, []).append(entry["id"])
+      if parent_id not in seen:
+        seen.add(parent_id)
+        parent_ids.append(parent_id)
+    if not parent_ids or hop >= MAX_CHAIN_WALK:
+      break
+
+    frontier = []
+    for ids in _chunks(parent_ids, LINK_LOOKUP_CHUNK):
+      frontier.extend(await fetch_chain_parents(session, company_id, ids))
+    hop += 1
+
   return result
