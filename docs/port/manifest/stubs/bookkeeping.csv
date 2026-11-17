@@ -147,3 +147,5 @@ api.documents.service.document_delete_refusal,documents,bookkeeping.api.12,src/l
 api.documents.service.read_document_delete_pins,documents,bookkeeping.api.12,src/lib/documents/deletion.ts:readDocumentDeletePins
 api.documents.service.DOC_DELETE_LINKED_CODE,documents,bookkeeping.api.12,"src/lib/documents/deletion.ts:DOCUMENT_DELETE_REFUSALS.verifikat.code (value stub, RULINGS 1; pinned by tests/parity/bookkeeping/test_parity_api12.py)"
 api.documents.service.preview_path,documents,bookkeeping.api.12,src/lib/documents/preview.ts:previewPath
+web:apps/web/src/lib/bookkeeping/bas-lazy.ts getBasLoadedByNumber,ledger,bookkeeping.web.01,src/lib/bookkeeping/bas-lazy.ts:getBasLoadedByNumber (throws; CorrectOpeningBalanceDialog)
+web:apps/web/src/components/import/OpeningBalanceRowEditor.tsx,import_export,bookkeeping.web.01,"src/components/import/OpeningBalanceRowEditor.tsx:default (throws on render, with the EditableRow and OpeningBalanceEditorState types; CorrectOpeningBalanceDialog)"

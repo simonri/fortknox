@@ -182,6 +182,8 @@ api.documents.service.document_delete_refusal,documents,bookkeeping.api.12,src/l
 api.documents.service.read_document_delete_pins,documents,bookkeeping.api.12,src/lib/documents/deletion.ts:readDocumentDeletePins,todo,
 api.documents.service.DOC_DELETE_LINKED_CODE,documents,bookkeeping.api.12,"src/lib/documents/deletion.ts:DOCUMENT_DELETE_REFUSALS.verifikat.code (value stub, RULINGS 1; pinned by tests/parity/bookkeeping/test_parity_api12.py)",todo,
 api.documents.service.preview_path,documents,bookkeeping.api.12,src/lib/documents/preview.ts:previewPath,todo,
+web:apps/web/src/lib/bookkeeping/bas-lazy.ts getBasLoadedByNumber,ledger,bookkeeping.web.01,src/lib/bookkeeping/bas-lazy.ts:getBasLoadedByNumber (throws; CorrectOpeningBalanceDialog),todo,
+web:apps/web/src/components/import/OpeningBalanceRowEditor.tsx,import_export,bookkeeping.web.01,"src/components/import/OpeningBalanceRowEditor.tsx:default (throws on render, with the EditableRow and OpeningBalanceEditorState types; CorrectOpeningBalanceDialog)",todo,
 api.auth.service.extract_bearer_token,auth,events.api.01,src/lib/auth/api-keys.ts:extractBearerToken,done,implemented by auth.api.01 as api.api_keys.service.extract_bearer_token (events/endpoints.py imports it there)
 api.auth.service.validate_api_key,auth,events.api.01,src/lib/auth/api-keys.ts:validateApiKey,done,implemented by auth.api.01 as api.api_keys.service.validate_api_key (events/endpoints.py imports it there)
 api.auth.service.has_scope,auth,events.api.01,src/lib/auth/api-keys.ts:hasScope,done,implemented by auth.api.01 as api.api_keys.service.has_scope (events/endpoints.py imports it there)
