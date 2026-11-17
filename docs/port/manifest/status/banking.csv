@@ -163,11 +163,11 @@ files,src/app/api/transactions/[id]/match-invoice/__tests__/route.test.ts,done,s
 files,src/app/api/transactions/[id]/match-invoice/__tests__/preview-parity.test.ts,done,services/api/src/api/tests/banking/test_transaction_match_invoice_preview_parity.py
 files,src/app/api/transactions/[id]/match-invoice/preview/route.ts,done,services/api/src/api/transactions/invoice_match_endpoints.py (GET /transactions/{id}/match-invoice/preview)
 files,src/app/api/transactions/[id]/match-invoice/preview/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_transaction_match_invoice_preview_route.py
-files,src/app/api/transactions/[id]/match-supplier-invoice/route.ts,todo,not yet ported (banking.api.02): bookkeeping supplier_bank_match_entry is ported; match-log and clear-settled suggestions are invoicing stubs
+files,src/app/api/transactions/[id]/match-supplier-invoice/route.ts,todo,"not yet ported (banking.api.02, left for the next round): POST over planSupplierBankMatch/applySupplierPayment (invoicing stubs) and bookkeeping's supplier_bank_match_entry (ported); match-log and clear-settled suggestions are stubbed with TS fakes in tests/banking/match_fakes.py"
 files,src/app/api/transactions/[id]/match-supplier-invoice/__tests__/route.test.ts,todo,not yet ported (banking.api.02)
 files,src/app/api/transactions/[id]/match-supplier-invoice/__tests__/door-parity.test.ts,todo,not yet ported (banking.api.02)
-files,src/app/api/transactions/[id]/match-supplier-invoice/preview/route.ts,todo,not yet ported (banking.api.02)
-files,src/app/api/transactions/[id]/match-supplier-invoice/preview/__tests__/route.test.ts,todo,not yet ported (banking.api.02)
+files,src/app/api/transactions/[id]/match-supplier-invoice/preview/route.ts,todo,"not yet ported (banking.api.02, left for the next round): GET preview needs invoicing's planSupplierBankMatch (apply-supplier-payment.ts, ran unmocked in the TS test: a TS-behaviour fake is needed while stubbed); bookkeeping's build_supplier_bank_match_lines, resolve_settlement_account and coerce_dimensions_bag are ported"
+files,src/app/api/transactions/[id]/match-supplier-invoice/preview/__tests__/route.test.ts,todo,"not yet ported (banking.api.02), see the preview route row; 18 cases"
 files,src/app/api/transactions/[id]/match-batch/route.ts,todo,"not yet ported (banking.api.02): needs lib/transactions/match-batch.ts and batch-allocation-events.ts ported early, match_batch_allocate (reconciliation stub, TS test answered it from the queue), invoicing already-explained/batch-cash-method/batch-allocation-preview stubs"
 files,src/app/api/transactions/[id]/match-batch/__tests__/route.test.ts,todo,not yet ported (banking.api.02)
 files,src/app/api/transactions/bulk-book/route.ts,todo,not yet ported (banking.api.02): needs lib/transactions/bulk-book.ts ported early and the banking-owned bulk_book_transactions RPC (python_service) ported
