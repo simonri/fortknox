@@ -79,9 +79,11 @@ async def _verify_suggested_amount(session: AsyncSession, tx: dict[str, Any], ac
     if amount is None:
       return "Verifikationens belopp kan inte jämföras i transaktionens valuta"
     movement += amount
-  # Number(tx.amount): a NULL amount is 0 (finite); amount is NOT NULL in the schema.
+  # Number(tx.amount): a NULL amount is 0 (finite); amount is NOT NULL in the schema but takes 'NaN'.
   raw = tx.get("amount")
   tx_amount = db.num(raw)
+  if not tx_amount.is_finite():
+    return "Transaktionens belopp kunde inte läsas"
   if abs(abs(tx_amount) - abs(movement)) > CONFIRM_AMOUNT_TOLERANCE:
     return "Beloppet stämmer inte längre med verifikationen"
   if (tx_amount > 0) != (movement > 0) or (tx_amount < 0) != (movement < 0):

@@ -29,7 +29,7 @@ from api.common.logger import create_logger
 from api.events.bus import event_bus
 from api.events.types import TransactionReconciled, event
 from api.invoices import service as invoicing
-from api.money import js_round2, round_ore
+from api.money import js_round2, round_ore, to_double
 from api.reconciliation import db
 from api.reconciliation.gl_lines import get_account_gl_lines_for_matching
 from api.transactions import service as transactions_service
@@ -162,16 +162,21 @@ def _is_date_within_range(date1: Any, date2: Any, day_range: int) -> bool:
   return diff / 86_400_000 <= day_range
 
 
-def _is_direction_compatible(tx_amount: Decimal, line: Mapping[str, Any]) -> bool:
-  """Income matches a debit on the bank account, an expense a credit."""
+def _is_direction_compatible(tx_amount: float, line: Mapping[str, Any]) -> bool:
+  """Income matches a debit on the bank account, an expense a credit (a NaN amount matches neither)."""
   if tx_amount > 0 and db.num(line.get("debit_amount")) > 0:
     return True
   return tx_amount < 0 and db.num(line.get("credit_amount")) > 0
 
 
+def _js_length(value: str) -> int:
+  """String.prototype.length: UTF-16 code units, so an astral character counts twice."""
+  return len(value.encode("utf-16-le")) // 2
+
+
 def _has_ocr_reference_match(tx_reference: str, line: Mapping[str, Any]) -> bool:
   """A reference token (>= 4 characters) that appears in the line or entry description. Never description-only."""
-  if not tx_reference or len(tx_reference) < 4:
+  if not tx_reference or _js_length(tx_reference) < 4:
     return False
   line_desc = (line.get("line_description") or "").lower()
   entry_desc = (line.get("entry_description") or "").lower()
@@ -187,7 +192,8 @@ def try_reconcile_transaction(
     return None
   if not gl_lines:
     return None
-  tx_amount = db.num(transaction.get("amount"))
+  # The TS compares doubles: |100.01| - |100| is 0.010000000000005116 there, outside the one-öre fuzzy band.
+  tx_amount = to_double(db.num(transaction.get("amount")))
   tx_date = transaction.get("date")
   tx_reference = (transaction.get("reference") or "").lower()
 
@@ -198,9 +204,9 @@ def try_reconcile_transaction(
       continue
     if not _is_direction_compatible(tx_amount, line):
       continue
-    gap = abs(abs(tx_amount) - abs(line_amount))
-    amount_matches = gap < Decimal("0.005")
-    fuzzy_amount_matches = gap <= Decimal("0.01")
+    gap = abs(abs(tx_amount) - abs(to_double(line_amount)))
+    amount_matches = gap < 0.005
+    fuzzy_amount_matches = gap <= 0.01
     exact_date_match = tx_date == line.get("entry_date")
     date_within_range = _is_date_within_range(tx_date, line.get("entry_date"), 3)
     reference_match = _has_ocr_reference_match(tx_reference, line) and _is_date_within_range(tx_date, line.get("entry_date"), 90)
