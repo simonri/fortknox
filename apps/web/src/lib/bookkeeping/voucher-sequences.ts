@@ -1,10 +1,13 @@
-import { PortStub } from "@/lib/port-stub";
+import { apiFetch } from "@/lib/extensions/api-fetch";
 
 /**
- * Stub of the voucher_sequences read the settings voucher-series manager (VoucherSeriesManager, tenancy.web.01) made
- * with the browser Supabase client (`.from('voucher_sequences').select('voucher_series, last_number,
- * fiscal_period_id').eq('company_id', id).order('voucher_series')`). bookkeeping owns the table and replaces this with
- * a read over its API. Row: docs/port/manifest/stubs/tenancy.csv.
+ * The voucher_sequences read the settings voucher-series manager (VoucherSeriesManager) made with the browser
+ * Supabase client (`.from('voucher_sequences').select('voucher_series, last_number, fiscal_period_id')
+ * .eq('company_id', id).order('voucher_series')`).
+ *
+ * Fortknox: the browser has no database client, so the read goes through GET /bookkeeping/voucher-sequences, which
+ * reads the active company (what RLS scoped the browser read to; the component passes the active company's id).
+ * A failed read resolves to [] as the component's `data || []` did.
  */
 
 export interface VoucherSequenceRow {
@@ -16,7 +19,12 @@ export interface VoucherSequenceRow {
 export async function fetchVoucherSequences(
   _companyId: string,
 ): Promise<VoucherSequenceRow[]> {
-  throw new PortStub(
-    "src/components/settings/VoucherSeriesManager.tsx:voucher_sequences read",
-  );
+  try {
+    const res = await apiFetch("/bookkeeping/voucher-sequences");
+    if (!res.ok) return [];
+    const body = (await res.json()) as { data?: VoucherSequenceRow[] | null };
+    return body.data ?? [];
+  } catch {
+    return [];
+  }
 }

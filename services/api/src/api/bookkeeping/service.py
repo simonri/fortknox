@@ -62,7 +62,6 @@ from api.bookkeeping.validate_period_duration import parse_date_parts as parse_d
 from api.bookkeeping.validate_period_duration import validate_period_duration as validate_period_duration
 from api.common.js_error import UNDEFINED
 from api.common.js_json import js_number, js_to_number, utf16_sort_key
-from api.common.port_stub import PortStub
 from api.common.structured_errors import conflict_code
 
 
@@ -580,8 +579,10 @@ async def import_sie_journal_entries(
 ) -> dict[str, Any]:
   """The `import_sie_journal_entries(p_company_id, p_user_id, p_fiscal_period_id, p_entries)` RPC (db_objects:
   bookkeeping, python_service): post a batch of imported verifikat. A caller without write access to the company (a
-  viewer) is refused with sqlstate 42501."""
-  raise PortStub("function:import_sie_journal_entries")
+  viewer) is refused with sqlstate 42501. Ported in api.bookkeeping.journal_rpc (the bookkeeping gate)."""
+  from api.bookkeeping import journal_rpc
+
+  return await journal_rpc.import_sie_journal_entries(session, company_id, user_id, fiscal_period_id, entries)
 
 
 async def correct_entry_lines_inline(

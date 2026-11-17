@@ -29,6 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.bookkeeping.actor_context import get_actor
 from api.bookkeeping.rows import pg_error_code, pg_error_message
 from api.common.db import current_db_context, sanctioned
+from api.common.db.statement_timeout import apply_rpc_statement_timeout
 
 
 class RpcError(Exception):
@@ -1244,3 +1245,210 @@ async def commit_asset_disposal(session: AsyncSession, company_id: UUID | str, e
   if updated is None:
     raise RpcError(f"Asset disposal lost concurrent update: {asset_id}", "40001")
   return {"voucher_number": voucher_number}
+
+
+# ── import_sie_journal_entries (migration 20260910135510, set-based) ─────────────────────────────────────────
+
+
+def _sie_correction_snapshots(entry_id_sql: str, rows_sql: str) -> str:
+  """public.sie_correction_snapshots(p_entry_id, p_rows), inlined (its callers are the SIE RPCs): the rättelselogg
+  line snapshots of #BTRANS/#RTRANS rows, in the shape correct_entry_lines_inline writes."""
+  return f"""
+    (SELECT COALESCE(
+       jsonb_agg(
+         jsonb_build_object(
+           'id', gen_random_uuid(),
+           'journal_entry_id', {entry_id_sql},
+           'account_number', btrim(r.value->>'account_number'),
+           'debit_amount', round(COALESCE((r.value->>'debit_amount')::numeric, 0), 2),
+           'credit_amount', round(COALESCE((r.value->>'credit_amount')::numeric, 0), 2),
+           'currency', 'SEK',
+           'line_description', NULLIF(btrim(COALESCE(r.value->>'line_description', '')), ''),
+           'sort_order', COALESCE((r.value->>'sort_order')::integer, r.ord::integer - 1),
+           'signature', NULLIF(btrim(COALESCE(r.value->>'signature', '')), '')
+         )
+         ORDER BY r.ord
+       ),
+       '[]'::jsonb
+     )
+     FROM jsonb_array_elements({rows_sql}) WITH ORDINALITY AS r(value, ord)
+     WHERE jsonb_typeof(r.value) = 'object')"""
+
+
+_IMPORT_SIE_ENTRIES = f"""
+  WITH src AS (
+    SELECT e.ord, e.value AS entry, COALESCE(NULLIF(e.value->>'series', ''), 'A') AS series
+    FROM jsonb_array_elements(CAST(:entries AS jsonb)) WITH ORDINALITY AS e(value, ord)
+  ),
+  counts AS (
+    SELECT series, count(*)::integer AS cnt, min(ord) AS first_ord FROM src GROUP BY series
+  ),
+  reserved AS (
+    INSERT INTO voucher_sequences (company_id, user_id, fiscal_period_id, voucher_series, last_number)
+    SELECT CAST(:c AS uuid), CAST(:u AS uuid), CAST(:fp AS uuid), c.series, c.cnt
+    FROM counts c
+    ORDER BY c.first_ord
+    ON CONFLICT (company_id, fiscal_period_id, voucher_series)
+    DO UPDATE SET last_number = voucher_sequences.last_number + EXCLUDED.last_number, updated_at = now()
+    RETURNING voucher_series, last_number
+  ),
+  numbered AS (
+    SELECT s.ord, s.entry, s.series,
+           (r.last_number - c.cnt + row_number() OVER (PARTITION BY s.series ORDER BY s.ord))::integer AS voucher_number
+    FROM src s
+    JOIN counts c ON c.series = s.series
+    JOIN reserved r ON r.voucher_series = s.series
+  ),
+  headers AS (
+    INSERT INTO journal_entries (user_id, company_id, fiscal_period_id, voucher_number, voucher_series, entry_date, description,
+                                 source_type, source_voucher_series, source_voucher_number, status, committed_at)
+    SELECT CAST(:u AS uuid), CAST(:c AS uuid), CAST(:fp AS uuid), n.voucher_number, n.series, (n.entry->>'date')::date,
+           n.entry->>'description', COALESCE(NULLIF(n.entry->>'sourceType', ''), 'import'), NULLIF(n.entry->>'sourceSeries', ''),
+           CASE WHEN n.entry ? 'sourceNumber' AND n.entry->>'sourceNumber' IS NOT NULL THEN (n.entry->>'sourceNumber')::integer END,
+           'posted', now()
+    FROM numbered n
+    ORDER BY n.ord
+    RETURNING id, voucher_series, voucher_number
+  ),
+  placed AS (
+    SELECT n.ord, n.entry, n.series, n.voucher_number, h.id
+    FROM numbered n
+    JOIN headers h ON h.voucher_series = n.series AND h.voucher_number = n.voucher_number
+  ),
+  lines AS (
+    INSERT INTO journal_entry_lines (journal_entry_id, account_number, account_id, debit_amount, credit_amount, currency, line_description,
+                                     sort_order, dimensions)
+    SELECT p.id, l.value->>'account_number',
+           CASE WHEN l.value ? 'account_id' AND l.value->>'account_id' IS NOT NULL THEN (l.value->>'account_id')::uuid END,
+           COALESCE((l.value->>'debit_amount')::numeric, 0), COALESCE((l.value->>'credit_amount')::numeric, 0),
+           COALESCE(NULLIF(l.value->>'currency', ''), 'SEK'), NULLIF(l.value->>'line_description', ''),
+           COALESCE((l.value->>'sort_order')::integer, 0), COALESCE(l.value->'dimensions', '{{}}'::jsonb)
+    FROM placed p
+    CROSS JOIN LATERAL jsonb_array_elements(p.entry->'lines') WITH ORDINALITY AS l(value, ord)
+    ORDER BY p.ord, l.ord
+    RETURNING journal_entry_id
+  ),
+  corrected AS (
+    SELECT p.id, p.entry,
+           CASE WHEN jsonb_typeof(p.entry->'corrections'->'struck') = 'array' THEN p.entry->'corrections'->'struck' ELSE '[]'::jsonb END AS struck,
+           CASE WHEN jsonb_typeof(p.entry->'corrections'->'added') = 'array' THEN p.entry->'corrections'->'added' ELSE '[]'::jsonb END AS added
+    FROM placed p
+    WHERE jsonb_typeof(p.entry->'corrections') = 'object'
+  ),
+  history AS (
+    INSERT INTO journal_entry_rattelse_log (company_id, journal_entry_id, rattelse_type, struck_lines, added_lines, actor, source,
+                                            sie_import_id, external_signature)
+    SELECT CAST(:c AS uuid), c.id, 'lines',
+           {_sie_correction_snapshots("c.id", "c.struck")},
+           {_sie_correction_snapshots("c.id", "c.added")},
+           NULL, 'sie_import',
+           NULLIF(btrim(COALESCE(c.entry->>'sieImportId', '')), '')::uuid,
+           NULLIF(btrim(COALESCE(c.entry->'corrections'->>'signature', '')), '')
+    FROM corrected c
+    WHERE jsonb_array_length(c.struck) > 0 OR jsonb_array_length(c.added) > 0
+    RETURNING journal_entry_id
+  )
+  SELECT jsonb_agg(
+    jsonb_build_object('id', p.id, 'sourceId', p.entry->>'sourceId', 'series', p.series, 'voucherNumber', p.voucher_number,
+                       'sourceType', COALESCE(NULLIF(p.entry->>'sourceType', ''), 'import'))
+    ORDER BY p.ord
+  )
+  FROM placed p
+"""
+
+_FIRST_UNBALANCED = """
+  SELECT h."sourceId" AS source_id, COALESCE(sum(l.debit_amount), 0) AS debit, COALESCE(sum(l.credit_amount), 0) AS credit
+  FROM jsonb_to_recordset(CAST(:inserted AS jsonb)) AS h(id uuid, "sourceId" text, "voucherNumber" integer)
+  JOIN journal_entry_lines l ON l.journal_entry_id = h.id
+  GROUP BY h.id, h."sourceId", h."voucherNumber"
+  HAVING round(COALESCE(sum(l.debit_amount), 0), 2) <> round(COALESCE(sum(l.credit_amount), 0), 2)
+      OR round(COALESCE(sum(l.debit_amount), 0), 2) <= 0
+  ORDER BY h."voucherNumber"
+  LIMIT 1
+"""
+
+_FOREIGN_SIE_IMPORT = """
+  SELECT c.sie_import_id
+  FROM (
+    SELECT NULLIF(btrim(COALESCE(e.value->>'sieImportId', '')), '')::uuid AS sie_import_id
+    FROM jsonb_array_elements(CAST(:entries AS jsonb)) AS e(value)
+    WHERE jsonb_typeof(e.value->'corrections') = 'object'
+      AND ((jsonb_typeof(e.value->'corrections'->'struck') = 'array' AND jsonb_array_length(e.value->'corrections'->'struck') > 0)
+        OR (jsonb_typeof(e.value->'corrections'->'added') = 'array' AND jsonb_array_length(e.value->'corrections'->'added') > 0))
+  ) c
+  WHERE c.sie_import_id IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM sie_imports si WHERE si.id = c.sie_import_id AND si.company_id = CAST(:c AS uuid))
+  LIMIT 1
+"""
+
+
+def _payload_json(value: Any) -> str:
+  """The p_entries jsonb as PostgREST sent it: a Decimal goes in as its exact numeric text (the SQL reads every
+  amount through ->> and ::numeric), any other non-JSON value as its string."""
+
+  def default(v: Any) -> Any:
+    return str(v)
+
+  return json.dumps(value, default=default)
+
+
+def _numeric_text_of(value: Any) -> str:
+  """A numeric as Postgres prints it in a RAISE (numeric's text form)."""
+  return format(Decimal(value), "f") if value is not None else ""
+
+
+@_as_rpc_error
+async def import_sie_journal_entries(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, fiscal_period_id: UUID | str, entries: Any
+) -> dict[str, Any]:
+  """`import_sie_journal_entries(p_company_id, p_user_id, p_fiscal_period_id, p_entries)`: post a batch of SIE #VER
+  verifikat atomically. Each series reserves a contiguous block of numbers from voucher_sequences, the headers go in
+  as posted with their lines, #BTRANS/#RTRANS correction history lands as one sie_import rättelselogg row per
+  voucher, and every inserted voucher must balance (debit = credit > 0), else the whole batch rolls back naming the
+  source voucher. Returns {inserted_entries, skipped_duplicates: [], validation_errors: []}.
+
+  The SQL's JWT guard maps onto the session's acting user: a signed-in caller must be a member and be p_user_id; a
+  backend session without one is trusted (the service-role path). The write-role gate is the database's (a viewer's
+  voucher_sequences write is refused with 42501), as it was for the definer function."""
+  if not isinstance(entries, list):
+    raise RpcError("p_entries must be a JSON array")
+  await apply_rpc_statement_timeout(session, "import_sie_journal_entries")
+  c, u, fp = str(company_id), str(user_id), str(fiscal_period_id)
+
+  session_user = await _context_user(session)
+  if session_user is not None:
+    member = (await session.execute(text("SELECT public.caller_is_company_member(:c)"), {"c": c})).scalar_one()
+    if not member:
+      raise RpcError(f"unauthorized: caller is not a member of company {company_id}", "42501")
+    if str(session_user) != u:
+      raise RpcError("unauthorized: p_user_id must match auth.uid()", "42501")
+
+  owned = (await session.execute(text("SELECT 1 FROM fiscal_periods WHERE id = CAST(:fp AS uuid) AND company_id = :c"), {"fp": fp, "c": c})).first()
+  if owned is None:
+    raise RpcError(f"fiscal period {fiscal_period_id} does not belong to company {company_id}", "42501")
+
+  if len(entries) == 0:
+    return {"inserted_entries": [], "skipped_duplicates": [], "validation_errors": []}
+
+  # Shape check before any write: every entry carries a non-empty lines array (the first offender, in payload order).
+  for entry in entries:
+    lines = entry.get("lines") if isinstance(entry, dict) else None
+    if not isinstance(lines, list) or len(lines) == 0:
+      source = entry.get("sourceId") if isinstance(entry, dict) else None
+      raise RpcError(f"SIE journal entry {source if source is not None else '<unknown>'} has no lines")
+
+  payload = _payload_json(entries)
+  # Correction provenance is caller-supplied: every sieImportId on an entry with #BTRANS/#RTRANS rows must be this
+  # company's own sie_imports row (a malformed uuid raises on the cast, rolling the batch back).
+  foreign = (await session.execute(text(_FOREIGN_SIE_IMPORT), {"entries": payload, "c": c})).first()
+  if foreign is not None:
+    raise RpcError(f"sie import {foreign[0]} does not belong to company {company_id}", "42501")
+
+  inserted = (await session.execute(text(_IMPORT_SIE_ENTRIES), {"entries": payload, "c": c, "u": u, "fp": fp})).scalar_one()
+
+  bad = (await session.execute(text(_FIRST_UNBALANCED), {"inserted": json.dumps(inserted or [])})).first()
+  if bad is not None:
+    source = bad.source_id if bad.source_id is not None else "<unknown>"
+    raise RpcError(f"SIE journal entry {source} is unbalanced (debit {_numeric_text_of(bad.debit)}, credit {_numeric_text_of(bad.credit)})")
+
+  return {"inserted_entries": inserted or [], "skipped_duplicates": [], "validation_errors": []}

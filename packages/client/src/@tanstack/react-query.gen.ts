@@ -110,6 +110,7 @@ import {
   listRules,
   listTeamMembers,
   listVoucherGaps,
+  listVoucherSequences,
   lockFiscalPeriod,
   manifest,
   migrationResetArchive,
@@ -339,6 +340,7 @@ import type {
   ListRulesData,
   ListTeamMembersData,
   ListVoucherGapsData,
+  ListVoucherSequencesData,
   LockFiscalPeriodData,
   LockFiscalPeriodError,
   ManifestData,
@@ -3879,6 +3881,39 @@ export const explainVoucherGapMutation = (
   };
   return mutationOptions;
 };
+
+export const listVoucherSequencesQueryKey = (
+  options?: Options<ListVoucherSequencesData>,
+) => createQueryKey("listVoucherSequences", options);
+
+/**
+ * The active company's voucher sequences
+ *
+ * Fortknox-only: the voucher_sequences read VoucherSeriesManager made with the browser Supabase client
+ * (`.select('voucher_series, last_number, fiscal_period_id').eq('company_id', id).order('voucher_series')`), as a
+ * route over the active company (what RLS scoped the browser read to). A failed read answers [] as the component's
+ * `data || []` did.
+ */
+export const listVoucherSequencesOptions = (
+  options?: Options<ListVoucherSequencesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listVoucherSequencesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listVoucherSequences({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listVoucherSequencesQueryKey(options),
+  });
 
 export const nextVoucherNumberQueryKey = (
   options?: Options<NextVoucherNumberData>,

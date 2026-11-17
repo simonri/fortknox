@@ -3938,6 +3938,31 @@
         ]
       }
     },
+    "/bookkeeping/voucher-sequences": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The active company's voucher sequences",
+        "description": "Fortknox-only: the voucher_sequences read VoucherSeriesManager made with the browser Supabase client\n(`.select('voucher_series, last_number, fiscal_period_id').eq('company_id', id).order('voucher_series')`), as a\nroute over the active company (what RLS scoped the browser read to). A failed read answers [] as the component's\n`data || []` did.",
+        "operationId": "list_voucher_sequences",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/bookkeeping/voucher-sequences/next": {
       "get": {
         "tags": [

@@ -555,6 +555,33 @@ async def explain_voucher_gap(request: Request, ctx: RouteContext) -> Response:
   return JSONResponse({"data": pg_row(row)})
 
 
+# ── GET /bookkeeping/voucher-sequences ───────────────────────────────────────────────────────────────────────
+
+
+@router.get("/bookkeeping/voucher-sequences", summary="The active company's voucher sequences", response_model=None)
+@with_route_context("voucher_sequence.list")
+async def list_voucher_sequences(ctx: RouteContext) -> Response:
+  """Fortknox-only: the voucher_sequences read VoucherSeriesManager made with the browser Supabase client
+  (`.select('voucher_series, last_number, fiscal_period_id').eq('company_id', id).order('voucher_series')`), as a
+  route over the active company (what RLS scoped the browser read to). A failed read answers [] as the component's
+  `data || []` did."""
+  try:
+    rows = (
+      await ctx.session.execute(
+        text("""
+          SELECT voucher_series, last_number, fiscal_period_id FROM voucher_sequences
+          WHERE company_id = :c ORDER BY voucher_series
+        """),
+        {"c": ctx.company_id},
+      )
+    ).mappings()
+    data = [pg_row(row) for row in rows]
+  except DBAPIError as e:
+    ctx.log.error("voucher_sequences read failed", error=get_error_message(e))
+    data = []
+  return JSONResponse({"data": data})
+
+
 # ── GET /bookkeeping/voucher-sequences/next ──────────────────────────────────────────────────────────────────
 
 

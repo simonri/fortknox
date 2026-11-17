@@ -2671,6 +2671,20 @@ export type ExplainVoucherGapResponses = {
   200: unknown;
 };
 
+export type ListVoucherSequencesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/voucher-sequences";
+};
+
+export type ListVoucherSequencesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type NextVoucherNumberData = {
   body?: never;
   path?: never;

@@ -28,7 +28,7 @@ from api.models.user import User
 from api.tests.bookkeeping.conftest import anonymous
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs
 from api.tests.bookkeeping.journal_fixtures import entry, ledger, replace
-from api.tests.fixtures.pg import Line, Seeded, insert_cash_account
+from api.tests.fixtures.pg import Line, Seeded, insert_cash_account, seed_company
 from api.tests.tenancy.conftest import make_company, new_team
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -494,6 +494,28 @@ async def cash_account(session: AsyncSession, s: Seeded, series: str | None) -> 
   account_id = await insert_cash_account(session, s.company_id, "1930")
   await session.execute(text("UPDATE cash_accounts SET voucher_series = :s WHERE id = :id"), {"s": series, "id": account_id})
   return account_id
+
+
+class TestVoucherSequenceList:
+  """Fortknox-only: the voucher_sequences read VoucherSeriesManager made in the browser, as a route."""
+
+  async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
+    assert (await anonymous(app, "GET", "/bookkeeping/voucher-sequences")).status_code == 401
+
+  async def test_lists_the_active_companys_sequences_ordered_by_series(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    await sequence(session, s, "B", last_number=2)
+    await sequence(session, s, "A", last_number=9)
+    other = await seed_company(session)
+    await sequence(session, other, "C", last_number=1)
+    res = await client.get("/bookkeeping/voucher-sequences")
+    assert res.status_code == 200
+    fp = str(s.fiscal_period_id)
+    assert res.json() == {
+      "data": [
+        {"voucher_series": "A", "last_number": 9, "fiscal_period_id": fp},
+        {"voucher_series": "B", "last_number": 2, "fiscal_period_id": fp},
+      ]
+    }
 
 
 class TestVoucherSequenceNext:

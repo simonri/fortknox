@@ -12,7 +12,7 @@ the 2026-09-01 security audit).
 Accounted's withUserContext is as_user (app.user_id), which the kept triggers read (enforce_company_writer_role via
 jwt_caller_is_end_user, the member/team/company role guards via app.current_user_id()).
 
-- needs_stub: next_voucher_number, import_sie_journal_entries and commit_journal_entry (bookkeeping),
+- needs_stub: next_voucher_number and commit_journal_entry (bookkeeping; import_sie_journal_entries is ported),
   create_document_version (documents).
 - 'refuses a direct posted header insert, accepts a draft' is split: the member's direct draft insert runs, the
   posted-header refusal is in the strict xfail below.
@@ -113,7 +113,6 @@ class TestAViewerRoleCannotWrite:
     async with as_user(session, roles.member):
       assert await next_voucher_number(session, roles.company_id, roles.fiscal_period_id, "A") == 1
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.import_sie_journal_entries")
   async def test_blocks_a_viewer_posting_through_import_sie_journal_entries(self, session: AsyncSession) -> None:
     roles = await seed_with_roles(session)
     entries = [

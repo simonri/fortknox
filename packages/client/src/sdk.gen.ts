@@ -257,6 +257,8 @@ import type {
   ListTeamMembersResponses,
   ListVoucherGapsData,
   ListVoucherGapsResponses,
+  ListVoucherSequencesData,
+  ListVoucherSequencesResponses,
   LockFiscalPeriodData,
   LockFiscalPeriodErrors,
   LockFiscalPeriodResponses,
@@ -2497,6 +2499,27 @@ export const explainVoucherGap = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/bookkeeping/voucher-gaps",
+    ...options,
+  });
+
+/**
+ * The active company's voucher sequences
+ *
+ * Fortknox-only: the voucher_sequences read VoucherSeriesManager made with the browser Supabase client
+ * (`.select('voucher_series, last_number, fiscal_period_id').eq('company_id', id).order('voucher_series')`), as a
+ * route over the active company (what RLS scoped the browser read to). A failed read answers [] as the component's
+ * `data || []` did.
+ */
+export const listVoucherSequences = <ThrowOnError extends boolean = false>(
+  options?: Options<ListVoucherSequencesData, ThrowOnError>,
+): RequestResult<ListVoucherSequencesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListVoucherSequencesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/voucher-sequences",
     ...options,
   });
 
