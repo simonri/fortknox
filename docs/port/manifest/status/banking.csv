@@ -85,12 +85,9 @@ files,src/lib/transactions/invoice-match-suggestion.ts,done,ported early by bank
 stubs,api.cash_accounts.service.find_pairable_cash_account_by_iban,done,ported: services/api/src/api/cash_accounts/service.py (banking.api.01)
 crons,/api/extensions/enable-banking/health-probe/cron,replaced,"actor open_banking.health_probe, 30 4 * * * UTC (services/api/src/api/open_banking/jobs.py)"
 files,src/extensions/general/enable-banking/lib/consent-expiry-notification.ts,done,ported early by banking.api.01: services/api/src/api/open_banking/consent_expiry_notification.py
-files,src/extensions/general/enable-banking/lib/api-client.ts,todo,"partial: the error messages, isSessionExpiredResponse, parseRetryAfter, isQuotaLimit, authenticatedFetch(WithRetry), getSession, probeSessionHealth, extractBban, createSession, deleteSession ported early by banking.api.01; getASPSPs, selectPreferredAuthMethod, getPreferredAuthMethod(Details), startAuthorization, isSandboxMode, isConsentExpiringSoon, getDaysUntilExpiry, bankRateLimited by banking.api.03 (services/api/src/api/open_banking/api_client.py); balances, transactions, pickAccountIdentifier and convertTransaction stay with banking.api.04"
 files,src/extensions/general/enable-banking/lib/account-currency.ts,done,ported early by banking.api.01: services/api/src/api/open_banking/account_currency.py
 files,src/lib/bank-sync/mirror-card-account.ts,done,ported early by banking.api.01: services/api/src/api/open_banking/mirror_card_account.py
 files,src/extensions/general/enable-banking/lib/session-revocation.ts,done,ported early by banking.api.01: services/api/src/api/open_banking/session_revocation.py (over auth's claim/finish RPC ports)
-files,src/extensions/general/enable-banking/lib/supersede.ts,todo,"partial, ported early by banking.api.01: finishBankSupersession and the supersede_bank_connections RPC in services/api/src/api/open_banking/supersede.py; supersedeSiblingConnections stays with banking.api.05"
-files,src/extensions/general/enable-banking/lib/session-sharing.ts,todo,"partial: fetchCrossCompanyAccountContext, fanOutSessionRenewal and the renew_shared_bank_connection RPC ported early by banking.api.01, findReusableSessions and unclaimedAccountsFor by banking.api.03 (services/api/src/api/open_banking/session_sharing.py); countLiveSiblings stays with banking.api.04"
 files,src/lib/cash-accounts/configuration.ts,done,"ported early by banking.api.01 (readBankConfiguration, readBankCallbackConfiguration, finalizeBankCallback, buildBankChartAccounts) and banking.api.03 (saveBankAccountSelection + save_bank_account_selection RPC, disconnectBankConnection over the api.mcp.service.disconnect_bank_connection stub, attachSharedBankSession over api.auth.bank_session_attach): services/api/src/api/cash_accounts/configuration.py"
 db_objects,function:read_bank_configuration,done,services/api/src/api/cash_accounts/configuration.py read_bank_configuration_rpc
 db_objects,function:read_bank_callback_configuration,done,services/api/src/api/cash_accounts/configuration.py read_bank_callback_configuration
@@ -232,8 +229,57 @@ files,src/extensions/general/enable-banking/lib/retire-connection.ts,done,"porte
 files,src/lib/bank-sync/initial-sync-error.ts,done,ported early by banking.api.03: services/api/src/api/open_banking/initial_sync_error.py
 db_objects,function:save_bank_account_selection,done,services/api/src/api/cash_accounts/configuration.py save_bank_account_selection_rpc (banking.api.03)
 chunks,banking.api.03,done,"all file rows closed: extension.py routes against owner stubs (reconciliation, mcp; ruling 14), early-ported libs"
-files,src/extensions/general/enable-banking/lib/trigger-sync.ts,done,"ported early by banking.api.03: services/api/src/api/open_banking/trigger_sync.py (registered as the extension's triggerConnectionSync service on api.open_banking.extension)"
+files,src/extensions/general/enable-banking/lib/trigger-sync.ts,done,ported early by banking.api.03: services/api/src/api/open_banking/trigger_sync.py (registered as the extension's triggerConnectionSync service on api.open_banking.extension)
 files,src/extensions/general/enable-banking/lib/__tests__/trigger-sync.test.ts,done,ported early by banking.api.03: services/api/src/api/tests/banking/test_enable_banking_trigger_sync.py
 tests,src/extensions/general/enable-banking/lib/__tests__/trigger-sync.test.ts,done,cases 26/26 (27 rows; test_enable_banking_trigger_sync.py; ported early by banking.api.03)
 files,src/extensions/general/enable-banking/lib/__tests__/rate-limit-message.test.ts,done,ported early by banking.api.03: services/api/src/api/tests/banking/test_enable_banking_rate_limit_message.py
 tests,src/extensions/general/enable-banking/lib/__tests__/rate-limit-message.test.ts,done,cases 3/3 (test_enable_banking_rate_limit_message.py; ported early by banking.api.03)
+files,src/extensions/general/enable-banking/lib/api-client.ts,done,"services/api/src/api/open_banking/api_client.py (whole file: the session calls ported early by banking.api.01, ASPSPs and authorization by banking.api.03; balances, transactions, pickAccountIdentifier and convertTransaction with banking.api.04; parity: tests/parity/banking/test_parity_api04.py, record_banking_api04.py)"
+files,src/extensions/general/enable-banking/lib/supersede.ts,done,services/api/src/api/open_banking/supersede.py (finishBankSupersession and the supersede_bank_connections RPC ported early by banking.api.01; supersedeSiblingConnections by banking.api.04)
+files,src/extensions/general/enable-banking/lib/session-sharing.ts,done,"services/api/src/api/open_banking/session_sharing.py (fetchCrossCompanyAccountContext, fanOutSessionRenewal and the renew_shared_bank_connection RPC ported early by banking.api.01, findReusableSessions and unclaimedAccountsFor by banking.api.03, countLiveSiblings by banking.api.04)"
+files,src/extensions/general/enable-banking/lib/history-window.ts,done,services/api/src/api/open_banking/history_window.py (V8's date parsing pinned by tests/parity/banking history_window_days / date_from_days_before)
+files,src/extensions/general/enable-banking/lib/jwt.ts,replaced,a re-export of src/lib/connect/upstreams/enable-banking-jwt.ts (mcp); api_client calls api.mcp.service.get_authorization_header directly (stub until mcp.api.06)
+files,src/extensions/general/enable-banking/lib/bank-match.ts,done,apps/web/src/lib/banking/bank-match.ts (verbatim; browser-only: BankSelector.tsx is its one importer)
+files,src/extensions/general/enable-banking/lib/connection-state.ts,done,apps/web/src/lib/banking/connection-state.ts (verbatim; browser-only: BankConnectionStatus/BankingSettingsPanel)
+files,src/extensions/general/enable-banking/lib/connection-warning.ts,done,apps/web/src/lib/banking/connection-warning.ts (verbatim; browser-only: BankingSettingsPanel)
+files,src/extensions/general/enable-banking/lib/date-suggestions.ts,done,apps/web/src/lib/banking/date-suggestions.ts (verbatim; browser-only: AccountPickerDialog; getCurrentFiscalYearStart from the web copy apps/web/src/lib/company/fiscal-year.ts)
+files,src/extensions/general/enable-banking/lib/transaction-label.ts,done,ported early by banking.api.04: services/api/src/api/open_banking/transaction_label.py (parity: tests/parity/banking derive_transaction_label)
+files,src/extensions/general/enable-banking/lib/__tests__/transaction-label.test.ts,done,ported early by banking.api.04: services/api/src/api/tests/banking/test_enable_banking_transaction_label.py
+tests,src/extensions/general/enable-banking/lib/__tests__/transaction-label.test.ts,done,cases 7/7 (test_enable_banking_transaction_label.py; ported early by banking.api.04)
+files,src/lib/bank-sync/bank-search.ts,done,"ported early by banking.api.04: apps/web/src/lib/bank-sync/bank-search.ts (verbatim; browser-only: BankSelector, the onboarding BankStep and bank-match are its importers)"
+files,src/lib/bank-sync/__tests__/bank-search.test.ts,done,ported early by banking.api.04: apps/web/src/lib/bank-sync/bank-search.test.ts
+tests,src/lib/bank-sync/__tests__/bank-search.test.ts,done,"cases 17/17 (vitest, apps/web/src/lib/bank-sync/bank-search.test.ts; ported early by banking.api.04)"
+files,src/lib/transactions/external-id.ts,todo,partial: FALLBACK_DESCRIPTION ported early by banking.api.04 (services/api/src/api/transactions/external_id.py); the rest stays with banking.api.08
+files,src/extensions/general/enable-banking/__tests__/bank-match.test.ts,done,apps/web/src/lib/banking/bank-match.test.ts
+tests,src/extensions/general/enable-banking/__tests__/bank-match.test.ts,done,cases 7/7 (vitest; bank-match.test.ts)
+files,src/extensions/general/enable-banking/__tests__/error-status-retry.test.ts,done,services/api/src/api/tests/banking/test_enable_banking_error_status_retry.py
+tests,src/extensions/general/enable-banking/__tests__/error-status-retry.test.ts,done,cases 9/9 (10 rows; test_enable_banking_error_status_retry.py)
+files,src/extensions/general/enable-banking/__tests__/session-expired.test.ts,done,services/api/src/api/tests/banking/test_enable_banking_session_expired.py
+tests,src/extensions/general/enable-banking/__tests__/session-expired.test.ts,done,cases 22/22 (26 rows; the reconnect case's kept session_id is its own test; test_enable_banking_session_expired.py)
+files,src/extensions/general/enable-banking/__tests__/session-revocation.test.ts,done,services/api/src/api/tests/banking/test_enable_banking_session_revocation.py
+tests,src/extensions/general/enable-banking/__tests__/session-revocation.test.ts,done,cases 6/6 (9 rows; test_enable_banking_session_revocation.py)
+files,src/extensions/general/enable-banking/__tests__/session-sharing.test.ts,done,services/api/src/api/tests/banking/test_enable_banking_session_sharing.py
+tests,src/extensions/general/enable-banking/__tests__/session-sharing.test.ts,done,cases 19/19 (real rows; the 1000-row paging case reads in one statement; test_enable_banking_session_sharing.py)
+files,src/extensions/general/enable-banking/__tests__/supersede.test.ts,done,services/api/src/api/tests/banking/test_enable_banking_supersede.py
+tests,src/extensions/general/enable-banking/__tests__/supersede.test.ts,done,cases 7/7 (9 rows; test_enable_banking_supersede.py)
+files,src/extensions/general/enable-banking/lib/__tests__/api-client.test.ts,done,services/api/src/api/tests/banking/test_enable_banking_api_client.py
+tests,src/extensions/general/enable-banking/lib/__tests__/api-client.test.ts,done,cases 77/77 (the JWT-cache case pins that the client asks mcp's get_authorization_header per request; test_enable_banking_api_client.py)
+files,src/extensions/general/enable-banking/lib/__tests__/claimed-accounts.test.ts,done,services/api/src/api/tests/banking/test_enable_banking_claimed_accounts.py
+tests,src/extensions/general/enable-banking/lib/__tests__/claimed-accounts.test.ts,done,cases 16/16 (test_enable_banking_claimed_accounts.py)
+files,src/extensions/general/enable-banking/lib/__tests__/connection-state.test.ts,done,apps/web/src/lib/banking/connection-state.test.ts
+tests,src/extensions/general/enable-banking/lib/__tests__/connection-state.test.ts,done,cases 18/18 (vitest; connection-state.test.ts)
+files,src/extensions/general/enable-banking/lib/__tests__/connection-warning.test.ts,done,apps/web/src/lib/banking/connection-warning.test.ts
+tests,src/extensions/general/enable-banking/lib/__tests__/connection-warning.test.ts,done,cases 16/16 (vitest; connection-warning.test.ts)
+files,src/extensions/general/enable-banking/lib/__tests__/cron-lookback.test.ts,done,services/api/src/api/tests/banking/test_enable_banking_cron_lookback.py
+tests,src/extensions/general/enable-banking/lib/__tests__/cron-lookback.test.ts,done,cases 6/6 (test_enable_banking_cron_lookback.py)
+files,src/extensions/general/enable-banking/lib/__tests__/cron-plan.test.ts,done,services/api/src/api/tests/banking/test_enable_banking_cron_plan.py
+tests,src/extensions/general/enable-banking/lib/__tests__/cron-plan.test.ts,done,cases 7/7 (test_enable_banking_cron_plan.py)
+files,src/extensions/general/enable-banking/lib/__tests__/date-suggestions.test.ts,done,apps/web/src/lib/banking/date-suggestions.test.ts
+tests,src/extensions/general/enable-banking/lib/__tests__/date-suggestions.test.ts,done,cases 14/14 (vitest; date-suggestions.test.ts)
+files,src/extensions/general/enable-banking/lib/__tests__/prefill-credentials.test.ts,done,services/api/src/api/tests/banking/test_enable_banking_prefill_credentials.py
+tests,src/extensions/general/enable-banking/lib/__tests__/prefill-credentials.test.ts,done,cases 7/7 (test_enable_banking_prefill_credentials.py)
+files,src/extensions/general/enable-banking/lib/__tests__/session-sharing.test.ts,done,services/api/src/api/tests/banking/test_enable_banking_session_sharing_lib.py
+tests,src/extensions/general/enable-banking/lib/__tests__/session-sharing.test.ts,done,cases 8/8 (real rows; test_enable_banking_session_sharing_lib.py)
+files,src/extensions/general/enable-banking/lib/__tests__/sync-failure-event.test.ts,done,services/api/src/api/tests/banking/test_enable_banking_sync_failure_event.py
+tests,src/extensions/general/enable-banking/lib/__tests__/sync-failure-event.test.ts,done,cases 7/7 (test_enable_banking_sync_failure_event.py)
+chunks,banking.api.04,done,"all file rows closed: the client remainder, history window, countLiveSiblings and supersedeSiblingConnections in Python; the four browser-only helpers in apps/web/src/lib/banking (verbatim, vitest); jwt.ts replaced by mcp's stub"

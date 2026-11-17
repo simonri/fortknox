@@ -772,33 +772,33 @@ src/extensions/general/email/__tests__/sending-domains.test.ts,test,channels,28,
 src/extensions/general/email/__tests__/smtp-service.test.ts,test,channels,16,263,todo,
 src/extensions/general/enable-banking/__tests__/accounts-route.test.ts,test,banking,52,1889,done,cases 52/52 (test_enable_banking_accounts_route.py)
 src/extensions/general/enable-banking/__tests__/attach-route.test.ts,test,banking,9,79,done,cases 9/9 (test_enable_banking_attach_route.py)
-src/extensions/general/enable-banking/__tests__/bank-match.test.ts,test,banking,7,58,todo,
+src/extensions/general/enable-banking/__tests__/bank-match.test.ts,test,banking,7,58,done,cases 7/7 (vitest; bank-match.test.ts)
 src/extensions/general/enable-banking/__tests__/capability-gate.test.ts,test,banking,1,82,done,cases 1/1 (test_enable_banking_capability_gate.py)
 src/extensions/general/enable-banking/__tests__/connect-cleanup.test.ts,test,banking,16,751,done,cases 16/16 (test_enable_banking_connect_route.py)
 src/extensions/general/enable-banking/__tests__/disconnect-route.test.ts,test,banking,13,166,done,cases 13/13 (test_enable_banking_disconnect_route.py)
-src/extensions/general/enable-banking/__tests__/error-status-retry.test.ts,test,banking,9,290,todo,
-src/extensions/general/enable-banking/__tests__/session-expired.test.ts,test,banking,22,645,todo,
-src/extensions/general/enable-banking/__tests__/session-revocation.test.ts,test,banking,6,58,todo,
-src/extensions/general/enable-banking/__tests__/session-sharing.test.ts,test,banking,19,343,todo,
-src/extensions/general/enable-banking/__tests__/supersede.test.ts,test,banking,7,92,todo,
+src/extensions/general/enable-banking/__tests__/error-status-retry.test.ts,test,banking,9,290,done,cases 9/9 (10 rows; test_enable_banking_error_status_retry.py)
+src/extensions/general/enable-banking/__tests__/session-expired.test.ts,test,banking,22,645,done,cases 22/22 (26 rows; the reconnect case's kept session_id is its own test; test_enable_banking_session_expired.py)
+src/extensions/general/enable-banking/__tests__/session-revocation.test.ts,test,banking,6,58,done,cases 6/6 (9 rows; test_enable_banking_session_revocation.py)
+src/extensions/general/enable-banking/__tests__/session-sharing.test.ts,test,banking,19,343,done,cases 19/19 (real rows; the 1000-row paging case reads in one statement; test_enable_banking_session_sharing.py)
+src/extensions/general/enable-banking/__tests__/supersede.test.ts,test,banking,7,92,done,cases 7/7 (9 rows; test_enable_banking_supersede.py)
 src/extensions/general/enable-banking/__tests__/sync-connector-mode.test.ts,test,banking,8,178,todo,
 src/extensions/general/enable-banking/__tests__/sync-filter.test.ts,test,banking,2,97,todo,
 src/extensions/general/enable-banking/__tests__/sync-rate-limited.test.ts,test,banking,9,263,todo,
 src/extensions/general/enable-banking/lib/__tests__/account-currency.test.ts,test,banking,4,32,done,cases 4/4 (test_enable_banking_account_currency.py)
-src/extensions/general/enable-banking/lib/__tests__/api-client.test.ts,test,banking,77,1238,todo,
-src/extensions/general/enable-banking/lib/__tests__/claimed-accounts.test.ts,test,banking,16,135,todo,
-src/extensions/general/enable-banking/lib/__tests__/connection-state.test.ts,test,banking,18,201,todo,
-src/extensions/general/enable-banking/lib/__tests__/connection-warning.test.ts,test,banking,16,194,todo,
-src/extensions/general/enable-banking/lib/__tests__/cron-lookback.test.ts,test,banking,6,37,todo,
-src/extensions/general/enable-banking/lib/__tests__/cron-plan.test.ts,test,banking,7,98,todo,
-src/extensions/general/enable-banking/lib/__tests__/date-suggestions.test.ts,test,banking,14,125,todo,
-src/extensions/general/enable-banking/lib/__tests__/prefill-credentials.test.ts,test,banking,7,90,todo,
+src/extensions/general/enable-banking/lib/__tests__/api-client.test.ts,test,banking,77,1238,done,cases 77/77 (the JWT-cache case pins that the client asks mcp's get_authorization_header per request; test_enable_banking_api_client.py)
+src/extensions/general/enable-banking/lib/__tests__/claimed-accounts.test.ts,test,banking,16,135,done,cases 16/16 (test_enable_banking_claimed_accounts.py)
+src/extensions/general/enable-banking/lib/__tests__/connection-state.test.ts,test,banking,18,201,done,cases 18/18 (vitest; connection-state.test.ts)
+src/extensions/general/enable-banking/lib/__tests__/connection-warning.test.ts,test,banking,16,194,done,cases 16/16 (vitest; connection-warning.test.ts)
+src/extensions/general/enable-banking/lib/__tests__/cron-lookback.test.ts,test,banking,6,37,done,cases 6/6 (test_enable_banking_cron_lookback.py)
+src/extensions/general/enable-banking/lib/__tests__/cron-plan.test.ts,test,banking,7,98,done,cases 7/7 (test_enable_banking_cron_plan.py)
+src/extensions/general/enable-banking/lib/__tests__/date-suggestions.test.ts,test,banking,14,125,done,cases 14/14 (vitest; date-suggestions.test.ts)
+src/extensions/general/enable-banking/lib/__tests__/prefill-credentials.test.ts,test,banking,7,90,done,cases 7/7 (test_enable_banking_prefill_credentials.py)
 src/extensions/general/enable-banking/lib/__tests__/rate-limit-message.test.ts,test,banking,3,25,done,cases 3/3 (test_enable_banking_rate_limit_message.py; ported early by banking.api.03)
-src/extensions/general/enable-banking/lib/__tests__/session-sharing.test.ts,test,banking,8,306,todo,
-src/extensions/general/enable-banking/lib/__tests__/sync-failure-event.test.ts,test,banking,7,165,todo,
+src/extensions/general/enable-banking/lib/__tests__/session-sharing.test.ts,test,banking,8,306,done,cases 8/8 (real rows; test_enable_banking_session_sharing_lib.py)
+src/extensions/general/enable-banking/lib/__tests__/sync-failure-event.test.ts,test,banking,7,165,done,cases 7/7 (test_enable_banking_sync_failure_event.py)
 src/extensions/general/enable-banking/lib/__tests__/sync-lease.test.ts,test,banking,14,148,todo,
 src/extensions/general/enable-banking/lib/__tests__/sync.test.ts,test,banking,30,861,todo,
-src/extensions/general/enable-banking/lib/__tests__/transaction-label.test.ts,test,banking,7,60,todo,
+src/extensions/general/enable-banking/lib/__tests__/transaction-label.test.ts,test,banking,7,60,done,cases 7/7 (test_enable_banking_transaction_label.py; ported early by banking.api.04)
 src/extensions/general/enable-banking/lib/__tests__/trigger-sync.test.ts,test,banking,26,476,done,cases 26/26 (27 rows; test_enable_banking_trigger_sync.py; ported early by banking.api.03)
 src/extensions/general/invoice-inbox/__tests__/book-direct-route.test.ts,test,purchasing,18,552,todo,
 src/extensions/general/invoice-inbox/__tests__/convert-route.test.ts,test,purchasing,31,918,todo,
@@ -1300,7 +1300,7 @@ src/lib/auth/__tests__/session-timeout.test.ts,test,auth,22,330,done,services/ap
 src/lib/auth/__tests__/turnstile.test.ts,test,auth,8,143,done,"apps/web/src/lib/auth/turnstile.test.ts; cases 8/8 (contract cases run against the ported login and register routes; the login password-form markers are dropped, Universal Login takes the password (DECISIONS 2026-11-16 auth.web.01); the sandbox half of the first case is its own skipped case until the sandbox page is ported (FOLLOWUPS))"
 src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts,pg_test,platform,9,266,done,"services/api/src/api/tests/auth/test_unlink_old_address_identities.py; cases 9/9 (identities in the identity provider, audit entry in the auth/audit log; +1 for the case-only change)"
 src/lib/auth/__tests__/webmail-search.test.ts,test,auth,10,78,done,apps/web/src/lib/auth/webmail-search.test.ts; cases 10/10
-src/lib/bank-sync/__tests__/bank-search.test.ts,test,banking,17,129,todo,
+src/lib/bank-sync/__tests__/bank-search.test.ts,test,banking,17,129,done,"cases 17/17 (vitest, apps/web/src/lib/bank-sync/bank-search.test.ts; ported early by banking.api.04)"
 src/lib/bank-sync/__tests__/ingest-route.test.ts,test,banking,5,38,todo,
 src/lib/bank-sync/__tests__/initial-sync-error.test.ts,test,banking,5,38,todo,
 src/lib/bank-sync/__tests__/mirror-card-account.test.ts,test,banking,4,31,todo,

@@ -92,7 +92,7 @@ ledger.web.01,ledger,web,1,20,3364,src/app/(dashboard)/accounts/page.tsx,src/lib
 banking.api.01,banking,api,2,13,3490,src/app/api/cash-accounts/[id]/primary/route.ts,src/app/api/transactions/[id]/categorize/route.ts,todo,
 banking.api.02,banking,api,2,18,2775,src/app/api/transactions/[id]/duplicate-payment-check/route.ts,src/app/api/transactions/suggest-categories/route.ts,done,"all file rows closed (fix round: supplier, match-batch, bulk-book and suggest-categories routes against owner stubs, ruling 14)"
 banking.api.03,banking,api,2,2,1988,src/extensions/general/enable-banking/index.ts,src/extensions/general/enable-banking/lib/account-currency.ts,done,"all file rows closed: extension.py routes against owner stubs (reconciliation, mcp; ruling 14), early-ported libs"
-banking.api.04,banking,api,2,18,3499,src/extensions/general/enable-banking/lib/api-client.ts,src/extensions/general/enable-banking/lib/sync-failure-event.ts,todo,
+banking.api.04,banking,api,2,18,3499,src/extensions/general/enable-banking/lib/api-client.ts,src/extensions/general/enable-banking/lib/sync-failure-event.ts,done,"all file rows closed: the client remainder, history window, countLiveSiblings and supersedeSiblingConnections in Python; the four browser-only helpers in apps/web/src/lib/banking (verbatim, vitest); jwt.ts replaced by mcp's stub"
 banking.api.05,banking,api,2,20,3287,src/extensions/general/enable-banking/lib/sync-lease.ts,src/lib/cash-accounts/resolve-account.ts,todo,
 banking.api.06,banking,api,2,10,3388,src/lib/cash-accounts/service.ts,src/lib/transactions/bank-sync-signal.ts,todo,
 banking.api.07,banking,api,2,11,3300,src/lib/transactions/bank-sync-store.ts,src/lib/transactions/direct-booking.ts,todo,
