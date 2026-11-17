@@ -1,7 +1,10 @@
 /**
- * Accounted's src/components/dimensions/types.ts (ledger.web.01): the registry DTOs the verifikat page
- * (bookkeeping.web.01) reads through useDimensions and dimensionDisplayName, copied as types only; ledger ports the
- * file whole (with the rule DTOs) and keeps these. Row: docs/port/manifest/stubs/bookkeeping.csv.
+ * Client-side contract types for the dimensions registry API.
+ *
+ * The routes live under /api/dimensions and are built against the same locked
+ * contract: this module codes against the contract, not the route files, so
+ * the register UI (DimensionsManager) and the shared picker (DimensionCombobox)
+ * can ship independently of the API package.
  */
 
 export interface DimensionValueDto {
@@ -28,7 +31,6 @@ export interface DimensionDto {
   values: DimensionValueDto[];
 }
 
-// The rule DTOs, copied as types only for EditAccountDialog (bookkeeping.web.03).
 export type DimensionRuleType = "required" | "default" | "fixed";
 
 /**
@@ -47,3 +49,10 @@ export interface AccountDimensionRuleDto {
   value_name: string | null;
   is_active: boolean;
 }
+
+/**
+ * Strict Fortnox-compatible code format enforced by the API for user-created
+ * codes (the DB CHECK is deliberately looser so legacy free-text survives the
+ * backfill). Mirrored client-side for inline validation before POST.
+ */
+export const DIMENSION_CODE_PATTERN = /^[A-Za-z0-9ÅÄÖåäö_+-]{1,20}$/;

@@ -130,6 +130,25 @@ async def get_vat_ruta_source_lines(
   raise PortStub("function:get_vat_ruta_source_lines")
 
 
+def is_vat_treatment_allowed_for_account_class(treatment: AccountVatTreatment, account_class: float) -> bool:
+  """src/lib/vat/account-vat-treatment.ts isVatTreatmentAllowedForAccountClass: a class 3 account takes the revenue
+  treatments (REVENUE_RUTA's keys), any other class the treatments resolveVatTreatmentRuta maps to a box.
+  `account_class` is the TS's Number(accountNumber[0]), so NaN (float) for a non-digit."""
+  raise PortStub("src/lib/vat/account-vat-treatment.ts:isVatTreatmentAllowedForAccountClass")
+
+
+def default_rate_for_vat_treatment(treatment: AccountVatTreatment, account_class: float) -> float | None:
+  """src/lib/vat/account-vat-treatment.ts defaultRateForVatTreatment: the booking rate (AccountVatRate: 0, 0.06,
+  0.12, 0.25 or None) an omitted default_vat_rate takes for a treatment on an account class."""
+  raise PortStub("src/lib/vat/account-vat-treatment.ts:defaultRateForVatTreatment")
+
+
+def is_vat_box_account(account_number: str) -> bool:
+  """src/lib/vat/account-vat-box.ts isVatBoxAccount: a 26xx VAT account other than 2650 (a momsruta override may
+  only sit there)."""
+  raise PortStub("src/lib/vat/account-vat-box.ts:isVatBoxAccount")
+
+
 def is_account_vat_treatment(value: Any) -> bool:
   """`typeof value === 'string' && ACCOUNT_VAT_TREATMENTS.includes(value)`."""
   raise PortStub("src/lib/vat/account-vat-treatment.ts:isAccountVatTreatment")

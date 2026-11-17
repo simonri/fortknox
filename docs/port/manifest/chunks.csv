@@ -79,16 +79,16 @@ documents.api.01,documents,api,1,31,3123,src/app/api/documents/[id]/admission/ro
 documents.api.02,documents,api,1,16,3458,src/lib/documents/core-receipt-matcher.ts,src/lib/documents/inbox-item-actions.ts,done,"all 25 rows closed (6 ported early by documents.api.01); extract tests 45/45; new stubs: arkiv FIELD_PREDICATES (value) and audit_one_in, public_api cursor codec, banking booked-state resolvers"
 documents.api.03,documents,api,1,25,2917,src/lib/documents/inbox-kind.ts,src/lib/documents/voucher-ref-resolver.ts,done,"all 37 rows closed (14 ported early by documents.api.01); read and queue tests 85/85 plus 22 port cases; new stubs: arkiv arkiv_brain_rollout, record_arkiv_usage, derive_document, record_facts_for_document; banking complete_inbox_items_for_booked_transaction"
 documents.script.01,documents,script,1,1,900,scripts/backfill-document-storage-paths.ts,scripts/backfill-document-storage-paths.ts,done,"1 of 1 file rows closed (dropped: one-time legacy storage-key backfill; fresh start, no Supabase storage policies); no tests"
-ledger.api.01,ledger,api,1,29,2661,src/app/api/bookkeeping/account-balances/route.ts,src/lib/bookkeeping/bas-account-numbers.ts,todo,
-ledger.api.02,ledger,api,1,1,2592,src/lib/bookkeeping/bas-data/class-1-assets.ts,src/lib/bookkeeping/bas-data/class-1-assets.ts,todo,
-ledger.api.03,ledger,api,1,1,2990,src/lib/bookkeeping/bas-data/class-2-equity-liabilities.ts,src/lib/bookkeeping/bas-data/class-2-equity-liabilities.ts,todo,
-ledger.api.04,ledger,api,1,2,2032,src/lib/bookkeeping/bas-data/class-3-revenue.ts,src/lib/bookkeeping/bas-data/class-4-purchases.ts,todo,
-ledger.api.05,ledger,api,1,2,2835,src/lib/bookkeeping/bas-data/class-5-external-expenses.ts,src/lib/bookkeeping/bas-data/class-6-other-external.ts,todo,
-ledger.api.06,ledger,api,1,1,2061,src/lib/bookkeeping/bas-data/class-7-personnel.ts,src/lib/bookkeeping/bas-data/class-7-personnel.ts,todo,
-ledger.api.07,ledger,api,1,9,3484,src/lib/bookkeeping/bas-data/class-8-financial.ts,src/lib/bookkeeping/currency-revaluation.ts,todo,
-ledger.api.08,ledger,api,1,19,3212,src/lib/bookkeeping/currency-utils.ts,src/lib/reference-data/seed.ts,todo,
-ledger.script.01,ledger,script,1,2,432,scripts/generate-bas-account-numbers.ts,scripts/generate-taxonomy-registry.ts,todo,
-ledger.web.01,ledger,web,1,20,3364,src/app/(dashboard)/accounts/page.tsx,src/lib/reference-data/hooks.ts,todo,
+ledger.api.01,ledger,api,1,29,2661,src/app/api/bookkeeping/account-balances/route.ts,src/lib/bookkeeping/bas-account-numbers.ts,done,all 44 file rows closed
+ledger.api.02,ledger,api,1,1,2592,src/lib/bookkeeping/bas-data/class-1-assets.ts,src/lib/bookkeeping/bas-data/class-1-assets.ts,done,its bas-data class files were generated and ported early by ledger.api.01
+ledger.api.03,ledger,api,1,1,2990,src/lib/bookkeeping/bas-data/class-2-equity-liabilities.ts,src/lib/bookkeeping/bas-data/class-2-equity-liabilities.ts,done,its bas-data class files were generated and ported early by ledger.api.01
+ledger.api.04,ledger,api,1,2,2032,src/lib/bookkeeping/bas-data/class-3-revenue.ts,src/lib/bookkeeping/bas-data/class-4-purchases.ts,done,its bas-data class files were generated and ported early by ledger.api.01
+ledger.api.05,ledger,api,1,2,2835,src/lib/bookkeeping/bas-data/class-5-external-expenses.ts,src/lib/bookkeeping/bas-data/class-6-other-external.ts,done,its bas-data class files were generated and ported early by ledger.api.01
+ledger.api.06,ledger,api,1,1,2061,src/lib/bookkeeping/bas-data/class-7-personnel.ts,src/lib/bookkeeping/bas-data/class-7-personnel.ts,done,its bas-data class files were generated and ported early by ledger.api.01
+ledger.api.07,ledger,api,1,9,3484,src/lib/bookkeeping/bas-data/class-8-financial.ts,src/lib/bookkeeping/currency-revaluation.ts,done,all 9 file rows closed (7 ported early by ledger.api.01; client-account-names.ts and currency-revaluation.ts here)
+ledger.api.08,ledger,api,1,19,3212,src/lib/bookkeeping/currency-utils.ts,src/lib/reference-data/seed.ts,done,"all 27 file rows closed (6 ported early by ledger.api.01); also ported early: the bookkeeping-owned currency-utils, dimension-resolver and dimension-rules tests and ledger.web.01 components/dimensions/types.ts"
+ledger.script.01,ledger,script,1,2,432,scripts/generate-bas-account-numbers.ts,scripts/generate-taxonomy-registry.ts,done,both script rows closed; Accounted had no tests of either script (0 cases); 15 new cases in api/tests/ledger/test_ledger_scripts.py
+ledger.web.01,ledger,web,1,20,3364,src/app/(dashboard)/accounts/page.tsx,src/lib/reference-data/hooks.ts,done,"all 20 file rows closed (types.ts and use-bas-reference.ts ported early by ledger.api.08 / ledger.api.01); 11/11 original cases + 8 new (hooks.test.tsx, line-dimension-fields.test.tsx)"
 banking.api.01,banking,api,2,13,3490,src/app/api/cash-accounts/[id]/primary/route.ts,src/app/api/transactions/[id]/categorize/route.ts,todo,
 banking.api.02,banking,api,2,18,2775,src/app/api/transactions/[id]/duplicate-payment-check/route.ts,src/app/api/transactions/suggest-categories/route.ts,todo,
 banking.api.03,banking,api,2,2,1988,src/extensions/general/enable-banking/index.ts,src/extensions/general/enable-banking/lib/account-currency.ts,todo,
@@ -330,7 +330,7 @@ import_export.tests.02,import_export,tests,5,7,1104,tests/pg/replace-period-open
 integrations_core.tests.01,integrations_core,tests,0,1,197,tests/pg/extension-wrappers.pg.test.ts,tests/pg/extension-wrappers.pg.test.ts,done,1/1 rows closed; 12/12 cases ported (+1) against the baseline's public.uuid_generate_v4/gen_random_bytes wrappers
 invoicing.tests.01,invoicing,tests,3,19,3331,tests/pg/complete-invoice-rows-rpc.pg.test.ts,tests/pg/rot-rut-link-payout-voucher.pg.test.ts,todo,
 invoicing.tests.02,invoicing,tests,3,5,1171,tests/pg/rot-rut-payout-requests.pg.test.ts,tests/pg/supplier-credit-note-not-payable.pg.test.ts,todo,
-ledger.tests.01,ledger,tests,1,10,2838,tests/pg/account-dimension-rules.pg.test.ts,tests/pg/sie-report-lease-concurrency.pg.test.ts,todo,
+ledger.tests.01,ledger,tests,1,10,2838,tests/pg/account-dimension-rules.pg.test.ts,tests/pg/sie-report-lease-concurrency.pg.test.ts,done,"all 10 file rows closed; cases 78/78 as tests.csv counts them (every it.each parametrization ported); 70 pytest items run now, 32 needs_stub on banking, reconciliation, invoicing, purchasing, import_export and bookkeeping RPC stubs"
 mcp.tests.01,mcp,tests,6,5,831,tests/pg/connector-keys.pg.test.ts,tests/pg/oauth-flows.pg.test.ts,todo,
 onboarding.tests.01,onboarding,tests,5,4,2063,tests/pg/onboarding-books-summary-rpc.pg.test.ts,tests/pg/sie-sandbox-cleanup.pg.test.ts,todo,
 parties.tests.01,parties,tests,2,13,1984,tests/pg/articles.pg.test.ts,tests/pg/underlag-customer-invoice-reference.pg.test.ts,todo,

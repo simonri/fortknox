@@ -40,10 +40,8 @@ import { useTranslations } from "use-intl";
 import { AccountNumber } from "@/components/ui/account-number";
 import { HelpPopover } from "@/components/ui/help-popover";
 import { isStandardBASAccountNumber } from "@/lib/bookkeeping/bas-account-numbers";
-import {
-  type BASReferenceAccount,
-  ensureBasLoaded,
-} from "@/lib/bookkeeping/bas-lazy";
+import { ensureBasLoaded } from "@/lib/bookkeeping/bas-lazy";
+import type { BASReferenceAccount } from "@/lib/bookkeeping/bas-reference";
 import { getErrorMessage as getUserErrorMessage } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useCompanySettings } from "@/lib/reference-data/hooks";

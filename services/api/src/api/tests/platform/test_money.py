@@ -143,7 +143,6 @@ class TestLegacyBokslutRounding:
 
 
 class TestOreRoundingAccount:
-  @pytest.mark.needs_stub("api.accounts.service.get_bas_reference")
   def test_is_a_real_bas_2026_account_named_ores_och_kronutjamning(self) -> None:
     from api.accounts.service import get_bas_reference
 

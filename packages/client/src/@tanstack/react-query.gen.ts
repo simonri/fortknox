@@ -9,8 +9,12 @@ import {
 import { client } from "../client.gen.js";
 import {
   acceptInvite,
+  accountBalances,
+  accountsReference,
+  accountsUsage,
   accrualsPost,
   accrualsPreview,
+  activateAccounts,
   addSignupAccess,
   admission,
   applyCashMismatchFix,
@@ -29,6 +33,8 @@ import {
   arsredovisningVersionsCreate,
   arsredovisningVersionsList,
   authCallback,
+  basCatalog,
+  basLookup,
   batchNoDocumentRequired,
   bokslutChecklist,
   bokslutChecklistSet,
@@ -48,16 +54,26 @@ import {
   correctMetadata,
   createApiKey,
   createBookingTemplate,
+  createChartAccount,
+  createDimension,
+  createDimensionRule,
+  createDimensionValue,
   createFiscalPeriod,
   createJournalEntry,
   createLink,
   createVersion,
+  currencyRate,
   dashboardContext,
+  deactivateAccounts,
   deleteAccount,
   deleteBookingTemplate,
   deleteByraLogo,
+  deleteChartAccount,
   deleteCompany,
   deleteCounterpartyTemplate,
+  deleteDimension,
+  deleteDimensionRule,
+  deleteDimensionValue,
   deleteDocument,
   deleteExtensionData,
   deleteInvoiceFont,
@@ -102,6 +118,7 @@ import {
   hideBookingTemplate,
   hostBrand,
   importBookingTemplates,
+  importExisting,
   inboxAvailable,
   inline,
   integrity,
@@ -115,9 +132,12 @@ import {
   listAuditTrail,
   listBookingTemplates,
   listCashMismatch,
+  listChartAccounts,
   listClients,
   listCompanies,
   listCounterpartyTemplates,
+  listDimensionRules,
+  listDimensions,
   listDocuments,
   listEvents,
   listFiscalPeriods,
@@ -151,6 +171,7 @@ import {
   postDue,
   postHeartbeat,
   postSessionGate,
+  pruneAccounts,
   qvaliaWebhook,
   rattelseFlags,
   rattelseLog,
@@ -189,6 +210,8 @@ import {
   signup,
   strikeLines,
   switchActiveCompany,
+  taggingApply,
+  taggingLines,
   taxDepreciationSave,
   touchBookingTemplate,
   transactions,
@@ -196,6 +219,10 @@ import {
   unlockFiscalPeriod,
   updateApiKey,
   updateBookingTemplate,
+  updateChartAccount,
+  updateDimension,
+  updateDimensionRule,
+  updateDimensionValue,
   updateExtensionSettings,
   updateFiscalPeriod,
   updateJournalEntry,
@@ -215,10 +242,14 @@ import {
 } from "../sdk.gen.js";
 import type {
   AcceptInviteData,
+  AccountBalancesData,
+  AccountsReferenceData,
+  AccountsUsageData,
   AccrualsPostData,
   AccrualsPostError,
   AccrualsPreviewData,
   AccrualsPreviewError,
+  ActivateAccountsData,
   AddSignupAccessData,
   AdmissionData,
   AdmissionError,
@@ -252,6 +283,8 @@ import type {
   ArsredovisningVersionsListData,
   ArsredovisningVersionsListError,
   AuthCallbackData,
+  BasCatalogData,
+  BasLookupData,
   BatchNoDocumentRequiredData,
   BokslutChecklistData,
   BokslutChecklistError,
@@ -281,20 +314,35 @@ import type {
   CorrectMetadataError,
   CreateApiKeyData,
   CreateBookingTemplateData,
+  CreateChartAccountData,
+  CreateDimensionData,
+  CreateDimensionRuleData,
+  CreateDimensionValueData,
+  CreateDimensionValueError,
   CreateFiscalPeriodData,
   CreateJournalEntryData,
   CreateLinkData,
   CreateLinkError,
   CreateVersionData,
   CreateVersionError,
+  CurrencyRateData,
   DashboardContextData,
   DashboardContextError,
+  DeactivateAccountsData,
   DeleteAccountData,
   DeleteBookingTemplateData,
   DeleteByraLogoData,
+  DeleteChartAccountData,
+  DeleteChartAccountError,
   DeleteCompanyData,
   DeleteCompanyError,
   DeleteCounterpartyTemplateData,
+  DeleteDimensionData,
+  DeleteDimensionError,
+  DeleteDimensionRuleData,
+  DeleteDimensionRuleError,
+  DeleteDimensionValueData,
+  DeleteDimensionValueError,
   DeleteDocumentData,
   DeleteDocumentError,
   DeleteExtensionDataData,
@@ -365,6 +413,7 @@ import type {
   HostBrandError,
   HostBrandResponse,
   ImportBookingTemplatesData,
+  ImportExistingData,
   InboxAvailableData,
   InlineData,
   InlineError,
@@ -382,9 +431,12 @@ import type {
   ListAuditTrailData,
   ListBookingTemplatesData,
   ListCashMismatchData,
+  ListChartAccountsData,
   ListClientsData,
   ListCompaniesData,
   ListCounterpartyTemplatesData,
+  ListDimensionRulesData,
+  ListDimensionsData,
   ListDocumentsData,
   ListEventsData,
   ListFiscalPeriodsData,
@@ -426,6 +478,7 @@ import type {
   PostDueData,
   PostHeartbeatData,
   PostSessionGateData,
+  PruneAccountsData,
   QvaliaWebhookData,
   RattelseFlagsData,
   RattelseLogData,
@@ -485,6 +538,8 @@ import type {
   StrikeLinesData,
   StrikeLinesError,
   SwitchActiveCompanyData,
+  TaggingApplyData,
+  TaggingLinesData,
   TaxDepreciationSaveData,
   TaxDepreciationSaveError,
   TouchBookingTemplateData,
@@ -499,6 +554,14 @@ import type {
   UpdateApiKeyError,
   UpdateBookingTemplateData,
   UpdateBookingTemplateError,
+  UpdateChartAccountData,
+  UpdateChartAccountError,
+  UpdateDimensionData,
+  UpdateDimensionError,
+  UpdateDimensionRuleData,
+  UpdateDimensionRuleError,
+  UpdateDimensionValueData,
+  UpdateDimensionValueError,
   UpdateExtensionSettingsData,
   UpdateExtensionSettingsError,
   UpdateFiscalPeriodData,
@@ -3930,6 +3993,786 @@ export const manifestOptions = (options?: Options<ManifestData>) =>
       return data;
     },
     queryKey: manifestQueryKey(options),
+  });
+
+export const accountBalancesQueryKey = (
+  options?: Options<AccountBalancesData>,
+) => createQueryKey("accountBalances", options);
+
+/**
+ * Per-account saldo as of a date
+ *
+ * Mirrors the trial-balance model: balance-sheet accounts (class 1-2) are IB + period activity through as_of; P&L
+ * accounts (class 3-8) are period activity only (P&L resets each räkenskapsår; a since-inception sum would violate
+ * BFNAR 2013:2). IB comes from getOpeningBalances so SIE-imported and year-end-closed companies behave identically,
+ * and the opening-balance entry is excluded from the period activity so its lines are not counted twice.
+ */
+export const accountBalancesOptions = (
+  options?: Options<AccountBalancesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof accountBalancesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await accountBalances({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: accountBalancesQueryKey(options),
+  });
+
+export const listChartAccountsQueryKey = (
+  options?: Options<ListChartAccountsData>,
+) => createQueryKey("listChartAccounts", options);
+
+/**
+ * The company's chart of accounts
+ */
+export const listChartAccountsOptions = (
+  options?: Options<ListChartAccountsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listChartAccountsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listChartAccounts({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listChartAccountsQueryKey(options),
+  });
+
+/**
+ * Create an account
+ *
+ * Create one account. The rules (class/type fit, VAT treatment and momsruta fit, BAS prefill, duplicate vs
+ * deactivated duplicate) live in chart_of_accounts_service, shared with the v1 operation accounts.create.
+ */
+export const createChartAccountMutation = (
+  options?: Partial<Options<CreateChartAccountData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CreateChartAccountData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateChartAccountData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createChartAccount({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete an unused account
+ *
+ * An account with journal lines in this company must be deactivated instead (PUT is_active=false).
+ */
+export const deleteChartAccountMutation = (
+  options?: Partial<Options<DeleteChartAccountData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteChartAccountError,
+  Options<DeleteChartAccountData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteChartAccountError,
+    Options<DeleteChartAccountData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteChartAccount({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Edit an account
+ */
+export const updateChartAccountMutation = (
+  options?: Partial<Options<UpdateChartAccountData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateChartAccountError,
+  Options<UpdateChartAccountData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateChartAccountError,
+    Options<UpdateChartAccountData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateChartAccount({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Batch-activate BAS accounts
+ *
+ * Inserts BAS accounts missing from the chart, reactivates inactive ones, skips active ones; unknown numbers are
+ * reported in `unknown` so activate-and-retry flows can surface them.
+ */
+export const activateAccountsMutation = (
+  options?: Partial<Options<ActivateAccountsData>>,
+): UseMutationOptions<unknown, DefaultError, Options<ActivateAccountsData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ActivateAccountsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await activateAccounts({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Batch-deactivate accounts
+ *
+ * The post-migration sweep (#2186): system accounts are never deactivated here, used accounts only with
+ * include_used, already-inactive numbers are counted and numbers not in the chart reported in `unknown`.
+ */
+export const deactivateAccountsMutation = (
+  options?: Partial<Options<DeactivateAccountsData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<DeactivateAccountsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<DeactivateAccountsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deactivateAccounts({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const basCatalogQueryKey = (options?: Options<BasCatalogData>) =>
+  createQueryKey("basCatalog", options);
+
+/**
+ * The BAS 2026 catalogue
+ *
+ * The full BAS 2026 catalogue projected to what the AccountCombobox searches and renders, so the manual
+ * bookkeeping flow surfaces accounts by name before they are in the chart. Static reference data, identical for
+ * every company, cached hard on the client; still behind the route context (auth, MFA).
+ */
+export const basCatalogOptions = (options?: Options<BasCatalogData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof basCatalogQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await basCatalog({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: basCatalogQueryKey(options),
+  });
+
+export const basLookupQueryKey = (options?: Options<BasLookupData>) =>
+  createQueryKey("basLookup", options);
+
+/**
+ * Resolve account numbers for activation
+ *
+ * Each number's label and whether it can be activated: the company's own chart first (a row there is activatable
+ * even when it is custom or deactivated; its own name wins), then the BAS reference. Numbers in neither come back
+ * with account_name null and known false. `in_chart` / `is_active` tell "will be added" from "will be reactivated".
+ */
+export const basLookupOptions = (options?: Options<BasLookupData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof basLookupQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await basLookup({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: basLookupQueryKey(options),
+  });
+
+/**
+ * Preview or delete unused accounts
+ *
+ * Bulk cleanup of unused accounts ("Rensa oanvända konton") for charts bloated by an import.
+ *
+ * `{dry_run: true}` answers the deletable set (non-system accounts with zero journal usage, draft lines included)
+ * and the used remainder. `{dry_run: false, account_numbers}` deletes the requested accounts, re-verifying every
+ * guard: the client list is a selection from the preview, not an authority, so anything failing the re-check is
+ * skipped and reported, never deleted and never an error. A used account can never be deleted here: its verifikat
+ * are immutable under BFL and their lines must keep resolving to an account.
+ */
+export const pruneAccountsMutation = (
+  options?: Partial<Options<PruneAccountsData>>,
+): UseMutationOptions<unknown, DefaultError, Options<PruneAccountsData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PruneAccountsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await pruneAccounts({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const accountsReferenceQueryKey = (
+  options?: Options<AccountsReferenceData>,
+) => createQueryKey("accountsReference", options);
+
+/**
+ * The chart's activation status per account
+ *
+ * One lightweight row per account the company holds, active or not: `{account_number, is_active,
+ * is_system_account}`. The BAS catalogue itself is bundled into the client; the kontoplan UI merges this list
+ * against it for the "BAS-katalog" tab.
+ */
+export const accountsReferenceOptions = (
+  options?: Options<AccountsReferenceData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof accountsReferenceQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await accountsReference({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: accountsReferenceQueryKey(options),
+  });
+
+export const accountsUsageQueryKey = (options?: Options<AccountsUsageData>) =>
+  createQueryKey("accountsUsage", options);
+
+/**
+ * Per-account posting counts
+ *
+ * get_account_usage_counts for the active company. Accounts never posted to are absent: that absence is the
+ * "unused" signal the kontoplan UI and the prune flow key on.
+ */
+export const accountsUsageOptions = (options?: Options<AccountsUsageData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof accountsUsageQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await accountsUsage({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: accountsUsageQueryKey(options),
+  });
+
+export const listDimensionsQueryKey = (options?: Options<ListDimensionsData>) =>
+  createQueryKey("listDimensions", options);
+
+/**
+ * The dimension registry with nested values
+ *
+ * 200 {dimensions: [{id, sie_dim_no, name, parent_sie_dim_no, resets_annually, is_system, is_active, sort_order,
+ * values: [{id, code, name, is_active, start_date, end_date}]}]}, dimensions by sort_order, values by code.
+ */
+export const listDimensionsOptions = (options?: Options<ListDimensionsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listDimensionsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listDimensions({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listDimensionsQueryKey(options),
+  });
+
+/**
+ * Create a custom dimension
+ *
+ * The next free number from 20 when none is given; an explicit number must be unused; a parent must exist.
+ */
+export const createDimensionMutation = (
+  options?: Partial<Options<CreateDimensionData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateDimensionData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateDimensionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createDimension({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete a custom dimension
+ *
+ * A system dimension is DIMENSION_SYSTEM_DELETE before the database is asked. A custom dimension tagged on any
+ * posted or reversed line is refused by the registry guard, whose message names it (409 DIMENSION_REFERENCED).
+ */
+export const deleteDimensionMutation = (
+  options?: Partial<Options<DeleteDimensionData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteDimensionError,
+  Options<DeleteDimensionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteDimensionError,
+    Options<DeleteDimensionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteDimension({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Update a dimension
+ *
+ * Renaming a system dimension (1 Kostnadsställe, 6 Projekt) is DIMENSION_SYSTEM_RENAME; archiving and reordering
+ * it are allowed. sie_dim_no and is_system are immutable (enforce_dimension_registry_guards) and not accepted.
+ */
+export const updateDimensionMutation = (
+  options?: Partial<Options<UpdateDimensionData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateDimensionError,
+  Options<UpdateDimensionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateDimensionError,
+    Options<UpdateDimensionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateDimension({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Create a dimension value
+ *
+ * Codes follow the strict Fortnox format for user-created values; a duplicate code within the dimension is 409
+ * DIMENSION_VALUE_DUPLICATE_CODE. `code` is immutable after creation.
+ */
+export const createDimensionValueMutation = (
+  options?: Partial<Options<CreateDimensionValueData>>,
+): UseMutationOptions<
+  unknown,
+  CreateDimensionValueError,
+  Options<CreateDimensionValueData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CreateDimensionValueError,
+    Options<CreateDimensionValueData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createDimensionValue({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete an unreferenced dimension value
+ *
+ * A value referenced by posted or reversed lines is refused by the retention trigger
+ * (enforce_dimension_value_retention, BFL's 7-year philosophy); its Swedish message is surfaced verbatim as 409
+ * DIMENSION_VALUE_REFERENCED so the register can toast it and offer archiving instead.
+ */
+export const deleteDimensionValueMutation = (
+  options?: Partial<Options<DeleteDimensionValueData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteDimensionValueError,
+  Options<DeleteDimensionValueData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteDimensionValueError,
+    Options<DeleteDimensionValueData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteDimensionValue({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Update a dimension value
+ *
+ * name / is_active / start_date / end_date; `code` is deliberately absent: renaming it would orphan every line
+ * tagged with it.
+ */
+export const updateDimensionValueMutation = (
+  options?: Partial<Options<UpdateDimensionValueData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateDimensionValueError,
+  Options<UpdateDimensionValueData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateDimensionValueError,
+    Options<UpdateDimensionValueData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateDimensionValue({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Register the dimension codes already on journal lines
+ *
+ * 200 {created}: the dimension_values rows created (archived, named by their code). Idempotent.
+ */
+export const importExistingMutation = (
+  options?: Partial<Options<ImportExistingData>>,
+): UseMutationOptions<unknown, DefaultError, Options<ImportExistingData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ImportExistingData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await importExisting({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listDimensionRulesQueryKey = (
+  options?: Options<ListDimensionRulesData>,
+) => createQueryKey("listDimensionRules", options);
+
+/**
+ * The account dimension rules
+ *
+ * 'required' blocks posting on the account without a value for the dimension, 'default' pre-fills at draft
+ * creation, 'fixed' always applies. Opt-in by construction: zero rules means the engine behaves as before.
+ */
+export const listDimensionRulesOptions = (
+  options?: Options<ListDimensionRulesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listDimensionRulesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listDimensionRules({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listDimensionRulesQueryKey(options),
+  });
+
+/**
+ * Create an account dimension rule
+ */
+export const createDimensionRuleMutation = (
+  options?: Partial<Options<CreateDimensionRuleData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CreateDimensionRuleData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateDimensionRuleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createDimensionRule({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete an account dimension rule
+ *
+ * Enforcement stops immediately; pausing without losing the configuration is is_active false.
+ */
+export const deleteDimensionRuleMutation = (
+  options?: Partial<Options<DeleteDimensionRuleData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteDimensionRuleError,
+  Options<DeleteDimensionRuleData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteDimensionRuleError,
+    Options<DeleteDimensionRuleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteDimensionRule({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Update an account dimension rule
+ *
+ * Value presence is re-validated against the EFFECTIVE rule_type (required carries no value).
+ */
+export const updateDimensionRuleMutation = (
+  options?: Partial<Options<UpdateDimensionRuleData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateDimensionRuleError,
+  Options<UpdateDimensionRuleData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateDimensionRuleError,
+    Options<UpdateDimensionRuleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateDimensionRule({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Bulk retag posted lines
+ *
+ * ONE dimensions object for ALL listed lines (the workbench groups lines by their resulting map and posts once
+ * per map), retagged as a replace, line by line through the audited retag. Failures are aggregated, not fatal: 200
+ * {data: {retagged, unchanged, failed: [{line_id, error}]}}; the retag's Swedish domain errors pass through as is.
+ */
+export const taggingApplyMutation = (
+  options?: Partial<Options<TaggingApplyData>>,
+): UseMutationOptions<unknown, DefaultError, Options<TaggingApplyData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<TaggingApplyData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await taggingApply({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const taggingLinesQueryKey = (options?: Options<TaggingLinesData>) =>
+  createQueryKey("taggingLines", options);
+
+/**
+ * Posted vouchers for the retro-tagging workbench
+ *
+ * The verifikat is the unit of work: the filters select qualifying vouchers (period, entry-date range, free text,
+ * "has a line in the account range", "has an untagged line") and every line of each one comes back, so tagging a
+ * voucher always tags a complete verifikat. Reversal pairs are excluded unless include_annulled=1 (an annulled entry
+ * and its storno net to zero in every bucket while both carry the same tag). The cap counts vouchers (limit + 1
+ * fetched, `total_capped`).
+ */
+export const taggingLinesOptions = (options?: Options<TaggingLinesData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof taggingLinesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await taggingLines({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: taggingLinesQueryKey(options),
+  });
+
+export const currencyRateQueryKey = (options?: Options<CurrencyRateData>) =>
+  createQueryKey("currencyRate", options);
+
+/**
+ * A Riksbanken exchange rate
+ */
+export const currencyRateOptions = (options?: Options<CurrencyRateData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof currencyRateQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await currencyRate({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: currencyRateQueryKey(options),
   });
 
 export const listAccrualsQueryKey = (options?: Options<ListAccrualsData>) =>

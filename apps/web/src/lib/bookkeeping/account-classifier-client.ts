@@ -1,27 +1,24 @@
-import { PortStub } from "@/lib/port-stub";
-
 /**
- * Stub of Accounted's src/lib/bookkeeping/account-classifier-client.ts (ledger.api.01), the client-side account
- * classification AddAccountDialog (bookkeeping, ported early by bookkeeping.web.01) derives the type and normal
- * balance from; ledger replaces it (with account-classifier-heuristic.ts). Row: docs/port/manifest/stubs/bookkeeping.csv.
+ * Client-side account classification: the lazily loaded BAS chart when it
+ * has arrived (see lib/bookkeeping/bas-lazy.ts), the BAS-aligned heuristic
+ * until then. Components call useBasReference() to re-render once the chart
+ * lands so an authoritative answer replaces the heuristic one.
  */
 
-/** account-classifier-heuristic.ts ClassifiedAccount. */
-export interface ClassifiedAccount {
-  account_type:
-    | "asset"
-    | "liability"
-    | "equity"
-    | "revenue"
-    | "expense"
-    | "untaxed_reserves";
-  normal_balance: "debit" | "credit";
-}
+import {
+  type ClassifiedAccount,
+  classifyAccountHeuristic,
+} from "./account-classifier-heuristic";
+import { getBasLoadedByNumber } from "./bas-lazy";
 
 export function classifyAccountClient(
-  _accountNumber: string,
+  accountNumber: string,
 ): ClassifiedAccount {
-  throw new PortStub(
-    "src/lib/bookkeeping/account-classifier-client.ts:classifyAccountClient",
-  );
+  const ref = getBasLoadedByNumber(accountNumber);
+  if (ref)
+    return {
+      account_type: ref.account_type,
+      normal_balance: ref.normal_balance,
+    };
+  return classifyAccountHeuristic(accountNumber);
 }

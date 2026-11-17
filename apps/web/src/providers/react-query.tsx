@@ -6,13 +6,14 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query";
 import type React from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   errorDetail,
   errorStatus,
   isApiError,
   shouldRetryQuery,
 } from "@/lib/api-error";
+import { registerReferenceQueryClient } from "@/lib/reference-data/invalidate";
 import { captureException } from "@/lib/report-error";
 
 /** Server faults and requests the API rejected as malformed point at a bug
@@ -71,6 +72,9 @@ export function ReactQueryProvider({
   children: React.ReactNode;
 }) {
   const [queryClient] = useState(makeQueryClient);
+  // invalidateReferenceData (lib/reference-data/invalidate.ts) is called outside React, as SWR's global mutate was.
+  // An effect, not the state initializer: StrictMode runs an initializer twice and keeps the first client.
+  useEffect(() => registerReferenceQueryClient(queryClient), [queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>

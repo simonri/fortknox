@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends
 
+from api.accounts.endpoints import router as accounts_router
 from api.api_keys.endpoints import router as api_keys_router
 from api.audit.endpoints import router as audit_router
 from api.auth.endpoints import router as auth_router
@@ -8,6 +9,8 @@ from api.bookkeeping.endpoints import router as bookkeeping_router
 from api.bookkeeping.storage_object_endpoints import router as storage_object_router
 from api.common.endpoints import router as platform_router
 from api.companies.endpoints import router as companies_router
+from api.currency.endpoints import router as currency_router
+from api.dimensions.endpoints import router as dimensions_router
 from api.documents.endpoints import router as documents_router
 from api.events.endpoints import router as events_router
 from api.integrations.endpoints import router as integrations_router
@@ -46,4 +49,7 @@ router.include_router(webhooks_router)
 router.include_router(webhooks_api_v1_alias)
 router.include_router(integrations_router)
 router.include_router(web_shell_router)
+router.include_router(accounts_router)
+router.include_router(dimensions_router)
+router.include_router(currency_router)
 router.include_router(bookkeeping_router)

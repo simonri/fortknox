@@ -21,7 +21,7 @@ src/app/(auth)/reset-password/__tests__/invite-handoff.test.ts,test,api,365,auth
 src/app/(auth)/reset-password/invite-handoff.ts,lib,api,135,auth,auth.api.01,done,apps/web/src/lib/auth/invite-handoff.ts (browser code with apps/web/src/lib/auth/mfa.ts mfaStepUpApplies; the /reset-password page calling it lands with auth.web.01)
 src/app/(auth)/reset-password/page.tsx,page,web,351,auth,auth.web.01,done,apps/web/src/routes/reset-password.tsx (set-password and confirm-link modes; the recovery token is Auth0's ticket page; DECISIONS 2026-11-16 auth.web.01)
 src/app/(dashboard)/__tests__/detail-loading-states.test.ts,test,api,41,web_shell,auth.web.01,done,"apps/web/src/routes/_app/-detail-loading-states.test.ts; cases 24/24 (15 loading-state, 9 bare-spinner), each skipped until its segment's route file lands (parties, invoicing, bookkeeping, purchasing, salary); loading.tsx is checked as the route's pendingComponent (PLAN 4.7)"
-src/app/(dashboard)/accounts/page.tsx,page,web,22,ledger,ledger.web.01,todo,
+src/app/(dashboard)/accounts/page.tsx,page,web,22,ledger,ledger.web.01,done,apps/web/src/routes/_app/accounts.tsx
 src/app/(dashboard)/agent-knowledge/loading.tsx,layout,web,5,agent,agent.web.01,todo,
 src/app/(dashboard)/agent-knowledge/page.tsx,page,web,22,agent,agent.web.01,todo,
 src/app/(dashboard)/arkiv/avtal/[id]/page.tsx,page,web,12,arkiv,arkiv.web.01,todo,
@@ -50,8 +50,8 @@ src/app/(dashboard)/bookkeeping/year-end/periodisering/page.tsx,page,web,1076,bo
 src/app/(dashboard)/byra/automations/page.tsx,page,web,60,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/byra/automations.tsx (getByraMembership is the dashboard context's byraTeam)
 src/app/(dashboard)/byra/kpi/page.tsx,page,web,60,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/byra/kpi.tsx over GET /byra/kpi (services/api/src/api/teams/page_endpoints.py)
 src/app/(dashboard)/byra/page.tsx,page,web,117,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/byra/index.tsx over GET /byra/overview (services/api/src/api/teams/page_endpoints.py)
-src/app/(dashboard)/chart-of-accounts/loading.tsx,layout,web,5,ledger,ledger.web.01,todo,
-src/app/(dashboard)/chart-of-accounts/page.tsx,page,web,14,ledger,ledger.web.01,todo,
+src/app/(dashboard)/chart-of-accounts/loading.tsx,layout,web,5,ledger,ledger.web.01,done,apps/web/src/routes/_app/chart-of-accounts.tsx pendingComponent (ListPageSkeleton)
+src/app/(dashboard)/chart-of-accounts/page.tsx,page,web,14,ledger,ledger.web.01,done,apps/web/src/routes/_app/chart-of-accounts.tsx; its body ChartOfAccountsManager (bookkeeping.web.03) renders nothing until bookkeeping ports it (stubs/ledger.csv; RULINGS 14)
 src/app/(dashboard)/chat/[id]/page.tsx,page,web,83,agent,agent.web.01,todo,
 src/app/(dashboard)/chat/intake/page.tsx,page,web,26,agent,agent.web.01,todo,
 src/app/(dashboard)/chat/layout.tsx,layout,web,54,agent,agent.web.01,todo,
@@ -69,9 +69,9 @@ src/app/(dashboard)/customers/loading.tsx,layout,web,40,parties,parties.web.01,t
 src/app/(dashboard)/customers/page.tsx,page,web,467,parties,parties.web.01,todo,
 src/app/(dashboard)/deadlines/loading.tsx,layout,web,28,tax,tax.web.01,todo,
 src/app/(dashboard)/deadlines/page.tsx,page,web,541,tax,tax.web.01,todo,
-src/app/(dashboard)/dimensions/loading.tsx,layout,web,5,ledger,ledger.web.01,todo,
-src/app/(dashboard)/dimensions/page.tsx,page,web,30,ledger,ledger.web.01,todo,
-src/app/(dashboard)/dimensions/tagging/page.tsx,page,web,18,ledger,ledger.web.01,todo,
+src/app/(dashboard)/dimensions/loading.tsx,layout,web,5,ledger,ledger.web.01,done,pendingComponent (ListPageSkeleton) of apps/web/src/routes/_app/dimensions/index.tsx and dimensions/tagging.tsx (Next applied the segment's loading.tsx to the nested page too)
+src/app/(dashboard)/dimensions/page.tsx,page,web,30,ledger,ledger.web.01,done,apps/web/src/routes/_app/dimensions/index.tsx
+src/app/(dashboard)/dimensions/tagging/page.tsx,page,web,18,ledger,ledger.web.01,done,apps/web/src/routes/_app/dimensions/tagging.tsx
 src/app/(dashboard)/e/[sector]/[slug]/loading.tsx,layout,web,107,workspace,workspace.web.01,todo,
 src/app/(dashboard)/e/[sector]/[slug]/page.tsx,page,web,90,workspace,workspace.web.01,todo,
 src/app/(dashboard)/error.tsx,layout,web,29,web_shell,web_shell.web.01,done,apps/web/src/components/shell/DashboardError.tsx (rendered by apps/web/src/components/shell/DashboardPageBoundary.tsx around the _app Outlet)
@@ -309,21 +309,21 @@ src/app/api/billing/checkout/route.ts,route,api,158,billing,billing.api.01,todo,
 src/app/api/billing/invoices/route.ts,route,api,85,billing,billing.api.01,todo,
 src/app/api/billing/portal/route.ts,route,api,62,billing,billing.api.01,todo,
 src/app/api/billing/status/route.ts,route,api,141,billing,billing.api.01,todo,
-src/app/api/bookkeeping/account-balances/__tests__/route.test.ts,test,api,106,ledger,ledger.api.01,todo,
-src/app/api/bookkeeping/account-balances/route.ts,route,api,139,ledger,ledger.api.01,todo,
-src/app/api/bookkeeping/accounts/[number]/route.ts,route,api,57,ledger,ledger.api.01,todo,
-src/app/api/bookkeeping/accounts/__tests__/accounts.test.ts,test,api,878,ledger,ledger.api.01,todo,
-src/app/api/bookkeeping/accounts/__tests__/prune.test.ts,test,api,257,ledger,ledger.api.01,todo,
-src/app/api/bookkeeping/accounts/__tests__/reference.test.ts,test,api,201,ledger,ledger.api.01,todo,
-src/app/api/bookkeeping/accounts/activate/route.ts,route,api,47,ledger,ledger.api.01,todo,
-src/app/api/bookkeeping/accounts/bas-catalog/__tests__/route.test.ts,test,api,63,ledger,ledger.api.01,todo,
-src/app/api/bookkeeping/accounts/bas-catalog/route.ts,route,api,31,ledger,ledger.api.01,todo,
-src/app/api/bookkeeping/accounts/bas-lookup/route.ts,route,api,104,ledger,ledger.api.01,todo,
-src/app/api/bookkeeping/accounts/deactivate/route.ts,route,api,56,ledger,ledger.api.01,todo,
-src/app/api/bookkeeping/accounts/prune/route.ts,route,api,163,ledger,ledger.api.01,todo,
-src/app/api/bookkeeping/accounts/reference/route.ts,route,api,39,ledger,ledger.api.01,todo,
-src/app/api/bookkeeping/accounts/route.ts,route,api,114,ledger,ledger.api.01,todo,
-src/app/api/bookkeeping/accounts/usage/route.ts,route,api,25,ledger,ledger.api.01,todo,
+src/app/api/bookkeeping/account-balances/__tests__/route.test.ts,test,api,106,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_account_read_routes.py
+src/app/api/bookkeeping/account-balances/route.ts,route,api,139,ledger,ledger.api.01,done,services/api/src/api/accounts/endpoints.py (GET /bookkeeping/account-balances)
+src/app/api/bookkeeping/accounts/[number]/route.ts,route,api,57,ledger,ledger.api.01,done,services/api/src/api/accounts/endpoints.py (PUT/DELETE /bookkeeping/accounts/{number})
+src/app/api/bookkeeping/accounts/__tests__/accounts.test.ts,test,api,878,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_chart_account_routes.py
+src/app/api/bookkeeping/accounts/__tests__/prune.test.ts,test,api,257,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_account_prune_and_currency.py
+src/app/api/bookkeeping/accounts/__tests__/reference.test.ts,test,api,201,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_account_read_routes.py
+src/app/api/bookkeeping/accounts/activate/route.ts,route,api,47,ledger,ledger.api.01,done,services/api/src/api/accounts/endpoints.py (POST /bookkeeping/accounts/activate)
+src/app/api/bookkeeping/accounts/bas-catalog/__tests__/route.test.ts,test,api,63,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_account_read_routes.py
+src/app/api/bookkeeping/accounts/bas-catalog/route.ts,route,api,31,ledger,ledger.api.01,done,services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/bas-catalog)
+src/app/api/bookkeeping/accounts/bas-lookup/route.ts,route,api,104,ledger,ledger.api.01,done,services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/bas-lookup)
+src/app/api/bookkeeping/accounts/deactivate/route.ts,route,api,56,ledger,ledger.api.01,done,services/api/src/api/accounts/endpoints.py (POST /bookkeeping/accounts/deactivate)
+src/app/api/bookkeeping/accounts/prune/route.ts,route,api,163,ledger,ledger.api.01,done,services/api/src/api/accounts/endpoints.py (POST /bookkeeping/accounts/prune)
+src/app/api/bookkeeping/accounts/reference/route.ts,route,api,39,ledger,ledger.api.01,done,services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/reference)
+src/app/api/bookkeeping/accounts/route.ts,route,api,114,ledger,ledger.api.01,done,services/api/src/api/accounts/endpoints.py (GET/POST /bookkeeping/accounts)
+src/app/api/bookkeeping/accounts/usage/route.ts,route,api,25,ledger,ledger.api.01,done,services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/usage)
 src/app/api/bookkeeping/accruals/[id]/dissolve/__tests__/route.test.ts,test,api,125,bookkeeping,bookkeeping.api.01,done,services/api/src/api/tests/bookkeeping/test_accrual_routes.py; cases 6/6
 src/app/api/bookkeeping/accruals/[id]/dissolve/route.ts,route,api,65,bookkeeping,bookkeeping.api.01,done,services/api/src/api/bookkeeping/accrual_endpoints.py
 src/app/api/bookkeeping/accruals/__tests__/list.test.ts,test,api,66,bookkeeping,bookkeeping.api.01,done,services/api/src/api/tests/bookkeeping/test_accrual_routes.py; cases 2/2
@@ -493,8 +493,8 @@ src/app/api/connector/sync/__tests__/route.test.ts,test,api,91,mcp,mcp.api.01,to
 src/app/api/connector/sync/cron/__tests__/route.test.ts,test,api,54,mcp,mcp.api.01,todo,
 src/app/api/connector/sync/cron/route.ts,route,api,37,mcp,mcp.api.01,todo,
 src/app/api/connector/sync/route.ts,route,api,55,mcp,mcp.api.01,todo,
-src/app/api/currency/rate/__tests__/route.test.ts,test,api,162,ledger,ledger.api.01,todo,
-src/app/api/currency/rate/route.ts,route,api,60,ledger,ledger.api.01,todo,
+src/app/api/currency/rate/__tests__/route.test.ts,test,api,162,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_account_prune_and_currency.py
+src/app/api/currency/rate/route.ts,route,api,60,ledger,ledger.api.01,done,services/api/src/api/currency/endpoints.py (GET /currency/rate)
 src/app/api/customers/[id]/personal-number/route.ts,route,api,82,parties,parties.api.01,todo,
 src/app/api/customers/[id]/route.ts,route,api,308,parties,parties.api.01,todo,
 src/app/api/customers/__tests__/country.test.ts,test,api,245,parties,parties.api.01,todo,
@@ -512,24 +512,24 @@ src/app/api/deadlines/[id]/complete/route.ts,route,api,96,tax,tax.api.01,todo,
 src/app/api/deadlines/[id]/route.ts,route,api,160,tax,tax.api.01,todo,
 src/app/api/deadlines/route.ts,route,api,99,tax,tax.api.01,todo,
 src/app/api/deadlines/status/cron/route.ts,route,api,38,tax,tax.api.01,todo,
-src/app/api/dimensions/[id]/route.ts,route,api,62,ledger,ledger.api.01,todo,
-src/app/api/dimensions/[id]/values/[valueId]/route.ts,route,api,133,ledger,ledger.api.01,todo,
-src/app/api/dimensions/[id]/values/route.ts,route,api,43,ledger,ledger.api.01,todo,
-src/app/api/dimensions/__tests__/create-dimension.test.ts,test,api,166,ledger,ledger.api.01,todo,
-src/app/api/dimensions/__tests__/id.test.ts,test,api,197,ledger,ledger.api.01,todo,
-src/app/api/dimensions/__tests__/import-existing.test.ts,test,api,182,ledger,ledger.api.01,todo,
-src/app/api/dimensions/__tests__/route.test.ts,test,api,136,ledger,ledger.api.01,todo,
-src/app/api/dimensions/__tests__/rules.test.ts,test,api,292,ledger,ledger.api.01,todo,
-src/app/api/dimensions/__tests__/value-id.test.ts,test,api,195,ledger,ledger.api.01,todo,
-src/app/api/dimensions/__tests__/values.test.ts,test,api,175,ledger,ledger.api.01,todo,
-src/app/api/dimensions/import-existing/route.ts,route,api,37,ledger,ledger.api.01,todo,
-src/app/api/dimensions/route.ts,route,api,60,ledger,ledger.api.01,todo,
-src/app/api/dimensions/rules/[id]/route.ts,route,api,51,ledger,ledger.api.01,todo,
-src/app/api/dimensions/rules/route.ts,route,api,63,ledger,ledger.api.01,todo,
-src/app/api/dimensions/tagging/__tests__/apply.test.ts,test,api,193,ledger,ledger.api.01,todo,
-src/app/api/dimensions/tagging/__tests__/lines.test.ts,test,api,316,ledger,ledger.api.01,todo,
-src/app/api/dimensions/tagging/apply/route.ts,route,api,63,ledger,ledger.api.01,todo,
-src/app/api/dimensions/tagging/lines/route.ts,route,api,229,ledger,ledger.api.01,todo,
+src/app/api/dimensions/[id]/route.ts,route,api,62,ledger,ledger.api.01,done,services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/{dimension_id})
+src/app/api/dimensions/[id]/values/[valueId]/route.ts,route,api,133,ledger,ledger.api.01,done,services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/{dimension_id}/values/{value_id})
+src/app/api/dimensions/[id]/values/route.ts,route,api,43,ledger,ledger.api.01,done,services/api/src/api/dimensions/endpoints.py (POST /dimensions/{dimension_id}/values)
+src/app/api/dimensions/__tests__/create-dimension.test.ts,test,api,166,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py
+src/app/api/dimensions/__tests__/id.test.ts,test,api,197,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py
+src/app/api/dimensions/__tests__/import-existing.test.ts,test,api,182,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_dimension_import_existing.py
+src/app/api/dimensions/__tests__/route.test.ts,test,api,136,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py
+src/app/api/dimensions/__tests__/rules.test.ts,test,api,292,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_dimension_rule_routes.py
+src/app/api/dimensions/__tests__/value-id.test.ts,test,api,195,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py
+src/app/api/dimensions/__tests__/values.test.ts,test,api,175,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py
+src/app/api/dimensions/import-existing/route.ts,route,api,37,ledger,ledger.api.01,done,services/api/src/api/dimensions/endpoints.py (POST /dimensions/import-existing)
+src/app/api/dimensions/route.ts,route,api,60,ledger,ledger.api.01,done,services/api/src/api/dimensions/endpoints.py (GET/POST /dimensions)
+src/app/api/dimensions/rules/[id]/route.ts,route,api,51,ledger,ledger.api.01,done,services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/rules/{rule_id})
+src/app/api/dimensions/rules/route.ts,route,api,63,ledger,ledger.api.01,done,services/api/src/api/dimensions/endpoints.py (GET/POST /dimensions/rules)
+src/app/api/dimensions/tagging/__tests__/apply.test.ts,test,api,193,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_dimension_tagging_routes.py
+src/app/api/dimensions/tagging/__tests__/lines.test.ts,test,api,316,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_dimension_tagging_routes.py
+src/app/api/dimensions/tagging/apply/route.ts,route,api,63,ledger,ledger.api.01,done,services/api/src/api/dimensions/endpoints.py (POST /dimensions/tagging/apply)
+src/app/api/dimensions/tagging/lines/route.ts,route,api,229,ledger,ledger.api.01,done,services/api/src/api/dimensions/endpoints.py (GET /dimensions/tagging/lines)
 src/app/api/documents/[id]/__tests__/route.test.ts,test,api,421,documents,documents.api.01,done,"services/api/src/api/tests/documents/test_document_routes.py (TestGetDocument, TestDeleteDocument); cases 15/15; 8 DELETE cases (12 items) needs_stub api.bookkeeping.service.delete_document (deleteDocument, bookkeeping.api.12)"
 src/app/api/documents/[id]/admission/__tests__/route.test.ts,test,api,81,documents,documents.api.01,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestAdmission); cases 6/6
 src/app/api/documents/[id]/admission/route.ts,route,api,59,documents,documents.api.01,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/admission)
@@ -1668,8 +1668,8 @@ src/app/sandbox/journey/page.tsx,page,web,205,onboarding,onboarding.web.01,todo,
 src/app/sandbox/page.tsx,page,web,188,onboarding,onboarding.web.01,todo,
 src/components/AnalyticsIdentify.tsx,component,web,96,web_shell,web_shell.web.01,done,apps/web/src/components/AnalyticsIdentify.tsx
 src/components/ScrollbarReveal.tsx,component,web,42,web_shell,web_shell.web.01,done,apps/web/src/components/ScrollbarReveal.tsx
-src/components/accounts/AccountsOverview.tsx,component,web,172,ledger,ledger.web.01,todo,
-src/components/accounts/AddAccountMenu.tsx,component,web,74,ledger,ledger.web.01,todo,
+src/components/accounts/AccountsOverview.tsx,component,web,172,ledger,ledger.web.01,done,apps/web/src/components/accounts/AccountsOverview.tsx (SWR -> useQuery over GET /reconciliation/accounts
+src/components/accounts/AddAccountMenu.tsx,component,web,74,ledger,ledger.web.01,done,apps/web/src/components/accounts/AddAccountMenu.tsx (ENABLED_EXTENSION_IDS from lib/extensions/enabled-extensions.ts)
 src/components/agent/AgentAvatar.tsx,component,web,60,agent,agent.web.01,todo,
 src/components/agent/AgentChat.tsx,component,web,1497,agent,agent.web.02,todo,
 src/components/agent/AgentSessionList.tsx,component,web,216,agent,agent.web.02,todo,
@@ -1854,17 +1854,17 @@ src/components/deadlines/DeadlineForm.tsx,component,web,312,tax,tax.web.01,todo,
 src/components/deadlines/DeadlineGroupCard.tsx,component,web,111,tax,tax.web.01,todo,
 src/components/deadlines/DeadlineList.tsx,component,web,246,tax,tax.web.01,todo,
 src/components/deadlines/DeadlineRow.tsx,component,web,209,tax,tax.web.01,todo,
-src/components/dimensions/BulkTagWorkbench.tsx,component,web,859,ledger,ledger.web.01,todo,
-src/components/dimensions/DimensionCombobox.tsx,component,web,402,ledger,ledger.web.01,todo,
-src/components/dimensions/DimensionValueForm.tsx,component,web,222,ledger,ledger.web.01,todo,
-src/components/dimensions/DimensionsManager.tsx,component,web,961,ledger,ledger.web.01,todo,
-src/components/dimensions/LineDimensionFields.tsx,component,web,80,ledger,ledger.web.01,todo,
-src/components/dimensions/RetagLineDialog.tsx,component,web,149,ledger,ledger.web.01,todo,
-src/components/dimensions/__tests__/dimension-label.test.ts,test,web,27,ledger,ledger.web.01,todo,
-src/components/dimensions/__tests__/dimension-order.test.ts,test,web,85,ledger,ledger.web.01,todo,
-src/components/dimensions/dimension-label.ts,component,web,16,ledger,ledger.web.01,todo,
-src/components/dimensions/dimension-order.ts,component,web,53,ledger,ledger.web.01,todo,
-src/components/dimensions/types.ts,component,web,59,ledger,ledger.web.01,todo,
+src/components/dimensions/BulkTagWorkbench.tsx,component,web,859,ledger,ledger.web.01,done,apps/web/src/components/dimensions/BulkTagWorkbench.tsx (GET /dimensions/tagging/lines and POST /dimensions/tagging/apply through apiFetch)
+src/components/dimensions/DimensionCombobox.tsx,component,web,402,ledger,ledger.web.01,done,apps/web/src/components/dimensions/DimensionCombobox.tsx
+src/components/dimensions/DimensionValueForm.tsx,component,web,222,ledger,ledger.web.01,done,apps/web/src/components/dimensions/DimensionValueForm.tsx (react-hook-form + zod + @hookform/resolvers added to apps/web: npm_deps keep)
+src/components/dimensions/DimensionsManager.tsx,component,web,961,ledger,ledger.web.01,done,apps/web/src/components/dimensions/DimensionsManager.tsx
+src/components/dimensions/LineDimensionFields.tsx,component,web,80,ledger,ledger.web.01,done,apps/web/src/components/dimensions/LineDimensionFields.tsx (replaces the web stub); test components/dimensions/line-dimension-fields.test.tsx
+src/components/dimensions/RetagLineDialog.tsx,component,web,149,ledger,ledger.web.01,done,apps/web/src/components/dimensions/RetagLineDialog.tsx (POST /bookkeeping/journal-entry-lines/{id}/retag)
+src/components/dimensions/__tests__/dimension-label.test.ts,test,web,27,ledger,ledger.web.01,done,apps/web/src/components/dimensions/dimension-label.test.ts
+src/components/dimensions/__tests__/dimension-order.test.ts,test,web,85,ledger,ledger.web.01,done,apps/web/src/components/dimensions/dimension-order.test.ts
+src/components/dimensions/dimension-label.ts,component,web,16,ledger,ledger.web.01,done,apps/web/src/components/dimensions/dimension-label.ts
+src/components/dimensions/dimension-order.ts,component,web,53,ledger,ledger.web.01,done,apps/web/src/components/dimensions/dimension-order.ts
+src/components/dimensions/types.ts,component,web,59,ledger,ledger.web.01,done,apps/web/src/components/dimensions/types.ts (copied verbatim); ported early by ledger.api.08 (reference-data fetchers read DimensionDto)
 src/components/docs/DocsLayout.tsx,component,web,110,public_api,public_api.web.01,todo,
 src/components/expenses/ExpenseClaimantFields.tsx,component,web,121,purchasing,purchasing.web.02,todo,
 src/components/expenses/PayerChoiceSelect.tsx,component,web,82,purchasing,purchasing.web.02,todo,
@@ -3712,12 +3712,12 @@ src/lib/bookkeeping/__tests__/correction-line-account.test.ts,test,api,134,bookk
 src/lib/bookkeeping/__tests__/counterparty-template-learned-dimensions.test.ts,test,api,174,bookkeeping,bookkeeping.api.04,done,services/api/src/api/tests/bookkeeping/test_counterparty_template_learned_dimensions.py; cases 9/9
 src/lib/bookkeeping/__tests__/counterparty-templates.test.ts,test,api,2318,bookkeeping,bookkeeping.api.04,done,services/api/src/api/tests/bookkeeping/test_counterparty_templates.py; cases 118/118
 src/lib/bookkeeping/__tests__/create-account-prefill.test.ts,test,api,41,bookkeeping,bookkeeping.api.04,done,apps/web/src/lib/bookkeeping/create-account-prefill.test.ts; cases 7/7
-src/lib/bookkeeping/__tests__/currency-revaluation.test.ts,test,api,1502,bookkeeping,ledger.api.07,todo,"blocked by open stub api.currency.revaluation.preview_currency_revaluation (ledger, not on master): the test's subject is ledger's (chunk ledger.api.07); ledger ports it with its subject (RULINGS 14)"
-src/lib/bookkeeping/__tests__/currency-utils.test.ts,test,api,206,bookkeeping,ledger.api.08,todo,"blocked by open stub api.accounts.service.resolve_sek_amount (ledger, not on master): the test's subject is ledger's (chunk ledger.api.08); ledger ports it with its subject (RULINGS 14)"
+src/lib/bookkeeping/__tests__/currency-revaluation.test.ts,test,api,1502,bookkeeping,ledger.api.07,done,services/api/src/api/tests/ledger/test_currency_revaluation.py; ported early by ledger.api.07 (its subject is ledger's)
+src/lib/bookkeeping/__tests__/currency-utils.test.ts,test,api,206,bookkeeping,ledger.api.08,done,services/api/src/api/tests/ledger/test_currency_utils.py; ported early by ledger.api.08 (its subject is ledger's)
 src/lib/bookkeeping/__tests__/delete-correction-returns-bank-anchors.pg.test.ts,pg_test,api,249,banking,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_pg_delete_correction_bank_anchors.py; cases 4/4
 src/lib/bookkeeping/__tests__/delete-last-voucher.pg.test.ts,pg_test,api,293,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_pg_delete_last_voucher.py; cases 9/9 (+1: the owner/admin gate)
-src/lib/bookkeeping/__tests__/dimension-resolver.test.ts,test,api,337,bookkeeping,ledger.api.08,todo,"blocked by open stub api.dimensions.service.normalize_line_dimensions (ledger, not on master): the test's subject is ledger's (chunk ledger.api.08); ledger ports it with its subject (RULINGS 14)"
-src/lib/bookkeeping/__tests__/dimension-rules.test.ts,test,api,381,bookkeeping,ledger.api.08,todo,"blocked by open stub api.dimensions.service.fetch_active_dimension_rules (ledger, not on master): the test's subject is ledger's (chunk ledger.api.08); ledger ports it with its subject (RULINGS 14)"
+src/lib/bookkeeping/__tests__/dimension-resolver.test.ts,test,api,337,bookkeeping,ledger.api.08,done,services/api/src/api/tests/ledger/test_dimension_resolver.py; ported early by ledger.api.08 (its subject is ledger's)
+src/lib/bookkeeping/__tests__/dimension-rules.test.ts,test,api,381,bookkeeping,ledger.api.08,done,services/api/src/api/tests/ledger/test_dimension_rules.py; ported early by ledger.api.08 (its subject is ledger's)
 src/lib/bookkeeping/__tests__/engine-dimension-validation.test.ts,test,api,807,bookkeeping,bookkeeping.api.05,done,"services/api/src/api/tests/bookkeeping/test_engine_dimension_validation.py; cases 0/29; 29 needs_stub(api.dimensions.service.validate_entry_dimensions: 16, api.dimensions.service.fetch_active_dimension_rules: 13) (the engine wiring with ledger's resolver and rules, on the real registry tables)"
 src/lib/bookkeeping/__tests__/engine.pg.test.ts,pg_test,api,362,platform,bookkeeping.api.05,done,"services/api/src/api/tests/integrity/test_pg_engine_triggers.py; cases 14/14 (12 run; commit_journal_entry and next_voucher_number cases needs_stub api.bookkeeping.service; the two commits run one after the other in the test transaction); the api.bookkeeping.service needs_stub markers (commit_journal_entry, next_voucher_number, the typed error classes) were dropped when bookkeeping.api.01 ported them early, so those cases run"
 src/lib/bookkeeping/__tests__/engine.test.ts,test,api,1866,bookkeeping,bookkeeping.api.05,done,services/api/src/api/tests/bookkeeping/test_engine_ts.py; cases 52/52 (test_engine.py keeps bookkeeping.api.01's further engine cases)
@@ -3783,14 +3783,14 @@ src/lib/bookkeeping/__tests__/voucher-enter-key.test.ts,test,api,209,bookkeeping
 src/lib/bookkeeping/__tests__/voucher-gap-label.test.ts,test,api,17,bookkeeping,bookkeeping.api.09,done,"apps/web/src/lib/bookkeeping/voucher-gap-label.test.ts (vitest, verbatim); cases 3/3"
 src/lib/bookkeeping/__tests__/voucher-series-defaults.pg.test.ts,pg_test,api,105,bookkeeping,bookkeeping.api.09,done,services/api/src/api/tests/bookkeeping/test_pg_journal_entry_triggers_api02.py; cases 3/3
 src/lib/bookkeeping/__tests__/voucher-series-resolver.test.ts,test,api,367,bookkeeping,bookkeeping.api.09,done,services/api/src/api/tests/bookkeeping/test_voucher_series_resolver.py; cases 43/43; the web copy runs the same file as vitest (apps/web/src/lib/bookkeeping/voucher-series-resolver.test.ts)
-src/lib/bookkeeping/account-backfill.ts,lib,api,95,ledger,ledger.api.01,todo,
-src/lib/bookkeeping/account-classifier-client.ts,lib,api,15,ledger,ledger.api.01,todo,
-src/lib/bookkeeping/account-classifier-heuristic.ts,lib,api,52,ledger,ledger.api.01,todo,
-src/lib/bookkeeping/account-classifier.ts,lib,api,22,ledger,ledger.api.01,todo,
-src/lib/bookkeeping/account-descriptions.ts,lib,api,382,ledger,ledger.api.01,todo,
-src/lib/bookkeeping/account-override.ts,lib,api,130,ledger,ledger.api.01,todo,
-src/lib/bookkeeping/account-search.ts,lib,api,170,ledger,ledger.api.01,todo,
-src/lib/bookkeeping/account-validation.ts,lib,api,95,ledger,ledger.api.01,todo,
+src/lib/bookkeeping/account-backfill.ts,lib,api,95,ledger,ledger.api.01,done,services/api/src/api/accounts/account_backfill.py
+src/lib/bookkeeping/account-classifier-client.ts,lib,api,15,ledger,ledger.api.01,done,apps/web/src/lib/bookkeeping/account-classifier-client.ts (browser-only: AddAccountDialog; copied verbatim)
+src/lib/bookkeeping/account-classifier-heuristic.ts,lib,api,52,ledger,ledger.api.01,done,services/api/src/api/accounts/account_classifier.py classify_account_heuristic; also web: apps/web/src/lib/bookkeeping/account-classifier-heuristic.ts; parity tests/parity/ledger/classify_account_heuristic.expected.json.gz
+src/lib/bookkeeping/account-classifier.ts,lib,api,22,ledger,ledger.api.01,done,services/api/src/api/accounts/account_classifier.py classify_account; parity tests/parity/ledger/classify_account.expected.json.gz
+src/lib/bookkeeping/account-descriptions.ts,lib,api,382,ledger,ledger.api.01,done,"apps/web/src/lib/bookkeeping/account-descriptions.ts (browser-only: AccountNumber, AccountCombobox, journal list; copied verbatim, replaces the web stub)"
+src/lib/bookkeeping/account-override.ts,lib,api,130,ledger,ledger.api.01,done,services/api/src/api/accounts/account_override.py (vat-entries helpers are bookkeeping stubs)
+src/lib/bookkeeping/account-search.ts,lib,api,170,ledger,ledger.api.01,done,apps/web/src/lib/bookkeeping/account-search.ts (browser-only: comboboxes and customer search; copied verbatim)
+src/lib/bookkeeping/account-validation.ts,lib,api,95,ledger,ledger.api.01,done,services/api/src/api/accounts/account_validation.py
 src/lib/bookkeeping/accruals/__tests__/account-suggestions.test.ts,test,api,33,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_accruals_api02.py; cases 3/3
 src/lib/bookkeeping/accruals/__tests__/compute.test.ts,test,api,115,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_period_math.py; cases 12/12; ported early by bookkeeping.api.01
 src/lib/bookkeeping/accruals/__tests__/dissolution-dimension-exemption.test.ts,test,api,238,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_accruals_service_api02.py; cases 2/2
@@ -3804,21 +3804,21 @@ src/lib/bookkeeping/accruals/service.ts,lib,api,709,bookkeeping,bookkeeping.api.
 src/lib/bookkeeping/actor-context-node.ts,lib,api,19,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/actor_context.py (run_with_actor: a ContextVar is both halves)
 src/lib/bookkeeping/actor-context.ts,lib,api,51,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/actor_context.py (get_actor; commit_journal_entry reads it)
 src/lib/bookkeeping/bank-booking-context.ts,lib,api,37,bookkeeping,bookkeeping.api.02,done,"services/api/src/api/bookkeeping/invoice_entries.py (bankBookingContext by bookkeeping.api.01, booksBankLineInBankDirection by bookkeeping.api.02)"
-src/lib/bookkeeping/bas-account-numbers.ts,lib,api,124,ledger,ledger.api.01,todo,
-src/lib/bookkeeping/bas-catalog-client.ts,lib,web,40,ledger,ledger.web.01,todo,
-src/lib/bookkeeping/bas-data/class-1-assets.ts,lib,api,2592,ledger,ledger.api.02,todo,
-src/lib/bookkeeping/bas-data/class-2-equity-liabilities.ts,lib,api,2990,ledger,ledger.api.03,todo,
-src/lib/bookkeeping/bas-data/class-3-revenue.ts,lib,api,1104,ledger,ledger.api.04,todo,
-src/lib/bookkeeping/bas-data/class-4-purchases.ts,lib,api,928,ledger,ledger.api.04,todo,
-src/lib/bookkeeping/bas-data/class-5-external-expenses.ts,lib,api,1676,ledger,ledger.api.05,todo,
-src/lib/bookkeeping/bas-data/class-6-other-external.ts,lib,api,1159,ledger,ledger.api.05,todo,
-src/lib/bookkeeping/bas-data/class-7-personnel.ts,lib,api,2061,ledger,ledger.api.06,todo,
-src/lib/bookkeeping/bas-data/class-8-financial.ts,lib,api,1676,ledger,ledger.api.07,todo,
-src/lib/bookkeeping/bas-data/index.ts,lib,api,21,ledger,ledger.api.07,todo,
-src/lib/bookkeeping/bas-data/sru-mapping.ts,lib,api,48,ledger,ledger.api.07,todo,
-src/lib/bookkeeping/bas-labels.ts,lib,api,116,ledger,ledger.api.07,todo,
-src/lib/bookkeeping/bas-lazy.ts,lib,api,59,ledger,ledger.api.07,todo,
-src/lib/bookkeeping/bas-reference.ts,lib,api,99,ledger,ledger.api.07,todo,
+src/lib/bookkeeping/bas-account-numbers.ts,lib,api,124,ledger,ledger.api.01,done,services/api/src/api/accounts/bas_reference.py BAS_ACCOUNT_NUMBERS (derived from the generated catalogue); also web: apps/web/src/lib/bookkeeping/bas-account-numbers.ts; parity tests/parity/ledger/bas_account_numbers.expected.json.gz
+src/lib/bookkeeping/bas-catalog-client.ts,lib,web,40,ledger,ledger.web.01,done,apps/web/src/lib/bookkeeping/bas-catalog-client.ts (replaces the web stub; GET /bookkeeping/accounts/bas-catalog through apiFetch)
+src/lib/bookkeeping/bas-data/class-1-assets.ts,lib,api,2592,ledger,ledger.api.02,done,services/api/src/api/accounts/bas_data/class_1_assets.py (generated by docs/port/tools/parity/record_ledger.py); also web: apps/web/src/lib/bookkeeping/bas-data/class-1-assets.ts; parity tests/parity/ledger/bas_reference.expected.json.gz; ported early by ledger.api.01
+src/lib/bookkeeping/bas-data/class-2-equity-liabilities.ts,lib,api,2990,ledger,ledger.api.03,done,services/api/src/api/accounts/bas_data/class_2_equity_liabilities.py (generated by docs/port/tools/parity/record_ledger.py); also web: apps/web/src/lib/bookkeeping/bas-data/class-2-equity-liabilities.ts; parity tests/parity/ledger/bas_reference.expected.json.gz; ported early by ledger.api.01
+src/lib/bookkeeping/bas-data/class-3-revenue.ts,lib,api,1104,ledger,ledger.api.04,done,services/api/src/api/accounts/bas_data/class_3_revenue.py (generated by docs/port/tools/parity/record_ledger.py); also web: apps/web/src/lib/bookkeeping/bas-data/class-3-revenue.ts; parity tests/parity/ledger/bas_reference.expected.json.gz; ported early by ledger.api.01
+src/lib/bookkeeping/bas-data/class-4-purchases.ts,lib,api,928,ledger,ledger.api.04,done,services/api/src/api/accounts/bas_data/class_4_purchases.py (generated by docs/port/tools/parity/record_ledger.py); also web: apps/web/src/lib/bookkeeping/bas-data/class-4-purchases.ts; parity tests/parity/ledger/bas_reference.expected.json.gz; ported early by ledger.api.01
+src/lib/bookkeeping/bas-data/class-5-external-expenses.ts,lib,api,1676,ledger,ledger.api.05,done,services/api/src/api/accounts/bas_data/class_5_external_expenses.py (generated by docs/port/tools/parity/record_ledger.py); also web: apps/web/src/lib/bookkeeping/bas-data/class-5-external-expenses.ts; parity tests/parity/ledger/bas_reference.expected.json.gz; ported early by ledger.api.01
+src/lib/bookkeeping/bas-data/class-6-other-external.ts,lib,api,1159,ledger,ledger.api.05,done,services/api/src/api/accounts/bas_data/class_6_other_external.py (generated by docs/port/tools/parity/record_ledger.py); also web: apps/web/src/lib/bookkeeping/bas-data/class-6-other-external.ts; parity tests/parity/ledger/bas_reference.expected.json.gz; ported early by ledger.api.01
+src/lib/bookkeeping/bas-data/class-7-personnel.ts,lib,api,2061,ledger,ledger.api.06,done,services/api/src/api/accounts/bas_data/class_7_personnel.py (generated by docs/port/tools/parity/record_ledger.py); also web: apps/web/src/lib/bookkeeping/bas-data/class-7-personnel.ts; parity tests/parity/ledger/bas_reference.expected.json.gz; ported early by ledger.api.01
+src/lib/bookkeeping/bas-data/class-8-financial.ts,lib,api,1676,ledger,ledger.api.07,done,services/api/src/api/accounts/bas_data/class_8_financial.py (generated by docs/port/tools/parity/record_ledger.py); also web: apps/web/src/lib/bookkeeping/bas-data/class-8-financial.ts; parity tests/parity/ledger/bas_reference.expected.json.gz; ported early by ledger.api.01
+src/lib/bookkeeping/bas-data/index.ts,lib,api,21,ledger,ledger.api.07,done,services/api/src/api/accounts/bas_data/__init__.py (generated); also web: apps/web/src/lib/bookkeeping/bas-data/index.ts; ported early by ledger.api.01
+src/lib/bookkeeping/bas-data/sru-mapping.ts,lib,api,48,ledger,ledger.api.07,done,services/api/src/api/accounts/sru_mapping.py (INK2R mappings are reports stubs); ported early by ledger.api.01
+src/lib/bookkeeping/bas-labels.ts,lib,api,116,ledger,ledger.api.07,done,apps/web/src/lib/bookkeeping/bas-labels.ts (browser-only consumers; bas-reference's re-export has no server reader); ported early by ledger.api.01
+src/lib/bookkeeping/bas-lazy.ts,lib,api,59,ledger,ledger.api.07,done,apps/web/src/lib/bookkeeping/bas-lazy.ts (browser-only: the lazily loaded chart chunk); ported early by ledger.api.01
+src/lib/bookkeeping/bas-reference.ts,lib,api,99,ledger,ledger.api.07,done,services/api/src/api/accounts/bas_reference.py; also web: apps/web/src/lib/bookkeeping/bas-reference.ts; parity tests/parity/ledger/bas_reference*.expected.json.gz; ported early by ledger.api.01
 src/lib/bookkeeping/book-direct-prefill.ts,lib,api,378,bookkeeping,bookkeeping.api.02,done,"web: apps/web/src/lib/bookkeeping/book-direct-prefill.ts (its only consumer is BookDirectlyDialog; no server caller, DECISIONS 2026-11-16 bookkeeping.api.02 fix round)"
 src/lib/bookkeeping/booking-mode.ts,lib,api,165,bookkeeping,bookkeeping.api.03,done,services/api/src/api/bookkeeping/booking_mode.py
 src/lib/bookkeeping/booking-template-schemas.ts,lib,api,24,bookkeeping,bookkeeping.api.03,done,services/api/src/api/bookkeeping/booking_template_schemas.py (re-exported by api.bookkeeping.service for tenancy's settings routes)
@@ -3827,18 +3827,18 @@ src/lib/bookkeeping/cancel-orphaned-entry.ts,lib,api,166,bookkeeping,bookkeeping
 src/lib/bookkeeping/cash-account-voucher-series.ts,lib,api,71,bookkeeping,bookkeeping.api.03,done,ported early by bookkeeping.api.02 in services/api/src/api/bookkeeping/cash_account_voucher_series.py
 src/lib/bookkeeping/category-mapping.ts,lib,api,504,bookkeeping,bookkeeping.api.04,done,"services/api/src/api/bookkeeping/category_mapping.py (getCategoryAccountMapping and its tables ported early by bookkeeping.api.03; bookkeeping.api.04: buildMappingResultFromCategory, getExpenseAccountForCategory, getDefaultAccountForCategory, getDefaultVatTreatmentForCategory); parity tests/parity/bookkeeping/test_parity_counterparty_templates.py"
 src/lib/bookkeeping/charset-repair.ts,lib,api,224,bookkeeping,bookkeeping.api.04,done,services/api/src/api/bookkeeping/charset_repair.py; parity tests/parity/bookkeeping/test_parity_counterparty_templates.py
-src/lib/bookkeeping/chart-of-accounts-service.ts,lib,api,742,ledger,ledger.api.07,todo,
-src/lib/bookkeeping/client-account-names.ts,lib,api,109,ledger,ledger.api.07,todo,
+src/lib/bookkeeping/chart-of-accounts-service.ts,lib,api,742,ledger,ledger.api.07,done,services/api/src/api/accounts/chart_of_accounts_service.py (VAT helpers are vat stubs); parity tests/parity/ledger/account_class_type_conflict.expected.json.gz; ported early by ledger.api.01
+src/lib/bookkeeping/client-account-names.ts,lib,api,109,ledger,ledger.api.07,done,apps/web/src/lib/bookkeeping/client-account-names.ts (copied verbatim; replaces the web stubs AccountChip and CounterpartyTemplatesPanel waited on); also services/api/src/api/accounts/client_account_names.py (for the server reader lib/agent/categorize/read.ts)
 src/lib/bookkeeping/correction-line-account.ts,lib,api,67,bookkeeping,bookkeeping.api.04,done,"apps/web/src/lib/bookkeeping/correction-line-account.ts (browser-only helper of CorrectionEntryDialog/StrikeLinesDialog; foldText is ledger's, stubbed as web:apps/web/src/lib/bookkeeping/account-search.ts foldText)"
 src/lib/bookkeeping/counterparty-templates.ts,lib,api,1699,bookkeeping,bookkeeping.api.04,done,services/api/src/api/bookkeeping/counterparty_templates.py (CounterpartyTemplateMatch stays in api.bookkeeping.service); also web: apps/web/src/lib/bookkeeping/counterparty-templates.ts (formatCounterpartyName); parity tests/parity/bookkeeping/test_parity_counterparty_templates.py
 src/lib/bookkeeping/create-account-prefill.ts,lib,api,22,bookkeeping,bookkeeping.api.04,done,apps/web/src/lib/bookkeeping/create-account-prefill.ts (browser-only helper of the account pickers)
-src/lib/bookkeeping/currency-revaluation.ts,lib,api,614,ledger,ledger.api.07,todo,
-src/lib/bookkeeping/currency-utils.ts,lib,api,111,ledger,ledger.api.08,todo,
-src/lib/bookkeeping/dimension-carry.ts,lib,api,103,ledger,ledger.api.08,todo,
-src/lib/bookkeeping/dimension-errors.ts,lib,api,154,ledger,ledger.api.08,todo,
-src/lib/bookkeeping/dimension-resolver.ts,lib,api,287,ledger,ledger.api.08,todo,
-src/lib/bookkeeping/dimension-rule-policy.ts,lib,api,93,ledger,ledger.api.08,todo,
-src/lib/bookkeeping/dimension-rules.ts,lib,api,233,ledger,ledger.api.08,todo,
+src/lib/bookkeeping/currency-revaluation.ts,lib,api,614,ledger,ledger.api.07,done,services/api/src/api/currency/revaluation.py (createJournalEntry is a bookkeeping stub; fetchPaymentsAsOf/outstandingAsOf/todayIsoDate are reports stubs); parity tests/parity/ledger/currency_revaluation_preview.expected.json.gz + fx_exposure_scope.expected.json.gz (docs/port/tools/parity/record_ledger_revaluation.py)
+src/lib/bookkeeping/currency-utils.ts,lib,api,111,ledger,ledger.api.08,done,services/api/src/api/currency/currency_utils.py; parity services/api/src/api/tests/parity/ledger/test_parity_dimensions.py; also web: apps/web/src/lib/bookkeeping/currency-utils.ts
+src/lib/bookkeeping/dimension-carry.ts,lib,api,103,ledger,ledger.api.08,done,services/api/src/api/dimensions/carry.py (dimensionBagKey follows V8 sort order for keys whose Number() is NaN); parity services/api/src/api/tests/parity/ledger/test_parity_dimensions.py
+src/lib/bookkeeping/dimension-errors.ts,lib,api,154,ledger,ledger.api.08,done,services/api/src/api/dimensions/errors.py (re-exported by api.dimensions.service); parity services/api/src/api/tests/parity/ledger/test_parity_dimensions.py; also web: apps/web/src/lib/bookkeeping/dimension-errors.ts
+src/lib/bookkeeping/dimension-resolver.ts,lib,api,287,ledger,ledger.api.08,done,services/api/src/api/dimensions/resolver.py (DimensionsBagSchema re-exported by api.dimensions.service); parity services/api/src/api/tests/parity/ledger/test_parity_dimensions.py
+src/lib/bookkeeping/dimension-rule-policy.ts,lib,api,93,ledger,ledger.api.08,done,services/api/src/api/dimensions/rule_policy.py (re-exported by api.dimensions.service and api.dimensions.rules)
+src/lib/bookkeeping/dimension-rules.ts,lib,api,233,ledger,ledger.api.08,done,services/api/src/api/dimensions/rules.py; parity services/api/src/api/tests/parity/ledger/test_parity_dimensions.py
 src/lib/bookkeeping/engine.ts,lib,api,1920,bookkeeping,bookkeeping.api.05,done,"services/api/src/api/bookkeeping/engine.py whole: bookkeeping.api.05 ported commitSIEImportChunk, reverseSIEImportChunk, cancelDraftEntry, commitAssetDisposal (with its commit_asset_disposal RPC in journal_rpc), createAssetDepreciationEntry, replaceOpeningBalanceEntry; the rest ported early by bookkeeping.api.01/.02; validateBalance sums left to right (parity bookkeeping/engine_validate_balance); BookkeepingDatabaseError raised over an RpcError carries no cause, as in the TS (test_engine_error_envelope.py)"
 src/lib/bookkeeping/entry-lines.ts,lib,api,196,bookkeeping,bookkeeping.api.05,done,"services/api/src/api/bookkeeping/entry_lines.py (fetchEntryLines, fetchLinesByEntryIds; filter callbacks over EntryLinesQuery); api.bookkeeping.service.fetch_entry_lines keeps the settings signals' keyword form on top of it"
 src/lib/bookkeeping/entry-preview.ts,lib,api,57,bookkeeping,bookkeeping.api.05,done,services/api/src/api/bookkeeping/entry_preview.py (parity bookkeeping/entry_preview)
@@ -3881,7 +3881,7 @@ src/lib/bookkeeping/template-groups.ts,lib,api,139,bookkeeping,bookkeeping.api.0
 src/lib/bookkeeping/template-library.ts,lib,api,289,bookkeeping,bookkeeping.api.08,done,services/api/src/api/bookkeeping/template_library.py (LIBRARY_TEMPLATE_PREFIX and isLibraryTemplateId ported early by bookkeeping.api.07); parity services/api/src/api/tests/parity/bookkeeping/test_parity_api08.py; also web: apps/web/src/lib/bookkeeping/template-library.ts (replaces the tenancy.web.01 and integrations_core.web.03 stubs)
 src/lib/bookkeeping/template-source-type.ts,lib,api,22,bookkeeping,bookkeeping.api.08,done,"services/api/src/api/bookkeeping/template_source_type.py; parity services/api/src/api/tests/parity/bookkeeping/test_parity_api08.py; also web: apps/web/src/lib/bookkeeping/template-source-type.ts (copied for JournalEntryForm, bookkeeping.web.05)"
 src/lib/bookkeeping/transaction-entries.ts,lib,api,428,bookkeeping,bookkeeping.api.08,done,"services/api/src/api/bookkeeping/transaction_entries.py: createTransactionJournalEntry (with findEarliestFiscalPeriod and the pre-FY clamp) and buildDomesticExpenseLines by bookkeeping.api.08, buildTransactionEntryLines ported early by bookkeeping.api.04; parity services/api/src/api/tests/parity/bookkeeping/test_parity_api08.py (buildDomesticExpenseLines)"
-src/lib/bookkeeping/use-bas-reference.ts,lib,web,22,ledger,ledger.web.01,todo,
+src/lib/bookkeeping/use-bas-reference.ts,lib,web,22,ledger,ledger.web.01,done,apps/web/src/lib/bookkeeping/use-bas-reference.ts (replaces the web stub); ported early by ledger.api.01
 src/lib/bookkeeping/validate-period-duration.ts,lib,api,109,bookkeeping,bookkeeping.api.08,done,"services/api/src/api/bookkeeping/validate_period_duration.py; ported early by bookkeeping.api.01; also web: apps/web/src/lib/bookkeeping/validate-period-duration.ts (whole file, bookkeeping.api.08 fix round; replaces the tenancy.web.01 stub)"
 src/lib/bookkeeping/vat-amount-override.ts,lib,api,61,bookkeeping,bookkeeping.api.08,done,services/api/src/api/bookkeeping/vat_amount_override.py; parity services/api/src/api/tests/parity/bookkeeping/test_parity_api08.py
 src/lib/bookkeeping/vat-entries.ts,lib,api,472,bookkeeping,bookkeeping.api.09,done,"services/api/src/api/bookkeeping/vat_entries.py (whole file; ported early in part by bookkeeping.api.01, api.03, api.04, api.06, api.07 and api.08, completed by bookkeeping.api.09: REVERSE_CHARGE_KINDS, REVERSE_CHARGE_TREATMENT_KINDS, isReverseChargeKind, reverseChargeKindRuta; parity of every export in tests/parity/bookkeeping/test_parity_api09.py, costAccountReportsRcBasis' chart-row branch needs_stub on the vat module); also web (in part): apps/web/src/lib/bookkeeping/vat-entries.ts (bookkeeping.api.08; bookkeeping.web.01 adds the RC basis and generated moms accounts, the RC kinds, costAccountReportsRcBasis without the chart row and generateReverseChargePurchaseLines)"
@@ -4070,11 +4070,11 @@ src/lib/core/documents/customer-invoice-underlag.ts,lib,api,156,bookkeeping,book
 src/lib/core/documents/document-service.ts,lib,api,1401,bookkeeping,bookkeeping.api.12,done,"services/api/src/api/bookkeeping/document_content.py (pure: key layout, upload checks, magic bytes, stored mime type, SHA-256, deterministic id) + document_service.py (uploads, signed uploads, versions, links, deletes) + documents_bucket.py (the documents bucket's S3 form and signed URLs, served by storage_object_endpoints.py); re-exported from api.bookkeeping.service; ensureDocumentsBucket becomes the bucket's ensure() once per process; parity: services/api/src/api/tests/parity/bookkeeping/test_parity_api12.py (DECISIONS 2026-11-17 bookkeeping.api.12)"
 src/lib/core/documents/storage-proxy.ts,lib,api,238,bookkeeping,bookkeeping.api.12,done,"services/api/src/api/bookkeeping/storage_proxy.py (upstream origin and app URL are FORTKNOX_API_BASE_URL, RULINGS 7; STORAGE_PROXY_ROUTE is /storage); parity: services/api/src/api/tests/parity/bookkeeping/test_parity_api12.py"
 src/lib/core/documents/supplier-invoice-underlag.ts,lib,api,349,bookkeeping,bookkeeping.api.12,done,"services/api/src/api/bookkeeping/supplier_invoice_underlag.py (anchorSupplierInvoiceDocument, firstAnchorableEntry, reanchorOrphanedSupplierInvoiceDocuments early by bookkeeping.api.02; sweepFloatingSupplierInvoiceDocuments by bookkeeping.api.12)"
-src/lib/currency/__tests__/currencies.test.ts,test,api,52,ledger,ledger.api.08,todo,
-src/lib/currency/__tests__/riksbanken.test.ts,test,api,495,ledger,ledger.api.08,todo,
-src/lib/currency/__tests__/supplier-invoice-rate.test.ts,test,api,239,ledger,ledger.api.08,todo,
-src/lib/currency/riksbanken.ts,lib,api,414,ledger,ledger.api.08,todo,
-src/lib/currency/supplier-invoice-rate.ts,lib,api,229,ledger,ledger.api.08,todo,
+src/lib/currency/__tests__/currencies.test.ts,test,api,52,ledger,ledger.api.08,done,services/api/src/api/tests/ledger/test_riksbanken.py TestCurrencies
+src/lib/currency/__tests__/riksbanken.test.ts,test,api,495,ledger,ledger.api.08,done,services/api/src/api/tests/ledger/test_riksbanken.py (+ test_ledger_services.py TestConvertAndFormat)
+src/lib/currency/__tests__/supplier-invoice-rate.test.ts,test,api,239,ledger,ledger.api.08,done,services/api/src/api/tests/ledger/test_supplier_invoice_rate.py
+src/lib/currency/riksbanken.ts,lib,api,414,ledger,ledger.api.08,done,services/api/src/api/currency/riksbanken.py; ported early by ledger.api.01; parity tests/parity/ledger/test_parity_riksbanken.py
+src/lib/currency/supplier-invoice-rate.ts,lib,api,229,ledger,ledger.api.08,done,services/api/src/api/currency/supplier_invoice_rate.py; parity services/api/src/api/tests/parity/ledger/test_parity_dimensions.py (supplierInvoiceSekAmounts)
 src/lib/customers/__tests__/default-payment-terms.test.ts,test,api,42,parties,parties.api.01,todo,
 src/lib/customers/__tests__/delete-guard.test.ts,test,api,91,parties,parties.api.01,todo,
 src/lib/customers/__tests__/mask-personal-number.test.ts,test,api,62,parties,parties.api.01,todo,
@@ -4096,13 +4096,13 @@ src/lib/dates/iso.ts,lib,api,48,platform,platform.api.03,done,"services/api/src/
 src/lib/deadlines/__tests__/complete-tax-deadline.test.ts,test,api,81,tax,tax.api.01,todo,
 src/lib/deadlines/complete-tax-deadline.ts,lib,api,57,tax,tax.api.01,todo,
 src/lib/deadlines/status-engine.ts,lib,api,127,tax,tax.api.01,todo,
-src/lib/dimensions/__tests__/create-dimension-value.test.ts,test,api,165,ledger,ledger.api.08,todo,
-src/lib/dimensions/import-existing.ts,lib,api,173,ledger,ledger.api.08,todo,
-src/lib/dimensions/registry-service.ts,lib,api,428,ledger,ledger.api.08,todo,
-src/lib/dimensions/retag-log.ts,lib,api,74,ledger,ledger.api.08,todo,
-src/lib/dimensions/retag-service.ts,lib,api,235,ledger,ledger.api.08,todo,
-src/lib/dimensions/rule-value.ts,lib,api,18,ledger,ledger.api.08,todo,
-src/lib/dimensions/rules-service.ts,lib,api,344,ledger,ledger.api.08,todo,
+src/lib/dimensions/__tests__/create-dimension-value.test.ts,test,api,165,ledger,ledger.api.08,done,services/api/src/api/tests/ledger/test_create_dimension_value.py
+src/lib/dimensions/import-existing.ts,lib,api,173,ledger,ledger.api.08,done,services/api/src/api/dimensions/import_existing.py; ported early by ledger.api.01
+src/lib/dimensions/registry-service.ts,lib,api,428,ledger,ledger.api.08,done,services/api/src/api/dimensions/registry_service.py; ported early by ledger.api.01
+src/lib/dimensions/retag-log.ts,lib,api,74,ledger,ledger.api.08,done,services/api/src/api/dimensions/retag_log.py
+src/lib/dimensions/retag-service.ts,lib,api,235,ledger,ledger.api.08,done,services/api/src/api/dimensions/retag_service.py (with the retag_line_dimensions RPC); ported early by ledger.api.01
+src/lib/dimensions/rule-value.ts,lib,api,18,ledger,ledger.api.08,done,services/api/src/api/dimensions/rule_value.py; ported early by ledger.api.01
+src/lib/dimensions/rules-service.ts,lib,api,344,ledger,ledger.api.08,done,services/api/src/api/dimensions/rules_service.py; ported early by ledger.api.01
 src/lib/docs/content/__tests__/reference.test.ts,test,api,110,public_api,public_api.api.13,todo,
 src/lib/docs/content/anslut-claude.ts,lib,api,158,public_api,public_api.api.12,todo,
 src/lib/docs/content/changelog.ts,lib,api,135,public_api,public_api.api.12,todo,
@@ -5289,16 +5289,16 @@ src/lib/reconciliation/suggestions.ts,lib,api,270,reconciliation,reconciliation.
 src/lib/reconciliation/unattended-sweep.ts,lib,api,235,reconciliation,reconciliation.api.04,todo,
 src/lib/reconciliation/voucher-candidate.ts,lib,api,56,reconciliation,reconciliation.api.04,todo,
 src/lib/reconciliation/voucher-search.ts,lib,api,43,reconciliation,reconciliation.api.04,todo,
-src/lib/reference-data/__tests__/fetchers.test.ts,test,api,141,ledger,ledger.api.08,todo,
-src/lib/reference-data/__tests__/fiscal-scope.test.ts,test,api,89,ledger,ledger.api.08,todo,
-src/lib/reference-data/__tests__/keys.test.ts,test,api,57,ledger,ledger.api.08,todo,
-src/lib/reference-data/__tests__/seed.test.ts,test,api,38,ledger,ledger.api.08,todo,
-src/lib/reference-data/fetchers.ts,lib,api,120,ledger,ledger.api.08,todo,
-src/lib/reference-data/fiscal-scope.ts,lib,api,72,ledger,ledger.api.08,todo,
-src/lib/reference-data/hooks.ts,lib,web,161,ledger,ledger.web.01,todo,
-src/lib/reference-data/invalidate.ts,lib,api,17,ledger,ledger.api.08,todo,
-src/lib/reference-data/keys.ts,lib,api,66,ledger,ledger.api.08,todo,
-src/lib/reference-data/seed.ts,lib,api,41,ledger,ledger.api.08,todo,
+src/lib/reference-data/__tests__/fetchers.test.ts,test,api,141,ledger,ledger.api.08,done,apps/web/src/lib/reference-data/fetchers.test.ts
+src/lib/reference-data/__tests__/fiscal-scope.test.ts,test,api,89,ledger,ledger.api.08,done,apps/web/src/lib/reference-data/fiscal-scope.test.ts
+src/lib/reference-data/__tests__/keys.test.ts,test,api,57,ledger,ledger.api.08,done,apps/web/src/lib/reference-data/keys.test.ts
+src/lib/reference-data/__tests__/seed.test.ts,test,api,38,ledger,ledger.api.08,done,apps/web/src/lib/reference-data/seed.test.ts
+src/lib/reference-data/fetchers.ts,lib,api,120,ledger,ledger.api.08,done,"apps/web/src/lib/reference-data/fetchers.ts (every list through apiFetch; fiscal periods and cash accounts via their API routes, DECISIONS 2026-11-16)"
+src/lib/reference-data/fiscal-scope.ts,lib,api,72,ledger,ledger.api.08,done,apps/web/src/lib/reference-data/fiscal-scope.ts
+src/lib/reference-data/hooks.ts,lib,web,161,ledger,ledger.web.01,done,apps/web/src/lib/reference-data/hooks.ts (replaces the web stub; SWR -> TanStack Query on the refKeys keys); test lib/reference-data/hooks.test.tsx
+src/lib/reference-data/invalidate.ts,lib,api,17,ledger,ledger.api.08,done,apps/web/src/lib/reference-data/invalidate.ts (TanStack invalidateQueries over the QueryClient ReactQueryProvider registers)
+src/lib/reference-data/keys.ts,lib,api,66,ledger,ledger.api.08,done,apps/web/src/lib/reference-data/keys.ts (copied verbatim)
+src/lib/reference-data/seed.ts,lib,api,41,ledger,ledger.api.08,done,apps/web/src/lib/reference-data/seed.ts (hashKey in place of unstable_serialize)
 src/lib/reports/__tests__/app-releases.test.ts,test,api,113,reports,reports.api.02,todo,
 src/lib/reports/__tests__/ar-ledger.test.ts,test,api,873,reports,reports.api.02,todo,
 src/lib/reports/__tests__/ar-reconciliation.test.ts,test,api,360,reports,reports.api.02,todo,
@@ -6037,11 +6037,11 @@ scripts/create-extension.ts,script,script,346,tooling,,replaced,
 scripts/data/tax-tables/2026/allmanna-tabeller-manad.txt,script,script,7966,tooling,,replaced,
 scripts/export-docs-to-website.mts,script,script,144,public_api,public_api.script.01,todo,
 scripts/fit-categorize-calibration.ts,script,script,98,agent,agent.script.01,todo,
-scripts/generate-bas-account-numbers.ts,script,script,56,ledger,ledger.script.01,todo,
+scripts/generate-bas-account-numbers.ts,script,script,56,ledger,ledger.script.01,done,services/api/src/api/cli/ledger/bas_account_numbers.py (`python -m api.cli ledger generate-bas-account-numbers [--check]`; writes the biome-formatted apps/web/src/lib/bookkeeping/bas-account-numbers.ts); tests api/tests/ledger/test_ledger_scripts.py
 scripts/generate-crontabs.ts,script,script,299,tooling,,replaced,
 scripts/generate-extension-registry.ts,script,script,295,tooling,,replaced,
 scripts/generate-skill-bodies.ts,script,script,267,agent,agent.script.01,todo,
-scripts/generate-taxonomy-registry.ts,script,script,376,ledger,ledger.script.01,todo,
+scripts/generate-taxonomy-registry.ts,script,script,376,ledger,ledger.script.01,done,services/api/src/api/cli/ledger/taxonomy_registry.py (`python -m api.cli ledger generate-taxonomy-registry [--check] [--out]`; openpyxl + zipfile); parity tests/parity/ledger/taxonomy_registry_k2_ab.expected.json.gz byte for byte except _meta.generator
 scripts/heal-twin-cash-accounts.ts,script,script,238,banking,banking.script.01,todo,
 scripts/import-tax-tables.ts,script,script,235,salary,salary.script.01,todo,
 scripts/inject-public-branding.mjs,script,script,33,tooling,,replaced,
@@ -6126,11 +6126,11 @@ tests/fixtures/receipt-images.ts,doc,knowledge,17,platform,platform.knowledge.01
 tests/helpers.ts,doc,knowledge,939,platform,platform.knowledge.01,done,"services/api/src/api/tests/fixtures/accounted_rows.py: every make* factory (makeInvoice, makeCustomer, makeCompanySettings ported early by platform.api.03; makeReceipt, makeTransaction, makeFiscalPeriod, makeJournalEntry, makeJournalEntryLine, makeDocumentAttachment, makeSupplier, makeSupplierInvoice, makeInvoiceInboxItem, makeCategorizationTemplate, makeSIEVoucher by platform.knowledge.01), defaults verbatim, fractional numbers as Decimal. Replaced: createMockSupabase/createQueuedMockSupabase/createTableMockSupabase and NO_VERIFIED_FACTORS by real Postgres (the session fixture) and dev auth; createMockRequest/parseJsonResponse/createMockRouteParams by the httpx client fixture"
 tests/pdf-text.ts,doc,knowledge,47,platform,platform.knowledge.01,done,"services/api/src/api/tests/fixtures/pdf_text.py pdf_text_strings (JS regex semantics kept: ASCII \b, `.` stops at CR/LF, odd hex nibble dropped); services/api/src/api/tests/platform/test_pdf_text_helper.py 9 cases recorded from the TS helper in Node; for WeasyPrint output the text path is pypdfium2 (PLAN 4.6)"
 tests/pg/account-deletion-rpcs.pg.test.ts,pg_test,api,184,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_account_deletion.py; cases 8/9 (through api.common.account_erasure.anonymize_user_account; 'exists and is SECURITY DEFINER' as 'not a SQL function', anon call-time denial as the not-signed-in refusal, auth.users scrub as the users tombstone; dropped: the anon/PUBLIC EXECUTE-grant case, no roles or grants under PLAN 4.1 step 4)"
-tests/pg/account-dimension-rules.pg.test.ts,pg_test,api,232,ledger,ledger.tests.01,todo,
+tests/pg/account-dimension-rules.pg.test.ts,pg_test,api,232,ledger,ledger.tests.01,done,"services/api/src/api/tests/ledger/test_pg_account_dimension_rules.py; cases 10/10 (the two RLS cases inside tenancy's company_scope: ORM reads see only the member's company, a cross-company ORM write is CrossTenantWriteError; registry seeded through api.dimensions.ensure)"
 tests/pg/account-erasure.pg.test.ts,pg_test,api,599,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_account_erasure.py; cases 4/5 (4 run: the FK ratchet now over FKs to public.users with Accounted's ERASED/RETAINED lists unchanged, the erase_user_personal_data reach check, and both behavioural cases through api.common.account_erasure.anonymize_user_account, ported by this chunk; auth.users assertions read the users tombstone, the auth.identities/refresh_tokens/sessions ones are dropped as Auth0's; 'cannot be executed by anon, authenticated or service_role' dropped under PLAN 4.1 step 4; plus a guards test of the port)"
 tests/pg/account-reconciliation-attachments.pg.test.ts,pg_test,api,188,documents,documents.tests.01,done,"services/api/src/api/tests/documents/test_pg_account_reconciliation_attachments.py; cases 7/7 (RLS reads on company_scope; 'no DELETE policy' as the no-delete trigger refusing the member too; the viewer and attach-as-someone-else INSERT cases needs_stub api.reconciliation.service.insert_attachment_row, which carries the insert policy)"
 tests/pg/account-reconciliations.pg.test.ts,pg_test,api,151,reconciliation,reconciliation.tests.01,todo,
-tests/pg/account-usage-counts-rpc.pg.test.ts,pg_test,api,185,ledger,ledger.tests.01,todo,
+tests/pg/account-usage-counts-rpc.pg.test.ts,pg_test,api,185,ledger,ledger.tests.01,done,services/api/src/api/tests/ledger/test_pg_account_usage_counts.py; cases 4/4 (through api.accounts.usage.get_account_usage_counts; usage_count compared as int where the TS compared String())
 tests/pg/accrual-schedules.pg.test.ts,pg_test,api,378,bookkeeping,bookkeeping.tests.01,done,"services/api/src/api/tests/bookkeeping/test_pg_accrual_schedules.py; cases 14/14 (RLS isolation via company_scope; 'lets owners delete only unposted rows' against the BEFORE DELETE triggers enforce_accrual_installment_delete_guard / enforce_accrual_schedule_delete_guard, revision 0005_accrual_delete_guards: the integrity half of the two DELETE policies kept in SQL, PLAN 4.1 step 5)"
 tests/pg/agent-atom-registry.pg.test.ts,pg_test,api,95,agent,agent.tests.01,todo,
 tests/pg/agent-quota-caller-guard.pg.test.ts,pg_test,api,128,agent,agent.tests.01,todo,
@@ -6180,8 +6180,8 @@ tests/pg/booking-template-pack-slug.pg.test.ts,pg_test,api,97,bookkeeping,bookke
 tests/pg/bootstrap.sql,doc,knowledge,80,tooling,,replaced,
 tests/pg/brand-signup-allowlist.pg.test.ts,pg_test,api,336,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_brand_signup_allowlist.py; cases 9/12 (5 run: signup_mode default/CHECK, allowlist CHECK/unique/cascade; 4 needs_stub api.companies.service.create_company_for_brand_signup; 3 dropped under PLAN 4.1 step 4: the two RLS cases, which become api/companies/permissions.py checks with the brand_signup_allowlist policy rows left open for tenancy, and 'not executable by authenticated sessions')"
 tests/pg/brands.pg.test.ts,pg_test,api,237,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_brands.py; cases 9/11 (9 run: defaults, team cascade, unique team/domain, hex/hostname/status CHECKs; the 2 RLS cases dropped under PLAN 4.1 step 4, policy row brands.brands_select left open for tenancy)"
-tests/pg/bulk-book-dimensions.pg.test.ts,pg_test,api,219,ledger,ledger.tests.01,todo,
-tests/pg/bulk-book-mixed-currency.pg.test.ts,pg_test,api,240,ledger,ledger.tests.01,todo,
+tests/pg/bulk-book-dimensions.pg.test.ts,pg_test,api,219,ledger,ledger.tests.01,done,"services/api/src/api/tests/ledger/test_pg_bulk_book_dimensions.py; cases 4/4, all needs_stub api.transactions.service.bulk_book_transactions (banking ports the RPC); called as the member under as_user"
+tests/pg/bulk-book-mixed-currency.pg.test.ts,pg_test,api,240,ledger,ledger.tests.01,done,"services/api/src/api/tests/ledger/test_pg_bulk_book_mixed_currency.py; cases 4/4, all needs_stub api.transactions.service.bulk_book_transactions (banking ports the RPC); called as the member under as_user"
 tests/pg/bulk-book-transactions-service-actor.pg.test.ts,pg_test,api,198,banking,banking.tests.01,todo,
 tests/pg/bulk-book-transactions.pg.test.ts,pg_test,api,527,banking,banking.tests.01,todo,
 tests/pg/byra-client-company-creation.pg.test.ts,pg_test,api,255,tenancy,tenancy.tests.01,done,"services/api/src/api/tests/integrity/test_pg_byra_client_company_creation.py; cases 10/10 (create_company_with_owner as the signed-in user, create_company_for_user on the server path; refusals are CompanyCreationRefused with the plpgsql SQLSTATE)"
@@ -6229,9 +6229,9 @@ tests/pg/delete-last-voucher-ib.pg.test.ts,pg_test,api,157,bookkeeping,bookkeepi
 tests/pg/depreciation-schedule-storno-release.pg.test.ts,pg_test,api,294,assets,assets.tests.01,todo,
 tests/pg/detach-underlag-duplicate.pg.test.ts,pg_test,api,260,documents,documents.tests.01,done,"services/api/src/api/tests/documents/test_pg_detach_underlag_duplicate.py (against api.documents.repository.detach_underlag_duplicate); cases 8/8 ('not a member' answered by the port's writer-role refusal, the JWT branch being the route context: DECISIONS documents.api.01)"
 tests/pg/detect-voucher-gaps.pg.test.ts,pg_test,api,56,bookkeeping,bookkeeping.tests.01,done,services/api/src/api/tests/bookkeeping/test_pg_detect_voucher_gaps.py; cases 4/4 (journal_rpc.detect_voucher_gaps)
-tests/pg/dimension-retag.pg.test.ts,pg_test,api,551,ledger,ledger.tests.01,todo,
-tests/pg/dimensions-generated-cutover.pg.test.ts,pg_test,api,99,ledger,ledger.tests.01,todo,
-tests/pg/dimensions-substrate.pg.test.ts,pg_test,api,472,ledger,ledger.tests.01,todo,
+tests/pg/dimension-retag.pg.test.ts,pg_test,api,551,ledger,ledger.tests.01,done,"services/api/src/api/tests/ledger/test_pg_dimension_retag.py; cases 17/17 (through api.dimensions.retag_service.retag_line_dimensions: RAISE EXCEPTIONs as RetagRefused with message and SQLSTATE; the service-role caller is a call without a session user; the closed flag reads '' where the SQL wrote 'false', DECISIONS)"
+tests/pg/dimensions-generated-cutover.pg.test.ts,pg_test,api,99,ledger,ledger.tests.01,done,services/api/src/api/tests/ledger/test_pg_dimensions_generated_cutover.py; cases 3/3
+tests/pg/dimensions-substrate.pg.test.ts,pg_test,api,472,ledger,ledger.tests.01,done,"services/api/src/api/tests/ledger/test_pg_dimensions_substrate.py; cases 19/19 (ensure_company_dimensions through api.dimensions.ensure; the two RLS cases inside company_scope; commitEntry posts with the fixtures' draft -> posted instead of the commit_journal_entry PortStub, DECISIONS)"
 tests/pg/document-backfill-candidates.pg.test.ts,pg_test,api,96,documents,documents.tests.01,done,"services/api/src/api/tests/documents/test_pg_document_backfill_candidates.py; cases 4/5; dropped: 'is for the service role only' (EXECUTE grants, PLAN 4.1 step 4)"
 tests/pg/document-classifications.pg.test.ts,pg_test,api,69,documents,documents.tests.01,done,"services/api/src/api/tests/documents/test_pg_document_classifications_and_pages.py (TestDocumentClassifications); cases 4/4 (RLS read on company_scope; dropped: the 'members cannot write' half (RLS with no write policy, PLAN 4.1 step 4; no member write path exists))"
 tests/pg/document-integrity-checks.pg.test.ts,pg_test,api,413,documents,documents.tests.01,done,"services/api/src/api/tests/documents/test_pg_document_integrity_checks.py; cases 15/19 (the closed/locked legacy stamp parametrized); dropped 4: service_role-only EXECUTE, pg_policy/relrowsecurity, role table grants, authenticated INSERT (no roles, grants or RLS under PLAN 4.1 step 4)"
@@ -6368,7 +6368,7 @@ tests/pg/security-api-keys-provider-tokens.pg.test.ts,pg_test,api,248,import_exp
 tests/pg/security-role-gates-and-posting-integrity.pg.test.ts,pg_test,api,425,platform,platform.tests.02,done,"services/api/src/api/tests/integrity/test_pg_security_role_gates_and_posting_integrity.py; cases 15/17 (7 run: the viewer insert refused by enforce_company_writer_role and the 5 owner-seat cases on the kept member/invitation/team/company triggers, the first-owner self-insert as the INSERT the dropped create_team_with_owner made, and the last assertion of 'tightens the leftover grants' (no seed_asset_categories function); the 'accepts a draft' half of the direct-header case (a member's direct draft insert, voucher_number 0, returns one row), split from its refusal; 3 strict xfail with Accounted's expected values, the direct-header case's posted refusal among them: the journal insert-shape, voucher-sequence and posted-line checks fire only for current_user IN (anon, authenticated), FOLLOWUPS; 5 needs_stub: next_voucher_number x2, import_sie_journal_entries, commit_journal_entry (bookkeeping), create_document_version (documents); 2 dropped: companies_insert foreign team (RLS WITH CHECK, PLAN 4.1 step 4; policy row stays todo for tenancy, FOLLOWUPS), validate_version_chain (RPC dropped); the leftover grants' EXECUTE assertions dropped under PLAN 4.1 step 4); the api.bookkeeping.service needs_stub markers (commit_journal_entry, next_voucher_number, the typed error classes) were dropped when bookkeeping.api.01 ported them early, so those cases run"
 tests/pg/securitydefiner_write_rpc_tenant_guards.pg.test.ts,pg_test,api,256,platform,platform.tests.02,done,"services/api/src/api/tests/integrity/test_pg_securitydefiner_write_rpc_tenant_guards.py; cases 2/8 (2 needs_stub: api.sie.service.mark_entry_as_opening_balance, api.supplier_invoices.service.rotate_company_inbox; 6 dropped: the reserve_voucher_range/release_voucher_range cases, both RPCs dropped with no TS or SQL caller)"
 tests/pg/self-billing-invoice.pg.test.ts,pg_test,api,102,billing,billing.tests.01,todo,
-tests/pg/settlement-dimensions.pg.test.ts,pg_test,api,589,ledger,ledger.tests.01,todo,
+tests/pg/settlement-dimensions.pg.test.ts,pg_test,api,589,ledger,ledger.tests.01,done,"services/api/src/api/tests/ledger/test_pg_settlement_dimensions.py; cases 7/7 as tests.csv counts them; all 26 parametrizations ported: the 13 coerce_dimensions_bag cases run against api.dimensions.resolver.coerce_dimensions_bag with the TS results recorded by run.mjs, the 7 match_batch_allocate cases needs_stub api.reconciliation.service.match_batch_allocate and the 3+3 FX residual cases needs_stub api.invoices.service.link_invoice_to_voucher / api.supplier_invoices.service.link_supplier_invoice_to_voucher"
 tests/pg/setup.ts,doc,knowledge,170,tooling,,replaced,
 tests/pg/shared-bank-renewal.pg.test.ts,pg_test,api,148,banking,banking.tests.02,todo,
 tests/pg/shopify-connections.pg.test.ts,pg_test,api,130,webshops,webshops.tests.01,todo,
@@ -6376,9 +6376,9 @@ tests/pg/sie-client.ts,doc,knowledge,67,platform,platform.knowledge.01,replaced,
 tests/pg/sie-duplicate-repair.pg.test.ts,pg_test,api,155,import_export,import_export.tests.02,todo,
 tests/pg/sie-job-failure-retry-cap.pg.test.ts,pg_test,api,199,import_export,import_export.tests.02,todo,
 tests/pg/sie-legacy-import-dead-end.pg.test.ts,pg_test,api,298,import_export,import_export.tests.02,todo,
-tests/pg/sie-observer-concurrency.pg.test.ts,pg_test,api,102,ledger,ledger.tests.01,todo,
+tests/pg/sie-observer-concurrency.pg.test.ts,pg_test,api,102,ledger,ledger.tests.01,done,"services/api/src/api/tests/ledger/test_pg_sie_observer_concurrency.py; cases 4/4 on a scratch database with two committing sessions; 3 run, 'excludes admission and ordinary year-end writes' needs_stub api.sie.service.start_sie_import_job (import_export); the service_role switch dropped (PLAN 4.1 step 4)"
 tests/pg/sie-repair-race.pg.test.ts,pg_test,api,53,import_export,import_export.tests.02,todo,
-tests/pg/sie-report-lease-concurrency.pg.test.ts,pg_test,api,149,ledger,ledger.tests.01,todo,
+tests/pg/sie-report-lease-concurrency.pg.test.ts,pg_test,api,149,ledger,ledger.tests.01,done,"services/api/src/api/tests/ledger/test_pg_sie_report_lease_concurrency.py; cases 6/6 as tests.csv counts (all 11 parametrizations ported) on a scratch database; 'continues checking both attachment and detachment of a bank pointer' runs, the other 10 needs_stub api.sie.service acquire_/finish_sie_period_read and start_sie_import_job (import_export) and api.bookkeeping.service commit_journal_entry/next_voucher_number (bookkeeping)"
 tests/pg/sie-rpc-statement-timeout.pg.test.ts,pg_test,api,13,import_export,import_export.tests.02,todo,
 tests/pg/sie-sandbox-cleanup.pg.test.ts,pg_test,api,156,onboarding,onboarding.tests.01,todo,
 tests/pg/sie-writer-fixture.ts,doc,knowledge,27,platform,platform.knowledge.01,done,services/api/src/api/tests/fixtures/sie_writer.py sie_writer_entries (the batch/ordinal preparation; write_sie_job_entries is import_export's python_service); checked by services/api/src/api/tests/platform/test_test_helpers.py

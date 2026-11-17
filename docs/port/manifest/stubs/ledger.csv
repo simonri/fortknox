@@ -1,0 +1,34 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.agent.service.session_failure_response,agent,ledger.api.01,src/lib/operations/session.ts:sessionFailureResponse (every ledger operation route's failure envelope)
+api.vat.service.is_vat_treatment_allowed_for_account_class,vat,ledger.api.01,src/lib/vat/account-vat-treatment.ts:isVatTreatmentAllowedForAccountClass
+api.vat.service.default_rate_for_vat_treatment,vat,ledger.api.01,src/lib/vat/account-vat-treatment.ts:defaultRateForVatTreatment
+api.vat.service.is_vat_box_account,vat,ledger.api.01,src/lib/vat/account-vat-box.ts:isVatBoxAccount
+api.bookkeeping.service.cost_account_reports_rc_basis,bookkeeping,ledger.api.01,src/lib/bookkeeping/vat-entries.ts:costAccountReportsRcBasis
+api.bookkeeping.service.is_reverse_charge_basis_leg,bookkeeping,ledger.api.01,src/lib/bookkeeping/vat-entries.ts:isReverseChargeBasisLeg
+api.reports.service.get_opening_balances,reports,ledger.api.01,src/lib/reports/opening-balances.ts:getOpeningBalances (with the OpeningBalances result type)
+api.reports.service.ink2r_account_mappings,reports,ledger.api.01,src/lib/reports/ink2/account-mappings.ts:INK2R_ACCOUNT_MAPPINGS
+api.reports.service.is_account_in_mapping,reports,ledger.api.01,src/lib/reports/ink2/account-mappings.ts:isAccountInMapping
+api.onboarding.service.guard_sandbox,onboarding,ledger.api.01,src/lib/sandbox/guard.ts:guardSandbox
+api.invoices.service.escape_like_pattern,invoicing,ledger.api.01,src/lib/invoices/duplicate-payment-guard.ts:escapeLikePattern
+api.reports.service.fetch_payments_as_of,reports,ledger.api.07,src/lib/reports/reskontra-payments.ts:fetchPaymentsAsOf
+api.reports.service.outstanding_as_of,reports,ledger.api.07,src/lib/reports/reskontra-payments.ts:outstandingAsOf
+api.reports.service.today_iso_date,reports,ledger.api.07,src/lib/reports/reskontra-payments.ts:todayIsoDate
+api.reports.service.PaymentsAsOf,reports,ledger.api.07,"src/lib/reports/reskontra-payments.ts:PaymentsAsOf (the interface as a frozen dataclass: paid_through, has_rows, credited_after; no runtime value in the TS)"
+api.bookkeeping.service.create_journal_entry,bookkeeping,ledger.api.07,"src/lib/bookkeeping/engine.ts:createJournalEntry (same signature as origin/port/bookkeeping's api.bookkeeping.engine stub; service re-exports the engine's once it lands)"
+route:GET /api/cash-accounts bank_connection embed,banking,ledger.api.08,"src/lib/reference-data/fetchers.ts:fetchCashAccounts read cash_accounts with `bank_connection:bank_connections(bank_name, status)` embedded; apps/web/src/lib/reference-data/fetchers.ts reads GET /cash-accounts, so banking's port of that route (src/app/api/cash-accounts/route.ts, listForCompany select('*')) must embed bank_connection {bank_name, status} (null without a connection) on each row for the Konto cell and brand marks (cash-accounts/labels.ts)"
+web:apps/web/src/components/bookkeeping/ChartOfAccountsManager.tsx,bookkeeping,ledger.web.01,src/components/bookkeeping/ChartOfAccountsManager.tsx:default (renders nothing; the whole /chart-of-accounts page body)
+web:apps/web/src/lib/reconciliation/schemas.ts ReconciliationAccount,reconciliation,ledger.web.01,"src/lib/reconciliation/schemas.ts:ReconciliationAccount (owner-type stub, RULINGS 1: the z.infer of ReconciliationAccountSchema spelled out; AccountsOverview)"
+web:apps/web/src/lib/cash-accounts/labels.ts CashAccountWithBank,banking,ledger.web.01,"src/lib/cash-accounts/labels.ts:CashAccountWithBank (owner-type stub, RULINGS 1; the reference-data hooks, fetchers and seed; was declared in the hooks stub)"
+route:GET /api/reconciliation/accounts,reconciliation,ledger.web.01,"src/app/api/reconciliation/accounts/route.ts: the Konton page (AccountsOverview) reads GET /reconciliation/accounts ({data: {accounts}}); until reconciliation ports it the page shows accounts_v2.load_failed"
+route:POST /api/bookkeeping/journal-entry-lines/[lineId]/retag,bookkeeping,ledger.web.01,"src/app/api/bookkeeping/journal-entry-lines/[lineId]/retag/route.ts: RetagLineDialog posts {dimensions, reason}; ported on port/bookkeeping (bookkeeping.api.02), not yet on master"
+api.transactions.service.bulk_book_transactions,banking,ledger.tests.01,"function:bulk_book_transactions (RPC, db_objects python_service; tests/pg/bulk-book-dimensions and bulk-book-mixed-currency)"
+api.reconciliation.service.match_batch_allocate,reconciliation,ledger.tests.01,"function:match_batch_allocate (RPC, db_objects python_service; tests/pg/settlement-dimensions)"
+api.invoices.service.link_invoice_to_voucher,invoicing,ledger.tests.01,"function:link_invoice_to_voucher (RPC, db_objects python_service; tests/pg/settlement-dimensions)"
+api.supplier_invoices.service.link_supplier_invoice_to_voucher,purchasing,ledger.tests.01,"function:link_supplier_invoice_to_voucher (RPC, db_objects python_service; tests/pg/settlement-dimensions)"
+api.sie.service.start_sie_import_job,import_export,ledger.tests.01,"function:start_sie_import_job (RPC, db_objects python_service; tests/pg/sie-observer-concurrency and sie-report-lease-concurrency)"
+api.sie.service.acquire_sie_period_read,import_export,ledger.tests.01,"function:acquire_sie_period_read (RPC, db_objects python_service; tests/pg/sie-report-lease-concurrency)"
+api.sie.service.finish_sie_period_read,import_export,ledger.tests.01,"function:finish_sie_period_read (RPC, db_objects python_service; tests/pg/sie-report-lease-concurrency)"
+mcp:src/extensions/general/mcp-server/server.ts ledger tools,mcp,ledger (mcp_tools rows),"the gnubok_* tool definitions in server.ts (mcp.api.04) over ledger's services: gnubok_list_dimensions, gnubok_list_dimension_values, gnubok_create_dimension_value, gnubok_get_dimension_pnl (api.dimensions), gnubok_run_currency_revaluation (api.currency revaluation)"
+agent:src/lib/operations/dimensions.ts operations,agent,ledger (mcp_tools rows),"the operation registry entries (agent.api.07/.09) gnubok_create_dimension, gnubok_update_dimension, gnubok_delete_dimension over api.dimensions"
+agent:src/lib/operations/dimension-rules.ts operations,agent,ledger (mcp_tools rows),"the operation registry entries (agent.api.07/.09) gnubok_list_dimension_rules, gnubok_create_dimension_rule, gnubok_update_dimension_rule, gnubok_delete_dimension_rule over api.dimensions rules"
+agent:src/lib/operations/dimension-retag.ts operations,agent,ledger (mcp_tools rows),the operation registry entry (agent.api.07/.09) gnubok_list_dimension_retag_log over api.dimensions retag log

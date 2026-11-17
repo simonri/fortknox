@@ -34,18 +34,19 @@ def _r2(x: float) -> float:
 
 
 def net_by_bag(lines: list[dict[str, Any]]) -> dict[str, float]:
+  # Number(x) of each amount: ledger's splitBalanceLines port answers Decimals, the TS numbers.
   out: dict[str, float] = {}
   for line in lines:
     bag = line.get("dimensions")
     key = line["account_number"] + (" " + json.dumps(bag, separators=(",", ":")) if bag is not None else "")
-    out[key] = _r2(out.get(key, 0) + line["debit_amount"] - line["credit_amount"])
+    out[key] = _r2(out.get(key, 0) + float(line["debit_amount"]) - float(line["credit_amount"]))
   return out
 
 
 def net_by_account(lines: list[dict[str, Any]]) -> dict[str, float]:
   out: dict[str, float] = {}
   for line in lines:
-    out[line["account_number"]] = _r2(out.get(line["account_number"], 0) + line["debit_amount"] - line["credit_amount"])
+    out[line["account_number"]] = _r2(out.get(line["account_number"], 0) + float(line["debit_amount"]) - float(line["credit_amount"]))
   return out
 
 

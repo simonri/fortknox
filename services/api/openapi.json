@@ -3952,6 +3952,870 @@
         }
       }
     },
+    "/bookkeeping/account-balances": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Per-account saldo as of a date",
+        "description": "Mirrors the trial-balance model: balance-sheet accounts (class 1-2) are IB + period activity through as_of; P&L\naccounts (class 3-8) are period activity only (P&L resets each r\u00e4kenskaps\u00e5r; a since-inception sum would violate\nBFNAR 2013:2). IB comes from getOpeningBalances so SIE-imported and year-end-closed companies behave identically,\nand the opening-balance entry is excluded from the period activity so its lines are not counted twice.",
+        "operationId": "account_balances",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/accounts": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "The company's chart of accounts",
+        "operationId": "list_chart_accounts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Create an account",
+        "description": "Create one account. The rules (class/type fit, VAT treatment and momsruta fit, BAS prefill, duplicate vs\ndeactivated duplicate) live in chart_of_accounts_service, shared with the v1 operation accounts.create.",
+        "operationId": "create_chart_account",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/accounts/{number}": {
+      "put": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Edit an account",
+        "operationId": "update_chart_account",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Delete an unused account",
+        "description": "An account with journal lines in this company must be deactivated instead (PUT is_active=false).",
+        "operationId": "delete_chart_account",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/accounts/activate": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Batch-activate BAS accounts",
+        "description": "Inserts BAS accounts missing from the chart, reactivates inactive ones, skips active ones; unknown numbers are\nreported in `unknown` so activate-and-retry flows can surface them.",
+        "operationId": "activate_accounts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/accounts/deactivate": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Batch-deactivate accounts",
+        "description": "The post-migration sweep (#2186): system accounts are never deactivated here, used accounts only with\ninclude_used, already-inactive numbers are counted and numbers not in the chart reported in `unknown`.",
+        "operationId": "deactivate_accounts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/accounts/bas-catalog": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "The BAS 2026 catalogue",
+        "description": "The full BAS 2026 catalogue projected to what the AccountCombobox searches and renders, so the manual\nbookkeeping flow surfaces accounts by name before they are in the chart. Static reference data, identical for\nevery company, cached hard on the client; still behind the route context (auth, MFA).",
+        "operationId": "bas_catalog",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/accounts/bas-lookup": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Resolve account numbers for activation",
+        "description": "Each number's label and whether it can be activated: the company's own chart first (a row there is activatable\neven when it is custom or deactivated; its own name wins), then the BAS reference. Numbers in neither come back\nwith account_name null and known false. `in_chart` / `is_active` tell \"will be added\" from \"will be reactivated\".",
+        "operationId": "bas_lookup",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/accounts/prune": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Preview or delete unused accounts",
+        "description": "Bulk cleanup of unused accounts (\"Rensa oanv\u00e4nda konton\") for charts bloated by an import.\n\n`{dry_run: true}` answers the deletable set (non-system accounts with zero journal usage, draft lines included)\nand the used remainder. `{dry_run: false, account_numbers}` deletes the requested accounts, re-verifying every\nguard: the client list is a selection from the preview, not an authority, so anything failing the re-check is\nskipped and reported, never deleted and never an error. A used account can never be deleted here: its verifikat\nare immutable under BFL and their lines must keep resolving to an account.",
+        "operationId": "prune_accounts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/accounts/reference": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "The chart's activation status per account",
+        "description": "One lightweight row per account the company holds, active or not: `{account_number, is_active,\nis_system_account}`. The BAS catalogue itself is bundled into the client; the kontoplan UI merges this list\nagainst it for the \"BAS-katalog\" tab.",
+        "operationId": "accounts_reference",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/accounts/usage": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Per-account posting counts",
+        "description": "get_account_usage_counts for the active company. Accounts never posted to are absent: that absence is the\n\"unused\" signal the kontoplan UI and the prune flow key on.",
+        "operationId": "accounts_usage",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/dimensions": {
+      "get": {
+        "tags": [
+          "dimensions"
+        ],
+        "summary": "The dimension registry with nested values",
+        "description": "200 {dimensions: [{id, sie_dim_no, name, parent_sie_dim_no, resets_annually, is_system, is_active, sort_order,\nvalues: [{id, code, name, is_active, start_date, end_date}]}]}, dimensions by sort_order, values by code.",
+        "operationId": "list_dimensions",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "dimensions"
+        ],
+        "summary": "Create a custom dimension",
+        "description": "The next free number from 20 when none is given; an explicit number must be unused; a parent must exist.",
+        "operationId": "create_dimension",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/dimensions/{dimension_id}": {
+      "patch": {
+        "tags": [
+          "dimensions"
+        ],
+        "summary": "Update a dimension",
+        "description": "Renaming a system dimension (1 Kostnadsst\u00e4lle, 6 Projekt) is DIMENSION_SYSTEM_RENAME; archiving and reordering\nit are allowed. sie_dim_no and is_system are immutable (enforce_dimension_registry_guards) and not accepted.",
+        "operationId": "update_dimension",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dimension_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dimension Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "dimensions"
+        ],
+        "summary": "Delete a custom dimension",
+        "description": "A system dimension is DIMENSION_SYSTEM_DELETE before the database is asked. A custom dimension tagged on any\nposted or reversed line is refused by the registry guard, whose message names it (409 DIMENSION_REFERENCED).",
+        "operationId": "delete_dimension",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dimension_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dimension Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dimensions/{dimension_id}/values": {
+      "post": {
+        "tags": [
+          "dimensions"
+        ],
+        "summary": "Create a dimension value",
+        "description": "Codes follow the strict Fortnox format for user-created values; a duplicate code within the dimension is 409\nDIMENSION_VALUE_DUPLICATE_CODE. `code` is immutable after creation.",
+        "operationId": "create_dimension_value",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dimension_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dimension Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dimensions/{dimension_id}/values/{value_id}": {
+      "patch": {
+        "tags": [
+          "dimensions"
+        ],
+        "summary": "Update a dimension value",
+        "description": "name / is_active / start_date / end_date; `code` is deliberately absent: renaming it would orphan every line\ntagged with it.",
+        "operationId": "update_dimension_value",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dimension_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dimension Id"
+            }
+          },
+          {
+            "name": "value_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Value Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "dimensions"
+        ],
+        "summary": "Delete an unreferenced dimension value",
+        "description": "A value referenced by posted or reversed lines is refused by the retention trigger\n(enforce_dimension_value_retention, BFL's 7-year philosophy); its Swedish message is surfaced verbatim as 409\nDIMENSION_VALUE_REFERENCED so the register can toast it and offer archiving instead.",
+        "operationId": "delete_dimension_value",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dimension_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dimension Id"
+            }
+          },
+          {
+            "name": "value_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Value Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dimensions/import-existing": {
+      "post": {
+        "tags": [
+          "dimensions"
+        ],
+        "summary": "Register the dimension codes already on journal lines",
+        "description": "200 {created}: the dimension_values rows created (archived, named by their code). Idempotent.",
+        "operationId": "import_existing",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/dimensions/rules": {
+      "get": {
+        "tags": [
+          "dimensions"
+        ],
+        "summary": "The account dimension rules",
+        "description": "'required' blocks posting on the account without a value for the dimension, 'default' pre-fills at draft\ncreation, 'fixed' always applies. Opt-in by construction: zero rules means the engine behaves as before.",
+        "operationId": "list_dimension_rules",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "dimensions"
+        ],
+        "summary": "Create an account dimension rule",
+        "operationId": "create_dimension_rule",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/dimensions/rules/{rule_id}": {
+      "patch": {
+        "tags": [
+          "dimensions"
+        ],
+        "summary": "Update an account dimension rule",
+        "description": "Value presence is re-validated against the EFFECTIVE rule_type (required carries no value).",
+        "operationId": "update_dimension_rule",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "dimensions"
+        ],
+        "summary": "Delete an account dimension rule",
+        "description": "Enforcement stops immediately; pausing without losing the configuration is is_active false.",
+        "operationId": "delete_dimension_rule",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dimensions/tagging/apply": {
+      "post": {
+        "tags": [
+          "dimensions"
+        ],
+        "summary": "Bulk retag posted lines",
+        "description": "ONE dimensions object for ALL listed lines (the workbench groups lines by their resulting map and posts once\nper map), retagged as a replace, line by line through the audited retag. Failures are aggregated, not fatal: 200\n{data: {retagged, unchanged, failed: [{line_id, error}]}}; the retag's Swedish domain errors pass through as is.",
+        "operationId": "tagging_apply",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/dimensions/tagging/lines": {
+      "get": {
+        "tags": [
+          "dimensions"
+        ],
+        "summary": "Posted vouchers for the retro-tagging workbench",
+        "description": "The verifikat is the unit of work: the filters select qualifying vouchers (period, entry-date range, free text,\n\"has a line in the account range\", \"has an untagged line\") and every line of each one comes back, so tagging a\nvoucher always tags a complete verifikat. Reversal pairs are excluded unless include_annulled=1 (an annulled entry\nand its storno net to zero in every bucket while both carry the same tag). The cap counts vouchers (limit + 1\nfetched, `total_capped`).",
+        "operationId": "tagging_lines",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/currency/rate": {
+      "get": {
+        "tags": [
+          "currency"
+        ],
+        "summary": "A Riksbanken exchange rate",
+        "operationId": "currency_rate",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/bookkeeping/accruals": {
       "get": {
         "tags": [

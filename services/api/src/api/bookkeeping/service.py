@@ -728,3 +728,25 @@ async def verifikat_without_documents(
   from api.bookkeeping.verifikat_without_documents import verifikat_without_documents as port
 
   return await port(session, company_id, since, min_amount, limit, offset)
+
+
+def cost_account_reports_rc_basis(account: str, account_vat_treatment: Any = None) -> bool:
+  """src/lib/bookkeeping/vat-entries.ts costAccountReportsRcBasis (api.bookkeeping.vat_entries), for ledger's account
+  override: the chart row's treatment (None for a row without one) decides whether the cost account reports ruta 20-24."""
+  from api.bookkeeping.vat_entries import cost_account_reports_rc_basis as port
+
+  return port(account, account_vat_treatment)
+
+
+def is_reverse_charge_basis_leg(account: str) -> bool:
+  """src/lib/bookkeeping/vat-entries.ts isReverseChargeBasisLeg (api.bookkeeping.vat_entries)."""
+  from api.bookkeeping.vat_entries import is_reverse_charge_basis_leg as port
+
+  return port(account)
+
+
+async def create_journal_entry(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, input_: dict[str, Any]) -> dict[str, Any]:
+  """createJournalEntry (src/lib/bookkeeping/engine.ts, api.bookkeeping.engine): draft then commit one verifikat."""
+  from api.bookkeeping.engine import create_journal_entry as port
+
+  return await port(session, company_id, user_id, input_)  # type: ignore[return-value]

@@ -11,12 +11,20 @@ import type {
 import type {
   AcceptInviteData,
   AcceptInviteResponses,
+  AccountBalancesData,
+  AccountBalancesResponses,
+  AccountsReferenceData,
+  AccountsReferenceResponses,
+  AccountsUsageData,
+  AccountsUsageResponses,
   AccrualsPostData,
   AccrualsPostErrors,
   AccrualsPostResponses,
   AccrualsPreviewData,
   AccrualsPreviewErrors,
   AccrualsPreviewResponses,
+  ActivateAccountsData,
+  ActivateAccountsResponses,
   AddSignupAccessData,
   AddSignupAccessResponses,
   AdmissionData,
@@ -68,6 +76,10 @@ import type {
   ArsredovisningVersionsListResponses,
   AuthCallbackData,
   AuthCallbackResponses,
+  BasCatalogData,
+  BasCatalogResponses,
+  BasLookupData,
+  BasLookupResponses,
   BatchNoDocumentRequiredData,
   BatchNoDocumentRequiredResponses,
   BokslutChecklistData,
@@ -116,6 +128,15 @@ import type {
   CreateApiKeyResponses,
   CreateBookingTemplateData,
   CreateBookingTemplateResponses,
+  CreateChartAccountData,
+  CreateChartAccountResponses,
+  CreateDimensionData,
+  CreateDimensionResponses,
+  CreateDimensionRuleData,
+  CreateDimensionRuleResponses,
+  CreateDimensionValueData,
+  CreateDimensionValueErrors,
+  CreateDimensionValueResponses,
   CreateFiscalPeriodData,
   CreateFiscalPeriodResponses,
   CreateJournalEntryData,
@@ -126,20 +147,36 @@ import type {
   CreateVersionData,
   CreateVersionErrors,
   CreateVersionResponses,
+  CurrencyRateData,
+  CurrencyRateResponses,
   DashboardContextData,
   DashboardContextErrors,
   DashboardContextResponses,
+  DeactivateAccountsData,
+  DeactivateAccountsResponses,
   DeleteAccountData,
   DeleteAccountResponses,
   DeleteBookingTemplateData,
   DeleteBookingTemplateResponses,
   DeleteByraLogoData,
   DeleteByraLogoResponses,
+  DeleteChartAccountData,
+  DeleteChartAccountErrors,
+  DeleteChartAccountResponses,
   DeleteCompanyData,
   DeleteCompanyErrors,
   DeleteCompanyResponses,
   DeleteCounterpartyTemplateData,
   DeleteCounterpartyTemplateResponses,
+  DeleteDimensionData,
+  DeleteDimensionErrors,
+  DeleteDimensionResponses,
+  DeleteDimensionRuleData,
+  DeleteDimensionRuleErrors,
+  DeleteDimensionRuleResponses,
+  DeleteDimensionValueData,
+  DeleteDimensionValueErrors,
+  DeleteDimensionValueResponses,
   DeleteDocumentData,
   DeleteDocumentErrors,
   DeleteDocumentResponses,
@@ -251,6 +288,8 @@ import type {
   HostBrandResponses,
   ImportBookingTemplatesData,
   ImportBookingTemplatesResponses,
+  ImportExistingData,
+  ImportExistingResponses,
   InboxAvailableData,
   InboxAvailableResponses,
   InlineData,
@@ -281,12 +320,18 @@ import type {
   ListBookingTemplatesResponses,
   ListCashMismatchData,
   ListCashMismatchResponses,
+  ListChartAccountsData,
+  ListChartAccountsResponses,
   ListClientsData,
   ListClientsResponses,
   ListCompaniesData,
   ListCompaniesResponses,
   ListCounterpartyTemplatesData,
   ListCounterpartyTemplatesResponses,
+  ListDimensionRulesData,
+  ListDimensionRulesResponses,
+  ListDimensionsData,
+  ListDimensionsResponses,
   ListDocumentsData,
   ListDocumentsResponses,
   ListEventsData,
@@ -360,6 +405,8 @@ import type {
   PostHeartbeatResponses,
   PostSessionGateData,
   PostSessionGateResponses,
+  PruneAccountsData,
+  PruneAccountsResponses,
   QvaliaWebhookData,
   QvaliaWebhookResponses,
   RattelseFlagsData,
@@ -457,6 +504,10 @@ import type {
   StrikeLinesResponses,
   SwitchActiveCompanyData,
   SwitchActiveCompanyResponses,
+  TaggingApplyData,
+  TaggingApplyResponses,
+  TaggingLinesData,
+  TaggingLinesResponses,
   TaxDepreciationSaveData,
   TaxDepreciationSaveErrors,
   TaxDepreciationSaveResponses,
@@ -478,6 +529,18 @@ import type {
   UpdateBookingTemplateData,
   UpdateBookingTemplateErrors,
   UpdateBookingTemplateResponses,
+  UpdateChartAccountData,
+  UpdateChartAccountErrors,
+  UpdateChartAccountResponses,
+  UpdateDimensionData,
+  UpdateDimensionErrors,
+  UpdateDimensionResponses,
+  UpdateDimensionRuleData,
+  UpdateDimensionRuleErrors,
+  UpdateDimensionRuleResponses,
+  UpdateDimensionValueData,
+  UpdateDimensionValueErrors,
+  UpdateDimensionValueResponses,
   UpdateExtensionSettingsData,
   UpdateExtensionSettingsErrors,
   UpdateExtensionSettingsResponses,
@@ -2542,6 +2605,541 @@ export const manifest = <ThrowOnError extends boolean = false>(
     url: "/manifest.webmanifest",
     ...options,
   });
+
+/**
+ * Per-account saldo as of a date
+ *
+ * Mirrors the trial-balance model: balance-sheet accounts (class 1-2) are IB + period activity through as_of; P&L
+ * accounts (class 3-8) are period activity only (P&L resets each räkenskapsår; a since-inception sum would violate
+ * BFNAR 2013:2). IB comes from getOpeningBalances so SIE-imported and year-end-closed companies behave identically,
+ * and the opening-balance entry is excluded from the period activity so its lines are not counted twice.
+ */
+export const accountBalances = <ThrowOnError extends boolean = false>(
+  options?: Options<AccountBalancesData, ThrowOnError>,
+): RequestResult<AccountBalancesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    AccountBalancesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/account-balances",
+    ...options,
+  });
+
+/**
+ * The company's chart of accounts
+ */
+export const listChartAccounts = <ThrowOnError extends boolean = false>(
+  options?: Options<ListChartAccountsData, ThrowOnError>,
+): RequestResult<ListChartAccountsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListChartAccountsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/accounts",
+    ...options,
+  });
+
+/**
+ * Create an account
+ *
+ * Create one account. The rules (class/type fit, VAT treatment and momsruta fit, BAS prefill, duplicate vs
+ * deactivated duplicate) live in chart_of_accounts_service, shared with the v1 operation accounts.create.
+ */
+export const createChartAccount = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateChartAccountData, ThrowOnError>,
+): RequestResult<CreateChartAccountResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateChartAccountResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/accounts",
+    ...options,
+  });
+
+/**
+ * Delete an unused account
+ *
+ * An account with journal lines in this company must be deactivated instead (PUT is_active=false).
+ */
+export const deleteChartAccount = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteChartAccountData, ThrowOnError>,
+): RequestResult<
+  DeleteChartAccountResponses,
+  DeleteChartAccountErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteChartAccountResponses,
+    DeleteChartAccountErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/accounts/{number}",
+    ...options,
+  });
+
+/**
+ * Edit an account
+ */
+export const updateChartAccount = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateChartAccountData, ThrowOnError>,
+): RequestResult<
+  UpdateChartAccountResponses,
+  UpdateChartAccountErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).put<
+    UpdateChartAccountResponses,
+    UpdateChartAccountErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/accounts/{number}",
+    ...options,
+  });
+
+/**
+ * Batch-activate BAS accounts
+ *
+ * Inserts BAS accounts missing from the chart, reactivates inactive ones, skips active ones; unknown numbers are
+ * reported in `unknown` so activate-and-retry flows can surface them.
+ */
+export const activateAccounts = <ThrowOnError extends boolean = false>(
+  options?: Options<ActivateAccountsData, ThrowOnError>,
+): RequestResult<ActivateAccountsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ActivateAccountsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/accounts/activate",
+    ...options,
+  });
+
+/**
+ * Batch-deactivate accounts
+ *
+ * The post-migration sweep (#2186): system accounts are never deactivated here, used accounts only with
+ * include_used, already-inactive numbers are counted and numbers not in the chart reported in `unknown`.
+ */
+export const deactivateAccounts = <ThrowOnError extends boolean = false>(
+  options?: Options<DeactivateAccountsData, ThrowOnError>,
+): RequestResult<DeactivateAccountsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    DeactivateAccountsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/accounts/deactivate",
+    ...options,
+  });
+
+/**
+ * The BAS 2026 catalogue
+ *
+ * The full BAS 2026 catalogue projected to what the AccountCombobox searches and renders, so the manual
+ * bookkeeping flow surfaces accounts by name before they are in the chart. Static reference data, identical for
+ * every company, cached hard on the client; still behind the route context (auth, MFA).
+ */
+export const basCatalog = <ThrowOnError extends boolean = false>(
+  options?: Options<BasCatalogData, ThrowOnError>,
+): RequestResult<BasCatalogResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<BasCatalogResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/accounts/bas-catalog",
+    ...options,
+  });
+
+/**
+ * Resolve account numbers for activation
+ *
+ * Each number's label and whether it can be activated: the company's own chart first (a row there is activatable
+ * even when it is custom or deactivated; its own name wins), then the BAS reference. Numbers in neither come back
+ * with account_name null and known false. `in_chart` / `is_active` tell "will be added" from "will be reactivated".
+ */
+export const basLookup = <ThrowOnError extends boolean = false>(
+  options?: Options<BasLookupData, ThrowOnError>,
+): RequestResult<BasLookupResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<BasLookupResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/accounts/bas-lookup",
+    ...options,
+  });
+
+/**
+ * Preview or delete unused accounts
+ *
+ * Bulk cleanup of unused accounts ("Rensa oanvända konton") for charts bloated by an import.
+ *
+ * `{dry_run: true}` answers the deletable set (non-system accounts with zero journal usage, draft lines included)
+ * and the used remainder. `{dry_run: false, account_numbers}` deletes the requested accounts, re-verifying every
+ * guard: the client list is a selection from the preview, not an authority, so anything failing the re-check is
+ * skipped and reported, never deleted and never an error. A used account can never be deleted here: its verifikat
+ * are immutable under BFL and their lines must keep resolving to an account.
+ */
+export const pruneAccounts = <ThrowOnError extends boolean = false>(
+  options?: Options<PruneAccountsData, ThrowOnError>,
+): RequestResult<PruneAccountsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    PruneAccountsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/accounts/prune",
+    ...options,
+  });
+
+/**
+ * The chart's activation status per account
+ *
+ * One lightweight row per account the company holds, active or not: `{account_number, is_active,
+ * is_system_account}`. The BAS catalogue itself is bundled into the client; the kontoplan UI merges this list
+ * against it for the "BAS-katalog" tab.
+ */
+export const accountsReference = <ThrowOnError extends boolean = false>(
+  options?: Options<AccountsReferenceData, ThrowOnError>,
+): RequestResult<AccountsReferenceResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    AccountsReferenceResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/accounts/reference",
+    ...options,
+  });
+
+/**
+ * Per-account posting counts
+ *
+ * get_account_usage_counts for the active company. Accounts never posted to are absent: that absence is the
+ * "unused" signal the kontoplan UI and the prune flow key on.
+ */
+export const accountsUsage = <ThrowOnError extends boolean = false>(
+  options?: Options<AccountsUsageData, ThrowOnError>,
+): RequestResult<AccountsUsageResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    AccountsUsageResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/accounts/usage",
+    ...options,
+  });
+
+/**
+ * The dimension registry with nested values
+ *
+ * 200 {dimensions: [{id, sie_dim_no, name, parent_sie_dim_no, resets_annually, is_system, is_active, sort_order,
+ * values: [{id, code, name, is_active, start_date, end_date}]}]}, dimensions by sort_order, values by code.
+ */
+export const listDimensions = <ThrowOnError extends boolean = false>(
+  options?: Options<ListDimensionsData, ThrowOnError>,
+): RequestResult<ListDimensionsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListDimensionsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/dimensions",
+    ...options,
+  });
+
+/**
+ * Create a custom dimension
+ *
+ * The next free number from 20 when none is given; an explicit number must be unused; a parent must exist.
+ */
+export const createDimension = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateDimensionData, ThrowOnError>,
+): RequestResult<CreateDimensionResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateDimensionResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/dimensions",
+    ...options,
+  });
+
+/**
+ * Delete a custom dimension
+ *
+ * A system dimension is DIMENSION_SYSTEM_DELETE before the database is asked. A custom dimension tagged on any
+ * posted or reversed line is refused by the registry guard, whose message names it (409 DIMENSION_REFERENCED).
+ */
+export const deleteDimension = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteDimensionData, ThrowOnError>,
+): RequestResult<
+  DeleteDimensionResponses,
+  DeleteDimensionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteDimensionResponses,
+    DeleteDimensionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/dimensions/{dimension_id}",
+    ...options,
+  });
+
+/**
+ * Update a dimension
+ *
+ * Renaming a system dimension (1 Kostnadsställe, 6 Projekt) is DIMENSION_SYSTEM_RENAME; archiving and reordering
+ * it are allowed. sie_dim_no and is_system are immutable (enforce_dimension_registry_guards) and not accepted.
+ */
+export const updateDimension = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateDimensionData, ThrowOnError>,
+): RequestResult<
+  UpdateDimensionResponses,
+  UpdateDimensionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateDimensionResponses,
+    UpdateDimensionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/dimensions/{dimension_id}",
+    ...options,
+  });
+
+/**
+ * Create a dimension value
+ *
+ * Codes follow the strict Fortnox format for user-created values; a duplicate code within the dimension is 409
+ * DIMENSION_VALUE_DUPLICATE_CODE. `code` is immutable after creation.
+ */
+export const createDimensionValue = <ThrowOnError extends boolean = false>(
+  options: Options<CreateDimensionValueData, ThrowOnError>,
+): RequestResult<
+  CreateDimensionValueResponses,
+  CreateDimensionValueErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateDimensionValueResponses,
+    CreateDimensionValueErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/dimensions/{dimension_id}/values",
+    ...options,
+  });
+
+/**
+ * Delete an unreferenced dimension value
+ *
+ * A value referenced by posted or reversed lines is refused by the retention trigger
+ * (enforce_dimension_value_retention, BFL's 7-year philosophy); its Swedish message is surfaced verbatim as 409
+ * DIMENSION_VALUE_REFERENCED so the register can toast it and offer archiving instead.
+ */
+export const deleteDimensionValue = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteDimensionValueData, ThrowOnError>,
+): RequestResult<
+  DeleteDimensionValueResponses,
+  DeleteDimensionValueErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteDimensionValueResponses,
+    DeleteDimensionValueErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/dimensions/{dimension_id}/values/{value_id}",
+    ...options,
+  });
+
+/**
+ * Update a dimension value
+ *
+ * name / is_active / start_date / end_date; `code` is deliberately absent: renaming it would orphan every line
+ * tagged with it.
+ */
+export const updateDimensionValue = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateDimensionValueData, ThrowOnError>,
+): RequestResult<
+  UpdateDimensionValueResponses,
+  UpdateDimensionValueErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateDimensionValueResponses,
+    UpdateDimensionValueErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/dimensions/{dimension_id}/values/{value_id}",
+    ...options,
+  });
+
+/**
+ * Register the dimension codes already on journal lines
+ *
+ * 200 {created}: the dimension_values rows created (archived, named by their code). Idempotent.
+ */
+export const importExisting = <ThrowOnError extends boolean = false>(
+  options?: Options<ImportExistingData, ThrowOnError>,
+): RequestResult<ImportExistingResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ImportExistingResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/dimensions/import-existing",
+    ...options,
+  });
+
+/**
+ * The account dimension rules
+ *
+ * 'required' blocks posting on the account without a value for the dimension, 'default' pre-fills at draft
+ * creation, 'fixed' always applies. Opt-in by construction: zero rules means the engine behaves as before.
+ */
+export const listDimensionRules = <ThrowOnError extends boolean = false>(
+  options?: Options<ListDimensionRulesData, ThrowOnError>,
+): RequestResult<ListDimensionRulesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListDimensionRulesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/dimensions/rules",
+    ...options,
+  });
+
+/**
+ * Create an account dimension rule
+ */
+export const createDimensionRule = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateDimensionRuleData, ThrowOnError>,
+): RequestResult<CreateDimensionRuleResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateDimensionRuleResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/dimensions/rules",
+    ...options,
+  });
+
+/**
+ * Delete an account dimension rule
+ *
+ * Enforcement stops immediately; pausing without losing the configuration is is_active false.
+ */
+export const deleteDimensionRule = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteDimensionRuleData, ThrowOnError>,
+): RequestResult<
+  DeleteDimensionRuleResponses,
+  DeleteDimensionRuleErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteDimensionRuleResponses,
+    DeleteDimensionRuleErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/dimensions/rules/{rule_id}",
+    ...options,
+  });
+
+/**
+ * Update an account dimension rule
+ *
+ * Value presence is re-validated against the EFFECTIVE rule_type (required carries no value).
+ */
+export const updateDimensionRule = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateDimensionRuleData, ThrowOnError>,
+): RequestResult<
+  UpdateDimensionRuleResponses,
+  UpdateDimensionRuleErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateDimensionRuleResponses,
+    UpdateDimensionRuleErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/dimensions/rules/{rule_id}",
+    ...options,
+  });
+
+/**
+ * Bulk retag posted lines
+ *
+ * ONE dimensions object for ALL listed lines (the workbench groups lines by their resulting map and posts once
+ * per map), retagged as a replace, line by line through the audited retag. Failures are aggregated, not fatal: 200
+ * {data: {retagged, unchanged, failed: [{line_id, error}]}}; the retag's Swedish domain errors pass through as is.
+ */
+export const taggingApply = <ThrowOnError extends boolean = false>(
+  options?: Options<TaggingApplyData, ThrowOnError>,
+): RequestResult<TaggingApplyResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    TaggingApplyResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/dimensions/tagging/apply",
+    ...options,
+  });
+
+/**
+ * Posted vouchers for the retro-tagging workbench
+ *
+ * The verifikat is the unit of work: the filters select qualifying vouchers (period, entry-date range, free text,
+ * "has a line in the account range", "has an untagged line") and every line of each one comes back, so tagging a
+ * voucher always tags a complete verifikat. Reversal pairs are excluded unless include_annulled=1 (an annulled entry
+ * and its storno net to zero in every bucket while both carry the same tag). The cap counts vouchers (limit + 1
+ * fetched, `total_capped`).
+ */
+export const taggingLines = <ThrowOnError extends boolean = false>(
+  options?: Options<TaggingLinesData, ThrowOnError>,
+): RequestResult<TaggingLinesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<TaggingLinesResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/dimensions/tagging/lines",
+      ...options,
+    },
+  );
+
+/**
+ * A Riksbanken exchange rate
+ */
+export const currencyRate = <ThrowOnError extends boolean = false>(
+  options?: Options<CurrencyRateData, ThrowOnError>,
+): RequestResult<CurrencyRateResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<CurrencyRateResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/currency/rate",
+      ...options,
+    },
+  );
 
 /**
  * Accrual schedules with their installments

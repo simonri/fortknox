@@ -137,11 +137,13 @@ def fake_engine_owner_stubs(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_while_stubbed(
     monkeypatch, invoicing, "invoice_customer_outstanding", invoice_customer_outstanding, {"total": 0, "deduction_total": 0, "deduction_reclaimed_total": 0}, 0
   )
+  # engine.test.ts mocks the on-demand BAS backfill for every case (default: nothing seedable), so it stays faked now
+  # that ledger has ported it; the cases that exercise the backfill install their own.
+  monkeypatch.setattr(account_backfill, "backfill_standard_bas_accounts", backfill_standard_bas_accounts)
   # The async ones raise PortStub only when awaited: replaced outright while they are stubs (probed by source).
   for module, name, fake in (
     (dimensions, "validate_entry_dimensions", validate_entry_dimensions),
     (dimensions, "fetch_active_dimension_rules", fetch_active_dimension_rules),
-    (account_backfill, "backfill_standard_bas_accounts", backfill_standard_bas_accounts),
     (banking, "release_reversed_entry_transactions", release_reversed_entry_transactions),
     (documents, "relink_documents_to_correction", relink_documents_to_correction),
     (invoicing, "sync_rot_rut_reclaim_after_reversal", sync_rot_rut_reclaim_after_reversal),

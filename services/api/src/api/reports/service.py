@@ -1,5 +1,7 @@
 """Report services. Stubs for the parts other modules need before reports is ported (PLAN 4.10)."""
 
+from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -70,6 +72,52 @@ async def get_dashboard_nav_flags(session: AsyncSession, company_id: UUID) -> di
   raise PortStub("src/lib/dashboard/nav-flags.ts:getDashboardNavFlags")
 
 
+def ink2r_account_mappings() -> list[dict[str, Any]]:
+  """src/lib/reports/ink2/account-mappings.ts INK2R_ACCOUNT_MAPPINGS: the INK2R posts with their `sruCode` and
+  `accountRanges` ([{start, end, exclude?}])."""
+  raise PortStub("src/lib/reports/ink2/account-mappings.ts:INK2R_ACCOUNT_MAPPINGS")
+
+
+def is_account_in_mapping(account_number: str, mapping: dict[str, Any]) -> bool:
+  """src/lib/reports/ink2/account-mappings.ts isAccountInMapping: the number falls in one of the mapping's ranges
+  (string comparison) and is not one of that range's exclusions."""
+  raise PortStub("src/lib/reports/ink2/account-mappings.ts:isAccountInMapping")
+
+
+# src/lib/reports/reskontra-payments.ts (reports.api.07): the as-of-date reskontra reconstruction the balansdagen
+# currency revaluation (ledger, api.currency.revaluation) measures its population with.
+
+
+@dataclass(frozen=True, slots=True)
+class PaymentsAsOf:
+  """PaymentsAsOf: `paid_through` sums each invoice's payment rows dated on or before the as-of date (invoice
+  currency, a roundOre running sum); `has_rows` marks invoices with ANY payment rows (any date); `credited_after` is the
+  optional set of invoices a kreditfaktura dated after the as-of date credited (fetchCreditedAfter)."""
+
+  paid_through: dict[str, Decimal]
+  has_rows: set[str]
+  credited_after: frozenset[str] | None = None
+
+
+async def fetch_payments_as_of(session: AsyncSession, table: str, invoice_id_column: str, company_id: UUID | str, as_of_date: str) -> PaymentsAsOf:
+  """fetchPaymentsAsOf: the company's rows of `invoice_payments` / `supplier_invoice_payments` (keyed by
+  `invoice_id` / `supplier_invoice_id`), aggregated per invoice (str id) as of `as_of_date` (inclusive)."""
+  raise PortStub("src/lib/reports/reskontra-payments.ts:fetchPaymentsAsOf")
+
+
+def outstanding_as_of(invoice: dict[str, Any], total: Decimal, live_outstanding: Decimal, payments: PaymentsAsOf, as_of_date: str) -> Decimal:
+  """outstandingAsOf: an invoice's outstanding (invoice currency) as of the date. `invoice` carries `id` (str) and
+  `paid_at`. Total minus the dated payment rows when it has any, else by paid_at, else a later kreditfaktura, else the
+  live outstanding."""
+  raise PortStub("src/lib/reports/reskontra-payments.ts:outstandingAsOf")
+
+
+def today_iso_date() -> str:
+  """todayIsoDate: the LOCAL calendar date (YYYY-MM-DD) that decides whether an as-of date needs historical
+  reconstruction at all."""
+  raise PortStub("src/lib/reports/reskontra-payments.ts:todayIsoDate")
+
+
 async def generate_income_statement(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:
   """src/lib/reports/income-statement.ts generateIncomeStatement: the resultaträkning for the period, with
   `net_result` (year_end-sourced dispositions excluded)."""
@@ -97,32 +145,16 @@ async def get_opening_balances(
   raise PortStub("src/lib/reports/opening-balances.ts:getOpeningBalances")
 
 
-async def fetch_payments_as_of(session: AsyncSession, table: str, invoice_id_column: str, company_id: UUID | str, as_of_date: str) -> dict[str, Any]:
-  """src/lib/reports/reskontra-payments.ts fetchPaymentsAsOf: {paidThrough: {invoice_id: amount}, hasRows: set of
-  invoice ids} for one ledger's payment rows (invoice currency; rows dated on or before `as_of_date` summed)."""
-  raise PortStub("src/lib/reports/reskontra-payments.ts:fetchPaymentsAsOf")
-
-
 async def fetch_credited_after(session: AsyncSession, table: str, company_id: UUID | str, as_of_date: str) -> set[str]:
   """src/lib/reports/reskontra-payments.ts fetchCreditedAfter: the invoices a kreditfaktura dated after `as_of_date`
   credited."""
   raise PortStub("src/lib/reports/reskontra-payments.ts:fetchCreditedAfter")
 
 
-def resolve_outstanding_as_of(invoice: dict[str, Any], total: float, live_outstanding: float, payments: dict[str, Any], as_of_date: str) -> dict[str, Any]:
+def resolve_outstanding_as_of(invoice: dict[str, Any], total: Decimal, live_outstanding: Decimal, payments: PaymentsAsOf, as_of_date: str) -> dict[str, Any]:
   """src/lib/reports/reskontra-payments.ts resolveOutstandingAsOf: {outstanding, basis}, basis 'payment_rows' |
   'paid_at' | 'credit_note' | 'assumed'."""
   raise PortStub("src/lib/reports/reskontra-payments.ts:resolveOutstandingAsOf")
-
-
-def outstanding_as_of(invoice: dict[str, Any], total: float, live_outstanding: float, payments: dict[str, Any], as_of_date: str) -> float:
-  """src/lib/reports/reskontra-payments.ts outstandingAsOf: resolveOutstandingAsOf's outstanding alone."""
-  raise PortStub("src/lib/reports/reskontra-payments.ts:outstandingAsOf")
-
-
-def today_iso_date() -> str:
-  """src/lib/reports/reskontra-payments.ts todayIsoDate: the server's local calendar date, YYYY-MM-DD."""
-  raise PortStub("src/lib/reports/reskontra-payments.ts:todayIsoDate")
 
 
 async def resolve_user_labels_from_profiles(session: AsyncSession, user_ids: list[str]) -> dict[str, str]:
