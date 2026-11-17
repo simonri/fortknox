@@ -158,3 +158,19 @@ routes,src/app/api/transactions/[id]/match-rot-rut-payout/route.ts,done,POST /tr
 tests,src/app/api/transactions/[id]/link-journal-entry/__tests__/route.test.ts,done,cases 14/14 (test_transaction_link_journal_entry_route.py; invoicing helpers run their TS behavior via match_fakes while stubbed)
 tests,src/app/api/transactions/[id]/match-expense-payout/__tests__/route.test.ts,done,cases 9/9 (test_transaction_match_expense_payout_route.py; matchExpensePayout's TS behavior over the mocked seams while stubbed)
 tests,src/app/api/transactions/[id]/match-rot-rut-payout/__tests__/route.test.ts,done,cases 13/13 (test_transaction_match_rot_rut_payout_route.py; matchTransactionToRotRutPayout's TS behavior over the mocked seams while stubbed)
+files,src/app/api/transactions/[id]/match-invoice/route.ts,todo,"not yet ported (banking.api.02): needs invoicing stubs planInvoicePayment (TS-behaviour fake: apply-invoice-payment.ts ran unmocked in the TS test), detectDuplicatePaymentVoucher, recordInvoicePaymentRow, clearSettledInvoiceSuggestions, paidAtFromDate, emitInvoicePaidIfSettled, logMatchEvent (all stubbed already); bookkeeping libs are ported"
+files,src/app/api/transactions/[id]/match-invoice/__tests__/route.test.ts,todo,"not yet ported (banking.api.02), see the route row"
+files,src/app/api/transactions/[id]/match-invoice/__tests__/preview-parity.test.ts,todo,not yet ported (banking.api.02); natural home of the route-computed parity fixture
+files,src/app/api/transactions/[id]/match-invoice/preview/route.ts,todo,not yet ported (banking.api.02)
+files,src/app/api/transactions/[id]/match-invoice/preview/__tests__/route.test.ts,todo,not yet ported (banking.api.02)
+files,src/app/api/transactions/[id]/match-supplier-invoice/route.ts,todo,not yet ported (banking.api.02): bookkeeping supplier_bank_match_entry is ported; match-log and clear-settled suggestions are invoicing stubs
+files,src/app/api/transactions/[id]/match-supplier-invoice/__tests__/route.test.ts,todo,not yet ported (banking.api.02)
+files,src/app/api/transactions/[id]/match-supplier-invoice/__tests__/door-parity.test.ts,todo,not yet ported (banking.api.02)
+files,src/app/api/transactions/[id]/match-supplier-invoice/preview/route.ts,todo,not yet ported (banking.api.02)
+files,src/app/api/transactions/[id]/match-supplier-invoice/preview/__tests__/route.test.ts,todo,not yet ported (banking.api.02)
+files,src/app/api/transactions/[id]/match-batch/route.ts,todo,"not yet ported (banking.api.02): needs lib/transactions/match-batch.ts and batch-allocation-events.ts ported early, match_batch_allocate (reconciliation stub, TS test answered it from the queue), invoicing already-explained/batch-cash-method/batch-allocation-preview stubs"
+files,src/app/api/transactions/[id]/match-batch/__tests__/route.test.ts,todo,not yet ported (banking.api.02)
+files,src/app/api/transactions/bulk-book/route.ts,todo,not yet ported (banking.api.02): needs lib/transactions/bulk-book.ts ported early and the banking-owned bulk_book_transactions RPC (python_service) ported
+files,src/app/api/transactions/bulk-book/__tests__/route.test.ts,todo,not yet ported (banking.api.02)
+files,src/app/api/transactions/suggest-categories/route.ts,todo,"not yet ported (banking.api.02): needs lib/transactions/propose.ts and category-suggestions.ts ported early, cash-accounts loadCounterLegTopology (banking.api.06) early, agent/categorize/read stubs (loadReads, readIsFresh, assistantSuggestionFromRead, mergeAssistantSuggestion)"
+files,src/app/api/transactions/suggest-categories/__tests__/route.test.ts,todo,not yet ported (banking.api.02)

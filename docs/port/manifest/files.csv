@@ -1227,22 +1227,22 @@ src/app/api/transactions/[id]/ignore/__tests__/route.test.ts,test,api,223,bankin
 src/app/api/transactions/[id]/ignore/route.ts,route,api,71,banking,banking.api.02,done,services/api/src/api/transactions/records_endpoints.py (POST/DELETE /transactions/{id}/ignore)
 src/app/api/transactions/[id]/link-journal-entry/__tests__/route.test.ts,test,api,543,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transaction_link_journal_entry_route.py
 src/app/api/transactions/[id]/link-journal-entry/route.ts,route,api,85,banking,banking.api.02,done,services/api/src/api/transactions/match_endpoints.py (POST /transactions/{id}/link-journal-entry)
-src/app/api/transactions/[id]/match-batch/__tests__/route.test.ts,test,api,528,banking,banking.api.02,todo,
-src/app/api/transactions/[id]/match-batch/route.ts,route,api,47,banking,banking.api.02,todo,
+src/app/api/transactions/[id]/match-batch/__tests__/route.test.ts,test,api,528,banking,banking.api.02,todo,not yet ported (banking.api.02)
+src/app/api/transactions/[id]/match-batch/route.ts,route,api,47,banking,banking.api.02,todo,"not yet ported (banking.api.02): needs lib/transactions/match-batch.ts and batch-allocation-events.ts ported early, match_batch_allocate (reconciliation stub, TS test answered it from the queue), invoicing already-explained/batch-cash-method/batch-allocation-preview stubs"
 src/app/api/transactions/[id]/match-expense-payout/__tests__/route.test.ts,test,api,204,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transaction_match_expense_payout_route.py
 src/app/api/transactions/[id]/match-expense-payout/route.ts,route,api,49,banking,banking.api.02,done,services/api/src/api/transactions/match_endpoints.py (POST /transactions/{id}/match-expense-payout; matchExpensePayout is a purchasing stub)
-src/app/api/transactions/[id]/match-invoice/__tests__/preview-parity.test.ts,test,api,290,banking,banking.api.02,todo,
-src/app/api/transactions/[id]/match-invoice/__tests__/route.test.ts,test,api,1833,banking,banking.api.02,todo,
-src/app/api/transactions/[id]/match-invoice/preview/__tests__/route.test.ts,test,api,355,banking,banking.api.02,todo,
-src/app/api/transactions/[id]/match-invoice/preview/route.ts,route,api,325,banking,banking.api.02,todo,
-src/app/api/transactions/[id]/match-invoice/route.ts,route,api,894,banking,banking.api.02,todo,
+src/app/api/transactions/[id]/match-invoice/__tests__/preview-parity.test.ts,test,api,290,banking,banking.api.02,todo,not yet ported (banking.api.02); natural home of the route-computed parity fixture
+src/app/api/transactions/[id]/match-invoice/__tests__/route.test.ts,test,api,1833,banking,banking.api.02,todo,"not yet ported (banking.api.02), see the route row"
+src/app/api/transactions/[id]/match-invoice/preview/__tests__/route.test.ts,test,api,355,banking,banking.api.02,todo,not yet ported (banking.api.02)
+src/app/api/transactions/[id]/match-invoice/preview/route.ts,route,api,325,banking,banking.api.02,todo,not yet ported (banking.api.02)
+src/app/api/transactions/[id]/match-invoice/route.ts,route,api,894,banking,banking.api.02,todo,"not yet ported (banking.api.02): needs invoicing stubs planInvoicePayment (TS-behaviour fake: apply-invoice-payment.ts ran unmocked in the TS test), detectDuplicatePaymentVoucher, recordInvoicePaymentRow, clearSettledInvoiceSuggestions, paidAtFromDate, emitInvoicePaidIfSettled, logMatchEvent (all stubbed already); bookkeeping libs are ported"
 src/app/api/transactions/[id]/match-rot-rut-payout/__tests__/route.test.ts,test,api,299,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transaction_match_rot_rut_payout_route.py
 src/app/api/transactions/[id]/match-rot-rut-payout/route.ts,route,api,88,banking,banking.api.02,done,services/api/src/api/transactions/match_endpoints.py (POST /transactions/{id}/match-rot-rut-payout; matchTransactionToRotRutPayout is an invoicing stub)
-src/app/api/transactions/[id]/match-supplier-invoice/__tests__/door-parity.test.ts,test,api,345,banking,banking.api.02,todo,
-src/app/api/transactions/[id]/match-supplier-invoice/__tests__/route.test.ts,test,api,1205,banking,banking.api.02,todo,
-src/app/api/transactions/[id]/match-supplier-invoice/preview/__tests__/route.test.ts,test,api,562,banking,banking.api.02,todo,
-src/app/api/transactions/[id]/match-supplier-invoice/preview/route.ts,route,api,156,banking,banking.api.02,todo,
-src/app/api/transactions/[id]/match-supplier-invoice/route.ts,route,api,384,banking,banking.api.02,todo,
+src/app/api/transactions/[id]/match-supplier-invoice/__tests__/door-parity.test.ts,test,api,345,banking,banking.api.02,todo,not yet ported (banking.api.02)
+src/app/api/transactions/[id]/match-supplier-invoice/__tests__/route.test.ts,test,api,1205,banking,banking.api.02,todo,not yet ported (banking.api.02)
+src/app/api/transactions/[id]/match-supplier-invoice/preview/__tests__/route.test.ts,test,api,562,banking,banking.api.02,todo,not yet ported (banking.api.02)
+src/app/api/transactions/[id]/match-supplier-invoice/preview/route.ts,route,api,156,banking,banking.api.02,todo,not yet ported (banking.api.02)
+src/app/api/transactions/[id]/match-supplier-invoice/route.ts,route,api,384,banking,banking.api.02,todo,not yet ported (banking.api.02): bookkeeping supplier_bank_match_entry is ported; match-log and clear-settled suggestions are invoicing stubs
 src/app/api/transactions/[id]/refresh-exchange-rate/route.ts,route,api,30,banking,banking.api.02,done,services/api/src/api/transactions/records_endpoints.py (POST /transactions/{id}/refresh-exchange-rate)
 src/app/api/transactions/[id]/route.ts,route,api,67,banking,banking.api.02,done,services/api/src/api/transactions/records_endpoints.py (DELETE/PATCH /transactions/{id})
 src/app/api/transactions/[id]/uncategorize/__tests__/route.test.ts,test,api,141,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transaction_uncategorize_route.py
@@ -1252,11 +1252,11 @@ src/app/api/transactions/[id]/underlag/route.ts,route,api,68,banking,banking.api
 src/app/api/transactions/__tests__/route.test.ts,test,api,243,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transactions_list_route.py
 src/app/api/transactions/batch-match-invoices/__tests__/route.test.ts,test,api,131,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transactions_batch_match_invoices_route.py
 src/app/api/transactions/batch-match-invoices/route.ts,route,api,88,banking,banking.api.02,done,services/api/src/api/transactions/records_endpoints.py (POST /transactions/batch-match-invoices; matchers are invoicing stubs)
-src/app/api/transactions/bulk-book/__tests__/route.test.ts,test,api,676,banking,banking.api.02,todo,
-src/app/api/transactions/bulk-book/route.ts,route,api,44,banking,banking.api.02,todo,
+src/app/api/transactions/bulk-book/__tests__/route.test.ts,test,api,676,banking,banking.api.02,todo,not yet ported (banking.api.02)
+src/app/api/transactions/bulk-book/route.ts,route,api,44,banking,banking.api.02,todo,not yet ported (banking.api.02): needs lib/transactions/bulk-book.ts ported early and the banking-owned bulk_book_transactions RPC (python_service) ported
 src/app/api/transactions/route.ts,route,api,172,banking,banking.api.02,done,services/api/src/api/transactions/records_endpoints.py (GET/POST /transactions)
-src/app/api/transactions/suggest-categories/__tests__/route.test.ts,test,api,243,banking,banking.api.02,todo,
-src/app/api/transactions/suggest-categories/route.ts,route,api,36,banking,banking.api.02,todo,
+src/app/api/transactions/suggest-categories/__tests__/route.test.ts,test,api,243,banking,banking.api.02,todo,not yet ported (banking.api.02)
+src/app/api/transactions/suggest-categories/route.ts,route,api,36,banking,banking.api.02,todo,"not yet ported (banking.api.02): needs lib/transactions/propose.ts and category-suggestions.ts ported early, cash-accounts loadCounterLegTopology (banking.api.06) early, agent/categorize/read stubs (loadReads, readIsFresh, assistantSuggestionFromRead, mergeAssistantSuggestion)"
 src/app/api/user/locale/route.ts,route,api,44,auth,auth.api.01,done,services/api/src/api/users/endpoints.py POST /user/locale
 src/app/api/user/preferences/__tests__/route.test.ts,test,api,155,auth,auth.api.01,done,services/api/src/api/tests/auth/test_user_routes.py; cases 12/12 (the cleared cookie is the cleared Redis timeout slot)
 src/app/api/user/preferences/route.ts,route,api,108,auth,auth.api.01,done,services/api/src/api/users/endpoints.py GET/PATCH /user/preferences
