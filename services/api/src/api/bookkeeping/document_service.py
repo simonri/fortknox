@@ -464,9 +464,10 @@ async def upload_document(
   content)), dedupeByContent, extractionOwner, deferUploadedEvent.
 
   deferUploadedEvent: Accounted ran the document.uploaded subscribers after the HTTP response (after()) so a person
-  did not wait on the paid extraction call. Fortknox's slow subscribers are worker actors (run_async), enqueued here
-  and flushed after the request commits, so the response never waits on them either way; the in-transaction
-  subscribers (event_log, webhooks) run in the emit as for every event (DECISIONS bookkeeping.api.12)."""
+  did not wait on the paid extraction call. Here the emit is the same either way: a run_async subscriber is a worker
+  job flushed after the request commits, an in-transaction one runs in the emit. Extension handlers (integrations'
+  registry) subscribe in-transaction today, so the deferral is not achieved for them yet (DECISIONS and FOLLOWUPS
+  bookkeeping.api.12)."""
   meta = metadata or {}
   user, company = str(user_id), str(company_id)
   buffer: bytes = file["buffer"]
@@ -501,7 +502,7 @@ async def upload_document(
   if upload_error:
     raise RuntimeError(f"Failed to upload document: {upload_error}")
 
-  journal_entry_id = meta.get("journal_entry_id") or None
+  journal_entry_id = str(meta["journal_entry_id"]) if meta.get("journal_entry_id") else None
   row, insert_error = await _insert_document(
     session,
     {
@@ -516,7 +517,7 @@ async def upload_document(
       "upload_source": meta.get("upload_source") or "file_upload",
       "digitization_date": _iso_ms(now_ms()),
       "journal_entry_id": journal_entry_id,
-      "journal_entry_line_id": meta.get("journal_entry_line_id") or None,
+      "journal_entry_line_id": str(meta["journal_entry_line_id"]) if meta.get("journal_entry_line_id") else None,
     },
   )
   if insert_error is not None or row is None:

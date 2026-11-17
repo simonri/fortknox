@@ -33,10 +33,13 @@ from typing import Protocol
 from urllib.parse import quote
 
 import anyio
+import structlog
 from botocore.exceptions import ClientError
 
 from api.common.file_storage import LocalFileStorage, S3FileStorage, UnconfiguredFileStorage, file_storage
 from api.settings import Environment, settings
+
+log = structlog.get_logger("documents-bucket")
 
 DOCUMENTS_BUCKET = "documents"
 
@@ -243,12 +246,16 @@ class S3DocumentsBucket:
       try:
         self.storage.client.head_bucket(Bucket=self.storage.bucket)
       except ClientError as e:
-        if _client_error_code(e) in ("404", "NoSuchBucket", "NotFound"):
-          self.storage.client.create_bucket(Bucket=self.storage.bucket)
-          return
-        raise
+        if _client_error_code(e) not in ("404", "NoSuchBucket", "NotFound"):
+          raise
+        self.storage.client.create_bucket(Bucket=self.storage.bucket)
 
-    await anyio.to_thread.run_sync(check)
+    # Accounted ignored both the getBucket and the createBucket error (the upload then reports the real problem): a
+    # credential without bucket-level rights (HeadBucket) must not fail every upload.
+    try:
+      await anyio.to_thread.run_sync(check)
+    except Exception as e:
+      log.warning("documents bucket check failed", reason=str(e))
 
 
 class UnconfiguredDocumentsBucket:
