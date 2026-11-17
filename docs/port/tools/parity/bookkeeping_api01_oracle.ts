@@ -9,7 +9,11 @@ import type { ObjectBalanceSplit } from "@/lib/bookkeeping/dimension-carry";
 import { buildOpeningBalanceLines } from "@/lib/core/bookkeeping/opening-balance-split";
 
 export function openingBalanceLines(
-  accounts: Array<{ account_number: string; account_name: string; net: number }>,
+  accounts: Array<{
+    account_number: string;
+    account_name: string;
+    net: number;
+  }>,
   objects: Array<[string, ObjectBalanceSplit[]]>,
 ): unknown {
   return buildOpeningBalanceLines(accounts, new Map(objects));
