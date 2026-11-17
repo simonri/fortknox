@@ -2524,7 +2524,7 @@ tests/pg/bankid-consumed-sessions.pg.test.ts,pg_test,auth,4,99,done,"services/ap
 tests/pg/bas2026-retired-12xx-labels.pg.test.ts,pg_test,platform,6,171,dropped,"cases 0/6; all 6 run the one-time data backfill migration 20260908120449_backfill_bas2026_retired_12xx_labels.sql over existing production charts; Fortknox starts fresh with no ETL (PLAN 1 Data) and its baseline is schema-only, so the migration has no counterpart (DECISIONS 2026-11-15)"
 tests/pg/behandlingshistorik-audit-triggers.pg.test.ts,pg_test,platform,8,307,done,"services/api/src/api/tests/integrity/test_pg_behandlingshistorik_audit_triggers.py; cases 8/8; the app_releases case keeps its immutability checks and drops the RLS read/insert ones (no RLS, PLAN 4.1 step 4)"
 tests/pg/bfl-retention-expiry.pg.test.ts,pg_test,bookkeeping,5,160,done,services/api/src/api/tests/integrity/test_pg_bfl_retention_expiry.py; cases 5/5
-tests/pg/bokio-supplier-completion.pg.test.ts,pg_test,parties,1,14,todo,
+tests/pg/bokio-supplier-completion.pg.test.ts,pg_test,parties,1,14,done,"cases 1/1; services/api/src/api/tests/parties/test_bokio_supplier_completion_pg.py TestBokioSupplierCompletionScript (needs_stub on api.supplier_invoices.service.complete_bokio_supplier_invoice and import_export's provider-migration RPCs; the anon-privilege and RLS visibility asserts dropped, PLAN 4.1 step 4); the claim lease rules also run now in TestClaimBokioSupplierCompletion (7 tests)"
 tests/pg/bokslut-checklist-items.pg.test.ts,pg_test,closing,5,113,todo,
 tests/pg/booking-template-hidden.pg.test.ts,pg_test,bookkeeping,7,196,done,"services/api/src/api/tests/bookkeeping/test_pg_booking_template_hidden.py; cases 7/7 (the bth_* RLS write cases through the hide/unhide routes, which carry the active-company, writer and system-template conditions; the read isolation via company_scope)"
 tests/pg/booking-template-pack-slug.pg.test.ts,pg_test,bookkeeping,6,97,done,services/api/src/api/tests/bookkeeping/test_pg_booking_template_pack_slug.py; cases 6/6
@@ -2560,7 +2560,7 @@ tests/pg/company-skills.pg.test.ts,pg_test,tenancy,1,16,done,"services/api/src/a
 tests/pg/complete-invoice-rows-rpc.pg.test.ts,pg_test,invoicing,10,362,todo,
 tests/pg/connector-keys.pg.test.ts,pg_test,mcp,7,142,todo,
 tests/pg/connector-proxy-ledger.pg.test.ts,pg_test,mcp,8,145,todo,
-tests/pg/counterparty-aliases.pg.test.ts,pg_test,parties,4,62,todo,
+tests/pg/counterparty-aliases.pg.test.ts,pg_test,parties,4,62,done,"cases 3/4; services/api/src/api/tests/parties/test_party_substrate_pg.py TestCounterpartyAliases, TestCounterpartyDirectory (the service read; the member half asserted a grant); dropped 1: the RLS visibility case (no RLS, PLAN 4.1 step 4; counterparty_aliases policies closed by tests/tenancy/test_cross_tenant.py)"
 tests/pg/create-company-for-user.pg.test.ts,pg_test,tenancy,7,153,done,services/api/src/api/tests/integrity/test_pg_create_company_for_user.py; cases 5/7 (the BAS chart seed case is needs_stub on api.accounts.service.seed_chart_of_accounts; the authenticated- and anon-caller grant refusals dropped under PLAN 4.1 step 4: no client database role)
 tests/pg/credential-columns.pg.test.ts,pg_test,platform,11,348,done,"services/api/src/api/tests/integrity/test_pg_credential_columns.py; cases 3/11 (3 run: dashboard head count, calendar_feeds session write, every secret reads back on the server path); the 8 column-grant/role cases dropped under PLAN 4.1 step 4, the withheld-credential invariant moves to API response schemas (FOLLOWUPS)"
 tests/pg/credit-note-amount-cap.pg.test.ts,pg_test,invoicing,11,349,todo,
@@ -2647,11 +2647,11 @@ tests/pg/oauth-used-codes-lockdown.pg.test.ts,pg_test,auth,4,54,done,"services/a
 tests/pg/observed-parties-rpc.pg.test.ts,pg_test,parties,9,239,done,"cases 8/9; services/api/src/api/tests/parties/test_observed_parties.py; dropped 1: the invoker-security/grants case (no roles or grants, PLAN 4.1 step 4)"
 tests/pg/onboarding-books-summary-rpc.pg.test.ts,pg_test,onboarding,10,318,todo,
 tests/pg/own-knowledge-in-flows.pg.test.ts,pg_test,platform,1,16,done,"services/api/src/api/tests/integrity/test_pg_own_knowledge_in_flows.py; cases 1/1 (1 run, every assertion kept)"
-tests/pg/parties-phase0.pg.test.ts,pg_test,parties,3,36,todo,
-tests/pg/parties-substrate.pg.test.ts,pg_test,parties,9,266,todo,
+tests/pg/parties-phase0.pg.test.ts,pg_test,parties,3,36,done,cases 3/3; services/api/src/api/tests/parties/test_party_substrate_pg.py TestPartiesPhase0
+tests/pg/parties-substrate.pg.test.ts,pg_test,parties,9,266,done,"cases 8/9; services/api/src/api/tests/parties/test_party_substrate_pg.py TestPartiesSubstrate (the four-tables case keeps the table list, not rowsecurity); dropped 1: the RLS scoping case (no RLS, PLAN 4.1 step 4; parties/party_facts/party_identities policies closed by tests/tenancy/test_cross_tenant.py)"
 tests/pg/party-merge-undo.pg.test.ts,pg_test,parties,4,135,done,cases 4/4; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestMergeParties
 tests/pg/party-promotion.pg.test.ts,pg_test,parties,5,112,done,cases 5/5; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestPromoteParties
-tests/pg/party-role-link-trigger.pg.test.ts,pg_test,parties,6,110,todo,
+tests/pg/party-role-link-trigger.pg.test.ts,pg_test,parties,6,110,done,cases 6/6; services/api/src/api/tests/parties/test_party_substrate_pg.py TestLinkPartyOnRoleWrite
 tests/pg/party-suggestions.pg.test.ts,pg_test,parties,12,364,done,"cases 15/15; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestApplyPartySuggestions, TestDecideParties, TestUndoPartyDecisions; 3 needs_stub on api.reports.service.get_ledger_key_evidence (TestGetLedgerKeyEvidence)"
 tests/pg/payment-company-consistency.pg.test.ts,pg_test,tenancy,8,203,done,"services/api/src/api/tests/integrity/test_pg_payment_company_consistency.py; cases 8/8 (enforce_payment_company_consistency, kept SQL)"
 tests/pg/payment-match-log-actions.pg.test.ts,pg_test,banking,2,65,todo,
@@ -2747,7 +2747,7 @@ tests/pg/transactions-transaction-method.pg.test.ts,pg_test,banking,10,311,todo,
 tests/pg/trial-balance-aggregates-rpc.pg.test.ts,pg_test,bookkeeping,28,959,done,"services/api/src/api/tests/bookkeeping/test_pg_trial_balance_aggregates_rpc.py; cases 28/28 (15 run against api.bookkeeping.trial_balance_aggregates; 13 that read exclude-final past the fail-closed check or call result_closing_entry_ids are needs_stub closing's api.closing.service.result_closing_entry_ids, 2 of them with a runnable include twin)"
 tests/pg/trial-suppression-byra.pg.test.ts,pg_test,billing,6,143,todo,
 tests/pg/underlag-attach-period-lock.pg.test.ts,pg_test,bookkeeping,5,132,done,services/api/src/api/tests/integrity/test_pg_underlag_attach_period_lock.py; cases 5/5
-tests/pg/underlag-customer-invoice-reference.pg.test.ts,pg_test,parties,8,227,todo,
+tests/pg/underlag-customer-invoice-reference.pg.test.ts,pg_test,parties,8,227,done,"cases 8/8; services/api/src/api/tests/parties/test_underlag_customer_invoice_reference_pg.py (1 needs_stub: the bank-driven case reads api.transactions.service.transactions_without_documents, banking's)"
 tests/pg/utlagg-via-lon.pg.test.ts,pg_test,platform,8,398,done,services/api/src/api/tests/integrity/test_pg_utlagg_via_lon.py; cases 8/8 (4 run; 4 needs_stub api.expenses.service.settle_expense_claims_via_salary_run)
 tests/pg/vat-declaration-totals-rpc.pg.test.ts,pg_test,vat,11,470,todo,
 tests/pg/vat-ruta-drilldown-reconcile.pg.test.ts,pg_test,reconciliation,6,358,todo,

@@ -181,8 +181,6 @@ class TestCustomerInvoiceHanvisning:
   async def test_a_payment_row_of_a_cancelled_invoice_is_no_underlag_still_missing(self, session: AsyncSession, world: World) -> None:
     assert world.je_import_cancelled_payment in await verifikat_surface(session, world.company_id)
 
-  async def test_the_full_verdict_exactly_the_unlinked_foreign_linked_and_non_issued_linked_entries_remain(
-    self, session: AsyncSession, world: World
-  ) -> None:
+  async def test_the_full_verdict_exactly_the_unlinked_foreign_linked_and_non_issued_linked_entries_remain(self, session: AsyncSession, world: World) -> None:
     ids = await verifikat_surface(session, world.company_id)
     assert sorted(ids) == sorted([world.je_import_loose, world.je_import_foreign_link, world.je_manual_draft_link, world.je_import_cancelled_payment])

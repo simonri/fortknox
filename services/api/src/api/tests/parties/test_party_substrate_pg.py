@@ -263,11 +263,17 @@ class TestPartiesSubstrate:
 
     await session.execute(text("DELETE FROM public.parties WHERE id = :p"), {"p": party_id})
     after = await one(
-      session, "SELECT (SELECT party_id FROM public.suppliers WHERE id = :s) AS s, (SELECT party_id FROM public.customers WHERE id = :k) AS c", s=supplier, k=customer
+      session,
+      "SELECT (SELECT party_id FROM public.suppliers WHERE id = :s) AS s, (SELECT party_id FROM public.customers WHERE id = :k) AS c",
+      s=supplier,
+      k=customer,
     )
     assert after == {"s": None, "c": None}
     companies = await one(
-      session, "SELECT (SELECT company_id FROM public.suppliers WHERE id = :s) AS s, (SELECT company_id FROM public.customers WHERE id = :k) AS c", s=supplier, k=customer
+      session,
+      "SELECT (SELECT company_id FROM public.suppliers WHERE id = :s) AS s, (SELECT company_id FROM public.customers WHERE id = :k) AS c",
+      s=supplier,
+      k=customer,
     )
     # SET NULL names party_id only: the role row keeps its company.
     assert companies == {"s": c.company_id, "c": c.company_id}
@@ -339,7 +345,9 @@ class TestLinkPartyOnRoleWrite:
 
   async def test_re_keys_when_the_org_number_changes_to_another_live_party_and_teaches_a_party_its_org_number(self, session: AsyncSession) -> None:
     c = await seed_company(session)
-    a = await one(session, "INSERT INTO public.suppliers (company_id, user_id, name) VALUES (:c, :u, 'Loopia') RETURNING id, party_id", c=c.company_id, u=c.user_id)
+    a = await one(
+      session, "INSERT INTO public.suppliers (company_id, user_id, name) VALUES (:c, :u, 'Loopia') RETURNING id, party_id", c=c.company_id, u=c.user_id
+    )
     assert (await party(session, a["party_id"]) or {})["org_number"] is None
     # The party learns the org number.
     await session.execute(text("UPDATE public.suppliers SET org_number = '556666-1012' WHERE id = :id"), {"id": a["id"]})
@@ -360,7 +368,9 @@ class TestLinkPartyOnRoleWrite:
     c = await seed_company(session)
     s = await one(session, "INSERT INTO public.suppliers (company_id, user_id, name) VALUES (:c, :u, '') RETURNING id, party_id", c=c.company_id, u=c.user_id)
     assert s["party_id"] is None
-    t = await one(session, "INSERT INTO public.suppliers (company_id, user_id, name) VALUES (:c, :u, 'Telia') RETURNING id, party_id", c=c.company_id, u=c.user_id)
+    t = await one(
+      session, "INSERT INTO public.suppliers (company_id, user_id, name) VALUES (:c, :u, 'Telia') RETURNING id, party_id", c=c.company_id, u=c.user_id
+    )
     await session.execute(text("UPDATE public.suppliers SET party_id = NULL WHERE id = :id"), {"id": t["id"]})
     assert await value(session, "SELECT party_id FROM public.suppliers WHERE id = :id", id=t["id"])
 
