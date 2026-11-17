@@ -729,3 +729,11 @@ chunks,bookkeeping.script.01,done,"7 of 7 file rows closed (the four other scrip
 files,src/app/(dashboard)/bookkeeping/periodiseringar/page.tsx,done,apps/web/src/routes/_app/bookkeeping/periodiseringar.tsx (apiFetch for the accruals routes)
 files,src/app/(dashboard)/bookkeeping/periodiseringar/loading.tsx,done,apps/web/src/routes/_app/bookkeeping/periodiseringar.tsx pendingComponent (ListPageSkeleton)
 pages,src/app/(dashboard)/bookkeeping/periodiseringar/page.tsx,done,apps/web/src/routes/_app/bookkeeping/periodiseringar.tsx
+files,src/components/bookkeeping/JournalEntryStatusBadge.tsx,done,apps/web/src/components/bookkeeping/JournalEntryStatusBadge.tsx; ported early by bookkeeping.web.01 (the verifikat pages import it)
+files,src/components/bookkeeping/CorrectionChain.tsx,done,apps/web/src/components/bookkeeping/CorrectionChain.tsx; ported early by bookkeeping.web.01 (the verifikat pages import it)
+files,src/components/bookkeeping/RattelseExplainer.tsx,done,apps/web/src/components/bookkeeping/RattelseExplainer.tsx; ported early by bookkeeping.web.01 (the verifikat pages import it)
+files,src/components/bookkeeping/JournalEntryTransactionLinks.tsx,done,apps/web/src/components/bookkeeping/JournalEntryTransactionLinks.tsx; ported early by bookkeeping.web.01 (the verifikat pages import it)
+files,src/components/bookkeeping/EditDraftEntryDialog.tsx,done,apps/web/src/components/bookkeeping/EditDraftEntryDialog.tsx; ported early by bookkeeping.web.01 (the verifikat pages import it)
+files,src/components/bookkeeping/NewJournalEntryDialog.tsx,done,apps/web/src/components/bookkeeping/NewJournalEntryDialog.tsx; ported early by bookkeeping.web.01 (the verifikat pages import it)
+files,src/components/bookkeeping/CorrectMetadataDialog.tsx,done,apps/web/src/components/bookkeeping/CorrectMetadataDialog.tsx; ported early by bookkeeping.web.01 (the verifikat pages import it)
+files,src/components/bookkeeping/RecordateEntryDialog.tsx,done,apps/web/src/components/bookkeeping/RecordateEntryDialog.tsx; ported early by bookkeeping.web.01 (the verifikat pages import it)

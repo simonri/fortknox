@@ -1748,10 +1748,10 @@ src/components/bookkeeping/AddAccountDialog.tsx,component,web,360,bookkeeping,bo
 src/components/bookkeeping/AttachDocumentPreview.tsx,component,web,114,bookkeeping,bookkeeping.web.03,todo,
 src/components/bookkeeping/AttachmentPreviewSheet.tsx,component,web,458,bookkeeping,bookkeeping.web.03,todo,
 src/components/bookkeeping/ChartOfAccountsManager.tsx,component,web,1001,bookkeeping,bookkeeping.web.03,todo,
-src/components/bookkeeping/CorrectMetadataDialog.tsx,component,web,156,bookkeeping,bookkeeping.web.03,todo,
+src/components/bookkeeping/CorrectMetadataDialog.tsx,component,web,156,bookkeeping,bookkeeping.web.03,done,apps/web/src/components/bookkeeping/CorrectMetadataDialog.tsx; ported early by bookkeeping.web.01 (the verifikat pages import it)
 src/components/bookkeeping/CorrectOpeningBalanceDialog.tsx,component,web,382,bookkeeping,bookkeeping.web.03,todo,
 src/components/bookkeeping/CorrectionAffordance.tsx,component,web,95,bookkeeping,bookkeeping.web.04,todo,
-src/components/bookkeeping/CorrectionChain.tsx,component,web,85,bookkeeping,bookkeeping.web.04,todo,
+src/components/bookkeeping/CorrectionChain.tsx,component,web,85,bookkeeping,bookkeeping.web.04,done,apps/web/src/components/bookkeeping/CorrectionChain.tsx; ported early by bookkeeping.web.01 (the verifikat pages import it)
 src/components/bookkeeping/CorrectionEntryDialog.tsx,component,web,491,bookkeeping,bookkeeping.web.04,todo,
 src/components/bookkeeping/CorrectionPreview.tsx,component,web,132,bookkeeping,bookkeeping.web.04,todo,
 src/components/bookkeeping/CreatePeriodDialog.tsx,component,web,225,bookkeeping,bookkeeping.web.04,todo,
@@ -1759,21 +1759,21 @@ src/components/bookkeeping/DocumentUploadZone.tsx,component,web,451,bookkeeping,
 src/components/bookkeeping/DocumentViewButton.tsx,component,web,73,bookkeeping,bookkeeping.web.04,todo,
 src/components/bookkeeping/DocumentViewerPane.tsx,component,web,193,bookkeeping,bookkeeping.web.04,todo,
 src/components/bookkeeping/EditAccountDialog.tsx,component,web,558,bookkeeping,bookkeeping.web.04,todo,
-src/components/bookkeeping/EditDraftEntryDialog.tsx,component,web,85,bookkeeping,bookkeeping.web.04,todo,
+src/components/bookkeeping/EditDraftEntryDialog.tsx,component,web,85,bookkeeping,bookkeeping.web.04,done,apps/web/src/components/bookkeeping/EditDraftEntryDialog.tsx; ported early by bookkeeping.web.01 (the verifikat pages import it)
 src/components/bookkeeping/FiscalPeriodDateFields.tsx,component,web,77,bookkeeping,bookkeeping.web.04,todo,
 src/components/bookkeeping/InboxDocumentPicker.tsx,component,web,342,bookkeeping,bookkeeping.web.04,todo,
 src/components/bookkeeping/JournalEntryAttachments.tsx,component,web,550,bookkeeping,bookkeeping.web.04,todo,
 src/components/bookkeeping/JournalEntryForm.tsx,component,web,2280,bookkeeping,bookkeeping.web.05,todo,
 src/components/bookkeeping/JournalEntryList.tsx,component,web,2142,bookkeeping,bookkeeping.web.06,todo,
 src/components/bookkeeping/JournalEntryReviewContent.tsx,component,web,165,bookkeeping,bookkeeping.web.06,todo,
-src/components/bookkeeping/JournalEntryStatusBadge.tsx,component,web,97,bookkeeping,bookkeeping.web.06,todo,
-src/components/bookkeeping/JournalEntryTransactionLinks.tsx,component,web,131,bookkeeping,bookkeeping.web.06,todo,
+src/components/bookkeeping/JournalEntryStatusBadge.tsx,component,web,97,bookkeeping,bookkeeping.web.06,done,apps/web/src/components/bookkeeping/JournalEntryStatusBadge.tsx; ported early by bookkeeping.web.01 (the verifikat pages import it)
+src/components/bookkeeping/JournalEntryTransactionLinks.tsx,component,web,131,bookkeeping,bookkeeping.web.06,done,apps/web/src/components/bookkeeping/JournalEntryTransactionLinks.tsx; ported early by bookkeeping.web.01 (the verifikat pages import it)
 src/components/bookkeeping/MatchTransactionInvoicePreview.tsx,component,web,102,bookkeeping,bookkeeping.web.06,todo,
-src/components/bookkeeping/NewJournalEntryDialog.tsx,component,web,135,bookkeeping,bookkeeping.web.06,todo,
+src/components/bookkeeping/NewJournalEntryDialog.tsx,component,web,135,bookkeeping,bookkeeping.web.06,done,apps/web/src/components/bookkeeping/NewJournalEntryDialog.tsx; ported early by bookkeeping.web.01 (the verifikat pages import it)
 src/components/bookkeeping/NoDocRequiredToggle.tsx,component,web,169,bookkeeping,bookkeeping.web.06,todo,
 src/components/bookkeeping/PruneAccountsDialog.tsx,component,web,343,bookkeeping,bookkeeping.web.06,todo,
-src/components/bookkeeping/RattelseExplainer.tsx,component,web,39,bookkeeping,bookkeeping.web.06,todo,
-src/components/bookkeeping/RecordateEntryDialog.tsx,component,web,293,bookkeeping,bookkeeping.web.07,todo,
+src/components/bookkeeping/RattelseExplainer.tsx,component,web,39,bookkeeping,bookkeeping.web.06,done,apps/web/src/components/bookkeeping/RattelseExplainer.tsx; ported early by bookkeeping.web.01 (the verifikat pages import it)
+src/components/bookkeeping/RecordateEntryDialog.tsx,component,web,293,bookkeeping,bookkeeping.web.07,done,apps/web/src/components/bookkeeping/RecordateEntryDialog.tsx; ported early by bookkeeping.web.01 (the verifikat pages import it)
 src/components/bookkeeping/SplitOpeningBalanceDialog.tsx,component,web,255,bookkeeping,bookkeeping.web.07,todo,
 src/components/bookkeeping/StrikeLinesDialog.tsx,component,web,429,bookkeeping,bookkeeping.web.07,todo,
 src/components/bookkeeping/TemplateApplyButton.tsx,component,web,138,bookkeeping,bookkeeping.web.07,todo,
