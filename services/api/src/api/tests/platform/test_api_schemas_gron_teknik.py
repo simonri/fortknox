@@ -71,7 +71,7 @@ class TestCreateInvoiceSchemaGronTeknik:
     raw = invoice([gron_line(work_type=None, labor_hours=None)], document_type="quote", valid_until="2026-10-15")
     assert ok(CreateInvoiceSchema, raw)
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.count_calendar_months")
+  @pytest.mark.needs_stub("api.invoices.service.compute_line_net")
   def test_refuses_a_gron_teknik_row_with_an_accrual_period_naming_gron_teknik(self) -> None:
     raw = gron_line(accrual_period_start="2026-10-01", accrual_period_end="2027-03-31", accrual_balance_account="2970")
     assert {"path": "accrual_period_start", "message": "Rader med grön teknik kan inte periodiseras"} in issues_of(CreateInvoiceItemSchema, raw)

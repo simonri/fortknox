@@ -30,7 +30,7 @@ path,schedule,module,source,status,notes
 /api/extensions/arcim-migration/worker/cron,* * * * *,import_export,vercel,todo,
 /api/extensions/arcim-migration/complete-invoice-lines/cron,20 * * * *,import_export,vercel,todo,
 /api/extensions/arcim-migration/cleanup/cron,*/5 * * * *,import_export,vercel,todo,
-/api/bookkeeping/accruals/post-due/cron,15 5 * * *,bookkeeping,vercel,todo,
+/api/bookkeeping/accruals/post-due/cron,15 5 * * *,bookkeeping,vercel,replaced,"actor bookkeeping.accruals_post_due, CronTrigger 15 5 * * * UTC (services/api/src/api/bookkeeping/jobs.py)"
 /api/receipt-hunt/cron,30 5 * * *,purchasing,vercel,todo,
 /api/peppol/inbound/cron,*/10 * * * *,peppol,vercel,todo,
 /api/agent/categorize/cron,*/10 * * * *,agent,vercel,todo,

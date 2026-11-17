@@ -85,14 +85,22 @@ def v1_validation_error(ctx: Any, error: Any) -> Any:
   raise PortStub("src/lib/api/v1/errors.ts:v1ValidationError")
 
 
+def decode_default_cursor(cursor: str | None) -> dict[str, str] | None:
+  """src/lib/api/v1/pagination.ts decodeDefaultCursor: the `{ts, id}` keyset position of a base64url-JSON cursor, or
+  None when it is missing or malformed (`ts` an ISO 8601 timestamp, `id` a UUID). Stub (PLAN 4.10), needed by
+  bookkeeping.api.09 (listAuditLogPage)."""
+  raise PortStub("src/lib/api/v1/pagination.ts:decodeDefaultCursor")
+
+
 def encode_default_cursor(row: dict[str, Any] | None) -> str | None:
-  """src/lib/api/v1/pagination.ts encodeDefaultCursor: the (created_at, id) boundary row as an opaque base64url-JSON
-  cursor `{ts, id}`, None for no row. Stub (PLAN 4.10), needed by documents.api.02 (the archive and inbox lists)."""
+  """src/lib/api/v1/pagination.ts encodeDefaultCursor: the opaque cursor of a (created_at, id) boundary row, None for
+  no row. Stub (PLAN 4.10), needed by bookkeeping.api.09 (listAuditLogPage)."""
   raise PortStub("src/lib/api/v1/pagination.ts:encodeDefaultCursor")
 
 
-def decode_default_cursor(cursor: str | None) -> dict[str, str] | None:
-  """src/lib/api/v1/pagination.ts decodeDefaultCursor: `{ts, id}` of a cursor from encodeDefaultCursor, None when it
-  is missing or malformed (ts not an ISO timestamp, id not a UUID): the caller starts over. Stub (PLAN 4.10), needed
-  by documents.api.02."""
-  raise PortStub("src/lib/api/v1/pagination.ts:decodeDefaultCursor")
+async def check_period_lock(session: AsyncSession, company_id: UUID | str, date: str) -> dict[str, Any]:
+  """src/lib/api/v1/check-period-lock.ts checkPeriodLock: the period-lock verdict for a date, `{locked, reason?,
+  fiscal_period_id?}` (reason company_lock_date_covers / period_is_closed / period_locked_at_set, or
+  no_fiscal_period when unlocked for want of a covering period). Stub (PLAN 4.10), needed by bookkeeping.api.09 (the
+  draft-update and redate previews)."""
+  raise PortStub("src/lib/api/v1/check-period-lock.ts:checkPeriodLock")

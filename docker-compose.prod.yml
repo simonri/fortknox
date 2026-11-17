@@ -58,6 +58,8 @@ x-app-env: &app_env
   FORTKNOX_STORAGE_BUCKET: ${FORTKNOX_STORAGE_BUCKET:-}
   FORTKNOX_STORAGE_ACCESS_KEY_ID: ${FORTKNOX_STORAGE_ACCESS_KEY_ID:-}
   FORTKNOX_STORAGE_SECRET_ACCESS_KEY: ${FORTKNOX_STORAGE_SECRET_ACCESS_KEY:-}
+  # Signs the documents bucket's signed upload and download URLs; without it, none are handed out.
+  FORTKNOX_STORAGE_SIGNING_SECRET: ${FORTKNOX_STORAGE_SIGNING_SECRET:-}
 
 services:
   # ============================================================================

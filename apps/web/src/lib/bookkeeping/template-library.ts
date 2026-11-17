@@ -1,46 +1,235 @@
-import { PortStub } from "@/lib/port-stub";
+import type { FormLine } from "@/components/bookkeeping/JournalEntryForm";
+import type { TemplateGroup } from "@/lib/bookkeeping/template-groups";
+import { isReverseChargeVatAccount } from "@/lib/bookkeeping/vat-entries";
+import { roundOre } from "@/lib/money";
 import type {
   BookingTemplateLibrary,
   BookingTemplateLibraryLine,
+  EntityType,
+  RiskLevel,
+  TransactionCategory,
+  VatTreatment,
 } from "@/types";
 
 /**
- * Stub of Accounted's src/lib/bookkeeping/template-library.ts (bookkeeping.api.08) convertLibraryToBookingTemplate
- * and applyTemplate, which the settings booking templates panel and its TemplateForm (tenancy.web.01) call (whether a
- * template converts to a static booking template; the form's 1 000 kr split preview); bookkeeping replaces them with
- * the port. Row: docs/port/manifest/stubs/tenancy.csv.
+ * Copy of Accounted's src/lib/bookkeeping/template-library.ts (bookkeeping.api.08; the server-side port is
+ * services/api/src/api/bookkeeping/template_library.py). Replaces the tenancy.web.01 and integrations_core.web.03
+ * stubs.
  */
 
-/** components/bookkeeping/JournalEntryForm.tsx FormLine, the shape applyTemplate returns. */
-export interface FormLine {
-  account_number: string;
-  debit_amount: string;
-  credit_amount: string;
-  line_description: string;
-  currency?: string;
-  amount_in_currency?: number;
-  exchange_rate?: number;
-  tax_code?: string | null;
-  dimensions?: Record<string, string>;
+export type { FormLine };
+
+/** booking-templates.ts BookingTemplate: the static template shape the transaction picker consumes. */
+export interface BookingTemplate {
+  id: string;
+  name_sv: string;
+  name_en: string;
+  group: TemplateGroup;
+  direction: "expense" | "income" | "transfer";
+  /** `all`, one legal form, or a list of forms the template is valid for. */
+  entity_applicability: "all" | EntityType | readonly EntityType[];
+  debit_account: string;
+  credit_account: string;
+  debit_account_ab?: string;
+  credit_account_ab?: string;
+  vat_treatment: VatTreatment | null;
+  vat_rate: number;
+  deductibility: "full" | "non_deductible" | "conditional";
+  deductibility_note_sv?: string;
+  special_rules_sv?: string;
+  mcc_codes: number[];
+  keywords: string[];
+  risk_level: RiskLevel;
+  requires_review: boolean;
+  impact_score: number;
+  auto_match_confidence: number;
+  default_private: boolean;
+  fallback_category: TransactionCategory;
+  description_sv: string;
+  common: boolean;
+  requires_vat_registration_data?: boolean;
+  reverse_charge_supplier_type?:
+    | "eu_business"
+    | "non_eu_business"
+    | "swedish_business";
 }
 
+/**
+ * Prefix for library template ids when they are mapped into the
+ * static BookingTemplate shape used by the transaction picker.
+ */
+export const LIBRARY_TEMPLATE_PREFIX = "library:";
+export function isLibraryTemplateId(id: string): boolean {
+  return id.startsWith(LIBRARY_TEMPLATE_PREFIX);
+}
+
+/**
+ * Convert a template's line pattern + total amount into form lines
+ * ready for the JournalEntryForm.
+ *
+ * The algorithm:
+ *   1. VAT lines on ordinary accounts: amount = totalAmount × vat_rate / (1 + vat_rate)
+ *      (the total is VAT-inclusive; the VAT is extracted out of it)
+ *   2. VAT lines on fiktiv-moms accounts (reverse charge/import, 2614 etc.):
+ *      amount = totalAmount × vat_rate. Under omvänd skattskyldighet the
+ *      supplier charged no VAT, so the total IS the beskattningsunderlag and
+ *      the self-assessed VAT goes on top, netting to zero across the
+ *      offsetting 2645/2614 pair. Extracting rate/(1+rate) here understates
+ *      Ruta 30-32 and Ruta 48 by rate/(1+rate) (25% became 20%).
+ *   3. Settlement lines: amount = totalAmount (the full payment)
+ *   4. Business lines: amount = totalAmount × ratio (cost/revenue net of VAT handled separately)
+ *
+ * For simple two-line templates (no VAT), the ratio is typically 1.0
+ * on both sides and totalAmount is used directly.
+ */
 export function applyTemplate(
-  _lines: BookingTemplateLibraryLine[],
-  _totalAmount: number,
+  lines: BookingTemplateLibraryLine[],
+  totalAmount: number,
 ): FormLine[] {
-  throw new PortStub("src/lib/bookkeeping/template-library.ts:applyTemplate");
+  const result: FormLine[] = [];
+
+  for (const line of lines) {
+    let amount = 0;
+
+    if (line.type === "vat" && line.vat_rate) {
+      amount = isReverseChargeVatAccount(line.account)
+        ? // Self-assessed VAT on top of the base (the total)
+          roundOre(totalAmount * line.vat_rate)
+        : // VAT extracted from the total inclusive amount
+          roundOre((totalAmount * line.vat_rate) / (1 + line.vat_rate));
+    } else if (line.type === "settlement") {
+      amount = Math.round(totalAmount * (line.ratio ?? 1) * 100) / 100;
+    } else {
+      // Business lines: use ratio (default 1.0)
+      amount = Math.round(totalAmount * (line.ratio ?? 1) * 100) / 100;
+    }
+
+    result.push({
+      account_number: line.account,
+      debit_amount: line.side === "debit" ? amount.toFixed(2) : "",
+      credit_amount: line.side === "credit" ? amount.toFixed(2) : "",
+      line_description: line.label,
+    });
+  }
+
+  return result;
 }
 
-/** booking-templates.ts BookingTemplate, as the callers read it (only its presence) until the owner lands. */
-export type BookingTemplate = { id: string } & Record<string, unknown>;
+/**
+ * Scope label for displaying where a template comes from.
+ */
+export function getTemplateScope(template: {
+  is_system: boolean;
+  team_id: string | null;
+  company_id: string | null;
+}): "system" | "team" | "company" {
+  if (template.is_system) return "system";
+  if (template.team_id) return "team";
+  return "company";
+}
 
+export const SCOPE_LABELS: Record<
+  ReturnType<typeof getTemplateScope>,
+  string
+> = {
+  system: "Standard",
+  team: "Team",
+  company: "Företag",
+};
+
+function vatRateToTreatment(rate: number): VatTreatment | null {
+  if (rate === 0.25) return "standard_25";
+  if (rate === 0.12) return "reduced_12";
+  if (rate === 0.06) return "reduced_6";
+  return null;
+}
+
+/**
+ * Convert a user-created library template to the BookingTemplate shape the
+ * transaction TemplatePicker consumes.
+ *
+ * Only simple shapes (one business line + one settlement line, optionally
+ * one VAT line) are returned: complex multi-account templates cannot be
+ * expressed as a single debit/credit pair and must be applied via the full
+ * journal entry form instead.
+ *
+ * The id is prefixed with "library:" so downstream code can recognise a
+ * library template and look it up through the library APIs rather than the
+ * static registry.
+ */
 export function convertLibraryToBookingTemplate(
-  _lib: BookingTemplateLibrary,
+  lib: BookingTemplateLibrary,
 ): BookingTemplate | null {
-  throw new PortStub(
-    "src/lib/bookkeeping/template-library.ts:convertLibraryToBookingTemplate",
-  );
+  if (!Array.isArray(lib.lines)) return null;
+
+  const business = lib.lines.filter((l) => l.type === "business");
+  const settlement = lib.lines.filter((l) => l.type === "settlement");
+  const vat = lib.lines.filter((l) => l.type === "vat");
+
+  if (business.length !== 1 || settlement.length !== 1) return null;
+  if (business[0].side === settlement[0].side) return null;
+
+  const debitLine = business[0].side === "debit" ? business[0] : settlement[0];
+  const creditLine =
+    business[0].side === "credit" ? business[0] : settlement[0];
+
+  const direction: "expense" | "income" =
+    business[0].side === "debit" ? "expense" : "income";
+
+  let vatTreatment: VatTreatment | null = null;
+  let vatRate = 0;
+  if (vat.length > 0) {
+    const inputVat =
+      vat.find((v) => v.side === "debit" && v.vat_rate) ??
+      vat.find((v) => v.vat_rate);
+    if (inputVat?.vat_rate) {
+      const treatment = vatRateToTreatment(inputVat.vat_rate);
+      if (treatment) {
+        vatTreatment = treatment;
+        vatRate = inputVat.vat_rate;
+      }
+    }
+    // Reverse-charge is recognised by the presence of 2614/2624/2634 (fictitious output VAT)
+    if (
+      vat.some(
+        (v) =>
+          v.account === "2614" || v.account === "2624" || v.account === "2634",
+      )
+    ) {
+      vatTreatment = "reverse_charge";
+    }
+  }
+
+  return {
+    id: `${LIBRARY_TEMPLATE_PREFIX}${lib.id}`,
+    name_sv: lib.name,
+    name_en: lib.name,
+    group: "financial",
+    direction,
+    entity_applicability: lib.entity_type ?? "all",
+    debit_account: debitLine.account,
+    credit_account: creditLine.account,
+    vat_treatment: vatTreatment,
+    vat_rate: vatRate,
+    deductibility: "full",
+    special_rules_sv: lib.description || undefined,
+    mcc_codes: [],
+    keywords: [],
+    risk_level: "NONE",
+    requires_review: false,
+    impact_score: 0,
+    auto_match_confidence: 0,
+    default_private: false,
+    fallback_category:
+      direction === "expense" ? "expense_other" : "income_services",
+    description_sv: lib.description || "",
+    common: false,
+  };
 }
+
+// ---------------------------------------------------------------------------
+// Deriving a template from a concrete booking
+// ---------------------------------------------------------------------------
 
 /** A single concrete booking row, as produced by the manual-booking forms
  *  (BookDirectlyDialog / JournalEntryForm). Amounts are strings straight from
@@ -51,13 +240,137 @@ export interface BookingRowInput {
   credit_amount: string;
 }
 
-/** Stub of deriveTemplateLinesFromBooking, the "Spara som mall" derivation of BookDirectlyDialog
- *  (integrations_core.web.03). */
-export function deriveTemplateLinesFromBooking(
-  _rows: BookingRowInput[],
-  _accountNames: Record<string, string> = {},
-): BookingTemplateLibraryLine[] {
-  throw new PortStub(
-    "src/lib/bookkeeping/template-library.ts:deriveTemplateLinesFromBooking",
+/** Standard Swedish VAT rates a template line can carry (matches the rate
+ *  selector in the template editor). 0 = no/foreign VAT. */
+const STANDARD_VAT_RATES = [0.25, 0.12, 0.06, 0] as const;
+
+/**
+ * Snap a VAT line's implied rate to the nearest standard rate. For an ordinary
+ * VAT line the implied rate is vatAmount / net where net = total − vatAmount
+ * (the same relationship applyTemplate inverts: vat = total × rate / (1 + rate)).
+ * For a fiktiv-moms line (reverse charge/import) the total IS the base, so the
+ * implied rate is vatAmount / total (applyTemplate inverts: vat = total × rate).
+ */
+function snapVatRate(
+  vatAmount: number,
+  total: number,
+  isReverseCharge: boolean,
+): number {
+  const base = isReverseCharge ? total : total - vatAmount;
+  const implied = base > 0 ? vatAmount / base : 0;
+  return STANDARD_VAT_RATES.reduce<number>(
+    (best, rate) =>
+      Math.abs(rate - implied) < Math.abs(best - implied) ? rate : best,
+    0.25,
   );
+}
+
+/**
+ * Derive amount-parameterised template lines from a concrete, balanced set of
+ * booking rows — the inverse of {@link applyTemplate}, used by "Spara som mall".
+ *
+ * A booking stores literal debit/credit amounts; a template stores ratios of a
+ * total plus VAT rates. The mapping:
+ *   - total = the larger of Σdebit / Σcredit (equal when the entry balances),
+ *     excluding fiktiv-moms legs (reverse charge/import): they net to zero and
+ *     are no part of the payment, so counting them would inflate the total and
+ *     shrink every derived business ratio
+ *   - a 26xx line → a VAT line, its rate snapped to the nearest standard rate
+ *   - the single non-VAT line closest to the total → the settlement leg (the
+ *     bank / counter account), ratio 1
+ *   - every other non-VAT line → a business (cost/revenue) line, ratio = amount/total
+ *
+ * Which non-VAT leg is tagged settlement vs business is only cosmetic — a
+ * template books its literal accounts regardless of the tag (see the
+ * "blind to business/settlement tagging" regression). The classification is a
+ * best-effort starting point that the user reviews and can re-tag in the editor
+ * before saving.
+ *
+ * Rows without a 4-digit account or with no amount are dropped. Returns [] when
+ * fewer than two usable lines remain or the total is non-positive.
+ */
+export function deriveTemplateLinesFromBooking(
+  rows: BookingRowInput[],
+  accountNames: Record<string, string> = {},
+): BookingTemplateLibraryLine[] {
+  const parsed = rows
+    .map((row) => {
+      const account = row.account_number.trim();
+      const debit = Math.abs(Number.parseFloat(row.debit_amount) || 0);
+      const credit = Math.abs(Number.parseFloat(row.credit_amount) || 0);
+      const side: "debit" | "credit" = debit >= credit ? "debit" : "credit";
+      return { account, side, amount: Math.max(debit, credit) };
+    })
+    .filter((row) => /^\d{4}$/.test(row.account) && row.amount > 0);
+
+  if (parsed.length < 2) return [];
+
+  const countsTowardTotal = (r: { account: string }) =>
+    !isReverseChargeVatAccount(r.account);
+  const sumDebit = parsed.reduce(
+    (s, r) => (r.side === "debit" && countsTowardTotal(r) ? s + r.amount : s),
+    0,
+  );
+  const sumCredit = parsed.reduce(
+    (s, r) => (r.side === "credit" && countsTowardTotal(r) ? s + r.amount : s),
+    0,
+  );
+  const total = roundOre(Math.max(sumDebit, sumCredit));
+  if (total <= 0) return [];
+
+  const isVat = (account: string) => account.startsWith("26");
+
+  // Pick the settlement leg among the non-VAT lines: the one closest to the
+  // total (the bank / counter account). Equal distances prefer a credit leg,
+  // then the later row.
+  let settlementIndex = -1;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  let bestIsCredit = false;
+  parsed.forEach((row, index) => {
+    if (isVat(row.account)) return;
+    const distance = Math.abs(row.amount - total);
+    const closer = distance < bestDistance - 0.005;
+    const tiePreferCredit =
+      Math.abs(distance - bestDistance) <= 0.005 &&
+      (row.side === "credit" || !bestIsCredit);
+    if (settlementIndex === -1 || closer || tiePreferCredit) {
+      settlementIndex = index;
+      bestDistance = distance;
+      bestIsCredit = row.side === "credit";
+    }
+  });
+
+  const label = (account: string) => accountNames[account]?.trim() || account;
+
+  return parsed.map((row, index) => {
+    if (isVat(row.account)) {
+      return {
+        account: row.account,
+        label: label(row.account),
+        side: row.side,
+        type: "vat",
+        vat_rate: snapVatRate(
+          row.amount,
+          total,
+          isReverseChargeVatAccount(row.account),
+        ),
+      };
+    }
+    if (index === settlementIndex) {
+      return {
+        account: row.account,
+        label: label(row.account),
+        side: row.side,
+        type: "settlement",
+        ratio: 1,
+      };
+    }
+    return {
+      account: row.account,
+      label: label(row.account),
+      side: row.side,
+      type: "business",
+      ratio: Math.round((row.amount / total) * 10000) / 10000,
+    };
+  });
 }

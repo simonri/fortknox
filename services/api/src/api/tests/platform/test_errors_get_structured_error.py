@@ -22,7 +22,6 @@ class TestGetStructuredError:
         lambda: __import__("api.bookkeeping.service", fromlist=["x"]).BookkeepingDatabaseError("commit_entry", "BANK_BOOKING_SOURCE_CHANGED", "PT409"),
         "BANK_BOOKING_SOURCE_CHANGED",
         id="bookkeeping",
-        marks=pytest.mark.needs_stub("api.bookkeeping.service.BookkeepingDatabaseError"),
       ),
     ],
   )

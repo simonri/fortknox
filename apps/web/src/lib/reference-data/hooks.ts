@@ -1,8 +1,10 @@
-import { PortStub } from "@/lib/port-stub";
+import type { DimensionDto } from "@/components/dimensions/types";
+import { markPortStub, PortStub } from "@/lib/port-stub";
 import type {
   BookingTemplateLibrary,
   CashAccount,
   FiscalPeriod,
+  BASAccount as FullBASAccount,
 } from "@/types";
 
 /**
@@ -22,11 +24,12 @@ export function useFiscalPeriods(): ReferenceListState & {
   throw new PortStub("src/lib/reference-data/hooks.ts:useFiscalPeriods");
 }
 
-/** The chart row (types/index.ts BASAccount) as AccountNumber (web_shell.web.02) reads it, until the owner lands. */
-export type BASAccount = {
-  account_number: string;
-  account_name: string;
-} & Record<string, unknown>;
+/**
+ * The chart row, types/index.ts BASAccount, as Accounted's hooks.ts imports it. It was a loose
+ * `{ account_number, account_name } & Record<string, unknown>` until AccountCombobox (bookkeeping.web.03) took the
+ * real BASAccount[] its callers hand it from useAccounts.
+ */
+export type BASAccount = FullBASAccount;
 
 /** Stub of useAccounts (ledger.web.01), which AccountNumber (web_shell.web.02) reads. */
 export function useAccounts(_activeOnly = true): ReferenceListState & {
@@ -61,6 +64,23 @@ export function useBookingTemplates(): ReferenceListState & {
   templates: BookingTemplateWithUsage[];
 } {
   throw new PortStub("src/lib/reference-data/hooks.ts:useBookingTemplates");
+}
+
+/**
+ * Stub of useDimensions (ledger.web.01), which the verifikat page (bookkeeping.web.01) calls on every render for the
+ * dimension names of tagged lines. Non-throwing: it answers the empty registry the page reads while the real list
+ * loads (raw codes render meanwhile). Row: docs/port/manifest/stubs/bookkeeping.csv.
+ */
+export function useDimensions(): ReferenceListState & {
+  dimensions: DimensionDto[];
+} {
+  markPortStub("src/lib/reference-data/hooks.ts:useDimensions");
+  return {
+    dimensions: [],
+    isLoading: false,
+    error: null,
+    refresh: async () => undefined,
+  };
 }
 
 /** Accounted re-exported tenancy's useCompanySettings here (src/components/settings/useSettings.ts). */

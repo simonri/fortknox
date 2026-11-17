@@ -5,6 +5,7 @@ module with handlers adds one line below; this module is imported by `api.common
 by the worker's jobs, so a subscription cannot be forgotten.
 """
 
+from api.bookkeeping.supplier_invoice_handler import register_supplier_invoice_handler
 from api.events.bus import event_bus
 from api.events.handlers.document_read import register_document_read_handler
 from api.events.handlers.event_log import register_event_log_handler
@@ -18,8 +19,8 @@ def register_all() -> None:
   if _done:
     return
   _done = True
-  # Accounted's order in lib/init.ts: event log, document read, webhooks (registerSupplierInvoiceHandler, first in
-  # the TS, lands with its owner module).
+  # Accounted's order in lib/init.ts: supplier-invoice retro match, event log, document read, webhooks.
+  register_supplier_invoice_handler(event_bus)
   register_event_log_handler(event_bus)
   register_document_read_handler(event_bus)
   register_webhook_handler(event_bus)

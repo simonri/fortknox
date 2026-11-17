@@ -7,6 +7,16 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.db import sanctioned
+from api.documents.core_receipt_matcher import levenshtein_distance as levenshtein_distance
+from api.documents.core_receipt_matcher import normalize_merchant_name as normalize_merchant_name
+from api.documents.deletion import DocumentDeletePins as DocumentDeletePins
+from api.documents.deletion import DocumentDeleteRefusal as DocumentDeleteRefusal
+from api.documents.deletion import can_delete_document as can_delete_document
+from api.documents.deletion import document_delete_refusal as document_delete_refusal
+from api.documents.deletion import read_document_delete_pins as read_document_delete_pins
+from api.documents.upload_types import ALLOWED_DOCUMENT_TYPES as ALLOWED_DOCUMENT_TYPES
+from api.documents.upload_types import OFFICE_DOCUMENT_TYPES as OFFICE_DOCUMENT_TYPES
+from api.documents.upload_types import declared_document_type as declared_document_type
 
 
 async def create_document_version(
@@ -337,3 +347,19 @@ def read_lane_for(doc: dict[str, Any]) -> str:
   from api.documents.read import lanes
 
   return lanes.read_lane_for(doc)
+
+
+# What bookkeeping.api.04 (counterparty templates), bookkeeping.api.02 (storno) and bookkeeping.api.12's document
+# service call of documents' modules (stubs/bookkeeping.csv): documents' ports under the names the stubs had (imported
+# at the top); relink_documents_to_correction and reader_for_mime are defined above.
+
+# src/lib/documents/deletion.ts DOCUMENT_DELETE_REFUSALS.verifikat.code: what deleteDocument answers when the
+# retention trigger refuses the row delete.
+DOC_DELETE_LINKED_CODE = "DOC_DELETE_LINKED"
+
+
+def preview_path(company_id: str, document_id: str) -> str:
+  """src/lib/documents/preview.ts previewPath: the documents-bucket key of a document's viewer preview."""
+  from api.documents.preview import preview_path as port
+
+  return port(company_id, document_id)

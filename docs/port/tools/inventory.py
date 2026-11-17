@@ -281,6 +281,65 @@ def classify_function(fn: dict, rpc_names: set[str], trigger_fns: set[str], poli
   return "python_or_sql_review"
 
 
+TEST_IMPORT_RE = re.compile(r"""(?:^import\s+(?!type\b)[^'"]*?from\s+|import\(\s*)['"]([^'"]+)['"]""", re.M)
+TEST_MOCK_RE = re.compile(r"""vi\.mock\(\s*['"]([^'"]+)['"]""")
+
+
+def test_imports(acc: Path, test_path: str, known: dict[str, str]) -> list[str]:
+  """Source files a test imports (static or dynamic, not type-only), minus the ones it vi.mocks, in file order."""
+  try:
+    text = (acc / test_path).read_text(encoding="utf-8", errors="replace")
+  except OSError:
+    return []
+  base = test_path.rsplit("/", 1)[0]
+
+  def resolve(spec: str) -> str | None:
+    if spec.startswith("@/"):
+      stem = "src/" + spec[2:]
+    elif spec.startswith("."):
+      parts = base.split("/")
+      for seg in spec.split("/"):
+        if seg == "..":
+          parts.pop()
+        elif seg != ".":
+          parts.append(seg)
+      stem = "/".join(parts)
+    else:
+      return None
+    for cand in (stem, stem + ".ts", stem + ".tsx", stem + "/index.ts", stem + "/index.tsx"):
+      if cand in known:
+        return cand
+    return None
+
+  mocked = {resolve(m) for m in TEST_MOCK_RE.findall(text)}
+  out: list[str] = []
+  for spec in TEST_IMPORT_RE.findall(text):
+    path = resolve(spec)
+    if path and path not in mocked and path not in out and "/__tests__/" not in path:
+      out.append(path)
+  return out
+
+
+def test_rpc_callers(acc: Path, test_path: str, candidates: list[str]) -> list[str]:
+  """Of `candidates`, the source files that call (.rpc('name')) a public.<name>(...) function the pg test calls."""
+  try:
+    text = (acc / test_path).read_text(encoding="utf-8", errors="replace")
+  except OSError:
+    return []
+  names = set(re.findall(r"public\.([a-z_][a-z0-9_]*)\s*\(", text))
+  out: list[str] = []
+  for p in sorted(candidates):
+    if "/__tests__/" in p:
+      continue
+    try:
+      src = (acc / p).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+      continue
+    if any(f"rpc('{n}'" in src or f'rpc("{n}"' in src for n in names):
+      out.append(p)
+  return out
+
+
 def main() -> int:
   ap = argparse.ArgumentParser()
   ap.add_argument("--accounted", default="/home/simon/.cache/fortknox/accounted-src")
@@ -446,7 +505,13 @@ def main() -> int:
     nested = [p for p in under if stem(p) == name]
     prefixed = sorted((p for p in under if name.startswith(stem(p) + "-")), key=lambda p: -len(stem(p)))
     sibling = [p for p in file_chunk if p.rsplit(".", 1)[0] == t["path"].rsplit(".", 1)[0].removesuffix(".test").removesuffix(".pg")]
-    cands = direct or nested or prefixed or sibling or under
+    # A test named after no file of its directory (gron-teknik-entries.test.ts) goes with the first file of that
+    # directory it imports and does not vi.mock (EXECUTOR "tests layer": grep the TS imports). A pg test that
+    # imports none goes with the file of that directory that calls, via .rpc(), a function the test calls.
+    named = direct or nested or prefixed or sibling
+    imported = [] if named else [p for p in test_imports(acc, t["path"], file_chunk) if p.startswith(subject + "/")]
+    rpc_callers = [] if named or imported or t["kind"] != "pg_test" else test_rpc_callers(acc, t["path"], under)
+    cands = named or imported or rpc_callers or under
     t["chunk"] = file_chunk[cands[0]] if cands else ""
   # Tests whose subject file could not be located get chunks of their own (layer "tests"), scheduled after the
   # module's other chunks, so nothing is left unscheduled. Tooling tests are replaced with the tooling.

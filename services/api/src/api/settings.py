@@ -207,6 +207,9 @@ class Settings(BaseSettings):
   STORAGE_BUCKET: str = ""
   STORAGE_ACCESS_KEY_ID: str = ""
   STORAGE_SECRET_ACCESS_KEY: str = ""
+  # Signs the documents bucket's Supabase-shaped signed URLs (api.bookkeeping.documents_bucket). Unset outside
+  # production: a per-process random key. Unset in production: no signed URLs.
+  STORAGE_SIGNING_SECRET: str = ""
   FILES_DIR: str = Field(default="./data")
 
   # Tenancy flags (api.companies), each on only for exactly "true" (flagEnabled), read at call time:

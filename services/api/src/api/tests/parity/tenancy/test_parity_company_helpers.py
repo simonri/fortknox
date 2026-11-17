@@ -92,8 +92,6 @@ def test_unique_connection_iban(parity_fixture, assert_parity) -> None:
   assert_parity(unique_connection_iban, parity_fixture("tenancy/unique_connection_iban.expected.json.gz"), args=lambda a: [_defined(a[0])])
 
 
-@pytest.mark.needs_stub("api.bookkeeping.service.validate_period_duration")
-@pytest.mark.needs_stub("api.bookkeeping.service.parse_date_parts")
 def test_compute_fiscal_period(parity_fixture, assert_parity, monkeypatch: pytest.MonkeyPatch) -> None:
   # The clock is the recorded frozen instant (company_oracle.ts#computeFiscalPeriodAt); validatePeriodDuration and
   # parseDateParts are the bookkeeping module's, still PortStubs.

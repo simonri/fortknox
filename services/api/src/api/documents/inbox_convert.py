@@ -387,8 +387,8 @@ async def convert_inbox_item_to_supplier_invoice(
           id_by_sort_order = {r["sort_order"]: r["id"] for r in inserted_items.rows}
           items_with_ids = [{**line, "id": id_by_sort_order.get(line["sort_order"])} for line in items]
           schedule_result = await bookkeeping.create_schedules_for_supplier_invoice(session, company_id, user_id, invoice, items_with_ids, journal_entry["id"])
-          if schedule_result.get("failed", 0) > 0:
-            log.error("accrual schedule creation failed on inbox convert", {"supplierInvoiceId": str(invoice_id), "failed": schedule_result["failed"]})
+          if schedule_result.failed > 0:
+            log.error("accrual schedule creation failed on inbox convert", {"supplierInvoiceId": str(invoice_id), "failed": schedule_result.failed})
       else:
         # None means no fiscal period covers invoice_date (every other failure raises). Roll back so the item is never
         # marked converted against an unbooked invoice (an orphan understating 2440/2641).

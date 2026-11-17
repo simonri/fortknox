@@ -92,13 +92,95 @@ def format_dimension_validation_issues(raw: Any) -> str | None:
   raise PortStub("src/lib/bookkeeping/dimension-errors.ts:formatDimensionValidationIssues")
 
 
-def coerce_dimensions_bag(value: Any) -> dict[str, str] | None:
-  """src/lib/bookkeeping/dimension-resolver.ts coerceDimensionsBag: a request's dimensions bag normalized through the
-  gate the MCP door uses, None when there is none. Stub (PLAN 4.10), needed by documents.api.01 (inbox convert)."""
-  raise PortStub("src/lib/bookkeeping/dimension-resolver.ts:coerceDimensionsBag")
-
-
 async def import_existing_dimension_codes(session: Any, company_id: Any, log: Any) -> Any:
   """Register the dimension codes already on journal lines as archived values (an OperationOutcome-shaped result:
   ok with data {created}, or a failure code)."""
   raise PortStub("src/lib/dimensions/import-existing.ts:importExistingDimensionCodes")
+
+
+# ── Stubs for the bookkeeping engine (bookkeeping.api.01: createJournalEntry / reverseEntry) ─────────────────────
+
+
+def normalize_line_dimensions(line: Any) -> dict[str, str]:
+  """src/lib/bookkeeping/dimension-resolver.ts normalizeLineDimensions: a line's dimensions bag in canonical form
+  (cost_center/project aliases on keys '1'/'6', numeric keys canonicalised, values trimmed, an empty value clears)."""
+  raise PortStub("src/lib/bookkeeping/dimension-resolver.ts:normalizeLineDimensions")
+
+
+def dimensions_bag_key(dimensions: dict[str, str] | None = None) -> str:
+  """src/lib/bookkeeping/dimension-resolver.ts dimensionsBagKey: a stable serialization of a NORMALIZED bag for
+  grouping keys (keys sorted as Array.prototype.sort sorts strings; '' for no bag). Stub (PLAN 4.10) for
+  bookkeeping.api.02's storno_service.correct_entry (port/ledger has it as api.dimensions.resolver.dimensions_bag_key)."""
+  raise PortStub("src/lib/bookkeeping/dimension-resolver.ts:dimensionsBagKey")
+
+
+def merge_dimension_bags(base: dict[str, str] | None = None, override: dict[str, str] | None = None) -> dict[str, str] | None:
+  """src/lib/bookkeeping/dimension-resolver.ts mergeDimensionBags: `override` wins per key over `base`, normalized; None
+  when neither is given or the merge is empty. Stub (PLAN 4.10) for bookkeeping.api.02's accruals_from_invoices
+  (port/ledger has it as api.dimensions.resolver.merge_dimension_bags)."""
+  raise PortStub("src/lib/bookkeeping/dimension-resolver.ts:mergeDimensionBags")
+
+
+def coerce_dimensions_bag(raw: Any) -> dict[str, str] | None:
+  """src/lib/bookkeeping/dimension-resolver.ts coerceDimensionsBag: an untyped bag through DimensionsBagSchema and
+  normalizeLineDimensions; None when invalid or empty."""
+  raise PortStub("src/lib/bookkeeping/dimension-resolver.ts:coerceDimensionsBag")
+
+
+async def validate_entry_dimensions(session: Any, company_id: Any, lines: list[Any]) -> None:
+  """src/lib/bookkeeping/dimension-resolver.ts validateEntryDimensions: the soft registry validation of an entry's
+  line bags; raises DimensionValidationError for a company with dimensions enabled and an unknown/archived value."""
+  raise PortStub("src/lib/bookkeeping/dimension-resolver.ts:validateEntryDimensions")
+
+
+async def fetch_active_dimension_rules(session: Any, company_id: Any) -> list[dict[str, Any]] | None:
+  """src/lib/bookkeeping/dimension-rules.ts fetchActiveDimensionRules: the company's active account_dimension_rules,
+  or None when the read failed (callers fail open)."""
+  raise PortStub("src/lib/bookkeeping/dimension-rules.ts:fetchActiveDimensionRules")
+
+
+def apply_dimension_rules(lines: list[Any], rules: list[dict[str, Any]]) -> list[Any]:
+  """src/lib/bookkeeping/dimension-rules.ts applyDimensionRules: 'default'/'fixed' rule values onto the line bags."""
+  raise PortStub("src/lib/bookkeeping/dimension-rules.ts:applyDimensionRules")
+
+
+def assert_mandatory_dimensions(lines: list[Any], rules: list[dict[str, Any]]) -> None:
+  """src/lib/bookkeeping/dimension-rules.ts assertMandatoryDimensions: raises MandatoryDimensionMissingError for a
+  line on an account whose 'required' rule it does not satisfy."""
+  raise PortStub("src/lib/bookkeeping/dimension-rules.ts:assertMandatoryDimensions")
+
+
+def is_dimension_rule_exempt_source(source_type: str | None) -> bool:
+  """src/lib/bookkeeping/dimension-rules.ts isDimensionRuleExemptSource."""
+  raise PortStub("src/lib/bookkeeping/dimension-rules.ts:isDimensionRuleExemptSource")
+
+
+def is_dimension_validation_exempt_source(source_type: str | None) -> bool:
+  """src/lib/bookkeeping/dimension-rules.ts isDimensionValidationExemptSource."""
+  raise PortStub("src/lib/bookkeeping/dimension-rules.ts:isDimensionValidationExemptSource")
+
+
+def carries_object_balances(account_number: str) -> bool:
+  """src/lib/bookkeeping/dimension-carry.ts carriesObjectBalances: whether the account's IB is split per object (every
+  balance-sheet account except the VAT accounts, 26xx)."""
+  raise PortStub("src/lib/bookkeeping/dimension-carry.ts:carriesObjectBalances")
+
+
+async def fetch_accumulating_dimensions(session: Any, company_id: Any) -> set[str]:
+  """src/lib/bookkeeping/dimension-carry.ts fetchAccumulatingDimensions: the company's dimensions with
+  resets_annually = false, as SIE dimension numbers ('6'). Raises on a read error."""
+  raise PortStub("src/lib/bookkeeping/dimension-carry.ts:fetchAccumulatingDimensions")
+
+
+def split_balance_lines(target_account: str, total: Any, parts: list[dict[str, Any]] | None, line_description: str) -> list[dict[str, Any]]:
+  """src/lib/bookkeeping/dimension-carry.ts splitBalanceLines: one line per object part ({dimensions, amount}) plus an
+  untagged remainder, netting to `total`."""
+  raise PortStub("src/lib/bookkeeping/dimension-carry.ts:splitBalanceLines")
+
+
+async def retag_line_dimensions(session: Any, company_id: Any, line_id: str, dimensions: dict[str, str], reason: str, user_id: Any = None) -> Any:
+  """The retag_line_dimensions RPC (db_objects: ledger, python_service): change only the dimension bag of a posted
+  line, audited in dimension_retag_log; returns `{changed, log_id, old_dimensions?, new_dimensions?}`. A refusal is
+  raised with the SQL's message in `.message` and its SQLSTATE in `.sqlstate` (P0001 for a rule, 42501 for the
+  tenant guard). Stub (PLAN 4.10) for bookkeeping.api.02's POST /bookkeeping/journal-entry-lines/{id}/retag."""
+  raise PortStub("function:retag_line_dimensions")

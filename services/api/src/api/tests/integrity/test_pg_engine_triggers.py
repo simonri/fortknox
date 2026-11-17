@@ -65,7 +65,6 @@ class TestTriggersAndRpcs:
     async with refused(session, match="(?i)locked/closed fiscal period"):
       await insert_draft_journal_entry(session, seeded)
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.commit_journal_entry")
   async def test_commit_journal_entry_assigns_sequential_voucher_numbers(self, session: AsyncSession) -> None:
     seeded = await seed_company(session)
     entry_a = await insert_draft_journal_entry(session, seeded)
@@ -105,7 +104,6 @@ class TestTriggersAndRpcs:
     row = (await session.execute(text("SELECT status, reversed_by_id FROM journal_entries WHERE id = :id"), {"id": original})).one()
     assert (row[0], row[1]) == ("reversed", storno)
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.next_voucher_number")
   async def test_next_voucher_number_falls_back_to_the_company_owner_when_there_is_no_user(self, session: AsyncSession) -> None:
     # No app.user_id: the service-role shape (repair scripts, cron). The sequence row is attributed to
     # companies.created_by.

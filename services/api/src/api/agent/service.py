@@ -58,6 +58,20 @@ async def community_item_stats(session: AsyncSession) -> list[dict[str, Any]]:
   raise PortStub("function:community_item_stats")
 
 
+# src/lib/worklist/types.ts:NEEDS_DOC_SOURCE_TYPES (stub: value copied verbatim, order kept, RULINGS ruling 1; pinned
+# by tests/parity/bookkeeping/test_parity_owner_values.py): the source types whose posted verifikat need an underlag.
+NEEDS_DOC_SOURCE_TYPES: tuple[str, ...] = (
+  "manual",
+  "bank_transaction",
+  "supplier_invoice_registered",
+  "supplier_invoice_paid",
+  "supplier_invoice_cash_payment",
+  "import",
+  "webshop_order",
+  "inbox_item",
+)
+
+
 def session_failure_response(outcome: Any, log: Any, request_id: str) -> Any:
   """src/lib/operations/session.ts sessionFailureResponse: an operation's failure in the dashboard's error envelope
   (errorResponse for a thrown error, else errorResponseFromCode with its code, details and messageSv)."""

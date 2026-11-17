@@ -66,6 +66,20 @@ DEDUCTION_LINE_ERRORS: dict[str, str] = {
   "gronTeknikMixed": "Grön teknik kan inte kombineras med ROT- eller RUT-rader på samma faktura: Skatteverket prövar dem i olika e-tjänster och ger inte båda för samma arbete. Dela upp i separata fakturor.",  # noqa: E501
 }
 
+# src/lib/invoices/rot-rut-rules.ts:DEDUCTION_TYPE_LABELS (owner value stub for bookkeeping.api.06's 1513 line texts, copied
+# verbatim; pinned by tests/parity/bookkeeping/test_parity_invoice_lines.py against api06_owner_values.expected.json.gz)
+DEDUCTION_TYPE_LABELS: dict[str, dict[str, str]] = {
+  "rot": {"short": "ROT", "ledger": "ROT-avdrag", "noun": "ROT-avdrag", "refused": "Nekat ROT-avdrag", "capSubject": "ROT-avdraget"},
+  "rut": {"short": "RUT", "ledger": "RUT-avdrag", "noun": "RUT-avdrag", "refused": "Nekat RUT-avdrag", "capSubject": "RUT-avdraget"},
+  "gron_teknik": {
+    "short": "Grön teknik",
+    "ledger": "Skattereduktion grön teknik",
+    "noun": "skattereduktion grön teknik",
+    "refused": "Nekad skattereduktion grön teknik",
+    "capSubject": "Skattereduktionen för grön teknik",
+  },
+}
+
 # src/lib/invoices/payment-accounts.ts:NON_IBAN_CURRENCIES (stub: value copied verbatim)
 NON_IBAN_CURRENCIES = ("USD", "GBP")
 
@@ -78,6 +92,38 @@ class DeductionLineIssue:
   index: int
   field: Literal["work_type", "labor_hours", "deduction_type"]
   code: str
+
+
+def get_vat_treatment_for_rate(rate: float) -> str:
+  """src/lib/invoices/vat-rules.ts getVatTreatmentForRate: 25 → standard_25, 12 → reduced_12, 6 → reduced_6, 0 →
+  exempt, anything else standard_25. Stub (PLAN 4.10) for bookkeeping.api.02's accruals_from_invoices."""
+  raise PortStub("src/lib/invoices/vat-rules.ts:getVatTreatmentForRate")
+
+
+def compute_deduction(item: Mapping[str, Any]) -> float:
+  """src/lib/invoices/rot-rut-rules.ts computeDeduction: one item's ROT/RUT/grön teknik deduction in invoice currency
+  (the kind's percent of the net line incl. VAT, capped at it, öre-rounded; 0 without a deduction or a known rate).
+  Stub (PLAN 4.10) for bookkeeping.api.06's invoice line builders."""
+  raise PortStub("src/lib/invoices/rot-rut-rules.ts:computeDeduction")
+
+
+def find_supplier_invoice_match(transaction: Mapping[str, Any], unpaid_invoices: list[Mapping[str, Any]]) -> dict[str, Any] | None:
+  """src/lib/invoices/supplier-invoice-matching.ts findSupplierInvoiceMatch: the best supplier invoice for an expense
+  transaction ({supplierInvoice, confidence, matchMethod, ambiguous?}) or None. Stub (PLAN 4.10) for
+  bookkeeping.api.06's supplier-invoice retro-match handler."""
+  raise PortStub("src/lib/invoices/supplier-invoice-matching.ts:findSupplierInvoiceMatch")
+
+
+async def log_match_event(session: AsyncSession, user_id: Any, transaction_id: Any, action: str, opts: Mapping[str, Any] | None = None) -> None:
+  """src/lib/invoices/match-log.ts logMatchEvent: append a payment_match_log row; never raises. Stub (PLAN 4.10) for
+  bookkeeping.api.06's supplier-invoice retro-match handler."""
+  raise PortStub("src/lib/invoices/match-log.ts:logMatchEvent")
+
+
+def to_single_line(text: str | None) -> str:
+  """src/lib/invoices/display.ts toSingleLine: whitespace runs (line breaks included) collapsed to one space, trimmed.
+  Stub (PLAN 4.10) for bookkeeping.api.02's accruals_from_invoices."""
+  raise PortStub("src/lib/invoices/display.ts:toSingleLine")
 
 
 def compute_line_net(quantity: float, unit_price: float, discount_percent: float | None = None) -> float:
@@ -99,6 +145,14 @@ def mentions_period_placeholder(texts: list[str | None]) -> bool:
 def parse_custom_issuance_lines(raw_body: Any) -> dict[str, Any]:
   """The user-edited issuance lines of mark-sent/send: {ok: true, lines} or {ok: false, error, details}."""
   raise PortStub("src/lib/invoices/issuance-custom-lines.ts:parseCustomIssuanceLines")
+
+
+def get_display_total(invoice: Mapping[str, Any], company: Mapping[str, Any] | None) -> dict[str, Any]:
+  """src/lib/invoices/rounding.ts getDisplayTotal: {displayed, rounding_delta, applies}. Rounding is enabled by
+  `invoice.ore_rounding ?? company.ore_rounding ?? True`; it applies to SEK only, when the total has öre: displayed is
+  the total rounded half away from zero, rounding_delta `Math.round((displayed - total) * 100) / 100`. Otherwise the
+  total itself with delta 0. Stub (PLAN 4.10) for bookkeeping.api.06's early port of proposePaymentLines."""
+  raise PortStub("src/lib/invoices/rounding.ts:getDisplayTotal")
 
 
 @dataclass(frozen=True, slots=True)
@@ -313,3 +367,60 @@ async def persist_verified_peppol_event(session: AsyncSession, *, company_id: UU
 async def persist_peppol_evidence(session: AsyncSession, *, company_id: UUID, idempotency_key: str, evidence: Any) -> None:
   """Record one evidence item on its delivery (record_peppol_delivery_evidence). Stub (PLAN 4.10)."""
   raise PortStub("src/lib/invoices/peppol-delivery.ts:persistPeppolEvidence")
+
+
+# src/lib/invoices/matchable-statuses.ts:NON_ISSUED_INVOICE_STATUSES (stub: value copied verbatim, RULINGS ruling 1;
+# pinned by tests/parity/bookkeeping/test_parity_owner_values.py): a draft or cancelled invoice is no underlag.
+NON_ISSUED_INVOICE_STATUSES: tuple[str, ...] = ("draft", "cancelled")
+
+
+def escape_like_pattern(value: str) -> str:
+  """src/lib/invoices/duplicate-payment-guard.ts escapeLikePattern: the needle truncated to MAX_LIKE_NEEDLE_LENGTH,
+  with backslash, % and _ escaped so an ILIKE matches them literally."""
+  raise PortStub("src/lib/invoices/duplicate-payment-guard.ts:escapeLikePattern")
+
+
+def invoice_customer_share(invoice: Mapping[str, Any]) -> Any:
+  """src/lib/invoices/customer-share.ts invoiceCustomerShare: the invoice total less the ROT/RUT deduction not yet
+  reclaimed (signed like the total), öre-rounded; the total as stored when there is no deduction."""
+  raise PortStub("src/lib/invoices/customer-share.ts:invoiceCustomerShare")
+
+
+def invoice_customer_outstanding(invoice: Mapping[str, Any], paid: Any) -> Any:
+  """src/lib/invoices/customer-share.ts invoiceCustomerOutstanding: the customer's share of the invoice (total less
+  the ROT/RUT deduction not yet reclaimed) less `paid`, öre-rounded."""
+  raise PortStub("src/lib/invoices/customer-share.ts:invoiceCustomerOutstanding")
+
+
+async def sync_rot_rut_reclaim_after_reversal(session: AsyncSession, company_id: Any, entry_id: Any) -> None:
+  """src/lib/invoices/rot-rut-reclaim-reversal.ts syncRotRutReclaimAfterReversal: after a rot_rut_reclaim voucher is
+  reversed, close the invoices it reopened and make the begäran reclaimable again."""
+  raise PortStub("src/lib/invoices/rot-rut-reclaim-reversal.ts:syncRotRutReclaimAfterReversal")
+
+
+async def link_invoice_to_voucher(
+  session: AsyncSession,
+  invoice_id: UUID | str,
+  journal_entry_id: UUID | str,
+  user_id: UUID | str | None,
+  company_id: UUID | str,
+  notes: str | None = None,
+) -> dict[str, Any]:
+  """The `link_invoice_to_voucher(p_invoice_id, p_journal_entry_id, p_user_id, p_company_id, p_notes)` RPC (db_objects:
+  invoicing, python_service; SECURITY DEFINER): settle the customer invoice against a posted voucher's 1510 credit
+  (accrual) or 19xx debit (kontantmetoden) and write the invoice_payments row. Returns {ok: True, invoice_status,
+  paid_amount, remaining_amount, payment_amount, fx_settled_sek, fx_residual_sek, fx_journal_entry_id,
+  fx_voucher_number} or {ok: False, code ('LINK_VOUCHER_*'), details}. A plain-SEK voucher settles a foreign invoice
+  within the 10 % band, the residual booked as its own verifikat (shortfall 7960/1510, excess 1510/3960; none on
+  kontantmetoden for an invoice never booked at issue). Notes over 2000 characters give LINK_VOUCHER_NOTES_TOO_LONG.
+  The tenant guard (20260615120000): a signed-in non-member gets LINK_VOUCHER_INVOICE_NOT_FOUND; for a signed-in
+  caller the session's user, not `user_id`, is the payment row's user."""
+  raise PortStub("function:link_invoice_to_voucher")
+
+
+def build_batch_allocation_preview(input_: Mapping[str, Any]) -> dict[str, Any]:
+  """lib/invoices/batch-allocation-preview.ts buildBatchAllocationPreview: the staged verifikat of a batch allocation
+  (`{description, lines, ...}`). `input_` has the TS keys: transaction {amount, currency, date}, bankAccount,
+  allocations, invoices (id -> {currency, remaining_amount, total}). One supplier invoice is described "Utbetalning
+  leverantörsfaktura" (no number or name, GDPR Art. 25), two or more "Samlingsbetalning <date>"."""
+  raise PortStub("src/lib/invoices/batch-allocation-preview.ts:buildBatchAllocationPreview")
