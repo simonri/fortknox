@@ -5998,7 +5998,7 @@ scripts/__tests__/generate-skill-bodies.test.ts,test,api,101,tooling,agent.scrip
 scripts/__tests__/import-tax-tables.test.ts,test,api,40,tooling,salary.script.01,replaced,
 scripts/__tests__/log-percentiles.test.ts,test,api,123,tooling,bookkeeping.script.01,replaced,
 scripts/__tests__/skills-admin.test.ts,test,api,78,tooling,agent.script.01,replaced,
-scripts/__tests__/year-end-undo-gate.test.ts,test,api,135,tooling,bookkeeping.script.01,done,services/api/src/api/tests/bookkeeping/test_year_end_undo_gate.py (cases 12/12: the it.each over three statuses runs as 3 cases; tests.csv counts it once
+scripts/__tests__/year-end-undo-gate.test.ts,test,api,135,tooling,bookkeeping.script.01,done,"services/api/src/api/tests/bookkeeping/test_year_end_undo_gate.py (cases 12/12: the it.each over three statuses runs as 3 cases; tests.csv counts it once, 10)"
 scripts/api-skill/generate.ts,script,script,365,public_api,public_api.script.01,todo,
 scripts/api-skill/overlays/conventions.md,script,script,86,public_api,public_api.script.01,todo,
 scripts/api-skill/overlays/gotchas.md,script,script,38,public_api,public_api.script.01,todo,
@@ -6048,7 +6048,7 @@ scripts/inject-public-branding.mjs,script,script,33,tooling,,replaced,
 scripts/issue-connector-key.ts,script,script,147,mcp,mcp.script.01,todo,
 scripts/lib/atom-discovery.ts,script,script,434,tooling,,replaced,
 scripts/lib/community-skills.ts,script,script,39,tooling,,replaced,
-scripts/lib/year-end-undo-gate.ts,script,script,129,tooling,,replaced,
+scripts/lib/year-end-undo-gate.ts,script,script,129,tooling,,done,ported early by bookkeeping.script.01: services/api/src/api/bookkeeping/year_end_undo.py (evaluate_year_end_undo_gate)
 scripts/list-incomplete-jamkning.ts,script,script,104,tooling,,replaced,
 scripts/migrate-sie-files-to-company-paths.ts,script,script,143,import_export,import_export.script.01,todo,
 scripts/migration/attach-settlement-vouchers.ts,script,script,236,tooling,,replaced,
