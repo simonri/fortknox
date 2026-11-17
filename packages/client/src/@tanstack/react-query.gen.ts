@@ -54,6 +54,7 @@ import {
   correctMetadata,
   createApiKey,
   createBookingTemplate,
+  createCashAccount,
   createChartAccount,
   createDimension,
   createDimensionRule,
@@ -131,6 +132,7 @@ import {
   listApiKeys,
   listAuditTrail,
   listBookingTemplates,
+  listCashAccounts,
   listCashMismatch,
   listChartAccounts,
   listClients,
@@ -145,12 +147,14 @@ import {
   listLinks,
   listMembers,
   listNoDocRequired,
+  listPayeeDefaults,
   listRules,
   listTeamMembers,
   listVersions,
   listVoucherGaps,
   listVoucherSequences,
   lockFiscalPeriod,
+  makePrimary,
   manifest,
   migrationResetArchive,
   migrationResetExecute,
@@ -179,6 +183,7 @@ import {
   references,
   refreshCompanyProfile,
   registerPeppol,
+  removeCashAccount,
   removeMember,
   removeSignupAccess,
   removeTeamMember,
@@ -205,6 +210,7 @@ import {
   setLocale,
   setNoDocumentRequired,
   setPassword,
+  setPayeeDefault,
   setProfile,
   setUiState,
   signup,
@@ -219,6 +225,7 @@ import {
   unlockFiscalPeriod,
   updateApiKey,
   updateBookingTemplate,
+  updateCashAccount,
   updateChartAccount,
   updateDimension,
   updateDimensionRule,
@@ -314,6 +321,7 @@ import type {
   CorrectMetadataError,
   CreateApiKeyData,
   CreateBookingTemplateData,
+  CreateCashAccountData,
   CreateChartAccountData,
   CreateDimensionData,
   CreateDimensionRuleData,
@@ -430,6 +438,7 @@ import type {
   ListApiKeysData,
   ListAuditTrailData,
   ListBookingTemplatesData,
+  ListCashAccountsData,
   ListCashMismatchData,
   ListChartAccountsData,
   ListClientsData,
@@ -445,6 +454,7 @@ import type {
   ListLinksError,
   ListMembersData,
   ListNoDocRequiredData,
+  ListPayeeDefaultsData,
   ListRulesData,
   ListTeamMembersData,
   ListVersionsData,
@@ -453,6 +463,8 @@ import type {
   ListVoucherSequencesData,
   LockFiscalPeriodData,
   LockFiscalPeriodError,
+  MakePrimaryData,
+  MakePrimaryError,
   ManifestData,
   MigrationResetArchiveData,
   MigrationResetArchiveError,
@@ -489,6 +501,8 @@ import type {
   ReferencesError,
   RefreshCompanyProfileData,
   RegisterPeppolData,
+  RemoveCashAccountData,
+  RemoveCashAccountError,
   RemoveMemberData,
   RemoveMemberError,
   RemoveSignupAccessData,
@@ -532,6 +546,7 @@ import type {
   SetNoDocumentRequiredData,
   SetNoDocumentRequiredError,
   SetPasswordData,
+  SetPayeeDefaultData,
   SetProfileData,
   SetUiStateData,
   SignupData,
@@ -554,6 +569,8 @@ import type {
   UpdateApiKeyError,
   UpdateBookingTemplateData,
   UpdateBookingTemplateError,
+  UpdateCashAccountData,
+  UpdateCashAccountError,
   UpdateChartAccountData,
   UpdateChartAccountError,
   UpdateDimensionData,
@@ -6833,6 +6850,214 @@ export const dispositionerAdjustmentsMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await dispositionerAdjustments({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listCashAccountsQueryKey = (
+  options?: Options<ListCashAccountsData>,
+) => createQueryKey("listCashAccounts", options);
+
+/**
+ * List the company's cash accounts
+ *
+ * The canonical list of routable cash accounts (useCashAccounts, the reconciliation surfaces, the reference-data
+ * hooks). `enabled_only=true` keeps the enabled ones. Each row carries its bank connection's `{bank_name, status}`
+ * (null without one): Accounted's browser read embedded it (`bank_connection:bank_connections(bank_name, status)`)
+ * for the Konto cell and the brand marks; here the web reads this route instead.
+ */
+export const listCashAccountsOptions = (
+  options?: Options<ListCashAccountsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listCashAccountsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listCashAccounts({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listCashAccountsQueryKey(options),
+  });
+
+/**
+ * Create a manual bank account
+ *
+ * Name, currency and the payee details customers pay to. Gets the next free 19xx ledger slot for its currency
+ * unless one is given. Owner/admin only: it becomes a printable payee.
+ */
+export const createCashAccountMutation = (
+  options?: Partial<Options<CreateCashAccountData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CreateCashAccountData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateCashAccountData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createCashAccount({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listPayeeDefaultsQueryKey = (
+  options?: Options<ListPayeeDefaultsData>,
+) => createQueryKey("listPayeeDefaults", options);
+
+/**
+ * Invoice payee accounts and defaults
+ *
+ * The company's bank accounts together with which one an invoice in each currency prints as payee when the
+ * invoice does not choose.
+ */
+export const listPayeeDefaultsOptions = (
+  options?: Options<ListPayeeDefaultsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listPayeeDefaultsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listPayeeDefaults({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listPayeeDefaultsQueryKey(options),
+  });
+
+/**
+ * Set the default payee account for a currency
+ *
+ * Set (or clear with null) the default payee account for one currency. Owner/admin only. The mirror trigger
+ * rewrites the legacy company_settings map from the chosen account.
+ */
+export const setPayeeDefaultMutation = (
+  options?: Partial<Options<SetPayeeDefaultData>>,
+): UseMutationOptions<unknown, DefaultError, Options<SetPayeeDefaultData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SetPayeeDefaultData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await setPayeeDefault({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Remove a cash account
+ *
+ * Remove a bank account that never became bookkeeping, together with its unbooked transactions (#3130), all or
+ * nothing; a refusal names the reason in its own code (CASH_ACCOUNT_REMOVE_*, 409). Underlag attached to the rows
+ * stays in Arkiv. ?dry_run=true answers the same checks and what would go without writing. Owner/admin only.
+ */
+export const removeCashAccountMutation = (
+  options?: Partial<Options<RemoveCashAccountData>>,
+): UseMutationOptions<
+  unknown,
+  RemoveCashAccountError,
+  Options<RemoveCashAccountData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RemoveCashAccountError,
+    Options<RemoveCashAccountData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await removeCashAccount({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Update a cash account
+ *
+ * Three independent concerns on one of the company's bank accounts: voucher_series (any writer role); the payee
+ * fields + invoice_payee + name (owner/admin); enabled (owner/admin; never a connection-held account (409), never the
+ * primary or one with unbooked transactions (400)). Ledger account and primary flag have their own guarded flows.
+ */
+export const updateCashAccountMutation = (
+  options?: Partial<Options<UpdateCashAccountData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateCashAccountError,
+  Options<UpdateCashAccountData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateCashAccountError,
+    Options<UpdateCashAccountData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateCashAccount({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Make a cash account the primary
+ *
+ * An action, not a field: no body, eligibility is checked and the flag flips on two rows in one transaction
+ * (make_cash_account_primary). Owner/admin only. Only bookings made after the call follow the new primary.
+ */
+export const makePrimaryMutation = (
+  options?: Partial<Options<MakePrimaryData>>,
+): UseMutationOptions<unknown, MakePrimaryError, Options<MakePrimaryData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MakePrimaryError,
+    Options<MakePrimaryData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await makePrimary({
         ...options,
         ...fnOptions,
         throwOnError: true,

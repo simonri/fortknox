@@ -201,6 +201,20 @@ def is_invoice_payment_account_currency(value: Any) -> bool:
   raise PortStub("src/lib/invoices/payment-accounts.ts:isInvoicePaymentAccountCurrency")
 
 
+def normalize_invoice_payment_account(account: Mapping[str, Any]) -> dict[str, str | None]:
+  """src/lib/invoices/payment-accounts.ts normalizeInvoicePaymentAccount: the ten InvoicePaymentAccount keys trimmed
+  (blank is None); iban and bic also lose inner whitespace and are upper-cased, bank_code and foreign_account_number
+  lose inner whitespace. Stub (PLAN 4.10) for banking.api.01's cash-account payee."""
+  raise PortStub("src/lib/invoices/payment-accounts.ts:normalizeInvoicePaymentAccount")
+
+
+def has_usable_invoice_payment_account(account: Mapping[str, Any] | None, currency: str) -> bool:
+  """src/lib/invoices/payment-accounts.ts hasUsableInvoicePaymentAccount: a foreign account needs an IBAN, or for
+  USD/GBP bank_code + foreign_account_number + bic; SEK needs an IBAN, bankgiro, plusgiro, Swish or clearing +
+  account number. Stub (PLAN 4.10) for banking.api.01's isUsableInvoicePayee."""
+  raise PortStub("src/lib/invoices/payment-accounts.ts:hasUsableInvoicePaymentAccount")
+
+
 def describe_missing_invoice_payment_account(currency: str) -> dict[str, str]:
   """{"sv", "en"}: what is missing for an invoice in `currency` (bankgiro/plusgiro/Swish for SEK, an IBAN account
   for a foreign currency)."""

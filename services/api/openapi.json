@@ -7810,6 +7810,238 @@
           }
         }
       }
+    },
+    "/cash-accounts": {
+      "get": {
+        "tags": [
+          "cash-accounts"
+        ],
+        "summary": "List the company's cash accounts",
+        "description": "The canonical list of routable cash accounts (useCashAccounts, the reconciliation surfaces, the reference-data\nhooks). `enabled_only=true` keeps the enabled ones. Each row carries its bank connection's `{bank_name, status}`\n(null without one): Accounted's browser read embedded it (`bank_connection:bank_connections(bank_name, status)`)\nfor the Konto cell and the brand marks; here the web reads this route instead.",
+        "operationId": "list_cash_accounts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "cash-accounts"
+        ],
+        "summary": "Create a manual bank account",
+        "description": "Name, currency and the payee details customers pay to. Gets the next free 19xx ledger slot for its currency\nunless one is given. Owner/admin only: it becomes a printable payee.",
+        "operationId": "create_cash_account",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/cash-accounts/payee-defaults": {
+      "get": {
+        "tags": [
+          "cash-accounts"
+        ],
+        "summary": "Invoice payee accounts and defaults",
+        "description": "The company's bank accounts together with which one an invoice in each currency prints as payee when the\ninvoice does not choose.",
+        "operationId": "list_payee_defaults",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "cash-accounts"
+        ],
+        "summary": "Set the default payee account for a currency",
+        "description": "Set (or clear with null) the default payee account for one currency. Owner/admin only. The mirror trigger\nrewrites the legacy company_settings map from the chosen account.",
+        "operationId": "set_payee_default",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/cash-accounts/{cash_account_id}": {
+      "patch": {
+        "tags": [
+          "cash-accounts"
+        ],
+        "summary": "Update a cash account",
+        "description": "Three independent concerns on one of the company's bank accounts: voucher_series (any writer role); the payee\nfields + invoice_payee + name (owner/admin); enabled (owner/admin; never a connection-held account (409), never the\nprimary or one with unbooked transactions (400)). Ledger account and primary flag have their own guarded flows.",
+        "operationId": "update_cash_account",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cash_account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Cash Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "cash-accounts"
+        ],
+        "summary": "Remove a cash account",
+        "description": "Remove a bank account that never became bookkeeping, together with its unbooked transactions (#3130), all or\nnothing; a refusal names the reason in its own code (CASH_ACCOUNT_REMOVE_*, 409). Underlag attached to the rows\nstays in Arkiv. ?dry_run=true answers the same checks and what would go without writing. Owner/admin only.",
+        "operationId": "remove_cash_account",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cash_account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Cash Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cash-accounts/{cash_account_id}/primary": {
+      "post": {
+        "tags": [
+          "cash-accounts"
+        ],
+        "summary": "Make a cash account the primary",
+        "description": "An action, not a field: no body, eligibility is checked and the flag flips on two rows in one transaction\n(make_cash_account_primary). Owner/admin only. Only bookings made after the call follow the new primary.",
+        "operationId": "make_primary",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cash_account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Cash Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

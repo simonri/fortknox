@@ -124,10 +124,10 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/byra/brand,GET PATCH,src/app/api/byra/brand/route.ts,tenancy,,custom,,96,done,services/api/src/api/teams/endpoints.py (GET/PATCH /byra/brand)
 /api/calendar/feed/[token],GET,src/app/api/calendar/feed/[token]/route.ts,tax,,custom,,169,todo,
 /api/calendar/feed,DELETE GET POST PUT,src/app/api/calendar/feed/route.ts,tax,,route_context,,200,todo,
-/api/cash-accounts/[id]/primary,POST,src/app/api/cash-accounts/[id]/primary/route.ts,banking,,route_context,,31,todo,
-/api/cash-accounts/[id],DELETE PATCH,src/app/api/cash-accounts/[id]/route.ts,banking,,route_context,,72,todo,
-/api/cash-accounts/payee-defaults,GET PUT,src/app/api/cash-accounts/payee-defaults/route.ts,banking,,route_context,,51,todo,
-/api/cash-accounts,GET POST,src/app/api/cash-accounts/route.ts,banking,,route_context,,53,todo,
+/api/cash-accounts/[id]/primary,POST,src/app/api/cash-accounts/[id]/primary/route.ts,banking,,route_context,,31,done,POST /cash-accounts/{cash_account_id}/primary
+/api/cash-accounts/[id],DELETE PATCH,src/app/api/cash-accounts/[id]/route.ts,banking,,route_context,,72,done,PATCH/DELETE /cash-accounts/{cash_account_id}
+/api/cash-accounts/payee-defaults,GET PUT,src/app/api/cash-accounts/payee-defaults/route.ts,banking,,route_context,,51,done,GET/PUT /cash-accounts/payee-defaults
+/api/cash-accounts,GET POST,src/app/api/cash-accounts/route.ts,banking,,route_context,,53,done,GET/POST /cash-accounts
 /api/clients/landing,GET,src/app/api/clients/landing/route.ts,tenancy,,route_context,,30,done,services/api/src/api/teams/endpoints.py (GET /clients/landing)
 /api/clients,GET,src/app/api/clients/route.ts,tenancy,,route_context,,35,done,services/api/src/api/teams/endpoints.py over services/api/src/api/teams/byra.py fetch_client_overview (GET /clients)
 /api/clients/signup-access,DELETE GET PATCH POST,src/app/api/clients/signup-access/route.ts,tenancy,,route_context,,220,done,services/api/src/api/teams/endpoints.py (GET/PATCH/POST/DELETE /clients/signup-access)

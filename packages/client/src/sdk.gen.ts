@@ -128,6 +128,8 @@ import type {
   CreateApiKeyResponses,
   CreateBookingTemplateData,
   CreateBookingTemplateResponses,
+  CreateCashAccountData,
+  CreateCashAccountResponses,
   CreateChartAccountData,
   CreateChartAccountResponses,
   CreateDimensionData,
@@ -318,6 +320,8 @@ import type {
   ListAuditTrailResponses,
   ListBookingTemplatesData,
   ListBookingTemplatesResponses,
+  ListCashAccountsData,
+  ListCashAccountsResponses,
   ListCashMismatchData,
   ListCashMismatchResponses,
   ListChartAccountsData,
@@ -347,6 +351,8 @@ import type {
   ListMembersResponses,
   ListNoDocRequiredData,
   ListNoDocRequiredResponses,
+  ListPayeeDefaultsData,
+  ListPayeeDefaultsResponses,
   ListRulesData,
   ListRulesResponses,
   ListTeamMembersData,
@@ -361,6 +367,9 @@ import type {
   LockFiscalPeriodData,
   LockFiscalPeriodErrors,
   LockFiscalPeriodResponses,
+  MakePrimaryData,
+  MakePrimaryErrors,
+  MakePrimaryResponses,
   ManifestData,
   ManifestResponses,
   MigrationResetArchiveData,
@@ -424,6 +433,9 @@ import type {
   RefreshCompanyProfileResponses,
   RegisterPeppolData,
   RegisterPeppolResponses,
+  RemoveCashAccountData,
+  RemoveCashAccountErrors,
+  RemoveCashAccountResponses,
   RemoveMemberData,
   RemoveMemberErrors,
   RemoveMemberResponses,
@@ -493,6 +505,8 @@ import type {
   SetNoDocumentRequiredResponses,
   SetPasswordData,
   SetPasswordResponses,
+  SetPayeeDefaultData,
+  SetPayeeDefaultResponses,
   SetProfileData,
   SetProfileResponses,
   SetUiStateData,
@@ -529,6 +543,9 @@ import type {
   UpdateBookingTemplateData,
   UpdateBookingTemplateErrors,
   UpdateBookingTemplateResponses,
+  UpdateCashAccountData,
+  UpdateCashAccountErrors,
+  UpdateCashAccountResponses,
   UpdateChartAccountData,
   UpdateChartAccountErrors,
   UpdateChartAccountResponses,
@@ -4593,5 +4610,150 @@ export const dispositionerAdjustments = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/bookkeeping/fiscal-periods/{period_id}/bokslutsdispositioner",
+    ...options,
+  });
+
+/**
+ * List the company's cash accounts
+ *
+ * The canonical list of routable cash accounts (useCashAccounts, the reconciliation surfaces, the reference-data
+ * hooks). `enabled_only=true` keeps the enabled ones. Each row carries its bank connection's `{bank_name, status}`
+ * (null without one): Accounted's browser read embedded it (`bank_connection:bank_connections(bank_name, status)`)
+ * for the Konto cell and the brand marks; here the web reads this route instead.
+ */
+export const listCashAccounts = <ThrowOnError extends boolean = false>(
+  options?: Options<ListCashAccountsData, ThrowOnError>,
+): RequestResult<ListCashAccountsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListCashAccountsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/cash-accounts",
+    ...options,
+  });
+
+/**
+ * Create a manual bank account
+ *
+ * Name, currency and the payee details customers pay to. Gets the next free 19xx ledger slot for its currency
+ * unless one is given. Owner/admin only: it becomes a printable payee.
+ */
+export const createCashAccount = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateCashAccountData, ThrowOnError>,
+): RequestResult<CreateCashAccountResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateCashAccountResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/cash-accounts",
+    ...options,
+  });
+
+/**
+ * Invoice payee accounts and defaults
+ *
+ * The company's bank accounts together with which one an invoice in each currency prints as payee when the
+ * invoice does not choose.
+ */
+export const listPayeeDefaults = <ThrowOnError extends boolean = false>(
+  options?: Options<ListPayeeDefaultsData, ThrowOnError>,
+): RequestResult<ListPayeeDefaultsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListPayeeDefaultsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/cash-accounts/payee-defaults",
+    ...options,
+  });
+
+/**
+ * Set the default payee account for a currency
+ *
+ * Set (or clear with null) the default payee account for one currency. Owner/admin only. The mirror trigger
+ * rewrites the legacy company_settings map from the chosen account.
+ */
+export const setPayeeDefault = <ThrowOnError extends boolean = false>(
+  options?: Options<SetPayeeDefaultData, ThrowOnError>,
+): RequestResult<SetPayeeDefaultResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).put<
+    SetPayeeDefaultResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/cash-accounts/payee-defaults",
+    ...options,
+  });
+
+/**
+ * Remove a cash account
+ *
+ * Remove a bank account that never became bookkeeping, together with its unbooked transactions (#3130), all or
+ * nothing; a refusal names the reason in its own code (CASH_ACCOUNT_REMOVE_*, 409). Underlag attached to the rows
+ * stays in Arkiv. ?dry_run=true answers the same checks and what would go without writing. Owner/admin only.
+ */
+export const removeCashAccount = <ThrowOnError extends boolean = false>(
+  options: Options<RemoveCashAccountData, ThrowOnError>,
+): RequestResult<
+  RemoveCashAccountResponses,
+  RemoveCashAccountErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    RemoveCashAccountResponses,
+    RemoveCashAccountErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/cash-accounts/{cash_account_id}",
+    ...options,
+  });
+
+/**
+ * Update a cash account
+ *
+ * Three independent concerns on one of the company's bank accounts: voucher_series (any writer role); the payee
+ * fields + invoice_payee + name (owner/admin); enabled (owner/admin; never a connection-held account (409), never the
+ * primary or one with unbooked transactions (400)). Ledger account and primary flag have their own guarded flows.
+ */
+export const updateCashAccount = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateCashAccountData, ThrowOnError>,
+): RequestResult<
+  UpdateCashAccountResponses,
+  UpdateCashAccountErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateCashAccountResponses,
+    UpdateCashAccountErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/cash-accounts/{cash_account_id}",
+    ...options,
+  });
+
+/**
+ * Make a cash account the primary
+ *
+ * An action, not a field: no body, eligibility is checked and the flag flips on two rows in one transaction
+ * (make_cash_account_primary). Owner/admin only. Only bookings made after the call follow the new primary.
+ */
+export const makePrimary = <ThrowOnError extends boolean = false>(
+  options: Options<MakePrimaryData, ThrowOnError>,
+): RequestResult<MakePrimaryResponses, MakePrimaryErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    MakePrimaryResponses,
+    MakePrimaryErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/cash-accounts/{cash_account_id}/primary",
     ...options,
   });

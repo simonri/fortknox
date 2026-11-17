@@ -7,6 +7,7 @@ from api.auth.endpoints import router as auth_router
 from api.auth.session_gate import api_session_gate
 from api.bookkeeping.endpoints import router as bookkeeping_router
 from api.bookkeeping.storage_object_endpoints import router as storage_object_router
+from api.cash_accounts.endpoints import router as cash_accounts_router
 from api.common.endpoints import router as platform_router
 from api.companies.endpoints import router as companies_router
 from api.currency.endpoints import router as currency_router
@@ -53,3 +54,4 @@ router.include_router(accounts_router)
 router.include_router(dimensions_router)
 router.include_router(currency_router)
 router.include_router(bookkeeping_router)
+router.include_router(cash_accounts_router)

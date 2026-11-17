@@ -1,0 +1,7 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.agent.service.session_failure_response,agent,banking.api.01,src/lib/operations/session.ts:sessionFailureResponse (every cash-account operation route's failure envelope)
+api.agent.service.require_company_admin,agent,banking.api.01,src/lib/operations/access.ts:requireCompanyAdmin (cash-account create/payee/enabled/primary/remove/payee-default gate)
+api.invoices.service.normalize_invoice_payment_account,invoicing,banking.api.01,src/lib/invoices/payment-accounts.ts:normalizeInvoicePaymentAccount (cashAccountPayee)
+api.invoices.service.has_usable_invoice_payment_account,invoicing,banking.api.01,src/lib/invoices/payment-accounts.ts:hasUsableInvoicePaymentAccount (isUsableInvoicePayee)
+api.invoices.service.is_invoice_payment_account_currency,invoicing,banking.api.01,src/lib/invoices/payment-accounts.ts:isInvoicePaymentAccountCurrency (propagateLegacyPayeeWrite)
+api.sie.service.sync_mapped_accounts,import_export,banking.api.01,src/lib/import/account-sync.ts:syncMappedAccounts (the chart row of a manual bank account; insertManualBankAccount)

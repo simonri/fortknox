@@ -135,3 +135,15 @@ async def commit_opening_balance_replacement(
   api.bookkeeping.engine.replace_opening_balance_entry calls it (PLAN 4.3). A refusal raises
   api.bookkeeping.journal_rpc.RpcError with the SQL's message and SQLSTATE."""
   raise PortStub("function:commit_opening_balance_replacement")
+
+
+async def sync_mapped_accounts(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, mappings: list[dict[str, Any]], update_account_names: bool
+) -> dict[str, Any]:
+  """src/lib/import/account-sync.ts syncMappedAccounts: make sure every mapping's targetAccount exists in the
+  company's chart (inserted with BAS metadata, or derived from the number outside BAS; named desiredName, the BAS
+  name, targetName/sourceName, else `Konto <n>`), optionally renaming identity-mapped accounts. Mappings are
+  {sourceAccount, sourceName, targetAccount, targetName, confidence, matchType, isOverride}. Returns the
+  AccountSyncResult {created, activated, renamed, ..., error}; `error` set (not raised) on failure. Stub (PLAN 4.10)
+  for banking.api.01's manual bank account create."""
+  raise PortStub("src/lib/import/account-sync.ts:syncMappedAccounts")

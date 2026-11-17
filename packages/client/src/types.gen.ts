@@ -5089,3 +5089,145 @@ export type DispositionerAdjustmentsResponses = {
    */
   200: unknown;
 };
+
+export type ListCashAccountsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/cash-accounts";
+};
+
+export type ListCashAccountsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateCashAccountData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/cash-accounts";
+};
+
+export type CreateCashAccountResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListPayeeDefaultsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/cash-accounts/payee-defaults";
+};
+
+export type ListPayeeDefaultsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SetPayeeDefaultData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/cash-accounts/payee-defaults";
+};
+
+export type SetPayeeDefaultResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RemoveCashAccountData = {
+  body?: never;
+  path: {
+    /**
+     * Cash Account Id
+     */
+    cash_account_id: string;
+  };
+  query?: never;
+  url: "/cash-accounts/{cash_account_id}";
+};
+
+export type RemoveCashAccountErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RemoveCashAccountError =
+  RemoveCashAccountErrors[keyof RemoveCashAccountErrors];
+
+export type RemoveCashAccountResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateCashAccountData = {
+  body?: never;
+  path: {
+    /**
+     * Cash Account Id
+     */
+    cash_account_id: string;
+  };
+  query?: never;
+  url: "/cash-accounts/{cash_account_id}";
+};
+
+export type UpdateCashAccountErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateCashAccountError =
+  UpdateCashAccountErrors[keyof UpdateCashAccountErrors];
+
+export type UpdateCashAccountResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MakePrimaryData = {
+  body?: never;
+  path: {
+    /**
+     * Cash Account Id
+     */
+    cash_account_id: string;
+  };
+  query?: never;
+  url: "/cash-accounts/{cash_account_id}/primary";
+};
+
+export type MakePrimaryErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MakePrimaryError = MakePrimaryErrors[keyof MakePrimaryErrors];
+
+export type MakePrimaryResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};

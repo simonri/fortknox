@@ -1,0 +1,33 @@
+table,key,status,notes
+files,src/app/api/cash-accounts/[id]/primary/route.ts,done,services/api/src/api/cash_accounts/endpoints.py (POST /cash-accounts/{id}/primary)
+files,src/app/api/cash-accounts/[id]/route.ts,done,services/api/src/api/cash_accounts/endpoints.py (PATCH/DELETE /cash-accounts/{id})
+files,src/app/api/cash-accounts/route.ts,done,services/api/src/api/cash_accounts/endpoints.py (GET/POST /cash-accounts; GET embeds bank_connection {bank_name, status})
+files,src/app/api/cash-accounts/payee-defaults/route.ts,done,services/api/src/api/cash_accounts/endpoints.py (GET/PUT /cash-accounts/payee-defaults)
+files,src/app/api/cash-accounts/[id]/__tests__/delete-route.test.ts,done,services/api/src/api/tests/banking/test_cash_account_delete_route.py
+files,src/app/api/cash-accounts/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_cash_account_update_route.py
+files,src/app/api/cash-accounts/[id]/primary/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_cash_account_primary_route.py
+files,src/app/api/cash-accounts/__tests__/create-route.test.ts,done,services/api/src/api/tests/banking/test_cash_account_create_and_payee_routes.py
+files,src/app/api/cash-accounts/payee-defaults/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_cash_account_create_and_payee_routes.py
+files,src/lib/cash-accounts/manage.ts,done,ported early by banking.api.01: services/api/src/api/cash_accounts/manage.py (with the remove_cash_account RPC and cash_account_retirement_dependencies)
+files,src/lib/cash-accounts/invoice-payee.ts,done,ported early by banking.api.01: services/api/src/api/cash_accounts/invoice_payee.py
+files,src/lib/cash-accounts/primary.ts,done,ported early by banking.api.01: services/api/src/api/cash_accounts/primary.py (with the make_cash_account_primary RPC)
+files,src/lib/cash-accounts/ledger-slots.ts,done,ported early by banking.api.01: services/api/src/api/cash_accounts/ledger_slots.py (the web copy is still the CURRENCY_LEDGER_DEFAULTS owner-value stub)
+files,src/lib/cash-accounts/resolve-account.ts,done,ported early by banking.api.01: services/api/src/api/cash_accounts/service.py resolve_account (the web copy is still a stub)
+files,src/lib/cash-accounts/service.ts,todo,"partial, ported early by banking.api.01: listForCompany, getPrimary, findFreeLedgerAccount, getRevokedConnectionIds, hasOpenTransactions, setEnabled, setVoucherSeries in services/api/src/api/cash_accounts/service.py; the PSD2, twin and counter-leg functions stay with banking.api.06"
+routes,src/app/api/cash-accounts/[id]/primary/route.ts,done,POST /cash-accounts/{cash_account_id}/primary
+routes,src/app/api/cash-accounts/[id]/route.ts,done,PATCH/DELETE /cash-accounts/{cash_account_id}
+routes,src/app/api/cash-accounts/payee-defaults/route.ts,done,GET/PUT /cash-accounts/payee-defaults
+routes,src/app/api/cash-accounts/route.ts,done,GET/POST /cash-accounts
+tests,src/app/api/cash-accounts/[id]/__tests__/delete-route.test.ts,done,cases 10/10 (test_cash_account_delete_route.py)
+tests,src/app/api/cash-accounts/[id]/__tests__/route.test.ts,done,cases 24/24 (test_cash_account_update_route.py)
+tests,src/app/api/cash-accounts/[id]/primary/__tests__/route.test.ts,done,cases 10/10 (test_cash_account_primary_route.py)
+tests,src/app/api/cash-accounts/__tests__/create-route.test.ts,done,cases 4/4 (test_cash_account_create_and_payee_routes.py TestCreate)
+tests,src/app/api/cash-accounts/payee-defaults/__tests__/route.test.ts,done,cases 8/8 (test_cash_account_create_and_payee_routes.py TestPayeeDefaults)
+db_objects,function:make_cash_account_primary,done,services/api/src/api/cash_accounts/primary.py make_cash_account_primary
+db_objects,function:remove_cash_account,done,services/api/src/api/cash_accounts/manage.py remove_cash_account_rpc
+stubs,api.cash_accounts.service.list_for_company,done,ported: services/api/src/api/cash_accounts/service.py
+stubs,api.cash_accounts.service.get_primary,done,ported: services/api/src/api/cash_accounts/service.py
+stubs,api.cash_accounts.service.primary_ineligible_reason,done,ported: services/api/src/api/cash_accounts/primary.py (re-exported from service)
+stubs,api.cash_accounts.service.propagate_legacy_payee_write,done,ported: services/api/src/api/cash_accounts/invoice_payee.py (re-exported from service)
+stubs,api.cash_accounts.service.resolve_account,done,ported: services/api/src/api/cash_accounts/service.py (tests/platform/test_resolve_account.py unmarked)
+stubs,route:GET /api/cash-accounts bank_connection embed,done,GET /cash-accounts embeds bank_connection {bank_name, status} (null without a connection); test_cash_account_create_and_payee_routes.py TestList
