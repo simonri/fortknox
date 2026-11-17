@@ -35,3 +35,5 @@ api.mcp.service.sign_connector_state,mcp,banking.api.01,src/lib/connect/hosted/s
 api.mcp.service.verify_connector_state,mcp,banking.api.01,src/lib/connect/hosted/state.ts:verifyConnectorState (/connect/bank proxy; the Enable Banking callback's connector bounce)
 api.mcp.service.is_connector_state,mcp,banking.api.01,src/lib/connect/hosted/state.ts:isConnectorState (the Enable Banking callback's connector bounce)
 api.sie.service.build_sie_account_rows,import_export,banking.api.01,src/lib/import/account-sync.ts:buildSIEAccountRows (cash-accounts/configuration.ts buildBankChartAccounts for the Enable Banking callback)
+api.reconciliation.service.run_unattended_reconciliation_sweep,reconciliation,banking.api.01,src/lib/reconciliation/unattended-sweep.ts:runUnattendedReconciliationSweep (the sync cron's SIE-overlap sweep)
+api.reconciliation.service.to_sweep_summary,reconciliation,banking.api.01,src/lib/reconciliation/unattended-sweep.ts:toSweepSummary (the sync cron's last_sie_sweep stamp)

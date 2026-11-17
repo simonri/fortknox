@@ -9,6 +9,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.common.port_stub import PortStub
 
 
+async def run_unattended_reconciliation_sweep(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, options: dict[str, Any] | None = None
+) -> dict[str, Any]:
+  """src/lib/reconciliation/unattended-sweep.ts runUnattendedReconciliationSweep: one scoped reconciliation run per
+  enabled cash account (options {dateFrom, dateTo, persistSuggestions, confidenceThreshold}); returns {applied,
+  suggested, unmatched, errors, skippedBelowThreshold, accounts: [{accountNumber, applied, skippedBelowThreshold,
+  ...}]}. Stub (PLAN 4.10) for banking.api.01's sync cron (the SIE-overlap sweep)."""
+  raise PortStub("src/lib/reconciliation/unattended-sweep.ts:runUnattendedReconciliationSweep")
+
+
+def to_sweep_summary(result: dict[str, Any], options: dict[str, Any] | None = None) -> dict[str, Any]:
+  """src/lib/reconciliation/unattended-sweep.ts toSweepSummary: {auto_linked, suggested, unmatched, errors, date_from,
+  date_to, ran_at} for bank_connections.last_sie_sweep. Stub (PLAN 4.10) for banking.api.01's sync cron."""
+  raise PortStub("src/lib/reconciliation/unattended-sweep.ts:toSweepSummary")
+
+
 async def get_account_gl_lines_for_matching(
   session: AsyncSession,
   company_id: UUID,

@@ -614,8 +614,8 @@ src/app/api/extensions/enable-banking/callback/finalize-page.ts,lib,api,193,bank
 src/app/api/extensions/enable-banking/callback/route.ts,route,api,814,banking,banking.api.01,done,services/api/src/api/open_banking/callback.py (GET /extensions/enable-banking/callback)
 src/app/api/extensions/enable-banking/health-probe/cron/__tests__/route.test.ts,test,api,222,banking,banking.api.01,done,services/api/src/api/tests/banking/test_open_banking_health_probe.py
 src/app/api/extensions/enable-banking/health-probe/cron/route.ts,route,api,161,banking,banking.api.01,done,"services/api/src/api/open_banking/jobs.py (actor open_banking.health_probe, run_health_probe)"
-src/app/api/extensions/enable-banking/sync/cron/__tests__/route.test.ts,test,api,687,banking,banking.api.01,todo,"todo: not ported yet (next banking.api.01 slice): the open_banking.sync actor, porting early the rest of api-client.ts and sync.ts, sync-lease.ts, cron-plan.ts, cron-lookback.ts, sync-failure-event.ts (banking.api.04-05), lib/bank-sync/* and lib/transactions/ingest.ts (banking.api.05/.08); reconciliation's unattended-sweep and the invoicing matchers behind stubs"
-src/app/api/extensions/enable-banking/sync/cron/route.ts,route,api,536,banking,banking.api.01,todo,"todo: not ported yet (next banking.api.01 slice): the open_banking.sync actor, porting early the rest of api-client.ts and sync.ts, sync-lease.ts, cron-plan.ts, cron-lookback.ts, sync-failure-event.ts (banking.api.04-05), lib/bank-sync/* and lib/transactions/ingest.ts (banking.api.05/.08); reconciliation's unattended-sweep and the invoicing matchers behind stubs"
+src/app/api/extensions/enable-banking/sync/cron/__tests__/route.test.ts,test,api,687,banking,banking.api.01,done,services/api/src/api/tests/banking/test_open_banking_sync.py
+src/app/api/extensions/enable-banking/sync/cron/route.ts,route,api,536,banking,banking.api.01,todo,"the actor is services/api/src/api/open_banking/jobs.py run_bank_sync (open_banking.sync, cases 25/25); the row stays open until sync.ts syncAccountTransactions (with the rest of api-client.ts, lib/transactions/ingest.ts and resolveBankIngestRoute) is ported: services/api/src/api/open_banking/sync.py still raises"
 src/app/api/extensions/ext/[...path]/__tests__/route.test.ts,test,api,332,integrations_core,integrations_core.api.01,done,"services/api/src/api/tests/integrations_core/test_extension_dispatcher.py; cases 10/10 (+7: untested branches, requestId truthiness and JSON.stringify of the rewritten envelope, tenancy of the settings writes)"
 src/app/api/extensions/ext/[...path]/route.ts,route,api,319,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/endpoints.py dispatch_extension_route (GET POST PUT DELETE PATCH /extensions/ext/{path}); loads the integrations at import as route.ts called ensureInitialized()
 src/app/api/extensions/invoice-inbox/sweep/cron/__tests__/route.test.ts,test,api,85,purchasing,purchasing.api.01,todo,
@@ -2613,8 +2613,8 @@ src/extensions/general/enable-banking/lib/claimed-accounts.ts,extension,api,83,b
 src/extensions/general/enable-banking/lib/connection-state.ts,extension,api,196,banking,banking.api.04,todo,
 src/extensions/general/enable-banking/lib/connection-warning.ts,extension,api,141,banking,banking.api.04,todo,
 src/extensions/general/enable-banking/lib/consent-expiry-notification.ts,extension,api,79,banking,banking.api.04,done,ported early by banking.api.01: services/api/src/api/open_banking/consent_expiry_notification.py
-src/extensions/general/enable-banking/lib/cron-lookback.ts,extension,api,30,banking,banking.api.04,todo,
-src/extensions/general/enable-banking/lib/cron-plan.ts,extension,api,110,banking,banking.api.04,todo,
+src/extensions/general/enable-banking/lib/cron-lookback.ts,extension,api,30,banking,banking.api.04,done,ported early by banking.api.01: services/api/src/api/open_banking/cron_plan.py incremental_lookback_days
+src/extensions/general/enable-banking/lib/cron-plan.ts,extension,api,110,banking,banking.api.04,done,ported early by banking.api.01: services/api/src/api/open_banking/cron_plan.py plan_bank_sync_run
 src/extensions/general/enable-banking/lib/date-suggestions.ts,extension,api,120,banking,banking.api.04,todo,
 src/extensions/general/enable-banking/lib/history-window.ts,extension,api,39,banking,banking.api.04,todo,
 src/extensions/general/enable-banking/lib/jwt.ts,extension,api,10,banking,banking.api.04,todo,
@@ -2624,8 +2624,8 @@ src/extensions/general/enable-banking/lib/retire-connection.ts,extension,api,71,
 src/extensions/general/enable-banking/lib/session-revocation.ts,extension,api,32,banking,banking.api.04,done,ported early by banking.api.01: services/api/src/api/open_banking/session_revocation.py (over auth's claim/finish RPC ports)
 src/extensions/general/enable-banking/lib/session-sharing.ts,extension,api,606,banking,banking.api.04,todo,"partial, ported early by banking.api.01: fetchCrossCompanyAccountContext, fanOutSessionRenewal and the renew_shared_bank_connection RPC in services/api/src/api/open_banking/session_sharing.py; findReusableSessions, unclaimedAccountsFor, countLiveSiblings stay with banking.api.05"
 src/extensions/general/enable-banking/lib/supersede.ts,extension,api,76,banking,banking.api.04,todo,"partial, ported early by banking.api.01: finishBankSupersession and the supersede_bank_connections RPC in services/api/src/api/open_banking/supersede.py; supersedeSiblingConnections stays with banking.api.05"
-src/extensions/general/enable-banking/lib/sync-failure-event.ts,extension,api,200,banking,banking.api.04,todo,
-src/extensions/general/enable-banking/lib/sync-lease.ts,extension,api,132,banking,banking.api.05,todo,
+src/extensions/general/enable-banking/lib/sync-failure-event.ts,extension,api,200,banking,banking.api.04,done,ported early by banking.api.01: services/api/src/api/open_banking/sync_failure_event.py
+src/extensions/general/enable-banking/lib/sync-lease.ts,extension,api,132,banking,banking.api.05,done,ported early by banking.api.01: services/api/src/api/open_banking/sync_lease.py
 src/extensions/general/enable-banking/lib/sync.ts,extension,api,488,banking,banking.api.05,todo,
 src/extensions/general/enable-banking/lib/transaction-label.ts,extension,api,104,banking,banking.api.05,todo,
 src/extensions/general/enable-banking/lib/trigger-sync.ts,extension,api,388,banking,banking.api.05,todo,
@@ -3541,11 +3541,11 @@ src/lib/bank-sync/__tests__/initial-sync-error.test.ts,test,api,38,banking,banki
 src/lib/bank-sync/__tests__/mirror-card-account.test.ts,test,api,31,banking,banking.api.05,todo,
 src/lib/bank-sync/__tests__/persist-sync-result.test.ts,test,api,123,banking,banking.api.05,todo,
 src/lib/bank-sync/bank-search.ts,lib,api,90,banking,banking.api.05,todo,
-src/lib/bank-sync/ingest-route.ts,lib,api,49,banking,banking.api.05,todo,
+src/lib/bank-sync/ingest-route.ts,lib,api,49,banking,banking.api.05,todo,"partial, ported early by banking.api.01: isBankRoutingConflict, isBankRouteUnresolved, BANK_ROUTE_NEEDS_CONFIGURATION_MESSAGE and persistBankRouteNeedsConfiguration in services/api/src/api/open_banking/bank_sync.py; resolveBankIngestRoute (resolve_bank_ingest_route RPC) goes with sync.ts"
 src/lib/bank-sync/initial-sync-error.ts,lib,api,28,banking,banking.api.05,todo,
 src/lib/bank-sync/mirror-card-account.ts,lib,api,51,banking,banking.api.05,done,ported early by banking.api.01: services/api/src/api/open_banking/mirror_card_account.py
-src/lib/bank-sync/persist-sync-result.ts,lib,api,124,banking,banking.api.05,todo,
-src/lib/bank-sync/trigger-sync-contract.ts,lib,api,69,banking,banking.api.05,todo,
+src/lib/bank-sync/persist-sync-result.ts,lib,api,124,banking,banking.api.05,done,ported early by banking.api.01: services/api/src/api/open_banking/bank_sync.py (with the persist_bank_sync_result and persist_bank_sync_failure RPCs)
+src/lib/bank-sync/trigger-sync-contract.ts,lib,api,69,banking,banking.api.05,done,"ported early by banking.api.01: SYNC_COOLDOWN_MS in services/api/src/api/open_banking/sync_lease.py; the rest is TS types (the trigger-sync service interface), carried by the Python signatures"
 src/lib/bankgiro/__tests__/account-number.test.ts,test,api,74,purchasing,purchasing.api.03,todo,
 src/lib/bankgiro/__tests__/luhn.test.ts,test,api,218,purchasing,purchasing.api.03,todo,
 src/lib/bankgiro/account-number.ts,lib,api,126,purchasing,purchasing.api.03,todo,

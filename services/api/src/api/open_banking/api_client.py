@@ -8,6 +8,7 @@ instance has no credentials of its own (lib/connect, owned by mcp: stubs until i
 
 import asyncio
 import json
+import math
 import re
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
@@ -49,6 +50,90 @@ _SESSION_DEAD_STATUSES = frozenset({"CANCELLED", "CLOSED", "EXPIRED", "INVALID",
 _SESSION_ALIVE_STATUSES = frozenset({"AUTHORIZED", "VALID", "ACTIVE"})
 
 type SessionHealth = Literal["alive", "dead", "unknown"]
+
+
+class SessionExpiredError(Exception):
+  """A transactions fetch failed because the PSD2 session is dead (closed/expired/invalid): the sync flips the
+  connection to 'expired' and prompts re-authorization. Carries the status and raw body for logging."""
+
+  def __init__(self, status: int, body: str) -> None:
+    super().__init__(f"Bank session expired ({status}): {body}")
+    self.status = status
+    self.body = body
+
+
+class AspspUnavailableError(Exception):
+  """The ASPSP rejected the transactions request and narrowing the history window is not the answer
+  ('window-already-accepted', 'ladder-exhausted') or it answered 429 ('rate-limited', with `rate_limit`
+  {dailyQuota, retryAfterSeconds?} sizing the cooldown). Retryable: no status flip, no renewal advice."""
+
+  def __init__(self, status: int, body: str, reason: str, date_from: str | None, rate_limit: dict[str, Any] | None = None) -> None:
+    super().__init__(f"Failed to get transactions ({status}), bank unavailable [{reason}]: {body}")
+    self.status = status
+    self.body = body
+    self.reason = reason
+    self.date_from = date_from
+    self.rate_limit = rate_limit
+
+
+class ConnectorSyncError(Exception):
+  """The connector hop itself failed (error envelope other than a dead session, timeout, unreachable, or a 200
+  failing the wire contract). Says nothing about the PSD2 session: retryable like AspspUnavailableError. `body` is
+  never in the message or a log line (it can carry transaction and personal data)."""
+
+  def __init__(self, status: int | None, code: str, body: str, issues: list[str] | None = None) -> None:
+    if code == "CONNECTOR_BAD_SHAPE":
+      message = f"Connector bank sync answered with an unexpected shape: {'; '.join(issues or []) or 'no issues reported'}"
+    else:
+      message = f"Connector bank sync failed ({status if status is not None else 'no response'} {code})"
+    super().__init__(message)
+    self.status = status
+    self.code = code
+    self.body = body
+    self.issues = issues
+
+
+def _now_ms() -> float:
+  return datetime.now(UTC).timestamp() * 1000
+
+
+def _parse_ms(value: str) -> float | None:
+  try:
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+  except ValueError:
+    return None
+  if parsed.tzinfo is None:
+    parsed = parsed.replace(tzinfo=UTC)
+  return parsed.timestamp() * 1000
+
+
+def is_consent_expiring_soon(expires_at: str | None, now_ms: float | None = None) -> bool:
+  """Whether the consent expires within 7 days."""
+  if not expires_at:
+    return False
+  expiry = _parse_ms(expires_at)
+  if expiry is None:
+    return False
+  return expiry <= (now_ms if now_ms is not None else _now_ms()) + 7 * 24 * 60 * 60 * 1000
+
+
+def get_days_until_expiry(expires_at: str | None, now_ms: float | None = None) -> int | None:
+  """Whole days until the consent expires (rounded up), never below 0."""
+  if not expires_at:
+    return None
+  expiry = _parse_ms(expires_at)
+  if expiry is None:
+    return 0  # Math.max(0, NaN) is NaN in the TS; an unparseable expiry never reaches here from the database
+  return max(0, math.ceil((expiry - (now_ms if now_ms is not None else _now_ms())) / (1000 * 60 * 60 * 24)))
+
+
+def bank_rate_limited(status: int, retry_after: str | None, body: str, active_date_from: str | None) -> AspspUnavailableError:
+  """The error every transaction fetch path raises on a 429 (direct, and the connector relaying the bank's)."""
+  retry_after_ms = parse_retry_after(retry_after)
+  rate_limit: dict[str, Any] = {"dailyQuota": is_quota_limit(body)}
+  if retry_after_ms is not None and retry_after_ms > 0:
+    rate_limit["retryAfterSeconds"] = math.ceil(retry_after_ms / 1000)
+  return AspspUnavailableError(status, body, "rate-limited", active_date_from, rate_limit)
 
 
 def api_base_url() -> str:
