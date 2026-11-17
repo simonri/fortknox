@@ -457,11 +457,6 @@ class TestCorrectEntry:
 # #2364: a bank row has two anchors (transactions.journal_entry_id and the transaction_voucher_links junction). Both
 # must follow the correction, or the original keeps its link and the row reads double-anchored.
 
-BANK_SAFE_LINES = [
-  {"account_number": "5420", "debit_amount": 1000, "credit_amount": 0},
-  {"account_number": "1930", "debit_amount": 0, "credit_amount": 1000},
-]
-
 
 async def anchored_bank_row(session: AsyncSession, s: Seeded, entry_id: str) -> tuple[UUID, UUID]:
   tx = await insert_transaction(session, s.company_id, s.user_id, amount=-1000, journal_entry_id=UUID(entry_id))
@@ -484,7 +479,7 @@ class TestBankAnchorsFollowTheCorrection:
     foreign_orig = await original_entry(session, other)
     tx, link = await anchored_bank_row(session, s, orig)
     _, foreign_link = await anchored_bank_row(session, other, foreign_orig)
-    result = await correct_entry(session, s.company_id, s.user_id, orig, BANK_SAFE_LINES)
+    result = await correct_entry(session, s.company_id, s.user_id, orig, CORRECTED_LINES)
     corrected = result["corrected"]["id"]
     assert await scalar(session, "SELECT journal_entry_id::text FROM transaction_voucher_links WHERE id = :id", id=link) == corrected
     # The pointer column still follows the correction the way it always did.
@@ -498,7 +493,7 @@ class TestBankAnchorsFollowTheCorrection:
     orig = await original_entry(session, s)
     tx, _ = await anchored_bank_row(session, s, orig)
     await raise_on_update(session, "transaction_voucher_links", "permission denied for table transaction_voucher_links")
-    result = await correct_entry(session, s.company_id, s.user_id, orig, BANK_SAFE_LINES)
+    result = await correct_entry(session, s.company_id, s.user_id, orig, CORRECTED_LINES)
     assert result["corrected"]["correction_of_id"] == orig
     assert await scalar(session, "SELECT journal_entry_id::text FROM transactions WHERE id = :id", id=tx) == result["corrected"]["id"]
     assert result["transactionRelinkError"] == "permission denied for table transaction_voucher_links"
@@ -508,7 +503,7 @@ class TestBankAnchorsFollowTheCorrection:
     orig = await original_entry(session, s)
     _, link = await anchored_bank_row(session, s, orig)
     await raise_on_update(session, "transactions", "pointer relink failed")
-    result = await correct_entry(session, s.company_id, s.user_id, orig, BANK_SAFE_LINES)
+    result = await correct_entry(session, s.company_id, s.user_id, orig, CORRECTED_LINES)
     assert result["transactionRelinkError"] == "pointer relink failed"
     assert await scalar(session, "SELECT journal_entry_id::text FROM transaction_voucher_links WHERE id = :id", id=link) == result["corrected"]["id"]
 
