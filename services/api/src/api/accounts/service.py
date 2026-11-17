@@ -16,6 +16,13 @@ async def seed_chart_of_accounts(session: Any, company_id: Any, entity_type: str
   raise PortStub("function:seed_chart_of_accounts")
 
 
+async def find_unresolvable_accounts(session: Any, company_id: Any, account_numbers: list[str]) -> list[str]:
+  """src/lib/bookkeeping/account-validation.ts findUnresolvableAccounts: the account numbers the engine cannot resolve
+  even after its BAS backfill (no BAS reference, or present in the chart but deactivated), deduplicated, in first-seen
+  order. Read-only. Stub (PLAN 4.10), needed by bookkeeping.api.09 (the draft-update and redate previews)."""
+  raise PortStub("src/lib/bookkeeping/account-validation.ts:findUnresolvableAccounts")
+
+
 def resolve_sek_amount_or_null(amount: Any, amount_sek: Any, currency: str | None, exchange_rate: Any) -> Any:
   """src/lib/bookkeeping/currency-utils.ts resolveSekAmountOrNull: the amount itself for SEK (or no currency), else the
   stored SEK amount öre-rounded, else amount * exchange_rate öre-rounded (a positive rate), else None."""

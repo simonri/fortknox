@@ -9,6 +9,10 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.accruals_compute import count_calendar_months as count_calendar_months
+
+# The audit log reader (src/lib/core/audit/audit-service.ts, ported by bookkeeping.api.09).
+from api.bookkeeping.audit_service import AuditLogFilters as AuditLogFilters
+from api.bookkeeping.audit_service import get_audit_log as get_audit_log
 from api.bookkeeping.booking_template_schemas import BookingTemplateCategory as BookingTemplateCategory
 from api.bookkeeping.booking_template_schemas import BookingTemplateEntityType as BookingTemplateEntityType
 from api.bookkeeping.booking_template_schemas import BookingTemplateLineSchema as BookingTemplateLineSchema
@@ -31,25 +35,6 @@ from api.common.js_error import UNDEFINED
 from api.common.js_json import js_number, js_to_number, utf16_sort_key
 from api.common.port_stub import PortStub
 from api.common.structured_errors import conflict_code
-
-
-@dataclass(frozen=True, slots=True)
-class AuditLogFilters:
-  action: str | None = None
-  table_name: str | None = None
-  record_id: str | None = None
-  from_date: str | None = None
-  to_date: str | None = None
-  page: int | None = None
-  page_size: int | None = None
-  # Full exports can skip the expensive exact count and stop on a short page.
-  include_count: bool | None = None
-
-
-async def get_audit_log(session: AsyncSession, company_id: UUID, filters: AuditLogFilters) -> tuple[list[dict[str, Any]], int]:
-  """Paginated audit log entries for a company, newest first: (rows, exact count)."""
-  raise PortStub("src/lib/core/audit/audit-service.ts:getAuditLog")
-
 
 # Same-origin storage proxy (lib/core/documents/storage-proxy.ts): bookkeeping's to port (the S3 form of Supabase's
 # signed object URLs is decided there).
