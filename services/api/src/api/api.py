@@ -26,6 +26,7 @@ from api.transactions.endpoints import router as transactions_router
 from api.transactions.invoice_match_endpoints import router as transaction_invoice_match_router
 from api.transactions.match_endpoints import router as transaction_match_router
 from api.transactions.records_endpoints import router as transaction_records_router
+from api.transactions.supplier_match_endpoints import router as transaction_supplier_match_router
 from api.users.endpoints import router as users_router
 from api.web_shell.endpoints import router as web_shell_router
 from api.webhooks.endpoints import api_v1_alias as webhooks_api_v1_alias
@@ -66,4 +67,5 @@ router.include_router(transaction_records_router)
 router.include_router(transaction_match_router)
 router.include_router(transaction_invoice_match_router)
 router.include_router(transaction_batch_router)
+router.include_router(transaction_supplier_match_router)
 router.include_router(open_banking_router)

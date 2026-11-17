@@ -374,6 +374,10 @@ def install(monkeypatch: pytest.MonkeyPatch) -> None:
     ("get_display_total", invoice_fakes.get_display_total),
   ):
     fake_if_stubbed(monkeypatch, invoices_service, name, fake)
+  # The supplier-invoice payment builders' purchasing and vat helpers (bookkeeping's TS-behaviour fakes).
+  from api.tests.bookkeeping.supplier_fakes import fake_supplier_owner_stubs
+
+  fake_supplier_owner_stubs(monkeypatch)
 
 
 # ── Recorded seams (the TS's vi.fn() mocks) ──
