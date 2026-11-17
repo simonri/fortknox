@@ -16,6 +16,13 @@ async def record_app_release(raw_version: str | None) -> str | None:
   raise PortStub("src/lib/reports/app-releases.ts:recordAppRelease")
 
 
+async def get_ledger_key_evidence(session: AsyncSession, company_id: UUID | str) -> list[dict[str, Any]]:
+  """The get_ledger_key_evidence RPC (python_service, reports): hard keys (org, VAT, bankgiro, plusgiro, printed name)
+  per ledger_key from documents linked to posted vouchers, as its JSON array of {key, docs, self_docs, orgs,
+  vat_numbers, names, bankgiro, plusgiro}. Self-extracted documents (supplier org = own org) count only in self_docs."""
+  raise PortStub("supabase/migrations:get_ledger_key_evidence (RPC called by src/lib/parties/suggest.ts:suggestPartiesForCompany)")
+
+
 def sru_amount(amount: Any) -> str:
   """An SRU amount field: whole kronor, öre truncated (truncateToWholeKronor), as a string."""
   raise PortStub("src/lib/reports/sru/format.ts:sruAmount")

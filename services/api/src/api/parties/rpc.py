@@ -24,6 +24,9 @@ from api.common.db import current_db_context
 
 __all__ = [
   "RpcError",
+  "apply_party_suggestions",
+  "as_rpc",
+  "canonical_party_id",
   "decide_parties",
   "merge_parties",
   "promote_parties",
@@ -638,5 +641,232 @@ async def record_party_facts(
       {"p": p, "c": c, "u": str(user_id), "field": field, "source": source, "at": at_param, "fact": fact_json},
     )
     counts["inserted"] += 1
+
+  return counts
+
+
+@as_rpc
+async def canonical_party_id(session: AsyncSession, party_id: UUID | str) -> str | None:
+  """Follows merged_into to the surviving party (at most 16 hops). Returns the input id for a live party, None for an
+  unknown one. The SQL copy stays for link_party_on_role_write (0003_reviewed_functions); this is the RPC the dossier
+  called through PostgREST, the same recursive statement."""
+  survivor = (
+    await session.execute(
+      text("""
+        WITH RECURSIVE chain AS (
+          SELECT p.id, p.merged_into, 1 AS depth FROM parties p WHERE p.id = CAST(CAST(:p AS text) AS uuid)
+          UNION ALL
+          SELECT p.id, p.merged_into, c.depth + 1 FROM chain c JOIN parties p ON p.id = c.merged_into
+          WHERE c.merged_into IS NOT NULL AND c.depth < 16
+        )
+        SELECT id FROM chain ORDER BY depth DESC LIMIT 1
+      """),
+      {"p": str(party_id)},
+    )
+  ).scalar_one_or_none()
+  return str(survivor) if survivor is not None else None
+
+
+def _btrim_or_none(value: Any) -> str | None:
+  """nullif(btrim(v), ''): Postgres btrim strips spaces only."""
+  if value is None:
+    return None
+  s = _jsonb_text(value)
+  if s is None:
+    return None
+  s = s.strip(" ")
+  return s or None
+
+
+@as_rpc
+async def apply_party_suggestions(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, items: Any) -> dict[str, int]:
+  """Upserts pipeline suggestions: attaches by explicit party_id, org number, VAT number or exact ledger key,
+  otherwise inserts a suggested party. Never merges on name. Idempotent. Returns {created, attached, identities,
+  facts, renamed}."""
+  _guard_caller(session, "apply_party_suggestions", user_id)
+  if not isinstance(items, list):
+    raise RpcError("apply_party_suggestions: p_items must be a JSON array", "22023")
+  c, u = str(company_id), str(user_id)
+  counts = {"created": 0, "attached": 0, "identities": 0, "facts": 0, "renamed": 0}
+
+  async def one(sql: str, **params: Any) -> Any:
+    return (await session.execute(text(sql), params)).scalar_one_or_none()
+
+  for item in items:
+    item = item if isinstance(item, dict) else {}
+    key = _btrim_or_none(item.get("key", ""))
+    if key is None:
+      raise RpcError("apply_party_suggestions: every item needs a key", "22023")
+    org = await one("SELECT normalize_org_number(CAST(:o AS text))", o=_jsonb_text(item.get("org_number")))
+    vat = await one(
+      "SELECT nullif(upper(regexp_replace(coalesce(CAST(:v AS text), ''), '[^0-9A-Za-z]', '', 'g')), '')", v=_jsonb_text(item.get("vat_number"))
+    )
+    raw_aliases = item.get("alias_keys") if isinstance(item.get("alias_keys"), list) else []
+    aliases: list[str] = list(
+      (
+        await session.execute(
+          text("""
+            SELECT ARRAY(SELECT DISTINCT x FROM (SELECT CAST(:k AS text) AS x UNION ALL SELECT jsonb_array_elements_text(CAST(:a AS jsonb))) a
+                         WHERE x IS NOT NULL AND btrim(x) <> '')
+          """),
+          {"k": key, "a": json.dumps(raw_aliases)},
+        )
+      ).scalar_one()
+    )
+
+    party_id: Any = None
+    explicit = _jsonb_text(item.get("party_id"))
+    if explicit is not None:
+      party_id = await one(
+        "SELECT id FROM parties WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid) AND merged_into IS NULL", id=explicit, c=c
+      )
+      if party_id is None:
+        raise RpcError(f"apply_party_suggestions: party {explicit} is not a live party of this company", "23503")
+    if party_id is None and org is not None:
+      party_id = await one(
+        "SELECT id FROM parties WHERE company_id = CAST(:c AS uuid) AND org_number = :o AND merged_into IS NULL", c=c, o=org
+      )
+    # A VAT number is a hard key too: foreign suppliers never carry a Swedish org number.
+    if party_id is None and vat is not None:
+      party_id = await one(
+        """
+          SELECT id FROM parties
+          WHERE company_id = CAST(:c AS uuid) AND merged_into IS NULL
+            AND upper(regexp_replace(coalesce(vat_number, ''), '[^0-9A-Za-z]', '', 'g')) = :v
+          ORDER BY (status = 'confirmed') DESC, created_at
+          LIMIT 1
+        """,
+        c=c,
+        v=vat,
+      )
+    if party_id is None:
+      party_id = await one(
+        """
+          SELECT id FROM parties
+          WHERE company_id = CAST(:c AS uuid) AND merged_into IS NULL AND alias_keys @> ARRAY[CAST(:k AS text)]
+          ORDER BY (status = 'confirmed') DESC, created_at
+          LIMIT 1
+        """,
+        c=c,
+        k=key,
+      )
+
+    item_json = json.dumps(item)
+    if party_id is None:
+      party_id = await one(
+        """
+          INSERT INTO parties (company_id, user_id, display_name, legal_name, kind, status, org_number, vat_number, alias_keys, origin, suggested_reason)
+          SELECT CAST(:c AS uuid), CAST(:u AS uuid),
+                 coalesce(nullif(btrim(i->>'display_name'), ''), CAST(:k AS text)),
+                 nullif(btrim(i->>'legal_name'), ''),
+                 coalesce(i->>'kind', 'company'),
+                 'suggested',
+                 CAST(:o AS text),
+                 nullif(btrim(i->>'vat_number'), ''),
+                 CAST(:aliases AS text[]),
+                 coalesce(i->>'origin', 'ledger'),
+                 i->'reason'
+          FROM (SELECT CAST(:item AS jsonb) AS i) x
+          ON CONFLICT DO NOTHING
+          RETURNING id
+        """,
+        c=c,
+        u=u,
+        k=key,
+        o=org,
+        aliases=aliases,
+        item=item_json,
+      )
+      if party_id is None:
+        # Lost a race on (company_id, org_number): attach to the winner.
+        party_id = await one(
+          "SELECT id FROM parties WHERE company_id = CAST(:c AS uuid) AND org_number = :o AND merged_into IS NULL", c=c, o=org
+        )
+        counts["attached"] += 1
+      else:
+        counts["created"] += 1
+    else:
+      counts["attached"] += 1
+      # An untouched suggestion (no decision, no user or registry fact) takes a better name from a later run when
+      # that name is anchored on a legal form read out of the voucher text; a cleaned bank memo never replaces
+      # anything. Names a person or a register gave stay.
+      rename = bool(
+        await one(
+          """
+            SELECT coalesce((i->>'name_anchored')::boolean, false)
+              AND nullif(btrim(i->>'display_name'), '') IS NOT NULL
+              AND EXISTS (
+                SELECT 1 FROM parties p
+                WHERE p.id = CAST(:p AS uuid) AND p.status = 'suggested'
+                  AND p.display_name IS DISTINCT FROM btrim(i->>'display_name')
+                  AND NOT EXISTS (SELECT 1 FROM party_decisions d WHERE d.party_id = p.id)
+                  AND NOT EXISTS (SELECT 1 FROM party_facts f WHERE f.party_id = p.id AND f.source IN ('user', 'registry_scb', 'registry_tic', 'vies', 'peppol'))
+              )
+            FROM (SELECT CAST(:item AS jsonb) AS i) x
+          """,
+          p=str(party_id),
+          item=item_json,
+        )
+      )
+      await session.execute(
+        text("""
+          UPDATE parties
+          SET alias_keys = ARRAY(SELECT DISTINCT x FROM unnest(alias_keys || CAST(:aliases AS text[])) AS x),
+              vat_number = coalesce(vat_number, nullif(btrim(x.i->>'vat_number'), '')),
+              legal_name = coalesce(legal_name, nullif(btrim(x.i->>'legal_name'), '')),
+              org_number = coalesce(org_number, CAST(:o AS text)),
+              display_name = CASE WHEN CAST(:rename AS boolean) THEN btrim(x.i->>'display_name') ELSE display_name END
+          FROM (SELECT CAST(:item AS jsonb) AS i) x
+          WHERE id = CAST(:p AS uuid)
+            AND (NOT (alias_keys @> CAST(:aliases AS text[]))
+                 OR CAST(:rename AS boolean)
+                 OR (vat_number IS NULL AND nullif(btrim(x.i->>'vat_number'), '') IS NOT NULL)
+                 OR (legal_name IS NULL AND nullif(btrim(x.i->>'legal_name'), '') IS NOT NULL)
+                 OR (org_number IS NULL AND CAST(:o AS text) IS NOT NULL))
+        """),
+        {"aliases": aliases, "o": org, "rename": rename, "item": item_json, "p": str(party_id)},
+      )
+      if rename:
+        counts["renamed"] += 1
+
+    for ident in item.get("identities") or []:
+      await session.execute(
+        text("""
+          INSERT INTO party_identities (party_id, company_id, user_id, scheme, value, status, source, first_seen, last_seen, seen_count)
+          SELECT CAST(:p AS uuid), CAST(:c AS uuid), CAST(:u AS uuid), v->>'scheme', v->>'value',
+                 CASE WHEN greatest(coalesce((v->>'seen_count')::integer, 1), 1) >= 2 THEN 'known' ELSE 'unverified' END,
+                 coalesce(v->>'source', 'document'),
+                 (v->>'first_seen')::date, (v->>'last_seen')::date, greatest(coalesce((v->>'seen_count')::integer, 1), 1)
+          FROM (SELECT CAST(:v AS jsonb) AS v) x
+          ON CONFLICT (party_id, scheme, value) DO UPDATE
+            SET seen_count = greatest(party_identities.seen_count, EXCLUDED.seen_count),
+                first_seen = least(party_identities.first_seen, EXCLUDED.first_seen),
+                last_seen = greatest(party_identities.last_seen, EXCLUDED.last_seen),
+                status = CASE WHEN greatest(party_identities.seen_count, EXCLUDED.seen_count) >= 2 THEN 'known' ELSE party_identities.status END
+            WHERE party_identities.seen_count < EXCLUDED.seen_count
+               OR party_identities.last_seen IS DISTINCT FROM greatest(party_identities.last_seen, EXCLUDED.last_seen)
+               OR party_identities.first_seen IS DISTINCT FROM least(party_identities.first_seen, EXCLUDED.first_seen)
+        """),
+        {"p": str(party_id), "c": c, "u": u, "v": json.dumps(ident)},
+      )
+      counts["identities"] += 1
+
+    for fact in item.get("facts") or []:
+      inserted = await session.execute(
+        text("""
+          INSERT INTO party_facts (party_id, company_id, user_id, field, value, source, reference)
+          SELECT CAST(:p AS uuid), CAST(:c AS uuid), CAST(:u AS uuid), v->>'field', v->'value', v->>'source', v->'reference'
+          FROM (SELECT CAST(:v AS jsonb) AS v) x
+          WHERE NOT EXISTS (
+            SELECT 1 FROM party_facts f
+            WHERE f.party_id = CAST(:p AS uuid) AND f.field = x.v->>'field' AND f.source = x.v->>'source'
+              AND f.value = x.v->'value' AND f.superseded_at IS NULL
+          )
+          RETURNING 1
+        """),
+        {"p": str(party_id), "c": c, "u": u, "v": json.dumps(fact)},
+      )
+      if inserted.first() is not None:
+        counts["facts"] += 1
 
   return counts
