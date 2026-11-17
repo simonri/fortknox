@@ -1,4 +1,4 @@
-import { markPortStub } from "@/lib/port-stub";
+import { markPortStub, PortStub } from "@/lib/port-stub";
 
 /**
  * Stub of Accounted's src/lib/documents/shrink-image.ts (documents.api.03), which SupportLink (web_shell.web.03)
@@ -12,4 +12,22 @@ export async function shrinkImageForUpload(
 ): Promise<File> {
   markPortStub("src/lib/documents/shrink-image.ts:shrinkImageForUpload");
   return file;
+}
+
+/** shrink-image.ts PreparedUpload. */
+export type PreparedUpload =
+  | { ok: true; file: File }
+  | { ok: false; message: string };
+
+/**
+ * Stub of prepareForMultipartUpload, which the verifikat attachments (JournalEntryAttachments, DocumentUploadZone;
+ * bookkeeping, ported early by bookkeeping.web.01) call before an upload; the promise rejects until documents ports
+ * it. Row: docs/port/manifest/stubs/bookkeeping.csv.
+ */
+export async function prepareForMultipartUpload(
+  _file: File,
+): Promise<PreparedUpload> {
+  throw new PortStub(
+    "src/lib/documents/shrink-image.ts:prepareForMultipartUpload",
+  );
 }

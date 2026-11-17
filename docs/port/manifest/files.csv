@@ -1755,14 +1755,14 @@ src/components/bookkeeping/CorrectionChain.tsx,component,web,85,bookkeeping,book
 src/components/bookkeeping/CorrectionEntryDialog.tsx,component,web,491,bookkeeping,bookkeeping.web.04,done,apps/web/src/components/bookkeeping/CorrectionEntryDialog.tsx; ported early by bookkeeping.web.01 (the verifikat page imports it); AccountCombobox is still the integrations_core stub (bookkeeping.web.03)
 src/components/bookkeeping/CorrectionPreview.tsx,component,web,132,bookkeeping,bookkeeping.web.04,done,apps/web/src/components/bookkeeping/CorrectionPreview.tsx; ported early by bookkeeping.web.01 (the verifikat page's correction dialogs import it)
 src/components/bookkeeping/CreatePeriodDialog.tsx,component,web,225,bookkeeping,bookkeeping.web.04,todo,
-src/components/bookkeeping/DocumentUploadZone.tsx,component,web,451,bookkeeping,bookkeeping.web.04,todo,
+src/components/bookkeeping/DocumentUploadZone.tsx,component,web,451,bookkeeping,bookkeeping.web.04,done,apps/web/src/components/bookkeeping/DocumentUploadZone.tsx; ported early by bookkeeping.web.01 (the verifikat page imports it)
 src/components/bookkeeping/DocumentViewButton.tsx,component,web,73,bookkeeping,bookkeeping.web.04,todo,
 src/components/bookkeeping/DocumentViewerPane.tsx,component,web,193,bookkeeping,bookkeeping.web.04,todo,
 src/components/bookkeeping/EditAccountDialog.tsx,component,web,558,bookkeeping,bookkeeping.web.04,todo,
 src/components/bookkeeping/EditDraftEntryDialog.tsx,component,web,85,bookkeeping,bookkeeping.web.04,done,apps/web/src/components/bookkeeping/EditDraftEntryDialog.tsx; ported early by bookkeeping.web.01 (the verifikat pages import it)
 src/components/bookkeeping/FiscalPeriodDateFields.tsx,component,web,77,bookkeeping,bookkeeping.web.04,todo,
-src/components/bookkeeping/InboxDocumentPicker.tsx,component,web,342,bookkeeping,bookkeeping.web.04,todo,
-src/components/bookkeeping/JournalEntryAttachments.tsx,component,web,550,bookkeeping,bookkeeping.web.04,todo,
+src/components/bookkeeping/InboxDocumentPicker.tsx,component,web,342,bookkeeping,bookkeeping.web.04,done,apps/web/src/components/bookkeeping/InboxDocumentPicker.tsx; ported early by bookkeeping.web.01 (the verifikat page imports it); the preview reads the inline proxy into an object URL
+src/components/bookkeeping/JournalEntryAttachments.tsx,component,web,550,bookkeeping,bookkeeping.web.04,done,apps/web/src/components/bookkeeping/JournalEntryAttachments.tsx; ported early by bookkeeping.web.01 (the verifikat page imports it); inline previews read GET /documents/{id}/inline into an object URL (lib/documents/inline-object-url.ts)
 src/components/bookkeeping/JournalEntryForm.tsx,component,web,2280,bookkeeping,bookkeeping.web.05,todo,
 src/components/bookkeeping/JournalEntryList.tsx,component,web,2142,bookkeeping,bookkeeping.web.06,todo,
 src/components/bookkeeping/JournalEntryReviewContent.tsx,component,web,165,bookkeeping,bookkeeping.web.06,todo,
