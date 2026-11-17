@@ -124,3 +124,20 @@ class TestListTransactions:
     res = await client.get("/transactions")
     assert res.status_code == 500
     assert res.json()["error"] == "Något gick fel. Försök igen."
+
+
+class TestCreateTransaction:
+  """POST /transactions has no TS case; one round trip pins the insert and its defaults."""
+
+  async def test_creates_a_row_typed_in_by_hand(self, client: httpx.AsyncClient, company: UUID) -> None:
+    res = await client.post("/transactions", json={"date": "2026-03-01", "description": "Kontant", "amount": 100, "currency": "SEK"})
+    assert res.status_code == 201, res.text
+    data = res.json()["data"]
+    assert (data["date"], data["description"], data["amount"], data["category"], data["notes"], data["is_business"]) == (
+      "2026-03-01",
+      "Kontant",
+      100,
+      "uncategorized",
+      "",
+      None,
+    )
