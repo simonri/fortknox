@@ -49,10 +49,10 @@ period.year_closed,events,done,services/api/src/api/events/types.py payload mode
 receipt.confirmed,documents,done,services/api/src/api/events/types.py payload model; no emitter in Accounted; subscriber the event log handler (events/handlers/event_log.py)
 receipt.extracted,documents,done,services/api/src/api/events/types.py payload model; no emitter in Accounted (src/ never emits it); the subscriber is push-notifications (channels)
 receipt.matched,documents,done,services/api/src/api/events/types.py payload model; no emitter in Accounted; subscribers push-notifications (channels) and the event log handler (events/handlers/event_log.py)
-reconciliation.matched,reconciliation,todo,
-reconciliation.reopened,reconciliation,todo,
-reconciliation.signed_off,reconciliation,todo,
-reconciliation.unmatched,reconciliation,todo,
+reconciliation.matched,reconciliation,done,emitted by services/api/src/api/reconciliation/actions.py match_pairs
+reconciliation.reopened,reconciliation,done,emitted by services/api/src/api/reconciliation/signoff.py reopen_signoff
+reconciliation.signed_off,reconciliation,done,emitted by services/api/src/api/reconciliation/signoff.py sign_off_account
+reconciliation.unmatched,reconciliation,done,emitted by services/api/src/api/reconciliation/actions.py unmatch_link
 recurring_invoice.executed,invoicing,todo,
 salary_run.approval_reverted,salary,todo,
 salary_run.approved,salary,todo,

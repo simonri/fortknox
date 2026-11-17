@@ -335,14 +335,14 @@ src/app/api/receipt-hunt/cron/__tests__/route.test.ts,test,purchasing,5,118,todo
 src/app/api/receipt-hunt/run/__tests__/route-auth.test.ts,test,purchasing,6,133,todo,
 src/app/api/receipt-hunt/run/__tests__/route.test.ts,test,purchasing,12,214,todo,
 src/app/api/reconciliation/accounts/__tests__/attachments-route.test.ts,test,reconciliation,6,188,done,cases 6/6 (services/api/src/api/tests/reconciliation/test_attachment_routes.py)
-src/app/api/reconciliation/accounts/__tests__/residual-route.test.ts,test,reconciliation,4,98,todo,
-src/app/api/reconciliation/accounts/__tests__/route.test.ts,test,reconciliation,7,185,todo,
-src/app/api/reconciliation/accounts/__tests__/signoff-route.test.ts,test,reconciliation,9,206,todo,
-src/app/api/reconciliation/bank/confirm-suggestions/__tests__/route.test.ts,test,reconciliation,6,151,todo,
-src/app/api/reconciliation/bank/link/__tests__/route.test.ts,test,reconciliation,8,233,todo,
+src/app/api/reconciliation/accounts/__tests__/residual-route.test.ts,test,reconciliation,4,98,done,cases 4/4 (services/api/src/api/tests/reconciliation/test_account_routes.py TestResidualRoute)
+src/app/api/reconciliation/accounts/__tests__/route.test.ts,test,reconciliation,7,185,done,cases 7/7 (services/api/src/api/tests/reconciliation/test_account_routes.py TestDashboardReconciliationRoutes)
+src/app/api/reconciliation/accounts/__tests__/signoff-route.test.ts,test,reconciliation,9,206,done,cases 9/9 (services/api/src/api/tests/reconciliation/test_account_routes.py TestSignoffRoutes)
+src/app/api/reconciliation/bank/confirm-suggestions/__tests__/route.test.ts,test,reconciliation,6,151,done,cases 6/6 (services/api/src/api/tests/reconciliation/test_bank_confirm_suggestions_route.py)
+src/app/api/reconciliation/bank/link/__tests__/route.test.ts,test,reconciliation,8,233,done,cases 8/8 (services/api/src/api/tests/reconciliation/test_bank_link_route.py)
 src/app/api/reconciliation/bank/mark-opening-balance/__tests__/route.test.ts,test,reconciliation,5,119,done,"cases 5/5 (services/api/src/api/tests/reconciliation/test_mark_opening_balance_route.py, plus the message ladder); the RPC is faked while import_export's stub raises"
-src/app/api/reconciliation/bank/run/__tests__/route.test.ts,test,reconciliation,12,337,todo,
-src/app/api/reconciliation/bank/unmatched-entries/__tests__/route.test.ts,test,reconciliation,12,371,todo,
+src/app/api/reconciliation/bank/run/__tests__/route.test.ts,test,reconciliation,12,337,done,cases 12/12 (services/api/src/api/tests/reconciliation/test_bank_run_route.py)
+src/app/api/reconciliation/bank/unmatched-entries/__tests__/route.test.ts,test,reconciliation,12,371,done,cases 12/12 (services/api/src/api/tests/reconciliation/test_bank_unmatched_entries_route.py; describeCashAccountSiblings faked with the TS result per scenario)
 src/app/api/reports/ar-ledger/customer/[customerId]/invoices/__tests__/route.test.ts,test,reports,5,236,todo,
 src/app/api/reports/ar-ledger/pdf/__tests__/route.test.ts,test,reports,9,290,todo,
 src/app/api/reports/audit-trail/__tests__/route.test.ts,test,reports,4,143,todo,
@@ -2111,7 +2111,7 @@ src/lib/receipt-hunt/__tests__/ingest.test.ts,test,purchasing,19,378,todo,
 src/lib/receipt-hunt/__tests__/mail-intelligence.test.ts,test,purchasing,15,172,todo,
 src/lib/receipt-hunt/__tests__/portal-directory.test.ts,test,purchasing,10,85,todo,
 src/lib/receipt-hunt/__tests__/select.test.ts,test,purchasing,37,430,todo,
-src/lib/reconciliation/__tests__/actions.test.ts,test,reconciliation,25,658,todo,
+src/lib/reconciliation/__tests__/actions.test.ts,test,reconciliation,25,658,done,cases 25/25 (services/api/src/api/tests/reconciliation/test_actions.py)
 src/lib/reconciliation/__tests__/attachments-store.test.ts,test,reconciliation,7,111,done,"cases 7/7 (services/api/src/api/tests/reconciliation/test_attachments_store.py, plus 3 writer-policy cases)"
 src/lib/reconciliation/__tests__/attachments.test.ts,test,reconciliation,6,158,done,"cases 6/6 (services/api/src/api/tests/reconciliation/test_attachments.py, plus a sanitize case)"
 src/lib/reconciliation/__tests__/auto-reconcile-linked-voucher.test.ts,test,reconciliation,12,300,todo,

@@ -5227,3 +5227,351 @@ export type MarkOpeningBalanceResponses = {
    */
   200: unknown;
 };
+
+export type ListAccountsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reconciliation/accounts";
+};
+
+export type ListAccountsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type AccountStatusData = {
+  body?: never;
+  path: {
+    /**
+     * Accountkey
+     */
+    accountKey: string;
+  };
+  query?: never;
+  url: "/reconciliation/accounts/{accountKey}";
+};
+
+export type AccountStatusErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type AccountStatusError = AccountStatusErrors[keyof AccountStatusErrors];
+
+export type AccountStatusResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type AccountItemsData = {
+  body?: never;
+  path: {
+    /**
+     * Accountkey
+     */
+    accountKey: string;
+  };
+  query?: never;
+  url: "/reconciliation/accounts/{accountKey}/items";
+};
+
+export type AccountItemsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type AccountItemsError = AccountItemsErrors[keyof AccountItemsErrors];
+
+export type AccountItemsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type IgnoreItemData = {
+  body?: never;
+  path: {
+    /**
+     * Accountkey
+     */
+    accountKey: string;
+    /**
+     * Itemid
+     */
+    itemId: string;
+  };
+  query?: never;
+  url: "/reconciliation/accounts/{accountKey}/items/{itemId}/ignore";
+};
+
+export type IgnoreItemErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type IgnoreItemError = IgnoreItemErrors[keyof IgnoreItemErrors];
+
+export type IgnoreItemResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateLinksData = {
+  body?: never;
+  path: {
+    /**
+     * Accountkey
+     */
+    accountKey: string;
+  };
+  query?: never;
+  url: "/reconciliation/accounts/{accountKey}/links";
+};
+
+export type CreateLinksErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CreateLinksError = CreateLinksErrors[keyof CreateLinksErrors];
+
+export type CreateLinksResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteLinkData = {
+  body?: never;
+  path: {
+    /**
+     * Accountkey
+     */
+    accountKey: string;
+    /**
+     * Linkid
+     */
+    linkId: string;
+  };
+  query?: never;
+  url: "/reconciliation/accounts/{accountKey}/links/{linkId}";
+};
+
+export type DeleteLinkErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteLinkError = DeleteLinkErrors[keyof DeleteLinkErrors];
+
+export type DeleteLinkResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BookResidualData = {
+  body?: never;
+  path: {
+    /**
+     * Accountkey
+     */
+    accountKey: string;
+  };
+  query?: never;
+  url: "/reconciliation/accounts/{accountKey}/residual";
+};
+
+export type BookResidualErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type BookResidualError = BookResidualErrors[keyof BookResidualErrors];
+
+export type BookResidualResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListSignoffsData = {
+  body?: never;
+  path: {
+    /**
+     * Accountkey
+     */
+    accountKey: string;
+  };
+  query?: never;
+  url: "/reconciliation/accounts/{accountKey}/signoff";
+};
+
+export type ListSignoffsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ListSignoffsError = ListSignoffsErrors[keyof ListSignoffsErrors];
+
+export type ListSignoffsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateSignoffData = {
+  body?: never;
+  path: {
+    /**
+     * Accountkey
+     */
+    accountKey: string;
+  };
+  query?: never;
+  url: "/reconciliation/accounts/{accountKey}/signoff";
+};
+
+export type CreateSignoffErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CreateSignoffError = CreateSignoffErrors[keyof CreateSignoffErrors];
+
+export type CreateSignoffResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ReopenSignoffData = {
+  body?: never;
+  path: {
+    /**
+     * Accountkey
+     */
+    accountKey: string;
+    /**
+     * Signoffid
+     */
+    signoffId: string;
+  };
+  query?: never;
+  url: "/reconciliation/accounts/{accountKey}/signoff/{signoffId}/reopen";
+};
+
+export type ReopenSignoffErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ReopenSignoffError = ReopenSignoffErrors[keyof ReopenSignoffErrors];
+
+export type ReopenSignoffResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ConfirmSuggestionsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reconciliation/bank/confirm-suggestions";
+};
+
+export type ConfirmSuggestionsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BankLinkData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reconciliation/bank/link";
+};
+
+export type BankLinkResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BankRunData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reconciliation/bank/run";
+};
+
+export type BankRunResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BankStatusData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reconciliation/bank/status";
+};
+
+export type BankStatusResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UnmatchedEntriesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reconciliation/bank/unmatched-entries";
+};
+
+export type UnmatchedEntriesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};

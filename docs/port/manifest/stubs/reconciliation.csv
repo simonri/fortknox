@@ -1,0 +1,19 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.transactions.service.has_live_journal_entry_link,banking,reconciliation.api.01,src/lib/transactions/link-journal-entry.ts:hasLiveJournalEntryLink (bank-reconciliation.ts manualLink / linkTransactionToVouchers)
+api.transactions.service.has_bank_line_junction_row,banking,reconciliation.api.01,src/lib/transactions/is-booked.ts:hasBankLineJunctionRow (bank-reconciliation.ts manualLink; actions.ts readPairFacts)
+api.cash_accounts.service.normalize_iban,banking,reconciliation.api.01,src/lib/cash-accounts/ledger-slots.ts:normalizeIban (re-exported by cash-accounts/service.ts; bank/unmatched-entries)
+api.cash_accounts.service.describe_cash_account_siblings,banking,reconciliation.api.01,src/lib/cash-accounts/service.ts:describeCashAccountSiblings (manualLink; bank/unmatched-entries)
+api.cash_accounts.service.should_repoint_to_sibling,banking,reconciliation.api.01,src/lib/cash-accounts/service.ts:shouldRepointToSibling (manualLink; bank/unmatched-entries)
+api.invoices.service.log_match_event,invoicing,reconciliation.api.01,src/lib/invoices/match-log.ts:logMatchEvent (bank-reconciliation.ts runReconciliation / split / unlink; suggestions.ts)
+api.invoices.service.detect_explaining_voucher_sets,invoicing,reconciliation.api.01,src/lib/invoices/duplicate-payment-detection.ts:detectExplainingVoucherSets (covering-set-candidate.ts; its failure costs only the proposals)
+api.skatteverket.service.SKATTEKONTO_ACCOUNT,skatteverket,reconciliation.api.01,"src/lib/skatteverket/manual-verifikat-prefill.ts:SKATTEKONTO_ACCOUNT (owner-value stub, RULINGS 1, pinned by tests/reconciliation/test_owner_stub_values.py)"
+api.skatteverket.service.SkattekontoLinkError,skatteverket,reconciliation.api.01,"src/lib/skatteverket/skattekonto-link.ts:SkattekontoLinkError (owner-value stub, RULINGS 1, pinned by tests/reconciliation/test_owner_stub_values.py)"
+api.skatteverket.service.link_skattekonto_row,skatteverket,reconciliation.api.01,src/lib/skatteverket/skattekonto-link.ts:linkSkattekontoRow (actions.ts matchPairs)
+api.skatteverket.service.link_skattekonto_rows,skatteverket,reconciliation.api.01,src/lib/skatteverket/skattekonto-link.ts:linkSkattekontoRows (actions.ts matchPairs)
+api.skatteverket.service.unlink_skattekonto_row,skatteverket,reconciliation.api.01,src/lib/skatteverket/skattekonto-link.ts:unlinkSkattekontoRow (actions.ts unmatchLink)
+api.skatteverket.service.set_skattekonto_row_ignored,skatteverket,reconciliation.api.01,src/lib/skatteverket/skattekonto-link.ts:setSkattekontoRowIgnored (actions.ts setItemIgnored)
+api.skatteverket.service.load_imported_storno_pairs,skatteverket,reconciliation.api.01,src/lib/skatteverket/skattekonto-cancelled-entries.ts:loadImportedStornoPairs (skattekonto-reconciliation.ts; a failure settles nothing)
+api.reports.service.generate_trial_balance,reports,reconciliation.api.01,src/lib/reports/trial-balance.ts:generateTrialBalance with options.toDate (manual-reconciliation.ts loadBalanceSheetSnapshot; the stub gained the to_date keyword)
+api.reports.service.generate_ar_reconciliation,reports,reconciliation.api.01,src/lib/reports/ar-reconciliation.ts:generateARReconciliation (manual-reconciliation.ts 1510 specification)
+api.reports.service.generate_supplier_reconciliation,reports,reconciliation.api.01,src/lib/reports/supplier-reconciliation.ts:generateReconciliation (manual-reconciliation.ts 2440 specification)
+api.reports.service.generate_vacation_liability,reports,reconciliation.api.01,src/lib/reports/vacation-liability.ts:generateVacationLiability (manual-reconciliation.ts 2920/2940 specification)

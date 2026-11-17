@@ -22,7 +22,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 
-
 async def link_through_junction(session: AsyncSession, s: Seeded, transaction_id: UUID, journal_entry_id: UUID, amount: int, role: str = "other") -> None:
   await session.execute(
     text("""
