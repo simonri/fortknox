@@ -137,3 +137,13 @@ api.public_v1.service.decode_default_cursor,public_api,bookkeeping.api.09,src/li
 api.public_v1.service.encode_default_cursor,public_api,bookkeeping.api.09,src/lib/api/v1/pagination.ts:encodeDefaultCursor (audit-service.ts listAuditLogPage)
 api.public_v1.service.check_period_lock,public_api,bookkeeping.api.09,"src/lib/api/v1/check-period-lock.ts:checkPeriodLock (journal-entry-edits.ts previewDraftUpdate, journal-entry-corrections.ts previewRedate)"
 api.accounts.service.find_unresolvable_accounts,ledger,bookkeeping.api.09,"src/lib/bookkeeping/account-validation.ts:findUnresolvableAccounts (journal-entry-edits.ts previewDraftUpdate, journal-entry-corrections.ts previewRedate)"
+api.documents.service.ALLOWED_DOCUMENT_TYPES,documents,bookkeeping.api.12,"src/lib/documents/upload-types.ts:ALLOWED_DOCUMENT_TYPES (value stub, RULINGS 1; pinned by tests/parity/bookkeeping/test_parity_api12.py)"
+api.documents.service.OFFICE_DOCUMENT_TYPES,documents,bookkeeping.api.12,"src/lib/documents/upload-types.ts:OFFICE_DOCUMENT_TYPES (value stub, RULINGS 1; pinned by tests/parity/bookkeeping/test_parity_api12.py)"
+api.documents.service.declared_document_type,documents,bookkeeping.api.12,src/lib/documents/upload-types.ts:declaredDocumentType
+api.documents.service.DocumentDeletePins,documents,bookkeeping.api.12,src/lib/documents/deletion.ts:DocumentDeletePins (type stub)
+api.documents.service.DocumentDeleteRefusal,documents,bookkeeping.api.12,src/lib/documents/deletion.ts:DocumentDeleteRefusal (type stub)
+api.documents.service.can_delete_document,documents,bookkeeping.api.12,src/lib/documents/deletion.ts:canDeleteDocument
+api.documents.service.document_delete_refusal,documents,bookkeeping.api.12,src/lib/documents/deletion.ts:documentDeleteRefusal
+api.documents.service.read_document_delete_pins,documents,bookkeeping.api.12,src/lib/documents/deletion.ts:readDocumentDeletePins
+api.documents.service.DOC_DELETE_LINKED_CODE,documents,bookkeeping.api.12,"src/lib/documents/deletion.ts:DOCUMENT_DELETE_REFUSALS.verifikat.code (value stub, RULINGS 1; pinned by tests/parity/bookkeeping/test_parity_api12.py)"
+api.documents.service.preview_path,documents,bookkeeping.api.12,src/lib/documents/preview.ts:previewPath

@@ -206,7 +206,7 @@ def main() -> None:
   for n in range(60):
     company = rng.choice(("co-1", "11111111-1111-4111-8111-111111111111", "bolag ÅÄÖ"))
     entry = rng.choice((f"je-{n}", "22222222-2222-4222-8222-222222222222", None))
-    sha = "%064x" % rng.getrandbits(256)
+    sha = f"{rng.getrandbits(256):064x}"
     good = deterministic_document_id(company, entry, sha) if entry else "x"
     row_id = good if rng.random() < 0.7 else deterministic_document_id(company + "x", entry or "y", sha)
     own_cases.append([company, {"id": row_id, "journal_entry_id": entry, "sha256_hash": sha}])
@@ -243,11 +243,18 @@ def main() -> None:
   record("ruleDirection", [[d, c] for d in accounts for c in accounts], "api12_rule_direction.expected.json.gz", RULES)
   record(
     "ruleThen",
-    [[{"debit_account": d, "credit_account": c, "vat_treatment": v, "category": None}] for d in accounts[:7] for c in accounts[:7] for v in (None, "", "standard_25")],
+    [
+      [{"debit_account": d, "credit_account": c, "vat_treatment": v, "category": None}]
+      for d in accounts[:7]
+      for c in accounts[:7]
+      for v in (None, "", "standard_25")
+    ],
     "api12_rule_then.expected.json.gz",
     RULES,
   )
-  record("ruleOrigin", [[s] for s in ("user_approved", "auto_learned", "sie_import", "sni_default", "other", None)], "api12_rule_origin.expected.json.gz", RULES)
+  record(
+    "ruleOrigin", [[s] for s in ("user_approved", "auto_learned", "sie_import", "sni_default", "other", None)], "api12_rule_origin.expected.json.gz", RULES
+  )
   record("ruleStep", [[m] for m in ("proposed", "propose", "auto", "paused", "other")], "api12_rule_step.expected.json.gz", RULES)
   record(
     "hitsUntilAuto",

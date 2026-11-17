@@ -74,8 +74,8 @@ class FakeBucket:
     self.ensure_calls += 1
 
 
-@pytest.fixture
-def bucket(monkeypatch: pytest.MonkeyPatch) -> FakeBucket:
+@pytest.fixture(name="bucket")
+def bucket_fixture(monkeypatch: pytest.MonkeyPatch) -> FakeBucket:
   fake = FakeBucket()
   monkeypatch.setattr(bucket_module, "documents_bucket", lambda: fake)
   document_service.reset_bucket_verified()
@@ -240,7 +240,9 @@ async def create_document_version(
         },
       )
     ).scalar_one()
-    await session.execute(text("UPDATE document_attachments SET is_current_version = false, superseded_by_id = :n WHERE id = :d"), {"n": new_id, "d": current["id"]})
+    await session.execute(
+      text("UPDATE document_attachments SET is_current_version = false, superseded_by_id = :n WHERE id = :d"), {"n": new_id, "d": current["id"]}
+    )
   return new_id
 
 
@@ -254,8 +256,8 @@ def _stubbed(fn: Any, *probe: Any) -> bool:
   return False
 
 
-@pytest.fixture
-def documents_owner(monkeypatch: pytest.MonkeyPatch) -> PinReads:
+@pytest.fixture(name="documents_owner")
+def documents_owner_fixture(monkeypatch: pytest.MonkeyPatch) -> PinReads:
   """documents' functions with their TS bodies while api.documents.service still holds the stubs."""
   pins = PinReads()
   if _stubbed(documents.can_delete_document, {}):

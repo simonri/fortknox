@@ -33,7 +33,9 @@ def path_and_query(url: str) -> str:
 
 
 class TestSignedObjectUrls:
-  async def test_a_signed_download_url_serves_the_bytes_inline_when_the_type_is_inline_safe(self, client: httpx.AsyncClient, local_bucket: LocalDocumentsBucket) -> None:
+  async def test_a_signed_download_url_serves_the_bytes_inline_when_the_type_is_inline_safe(
+    self, client: httpx.AsyncClient, local_bucket: LocalDocumentsBucket
+  ) -> None:
     await local_bucket.upload(KEY, b"%PDF-1.4 x", "application/pdf")
     url, error = await bucket_module.create_signed_url(local_bucket, KEY, 60)
     assert error is None and url is not None

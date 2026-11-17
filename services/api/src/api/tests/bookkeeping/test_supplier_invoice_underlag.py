@@ -175,7 +175,9 @@ class TestAnchorSupplierInvoiceDocument:
     si = await invoice(session, s, document_id=doc, registration=registration)
     assert await underlag.anchor_supplier_invoice_document(session, s.company_id, si) == str(registration)
 
-  async def test_logs_the_reason_when_the_period_lock_state_cannot_be_read_and_anchors_nothing(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_logs_the_reason_when_the_period_lock_state_cannot_be_read_and_anchors_nothing(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
     s = await seed_company(session)
     registration = await insert_posted_journal_entry(session, s, voucher_number=1)
     doc = await insert_document(session, s, None)

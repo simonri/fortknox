@@ -4062,14 +4062,14 @@ src/lib/core/bookkeeping/storno-service.ts,lib,api,738,bookkeeping,bookkeeping.a
 src/lib/core/bookkeeping/year-end-service.ts,lib,api,1373,bookkeeping,bookkeeping.api.11,done,"services/api/src/api/bookkeeping/year_end_service.py; ported early by bookkeeping.api.01 (whole file: validateYearEndReadiness, previewYearEndClosing, executeYearEndClosing, generateOpeningBalances and their helpers); trial balance, continuity check, reskontra as-of (reports), currency revaluation and dimension carry (ledger), compute_object_closing_balances (closing), isValidRegistryCode (import_export), invoiceCustomerShare (invoicing) and the unbooked counter (banking) are called through their owners' stubs (RULINGS 14)"
 src/lib/core/documents/__tests__/customer-invoice-underlag.test.ts,test,api,151,bookkeeping,bookkeeping.api.11,done,"services/api/src/api/tests/bookkeeping/test_customer_invoice_underlag.py; cases 9/9 (real rows; the .from() call counts became 'document still floating, picker never consulted')"
 src/lib/core/documents/__tests__/document-immutability.pg.test.ts,pg_test,api,499,documents,bookkeeping.api.12,todo,
-src/lib/core/documents/__tests__/document-service.test.ts,test,api,1934,bookkeeping,bookkeeping.api.12,todo,
-src/lib/core/documents/__tests__/office-magic-bytes.test.ts,test,api,47,bookkeeping,bookkeeping.api.12,todo,
-src/lib/core/documents/__tests__/storage-proxy.test.ts,test,api,190,bookkeeping,bookkeeping.api.12,todo,
-src/lib/core/documents/__tests__/supplier-invoice-underlag.test.ts,test,api,463,bookkeeping,bookkeeping.api.12,todo,
+src/lib/core/documents/__tests__/document-service.test.ts,test,api,1934,bookkeeping,bookkeeping.api.12,done,"services/api/src/api/tests/bookkeeping/test_document_content.py (33) + test_document_service.py (60); cases 92/92 (93 it blocks); 1 needs_stub(api.documents.service.declared_document_type): declaredDocumentType is documents' upload-types.ts, re-exported by the service; the sharp decode of the receipt fixtures reads the 8x8 RGB geometry from the container headers; Accounted's caller-vs-service-role storage clients are one bucket client; the concurrent cases run sequentially with the loser's earlier reads replayed; deferUploadedEvent maps to the worker enqueue (DECISIONS)"
+src/lib/core/documents/__tests__/office-magic-bytes.test.ts,test,api,47,bookkeeping,bookkeeping.api.12,done,services/api/src/api/tests/bookkeeping/test_office_magic_bytes.py; cases 4/4
+src/lib/core/documents/__tests__/storage-proxy.test.ts,test,api,190,bookkeeping,bookkeeping.api.12,done,"services/api/src/api/tests/bookkeeping/test_storage_proxy_helpers.py; cases 14/14 (the rewrite's app URL is passed explicitly, both origins are FORTKNOX_API_BASE_URL in Fortknox)"
+src/lib/core/documents/__tests__/supplier-invoice-underlag.test.ts,test,api,463,bookkeeping,bookkeeping.api.12,done,services/api/src/api/tests/bookkeeping/test_supplier_invoice_underlag.py; cases 17/17 (real rows; the embed FK-name case is the entry's own period vs a locked period whose closing_entry_id is the entry)
 src/lib/core/documents/customer-invoice-underlag.ts,lib,api,156,bookkeeping,bookkeeping.api.11,done,services/api/src/api/bookkeeping/customer_invoice_underlag.py (anchorCustomerInvoiceDocument; the candidate filter is supplier_invoice_underlag.first_anchorable_entry)
-src/lib/core/documents/document-service.ts,lib,api,1401,bookkeeping,bookkeeping.api.12,todo,
-src/lib/core/documents/storage-proxy.ts,lib,api,238,bookkeeping,bookkeeping.api.12,todo,
-src/lib/core/documents/supplier-invoice-underlag.ts,lib,api,349,bookkeeping,bookkeeping.api.12,done,"ported early by bookkeeping.api.02 (in part) in services/api/src/api/bookkeeping/supplier_invoice_underlag.py: anchorSupplierInvoiceDocument, firstAnchorableEntry, reanchorOrphanedSupplierInvoiceDocuments; NOT YET PORTED, left for bookkeeping.api.12: sweepFloatingSupplierInvoiceDocuments"
+src/lib/core/documents/document-service.ts,lib,api,1401,bookkeeping,bookkeeping.api.12,done,"services/api/src/api/bookkeeping/document_content.py (pure: key layout, upload checks, magic bytes, stored mime type, SHA-256, deterministic id) + document_service.py (uploads, signed uploads, versions, links, deletes) + documents_bucket.py (the documents bucket's S3 form and signed URLs, served by storage_object_endpoints.py); re-exported from api.bookkeeping.service; ensureDocumentsBucket becomes the bucket's ensure() once per process; parity: services/api/src/api/tests/parity/bookkeeping/test_parity_api12.py (DECISIONS 2026-11-17 bookkeeping.api.12)"
+src/lib/core/documents/storage-proxy.ts,lib,api,238,bookkeeping,bookkeeping.api.12,done,"services/api/src/api/bookkeeping/storage_proxy.py (upstream origin and app URL are FORTKNOX_API_BASE_URL, RULINGS 7; STORAGE_PROXY_ROUTE is /storage); parity: services/api/src/api/tests/parity/bookkeeping/test_parity_api12.py"
+src/lib/core/documents/supplier-invoice-underlag.ts,lib,api,349,bookkeeping,bookkeeping.api.12,done,"services/api/src/api/bookkeeping/supplier_invoice_underlag.py (anchorSupplierInvoiceDocument, firstAnchorableEntry, reanchorOrphanedSupplierInvoiceDocuments early by bookkeeping.api.02; sweepFloatingSupplierInvoiceDocuments by bookkeeping.api.12)"
 src/lib/currency/__tests__/currencies.test.ts,test,api,52,ledger,ledger.api.08,todo,
 src/lib/currency/__tests__/riksbanken.test.ts,test,api,495,ledger,ledger.api.08,todo,
 src/lib/currency/__tests__/supplier-invoice-rate.test.ts,test,api,239,ledger,ledger.api.08,todo,
@@ -4971,14 +4971,14 @@ src/lib/operations/types.ts,lib,api,187,agent,agent.api.11,todo,
 src/lib/operations/v1.ts,lib,api,167,agent,agent.api.11,todo,
 src/lib/operations/vat-filings.ts,lib,api,217,agent,agent.api.11,todo,
 src/lib/operations/vat-settlement.ts,lib,api,238,agent,agent.api.11,todo,
-src/lib/packs/__tests__/fixtures/seeded-system-templates.json,test,api,630,bookkeeping,bookkeeping.api.12,todo,
-src/lib/packs/__tests__/port-is-lossless.test.ts,test,api,191,bookkeeping,bookkeeping.api.12,todo,
-src/lib/packs/__tests__/reverse-charge-basis.test.ts,test,api,70,bookkeeping,bookkeeping.api.12,todo,
-src/lib/packs/__tests__/schema.test.ts,test,api,121,bookkeeping,bookkeeping.api.12,todo,
-src/lib/packs/__tests__/sync.test.ts,test,api,171,bookkeeping,bookkeeping.api.12,todo,
-src/lib/packs/load.ts,lib,api,139,bookkeeping,bookkeeping.api.12,todo,
-src/lib/packs/schema.ts,lib,api,138,bookkeeping,bookkeeping.api.12,todo,"in part early by bookkeeping.api.03 in services/api/src/api/bookkeeping/packs_schema.py: PACK_CATEGORIES, PACK_ENTITY_TYPES, PACK_LINE_TYPES (booking-template-schemas.ts' enums); NOT YET PORTED, left for bookkeeping.api.12: PACK_SLUG_RE, PackLineSchema, the pack schema and the rest"
-src/lib/packs/sync.ts,lib,api,188,bookkeeping,bookkeeping.api.12,todo,
+src/lib/packs/__tests__/fixtures/seeded-system-templates.json,test,api,630,bookkeeping,bookkeeping.api.12,done,services/api/src/api/tests/bookkeeping/fixtures/seeded-system-templates.json (copied verbatim)
+src/lib/packs/__tests__/port-is-lossless.test.ts,test,api,191,bookkeeping,bookkeeping.api.12,done,services/api/src/api/tests/bookkeeping/test_packs.py; cases 8/8
+src/lib/packs/__tests__/reverse-charge-basis.test.ts,test,api,70,bookkeeping,bookkeeping.api.12,done,services/api/src/api/tests/bookkeeping/test_packs.py; cases 4/4
+src/lib/packs/__tests__/schema.test.ts,test,api,121,bookkeeping,bookkeeping.api.12,done,services/api/src/api/tests/bookkeeping/test_packs.py; cases 15/15
+src/lib/packs/__tests__/sync.test.ts,test,api,171,bookkeeping,bookkeeping.api.12,done,services/api/src/api/tests/bookkeeping/test_packs_sync.py; cases 7/7 (real booking_template_library rows; writes counted from audit_log)
+src/lib/packs/load.ts,lib,api,139,bookkeeping,bookkeeping.api.12,done,"services/api/src/api/bookkeeping/packs.py (load_packs, list_pack_files, sort_packs, pack_to_library_row; PyYAML for js-yaml); parity: services/api/src/api/tests/parity/bookkeeping/test_parity_api12.py"
+src/lib/packs/schema.ts,lib,api,138,bookkeeping,bookkeeping.api.12,done,"services/api/src/api/bookkeeping/packs.py (PackLineSchema, PackMetaSchema, PackSchema, PACK_SLUG_RE) and packs_schema.py (the enums, early by bookkeeping.api.03)"
+src/lib/packs/sync.ts,lib,api,188,bookkeeping,bookkeeping.api.12,done,services/api/src/api/bookkeeping/packs.py sync_system_packs (re-exported from api.bookkeeping.service; the cron is tenancy's booking_templates.sync)
 src/lib/parties/__tests__/ai-name.test.ts,test,api,53,parties,parties.api.01,todo,
 src/lib/parties/__tests__/classify.test.ts,test,api,60,parties,parties.api.01,todo,
 src/lib/parties/__tests__/ledger-key.test.ts,test,api,71,parties,parties.api.02,todo,
@@ -5470,8 +5470,8 @@ src/lib/reports/vat-revenue-accounts.ts,lib,api,206,reports,reports.api.09,todo,
 src/lib/reports/vat-settlement-booking.ts,lib,api,230,reports,reports.api.09,todo,
 src/lib/reports/vat-settlement.ts,lib,api,260,reports,reports.api.09,todo,
 src/lib/reports/xlsx-export.ts,lib,api,300,reports,reports.api.09,todo,
-src/lib/rules/__tests__/model.test.ts,test,api,85,bookkeeping,bookkeeping.api.12,todo,
-src/lib/rules/model.ts,lib,api,145,bookkeeping,bookkeeping.api.12,done,"ported early by bookkeeping.api.02 (in part) in services/api/src/api/bookkeeping/rules_service.py: aliasPatterns, USER_SETTABLE_MODES, RuleMode; NOT YET PORTED, left for bookkeeping.api.12: ruleOrigin, ruleDirection, ruleCategoryAccount, the token builders and the rest of the model"
+src/lib/rules/__tests__/model.test.ts,test,api,85,bookkeeping,bookkeeping.api.12,done,services/api/src/api/tests/bookkeeping/test_rules_model.py; cases 8/8
+src/lib/rules/model.ts,lib,api,145,bookkeeping,bookkeeping.api.12,done,"services/api/src/api/bookkeeping/rules_model.py (aliasPatterns, USER_SETTABLE_MODES, RuleMode early by bookkeeping.api.02 in rules_service.py, re-exported); parity: services/api/src/api/tests/parity/bookkeeping/test_parity_api12.py"
 src/lib/rules/service.ts,lib,api,132,bookkeeping,bookkeeping.api.12,done,"ported early by bookkeeping.api.02 in services/api/src/api/bookkeeping/rules_service.py (the pre-ladder 42703 fallback not ported: the baseline has the ladder columns, DECISIONS 2026-11-16 bookkeeping.api.02)"
 src/lib/salary/__tests__/absence-calculator.test.ts,test,api,217,salary,salary.api.02,todo,
 src/lib/salary/__tests__/absence.test.ts,test,api,442,salary,salary.api.02,todo,

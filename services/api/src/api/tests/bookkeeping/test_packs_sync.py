@@ -35,9 +35,7 @@ async def system_rows(session: AsyncSession, rows: list[dict[str, Any]]) -> None
 async def writes(session: AsyncSession) -> dict[str, int]:
   """The audited writes to booking_template_library since the case began (INSERT/UPDATE/DELETE)."""
   rows = (
-    await session.execute(
-      text("SELECT action, count(*) FROM audit_log WHERE table_name = 'booking_template_library' AND created_at >= now() GROUP BY action")
-    )
+    await session.execute(text("SELECT action, count(*) FROM audit_log WHERE table_name = 'booking_template_library' AND created_at >= now() GROUP BY action"))
   ).all()
   return {str(action): int(count) for action, count in rows}
 

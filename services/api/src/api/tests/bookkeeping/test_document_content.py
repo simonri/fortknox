@@ -1,6 +1,6 @@
 """Port of the pure cases of src/lib/core/documents/__tests__/document-service.test.ts against
 api.bookkeeping.document_content: the magic-byte describes (XHTML, HTML, JSON, PDF preamble, HEIC/HEIF), the storage
-key layout helpers and resolveStoredMimeType (36 of the file's 92 cases; the rest, which touch the database and the
+key layout helpers and resolveStoredMimeType (33 of the file's 92 cases; the rest, which touch the database and the
 bucket, are test_document_service.py).
 """
 

@@ -21,7 +21,10 @@ import {
   toSameOriginStorageUrl,
 } from "@/lib/core/documents/storage-proxy";
 import { DOCUMENT_DELETE_REFUSALS } from "@/lib/documents/deletion";
-import { ALLOWED_DOCUMENT_TYPES, OFFICE_DOCUMENT_TYPES } from "@/lib/documents/upload-types";
+import {
+  ALLOWED_DOCUMENT_TYPES,
+  OFFICE_DOCUMENT_TYPES,
+} from "@/lib/documents/upload-types";
 import { loadPacks, packToLibraryRow, sortPacks } from "@/lib/packs/load";
 
 function buffer(bytes: number[]): ArrayBuffer {
@@ -32,19 +35,36 @@ export function magic(bytes: number[]): string | null {
   return detectFileMagic(Uint8Array.from(bytes));
 }
 
-export function validate(bytes: number[], declared: string, allowImageTypeMismatch: boolean): string | null {
-  return validateDocumentMagicBytes(buffer(bytes), declared, { allowImageTypeMismatch });
+export function validate(
+  bytes: number[],
+  declared: string,
+  allowImageTypeMismatch: boolean,
+): string | null {
+  return validateDocumentMagicBytes(buffer(bytes), declared, {
+    allowImageTypeMismatch,
+  });
 }
 
-export function stored(bytes: number[], declared: string | undefined): string | null {
+export function stored(
+  bytes: number[],
+  declared: string | undefined,
+): string | null {
   return resolveStoredMimeType(buffer(bytes), declared);
 }
 
-export function storagePath(companyId: string, userId: string, fileName: string, timestamp: number): string {
+export function storagePath(
+  companyId: string,
+  userId: string,
+  fileName: string,
+  timestamp: number,
+): string {
   return buildDocumentStoragePath(companyId, userId, fileName, timestamp);
 }
 
-export function fileCheck(size: number, type: string | undefined): string | null {
+export function fileCheck(
+  size: number,
+  type: string | undefined,
+): string | null {
   return validateDocumentFile({ size, type });
 }
 
@@ -56,7 +76,10 @@ export async function ownJournalEntry(
 }
 
 function withEnv<T>(storage: string, app: string, run: () => T): T {
-  const saved = [process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_APP_URL];
+  const saved = [
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.NEXT_PUBLIC_APP_URL,
+  ];
   process.env.NEXT_PUBLIC_SUPABASE_URL = storage;
   process.env.NEXT_PUBLIC_APP_URL = app;
   try {
@@ -67,11 +90,21 @@ function withEnv<T>(storage: string, app: string, run: () => T): T {
   }
 }
 
-export function resolveUpstream(storage: string, objectPath: string, query: string): unknown {
-  return withEnv(storage, "", () => resolveUpstreamStorageUrl(objectPath, new URLSearchParams(query)));
+export function resolveUpstream(
+  storage: string,
+  objectPath: string,
+  query: string,
+): unknown {
+  return withEnv(storage, "", () =>
+    resolveUpstreamStorageUrl(objectPath, new URLSearchParams(query)),
+  );
 }
 
-export function sameOrigin(storage: string, app: string, signedUrl: string): string {
+export function sameOrigin(
+  storage: string,
+  app: string,
+  signedUrl: string,
+): string {
   return withEnv(storage, app, () => toSameOriginStorageUrl(signedUrl, app));
 }
 
@@ -85,7 +118,13 @@ export function proxyKey(objectPath: string): string | null {
 
 export function packRows(): unknown {
   const { packs, errors } = loadPacks(process.cwd());
-  return { errors, rows: sortPacks(packs).map((p) => [p.pack.meta.slug, packToLibraryRow(p.pack)]) };
+  return {
+    errors,
+    rows: sortPacks(packs).map((p) => [
+      p.pack.meta.slug,
+      packToLibraryRow(p.pack),
+    ]),
+  };
 }
 
 export function ownerValues(): Record<string, unknown> {

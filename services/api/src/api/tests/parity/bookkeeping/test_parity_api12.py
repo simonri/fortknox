@@ -48,11 +48,16 @@ def test_validate_document_magic_bytes(parity_fixture: Any, assert_parity: Any) 
 
 
 def test_resolve_stored_mime_type(parity_fixture: Any, assert_parity: Any) -> None:
-  assert_parity(lambda b, declared: resolve_stored_mime_type(_bytes(b), _declared(declared)), parity_fixture("bookkeeping/api12_resolve_stored_mime_type.expected.json.gz"))
+  assert_parity(
+    lambda b, declared: resolve_stored_mime_type(_bytes(b), _declared(declared)), parity_fixture("bookkeeping/api12_resolve_stored_mime_type.expected.json.gz")
+  )
 
 
 def test_validate_document_file(parity_fixture: Any, assert_parity: Any) -> None:
-  assert_parity(lambda size, declared: validate_document_file({"size": size, "type": _declared(declared)}), parity_fixture("bookkeeping/api12_validate_document_file.expected.json.gz"))
+  assert_parity(
+    lambda size, declared: validate_document_file({"size": size, "type": _declared(declared)}),
+    parity_fixture("bookkeeping/api12_validate_document_file.expected.json.gz"),
+  )
 
 
 def test_document_storage_path(parity_fixture: Any, assert_parity: Any) -> None:

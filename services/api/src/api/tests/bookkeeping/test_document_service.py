@@ -19,6 +19,7 @@ from uuid import UUID, uuid4
 import pytest
 import pytest_asyncio
 from api.bookkeeping import document_service as svc
+from api.bookkeeping.document_content import MAX_DOCUMENT_SIZE as MAX_SIZE
 from api.bookkeeping.document_content import (
   PENDING_DOCUMENT_UPLOAD_RETENTION_MS,
   SIGNED_DOCUMENT_UPLOAD_TTL_MS,
@@ -30,13 +31,12 @@ from api.bookkeeping.document_content import (
   validate_document_file,
   validate_document_magic_bytes,
 )
-from api.bookkeeping.document_content import MAX_DOCUMENT_SIZE as MAX_SIZE
 from api.bookkeeping.documents_bucket import DUPLICATE_MESSAGE, ListedObject, StoredBlob
 from api.common.db_error import DatabaseError
 from api.documents import service as documents
 from api.events.bus import event_bus
 from api.events.types import EVENT_PAYLOADS
-from api.tests.bookkeeping.documents_fakes import FakeBucket, PinReads, bucket, documents_owner  # noqa: F401 (fixtures)
+from api.tests.bookkeeping.documents_fakes import FakeBucket, PinReads, bucket_fixture, documents_owner_fixture  # noqa: F401 (fixtures)
 from api.tests.fixtures.pg import Seeded, insert_document, insert_posted_journal_entry, scalar, seed_company
 from api.tests.fixtures.receipt_images import RECEIPT_IMAGE_FORMATS, receipt_image
 from sqlalchemy import text
@@ -93,7 +93,7 @@ def ids(t: Seeded) -> tuple[str, str]:
 
 def fail_insert_once(monkeypatch: pytest.MonkeyPatch, code: str, message: str) -> list[int]:
   """The next document insert answers a database error (a dropped connection the database cannot be made to drop)."""
-  original = svc._insert_document  # noqa: SLF001
+  original = svc._insert_document
   calls: list[int] = []
 
   async def insert(session: AsyncSession, values: dict[str, Any]) -> Any:
@@ -205,7 +205,9 @@ class TestReceiptImageUploadMetadata:
       (b"GIF89a", "image/webp"),
     ],
   )
-  async def test_rejects_incompatible_or_unrecognized_content(self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket, data: bytes, declared: str) -> None:
+  async def test_rejects_incompatible_or_unrecognized_content(
+    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket, data: bytes, declared: str
+  ) -> None:
     company, user = ids(tenant)
     with pytest.raises(Exception, match="matchar inte|kunde inte verifieras"):
       await svc.upload_document(session, user, company, {"name": "receipt", "buffer": data, "type": declared})
@@ -308,7 +310,7 @@ class TestReceiptImageUploadMetadata:
 
     # The second request read before the first inserted: no reserved row yet, the pending bytes still there.
     bucket.objects[pending] = StoredBlob(data, "image/png")
-    original_find = svc._find_reserved_document  # noqa: SLF001
+    original_find = svc._find_reserved_document
     finds: list[int] = []
 
     async def find(*args: Any) -> Any:
@@ -360,7 +362,9 @@ class TestReceiptImageUploadMetadata:
 
 
 class TestUploadDocument:
-  async def test_computes_sha256_stores_metadata_emits_document_uploaded(self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket, uploaded: list[Any]) -> None:
+  async def test_computes_sha256_stores_metadata_emits_document_uploaded(
+    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket, uploaded: list[Any]
+  ) -> None:
     company, user = ids(tenant)
     data = pdf_buffer("test content")
     doc = await svc.upload_document(session, user, company, {"name": "test.pdf", "buffer": data, "type": "application/pdf"})
@@ -400,7 +404,9 @@ class TestUploadDocument:
 
   async def test_stores_normally_when_dedupe_by_content_finds_no_match(self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket) -> None:
     company, user = ids(tenant)
-    result = await svc.upload_document(session, user, company, {"name": "kvitto.pdf", "buffer": pdf_buffer(), "type": "application/pdf"}, {"dedupeByContent": True})
+    result = await svc.upload_document(
+      session, user, company, {"name": "kvitto.pdf", "buffer": pdf_buffer(), "type": "application/pdf"}, {"dedupeByContent": True}
+    )
     assert "deduplicated" not in result
     assert len(bucket.calls["upload"]) == 1
 
@@ -578,7 +584,7 @@ class TestUploadedSubscribersAndTheResponse:
 
 
 def _iso(ms: int) -> str:
-  return svc._iso_ms(ms)  # noqa: SLF001
+  return svc._iso_ms(ms)
 
 
 NOW = 1785751200000  # Date.parse('2026-08-03T10:00:00.000Z')
@@ -598,7 +604,11 @@ class TestModelFreeSignedDocumentUploads:
     monkeypatch.setattr(svc.bucket_module, "create_signed_upload_url", sign)
     reservation = await svc.create_pending_document_upload(company, user, UPLOAD_ID, "Leverantör faktura.pdf", NOW)
     assert signed == [f"documents/{company}/{user}/pending/{UPLOAD_ID}_Leverant_r_faktura.pdf"]
-    assert reservation == {"uploadId": UPLOAD_ID, "signedUrl": "https://storage.example/upload?token=signed", "expiresAt": _iso(NOW + SIGNED_DOCUMENT_UPLOAD_TTL_MS)}
+    assert reservation == {
+      "uploadId": UPLOAD_ID,
+      "signedUrl": "https://storage.example/upload?token=signed",
+      "expiresAt": _iso(NOW + SIGNED_DOCUMENT_UPLOAD_TTL_MS),
+    }
     assert _iso(NOW) == "2026-08-03T10:00:00.000Z"
 
   async def test_adopts_uploaded_bytes_under_the_reserved_uuid_and_permanent_worm_path(self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket) -> None:
@@ -609,7 +619,9 @@ class TestModelFreeSignedDocumentUploads:
     assert completed.document["id"] == UPLOAD_ID
     assert bucket.calls["upload"] == [(build_reserved_document_storage_path(company, user, UPLOAD_ID, "invoice.pdf"), data, "application/pdf", False)]
 
-  async def test_returns_the_existing_immutable_document_on_retry_after_verifying_its_hash(self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket) -> None:
+  async def test_returns_the_existing_immutable_document_on_retry_after_verifying_its_hash(
+    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket
+  ) -> None:
     company, user = ids(tenant)
     data = pdf_buffer("already complete")
     bucket.objects[build_pending_document_storage_path(company, user, UPLOAD_ID, "invoice.pdf")] = StoredBlob(data, "")
@@ -651,7 +663,7 @@ class TestModelFreeSignedDocumentUploads:
     company, user = ids(tenant)
     bucket.objects[build_pending_document_storage_path(company, user, UPLOAD_ID, "invoice.pdf")] = StoredBlob(pdf_buffer("browser upload"), "")
     lookups: list[int] = []
-    original = svc._dedupe_hit  # noqa: SLF001
+    original = svc._dedupe_hit
 
     async def spy(*args: Any) -> Any:
       lookups.append(1)
@@ -674,9 +686,7 @@ class TestModelFreeSignedDocumentUploads:
     pending = build_pending_document_storage_path(company, user, UPLOAD_ID, "invoice.pdf")
     bucket.objects[pending] = StoredBlob(data, "")
     uploads = len(bucket.calls["upload"])
-    completed = await svc.complete_pending_document_upload(
-      session, company, user, UPLOAD_ID, "invoice.pdf", "application/pdf", None, {"dedupeByContent": True}
-    )
+    completed = await svc.complete_pending_document_upload(session, company, user, UPLOAD_ID, "invoice.pdf", "application/pdf", None, {"dedupeByContent": True})
     assert completed.document["id"] == existing["id"]
     assert completed.document["deduplicated"] is True
     assert [pending] in bucket.calls["remove"]
@@ -684,7 +694,9 @@ class TestModelFreeSignedDocumentUploads:
     assert len(bucket.calls["upload"]) == uploads
     assert await row(session, UPLOAD_ID) is None
 
-  async def test_keeps_the_sqlstate_on_a_rejected_document_insert_so_callers_can_map_the_denial(self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket) -> None:
+  async def test_keeps_the_sqlstate_on_a_rejected_document_insert_so_callers_can_map_the_denial(
+    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket
+  ) -> None:
     company, _ = ids(tenant)
     stranger = str(uuid4())  # no users row: the insert is refused (23503; Accounted's viewer got RLS's 42501)
     bucket.objects[build_pending_document_storage_path(company, stranger, UPLOAD_ID, "invoice.pdf")] = StoredBlob(pdf_buffer("viewer upload"), "")
@@ -719,7 +731,9 @@ class TestCreateNewVersion:
   async def test_increments_version_and_supersedes_previous(self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket, documents_owner: PinReads) -> None:
     company, user = ids(tenant)
     original = str(await insert_document(session, tenant, None))
-    new = await svc.create_new_version(session, user, company, original, {"name": "test-v2.pdf", "buffer": pdf_buffer("new content"), "type": "application/pdf"})
+    new = await svc.create_new_version(
+      session, user, company, original, {"name": "test-v2.pdf", "buffer": pdf_buffer("new content"), "type": "application/pdf"}
+    )
     assert new["version"] == 2
     assert new["original_id"] == original
     assert new["is_current_version"] is True
@@ -738,7 +752,9 @@ class TestCreateNewVersion:
   async def test_refuses_to_upload_when_the_original_document_cannot_be_resolved(self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket) -> None:
     company, user = ids(tenant)
     with pytest.raises(RuntimeError, match="original document not found"):
-      await svc.create_new_version(session, user, company, str(uuid4()), {"name": "test-v2.pdf", "buffer": pdf_buffer("new content"), "type": "application/pdf"})
+      await svc.create_new_version(
+        session, user, company, str(uuid4()), {"name": "test-v2.pdf", "buffer": pdf_buffer("new content"), "type": "application/pdf"}
+      )
     assert bucket.calls["upload"] == []
 
   async def test_cleans_up_the_uploaded_object_when_the_version_rpc_fails(
@@ -840,7 +856,13 @@ class TestDeleteDocument:
     entry = await insert_posted_journal_entry(session, tenant, voucher_number=1)
     await session.execute(text("UPDATE document_attachments SET journal_entry_id = :e WHERE id = :id"), {"e": entry, "id": document_id})
     result = await svc.delete_document(session, str(tenant.company_id), document_id)
-    assert (result["ok"], result["reason"], result["status"], result["code"], result["block"]) == (False, "linked_to_entry", 409, "DOC_DELETE_LINKED", "verifikat")
+    assert (result["ok"], result["reason"], result["status"], result["code"], result["block"]) == (
+      False,
+      "linked_to_entry",
+      409,
+      "DOC_DELETE_LINKED",
+      "verifikat",
+    )
     assert result["message"] == "Underlaget kan inte tas bort på grund av Bokföringslagens bevarandekrav (7 kap 2§)."
     assert bucket.calls["remove"] == []
 
@@ -855,7 +877,16 @@ class TestDeleteDocument:
     ],
   )
   async def test_refuses_a_pinned_document_with_a_409_and_a_swedish_sentence_deleting_nothing(
-    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket, documents_owner: PinReads, monkeypatch: pytest.MonkeyPatch, pin: str, code: str, block: str, says: str
+    self,
+    session: AsyncSession,
+    tenant: Seeded,
+    bucket: FakeBucket,
+    documents_owner: PinReads,
+    monkeypatch: pytest.MonkeyPatch,
+    pin: str,
+    code: str,
+    block: str,
+    says: str,
   ) -> None:
     document_id = await loose_document(session, tenant)
     pins = {
@@ -938,13 +969,17 @@ class TestDeleteDocument:
 
 
 class TestValidatedMimeTypePersistence:
-  async def test_upload_document_stores_and_stamps_the_sniffed_type_not_the_declared_one(self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket) -> None:
+  async def test_upload_document_stores_and_stamps_the_sniffed_type_not_the_declared_one(
+    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket
+  ) -> None:
     company, user = ids(tenant)
     doc = await svc.upload_document(session, user, company, {"name": "IMG_0001.heif", "buffer": iso_bmff("heic"), "type": "image/heif"})
     assert doc["mime_type"] == "image/heic"
     assert bucket.calls["upload"][0][2] == "image/heic"
 
-  async def test_upload_document_sniffs_an_undeclared_type_instead_of_storing_null_for_a_real_pdf(self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket) -> None:
+  async def test_upload_document_sniffs_an_undeclared_type_instead_of_storing_null_for_a_real_pdf(
+    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket
+  ) -> None:
     company, user = ids(tenant)
     doc = await svc.upload_document(session, user, company, {"name": "kvitto.pdf", "buffer": pdf_buffer("undeclared")})
     assert doc["mime_type"] == "application/pdf"

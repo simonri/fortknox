@@ -1552,10 +1552,10 @@ src/lib/core/bookkeeping/__tests__/year-end-invariants.pg.test.ts,pg_test,closin
 src/lib/core/bookkeeping/__tests__/year-end-service.test.ts,test,bookkeeping,55,1699,done,services/api/src/api/tests/bookkeeping/test_year_end_service.py; cases 55/55; ported early by bookkeeping.api.01
 src/lib/core/documents/__tests__/customer-invoice-underlag.test.ts,test,bookkeeping,9,151,done,"services/api/src/api/tests/bookkeeping/test_customer_invoice_underlag.py; cases 9/9 (real rows; the .from() call counts became 'document still floating, picker never consulted')"
 src/lib/core/documents/__tests__/document-immutability.pg.test.ts,pg_test,documents,16,499,todo,
-src/lib/core/documents/__tests__/document-service.test.ts,test,bookkeeping,92,1934,todo,
-src/lib/core/documents/__tests__/office-magic-bytes.test.ts,test,bookkeeping,4,47,todo,
-src/lib/core/documents/__tests__/storage-proxy.test.ts,test,bookkeeping,14,190,todo,
-src/lib/core/documents/__tests__/supplier-invoice-underlag.test.ts,test,bookkeeping,17,463,todo,
+src/lib/core/documents/__tests__/document-service.test.ts,test,bookkeeping,92,1934,done,"services/api/src/api/tests/bookkeeping/test_document_content.py (33) + test_document_service.py (60); cases 92/92 (93 it blocks); 1 needs_stub(api.documents.service.declared_document_type): declaredDocumentType is documents' upload-types.ts, re-exported by the service; the sharp decode of the receipt fixtures reads the 8x8 RGB geometry from the container headers; Accounted's caller-vs-service-role storage clients are one bucket client; the concurrent cases run sequentially with the loser's earlier reads replayed; deferUploadedEvent maps to the worker enqueue (DECISIONS)"
+src/lib/core/documents/__tests__/office-magic-bytes.test.ts,test,bookkeeping,4,47,done,services/api/src/api/tests/bookkeeping/test_office_magic_bytes.py; cases 4/4
+src/lib/core/documents/__tests__/storage-proxy.test.ts,test,bookkeeping,14,190,done,"services/api/src/api/tests/bookkeeping/test_storage_proxy_helpers.py; cases 14/14 (the rewrite's app URL is passed explicitly, both origins are FORTKNOX_API_BASE_URL in Fortknox)"
+src/lib/core/documents/__tests__/supplier-invoice-underlag.test.ts,test,bookkeeping,17,463,done,services/api/src/api/tests/bookkeeping/test_supplier_invoice_underlag.py; cases 17/17 (real rows; the embed FK-name case is the entry's own period vs a locked period whose closing_entry_id is the entry)
 src/lib/currency/__tests__/currencies.test.ts,test,ledger,3,52,todo,
 src/lib/currency/__tests__/riksbanken.test.ts,test,ledger,32,495,todo,
 src/lib/currency/__tests__/supplier-invoice-rate.test.ts,test,ledger,15,239,todo,
@@ -1961,10 +1961,10 @@ src/lib/operations/__tests__/salary-payment-files.test.ts,test,agent,5,116,todo,
 src/lib/operations/__tests__/salary-run-structure-dry-run.test.ts,test,agent,1,137,todo,
 src/lib/operations/__tests__/salary-run-structure.test.ts,test,agent,39,822,todo,
 src/lib/operations/__tests__/session-route-parity.test.ts,test,agent,7,179,todo,
-src/lib/packs/__tests__/port-is-lossless.test.ts,test,bookkeeping,8,191,todo,
-src/lib/packs/__tests__/reverse-charge-basis.test.ts,test,bookkeeping,4,70,todo,
-src/lib/packs/__tests__/schema.test.ts,test,bookkeeping,15,121,todo,
-src/lib/packs/__tests__/sync.test.ts,test,bookkeeping,7,171,todo,
+src/lib/packs/__tests__/port-is-lossless.test.ts,test,bookkeeping,8,191,done,services/api/src/api/tests/bookkeeping/test_packs.py; cases 8/8
+src/lib/packs/__tests__/reverse-charge-basis.test.ts,test,bookkeeping,4,70,done,services/api/src/api/tests/bookkeeping/test_packs.py; cases 4/4
+src/lib/packs/__tests__/schema.test.ts,test,bookkeeping,15,121,done,services/api/src/api/tests/bookkeeping/test_packs.py; cases 15/15
+src/lib/packs/__tests__/sync.test.ts,test,bookkeeping,7,171,done,services/api/src/api/tests/bookkeeping/test_packs_sync.py; cases 7/7 (real booking_template_library rows; writes counted from audit_log)
 src/lib/parties/__tests__/ai-name.test.ts,test,parties,3,53,todo,
 src/lib/parties/__tests__/classify.test.ts,test,parties,6,60,todo,
 src/lib/parties/__tests__/ledger-key.test.ts,test,parties,6,71,todo,
@@ -2223,7 +2223,7 @@ src/lib/reports/ink2/__tests__/sru-generator.test.ts,test,tax,24,374,todo,
 src/lib/reports/ne-bilaga/__tests__/ne-declaration.test.ts,test,tax,2,127,todo,
 src/lib/reports/ne-bilaga/__tests__/ne-engine.test.ts,test,tax,21,121,todo,
 src/lib/reports/ne-bilaga/__tests__/sru-generator.test.ts,test,tax,20,218,todo,
-src/lib/rules/__tests__/model.test.ts,test,bookkeeping,8,85,todo,
+src/lib/rules/__tests__/model.test.ts,test,bookkeeping,8,85,done,services/api/src/api/tests/bookkeeping/test_rules_model.py; cases 8/8
 src/lib/salary/__tests__/absence-calculator.test.ts,test,salary,18,217,todo,
 src/lib/salary/__tests__/absence.test.ts,test,salary,23,442,todo,
 src/lib/salary/__tests__/agi-generate-declaration.test.ts,test,salary,25,764,todo,
