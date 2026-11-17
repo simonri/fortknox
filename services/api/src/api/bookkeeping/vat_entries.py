@@ -1,4 +1,4 @@
-"""Reverse-charge VAT lines (port of lib/bookkeeping/vat-entries.ts, in part).
+"""Reverse-charge VAT lines (port of lib/bookkeeping/vat-entries.ts).
 
 Ported early by bookkeeping.api.01 for the kontantmetoden cut-off the year-end readiness check assesses:
 RC_BASIS_ACCOUNTS / isReverseChargeBasisAccount, RC_BASIS_OFFSET_ACCOUNT, resolveReverseChargeRate,
@@ -7,8 +7,8 @@ pickBasisAccount and fiktivMomsLines. Ported early by bookkeeping.api.03 for the
 costAccountReportsRcBasis and generateInputVatLine. Ported early by bookkeeping.api.07 for the proposal lines:
 GENERATED_VAT_ACCOUNTS / isGeneratedVatAccount and isReverseChargeBasisLeg. Ported early by bookkeeping.api.08
 for the supplier credit note and buildDomesticExpenseLines: generateReverseChargeBasisLines, extractNetAmount and
-extractVatAmount. The rest of vat-entries.ts stays with
-bookkeeping.api.09.
+extractVatAmount. bookkeeping.api.09 completes the file: REVERSE_CHARGE_KINDS, REVERSE_CHARGE_TREATMENT_KINDS,
+isReverseChargeKind and reverseChargeKindRuta.
 
 Amounts are the TS's doubles (floats) and the lines carry them as the engine's CreateJournalEntryLineInput dicts.
 """
@@ -152,6 +152,35 @@ def resolve_reverse_charge_rate(item: dict[str, Any]) -> float:
   if vat_rate is not None and vat_rate > 0:
     return vat_rate
   return 0.25
+
+
+# Every reverse-charge kind, in the TS's order.
+REVERSE_CHARGE_KINDS: tuple["ReverseChargeKind", ...] = ("eu_goods", "eu_services", "non_eu_services", "domestic_services")
+
+# vat_treatment spellings that name the basis box of a reverse-charge purchase (chart_of_accounts
+# default_vat_treatment's vocabulary). A booking surface that accepts one books vat_treatment 'reverse_charge' with this
+# kind; plain 'reverse_charge' keeps working and takes DEFAULT_REVERSE_CHARGE_KIND.
+REVERSE_CHARGE_TREATMENT_KINDS: dict[str, "ReverseChargeKind"] = {
+  "reverse_charge_eu_goods": "eu_goods",
+  "reverse_charge_eu_services": "eu_services",
+  "reverse_charge_non_eu_services": "non_eu_services",
+}
+
+
+def is_reverse_charge_kind(value: Any) -> bool:
+  """`typeof value === 'string' && REVERSE_CHARGE_KINDS.includes(value)`."""
+  return isinstance(value, str) and value in REVERSE_CHARGE_KINDS
+
+
+def reverse_charge_kind_ruta(kind: ReverseChargeKind) -> Literal["ruta20", "ruta21", "ruta22", "ruta24"]:
+  """The momsdeklaration box the basis pair of a kind lands in (eu_services, and anything else, ruta21)."""
+  if kind == "eu_goods":
+    return "ruta20"
+  if kind == "non_eu_services":
+    return "ruta22"
+  if kind == "domestic_services":
+    return "ruta24"
+  return "ruta21"
 
 
 def reverse_charge_kind_for_supplier_type(supplier_type: ReverseChargeSupplierType) -> ReverseChargeKind:
