@@ -15,6 +15,7 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 from api.models.user import User
+from api.tests.fixtures.pg import insert_company
 from api.tests.parties.conftest import insert_party, insert_row, row
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -208,3 +209,28 @@ class TestAliases:
       "what": None,
       "source": "person",
     }
+
+
+class TestCrossTenant:
+  """PLAN 4.2: the RPCs filter on the caller's company, so another company's parties are out of reach."""
+
+  async def other_party(self, session: AsyncSession, user: User) -> UUID:
+    other_company = await insert_company(session, user.id, name="Other AB")
+    return await insert_party(session, other_company, user.id, status="suggested")
+
+  async def test_decide_and_promote_leave_another_companys_party_alone(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    foreign = await self.other_party(session, user)
+    assert (await client.post("/parties/decide", json={"partyIds": [str(foreign)], "kind": "confirm"})).json()["data"]["count"] == 0
+    assert (await client.post("/parties/promote", json={"items": [{"partyId": str(foreign), "roles": ["supplier"]}]})).status_code == 404
+    assert (await row(session, "parties", foreign))["status"] == "suggested"
+
+  async def test_merge_refuses_another_companys_survivor_or_merged_party(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    foreign = await self.other_party(session, user)
+    own = await insert_party(session, company, user.id)
+    assert (await client.post("/parties/merge", json={"survivorId": str(foreign), "mergedIds": [str(own)]})).status_code == 404
+    assert (await client.post("/parties/merge", json={"survivorId": str(own), "mergedIds": [str(foreign)]})).status_code == 404
+    assert (await row(session, "parties", foreign))["merged_into"] is None
