@@ -439,3 +439,53 @@ def build_batch_allocation_preview(input_: Mapping[str, Any]) -> dict[str, Any]:
   allocations, invoices (id -> {currency, remaining_amount, total}). One supplier invoice is described "Utbetalning
   leverantörsfaktura" (no number or name, GDPR Art. 25), two or more "Samlingsbetalning <date>"."""
   raise PortStub("src/lib/invoices/batch-allocation-preview.ts:buildBatchAllocationPreview")
+
+
+# ── src/lib/invoices/duplicate-payment-guard.ts, duplicate-guard-currency.ts, ocr-keys.ts (stubs, PLAN 4.10): needed by
+# banking.api.01's invoice-match suggestion (api.transactions.invoice_match_suggestion) on the categorize route.
+
+
+def duplicate_amount_tolerance_pct() -> float:
+  """DUPLICATE_AMOUNT_TOLERANCE_PCT: the ± fraction a payment and an invoice amount may differ by."""
+  raise PortStub("src/lib/invoices/duplicate-payment-guard.ts:DUPLICATE_AMOUNT_TOLERANCE_PCT")
+
+
+def duplicate_date_window_days() -> int:
+  """DUPLICATE_DATE_WINDOW_DAYS: the ± days around the payment / invoice date."""
+  raise PortStub("src/lib/invoices/duplicate-payment-guard.ts:DUPLICATE_DATE_WINDOW_DAYS")
+
+
+def normalize_ocr_reference(value: str | None) -> str:
+  """normalizeOcrReference: the reference's digits only ('' for none)."""
+  raise PortStub("src/lib/invoices/duplicate-payment-guard.ts:normalizeOcrReference")
+
+
+def matches_normalized_reference(invoice_number: str | None, normalized_reference: str) -> bool:
+  """ocr-keys.ts matchesNormalizedReference: whether a normalized bank reference equals the invoice number's bare
+  digits or its printed OCR (Luhn check digit appended)."""
+  raise PortStub("src/lib/invoices/ocr-keys.ts:matchesNormalizedReference")
+
+
+def normalize_currency_code(code: str | None) -> str:
+  """duplicate-guard-currency.ts normalizeCurrencyCode: upper-cased, None/'' read as SEK."""
+  raise PortStub("src/lib/invoices/duplicate-guard-currency.ts:normalizeCurrencyCode")
+
+
+def plan_amount_sweeps(reference: Mapping[str, Any], pct: float) -> dict[str, Any]:
+  """duplicate-guard-currency.ts planAmountSweeps: `{sweeps: [{currency, low, high}], crossCurrencyUnverifiable}`
+  for a ComparableAmount `{amount, currency, sek}`: the band in its own currency, plus a kronor band when it is
+  foreign and has a SEK value. (The TS's `currencyFilter` is `currency` as a PostgREST or-filter: SEK matches NULL
+  too.)"""
+  raise PortStub("src/lib/invoices/duplicate-guard-currency.ts:planAmountSweeps")
+
+
+def magnitudes_within_tolerance(reference: Mapping[str, Any], row: Mapping[str, Any], pct: float) -> bool:
+  """duplicate-guard-currency.ts magnitudesWithinTolerance: same currency compares amounts, else both SEK values
+  (False when either is None)."""
+  raise PortStub("src/lib/invoices/duplicate-guard-currency.ts:magnitudesWithinTolerance")
+
+
+def invoice_amount_sek(amount: Any, currency: str, total: Any = None, total_sek: Any = None, exchange_rate: Any = None) -> float | None:
+  """duplicate-guard-currency.ts invoiceAmountSek: an invoice amount in SEK from a stored conversion (total_sek
+  pro-rated, else the rate), None when none establishes one."""
+  raise PortStub("src/lib/invoices/duplicate-guard-currency.ts:invoiceAmountSek")
