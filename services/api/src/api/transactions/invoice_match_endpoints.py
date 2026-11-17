@@ -33,6 +33,7 @@ from api.bookkeeping.settlement_account import resolve_settlement_account
 from api.common.api_schemas.banking import MatchInvoiceSchema
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code
+from api.common.js_error import is_number
 from api.common.js_json import js_number
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
@@ -244,18 +245,19 @@ async def match_invoice_preview(request: Request, ctx: RouteContext, transaction
       out["dimensions"] = line["dimensions"]
     lines.append(out)
 
-  return _json(
-    {
-      "entry_type": entry_type,
-      "lines": lines,
-      "invoice_already_booked": invoice_already_booked,
-      "accounting_method": accounting_method,
-      "is_fully_paid": is_fully_paid,
-      "fx_conversion": fx_conversion,
-      # The settled invoice's bag, for a row the user adds while editing.
-      "document_dimensions": coerce_dimensions_bag(invoice.get("default_dimensions")),
-    }
-  )
+  body: dict[str, Any] = {
+    "entry_type": entry_type,
+    "lines": lines,
+    "invoice_already_booked": invoice_already_booked,
+    "accounting_method": accounting_method,
+    "is_fully_paid": is_fully_paid,
+    "fx_conversion": fx_conversion,
+  }
+  # The settled invoice's bag, for a row the user adds while editing; left out (undefined) without one.
+  document_dimensions = coerce_dimensions_bag(invoice.get("default_dimensions"))
+  if document_dimensions is not None:
+    body["document_dimensions"] = document_dimensions
+  return _json(body)
 
 
 # ── POST ───────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -318,7 +320,7 @@ async def match_invoice(request: Request, ctx: RouteContext, transaction_id: str
   fx: dict[str, Any] = {"required": False}
   if transaction["currency"] != invoice["currency"]:
     manual = body.get("manual_exchange_rate")
-    manual_rate = manual if isinstance(manual, int | float) and not isinstance(manual, bool) and manual > 0 else None
+    manual_rate = manual if is_number(manual) and manual > 0 else None
     rate: Any = manual_rate
     rate_date = transaction["date"]
     if rate is None:

@@ -489,8 +489,8 @@ src/app/api/transactions/[id]/ignore/__tests__/route.test.ts,test,banking,13,223
 src/app/api/transactions/[id]/link-journal-entry/__tests__/route.test.ts,test,banking,14,543,done,cases 14/14 (test_transaction_link_journal_entry_route.py; invoicing helpers run their TS behavior via match_fakes while stubbed)
 src/app/api/transactions/[id]/match-batch/__tests__/route.test.ts,test,banking,15,528,todo,
 src/app/api/transactions/[id]/match-expense-payout/__tests__/route.test.ts,test,banking,9,204,done,cases 9/9 (test_transaction_match_expense_payout_route.py; matchExpensePayout's TS behavior over the mocked seams while stubbed)
-src/app/api/transactions/[id]/match-invoice/__tests__/preview-parity.test.ts,test,banking,4,290,todo,
-src/app/api/transactions/[id]/match-invoice/__tests__/route.test.ts,test,banking,50,1833,todo,
+src/app/api/transactions/[id]/match-invoice/__tests__/preview-parity.test.ts,test,banking,4,290,done,cases 4/4 (test_transaction_match_invoice_preview_parity.py: preview rows equal the booked rows)
+src/app/api/transactions/[id]/match-invoice/__tests__/route.test.ts,test,banking,50,1833,done,cases 50/50 (test_transaction_match_invoice_route.py; the mocked engine answers real posted verifikat)
 src/app/api/transactions/[id]/match-invoice/preview/__tests__/route.test.ts,test,banking,7,355,done,cases 7/7 (test_transaction_match_invoice_preview_route.py)
 src/app/api/transactions/[id]/match-rot-rut-payout/__tests__/route.test.ts,test,banking,13,299,done,cases 13/13 (test_transaction_match_rot_rut_payout_route.py; matchTransactionToRotRutPayout's TS behavior over the mocked seams while stubbed)
 src/app/api/transactions/[id]/match-supplier-invoice/__tests__/door-parity.test.ts,test,banking,2,345,todo,
