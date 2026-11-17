@@ -146,6 +146,14 @@ def main() -> None:
     invoice = _supplier(rng)
     invoice["reverse_charge"] = False
     private_cases.append([invoice, invoice.pop("items"), rng.choice(("2893", "2018", "2820")), rng.choice(("Utlägg", "Faktura LF-001, Pressbyrån (ankomstnr 1)"))])
+  # Sums that drift in doubles (0.1 + 0.2), so the per-bucket and per-rate roundOre are exercised.
+  drift_items = [
+    {"id": "d1", "line_total": 0.1, "account_number": "6110", "vat_rate": 0.25, "vat_amount": 0.1},
+    {"id": "d2", "line_total": 0.2, "account_number": "6110", "vat_rate": 0.25, "vat_amount": 0.2},
+    {"id": "d3", "line_total": 1.005, "account_number": "6212", "vat_rate": 0.12, "vat_amount": None},
+  ]
+  for liability in ("2893", "2018"):
+    private_cases.append([{"id": "si-1", "currency": "SEK", "vat_treatment": "standard_25", "default_dimensions": None}, drift_items, liability, "Utlägg"])
   record("privatelyPaid", private_cases, "api08_privately_paid_lines.expected.json.gz", ORACLE)
   record("largestExpense", [[_supplier(rng)["items"]] for _ in range(150)] + [[[]]], "api08_largest_expense_account.expected.json.gz", ORACLE)
   record(
@@ -192,7 +200,9 @@ def main() -> None:
     "api08_template_scope.expected.json.gz",
     ORACLE,
   )
-  accounts = [f"{n:04d}" for n in range(0, 10000, 7)] + ["1630", "2650", "2018", "5420", "5421", "6070", "6079", "6570", "8800", "8999", "84", "", " 5010 ", "abcd", None]
+  # Every range edge of groupForAccount and its neighbours, then a sample of the rest.
+  edges = (1000, 1200, 1299, 1630, 2000, 2500, 2599, 2650, 2700, 2799, 3000, 4000, 5000, 5399, 5400, 5420, 5421, 5499, 5500, 5599, 5600, 5699, 5700, 5899, 5900, 5999, 6000, 6069, 6070, 6079, 6080, 6199, 6200, 6299, 6300, 6399, 6400, 6499, 6500, 6569, 6570, 6579, 6580, 6599, 6600, 6899, 6900, 6999, 7000, 8000, 8399, 8400, 8499, 8800, 8999)
+  accounts = sorted({f"{e + d:04d}" for e in edges for d in (-1, 0, 1)}) + [f"{n:04d}" for n in range(0, 10000, 7)] + ["1630", "2650", "2018", "5420", "5421", "6070", "6079", "6570", "8800", "8999", "84", "", " 5010 ", "abcd", None]
   record("accountGroup", [[a] for a in accounts], "api08_group_for_account.expected.json.gz", ORACLE)
   record("libraryGroup", [[_library(rng)] for _ in range(400)], "api08_library_template_group.expected.json.gz", ORACLE)
   record("libraryCategory", [[_library(rng)["lines"]] for _ in range(400)], "api08_derive_library_category.expected.json.gz", ORACLE)
