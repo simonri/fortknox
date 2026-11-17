@@ -8386,6 +8386,25 @@
           }
         }
       }
+    },
+    "/extensions/enable-banking/callback": {
+      "get": {
+        "tags": [
+          "open-banking"
+        ],
+        "summary": "Enable Banking PSD2 authorization callback",
+        "operationId": "enable_banking_callback",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

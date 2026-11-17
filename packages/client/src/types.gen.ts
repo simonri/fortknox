@@ -5463,3 +5463,17 @@ export type ConnectBankPostResponses = {
    */
   200: unknown;
 };
+
+export type EnableBankingCallbackData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/extensions/enable-banking/callback";
+};
+
+export type EnableBankingCallbackResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};

@@ -252,7 +252,7 @@ async def renew_shared_bank_connection(
   import json
 
   await session.execute(
-    text("""UPDATE bank_connections SET session_id = :s, consent_expires = CAST(:exp AS timestamptz),
+    text("""UPDATE bank_connections SET session_id = :s, consent_expires = CAST(CAST(:exp AS text) AS timestamptz),
               accounts_data = CAST(:next AS jsonb), status = CASE WHEN status IN ('expired','error') THEN 'active' ELSE status END,
               error_message = CASE WHEN status IN ('expired','error') THEN NULL ELSE error_message END
              WHERE company_id = :c AND id = :id"""),

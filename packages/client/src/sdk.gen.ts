@@ -243,6 +243,8 @@ import type {
   DocumentTextResponses,
   EmailHookData,
   EmailHookResponses,
+  EnableBankingCallbackData,
+  EnableBankingCallbackResponses,
   EntryCountData,
   EntryCountErrors,
   EntryCountResponses,
@@ -4942,3 +4944,15 @@ export const connectBankPost = <ThrowOnError extends boolean = false>(
     ConnectBankPostErrors,
     ThrowOnError
   >({ url: "/connect/bank/{path}", ...options });
+
+/**
+ * Enable Banking PSD2 authorization callback
+ */
+export const enableBankingCallback = <ThrowOnError extends boolean = false>(
+  options?: Options<EnableBankingCallbackData, ThrowOnError>,
+): RequestResult<EnableBankingCallbackResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    EnableBankingCallbackResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/extensions/enable-banking/callback", ...options });

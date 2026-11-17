@@ -98,6 +98,7 @@ import {
   documentCounts,
   documentText,
   emailHook,
+  enableBankingCallback,
   entryCount,
   euTradeSignal,
   explainVoucherGap,
@@ -400,6 +401,7 @@ import type {
   DocumentTextData,
   DocumentTextError,
   EmailHookData,
+  EnableBankingCallbackData,
   EntryCountData,
   EntryCountError,
   EuTradeSignalData,
@@ -7328,3 +7330,31 @@ export const connectBankPostMutation = (
   };
   return mutationOptions;
 };
+
+export const enableBankingCallbackQueryKey = (
+  options?: Options<EnableBankingCallbackData>,
+) => createQueryKey("enableBankingCallback", options);
+
+/**
+ * Enable Banking PSD2 authorization callback
+ */
+export const enableBankingCallbackOptions = (
+  options?: Options<EnableBankingCallbackData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof enableBankingCallbackQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await enableBankingCallback({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: enableBankingCallbackQueryKey(options),
+  });

@@ -608,10 +608,10 @@ src/app/api/extensions/arcim-migration/worker/cron/__tests__/route.test.ts,test,
 src/app/api/extensions/arcim-migration/worker/cron/route.ts,route,api,17,import_export,import_export.api.01,todo,
 src/app/api/extensions/cloud-backup/auto-sync/cron/__tests__/route.test.ts,test,api,518,import_export,import_export.api.01,todo,
 src/app/api/extensions/cloud-backup/auto-sync/cron/route.ts,route,api,366,import_export,import_export.api.01,todo,
-src/app/api/extensions/enable-banking/callback/__tests__/finalize-page.test.ts,test,api,18,banking,banking.api.01,todo,"todo: not ported yet (next banking.api.01 slice): GET /extensions/enable-banking/callback and its finalize page, porting early api-client.ts createSession, session-sharing.ts, supersede.ts, session-revocation.ts, account-currency.ts, cash-accounts/configuration.ts and the PSD2 half of cash-accounts/service.ts; lib/connect/hosted/state (mcp) behind a stub"
-src/app/api/extensions/enable-banking/callback/__tests__/route.test.ts,test,api,378,banking,banking.api.01,todo,"todo: not ported yet (next banking.api.01 slice): GET /extensions/enable-banking/callback and its finalize page, porting early api-client.ts createSession, session-sharing.ts, supersede.ts, session-revocation.ts, account-currency.ts, cash-accounts/configuration.ts and the PSD2 half of cash-accounts/service.ts; lib/connect/hosted/state (mcp) behind a stub"
-src/app/api/extensions/enable-banking/callback/finalize-page.ts,lib,api,193,banking,banking.api.01,todo,"todo: not ported yet (next banking.api.01 slice): GET /extensions/enable-banking/callback and its finalize page, porting early api-client.ts createSession, session-sharing.ts, supersede.ts, session-revocation.ts, account-currency.ts, cash-accounts/configuration.ts and the PSD2 half of cash-accounts/service.ts; lib/connect/hosted/state (mcp) behind a stub"
-src/app/api/extensions/enable-banking/callback/route.ts,route,api,814,banking,banking.api.01,todo,"todo: not ported yet (next banking.api.01 slice): GET /extensions/enable-banking/callback and its finalize page, porting early api-client.ts createSession, session-sharing.ts, supersede.ts, session-revocation.ts, account-currency.ts, cash-accounts/configuration.ts and the PSD2 half of cash-accounts/service.ts; lib/connect/hosted/state (mcp) behind a stub"
+src/app/api/extensions/enable-banking/callback/__tests__/finalize-page.test.ts,test,api,18,banking,banking.api.01,done,services/api/src/api/tests/banking/test_enable_banking_finalize_page.py
+src/app/api/extensions/enable-banking/callback/__tests__/route.test.ts,test,api,378,banking,banking.api.01,done,services/api/src/api/tests/banking/test_enable_banking_callback.py (+ test_enable_banking_callback_e2e.py)
+src/app/api/extensions/enable-banking/callback/finalize-page.ts,lib,api,193,banking,banking.api.01,done,services/api/src/api/open_banking/finalize_page.py
+src/app/api/extensions/enable-banking/callback/route.ts,route,api,814,banking,banking.api.01,done,services/api/src/api/open_banking/callback.py (GET /extensions/enable-banking/callback)
 src/app/api/extensions/enable-banking/health-probe/cron/__tests__/route.test.ts,test,api,222,banking,banking.api.01,done,services/api/src/api/tests/banking/test_open_banking_health_probe.py
 src/app/api/extensions/enable-banking/health-probe/cron/route.ts,route,api,161,banking,banking.api.01,done,"services/api/src/api/open_banking/jobs.py (actor open_banking.health_probe, run_health_probe)"
 src/app/api/extensions/enable-banking/sync/cron/__tests__/route.test.ts,test,api,687,banking,banking.api.01,todo,"todo: not ported yet (next banking.api.01 slice): the open_banking.sync actor, porting early the rest of api-client.ts and sync.ts, sync-lease.ts, cron-plan.ts, cron-lookback.ts, sync-failure-event.ts (banking.api.04-05), lib/bank-sync/* and lib/transactions/ingest.ts (banking.api.05/.08); reconciliation's unattended-sweep and the invoicing matchers behind stubs"
@@ -2606,8 +2606,8 @@ src/extensions/general/enable-banking/lib/__tests__/sync-lease.test.ts,test,api,
 src/extensions/general/enable-banking/lib/__tests__/sync.test.ts,test,api,861,banking,banking.api.05,todo,
 src/extensions/general/enable-banking/lib/__tests__/transaction-label.test.ts,test,api,60,banking,banking.api.05,todo,
 src/extensions/general/enable-banking/lib/__tests__/trigger-sync.test.ts,test,api,476,banking,banking.api.05,todo,
-src/extensions/general/enable-banking/lib/account-currency.ts,extension,api,37,banking,banking.api.03,todo,
-src/extensions/general/enable-banking/lib/api-client.ts,extension,api,1564,banking,banking.api.04,todo,"partial, ported early by banking.api.01: the error messages, isSessionExpiredResponse, parseRetryAfter, isQuotaLimit, authenticatedFetch(WithRetry), getSession and probeSessionHealth in services/api/src/api/open_banking/api_client.py; the rest stays with banking.api.04"
+src/extensions/general/enable-banking/lib/account-currency.ts,extension,api,37,banking,banking.api.03,done,ported early by banking.api.01: services/api/src/api/open_banking/account_currency.py
+src/extensions/general/enable-banking/lib/api-client.ts,extension,api,1564,banking,banking.api.04,todo,"partial, ported early by banking.api.01: the error messages, isSessionExpiredResponse, parseRetryAfter, isQuotaLimit, authenticatedFetch(WithRetry), getSession, probeSessionHealth, extractBban, createSession and deleteSession in services/api/src/api/open_banking/api_client.py; the rest stays with banking.api.04"
 src/extensions/general/enable-banking/lib/bank-match.ts,extension,api,40,banking,banking.api.04,todo,
 src/extensions/general/enable-banking/lib/claimed-accounts.ts,extension,api,83,banking,banking.api.04,todo,
 src/extensions/general/enable-banking/lib/connection-state.ts,extension,api,196,banking,banking.api.04,todo,
@@ -2621,9 +2621,9 @@ src/extensions/general/enable-banking/lib/jwt.ts,extension,api,10,banking,bankin
 src/extensions/general/enable-banking/lib/prefill-credentials.ts,extension,api,73,banking,banking.api.04,todo,
 src/extensions/general/enable-banking/lib/rate-limit-message.ts,extension,api,29,banking,banking.api.04,todo,
 src/extensions/general/enable-banking/lib/retire-connection.ts,extension,api,71,banking,banking.api.04,todo,
-src/extensions/general/enable-banking/lib/session-revocation.ts,extension,api,32,banking,banking.api.04,todo,
-src/extensions/general/enable-banking/lib/session-sharing.ts,extension,api,606,banking,banking.api.04,todo,
-src/extensions/general/enable-banking/lib/supersede.ts,extension,api,76,banking,banking.api.04,todo,
+src/extensions/general/enable-banking/lib/session-revocation.ts,extension,api,32,banking,banking.api.04,done,ported early by banking.api.01: services/api/src/api/open_banking/session_revocation.py (over auth's claim/finish RPC ports)
+src/extensions/general/enable-banking/lib/session-sharing.ts,extension,api,606,banking,banking.api.04,todo,"partial, ported early by banking.api.01: fetchCrossCompanyAccountContext, fanOutSessionRenewal and the renew_shared_bank_connection RPC in services/api/src/api/open_banking/session_sharing.py; findReusableSessions, unclaimedAccountsFor, countLiveSiblings stay with banking.api.05"
+src/extensions/general/enable-banking/lib/supersede.ts,extension,api,76,banking,banking.api.04,todo,"partial, ported early by banking.api.01: finishBankSupersession and the supersede_bank_connections RPC in services/api/src/api/open_banking/supersede.py; supersedeSiblingConnections stays with banking.api.05"
 src/extensions/general/enable-banking/lib/sync-failure-event.ts,extension,api,200,banking,banking.api.04,todo,
 src/extensions/general/enable-banking/lib/sync-lease.ts,extension,api,132,banking,banking.api.05,todo,
 src/extensions/general/enable-banking/lib/sync.ts,extension,api,488,banking,banking.api.05,todo,
@@ -3543,7 +3543,7 @@ src/lib/bank-sync/__tests__/persist-sync-result.test.ts,test,api,123,banking,ban
 src/lib/bank-sync/bank-search.ts,lib,api,90,banking,banking.api.05,todo,
 src/lib/bank-sync/ingest-route.ts,lib,api,49,banking,banking.api.05,todo,
 src/lib/bank-sync/initial-sync-error.ts,lib,api,28,banking,banking.api.05,todo,
-src/lib/bank-sync/mirror-card-account.ts,lib,api,51,banking,banking.api.05,todo,
+src/lib/bank-sync/mirror-card-account.ts,lib,api,51,banking,banking.api.05,done,ported early by banking.api.01: services/api/src/api/open_banking/mirror_card_account.py
 src/lib/bank-sync/persist-sync-result.ts,lib,api,124,banking,banking.api.05,todo,
 src/lib/bank-sync/trigger-sync-contract.ts,lib,api,69,banking,banking.api.05,todo,
 src/lib/bankgiro/__tests__/account-number.test.ts,test,api,74,purchasing,purchasing.api.03,todo,
@@ -3929,7 +3929,7 @@ src/lib/cash-accounts/__tests__/ledger-slots.test.ts,test,api,49,banking,banking
 src/lib/cash-accounts/__tests__/orphaned-ledgers.test.ts,test,api,946,banking,banking.api.06,todo,
 src/lib/cash-accounts/__tests__/primary.test.ts,test,api,72,banking,banking.api.05,todo,
 src/lib/cash-accounts/__tests__/service.test.ts,test,api,1039,banking,banking.api.06,todo,
-src/lib/cash-accounts/configuration.ts,lib,api,173,banking,banking.api.05,todo,
+src/lib/cash-accounts/configuration.ts,lib,api,173,banking,banking.api.05,todo,"partial, ported early by banking.api.01: readBankConfiguration, readBankCallbackConfiguration, finalizeBankCallback, buildBankChartAccounts (+ read_bank_configuration, bank_configuration_token, read_bank_callback_configuration, finalize_bank_callback RPCs) in services/api/src/api/cash_accounts/configuration.py; saveBankAccountSelection, disconnectBankConnection, attachSharedBankSession stay with banking.api.06"
 src/lib/cash-accounts/heal-twins.ts,lib,api,183,banking,banking.api.05,todo,
 src/lib/cash-accounts/invoice-payee.ts,lib,api,469,banking,banking.api.05,done,ported early by banking.api.01: services/api/src/api/cash_accounts/invoice_payee.py
 src/lib/cash-accounts/labels.ts,lib,api,59,banking,banking.api.05,todo,
@@ -3937,7 +3937,7 @@ src/lib/cash-accounts/ledger-slots.ts,lib,api,100,banking,banking.api.05,done,po
 src/lib/cash-accounts/manage.ts,lib,api,583,banking,banking.api.05,done,ported early by banking.api.01: services/api/src/api/cash_accounts/manage.py (with the remove_cash_account RPC and cash_account_retirement_dependencies)
 src/lib/cash-accounts/primary.ts,lib,api,87,banking,banking.api.05,done,ported early by banking.api.01: services/api/src/api/cash_accounts/primary.py (with the make_cash_account_primary RPC)
 src/lib/cash-accounts/resolve-account.ts,lib,api,31,banking,banking.api.05,done,ported early by banking.api.01: services/api/src/api/cash_accounts/service.py resolve_account (the web copy is still a stub)
-src/lib/cash-accounts/service.ts,lib,api,1447,banking,banking.api.06,todo,"partial, ported early by banking.api.01: listForCompany, getPrimary, findFreeLedgerAccount, getRevokedConnectionIds, hasOpenTransactions, setEnabled, setVoucherSeries, reenableIfUnused and the topology (loadCashAccountTopology, physicalAccountKey, sameCashAccount, findPairableCashAccountByIban, describeCashAccountSiblings, shouldRepointToSibling, listSibling*, getOrphanedCounterLedgers, findOrphanedCounterLedger, guardCounterLegs, guardBookedCounterLines) in services/api/src/api/cash_accounts/service.py; PSD2 upsert/allocation, ensureManualCashAccount, setLedgerAccount, setPrimary and loadCounterLegTopology stay with banking.api.06"
+src/lib/cash-accounts/service.ts,lib,api,1447,banking,banking.api.06,todo,"partial, ported early by banking.api.01: listForCompany, getPrimary, findFreeLedgerAccount, getRevokedConnectionIds, hasOpenTransactions, setEnabled, setVoucherSeries, reenableIfUnused, the topology helpers (services/api/src/api/cash_accounts/service.py) and the PSD2 half the callback needs: resolvePsd2LedgerAccount, allocatePsd2LedgerAccount, ledgersWithPostedLines, pickKeeper (services/api/src/api/cash_accounts/psd2.py, with the promote_psd2_cash_account and set_cash_account_primary RPCs); upsertFromPsd2, ensureManualCashAccount, setLedgerAccount, setPrimary and loadCounterLegTopology stay with banking.api.06"
 src/lib/clients/__tests__/aggregate.test.ts,test,api,215,tenancy,tenancy.api.02,done,services/api/src/api/tests/tenancy/test_byra_aggregates.py; cases 15/15 (daysUntilDeadline faked while tax's stub stands)
 src/lib/clients/aggregate.ts,lib,api,171,tenancy,tenancy.api.02,done,"services/api/src/api/teams/aggregate.py (tenancy.api.01 part plus group_deadlines_by_company, filter_client_rows, DEADLINES_PER_COMPANY_CAP); also web: apps/web/src/lib/clients/aggregate.ts (row types, filterClientRows with its 4 cases; tenancy.web.01)"
 src/lib/clients/fetch-client-overview.ts,lib,api,284,tenancy,tenancy.api.03,done,"services/api/src/api/teams/byra.py getByraMembership, fetchClientOverview, fetchOverviewRowsForCompanies incl. includeDeadlines (ported early by tenancy.api.01, completed by tenancy.api.02; grouped SQL instead of PostgREST chunks); daysUntilDeadline is a tax stub"

@@ -294,11 +294,11 @@ async def promote_psd2_cash_account(
   if jtext(p.get("balance_updated_at")):
     await session.execute(
       text("""UPDATE cash_accounts c SET
-                balance = CASE WHEN :has_balance THEN CAST(:balance AS numeric) ELSE c.balance END,
-                available_balance = CASE WHEN :has_available THEN CAST(:available AS numeric) ELSE c.available_balance END,
-                balance_updated_at = CAST(:at AS timestamptz)
+                balance = CASE WHEN :has_balance THEN CAST(CAST(:balance AS text) AS numeric) ELSE c.balance END,
+                available_balance = CASE WHEN :has_available THEN CAST(CAST(:available AS text) AS numeric) ELSE c.available_balance END,
+                balance_updated_at = CAST(CAST(:at AS text) AS timestamptz)
                WHERE c.company_id = :c AND c.id = :target
-                 AND (c.balance_updated_at IS NULL OR c.balance_updated_at <= CAST(:at AS timestamptz))"""),
+                 AND (c.balance_updated_at IS NULL OR c.balance_updated_at <= CAST(CAST(:at AS text) AS timestamptz))"""),
       {
         "has_balance": "balance" in p,
         "balance": jtext(p.get("balance")),
@@ -364,7 +364,7 @@ async def allocate_psd2_ledger_account(session: AsyncSession, company_id: UUID |
   if input_.get("prepareOnly"):
     return ledger
   reference = get_bas_reference(ledger)
-  name = reference.account_name if reference is not None else bank_ledger_name(input_["currency"])
+  name = reference["account_name"] if reference is not None else bank_ledger_name(input_["currency"])
   sync = await sie_service.sync_mapped_accounts(
     session,
     company_id,

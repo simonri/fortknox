@@ -339,7 +339,7 @@ async def finalize_bank_callback_rpc(
 
   await session.execute(
     text("""UPDATE bank_connections SET session_id = :s, status = 'pending_selection', accounts_data = CAST(:next AS jsonb),
-              consent_expires = CAST(:exp AS timestamptz), oauth_state = NULL, error_message = NULL
+              consent_expires = CAST(CAST(:exp AS text) AS timestamptz), oauth_state = NULL, error_message = NULL
              WHERE company_id = :c AND id = :id"""),
     {"s": session_id, "next": json.dumps(next_accounts), "exp": consent_expires, "c": c, "id": cid},
   )
