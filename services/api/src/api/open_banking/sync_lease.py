@@ -13,6 +13,7 @@ import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.common.format import parse_iso_epoch_ms
 from api.open_banking.api_client import AspspUnavailableError, ConnectorSyncError
 
 log = structlog.get_logger("enable-banking")
@@ -49,6 +50,21 @@ async def hold_sync_lease(session: AsyncSession, target: dict[str, Any], until: 
     ),
     {"until": iso_ms(until), "key": target.get("sessionId") or target["connectionId"]},
   )
+
+
+def rate_limit_hold_until(connection: dict[str, Any], now: float) -> float | None:
+  """When the held lease is a bank rate-limit cooldown, the instant it ends (epoch ms); otherwise None. The lease
+  column carries both meanings, told apart by length: every ordinary claim or hold is SYNC_COOLDOWN_MS, every
+  rate-limit hold RATE_LIMIT_COOLDOWN_MS or more, so a lease ending later than one ordinary window from now can only
+  be a rate limit. (Ported by banking.api.03 for the manual sync.)"""
+  value = connection.get("sync_lease_until")
+  if not value:
+    return None
+  if isinstance(value, datetime):
+    until: float | None = value.timestamp() * 1000
+  else:
+    until = parse_iso_epoch_ms(str(value))
+  return until if until is not None and until - now > SYNC_COOLDOWN_MS else None
 
 
 def rate_limit_cooldown_ms(error: BaseException | Any) -> float | None:

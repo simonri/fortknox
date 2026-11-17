@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.cash_accounts.ledger_slots import normalize_iban
 from api.cash_accounts.manage import CashAccountRpcError
 from api.cash_accounts.psd2 import as_array, jtext, niban, promote_psd2_cash_account, upper_or_none
+from api.events.pg_timestamptz import postgres_json_timestamptz
 
 log = structlog.get_logger("enable-banking/session-sharing")
 
@@ -306,3 +307,140 @@ async def fan_out_session_renewal(session: AsyncSession, input_: Mapping[str, An
   if moved > 0:
     log.info("renewed session carried to sibling connections", movedCount=moved, excludeConnectionId=str(exclude))
   return {"movedCount": moved}
+
+
+# ── Reusable sessions (findReusableSessions, unclaimedAccountsFor: ported early by banking.api.03) ─────────────────
+
+# The TS read these through the user's own client, where RLS (user_company_ids(): memberships of non-archived
+# companies) scoped bank_connections, cash_accounts and companies. Here that scope is spelled out.
+_USER_COMPANY_IDS = """SELECT cm.company_id FROM company_members cm JOIN companies co ON co.id = cm.company_id
+                        WHERE cm.user_id = CAST(:u AS uuid) AND co.archived_at IS NULL"""
+
+_STRIPPED_FROM_OFFER = ("ledger_account", "claimed_by_company_id", "claimed_by_company_name", "deselected_elsewhere")
+
+
+def unclaimed_accounts_for(accounts: Sequence[Any], claimed_ibans: set[str] | frozenset[str]) -> list[dict[str, Any]]:
+  """Accounts in a session that no cash_accounts row has claimed, by IBAN (accounts without one are never offered:
+  nothing proves them unclaimed). One IBAN listed twice is offered once. The source company's choices (enabled,
+  ledger, claimed_by_*, deselected_elsewhere) are dropped and the offer starts enabled."""
+  out: list[dict[str, Any]] = []
+  seen: set[str] = set()
+  for account in accounts:
+    if not isinstance(account, dict):
+      continue
+    iban = normalize_iban(account.get("iban"))
+    if not iban or iban in claimed_ibans or iban in seen:
+      continue
+    seen.add(iban)
+    rest = {k: v for k, v in account.items() if k not in _STRIPPED_FROM_OFFER}
+    out.append({**rest, "enabled": True})
+  return out
+
+
+async def _fetch_claimed_ibans(session: AsyncSession, user_id: str) -> set[str] | None:
+  """Every IBAN a company of the user is actually syncing (enabled rows only). None when the read failed: an empty
+  set would make every IBAN offerable, the one outcome this feature must never produce."""
+  try:
+    async with session.begin_nested():
+      rows = (
+        await session.execute(
+          text(f"SELECT iban FROM cash_accounts WHERE company_id IN ({_USER_COMPANY_IDS}) AND enabled = true AND iban IS NOT NULL"),
+          {"u": user_id},
+        )
+      ).all()
+  except DBAPIError as e:
+    log.warning("claimed iban lookup failed, offering nothing", error=str(e.orig))
+    return None
+  claimed: set[str] = set()
+  for (raw,) in rows:
+    iban = normalize_iban(raw)
+    if iban:
+      claimed.add(iban)
+  return claimed
+
+
+async def _fetch_iban_carriers(session: AsyncSession, user_id: str) -> dict[str, set[str]]:
+  """Which companies carry each IBAN, enabled, in their connection metadata (active or pending_selection), whether
+  or not a ledger is mapped yet: this closes the window between attaching a company and finishing its picker."""
+  carriers: dict[str, set[str]] = {}
+  try:
+    async with session.begin_nested():
+      rows = (
+        await session.execute(
+          text(f"""SELECT company_id, accounts_data FROM bank_connections
+                    WHERE user_id = CAST(:u AS uuid) AND status IN ('active', 'pending_selection')
+                      AND company_id IN ({_USER_COMPANY_IDS})"""),
+          {"u": user_id},
+        )
+      ).all()
+  except DBAPIError as e:
+    log.warning("iban carrier lookup failed", error=str(e.orig))
+    return carriers
+  for company_id, accounts_data in rows:
+    for account in as_array(accounts_data):
+      if not isinstance(account, dict) or account.get("enabled") is False:
+        continue
+      iban = normalize_iban(account.get("iban"))
+      if not iban:
+        continue
+      carriers.setdefault(iban, set()).add(str(company_id))
+  return carriers
+
+
+async def find_reusable_sessions(session: AsyncSession, user_id: UUID | str, active_company_id: UUID | str) -> list[dict[str, Any]]:
+  """Live sessions (status active, consent not lapsed) the user holds in OTHER companies that still have accounts to
+  give: `[{connectionId, companyId, companyName, bankName, provider, sessionId, psuType, consentExpires,
+  availableAccounts}]`. Empty, never an error, whenever nothing qualifies."""
+  uid = str(user_id)
+  try:
+    async with session.begin_nested():
+      rows = (
+        (
+          await session.execute(
+            text(f"""SELECT id, company_id, bank_name, provider, session_id, psu_type, consent_expires, accounts_data
+                      FROM bank_connections
+                     WHERE user_id = CAST(:u AS uuid) AND status = 'active' AND company_id <> CAST(:c AS uuid)
+                       AND session_id IS NOT NULL AND consent_expires > now()
+                       AND company_id IN ({_USER_COMPANY_IDS})"""),
+            {"u": uid, "c": str(active_company_id)},
+          )
+        )
+        .mappings()
+        .all()
+      )
+  except DBAPIError as e:
+    log.warning("reusable session lookup failed", activeCompanyId=str(active_company_id), error=str(e.orig))
+    return []
+  if not rows:
+    return []
+
+  claimed_ibans = await _fetch_claimed_ibans(session, uid)
+  if claimed_ibans is None:
+    return []
+  iban_carriers = await _fetch_iban_carriers(session, uid)
+  company_names = await _fetch_company_names(session, list(dict.fromkeys(str(r["company_id"]) for r in rows)))
+
+  sessions: list[dict[str, Any]] = []
+  for row in rows:
+    company_id = str(row["company_id"])
+    unavailable = set(claimed_ibans)
+    for iban, carrier_company_ids in iban_carriers.items():
+      if any(carrier != company_id for carrier in carrier_company_ids):
+        unavailable.add(iban)
+    available = unclaimed_accounts_for(as_array(row["accounts_data"]), unavailable)
+    if not available:
+      continue
+    sessions.append(
+      {
+        "connectionId": str(row["id"]),
+        "companyId": company_id,
+        "companyName": company_names.get(company_id),
+        "bankName": row["bank_name"],
+        "provider": row["provider"],
+        "sessionId": row["session_id"],
+        "psuType": row["psu_type"],
+        "consentExpires": postgres_json_timestamptz(row["consent_expires"]) if row["consent_expires"] is not None else None,
+        "availableAccounts": available,
+      }
+    )
+  return sessions

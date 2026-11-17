@@ -10,9 +10,10 @@ import asyncio
 import json
 import math
 import re
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from typing import Any, Literal
+from urllib.parse import urlencode
 
 import httpx
 import structlog
@@ -321,3 +322,148 @@ async def delete_session(session_id: str) -> None:
     else:
       log.error("[enable-banking] deleteSession failed", **line)
     raise RuntimeError(f"Failed to revoke session ({response.status_code}): {body}")
+
+
+# ── ASPSPs and authorization (ported early by banking.api.03 for the connect routes) ─────────────────────────────
+
+
+def is_sandbox_mode() -> bool:
+  """Whether the configured API is the sandbox (api.tilisy.com)."""
+  return "tilisy" in api_base_url()
+
+
+async def get_aspsps(country: str = "SE", psu_type: str | None = None) -> list[dict[str, Any]]:
+  """getASPSPs: the supported banks for a country (GET /aspsps), for the PSU type asked for (else
+  ENABLE_BANKING_PSU_TYPE, else business)."""
+  resolved_psu_type = psu_type or settings.ENABLE_BANKING_PSU_TYPE or "business"
+  is_sandbox = is_sandbox_mode()
+  params = urlencode({"country": country, "sandbox": "true" if is_sandbox else "false", "psu_type": resolved_psu_type})
+  response = await authenticated_fetch_with_retry(f"/aspsps?{params}")
+  if not _ok(response):
+    log.error(
+      "[enable-banking] getASPSPs failed",
+      status=response.status_code,
+      statusText=response.reason_phrase,
+      body=response.text,
+      country=country,
+      psuType=resolved_psu_type,
+      sandbox=is_sandbox,
+      apiUrl=api_base_url(),
+    )
+    raise RuntimeError(f"Failed to fetch banks ({response.status_code})")
+  data = response.json()
+  aspsps = data.get("aspsps") if isinstance(data, dict) else None
+  return aspsps if aspsps else []
+
+
+def select_preferred_auth_method(auth_methods: list[dict[str, Any]] | None, psu_type: str) -> dict[str, Any] | None:
+  """The DECOUPLED auth method worth pinning explicitly, or None to let Enable Banking run the ASPSP's default flow.
+  Pinned only when hidden (a hidden method is never used unless requested: Handelsbanken's Mobile BankID) and
+  applicable to the PSU type (a missing or empty psu_types applies to all)."""
+  for method in auth_methods or []:
+    psu_types = method.get("psu_types")
+    if method.get("approach") == "DECOUPLED" and method.get("hidden_method") is True and (not psu_types or psu_type in psu_types):
+      return method
+  return None
+
+
+async def get_preferred_auth_method_details(aspsp_name: str, country: str, psu_type: str) -> dict[str, Any] | None:
+  """The auth method to pin for a bank, with its metadata, or None for the ASPSP default (also on lookup failure, so
+  banks that already work are untouched)."""
+  try:
+    aspsps = await get_aspsps(country, psu_type)
+    aspsp = next((a for a in aspsps if a.get("name") == aspsp_name), None)
+    return select_preferred_auth_method((aspsp or {}).get("auth_methods"), psu_type)
+  except Exception as error:
+    log.error(  # noqa: TRY400 - the TS console.error
+      "[enable-banking] getPreferredAuthMethod failed; using ASPSP default",
+      aspspName=aspsp_name,
+      country=country,
+      psuType=psu_type,
+      error=str(error),
+    )
+    return None
+
+
+async def get_preferred_auth_method(aspsp_name: str, country: str, psu_type: str) -> str | None:
+  """The value to send as auth_method on POST /auth, or None for the ASPSP default."""
+  method = await get_preferred_auth_method_details(aspsp_name, country, psu_type)
+  return method.get("name") if method else None
+
+
+def _iso_now_plus_days(days: int) -> str:
+  """`d = new Date(); d.setDate(d.getDate() + days); d.toISOString()` with the process zone UTC."""
+  at = datetime.now(UTC) + timedelta(days=days)
+  return at.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+async def start_authorization(
+  aspsp_name: str,
+  aspsp_country: str,
+  redirect_url: str,
+  state: str,
+  psu_type: str = "personal",
+  auth_method: str | None = None,
+  company_id: str | None = None,
+  credentials: dict[str, str] | None = None,
+) -> dict[str, Any]:
+  """POST /auth: start the bank authorization flow (consent valid 90 days). Returns `{url, authorization_id}`.
+
+  Prefilled credentials are a convenience, never a requirement: a 4xx with them starts the authorization once more
+  without. In connector mode the hosted proxy meters the per-company quota, so the company id rides in the
+  X-Connector-Company header (only then: off the connector path the request stays byte-identical)."""
+  request_body: dict[str, Any] = {
+    "access": {"valid_until": _iso_now_plus_days(90)},
+    "aspsp": {"name": aspsp_name, "country": aspsp_country},
+    "state": state,
+    "redirect_url": redirect_url,
+    "psu_type": psu_type,
+  }
+  if auth_method:
+    request_body["auth_method"] = auth_method
+  if credentials:
+    request_body["credentials"] = credentials
+    request_body["credentials_autosubmit"] = False
+
+  auth_headers = {connect.CONNECTOR_COMPANY_HEADER: company_id} if company_id and connect.bank_connector_mode() else None
+
+  async def send(body: dict[str, Any]) -> httpx.Response:
+    init: fetch_module.FetchInit = {"method": "POST", "body": json.dumps(body, separators=(",", ":"), ensure_ascii=False)}
+    if auth_headers:
+      init["headers"] = auth_headers
+    return await authenticated_fetch("/auth", init)
+
+  sent_body = request_body
+  response = await send(sent_body)
+
+  if not _ok(response) and sent_body.get("credentials") and 400 <= response.status_code < 500:
+    # The upstream body is not logged: a validation error can echo the submitted value back.
+    log.warning(
+      "[enable-banking] startAuthorization rejected prefilled credentials; retrying without",
+      status=response.status_code,
+      aspspName=aspsp_name,
+      aspspCountry=aspsp_country,
+      psuType=psu_type,
+      credentialKeys=list(sent_body["credentials"]),
+    )
+    sent_body = {k: v for k, v in sent_body.items() if k not in ("credentials", "credentials_autosubmit")}
+    response = await send(sent_body)
+
+  if not _ok(response):
+    body = response.text
+    carried_credentials = bool(sent_body.get("credentials"))
+    log.error(
+      "[enable-banking] startAuthorization failed",
+      status=response.status_code,
+      statusText=response.reason_phrase,
+      body="[omitted: request carried credentials]" if carried_credentials else body,
+      aspspName=aspsp_name,
+      aspspCountry=aspsp_country,
+      psuType=psu_type,
+      redirectUrl=redirect_url,
+      apiUrl=api_base_url(),
+      requestBody=json.dumps({**sent_body, **({"credentials": "[redacted]"} if carried_credentials else {})}, separators=(",", ":"), ensure_ascii=False),
+    )
+    raise RuntimeError(f"Failed to start bank connection ({response.status_code}){'' if carried_credentials else f': {body}'}")
+
+  return response.json()

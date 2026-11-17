@@ -1,8 +1,9 @@
 """Bank configuration transactions (port of src/lib/cash-accounts/configuration.ts, in part: readBankConfiguration,
 readBankCallbackConfiguration, finalizeBankCallback and buildBankChartAccounts, with the read_bank_configuration,
 bank_configuration_token, read_bank_callback_configuration and finalize_bank_callback RPCs (db_objects: banking,
-python_service); ported early by banking.api.01 for the Enable Banking callback). saveBankAccountSelection,
-disconnectBankConnection and attachSharedBankSession stay with banking.api.06.
+python_service); ported early by banking.api.01 for the Enable Banking callback). saveBankAccountSelection (with the
+save_bank_account_selection RPC), disconnectBankConnection (its RPC is mcp's) and attachSharedBankSession (its RPC is
+api.auth.bank_session_attach) were ported early by banking.api.03 for the Enable Banking routes.
 
 The token is a fingerprint of the company's whole bank configuration (connections, cash rows, posted 19xx ledgers):
 a write that read it earlier refuses with PT409 when anything changed in between.
@@ -11,6 +12,7 @@ a write that read it earlier refuses with PT409 when anything changed in between
 import json
 import re
 from collections.abc import Mapping, Sequence
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -18,8 +20,10 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.cash_accounts.ledger_slots import bank_ledger_name
-from api.cash_accounts.manage import CashAccountRpcError
-from api.cash_accounts.psd2 import as_array, jbool, jtext, niban, nospace, promote_psd2_cash_account, upper_or_none
+from api.cash_accounts.manage import CashAccountRpcError, cash_account_retirement_dependencies
+from api.cash_accounts.psd2 import as_array, jbool, jtext, niban, nospace, promote_psd2_cash_account, set_cash_account_primary, upper_or_none
+from api.common.structured_errors import has_error_entry
+from api.events.pg_timestamptz import postgres_json_timestamptz
 from api.open_banking import supersede
 from api.sie import service as sie_service
 
@@ -429,4 +433,391 @@ async def finalize_bank_callback(session: AsyncSession, input_: Mapping[str, Any
     )
   ):
     raise RuntimeError("Bank callback receipt missing")
+  return data
+
+
+# ── Account selection, disconnect and session attachment (ported early by banking.api.03) ─────────────────────────
+
+_LEDGER_RE = re.compile(r"19[0-9]{2}")
+_SELECTION_STRIPPED_ON_ENABLE = ("claimed_by_company_id", "claimed_by_company_name", "deselected_elsewhere", "mirror_card_account")
+
+
+def _nonempty(value: Any) -> str | None:
+  """nullif(x->>'k', '')."""
+  text_ = jtext(value)
+  return text_ or None
+
+
+def _selection_invalid(s: Any, selections: list[Any], accounts: list[Any] | None) -> bool:
+  """One element of the RPC's BANK_SELECTION_INVALID EXISTS."""
+  if not isinstance(s, dict):
+    return True
+  uid = _nonempty(s.get("uid"))
+  if uid is None or not isinstance(s.get("enabled"), bool):
+    return True
+  if sum(1 for x in selections if isinstance(x, dict) and jtext(x.get("uid")) == uid) != 1:
+    return True
+  if sum(1 for x in accounts or [] if isinstance(x, dict) and jtext(x.get("uid")) == uid) != 1:
+    return True
+  if "ledger_account" in s and s["ledger_account"] is not None and not _LEDGER_RE.fullmatch(jtext(s["ledger_account"]) or ""):
+    return True
+  return bool(s["enabled"] and _nonempty(s.get("ledger_account")) is None)
+
+
+async def save_bank_account_selection_rpc(
+  session: AsyncSession,
+  company_id: UUID | str,
+  user_id: UUID | str | None,
+  connection_id: UUID | str,
+  expected_token: str | None,
+  selections: Any,
+  chart_accounts: Any = (),
+) -> dict[str, Any]:
+  """The save_bank_account_selection RPC (db_objects: banking, python_service): under the company's cash-account lock,
+  check the actor, the configuration token and the selection, then write the chart rows, delete the rows of accounts
+  that yield their ledger, move this connection's rows to their new ledgers (chains and swaps included), release
+  claims the selection takes over, store the selection and promote every mirrored account. Returns `{status,
+  accounts, mirrors, yielded}`."""
+  c, cid = str(company_id), str(connection_id)
+  chart_accounts = list(chart_accounts) if isinstance(chart_accounts, tuple) else chart_accounts
+  if not isinstance(selections, list) or not isinstance(chart_accounts, list):
+    raise CashAccountRpcError("BANK_SELECTION_INVALID", "22023")
+  await session.execute(text("SELECT public.lock_cash_account_company(:c)"), {"c": c})
+  actor = (await session.execute(text("SELECT app.current_user_id()"))).scalar_one_or_none()
+  member = None
+  if user_id is not None:
+    member = (
+      await session.execute(
+        text("SELECT 1 FROM company_members WHERE company_id = :c AND user_id = :u AND role IN ('owner','admin','member')"), {"c": c, "u": str(user_id)}
+      )
+    ).first()
+  if user_id is None or (actor is not None and str(actor) != str(user_id)) or member is None:
+    raise CashAccountRpcError("BANK_SELECTION_ACTOR_DENIED", "42501")
+  await session.execute(text("SELECT 1 FROM bank_connections WHERE company_id = :c ORDER BY id FOR UPDATE"), {"c": c})
+  await session.execute(text("SELECT 1 FROM cash_accounts WHERE company_id = :c ORDER BY id FOR UPDATE"), {"c": c})
+  found = (await session.execute(text("SELECT * FROM bank_connections WHERE company_id = :c AND id = :id"), {"c": c, "id": cid})).mappings().first()
+  if found is None:
+    raise CashAccountRpcError("BANK_CONNECTION_NOT_FOUND", "P0002")
+  connection = dict(found)
+  if (
+    expected_token != await bank_configuration_token(session, c)
+    or connection["status"] not in ("active", "pending_selection")
+    or connection["session_id"] is None
+    or connection["superseded_by"] is not None
+  ):
+    raise CashAccountRpcError("BANK_CONFIGURATION_CHANGED", "PT409")
+
+  raw_accounts = connection["accounts_data"]
+  if isinstance(raw_accounts, str):
+    raw_accounts = json.loads(raw_accounts)
+  accounts: list[Any] | None = raw_accounts if isinstance(raw_accounts, list) else None
+  # `jsonb_array_length(p) <> jsonb_array_length(NULL)` is NULL: a NULL accounts_data only fails through the EXISTS.
+  if (accounts is not None and len(selections) != len(accounts)) or any(_selection_invalid(s, selections, accounts) for s in selections):
+    raise CashAccountRpcError("BANK_SELECTION_INVALID", "22023")
+  enabled_count = sum(1 for s in selections if s["enabled"])
+  ledgers = [_nonempty(s.get("ledger_account")) for s in selections]
+  named = [ledger for ledger in ledgers if ledger is not None]
+  if enabled_count < 1 or enabled_count > 50 or len(named) != len(set(named)):
+    raise CashAccountRpcError("BANK_SELECTION_LEDGER_CONFLICT", "23514")
+
+  # Only selection fields come from the caller. Current provider identity, balance, cursor, dedup scope and accepted
+  # history stay authoritative.
+  by_uid = {jtext(s["uid"]): s for s in selections}
+  next_accounts: list[dict[str, Any]] = []
+  for account in accounts or []:
+    selection = by_uid[jtext(account.get("uid"))]
+    entry = {k: v for k, v in account.items() if k != "ledger_account"}
+    entry["enabled"] = selection["enabled"]
+    ledger = _nonempty(selection.get("ledger_account"))
+    if ledger is not None:
+      entry["ledger_account"] = ledger
+    if selection["enabled"]:
+      entry = {k: v for k, v in entry.items() if k not in _SELECTION_STRIPPED_ON_ENABLE}
+    next_accounts.append(entry)
+
+  # Newly allocated chart rows are part of this transaction too. Existing chart names and metadata are preserved;
+  # unused injected rows are refused.
+  for chart in chart_accounts:
+    number = chart.get("account_number") if isinstance(chart, dict) else None
+    if (
+      number is None
+      or not _LEDGER_RE.fullmatch(str(number))
+      or chart.get("account_class") != 1
+      or chart.get("account_type") != "asset"
+      or chart.get("normal_balance") != "debit"
+      or str(number) not in named
+    ):
+      raise CashAccountRpcError("BANK_SELECTION_CHART_INVALID", "22023")
+    await session.execute(
+      text("""INSERT INTO chart_of_accounts(company_id, user_id, account_number, account_name, account_class, account_group,
+                account_type, normal_balance, sru_code, k2_excluded, plan_type, is_active, is_system_account, description, sort_order)
+              VALUES (:c, :u, :n, :name, 1, :grp, 'asset', 'debit', :sru, coalesce(:k2, false), 'full_bas', true, false, :descr, :sort)
+              ON CONFLICT (company_id, account_number) DO NOTHING"""),
+      {
+        "c": c,
+        "u": str(user_id),
+        "n": str(number),
+        "name": chart.get("account_name"),
+        "grp": chart.get("account_group"),
+        "sru": chart.get("sru_code"),
+        "k2": chart.get("k2_excluded"),
+        "descr": chart.get("description"),
+        "sort": chart.get("sort_order"),
+      },
+    )
+  if named:
+    present = {
+      r[0]
+      for r in (
+        await session.execute(text("SELECT account_number FROM chart_of_accounts WHERE company_id = :c AND account_number = ANY(:n)"), {"c": c, "n": named})
+      ).all()
+    }
+    if any(ledger not in present for ledger in named):
+      raise CashAccountRpcError("BANK_SELECTION_CHART_ACCOUNT_MISSING", "23514")
+
+  params = {"c": c, "id": cid, "sel": json.dumps(selections), "acc": json.dumps(accounts)}
+
+  # An account that yields its ledger (unchecked in this save, or unchecked in another live connection) to a checked
+  # account of another physical account gives up its row. Promotion cannot adopt that row, and detaching it would
+  # leave the other account's IBAN on the ledger. An unchecked account that asks for a ledger of its own is not
+  # yielding: the move step below relocates its row in place.
+  yields = (
+    (
+      await session.execute(
+        text(r"""
+          SELECT c.* FROM public.cash_accounts c
+          WHERE c.company_id = :c AND c.bank_connection_id IS NOT NULL
+            AND NOT EXISTS (SELECT 1 FROM public.bank_connections b WHERE b.id = c.bank_connection_id AND b.status = 'revoked')
+            AND ((c.bank_connection_id = CAST(:id AS uuid) AND EXISTS (SELECT 1 FROM jsonb_array_elements(CAST(:sel AS jsonb)) u
+                  WHERE u->>'uid' = c.external_uid AND NOT (u->>'enabled')::boolean
+                    AND nullif(u->>'ledger_account','') IS NULL))
+              OR (c.bank_connection_id <> CAST(:id AS uuid) AND c.enabled = false))
+            AND EXISTS (SELECT 1 FROM jsonb_array_elements(CAST(:sel AS jsonb)) s
+              JOIN jsonb_array_elements(CAST(:acc AS jsonb)) a ON a->>'uid' = s->>'uid'
+              WHERE (s->>'enabled')::boolean AND s->>'ledger_account' = c.ledger_account
+                AND c.id IS DISTINCT FROM nullif(s->>'reuse_cash_account_id','')::uuid
+                AND (c.currency <> upper(a->>'currency')
+                  OR (nullif(upper(regexp_replace(c.iban, '\s', '', 'g')), '') IS NOT NULL
+                    AND nullif(upper(regexp_replace(c.iban, '\s', '', 'g')), '')
+                      IS DISTINCT FROM nullif(upper(regexp_replace(a->>'iban', '\s', '', 'g')), ''))))
+          ORDER BY c.id
+        """),
+        params,
+      )
+    )
+    .mappings()
+    .all()
+  )
+  carry_primary: str | None = None
+  yielded: list[dict[str, Any]] = []
+  for row in yields:
+    has_history = (
+      await session.execute(text("SELECT 1 FROM transactions t WHERE t.company_id = :c AND t.cash_account_id = :y LIMIT 1"), {"c": c, "y": row["id"]})
+    ).first() is not None
+    if has_history or len(await cash_account_retirement_dependencies(session, c, row["id"]) or []) > 0:
+      raise CashAccountRpcError("BANK_SELECTION_YIELD_HAS_HISTORY", "23514")
+    if row["is_primary"]:
+      carry_primary = row["ledger_account"]
+    await session.execute(text("DELETE FROM cash_accounts WHERE company_id = :c AND id = :y"), {"c": c, "y": row["id"]})
+    yielded.append(
+      {"id": str(row["id"]), "ledger_account": row["ledger_account"], "bank_connection_id": str(row["bank_connection_id"]), "is_primary": row["is_primary"]}
+    )
+
+  # A cash account row is the bank account (connection + uid), not its BAS number. An account of this connection that
+  # asks for another ledger keeps its row, transactions and primary flag; only ledger_account changes, once the wanted
+  # ledger is free after every such move (chains and swaps). A ledger held by any row that stays put keeps the release
+  # and promotion rules below.
+  moves = (
+    await session.execute(
+      text("""SELECT c.id, s->>'ledger_account' AS ledger FROM public.cash_accounts c
+               JOIN jsonb_array_elements(CAST(:sel AS jsonb)) s ON s->>'uid' = c.external_uid
+              WHERE c.company_id = :c AND c.bank_connection_id = CAST(:id AS uuid)
+                AND nullif(s->>'ledger_account','') IS NOT NULL AND s->>'ledger_account' <> c.ledger_account
+                AND nullif(s->>'reuse_cash_account_id','') IS NULL
+              ORDER BY c.id"""),
+      params,
+    )
+  ).all()
+  move_ids = [str(r[0]) for r in moves]
+  move_ledgers = [r[1] for r in moves]
+
+  async def holders(ledger: str) -> list[str]:
+    return [
+      str(r[0])
+      for r in (await session.execute(text("SELECT id FROM cash_accounts WHERE company_id = :c AND ledger_account = :l"), {"c": c, "l": ledger})).all()
+    ]
+
+  while True:
+    kept = [(i, ledger) for i, ledger in zip(move_ids, move_ledgers, strict=True) if all(h in move_ids for h in await holders(ledger))]
+    if len(kept) == len(move_ids):
+      break
+    move_ids = [i for i, _ in kept]
+    move_ledgers = [ledger for _, ledger in kept]
+  # UNIQUE (company_id, ledger_account) is checked row by row, so a move runs once its ledger is free. Only a closed
+  # cycle (a swap) blocks every move; one of its rows then waits on an unused 19xx number for a round.
+  while move_ids:
+    done: list[str] = []
+    for i, ledger in zip(move_ids, move_ledgers, strict=True):
+      if not await holders(ledger):
+        done.append(i)
+    # The CTE's UPDATE saw one snapshot: every ready row moves, none of them blocking another in the same round.
+    ready = [(i, ledger) for i, ledger in zip(move_ids, move_ledgers, strict=True) if i in done]
+    for i, ledger in ready:
+      await session.execute(text("UPDATE cash_accounts SET ledger_account = :l WHERE company_id = :c AND id = :i"), {"l": ledger, "c": c, "i": i})
+    if done:
+      remaining = [(i, ledger) for i, ledger in zip(move_ids, move_ledgers, strict=True) if i not in done]
+      move_ids = [i for i, _ in remaining]
+      move_ledgers = [ledger for _, ledger in remaining]
+    else:
+      park = (
+        await session.execute(
+          text("""SELECT g::text FROM generate_series(1999, 1920, -1) g
+                   WHERE NOT EXISTS (SELECT 1 FROM cash_accounts h WHERE h.company_id = :c AND h.ledger_account = g::text) LIMIT 1"""),
+          {"c": c},
+        )
+      ).scalar_one_or_none()
+      if park is None:
+        raise CashAccountRpcError("BANK_SELECTION_LEDGER_CONFLICT", "23514")
+      await session.execute(text("UPDATE cash_accounts SET ledger_account = :l WHERE company_id = :c AND id = :i"), {"l": park, "c": c, "i": move_ids[0]})
+
+  # Derive releases under lock. A caller cannot ask to release an unrelated row or a live claim from another
+  # connection. Physical identity is checked again by the shared promotion function before any final binding changes.
+  await session.execute(
+    text("""UPDATE public.cash_accounts c SET bank_connection_id = NULL, external_uid = NULL
+             WHERE c.company_id = :c AND c.bank_connection_id IS NOT NULL
+               AND NOT EXISTS (SELECT 1 FROM public.bank_connections b WHERE b.id = c.bank_connection_id AND b.status = 'revoked')
+               AND EXISTS (SELECT 1 FROM jsonb_array_elements(CAST(:sel AS jsonb)) s
+                 WHERE (s->>'enabled')::boolean AND s->>'ledger_account' = c.ledger_account
+                   AND c.id IS DISTINCT FROM nullif(s->>'reuse_cash_account_id','')::uuid
+                   AND ((c.bank_connection_id = CAST(:id AS uuid) AND c.external_uid IS DISTINCT FROM s->>'uid')
+                     OR (c.bank_connection_id <> CAST(:id AS uuid) AND c.enabled = false)))"""),
+    params,
+  )
+  await session.execute(
+    text("""UPDATE bank_connections SET accounts_data = CAST(:next AS jsonb),
+              status = CASE WHEN status = 'pending_selection' THEN 'active' ELSE status END
+             WHERE company_id = :c AND id = :id"""),
+    {"next": json.dumps(next_accounts), "c": c, "id": cid},
+  )
+
+  mirrors: list[Any] = []
+  stored_next = as_array((await session.execute(text("SELECT accounts_data FROM bank_connections WHERE id = :id"), {"id": cid})).scalar_one())
+  for account in stored_next:
+    if _nonempty(account.get("ledger_account")) is None:
+      continue
+    selection = by_uid[jtext(account.get("uid"))]
+    mirrors.append(
+      await promote_psd2_cash_account(
+        session,
+        c,
+        {
+          **account,
+          "bank_connection_id": cid,
+          "external_uid": jtext(account.get("uid")),
+          "reuse_cash_account_id": selection.get("reuse_cash_account_id"),
+          "expected_session_id": connection["session_id"],
+        },
+      )
+    )
+  # A deleted yielding row's primary flag follows its ledger.
+  if carry_primary is not None:
+    heir = (
+      await session.execute(text("SELECT id FROM cash_accounts WHERE company_id = :c AND ledger_account = :l"), {"c": c, "l": carry_primary})
+    ).scalar_one_or_none()
+    await set_cash_account_primary(session, c, heir)  # type: ignore[arg-type]
+  final = (await session.execute(text("SELECT status, accounts_data FROM bank_connections WHERE company_id = :c AND id = :id"), {"c": c, "id": cid})).one()
+  return {"status": final[0], "accounts": final[1], "mirrors": mirrors, "yielded": yielded}
+
+
+def selection_error(error: CashAccountRpcError) -> CashAccountRpcError:
+  """The RPC raises its refusals by name under a generic SQLSTATE (23514, 23505, PT409). A registered name becomes the
+  code so the route answers with that message instead of a generic validation or conflict error (`pg_code` keeps the
+  SQLSTATE)."""
+  message = str(error)
+  out = CashAccountRpcError(message, message if has_error_entry(message) else error.code)
+  out.pg_code = error.code  # type: ignore[attr-defined]
+  return out
+
+
+async def save_bank_account_selection(
+  session: AsyncSession,
+  company_id: UUID | str,
+  user_id: UUID | str,
+  connection_id: UUID | str,
+  expected_token: str,
+  selections: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+  """saveBankAccountSelection: the caller prepares a selection (`[{uid, enabled, currency, ledger_account?,
+  reuse_cash_account_id}]`) without writing chart, route or cash rows; this commits it in one transaction (a savepoint
+  here: a refusal rolls every write back). Returns `{status, accounts, yielded}` (and the RPC's mirrors)."""
+  chart_accounts = build_bank_chart_accounts(company_id, user_id, selections)
+  try:
+    async with session.begin_nested():
+      data = await save_bank_account_selection_rpc(
+        session,
+        company_id,
+        user_id,
+        connection_id,
+        expected_token,
+        json.loads(json.dumps(list(selections))),
+        json.loads(json.dumps(chart_accounts, default=str)),
+      )
+  except CashAccountRpcError as e:
+    raise selection_error(e) from e
+  if not data or not data.get("status") or not isinstance(data.get("accounts"), list):
+    raise RuntimeError("Bank selection receipt missing")
+  return data
+
+
+async def disconnect_bank_connection(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, connection_id: UUID | str, expected_token: str
+) -> dict[str, Any]:
+  """disconnectBankConnection: release the provider route without changing cash IDs or historical links (the
+  disconnect_bank_connection RPC, owned by mcp), and check its receipt `{connection_id, session_id, bank_name,
+  released_cash_accounts}`."""
+  from api.mcp import service as mcp_service
+
+  async with session.begin_nested():
+    data = await mcp_service.disconnect_bank_connection(session, str(company_id), str(user_id), str(connection_id), expected_token)
+  if (
+    not isinstance(data, dict)
+    or data.get("connection_id") != str(connection_id)
+    or (data.get("session_id") is not None and not isinstance(data.get("session_id"), str))
+    or (data.get("bank_name") is not None and not isinstance(data.get("bank_name"), str))
+    or not (isinstance(data.get("released_cash_accounts"), int) and not isinstance(data.get("released_cash_accounts"), bool))
+  ):
+    raise RuntimeError("Bank disconnect receipt missing")
+  return data
+
+
+async def attach_shared_bank_session(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, source_connection_id: UUID | str) -> dict[str, Any]:
+  """attachSharedBankSession: re-evaluate reusable consent and account claims inside the insertion (the
+  attach_shared_bank_session RPC, api.auth.bank_session_attach), and check its receipt `{connection_id,
+  account_count, bank_name, consent_expires}` (consent_expires as PostgREST's JSON carried the timestamptz)."""
+  from api.auth.bank_session_attach import BankSessionAttachError
+  from api.auth.bank_session_attach import attach_shared_bank_session as attach_rpc
+
+  try:
+    async with session.begin_nested():
+      data: Any = await attach_rpc(session, UUID(str(company_id)), UUID(str(user_id)), UUID(str(source_connection_id)))
+  except BankSessionAttachError as e:
+    raise CashAccountRpcError(str(e), e.sqlstate) from e
+  if isinstance(data, dict):
+    data = dict(data)
+    expires = data.get("consent_expires")
+    if isinstance(expires, datetime):
+      data["consent_expires"] = postgres_json_timestamptz(expires)
+    if isinstance(data.get("connection_id"), UUID):
+      data["connection_id"] = str(data["connection_id"])
+  count = data.get("account_count") if isinstance(data, dict) else None
+  if (
+    not isinstance(data, dict)
+    or not isinstance(data.get("connection_id"), str)
+    or not isinstance(count, int)
+    or isinstance(count, bool)
+    or count < 1
+    or (data.get("bank_name") is not None and not isinstance(data.get("bank_name"), str))
+    or (data.get("consent_expires") is not None and not isinstance(data.get("consent_expires"), str))
+  ):
+    raise RuntimeError("Bank session attachment receipt missing")
   return data

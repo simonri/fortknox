@@ -97,3 +97,38 @@ async def fetch_junction_linked_tx_ids(session: AsyncSession, company_id: Any, t
   through transaction_voucher_links (company-scoped), read in chunks of 150; a failed chunk ends the read with what it
   had. Stub (PLAN 4.10) for banking.api.02's GET /transactions?unmatched=true."""
   raise PortStub("src/lib/reconciliation/bank-reconciliation.ts:fetchJunctionLinkedTxIds")
+
+
+DEFAULT_UNATTENDED_CONFIDENCE_THRESHOLD = 0.9
+"""src/lib/reconciliation/bank-reconciliation.ts DEFAULT_UNATTENDED_CONFIDENCE_THRESHOLD: the floor below which an
+unattended run never commits a match (the 0.75-0.89 band becomes a suggestion). Owner value (RULINGS 1) for
+banking.api.03's post-backfill sweep."""
+
+
+async def run_reconciliation(
+  session: AsyncSession,
+  company_id: Any,
+  user_id: Any,
+  *,
+  date_from: str | None = None,
+  date_to: str | None = None,
+  dry_run: bool = False,
+  account_number: str = "1930",
+  currency: str = "SEK",
+  cash_account_id: str | None = None,
+  include_unassigned: bool = True,
+  confidence_threshold: float | None = None,
+  persist_suggestions: bool = False,
+) -> Any:
+  """src/lib/reconciliation/bank-reconciliation.ts runReconciliation: match the account's unmatched transactions
+  against its unlinked GL lines and apply those at or above `confidence_threshold` (persisting the band below as
+  suggestions when asked). Returns a result with `matches`, `applied` and `skipped_below_threshold`. Stub (PLAN 4.10)
+  for banking.api.03's post-backfill sweep."""
+  raise PortStub("src/lib/reconciliation/bank-reconciliation.ts:runReconciliation")
+
+
+async def resolve_cash_account_scope(session: AsyncSession, company_id: Any, account_number: str | None = None) -> Any:
+  """src/lib/reconciliation/cash-account-scope.ts resolveCashAccountScope: the cash account a ledger account
+  reconciles against, as `account_number`, `currency`, `cash_account_id`, `include_unassigned` and `found` (False when
+  no cash_accounts row carries it). Stub (PLAN 4.10) for banking.api.03's post-backfill sweep."""
+  raise PortStub("src/lib/reconciliation/cash-account-scope.ts:resolveCashAccountScope")

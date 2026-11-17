@@ -2,6 +2,9 @@
 
 GET/POST/DELETE /connect/bank/{path}                 the Enable Banking proxy for self-hosted instances (connect_proxy)
 GET             /extensions/enable-banking/callback  the PSD2 OAuth callback and its finalize page (callback)
+
+The integration's own routes (/banks, /reusable-sessions, /attach, /connect, /sync, /accounts, /disconnect) are served
+by the /extensions/ext dispatcher from api.open_banking.extension (banking.api.03).
 """
 
 from fastapi import APIRouter

@@ -19,6 +19,23 @@ def bank_connector_mode(company_id: str | None = None) -> dict[str, str] | None:
   raise PortStub("src/lib/connect/instance/upstreams.ts:bankConnectorMode")
 
 
+CONNECTOR_COMPANY_HEADER = "X-Connector-Company"
+"""src/lib/connect/instance/upstreams.ts CONNECTOR_COMPANY_HEADER: the header naming the company an Enable Banking
+authorization is for, sent to the hosted bank proxy in connector mode (it meters the per-company quota). Owner value
+(RULINGS 1) for banking.api.03's startAuthorization."""
+
+
+async def disconnect_bank_connection(session: AsyncSession, company_id: str, user_id: str, connection_id: str, expected_token: str) -> dict[str, Any]:
+  """The `disconnect_bank_connection(p_company_id, p_user_id, p_connection_id, p_expected_token)` RPC (db_objects:
+  mcp, python_service): under the company's cash-account lock, refuse a stale configuration token (PT409
+  BANK_CONFIGURATION_CHANGED), an actor that is not a writer (42501 BANK_DISCONNECT_ACTOR_DENIED) or a missing
+  connection (P0002 BANK_CONNECTION_NOT_FOUND); release the connection's cash rows (bank_connection_id and
+  external_uid NULL) and mark it revoked (session_id, oauth_state, oauth_origin, authorization_id NULL). Returns
+  `{connection_id, session_id, bank_name, released_cash_accounts}` with the session that was released. Stub for
+  banking.api.03's retireBankConnection."""
+  raise PortStub("function:disconnect_bank_connection")
+
+
 def get_authorization_header() -> str:
   """src/lib/connect/upstreams/enable-banking-jwt.ts getAuthorizationHeader: `Bearer <RS256 JWT>` for the Enable
   Banking API, minted from the app id and private key and cached until shortly before it expires."""
