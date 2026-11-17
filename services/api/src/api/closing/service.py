@@ -331,3 +331,13 @@ async def compute_object_closing_balances(session: Any, company_id: Any, fiscal_
   python_service): the closed year's closing balance per (balance-sheet account, bag projected onto `dim_nos`), rows
   {account_number, dimensions, net}. Raises on a database error."""
   raise PortStub("function:compute_object_closing_balances")
+
+
+async def result_closing_entry_ids(session: Any, company_id: Any, fiscal_period_id: Any) -> list[Any]:
+  """The `result_closing_entry_ids(p_company_id, p_fiscal_period_id)` RPC (db_objects: closing, python_service;
+  migration 20260924202408, SQL STABLE SECURITY INVOKER): the ids (uuid, ordered) of the period's posted entries that
+  moved its result into equity. That is fiscal_periods.closing_entry_id while posted, plus every other posted,
+  non-storno entry dated on period_end whose lines are all on result accounts (3-8) or on 2099/2019/2069, with at least
+  one line on each. A signed-in non-member of the company gets an empty list. bookkeeping's
+  get_trial_balance_aggregates drops this set in 'exclude-final'."""
+  raise PortStub("function:result_closing_entry_ids")

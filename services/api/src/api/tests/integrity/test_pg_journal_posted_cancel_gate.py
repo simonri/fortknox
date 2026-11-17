@@ -5,23 +5,28 @@ once (stamp_journal_entry_committed_by).
 Accounted's "authenticated writer" is a session with a user context here, and its service role and superuser are
 a session with none (or a system actor). The cancel_orphaned_entry block (18 cases) tests that RPC, which is
 python_service and moves with its port; where these tests needed an entry it had cancelled, the
-gnubok.allow_posted_cancel flag it sets stands in for it.
+gnubok.allow_posted_cancel flag it sets stands in for it. Its "not executable by anon" case asserts that no SQL
+function of that name is left (no anon role, the RPC is Python: PLAN 4.1 steps 4 and 5).
 """
 
 from uuid import UUID
 
 import pytest
-from api.bookkeeping.journal_rpc import RpcError, cancel_orphaned_entry
+from api.bookkeeping.journal_rpc import RpcError, cancel_orphaned_entry, next_voucher_number
 from api.common.db import DBContext, sanctioned, set_session_context
 from api.tests.fixtures.pg import (
+  Line,
   Seeded,
   as_user,
+  commit_checks,
   entry_status,
   insert_balanced_lines,
   insert_company_member,
   insert_draft_journal_entry,
+  insert_lines,
   insert_posted_journal_entry,
   insert_user,
+  post,
   refused,
   scalar,
   seed_company,
@@ -287,6 +292,57 @@ class TestCancelOrphanedEntry:
     with pytest.raises(RpcError, match="referenced by another verifikat"):
       await cancel_orphaned_entry(session, seeded.company_id, storno, seeded.user_id)
     assert (await entry_status(session, storno))[0] == "posted"
+
+  async def test_refuses_an_entry_that_a_live_correction_references(self, session: AsyncSession) -> None:
+    seeded = await _seed(session)
+    entry = await insert_posted_journal_entry(session, seeded, voucher_number=1)
+    correction = await insert_draft_journal_entry(session, seeded, voucher_number=2, source_type="correction")
+    await session.execute(text("UPDATE journal_entries SET correction_of_id = :e WHERE id = :id"), {"e": entry, "id": correction})
+    await insert_balanced_lines(session, correction)
+    await post(session, correction)
+    with pytest.raises(RpcError, match="referenced by another verifikat"):
+      await cancel_orphaned_entry(session, seeded.company_id, entry, seeded.user_id)
+    assert await entry_status(session, entry) == ("posted", 2)
+
+  async def test_cancels_a_storno_the_user_posted_in_the_engines_own_signed_in_shape(self, session: AsyncSession) -> None:
+    # reverseEntry and correctEntry post with a direct UPDATE under the user's session, not through
+    # commit_journal_entry. set_committed_at must stamp committed_at on that path, or the 15-minute check would strand
+    # every such orphan posted and double-counted.
+    seeded = await _seed(session)
+    # Outside the sequence range the user draws from below.
+    original = await insert_posted_journal_entry(session, seeded, voucher_number=100)
+    async with as_user(session, seeded.user_id, seeded.company_id):
+      number = await next_voucher_number(session, seeded.company_id, seeded.fiscal_period_id, "A")
+      storno = await scalar(
+        session,
+        """
+        INSERT INTO journal_entries
+          (user_id, company_id, fiscal_period_id, voucher_number, voucher_series, entry_date, description, source_type, reverses_id, status)
+        VALUES (:u, :c, :fp, :n, 'A', DATE '2026-06-01', 'Makulering: Testverifikat', 'storno', :rev, 'draft')
+        RETURNING id
+        """,
+        u=seeded.user_id,
+        c=seeded.company_id,
+        fp=seeded.fiscal_period_id,
+        n=number,
+        rev=original,
+      )
+      await insert_lines(session, storno, (Line("3001", debit_amount=1000), Line("1930", credit_amount=1000)))
+      posted = (await session.execute(text("UPDATE journal_entries SET status = 'posted' WHERE id = :id RETURNING status, committed_at"), {"id": storno})).one()
+      assert posted.status == "posted"
+      assert posted.committed_at is not None
+      await commit_checks(session)
+      # The CAS on the original was lost: clean up as the same user.
+      result = await cancel_orphaned_entry(session, seeded.company_id, storno)
+      assert (result["cancelled"], result["previous_status"]) == (True, "posted")
+      assert await entry_status(session, storno) == ("cancelled", 2)
+    assert await entry_status(session, original) == ("posted", 2)
+
+  async def test_is_not_a_database_function_anyone_can_execute(self, session: AsyncSession) -> None:
+    # Accounted revoked EXECUTE from anon. Fortknox has no anon role and the RPC is a Python service (PLAN 4.1 steps 4
+    # and 5): no SQL function is left for any database caller to execute.
+    assert await scalar(session, "SELECT to_regprocedure('public.cancel_orphaned_entry(uuid, uuid, uuid, text)')") is None
+    assert await scalar(session, "SELECT count(*) FROM pg_proc WHERE proname = 'cancel_orphaned_entry'") == 0
 
   async def test_refuses_in_a_locked_period_and_behind_the_lock_date(self, session: AsyncSession) -> None:
     seeded = await _seed(session)

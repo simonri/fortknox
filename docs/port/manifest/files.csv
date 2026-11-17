@@ -6276,18 +6276,18 @@ tests/pg/invoices-payment-cash-account.pg.test.ts,pg_test,api,73,banking,banking
 tests/pg/invoices-remaining-amount-guard.pg.test.ts,pg_test,api,118,invoicing,invoicing.tests.01,todo,
 tests/pg/journal-entry-lines-single-side.pg.test.ts,pg_test,api,352,bookkeeping,bookkeeping.tests.01,done,services/api/src/api/tests/integrity/test_pg_journal_entry_lines_single_side.py; cases 16/16 (ported earlier; files row closed by bookkeeping.tests.01)
 tests/pg/journal-entry-no-doc-required.pg.test.ts,pg_test,api,131,bookkeeping,bookkeeping.tests.01,done,services/api/src/api/tests/bookkeeping/test_pg_journal_entry_no_doc_required.py; cases 5/5 (RLS isolation via company_scope)
-tests/pg/journal-posted-cancel-gate.pg.test.ts,pg_test,api,727,bookkeeping,bookkeeping.tests.02,todo,
+tests/pg/journal-posted-cancel-gate.pg.test.ts,pg_test,api,727,bookkeeping,bookkeeping.tests.02,done,"services/api/src/api/tests/integrity/test_pg_journal_posted_cancel_gate.py; cases 25/25 (22 ported earlier with cancel_orphaned_entry by bookkeeping.api.01; the engine-shape storno, the live-correction reference and the anon grant case by bookkeeping.tests.02, the anon case as 'no SQL function is left', DECISIONS)"
 tests/pg/kontantmetod-cutoff-unique.pg.test.ts,pg_test,api,355,platform,platform.tests.02,done,"services/api/src/api/tests/integrity/test_pg_kontantmetod_cutoff_unique.py; cases 5/9 (3 run: the concurrent live-marker race on two raw connections to a scratch database, the corporate-tax race guard, the service path marking a valid pair; the vändning case split: its acceptance half (a member marks the cut-off, then its mirrored vändning) runs; 2 strict xfail, the vändning case's refusal half among them with Accounted's expected values: guard_kontantmetod_cutoff_entry refuses only for current_user IN (anon, authenticated, service_role), FOLLOWUPS; 4 dropped: the 2 backfill cases replay the one-time data backfill of 20260914150109 (Fortknox starts fresh, PLAN 1 Data), the grants case and the RLS visibility case under PLAN 4.1 step 4)"
 tests/pg/kpi-report-aggregates-rpc.pg.test.ts,pg_test,api,431,reports,reports.tests.01,todo,
 tests/pg/ledger-deep-context-rpc.pg.test.ts,pg_test,api,341,reports,reports.tests.01,todo,
 tests/pg/ledger-usage-stats-rpc.pg.test.ts,pg_test,api,511,reports,reports.tests.01,todo,
 tests/pg/link-supplier-invoice-voucher-kontantmetod.pg.test.ts,pg_test,api,769,purchasing,purchasing.tests.01,todo,
-tests/pg/link-voucher-fx-residual.pg.test.ts,pg_test,api,1041,bookkeeping,bookkeeping.tests.02,todo,
-tests/pg/link-voucher-rpcs-tenant-guard.pg.test.ts,pg_test,api,217,bookkeeping,bookkeeping.tests.02,todo,
+tests/pg/link-voucher-fx-residual.pg.test.ts,pg_test,api,1041,bookkeeping,bookkeeping.tests.02,done,services/api/src/api/tests/bookkeeping/test_pg_link_voucher_fx_residual.py; cases 17/17 (all needs_stub: invoicing's api.invoices.service.link_invoice_to_voucher and purchasing's api.supplier_invoices.service.link_supplier_invoice_to_voucher)
+tests/pg/link-voucher-rpcs-tenant-guard.pg.test.ts,pg_test,api,217,bookkeeping,bookkeeping.tests.02,done,"services/api/src/api/tests/bookkeeping/test_pg_link_voucher_rpcs_tenant_guard.py; cases 4/4 (all needs_stub: api.invoices.service.link_invoice_to_voucher, api.supplier_invoices.service.link_supplier_invoice_to_voucher)"
 tests/pg/mail-connections.pg.test.ts,pg_test,api,213,channels,channels.tests.01,todo,
 tests/pg/mail-hunt-file-dedupe.pg.test.ts,pg_test,api,100,channels,channels.tests.01,todo,
 tests/pg/mark-entry-as-opening-balance.pg.test.ts,pg_test,api,361,import_export,import_export.tests.01,todo,
-tests/pg/match-batch-allocate-series-description.pg.test.ts,pg_test,api,351,bookkeeping,bookkeeping.tests.02,todo,
+tests/pg/match-batch-allocate-series-description.pg.test.ts,pg_test,api,351,bookkeeping,bookkeeping.tests.02,done,"services/api/src/api/tests/bookkeeping/test_pg_match_batch_allocate_series_description.py; cases 9/9 (needs_stub reconciliation's api.reconciliation.service.match_batch_allocate, two also invoicing's api.invoices.service.build_batch_allocation_preview; the resolve_default_series_for_source halves run now as 3 twins)"
 tests/pg/match-batch-allocate-service-actor.pg.test.ts,pg_test,api,201,reconciliation,reconciliation.tests.01,todo,
 tests/pg/match-batch-allocate.pg.test.ts,pg_test,api,1051,reconciliation,reconciliation.tests.01,todo,
 tests/pg/match-batch-preview-parity.pg.test.ts,pg_test,api,226,reconciliation,reconciliation.tests.01,todo,
@@ -6411,9 +6411,9 @@ tests/pg/transactions-cash-account-id.pg.test.ts,pg_test,api,73,banking,banking.
 tests/pg/transactions-document-id.pg.test.ts,pg_test,api,153,banking,banking.tests.03,todo,
 tests/pg/transactions-potential-journal-entry.pg.test.ts,pg_test,api,187,banking,banking.tests.03,todo,
 tests/pg/transactions-transaction-method.pg.test.ts,pg_test,api,311,banking,banking.tests.03,todo,
-tests/pg/trial-balance-aggregates-rpc.pg.test.ts,pg_test,api,959,bookkeeping,bookkeeping.tests.02,todo,
+tests/pg/trial-balance-aggregates-rpc.pg.test.ts,pg_test,api,959,bookkeeping,bookkeeping.tests.02,done,"services/api/src/api/tests/bookkeeping/test_pg_trial_balance_aggregates_rpc.py; cases 28/28 (15 run against api.bookkeeping.trial_balance_aggregates; 13 that read exclude-final past the fail-closed check or call result_closing_entry_ids are needs_stub closing's api.closing.service.result_closing_entry_ids, 2 of them with a runnable include twin)"
 tests/pg/trial-suppression-byra.pg.test.ts,pg_test,api,143,billing,billing.tests.01,todo,
-tests/pg/underlag-attach-period-lock.pg.test.ts,pg_test,api,132,bookkeeping,bookkeeping.tests.02,todo,
+tests/pg/underlag-attach-period-lock.pg.test.ts,pg_test,api,132,bookkeeping,bookkeeping.tests.02,done,services/api/src/api/tests/integrity/test_pg_underlag_attach_period_lock.py; cases 5/5 (ported earlier; files row closed by bookkeeping.tests.02)
 tests/pg/underlag-customer-invoice-reference.pg.test.ts,pg_test,api,227,parties,parties.tests.01,todo,
 tests/pg/upgrade/assert.sql,doc,knowledge,85,tooling,,replaced,
 tests/pg/upgrade/seed.sql,doc,knowledge,178,tooling,,replaced,

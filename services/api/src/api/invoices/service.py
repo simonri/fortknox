@@ -396,3 +396,31 @@ async def sync_rot_rut_reclaim_after_reversal(session: AsyncSession, company_id:
   """src/lib/invoices/rot-rut-reclaim-reversal.ts syncRotRutReclaimAfterReversal: after a rot_rut_reclaim voucher is
   reversed, close the invoices it reopened and make the begäran reclaimable again."""
   raise PortStub("src/lib/invoices/rot-rut-reclaim-reversal.ts:syncRotRutReclaimAfterReversal")
+
+
+async def link_invoice_to_voucher(
+  session: AsyncSession,
+  invoice_id: UUID | str,
+  journal_entry_id: UUID | str,
+  user_id: UUID | str | None,
+  company_id: UUID | str,
+  notes: str | None = None,
+) -> dict[str, Any]:
+  """The `link_invoice_to_voucher(p_invoice_id, p_journal_entry_id, p_user_id, p_company_id, p_notes)` RPC (db_objects:
+  invoicing, python_service; SECURITY DEFINER): settle the customer invoice against a posted voucher's 1510 credit
+  (accrual) or 19xx debit (kontantmetoden) and write the invoice_payments row. Returns {ok: True, invoice_status,
+  paid_amount, remaining_amount, payment_amount, fx_settled_sek, fx_residual_sek, fx_journal_entry_id,
+  fx_voucher_number} or {ok: False, code ('LINK_VOUCHER_*'), details}. A plain-SEK voucher settles a foreign invoice
+  within the 10 % band, the residual booked as its own verifikat (shortfall 7960/1510, excess 1510/3960; none on
+  kontantmetoden for an invoice never booked at issue). Notes over 2000 characters give LINK_VOUCHER_NOTES_TOO_LONG.
+  The tenant guard (20260615120000): a signed-in non-member gets LINK_VOUCHER_INVOICE_NOT_FOUND; for a signed-in
+  caller the session's user, not `user_id`, is the payment row's user."""
+  raise PortStub("function:link_invoice_to_voucher")
+
+
+def build_batch_allocation_preview(input_: Mapping[str, Any]) -> dict[str, Any]:
+  """lib/invoices/batch-allocation-preview.ts buildBatchAllocationPreview: the staged verifikat of a batch allocation
+  (`{description, lines, ...}`). `input_` has the TS keys: transaction {amount, currency, date}, bankAccount,
+  allocations, invoices (id -> {currency, remaining_amount, total}). One supplier invoice is described "Utbetalning
+  leverantörsfaktura" (no number or name, GDPR Art. 25), two or more "Samlingsbetalning <date>"."""
+  raise PortStub("src/lib/invoices/batch-allocation-preview.ts:buildBatchAllocationPreview")

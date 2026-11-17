@@ -2620,18 +2620,18 @@ tests/pg/invoices-payment-cash-account.pg.test.ts,pg_test,banking,3,73,todo,
 tests/pg/invoices-remaining-amount-guard.pg.test.ts,pg_test,invoicing,8,118,todo,
 tests/pg/journal-entry-lines-single-side.pg.test.ts,pg_test,bookkeeping,16,352,done,services/api/src/api/tests/integrity/test_pg_journal_entry_lines_single_side.py; cases 16/16
 tests/pg/journal-entry-no-doc-required.pg.test.ts,pg_test,bookkeeping,5,131,done,services/api/src/api/tests/bookkeeping/test_pg_journal_entry_no_doc_required.py; cases 5/5 (RLS isolation via company_scope)
-tests/pg/journal-posted-cancel-gate.pg.test.ts,pg_test,bookkeeping,25,727,todo,"services/api/src/api/tests/integrity/test_pg_journal_posted_cancel_gate.py; cases 22/25 (guard_posted_cancel, line retention, committed_by stamp, and 15 cancel_orphaned_entry cases against api.bookkeeping.journal_rpc, ported early by bookkeeping.api.01); left: the engine-shape storno cleanup, the live-correction reference and the anon grant case"
+tests/pg/journal-posted-cancel-gate.pg.test.ts,pg_test,bookkeeping,25,727,done,"services/api/src/api/tests/integrity/test_pg_journal_posted_cancel_gate.py; cases 25/25 (22 ported earlier with cancel_orphaned_entry by bookkeeping.api.01; the engine-shape storno, the live-correction reference and the anon grant case by bookkeeping.tests.02, the anon case as 'no SQL function is left', DECISIONS)"
 tests/pg/kontantmetod-cutoff-unique.pg.test.ts,pg_test,platform,9,355,done,"services/api/src/api/tests/integrity/test_pg_kontantmetod_cutoff_unique.py; cases 5/9 (3 run: the concurrent live-marker race on two raw connections to a scratch database, the corporate-tax race guard, the service path marking a valid pair; the vändning case split: its acceptance half (a member marks the cut-off, then its mirrored vändning) runs; 2 strict xfail, the vändning case's refusal half among them with Accounted's expected values: guard_kontantmetod_cutoff_entry refuses only for current_user IN (anon, authenticated, service_role), FOLLOWUPS; 4 dropped: the 2 backfill cases replay the one-time data backfill of 20260914150109 (Fortknox starts fresh, PLAN 1 Data), the grants case and the RLS visibility case under PLAN 4.1 step 4)"
 tests/pg/kpi-report-aggregates-rpc.pg.test.ts,pg_test,reports,9,431,todo,
 tests/pg/ledger-deep-context-rpc.pg.test.ts,pg_test,reports,10,341,todo,
 tests/pg/ledger-usage-stats-rpc.pg.test.ts,pg_test,reports,9,511,todo,
 tests/pg/link-supplier-invoice-voucher-kontantmetod.pg.test.ts,pg_test,purchasing,27,769,todo,
-tests/pg/link-voucher-fx-residual.pg.test.ts,pg_test,bookkeeping,17,1041,todo,
-tests/pg/link-voucher-rpcs-tenant-guard.pg.test.ts,pg_test,bookkeeping,4,217,todo,
+tests/pg/link-voucher-fx-residual.pg.test.ts,pg_test,bookkeeping,17,1041,done,services/api/src/api/tests/bookkeeping/test_pg_link_voucher_fx_residual.py; cases 17/17 (all needs_stub: invoicing's api.invoices.service.link_invoice_to_voucher and purchasing's api.supplier_invoices.service.link_supplier_invoice_to_voucher)
+tests/pg/link-voucher-rpcs-tenant-guard.pg.test.ts,pg_test,bookkeeping,4,217,done,"services/api/src/api/tests/bookkeeping/test_pg_link_voucher_rpcs_tenant_guard.py; cases 4/4 (all needs_stub: api.invoices.service.link_invoice_to_voucher, api.supplier_invoices.service.link_supplier_invoice_to_voucher)"
 tests/pg/mail-connections.pg.test.ts,pg_test,channels,9,213,todo,
 tests/pg/mail-hunt-file-dedupe.pg.test.ts,pg_test,channels,5,100,todo,
 tests/pg/mark-entry-as-opening-balance.pg.test.ts,pg_test,import_export,15,361,todo,"services/api/src/api/tests/integrity/test_pg_mark_entry_as_opening_balance.py; cases 8/15 (immutability retag carve-out, block_transaction_link_to_opening_balance); the other 7 test the mark_entry_as_opening_balance RPC (python_service, import_export) and move with its port"
-tests/pg/match-batch-allocate-series-description.pg.test.ts,pg_test,bookkeeping,9,351,todo,
+tests/pg/match-batch-allocate-series-description.pg.test.ts,pg_test,bookkeeping,9,351,done,"services/api/src/api/tests/bookkeeping/test_pg_match_batch_allocate_series_description.py; cases 9/9 (needs_stub reconciliation's api.reconciliation.service.match_batch_allocate, two also invoicing's api.invoices.service.build_batch_allocation_preview; the resolve_default_series_for_source halves run now as 3 twins)"
 tests/pg/match-batch-allocate-service-actor.pg.test.ts,pg_test,reconciliation,5,201,todo,
 tests/pg/match-batch-allocate.pg.test.ts,pg_test,reconciliation,17,1051,todo,
 tests/pg/match-batch-preview-parity.pg.test.ts,pg_test,reconciliation,7,226,todo,
@@ -2744,7 +2744,7 @@ tests/pg/transactions-cash-account-id.pg.test.ts,pg_test,banking,2,73,todo,
 tests/pg/transactions-document-id.pg.test.ts,pg_test,banking,5,153,todo,
 tests/pg/transactions-potential-journal-entry.pg.test.ts,pg_test,banking,8,187,todo,
 tests/pg/transactions-transaction-method.pg.test.ts,pg_test,banking,10,311,todo,
-tests/pg/trial-balance-aggregates-rpc.pg.test.ts,pg_test,bookkeeping,28,959,todo,
+tests/pg/trial-balance-aggregates-rpc.pg.test.ts,pg_test,bookkeeping,28,959,done,"services/api/src/api/tests/bookkeeping/test_pg_trial_balance_aggregates_rpc.py; cases 28/28 (15 run against api.bookkeeping.trial_balance_aggregates; 13 that read exclude-final past the fail-closed check or call result_closing_entry_ids are needs_stub closing's api.closing.service.result_closing_entry_ids, 2 of them with a runnable include twin)"
 tests/pg/trial-suppression-byra.pg.test.ts,pg_test,billing,6,143,todo,
 tests/pg/underlag-attach-period-lock.pg.test.ts,pg_test,bookkeeping,5,132,done,services/api/src/api/tests/integrity/test_pg_underlag_attach_period_lock.py; cases 5/5
 tests/pg/underlag-customer-invoice-reference.pg.test.ts,pg_test,parties,8,227,todo,

@@ -663,7 +663,7 @@ function:get_ledger_usage_stats,function,get_ledger_usage_stats,reports,python_s
 function:get_next_arrival_number,function,get_next_arrival_number,purchasing,python_service,plpgsql secdef=t auth=t len=1055 triggers=,todo,
 function:get_observed_parties,function,get_observed_parties,parties,python_service,sql secdef=f auth=f len=5077 triggers=,todo,
 function:get_onboarding_books_summary,function,get_onboarding_books_summary,onboarding,python_service,plpgsql secdef=f auth=f len=2123 triggers=,todo,
-function:get_trial_balance_aggregates,function,get_trial_balance_aggregates,bookkeeping,python_service,plpgsql secdef=f auth=f len=3667 triggers=,todo,
+function:get_trial_balance_aggregates,function,get_trial_balance_aggregates,bookkeeping,python_service,plpgsql secdef=f auth=f len=3667 triggers=,done,services/api/src/api/bookkeeping/trial_balance_aggregates.py (ported early by bookkeeping.tests.02; SECURITY INVOKER as the gl_lines tenant guard; exclude-final calls closing's result_closing_entry_ids stub); tests/bookkeeping/test_pg_trial_balance_aggregates_rpc.py
 function:get_unlinked_gl_lines,function,get_unlinked_gl_lines,platform,python_service,sql secdef=t auth=f len=1427 triggers=,done,services/api/src/api/common/gl_lines.py get_unlinked_gl_lines (ported by platform.tests.02; the anon/authenticated tenant guard reads app.current_user_id() IS NULL OR caller_is_company_member; tests/integrity/test_pg_gl_lines_rpc_tenant_guard.py)
 function:get_vat_declaration_totals,function,get_vat_declaration_totals,vat,python_service,sql secdef=f auth=f len=4977 triggers=,todo,
 function:get_vat_ruta_source_lines,function,get_vat_ruta_source_lines,vat,python_service,sql secdef=f auth=f len=4069 triggers=,todo,
