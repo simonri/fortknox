@@ -1724,7 +1724,7 @@ src/components/arkiv/QuestionCard.tsx,component,web,314,arkiv,arkiv.web.01,todo,
 src/components/arkiv/UploadDrop.tsx,component,web,209,arkiv,arkiv.web.01,todo,
 src/components/arkiv/palette.ts,component,web,10,arkiv,arkiv.web.01,todo,
 src/components/arkiv/useFieldLabel.ts,component,web,7,arkiv,arkiv.web.01,todo,
-src/components/articles/ArticleForm.tsx,component,web,623,parties,parties.web.02,done,"ported early by parties.web.01: apps/web/src/components/articles/ArticleForm.tsx (currencies from the new GET /currencies; UnitPicker is invoicing's stub, a plain text input; web copies of invoicing's posting-account.ts, units.ts and part of rot-rut-rules.ts)"
+src/components/articles/ArticleForm.tsx,component,web,623,parties,parties.web.02,done,"ported early by parties.web.01: apps/web/src/components/articles/ArticleForm.tsx (currencies from the new GET /currencies; UnitPicker is invoicing's stub, a plain text input; the inline 'Skapa konto' dialog (AddAccountDialog, ported by bookkeeping) throws on vat's account-vat-treatment stubs once opened (RULINGS 14); web copies of invoicing's posting-account.ts, units.ts and part of rot-rut-rules.ts)"
 src/components/auth/AuthFormError.tsx,component,web,35,auth,auth.web.01,done,apps/web/src/components/auth/AuthFormError.tsx
 src/components/auth/AuthPageSkeleton.tsx,component,web,16,auth,auth.web.01,done,apps/web/src/components/auth/AuthPageSkeleton.tsx
 src/components/auth/BankIdAuth.tsx,component,web,752,auth,auth.web.02,done,"apps/web/src/components/auth/BankIdAuth.tsx (the TIC routes on the API origin, /extensions/ext/tic/bankid/*, with credentials and the bearer; wire, states, copy and BankIdResult as Accounted; the routes are company_lookup's and the login completion's Auth0 exchange is PLAN 9's, FOLLOWUPS); tests apps/web/src/components/auth/BankIdAuth.test.tsx"
@@ -2066,7 +2066,7 @@ src/components/parties/ScbPickerDialog.tsx,component,web,169,parties,parties.web
 src/components/parties/SuggestionQueue.tsx,component,web,233,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/SuggestionQueue.tsx
 src/components/parties/format.ts,component,web,60,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/format.ts
 src/components/parties/use-party-dossier.ts,component,web,44,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/use-party-dossier.ts
-src/components/parties/use-registry-autofill.ts,component,web,104,parties,parties.web.02,done,"ported early by parties.web.01: apps/web/src/components/parties/use-registry-autofill.ts (registryLookupKey goes through the web normalizeOrgNumber, whose luhnValidate is purchasing's non-throwing stub answering false: no lookup fires until purchasing lands)"
+src/components/parties/use-registry-autofill.ts,component,web,104,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/use-registry-autofill.ts (registryLookupKey goes through the web copies of normalizeOrgNumber and luhnValidate)
 src/components/pending-operations/OperationPreview.tsx,component,web,839,agent,agent.web.03,todo,
 src/components/pending-operations/__tests__/vocabulary.test.ts,test,web,27,agent,agent.web.04,todo,
 src/components/pending-operations/use-account-names.ts,component,web,21,agent,agent.web.03,todo,

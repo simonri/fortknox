@@ -3,8 +3,8 @@ import { luhnValidate } from "@/lib/bankgiro/luhn";
 /**
  * Copy of Accounted's src/lib/invariants/org-number.ts (platform, services/api api.common.invariants.org_number), the
  * functions the parties pages and forms call, copied by parties.web.01: stripOrgNumberFormatting,
- * isOrgNumberShaped, normalizeOrgNumber and formatOrgNumberDisplay, verbatim. luhnValidate is purchasing's stub
- * (lib/bankgiro/luhn.ts) until purchasing ports it.
+ * isOrgNumberShaped, normalizeOrgNumber and formatOrgNumberDisplay, verbatim. luhnValidate is the web copy in
+ * lib/bankgiro/luhn.ts (purchasing's file).
  */
 
 /**

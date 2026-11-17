@@ -1,4 +1,4 @@
-import { markPortStub, PortStub } from "@/lib/port-stub";
+import { PortStub } from "@/lib/port-stub";
 
 /**
  * Stub of Accounted's src/lib/bankgiro/luhn.ts (purchasing.api.03) bankgiro/plusgiro checks and formatter, which the
@@ -18,13 +18,32 @@ export function validatePlusgiroNumber(_input: string): boolean {
   throw new PortStub("src/lib/bankgiro/luhn.ts:validatePlusgiroNumber");
 }
 
+// Web copy of luhnCheckDigit and luhnValidate, copied verbatim by parties.web.01 under EXECUTOR's web-copy rule
+// (DECISIONS 2026-11-17 parties.web.01) for the web copy of lib/invariants/org-number.ts (normalizeOrgNumber, which
+// the customer and supplier forms' registry autofill keys on). Purchasing takes them over with the rest of the file.
+
 /**
- * Stub of luhnValidate, added by parties.web.01 for the web copy of lib/invariants/org-number.ts (normalizeOrgNumber,
- * which the customer and supplier forms' registry autofill keys on). Non-throwing: it answers false, so no typed org
- * number counts as valid and the forms make no registry lookup until purchasing ports the check. Row:
- * docs/port/manifest/stubs/parties.csv.
+ * Calculate the Luhn check digit for a string of digits.
+ * Weights alternate 2,1 starting from the rightmost digit.
  */
-export function luhnValidate(_number: string): boolean {
-  markPortStub("src/lib/bankgiro/luhn.ts:luhnValidate");
-  return false;
+export function luhnCheckDigit(digits: string): number {
+  let sum = 0;
+  for (let i = digits.length - 1; i >= 0; i--) {
+    const posFromRight = digits.length - 1 - i;
+    const weight = posFromRight % 2 === 0 ? 2 : 1;
+    let product = parseInt(digits[i], 10) * weight;
+    if (product > 9) product -= 9;
+    sum += product;
+  }
+  return (10 - (sum % 10)) % 10;
+}
+
+/**
+ * Validate that the last digit of a number string is a correct Luhn check digit.
+ */
+export function luhnValidate(number: string): boolean {
+  if (number.length < 2) return false;
+  const payload = number.slice(0, -1);
+  const checkDigit = parseInt(number[number.length - 1], 10);
+  return luhnCheckDigit(payload) === checkDigit;
 }

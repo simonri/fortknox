@@ -293,7 +293,7 @@ pages,src/app/(dashboard)/customers/page.tsx,done,apps/web/src/routes/_app/custo
 pages,src/app/(dashboard)/parties/page.tsx,done,apps/web/src/routes/_app/parties/index.tsx
 pages,src/app/(dashboard)/suppliers/[id]/page.tsx,done,apps/web/src/routes/_app/suppliers/$id.tsx
 pages,src/app/(dashboard)/suppliers/page.tsx,done,apps/web/src/routes/_app/suppliers/index.tsx
-files,src/components/articles/ArticleForm.tsx,done,"ported early by parties.web.01: apps/web/src/components/articles/ArticleForm.tsx (currencies from the new GET /currencies; UnitPicker is invoicing's stub, a plain text input; web copies of invoicing's posting-account.ts, units.ts and part of rot-rut-rules.ts)"
+files,src/components/articles/ArticleForm.tsx,done,"ported early by parties.web.01: apps/web/src/components/articles/ArticleForm.tsx (currencies from the new GET /currencies; UnitPicker is invoicing's stub, a plain text input; the inline 'Skapa konto' dialog (AddAccountDialog, ported by bookkeeping) throws on vat's account-vat-treatment stubs once opened (RULINGS 14); web copies of invoicing's posting-account.ts, units.ts and part of rot-rut-rules.ts)"
 files,src/components/customers/CustomerForm.tsx,done,ported early by parties.web.01: apps/web/src/components/customers/CustomerForm.tsx (POST /vat/validate is vat's and not ported: the VIES check lands on the form's failed-check toast; web copy of vat's country-codes.ts)
 files,src/components/suppliers/SupplierForm.tsx,done,ported early by parties.web.01: apps/web/src/components/suppliers/SupplierForm.tsx
 files,src/components/parties/AccountChip.tsx,done,ported early by parties.web.01: apps/web/src/components/parties/AccountChip.tsx
@@ -309,5 +309,5 @@ files,src/components/parties/ScbPickerDialog.tsx,done,ported early by parties.we
 files,src/components/parties/SuggestionQueue.tsx,done,ported early by parties.web.01: apps/web/src/components/parties/SuggestionQueue.tsx
 files,src/components/parties/format.ts,done,ported early by parties.web.01: apps/web/src/components/parties/format.ts
 files,src/components/parties/use-party-dossier.ts,done,ported early by parties.web.01: apps/web/src/components/parties/use-party-dossier.ts
-files,src/components/parties/use-registry-autofill.ts,done,"ported early by parties.web.01: apps/web/src/components/parties/use-registry-autofill.ts (registryLookupKey goes through the web normalizeOrgNumber, whose luhnValidate is purchasing's non-throwing stub answering false: no lookup fires until purchasing lands)"
+files,src/components/parties/use-registry-autofill.ts,done,ported early by parties.web.01: apps/web/src/components/parties/use-registry-autofill.ts (registryLookupKey goes through the web copies of normalizeOrgNumber and luhnValidate)
 chunks,parties.web.01,done,14 of 14 file rows closed (all done) and 7 of 7 pages; 17 web.02/web.03 components ported early; Accounted had no tests of these pages (0 cases); 1 new case (GET /currencies)
