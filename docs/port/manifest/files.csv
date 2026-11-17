@@ -477,8 +477,8 @@ src/app/api/company/members/route.ts,route,api,87,tenancy,tenancy.api.01,done,se
 src/app/api/company/route.ts,route,api,54,tenancy,tenancy.api.01,done,services/api/src/api/companies/endpoints.py (GET /company)
 src/app/api/company/search/__tests__/route.test.ts,test,api,133,tenancy,tenancy.api.01,done,services/api/src/api/tests/tenancy/test_company_routes.py; cases 9/9 (1 needs_stub on api.company_lookup.service.to_company_suggestion)
 src/app/api/company/search/route.ts,route,api,57,tenancy,tenancy.api.01,done,services/api/src/api/companies/endpoints.py; SCB search is a parties stub (GET /company/search)
-src/app/api/connect/bank/[...path]/__tests__/route.test.ts,test,api,236,banking,banking.api.01,todo,
-src/app/api/connect/bank/[...path]/route.ts,route,api,359,banking,banking.api.01,todo,
+src/app/api/connect/bank/[...path]/__tests__/route.test.ts,test,api,236,banking,banking.api.01,todo,"not ported yet (banking.api.01 partial): blocked on the enable-banking lib (api-client, sync, session-sharing, sync-lease, cron-plan; banking.api.03-05) and lib/connect/hosted, lib/bank-sync"
+src/app/api/connect/bank/[...path]/route.ts,route,api,359,banking,banking.api.01,todo,"not ported yet (banking.api.01 partial): blocked on the enable-banking lib (api-client, sync, session-sharing, sync-lease, cron-plan; banking.api.03-05) and lib/connect/hosted, lib/bank-sync"
 src/app/api/connect/entitlements/__tests__/route.test.ts,test,api,127,billing,billing.api.01,todo,
 src/app/api/connect/entitlements/route.ts,route,api,99,billing,billing.api.01,todo,
 src/app/api/connect/skv/api/[...path]/__tests__/route.test.ts,test,api,123,skatteverket,skatteverket.api.01,todo,
@@ -608,14 +608,14 @@ src/app/api/extensions/arcim-migration/worker/cron/__tests__/route.test.ts,test,
 src/app/api/extensions/arcim-migration/worker/cron/route.ts,route,api,17,import_export,import_export.api.01,todo,
 src/app/api/extensions/cloud-backup/auto-sync/cron/__tests__/route.test.ts,test,api,518,import_export,import_export.api.01,todo,
 src/app/api/extensions/cloud-backup/auto-sync/cron/route.ts,route,api,366,import_export,import_export.api.01,todo,
-src/app/api/extensions/enable-banking/callback/__tests__/finalize-page.test.ts,test,api,18,banking,banking.api.01,todo,
-src/app/api/extensions/enable-banking/callback/__tests__/route.test.ts,test,api,378,banking,banking.api.01,todo,
-src/app/api/extensions/enable-banking/callback/finalize-page.ts,lib,api,193,banking,banking.api.01,todo,
-src/app/api/extensions/enable-banking/callback/route.ts,route,api,814,banking,banking.api.01,todo,
-src/app/api/extensions/enable-banking/health-probe/cron/__tests__/route.test.ts,test,api,222,banking,banking.api.01,todo,
-src/app/api/extensions/enable-banking/health-probe/cron/route.ts,route,api,161,banking,banking.api.01,todo,
-src/app/api/extensions/enable-banking/sync/cron/__tests__/route.test.ts,test,api,687,banking,banking.api.01,todo,
-src/app/api/extensions/enable-banking/sync/cron/route.ts,route,api,536,banking,banking.api.01,todo,
+src/app/api/extensions/enable-banking/callback/__tests__/finalize-page.test.ts,test,api,18,banking,banking.api.01,todo,"not ported yet (banking.api.01 partial): blocked on the enable-banking lib (api-client, sync, session-sharing, sync-lease, cron-plan; banking.api.03-05) and lib/connect/hosted, lib/bank-sync"
+src/app/api/extensions/enable-banking/callback/__tests__/route.test.ts,test,api,378,banking,banking.api.01,todo,"not ported yet (banking.api.01 partial): blocked on the enable-banking lib (api-client, sync, session-sharing, sync-lease, cron-plan; banking.api.03-05) and lib/connect/hosted, lib/bank-sync"
+src/app/api/extensions/enable-banking/callback/finalize-page.ts,lib,api,193,banking,banking.api.01,todo,"not ported yet (banking.api.01 partial): blocked on the enable-banking lib (api-client, sync, session-sharing, sync-lease, cron-plan; banking.api.03-05) and lib/connect/hosted, lib/bank-sync"
+src/app/api/extensions/enable-banking/callback/route.ts,route,api,814,banking,banking.api.01,todo,"not ported yet (banking.api.01 partial): blocked on the enable-banking lib (api-client, sync, session-sharing, sync-lease, cron-plan; banking.api.03-05) and lib/connect/hosted, lib/bank-sync"
+src/app/api/extensions/enable-banking/health-probe/cron/__tests__/route.test.ts,test,api,222,banking,banking.api.01,todo,"not ported yet (banking.api.01 partial): blocked on the enable-banking lib (api-client, sync, session-sharing, sync-lease, cron-plan; banking.api.03-05) and lib/connect/hosted, lib/bank-sync"
+src/app/api/extensions/enable-banking/health-probe/cron/route.ts,route,api,161,banking,banking.api.01,todo,"not ported yet (banking.api.01 partial): blocked on the enable-banking lib (api-client, sync, session-sharing, sync-lease, cron-plan; banking.api.03-05) and lib/connect/hosted, lib/bank-sync"
+src/app/api/extensions/enable-banking/sync/cron/__tests__/route.test.ts,test,api,687,banking,banking.api.01,todo,"not ported yet (banking.api.01 partial): blocked on the enable-banking lib (api-client, sync, session-sharing, sync-lease, cron-plan; banking.api.03-05) and lib/connect/hosted, lib/bank-sync"
+src/app/api/extensions/enable-banking/sync/cron/route.ts,route,api,536,banking,banking.api.01,todo,"not ported yet (banking.api.01 partial): blocked on the enable-banking lib (api-client, sync, session-sharing, sync-lease, cron-plan; banking.api.03-05) and lib/connect/hosted, lib/bank-sync"
 src/app/api/extensions/ext/[...path]/__tests__/route.test.ts,test,api,332,integrations_core,integrations_core.api.01,done,"services/api/src/api/tests/integrations_core/test_extension_dispatcher.py; cases 10/10 (+7: untested branches, requestId truthiness and JSON.stringify of the rewritten envelope, tenancy of the settings writes)"
 src/app/api/extensions/ext/[...path]/route.ts,route,api,319,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/endpoints.py dispatch_extension_route (GET POST PUT DELETE PATCH /extensions/ext/{path}); loads the integrations at import as route.ts called ensureInitialized()
 src/app/api/extensions/invoice-inbox/sweep/cron/__tests__/route.test.ts,test,api,85,purchasing,purchasing.api.01,todo,
@@ -1212,15 +1212,15 @@ src/app/api/team/members/[id]/route.ts,route,api,223,tenancy,tenancy.api.02,done
 src/app/api/team/members/__tests__/route.test.ts,test,api,220,tenancy,tenancy.api.02,done,services/api/src/api/tests/tenancy/test_team_routes.py; cases 8/8
 src/app/api/team/members/route.ts,route,api,173,tenancy,tenancy.api.02,done,services/api/src/api/teams/team_endpoints.py (GET /team/members)
 src/app/api/transactions/[id]/__tests__/route.test.ts,test,api,375,banking,banking.api.02,todo,
-src/app/api/transactions/[id]/attach-document/__tests__/route.test.ts,test,api,420,banking,banking.api.01,todo,
-src/app/api/transactions/[id]/attach-document/route.ts,route,api,70,banking,banking.api.01,todo,
-src/app/api/transactions/[id]/book/__tests__/route.test.ts,test,api,930,banking,banking.api.01,todo,
-src/app/api/transactions/[id]/book/route.ts,route,api,312,banking,banking.api.01,todo,
-src/app/api/transactions/[id]/cash-account/__tests__/route.test.ts,test,api,262,banking,banking.api.01,todo,
-src/app/api/transactions/[id]/cash-account/route.ts,route,api,56,banking,banking.api.01,todo,
-src/app/api/transactions/[id]/categorize/__tests__/route.test.ts,test,api,2084,banking,banking.api.01,todo,
-src/app/api/transactions/[id]/categorize/__tests__/suggestion-band-currency.test.ts,test,api,370,banking,banking.api.01,todo,
-src/app/api/transactions/[id]/categorize/route.ts,route,api,782,banking,banking.api.01,todo,
+src/app/api/transactions/[id]/attach-document/__tests__/route.test.ts,test,api,420,banking,banking.api.01,todo,not ported yet (banking.api.01 partial): blocked on src/lib/transactions/document-attach.ts and inbox-underlag.ts (banking.api.08)
+src/app/api/transactions/[id]/attach-document/route.ts,route,api,70,banking,banking.api.01,todo,not ported yet (banking.api.01 partial): blocked on src/lib/transactions/document-attach.ts and inbox-underlag.ts (banking.api.08)
+src/app/api/transactions/[id]/book/__tests__/route.test.ts,test,api,930,banking,banking.api.01,todo,"not ported yet (banking.api.01 partial): blocked on is-booked.ts, booking-duplicate-detection/guard.ts, inbox-underlag.ts, categorize-core.ts and the bookkeeping helpers they import (banking.api.07-09)"
+src/app/api/transactions/[id]/book/route.ts,route,api,312,banking,banking.api.01,todo,"not ported yet (banking.api.01 partial): blocked on is-booked.ts, booking-duplicate-detection/guard.ts, inbox-underlag.ts, categorize-core.ts and the bookkeeping helpers they import (banking.api.07-09)"
+src/app/api/transactions/[id]/cash-account/__tests__/route.test.ts,test,api,262,banking,banking.api.01,todo,not ported yet (banking.api.01 partial): blocked on src/lib/transactions/manage.ts updateTransaction and cash-accounts/service.ts reenableIfUnused (banking.api.09/.06); next banking.api.01 slice
+src/app/api/transactions/[id]/cash-account/route.ts,route,api,56,banking,banking.api.01,todo,not ported yet (banking.api.01 partial): blocked on src/lib/transactions/manage.ts updateTransaction and cash-accounts/service.ts reenableIfUnused (banking.api.09/.06); next banking.api.01 slice
+src/app/api/transactions/[id]/categorize/__tests__/route.test.ts,test,api,2084,banking,banking.api.01,todo,"not ported yet (banking.api.01 partial): blocked on is-booked.ts, booking-duplicate-detection/guard.ts, inbox-underlag.ts, categorize-core.ts and the bookkeeping helpers they import (banking.api.07-09)"
+src/app/api/transactions/[id]/categorize/__tests__/suggestion-band-currency.test.ts,test,api,370,banking,banking.api.01,todo,"not ported yet (banking.api.01 partial): blocked on is-booked.ts, booking-duplicate-detection/guard.ts, inbox-underlag.ts, categorize-core.ts and the bookkeeping helpers they import (banking.api.07-09)"
+src/app/api/transactions/[id]/categorize/route.ts,route,api,782,banking,banking.api.01,todo,"not ported yet (banking.api.01 partial): blocked on is-booked.ts, booking-duplicate-detection/guard.ts, inbox-underlag.ts, categorize-core.ts and the bookkeeping helpers they import (banking.api.07-09)"
 src/app/api/transactions/[id]/duplicate-payment-check/__tests__/route.test.ts,test,api,116,banking,banking.api.02,todo,
 src/app/api/transactions/[id]/duplicate-payment-check/route.ts,route,api,94,banking,banking.api.02,todo,
 src/app/api/transactions/[id]/ignore/__tests__/route.test.ts,test,api,223,banking,banking.api.02,todo,
