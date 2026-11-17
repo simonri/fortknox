@@ -106,7 +106,9 @@ class TestSplitAndUnlink:
     )
     assert short == {"success": False, "error": "Fördelningen (-700) stämmer inte med transaktionens belopp (-800).", "code": "NOT_SETTLED"}
 
-    result = await bank.link_transaction_to_vouchers(session, tenant.company_id, str(tx), [{"journal_entry_id": str(a)}, {"journal_entry_id": str(b)}], tenant.user_id)
+    result = await bank.link_transaction_to_vouchers(
+      session, tenant.company_id, str(tx), [{"journal_entry_id": str(a)}, {"journal_entry_id": str(b)}], tenant.user_id
+    )
     assert result["success"] is True
     assert result["allocations"] == [{"journal_entry_id": str(a), "amount": Decimal(-500)}, {"journal_entry_id": str(b), "amount": Decimal(-300)}]
     links = (await session.execute(text("SELECT count(*) FROM transaction_voucher_links WHERE transaction_id = :t AND role = 'bank_line'"), {"t": tx})).scalar()
