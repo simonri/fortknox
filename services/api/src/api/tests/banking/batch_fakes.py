@@ -12,7 +12,9 @@ from api.agent import service as agent_service
 from api.audit import processing_history
 from api.audit.processing_history import AppendEventInput
 from api.invoices import service as invoices_service
+from api.common.zod import compile_js_regex
 from api.money import js_math_round
+from api.tax import service as tax_service
 from api.tests.ledger.owner_fakes import fake_if_stubbed
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -136,7 +138,34 @@ async def clear_settled_batch_allocation_suggestions(session: AsyncSession, comp
       )
 
 
+# ── tax: src/lib/tax/expense-warnings.ts suggestCategory ──
+
+_CATEGORY_PATTERNS = [
+  (compile_js_regex(pattern, ignore_case=True), category)
+  for pattern, category in (
+    ("spotify|netflix|adobe|software|app store", "expense_software"),
+    ("kamera|camera|ljud|mikrofon|ring light|studio", "expense_equipment"),
+    ("flyg|tåg|hotel|taxi|uber", "expense_travel"),
+    ("facebook ads|google ads|instagram|marknadsföring|marketing", "expense_marketing"),
+    ("revisor|advokat|konsult|accountant|lawyer", "expense_professional_services"),
+    ("kurs|utbildning|course|workshop", "expense_education"),
+    ("kontor|office|skriv|hyra", "expense_office"),
+    ("bankavgift|bankfee|monthly fee|kontoavgift|serviceavgift", "expense_bank_fees"),
+    ("kortavgift|card fee|annual fee", "expense_card_fees"),
+    ("valutaväxling|currency|exchange|FX fee", "expense_currency_exchange"),
+  )
+]
+
+
+def suggest_category(description: str) -> str | None:
+  for pattern, category in _CATEGORY_PATTERNS:
+    if pattern.search(description):
+      return category
+  return None
+
+
 def install(monkeypatch: pytest.MonkeyPatch) -> None:
+  fake_if_stubbed(monkeypatch, tax_service, "suggest_category", suggest_category)
   fake_if_stubbed(monkeypatch, agent_service, "load_reads", load_reads)
   fake_if_stubbed(monkeypatch, agent_service, "read_is_fresh", read_is_fresh)
   fake_if_stubbed(monkeypatch, invoices_service, "guard_already_explained", guard_already_explained)
