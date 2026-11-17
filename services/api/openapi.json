@@ -8311,6 +8311,31 @@
         ]
       }
     },
+    "/currencies": {
+      "get": {
+        "tags": [
+          "articles"
+        ],
+        "summary": "List the active currencies",
+        "description": "{data: [{code, name}]} of the active rows of the currencies reference table, by sort_order. Accounted's\nArticleForm read this from the browser with the Supabase client (`.from('currencies').select('code, name')\n.eq('active', true).order('sort_order')`); the web form has no database client here, so the same read is a route\n(parties.web.01, DECISIONS).",
+        "operationId": "list_currencies",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/articles/{article_id}": {
       "get": {
         "tags": [

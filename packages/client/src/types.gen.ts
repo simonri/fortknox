@@ -5403,6 +5403,20 @@ export type CreateArticleResponses = {
   200: unknown;
 };
 
+export type ListCurrenciesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/currencies";
+};
+
+export type ListCurrenciesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type DeleteArticleData = {
   body?: never;
   path: {

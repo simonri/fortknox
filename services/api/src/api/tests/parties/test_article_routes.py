@@ -181,3 +181,15 @@ def test_delete_usage_check_does_not_filter_invoice_items_by_company_id() -> Non
   usage = src[src.index("FROM invoice_items") :]
   first_query = usage[: usage.index("usage.error")]
   assert "company_id" not in first_query
+
+
+@pytest.mark.asyncio
+async def test_currencies_lists_the_active_reference_rows_by_sort_order(client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+  # Not an Accounted route: ArticleForm read the same rows with the browser Supabase client (parties.web.01).
+  await session.execute(text("UPDATE currencies SET active = false WHERE code = 'NOK'"))
+  expected = (await session.execute(text("SELECT code, name FROM currencies WHERE active ORDER BY sort_order ASC"))).all()
+  res = await client.get("/currencies")
+  assert res.status_code == 200
+  data = res.json()["data"]
+  assert data == [{"code": code, "name": name} for code, name in expected]
+  assert data and "NOK" not in [c["code"] for c in data]

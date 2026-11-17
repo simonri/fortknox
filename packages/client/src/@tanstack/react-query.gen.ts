@@ -157,6 +157,7 @@ import {
   listClients,
   listCompanies,
   listCounterpartyTemplates,
+  listCurrencies,
   listCustomers,
   listDimensionRules,
   listDimensions,
@@ -499,6 +500,7 @@ import type {
   ListClientsData,
   ListCompaniesData,
   ListCounterpartyTemplatesData,
+  ListCurrenciesData,
   ListCustomersData,
   ListDimensionRulesData,
   ListDimensionsData,
@@ -7331,6 +7333,36 @@ export const createArticleMutation = (
   };
   return mutationOptions;
 };
+
+export const listCurrenciesQueryKey = (options?: Options<ListCurrenciesData>) =>
+  createQueryKey("listCurrencies", options);
+
+/**
+ * List the active currencies
+ *
+ * {data: [{code, name}]} of the active rows of the currencies reference table, by sort_order. Accounted's
+ * ArticleForm read this from the browser with the Supabase client (`.from('currencies').select('code, name')
+ * .eq('active', true).order('sort_order')`); the web form has no database client here, so the same read is a route
+ * (parties.web.01, DECISIONS).
+ */
+export const listCurrenciesOptions = (options?: Options<ListCurrenciesData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listCurrenciesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listCurrencies({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listCurrenciesQueryKey(options),
+  });
 
 /**
  * Delete an unused article

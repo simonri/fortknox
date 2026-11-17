@@ -379,6 +379,8 @@ import type {
   ListCompaniesResponses,
   ListCounterpartyTemplatesData,
   ListCounterpartyTemplatesResponses,
+  ListCurrenciesData,
+  ListCurrenciesResponses,
   ListCustomersData,
   ListCustomersResponses,
   ListDimensionRulesData,
@@ -4938,6 +4940,27 @@ export const createArticle = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/articles",
+    ...options,
+  });
+
+/**
+ * List the active currencies
+ *
+ * {data: [{code, name}]} of the active rows of the currencies reference table, by sort_order. Accounted's
+ * ArticleForm read this from the browser with the Supabase client (`.from('currencies').select('code, name')
+ * .eq('active', true).order('sort_order')`); the web form has no database client here, so the same read is a route
+ * (parties.web.01, DECISIONS).
+ */
+export const listCurrencies = <ThrowOnError extends boolean = false>(
+  options?: Options<ListCurrenciesData, ThrowOnError>,
+): RequestResult<ListCurrenciesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListCurrenciesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/currencies",
     ...options,
   });
 

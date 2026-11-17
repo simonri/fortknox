@@ -6,6 +6,7 @@
   PATCH  /articles/{id}          sparse update (`active: false` is the soft delete)
   DELETE /articles/{id}          delete an article no invoice line references
   GET    /export/articles        the register as xlsx (default) or csv (?format=csv&include_inactive=1)
+  GET    /currencies             the active currencies reference rows (ArticleForm's currency select; not an Accounted route)
 
 Articles are master data, while invoice lines hold frozen copies of the accounting values. Accounted's
 ensureInitialized() calls have no counterpart: event handlers register at import (PLAN 4.5).
@@ -80,6 +81,19 @@ async def list_articles(request: Request, ctx: RouteContext) -> Response:
   if not include_inactive:
     filters["active"] = True
   result = await select_rows(ctx.session, "articles", filters, order="name ASC, id ASC")
+  if result.error is not None:
+    raise result.error
+  return JSONResponse({"data": json_rows(result)})
+
+
+@router.get("/currencies", summary="List the active currencies", response_model=None)
+@with_route_context("currency.list")
+async def list_currencies(ctx: RouteContext) -> Response:
+  """{data: [{code, name}]} of the active rows of the currencies reference table, by sort_order. Accounted's
+  ArticleForm read this from the browser with the Supabase client (`.from('currencies').select('code, name')
+  .eq('active', true).order('sort_order')`); the web form has no database client here, so the same read is a route
+  (parties.web.01, DECISIONS)."""
+  result = await select_rows(ctx.session, "currencies", {"active": True}, columns="code, name", order="sort_order ASC")
   if result.error is not None:
     raise result.error
   return JSONResponse({"data": json_rows(result)})
