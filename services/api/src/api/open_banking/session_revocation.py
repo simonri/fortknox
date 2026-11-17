@@ -22,6 +22,8 @@ async def revoke_unused_session(session: AsyncSession, session_id: str) -> dict[
   async with session.begin_nested():
     claim: Any = await revocation.claim_bank_session_revocation(session, revocation.PROVIDER, session_id)
   await session.commit()
+  if not isinstance(claim, dict):
+    claim = {}  # `claim?.claimed`: a missing receipt is refused below, never an AttributeError
   if claim.get("claimed") is False:
     reason = claim.get("reason")
     return {"revoked": reason == "already-revoked", "reason": reason}
