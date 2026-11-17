@@ -1763,7 +1763,7 @@ function ArsredovisningPage() {
             <strong className="text-foreground">
               Digital inlämning är frivillig.
             </strong>{" "}
-            Den görs som iXBRL genom en ansluten programvara. Fortknoxs
+            Den görs som iXBRL genom en ansluten programvara. Fortknox
             direktinlämning förblir stängd tills avtal, certifikat och
             Bolagsverkets acceptanstest är klara. PDF-flödet ovan är den
             separata vägen för pappersinlämning.
