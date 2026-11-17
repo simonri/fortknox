@@ -19,9 +19,10 @@ import httpx
 import pytest
 from api.bookkeeping.router import router as bookkeeping_router
 from api.models.user import User
+from api.tests.bookkeeping.conftest import insert_period
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs
 from api.tests.bookkeeping.test_pg_accrual_schedules import insert_supplier, insert_supplier_invoice
-from api.tests.fixtures.pg import insert_company_member, insert_posted_journal_entry, insert_user, seed_company
+from api.tests.fixtures.pg import Seeded, insert_company_member, insert_posted_journal_entry, insert_user, seed_company
 from api.tests.tenancy.conftest import make_company, new_team
 from api.tests.tenancy.test_booking_template_routes import VALID_LINES, insert_template
 from fastapi.routing import APIRoute
@@ -107,11 +108,12 @@ def _fill(path: str, ids: dict[str, UUID]) -> str:
 @pytest.mark.parametrize(("method", "path"), WRITE_ROUTES, ids=lambda v: v)
 async def test_every_write_route_answers_403_to_a_viewer(client: httpx.AsyncClient, session: AsyncSession, user: User, method: str, path: str) -> None:
   company = await make_company(session, user, role="viewer")
-  owner = await seed_company(session)
-  await insert_company_member(session, company, owner.user_id, "owner")
-  entry_id = await insert_posted_journal_entry(session, owner, voucher_number=1)
-  # The viewer's own company's rows, named by id: the refusal comes before any lookup.
-  ids = {"entry_id": entry_id, "period_id": owner.fiscal_period_id}
+  owner = await insert_user(session)
+  await insert_company_member(session, company, owner, "owner")
+  period_id = await insert_period(session, company, owner, "2026-01-01", "2026-12-31", name="2026")
+  entry_id = await insert_posted_journal_entry(session, Seeded(owner, company, period_id), voucher_number=1, user_id=owner)
+  # The viewer's own company's rows, named by id: the refusal comes before any lookup, and nothing is written.
+  ids = {"entry_id": entry_id, "period_id": period_id}
   before = await _company_snapshot(session, company)
 
   response = await client.request(method, _fill(path, ids), json={})
@@ -146,6 +148,25 @@ async def _seed_other_company(session: AsyncSession) -> dict[str, UUID]:
       VALUES (:id, :u, :c, :n, ARRAY['B'], '6540', '1930', 'reverse_charge', 'expense_software', 3, 0.9, 'auto_learned', 'propose')
     """),
     {"id": rule_id, "u": b.user_id, "c": b.company_id, "n": _MARKER},
+  )
+  # Rows for B's lists: an explained voucher gap, an Inget underlag krävs mark and a sequence.
+  await session.execute(
+    text("""
+      INSERT INTO voucher_gap_explanations (company_id, user_id, fiscal_period_id, voucher_series, gap_start, gap_end, explanation)
+      VALUES (:c, :u, :fp, 'A', 5, 5, :m)
+    """),
+    {"c": b.company_id, "u": b.user_id, "fp": b.fiscal_period_id, "m": _MARKER},
+  )
+  await session.execute(
+    text("INSERT INTO journal_entry_no_doc_required (company_id, journal_entry_id, reason, user_id) VALUES (:c, :e, :r, :u)"),
+    {"c": b.company_id, "e": entry_id, "r": _MARKER, "u": b.user_id},
+  )
+  await session.execute(
+    text("""
+      INSERT INTO journal_entry_rattelse_log (company_id, journal_entry_id, rattelse_type, old_description, new_description, actor)
+      VALUES (:c, :e, 'metadata', 'Gammal', :m, :u)
+    """),
+    {"c": b.company_id, "e": entry_id, "m": _MARKER, "u": b.user_id},
   )
   return {
     "company_id": b.company_id,
@@ -184,6 +205,38 @@ async def test_a_member_of_another_company_neither_reads_nor_changes_its_rows_by
   if 200 <= response.status_code < 300 and method != "GET":
     # A write that answered 2xx must have acted on the caller's own company only (B is unchanged, above).
     assert str(b["company_id"]) not in response.text
+
+
+LIST_ROUTES = [path for method, path in _routes(write=False) if "{" not in path]
+
+# Query strings that name company B's own ids, so a list read that lost its company filter would show B's rows.
+_QUERIES: dict[str, str] = {
+  "/bookkeeping/journal-entries": "period_id={period_id}&include_drafts=true",
+  "/bookkeeping/journal-entries/rattelse-flags": "ids={entry_id}",
+  "/bookkeeping/voucher-gaps": "fiscal_period_id={period_id}",
+  "/bookkeeping/voucher-sequences/next": "date=2026-06-01&period_id={period_id}",
+  "/bookkeeping/fiscal-periods/period-status": "date=2026-06-01",
+  "/bookkeeping/accruals": "status=all",
+  "/bookkeeping/fix-cash-mismatch": "period_id={period_id}",
+}
+
+
+@pytest.mark.parametrize("path", LIST_ROUTES)
+async def test_a_member_of_another_company_never_sees_its_rows_in_a_list(client: httpx.AsyncClient, session: AsyncSession, user: User, path: str) -> None:
+  """The SELECT policies over the bookkeeping list reads (GET routes without an id in the path)."""
+  await make_company(session, user)
+  b = await _seed_other_company(session)
+  query = _QUERIES.get(path, "").format(**{k: str(v) for k, v in b.items()})
+
+  response = await client.get(f"{path}?{query}" if query else path)
+
+  assert _MARKER not in response.text, response.text
+  for key in ("entry_id", "period_id", "schedule_id", "rule_id", "company_id"):
+    assert str(b[key]) not in response.text, (key, response.text)
+
+
+def test_the_list_route_table_holds_the_main_reads() -> None:
+  assert {"/bookkeeping/journal-entries", "/bookkeeping/fiscal-periods", "/bookkeeping/accruals", "/rules", "/bookkeeping/no-doc-required"} <= set(LIST_ROUTES)
 
 
 # ── booking_template_library: btl_insert / btl_update / btl_delete (company or the caller's team, never system) ──
