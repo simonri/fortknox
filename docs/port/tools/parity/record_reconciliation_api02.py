@@ -12,6 +12,13 @@ Fixtures, under services/api/src/api/tests/parity/reconciliation/:
   in doubles: 3-decimal movements and amounts (100.01 against 100.005, where the double gap is 0.00500000000000966),
   movements at the tolerance, both directions, foreign amount_in_currency legs, zero and wrong-side candidates, two
   candidates in the band, then seeded random pools around the bound.
+- reconciliation_status / link_split / gl_balance / opening_balance_floor.expected.json.gz:
+  reconciliation_oracle.ts#reconciliationStatus, #linkSplitDryRun, #glAccountBalance and #glOpeningBalanceFloor (the
+  real getReconciliationStatus, linkTransactionToVouchers with dryRun, sumAccountBalance and findOpeningBalanceFloor
+  over in-memory tables), against api.reconciliation.bank_reconciliation.reconciliation_status_figures (after
+  floor_status_lines), resolve_voucher_allocations and api.reconciliation.gl_balance.net_debit_minus_credit /
+  opening_balance_floor_of. Grid and 3-decimal amounts summed over several rows and lines, so the doubles' sums and
+  roundings are what is compared; a separate seed, so the two fixtures above re-record byte for byte.
 
 Hand-built cases around every rule (the öre conversion of doubles such as 400.01, 999.99, 0.1 + 0.2 and half-öre
 amounts, non-positive targets and candidates, candidates above the target, the size cap and the pool cap, the
@@ -192,6 +199,341 @@ def pick_random_cases(rng: random.Random) -> list[list[object]]:
   return cases
 
 
+COMPANY = "company-1"
+
+
+def amt(rng: random.Random, top: float = 5000) -> float:
+  """A grid or 3-decimal amount (journal_entry_lines and transactions.amount are unbounded numeric)."""
+  return round(rng.uniform(0.001, top), rng.choice((2, 3, 3)))
+
+
+def entry(eid: str, entry_date: str, status: str = "posted", source_type: str = "manual", number: int | None = 1) -> dict[str, Any]:
+  return {"id": eid, "company_id": COMPANY, "entry_date": entry_date, "status": status, "source_type": source_type, "voucher_series": "A", "voucher_number": number}
+
+
+def line(lid: str, eid: str, movement: Any, account: str = "1930", currency: str = "SEK", foreign: Any = None) -> dict[str, Any]:
+  """A line moving `movement` on the account (+ debit, - credit); amount_in_currency `foreign` for a foreign document."""
+  if movement is None or isinstance(movement, str):
+    debit, credit = movement, 0  # a raw column value, passed through
+  else:
+    debit, credit = (movement, 0) if movement >= 0 else (0, -movement)
+  return {"id": lid, "journal_entry_id": eid, "account_number": account, "debit_amount": debit, "credit_amount": credit, "currency": currency, "amount_in_currency": foreign}
+
+
+def tx(tid: str, amount: Any, tx_date: str = "2026-03-10", currency: str = "SEK", journal_entry_id: str | None = None, ignored: bool = False) -> dict[str, Any]:
+  return {
+    "id": tid,
+    "company_id": COMPANY,
+    "date": tx_date,
+    "amount": amount,
+    "currency": currency,
+    "journal_entry_id": journal_entry_id,
+    "reconciliation_method": "manual" if journal_entry_id else None,
+    "is_ignored": ignored,
+    "cash_account_id": None,
+  }
+
+
+def rpc_row(ln: dict[str, Any], ent: dict[str, Any]) -> dict[str, Any]:
+  """A get_account_gl_lines_for_matching row for a line (the RPC projects neither currency nor amount_in_currency)."""
+  return {
+    "line_id": ln["id"],
+    "journal_entry_id": ent["id"],
+    "entry_date": ent["entry_date"],
+    "voucher_number": ent["voucher_number"],
+    "voucher_series": "A",
+    "debit_amount": ln["debit_amount"],
+    "credit_amount": ln["credit_amount"],
+    "linked_transaction_count": 0,
+  }
+
+
+def status_tables(
+  txs: list[dict[str, Any]],
+  entries: list[dict[str, Any]],
+  lines: list[dict[str, Any]],
+  links: list[dict[str, Any]] | None = None,
+  unmatched: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+  by_id = {e["id"]: e for e in entries}
+  rpc = [rpc_row(ln, by_id[ln["journal_entry_id"]]) for ln in lines if ln["id"] in set(unmatched or [])] if unmatched is not None else []
+  rpc.sort(key=lambda r: (r["entry_date"], r["voucher_number"], r["line_id"]))
+  return {
+    "transactions": sorted(txs, key=lambda t: t["id"]),
+    "transaction_voucher_links": links or [],
+    "journal_entries": entries,
+    "journal_entry_lines": sorted(lines, key=lambda ln: ln["id"]),
+    "rpc:get_account_gl_lines_for_matching": rpc,
+  }
+
+
+def status_hand_cases() -> list[list[object]]:
+  cases: list[list[object]] = []
+  # The verifier's four-term sum: 39.495 exact, 39.50 in Node's doubles.
+  four = [-34.049, 58.844, -44.369, 59.069]
+  cases.append([status_tables([tx(f"t{i}", a) for i, a in enumerate(four)], [], []), "SEK"])
+  e = [entry(f"e{i}", "2026-03-10", number=i + 1) for i in range(4)]
+  cases.append([status_tables([], e, [line(f"l{i}", f"e{i}", a) for i, a in enumerate(four)], unmatched=[f"l{i}" for i in range(4)]), "SEK"])
+  # Linked against unlinked, ignored rows, an IB (posted) and a reversed IB with its storno, a correction.
+  entries = [
+    entry("e-ib", "2026-01-01", source_type="opening_balance", number=1),
+    entry("e-ib-old", "2025-01-01", source_type="opening_balance", number=1),
+    entry("e-ib-rev", "2026-01-01", status="reversed", source_type="opening_balance", number=2),
+    entry("e-storno", "2026-01-02", source_type="storno", number=3),
+    entry("e-corr", "2026-02-01", source_type="correction", number=4),
+    entry("e-pay", "2026-02-15", number=5),
+    entry("e-split", "2026-02-20", number=6),
+    entry("e-draft", "2026-02-21", status="draft", number=7),
+    entry("e-open", "2026-03-01", number=8),
+  ]
+  lines = [
+    line("l01", "e-ib", 10000.004),
+    line("l02", "e-ib-old", 9000),
+    line("l03", "e-ib-rev", 500.005),
+    line("l04", "e-storno", -500.005),
+    line("l05", "e-corr", -12.345),
+    line("l06", "e-pay", -637.885),
+    line("l07", "e-pay", 0.001),
+    line("l08", "e-split", 250.125),
+    line("l09", "e-draft", 99),
+    line("l10", "e-open", 34.565),
+    line("l11", "e-open", -0.005),
+    line("l12", "e-pay", 637.884, account="2440"),
+  ]
+  txs = [
+    tx("t01", -637.884, journal_entry_id="e-pay"),
+    tx("t02", 250.125, tx_date="2026-02-20"),
+    tx("t03", 1234.567, ignored=True),
+    tx("t04", -12.345, tx_date="2026-02-01"),
+    tx("t05", 0.004),
+    tx("t06", 100, tx_date="2025-12-30"),
+    tx("t07", -40.01, tx_date="2025-12-31", journal_entry_id="e-open"),
+    tx("t08", 77.777, tx_date="2025-06-01", journal_entry_id="e-ib-old"),
+  ]
+  links = [{"company_id": COMPANY, "transaction_id": "t02", "journal_entry_id": "e-split", "role": "bank_line"}]
+  cases.append([status_tables(txs, entries, lines, links, unmatched=["l05", "l10", "l11"]), "SEK"])
+  cases.append([status_tables(txs, entries, lines, links, unmatched=[]), "SEK"])
+  # Reconciled to the öre: every row linked, totals agree.
+  ok_entries = [entry("a1", "2026-03-01", number=1), entry("a2", "2026-03-02", number=2)]
+  ok_lines = [line("m1", "a1", 100.005), line("m2", "a1", -0.004), line("m3", "a2", -50.5)]
+  ok_txs = [tx("u1", 100.001, journal_entry_id="a1"), tx("u2", -50.5, journal_entry_id="a2")]
+  cases.append([status_tables(ok_txs, ok_entries, ok_lines, unmatched=[]), "SEK"])
+  # Offsetting unmatched rows: zero difference, not reconciled.
+  cases.append([status_tables([tx("v1", 10.005), tx("v2", -10.005)], [], []), "SEK"])
+  # Negative sub-öre totals (signed zero through Math.round and roundOre).
+  cases.append([status_tables([tx("w1", -0.004), tx("w2", 0.001)], [], []), "SEK"])
+  cases.append([status_tables([tx("w1", -0.001)], [entry("z", "2026-03-01")], [line("z1", "z", -0.002)], unmatched=["z1"]), "SEK"])
+  # A foreign account: lines with and without amount_in_currency (unconvertible), the RPC rows lack it (null total).
+  fx_entries = [entry("f1", "2026-03-01", number=1), entry("f2", "2026-03-02", number=2), entry("f3", "2026-03-03", number=3)]
+  fx_lines = [
+    line("n1", "f1", 1150.5, currency="EUR", foreign=100.005),
+    line("n2", "f2", -575.25, currency="EUR", foreign=-50.004),
+    line("n3", "f3", 300, currency="SEK"),
+  ]
+  fx_txs = [tx("x1", 100.005, currency="EUR", journal_entry_id="f1"), tx("x2", -50.004, currency="EUR"), tx("x3", 12, currency="SEK")]
+  cases.append([status_tables(fx_txs, fx_entries, fx_lines, unmatched=["n2"]), "EUR"])
+  cases.append([status_tables(fx_txs, fx_entries, fx_lines[:2], unmatched=[]), "EUR"])
+  cases.append([status_tables(fx_txs, fx_entries, fx_lines[:2], unmatched=["n2"]), "SEK"])
+  # String amounts as a numeric column can arrive.
+  cases.append([status_tables([tx("s1", "-34.049"), tx("s2", "58.844")], [entry("q", "2026-03-01")], [line("q1", "q", "24.795"), line("q2", "q", 0)], unmatched=["q1"]), "SEK"])
+  cases.append([status_tables([], [], []), "SEK"])
+  return cases
+
+
+def status_random_cases(rng: random.Random) -> list[list[object]]:
+  cases: list[list[object]] = []
+  for i in range(400):
+    with_ib = rng.random() < 0.4
+    entries: list[dict[str, Any]] = []
+    lines: list[dict[str, Any]] = []
+    if with_ib:
+      entries.append(entry(f"e{i}-ib", "2026-01-01", source_type="opening_balance", number=1))
+      lines.append(line(f"l{i}-ib", f"e{i}-ib", round(rng.uniform(-50000, 50000), rng.choice((2, 3)))))
+    n_entries = rng.randint(0, 8)
+    for k in range(n_entries):
+      eid = f"e{i}-{k}"
+      status = rng.choices(("posted", "reversed", "draft"), (8, 1, 1))[0]
+      source = rng.choices(("manual", "storno", "correction", "opening_balance"), (8, 1, 1, 0.3))[0]
+      d = f"2026-0{rng.randint(1, 3)}-{rng.randint(1, 28):02d}" if rng.random() < 0.9 else "2025-12-15"
+      entries.append(entry(eid, d, status=status, source_type=source, number=k + 2))
+      for j in range(rng.randint(1, 3)):
+        lines.append(line(f"l{i}-{k}{j}", eid, amt(rng) * rng.choice((1, -1)), account=rng.choices(("1930", "1930", "3001"))[0]))
+    on_account = [e["id"] for e in entries if any(ln["journal_entry_id"] == e["id"] and ln["account_number"] == "1930" for ln in lines)]
+    txs = []
+    links = []
+    for k in range(rng.randint(0, 10)):
+      tid = f"t{i}-{k:02d}"
+      linked = rng.choice(on_account) if on_account and rng.random() < 0.4 else None
+      via_link = linked is not None and rng.random() < 0.3
+      d = f"2026-0{rng.randint(1, 3)}-{rng.randint(1, 28):02d}" if rng.random() < 0.85 else "2025-12-20"
+      amount: Any = amt(rng) * rng.choice((1, -1))
+      if rng.random() < 0.1:
+        amount = str(amount)
+      txs.append(tx(tid, amount, tx_date=d, journal_entry_id=None if via_link else linked, ignored=rng.random() < 0.1))
+      if via_link:
+        links.append({"company_id": COMPANY, "transaction_id": tid, "journal_entry_id": linked, "role": "bank_line"})
+    # What the RPC answers: lines on the account of posted, non-IB verifikat (which ones are unsettled is the RPC's
+    # business; here a random half).
+    posted = {e["id"] for e in entries if e["status"] == "posted" and e["source_type"] != "opening_balance"}
+    candidates = [ln["id"] for ln in lines if ln["account_number"] == "1930" and ln["journal_entry_id"] in posted and rng.random() < 0.5]
+    cases.append([status_tables(txs, entries, lines, links, unmatched=candidates), "SEK"])
+  # The verifier's grid of four-term sums, through the status figures.
+  for i in range(150):
+    amounts = [round(rng.uniform(-100, 100), 3) for _ in range(4)]
+    cases.append([status_tables([tx(f"g{i}-{k}", a) for k, a in enumerate(amounts)], [], []), "SEK"])
+  return cases
+
+
+def split_tables(tx_amount: Any, entries: list[dict[str, Any]], lines: list[dict[str, Any]], currency: str = "SEK") -> dict[str, Any]:
+  row = {**tx("tx-1", tx_amount, currency=currency), "transaction_voucher_links": []}
+  return {
+    "transactions": [row],
+    "invoice_payments": [],
+    "supplier_invoice_payments": [],
+    "journal_entries": entries,
+    "journal_entry_lines": sorted(lines, key=lambda ln: ln["id"]),
+  }
+
+
+def split_hand_cases() -> list[list[object]]:
+  e2 = [entry("e1", "2026-03-01", number=11), entry("e2", "2026-03-02", number=12)]
+  cases: list[list[object]] = [
+    # The verifier's voucher: 637.88 and -612.845 net 25.03 in Node (25.035 exact would give 25.04).
+    [split_tables(125.03, e2, [line("l1", "e1", 637.88), line("l2", "e1", -612.845), line("l3", "e2", 100)]), "tx-1", [{"journal_entry_id": "e1"}, {"journal_entry_id": "e2"}]],
+    [split_tables(125.04, e2, [line("l1", "e1", 637.88), line("l2", "e1", -612.845), line("l3", "e2", 100)]), "tx-1", [{"journal_entry_id": "e1"}, {"journal_entry_id": "e2"}]],
+    [split_tables(125.04, e2, [line("l1", "e1", 637.88), line("l2", "e1", -612.845), line("l3", "e2", 100)]), "tx-1", [{"journal_entry_id": "e1", "amount": 25.04}, {"journal_entry_id": "e2"}]],
+    [split_tables(125.03, e2, [line("l1", "e1", 637.88), line("l2", "e1", -612.845), line("l3", "e2", 100)]), "tx-1", [{"journal_entry_id": "e1", "amount": 25.035}, {"journal_entry_id": "e2"}]],
+    # Partial slices.
+    [split_tables(150, e2, [line("l1", "e1", 100), line("l3", "e2", 100)]), "tx-1", [{"journal_entry_id": "e1", "amount": 50}, {"journal_entry_id": "e2"}]],
+    # Refusals: no line on the account, no amount in the currency, zero, wrong direction, too large, sum mismatch.
+    [split_tables(100, e2, [line("l1", "e1", 100), line("l3", "e2", 100, account="3001")]), "tx-1", [{"journal_entry_id": "e1"}, {"journal_entry_id": "e2"}]],
+    [split_tables(100, e2, [line("l1", "e1", 1150, currency="EUR", foreign=100), line("l3", "e2", 50, currency="SEK")], currency="EUR"), "tx-1", [{"journal_entry_id": "e1"}, {"journal_entry_id": "e2"}]],
+    [split_tables(150, e2, [line("l1", "e1", 1150, currency="EUR", foreign=100.005), line("l3", "e2", 575, currency="EUR", foreign=49.996)], currency="EUR"), "tx-1", [{"journal_entry_id": "e1"}, {"journal_entry_id": "e2"}]],
+    [split_tables(100, e2, [line("l1", "e1", 100), line("l3", "e2", 100)]), "tx-1", [{"journal_entry_id": "e1", "amount": 0.004}, {"journal_entry_id": "e2"}]],
+    [split_tables(100, e2, [line("l1", "e1", 100.004), line("l2", "e1", -100.001), line("l3", "e2", 100)]), "tx-1", [{"journal_entry_id": "e1"}, {"journal_entry_id": "e2"}]],
+    [split_tables(100, e2, [line("l1", "e1", -637.885), line("l3", "e2", 100)]), "tx-1", [{"journal_entry_id": "e1", "amount": 37.5}, {"journal_entry_id": "e2"}]],
+    [split_tables(100, e2, [line("l1", "e1", 25.035), line("l3", "e2", 100)]), "tx-1", [{"journal_entry_id": "e1", "amount": 25.05}, {"journal_entry_id": "e2"}]],
+    [split_tables(100, e2, [line("l1", "e1", 637.88), line("l2", "e1", -612.845), line("l3", "e2", 100)]), "tx-1", [{"journal_entry_id": "e1", "amount": 25.045}, {"journal_entry_id": "e2"}]],
+    [split_tables(125.035, e2, [line("l1", "e1", 637.88), line("l2", "e1", -612.845), line("l3", "e2", 100)]), "tx-1", [{"journal_entry_id": "e1"}, {"journal_entry_id": "e2"}]],
+    [split_tables(-125.03, e2, [line("l1", "e1", -637.88), line("l2", "e1", 612.845), line("l3", "e2", -100)]), "tx-1", [{"journal_entry_id": "e1"}, {"journal_entry_id": "e2"}]],
+    [split_tables(-125.03, e2, [line("l1", "e1", -637.88), line("l2", "e1", 612.845), line("l3", "e2", -100)]), "tx-1", [{"journal_entry_id": "e1", "amount": -25.03}, {"journal_entry_id": "e2", "amount": -100}]],
+    [split_tables(1, e2, [line("l1", "e1", 1), line("l3", "e2", 1)]), "tx-1", [{"journal_entry_id": "e1"}, {"journal_entry_id": "e2"}]],
+    # Entry refusals.
+    [split_tables(100, [entry("e1", "2026-03-01", number=11), entry("e2", "2026-03-02", status="reversed", number=12)], [line("l1", "e1", 50), line("l3", "e2", 50)]), "tx-1", [{"journal_entry_id": "e1"}, {"journal_entry_id": "e2"}]],
+    [split_tables(100, [entry("e1", "2026-03-01", number=11), entry("e2", "2026-03-02", status="draft", number=None)], [line("l1", "e1", 50), line("l3", "e2", 50)]), "tx-1", [{"journal_entry_id": "e1"}, {"journal_entry_id": "e2"}]],
+    [split_tables(100, e2, [line("l1", "e1", 50)]), "tx-1", [{"journal_entry_id": "e1"}, {"journal_entry_id": "e9-missing-entry"}]],
+  ]
+  return cases
+
+
+def split_random_cases(rng: random.Random) -> list[list[object]]:
+  cases: list[list[object]] = []
+  for i in range(500):
+    n = rng.randint(2, 4)
+    sign = rng.choice((1, -1))
+    entries = [entry(f"e{k}", f"2026-03-0{k + 1}", number=k + 1) for k in range(n)]
+    lines: list[dict[str, Any]] = []
+    nets: list[float] = []
+    for k in range(n):
+      parts = [amt(rng, 2000) for _ in range(rng.randint(1, 3))]
+      if len(parts) > 1 and rng.random() < 0.5:
+        parts[-1] = -round(parts[-1] * rng.uniform(0.1, 0.9), 3)
+      for j, p in enumerate(parts):
+        lines.append(line(f"l{k}{j}", f"e{k}", round(sign * p, 3)))
+      nets.append(sign * sum(parts))
+    allocations: list[dict[str, Any]] = []
+    for k in range(n):
+      a: dict[str, Any] = {"journal_entry_id": f"e{k}"}
+      if rng.random() < 0.3:
+        a["amount"] = round(nets[k] * rng.choice((1, 0.5, 1.0001)), rng.choice((2, 3)))
+      allocations.append(a)
+    total = round(sum(nets), rng.choice((2, 3)))
+    if rng.random() < 0.2:
+      total = round(total + rng.choice((0.01, -0.01, 0.005, 1)), 3)
+    cases.append([split_tables(total, entries, lines), "tx-1", allocations])
+  return cases
+
+
+def gl_tables(entries: list[dict[str, Any]], lines: list[dict[str, Any]], period_starts: list[str] | None = None) -> dict[str, Any]:
+  return {
+    "journal_entries": entries,
+    "journal_entry_lines": sorted(lines, key=lambda ln: ln["id"]),
+    "fiscal_periods": [{"company_id": COMPANY, "period_start": d} for d in (period_starts or [])],
+  }
+
+
+def gl_balance_cases(rng: random.Random) -> list[list[object]]:
+  four = [-34.049, 58.844, -44.369, 59.069]
+  e1 = [entry("e1", "2026-03-01")]
+  cases: list[list[object]] = [
+    [gl_tables(e1, [line(f"l{i}", "e1", a) for i, a in enumerate(four)]), "1930", {}],
+    [gl_tables(e1, [line("l1", "e1", 637.88), line("l2", "e1", -612.845)]), "1930", {}],
+    [gl_tables(e1, [line("l1", "e1", -0.004)]), "1930", {}],
+    [gl_tables([], []), "1930", {}],
+    [gl_tables(e1, [line("l1", "e1", "24.795"), line("l2", "e1", None)]), "1930", {}],
+  ]
+  for i in range(300):
+    entries = []
+    lines = []
+    for k in range(rng.randint(1, 6)):
+      eid = f"e{k}"
+      entries.append(entry(eid, f"2026-0{rng.randint(1, 4)}-{rng.randint(1, 28):02d}", status=rng.choices(("posted", "reversed", "draft"), (8, 1, 1))[0]))
+      for j in range(rng.randint(1, 4)):
+        lines.append(line(f"l{k}{j}", eid, amt(rng) * rng.choice((1, -1)), account=rng.choice(("1930", "1930", "1630"))))
+    opts: dict[str, Any] = {}
+    if rng.random() < 0.3:
+      opts["cutoffDate"] = "2026-03-15"
+    if rng.random() < 0.3:
+      opts["fromDate"] = "2026-02-01"
+    if rng.random() < 0.2:
+      opts["beforeDate"] = "2026-04-01"
+    cases.append([gl_tables(entries, lines), "1930", opts])
+  return cases
+
+
+def opening_floor_cases(rng: random.Random) -> list[list[object]]:
+  ib = [entry("ib1", "2026-01-01", source_type="opening_balance"), entry("ib2", "2026-01-01", source_type="opening_balance", number=2)]
+  cases: list[list[object]] = [
+    [gl_tables(ib, [line("l1", "ib1", 637.88), line("l2", "ib1", -612.845)], ["2026-01-01"]), "1930", "2026-12-31"],
+    [gl_tables(ib, [line("l1", "ib1", -34.049), line("l2", "ib2", 58.844), line("l3", "ib1", -44.369), line("l4", "ib2", 59.069)], ["2026-01-01"]), "1930", "2026-12-31"],
+    [gl_tables(ib, [line("l1", "ib1", 100)], []), "1930", "2026-12-31"],
+    [gl_tables(ib, [line("l1", "ib1", 100)], ["2026-01-01"]), "1930", "2025-12-31"],
+    [gl_tables([], [], ["2026-01-01"]), "1930", "2026-12-31"],
+    [gl_tables([entry("mid", "2026-06-01", source_type="opening_balance")], [line("l1", "mid", 5)], ["2026-01-01"]), "1930", "2026-12-31"],
+  ]
+  for i in range(250):
+    entries = []
+    lines = []
+    starts = ["2025-01-01", "2026-01-01"] if rng.random() < 0.8 else ["2026-01-01"]
+    for k in range(rng.randint(1, 5)):
+      eid = f"ib{k}"
+      d = rng.choice(("2025-01-01", "2026-01-01", "2026-01-01", "2026-05-01"))
+      entries.append(entry(eid, d, status=rng.choices(("posted", "reversed"), (9, 1))[0], source_type=rng.choices(("opening_balance", "manual"), (5, 1))[0], number=k + 1))
+      for j in range(rng.randint(1, 4)):
+        lines.append(line(f"l{k}{j}", eid, amt(rng, 50000) * rng.choice((1, -1)), account=rng.choice(("1930", "1930", "2081"))))
+    cases.append([gl_tables(entries, lines, starts), "1930", rng.choice(("2026-12-31", "2026-03-31", "2025-06-30"))])
+  return cases
+
+
+def record(tmp: str, name: str, export: str, cases: list[list[object]]) -> None:
+  inputs = Path(tmp) / f"{name}.json"
+  inputs.write_text(json.dumps({"cases": [{"args": args} for args in cases]}, ensure_ascii=False))
+  subprocess.run(
+    ["node", str(RUN), "parity:reconciliation_oracle.ts", export, str(inputs), "--out", str(OUT / f"{name}.expected.json.gz")],
+    check=True,
+    env=dict(os.environ),
+  )
+
+
+def record_figures(tmp: str) -> None:
+  """The status, split and gl-balance figures (a separate seed, so the fixtures above re-record unchanged)."""
+  rng = random.Random(20261118)
+  record(tmp, "reconciliation_status", "reconciliationStatus", status_hand_cases() + status_random_cases(rng))
+  record(tmp, "link_split", "linkSplitDryRun", split_hand_cases() + split_random_cases(rng))
+  record(tmp, "gl_balance", "glAccountBalance", gl_balance_cases(rng))
+  record(tmp, "opening_balance_floor", "glOpeningBalanceFloor", opening_floor_cases(rng))
+
+
 def main() -> None:
   rng = random.Random(20261117)
   OUT.mkdir(parents=True, exist_ok=True)
@@ -214,6 +556,7 @@ def main() -> None:
       check=True,
       env=dict(os.environ),
     )
+    record_figures(tmp)
 
 
 if __name__ == "__main__":

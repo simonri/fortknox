@@ -2,6 +2,7 @@
 reconciliation.api.01): the trial balance's posted + reversed predicate, and the opening-balance floor (the latest IB
 on the account that sits on a fiscal-year start)."""
 
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -10,7 +11,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.logger import create_logger
-from api.money import round_ore
+from api.money import round_ore, to_double
 from api.reconciliation import db
 
 log = create_logger("reconciliation/gl-balance")
@@ -23,6 +24,21 @@ class OpeningBalanceFloor:
   date: str
   amount: Decimal
   entry_ids: list[str]
+
+
+def _or_zero_double(value: Any) -> float:
+  """`Number(x || 0)` on a numeric column: the double the TS summed."""
+  return to_double(db.num(value))
+
+
+def net_debit_minus_credit(rows: Iterable[Mapping[str, Any]]) -> Decimal:
+  """`sum += Number(debit || 0) - Number(credit || 0)` over the rows in order, then roundOre: in doubles, as the TS
+  sums (gl-balance.ts). The line amounts are unbounded numeric, so an exact Decimal sum of sub-öre lines can round to
+  another öre; pinned by tests/parity/reconciliation/gl_balance.expected.json.gz."""
+  total = 0.0
+  for r in rows:
+    total += _or_zero_double(r.get("debit_amount")) - _or_zero_double(r.get("credit_amount"))
+  return round_ore(total)
 
 
 async def sum_account_balance(
@@ -51,7 +67,10 @@ async def sum_account_balance(
   async def run() -> list[dict[str, Any]] | None:
     return await db.rows(
       session,
-      f"SELECT l.debit_amount, l.credit_amount FROM journal_entry_lines l JOIN journal_entries je ON je.id = l.journal_entry_id WHERE {' AND '.join(where)}",
+      f"""
+      SELECT l.debit_amount, l.credit_amount FROM journal_entry_lines l JOIN journal_entries je ON je.id = l.journal_entry_id
+       WHERE {" AND ".join(where)} ORDER BY l.id
+      """,
       params,
     )
 
@@ -62,8 +81,7 @@ async def sum_account_balance(
       {"companyId": str(company_id), "accountNumber": account_number, "options": {"cutoffDate": cutoff_date, "fromDate": from_date, "beforeDate": before_date}},
     )
     return None
-  total = sum((db.num(r.get("debit_amount")) - db.num(r.get("credit_amount")) for r in found), Decimal(0))
-  return round_ore(total)
+  return net_debit_minus_credit(found)
 
 
 async def find_opening_balance_floor(session: AsyncSession, company_id: Any, account_number: str, cutoff_date: str) -> OpeningBalanceFloor | None:
@@ -89,16 +107,19 @@ async def find_opening_balance_floor(session: AsyncSession, company_id: Any, acc
     {"c": str(company_id), "dates": sorted({date.fromisoformat(line["entry_date"]) for line in lines})},
   )
   year_starts = {r["period_start"] for r in starts}
+  return opening_balance_floor_of(lines, year_starts)
+
+
+def opening_balance_floor_of(lines: Sequence[Mapping[str, Any]], year_starts: Collection[str]) -> OpeningBalanceFloor | None:
+  """findOpeningBalanceFloor's pick over what it read: the IB lines (line id order, entry_id and entry_date on each)
+  dated on a fiscal-year start, the latest such date, the öre-rounded net of its lines and their entry ids."""
   ib = [line for line in lines if line["entry_date"] in year_starts]
   if not ib:
     return None
   latest = max(line["entry_date"] for line in ib)
-  amount = Decimal(0)
+  same_day = [line for line in ib if line["entry_date"] == latest]
   entry_ids: list[str] = []
-  for line in ib:
-    if line["entry_date"] != latest:
-      continue
-    amount += db.num(line.get("debit_amount")) - db.num(line.get("credit_amount"))
+  for line in same_day:
     if line["entry_id"] not in entry_ids:
       entry_ids.append(line["entry_id"])
-  return OpeningBalanceFloor(date=latest, amount=round_ore(amount), entry_ids=entry_ids)
+  return OpeningBalanceFloor(date=latest, amount=net_debit_minus_credit(same_day), entry_ids=entry_ids)

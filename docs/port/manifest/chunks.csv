@@ -114,7 +114,7 @@ parties.web.01,parties,web,2,14,3118,src/app/(dashboard)/articles/[id]/loading.t
 parties.web.02,parties,web,2,17,3447,src/components/articles/ArticleForm.tsx,src/components/parties/use-registry-autofill.ts,todo,
 parties.web.03,parties,web,2,2,995,src/components/suppliers/SupplierForm.tsx,src/components/suppliers/SupplierInvoiceReviewContent.tsx,todo,
 reconciliation.api.01,reconciliation,api,2,21,2223,src/app/api/reconciliation/accounts/[accountKey]/attachments/[attachmentId]/route.ts,src/lib/reconciliation/bank-logos.ts,done,"34 of 34 file rows closed; cases 122/122; closure ported early from api.02-.04 (12 lib files); parity fixtures tests/parity/reconciliation/ (tryReconcileTransaction, residual dry run)"
-reconciliation.api.02,reconciliation,api,2,6,3367,src/lib/reconciliation/bank-reconciliation.ts,src/lib/reconciliation/items.ts,done,13 of 13 file rows closed (4 ported early by reconciliation.api.01); cases 169/169; parity fixtures tests/parity/reconciliation/find_exact_covering_set and linked_voucher_pick
+reconciliation.api.02,reconciliation,api,2,6,3367,src/lib/reconciliation/bank-reconciliation.ts,src/lib/reconciliation/items.ts,done,13 of 13 file rows closed (4 ported early by reconciliation.api.01); cases 169/169; parity fixtures tests/parity/reconciliation/find_exact_covering_set
 reconciliation.api.03,reconciliation,api,2,11,3341,src/lib/reconciliation/manual-reconciliation.ts,src/lib/reconciliation/suggestions.ts,todo,
 reconciliation.api.04,reconciliation,api,2,3,334,src/lib/reconciliation/unattended-sweep.ts,src/lib/reconciliation/voucher-search.ts,todo,
 reconciliation.web.01,reconciliation,web,2,13,3116,src/app/(dashboard)/reconciliation/loading.tsx,src/components/reconciliation/SignoffDialog.tsx,todo,

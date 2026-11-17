@@ -11,6 +11,7 @@ One TS fixture is a state the schema forbids: a linked row still carrying a prop
 answer for that one row (see `stale_pointer`)."""
 
 from datetime import date
+from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -352,6 +353,17 @@ class TestListAccountItems:
     # Another company's account is unknown to this one, as is a random id.
     assert await list_account_items(session, tenant.company_id, f"bank:{unknown}") is None
     assert await list_account_items(session, tenant.company_id, f"bank:{uuid4()}") is None
+
+  async def test_nets_an_unlinked_ledger_line_as_the_ts_doubles_do(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
+    # Not in items.test.ts: pins items.ts' roundOre(Number(debit) - Number(credit)). The columns are unbounded
+    # numeric; 637.88 - 612.845 is 25.034999999999968 in doubles (25.03), where the exact 25.035 rounds to 25.04.
+    cash = await bank_account(session, tenant)
+    line = {**gl_line("l1", "e-9", 0, "2026-08-18", 9, "Delbetalning"), "debit_amount": Decimal("637.88"), "credit_amount": Decimal("612.845")}
+    mocks.unlinked.result = [line, {**gl_line("l2", "e-9", 0, "2026-08-18", 9, "Delbetalning"), "debit_amount": Decimal("0.004")}]
+
+    result = await list_account_items(session, tenant.company_id, f"bank:{cash}", bucket="unmatched_ledger")
+
+    assert by_id(result)["e-9"]["amount"] == Decimal("25.03")
 
 
 def stale_pointer(monkeypatch: pytest.MonkeyPatch, transaction_id: str, journal_entry_id: str) -> None:

@@ -6,7 +6,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.money import round_ore
+from api.money import round_ore, to_double
 from api.reconciliation import bank_reconciliation as bank
 from api.reconciliation import db
 from api.reconciliation import skattekonto_reconciliation as skattekonto
@@ -238,7 +238,9 @@ async def list_account_items(
     lines = await bank.fetch_unlinked_gl_lines(session, company_id, account["ledger_account"], window_from or None, window_to or None)
     by_entry: dict[str, dict[str, Any]] = {}
     for line in lines:
-      amount = round_ore(db.num(line.get("debit_amount")) - db.num(line.get("credit_amount")))
+      # Number(debit) - Number(credit) in doubles, as the TS subtracts, then roundOre: with sub-öre line amounts the
+      # exact Decimal difference can round to another öre.
+      amount = round_ore(to_double(db.num(line.get("debit_amount"))) - to_double(db.num(line.get("credit_amount"))))
       existing = by_entry.get(line["journal_entry_id"])
       if existing:
         existing["amount"] = round_ore(existing["amount"] + amount)

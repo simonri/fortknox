@@ -11,8 +11,20 @@
  * tables. The candidate filter is inline in that function, so the double records the transaction id manualLink
  * asks for (its `.single()` read, which then answers "not found" so nothing is written): {picked: id}, or
  * {picked: null} when the function returned before manualLink (movement within the tolerance, no single candidate).
+ *
+ * reconciliationStatus, linkSplitDryRun, glAccountBalance and glOpeningBalanceFloor (reconciliation.api.02):
+ * getReconciliationStatus' figures, linkTransactionToVouchers' resolved split (dryRun), and gl-balance.ts'
+ * sumAccountBalance / findOpeningBalanceFloor, each over in-memory tables served by memSupabase.
  */
-import { autoReconcileTransactionForLinkedVoucher } from "@/lib/reconciliation/bank-reconciliation";
+import {
+  autoReconcileTransactionForLinkedVoucher,
+  getReconciliationStatus,
+  linkTransactionToVouchers,
+} from "@/lib/reconciliation/bank-reconciliation";
+import {
+  findOpeningBalanceFloor,
+  sumAccountBalance,
+} from "@/lib/reconciliation/gl-balance";
 import { bookResidualAndLink } from "@/lib/reconciliation/residual";
 
 type Row = Record<string, unknown>;
@@ -152,4 +164,155 @@ export async function linkedVoucherPick(
     "je-1",
   );
   return { picked, result };
+}
+
+/**
+ * A Supabase double over in-memory tables for the reads behind the figures below: eq/in/is/gte/lte/gt/lt filters,
+ * .order() keys applied when the query runs (ascending, nulls last), .range() slicing so fetchAllRows' pages end,
+ * .limit(), .single()/.maybeSingle(), and rpc(name) served from the table `rpc:<name>`. No writes: the callers below
+ * never reach one.
+ */
+function memChain(data: Row[]) {
+  let filtered = [...data];
+  const orders: string[] = [];
+  let lo = 0;
+  let hi = Number.POSITIVE_INFINITY;
+  const cmp = (a: unknown, b: unknown): number => {
+    if (a === b) return 0;
+    if (a === null || a === undefined) return 1;
+    if (b === null || b === undefined) return -1;
+    return (a as never) < (b as never) ? -1 : 1;
+  };
+  const rows = (): Row[] => {
+    const sorted = [...filtered].sort((x, y) => {
+      for (const key of orders) {
+        const c = cmp(x[key], y[key]);
+        if (c !== 0) return c;
+      }
+      return 0;
+    });
+    return hi === Number.POSITIVE_INFINITY
+      ? sorted.slice(lo)
+      : sorted.slice(lo, hi + 1);
+  };
+  const chain: Record<string, unknown> = {};
+  const filter = (pred: (row: Row) => boolean) => {
+    filtered = filtered.filter(pred);
+    return chain;
+  };
+  chain.select = () => chain;
+  chain.eq = (col: string, val: unknown) => filter((row) => row[col] === val);
+  chain.in = (col: string, vals: unknown[]) =>
+    filter((row) => vals.includes(row[col]));
+  chain.is = (col: string, val: unknown) =>
+    filter((row) => (row[col] ?? null) === val);
+  chain.gte = (col: string, val: string) =>
+    filter((row) => String(row[col]) >= val);
+  chain.lte = (col: string, val: string) =>
+    filter((row) => String(row[col]) <= val);
+  chain.gt = (col: string, val: string) =>
+    filter((row) => String(row[col]) > val);
+  chain.lt = (col: string, val: string) =>
+    filter((row) => String(row[col]) < val);
+  chain.order = (col: string) => {
+    orders.push(col);
+    return chain;
+  };
+  chain.range = (from: number, to: number) => {
+    lo = from;
+    hi = to;
+    return chain;
+  };
+  chain.limit = (n: number) => {
+    hi = lo + n - 1;
+    return chain;
+  };
+  chain.maybeSingle = () =>
+    Promise.resolve({ data: rows()[0] ?? null, error: null });
+  chain.single = () => {
+    const found = rows();
+    return Promise.resolve(
+      found.length === 1
+        ? { data: found[0], error: null }
+        : { data: null, error: { message: "not found" } },
+    );
+  };
+  // biome-ignore lint/suspicious/noThenProperty: PostgREST builders are thenables; the double has to be one too
+  chain.then = (resolve: (val: unknown) => void) =>
+    resolve({ data: rows(), error: null });
+  return chain;
+}
+
+function memSupabase(tables: Record<string, Row[]>) {
+  return {
+    from: (table: string) => memChain(tables[table] ?? []),
+    rpc: (name: string) => memChain(tables[`rpc:${name}`] ?? []),
+  };
+}
+
+/**
+ * getReconciliationStatus over in-memory tables: transactions, transaction_voucher_links, journal_entries,
+ * journal_entry_lines, and the get_account_gl_lines_for_matching rows (`rpc:get_account_gl_lines_for_matching`,
+ * served in the RPC's entry_date, voucher_number, line_id order). No date window and no cash account id: the read is
+ * currency-scoped and only an opening balance moves the floor.
+ */
+export async function reconciliationStatus(
+  tables: Record<string, Row[]>,
+  currency: string,
+): Promise<unknown> {
+  return getReconciliationStatus(
+    memSupabase(tables) as never,
+    "company-1",
+    undefined,
+    undefined,
+    "1930",
+    currency,
+  );
+}
+
+/** linkTransactionToVouchers with dryRun over in-memory tables: the resolved allocations or the refusal. */
+export async function linkSplitDryRun(
+  tables: Record<string, Row[]>,
+  transactionId: string,
+  allocations: never,
+): Promise<unknown> {
+  return linkTransactionToVouchers(
+    memSupabase(tables) as never,
+    "company-1",
+    transactionId,
+    allocations,
+    "user-1",
+    "1930",
+    {
+      dryRun: true,
+    },
+  );
+}
+
+/** gl-balance.ts' sumAccountBalance (with its options) over in-memory journal_entries and journal_entry_lines. */
+export async function glAccountBalance(
+  tables: Record<string, Row[]>,
+  accountNumber: string,
+  options: Record<string, string>,
+): Promise<unknown> {
+  return sumAccountBalance(
+    memSupabase(tables) as never,
+    "company-1",
+    accountNumber,
+    options,
+  );
+}
+
+/** gl-balance.ts' findOpeningBalanceFloor over in-memory journal_entries, journal_entry_lines and fiscal_periods. */
+export async function glOpeningBalanceFloor(
+  tables: Record<string, Row[]>,
+  accountNumber: string,
+  cutoffDate: string,
+): Promise<unknown> {
+  return findOpeningBalanceFloor(
+    memSupabase(tables) as never,
+    "company-1",
+    accountNumber,
+    cutoffDate,
+  );
 }

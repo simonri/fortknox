@@ -29,7 +29,7 @@ from api.common.logger import create_logger
 from api.events.bus import event_bus
 from api.events.types import TransactionReconciled, event
 from api.invoices import service as invoicing
-from api.money import js_round2, round_ore, to_double
+from api.money import from_double, js_round2, round_ore, round_ore_double, to_double
 from api.reconciliation import db
 from api.reconciliation.gl_lines import get_account_gl_lines_for_matching
 from api.transactions import service as transactions_service
@@ -717,20 +717,7 @@ async def get_reconciliation_status(
     line_params,
   )
 
-  def is_live_ib(line: Row) -> bool:
-    return line.get("source_type") == "opening_balance" and line.get("status") == "posted"
-
-  ib_dates = [line["entry_date"] for line in fetched if is_live_ib(line) and isinstance(line.get("entry_date"), str) and line["entry_date"]]
-  ib_floor = max(ib_dates) if ib_dates else None
-  if date_from and ib_floor:
-    effective_from: str | None = date_from if date_from > ib_floor else ib_floor
-  else:
-    effective_from = date_from or ib_floor or None
-
-  def on_or_after_floor(d: Any) -> bool:
-    return True if not effective_from or not isinstance(d, str) else d >= effective_from
-
-  counted_lines = [line for line in fetched if on_or_after_floor(line.get("entry_date"))]
+  effective_from, counted_lines = floor_status_lines(fetched, date_from)
 
   unlinked_lines = await fetch_gl_lines_for_matching(session, company_id, bank_account, effective_from or None, date_to)
 
@@ -755,34 +742,104 @@ async def get_reconciliation_status(
     include_unassigned=include_unassigned,
   )
 
+  return reconciliation_status_figures(counted_tx, junction_links, counted_lines, unlinked_lines, currency)
+
+
+def _is_live_ib(line: Mapping[str, Any]) -> bool:
+  return line.get("source_type") == "opening_balance" and line.get("status") == "posted"
+
+
+def floor_status_lines(fetched: Sequence[Row], date_from: str | None) -> tuple[str | None, list[Row]]:
+  """getReconciliationStatus' opening-balance floor (issue #751): the later of date_from and the latest POSTED
+  opening_balance date on the account, and the fetched lines on or after it (undated lines pass). `fetched` are the
+  status read's line rows (entry_id, entry_date, status, source_type flattened onto each line)."""
+  ib_dates = [line["entry_date"] for line in fetched if _is_live_ib(line) and isinstance(line.get("entry_date"), str) and line["entry_date"]]
+  ib_floor = max(ib_dates) if ib_dates else None
+  if date_from and ib_floor:
+    effective_from: str | None = date_from if date_from > ib_floor else ib_floor
+  else:
+    effective_from = date_from or ib_floor or None
+
+  def on_or_after_floor(d: Any) -> bool:
+    return True if not effective_from or not isinstance(d, str) else d >= effective_from
+
+  return effective_from, [line for line in fetched if on_or_after_floor(line.get("entry_date"))]
+
+
+def _tx_amount_double(t: Mapping[str, Any]) -> float:
+  """`Number(tx.amount) || 0`: the double the TS summed (NaN and -0 become 0)."""
+  x = to_double(db.num(t.get("amount")))
+  return x if x and not math.isnan(x) else 0.0
+
+
+def reconciliation_status_figures(
+  counted_tx: Sequence[Row],
+  junction_links: Mapping[str, Sequence[str]],
+  counted_lines: Sequence[Row],
+  unlinked_lines: Sequence[Row],
+  currency: str,
+) -> dict[str, Any]:
+  """The ReconciliationStatus figures from what getReconciliationStatus read: the windowed transactions (id order),
+  the junction map, the floored ledger lines on the account (line id order) and the unmatched-voucher RPC rows
+  (entry_date, voucher_number, line id order).
+
+  Summed as the TS sums them: `reduce((sum, x) => sum + Number(x), 0)` in doubles, left to right in those orders, then
+  Math.round(x * 100) / 100 (js_round2) or roundOre on the double; only the results become Decimals (from_double).
+  transactions.amount and the line amounts are unbounded numeric, so an exact Decimal sum of sub-öre values can round
+  to another öre than the doubles do (-34.049 + 58.844 - 44.369 + 59.069 is 39.50 in Node, where the exact 39.495
+  gives 39.49 through js_round2). Pinned by tests/parity/reconciliation/reconciliation_status.expected.json.gz."""
   reconcilable = [t for t in counted_tx if t.get("is_ignored") is not True]
   ignored = [t for t in counted_tx if t.get("is_ignored") is True]
-  bank_total = sum((db.num(t.get("amount")) for t in reconcilable), Decimal(0))
-  ignored_total = sum((db.num(t.get("amount")) for t in ignored), Decimal(0))
+  bank_total = 0.0
+  for t in reconcilable:
+    bank_total += _tx_amount_double(t)
+  ignored_total = 0.0
+  for t in ignored:
+    ignored_total += _tx_amount_double(t)
 
-  def line_amount(line: Row) -> Decimal:
-    return ledger_line_amount_in(line, currency) or Decimal(0)
+  def line_amount(line: Row) -> float:
+    amount = ledger_line_amount_in(line, currency)
+    return 0.0 if amount is None else to_double(amount)
 
   unconvertible = [line for line in counted_lines if ledger_line_amount_in(line, currency) is None]
-  gl_balance = sum((line_amount(line) for line in counted_lines), Decimal(0))
-  gl_opening = sum((line_amount(line) for line in counted_lines if is_live_ib(line)), Decimal(0))
-  gl_correction = sum((line_amount(line) for line in counted_lines if line.get("source_type") in ("storno", "correction")), Decimal(0))
+  gl_balance = 0.0
+  for line in counted_lines:
+    gl_balance += line_amount(line)
+  gl_opening = 0.0
+  for line in counted_lines:
+    if _is_live_ib(line):
+      gl_opening += line_amount(line)
+  gl_correction = 0.0
+  for line in counted_lines:
+    if line.get("source_type") in ("storno", "correction"):
+      gl_correction += line_amount(line)
   gl_period = gl_balance - gl_opening
 
   def is_linked(t: Row) -> bool:
     return t.get("journal_entry_id") is not None or (isinstance(t.get("id"), str) and t["id"] in junction_links)
 
   matched_count = sum(1 for t in reconcilable if is_linked(t))
-  inflow = sum((max(db.num(t.get("amount")), Decimal(0)) for t in reconcilable), Decimal(0))
-  outflow = sum((min(db.num(t.get("amount")), Decimal(0)) for t in reconcilable), Decimal(0))
+  inflow = 0.0
+  for t in reconcilable:
+    inflow += max(_tx_amount_double(t), 0.0)
+  outflow = 0.0
+  for t in reconcilable:
+    outflow += min(_tx_amount_double(t), 0.0)
   unmatched_tx = [t for t in reconcilable if not is_linked(t)]
-  unmatched_total = sum((db.num(t.get("amount")) for t in unmatched_tx), Decimal(0))
+  unmatched_total = 0.0
+  for t in unmatched_tx:
+    unmatched_total += _tx_amount_double(t)
 
-  difference = js_round2(bank_total - gl_period)
+  difference = to_double(js_round2(bank_total - gl_period))
 
   amounts = [ledger_line_amount_in(line, currency) for line in unlinked_lines]
-  unmatched_gl_total: Decimal | None = None if any(a is None for a in amounts) else round_ore(sum((a or Decimal(0) for a in amounts), Decimal(0)))
-  unexplained: Decimal | None = None if unmatched_gl_total is None else round_ore(difference - round_ore(unmatched_total) + unmatched_gl_total)
+  unmatched_gl_total: float | None = None
+  if not any(a is None for a in amounts):
+    gl_sum = 0.0
+    for a in amounts:
+      gl_sum += 0.0 if a is None else to_double(a)
+    unmatched_gl_total = round_ore_double(gl_sum)
+  unexplained: float | None = None if unmatched_gl_total is None else round_ore_double(difference - round_ore_double(unmatched_total) + unmatched_gl_total)
   not_reconcilable_reason = "gl_lines_missing_currency_amount" if unconvertible else None
 
   return {
@@ -797,14 +854,14 @@ async def get_reconciliation_status(
     "gl_1930_period_movement": js_round2(gl_period),
     "gl_1930_opening_balance": js_round2(gl_opening),
     "gl_1930_correction_adjustment": js_round2(gl_correction),
-    "difference": difference,
-    "is_reconciled": not_reconcilable_reason is None and abs(difference) < Decimal("0.01") and len(unmatched_tx) == 0,
+    "difference": from_double(difference),
+    "is_reconciled": not_reconcilable_reason is None and abs(difference) < 0.01 and len(unmatched_tx) == 0,
     "matched_count": matched_count,
     "unmatched_transaction_count": len(unmatched_tx),
     "unmatched_transaction_total": round_ore(unmatched_total),
     "unmatched_gl_line_count": len(unlinked_lines),
-    "unmatched_gl_line_total": unmatched_gl_total,
-    "unexplained_difference": unexplained,
+    "unmatched_gl_line_total": None if unmatched_gl_total is None else from_double(unmatched_gl_total),
+    "unexplained_difference": None if unexplained is None else from_double(unexplained),
     "unconvertible_gl_line_count": len(unconvertible),
     "not_reconcilable_reason": not_reconcilable_reason,
   }
@@ -989,19 +1046,6 @@ async def link_transaction_to_vouchers(
   )
   entry_by_id = {e["id"]: e for e in entries}
 
-  def label_of(eid: str) -> str:
-    e = entry_by_id.get(eid)
-    return f"{e.get('voucher_series') or 'A'}-{e['voucher_number']}" if e and e.get("voucher_number") is not None else eid[:8]
-
-  for eid in journal_entry_ids:
-    found = entry_by_id.get(eid)
-    if not found:
-      return _refused("ENTRY_NOT_FOUND", f"Verifikationen {eid} kunde inte hittas.")
-    if found.get("status") == "reversed":
-      return _refused("ENTRY_REVERSED", f"Verifikat {label_of(eid)} är makulerat och kan inte kopplas.")
-    if found.get("status") != "posted":
-      return _refused("ENTRY_NOT_POSTED", f"Verifikat {label_of(eid)} är inte bokförd ännu.")
-
   currency = tx["currency"] if isinstance(tx.get("currency"), str) and tx["currency"] else "SEK"
   lines = await db.rows(
     session,
@@ -1011,37 +1055,10 @@ async def link_transaction_to_vouchers(
     """,
     {"ids": valid_ids, "acct": account_number},
   )
-  net_by_entry: dict[str, Decimal | None] = {}
-  for line in lines:
-    amount = ledger_line_amount_in(line, currency)
-    prev = net_by_entry.get(line["journal_entry_id"], Decimal(0)) if line["journal_entry_id"] in net_by_entry else Decimal(0)
-    net_by_entry[line["journal_entry_id"]] = None if prev is None or amount is None else round_ore(prev + amount)
-
-  tx_amount = round_ore(db.num(tx.get("amount")))
-  resolved: list[dict[str, Any]] = []
-  for item in allocations:
-    eid = str(item["journal_entry_id"])
-    label = label_of(eid)
-    if eid not in net_by_entry:
-      return _refused("NOT_SETTLED", f"Verifikat {label} saknar rad på {account_number}")
-    net = net_by_entry[eid]
-    if net is None:
-      return _refused("NOT_SETTLED", f"Verifikat {label} saknar belopp i {currency} på {account_number}")
-    raw = item.get("amount")
-    slice_ = round_ore(db.num(raw) if raw is not None else net)
-    if abs(slice_) < VOUCHER_LINK_AMOUNT_TOLERANCE:
-      return _refused("NOT_SETTLED", f"Beloppet för verifikat {label} får inte vara 0.")
-    if (slice_ > 0) != (net > 0) or (slice_ < 0) != (net < 0):
-      return _refused("NOT_SETTLED", f"Beloppet för verifikat {label} har fel riktning: verifikatet bokför {_js_num(net)} på {account_number}.")
-    if abs(slice_) > abs(net) + VOUCHER_LINK_AMOUNT_TOLERANCE:
-      return _refused("NOT_SETTLED", f"Beloppet för verifikat {label} ({_js_num(slice_)}) är större än verifikatets rad på {account_number} ({_js_num(net)}).")
-    resolved.append({"journal_entry_id": eid, "amount": slice_})
-  slice_sum = round_ore(sum((a["amount"] for a in resolved), Decimal(0)))
-  if abs(slice_sum - tx_amount) > VOUCHER_LINK_AMOUNT_TOLERANCE:
-    return _refused("NOT_SETTLED", f"Fördelningen ({_js_num(slice_sum)}) stämmer inte med transaktionens belopp ({_js_num(tx_amount)}).")
-
-  if dry_run:
-    return {"success": True, "allocations": resolved}
+  outcome = resolve_voucher_allocations(allocations, entry_by_id, lines, tx.get("amount"), currency, account_number)
+  if not outcome["success"] or dry_run:
+    return outcome
+  resolved: list[dict[str, Any]] = outcome["allocations"]
 
   previous = tx["journal_entry_id"] if isinstance(tx.get("journal_entry_id"), str) else None
   lock = "journal_entry_id IS NULL" if previous is None else "journal_entry_id = CAST(:prev AS uuid)"
@@ -1122,6 +1139,78 @@ async def link_transaction_to_vouchers(
   )
   for a in resolved:
     await _emit_reconciled(session, tx, a["journal_entry_id"], "manual", user_id, company_id)
+  return {"success": True, "allocations": resolved}
+
+
+def resolve_voucher_allocations(
+  allocations: Sequence[Mapping[str, Any]],
+  entry_by_id: Mapping[str, Mapping[str, Any]],
+  lines: Sequence[Mapping[str, Any]],
+  tx_amount_raw: Any,
+  currency: str,
+  account_number: str,
+) -> dict[str, Any]:
+  """linkTransactionToVouchers from the entry checks to the slice-sum check, over what it read: each verifikat posted,
+  its net movement on the account in the transaction's currency, each slice (the given amount, else the net) on the
+  same side and within it, and the slices summing to the row. `{success: True, allocations}` or the refusal.
+
+  In doubles, as the TS computes: the net is `roundOre((prev ?? 0) + amount)` per line on the double the line answers
+  (ledger_line_amount_in), so a voucher with several sub-öre lines nets as Node does (637.88 and -612.845 net 25.03
+  there; the exact 25.035 would round to 25.04). The checks and the slice sum compare doubles; the slices persisted
+  as allocated_amount are from_double of the TS's numbers. `lines` in line id order (the TS read has no .order();
+  see DECISIONS)."""
+
+  def label_of(eid: str) -> str:
+    e = entry_by_id.get(eid)
+    return f"{e.get('voucher_series') or 'A'}-{e['voucher_number']}" if e and e.get("voucher_number") is not None else eid[:8]
+
+  for item in allocations:
+    eid = str(item["journal_entry_id"])
+    found = entry_by_id.get(eid)
+    if not found:
+      return _refused("ENTRY_NOT_FOUND", f"Verifikationen {eid} kunde inte hittas.")
+    if found.get("status") == "reversed":
+      return _refused("ENTRY_REVERSED", f"Verifikat {label_of(eid)} är makulerat och kan inte kopplas.")
+    if found.get("status") != "posted":
+      return _refused("ENTRY_NOT_POSTED", f"Verifikat {label_of(eid)} är inte bokförd ännu.")
+
+  net_by_entry: dict[str, float | None] = {}
+  for line in lines:
+    amount = ledger_line_amount_in(line, currency)
+    eid = str(line["journal_entry_id"])
+    prev = net_by_entry[eid] if eid in net_by_entry else 0.0
+    net_by_entry[eid] = None if prev is None or amount is None else round_ore_double(prev + to_double(amount))
+
+  tx_amount = round_ore_double(to_double(db.num(tx_amount_raw)))
+  resolved: list[dict[str, Any]] = []
+  slices: list[float] = []
+  for item in allocations:
+    eid = str(item["journal_entry_id"])
+    label = label_of(eid)
+    if eid not in net_by_entry:
+      return _refused("NOT_SETTLED", f"Verifikat {label} saknar rad på {account_number}")
+    net = net_by_entry[eid]
+    if net is None:
+      return _refused("NOT_SETTLED", f"Verifikat {label} saknar belopp i {currency} på {account_number}")
+    raw = item.get("amount")
+    slice_ = round_ore_double(to_double(db.num(raw)) if raw is not None else net)
+    if abs(slice_) < VOUCHER_LINK_TOLERANCE_DOUBLE:
+      return _refused("NOT_SETTLED", f"Beloppet för verifikat {label} får inte vara 0.")
+    if _js_sign(slice_) != _js_sign(net):
+      return _refused("NOT_SETTLED", f"Beloppet för verifikat {label} har fel riktning: verifikatet bokför {js_number(net)} på {account_number}.")
+    if abs(slice_) > abs(net) + VOUCHER_LINK_TOLERANCE_DOUBLE:
+      return _refused(
+        "NOT_SETTLED",
+        f"Beloppet för verifikat {label} ({js_number(slice_)}) är större än verifikatets rad på {account_number} ({js_number(net)}).",
+      )
+    slices.append(slice_)
+    resolved.append({"journal_entry_id": eid, "amount": from_double(slice_)})
+  total = 0.0
+  for s in slices:
+    total += s
+  slice_sum = round_ore_double(total)
+  if abs(slice_sum - tx_amount) > VOUCHER_LINK_TOLERANCE_DOUBLE:
+    return _refused("NOT_SETTLED", f"Fördelningen ({js_number(slice_sum)}) stämmer inte med transaktionens belopp ({js_number(tx_amount)}).")
   return {"success": True, "allocations": resolved}
 
 
