@@ -1,7 +1,7 @@
 """Re-anchoring a supplier invoice's retained source document (port of
-src/lib/core/documents/supplier-invoice-underlag.ts, in part: anchorSupplierInvoiceDocument, firstAnchorableEntry and
-reanchorOrphanedSupplierInvoiceDocuments, ported early by bookkeeping.api.02 for the voucher DELETE;
-sweepFloatingSupplierInvoiceDocuments stays with bookkeeping.api.12).
+src/lib/core/documents/supplier-invoice-underlag.ts: anchorSupplierInvoiceDocument, firstAnchorableEntry and
+reanchorOrphanedSupplierInvoiceDocuments, ported early by bookkeeping.api.02 for the voucher DELETE, and
+sweepFloatingSupplierInvoiceDocuments, bookkeeping.api.12).
 
 Every missing-underlag surface accepts a referenced supplier-invoice document as underlag only when it is ANCHORED to a
 journal entry (only anchored docs sit behind the WORM deletion guards). delete_last_voucher clears journal_entry_id on
@@ -12,7 +12,7 @@ document is never moved. Nothing here throws: the callers run after a committed 
 """
 
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, TypedDict
 from uuid import UUID
 
 import structlog
@@ -148,6 +148,54 @@ async def anchor_supplier_invoice_document(session: AsyncSession, company_id: UU
   except Exception as e:
     log.warning("anchorSupplierInvoiceDocument threw", companyId=str(company_id), supplierInvoiceId=supplier_invoice_id, reason=str(e))
     return None
+
+
+class FloatingDocumentSweepResult(TypedDict):
+  # Invoices whose floating retained document was examined.
+  candidates: int
+  # Documents actually anchored to a verifikat this run.
+  anchored: int
+
+
+async def sweep_floating_supplier_invoice_documents(session: AsyncSession, *, limit: int = 200) -> FloatingDocumentSweepResult:
+  """Prod-wide self-heal for retained supplier-invoice documents left floating although the invoice has a posted
+  verifikat: the inline anchoring in the payment routes is best-effort (the booking is already committed), so a
+  transient failure there strands the document until something retries; this is that retry, as a standing cron.
+  Anchoring a floating document is strictly an improvement and an anchored one is never moved, so re-running is
+  idempotent; locked and closed periods are skipped by the entry picker. Cross-company: the candidate scan reads every
+  company (Accounted's service-role client), and each anchor is scoped to its invoice's company."""
+  bounded = min(max(limit, 1), 1000)
+  try:
+    async with session.begin_nested():
+      rows = (
+        (
+          await session.execute(
+            text("""
+              SELECT si.id::text AS id, si.company_id::text AS company_id
+                FROM supplier_invoices si
+                JOIN document_attachments d ON d.id = si.document_id
+               WHERE si.document_id IS NOT NULL
+                 AND (si.payment_journal_entry_id IS NOT NULL OR si.registration_journal_entry_id IS NOT NULL)
+                 AND d.journal_entry_id IS NULL
+                 AND d.is_current_version = true
+               LIMIT :limit
+            """),
+            {"limit": bounded},
+          )
+        )
+        .mappings()
+        .all()
+      )
+  except Exception as e:
+    log.warning("floating-document sweep query failed", reason=str(e))
+    return {"candidates": 0, "anchored": 0}
+  anchored = 0
+  for row in rows:
+    if await anchor_supplier_invoice_document(session, row["company_id"], row["id"]):
+      anchored += 1
+  if rows:
+    log.info("floating-document sweep complete", candidates=len(rows), anchored=anchored)
+  return {"candidates": len(rows), "anchored": anchored}
 
 
 async def reanchor_orphaned_supplier_invoice_documents(session: AsyncSession, company_id: UUID | str, document_ids: Sequence[str]) -> int:

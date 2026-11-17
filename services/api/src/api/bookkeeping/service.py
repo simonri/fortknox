@@ -17,6 +17,26 @@ from api.bookkeeping.booking_template_schemas import BookingTemplateCategory as 
 from api.bookkeeping.booking_template_schemas import BookingTemplateEntityType as BookingTemplateEntityType
 from api.bookkeeping.booking_template_schemas import BookingTemplateLineSchema as BookingTemplateLineSchema
 from api.bookkeeping.booking_template_schemas import BookingTemplateLineType as BookingTemplateLineType
+
+# The same-origin storage proxy, the document service and the documents bucket (src/lib/core/documents/storage-proxy.ts
+# and document-service.ts), the floating-underlag sweep (supplier-invoice-underlag.ts) and the pack sync
+# (src/lib/packs/sync.ts), ported by bookkeeping.api.12.
+from api.bookkeeping.document_content import detect_file_magic as detect_file_magic
+from api.bookkeeping.document_content import is_archived_for_own_journal_entry as is_archived_for_own_journal_entry
+from api.bookkeeping.document_content import validate_document_file as validate_document_file
+from api.bookkeeping.document_content import validate_document_magic_bytes as validate_document_magic_bytes
+from api.bookkeeping.document_service import StoredObject as StoredObject
+from api.bookkeeping.document_service import complete_pending_document_upload as complete_pending_document_upload
+from api.bookkeeping.document_service import create_document_signed_url as create_document_signed_url
+from api.bookkeeping.document_service import create_new_version as create_new_version
+from api.bookkeeping.document_service import create_pending_document_upload as create_pending_document_upload
+from api.bookkeeping.document_service import delete_document as delete_document
+from api.bookkeeping.document_service import download_document_object as download_document_object
+from api.bookkeeping.document_service import download_documents_bucket_object as download_documents_bucket_object
+from api.bookkeeping.document_service import link_to_journal_entry as link_to_journal_entry
+from api.bookkeeping.document_service import sign_documents_bucket_url as sign_documents_bucket_url
+from api.bookkeeping.document_service import upload_document as upload_document
+from api.bookkeeping.document_service import upload_documents_bucket_object as upload_documents_bucket_object
 from api.bookkeeping.fiscal_year_reset_rpc import fiscal_year_reset_snapshot as fiscal_year_reset_snapshot
 from api.bookkeeping.fiscal_year_reset_rpc import get_fiscal_year_reset_eligibility as get_fiscal_year_reset_eligibility
 from api.bookkeeping.fiscal_year_reset_rpc import reset_fiscal_year as reset_fiscal_year
@@ -29,47 +49,21 @@ from api.bookkeeping.journal_list_rpc import list_fiscal_period_entries_with_rel
 from api.bookkeeping.journal_rpc import cancel_orphaned_entry as cancel_orphaned_entry
 from api.bookkeeping.journal_rpc import commit_journal_entry as commit_journal_entry
 from api.bookkeeping.journal_rpc import next_voucher_number as next_voucher_number
+from api.bookkeeping.packs import PackSyncResult as PackSyncResult
+from api.bookkeeping.packs import sync_system_packs as sync_system_packs
+from api.bookkeeping.storage_proxy import StorageProxyResolution as StorageProxyResolution
+from api.bookkeeping.storage_proxy import document_key_from_proxy_path as document_key_from_proxy_path
+from api.bookkeeping.storage_proxy import inline_safe_mime_type as inline_safe_mime_type
+from api.bookkeeping.storage_proxy import opaque_document_csp as opaque_document_csp
+from api.bookkeeping.storage_proxy import read_body_with_cap as read_body_with_cap
+from api.bookkeeping.storage_proxy import resolve_upstream_storage_url as resolve_upstream_storage_url
+from api.bookkeeping.supplier_invoice_underlag import sweep_floating_supplier_invoice_documents as sweep_floating_supplier_invoice_documents
 from api.bookkeeping.validate_period_duration import parse_date_parts as parse_date_parts
 from api.bookkeeping.validate_period_duration import validate_period_duration as validate_period_duration
 from api.common.js_error import UNDEFINED
 from api.common.js_json import js_number, js_to_number, utf16_sort_key
 from api.common.port_stub import PortStub
 from api.common.structured_errors import conflict_code
-
-# Same-origin storage proxy (lib/core/documents/storage-proxy.ts): bookkeeping's to port (the S3 form of Supabase's
-# signed object URLs is decided there).
-
-
-@dataclass(frozen=True, slots=True)
-class StorageProxyResolution:
-  ok: bool
-  url: str | None = None
-  reason: Literal["unsupported_path", "missing_token", "storage_unconfigured"] | None = None
-
-
-def opaque_document_csp() -> str:
-  """OPAQUE_DOCUMENT_CSP: the CSP every document served as an opaque attachment carries."""
-  raise PortStub("src/lib/core/documents/storage-proxy.ts:OPAQUE_DOCUMENT_CSP")
-
-
-def inline_safe_mime_type(mime_type: str | None) -> str | None:
-  """Canonical form of `mime_type` when it is natively inline-safe (PDF, raster images), else None."""
-  raise PortStub("src/lib/core/documents/storage-proxy.ts:inlineSafeMimeType")
-
-
-def document_key_from_proxy_path(object_path: str) -> str | None:
-  """The documents-bucket object key behind a proxied download path, decoded; None for anything else."""
-  raise PortStub("src/lib/core/documents/storage-proxy.ts:documentKeyFromProxyPath")
-
-
-def resolve_upstream_storage_url(object_path: str, query: list[tuple[str, str]]) -> StorageProxyResolution:
-  """The upstream object URL for a proxied (still percent-encoded) path and its query. Fails closed."""
-  raise PortStub("src/lib/core/documents/storage-proxy.ts:resolveUpstreamStorageUrl")
-
-
-async def read_body_with_cap(chunks: Any, max_bytes: int) -> bytes | None:
-  """Read an async iterator of body chunks, None as soon as it exceeds max_bytes."""
-  raise PortStub("src/lib/core/documents/storage-proxy.ts:readBodyWithCap")
 
 
 def get_revenue_account(vat_treatment: str, entity_type: str = "enskild_firma", goods_delivery_country: str | None = None) -> str:
@@ -653,26 +647,3 @@ async def fetch_entry_lines(
     return q.in_("account_number", account_numbers) if account_numbers is not None else q
 
   return await port(session, line_columns="account_number", filter_entries=entries, filter_lines=lines)
-
-
-def detect_file_magic(content: bytes) -> str | None:
-  """The file's type by its magic bytes (PNG, ZIP, OLE, RTF, JPEG, WebP, HEIC/HEIF, PDF with preamble), or None.
-  Never the client-declared Content-Type."""
-  raise PortStub("src/lib/core/documents/document-service.ts:detectFileMagic")
-
-
-@dataclass(frozen=True, slots=True)
-class PackSyncResult:
-  """src/lib/packs/sync.ts PackSyncResult: slugs per outcome; non-empty `errors` means nothing was written."""
-
-  inserted: list[str]
-  updated: list[str]
-  unchanged: list[str]
-  retired: list[str]
-  errors: list[str]
-  dry_run: bool = False
-
-
-async def sync_system_packs(session: AsyncSession, *, dry_run: bool = False) -> PackSyncResult:
-  """Reconcile the system booking templates with `packs/*.yaml`; idempotent (a matching database writes nothing)."""
-  raise PortStub("src/lib/packs/sync.ts:syncSystemPacks")
