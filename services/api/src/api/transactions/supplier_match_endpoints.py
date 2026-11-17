@@ -40,7 +40,7 @@ from api.dimensions.resolver import coerce_dimensions_bag
 from api.events.bus import event_bus
 from api.events.types import SupplierInvoiceMatchConfirmed, event
 from api.invoices import service as invoices
-from api.money import js_math_round, to_double
+from api.money import from_double, js_math_round, to_double
 
 router = APIRouter(tags=["transactions"])
 
@@ -61,6 +61,12 @@ def _valid_uuid(value: str | None) -> bool:
   except ValidationError:
     return False
   return True
+
+
+def _db_number(value: Any) -> Any:
+  """A plan amount as the numeric PostgREST wrote: a JS number's own digits (a double's shortest round-trip form), not
+  its binary expansion."""
+  return from_double(value) if isinstance(value, float) else value
 
 
 def _json(data: Any, status_code: int = 200) -> JSONResponse:
@@ -297,8 +303,8 @@ async def match_supplier_invoice(request: Request, ctx: RouteContext, transactio
           """),
           {
             "status": new_status,
-            "remaining": new_remaining,
-            "paid": new_paid_amount,
+            "remaining": _db_number(new_remaining),
+            "paid": _db_number(new_paid_amount),
             "paid_at": paid_at,
             "je": journal_entry_id,
             "tx": transaction_id,
@@ -332,7 +338,7 @@ async def match_supplier_invoice(request: Request, ctx: RouteContext, transactio
           "si": supplier_invoice_id,
           "d": transaction["date"],
           # The debt settled, including any 3740 adjustment; the cash stays on the bank row and the payment account's line.
-          "amount": settled_amount,
+          "amount": _db_number(settled_amount),
           "currency": invoice["currency"],
           "je": journal_entry_id,
           "tx": transaction_id,
