@@ -235,10 +235,10 @@ def derive_template_lines_from_booking(rows: Sequence[Mapping[str, Any]], accoun
     account = row["account"]
     if is_vat(account):
       rate = _snap_vat_rate(row["amount"], total, is_reverse_charge_vat_account(account))
-      derived.append({"account": account, "label": label(account), "side": row["side"], "type": "vat", "vat_rate": rate})
+      derived.append({"account": account, "label": label(account), "side": row["side"], "type": "vat", "vat_rate": from_double(rate)})
     elif index == settlement_index:
       derived.append({"account": account, "label": label(account), "side": row["side"], "type": "settlement", "ratio": 1})
     else:
       ratio = js_math_round((row["amount"] / total) * 10000) / 10000
-      derived.append({"account": account, "label": label(account), "side": row["side"], "type": "business", "ratio": ratio})
+      derived.append({"account": account, "label": label(account), "side": row["side"], "type": "business", "ratio": from_double(ratio)})
   return derived

@@ -121,7 +121,7 @@ def test_save_as_mall_then_apply_round_trips_a_correct_reverse_charge_booking() 
     {"account_number": "1930", "debit_amount": "", "credit_amount": "807.99"},
   ]
   derived = derive_template_lines_from_booking(source)
-  assert next(line for line in derived if line["account"] == "2614")["vat_rate"] == 0.25
+  assert next(line for line in derived if line["account"] == "2614")["vat_rate"] == Decimal("0.25")
   rows = by_account(apply_template(derived, 807.99))
   assert rows["2614"]["credit_amount"] == "202.00"
   assert rows["2645"]["debit_amount"] == "202.00"
@@ -159,7 +159,7 @@ def test_classifies_cost_input_vat_and_settlement() -> None:
   )
   vat_line = next(line for line in lines if line["account"] == "2641")
   assert vat_line["type"] == "vat"
-  assert vat_line["vat_rate"] == 0.25
+  assert vat_line["vat_rate"] == Decimal("0.25")
   assert vat_line["side"] == "debit"
   cost = next(line for line in lines if line["account"] == "5420")
   assert cost["type"] == "business"
@@ -234,7 +234,7 @@ def test_snaps_a_12_percent_vat_line_to_the_reduced_rate() -> None:
       {"account_number": "1930", "debit_amount": "", "credit_amount": "1120"},
     ]
   )
-  assert next(line for line in lines if line["account"] == "2641")["vat_rate"] == 0.12
+  assert next(line for line in lines if line["account"] == "2641")["vat_rate"] == Decimal("0.12")
   assert next(line for line in lines if line["account"] == "1930")["type"] == "settlement"
 
 
