@@ -1,0 +1,395 @@
+"""Ports of the year-end route tests:
+
+- src/app/api/bookkeeping/fiscal-periods/[id]/accruals/__tests__/route.test.ts (9)
+- src/app/api/bookkeeping/fiscal-periods/[id]/depreciation/__tests__/route.test.ts (10)
+- src/app/api/bookkeeping/fiscal-periods/__tests__/bokslut-checklist-route.test.ts (4)
+
+What the TS mocked (closing's proposal builders and depreciation services, getCompanyEntityType, the checklist service,
+the engine's createJournalEntry) is replaced with monkeypatch; the closing functions the TS ran for real
+(proposeManualAccrued / proposeManualPrepaid) are their TS bodies, used while closing's stubs still raise PortStub.
+"""
+
+from datetime import date, timedelta
+from typing import Any
+from uuid import UUID
+
+import httpx
+import pytest
+from api.bookkeeping import engine
+from api.closing import service as closing
+from api.companies import context as company_context
+from api.models.user import User
+from api.money import js_math_round, to_double
+from api.tests.bookkeeping.conftest import anonymous, insert_period
+from api.tests.tenancy.conftest import fake_while_stubbed, make_company
+from fastapi import FastAPI
+from sqlalchemy.ext.asyncio import AsyncSession
+
+pytestmark = pytest.mark.asyncio
+
+
+class Calls:
+  def __init__(self) -> None:
+    self.args: list[tuple[Any, ...]] = []
+    self.kwargs: list[dict[str, Any]] = []
+
+
+def replace(monkeypatch: pytest.MonkeyPatch, module: Any, name: str, *, returns: Any = None, raises: BaseException | None = None) -> Calls:
+  calls = Calls()
+
+  async def run(*args: Any, **kwargs: Any) -> Any:
+    calls.args.append(args)
+    calls.kwargs.append(kwargs)
+    if raises is not None:
+      raise raises
+    return returns
+
+  monkeypatch.setattr(module, name, run)
+  return calls
+
+
+# ── /accruals ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+def _next_day(iso: str) -> str:
+  return (date.fromisoformat(iso) + timedelta(days=1)).isoformat()
+
+
+def propose_manual_accrued(input_: dict[str, Any]) -> dict[str, Any] | None:
+  """accrual-detector.ts proposeManualAccrued."""
+  amount = int(js_math_round(to_double(input_["amount"])))
+  if amount <= 0:
+    return None
+  description = input_["description"]
+  return {
+    "kind": "manual_accrued_expense",
+    "label": f"Upplupen kostnad: {description}",
+    "amount": amount,
+    "lines": [
+      {"account_number": input_["expense_account"], "debit_amount": amount, "credit_amount": 0, "line_description": f"Periodisering in: {description}"},
+      {"account_number": input_["accrued_account"], "debit_amount": 0, "credit_amount": amount, "line_description": f"Upplupen: {description}"},
+    ],
+    "reverses_on": _next_day(input_["closing_date"]),
+    "warnings": [],
+  }
+
+
+def propose_manual_prepaid(input_: dict[str, Any]) -> dict[str, Any] | None:
+  """accrual-detector.ts proposeManualPrepaid."""
+  amount = int(js_math_round(to_double(input_["amount"])))
+  if amount <= 0:
+    return None
+  description = input_["description"]
+  return {
+    "kind": "manual_prepaid_expense",
+    "label": f"Förutbetald kostnad: {description}",
+    "amount": amount,
+    "lines": [
+      {"account_number": input_["prepaid_account"], "debit_amount": amount, "credit_amount": 0, "line_description": f"Förutbetald: {description}"},
+      {"account_number": input_["expense_account"], "debit_amount": 0, "credit_amount": amount, "line_description": f"Periodisering ut: {description}"},
+    ],
+    "reverses_on": _next_day(input_["closing_date"]),
+    "warnings": [],
+  }
+
+
+SNAPSHOT = {"notices": [], "fiscalPeriod": {"id": "period-1", "name": "FY 2025", "period_start": "2025-01-01", "period_end": "2025-12-31"}, "proposals": []}
+ACCRUED = {"kind": "manual_accrued_expense", "amount": 5000, "expense_account": "5010", "accrued_account": "2990", "description": "Hyra december"}
+
+
+@pytest.fixture
+def accruals(monkeypatch: pytest.MonkeyPatch) -> dict[str, Calls]:
+  calls = {
+    "build": replace(monkeypatch, closing, "build_accruals_proposal", returns=SNAPSHOT),
+    "detect": replace(monkeypatch, closing, "detect_periodisering", returns=[]),
+    "entity": replace(monkeypatch, company_context, "get_company_entity_type", returns="aktiebolag"),
+    "create": replace(monkeypatch, engine, "create_journal_entry", returns={"id": "je-1"}),
+  }
+  fake_while_stubbed(monkeypatch, closing, "propose_manual_accrued", propose_manual_accrued, {})
+  fake_while_stubbed(monkeypatch, closing, "propose_manual_prepaid", propose_manual_prepaid, {})
+  return calls
+
+
+class TestAccrualsPreview:
+  async def test_returns_401_when_unauthenticated(self, app: FastAPI, accruals: dict[str, Calls]) -> None:
+    assert (await anonymous(app, "GET", "/bookkeeping/fiscal-periods/period-1/accruals")).status_code == 401
+
+  async def test_returns_the_snapshot_plus_auto_detected_suggestions(
+    self, client: httpx.AsyncClient, company: UUID, accruals: dict[str, Calls], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    detect = replace(
+      monkeypatch,
+      closing,
+      "detect_periodisering",
+      returns=[{"source_invoice_id": "sup-1", "source_type": "supplier_invoice", "original_amount": 12000, "periodisering_amount": 6000, "confidence": "high"}],
+    )
+    res = await client.get("/bookkeeping/fiscal-periods/period-1/accruals")
+    assert res.status_code == 200
+    assert len(res.json()["data"]["autoDetected"]) == 1
+    assert detect.args[0][1:] == (company, "period-1")
+    assert detect.kwargs[0] == {"entity_type": "aktiebolag"}
+
+  async def test_threads_entity_type_enskild_firma_to_the_detector(
+    self, client: httpx.AsyncClient, company: UUID, accruals: dict[str, Calls], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    replace(monkeypatch, company_context, "get_company_entity_type", returns="enskild_firma")
+    res = await client.get("/bookkeeping/fiscal-periods/period-1/accruals")
+    assert res.status_code == 200
+    assert accruals["detect"].kwargs[0] == {"entity_type": "enskild_firma"}
+
+  async def test_falls_back_to_null_entity_type_when_the_entity_type_cannot_be_resolved(
+    self, client: httpx.AsyncClient, company: UUID, accruals: dict[str, Calls], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    replace(monkeypatch, company_context, "get_company_entity_type", returns=None)
+    res = await client.get("/bookkeeping/fiscal-periods/period-1/accruals")
+    assert res.status_code == 200
+    assert accruals["detect"].kwargs[0] == {"entity_type": None}
+
+  async def test_still_returns_the_snapshot_when_auto_detect_throws(
+    self, client: httpx.AsyncClient, company: UUID, accruals: dict[str, Calls], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    replace(monkeypatch, closing, "detect_periodisering", raises=RuntimeError("boom"))
+    res = await client.get("/bookkeeping/fiscal-periods/period-1/accruals")
+    assert res.status_code == 200
+    assert res.json()["data"]["autoDetected"] == []
+
+
+async def open_period(session: AsyncSession, user: User) -> UUID:
+  company = await make_company(session, user)
+  return await insert_period(session, company, user.id, "2025-01-01", "2025-12-31", name="FY 2025")
+
+
+class TestAccrualsPost:
+  async def test_returns_401_when_unauthenticated(self, app: FastAPI, accruals: dict[str, Calls]) -> None:
+    assert (await anonymous(app, "POST", "/bookkeeping/fiscal-periods/period-1/accruals", json={"items": [ACCRUED]})).status_code == 401
+    assert accruals["create"].args == []
+
+  async def test_rejects_a_malformed_dimensions_bag_with_400_before_anything_is_posted(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, accruals: dict[str, Calls]
+  ) -> None:
+    period = await open_period(session, user)
+    res = await client.post(f"/bookkeeping/fiscal-periods/{period}/accruals", json={"items": [{**ACCRUED, "dimensions": {"projekt": "P001"}}]})
+    assert res.status_code == 400
+    assert accruals["create"].args == []
+
+  async def test_returns_404_for_a_period_outside_the_company(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, other_user: User, company: UUID, accruals: dict[str, Calls]
+  ) -> None:
+    foreign_company = await make_company(session, other_user, active=False)
+    foreign = await insert_period(session, foreign_company, other_user.id, "2025-01-01", "2025-12-31")
+    res = await client.post(f"/bookkeeping/fiscal-periods/{foreign}/accruals", json={"items": [{**ACCRUED, "dimensions": {"6": "P001"}}]})
+    assert res.status_code == 404
+    assert accruals["create"].args == []
+
+  async def test_tags_the_result_leg_of_a_manual_accrual_with_its_dimensions_and_leaves_the_interim_leg_untagged(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, accruals: dict[str, Calls]
+  ) -> None:
+    period = await open_period(session, user)
+    res = await client.post(
+      f"/bookkeeping/fiscal-periods/{period}/accruals",
+      json={
+        "items": [
+          {**ACCRUED, "dimensions": {"1": "KS01", "6": "P001"}},
+          {"kind": "manual_prepaid_expense", "amount": 12000, "expense_account": "6310", "prepaid_account": "1730", "description": "Försäkring 2026"},
+        ]
+      },
+    )
+    assert res.status_code == 200
+    assert len(accruals["create"].args) == 2
+
+    def lines_of(call: int) -> list[tuple[str, Any]]:
+      return [(line["account_number"], line.get("dimensions")) for line in accruals["create"].args[call][3]["lines"]]
+
+    assert lines_of(0) == [("5010", {"1": "KS01", "6": "P001"}), ("2990", None)]
+    # No bag sent: the proposal's lines post exactly as before.
+    assert lines_of(1) == [("1730", None), ("6310", None)]
+    first = accruals["create"].args[0][3]
+    assert first["description"] == "Periodisering: Upplupen kostnad: Hyra december (vänds 2026-01-01)"
+    assert (first["entry_date"], first["source_type"], first["voucher_series"]) == ("2025-12-31", "manual", "A")
+
+
+# ── /depreciation ────────────────────────────────────────────────────────────────────────────────────────────
+
+ORDINARY = {"fiscalPeriod": {"id": "period-1", "name": "2025", "period_start": "2025-01-01", "period_end": "2025-12-31"}, "items": [], "totalAmount": 0}
+TAX = {"status": "ready", "method": "rakenskapsenlig", "selectedRule": "huvudregel_30", "openingTaxValue": 100_000, "result": None}
+
+
+@pytest.fixture
+def depreciation(monkeypatch: pytest.MonkeyPatch) -> dict[str, Calls]:
+  return {
+    "propose": replace(monkeypatch, closing, "propose_annual_postings", returns=ORDINARY),
+    "load": replace(monkeypatch, closing, "load_tax_depreciation_view", returns=TAX),
+    "preview": replace(monkeypatch, closing, "preview_tax_depreciation_election", returns=TAX),
+    "save": replace(monkeypatch, closing, "save_tax_depreciation_election", returns=TAX),
+    "commit": replace(monkeypatch, closing, "commit_annual_postings", returns={"posted": [], "skipped": []}),
+  }
+
+
+RESTVARDE = {"method": "restvarde", "opening_tax_value": 100_000, "elected_deduction": 25_000}
+
+
+class TestDepreciation:
+  async def test_get_returns_401_when_unauthenticated(self, app: FastAPI, depreciation: dict[str, Calls]) -> None:
+    assert (await anonymous(app, "GET", "/bookkeeping/fiscal-periods/period-1/depreciation")).status_code == 401
+
+  async def test_returns_ordinary_and_tax_depreciation_for_the_active_company(
+    self, client: httpx.AsyncClient, company: UUID, depreciation: dict[str, Calls]
+  ) -> None:
+    res = await client.get("/bookkeeping/fiscal-periods/period-1/depreciation")
+    assert res.status_code == 200
+    assert res.json()["data"] == {**ORDINARY, "tax": TAX}
+    assert depreciation["load"].args[0][1:] == (company, "period-1")
+
+  async def test_returns_a_read_only_tax_preview_for_validated_query_inputs(
+    self, client: httpx.AsyncClient, company: UUID, depreciation: dict[str, Calls]
+  ) -> None:
+    res = await client.get(
+      "/bookkeeping/fiscal-periods/period-1/depreciation", params={"tax_method": "rakenskapsenlig", "tax_rule": "huvudregel_30", "opening_tax_value": "100000"}
+    )
+    assert res.status_code == 200
+    assert depreciation["preview"].args[0][1:] == (
+      company,
+      "period-1",
+      {"method": "rakenskapsenlig", "selected_rule": "huvudregel_30", "opening_tax_value": 100_000},
+    )
+
+  async def test_get_returns_404_when_the_fiscal_period_is_missing(
+    self, client: httpx.AsyncClient, company: UUID, depreciation: dict[str, Calls], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    replace(monkeypatch, closing, "load_tax_depreciation_view", raises=ValueError("Fiscal period not found"))
+    res = await client.get("/bookkeeping/fiscal-periods/period-1/depreciation")
+    assert res.status_code == 404
+    assert res.json()["error"]["code"] == "PERIOD_NOT_FOUND"
+
+  async def test_put_returns_401_when_unauthenticated(self, app: FastAPI, depreciation: dict[str, Calls]) -> None:
+    assert (await anonymous(app, "PUT", "/bookkeeping/fiscal-periods/period-1/depreciation", json=RESTVARDE)).status_code == 401
+
+  async def test_returns_400_for_an_incoherent_method_and_annual_rule(self, client: httpx.AsyncClient, company: UUID, depreciation: dict[str, Calls]) -> None:
+    res = await client.put(
+      "/bookkeeping/fiscal-periods/period-1/depreciation", json={"method": "restvarde", "selected_rule": "huvudregel_30", "elected_deduction": 25_000}
+    )
+    assert res.status_code == 400
+    assert depreciation["save"].args == []
+
+  async def test_put_returns_404_when_the_fiscal_period_is_missing(
+    self, client: httpx.AsyncClient, company: UUID, depreciation: dict[str, Calls], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    replace(monkeypatch, closing, "save_tax_depreciation_election", raises=ValueError("Fiscal period not found"))
+    res = await client.put("/bookkeeping/fiscal-periods/period-1/depreciation", json=RESTVARDE)
+    assert res.status_code == 404
+    assert res.json()["error"]["code"] == "PERIOD_NOT_FOUND"
+
+  async def test_returns_period_locked_when_the_snapshot_cannot_be_saved(
+    self, client: httpx.AsyncClient, company: UUID, depreciation: dict[str, Calls], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    replace(monkeypatch, closing, "save_tax_depreciation_election", raises=closing.TaxDepreciationPeriodLockedError("Fiscal period is locked"))
+    res = await client.put("/bookkeeping/fiscal-periods/period-1/depreciation", json=RESTVARDE)
+    assert res.json()["error"]["code"] == "PERIOD_LOCKED"
+
+  async def test_saves_a_validated_annual_election_for_the_active_company(
+    self, client: httpx.AsyncClient, user: User, company: UUID, depreciation: dict[str, Calls]
+  ) -> None:
+    res = await client.put(
+      "/bookkeeping/fiscal-periods/period-1/depreciation",
+      json={
+        "method": "rakenskapsenlig",
+        "selected_rule": "kompletteringsregel_20",
+        "opening_tax_value": 100_000,
+        "elected_deduction": 20_000,
+        "book_conformity_confirmed": True,
+      },
+    )
+    assert res.status_code == 200
+    assert depreciation["save"].args[0][1:] == (
+      company,
+      user.id,
+      "period-1",
+      {
+        "method": "rakenskapsenlig",
+        "selected_rule": "kompletteringsregel_20",
+        "opening_tax_value": 100_000,
+        "elected_deduction": 20_000,
+        "book_conformity_confirmed": True,
+      },
+    )
+
+  async def test_post_continues_to_post_ordinary_depreciation_only(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, depreciation: dict[str, Calls]
+  ) -> None:
+    period = await open_period(session, user)
+    assert (await client.post(f"/bookkeeping/fiscal-periods/{period}/depreciation", json={})).status_code == 200
+    assert depreciation["commit"].args[0][1:] == (depreciation["commit"].args[0][1], user.id, str(period))
+    assert depreciation["commit"].kwargs[0] == {"asset_ids": None}
+
+
+# ── /bokslut-checklist ───────────────────────────────────────────────────────────────────────────────────────
+
+CHECKLIST = {
+  "period": {"id": "fy-2026", "name": "Räkenskapsår 2026", "period_start": "2026-01-01", "period_end": "2026-12-31"},
+  "items": [],
+  "summary": {"total": 0, "done": 0, "not_applicable": 0, "open": 0},
+}
+
+
+@pytest.fixture
+def checklist(monkeypatch: pytest.MonkeyPatch) -> dict[str, Calls]:
+  return {
+    "build": replace(monkeypatch, closing, "build_bokslut_checklist", returns=CHECKLIST),
+    "set": replace(monkeypatch, closing, "set_checklist_item", returns={"item_key": "inventory_valued", "state": "done"}),
+  }
+
+
+CHECKLIST_URL = "/bookkeeping/fiscal-periods/fy-2026/bokslut-checklist"
+
+
+class TestBokslutChecklist:
+  async def test_401_without_a_session(self, app: FastAPI, checklist: dict[str, Calls]) -> None:
+    assert (await anonymous(app, "GET", CHECKLIST_URL)).status_code == 401
+
+  async def test_get_returns_the_checklist_for_the_period_and_404s_a_foreign_one(
+    self, client: httpx.AsyncClient, user: User, company: UUID, checklist: dict[str, Calls], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    res = await client.get(CHECKLIST_URL)
+    assert res.status_code == 200
+    assert res.json()["data"]["period"]["id"] == "fy-2026"
+    assert checklist["build"].args[0][1:] == (company, user.id, "fy-2026")
+    assert checklist["build"].kwargs[0] == {}
+    replace(monkeypatch, closing, "build_bokslut_checklist", returns=None)
+    assert (await client.get("/bookkeeping/fiscal-periods/nope/bokslut-checklist")).status_code == 404
+
+  async def test_patch_validates_the_body_ticks_the_item_as_the_user_and_returns_the_refreshed_checklist(
+    self, client: httpx.AsyncClient, user: User, company: UUID, checklist: dict[str, Calls]
+  ) -> None:
+    res = await client.patch(CHECKLIST_URL, json={"item_key": "inventory_valued", "state": "done", "note": "Inventerat"})
+    assert res.status_code == 200
+    assert checklist["set"].args[0][1:] == (company, user.id, "fy-2026", {"item_key": "inventory_valued", "state": "done", "note": "Inventerat"})
+    assert (checklist["build"].args[0][1:], checklist["build"].kwargs[0]) == ((company, user.id, "fy-2026"), {"readiness": None})
+    assert (checklist["build"].args[1][1:], checklist["build"].kwargs[1]) == ((company, user.id, "fy-2026"), {})
+    assert (await client.patch(CHECKLIST_URL, json={"item_key": "inventory_valued", "state": "maybe"})).status_code == 400
+    assert (await client.patch(CHECKLIST_URL, content=b"{", headers={"content-type": "application/json"})).status_code == 400
+
+  async def test_patch_maps_policy_refusals_to_400_and_code_404s_a_foreign_period_and_requires_write_permission(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, checklist: dict[str, Calls], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    replace(monkeypatch, closing, "set_checklist_item", raises=closing.BokslutChecklistError("Okänt steg.", "UNKNOWN_ITEM"))
+    refused = await client.patch(CHECKLIST_URL, json={"item_key": "nope", "state": "done"})
+    assert refused.status_code == 400
+    assert refused.json()["code"] == "UNKNOWN_ITEM"
+    replace(monkeypatch, closing, "build_bokslut_checklist", returns=None)
+    assert (await client.patch("/bookkeeping/fiscal-periods/nope/bokslut-checklist", json={"item_key": "no_drafts", "state": "done"})).status_code == 404
+    await make_company(session, user, role="viewer")
+    assert (await client.patch(CHECKLIST_URL, json={"item_key": "no_drafts", "state": "done"})).status_code == 403
+
+
+# ── /bokslut-readiness (no TS test file) ─────────────────────────────────────────────────────────────────────
+
+
+class TestBokslutReadiness:
+  async def test_maps_not_found_and_other_failures(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
+    replace(monkeypatch, closing, "build_bokslut_readiness_report", raises=ValueError("Fiscal period not found"))
+    assert (await client.get("/bookkeeping/fiscal-periods/p1/bokslut-readiness")).json()["error"]["code"] == "PERIOD_NOT_FOUND"
+    replace(monkeypatch, closing, "build_bokslut_readiness_report", raises=RuntimeError("boom"))
+    res = await client.get("/bookkeeping/fiscal-periods/p1/bokslut-readiness")
+    assert res.json()["error"]["code"] == "YEAR_END_PREVIEW_FAILED"
+    replace(monkeypatch, closing, "build_bokslut_readiness_report", returns={"ready": True})
+    assert (await client.get("/bookkeeping/fiscal-periods/p1/bokslut-readiness")).json() == {"data": {"ready": True}}

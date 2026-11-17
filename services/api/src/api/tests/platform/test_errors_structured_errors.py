@@ -118,7 +118,6 @@ class TestErrorResponse:
         lambda: _bookkeeping_database_error("BANK_BOOKING_SOURCE_CHANGED", "PT409"),
         "BANK_BOOKING_SOURCE_CHANGED",
         id="bookkeeping",
-        marks=pytest.mark.needs_stub("api.bookkeeping.service.BookkeepingDatabaseError"),
       ),
     ],
   )
@@ -135,7 +134,6 @@ class TestErrorResponse:
       pytest.param(
         lambda: _bookkeeping_database_error("SOME_UNREGISTERED_REFUSAL", "PT409"),
         id="bookkeeping",
-        marks=pytest.mark.needs_stub("api.bookkeeping.service.BookkeepingDatabaseError"),
       ),
     ],
   )
@@ -166,7 +164,6 @@ class TestErrorResponse:
     # The raw English message must not replace the registry message.
     assert error["message"] != str(err)
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.JournalEntryNotBalancedError")
   def test_maps_bookkeeping_error_to_its_code_structured_details_and_swedish_message(self) -> None:
     from api.bookkeeping.service import JournalEntryNotBalancedError
 
@@ -191,7 +188,6 @@ class TestErrorResponse:
     assert error["code"] == "MANDATORY_DIMENSION_MISSING"
     assert error["details"] == {"violations": [{"account_number": "7510", "sie_dim_no": "6", "dimension_name": "Projekt"}]}
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.AccountsNotInChartError")
   def test_preserves_accounts_not_in_chart_error_details(self) -> None:
     from api.bookkeeping.service import AccountsNotInChartError
 
@@ -269,7 +265,6 @@ class TestErrorResponse:
   def test_error_response_from_code_emits_request_id_in_header(self) -> None:
     assert error_response_from_code("NOT_FOUND", LOG, request_id="req_7").headers["X-Request-Id"] == "req_7"
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.EntryDateOutsideFiscalPeriodError")
   def test_preserves_entry_date_outside_fiscal_period_error_fields(self) -> None:
     from api.bookkeeping.service import EntryDateOutsideFiscalPeriodError
 

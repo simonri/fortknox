@@ -12,7 +12,7 @@ the 2026-09-01 security audit).
 Accounted's withUserContext is as_user (app.user_id), which the kept triggers read (enforce_company_writer_role via
 jwt_caller_is_end_user, the member/team/company role guards via app.current_user_id()).
 
-- needs_stub: next_voucher_number, import_sie_journal_entries and commit_journal_entry (bookkeeping),
+- needs_stub: next_voucher_number and commit_journal_entry (bookkeeping; import_sie_journal_entries is ported),
   create_document_version (documents).
 - 'refuses a direct posted header insert, accepts a draft' is split: the member's direct draft insert runs, the
   posted-header refusal is in the strict xfail below.
@@ -103,7 +103,6 @@ class TestAViewerRoleCannotWrite:
       rows = await returning(session, INSERT_EMPLOYEE, c=roles.company_id, u=roles.member, first="Max", last="Member", pnr="199001011235", last4="1235")
     assert len(rows) == 1
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.next_voucher_number")
   async def test_blocks_a_viewer_burning_voucher_numbers_through_next_voucher_number(self, session: AsyncSession) -> None:
     roles = await seed_with_roles(session)
     async with as_user(session, roles.viewer):
@@ -114,7 +113,6 @@ class TestAViewerRoleCannotWrite:
     async with as_user(session, roles.member):
       assert await next_voucher_number(session, roles.company_id, roles.fiscal_period_id, "A") == 1
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.import_sie_journal_entries")
   async def test_blocks_a_viewer_posting_through_import_sie_journal_entries(self, session: AsyncSession) -> None:
     roles = await seed_with_roles(session)
     entries = [
@@ -264,7 +262,6 @@ class TestCPostingIntegrityForDirectStatements:
         await session.execute(text("UPDATE journal_entries SET status = 'posted' WHERE id = :id"), {"id": draft})
     assert refusal.sqlstate == "42501"
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.next_voucher_number")
   async def test_keeps_the_engine_reversal_shape_sequence_issued_number_lines_while_draft_then_post(self, session: AsyncSession) -> None:
     seeded = await seed_company(session)
     async with as_user(session, seeded.user_id):
@@ -281,7 +278,6 @@ class TestCPostingIntegrityForDirectStatements:
       posted = await returning(session, "UPDATE journal_entries SET status = 'posted' WHERE id = :id RETURNING status", id=entry_id)
     assert posted[0]["status"] == "posted"
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.commit_journal_entry")
   async def test_commit_journal_entry_still_posts_drafts_for_members(self, session: AsyncSession) -> None:
     seeded = await seed_company(session)
     draft = await insert_draft_journal_entry(session, seeded)

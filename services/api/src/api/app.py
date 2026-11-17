@@ -36,8 +36,9 @@ log: Logger = structlog.get_logger()
 
 
 # Response headers the web app reads cross-origin: useErrorToast shows X-Request-Id as "Felreferens" for any error
-# response, as Accounted's same-origin routes (withRouteContext) did.
-CORS_EXPOSE_HEADERS = ["X-Request-Id"]
+# response, as Accounted's same-origin routes (withRouteContext) did, and openApiFile (lib/bookkeeping/api-file.ts)
+# saves or opens a file route's body as its Content-Disposition says, as Accounted's same-origin links did.
+CORS_EXPOSE_HEADERS = ["X-Request-Id", "Content-Disposition"]
 
 
 def configure_cors(app: FastAPI) -> None:

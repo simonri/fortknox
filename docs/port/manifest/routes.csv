@@ -68,58 +68,58 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/bookkeeping/accounts/reference,GET,src/app/api/bookkeeping/accounts/reference/route.ts,ledger,,route_context,,39,todo,
 /api/bookkeeping/accounts,GET POST,src/app/api/bookkeeping/accounts/route.ts,ledger,,route_context,,114,todo,
 /api/bookkeeping/accounts/usage,GET,src/app/api/bookkeeping/accounts/usage/route.ts,ledger,,route_context,,25,todo,
-/api/bookkeeping/accruals/[id]/dissolve,POST,src/app/api/bookkeeping/accruals/[id]/dissolve/route.ts,bookkeeping,,route_context,yes,65,todo,
-/api/bookkeeping/accruals/post-due/cron,GET POST,src/app/api/bookkeeping/accruals/post-due/cron/route.ts,bookkeeping,,custom,yes,98,todo,
-/api/bookkeeping/accruals/post-due,POST,src/app/api/bookkeeping/accruals/post-due/route.ts,bookkeeping,,route_context,yes,28,todo,
-/api/bookkeeping/accruals,GET,src/app/api/bookkeeping/accruals/route.ts,bookkeeping,,route_context,yes,69,todo,
-/api/bookkeeping/fiscal-periods/[id]/accruals,GET POST,src/app/api/bookkeeping/fiscal-periods/[id]/accruals/route.ts,bookkeeping,,route_context,yes,339,todo,
-/api/bookkeeping/fiscal-periods/[id]/arsredovisning/compliance,GET PATCH,src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/compliance/route.ts,bookkeeping,,route_context,yes,62,todo,
-/api/bookkeeping/fiscal-periods/[id]/arsredovisning/ixbrl,GET,src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/ixbrl/route.ts,bookkeeping,,route_context,yes,57,todo,
-/api/bookkeeping/fiscal-periods/[id]/arsredovisning/ixbrl/validate,GET,src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/ixbrl/validate/route.ts,bookkeeping,,route_context,yes,36,todo,
-/api/bookkeeping/fiscal-periods/[id]/arsredovisning/narrative,GET POST,src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/narrative/route.ts,bookkeeping,,route_context,yes,65,todo,
-/api/bookkeeping/fiscal-periods/[id]/arsredovisning/pdf,GET,src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/pdf/route.ts,bookkeeping,,route_context,yes,40,todo,
-/api/bookkeeping/fiscal-periods/[id]/arsredovisning,GET,src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/route.ts,bookkeeping,,route_context,yes,42,todo,
-/api/bookkeeping/fiscal-periods/[id]/arsredovisning/signatures/[signatureId],DELETE PATCH,src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/signatures/[signatureId]/route.ts,bookkeeping,,route_context,yes,64,todo,
-/api/bookkeeping/fiscal-periods/[id]/arsredovisning/signatures,GET POST,src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/signatures/route.ts,bookkeeping,,route_context,yes,46,todo,
-/api/bookkeeping/fiscal-periods/[id]/arsredovisning/versions,GET POST,src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/versions/route.ts,bookkeeping,,route_context,yes,68,todo,
-/api/bookkeeping/fiscal-periods/[id]/bokslut-checklist,GET PATCH,src/app/api/bookkeeping/fiscal-periods/[id]/bokslut-checklist/route.ts,bookkeeping,,route_context,yes,71,todo,
-/api/bookkeeping/fiscal-periods/[id]/bokslut-readiness,GET,src/app/api/bookkeeping/fiscal-periods/[id]/bokslut-readiness/route.ts,bookkeeping,,route_context,yes,38,todo,
-/api/bookkeeping/fiscal-periods/[id]/bokslutsdispositioner,GET POST PUT,src/app/api/bookkeeping/fiscal-periods/[id]/bokslutsdispositioner/route.ts,bookkeeping,,route_context,yes,550,todo,
-/api/bookkeeping/fiscal-periods/[id]/close-external,POST,src/app/api/bookkeeping/fiscal-periods/[id]/close-external/route.ts,bookkeeping,,route_context,yes,29,todo,
-/api/bookkeeping/fiscal-periods/[id]/depreciation,GET POST PUT,src/app/api/bookkeeping/fiscal-periods/[id]/depreciation/route.ts,bookkeeping,,route_context,yes,206,todo,
-/api/bookkeeping/fiscal-periods/[id]/entry-count,GET,src/app/api/bookkeeping/fiscal-periods/[id]/entry-count/route.ts,bookkeeping,,route_context,,35,todo,
-/api/bookkeeping/fiscal-periods/[id]/lock,POST,src/app/api/bookkeeping/fiscal-periods/[id]/lock/route.ts,bookkeeping,,route_context,yes,50,todo,
-/api/bookkeeping/fiscal-periods/[id]/opening-balance-review,POST,src/app/api/bookkeeping/fiscal-periods/[id]/opening-balance-review/route.ts,bookkeeping,,route_context,,28,todo,
-/api/bookkeeping/fiscal-periods/[id]/reopen-external,POST,src/app/api/bookkeeping/fiscal-periods/[id]/reopen-external/route.ts,bookkeeping,,route_context,yes,30,todo,
-/api/bookkeeping/fiscal-periods/[id]/reset,GET POST,src/app/api/bookkeeping/fiscal-periods/[id]/reset/route.ts,bookkeeping,,route_context,yes,106,todo,
-/api/bookkeeping/fiscal-periods/[id],PATCH,src/app/api/bookkeeping/fiscal-periods/[id]/route.ts,bookkeeping,,route_context,yes,42,todo,
-/api/bookkeeping/fiscal-periods/[id]/unlock,POST,src/app/api/bookkeeping/fiscal-periods/[id]/unlock/route.ts,bookkeeping,,route_context,yes,26,todo,
-/api/bookkeeping/fiscal-periods/[id]/year-end,GET POST,src/app/api/bookkeeping/fiscal-periods/[id]/year-end/route.ts,bookkeeping,,route_context,yes,80,todo,
-/api/bookkeeping/fiscal-periods/period-status,GET,src/app/api/bookkeeping/fiscal-periods/period-status/route.ts,bookkeeping,,route_context,yes,58,todo,
-/api/bookkeeping/fiscal-periods,GET POST,src/app/api/bookkeeping/fiscal-periods/route.ts,bookkeeping,,route_context,yes,57,todo,
-/api/bookkeeping/fix-cash-mismatch,GET POST,src/app/api/bookkeeping/fix-cash-mismatch/route.ts,bookkeeping,,route_context,yes,264,todo,
-/api/bookkeeping/journal-entries/[id]/chain,GET,src/app/api/bookkeeping/journal-entries/[id]/chain/route.ts,bookkeeping,,route_context,,121,todo,
-/api/bookkeeping/journal-entries/[id]/commit,POST,src/app/api/bookkeeping/journal-entries/[id]/commit/route.ts,bookkeeping,,route_context,yes,16,todo,
-/api/bookkeeping/journal-entries/[id]/correct,POST,src/app/api/bookkeeping/journal-entries/[id]/correct/route.ts,bookkeeping,,route_context,yes,23,todo,
-/api/bookkeeping/journal-entries/[id]/correct-metadata,POST,src/app/api/bookkeeping/journal-entries/[id]/correct-metadata/route.ts,bookkeeping,,route_context,yes,42,todo,
-/api/bookkeeping/journal-entries/[id]/no-document-required,DELETE POST,src/app/api/bookkeeping/journal-entries/[id]/no-document-required/route.ts,bookkeeping,,route_context,,52,todo,
-/api/bookkeeping/journal-entries/[id]/notes,PATCH,src/app/api/bookkeeping/journal-entries/[id]/notes/route.ts,bookkeeping,,route_context,yes,33,todo,
-/api/bookkeeping/journal-entries/[id]/rattelse-log,GET,src/app/api/bookkeeping/journal-entries/[id]/rattelse-log/route.ts,bookkeeping,,route_context,yes,42,todo,
-/api/bookkeeping/journal-entries/[id]/recordate,POST,src/app/api/bookkeeping/journal-entries/[id]/recordate/route.ts,bookkeeping,,route_context,yes,30,todo,
-/api/bookkeeping/journal-entries/[id]/references,GET,src/app/api/bookkeeping/journal-entries/[id]/references/route.ts,bookkeeping,,route_context,,30,todo,
-/api/bookkeeping/journal-entries/[id]/retag-log,GET,src/app/api/bookkeeping/journal-entries/[id]/retag-log/route.ts,bookkeeping,,route_context,,28,todo,
-/api/bookkeeping/journal-entries/[id]/reverse,POST,src/app/api/bookkeeping/journal-entries/[id]/reverse/route.ts,bookkeeping,,route_context,yes,69,todo,
-/api/bookkeeping/journal-entries/[id],DELETE GET PATCH,src/app/api/bookkeeping/journal-entries/[id]/route.ts,bookkeeping,,route_context,yes,176,todo,
-/api/bookkeeping/journal-entries/[id]/strike-lines,POST,src/app/api/bookkeeping/journal-entries/[id]/strike-lines/route.ts,bookkeeping,,route_context,yes,42,todo,
-/api/bookkeeping/journal-entries/[id]/transactions,GET,src/app/api/bookkeeping/journal-entries/[id]/transactions/route.ts,bookkeeping,,route_context,,27,todo,
-/api/bookkeeping/journal-entries/rattelse-flags,GET,src/app/api/bookkeeping/journal-entries/rattelse-flags/route.ts,bookkeeping,,route_context,,38,todo,
-/api/bookkeeping/journal-entries,GET POST,src/app/api/bookkeeping/journal-entries/route.ts,bookkeeping,,route_context,yes,434,todo,
-/api/bookkeeping/journal-entry-lines/[lineId]/retag,POST,src/app/api/bookkeeping/journal-entry-lines/[lineId]/retag/route.ts,bookkeeping,,route_context,,55,todo,
-/api/bookkeeping/no-doc-required/batch,POST,src/app/api/bookkeeping/no-doc-required/batch/route.ts,bookkeeping,,route_context,,41,todo,
-/api/bookkeeping/no-doc-required/bulk-missing,POST,src/app/api/bookkeeping/no-doc-required/bulk-missing/route.ts,bookkeeping,,route_context,,111,todo,
-/api/bookkeeping/no-doc-required,GET,src/app/api/bookkeeping/no-doc-required/route.ts,bookkeeping,,route_context,,27,todo,
-/api/bookkeeping/voucher-gaps,GET POST,src/app/api/bookkeeping/voucher-gaps/route.ts,bookkeeping,,route_context,,158,todo,
-/api/bookkeeping/voucher-sequences/next,GET,src/app/api/bookkeeping/voucher-sequences/next/route.ts,bookkeeping,,route_context,,107,todo,
+/api/bookkeeping/accruals/[id]/dissolve,POST,src/app/api/bookkeeping/accruals/[id]/dissolve/route.ts,bookkeeping,,route_context,yes,65,done,services/api/src/api/bookkeeping/accrual_endpoints.py (POST /bookkeeping/accruals/{schedule_id}/dissolve)
+/api/bookkeeping/accruals/post-due/cron,GET POST,src/app/api/bookkeeping/accruals/post-due/cron/route.ts,bookkeeping,,custom,yes,98,replaced,actor bookkeeping.accruals_post_due (services/api/src/api/bookkeeping/jobs.py); no HTTP cron door (PLAN 4.5)
+/api/bookkeeping/accruals/post-due,POST,src/app/api/bookkeeping/accruals/post-due/route.ts,bookkeeping,,route_context,yes,28,done,services/api/src/api/bookkeeping/accrual_endpoints.py (POST /bookkeeping/accruals/post-due)
+/api/bookkeeping/accruals,GET,src/app/api/bookkeeping/accruals/route.ts,bookkeeping,,route_context,yes,69,done,services/api/src/api/bookkeeping/accrual_endpoints.py (GET /bookkeeping/accruals)
+/api/bookkeeping/fiscal-periods/[id]/accruals,GET POST,src/app/api/bookkeeping/fiscal-periods/[id]/accruals/route.ts,bookkeeping,,route_context,yes,339,done,services/api/src/api/bookkeeping/year_end_endpoints.py (GET/POST /bookkeeping/fiscal-periods/{period_id}/accruals)
+/api/bookkeeping/fiscal-periods/[id]/arsredovisning/compliance,GET PATCH,src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/compliance/route.ts,bookkeeping,,route_context,yes,62,done,services/api/src/api/bookkeeping/year_end_endpoints.py (GET/PATCH /bookkeeping/fiscal-periods/{period_id}/arsredovisning/compliance)
+/api/bookkeeping/fiscal-periods/[id]/arsredovisning/ixbrl,GET,src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/ixbrl/route.ts,bookkeeping,,route_context,yes,57,done,services/api/src/api/bookkeeping/year_end_endpoints.py (GET /bookkeeping/fiscal-periods/{period_id}/arsredovisning/ixbrl)
+/api/bookkeeping/fiscal-periods/[id]/arsredovisning/ixbrl/validate,GET,src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/ixbrl/validate/route.ts,bookkeeping,,route_context,yes,36,done,services/api/src/api/bookkeeping/year_end_endpoints.py (GET /bookkeeping/fiscal-periods/{period_id}/arsredovisning/ixbrl/validate)
+/api/bookkeeping/fiscal-periods/[id]/arsredovisning/narrative,GET POST,src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/narrative/route.ts,bookkeeping,,route_context,yes,65,done,services/api/src/api/bookkeeping/year_end_endpoints.py (GET/POST /bookkeeping/fiscal-periods/{period_id}/arsredovisning/narrative)
+/api/bookkeeping/fiscal-periods/[id]/arsredovisning/pdf,GET,src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/pdf/route.ts,bookkeeping,,route_context,yes,40,done,services/api/src/api/bookkeeping/year_end_endpoints.py (GET /bookkeeping/fiscal-periods/{period_id}/arsredovisning/pdf)
+/api/bookkeeping/fiscal-periods/[id]/arsredovisning,GET,src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/route.ts,bookkeeping,,route_context,yes,42,done,services/api/src/api/bookkeeping/year_end_endpoints.py (GET /bookkeeping/fiscal-periods/{period_id}/arsredovisning)
+/api/bookkeeping/fiscal-periods/[id]/arsredovisning/signatures/[signatureId],DELETE PATCH,src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/signatures/[signatureId]/route.ts,bookkeeping,,route_context,yes,64,done,services/api/src/api/bookkeeping/year_end_endpoints.py (DELETE/PATCH /bookkeeping/fiscal-periods/{period_id}/arsredovisning/signatures/{signature_id})
+/api/bookkeeping/fiscal-periods/[id]/arsredovisning/signatures,GET POST,src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/signatures/route.ts,bookkeeping,,route_context,yes,46,done,services/api/src/api/bookkeeping/year_end_endpoints.py (GET/POST /bookkeeping/fiscal-periods/{period_id}/arsredovisning/signatures)
+/api/bookkeeping/fiscal-periods/[id]/arsredovisning/versions,GET POST,src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/versions/route.ts,bookkeeping,,route_context,yes,68,done,services/api/src/api/bookkeeping/year_end_endpoints.py (GET/POST /bookkeeping/fiscal-periods/{period_id}/arsredovisning/versions)
+/api/bookkeeping/fiscal-periods/[id]/bokslut-checklist,GET PATCH,src/app/api/bookkeeping/fiscal-periods/[id]/bokslut-checklist/route.ts,bookkeeping,,route_context,yes,71,done,services/api/src/api/bookkeeping/year_end_endpoints.py (GET/PATCH /bookkeeping/fiscal-periods/{period_id}/bokslut-checklist)
+/api/bookkeeping/fiscal-periods/[id]/bokslut-readiness,GET,src/app/api/bookkeeping/fiscal-periods/[id]/bokslut-readiness/route.ts,bookkeeping,,route_context,yes,38,done,services/api/src/api/bookkeeping/year_end_endpoints.py (GET /bookkeeping/fiscal-periods/{period_id}/bokslut-readiness)
+/api/bookkeeping/fiscal-periods/[id]/bokslutsdispositioner,GET POST PUT,src/app/api/bookkeeping/fiscal-periods/[id]/bokslutsdispositioner/route.ts,bookkeeping,,route_context,yes,550,done,services/api/src/api/bookkeeping/year_end_endpoints.py (GET/POST/PUT /bookkeeping/fiscal-periods/{period_id}/bokslutsdispositioner)
+/api/bookkeeping/fiscal-periods/[id]/close-external,POST,src/app/api/bookkeeping/fiscal-periods/[id]/close-external/route.ts,bookkeeping,,route_context,yes,29,done,services/api/src/api/bookkeeping/period_endpoints.py (POST /bookkeeping/fiscal-periods/{period_id}/close-external)
+/api/bookkeeping/fiscal-periods/[id]/depreciation,GET POST PUT,src/app/api/bookkeeping/fiscal-periods/[id]/depreciation/route.ts,bookkeeping,,route_context,yes,206,done,services/api/src/api/bookkeeping/year_end_endpoints.py (GET/POST/PUT /bookkeeping/fiscal-periods/{period_id}/depreciation)
+/api/bookkeeping/fiscal-periods/[id]/entry-count,GET,src/app/api/bookkeeping/fiscal-periods/[id]/entry-count/route.ts,bookkeeping,,route_context,,35,done,services/api/src/api/bookkeeping/period_endpoints.py (GET /bookkeeping/fiscal-periods/{period_id}/entry-count)
+/api/bookkeeping/fiscal-periods/[id]/lock,POST,src/app/api/bookkeeping/fiscal-periods/[id]/lock/route.ts,bookkeeping,,route_context,yes,50,done,services/api/src/api/bookkeeping/period_endpoints.py (POST /bookkeeping/fiscal-periods/{period_id}/lock)
+/api/bookkeeping/fiscal-periods/[id]/opening-balance-review,POST,src/app/api/bookkeeping/fiscal-periods/[id]/opening-balance-review/route.ts,bookkeeping,,route_context,,28,done,services/api/src/api/bookkeeping/period_endpoints.py (POST /bookkeeping/fiscal-periods/{period_id}/opening-balance-review)
+/api/bookkeeping/fiscal-periods/[id]/reopen-external,POST,src/app/api/bookkeeping/fiscal-periods/[id]/reopen-external/route.ts,bookkeeping,,route_context,yes,30,done,services/api/src/api/bookkeeping/period_endpoints.py (POST /bookkeeping/fiscal-periods/{period_id}/reopen-external)
+/api/bookkeeping/fiscal-periods/[id]/reset,GET POST,src/app/api/bookkeeping/fiscal-periods/[id]/reset/route.ts,bookkeeping,,route_context,yes,106,done,services/api/src/api/bookkeeping/period_endpoints.py (GET/POST /bookkeeping/fiscal-periods/{period_id}/reset)
+/api/bookkeeping/fiscal-periods/[id],PATCH,src/app/api/bookkeeping/fiscal-periods/[id]/route.ts,bookkeeping,,route_context,yes,42,done,services/api/src/api/bookkeeping/period_endpoints.py (PATCH /bookkeeping/fiscal-periods/{period_id})
+/api/bookkeeping/fiscal-periods/[id]/unlock,POST,src/app/api/bookkeeping/fiscal-periods/[id]/unlock/route.ts,bookkeeping,,route_context,yes,26,done,services/api/src/api/bookkeeping/period_endpoints.py (POST /bookkeeping/fiscal-periods/{period_id}/unlock)
+/api/bookkeeping/fiscal-periods/[id]/year-end,GET POST,src/app/api/bookkeeping/fiscal-periods/[id]/year-end/route.ts,bookkeeping,,route_context,yes,80,done,"services/api/src/api/bookkeeping/period_endpoints.py (GET/POST /bookkeeping/fiscal-periods/{period_id}/year-end); the service is ported, other modules' stubs per RULINGS 14; services/api/src/api/tests/bookkeeping/test_year_end_close.py"
+/api/bookkeeping/fiscal-periods/period-status,GET,src/app/api/bookkeeping/fiscal-periods/period-status/route.ts,bookkeeping,,route_context,yes,58,done,services/api/src/api/bookkeeping/period_endpoints.py (GET /bookkeeping/fiscal-periods/period-status)
+/api/bookkeeping/fiscal-periods,GET POST,src/app/api/bookkeeping/fiscal-periods/route.ts,bookkeeping,,route_context,yes,57,done,services/api/src/api/bookkeeping/period_endpoints.py (GET/POST /bookkeeping/fiscal-periods)
+/api/bookkeeping/fix-cash-mismatch,GET POST,src/app/api/bookkeeping/fix-cash-mismatch/route.ts,bookkeeping,,route_context,yes,264,done,services/api/src/api/bookkeeping/fix_cash_mismatch_endpoints.py (GET/POST /bookkeeping/fix-cash-mismatch)
+/api/bookkeeping/journal-entries/[id]/chain,GET,src/app/api/bookkeeping/journal-entries/[id]/chain/route.ts,bookkeeping,,route_context,,121,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py
+/api/bookkeeping/journal-entries/[id]/commit,POST,src/app/api/bookkeeping/journal-entries/[id]/commit/route.ts,bookkeeping,,route_context,yes,16,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py
+/api/bookkeeping/journal-entries/[id]/correct,POST,src/app/api/bookkeeping/journal-entries/[id]/correct/route.ts,bookkeeping,,route_context,yes,23,done,services/api/src/api/bookkeeping/journal_correction_endpoints.py
+/api/bookkeeping/journal-entries/[id]/correct-metadata,POST,src/app/api/bookkeeping/journal-entries/[id]/correct-metadata/route.ts,bookkeeping,,route_context,yes,42,done,services/api/src/api/bookkeeping/journal_correction_endpoints.py
+/api/bookkeeping/journal-entries/[id]/no-document-required,DELETE POST,src/app/api/bookkeeping/journal-entries/[id]/no-document-required/route.ts,bookkeeping,,route_context,,52,done,services/api/src/api/bookkeeping/journal_list_endpoints.py
+/api/bookkeeping/journal-entries/[id]/notes,PATCH,src/app/api/bookkeeping/journal-entries/[id]/notes/route.ts,bookkeeping,,route_context,yes,33,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py
+/api/bookkeeping/journal-entries/[id]/rattelse-log,GET,src/app/api/bookkeeping/journal-entries/[id]/rattelse-log/route.ts,bookkeeping,,route_context,yes,42,done,services/api/src/api/bookkeeping/journal_correction_endpoints.py
+/api/bookkeeping/journal-entries/[id]/recordate,POST,src/app/api/bookkeeping/journal-entries/[id]/recordate/route.ts,bookkeeping,,route_context,yes,30,done,services/api/src/api/bookkeeping/journal_correction_endpoints.py
+/api/bookkeeping/journal-entries/[id]/references,GET,src/app/api/bookkeeping/journal-entries/[id]/references/route.ts,bookkeeping,,route_context,,30,done,services/api/src/api/bookkeeping/journal_correction_endpoints.py
+/api/bookkeeping/journal-entries/[id]/retag-log,GET,src/app/api/bookkeeping/journal-entries/[id]/retag-log/route.ts,bookkeeping,,route_context,,28,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py
+/api/bookkeeping/journal-entries/[id]/reverse,POST,src/app/api/bookkeeping/journal-entries/[id]/reverse/route.ts,bookkeeping,,route_context,yes,69,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py
+/api/bookkeeping/journal-entries/[id],DELETE GET PATCH,src/app/api/bookkeeping/journal-entries/[id]/route.ts,bookkeeping,,route_context,yes,176,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py
+/api/bookkeeping/journal-entries/[id]/strike-lines,POST,src/app/api/bookkeeping/journal-entries/[id]/strike-lines/route.ts,bookkeeping,,route_context,yes,42,done,services/api/src/api/bookkeeping/journal_correction_endpoints.py
+/api/bookkeeping/journal-entries/[id]/transactions,GET,src/app/api/bookkeeping/journal-entries/[id]/transactions/route.ts,bookkeeping,,route_context,,27,done,services/api/src/api/bookkeeping/journal_correction_endpoints.py
+/api/bookkeeping/journal-entries/rattelse-flags,GET,src/app/api/bookkeeping/journal-entries/rattelse-flags/route.ts,bookkeeping,,route_context,,38,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py
+/api/bookkeeping/journal-entries,GET POST,src/app/api/bookkeeping/journal-entries/route.ts,bookkeeping,,route_context,yes,434,done,services/api/src/api/bookkeeping/journal_list_endpoints.py
+/api/bookkeeping/journal-entry-lines/[lineId]/retag,POST,src/app/api/bookkeeping/journal-entry-lines/[lineId]/retag/route.ts,bookkeeping,,route_context,,55,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py
+/api/bookkeeping/no-doc-required/batch,POST,src/app/api/bookkeeping/no-doc-required/batch/route.ts,bookkeeping,,route_context,,41,done,services/api/src/api/bookkeeping/journal_list_endpoints.py
+/api/bookkeeping/no-doc-required/bulk-missing,POST,src/app/api/bookkeeping/no-doc-required/bulk-missing/route.ts,bookkeeping,,route_context,,111,done,services/api/src/api/bookkeeping/journal_list_endpoints.py
+/api/bookkeeping/no-doc-required,GET,src/app/api/bookkeeping/no-doc-required/route.ts,bookkeeping,,route_context,,27,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py
+/api/bookkeeping/voucher-gaps,GET POST,src/app/api/bookkeeping/voucher-gaps/route.ts,bookkeeping,,route_context,,158,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py
+/api/bookkeeping/voucher-sequences/next,GET,src/app/api/bookkeeping/voucher-sequences/next/route.ts,bookkeeping,,route_context,,107,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py
 /api/byra/brand/logo,DELETE POST,src/app/api/byra/brand/logo/route.ts,tenancy,,custom,,143,done,services/api/src/api/teams/endpoints.py (POST/DELETE /byra/brand/logo)
 /api/byra/brand,GET PATCH,src/app/api/byra/brand/route.ts,tenancy,,custom,,96,done,services/api/src/api/teams/endpoints.py (GET/PATCH /byra/brand)
 /api/calendar/feed/[token],GET,src/app/api/calendar/feed/[token]/route.ts,tax,,custom,,169,todo,
@@ -433,8 +433,8 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/rot-rut/payout-requests/[id],PATCH,src/app/api/rot-rut/payout-requests/[id]/route.ts,invoicing,,route_context,,139,todo,
 /api/rot-rut/payout-requests/[id]/settle,POST,src/app/api/rot-rut/payout-requests/[id]/settle/route.ts,invoicing,,route_context,yes,77,todo,
 /api/rot-rut/payout-requests,GET,src/app/api/rot-rut/payout-requests/route.ts,invoicing,,route_context,,45,todo,
-/api/rules/[id],GET PATCH,src/app/api/rules/[id]/route.ts,bookkeeping,,route_context,,65,todo,
-/api/rules,GET,src/app/api/rules/route.ts,bookkeeping,,route_context,,18,todo,
+/api/rules/[id],GET PATCH,src/app/api/rules/[id]/route.ts,bookkeeping,,route_context,,65,done,services/api/src/api/bookkeeping/rules_endpoints.py
+/api/rules,GET,src/app/api/rules/route.ts,bookkeeping,,route_context,,18,done,services/api/src/api/bookkeeping/rules_endpoints.py
 /api/salary/employees/[id]/absence,DELETE GET POST,src/app/api/salary/employees/[id]/absence/route.ts,salary,,route_context,yes,129,todo,
 /api/salary/employees/[id]/benefits/[benefitId],DELETE PATCH,src/app/api/salary/employees/[id]/benefits/[benefitId]/route.ts,salary,,route_context,yes,85,todo,
 /api/salary/employees/[id]/benefits,GET POST,src/app/api/salary/employees/[id]/benefits/route.ts,salary,,route_context,yes,87,todo,

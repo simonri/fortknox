@@ -80,7 +80,6 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/extensions/arcim-migration/worker/cron", "* * * * *", "import_export", "migration_providers.arcim_worker"),
   _route("/api/extensions/arcim-migration/complete-invoice-lines/cron", "20 * * * *", "import_export", "migration_providers.arcim_complete_invoice_lines"),
   _route("/api/extensions/arcim-migration/cleanup/cron", "*/5 * * * *", "import_export", "migration_providers.arcim_cleanup"),
-  _route("/api/bookkeeping/accruals/post-due/cron", "15 5 * * *", "bookkeeping", "bookkeeping.accruals_post_due"),
   _route("/api/receipt-hunt/cron", "30 5 * * *", "purchasing", "expenses.receipt_hunt"),
   _route("/api/peppol/inbound/cron", "*/10 * * * *", "peppol", "peppol.inbound"),
   _route("/api/agent/categorize/cron", "*/10 * * * *", "agent", "agent.categorize"),

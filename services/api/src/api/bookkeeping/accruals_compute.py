@@ -1,0 +1,123 @@
+"""Pure date/amount math for periodisering (accrual schedules) (port of lib/bookkeeping/accruals/compute.ts, ported
+early by bookkeeping.api.01).
+
+All dates are ISO strings (YYYY-MM-DD) handled numerically, independent of server timezone. Amounts are Decimal;
+öre math follows the TS (Math.round(total * 100), then whole öre per month).
+"""
+
+import math
+from dataclasses import dataclass
+from decimal import Decimal
+
+from api.bookkeeping.js_dates import civil_from_days, days_from_civil
+from api.common.js_json import js_to_number
+from api.money import Number, from_double, js_math_round, to_double
+
+
+@dataclass(frozen=True, slots=True)
+class InstallmentPlan:
+  # First day of the calendar month, ISO date.
+  period_month: str
+  amount: Decimal
+
+
+def _js_int(value: float) -> int | None:
+  """The value when Number.isInteger holds for it, else None."""
+  if math.isfinite(value) and value == math.floor(value):
+    return int(value)
+  return None
+
+
+def _parse_iso(value: str) -> tuple[int, int]:
+  # Number(slice), as the TS: ' 1' and '1.' parse, '0_1' does not.
+  year = _js_int(js_to_number(value[0:4]))
+  month = _js_int(js_to_number(value[5:7]))
+  if year is None or month is None or month < 1 or month > 12:
+    raise ValueError(f"Invalid ISO date: {value}")
+  return year, month
+
+
+def _to_month_iso(year: int, month: int) -> str:
+  return f"{year}-{month:02d}-01"
+
+
+def first_of_month(value: str) -> str:
+  """'2026-01-15' → '2026-01-01'."""
+  year, month = _parse_iso(value)
+  return _to_month_iso(year, month)
+
+
+def count_calendar_months(period_start: str, period_end: str) -> int:
+  """Number of calendar months touched by [period_start, period_end], inclusive."""
+  sy, sm = _parse_iso(period_start)
+  ey, em = _parse_iso(period_end)
+  months = (ey - sy) * 12 + (em - sm) + 1
+  if months < 1:
+    raise ValueError(f"Period end {period_end} precedes period start {period_start}")
+  return months
+
+
+def list_calendar_months(period_start: str, period_end: str) -> list[str]:
+  """First-of-month ISO dates for every calendar month in the period."""
+  months = count_calendar_months(period_start, period_end)
+  sy, sm = _parse_iso(period_start)
+  result: list[str] = []
+  for i in range(months):
+    total = sy * 12 + (sm - 1) + i
+    # Math.floor(total / 12) and JS's truncating %, which differ from // and % only for a negative year.
+    result.append(_to_month_iso(math.floor(total / 12), int(math.fmod(total, 12)) + 1))
+  return result
+
+
+def compute_installment_amounts(total_amount: Number, months: int) -> list[Decimal]:
+  """Split a total over N months so the installments sum to the total EXACTLY: an even split in öre, the remainder
+  öre one per month from the first month. Raises when the total cannot give every month at least 1 öre (the DB CHECK
+  requires every installment amount > 0)."""
+  if not isinstance(months, int) or months < 1:
+    raise ValueError(f"Invalid month count: {months}")
+  # The TS's doubles throughout: exact for any real amount, and past 2^53 öre the same rounding Node does.
+  total_ore = js_math_round(to_double(total_amount) * 100)
+  if not total_ore >= months:
+    raise ValueError(f"Amount {total_amount} is too small to spread over {months} months")
+  base_ore = math.floor(total_ore / months)
+  remainder = total_ore - base_ore * months
+  return [from_double((base_ore + (1 if i < remainder else 0)) / 100) for i in range(months)]
+
+
+def compute_installments(total_amount: Number, period_start: str, period_end: str) -> list[InstallmentPlan]:
+  """Full plan: one installment per calendar month in the period."""
+  month_list = list_calendar_months(period_start, period_end)
+  amounts = compute_installment_amounts(total_amount, len(month_list))
+  return [InstallmentPlan(period_month=m, amount=amounts[i]) for i, m in enumerate(month_list)]
+
+
+def max_iso_date(*dates: str | None) -> str:
+  """Latest of any number of ISO dates (lexicographic compare is safe)."""
+  present = [d for d in dates if d]
+  if not present:
+    raise ValueError("maxIsoDate requires at least one date")
+  return max(present)
+
+
+# ±8.64e15 ms, the Date range; toISOString beyond it throws.
+_MAX_DAYS = 100_000_000
+
+
+def day_after(value: str) -> str:
+  """'2026-03-31' → '2026-04-01' (day after, calendar-correct). new Date(Date.UTC(y, m - 1, d + 1)).toISOString():
+  an out-of-range day or month rolls over, a two-digit year is 19xx, and a non-number is toISOString's RangeError."""
+  parts = [js_to_number(value[0:4]), js_to_number(value[5:7]), js_to_number(value[8:10])]
+  if not all(math.isfinite(p) for p in parts):
+    raise ValueError("Invalid time value")
+  # MakeDay: ToIntegerOrInfinity on each part; Date.UTC maps a year 0..99 to 1900..1999.
+  year, month, day = (math.trunc(p) for p in parts)
+  if 0 <= year <= 99:
+    year += 1900
+  ym = year * 12 + (month - 1)
+  days = days_from_civil(math.floor(ym / 12), ym - math.floor(ym / 12) * 12 + 1, 1) + day
+  if abs(days) > _MAX_DAYS:
+    raise ValueError("Invalid time value")
+  y, m, d = civil_from_days(days)
+  year_text = f"{y:04d}" if 0 <= y <= 9999 else f"{'+' if y > 0 else '-'}{abs(y):06d}"
+  # toISOString().slice(0, 10): an expanded (±YYYYYY) year cuts the day off, as it did in the TS.
+  return f"{year_text}-{m:02d}-{d:02d}"[:10]

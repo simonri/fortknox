@@ -27,3 +27,10 @@ export function getAccountDescription(
     "src/lib/bookkeeping/account-descriptions.ts:getAccountDescription",
   );
 }
+
+/** Stub of getAccountClassName, the class headings of AccountCombobox's dropdown (bookkeeping.web.03). */
+export function getAccountClassName(_accountClass: number): string {
+  throw new PortStub(
+    "src/lib/bookkeeping/account-descriptions.ts:getAccountClassName",
+  );
+}

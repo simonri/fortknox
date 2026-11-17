@@ -30,3 +30,36 @@ async def claim_custom_domain(session: AsyncSession, company_id: UUID, user_id: 
   isCompanyAdmin check, plus the company_inbound_domains_insert policy Fortknox does not have). On success
   {ok: True, data: <the row>}; the other refusals keep the TS's status and Swedish error."""
   raise PortStub("src/extensions/general/invoice-inbox/lib/custom-domains.ts:claimCustomDomain")
+
+
+def is_supplier_invoice_rounding_item(item: Any, amount: Any, currency: str | None) -> bool:
+  """src/lib/supplier-invoices/rounding-item.ts isSupplierInvoiceRoundingItem: the zero-VAT 3740 öresavrundning row
+  the SEK editor creates (currency 'SEK', account 3740, vat_rate 0, |amount| <= 0.5). Stub (PLAN 4.10) for
+  bookkeeping.api.07's early port of the supplier-invoice payment lines."""
+  raise PortStub("src/lib/supplier-invoices/rounding-item.ts:isSupplierInvoiceRoundingItem")
+
+
+def supplier_invoice_display_figures(invoice: Any) -> dict[str, Any]:
+  """src/lib/supplier-invoices/display-figures.ts supplierInvoiceDisplayFigures: {exactTotal, rounding, toPay} of
+  {total, currency, ore_rounding?}: getDisplayTotal with the company fallback `{ore_rounding: False}`, toPay its
+  `displayed`. Stub (PLAN 4.10) for bookkeeping.api.07's early port of supplier-payment-lines.ts."""
+  raise PortStub("src/lib/supplier-invoices/display-figures.ts:supplierInvoiceDisplayFigures")
+
+
+async def link_supplier_invoice_to_voucher(
+  session: AsyncSession,
+  supplier_invoice_id: UUID | str,
+  journal_entry_id: UUID | str,
+  user_id: UUID | str | None,
+  company_id: UUID | str,
+  notes: str | None = None,
+) -> dict[str, Any]:
+  """The `link_supplier_invoice_to_voucher(p_supplier_invoice_id, p_journal_entry_id, p_user_id, p_company_id,
+  p_notes)` RPC (db_objects: purchasing, python_service; SECURITY DEFINER): settle the supplier invoice against a
+  posted voucher's 244x debit and write the supplier_invoice_payments row. Returns {ok: True, invoice_status,
+  paid_amount, remaining_amount, payment_amount, fx_settled_sek, fx_residual_sek, fx_journal_entry_id,
+  fx_voucher_number} or {ok: False, code ('LINK_SI_VOUCHER_*'), details}. A plain-SEK voucher settles a foreign invoice
+  within the 10 % band, the residual booked as its own verifikat (underpayment 2440/3960, overpayment 7960/2440). The
+  tenant guard (20260615120000): a signed-in non-member gets LINK_SI_VOUCHER_INVOICE_NOT_FOUND; for a signed-in caller
+  the session's user, not `user_id`, is the payment row's user."""
+  raise PortStub("function:link_supplier_invoice_to_voucher")
