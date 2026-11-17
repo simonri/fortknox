@@ -20,6 +20,7 @@ canonical `{ error: { code, message } }` envelope, the legacy routes `{ error: s
 
 from datetime import date
 from typing import Any
+from uuid import UUID
 
 from fastapi import APIRouter, Request
 from fastapi.encoders import jsonable_encoder
@@ -134,10 +135,12 @@ async def account_balances(request: Request, ctx: RouteContext) -> Response:
     log.error("opening-balance computation failed", companyId=str(company_id), period_id=str(period["id"]), error=str(err))  # noqa: TRY400
     return _legacy_error("Internal server error")
 
+  ob_entry_id = UUID(str(opening["obEntryId"])) if opening.get("obEntryId") else None
+
   # Activity from period_start through as_of, without the OB entry (its lines are already in the opening balances).
   try:
     async with session.begin_nested():
-      activity_rows = await get_account_period_activity(session, company_id, period["period_start"], as_of, accounts, opening.ob_entry_id)
+      activity_rows = await get_account_period_activity(session, company_id, period["period_start"], as_of, accounts, ob_entry_id)
   except DBAPIError as err:
     log.error("period activity lookup failed", companyId=str(company_id), period_id=str(period["id"]), error=db_message(err))  # noqa: TRY400
     return _legacy_error("Internal server error")
@@ -150,7 +153,7 @@ async def account_balances(request: Request, ctx: RouteContext) -> Response:
     if klass is None:
       klass = js_parse_int(account_number[:1]) or 0
     is_balance_sheet = 1 <= klass <= 2
-    ib = opening.balances.get(account_number) if is_balance_sheet else None
+    ib = opening["balances"].get(account_number) if is_balance_sheet else None
     ib_debit, ib_credit = (float(ib["debit"]), float(ib["credit"])) if ib else (0.0, 0.0)
     act_debit, act_credit = activity.get(account_number, (0.0, 0.0))
     # Doubles, as the TS summed them; Math.round(net * 100) / 100.

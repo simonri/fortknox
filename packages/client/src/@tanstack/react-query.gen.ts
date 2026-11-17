@@ -12,23 +12,56 @@ import {
   accountBalances,
   accountsReference,
   accountsUsage,
+  accrualsPost,
+  accrualsPreview,
   activateAccounts,
   addSignupAccess,
+  admission,
+  applyCashMismatchFix,
+  arsredovisningComplianceGet,
+  arsredovisningCompliancePatch,
+  arsredovisningData,
+  arsredovisningIxbrl,
+  arsredovisningIxbrlValidate,
+  arsredovisningNarrativeGet,
+  arsredovisningNarrativePost,
+  arsredovisningPdf,
+  arsredovisningSignatureDelete,
+  arsredovisningSignaturePatch,
+  arsredovisningSignaturesCreate,
+  arsredovisningSignaturesList,
+  arsredovisningVersionsCreate,
+  arsredovisningVersionsList,
   authCallback,
   basCatalog,
   basLookup,
+  batchNoDocumentRequired,
+  bokslutChecklist,
+  bokslutChecklistSet,
+  bokslutReadiness,
+  bulkMissingNoDocumentRequired,
   byraKpi,
   byraOverview,
   changeEmail,
   checkOrgNumber,
+  classification,
+  clearNoDocumentRequired,
   clientsLanding,
+  closeFiscalPeriodExternally,
+  commitJournalEntry,
   companyProfile,
+  correctJournalEntry,
+  correctMetadata,
   createApiKey,
   createBookingTemplate,
   createChartAccount,
   createDimension,
+  createDimensionRule,
   createDimensionValue,
-  createRule,
+  createFiscalPeriod,
+  createJournalEntry,
+  createLink,
+  createVersion,
   currencyRate,
   dashboardContext,
   deactivateAccounts,
@@ -39,26 +72,45 @@ import {
   deleteCompany,
   deleteCounterpartyTemplate,
   deleteDimension,
+  deleteDimensionRule,
   deleteDimensionValue,
+  deleteDocument,
   deleteExtensionData,
   deleteInvoiceFont,
+  deleteJournalEntry,
   deleteLogo,
-  deleteRule,
+  depreciationCommit,
+  depreciationPreview,
   deregisterPeppol,
+  detach,
+  dispositionerAdjustments,
+  dispositionerPost,
+  dispositionerPreview,
+  dissolve,
+  documentCounts,
+  documentText,
   emailHook,
+  entryCount,
   euTradeSignal,
+  explainVoucherGap,
   exportBookingTemplates,
   extensionCatalog,
+  extraction,
+  extractionFields,
+  extractionStatus,
   getByraBrand,
   getCurrentCompany,
+  getDocument,
   getExtensionData,
   getExtensionSettings,
   getHeartbeat,
   getInviteInfo,
+  getJournalEntry,
   getMcpConnector,
   getMe,
   getPeppol,
   getPreferences,
+  getRule,
   getSettings,
   getSignupAccess,
   health,
@@ -67,105 +119,212 @@ import {
   hostBrand,
   importBookingTemplates,
   importExisting,
+  inboxAvailable,
+  inline,
+  integrity,
   inviteMember,
   inviteToTeam,
+  journalEntryChain,
   kuSignal,
+  link,
+  listAccruals,
   listApiKeys,
   listAuditTrail,
   listBookingTemplates,
+  listCashMismatch,
   listChartAccounts,
   listClients,
   listCompanies,
   listCounterpartyTemplates,
+  listDimensionRules,
   listDimensions,
+  listDocuments,
   listEvents,
+  listFiscalPeriods,
+  listJournalEntries,
+  listLinks,
   listMembers,
+  listNoDocRequired,
   listRules,
   listTeamMembers,
+  listVersions,
+  listVoucherGaps,
+  listVoucherSequences,
+  lockFiscalPeriod,
   manifest,
   migrationResetArchive,
   migrationResetExecute,
   migrationResetPreview,
   newClientContext,
   newCompanyContext,
+  nextVoucherNumber,
+  openingBalanceReview,
   type Options,
   passwordReset,
   patchByraBrand,
   patchCurrentCompany,
   patchPreferences,
+  patchRule,
   patchSignupAccess,
+  periodStatus,
+  pipeline,
+  postDue,
   postHeartbeat,
   postSessionGate,
   pruneAccounts,
   qvaliaWebhook,
+  rattelseFlags,
+  rattelseLog,
+  recordate,
+  references,
   refreshCompanyProfile,
   registerPeppol,
   removeMember,
   removeSignupAccess,
   removeTeamMember,
   renameCounterpartyTemplate,
+  reopenExternallyClosedFiscalPeriod,
   requestPeppolAccess,
   resendInvite,
   resendTeamInvite,
+  resetExecute,
+  resetPreview,
+  retagLine,
+  retagLog,
+  retireLink,
   retryWebhookDelivery,
+  reverseJournalEntry,
   revokeApiKey,
   revokeInvite,
   revokeTeamInvite,
   rotRutSignal,
   searchCompanies,
+  searchDocuments,
   selectCompany,
   setExtensionData,
   setLocale,
+  setNoDocumentRequired,
   setPassword,
   setProfile,
   setUiState,
   signup,
+  strikeLines,
   switchActiveCompany,
   taggingApply,
   taggingLines,
+  taxDepreciationSave,
   touchBookingTemplate,
+  transactions,
   unhideBookingTemplate,
+  unlockFiscalPeriod,
   updateApiKey,
   updateBookingTemplate,
   updateChartAccount,
   updateDimension,
+  updateDimensionRule,
   updateDimensionValue,
   updateExtensionSettings,
+  updateFiscalPeriod,
+  updateJournalEntry,
+  updateJournalEntryNotes,
   updateMe,
-  updateRule,
   updateSettings,
   updateTeamMemberRole,
   uploadByraLogo,
+  uploadDocument,
   uploadInvoiceFont,
   uploadLogo,
   vacationYearBasis,
   version,
   worklistBadges,
+  yearEndExecute,
+  yearEndPreview,
 } from "../sdk.gen.js";
 import type {
   AcceptInviteData,
   AccountBalancesData,
   AccountsReferenceData,
   AccountsUsageData,
+  AccrualsPostData,
+  AccrualsPostError,
+  AccrualsPreviewData,
+  AccrualsPreviewError,
   ActivateAccountsData,
   AddSignupAccessData,
+  AdmissionData,
+  AdmissionError,
+  ApplyCashMismatchFixData,
+  ArsredovisningComplianceGetData,
+  ArsredovisningComplianceGetError,
+  ArsredovisningCompliancePatchData,
+  ArsredovisningCompliancePatchError,
+  ArsredovisningDataData,
+  ArsredovisningDataError,
+  ArsredovisningIxbrlData,
+  ArsredovisningIxbrlError,
+  ArsredovisningIxbrlValidateData,
+  ArsredovisningIxbrlValidateError,
+  ArsredovisningNarrativeGetData,
+  ArsredovisningNarrativeGetError,
+  ArsredovisningNarrativePostData,
+  ArsredovisningNarrativePostError,
+  ArsredovisningPdfData,
+  ArsredovisningPdfError,
+  ArsredovisningSignatureDeleteData,
+  ArsredovisningSignatureDeleteError,
+  ArsredovisningSignaturePatchData,
+  ArsredovisningSignaturePatchError,
+  ArsredovisningSignaturesCreateData,
+  ArsredovisningSignaturesCreateError,
+  ArsredovisningSignaturesListData,
+  ArsredovisningSignaturesListError,
+  ArsredovisningVersionsCreateData,
+  ArsredovisningVersionsCreateError,
+  ArsredovisningVersionsListData,
+  ArsredovisningVersionsListError,
   AuthCallbackData,
   BasCatalogData,
   BasLookupData,
+  BatchNoDocumentRequiredData,
+  BokslutChecklistData,
+  BokslutChecklistError,
+  BokslutChecklistSetData,
+  BokslutChecklistSetError,
+  BokslutReadinessData,
+  BokslutReadinessError,
+  BulkMissingNoDocumentRequiredData,
   ByraKpiData,
   ByraOverviewData,
   ChangeEmailData,
   CheckOrgNumberData,
+  ClassificationData,
+  ClassificationError,
+  ClearNoDocumentRequiredData,
+  ClearNoDocumentRequiredError,
   ClientsLandingData,
   ClientsLandingError,
+  CloseFiscalPeriodExternallyData,
+  CloseFiscalPeriodExternallyError,
+  CommitJournalEntryData,
+  CommitJournalEntryError,
   CompanyProfileData,
+  CorrectJournalEntryData,
+  CorrectJournalEntryError,
+  CorrectMetadataData,
+  CorrectMetadataError,
   CreateApiKeyData,
   CreateBookingTemplateData,
   CreateChartAccountData,
   CreateDimensionData,
+  CreateDimensionRuleData,
   CreateDimensionValueData,
   CreateDimensionValueError,
-  CreateRuleData,
+  CreateFiscalPeriodData,
+  CreateJournalEntryData,
+  CreateLinkData,
+  CreateLinkError,
+  CreateVersionData,
+  CreateVersionError,
   CurrencyRateData,
   DashboardContextData,
   DashboardContextError,
@@ -180,34 +339,70 @@ import type {
   DeleteCounterpartyTemplateData,
   DeleteDimensionData,
   DeleteDimensionError,
+  DeleteDimensionRuleData,
+  DeleteDimensionRuleError,
   DeleteDimensionValueData,
   DeleteDimensionValueError,
+  DeleteDocumentData,
+  DeleteDocumentError,
   DeleteExtensionDataData,
   DeleteExtensionDataError,
   DeleteInvoiceFontData,
+  DeleteJournalEntryData,
+  DeleteJournalEntryError,
   DeleteLogoData,
-  DeleteRuleData,
-  DeleteRuleError,
+  DepreciationCommitData,
+  DepreciationCommitError,
+  DepreciationPreviewData,
+  DepreciationPreviewError,
   DeregisterPeppolData,
+  DetachData,
+  DetachError,
+  DispositionerAdjustmentsData,
+  DispositionerAdjustmentsError,
+  DispositionerPostData,
+  DispositionerPostError,
+  DispositionerPreviewData,
+  DispositionerPreviewError,
+  DissolveData,
+  DissolveError,
+  DocumentCountsData,
+  DocumentTextData,
+  DocumentTextError,
   EmailHookData,
+  EntryCountData,
+  EntryCountError,
   EuTradeSignalData,
+  ExplainVoucherGapData,
   ExportBookingTemplatesData,
   ExtensionCatalogData,
   ExtensionCatalogError,
+  ExtractionData,
+  ExtractionError,
+  ExtractionFieldsData,
+  ExtractionFieldsError,
+  ExtractionStatusData,
+  ExtractionStatusError,
   GetByraBrandData,
   GetCurrentCompanyData,
+  GetDocumentData,
+  GetDocumentError,
   GetExtensionDataData,
   GetExtensionDataError,
   GetExtensionSettingsData,
   GetExtensionSettingsError,
   GetHeartbeatData,
   GetInviteInfoData,
+  GetJournalEntryData,
+  GetJournalEntryError,
   GetMcpConnectorData,
   GetMcpConnectorResponse,
   GetMeData,
   GetMeResponse,
   GetPeppolData,
   GetPreferencesData,
+  GetRuleData,
+  GetRuleError,
   GetSettingsData,
   GetSignupAccessData,
   HealthData,
@@ -219,21 +414,45 @@ import type {
   HostBrandResponse,
   ImportBookingTemplatesData,
   ImportExistingData,
+  InboxAvailableData,
+  InlineData,
+  InlineError,
+  IntegrityData,
+  IntegrityError,
   InviteMemberData,
   InviteToTeamData,
+  JournalEntryChainData,
+  JournalEntryChainError,
   KuSignalData,
+  LinkData,
+  LinkError,
+  ListAccrualsData,
   ListApiKeysData,
   ListAuditTrailData,
   ListBookingTemplatesData,
+  ListCashMismatchData,
   ListChartAccountsData,
   ListClientsData,
   ListCompaniesData,
   ListCounterpartyTemplatesData,
+  ListDimensionRulesData,
   ListDimensionsData,
+  ListDocumentsData,
   ListEventsData,
+  ListFiscalPeriodsData,
+  ListJournalEntriesData,
+  ListLinksData,
+  ListLinksError,
   ListMembersData,
+  ListNoDocRequiredData,
   ListRulesData,
   ListTeamMembersData,
+  ListVersionsData,
+  ListVersionsError,
+  ListVoucherGapsData,
+  ListVoucherSequencesData,
+  LockFiscalPeriodData,
+  LockFiscalPeriodError,
   ManifestData,
   MigrationResetArchiveData,
   MigrationResetArchiveError,
@@ -243,15 +462,31 @@ import type {
   MigrationResetPreviewError,
   NewClientContextData,
   NewCompanyContextData,
+  NextVoucherNumberData,
+  OpeningBalanceReviewData,
+  OpeningBalanceReviewError,
   PasswordResetData,
   PatchByraBrandData,
   PatchCurrentCompanyData,
   PatchPreferencesData,
+  PatchRuleData,
+  PatchRuleError,
   PatchSignupAccessData,
+  PeriodStatusData,
+  PipelineData,
+  PipelineError,
+  PostDueData,
   PostHeartbeatData,
   PostSessionGateData,
   PruneAccountsData,
   QvaliaWebhookData,
+  RattelseFlagsData,
+  RattelseLogData,
+  RattelseLogError,
+  RecordateData,
+  RecordateError,
+  ReferencesData,
+  ReferencesError,
   RefreshCompanyProfileData,
   RegisterPeppolData,
   RemoveMemberData,
@@ -260,13 +495,27 @@ import type {
   RemoveTeamMemberData,
   RemoveTeamMemberError,
   RenameCounterpartyTemplateData,
+  ReopenExternallyClosedFiscalPeriodData,
+  ReopenExternallyClosedFiscalPeriodError,
   RequestPeppolAccessData,
   ResendInviteData,
   ResendInviteError,
   ResendTeamInviteData,
   ResendTeamInviteError,
+  ResetExecuteData,
+  ResetExecuteError,
+  ResetPreviewData,
+  ResetPreviewError,
+  RetagLineData,
+  RetagLineError,
+  RetagLogData,
+  RetagLogError,
+  RetireLinkData,
+  RetireLinkError,
   RetryWebhookDeliveryData,
   RetryWebhookDeliveryError,
+  ReverseJournalEntryData,
+  ReverseJournalEntryError,
   RevokeApiKeyData,
   RevokeApiKeyError,
   RevokeInviteData,
@@ -275,21 +524,32 @@ import type {
   RevokeTeamInviteError,
   RotRutSignalData,
   SearchCompaniesData,
+  SearchDocumentsData,
   SelectCompanyData,
   SetExtensionDataData,
   SetExtensionDataError,
   SetLocaleData,
+  SetNoDocumentRequiredData,
+  SetNoDocumentRequiredError,
   SetPasswordData,
   SetProfileData,
   SetUiStateData,
   SignupData,
+  StrikeLinesData,
+  StrikeLinesError,
   SwitchActiveCompanyData,
   TaggingApplyData,
   TaggingLinesData,
+  TaxDepreciationSaveData,
+  TaxDepreciationSaveError,
   TouchBookingTemplateData,
   TouchBookingTemplateError,
+  TransactionsData,
+  TransactionsError,
   UnhideBookingTemplateData,
   UnhideBookingTemplateError,
+  UnlockFiscalPeriodData,
+  UnlockFiscalPeriodError,
   UpdateApiKeyData,
   UpdateApiKeyError,
   UpdateBookingTemplateData,
@@ -298,25 +558,36 @@ import type {
   UpdateChartAccountError,
   UpdateDimensionData,
   UpdateDimensionError,
+  UpdateDimensionRuleData,
+  UpdateDimensionRuleError,
   UpdateDimensionValueData,
   UpdateDimensionValueError,
   UpdateExtensionSettingsData,
   UpdateExtensionSettingsError,
+  UpdateFiscalPeriodData,
+  UpdateFiscalPeriodError,
+  UpdateJournalEntryData,
+  UpdateJournalEntryError,
+  UpdateJournalEntryNotesData,
+  UpdateJournalEntryNotesError,
   UpdateMeData,
   UpdateMeError,
   UpdateMeResponse,
-  UpdateRuleData,
-  UpdateRuleError,
   UpdateSettingsData,
   UpdateTeamMemberRoleData,
   UpdateTeamMemberRoleError,
   UploadByraLogoData,
+  UploadDocumentData,
   UploadInvoiceFontData,
   UploadLogoData,
   VacationYearBasisData,
   VersionData,
   WorklistBadgesData,
   WorklistBadgesError,
+  YearEndExecuteData,
+  YearEndExecuteError,
+  YearEndPreviewData,
+  YearEndPreviewError,
 } from "../types.gen.js";
 
 export type QueryKey<TOptions extends Options> = [
@@ -1757,6 +2028,639 @@ export const migrationResetArchiveOptions = (
     },
     queryKey: migrationResetArchiveQueryKey(options),
   });
+
+export const listDocumentsQueryKey = (options?: Options<ListDocumentsData>) =>
+  createQueryKey("listDocuments", options);
+
+/**
+ * List documents
+ */
+export const listDocumentsOptions = (options?: Options<ListDocumentsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listDocumentsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listDocuments({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listDocumentsQueryKey(options),
+  });
+
+/**
+ * Upload a document
+ */
+export const uploadDocumentMutation = (
+  options?: Partial<Options<UploadDocumentData>>,
+): UseMutationOptions<unknown, DefaultError, Options<UploadDocumentData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<UploadDocumentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await uploadDocument({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const documentCountsQueryKey = (options?: Options<DocumentCountsData>) =>
+  createQueryKey("documentCounts", options);
+
+/**
+ * Underlag counts per journal entry
+ *
+ * Underlag counts per journal entry id (max 50, each a UUID). `data` counts direct attachments and the anchored
+ * documents of supplier invoices that reference the entry (BFL 5 kap 7 §: underlag via hänvisning), each document
+ * once per entry; `invoice_references` counts the customer invoices that point at it.
+ */
+export const documentCountsOptions = (options?: Options<DocumentCountsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof documentCountsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await documentCounts({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: documentCountsQueryKey(options),
+  });
+
+export const inboxAvailableQueryKey = (options?: Options<InboxAvailableData>) =>
+  createQueryKey("inboxAvailable", options);
+
+/**
+ * Inbox documents available as underlag
+ *
+ * Unconsumed invoice-inbox items with an attachable file: no supplier invoice, no journal entry, no matched
+ * transaction, not routed to Arkiv, and whose current document is not linked to a verifikat yet (BFL 7 kap).
+ */
+export const inboxAvailableOptions = (options?: Options<InboxAvailableData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof inboxAvailableQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await inboxAvailable({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: inboxAvailableQueryKey(options),
+  });
+
+export const searchDocumentsQueryKey = (
+  options?: Options<SearchDocumentsData>,
+) => createQueryKey("searchDocuments", options);
+
+/**
+ * Search document text
+ */
+export const searchDocumentsOptions = (
+  options?: Options<SearchDocumentsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof searchDocumentsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await searchDocuments({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: searchDocumentsQueryKey(options),
+  });
+
+/**
+ * Delete an unlinked document
+ *
+ * Only permitted when the document is not yet linked to a journal entry: once linked, it is räkenskapsinformation
+ * under BFL 7 kap 2§ and must be retained for 7 years. The rule lives in removeDocument (document-actions.ts), shared
+ * with the v1 operation documents.delete.
+ */
+export const deleteDocumentMutation = (
+  options?: Partial<Options<DeleteDocumentData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteDocumentError,
+  Options<DeleteDocumentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteDocumentError,
+    Options<DeleteDocumentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteDocument({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getDocumentQueryKey = (options: Options<GetDocumentData>) =>
+  createQueryKey("getDocument", options);
+
+/**
+ * Get a document
+ */
+export const getDocumentOptions = (options: Options<GetDocumentData>) =>
+  queryOptions<
+    unknown,
+    GetDocumentError,
+    unknown,
+    ReturnType<typeof getDocumentQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getDocument({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getDocumentQueryKey(options),
+  });
+
+/**
+ * Admit or discard a held document
+ *
+ * The answer to "Är du säker på att det här rör bolaget?". Admit records a human classification (relevance
+ * relevant, keeping the model's type), starts retention and queues the extraction; discard removes the held file,
+ * which never became räkenskapsinformation. Only held documents can be discarded here.
+ */
+export const admissionMutation = (
+  options?: Partial<Options<AdmissionData>>,
+): UseMutationOptions<unknown, AdmissionError, Options<AdmissionData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    AdmissionError,
+    Options<AdmissionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await admission({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Set the document's type
+ *
+ * A person says what the document is: the current classification, never overridden by the model. A held document
+ * is admitted by this answer too. The type decides the schema, so the extraction is queued again (in the brain); what
+ * the old type derived is withdrawn unless the new type is the same kind of agreement.
+ */
+export const classificationMutation = (
+  options?: Partial<Options<ClassificationData>>,
+): UseMutationOptions<
+  unknown,
+  ClassificationError,
+  Options<ClassificationData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ClassificationError,
+    Options<ClassificationData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await classification({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Detach a duplicate underlag
+ *
+ * Detach a redundant duplicate underlag from its posted verifikation (detach_underlag_duplicate). The document is
+ * never deleted: it returns to the unlinked document pool.
+ */
+export const detachMutation = (
+  options?: Partial<Options<DetachData>>,
+): UseMutationOptions<unknown, DetachError, Options<DetachData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DetachError,
+    Options<DetachData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await detach({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const extractionQueryKey = (options: Options<ExtractionData>) =>
+  createQueryKey("extraction", options);
+
+/**
+ * The document's current record
+ *
+ * Every field with its value, page, quote and region, the failed checks, the fields waiting for a person, and the
+ * schema's field definitions. 404 outside the rollout, for another company's document, and before the first
+ * extraction.
+ */
+export const extractionOptions = (options: Options<ExtractionData>) =>
+  queryOptions<
+    unknown,
+    ExtractionError,
+    unknown,
+    ReturnType<typeof extractionQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await extraction({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: extractionQueryKey(options),
+  });
+
+/**
+ * Settle fields of the record
+ *
+ * A person settles fields of the document's current record: a new current extraction (pass 'human'), the settled
+ * fields out of review. An agreement is derived again from the settled record.
+ */
+export const extractionFieldsMutation = (
+  options?: Partial<Options<ExtractionFieldsData>>,
+): UseMutationOptions<
+  unknown,
+  ExtractionFieldsError,
+  Options<ExtractionFieldsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ExtractionFieldsError,
+    Options<ExtractionFieldsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await extractionFields({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const extractionStatusQueryKey = (
+  options: Options<ExtractionStatusData>,
+) => createQueryKey("extractionStatus", options);
+
+/**
+ * The extraction's status
+ *
+ * Light-weight polling for the AI extraction pipeline, without touching storage. Once the extraction succeeded it
+ * also returns the facts a booking needs off it.
+ */
+export const extractionStatusOptions = (
+  options: Options<ExtractionStatusData>,
+) =>
+  queryOptions<
+    unknown,
+    ExtractionStatusError,
+    unknown,
+    ReturnType<typeof extractionStatusQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await extractionStatus({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: extractionStatusQueryKey(options),
+  });
+
+export const inlineQueryKey = (options: Options<InlineData>) =>
+  createQueryKey("inline", options);
+
+/**
+ * The document file, inline
+ *
+ * The file with `Content-Disposition: inline`, so it renders in an <iframe> or <img>. Only the natively
+ * inline-safe types (PDF, raster images) render with the app origin's authority; every other type is served under
+ * OPAQUE_DOCUMENT_CSP. `?original=1` is "open in a new tab": the file itself, not the viewer's preview.
+ */
+export const inlineOptions = (options: Options<InlineData>) =>
+  queryOptions<
+    unknown,
+    InlineError,
+    unknown,
+    ReturnType<typeof inlineQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await inline({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: inlineQueryKey(options),
+  });
+
+export const integrityQueryKey = (options: Options<IntegrityData>) =>
+  createQueryKey("integrity", options);
+
+/**
+ * Probe the stored bytes
+ *
+ * The stored bytes against the declared MIME type, for the Bilagor modal's "this file is corrupt" warning. The
+ * answer is `{ valid }` only; the reason is logged. Authorization is keyed on the document's own company (a member
+ * may probe a document in any company they belong to), not on the active company.
+ */
+export const integrityOptions = (options: Options<IntegrityData>) =>
+  queryOptions<
+    unknown,
+    IntegrityError,
+    unknown,
+    ReturnType<typeof integrityQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await integrity({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: integrityQueryKey(options),
+  });
+
+/**
+ * Link a document to a journal entry
+ *
+ * Link a document to a journal entry. With `inbox_item_id` the inbox item that owns the document is stamped with
+ * the verifikat so it drops out of the active inbox; with `transaction_id` the document is pinned to the transaction
+ * when it has no pin yet. Both are best effort after the legally relevant link.
+ */
+export const linkMutation = (
+  options?: Partial<Options<LinkData>>,
+): UseMutationOptions<unknown, LinkError, Options<LinkData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    LinkError,
+    Options<LinkData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await link({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listLinksQueryKey = (options: Options<ListLinksData>) =>
+  createQueryKey("listLinks", options);
+
+/**
+ * The document's live links
+ */
+export const listLinksOptions = (options: Options<ListLinksData>) =>
+  queryOptions<
+    unknown,
+    ListLinksError,
+    unknown,
+    ReturnType<typeof listLinksQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listLinks({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listLinksQueryKey(options),
+  });
+
+/**
+ * Link a document to a party, agreement or asset
+ *
+ * A person ties a document to a party, an agreement or an asset of the company: basis proven, method person. The
+ * legal link to a verifikat is POST /documents/{id}/link, a different thing.
+ */
+export const createLinkMutation = (
+  options?: Partial<Options<CreateLinkData>>,
+): UseMutationOptions<unknown, CreateLinkError, Options<CreateLinkData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CreateLinkError,
+    Options<CreateLinkData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createLink({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Retire a link
+ *
+ * Links are never deleted: the row keeps who made it and why it was retired, and a derivation may make the same
+ * link again.
+ */
+export const retireLinkMutation = (
+  options?: Partial<Options<RetireLinkData>>,
+): UseMutationOptions<unknown, RetireLinkError, Options<RetireLinkData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RetireLinkError,
+    Options<RetireLinkData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await retireLink({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const pipelineQueryKey = (options: Options<PipelineData>) =>
+  createQueryKey("pipeline", options);
+
+/**
+ * Where an upload is on its way
+ *
+ * Where an uploaded document is on its way and where it landed. With advance=1 the next due step of this document
+ * runs before the answer, so a person watching sees it land in seconds rather than on the cron's ticks.
+ */
+export const pipelineOptions = (options: Options<PipelineData>) =>
+  queryOptions<
+    unknown,
+    PipelineError,
+    unknown,
+    ReturnType<typeof pipelineQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await pipeline({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: pipelineQueryKey(options),
+  });
+
+export const documentTextQueryKey = (options: Options<DocumentTextData>) =>
+  createQueryKey("documentText", options);
+
+/**
+ * The document's text
+ *
+ * The document as Arkiv read it, page by page (the text agents get through gnubok_get_source). Reads on demand
+ * what the history lanes left unread. Capped so a 300-page bundle does not become one answer.
+ */
+export const documentTextOptions = (options: Options<DocumentTextData>) =>
+  queryOptions<
+    unknown,
+    DocumentTextError,
+    unknown,
+    ReturnType<typeof documentTextQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await documentText({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: documentTextQueryKey(options),
+  });
+
+export const listVersionsQueryKey = (options: Options<ListVersionsData>) =>
+  createQueryKey("listVersions", options);
+
+/**
+ * List the version chain
+ */
+export const listVersionsOptions = (options: Options<ListVersionsData>) =>
+  queryOptions<
+    unknown,
+    ListVersionsError,
+    unknown,
+    ReturnType<typeof listVersionsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listVersions({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listVersionsQueryKey(options),
+  });
+
+/**
+ * Create a new version
+ */
+export const createVersionMutation = (
+  options?: Partial<Options<CreateVersionData>>,
+): UseMutationOptions<
+  unknown,
+  CreateVersionError,
+  Options<CreateVersionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CreateVersionError,
+    Options<CreateVersionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createVersion({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
 
 export const getByraBrandQueryKey = (options?: Options<GetByraBrandData>) =>
   createQueryKey("getByraBrand", options);
@@ -3672,8 +4576,9 @@ export const importExistingMutation = (
   return mutationOptions;
 };
 
-export const listRulesQueryKey = (options?: Options<ListRulesData>) =>
-  createQueryKey("listRules", options);
+export const listDimensionRulesQueryKey = (
+  options?: Options<ListDimensionRulesData>,
+) => createQueryKey("listDimensionRules", options);
 
 /**
  * The account dimension rules
@@ -3681,15 +4586,17 @@ export const listRulesQueryKey = (options?: Options<ListRulesData>) =>
  * 'required' blocks posting on the account without a value for the dimension, 'default' pre-fills at draft
  * creation, 'fixed' always applies. Opt-in by construction: zero rules means the engine behaves as before.
  */
-export const listRulesOptions = (options?: Options<ListRulesData>) =>
+export const listDimensionRulesOptions = (
+  options?: Options<ListDimensionRulesData>,
+) =>
   queryOptions<
     unknown,
     DefaultError,
     unknown,
-    ReturnType<typeof listRulesQueryKey>
+    ReturnType<typeof listDimensionRulesQueryKey>
   >({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await listRules({
+      const { data } = await listDimensionRules({
         ...options,
         ...queryKey[0],
         signal,
@@ -3697,22 +4604,26 @@ export const listRulesOptions = (options?: Options<ListRulesData>) =>
       });
       return data;
     },
-    queryKey: listRulesQueryKey(options),
+    queryKey: listDimensionRulesQueryKey(options),
   });
 
 /**
  * Create an account dimension rule
  */
-export const createRuleMutation = (
-  options?: Partial<Options<CreateRuleData>>,
-): UseMutationOptions<unknown, DefaultError, Options<CreateRuleData>> => {
+export const createDimensionRuleMutation = (
+  options?: Partial<Options<CreateDimensionRuleData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CreateDimensionRuleData>
+> => {
   const mutationOptions: UseMutationOptions<
     unknown,
     DefaultError,
-    Options<CreateRuleData>
+    Options<CreateDimensionRuleData>
   > = {
     mutationFn: async (fnOptions) => {
-      const { data } = await createRule({
+      const { data } = await createDimensionRule({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -3728,16 +4639,20 @@ export const createRuleMutation = (
  *
  * Enforcement stops immediately; pausing without losing the configuration is is_active false.
  */
-export const deleteRuleMutation = (
-  options?: Partial<Options<DeleteRuleData>>,
-): UseMutationOptions<unknown, DeleteRuleError, Options<DeleteRuleData>> => {
+export const deleteDimensionRuleMutation = (
+  options?: Partial<Options<DeleteDimensionRuleData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteDimensionRuleError,
+  Options<DeleteDimensionRuleData>
+> => {
   const mutationOptions: UseMutationOptions<
     unknown,
-    DeleteRuleError,
-    Options<DeleteRuleData>
+    DeleteDimensionRuleError,
+    Options<DeleteDimensionRuleData>
   > = {
     mutationFn: async (fnOptions) => {
-      const { data } = await deleteRule({
+      const { data } = await deleteDimensionRule({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -3753,16 +4668,20 @@ export const deleteRuleMutation = (
  *
  * Value presence is re-validated against the EFFECTIVE rule_type (required carries no value).
  */
-export const updateRuleMutation = (
-  options?: Partial<Options<UpdateRuleData>>,
-): UseMutationOptions<unknown, UpdateRuleError, Options<UpdateRuleData>> => {
+export const updateDimensionRuleMutation = (
+  options?: Partial<Options<UpdateDimensionRuleData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateDimensionRuleError,
+  Options<UpdateDimensionRuleData>
+> => {
   const mutationOptions: UseMutationOptions<
     unknown,
-    UpdateRuleError,
-    Options<UpdateRuleData>
+    UpdateDimensionRuleError,
+    Options<UpdateDimensionRuleData>
   > = {
     mutationFn: async (fnOptions) => {
-      const { data } = await updateRule({
+      const { data } = await updateDimensionRule({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -3855,3 +4774,2071 @@ export const currencyRateOptions = (options?: Options<CurrencyRateData>) =>
     },
     queryKey: currencyRateQueryKey(options),
   });
+
+export const listAccrualsQueryKey = (options?: Options<ListAccrualsData>) =>
+  createQueryKey("listAccruals", options);
+
+/**
+ * Accrual schedules with their installments
+ *
+ * Schedules with their installments for the periodiseringar page, plus a `due_count` of pending installments whose
+ * month has begun (drives the "Bokför förfallna" banner).
+ */
+export const listAccrualsOptions = (options?: Options<ListAccrualsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listAccrualsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listAccruals({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listAccrualsQueryKey(options),
+  });
+
+/**
+ * Post the due accrual installments now
+ *
+ * Manual "Bokför förfallna periodiseringar" for the active company: the daily cron's service and CAS idempotency,
+ * so nobody waits for the nightly run.
+ */
+export const postDueMutation = (
+  options?: Partial<Options<PostDueData>>,
+): UseMutationOptions<unknown, DefaultError, Options<PostDueData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PostDueData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await postDue({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Dissolve what remains on a schedule now
+ *
+ * "Lös upp nu": books the schedule's remaining months in ONE verifikat dated today (clamped by lock date) and
+ * completes the schedule. Cancelling-with-storno only happens via the credit flows.
+ */
+export const dissolveMutation = (
+  options?: Partial<Options<DissolveData>>,
+): UseMutationOptions<unknown, DissolveError, Options<DissolveData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DissolveError,
+    Options<DissolveData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await dissolve({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listCashMismatchQueryKey = (
+  options?: Options<ListCashMismatchData>,
+) => createQueryKey("listCashMismatch", options);
+
+/**
+ * Payments booked on the cash path for an accrued invoice
+ */
+export const listCashMismatchOptions = (
+  options?: Options<ListCashMismatchData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listCashMismatchQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listCashMismatch({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listCashMismatchQueryKey(options),
+  });
+
+/**
+ * Re-book cash-path payments of accrued invoices
+ */
+export const applyCashMismatchFixMutation = (
+  options?: Partial<Options<ApplyCashMismatchFixData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<ApplyCashMismatchFixData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ApplyCashMismatchFixData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await applyCashMismatchFix({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Correct a posted verifikat (storno + rättelse)
+ */
+export const correctJournalEntryMutation = (
+  options?: Partial<Options<CorrectJournalEntryData>>,
+): UseMutationOptions<
+  unknown,
+  CorrectJournalEntryError,
+  Options<CorrectJournalEntryData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CorrectJournalEntryError,
+    Options<CorrectJournalEntryData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await correctJournalEntry({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Metadata rättelse of a posted verifikat
+ *
+ * BFL 5 kap 9 §: the description and/or the date (within the same fiscal period) of a POSTED verifikat, without a
+ * rättelseverifikation. correct_entry_metadata enforces everything and logs to journal_entry_rattelse_log before the
+ * carve-out UPDATE; a cross-period move stays on the recordate (storno) flow.
+ */
+export const correctMetadataMutation = (
+  options?: Partial<Options<CorrectMetadataData>>,
+): UseMutationOptions<
+  unknown,
+  CorrectMetadataError,
+  Options<CorrectMetadataData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CorrectMetadataError,
+    Options<CorrectMetadataData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await correctMetadata({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Inline line rättelse of a posted verifikat
+ */
+export const strikeLinesMutation = (
+  options?: Partial<Options<StrikeLinesData>>,
+): UseMutationOptions<unknown, StrikeLinesError, Options<StrikeLinesData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    StrikeLinesError,
+    Options<StrikeLinesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await strikeLines({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Move a posted verifikat to another date (storno + re-post)
+ */
+export const recordateMutation = (
+  options?: Partial<Options<RecordateData>>,
+): UseMutationOptions<unknown, RecordateError, Options<RecordateData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RecordateError,
+    Options<RecordateData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await recordate({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const rattelseLogQueryKey = (options: Options<RattelseLogData>) =>
+  createQueryKey("rattelseLog", options);
+
+/**
+ * The verifikat's inline rättelse history
+ */
+export const rattelseLogOptions = (options: Options<RattelseLogData>) =>
+  queryOptions<
+    unknown,
+    RattelseLogError,
+    unknown,
+    ReturnType<typeof rattelseLogQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await rattelseLog({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: rattelseLogQueryKey(options),
+  });
+
+export const referencesQueryKey = (options: Options<ReferencesData>) =>
+  createQueryKey("references", options);
+
+/**
+ * The underlag the verifikat refers to
+ */
+export const referencesOptions = (options: Options<ReferencesData>) =>
+  queryOptions<
+    unknown,
+    ReferencesError,
+    unknown,
+    ReturnType<typeof referencesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await references({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: referencesQueryKey(options),
+  });
+
+export const transactionsQueryKey = (options: Options<TransactionsData>) =>
+  createQueryKey("transactions", options);
+
+/**
+ * The bank and skattekonto rows the verifikat was booked from
+ */
+export const transactionsOptions = (options: Options<TransactionsData>) =>
+  queryOptions<
+    unknown,
+    TransactionsError,
+    unknown,
+    ReturnType<typeof transactionsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await transactions({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: transactionsQueryKey(options),
+  });
+
+export const rattelseFlagsQueryKey = (options?: Options<RattelseFlagsData>) =>
+  createQueryKey("rattelseFlags", options);
+
+/**
+ * Which of the given verifikat carry a rättelse
+ */
+export const rattelseFlagsOptions = (options?: Options<RattelseFlagsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof rattelseFlagsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await rattelseFlags({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: rattelseFlagsQueryKey(options),
+  });
+
+/**
+ * Delete a draft or the last verifikat of its series
+ *
+ * Registers that hang on a verifikat live outside the GL, with ON DELETE SET NULL FKs. delete_last_voucher reverts
+ * the utlägg, the supplier payment rows and the supplier invoice's paid state itself, in the same transaction (and
+ * refuses while an utlägg carries payout state); nothing here may touch those afterwards. Customer invoice payments are
+ * reverted by the payment sync below, whose links are read while the entry still exists. The documents the delete
+ * orphans are captured first, so a supplier invoice's retained document can be re-anchored to another of its
+ * verifikat.
+ */
+export const deleteJournalEntryMutation = (
+  options?: Partial<Options<DeleteJournalEntryData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteJournalEntryError,
+  Options<DeleteJournalEntryData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteJournalEntryError,
+    Options<DeleteJournalEntryData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteJournalEntry({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getJournalEntryQueryKey = (
+  options: Options<GetJournalEntryData>,
+) => createQueryKey("getJournalEntry", options);
+
+/**
+ * One verifikat with its lines
+ */
+export const getJournalEntryOptions = (options: Options<GetJournalEntryData>) =>
+  queryOptions<
+    unknown,
+    GetJournalEntryError,
+    unknown,
+    ReturnType<typeof getJournalEntryQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getJournalEntry({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getJournalEntryQueryKey(options),
+  });
+
+/**
+ * Edit a draft verifikat in place
+ *
+ * Only drafts are editable (the engine refuses a committed entry with a 409; the immutability trigger is the
+ * backstop). Rules in journal_entry_edits, shared with the v1 operation journal-entries.update-draft.
+ */
+export const updateJournalEntryMutation = (
+  options?: Partial<Options<UpdateJournalEntryData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateJournalEntryError,
+  Options<UpdateJournalEntryData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateJournalEntryError,
+    Options<UpdateJournalEntryData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateJournalEntry({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Set the verifikat's internal note
+ */
+export const updateJournalEntryNotesMutation = (
+  options?: Partial<Options<UpdateJournalEntryNotesData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateJournalEntryNotesError,
+  Options<UpdateJournalEntryNotesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateJournalEntryNotesError,
+    Options<UpdateJournalEntryNotesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateJournalEntryNotes({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const journalEntryChainQueryKey = (
+  options: Options<JournalEntryChainData>,
+) => createQueryKey("journalEntryChain", options);
+
+/**
+ * The verifikat and its storno/correction chain
+ */
+export const journalEntryChainOptions = (
+  options: Options<JournalEntryChainData>,
+) =>
+  queryOptions<
+    unknown,
+    JournalEntryChainError,
+    unknown,
+    ReturnType<typeof journalEntryChainQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await journalEntryChain({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: journalEntryChainQueryKey(options),
+  });
+
+/**
+ * Commit a draft verifikat
+ */
+export const commitJournalEntryMutation = (
+  options?: Partial<Options<CommitJournalEntryData>>,
+): UseMutationOptions<
+  unknown,
+  CommitJournalEntryError,
+  Options<CommitJournalEntryData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CommitJournalEntryError,
+    Options<CommitJournalEntryData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await commitJournalEntry({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Reverse (storno) a posted verifikat
+ */
+export const reverseJournalEntryMutation = (
+  options?: Partial<Options<ReverseJournalEntryData>>,
+): UseMutationOptions<
+  unknown,
+  ReverseJournalEntryError,
+  Options<ReverseJournalEntryData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ReverseJournalEntryError,
+    Options<ReverseJournalEntryData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await reverseJournalEntry({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const retagLogQueryKey = (options: Options<RetagLogData>) =>
+  createQueryKey("retagLog", options);
+
+/**
+ * The verifikat's dimension retag history
+ */
+export const retagLogOptions = (options: Options<RetagLogData>) =>
+  queryOptions<
+    unknown,
+    RetagLogError,
+    unknown,
+    ReturnType<typeof retagLogQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await retagLog({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: retagLogQueryKey(options),
+  });
+
+/**
+ * Change the dimension tags of a posted line
+ *
+ * Tier-2 retro-tagging: change ONLY the dimension tags on a posted line, through the audited retag (which enforces
+ * posted status, open period, company lock date, active registry values and writer role, and logs to
+ * dimension_retag_log before the carve-out UPDATE). Affects internredovisning only, never the verifikat itself.
+ */
+export const retagLineMutation = (
+  options?: Partial<Options<RetagLineData>>,
+): UseMutationOptions<unknown, RetagLineError, Options<RetagLineData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RetagLineError,
+    Options<RetagLineData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await retagLine({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listVoucherGapsQueryKey = (
+  options?: Options<ListVoucherGapsData>,
+) => createQueryKey("listVoucherGaps", options);
+
+/**
+ * Voucher-number gaps with their explanations
+ *
+ * Gap detection + explanations (BFNAR 2013:2: gaps in voucher sequences must be documented).
+ */
+export const listVoucherGapsOptions = (
+  options?: Options<ListVoucherGapsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listVoucherGapsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listVoucherGaps({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listVoucherGapsQueryKey(options),
+  });
+
+/**
+ * Document why a voucher-number gap exists
+ */
+export const explainVoucherGapMutation = (
+  options?: Partial<Options<ExplainVoucherGapData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<ExplainVoucherGapData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ExplainVoucherGapData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await explainVoucherGap({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listVoucherSequencesQueryKey = (
+  options?: Options<ListVoucherSequencesData>,
+) => createQueryKey("listVoucherSequences", options);
+
+/**
+ * The active company's voucher sequences
+ *
+ * Fortknox-only: the voucher_sequences read VoucherSeriesManager made with the browser Supabase client
+ * (`.select('voucher_series, last_number, fiscal_period_id').eq('company_id', id).order('voucher_series')`), as a
+ * route over the active company (what RLS scoped the browser read to). A failed read answers [] as the component's
+ * `data || []` did.
+ */
+export const listVoucherSequencesOptions = (
+  options?: Options<ListVoucherSequencesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listVoucherSequencesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listVoucherSequences({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listVoucherSequencesQueryKey(options),
+  });
+
+export const nextVoucherNumberQueryKey = (
+  options?: Options<NextVoucherNumberData>,
+) => createQueryKey("nextVoucherNumber", options);
+
+/**
+ * The next voucher number the entry would get
+ */
+export const nextVoucherNumberOptions = (
+  options?: Options<NextVoucherNumberData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof nextVoucherNumberQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await nextVoucherNumber({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: nextVoucherNumberQueryKey(options),
+  });
+
+export const listNoDocRequiredQueryKey = (
+  options?: Options<ListNoDocRequiredData>,
+) => createQueryKey("listNoDocRequired", options);
+
+/**
+ * The verifikat flagged as needing no underlag
+ *
+ * The client uses this set to exclude exempted entries from the "Saknade underlag" filter and to show a muted
+ * "no doc needed" indicator instead of the warning triangle. All rows (fetchAllRows paged past the row cap).
+ */
+export const listNoDocRequiredOptions = (
+  options?: Options<ListNoDocRequiredData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listNoDocRequiredQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listNoDocRequired({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listNoDocRequiredQueryKey(options),
+  });
+
+export const listJournalEntriesQueryKey = (
+  options?: Options<ListJournalEntriesData>,
+) => createQueryKey("listJournalEntries", options);
+
+/**
+ * The verifikat list
+ */
+export const listJournalEntriesOptions = (
+  options?: Options<ListJournalEntriesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listJournalEntriesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listJournalEntries({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listJournalEntriesQueryKey(options),
+  });
+
+/**
+ * Create a verifikat (or a draft with ?as_draft=true)
+ *
+ * source_type is limited to what the dashboard's own forms author (CreateDashboardJournalEntrySchema): a
+ * caller-chosen label must not claim an engine-owned exemption.
+ */
+export const createJournalEntryMutation = (
+  options?: Partial<Options<CreateJournalEntryData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CreateJournalEntryData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateJournalEntryData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createJournalEntry({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Clear "Inget underlag krävs"
+ */
+export const clearNoDocumentRequiredMutation = (
+  options?: Partial<Options<ClearNoDocumentRequiredData>>,
+): UseMutationOptions<
+  unknown,
+  ClearNoDocumentRequiredError,
+  Options<ClearNoDocumentRequiredData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ClearNoDocumentRequiredError,
+    Options<ClearNoDocumentRequiredData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await clearNoDocumentRequired({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Mark a verifikat "Inget underlag krävs"
+ */
+export const setNoDocumentRequiredMutation = (
+  options?: Partial<Options<SetNoDocumentRequiredData>>,
+): UseMutationOptions<
+  unknown,
+  SetNoDocumentRequiredError,
+  Options<SetNoDocumentRequiredData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SetNoDocumentRequiredError,
+    Options<SetNoDocumentRequiredData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await setNoDocumentRequired({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Mark many posted verifikat "Inget underlag krävs"
+ *
+ * Lets the user clear many entries (e.g. historical SIE imports) out of "saknade underlag" in one action. Only
+ * posted, document-requiring entries of this company are marked (defense in depth).
+ */
+export const batchNoDocumentRequiredMutation = (
+  options?: Partial<Options<BatchNoDocumentRequiredData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<BatchNoDocumentRequiredData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<BatchNoDocumentRequiredData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await batchNoDocumentRequired({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Mark every matching verifikat without underlag "Inget underlag krävs"
+ *
+ * Every posted, document-requiring verifikat that lacks an underlag AND matches the list filters (period, series,
+ * date, search), across all pages, in one action: the remedy for thousands of saknade underlag after a migration.
+ * The predicate is resolve_missing_underlag_entries, shared with the list's missing_underlag filter.
+ */
+export const bulkMissingNoDocumentRequiredMutation = (
+  options?: Partial<Options<BulkMissingNoDocumentRequiredData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<BulkMissingNoDocumentRequiredData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<BulkMissingNoDocumentRequiredData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bulkMissingNoDocumentRequired({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listFiscalPeriodsQueryKey = (
+  options?: Options<ListFiscalPeriodsData>,
+) => createQueryKey("listFiscalPeriods", options);
+
+/**
+ * The company's räkenskapsår, newest first
+ */
+export const listFiscalPeriodsOptions = (
+  options?: Options<ListFiscalPeriodsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listFiscalPeriodsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listFiscalPeriods({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listFiscalPeriodsQueryKey(options),
+  });
+
+/**
+ * Create a räkenskapsår
+ *
+ * The rules (BFL 3 kap. shape, contiguity, overlap 409, the previous_period_id chain relink, the
+ * PRIOR_FISCAL_YEAR_STILL_OPEN advisory) live in fiscal_year_service, shared with the v1 operation and the MCP tool.
+ */
+export const createFiscalPeriodMutation = (
+  options?: Partial<Options<CreateFiscalPeriodData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CreateFiscalPeriodData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateFiscalPeriodData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createFiscalPeriod({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const periodStatusQueryKey = (options?: Options<PeriodStatusData>) =>
+  createQueryKey("periodStatus", options);
+
+/**
+ * Whether a verifikation dated `date` could be posted now
+ *
+ * Read-only preview mirroring resolve_period_status_for_date / the DB triggers, plus the covering period's label so
+ * the UI can show "flyttas till <år>" before a write is attempted.
+ */
+export const periodStatusOptions = (options?: Options<PeriodStatusData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof periodStatusQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await periodStatus({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: periodStatusQueryKey(options),
+  });
+
+/**
+ * Rename or re-date an open räkenskapsår
+ *
+ * Closed/locked years never change, dates never move under posted verifikat, BFL 3 kap. shape, enskild firma
+ * calendar year, overlap 409: fiscal_year_service, shared with the v1 operation and the MCP tool.
+ */
+export const updateFiscalPeriodMutation = (
+  options?: Partial<Options<UpdateFiscalPeriodData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateFiscalPeriodError,
+  Options<UpdateFiscalPeriodData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateFiscalPeriodError,
+    Options<UpdateFiscalPeriodData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateFiscalPeriod({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Lock a räkenskapsår
+ */
+export const lockFiscalPeriodMutation = (
+  options?: Partial<Options<LockFiscalPeriodData>>,
+): UseMutationOptions<
+  unknown,
+  LockFiscalPeriodError,
+  Options<LockFiscalPeriodData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    LockFiscalPeriodError,
+    Options<LockFiscalPeriodData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await lockFiscalPeriod({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Unlock a locked, not closed, räkenskapsår
+ */
+export const unlockFiscalPeriodMutation = (
+  options?: Partial<Options<UnlockFiscalPeriodData>>,
+): UseMutationOptions<
+  unknown,
+  UnlockFiscalPeriodError,
+  Options<UnlockFiscalPeriodData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UnlockFiscalPeriodError,
+    Options<UnlockFiscalPeriodData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await unlockFiscalPeriod({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Klarmarkera: mark an imported year closed elsewhere
+ */
+export const closeFiscalPeriodExternallyMutation = (
+  options?: Partial<Options<CloseFiscalPeriodExternallyData>>,
+): UseMutationOptions<
+  unknown,
+  CloseFiscalPeriodExternallyError,
+  Options<CloseFiscalPeriodExternallyData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CloseFiscalPeriodExternallyError,
+    Options<CloseFiscalPeriodExternallyData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await closeFiscalPeriodExternally({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Undo klarmarkera
+ */
+export const reopenExternallyClosedFiscalPeriodMutation = (
+  options?: Partial<Options<ReopenExternallyClosedFiscalPeriodData>>,
+): UseMutationOptions<
+  unknown,
+  ReopenExternallyClosedFiscalPeriodError,
+  Options<ReopenExternallyClosedFiscalPeriodData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ReopenExternallyClosedFiscalPeriodError,
+    Options<ReopenExternallyClosedFiscalPeriodData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await reopenExternallyClosedFiscalPeriod({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const entryCountQueryKey = (options: Options<EntryCountData>) =>
+  createQueryKey("entryCount", options);
+
+/**
+ * Posted and reversed verifikat in a räkenskapsår
+ */
+export const entryCountOptions = (options: Options<EntryCountData>) =>
+  queryOptions<
+    unknown,
+    EntryCountError,
+    unknown,
+    ReturnType<typeof entryCountQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await entryCount({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: entryCountQueryKey(options),
+  });
+
+/**
+ * Confirm the manual opening-balance review
+ */
+export const openingBalanceReviewMutation = (
+  options?: Partial<Options<OpeningBalanceReviewData>>,
+): UseMutationOptions<
+  unknown,
+  OpeningBalanceReviewError,
+  Options<OpeningBalanceReviewData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    OpeningBalanceReviewError,
+    Options<OpeningBalanceReviewData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await openingBalanceReview({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const resetPreviewQueryKey = (options: Options<ResetPreviewData>) =>
+  createQueryKey("resetPreview", options);
+
+/**
+ * Fiscal-year reset eligibility preview
+ *
+ * Owner/admin-only, fail-closed preview: which guards block the reset, and what it would delete (voucher count)
+ * and detach (document links; the documents themselves are never deleted, BFL 7 kap).
+ */
+export const resetPreviewOptions = (options: Options<ResetPreviewData>) =>
+  queryOptions<
+    unknown,
+    ResetPreviewError,
+    unknown,
+    ReturnType<typeof resetPreviewQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await resetPreview({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: resetPreviewQueryKey(options),
+  });
+
+/**
+ * Reset a fiscal year: delete all its vouchers
+ *
+ * Hard-deletes ALL vouchers in the open fiscal year. Requires the year's label restated as typed confirmation
+ * (confirm_name); every guard is enforced inside the reset service.
+ */
+export const resetExecuteMutation = (
+  options?: Partial<Options<ResetExecuteData>>,
+): UseMutationOptions<
+  unknown,
+  ResetExecuteError,
+  Options<ResetExecuteData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ResetExecuteError,
+    Options<ResetExecuteData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await resetExecute({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const yearEndPreviewQueryKey = (options: Options<YearEndPreviewData>) =>
+  createQueryKey("yearEndPreview", options);
+
+/**
+ * Year-end readiness and preview
+ */
+export const yearEndPreviewOptions = (options: Options<YearEndPreviewData>) =>
+  queryOptions<
+    unknown,
+    YearEndPreviewError,
+    unknown,
+    ReturnType<typeof yearEndPreviewQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await yearEndPreview({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: yearEndPreviewQueryKey(options),
+  });
+
+/**
+ * Run the year-end closing
+ */
+export const yearEndExecuteMutation = (
+  options?: Partial<Options<YearEndExecuteData>>,
+): UseMutationOptions<
+  unknown,
+  YearEndExecuteError,
+  Options<YearEndExecuteData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    YearEndExecuteError,
+    Options<YearEndExecuteData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await yearEndExecute({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listRulesQueryKey = (options?: Options<ListRulesData>) =>
+  createQueryKey("listRules", options);
+
+/**
+ * The company's rules, most used first
+ */
+export const listRulesOptions = (options?: Options<ListRulesData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listRulesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listRules({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listRulesQueryKey(options),
+  });
+
+export const getRuleQueryKey = (options: Options<GetRuleData>) =>
+  createQueryKey("getRule", options);
+
+/**
+ * One rule with this year's matches
+ *
+ * One rule with this year's matches (booked transactions whose bank text matches the counterparty or an alias).
+ */
+export const getRuleOptions = (options: Options<GetRuleData>) =>
+  queryOptions<
+    unknown,
+    GetRuleError,
+    unknown,
+    ReturnType<typeof getRuleQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getRule({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getRuleQueryKey(options),
+  });
+
+/**
+ * Move a rule on the ladder
+ *
+ * Body: { mode: 'propose' | 'paused' }. 'auto' is on the ladder but not settable until the autopilot tier
+ * (rule-driven auto-commit under the autonomy envelope) ships.
+ */
+export const patchRuleMutation = (
+  options?: Partial<Options<PatchRuleData>>,
+): UseMutationOptions<unknown, PatchRuleError, Options<PatchRuleData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    PatchRuleError,
+    Options<PatchRuleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await patchRule({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const arsredovisningDataQueryKey = (
+  options: Options<ArsredovisningDataData>,
+) => createQueryKey("arsredovisningData", options);
+
+/**
+ * The annual report draft with its compliance state
+ */
+export const arsredovisningDataOptions = (
+  options: Options<ArsredovisningDataData>,
+) =>
+  queryOptions<
+    unknown,
+    ArsredovisningDataError,
+    unknown,
+    ReturnType<typeof arsredovisningDataQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await arsredovisningData({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: arsredovisningDataQueryKey(options),
+  });
+
+export const arsredovisningComplianceGetQueryKey = (
+  options: Options<ArsredovisningComplianceGetData>,
+) => createQueryKey("arsredovisningComplianceGet", options);
+
+/**
+ * The annual report compliance state
+ */
+export const arsredovisningComplianceGetOptions = (
+  options: Options<ArsredovisningComplianceGetData>,
+) =>
+  queryOptions<
+    unknown,
+    ArsredovisningComplianceGetError,
+    unknown,
+    ReturnType<typeof arsredovisningComplianceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await arsredovisningComplianceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: arsredovisningComplianceGetQueryKey(options),
+  });
+
+/**
+ * Save annual report compliance facts
+ */
+export const arsredovisningCompliancePatchMutation = (
+  options?: Partial<Options<ArsredovisningCompliancePatchData>>,
+): UseMutationOptions<
+  unknown,
+  ArsredovisningCompliancePatchError,
+  Options<ArsredovisningCompliancePatchData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ArsredovisningCompliancePatchError,
+    Options<ArsredovisningCompliancePatchData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await arsredovisningCompliancePatch({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const arsredovisningIxbrlQueryKey = (
+  options: Options<ArsredovisningIxbrlData>,
+) => createQueryKey("arsredovisningIxbrl", options);
+
+/**
+ * The iXBRL annual report
+ *
+ * The document IS the presentation: the wizard renders it in an iframe, `?download=1` exports the same bytes.
+ * `utdelning=N` is the proposed dividend in whole SEK for the resultatdisposition.
+ */
+export const arsredovisningIxbrlOptions = (
+  options: Options<ArsredovisningIxbrlData>,
+) =>
+  queryOptions<
+    unknown,
+    ArsredovisningIxbrlError,
+    unknown,
+    ReturnType<typeof arsredovisningIxbrlQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await arsredovisningIxbrl({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: arsredovisningIxbrlQueryKey(options),
+  });
+
+export const arsredovisningIxbrlValidateQueryKey = (
+  options: Options<ArsredovisningIxbrlValidateData>,
+) => createQueryKey("arsredovisningIxbrlValidate", options);
+
+/**
+ * Validate the iXBRL annual report
+ */
+export const arsredovisningIxbrlValidateOptions = (
+  options: Options<ArsredovisningIxbrlValidateData>,
+) =>
+  queryOptions<
+    unknown,
+    ArsredovisningIxbrlValidateError,
+    unknown,
+    ReturnType<typeof arsredovisningIxbrlValidateQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await arsredovisningIxbrlValidate({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: arsredovisningIxbrlValidateQueryKey(options),
+  });
+
+export const arsredovisningNarrativeGetQueryKey = (
+  options: Options<ArsredovisningNarrativeGetData>,
+) => createQueryKey("arsredovisningNarrativeGet", options);
+
+/**
+ * The annual report narrative
+ */
+export const arsredovisningNarrativeGetOptions = (
+  options: Options<ArsredovisningNarrativeGetData>,
+) =>
+  queryOptions<
+    unknown,
+    ArsredovisningNarrativeGetError,
+    unknown,
+    ReturnType<typeof arsredovisningNarrativeGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await arsredovisningNarrativeGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: arsredovisningNarrativeGetQueryKey(options),
+  });
+
+/**
+ * Save the annual report narrative
+ *
+ * Deliberately NOT gated on the bookkeeping period lock: the normal flow closes the period before the
+ * årsredovisning is written.
+ */
+export const arsredovisningNarrativePostMutation = (
+  options?: Partial<Options<ArsredovisningNarrativePostData>>,
+): UseMutationOptions<
+  unknown,
+  ArsredovisningNarrativePostError,
+  Options<ArsredovisningNarrativePostData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ArsredovisningNarrativePostError,
+    Options<ArsredovisningNarrativePostData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await arsredovisningNarrativePost({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const arsredovisningPdfQueryKey = (
+  options: Options<ArsredovisningPdfData>,
+) => createQueryKey("arsredovisningPdf", options);
+
+/**
+ * The annual report PDF
+ */
+export const arsredovisningPdfOptions = (
+  options: Options<ArsredovisningPdfData>,
+) =>
+  queryOptions<
+    unknown,
+    ArsredovisningPdfError,
+    unknown,
+    ReturnType<typeof arsredovisningPdfQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await arsredovisningPdf({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: arsredovisningPdfQueryKey(options),
+  });
+
+/**
+ * Remove an unbound pending signer
+ */
+export const arsredovisningSignatureDeleteMutation = (
+  options?: Partial<Options<ArsredovisningSignatureDeleteData>>,
+): UseMutationOptions<
+  unknown,
+  ArsredovisningSignatureDeleteError,
+  Options<ArsredovisningSignatureDeleteData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ArsredovisningSignatureDeleteError,
+    Options<ArsredovisningSignatureDeleteData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await arsredovisningSignatureDelete({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Record or decline a signature
+ */
+export const arsredovisningSignaturePatchMutation = (
+  options?: Partial<Options<ArsredovisningSignaturePatchData>>,
+): UseMutationOptions<
+  unknown,
+  ArsredovisningSignaturePatchError,
+  Options<ArsredovisningSignaturePatchData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ArsredovisningSignaturePatchError,
+    Options<ArsredovisningSignaturePatchData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await arsredovisningSignaturePatch({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const arsredovisningSignaturesListQueryKey = (
+  options: Options<ArsredovisningSignaturesListData>,
+) => createQueryKey("arsredovisningSignaturesList", options);
+
+/**
+ * The annual report signer roster
+ */
+export const arsredovisningSignaturesListOptions = (
+  options: Options<ArsredovisningSignaturesListData>,
+) =>
+  queryOptions<
+    unknown,
+    ArsredovisningSignaturesListError,
+    unknown,
+    ReturnType<typeof arsredovisningSignaturesListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await arsredovisningSignaturesList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: arsredovisningSignaturesListQueryKey(options),
+  });
+
+/**
+ * Add a signer to the roster
+ */
+export const arsredovisningSignaturesCreateMutation = (
+  options?: Partial<Options<ArsredovisningSignaturesCreateData>>,
+): UseMutationOptions<
+  unknown,
+  ArsredovisningSignaturesCreateError,
+  Options<ArsredovisningSignaturesCreateData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ArsredovisningSignaturesCreateError,
+    Options<ArsredovisningSignaturesCreateData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await arsredovisningSignaturesCreate({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const arsredovisningVersionsListQueryKey = (
+  options: Options<ArsredovisningVersionsListData>,
+) => createQueryKey("arsredovisningVersionsList", options);
+
+/**
+ * The frozen annual report versions
+ */
+export const arsredovisningVersionsListOptions = (
+  options: Options<ArsredovisningVersionsListData>,
+) =>
+  queryOptions<
+    unknown,
+    ArsredovisningVersionsListError,
+    unknown,
+    ReturnType<typeof arsredovisningVersionsListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await arsredovisningVersionsList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: arsredovisningVersionsListQueryKey(options),
+  });
+
+/**
+ * Freeze an annual report version
+ */
+export const arsredovisningVersionsCreateMutation = (
+  options?: Partial<Options<ArsredovisningVersionsCreateData>>,
+): UseMutationOptions<
+  unknown,
+  ArsredovisningVersionsCreateError,
+  Options<ArsredovisningVersionsCreateData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ArsredovisningVersionsCreateError,
+    Options<ArsredovisningVersionsCreateData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await arsredovisningVersionsCreate({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const bokslutChecklistQueryKey = (
+  options: Options<BokslutChecklistData>,
+) => createQueryKey("bokslutChecklist", options);
+
+/**
+ * The bokslut checklist
+ */
+export const bokslutChecklistOptions = (
+  options: Options<BokslutChecklistData>,
+) =>
+  queryOptions<
+    unknown,
+    BokslutChecklistError,
+    unknown,
+    ReturnType<typeof bokslutChecklistQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await bokslutChecklist({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: bokslutChecklistQueryKey(options),
+  });
+
+/**
+ * Tick one bokslut checklist item
+ */
+export const bokslutChecklistSetMutation = (
+  options?: Partial<Options<BokslutChecklistSetData>>,
+): UseMutationOptions<
+  unknown,
+  BokslutChecklistSetError,
+  Options<BokslutChecklistSetData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    BokslutChecklistSetError,
+    Options<BokslutChecklistSetData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bokslutChecklistSet({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const bokslutReadinessQueryKey = (
+  options: Options<BokslutReadinessData>,
+) => createQueryKey("bokslutReadiness", options);
+
+/**
+ * The aggregated bokslut readiness report
+ */
+export const bokslutReadinessOptions = (
+  options: Options<BokslutReadinessData>,
+) =>
+  queryOptions<
+    unknown,
+    BokslutReadinessError,
+    unknown,
+    ReturnType<typeof bokslutReadinessQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await bokslutReadiness({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: bokslutReadinessQueryKey(options),
+  });
+
+export const depreciationPreviewQueryKey = (
+  options: Options<DepreciationPreviewData>,
+) => createQueryKey("depreciationPreview", options);
+
+/**
+ * Proposed annual depreciation and the tax depreciation view
+ */
+export const depreciationPreviewOptions = (
+  options: Options<DepreciationPreviewData>,
+) =>
+  queryOptions<
+    unknown,
+    DepreciationPreviewError,
+    unknown,
+    ReturnType<typeof depreciationPreviewQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await depreciationPreview({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: depreciationPreviewQueryKey(options),
+  });
+
+/**
+ * Post the annual depreciation
+ */
+export const depreciationCommitMutation = (
+  options?: Partial<Options<DepreciationCommitData>>,
+): UseMutationOptions<
+  unknown,
+  DepreciationCommitError,
+  Options<DepreciationCommitData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DepreciationCommitError,
+    Options<DepreciationCommitData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await depreciationCommit({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Save the tax depreciation election
+ */
+export const taxDepreciationSaveMutation = (
+  options?: Partial<Options<TaxDepreciationSaveData>>,
+): UseMutationOptions<
+  unknown,
+  TaxDepreciationSaveError,
+  Options<TaxDepreciationSaveData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    TaxDepreciationSaveError,
+    Options<TaxDepreciationSaveData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await taxDepreciationSave({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const accrualsPreviewQueryKey = (
+  options: Options<AccrualsPreviewData>,
+) => createQueryKey("accrualsPreview", options);
+
+/**
+ * Year-end accrual proposals and auto-detected periodiseringar
+ */
+export const accrualsPreviewOptions = (options: Options<AccrualsPreviewData>) =>
+  queryOptions<
+    unknown,
+    AccrualsPreviewError,
+    unknown,
+    ReturnType<typeof accrualsPreviewQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await accrualsPreview({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: accrualsPreviewQueryKey(options),
+  });
+
+/**
+ * Post year-end accruals
+ */
+export const accrualsPostMutation = (
+  options?: Partial<Options<AccrualsPostData>>,
+): UseMutationOptions<
+  unknown,
+  AccrualsPostError,
+  Options<AccrualsPostData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    AccrualsPostError,
+    Options<AccrualsPostData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await accrualsPost({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const dispositionerPreviewQueryKey = (
+  options: Options<DispositionerPreviewData>,
+) => createQueryKey("dispositionerPreview", options);
+
+/**
+ * The bokslutsdispositioner proposal
+ */
+export const dispositionerPreviewOptions = (
+  options: Options<DispositionerPreviewData>,
+) =>
+  queryOptions<
+    unknown,
+    DispositionerPreviewError,
+    unknown,
+    ReturnType<typeof dispositionerPreviewQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await dispositionerPreview({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: dispositionerPreviewQueryKey(options),
+  });
+
+/**
+ * Post the chosen bokslutsdispositioner
+ */
+export const dispositionerPostMutation = (
+  options?: Partial<Options<DispositionerPostData>>,
+): UseMutationOptions<
+  unknown,
+  DispositionerPostError,
+  Options<DispositionerPostData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DispositionerPostError,
+    Options<DispositionerPostData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await dispositionerPost({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Save the manual tax adjustments
+ */
+export const dispositionerAdjustmentsMutation = (
+  options?: Partial<Options<DispositionerAdjustmentsData>>,
+): UseMutationOptions<
+  unknown,
+  DispositionerAdjustmentsError,
+  Options<DispositionerAdjustmentsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DispositionerAdjustmentsError,
+    Options<DispositionerAdjustmentsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await dispositionerAdjustments({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};

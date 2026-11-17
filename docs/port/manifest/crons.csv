@@ -11,8 +11,8 @@ path,schedule,module,source,status,notes
 /api/extensions/woocommerce/orders/cron,45 3 * * *,webshops,vercel,todo,
 /api/extensions/shopify/orders/cron,15 3 * * *,webshops,vercel,todo,
 /api/extensions/zettle/orders/cron,30 3 * * *,webshops,vercel,todo,
-/api/documents/verify/cron,0 3 * * *,documents,vercel,todo,
-/api/documents/reanchor/cron,30 3 * * *,documents,vercel,todo,
+/api/documents/verify/cron,0 3 * * *,documents,vercel,replaced,"actor documents.verify, 0 3 * * * UTC (services/api/src/api/documents/jobs.py)"
+/api/documents/reanchor/cron,30 3 * * *,documents,vercel,replaced,"actor documents.reanchor, 30 3 * * * UTC (services/api/src/api/documents/jobs.py)"
 /api/sandbox/cleanup/cron,0 4 * * *,onboarding,vercel,todo,
 /api/events/cleanup/cron,0 2 * * *,events,vercel,replaced,"actor events.cleanup, CronTrigger 0 2 * * * UTC (services/api/src/api/events/jobs.py)"
 /api/extensions/cloud-backup/auto-sync/cron,0 * * * *,import_export,vercel,todo,
@@ -30,15 +30,15 @@ path,schedule,module,source,status,notes
 /api/extensions/arcim-migration/worker/cron,* * * * *,import_export,vercel,todo,
 /api/extensions/arcim-migration/complete-invoice-lines/cron,20 * * * *,import_export,vercel,todo,
 /api/extensions/arcim-migration/cleanup/cron,*/5 * * * *,import_export,vercel,todo,
-/api/bookkeeping/accruals/post-due/cron,15 5 * * *,bookkeeping,vercel,todo,
+/api/bookkeeping/accruals/post-due/cron,15 5 * * *,bookkeeping,vercel,replaced,"actor bookkeeping.accruals_post_due, CronTrigger 15 5 * * * UTC (services/api/src/api/bookkeeping/jobs.py)"
 /api/receipt-hunt/cron,30 5 * * *,purchasing,vercel,todo,
 /api/peppol/inbound/cron,*/10 * * * *,peppol,vercel,todo,
 /api/agent/categorize/cron,*/10 * * * *,agent,vercel,todo,
 /api/peppol/outbound/status/cron,"5,20,35,50 * * * *",peppol,vercel,todo,
 /api/parties/resolver/cron,45 5 * * *,parties,vercel,todo,
-/api/documents/read/cron,*/5 * * * *,documents,vercel,todo,
-/api/documents/classify/cron,2-59/5 * * * *,documents,vercel,todo,
-/api/documents/jobs/cron,* * * * *,documents,vercel,todo,
+/api/documents/read/cron,*/5 * * * *,documents,vercel,replaced,"actor documents.read, */5 * * * * UTC (services/api/src/api/documents/jobs.py)"
+/api/documents/classify/cron,2-59/5 * * * *,documents,vercel,replaced,"actor documents.classify, 2-59/5 * * * * UTC (services/api/src/api/documents/jobs.py)"
+/api/documents/jobs/cron,* * * * *,documents,vercel,replaced,"actor documents.jobs, * * * * * UTC (services/api/src/api/documents/jobs.py)"
 /api/arkiv/derive/cron,40 4 * * *,arkiv,vercel,todo,
 /api/arkiv/lint/cron,10 5 * * *,arkiv,vercel,todo,
 /api/community/sync/cron,23 * * * *,agent,vercel,todo,

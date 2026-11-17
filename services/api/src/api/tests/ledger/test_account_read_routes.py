@@ -29,9 +29,9 @@ pytestmark = pytest.mark.asyncio
 def opening_balances(monkeypatch: pytest.MonkeyPatch, balances: dict[str, dict[str, Decimal]], ob_entry_id: UUID | None) -> list[dict[str, Any]]:
   calls: list[dict[str, Any]] = []
 
-  async def fake(session: AsyncSession, company_id: UUID, period: dict[str, Any] | None, *, dimensions: Any = None) -> reports.OpeningBalances:
+  async def fake(session: AsyncSession, company_id: UUID, period: dict[str, Any] | None, *, dimensions: Any = None) -> dict[str, Any]:
     calls.append({"company_id": company_id, "period": period})
-    return reports.OpeningBalances(balances=balances, ob_entry_id=ob_entry_id)
+    return {"balances": balances, "obEntryId": str(ob_entry_id) if ob_entry_id is not None else None}
 
   monkeypatch.setattr(reports, "get_opening_balances", fake)
   return calls

@@ -15,6 +15,18 @@ async def get_next_arrival_number(session: AsyncSession, company_id: UUID) -> in
   raise PortStub("function:get_next_arrival_number")
 
 
+async def backfill_supplier_payment_details(session: AsyncSession, company_id: UUID, supplier_id: str, details: dict[str, Any]) -> Any:
+  """src/lib/supplier-invoices/payment-details-backfill.ts backfillSupplierPaymentDetails: give a supplier the
+  bankgiro, plusgiro or IBAN a scan read when it lacks them. Stub (PLAN 4.10), needed by documents.api.01."""
+  raise PortStub("src/lib/supplier-invoices/payment-details-backfill.ts:backfillSupplierPaymentDetails")
+
+
+async def resolve_inbox_credit_target(session: AsyncSession, company_id: UUID, item: dict[str, Any], *, supplier_id: str | None = None) -> Any:
+  """src/lib/supplier-invoices/credit-target.ts resolveInboxCreditTarget: the invoice an inbox credit note credits.
+  Stub (PLAN 4.10), needed by documents.api.01."""
+  raise PortStub("src/lib/supplier-invoices/credit-target.ts:resolveInboxCreditTarget")
+
+
 async def rotate_company_inbox(session: AsyncSession, company_id: UUID) -> dict[str, Any]:
   """The `rotate_company_inbox(p_company_id)` RPC (db_objects: purchasing, python_service): retire the company's
   active inbox address and create a new active `company_inboxes` row, returned. Owner/admin only (sqlstate 42501 for
@@ -32,11 +44,48 @@ async def claim_custom_domain(session: AsyncSession, company_id: UUID, user_id: 
   raise PortStub("src/extensions/general/invoice-inbox/lib/custom-domains.ts:claimCustomDomain")
 
 
+async def fetch_own_company_identity(session: AsyncSession, company_id: str) -> dict[str, Any]:
+  """src/extensions/general/invoice-inbox/lib/extract-invoice-fields.ts fetchOwnCompanyIdentity: the company's name
+  and org number for the extraction's own-company guard (`{name, orgNumber}`, nulls on any failure). Stub (PLAN
+  4.10), needed by documents.api.01 (the document-extraction handler)."""
+  raise PortStub("src/extensions/general/invoice-inbox/lib/extract-invoice-fields.ts:fetchOwnCompanyIdentity")
+
+
+async def extract_invoice_fields(*, buffer: bytes, mime_type: str, file_name: str, own_company: dict[str, Any]) -> dict[str, Any]:
+  """extractInvoiceFields: the invoice/receipt reading of one file (`{data, rawText, model, skipped}`, an empty
+  result on failure rather than a raise). Stub (PLAN 4.10), needed by documents.api.01 (the document-extraction
+  handler)."""
+  raise PortStub("src/extensions/general/invoice-inbox/lib/extract-invoice-fields.ts:extractInvoiceFields")
+
+
+def is_supplier_invoice_rounding_item(item: Any, amount: Any, currency: str | None) -> bool:
+  """src/lib/supplier-invoices/rounding-item.ts isSupplierInvoiceRoundingItem: the zero-VAT 3740 öresavrundning row
+  the SEK editor creates (currency 'SEK', account 3740, vat_rate 0, |amount| <= 0.5). Stub (PLAN 4.10) for
+  bookkeeping.api.07's early port of the supplier-invoice payment lines."""
+  raise PortStub("src/lib/supplier-invoices/rounding-item.ts:isSupplierInvoiceRoundingItem")
+
+
+def supplier_invoice_display_figures(invoice: Any) -> dict[str, Any]:
+  """src/lib/supplier-invoices/display-figures.ts supplierInvoiceDisplayFigures: {exactTotal, rounding, toPay} of
+  {total, currency, ore_rounding?}: getDisplayTotal with the company fallback `{ore_rounding: False}`, toPay its
+  `displayed`. Stub (PLAN 4.10) for bookkeeping.api.07's early port of supplier-payment-lines.ts."""
+  raise PortStub("src/lib/supplier-invoices/display-figures.ts:supplierInvoiceDisplayFigures")
+
+
 async def link_supplier_invoice_to_voucher(
-  session: AsyncSession, supplier_invoice_id: UUID, journal_entry_id: UUID, user_id: UUID, company_id: UUID, notes: str | None = None
+  session: AsyncSession,
+  supplier_invoice_id: UUID | str,
+  journal_entry_id: UUID | str,
+  user_id: UUID | str | None,
+  company_id: UUID | str,
+  notes: str | None = None,
 ) -> dict[str, Any]:
   """The `link_supplier_invoice_to_voucher(p_supplier_invoice_id, p_journal_entry_id, p_user_id, p_company_id,
-  p_notes)` RPC (db_objects: purchasing, python_service): settle a supplier invoice against an existing posted payment
-  verifikat, booking an FX residual verifikat tagged with the invoice's default_dimensions when the SEK amounts
-  differ. Returns the RPC's jsonb `{ok, code?, fx_journal_entry_id?, fx_residual_sek?, ...}`."""
+  p_notes)` RPC (db_objects: purchasing, python_service; SECURITY DEFINER): settle the supplier invoice against a
+  posted voucher's 244x debit and write the supplier_invoice_payments row. Returns {ok: True, invoice_status,
+  paid_amount, remaining_amount, payment_amount, fx_settled_sek, fx_residual_sek, fx_journal_entry_id,
+  fx_voucher_number} or {ok: False, code ('LINK_SI_VOUCHER_*'), details}. A plain-SEK voucher settles a foreign invoice
+  within the 10 % band, the residual booked as its own verifikat (underpayment 2440/3960, overpayment 7960/2440). The
+  tenant guard (20260615120000): a signed-in non-member gets LINK_SI_VOUCHER_INVOICE_NOT_FOUND; for a signed-in caller
+  the session's user, not `user_id`, is the payment row's user."""
   raise PortStub("function:link_supplier_invoice_to_voucher")

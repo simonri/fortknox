@@ -69,3 +69,69 @@ async def finish_sie_period_read(session: AsyncSession, company_id: UUID, token:
   """The `finish_sie_period_read(p_company_id, p_token, p_require_valid)` RPC (db_objects: import_export,
   python_service): release a report read lease."""
   raise PortStub("function:finish_sie_period_read")
+
+
+async def acknowledge_sie_opening_balance_review(
+  session: AsyncSession, company_id: UUID, period_id: UUID, actor: UUID, review_token: str, expected_entry_id: str | None
+) -> None:
+  """The `acknowledge_sie_opening_balance_review(p_company_id, p_period_id, p_actor, p_review_token,
+  p_expected_entry_id)` RPC (db_objects: import_export, python_service): an owner/admin confirms the manual review of a
+  SIE import's opening balances for the period, against the exact review snapshot. Raises an error carrying the
+  RPC's sqlstate (`sqlstate` attribute, or a DBAPIError's `orig.sqlstate`): 42501 not owner/admin, P0002 period not
+  found, 40001/55000/55P03 the snapshot changed or an import holds the period."""
+  raise PortStub("function:acknowledge_sie_opening_balance_review")
+
+
+def is_valid_registry_code(code: str) -> bool:
+  """src/lib/import/sie-object-balances.ts isValidRegistryCode: the dimension_values.code CHECK (1-40 chars, none of
+  the characters `"{}`)."""
+  raise PortStub("src/lib/import/sie-object-balances.ts:isValidRegistryCode")
+
+
+async def import_sie_chunk(
+  session: AsyncSession, company_id: UUID | str, import_id: str, worker_id: str, attempt: int, phase: Literal["vouchers", "finalize"], chunk_no: int
+) -> dict[str, Any] | None:
+  """The `import_sie_chunk(p_company_id, p_import_id, p_worker_id, p_attempt, p_phase, p_chunk_no)` RPC (db_objects:
+  import_export, python_service): write one chunk of an SIE import job's vouchers (or finalize the job) under its
+  execution lease and return the completion receipt (SIEChunkResult). Only api.bookkeeping.engine.commit_sie_import_chunk
+  calls it (PLAN 4.3). A refusal raises api.bookkeeping.journal_rpc.RpcError with the SQL's message and SQLSTATE."""
+  raise PortStub("function:import_sie_chunk")
+
+
+async def undo_sie_import_chunk(session: AsyncSession, company_id: UUID | str, import_id: str, worker_id: str, attempt: int) -> dict[str, Any] | None:
+  """The `undo_sie_import_chunk(p_company_id, p_import_id, p_worker_id, p_attempt)` RPC (db_objects: import_export,
+  python_service): reverse one chunk of an SIE import's vouchers and commit its receipt under the execution lease.
+  Returns {reversed, done}. Only api.bookkeeping.engine.reverse_sie_import_chunk calls it. A refusal raises
+  api.bookkeeping.journal_rpc.RpcError with the SQL's message and SQLSTATE."""
+  raise PortStub("function:undo_sie_import_chunk")
+
+
+async def undo_sie_duplicate_repair_chunk(session: AsyncSession, company_id: UUID | str, import_id: str, worker_id: str, attempt: int) -> dict[str, Any] | None:
+  """The `undo_sie_duplicate_repair_chunk(p_company_id, p_import_id, p_worker_id, p_attempt)` RPC (db_objects:
+  import_export, python_service; it sets app.sie_repair_job with SET LOCAL): undo one chunk of a duplicate-repair job.
+  Returns {reversed, done}. Only api.bookkeeping.engine.reverse_sie_import_chunk calls it. A refusal raises
+  api.bookkeeping.journal_rpc.RpcError with the SQL's message and SQLSTATE."""
+  raise PortStub("function:undo_sie_duplicate_repair_chunk")
+
+
+async def commit_opening_balance_replacement(
+  session: AsyncSession,
+  company_id: UUID | str,
+  period_id: str,
+  expected_old_entry_id: str,
+  user_id: UUID | str,
+  entry_date: str,
+  description: str,
+  voucher_series: str,
+  lines: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+  """The `commit_opening_balance_replacement(p_company_id, p_period_id, p_expected_old_entry_id, p_user_id,
+  p_entry_date, p_description, p_voucher_series, p_lines, p_actor_type, p_actor_label)` RPC (db_objects: import_export,
+  python_service): under the period row lock, compare-and-swap on the period's IB pointer, post the new IB voucher and a
+  storno of the old one, mark the old one reversed and move the pointer, in one transaction. `lines` are the engine's
+  journal_entry_lines values (buildLineValues: account_number, account_id, debit_amount, credit_amount, currency,
+  amount_in_currency, exchange_rate, line_description, tax_code, dimensions). The actor is the run_with_actor() scope.
+  Returns [{new_entry_id, storno_entry_id, new_voucher_number, storno_voucher_number}]. Only
+  api.bookkeeping.engine.replace_opening_balance_entry calls it (PLAN 4.3). A refusal raises
+  api.bookkeeping.journal_rpc.RpcError with the SQL's message and SQLSTATE."""
+  raise PortStub("function:commit_opening_balance_replacement")

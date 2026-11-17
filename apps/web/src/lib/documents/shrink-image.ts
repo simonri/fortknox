@@ -1,15 +1,107 @@
-import { markPortStub } from "@/lib/port-stub";
+import {
+  exceedsHostedUploadLimit,
+  HOSTED_MAX_UPLOAD_BYTES,
+  isShrinkableImage,
+  tooLargeMessage,
+} from "./upload-size";
 
 /**
- * Stub of Accounted's src/lib/documents/shrink-image.ts (documents.api.03), which SupportLink (web_shell.web.03)
- * calls for an image over the attachment budget. Non-throwing: it hands the file back unchanged, which is what the
- * original does when it cannot re-encode (no createImageBitmap, a corrupt image), so the dialog reports the honest
- * size message. The documents module replaces this file with the port and closes its row in stubs/web_shell.csv.
+ * Re-encode an oversized photo in the browser so it fits the platform's
+ * request-body ceiling (see upload-size.ts for why that ceiling exists).
+ *
+ * Only reached for files that cannot be sent as they are. The archived
+ * document is whatever comes back from here, so the goal is a faithful,
+ * durably readable reproduction of the receipt (BFL 7 kap: "varaktigt läsbart
+ * skick"), not the smallest possible file. 2400px on the long edge keeps the
+ * small print on a receipt legible while taking a 12 MP phone photo well under
+ * the limit; quality steps down only if that is not enough.
+ *
+ * Returns the original file untouched when the browser cannot decode it (HEIC
+ * outside Safari, a corrupt image) or when re-encoding would not help. The
+ * caller then reports the honest size message rather than uploading something
+ * that is going to be rejected in transit.
  */
+
+const MAX_EDGE_PX = 2400;
+const QUALITY_STEPS = [0.85, 0.7, 0.55];
+
 export async function shrinkImageForUpload(
   file: File,
-  _maxBytes?: number,
+  maxBytes: number = HOSTED_MAX_UPLOAD_BYTES,
 ): Promise<File> {
-  markPortStub("src/lib/documents/shrink-image.ts:shrinkImageForUpload");
-  return file;
+  if (file.size <= maxBytes) return file;
+  if (!isShrinkableImage(file.type)) return file;
+  if (
+    typeof createImageBitmap !== "function" ||
+    typeof document === "undefined"
+  )
+    return file;
+
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(
+      1,
+      MAX_EDGE_PX / Math.max(bitmap.width, bitmap.height),
+    );
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      bitmap.close();
+      return file;
+    }
+    context.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close();
+
+    for (const quality of QUALITY_STEPS) {
+      const blob = await new Promise<Blob | null>((resolve) => {
+        canvas.toBlob(resolve, "image/jpeg", quality);
+      });
+      if (!blob) return file;
+      if (blob.size <= maxBytes) {
+        return new File([blob], jpegName(file.name), {
+          type: "image/jpeg",
+          lastModified: file.lastModified,
+        });
+      }
+    }
+    return file;
+  } catch {
+    // A decode the browser refuses (HEIC off Safari) is not an error worth
+    // surfacing on its own: the size message the caller falls back to is the
+    // one the user can act on.
+    return file;
+  }
+}
+
+function jpegName(name: string): string {
+  const base = name.replace(/\.[^.]+$/, "") || "underlag";
+  return `${base}.jpg`;
+}
+
+export type PreparedUpload =
+  | { ok: true; file: File }
+  | { ok: false; message: string };
+
+/**
+ * The gate every multipart document upload goes through before it leaves the
+ * browser. A file over the platform ceiling is shrunk when it is a photo; one
+ * that still does not fit is refused here, with its size, instead of being
+ * sent into a 413 that no route ever sees (crm#203: a phone photo replacing a
+ * voucher's underlag failed as a bare "network error").
+ */
+export async function prepareForMultipartUpload(
+  file: File,
+): Promise<PreparedUpload> {
+  const prepared = exceedsHostedUploadLimit(file.size)
+    ? await shrinkImageForUpload(file)
+    : file;
+  if (exceedsHostedUploadLimit(prepared.size)) {
+    return { ok: false, message: tooLargeMessage(prepared.size) };
+  }
+  return { ok: true, file: prepared };
 }

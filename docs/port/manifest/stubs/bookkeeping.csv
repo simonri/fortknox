@@ -1,0 +1,208 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.bookkeeping.engine.create_journal_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/engine.ts:createJournalEntry (same module, bookkeeping.api.05)"
+api.bookkeeping.engine.reverse_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/engine.ts:reverseEntry (same module, bookkeeping.api.05)"
+api.bookkeeping.invoice_entries.create_invoice_payment_journal_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/invoice-entries.ts:createInvoicePaymentJournalEntry (same module, bookkeeping.api.06)"
+api.bookkeeping.accruals_service.post_due_installments,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/accruals/service.ts:postDueInstallments (same module, bookkeeping.api.02)"
+api.bookkeeping.accruals_service.dissolve_schedule_now,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/accruals/service.ts:dissolveScheduleNow (same module, bookkeeping.api.02)"
+api.bookkeeping.year_end_service.validate_year_end_readiness,bookkeeping,bookkeeping.api.01,"src/lib/core/bookkeeping/year-end-service.ts:validateYearEndReadiness (same module, bookkeeping.api.11)"
+api.bookkeeping.year_end_service.preview_year_end_closing,bookkeeping,bookkeeping.api.01,"src/lib/core/bookkeeping/year-end-service.ts:previewYearEndClosing (same module, bookkeeping.api.11)"
+api.bookkeeping.year_end_service.execute_year_end_closing,bookkeeping,bookkeeping.api.01,"src/lib/core/bookkeeping/year-end-service.ts:executeYearEndClosing (same module, bookkeeping.api.11)"
+api.transactions.service.count_unbooked_bank_transactions,banking,bookkeeping.api.01,src/lib/transactions/unbooked.ts:countUnbookedBankTransactions
+api.sie.service.acknowledge_sie_opening_balance_review,import_export,bookkeeping.api.01,"function:acknowledge_sie_opening_balance_review (RPC, db_objects import_export/python_service)"
+api.reports.service.generate_income_statement,reports,bookkeeping.api.01,src/lib/reports/income-statement.ts:generateIncomeStatement
+api.closing.service.build_canonical_annual_report,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/model.ts:buildCanonicalAnnualReport
+api.closing.service.get_annual_report_capabilities,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/capabilities.ts:getAnnualReportCapabilities
+api.closing.service.compliance_response_data,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-service.ts:complianceResponseData
+api.closing.service.compliance_update_schema,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-schemas.ts:ComplianceUpdateSchema
+api.closing.service.narrative_update_schema,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-schemas.ts:NarrativeUpdateSchema
+api.closing.service.signature_transition_schema,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-schemas.ts:SignatureTransitionSchema
+api.closing.service.signatory_create_schema,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-schemas.ts:SignatoryCreateSchema
+api.closing.service.version_create_schema,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-schemas.ts:VersionCreateSchema
+api.closing.service.update_arsredovisning_compliance,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-service.ts:updateArsredovisningCompliance
+api.closing.service.update_arsredovisning_narrative,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-service.ts:updateArsredovisningNarrative
+api.closing.service.record_arsredovisning_signature,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-service.ts:recordArsredovisningSignature
+api.closing.service.remove_arsredovisning_signatory,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-service.ts:removeArsredovisningSignatory
+api.closing.service.add_arsredovisning_signatory,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-service.ts:addArsredovisningSignatory
+api.closing.service.create_arsredovisning_version,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/workflow-service.ts:createArsredovisningVersion
+api.closing.service.get_arsredovisning_ixbrl_file,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/file-service.ts:getArsredovisningIxbrlFile
+api.closing.service.validate_arsredovisning_ixbrl,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/file-service.ts:validateArsredovisningIxbrl
+api.closing.service.get_arsredovisning_pdf_file,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/file-service.ts:getArsredovisningPdfFile
+api.closing.service.get_narrative,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/narrative-service.ts:getNarrative
+api.closing.service.list_signature_requests,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/signature-service.ts:listSignatureRequests
+api.closing.service.list_annual_report_versions,closing,bookkeeping.api.01,src/lib/bokslut/arsredovisning/version-service.ts:listAnnualReportVersions
+api.closing.service.BokslutChecklistError,closing,bookkeeping.api.01,"src/lib/bokslut/checklist.ts:BokslutChecklistError (value stub: the TS class body, RULINGS ruling 1)"
+api.closing.service.build_bokslut_checklist,closing,bookkeeping.api.01,src/lib/bokslut/checklist.ts:buildBokslutChecklist
+api.closing.service.set_checklist_item,closing,bookkeeping.api.01,src/lib/bokslut/checklist.ts:setChecklistItem
+api.closing.service.build_bokslut_readiness_report,closing,bookkeeping.api.01,src/lib/bokslut/readiness-aggregator.ts:buildBokslutReadinessReport
+api.closing.service.TaxDepreciationValidationError,closing,bookkeeping.api.01,src/lib/bokslut/assets/tax-depreciation-service.ts:TaxDepreciationValidationError (value stub: the TS class body)
+api.closing.service.TaxDepreciationPeriodLockedError,closing,bookkeeping.api.01,src/lib/bokslut/assets/tax-depreciation-service.ts:TaxDepreciationPeriodLockedError (value stub: the TS class body)
+api.closing.service.propose_annual_postings,closing,bookkeeping.api.01,src/lib/bokslut/assets/depreciation-engine.ts:proposeAnnualPostings
+api.closing.service.commit_annual_postings,closing,bookkeeping.api.01,src/lib/bokslut/assets/depreciation-engine.ts:commitAnnualPostings
+api.closing.service.load_tax_depreciation_view,closing,bookkeeping.api.01,src/lib/bokslut/assets/tax-depreciation-service.ts:loadTaxDepreciationView
+api.closing.service.preview_tax_depreciation_election,closing,bookkeeping.api.01,src/lib/bokslut/assets/tax-depreciation-service.ts:previewTaxDepreciationElection
+api.closing.service.save_tax_depreciation_election,closing,bookkeeping.api.01,src/lib/bokslut/assets/tax-depreciation-service.ts:saveTaxDepreciationElection
+api.closing.service.build_accruals_proposal,closing,bookkeeping.api.01,src/lib/bokslut/accruals/accrual-detector.ts:buildAccrualsProposal
+api.closing.service.detect_periodisering,closing,bookkeeping.api.01,src/lib/bokslut/accruals/auto-detect.ts:detectPeriodisering
+api.closing.service.propose_vacation_liability_change,closing,bookkeeping.api.01,src/lib/bokslut/accruals/accrual-detector.ts:proposeVacationLiabilityChange
+api.closing.service.propose_audit_fee,closing,bookkeeping.api.01,src/lib/bokslut/accruals/accrual-detector.ts:proposeAuditFee
+api.closing.service.propose_manual_prepaid,closing,bookkeeping.api.01,src/lib/bokslut/accruals/accrual-detector.ts:proposeManualPrepaid
+api.closing.service.propose_manual_accrued,closing,bookkeeping.api.01,src/lib/bokslut/accruals/accrual-detector.ts:proposeManualAccrued
+api.closing.service.propose_revenue_deferral,closing,bookkeeping.api.01,src/lib/bokslut/accruals/accrual-detector.ts:proposeRevenueDeferral
+api.closing.service.propose_accrued_interest,closing,bookkeeping.api.01,src/lib/bokslut/accruals/accrual-detector.ts:proposeAccruedInterest
+api.closing.service.propose_accrued_utility,closing,bookkeeping.api.01,src/lib/bokslut/accruals/accrual-detector.ts:proposeAccruedUtility
+api.closing.service.build_dispositions_proposal,closing,bookkeeping.api.01,src/lib/bokslut/dispositions-proposal-builder.ts:buildDispositionsProposal
+api.closing.service.load_tax_adjustment_snapshot,closing,bookkeeping.api.01,src/lib/bokslut/tax-provision/tax-adjustment-service.ts:loadTaxAdjustmentSnapshot
+api.closing.service.save_tax_adjustments,closing,bookkeeping.api.01,src/lib/bokslut/tax-provision/tax-adjustment-service.ts:saveTaxAdjustments
+api.closing.service.get_booked_bolagsskatt,closing,bookkeeping.api.01,src/lib/bokslut/tax-provision/bolagsskatt-calculator.ts:getBookedBolagsskatt
+api.closing.service.sum_posted_year_end_dispositions,closing,bookkeeping.api.01,src/lib/bokslut/tax-provision/bolagsskatt-calculator.ts:sumPostedYearEndDispositions
+api.closing.service.calculate_sarskild_loneskatt,closing,bookkeeping.api.01,src/lib/bokslut/tax-provision/sarskild-loneskatt-calculator.ts:calculateSarskildLoneskatt
+api.closing.service.get_periodiseringsfond_cohort_account,closing,bookkeeping.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:getPeriodiseringsfondCohortAccount
+api.closing.service.list_existing_periodiseringsfonder,closing,bookkeeping.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:listExistingPeriodiseringsfonder
+api.closing.service.propose_ateforing,closing,bookkeeping.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:proposeAteforing
+api.closing.service.resolve_schablonintakt_rate,closing,bookkeeping.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:resolveSchablonintaktRate
+api.closing.service.SchablonintaktRateNotConfiguredError,closing,bookkeeping.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:SchablonintaktRateNotConfiguredError (value stub: the TS class body)
+api.closing.service.propose_overavskrivningar,closing,bookkeeping.api.01,src/lib/bokslut/reserves/overavskrivningar-service.ts:proposeOveravskrivningar
+api.closing.service.calculate_overavskrivningar,closing,bookkeeping.api.01,src/lib/bokslut/reserves/overavskrivningar-calculator.ts:calculateOveravskrivningar
+api.dimensions.service.normalize_line_dimensions,ledger,bookkeeping.api.01,src/lib/bookkeeping/dimension-resolver.ts:normalizeLineDimensions
+api.dimensions.service.coerce_dimensions_bag,ledger,bookkeeping.api.01,src/lib/bookkeeping/dimension-resolver.ts:coerceDimensionsBag
+api.dimensions.service.validate_entry_dimensions,ledger,bookkeeping.api.01,src/lib/bookkeeping/dimension-resolver.ts:validateEntryDimensions
+api.dimensions.service.fetch_active_dimension_rules,ledger,bookkeeping.api.01,src/lib/bookkeeping/dimension-rules.ts:fetchActiveDimensionRules
+api.dimensions.service.apply_dimension_rules,ledger,bookkeeping.api.01,src/lib/bookkeeping/dimension-rules.ts:applyDimensionRules
+api.dimensions.service.assert_mandatory_dimensions,ledger,bookkeeping.api.01,src/lib/bookkeeping/dimension-rules.ts:assertMandatoryDimensions
+api.dimensions.service.is_dimension_rule_exempt_source,ledger,bookkeeping.api.01,src/lib/bookkeeping/dimension-rules.ts:isDimensionRuleExemptSource
+api.dimensions.service.is_dimension_validation_exempt_source,ledger,bookkeeping.api.01,src/lib/bookkeeping/dimension-rules.ts:isDimensionValidationExemptSource
+api.accounts.account_backfill.backfill_standard_bas_accounts,ledger,bookkeeping.api.01,src/lib/bookkeeping/account-backfill.ts:backfillStandardBASAccounts
+api.accounts.service.resolve_sek_amount_or_null,ledger,bookkeeping.api.01,src/lib/bookkeeping/currency-utils.ts:resolveSekAmountOrNull
+api.transactions.service.release_reversed_entry_transactions,banking,bookkeeping.api.01,"function:release_reversed_entry_transactions (RPC, db_objects banking/python_service)"
+api.invoices.service.invoice_customer_outstanding,invoicing,bookkeeping.api.01,src/lib/invoices/customer-share.ts:invoiceCustomerOutstanding
+api.invoices.service.sync_rot_rut_reclaim_after_reversal,invoicing,bookkeeping.api.01,src/lib/invoices/rot-rut-reclaim-reversal.ts:syncRotRutReclaimAfterReversal
+api.reports.service.generate_trial_balance,reports,bookkeeping.api.01,src/lib/reports/trial-balance.ts:generateTrialBalance
+api.reports.service.validate_balance_continuity,reports,bookkeeping.api.01,src/lib/reports/continuity-check.ts:validateBalanceContinuity
+api.reports.service.get_opening_balances,reports,bookkeeping.api.01,src/lib/reports/opening-balances.ts:getOpeningBalances
+api.reports.service.fetch_payments_as_of,reports,bookkeeping.api.01,src/lib/reports/reskontra-payments.ts:fetchPaymentsAsOf
+api.reports.service.fetch_credited_after,reports,bookkeeping.api.01,src/lib/reports/reskontra-payments.ts:fetchCreditedAfter
+api.reports.service.resolve_outstanding_as_of,reports,bookkeeping.api.01,src/lib/reports/reskontra-payments.ts:resolveOutstandingAsOf
+api.reports.service.outstanding_as_of,reports,bookkeeping.api.01,src/lib/reports/reskontra-payments.ts:outstandingAsOf
+api.reports.service.today_iso_date,reports,bookkeeping.api.01,src/lib/reports/reskontra-payments.ts:todayIsoDate
+api.currency.revaluation.preview_currency_revaluation,ledger,bookkeeping.api.01,src/lib/bookkeeping/currency-revaluation.ts:previewCurrencyRevaluation (at ledger's port path)
+api.currency.revaluation.execute_currency_revaluation,ledger,bookkeeping.api.01,src/lib/bookkeeping/currency-revaluation.ts:executeCurrencyRevaluation (at ledger's port path)
+api.dimensions.service.carries_object_balances,ledger,bookkeeping.api.01,src/lib/bookkeeping/dimension-carry.ts:carriesObjectBalances
+api.dimensions.service.fetch_accumulating_dimensions,ledger,bookkeeping.api.01,src/lib/bookkeeping/dimension-carry.ts:fetchAccumulatingDimensions
+api.dimensions.service.split_balance_lines,ledger,bookkeeping.api.01,src/lib/bookkeeping/dimension-carry.ts:splitBalanceLines
+api.sie.service.is_valid_registry_code,import_export,bookkeeping.api.01,src/lib/import/sie-object-balances.ts:isValidRegistryCode
+api.closing.service.compute_object_closing_balances,closing,bookkeeping.api.01,"function:compute_object_closing_balances (RPC, db_objects closing/python_service)"
+api.invoices.service.invoice_customer_share,invoicing,bookkeeping.api.01,src/lib/invoices/customer-share.ts:invoiceCustomerShare
+api.dimensions.service.retag_line_dimensions,ledger,bookkeeping.api.02,"function:retag_line_dimensions (RPC, db_objects ledger python_service; port/ledger has it as api.dimensions.retag_service.retag_line_dimensions)"
+api.invoices.service.escape_like_pattern,invoicing,bookkeeping.api.02,src/lib/invoices/duplicate-payment-guard.ts:escapeLikePattern
+api.invoices.service.NON_ISSUED_INVOICE_STATUSES,invoicing,bookkeeping.api.02,"src/lib/invoices/matchable-statuses.ts:NON_ISSUED_INVOICE_STATUSES (value stub, RULINGS ruling 1; pinned by tests/parity/bookkeeping/test_parity_owner_values.py)"
+api.agent.service.NEEDS_DOC_SOURCE_TYPES,agent,bookkeeping.api.02,"src/lib/worklist/types.ts:NEEDS_DOC_SOURCE_TYPES (value stub, RULINGS ruling 1; pinned by tests/parity/bookkeeping/test_parity_owner_values.py)"
+api.reports.service.resolve_user_labels_from_profiles,reports,bookkeeping.api.02,src/lib/reports/behandlingshistorik.ts:resolveUserLabelsFromProfiles
+api.bookkeeping.storno_service.correct_entry,bookkeeping,bookkeeping.api.02,"src/lib/core/bookkeeping/storno-service.ts:correctEntry (same module, bookkeeping.api.11)"
+api.bookkeeping.storno_service.recordate_entry,bookkeeping,bookkeeping.api.02,"src/lib/core/bookkeeping/storno-service.ts:recordateEntry (same module, bookkeeping.api.11)"
+api.dimensions.service.dimensions_bag_key,ledger,bookkeeping.api.02,src/lib/bookkeeping/dimension-resolver.ts:dimensionsBagKey (port/ledger has it as api.dimensions.resolver.dimensions_bag_key)
+api.dimensions.service.merge_dimension_bags,ledger,bookkeeping.api.02,src/lib/bookkeeping/dimension-resolver.ts:mergeDimensionBags (port/ledger has it as api.dimensions.resolver.merge_dimension_bags)
+api.accounts.service.resolve_sek_amount,ledger,bookkeeping.api.02,src/lib/bookkeeping/currency-utils.ts:resolveSekAmount (port/ledger has it in api.currency.currency_utils)
+api.invoices.service.get_vat_treatment_for_rate,invoicing,bookkeeping.api.02,src/lib/invoices/vat-rules.ts:getVatTreatmentForRate
+api.invoices.service.to_single_line,invoicing,bookkeeping.api.02,src/lib/invoices/display.ts:toSingleLine
+api.documents.service.relink_documents_to_correction,documents,bookkeeping.api.02,"function:relink_documents_to_correction (RPC, db_objects documents python_service)"
+api.vat.service.is_account_vat_treatment,vat,bookkeeping.api.03,src/lib/vat/account-vat-treatment.ts:isAccountVatTreatment (costAccountReportsRcBasis' configured-treatment branch)
+api.vat.service.resolve_vat_treatment_ruta,vat,bookkeeping.api.03,src/lib/vat/account-vat-treatment.ts:resolveVatTreatmentRuta (costAccountReportsRcBasis' configured-treatment branch)
+api.closing.service.DEFAULT_ACCOUNTS_BY_CATEGORY,closing,bookkeeping.api.03,"src/lib/bokslut/assets/asset-service.ts:DEFAULT_ACCOUNTS_BY_CATEGORY (value stub, RULINGS ruling 1; pinned by tests/parity/bookkeeping/test_parity_owner_values.py)"
+api.accounts.service.build_currency_metadata,ledger,bookkeeping.api.04,"src/lib/bookkeeping/currency-utils.ts:buildCurrencyMetadata (buildTransactionEntryLines, ported early)"
+api.documents.service.normalize_merchant_name,documents,bookkeeping.api.04,"src/lib/documents/core-receipt-matcher.ts:normalizeMerchantName (normalizeCounterpartyName, counterpartyTokenSet)"
+api.documents.service.levenshtein_distance,documents,bookkeeping.api.04,src/lib/documents/core-receipt-matcher.ts:levenshteinDistance (the fuzzy matcher tier)
+web:apps/web/src/lib/bookkeeping/account-search.ts foldText,ledger,bookkeeping.api.04,src/lib/bookkeeping/account-search.ts:foldText (throws; correction-line-account)
+api.assets.service.commit_asset_depreciation,assets,bookkeeping.api.05,"function:commit_asset_depreciation (RPC, db_objects assets/python_service; engine.create_asset_depreciation_entry)"
+api.sie.service.import_sie_chunk,import_export,bookkeeping.api.05,"function:import_sie_chunk (RPC, db_objects import_export/python_service; engine.commit_sie_import_chunk)"
+api.sie.service.undo_sie_import_chunk,import_export,bookkeeping.api.05,"function:undo_sie_import_chunk (RPC, db_objects import_export/python_service; engine.reverse_sie_import_chunk)"
+api.sie.service.undo_sie_duplicate_repair_chunk,import_export,bookkeeping.api.05,"function:undo_sie_duplicate_repair_chunk (RPC, db_objects import_export/python_service; engine.reverse_sie_import_chunk)"
+api.sie.service.commit_opening_balance_replacement,import_export,bookkeeping.api.05,"function:commit_opening_balance_replacement (RPC, db_objects import_export/python_service; engine.replace_opening_balance_entry)"
+web:apps/web/src/lib/cash-accounts/ledger-slots.ts CURRENCY_LEDGER_DEFAULTS,banking,bookkeeping.api.05,"src/lib/cash-accounts/ledger-slots.ts:CURRENCY_LEDGER_DEFAULTS (owner-value stub, RULINGS 1, pinned by apps/web/src/lib/cash-accounts/ledger-slots.test.ts; fx-line-slot)"
+api.invoices.service.compute_deduction,invoicing,bookkeeping.api.06,src/lib/invoices/rot-rut-rules.ts:computeDeduction
+api.invoices.service.DEDUCTION_TYPE_LABELS,invoicing,bookkeeping.api.06,"src/lib/invoices/rot-rut-rules.ts:DEDUCTION_TYPE_LABELS (owner-value stub, RULINGS 1, pinned by tests/parity/bookkeeping/test_parity_invoice_lines.py)"
+api.invoices.service.find_supplier_invoice_match,invoicing,bookkeeping.api.06,src/lib/invoices/supplier-invoice-matching.ts:findSupplierInvoiceMatch
+api.invoices.service.log_match_event,invoicing,bookkeeping.api.06,src/lib/invoices/match-log.ts:logMatchEvent
+api.cash_accounts.service.find_pairable_cash_account_by_iban,banking,bookkeeping.api.06,src/lib/cash-accounts/service.ts:findPairableCashAccountByIban
+api.reports.service.ACCOUNT_RUTA,reports,bookkeeping.api.06,"src/lib/reports/vat-declaration.ts:ACCOUNT_RUTA (owner-value stub, RULINGS 1, pinned by tests/parity/bookkeeping/test_parity_invoice_lines.py)"
+api.bookkeeping.service.propose_send_lines,bookkeeping,bookkeeping.api.06,"src/lib/bookkeeping/propose-send-lines.ts:proposeSendLines (same module, bookkeeping.api.07)"
+api.bookkeeping.service.propose_payment_lines,bookkeeping,bookkeeping.api.06,"src/lib/bookkeeping/propose-payment-lines.ts:proposePaymentLines (same module, bookkeeping.api.07)"
+api.bookkeeping.service.create_rot_rut_payout_entry,bookkeeping,bookkeeping.api.06,"src/lib/bookkeeping/rot-rut-entries.ts:createRotRutPayoutEntry (same module, bookkeeping.api.07)"
+api.bookkeeping.service.create_rot_rut_reclaim_entry,bookkeeping,bookkeeping.api.06,"src/lib/bookkeeping/rot-rut-entries.ts:createRotRutReclaimEntry (same module, bookkeeping.api.07)"
+api.invoices.service.get_display_total,invoicing,bookkeeping.api.06,"src/lib/invoices/rounding.ts:getDisplayTotal (called by proposePaymentLines, ported early by bookkeeping.api.06)"
+api.cash_accounts.service.primary_ineligible_reason,banking,bookkeeping.api.07,"src/lib/cash-accounts/primary.ts:primaryIneligibleReason (resolvePrimaryBankAccount, settlement-account.ts)"
+api.supplier_invoices.service.is_supplier_invoice_rounding_item,purchasing,bookkeeping.api.07,"src/lib/supplier-invoices/rounding-item.ts:isSupplierInvoiceRoundingItem (supplier-invoice-entries.ts groupBaseByRate, ported early)"
+api.supplier_invoices.service.supplier_invoice_display_figures,purchasing,bookkeeping.api.07,"src/lib/supplier-invoices/display-figures.ts:supplierInvoiceDisplayFigures (supplier-payment-lines.ts resolveSupplierCashSettlement, ported early)"
+api.reconciliation.service.RESIDUAL_KINDS,reconciliation,bookkeeping.api.07,"src/lib/reconciliation/residual.ts:RESIDUAL_KINDS (owner-value stub, RULINGS 1, pinned by tests/parity/bookkeeping/test_parity_api07.py; supplier-payment-lines.ts addSupplierBankFeeLine)"
+api.public_v1.service.decode_default_cursor,public_api,bookkeeping.api.09,src/lib/api/v1/pagination.ts:decodeDefaultCursor (audit-service.ts listAuditLogPage)
+api.public_v1.service.encode_default_cursor,public_api,bookkeeping.api.09,src/lib/api/v1/pagination.ts:encodeDefaultCursor (audit-service.ts listAuditLogPage)
+api.public_v1.service.check_period_lock,public_api,bookkeeping.api.09,"src/lib/api/v1/check-period-lock.ts:checkPeriodLock (journal-entry-edits.ts previewDraftUpdate, journal-entry-corrections.ts previewRedate)"
+api.accounts.service.find_unresolvable_accounts,ledger,bookkeeping.api.09,"src/lib/bookkeeping/account-validation.ts:findUnresolvableAccounts (journal-entry-edits.ts previewDraftUpdate, journal-entry-corrections.ts previewRedate)"
+api.documents.service.ALLOWED_DOCUMENT_TYPES,documents,bookkeeping.api.12,"src/lib/documents/upload-types.ts:ALLOWED_DOCUMENT_TYPES (value stub, RULINGS 1; pinned by tests/parity/bookkeeping/test_parity_api12.py)"
+api.documents.service.OFFICE_DOCUMENT_TYPES,documents,bookkeeping.api.12,"src/lib/documents/upload-types.ts:OFFICE_DOCUMENT_TYPES (value stub, RULINGS 1; pinned by tests/parity/bookkeeping/test_parity_api12.py)"
+api.documents.service.declared_document_type,documents,bookkeeping.api.12,src/lib/documents/upload-types.ts:declaredDocumentType
+api.documents.service.DocumentDeletePins,documents,bookkeeping.api.12,src/lib/documents/deletion.ts:DocumentDeletePins (type stub)
+api.documents.service.DocumentDeleteRefusal,documents,bookkeeping.api.12,src/lib/documents/deletion.ts:DocumentDeleteRefusal (type stub)
+api.documents.service.can_delete_document,documents,bookkeeping.api.12,src/lib/documents/deletion.ts:canDeleteDocument
+api.documents.service.document_delete_refusal,documents,bookkeeping.api.12,src/lib/documents/deletion.ts:documentDeleteRefusal
+api.documents.service.read_document_delete_pins,documents,bookkeeping.api.12,src/lib/documents/deletion.ts:readDocumentDeletePins
+api.documents.service.DOC_DELETE_LINKED_CODE,documents,bookkeeping.api.12,"src/lib/documents/deletion.ts:DOCUMENT_DELETE_REFUSALS.verifikat.code (value stub, RULINGS 1; pinned by tests/parity/bookkeeping/test_parity_api12.py)"
+api.documents.service.preview_path,documents,bookkeeping.api.12,src/lib/documents/preview.ts:previewPath
+web:apps/web/src/lib/bookkeeping/bas-lazy.ts getBasLoadedByNumber,ledger,bookkeeping.web.01,src/lib/bookkeeping/bas-lazy.ts:getBasLoadedByNumber (throws; CorrectOpeningBalanceDialog)
+web:apps/web/src/components/import/OpeningBalanceRowEditor.tsx,import_export,bookkeeping.web.01,"src/components/import/OpeningBalanceRowEditor.tsx:default (throws on render, with the EditableRow and OpeningBalanceEditorState types; CorrectOpeningBalanceDialog)"
+web:apps/web/src/lib/vat/account-vat-treatment.ts class filters,vat,bookkeeping.web.01,"src/lib/vat/account-vat-treatment.ts:isVatTreatmentAllowedForAccountClass,vatTreatmentsForAccountClass,defaultRateForVatTreatment (throw, with the AccountVatRate type; AccountVatTreatmentSelect, AddAccountDialog)"
+web:apps/web/src/lib/bookkeeping/bas-account-numbers.ts,ledger,bookkeeping.web.01,src/lib/bookkeeping/bas-account-numbers.ts:isStandardBASAccountNumber (throws; AddAccountDialog)
+web:apps/web/src/lib/bookkeeping/account-classifier-client.ts,ledger,bookkeeping.web.01,"src/lib/bookkeeping/account-classifier-client.ts:classifyAccountClient (throws, with the ClassifiedAccount type; AddAccountDialog)"
+web:apps/web/src/lib/documents/shrink-image.ts prepareForMultipartUpload,documents,bookkeeping.web.01,"src/lib/documents/shrink-image.ts:prepareForMultipartUpload (rejects, with the PreparedUpload type; JournalEntryAttachments, DocumentUploadZone)"
+web:apps/web/src/components/dimensions/dimension-label.ts,ledger,bookkeeping.web.01,"src/components/dimensions/dimension-label.ts:dimensionDisplayName (throws: a verifikat with dimension-tagged lines lands on the page boundary; with components/dimensions/types.ts DimensionDto/DimensionValueDto copied as types)"
+web:apps/web/src/components/dimensions/RetagLineDialog.tsx,ledger,bookkeeping.web.01,"src/components/dimensions/RetagLineDialog.tsx:default (renders nothing, markPortStub; with the RetagLine type; the verifikat page mounts it on every render)"
+web:apps/web/src/lib/reference-data/hooks.ts useDimensions,ledger,bookkeeping.web.01,"src/lib/reference-data/hooks.ts:useDimensions (non-throwing, markPortStub: the empty registry; the verifikat page calls it on every render)"
+web:apps/web/src/lib/worklist/types.ts NEEDS_DOC_SOURCE_TYPES,agent,bookkeeping.web.01,"src/lib/worklist/types.ts:NEEDS_DOC_SOURCE_TYPES (owner-value stub, RULINGS 1, pinned by apps/web/src/lib/worklist/types.test.ts; JournalEntryList)"
+web:apps/web/src/lib/skatteverket/manual-verifikat-prefill.ts,skatteverket,bookkeeping.web.01,"src/lib/skatteverket/manual-verifikat-prefill.ts:takeSkvManualPrefill (non-throwing, markPortStub: null, the missing-payload result), buildSkvPrefillLines (throws), with the SkvManualPrefill/SkvPrefillLine types and SKATTEKONTO_ACCOUNT; the verifikat list page"
+web:apps/web/src/components/transactions/TemplatePicker.tsx,banking,bookkeeping.web.01,src/components/transactions/TemplatePicker.tsx:default (throws on render; TemplateBookDialog)
+web:apps/web/src/lib/bookkeeping/currency-utils.ts buildCurrencyMetadata,ledger,bookkeeping.web.01,"src/lib/bookkeeping/currency-utils.ts:buildCurrencyMetadata (throws; proposal-lines.ts proposalLinesToFormLines, TemplateBookDialog)"
+web:apps/web/src/routes/_app/bookkeeping/index.tsx skattekonto match,skatteverket,bookkeeping.web.01,"src/extensions/general/skatteverket/index.ts:POST /skattekonto/transaktioner/:id/match (route not ported: the page's apiFetch gets a 404 and shows the failed-link toast, as a failed match did)"
+web:apps/web/src/lib/bokslut/types.ts,closing,bookkeeping.web.02,"src/lib/bokslut/types.ts (types only, the whole file copied; DispositionsStep)"
+web:apps/web/src/lib/bokslut/readiness-aggregator.ts,closing,bookkeeping.web.02,"src/lib/bokslut/readiness-aggregator.ts:ReminderSeverity,BokslutReminder,BokslutReadinessReport (types only, copied; the year-end page and PreflightStep)"
+web:apps/web/src/lib/bokslut/checklist.ts,closing,bookkeeping.web.02,"src/lib/bokslut/checklist.ts:ChecklistState,ChecklistGroup,ChecklistItemDef,ChecklistItem,BokslutChecklist (types only, copied; BokslutChecklist)"
+web:apps/web/src/lib/bokslut/assets/tax-depreciation.ts,closing,bookkeeping.web.02,"src/lib/bokslut/assets/tax-depreciation.ts:TaxDepreciationMethod,TaxDepreciationRule (types only, copied; DepreciationPanel)"
+web:apps/web/src/lib/bokslut/enskild-firma/types.ts,closing,bookkeeping.web.02,"src/lib/bokslut/enskild-firma/types.ts (types only, the whole file copied; EfDeclarationSection)"
+web:apps/web/src/lib/bokslut/enskild-firma/egenavgifter-calculator.ts EgenavgiftCategory,closing,bookkeeping.web.02,"src/lib/bokslut/enskild-firma/egenavgifter-calculator.ts:EgenavgiftCategory (type only, copied; EfDeclarationSection)"
+web:apps/web/src/lib/bokslut/accruals/types.ts,closing,bookkeeping.web.02,"src/lib/bokslut/accruals/types.ts (types only, the whole file copied; AccrualsStep, the periodisering page)"
+web:apps/web/src/lib/bokslut/accruals/auto-detect.ts,closing,bookkeeping.web.02,"src/lib/bokslut/accruals/auto-detect.ts:PeriodiseringSource,PeriodiseringConfidence,PeriodiseringEntityType,PeriodiseringSuggestion (types only, copied; the periodisering page)"
+web:apps/web/src/lib/bokslut/accruals/templates.ts PERIODISERING_TEMPLATES,closing,bookkeeping.web.02,"src/lib/bokslut/accruals/templates.ts:PERIODISERING_TEMPLATES and its types (owner-value stub, RULINGS 1, the whole file copied, pinned by apps/web/src/lib/bokslut/accruals/templates.test.ts; the periodisering page)"
+web:apps/web/src/components/bookkeeping/year-end/EfDeclarationSection.tsx ne-bilaga,reports,bookkeeping.web.02,"src/app/api/reports/ne-bilaga/route.ts:GET ?format=sru (route not ported: the NE-bilaga download gets a 404 and shows the failed-download toast)"
+web:apps/web/src/lib/bokslut/arsredovisning/types.ts,closing,bookkeeping.web.02,"src/lib/bokslut/arsredovisning/types.ts (types only, the whole file copied; KassaflodesAnalysisSummary loosened to Record<string, unknown> until reports' kassaflodesanalys lands; the årsredovisning page)"
+web:apps/web/src/lib/bokslut/arsredovisning/compliance-types.ts AnnualReportVersionSummary,closing,bookkeeping.web.02,"src/lib/bokslut/arsredovisning/compliance-types.ts:AnnualReportVersionSummary,AnnualReportFramework (types only, copied; the årsredovisning page, AnnualReportStudio)"
+web:apps/web/src/lib/bokslut/arsredovisning/signature-service.ts SignatureRequest,closing,bookkeeping.web.02,"src/lib/bokslut/arsredovisning/signature-service.ts:SignatureRequest (type only, copied; the årsredovisning page)"
+web:apps/web/src/components/bokslut/DigitalInlamning.tsx,closing,bookkeeping.web.02,"src/components/bokslut/DigitalInlamning.tsx:DigitalInlamning (rendering throws) and INLAMNING_COMING_SOON (owner-value stub, RULINGS 1: the NEXT_PUBLIC_BOLAGSVERKET_FILING_ENABLED-off value true, pinned by apps/web/src/components/bokslut/DigitalInlamning.test.ts; closing wires the flag); the årsredovisning page"
+web:apps/web/src/components/bokslut/AnnualReportStudio.tsx,closing,bookkeeping.web.02,"src/components/bokslut/AnnualReportStudio.tsx:AnnualReportStudio (props kept; rendering throws; the årsredovisning page)"
+"web:apps/web/src/lib/bookkeeping/account-search.ts buildAccountIndex,searchAccounts",ledger,bookkeeping.web.03,"src/lib/bookkeeping/account-search.ts:buildAccountIndex,searchAccounts (throw, with the SearchableAccount, ChartAccountLike, AccountSearchItem and AccountIndexEntry types; AccountCombobox)"
+web:apps/web/src/lib/bookkeeping/account-descriptions.ts getAccountClassName,ledger,bookkeeping.web.03,src/lib/bookkeeping/account-descriptions.ts:getAccountClassName (throws; AccountCombobox)
+web:apps/web/src/lib/bookkeeping/bas-lazy.ts ensureBasLoaded,ledger,bookkeeping.web.03,src/lib/bookkeeping/bas-lazy.ts:ensureBasLoaded (rejects; with bas-reference.ts's BASReferenceAccount copied as a type; ChartOfAccountsManager's BAS-katalog tab)
+web:apps/web/src/lib/vat/account-vat-box.ts,vat,bookkeeping.web.03,"src/lib/vat/account-vat-box.ts:isVatBoxAccount,basVatBox,vatBoxLabel,vatBoxDeviationFromName (throw) and ACCOUNT_VAT_BOX_CODES with the AccountVatBox/AccountVatBoxCode types (owner-value stub, RULINGS 1, pinned by apps/web/src/lib/vat/account-vat-box.test.ts; AccountVatBoxSelect, EditAccountDialog)"
+web:apps/web/src/components/dimensions/DimensionCombobox.tsx,ledger,bookkeeping.web.03,src/components/dimensions/DimensionCombobox.tsx:default (props kept; rendering throws; EditAccountDialog's add-rule value picker)
+web:apps/web/src/lib/reference-data/fetchers.ts fetchDimensions,ledger,bookkeeping.web.03,src/lib/reference-data/fetchers.ts:fetchDimensions (rejects; EditAccountDialog)
+web:apps/web/src/components/dimensions/types.ts rule DTOs,ledger,bookkeeping.web.03,"src/components/dimensions/types.ts:DimensionRuleType,AccountDimensionRuleDto (types only, copied; EditAccountDialog)"
+web:apps/web/src/components/bookkeeping/ChartOfAccountsManager.tsx accounts routes,ledger,bookkeeping.web.03,"src/app/api/bookkeeping/accounts/**: GET /bookkeeping/accounts, GET /reference, GET /usage, GET /bas-lookup, PUT|DELETE /{number}, POST /activate, /deactivate, /prune (routes not ported: ChartOfAccountsManager, EditAccountDialog, PruneAccountsDialog and ActivateAccountsDialog get 404 bodies and take their failure paths)"
+web:apps/web/src/components/bookkeeping/EditAccountDialog.tsx dimension rules routes,ledger,bookkeeping.web.03,"src/app/api/dimensions/rules/route.ts and rules/[id]/route.ts: GET|POST /dimensions/rules, PATCH|DELETE /dimensions/rules/{id} (routes not ported: the rule list stays empty and rule edits show their failure toasts)"
+web:apps/web/src/components/bookkeeping/DocumentViewButton.tsx documents inline,documents,bookkeeping.web.03,"src/app/api/documents/[id]/inline/route.ts:GET (route not ported: the opened tab shows the 404 body, as a failed proxy read did)"
+web:apps/web/src/components/transactions/DuplicateBookingDialog.tsx,banking,bookkeeping.web.05,"src/components/transactions/DuplicateBookingDialog.tsx:default (renders nothing, markPortStub: JournalEntryForm mounts it on every render; with the DuplicateMatchTransaction type; its TRANSACTION_BOOK_POSSIBLE_DUPLICATE candidates come only from banking's unported /transactions/{id}/book)"
+web:apps/web/src/lib/transactions/booking-duplicate-detection.ts BookedDuplicateCandidate,banking,bookkeeping.web.05,"src/lib/transactions/booking-duplicate-detection.ts:BookedDuplicateCandidate (type only, copied; JournalEntryForm)"
+web:apps/web/src/lib/documents/link-documents.ts,documents,bookkeeping.web.05,"src/lib/documents/link-documents.ts:linkDocuments (non-throwing, markPortStub: every target resolves into failed with status 0, so a committed verifikat reports its missing underlag instead of a false success or failure; DECISIONS 2026-11-17 bookkeeping.web.05), with the DocumentLinkTarget/DocumentLinkFailure/LinkDocumentsResult types and formatFailedDocumentNames copied; JournalEntryForm"
+web:apps/web/src/components/bookkeeping/JournalEntryForm.tsx ledger routes,ledger,bookkeeping.web.05,"src/app/api/currency/rate/route.ts:GET and src/app/api/bookkeeping/account-balances/route.ts:GET (routes not ported: the rate fetch gets a 404 and the rate stays manual; the saldo column collapses to 0, the form's own non-ok path)"
+web:apps/web/src/components/bookkeeping/JournalEntryForm.tsx documents link route,documents,bookkeeping.web.05,"src/app/api/documents/[id]/link/route.ts:POST (route not ported; linkDocuments is the stub above until documents.api.03)"
+web:apps/web/src/components/bookkeeping/JournalEntryList.tsx documents counts route,documents,bookkeeping.web.01,"src/app/api/documents/counts/route.ts:GET (route not ported: the list's apiFetch gets a 404, !res.ok returns the empty counts, so no paperclip counts or invoice-referenced flags show until documents.api.01 lands)"
+web:apps/web/src/components/transactions/CategoryPopover.tsx,banking,bookkeeping.web.07,"src/components/transactions/CategoryPopover.tsx:CategoryPopover (throws on render, props kept; TemplateApplyButton mounts it only after its button is clicked, so the button renders and the click throws)"
+web:apps/web/src/lib/bokslut/assets/opening-depreciation.ts,closing,bookkeeping.web.07,"src/lib/bokslut/assets/opening-depreciation.ts:validateOpeningDepreciation with its OpeningDepreciation* types (copied verbatim, not throwing, with todayIsoStockholm of src/lib/dates/iso.ts inlined; AssetOpeningDepreciationInvalidError not copied; CreateAssetDialog, EditAssetDialog; closing.api.04 replaces it with its port)"
+web:apps/web/src/components/bookkeeping/assets asset routes,assets,bookkeeping.web.07,"src/app/api/assets/route.ts:POST and src/app/api/assets/[id]/route.ts:PATCH (routes not ported: CreateAssetDialog/EditAssetDialog get the 404 and show the error mapped from its body until assets.api.01 lands)"
+api.reconciliation.service.get_account_gl_lines_for_matching,reconciliation,bookkeeping.tests.01,"function:get_account_gl_lines_for_matching (RPC, db_objects python_service; tests/pg/gl-lines-voucher-links.pg.test.ts candidate and linked_transaction_count halves)"
+api.invoices.service.link_invoice_to_voucher,invoicing,bookkeeping.tests.02,"function:link_invoice_to_voucher (RPC, db_objects python_service; tests/pg/link-voucher-fx-residual and link-voucher-rpcs-tenant-guard)"
+api.invoices.service.build_batch_allocation_preview,invoicing,bookkeeping.tests.02,src/lib/invoices/batch-allocation-preview.ts:buildBatchAllocationPreview (tests/pg/match-batch-allocate-series-description)
+api.supplier_invoices.service.link_supplier_invoice_to_voucher,purchasing,bookkeeping.tests.02,"function:link_supplier_invoice_to_voucher (RPC, db_objects python_service; tests/pg/link-voucher-fx-residual and link-voucher-rpcs-tenant-guard)"
+api.reconciliation.service.match_batch_allocate,reconciliation,bookkeeping.tests.02,"function:match_batch_allocate (RPC, db_objects python_service; tests/pg/match-batch-allocate-series-description)"
+api.closing.service.result_closing_entry_ids,closing,bookkeeping.tests.02,"function:result_closing_entry_ids (RPC, db_objects python_service; called by get_trial_balance_aggregates exclude-final, tests/pg/trial-balance-aggregates-rpc)"
+agent:src/lib/operations/fiscal-periods.ts and journal-entries.ts operations,agent,bookkeeping (mcp_tools rows),"the operation registry entries (agent.api.08) that define gnubok_create_fiscal_period, gnubok_update_fiscal_period, gnubok_close_fiscal_period_external, gnubok_reopen_fiscal_period_external, gnubok_correct_entry_lines, gnubok_correct_entry_metadata and gnubok_get_rattelse_log over bookkeeping's ported services (api.bookkeeping.period_service, fiscal_year_service, storno_service, journal_rpc.correct_entry_lines_inline, journal_entry_edits)"
+ledger:src/lib/bookkeeping/account-classifier.ts classifyAccount,ledger,bookkeeping (tests rows),src/lib/bookkeeping/account-classifier.ts:classifyAccount (ledger.api.01): the subject of src/lib/bookkeeping/__tests__/account-classifier.test.ts
+ledger:src/lib/bookkeeping/account-override.ts applyAccountOverride,ledger,bookkeeping (tests rows),"src/lib/bookkeeping/account-override.ts:applyAccountOverride,reconcileRcBasisWithCostAccount (ledger.api.01): the subject of src/lib/bookkeeping/__tests__/account-override.test.ts"
+ledger:src/lib/bookkeeping/chart-of-accounts-service.ts,ledger,bookkeeping (tests rows),src/lib/bookkeeping/chart-of-accounts-service.ts (ledger.api.07): the subject of src/lib/bookkeeping/__tests__/chart-of-accounts-service.test.ts
+ledger:src/lib/bookkeeping/bas-data/sru-mapping.ts computeSRUCode,ledger,bookkeeping (tests rows),src/lib/bookkeeping/bas-data/sru-mapping.ts:computeSRUCode (ledger.api.07): the subject of src/lib/bookkeeping/__tests__/sru-mapping.test.ts

@@ -147,3 +147,14 @@ def is_vat_box_account(account_number: str) -> bool:
   """src/lib/vat/account-vat-box.ts isVatBoxAccount: a 26xx VAT account other than 2650 (a momsruta override may
   only sit there)."""
   raise PortStub("src/lib/vat/account-vat-box.ts:isVatBoxAccount")
+
+
+def is_account_vat_treatment(value: Any) -> bool:
+  """`typeof value === 'string' && ACCOUNT_VAT_TREATMENTS.includes(value)`."""
+  raise PortStub("src/lib/vat/account-vat-treatment.ts:isAccountVatTreatment")
+
+
+def resolve_vat_treatment_ruta(treatment: AccountVatTreatment, account_class: int, account_number: str | None = None) -> dict[str, Any] | None:
+  """The momsdeklaration mapping (`{box, ...}`) of an account's configured VAT treatment for an account of the class,
+  or None."""
+  raise PortStub("src/lib/vat/account-vat-treatment.ts:resolveVatTreatmentRuta")

@@ -26,6 +26,9 @@ import { Route as CompaniesNewClientRouteImport } from './routes/companies/new-c
 import { Route as InviteTokenRouteImport } from './routes/invite/$token'
 import { Route as MfaEnrollRouteImport } from './routes/mfa/enroll'
 import { Route as MfaVerifyRouteImport } from './routes/mfa/verify'
+import { Route as AppBookkeepingIndexRouteImport } from './routes/_app/bookkeeping/index'
+import { Route as AppBookkeepingIdRouteImport } from './routes/_app/bookkeeping/$id'
+import { Route as AppBookkeepingPeriodiseringarRouteImport } from './routes/_app/bookkeeping/periodiseringar'
 import { Route as AppByraIndexRouteImport } from './routes/_app/byra/index'
 import { Route as AppByraAutomationsRouteImport } from './routes/_app/byra/automations'
 import { Route as AppByraKpiRouteImport } from './routes/_app/byra/kpi'
@@ -34,6 +37,8 @@ import { Route as AppClientsAccessRouteImport } from './routes/_app/clients/acce
 import { Route as AppDimensionsIndexRouteImport } from './routes/_app/dimensions/index'
 import { Route as AppDimensionsTaggingRouteImport } from './routes/_app/dimensions/tagging'
 import { Route as AppExtensionsIndexRouteImport } from './routes/_app/extensions/index'
+import { Route as AppRulesIndexRouteImport } from './routes/_app/rules/index'
+import { Route as AppRulesIdRouteImport } from './routes/_app/rules/$id'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
 import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings/account'
 import { Route as AppSettingsApiRouteImport } from './routes/_app/settings/api'
@@ -52,6 +57,9 @@ import { Route as AppSettingsSkatteverketRouteImport } from './routes/_app/setti
 import { Route as AppSettingsTaxRouteImport } from './routes/_app/settings/tax'
 import { Route as AppSettingsTeamRouteImport } from './routes/_app/settings/team'
 import { Route as AppSettingsTemplatesRouteImport } from './routes/_app/settings/templates'
+import { Route as AppBookkeepingYearEndIndexRouteImport } from './routes/_app/bookkeeping/year-end/index'
+import { Route as AppBookkeepingYearEndArsredovisningRouteImport } from './routes/_app/bookkeeping/year-end/arsredovisning'
+import { Route as AppBookkeepingYearEndPeriodiseringRouteImport } from './routes/_app/bookkeeping/year-end/periodisering'
 import { Route as AppExtensionsSectorIndexRouteImport } from './routes/_app/extensions/$sector/index'
 import { Route as AppExtensionsSectorExtensionRouteImport } from './routes/_app/extensions/$sector/$extension'
 
@@ -139,6 +147,22 @@ const MfaVerifyRoute = MfaVerifyRouteImport.update({
   path: '/mfa/verify',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppBookkeepingIndexRoute = AppBookkeepingIndexRouteImport.update({
+  id: '/bookkeeping/',
+  path: '/bookkeeping/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBookkeepingIdRoute = AppBookkeepingIdRouteImport.update({
+  id: '/bookkeeping/$id',
+  path: '/bookkeeping/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBookkeepingPeriodiseringarRoute =
+  AppBookkeepingPeriodiseringarRouteImport.update({
+    id: '/bookkeeping/periodiseringar',
+    path: '/bookkeeping/periodiseringar',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppByraIndexRoute = AppByraIndexRouteImport.update({
   id: '/byra/',
   path: '/byra/',
@@ -177,6 +201,16 @@ const AppDimensionsTaggingRoute = AppDimensionsTaggingRouteImport.update({
 const AppExtensionsIndexRoute = AppExtensionsIndexRouteImport.update({
   id: '/extensions/',
   path: '/extensions/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRulesIndexRoute = AppRulesIndexRouteImport.update({
+  id: '/rules/',
+  path: '/rules/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRulesIdRoute = AppRulesIdRouteImport.update({
+  id: '/rules/$id',
+  path: '/rules/$id',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
@@ -269,6 +303,24 @@ const AppSettingsTemplatesRoute = AppSettingsTemplatesRouteImport.update({
   path: '/templates',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppBookkeepingYearEndIndexRoute =
+  AppBookkeepingYearEndIndexRouteImport.update({
+    id: '/bookkeeping/year-end/',
+    path: '/bookkeeping/year-end/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppBookkeepingYearEndArsredovisningRoute =
+  AppBookkeepingYearEndArsredovisningRouteImport.update({
+    id: '/bookkeeping/year-end/arsredovisning',
+    path: '/bookkeeping/year-end/arsredovisning',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppBookkeepingYearEndPeriodiseringRoute =
+  AppBookkeepingYearEndPeriodiseringRouteImport.update({
+    id: '/bookkeeping/year-end/periodisering',
+    path: '/bookkeeping/year-end/periodisering',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppExtensionsSectorIndexRoute =
   AppExtensionsSectorIndexRouteImport.update({
     id: '/extensions/$sector/',
@@ -299,10 +351,13 @@ export interface FileRoutesByFullPath {
   '/invite/$token': typeof InviteTokenRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
+  '/bookkeeping/$id': typeof AppBookkeepingIdRoute
+  '/bookkeeping/periodiseringar': typeof AppBookkeepingPeriodiseringarRoute
   '/byra/automations': typeof AppByraAutomationsRoute
   '/byra/kpi': typeof AppByraKpiRoute
   '/clients/access': typeof AppClientsAccessRoute
   '/dimensions/tagging': typeof AppDimensionsTaggingRoute
+  '/rules/$id': typeof AppRulesIdRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/api': typeof AppSettingsApiRoute
   '/settings/assistant': typeof AppSettingsAssistantRoute
@@ -320,12 +375,17 @@ export interface FileRoutesByFullPath {
   '/settings/tax': typeof AppSettingsTaxRoute
   '/settings/team': typeof AppSettingsTeamRoute
   '/settings/templates': typeof AppSettingsTemplatesRoute
+  '/bookkeeping/': typeof AppBookkeepingIndexRoute
   '/byra/': typeof AppByraIndexRoute
   '/clients/': typeof AppClientsIndexRoute
   '/dimensions/': typeof AppDimensionsIndexRoute
   '/extensions/': typeof AppExtensionsIndexRoute
+  '/rules/': typeof AppRulesIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
+  '/bookkeeping/year-end/arsredovisning': typeof AppBookkeepingYearEndArsredovisningRoute
+  '/bookkeeping/year-end/periodisering': typeof AppBookkeepingYearEndPeriodiseringRoute
   '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
+  '/bookkeeping/year-end/': typeof AppBookkeepingYearEndIndexRoute
   '/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
 }
 export interface FileRoutesByTo {
@@ -344,10 +404,13 @@ export interface FileRoutesByTo {
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/': typeof AppIndexRoute
+  '/bookkeeping/$id': typeof AppBookkeepingIdRoute
+  '/bookkeeping/periodiseringar': typeof AppBookkeepingPeriodiseringarRoute
   '/byra/automations': typeof AppByraAutomationsRoute
   '/byra/kpi': typeof AppByraKpiRoute
   '/clients/access': typeof AppClientsAccessRoute
   '/dimensions/tagging': typeof AppDimensionsTaggingRoute
+  '/rules/$id': typeof AppRulesIdRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/api': typeof AppSettingsApiRoute
   '/settings/assistant': typeof AppSettingsAssistantRoute
@@ -365,12 +428,17 @@ export interface FileRoutesByTo {
   '/settings/tax': typeof AppSettingsTaxRoute
   '/settings/team': typeof AppSettingsTeamRoute
   '/settings/templates': typeof AppSettingsTemplatesRoute
+  '/bookkeeping': typeof AppBookkeepingIndexRoute
   '/byra': typeof AppByraIndexRoute
   '/clients': typeof AppClientsIndexRoute
   '/dimensions': typeof AppDimensionsIndexRoute
   '/extensions': typeof AppExtensionsIndexRoute
+  '/rules': typeof AppRulesIndexRoute
   '/settings': typeof AppSettingsIndexRoute
+  '/bookkeeping/year-end/arsredovisning': typeof AppBookkeepingYearEndArsredovisningRoute
+  '/bookkeeping/year-end/periodisering': typeof AppBookkeepingYearEndPeriodiseringRoute
   '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
+  '/bookkeeping/year-end': typeof AppBookkeepingYearEndIndexRoute
   '/extensions/$sector': typeof AppExtensionsSectorIndexRoute
 }
 export interface FileRoutesById {
@@ -392,10 +460,13 @@ export interface FileRoutesById {
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/bookkeeping/$id': typeof AppBookkeepingIdRoute
+  '/_app/bookkeeping/periodiseringar': typeof AppBookkeepingPeriodiseringarRoute
   '/_app/byra/automations': typeof AppByraAutomationsRoute
   '/_app/byra/kpi': typeof AppByraKpiRoute
   '/_app/clients/access': typeof AppClientsAccessRoute
   '/_app/dimensions/tagging': typeof AppDimensionsTaggingRoute
+  '/_app/rules/$id': typeof AppRulesIdRoute
   '/_app/settings/account': typeof AppSettingsAccountRoute
   '/_app/settings/api': typeof AppSettingsApiRoute
   '/_app/settings/assistant': typeof AppSettingsAssistantRoute
@@ -413,12 +484,17 @@ export interface FileRoutesById {
   '/_app/settings/tax': typeof AppSettingsTaxRoute
   '/_app/settings/team': typeof AppSettingsTeamRoute
   '/_app/settings/templates': typeof AppSettingsTemplatesRoute
+  '/_app/bookkeeping/': typeof AppBookkeepingIndexRoute
   '/_app/byra/': typeof AppByraIndexRoute
   '/_app/clients/': typeof AppClientsIndexRoute
   '/_app/dimensions/': typeof AppDimensionsIndexRoute
   '/_app/extensions/': typeof AppExtensionsIndexRoute
+  '/_app/rules/': typeof AppRulesIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
+  '/_app/bookkeeping/year-end/arsredovisning': typeof AppBookkeepingYearEndArsredovisningRoute
+  '/_app/bookkeeping/year-end/periodisering': typeof AppBookkeepingYearEndPeriodiseringRoute
   '/_app/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
+  '/_app/bookkeeping/year-end/': typeof AppBookkeepingYearEndIndexRoute
   '/_app/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
 }
 export interface FileRouteTypes {
@@ -440,10 +516,13 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/mfa/enroll'
     | '/mfa/verify'
+    | '/bookkeeping/$id'
+    | '/bookkeeping/periodiseringar'
     | '/byra/automations'
     | '/byra/kpi'
     | '/clients/access'
     | '/dimensions/tagging'
+    | '/rules/$id'
     | '/settings/account'
     | '/settings/api'
     | '/settings/assistant'
@@ -461,12 +540,17 @@ export interface FileRouteTypes {
     | '/settings/tax'
     | '/settings/team'
     | '/settings/templates'
+    | '/bookkeeping/'
     | '/byra/'
     | '/clients/'
     | '/dimensions/'
     | '/extensions/'
+    | '/rules/'
     | '/settings/'
+    | '/bookkeeping/year-end/arsredovisning'
+    | '/bookkeeping/year-end/periodisering'
     | '/extensions/$sector/$extension'
+    | '/bookkeeping/year-end/'
     | '/extensions/$sector/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -485,10 +569,13 @@ export interface FileRouteTypes {
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/'
+    | '/bookkeeping/$id'
+    | '/bookkeeping/periodiseringar'
     | '/byra/automations'
     | '/byra/kpi'
     | '/clients/access'
     | '/dimensions/tagging'
+    | '/rules/$id'
     | '/settings/account'
     | '/settings/api'
     | '/settings/assistant'
@@ -506,12 +593,17 @@ export interface FileRouteTypes {
     | '/settings/tax'
     | '/settings/team'
     | '/settings/templates'
+    | '/bookkeeping'
     | '/byra'
     | '/clients'
     | '/dimensions'
     | '/extensions'
+    | '/rules'
     | '/settings'
+    | '/bookkeeping/year-end/arsredovisning'
+    | '/bookkeeping/year-end/periodisering'
     | '/extensions/$sector/$extension'
+    | '/bookkeeping/year-end'
     | '/extensions/$sector'
   id:
     | '__root__'
@@ -532,10 +624,13 @@ export interface FileRouteTypes {
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/_app/'
+    | '/_app/bookkeeping/$id'
+    | '/_app/bookkeeping/periodiseringar'
     | '/_app/byra/automations'
     | '/_app/byra/kpi'
     | '/_app/clients/access'
     | '/_app/dimensions/tagging'
+    | '/_app/rules/$id'
     | '/_app/settings/account'
     | '/_app/settings/api'
     | '/_app/settings/assistant'
@@ -553,12 +648,17 @@ export interface FileRouteTypes {
     | '/_app/settings/tax'
     | '/_app/settings/team'
     | '/_app/settings/templates'
+    | '/_app/bookkeeping/'
     | '/_app/byra/'
     | '/_app/clients/'
     | '/_app/dimensions/'
     | '/_app/extensions/'
+    | '/_app/rules/'
     | '/_app/settings/'
+    | '/_app/bookkeeping/year-end/arsredovisning'
+    | '/_app/bookkeeping/year-end/periodisering'
     | '/_app/extensions/$sector/$extension'
+    | '/_app/bookkeeping/year-end/'
     | '/_app/extensions/$sector/'
   fileRoutesById: FileRoutesById
 }
@@ -699,6 +799,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MfaVerifyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/bookkeeping/': {
+      id: '/_app/bookkeeping/'
+      path: '/bookkeeping'
+      fullPath: '/bookkeeping/'
+      preLoaderRoute: typeof AppBookkeepingIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/bookkeeping/$id': {
+      id: '/_app/bookkeeping/$id'
+      path: '/bookkeeping/$id'
+      fullPath: '/bookkeeping/$id'
+      preLoaderRoute: typeof AppBookkeepingIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/bookkeeping/periodiseringar': {
+      id: '/_app/bookkeeping/periodiseringar'
+      path: '/bookkeeping/periodiseringar'
+      fullPath: '/bookkeeping/periodiseringar'
+      preLoaderRoute: typeof AppBookkeepingPeriodiseringarRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/byra/': {
       id: '/_app/byra/'
       path: '/byra'
@@ -753,6 +874,20 @@ declare module '@tanstack/react-router' {
       path: '/extensions'
       fullPath: '/extensions/'
       preLoaderRoute: typeof AppExtensionsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/rules/': {
+      id: '/_app/rules/'
+      path: '/rules'
+      fullPath: '/rules/'
+      preLoaderRoute: typeof AppRulesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/rules/$id': {
+      id: '/_app/rules/$id'
+      path: '/rules/$id'
+      fullPath: '/rules/$id'
+      preLoaderRoute: typeof AppRulesIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings/': {
@@ -881,6 +1016,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsTemplatesRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/bookkeeping/year-end/': {
+      id: '/_app/bookkeeping/year-end/'
+      path: '/bookkeeping/year-end'
+      fullPath: '/bookkeeping/year-end/'
+      preLoaderRoute: typeof AppBookkeepingYearEndIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/bookkeeping/year-end/arsredovisning': {
+      id: '/_app/bookkeeping/year-end/arsredovisning'
+      path: '/bookkeeping/year-end/arsredovisning'
+      fullPath: '/bookkeeping/year-end/arsredovisning'
+      preLoaderRoute: typeof AppBookkeepingYearEndArsredovisningRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/bookkeeping/year-end/periodisering': {
+      id: '/_app/bookkeeping/year-end/periodisering'
+      path: '/bookkeeping/year-end/periodisering'
+      fullPath: '/bookkeeping/year-end/periodisering'
+      preLoaderRoute: typeof AppBookkeepingYearEndPeriodiseringRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/extensions/$sector/': {
       id: '/_app/extensions/$sector/'
       path: '/extensions/$sector'
@@ -949,15 +1105,23 @@ interface AppRouteChildren {
   AppChartOfAccountsRoute: typeof AppChartOfAccountsRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
+  AppBookkeepingIdRoute: typeof AppBookkeepingIdRoute
+  AppBookkeepingPeriodiseringarRoute: typeof AppBookkeepingPeriodiseringarRoute
   AppByraAutomationsRoute: typeof AppByraAutomationsRoute
   AppByraKpiRoute: typeof AppByraKpiRoute
   AppClientsAccessRoute: typeof AppClientsAccessRoute
   AppDimensionsTaggingRoute: typeof AppDimensionsTaggingRoute
+  AppRulesIdRoute: typeof AppRulesIdRoute
+  AppBookkeepingIndexRoute: typeof AppBookkeepingIndexRoute
   AppByraIndexRoute: typeof AppByraIndexRoute
   AppClientsIndexRoute: typeof AppClientsIndexRoute
   AppDimensionsIndexRoute: typeof AppDimensionsIndexRoute
   AppExtensionsIndexRoute: typeof AppExtensionsIndexRoute
+  AppRulesIndexRoute: typeof AppRulesIndexRoute
+  AppBookkeepingYearEndArsredovisningRoute: typeof AppBookkeepingYearEndArsredovisningRoute
+  AppBookkeepingYearEndPeriodiseringRoute: typeof AppBookkeepingYearEndPeriodiseringRoute
   AppExtensionsSectorExtensionRoute: typeof AppExtensionsSectorExtensionRoute
+  AppBookkeepingYearEndIndexRoute: typeof AppBookkeepingYearEndIndexRoute
   AppExtensionsSectorIndexRoute: typeof AppExtensionsSectorIndexRoute
 }
 
@@ -966,15 +1130,25 @@ const AppRouteChildren: AppRouteChildren = {
   AppChartOfAccountsRoute: AppChartOfAccountsRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
+  AppBookkeepingIdRoute: AppBookkeepingIdRoute,
+  AppBookkeepingPeriodiseringarRoute: AppBookkeepingPeriodiseringarRoute,
   AppByraAutomationsRoute: AppByraAutomationsRoute,
   AppByraKpiRoute: AppByraKpiRoute,
   AppClientsAccessRoute: AppClientsAccessRoute,
   AppDimensionsTaggingRoute: AppDimensionsTaggingRoute,
+  AppRulesIdRoute: AppRulesIdRoute,
+  AppBookkeepingIndexRoute: AppBookkeepingIndexRoute,
   AppByraIndexRoute: AppByraIndexRoute,
   AppClientsIndexRoute: AppClientsIndexRoute,
   AppDimensionsIndexRoute: AppDimensionsIndexRoute,
   AppExtensionsIndexRoute: AppExtensionsIndexRoute,
+  AppRulesIndexRoute: AppRulesIndexRoute,
+  AppBookkeepingYearEndArsredovisningRoute:
+    AppBookkeepingYearEndArsredovisningRoute,
+  AppBookkeepingYearEndPeriodiseringRoute:
+    AppBookkeepingYearEndPeriodiseringRoute,
   AppExtensionsSectorExtensionRoute: AppExtensionsSectorExtensionRoute,
+  AppBookkeepingYearEndIndexRoute: AppBookkeepingYearEndIndexRoute,
   AppExtensionsSectorIndexRoute: AppExtensionsSectorIndexRoute,
 }
 

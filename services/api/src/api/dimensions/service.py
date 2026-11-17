@@ -17,7 +17,14 @@ from uuid import UUID
 
 from api.dimensions.carry import carries_object_balances, fetch_accumulating_dimensions, split_balance_lines
 from api.dimensions.errors import DimensionValidationError, MandatoryDimensionMissingError, format_dimension_validation_issues
-from api.dimensions.resolver import DimensionsBagSchema, coerce_dimensions_bag, normalize_line_dimensions, validate_entry_dimensions
+from api.dimensions.resolver import (
+  DimensionsBagSchema,
+  coerce_dimensions_bag,
+  dimensions_bag_key,
+  merge_dimension_bags,
+  normalize_line_dimensions,
+  validate_entry_dimensions,
+)
 from api.dimensions.rule_policy import DIMENSION_RULE_POLICY, DimensionRulePolicy
 from api.dimensions.rule_value import DIMENSION_RULE_TYPES, DimensionRuleType, rule_value_problem
 from api.dimensions.rules import (
@@ -43,13 +50,16 @@ __all__ = [
   "assert_mandatory_dimensions",
   "carries_object_balances",
   "coerce_dimensions_bag",
+  "dimensions_bag_key",
   "fetch_accumulating_dimensions",
   "fetch_active_dimension_rules",
   "format_dimension_validation_issues",
   "import_existing_dimension_codes",
   "is_dimension_rule_exempt_source",
   "is_dimension_validation_exempt_source",
+  "merge_dimension_bags",
   "normalize_line_dimensions",
+  "retag_line_dimensions",
   "rule_value_problem",
   "split_balance_lines",
   "validate_entry_dimensions",
@@ -64,3 +74,12 @@ async def import_existing_dimension_codes(session: Any, company_id: UUID, log: A
   from api.dimensions import import_existing
 
   return await import_existing.import_existing_dimension_codes(LedgerOperationContext(session=session, company_id=company_id, log=log))
+
+
+async def retag_line_dimensions(session: Any, company_id: Any, line_id: str, dimensions: dict[str, str], reason: str, user_id: Any = None) -> Any:
+  """The retag_line_dimensions RPC (api.dimensions.retag_service), for bookkeeping's POST
+  /bookkeeping/journal-entry-lines/{id}/retag: `{changed, log_id, old_dimensions?, new_dimensions?}`, or RetagRefused
+  carrying the SQL's message and SQLSTATE. Imported here for the same load-order reason as above."""
+  from api.dimensions.retag_service import retag_line_dimensions as port
+
+  return await port(session, company_id, line_id, dimensions, reason, user_id)

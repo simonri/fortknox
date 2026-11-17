@@ -1,0 +1,37 @@
+"""Form-seeded accounts (port of lib/bookkeeping/form-accounts.ts, ported early by bookkeeping.api.03 for the booking
+template account check).
+
+Accounts that are not in the BAS 2026 reference but are seeded by seed_chart_of_accounts() for one legal form, so
+booking templates for that form may reference them. account-backfill deliberately does not restore them: it cannot
+tell the form, and for any other form the number is not this account. Keep this list tiny: every entry is a deviation
+from the standard chart that a reviewer has to justify.
+
+3901 Medlemsavgifter (ekonomisk förening): a sub-account under BAS group 39 Övriga rörelseintäkter. Membership fees
+are tax-exempt for the association (Skatteverket, "Deklarera för en ekonomisk förening") and must be isolated from
+other operating income so the INK2S 4.5c adjustment can be detected from the ledger
+(lib/bokslut/tax-provision/tax-adjustment-service.ts).
+"""
+
+from types import MappingProxyType
+from typing import Any
+
+# BASReferenceAccount rows (ledger's bas-reference.ts shape), keyed by account number.
+FORM_SEEDED_ACCOUNTS: MappingProxyType[str, dict[str, Any]] = MappingProxyType(
+  {
+    "3901": {
+      "account_number": "3901",
+      "account_name": "Medlemsavgifter",
+      "account_class": 3,
+      "account_group": "39",
+      "account_type": "revenue",
+      "normal_balance": "credit",
+      "description": ("Medlemsavgifter i en ekonomisk förening: övriga rörelseintäkter, skattefria för föreningen (INK2S 4.5c) och utanför moms."),
+      "sru_code": "7413",
+      "k2_excluded": False,
+    },
+  }
+)
+
+
+def get_form_seeded_account(account_number: str) -> dict[str, Any] | None:
+  return FORM_SEEDED_ACCOUNTS.get(account_number)

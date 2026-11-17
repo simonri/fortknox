@@ -1483,6 +1483,953 @@
         }
       }
     },
+    "/documents": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "List documents",
+        "operationId": "list_documents",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Upload a document",
+        "operationId": "upload_document",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/documents/counts": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Underlag counts per journal entry",
+        "description": "Underlag counts per journal entry id (max 50, each a UUID). `data` counts direct attachments and the anchored\ndocuments of supplier invoices that reference the entry (BFL 5 kap 7 \u00a7: underlag via h\u00e4nvisning), each document\nonce per entry; `invoice_references` counts the customer invoices that point at it.",
+        "operationId": "document_counts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/documents/inbox-available": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Inbox documents available as underlag",
+        "description": "Unconsumed invoice-inbox items with an attachable file: no supplier invoice, no journal entry, no matched\ntransaction, not routed to Arkiv, and whose current document is not linked to a verifikat yet (BFL 7 kap).",
+        "operationId": "inbox_available",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/documents/search": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Search document text",
+        "operationId": "search_documents",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/documents/{id}": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Get a document",
+        "operationId": "get_document",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Delete an unlinked document",
+        "description": "Only permitted when the document is not yet linked to a journal entry: once linked, it is r\u00e4kenskapsinformation\nunder BFL 7 kap 2\u00a7 and must be retained for 7 years. The rule lives in removeDocument (document-actions.ts), shared\nwith the v1 operation documents.delete.",
+        "operationId": "delete_document",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/documents/{id}/admission": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Admit or discard a held document",
+        "description": "The answer to \"\u00c4r du s\u00e4ker p\u00e5 att det h\u00e4r r\u00f6r bolaget?\". Admit records a human classification (relevance\nrelevant, keeping the model's type), starts retention and queues the extraction; discard removes the held file,\nwhich never became r\u00e4kenskapsinformation. Only held documents can be discarded here.",
+        "operationId": "admission",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/documents/{id}/classification": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Set the document's type",
+        "description": "A person says what the document is: the current classification, never overridden by the model. A held document\nis admitted by this answer too. The type decides the schema, so the extraction is queued again (in the brain); what\nthe old type derived is withdrawn unless the new type is the same kind of agreement.",
+        "operationId": "classification",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/documents/{id}/detach": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Detach a duplicate underlag",
+        "description": "Detach a redundant duplicate underlag from its posted verifikation (detach_underlag_duplicate). The document is\nnever deleted: it returns to the unlinked document pool.",
+        "operationId": "detach",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/documents/{id}/extraction": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "The document's current record",
+        "description": "Every field with its value, page, quote and region, the failed checks, the fields waiting for a person, and the\nschema's field definitions. 404 outside the rollout, for another company's document, and before the first\nextraction.",
+        "operationId": "extraction",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/documents/{id}/extraction/fields": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Settle fields of the record",
+        "description": "A person settles fields of the document's current record: a new current extraction (pass 'human'), the settled\nfields out of review. An agreement is derived again from the settled record.",
+        "operationId": "extraction_fields",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/documents/{id}/extraction-status": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "The extraction's status",
+        "description": "Light-weight polling for the AI extraction pipeline, without touching storage. Once the extraction succeeded it\nalso returns the facts a booking needs off it.",
+        "operationId": "extraction_status",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/documents/{id}/inline": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "The document file, inline",
+        "description": "The file with `Content-Disposition: inline`, so it renders in an <iframe> or <img>. Only the natively\ninline-safe types (PDF, raster images) render with the app origin's authority; every other type is served under\nOPAQUE_DOCUMENT_CSP. `?original=1` is \"open in a new tab\": the file itself, not the viewer's preview.",
+        "operationId": "inline",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/documents/{id}/integrity": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Probe the stored bytes",
+        "description": "The stored bytes against the declared MIME type, for the Bilagor modal's \"this file is corrupt\" warning. The\nanswer is `{ valid }` only; the reason is logged. Authorization is keyed on the document's own company (a member\nmay probe a document in any company they belong to), not on the active company.",
+        "operationId": "integrity",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/documents/{id}/link": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Link a document to a journal entry",
+        "description": "Link a document to a journal entry. With `inbox_item_id` the inbox item that owns the document is stamped with\nthe verifikat so it drops out of the active inbox; with `transaction_id` the document is pinned to the transaction\nwhen it has no pin yet. Both are best effort after the legally relevant link.",
+        "operationId": "link",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/documents/{id}/links": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "The document's live links",
+        "operationId": "list_links",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Link a document to a party, agreement or asset",
+        "description": "A person ties a document to a party, an agreement or an asset of the company: basis proven, method person. The\nlegal link to a verifikat is POST /documents/{id}/link, a different thing.",
+        "operationId": "create_link",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/documents/{id}/links/{link_id}": {
+      "delete": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Retire a link",
+        "description": "Links are never deleted: the row keeps who made it and why it was retired, and a derivation may make the same\nlink again.",
+        "operationId": "retire_link",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "link_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Link Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/documents/{id}/pipeline": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Where an upload is on its way",
+        "description": "Where an uploaded document is on its way and where it landed. With advance=1 the next due step of this document\nruns before the answer, so a person watching sees it land in seconds rather than on the cron's ticks.",
+        "operationId": "pipeline",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/documents/{id}/text": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "The document's text",
+        "description": "The document as Arkiv read it, page by page (the text agents get through gnubok_get_source). Reads on demand\nwhat the history lanes left unread. Capped so a 300-page bundle does not become one answer.",
+        "operationId": "document_text",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/documents/{id}/versions": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Create a new version",
+        "operationId": "create_version",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "List the version chain",
+        "operationId": "list_versions",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/byra/brand": {
       "get": {
         "tags": [
@@ -3665,7 +4612,7 @@
         ],
         "summary": "The account dimension rules",
         "description": "'required' blocks posting on the account without a value for the dimension, 'default' pre-fills at draft\ncreation, 'fixed' always applies. Opt-in by construction: zero rules means the engine behaves as before.",
-        "operationId": "list_rules",
+        "operationId": "list_dimension_rules",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -3687,7 +4634,7 @@
           "dimensions"
         ],
         "summary": "Create an account dimension rule",
-        "operationId": "create_rule",
+        "operationId": "create_dimension_rule",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -3712,7 +4659,7 @@
         ],
         "summary": "Update an account dimension rule",
         "description": "Value presence is re-validated against the EFFECTIVE rule_type (required carries no value).",
-        "operationId": "update_rule",
+        "operationId": "update_dimension_rule",
         "security": [
           {
             "HTTPBearer": []
@@ -3756,7 +4703,7 @@
         ],
         "summary": "Delete an account dimension rule",
         "description": "Enforcement stops immediately; pausing without losing the configuration is is_active false.",
-        "operationId": "delete_rule",
+        "operationId": "delete_dimension_rule",
         "security": [
           {
             "HTTPBearer": []
@@ -3867,6 +4814,3001 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/bookkeeping/accruals": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Accrual schedules with their installments",
+        "description": "Schedules with their installments for the periodiseringar page, plus a `due_count` of pending installments whose\nmonth has begun (drives the \"Bokf\u00f6r f\u00f6rfallna\" banner).",
+        "operationId": "list_accruals",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/accruals/post-due": {
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Post the due accrual installments now",
+        "description": "Manual \"Bokf\u00f6r f\u00f6rfallna periodiseringar\" for the active company: the daily cron's service and CAS idempotency,\nso nobody waits for the nightly run.",
+        "operationId": "post_due",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/accruals/{schedule_id}/dissolve": {
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Dissolve what remains on a schedule now",
+        "description": "\"L\u00f6s upp nu\": books the schedule's remaining months in ONE verifikat dated today (clamped by lock date) and\ncompletes the schedule. Cancelling-with-storno only happens via the credit flows.",
+        "operationId": "dissolve",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "schedule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Schedule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fix-cash-mismatch": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Payments booked on the cash path for an accrued invoice",
+        "operationId": "list_cash_mismatch",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Re-book cash-path payments of accrued invoices",
+        "operationId": "apply_cash_mismatch_fix",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/journal-entries/{entry_id}/correct": {
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Correct a posted verifikat (storno + r\u00e4ttelse)",
+        "operationId": "correct_journal_entry",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/journal-entries/{entry_id}/correct-metadata": {
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Metadata r\u00e4ttelse of a posted verifikat",
+        "description": "BFL 5 kap 9 \u00a7: the description and/or the date (within the same fiscal period) of a POSTED verifikat, without a\nr\u00e4ttelseverifikation. correct_entry_metadata enforces everything and logs to journal_entry_rattelse_log before the\ncarve-out UPDATE; a cross-period move stays on the recordate (storno) flow.",
+        "operationId": "correct_metadata",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/journal-entries/{entry_id}/strike-lines": {
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Inline line r\u00e4ttelse of a posted verifikat",
+        "operationId": "strike_lines",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/journal-entries/{entry_id}/recordate": {
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Move a posted verifikat to another date (storno + re-post)",
+        "operationId": "recordate",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/journal-entries/{entry_id}/rattelse-log": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The verifikat's inline r\u00e4ttelse history",
+        "operationId": "rattelse_log",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/journal-entries/{entry_id}/references": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The underlag the verifikat refers to",
+        "operationId": "references",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/journal-entries/{entry_id}/transactions": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The bank and skattekonto rows the verifikat was booked from",
+        "operationId": "transactions",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/journal-entries/rattelse-flags": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Which of the given verifikat carry a r\u00e4ttelse",
+        "operationId": "rattelse_flags",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/journal-entries/{entry_id}": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "One verifikat with its lines",
+        "operationId": "get_journal_entry",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Delete a draft or the last verifikat of its series",
+        "description": "Registers that hang on a verifikat live outside the GL, with ON DELETE SET NULL FKs. delete_last_voucher reverts\nthe utl\u00e4gg, the supplier payment rows and the supplier invoice's paid state itself, in the same transaction (and\nrefuses while an utl\u00e4gg carries payout state); nothing here may touch those afterwards. Customer invoice payments are\nreverted by the payment sync below, whose links are read while the entry still exists. The documents the delete\norphans are captured first, so a supplier invoice's retained document can be re-anchored to another of its\nverifikat.",
+        "operationId": "delete_journal_entry",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Edit a draft verifikat in place",
+        "description": "Only drafts are editable (the engine refuses a committed entry with a 409; the immutability trigger is the\nbackstop). Rules in journal_entry_edits, shared with the v1 operation journal-entries.update-draft.",
+        "operationId": "update_journal_entry",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/journal-entries/{entry_id}/notes": {
+      "patch": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Set the verifikat's internal note",
+        "operationId": "update_journal_entry_notes",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/journal-entries/{entry_id}/chain": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The verifikat and its storno/correction chain",
+        "operationId": "journal_entry_chain",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/journal-entries/{entry_id}/commit": {
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Commit a draft verifikat",
+        "operationId": "commit_journal_entry",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/journal-entries/{entry_id}/reverse": {
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Reverse (storno) a posted verifikat",
+        "operationId": "reverse_journal_entry",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/journal-entries/{entry_id}/retag-log": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The verifikat's dimension retag history",
+        "operationId": "retag_log",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/journal-entry-lines/{line_id}/retag": {
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Change the dimension tags of a posted line",
+        "description": "Tier-2 retro-tagging: change ONLY the dimension tags on a posted line, through the audited retag (which enforces\nposted status, open period, company lock date, active registry values and writer role, and logs to\ndimension_retag_log before the carve-out UPDATE). Affects internredovisning only, never the verifikat itself.",
+        "operationId": "retag_line",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "line_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Line Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/voucher-gaps": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Voucher-number gaps with their explanations",
+        "description": "Gap detection + explanations (BFNAR 2013:2: gaps in voucher sequences must be documented).",
+        "operationId": "list_voucher_gaps",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Document why a voucher-number gap exists",
+        "operationId": "explain_voucher_gap",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/voucher-sequences": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The active company's voucher sequences",
+        "description": "Fortknox-only: the voucher_sequences read VoucherSeriesManager made with the browser Supabase client\n(`.select('voucher_series, last_number, fiscal_period_id').eq('company_id', id).order('voucher_series')`), as a\nroute over the active company (what RLS scoped the browser read to). A failed read answers [] as the component's\n`data || []` did.",
+        "operationId": "list_voucher_sequences",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/voucher-sequences/next": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The next voucher number the entry would get",
+        "operationId": "next_voucher_number",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/no-doc-required": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The verifikat flagged as needing no underlag",
+        "description": "The client uses this set to exclude exempted entries from the \"Saknade underlag\" filter and to show a muted\n\"no doc needed\" indicator instead of the warning triangle. All rows (fetchAllRows paged past the row cap).",
+        "operationId": "list_no_doc_required",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/journal-entries": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The verifikat list",
+        "operationId": "list_journal_entries",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Create a verifikat (or a draft with ?as_draft=true)",
+        "description": "source_type is limited to what the dashboard's own forms author (CreateDashboardJournalEntrySchema): a\ncaller-chosen label must not claim an engine-owned exemption.",
+        "operationId": "create_journal_entry",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/journal-entries/{entry_id}/no-document-required": {
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Mark a verifikat \"Inget underlag kr\u00e4vs\"",
+        "operationId": "set_no_document_required",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Clear \"Inget underlag kr\u00e4vs\"",
+        "operationId": "clear_no_document_required",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/no-doc-required/batch": {
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Mark many posted verifikat \"Inget underlag kr\u00e4vs\"",
+        "description": "Lets the user clear many entries (e.g. historical SIE imports) out of \"saknade underlag\" in one action. Only\nposted, document-requiring entries of this company are marked (defense in depth).",
+        "operationId": "batch_no_document_required",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/no-doc-required/bulk-missing": {
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Mark every matching verifikat without underlag \"Inget underlag kr\u00e4vs\"",
+        "description": "Every posted, document-requiring verifikat that lacks an underlag AND matches the list filters (period, series,\ndate, search), across all pages, in one action: the remedy for thousands of saknade underlag after a migration.\nThe predicate is resolve_missing_underlag_entries, shared with the list's missing_underlag filter.",
+        "operationId": "bulk_missing_no_document_required",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/fiscal-periods": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The company's r\u00e4kenskaps\u00e5r, newest first",
+        "operationId": "list_fiscal_periods",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Create a r\u00e4kenskaps\u00e5r",
+        "description": "The rules (BFL 3 kap. shape, contiguity, overlap 409, the previous_period_id chain relink, the\nPRIOR_FISCAL_YEAR_STILL_OPEN advisory) live in fiscal_year_service, shared with the v1 operation and the MCP tool.",
+        "operationId": "create_fiscal_period",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/fiscal-periods/period-status": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Whether a verifikation dated `date` could be posted now",
+        "description": "Read-only preview mirroring resolve_period_status_for_date / the DB triggers, plus the covering period's label so\nthe UI can show \"flyttas till <\u00e5r>\" before a write is attempted.",
+        "operationId": "period_status",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}": {
+      "patch": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Rename or re-date an open r\u00e4kenskaps\u00e5r",
+        "description": "Closed/locked years never change, dates never move under posted verifikat, BFL 3 kap. shape, enskild firma\ncalendar year, overlap 409: fiscal_year_service, shared with the v1 operation and the MCP tool.",
+        "operationId": "update_fiscal_period",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/lock": {
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Lock a r\u00e4kenskaps\u00e5r",
+        "operationId": "lock_fiscal_period",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/unlock": {
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Unlock a locked, not closed, r\u00e4kenskaps\u00e5r",
+        "operationId": "unlock_fiscal_period",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/close-external": {
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Klarmarkera: mark an imported year closed elsewhere",
+        "operationId": "close_fiscal_period_externally",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/reopen-external": {
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Undo klarmarkera",
+        "operationId": "reopen_externally_closed_fiscal_period",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/entry-count": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Posted and reversed verifikat in a r\u00e4kenskaps\u00e5r",
+        "operationId": "entry_count",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/opening-balance-review": {
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Confirm the manual opening-balance review",
+        "operationId": "opening_balance_review",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/reset": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Fiscal-year reset eligibility preview",
+        "description": "Owner/admin-only, fail-closed preview: which guards block the reset, and what it would delete (voucher count)\nand detach (document links; the documents themselves are never deleted, BFL 7 kap).",
+        "operationId": "reset_preview",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Reset a fiscal year: delete all its vouchers",
+        "description": "Hard-deletes ALL vouchers in the open fiscal year. Requires the year's label restated as typed confirmation\n(confirm_name); every guard is enforced inside the reset service.",
+        "operationId": "reset_execute",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/year-end": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Year-end readiness and preview",
+        "operationId": "year_end_preview",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Run the year-end closing",
+        "operationId": "year_end_execute",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rules": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The company's rules, most used first",
+        "operationId": "list_rules",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/rules/{rule_id}": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "One rule with this year's matches",
+        "description": "One rule with this year's matches (booked transactions whose bank text matches the counterparty or an alias).",
+        "operationId": "get_rule",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Move a rule on the ladder",
+        "description": "Body: { mode: 'propose' | 'paused' }. 'auto' is on the ladder but not settable until the autopilot tier\n(rule-driven auto-commit under the autonomy envelope) ships.",
+        "operationId": "patch_rule",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/arsredovisning": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The annual report draft with its compliance state",
+        "operationId": "arsredovisning_data",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/arsredovisning/compliance": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The annual report compliance state",
+        "operationId": "arsredovisning_compliance_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Save annual report compliance facts",
+        "operationId": "arsredovisning_compliance_patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/arsredovisning/ixbrl": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The iXBRL annual report",
+        "description": "The document IS the presentation: the wizard renders it in an iframe, `?download=1` exports the same bytes.\n`utdelning=N` is the proposed dividend in whole SEK for the resultatdisposition.",
+        "operationId": "arsredovisning_ixbrl",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/arsredovisning/ixbrl/validate": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Validate the iXBRL annual report",
+        "operationId": "arsredovisning_ixbrl_validate",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/arsredovisning/narrative": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The annual report narrative",
+        "operationId": "arsredovisning_narrative_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Save the annual report narrative",
+        "description": "Deliberately NOT gated on the bookkeeping period lock: the normal flow closes the period before the\n\u00e5rsredovisning is written.",
+        "operationId": "arsredovisning_narrative_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/arsredovisning/pdf": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The annual report PDF",
+        "operationId": "arsredovisning_pdf",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/arsredovisning/signatures/{signature_id}": {
+      "patch": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Record or decline a signature",
+        "operationId": "arsredovisning_signature_patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          },
+          {
+            "name": "signature_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signature Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Remove an unbound pending signer",
+        "operationId": "arsredovisning_signature_delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          },
+          {
+            "name": "signature_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signature Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/arsredovisning/signatures": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The annual report signer roster",
+        "operationId": "arsredovisning_signatures_list",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Add a signer to the roster",
+        "operationId": "arsredovisning_signatures_create",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/arsredovisning/versions": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The frozen annual report versions",
+        "operationId": "arsredovisning_versions_list",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Freeze an annual report version",
+        "operationId": "arsredovisning_versions_create",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/bokslut-checklist": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The bokslut checklist",
+        "operationId": "bokslut_checklist",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Tick one bokslut checklist item",
+        "operationId": "bokslut_checklist_set",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/bokslut-readiness": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The aggregated bokslut readiness report",
+        "operationId": "bokslut_readiness",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/depreciation": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Proposed annual depreciation and the tax depreciation view",
+        "operationId": "depreciation_preview",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Save the tax depreciation election",
+        "operationId": "tax_depreciation_save",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Post the annual depreciation",
+        "operationId": "depreciation_commit",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/accruals": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Year-end accrual proposals and auto-detected periodiseringar",
+        "operationId": "accruals_preview",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Post year-end accruals",
+        "operationId": "accruals_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/bokslutsdispositioner": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The bokslutsdispositioner proposal",
+        "operationId": "dispositioner_preview",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Save the manual tax adjustments",
+        "operationId": "dispositioner_adjustments",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Post the chosen bokslutsdispositioner",
+        "operationId": "dispositioner_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },

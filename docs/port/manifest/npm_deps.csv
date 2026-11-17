@@ -28,7 +28,7 @@ clsx,^2.1.1,,platform,web: keep,todo,
 date-fns,^4.4.0,,platform,web: keep; api: python datetime + zoneinfo Europe/Stockholm,todo,
 framer-motion,^12.42.2,,platform,web: keep (motion) only where used,todo,
 fuse.js,^7.4.2,,platform,api: rapidfuzz; web: keep fuse.js for client-side search,todo,
-heic-convert,^2.1.0,,platform,api: pillow-heif,todo,
+heic-convert,^2.1.0,,platform,api: pillow-heif,replaced,services/api/src/api/documents/read/image.py (pillow-heif)
 ics,^3.12.0,,platform,api: icalendar,todo,
 js-yaml,4.3.2,,platform,api: pyyaml,todo,
 jszip,^3.10.1,,platform,api: zipfile (stdlib),todo,
@@ -50,7 +50,7 @@ recharts,^3.9.1,,platform,web: keep,todo,
 remark-gfm,^4.0.1,,platform,web: keep,todo,
 resend,^6.17.2,,platform,api: SMTP via aiosmtplib (user chose SMTP); inbound mail via IMAP/webhook adapter,todo,
 server-only,^0.0.1,,platform,removed,dropped,Next.js build-time server/client guard; apps/web is a Vite SPA and server code lives in services/api
-sharp,^0.35.4,,platform,api: pillow,todo,
+sharp,^0.35.4,,platform,api: pillow,replaced,services/api/src/api/documents/preview.py (Pillow; the documents overlay added pillow to pyproject.toml)
 stripe,^22.3.1,,platform,api: stripe (python),todo,
 swr,^2.4.2,,platform,web: TanStack Query,todo,
 tailwind-merge,^3.6.0,,platform,web: keep,todo,

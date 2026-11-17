@@ -13,8 +13,6 @@ from api.common.error_messages import get_error_message, get_provider_resource_f
 from api.common.js_error import error_with
 from api.common.structured_errors import get_error_entry, list_error_codes
 
-needs_bookkeeping = pytest.mark.needs_stub("api.bookkeeping.service.JournalEntryNotBalancedError")
-
 
 def entry(code: str) -> Any:
   found = get_error_entry(code)
@@ -80,7 +78,6 @@ class TestTypedBookkeepingErrorCodes:
 
 
 class TestTypedBookkeepingErrorInstances:
-  @needs_bookkeeping
   def test_journal_entry_not_balanced_error_instance_rich_swedish_amount_message(self) -> None:
     from api.bookkeeping.service import JournalEntryNotBalancedError
 
@@ -89,7 +86,6 @@ class TestTypedBookkeepingErrorInstances:
     assert re.search("100", msg) and re.search("80", msg)
     assert "Journal entry is not balanced" not in msg
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.BookkeepingDatabaseError")
   def test_bookkeeping_database_error_instance_swedish_never_the_raw_constraint_string(self) -> None:
     from api.bookkeeping.service import BookkeepingDatabaseError
 
@@ -100,20 +96,17 @@ class TestTypedBookkeepingErrorInstances:
     assert "check constraint" not in msg
     assert "Database operation" not in msg
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.BookkeepingDatabaseError")
   def test_bookkeeping_database_error_instance_wrapping_a_period_lock_trigger(self) -> None:
     from api.bookkeeping.service import BookkeepingDatabaseError
 
     msg = get_error_message(BookkeepingDatabaseError("commit_entry", "Cannot create entry in locked/closed fiscal period"))
     assert msg == "Perioden är låst. Verifikationen kan inte skapas i en stängd eller låst period."
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.AccountsNotInChartError")
   def test_accounts_not_in_chart_error_instance_swedish_account_activation_message(self) -> None:
     from api.bookkeeping.service import AccountsNotInChartError
 
     assert get_error_message(AccountsNotInChartError(["1930"])) == "Följande konton behöver aktiveras: 1930"
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.CannotReverseStornoError")
   def test_cannot_reverse_storno_error_instance_registry_swedish_message(self) -> None:
     from api.bookkeeping.service import CannotReverseStornoError
 
@@ -121,7 +114,6 @@ class TestTypedBookkeepingErrorInstances:
     assert msg == "En stornering kan inte stornas. Om verifikationen makulerades av misstag, bokför den på nytt (kopiera originalet)."
     assert "Cannot reverse" not in msg
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.CannotReverseStornoError")
   def test_locale_en_on_a_typed_instance_registry_english_message(self) -> None:
     from api.bookkeeping.service import CannotReverseStornoError
 
@@ -134,7 +126,6 @@ class TestTypedBookkeepingErrorInstances:
 
 
 class TestUnknownCodeErrorInstancesNeverLeakRawText:
-  @pytest.mark.needs_stub("api.bookkeeping.service.CannotEditNonDraftError")
   def test_cannot_edit_non_draft_error_instance_registry_swedish_message(self) -> None:
     from api.bookkeeping.service import CannotEditNonDraftError
 
@@ -527,7 +518,6 @@ class TestPt409DatabaseRefusals:
   def test_names_a_registered_refusal_from_a_forwarded_envelope(self) -> None:
     assert get_error_message({"error": {"code": "PT409", "message": "BANK_BOOKING_SETTLEMENT_CHANGED"}}) == entry("BANK_BOOKING_SETTLEMENT_CHANGED").message_sv
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.BookkeepingDatabaseError")
   def test_names_a_refusal_carried_by_a_raised_bookkeeping_database_error(self) -> None:
     from api.bookkeeping.service import BookkeepingDatabaseError
 

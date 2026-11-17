@@ -61,7 +61,6 @@ class TestWriteAuthorizationRoleGate:
 
 
 class TestCommitJournalEntryTenantGuard:
-  @pytest.mark.needs_stub("api.bookkeeping.service.commit_journal_entry")
   async def test_lets_a_member_commit_their_own_draft_and_assigns_a_voucher_number(self, session: AsyncSession) -> None:
     seeded = await seed_company(session)
     entry_id = await insert_draft_journal_entry(session, seeded)
@@ -70,7 +69,6 @@ class TestCommitJournalEntryTenantGuard:
       result = await commit_journal_entry(session, seeded.company_id, entry_id)
     assert int(result["voucher_number"]) > 0
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.commit_journal_entry")
   async def test_blocks_an_authenticated_non_member_from_committing_another_company_draft(self, session: AsyncSession) -> None:
     seeded = await seed_company(session)
     entry_id = await insert_draft_journal_entry(session, seeded)

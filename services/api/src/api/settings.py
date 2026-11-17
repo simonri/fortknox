@@ -207,6 +207,9 @@ class Settings(BaseSettings):
   STORAGE_BUCKET: str = ""
   STORAGE_ACCESS_KEY_ID: str = ""
   STORAGE_SECRET_ACCESS_KEY: str = ""
+  # Signs the documents bucket's Supabase-shaped signed URLs (api.bookkeeping.documents_bucket). Unset outside
+  # production: a per-process random key. Unset in production: no signed URLs.
+  STORAGE_SIGNING_SECRET: str = ""
   FILES_DIR: str = Field(default="./data")
 
   # Tenancy flags (api.companies), each on only for exactly "true" (flagEnabled), read at call time:
@@ -262,6 +265,15 @@ class Settings(BaseSettings):
   SKATTEVERKET_APIGW_CLIENT_ID: str = ""
   QVALIA_API_KEY: str = ""
   QVALIA_PARTNER_REG_NO: str = ""
+
+  # Documents crons (api.documents.jobs), read at call time as Accounted read process.env: the integrity verify
+  # batch (DOCUMENT_VERIFY_BATCH_SIZE, default 200 when unset or not a number) and the vision pages per company and
+  # day the read backfill may spend on history (ARKIV_BACKFILL_PAGES_PER_DAY, default 0: text layers only).
+  DOCUMENT_VERIFY_BATCH_SIZE: str = ""
+  ARKIV_BACKFILL_PAGES_PER_DAY: str = ""
+  # The model tier that reads history (api.documents.read.lanes): `cheap` moves it to the cheap tier, anything else
+  # (unset included) keeps the extraction tier (Accounted's ARKIV_HISTORY_READER_TIER).
+  ARKIV_HISTORY_READER_TIER: str = ""
 
   model_config = SettingsConfigDict(env_prefix="FORTKNOX_", env_file_encoding="utf-8", case_sensitive=False, env_file=env_file, extra="allow")
 

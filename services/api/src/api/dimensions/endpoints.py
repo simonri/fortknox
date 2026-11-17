@@ -240,7 +240,7 @@ async def import_existing(ctx: RouteContext) -> Response:
 
 @router.get("/dimensions/rules", summary="The account dimension rules", response_model=None)
 @with_route_context("dimension.rules.list")
-async def list_rules(request: Request, ctx: RouteContext) -> Response:
+async def list_dimension_rules(request: Request, ctx: RouteContext) -> Response:
   """'required' blocks posting on the account without a value for the dimension, 'default' pre-fills at draft
   creation, 'fixed' always applies. Opt-in by construction: zero rules means the engine behaves as before."""
   try:
@@ -257,7 +257,7 @@ async def list_rules(request: Request, ctx: RouteContext) -> Response:
 
 @router.post("/dimensions/rules", summary="Create an account dimension rule", response_model=None)
 @with_route_context("dimension.rules.create", require_write=True)
-async def create_rule(request: Request, ctx: RouteContext) -> Response:
+async def create_dimension_rule(request: Request, ctx: RouteContext) -> Response:
   try:
     body = zod_output(await validate_body(request, CreateAccountDimensionRuleSchema))
   except ValidationFailed as failed:
@@ -272,7 +272,7 @@ async def create_rule(request: Request, ctx: RouteContext) -> Response:
 
 @router.patch("/dimensions/rules/{rule_id}", summary="Update an account dimension rule", response_model=None)
 @with_route_context("dimension.rules.update", require_write=True)
-async def update_rule(request: Request, ctx: RouteContext, rule_id: str) -> Response:
+async def update_dimension_rule(request: Request, ctx: RouteContext, rule_id: str) -> Response:
   """Value presence is re-validated against the EFFECTIVE rule_type (required carries no value)."""
   try:
     body = zod_output(await validate_body(request, UpdateAccountDimensionRuleSchema))
@@ -288,7 +288,7 @@ async def update_rule(request: Request, ctx: RouteContext, rule_id: str) -> Resp
 
 @router.delete("/dimensions/rules/{rule_id}", summary="Delete an account dimension rule", response_model=None)
 @with_route_context("dimension.rules.delete", require_write=True)
-async def delete_rule(ctx: RouteContext, rule_id: str) -> Response:
+async def delete_dimension_rule(ctx: RouteContext, rule_id: str) -> Response:
   """Enforcement stops immediately; pausing without losing the configuration is is_active false."""
   outcome = await rules.delete_account_dimension_rule(_op_ctx(ctx), rule_id)
   if not outcome.ok:

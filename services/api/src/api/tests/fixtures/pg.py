@@ -14,7 +14,7 @@ import json
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
@@ -212,6 +212,7 @@ async def _insert_header(
   fiscal_period_id: UUID | None = None,
   legacy_import: bool = False,
   bank_booking_context: Sequence[dict[str, Any]] = (),
+  committed_at: datetime | None = None,
 ) -> UUID:
   entry_id = uuid4()
   # The import fixture batch (SIE provenance guard): an import-sourced entry names the import it came from. A legacy
@@ -224,12 +225,12 @@ async def _insert_header(
       INSERT INTO journal_entries
         (id, user_id, company_id, fiscal_period_id, voucher_number, voucher_series, entry_date, description,
          source_type, source_id, status, reverses_id, committed_by, import_batch_id, source_ordinal, source_content_hash,
-         bank_booking_context)
+         bank_booking_context, committed_at)
       VALUES (:id, :u, :c, :fp, :number, :series, :entry_date, :description, :source_type, :source_id, 'draft',
               :reverses_id, :committed_by, :batch,
               CASE WHEN CAST(:batch AS uuid) IS NOT NULL THEN 0 END,
               CASE WHEN CAST(:batch AS uuid) IS NOT NULL THEN repeat('a', 64) END,
-              CAST(:bank_booking_context AS jsonb))
+              CAST(:bank_booking_context AS jsonb), CAST(:committed_at AS timestamptz))
     """),
     {
       "id": entry_id,
@@ -246,6 +247,7 @@ async def _insert_header(
       "committed_by": committed_by,
       "batch": batch,
       "bank_booking_context": json.dumps(list(bank_booking_context), default=str),
+      "committed_at": committed_at,
     },
   )
   if legacy_import:
@@ -331,8 +333,10 @@ async def insert_posted_journal_entry(
   fiscal_period_id: UUID | None = None,
   legacy_import: bool = False,
   bank_booking_context: Sequence[dict[str, Any]] = (),
+  committed_at: datetime | None = None,
 ) -> UUID:
-  """A draft, its lines, then draft -> posted, with every accounting guard on (as Accounted's fixture)."""
+  """A draft, its lines, then draft -> posted, with every accounting guard on (as Accounted's fixture). A
+  committed_at preset is kept by set_committed_at only when no user context is set (a trusted writer)."""
   entry_id = await _insert_header(
     session,
     seeded,
@@ -347,6 +351,7 @@ async def insert_posted_journal_entry(
     fiscal_period_id=fiscal_period_id,
     legacy_import=legacy_import,
     bank_booking_context=bank_booking_context,
+    committed_at=committed_at,
   )
   await insert_lines(session, entry_id, lines)
   await post(session, entry_id)

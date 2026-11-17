@@ -10,7 +10,8 @@ RESET_SNAPSHOT content archive), and the all-or-nothing rollback when an entry i
 
 reset_fiscal_year, get_fiscal_year_reset_eligibility and their helper fiscal_year_reset_snapshot are python_service
 RPCs that delete journal entries, so they move to bookkeeping with lib/core/bookkeeping/fiscal-year-reset.ts (only
-api.bookkeeping.engine writes journal tables; DECISIONS 2026-11-15) and every case waits for that port (needs_stub).
+api.bookkeeping.engine writes journal tables; DECISIONS 2026-11-15); bookkeeping.api.01 ported them early
+(api.bookkeeping.fiscal_year_reset_rpc), so every case runs.
 Accounted's runAsServiceRole is the trusted server path: no user in the session, the actor passed as user_id.
 """
 
@@ -34,11 +35,7 @@ from api.tests.fixtures.pg import (
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [
-  pytest.mark.asyncio,
-  pytest.mark.needs_stub("api.bookkeeping.service.reset_fiscal_year"),
-  pytest.mark.needs_stub("api.bookkeeping.service.get_fiscal_year_reset_eligibility"),
-]
+pytestmark = pytest.mark.asyncio
 
 
 async def call_reset(session: AsyncSession, company_id: UUID, period_id: UUID, confirmed_name: str | None, actor: UUID | None) -> dict[str, Any]:

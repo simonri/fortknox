@@ -21,21 +21,21 @@ bank_connection.sync_failed,banking,todo,
 company.deleted,tenancy,done,"emitted by POST /company/{id}/delete (api.companies.endpoints.delete_company) through api.events.bus.emit (events' stub); test_company_routes.py asserts the payload {companyId, userId, archivedAt}"
 credit_note.created,invoicing,todo,
 customer.created,parties,todo,
-document.accessed,documents,todo,
-document.classified,documents,todo,
-document.deleted,documents,todo,
-document.uploaded,documents,todo,
+document.accessed,documents,done,"services/api/src/api/events/types.py payload model; emitted by GET /documents/{id} (api.documents.endpoints, test_document_routes.py test_returns_the_document_with_a_signed_download_url_and_emits_document_accessed); the v1 download route's emit is public_api's"
+document.classified,documents,done,"services/api/src/api/events/types.py payload model; emitted by api.documents.classify.classify (test_classify.py, test_arkiv_routes.py)"
+document.deleted,documents,todo,"blocked by open stub api.bookkeeping.service.delete_document (bookkeeping, wave 1, not on master): emitted by deleteDocument in document-service.ts; payload model in services/api/src/api/events/types.py"
+document.uploaded,documents,todo,"blocked by open stub api.bookkeeping.service.upload_document (bookkeeping, wave 1, not on master): emitted by uploadDocument in document-service.ts; payload model in services/api/src/api/events/types.py and its subscribers (events/handlers/document_read.py, documents/extraction_extension.py) are ported"
 invoice.created,invoicing,todo,
 invoice.draft_deleted,invoicing,todo,
 invoice.match_confirmed,invoicing,todo,
 invoice.paid,invoicing,todo,
 invoice.sent,invoicing,todo,
-journal_entry.cancelled,bookkeeping,todo,
-journal_entry.committed,bookkeeping,todo,
-journal_entry.corrected,bookkeeping,todo,
-journal_entry.deleted,bookkeeping,todo,
-journal_entry.drafted,bookkeeping,todo,
-journal_entry.reversed,bookkeeping,todo,
+journal_entry.cancelled,bookkeeping,done,"services/api/src/api/events/types.py payload model; emitted by src/lib/bookkeeping/engine.ts cancelDraftEntry (api.bookkeeping.engine, bookkeeping.api.05)"
+journal_entry.committed,bookkeeping,done,"services/api/src/api/events/types.py payload model; emitted by src/lib/bookkeeping/engine.ts (api.bookkeeping.engine: commitEntry and reverseEntry by bookkeeping.api.01; commitAssetDisposal, createAssetDepreciationEntry and replaceOpeningBalanceEntry by bookkeeping.api.05)"
+journal_entry.corrected,bookkeeping,done,"services/api/src/api/events/types.py payload model; emitted by src/lib/core/bookkeeping/storno-service.ts correctEntry (api.bookkeeping.storno_service.correct_entry, bookkeeping.api.02); test_storno_service.py test_emits_journal_entry_corrected_event"
+journal_entry.deleted,bookkeeping,done,"services/api/src/api/events/types.py payload model; emitted by src/app/api/bookkeeping/journal-entries/[id]/route.ts DELETE (api.bookkeeping.journal_entry_endpoints, bookkeeping.api.02); test_journal_entry_edit_routes.py test_emits_journal_entry_deleted_with_the_freed_voucher"
+journal_entry.drafted,bookkeeping,done,"services/api/src/api/events/types.py payload model; emitted by src/lib/bookkeeping/engine.ts createDraftEntry (api.bookkeeping.engine, bookkeeping.api.01)"
+journal_entry.reversed,bookkeeping,done,"services/api/src/api/events/types.py payload model; emitted by src/lib/bookkeeping/engine.ts (api.bookkeeping.engine: reverseEntry by bookkeeping.api.01, replaceOpeningBalanceEntry by bookkeeping.api.05)"
 mcp.next_hint_followed,mcp,todo,
 mcp.resource_read,mcp,todo,
 mcp.skill_loaded,mcp,todo,
@@ -46,9 +46,9 @@ mcp.workflow_started,mcp,todo,
 period.locked,events,done,services/api/src/api/events/types.py payload model; emitted by src/lib/core/bookkeeping/period-service.ts (bookkeeping.api.10)
 period.unlocked,events,done,services/api/src/api/events/types.py payload model; emitted by src/lib/core/bookkeeping/period-service.ts (bookkeeping.api.10)
 period.year_closed,events,done,services/api/src/api/events/types.py payload model; emitted by src/lib/core/bookkeeping/year-end-service.ts (bookkeeping.api.11)
-receipt.confirmed,documents,todo,
-receipt.extracted,documents,todo,
-receipt.matched,documents,todo,
+receipt.confirmed,documents,done,services/api/src/api/events/types.py payload model; no emitter in Accounted; subscriber the event log handler (events/handlers/event_log.py)
+receipt.extracted,documents,done,services/api/src/api/events/types.py payload model; no emitter in Accounted (src/ never emits it); the subscriber is push-notifications (channels)
+receipt.matched,documents,done,services/api/src/api/events/types.py payload model; no emitter in Accounted; subscribers push-notifications (channels) and the event log handler (events/handlers/event_log.py)
 reconciliation.matched,reconciliation,todo,
 reconciliation.reopened,reconciliation,todo,
 reconciliation.signed_off,reconciliation,todo,

@@ -18,7 +18,9 @@ from api.integrations.context_factory import create_extension_context
 from api.integrations.registry import extension_registry, set_context_factory
 from api.integrations.types import Extension
 
-FIRST_PARTY_ENTRY_POINTS: dict[str, str] = {}
+FIRST_PARTY_ENTRY_POINTS: dict[str, str] = {
+  "document-extraction": "api.documents.extraction_extension:document_extraction_extension",
+}
 """Integration id -> `api.<module>.<file>:<Extension value>`, one line per ported former extension."""
 
 _loaded = False

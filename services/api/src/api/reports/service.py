@@ -72,24 +72,6 @@ async def get_dashboard_nav_flags(session: AsyncSession, company_id: UUID) -> di
   raise PortStub("src/lib/dashboard/nav-flags.ts:getDashboardNavFlags")
 
 
-@dataclass(frozen=True, slots=True)
-class OpeningBalances:
-  """src/lib/reports/opening-balances.ts getOpeningBalances' result: per account `{debit, credit}` (Decimal) and the
-  opening-balance entry id the caller excludes from its period activity."""
-
-  balances: dict[str, dict[str, Decimal]]
-  ob_entry_id: UUID | None
-
-
-async def get_opening_balances(
-  session: AsyncSession, company_id: UUID, period: dict[str, Any] | None, *, dimensions: dict[str, str] | None = None
-) -> OpeningBalances:
-  """The IB of a fiscal period (`period`: {period_start, opening_balance_entry_id}): the opening-balance entry's
-  lines when there is one, else the prior history's balance-sheet sums; SIE-imported and year-end-closed companies
-  behave identically."""
-  raise PortStub("src/lib/reports/opening-balances.ts:getOpeningBalances")
-
-
 def ink2r_account_mappings() -> list[dict[str, Any]]:
   """src/lib/reports/ink2/account-mappings.ts INK2R_ACCOUNT_MAPPINGS: the INK2R posts with their `sruCode` and
   `accountRanges` ([{start, end, exclude?}])."""
@@ -134,3 +116,127 @@ def today_iso_date() -> str:
   """todayIsoDate: the LOCAL calendar date (YYYY-MM-DD) that decides whether an as-of date needs historical
   reconstruction at all."""
   raise PortStub("src/lib/reports/reskontra-payments.ts:todayIsoDate")
+
+
+async def generate_income_statement(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:
+  """src/lib/reports/income-statement.ts generateIncomeStatement: the resultaträkning for the period, with
+  `net_result` (year_end-sourced dispositions excluded)."""
+  raise PortStub("src/lib/reports/income-statement.ts:generateIncomeStatement")
+
+
+async def generate_trial_balance(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str, *, closing_entry: str = "exclude") -> dict[str, Any]:
+  """src/lib/reports/trial-balance.ts generateTrialBalance: {rows, totalDebit, totalCredit, isBalanced}; each row has
+  account_number, account_name, account_class and the opening/period/closing debit and credit (numbers).
+  `closing_entry` is the ClosingEntryMode ('include' counts the period's year-end closing entry)."""
+  raise PortStub("src/lib/reports/trial-balance.ts:generateTrialBalance")
+
+
+async def validate_balance_continuity(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:
+  """src/lib/reports/continuity-check.ts validateBalanceContinuity: {valid, discrepancies: [{account_number,
+  previous_ub_net, current_ib_net, difference}]}, the period's IB entry against the previous period's UB."""
+  raise PortStub("src/lib/reports/continuity-check.ts:validateBalanceContinuity")
+
+
+async def get_opening_balances(
+  session: AsyncSession, company_id: UUID | str, period: dict[str, Any] | None, *, dimensions: dict[str, str] | None = None
+) -> dict[str, Any]:
+  """src/lib/reports/opening-balances.ts getOpeningBalances: {balances: {account_number: {debit, credit}}, obEntryId}
+  from the period's opening_balance entry, or the prior posted history when none is set."""
+  raise PortStub("src/lib/reports/opening-balances.ts:getOpeningBalances")
+
+
+async def fetch_credited_after(session: AsyncSession, table: str, company_id: UUID | str, as_of_date: str) -> set[str]:
+  """src/lib/reports/reskontra-payments.ts fetchCreditedAfter: the invoices a kreditfaktura dated after `as_of_date`
+  credited."""
+  raise PortStub("src/lib/reports/reskontra-payments.ts:fetchCreditedAfter")
+
+
+def resolve_outstanding_as_of(invoice: dict[str, Any], total: Decimal, live_outstanding: Decimal, payments: PaymentsAsOf, as_of_date: str) -> dict[str, Any]:
+  """src/lib/reports/reskontra-payments.ts resolveOutstandingAsOf: {outstanding, basis}, basis 'payment_rows' |
+  'paid_at' | 'credit_note' | 'assumed'."""
+  raise PortStub("src/lib/reports/reskontra-payments.ts:resolveOutstandingAsOf")
+
+
+async def resolve_user_labels_from_profiles(session: AsyncSession, user_ids: list[str]) -> dict[str, str]:
+  """src/lib/reports/behandlingshistorik.ts resolveUserLabelsFromProfiles: each user's label (email, else full name)
+  by user id, for the users that have one. Stub (PLAN 4.10) for bookkeeping.api.02's rättelse log."""
+  raise PortStub("src/lib/reports/behandlingshistorik.ts:resolveUserLabelsFromProfiles")
+
+
+# src/lib/reports/vat-declaration.ts:ACCOUNT_RUTA (owner value stub, RULINGS 1: copied verbatim for bookkeeping.api.06's
+# goods-delivery test, pinned by tests/parity/bookkeeping/test_parity_invoice_lines.py against
+# api06_owner_values.expected.json.gz): the momsdeklaration box and natural side of each VAT/revenue account, in the TS
+# object's iteration order (integer keys ascending).
+ACCOUNT_RUTA: dict[str, dict[str, str]] = {
+  "2610": {"box": "ruta10", "side": "credit"},
+  "2611": {"box": "ruta10", "side": "credit"},
+  "2612": {"box": "ruta10", "side": "credit"},
+  "2613": {"box": "ruta10", "side": "credit"},
+  "2614": {"box": "ruta30", "side": "credit"},
+  "2615": {"box": "ruta60", "side": "credit"},
+  "2616": {"box": "ruta10", "side": "credit"},
+  "2618": {"box": "ruta10", "side": "credit"},
+  "2620": {"box": "ruta11", "side": "credit"},
+  "2621": {"box": "ruta11", "side": "credit"},
+  "2622": {"box": "ruta11", "side": "credit"},
+  "2623": {"box": "ruta11", "side": "credit"},
+  "2624": {"box": "ruta31", "side": "credit"},
+  "2625": {"box": "ruta61", "side": "credit"},
+  "2626": {"box": "ruta11", "side": "credit"},
+  "2628": {"box": "ruta11", "side": "credit"},
+  "2630": {"box": "ruta12", "side": "credit"},
+  "2631": {"box": "ruta12", "side": "credit"},
+  "2632": {"box": "ruta12", "side": "credit"},
+  "2633": {"box": "ruta12", "side": "credit"},
+  "2634": {"box": "ruta32", "side": "credit"},
+  "2635": {"box": "ruta62", "side": "credit"},
+  "2636": {"box": "ruta12", "side": "credit"},
+  "2638": {"box": "ruta12", "side": "credit"},
+  "2640": {"box": "ruta48", "side": "debit"},
+  "2641": {"box": "ruta48", "side": "debit"},
+  "2642": {"box": "ruta48", "side": "debit"},
+  "2645": {"box": "ruta48", "side": "debit"},
+  "2646": {"box": "ruta48", "side": "debit"},
+  "2647": {"box": "ruta48", "side": "debit"},
+  "2648": {"box": "ruta48", "side": "debit"},
+  "2649": {"box": "ruta48", "side": "debit"},
+  "3000": {"box": "ruta05", "side": "credit"},
+  "3001": {"box": "ruta05", "side": "credit"},
+  "3002": {"box": "ruta05", "side": "credit"},
+  "3003": {"box": "ruta05", "side": "credit"},
+  "3004": {"box": "ruta42", "side": "credit"},
+  "3100": {"box": "ruta42", "side": "credit"},
+  "3105": {"box": "ruta36", "side": "credit"},
+  "3107": {"box": "ruta38", "side": "credit"},
+  "3108": {"box": "ruta35", "side": "credit"},
+  "3231": {"box": "ruta41", "side": "credit"},
+  "3232": {"box": "ruta41", "side": "credit"},
+  "3233": {"box": "ruta41", "side": "credit"},
+  "3305": {"box": "ruta40", "side": "credit"},
+  "3308": {"box": "ruta39", "side": "credit"},
+  "3401": {"box": "ruta06", "side": "credit"},
+  "3402": {"box": "ruta06", "side": "credit"},
+  "3403": {"box": "ruta06", "side": "credit"},
+  "3404": {"box": "ruta42", "side": "credit"},
+  "3980": {"box": "ruta42", "side": "credit"},
+  "3994": {"box": "ruta42", "side": "credit"},
+  "4415": {"box": "ruta23", "side": "debit"},
+  "4416": {"box": "ruta23", "side": "debit"},
+  "4417": {"box": "ruta23", "side": "debit"},
+  "4425": {"box": "ruta24", "side": "debit"},
+  "4426": {"box": "ruta24", "side": "debit"},
+  "4427": {"box": "ruta24", "side": "debit"},
+  "4512": {"box": "ruta37", "side": "debit"},
+  "4515": {"box": "ruta20", "side": "debit"},
+  "4516": {"box": "ruta20", "side": "debit"},
+  "4517": {"box": "ruta20", "side": "debit"},
+  "4531": {"box": "ruta22", "side": "debit"},
+  "4532": {"box": "ruta22", "side": "debit"},
+  "4533": {"box": "ruta22", "side": "debit"},
+  "4535": {"box": "ruta21", "side": "debit"},
+  "4536": {"box": "ruta21", "side": "debit"},
+  "4537": {"box": "ruta21", "side": "debit"},
+  "4545": {"box": "ruta50", "side": "debit"},
+  "4546": {"box": "ruta50", "side": "debit"},
+  "4547": {"box": "ruta50", "side": "debit"},
+}

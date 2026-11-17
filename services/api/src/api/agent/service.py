@@ -8,6 +8,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
 
+# src/lib/worklist/types.ts NEEDS_DOC_SOURCE_TYPES: the journal source types whose posted entries need underlag (the
+# missing-document surfaces verifikat_without_documents and transactions_without_documents share this list). A value
+# stub (RULINGS ruling 1): agent owns the worklist and replaces this line when it ports types.ts.
+NEEDS_DOC_SOURCE_TYPES: tuple[str, ...] = (
+  "manual",
+  "bank_transaction",
+  "supplier_invoice_registered",
+  "supplier_invoice_paid",
+  "supplier_invoice_cash_payment",
+  "import",
+  "webshop_order",
+  "inbox_item",
+)
+
 
 @dataclass(frozen=True, slots=True)
 class TicSnapshotResult:
@@ -42,6 +56,20 @@ async def community_item_stats(session: AsyncSession) -> list[dict[str, Any]]:
   (atom_id, kind, author, author_shared, author_verified, votes, used_by, industries), ordered by atom_id. A published
   submission's kind and author win over the atom's trigger_signals."""
   raise PortStub("function:community_item_stats")
+
+
+# src/lib/worklist/types.ts:NEEDS_DOC_SOURCE_TYPES (stub: value copied verbatim, order kept, RULINGS ruling 1; pinned
+# by tests/parity/bookkeeping/test_parity_owner_values.py): the source types whose posted verifikat need an underlag.
+NEEDS_DOC_SOURCE_TYPES: tuple[str, ...] = (
+  "manual",
+  "bank_transaction",
+  "supplier_invoice_registered",
+  "supplier_invoice_paid",
+  "supplier_invoice_cash_payment",
+  "import",
+  "webshop_order",
+  "inbox_item",
+)
 
 
 def session_failure_response(outcome: Any, log: Any, request_id: str) -> Any:

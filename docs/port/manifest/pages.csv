@@ -18,12 +18,12 @@ url,file,module,lines,status,notes
 /articles,src/app/(dashboard)/articles/page.tsx,parties,497,todo,
 /assets/[id]/dispose,src/app/(dashboard)/assets/[id]/dispose/page.tsx,assets,507,todo,
 /assets,src/app/(dashboard)/assets/page.tsx,assets,269,todo,
-/bookkeeping/[id],src/app/(dashboard)/bookkeeping/[id]/page.tsx,bookkeeping,1335,todo,
-/bookkeeping,src/app/(dashboard)/bookkeeping/page.tsx,bookkeeping,384,todo,
-/bookkeeping/periodiseringar,src/app/(dashboard)/bookkeeping/periodiseringar/page.tsx,bookkeeping,427,todo,
-/bookkeeping/year-end/arsredovisning,src/app/(dashboard)/bookkeeping/year-end/arsredovisning/page.tsx,bookkeeping,1501,todo,
-/bookkeeping/year-end,src/app/(dashboard)/bookkeeping/year-end/page.tsx,bookkeeping,456,todo,
-/bookkeeping/year-end/periodisering,src/app/(dashboard)/bookkeeping/year-end/periodisering/page.tsx,bookkeeping,1076,todo,
+/bookkeeping/[id],src/app/(dashboard)/bookkeeping/[id]/page.tsx,bookkeeping,1335,done,apps/web/src/routes/_app/bookkeeping/$id.tsx
+/bookkeeping,src/app/(dashboard)/bookkeeping/page.tsx,bookkeeping,384,done,apps/web/src/routes/_app/bookkeeping/index.tsx
+/bookkeeping/periodiseringar,src/app/(dashboard)/bookkeeping/periodiseringar/page.tsx,bookkeeping,427,done,apps/web/src/routes/_app/bookkeeping/periodiseringar.tsx
+/bookkeeping/year-end/arsredovisning,src/app/(dashboard)/bookkeeping/year-end/arsredovisning/page.tsx,bookkeeping,1501,done,apps/web/src/routes/_app/bookkeeping/year-end/arsredovisning.tsx
+/bookkeeping/year-end,src/app/(dashboard)/bookkeeping/year-end/page.tsx,bookkeeping,456,done,apps/web/src/routes/_app/bookkeeping/year-end/index.tsx
+/bookkeeping/year-end/periodisering,src/app/(dashboard)/bookkeeping/year-end/periodisering/page.tsx,bookkeeping,1076,done,apps/web/src/routes/_app/bookkeeping/year-end/periodisering.tsx
 /byra/automations,src/app/(dashboard)/byra/automations/page.tsx,tenancy,60,done,apps/web/src/routes/_app/byra/automations.tsx (getByraMembership is the dashboard context's byraTeam)
 /byra/kpi,src/app/(dashboard)/byra/kpi/page.tsx,tenancy,60,done,apps/web/src/routes/_app/byra/kpi.tsx over GET /byra/kpi (services/api/src/api/teams/page_endpoints.py)
 /byra,src/app/(dashboard)/byra/page.tsx,tenancy,117,done,apps/web/src/routes/_app/byra/index.tsx over GET /byra/overview (services/api/src/api/teams/page_endpoints.py)
@@ -67,8 +67,8 @@ url,file,module,lines,status,notes
 /reports/[slug],src/app/(dashboard)/reports/[slug]/page.tsx,reports,48,todo,
 /reports/kassaflodesanalys,src/app/(dashboard)/reports/kassaflodesanalys/page.tsx,reports,10,todo,
 /reports,src/app/(dashboard)/reports/page.tsx,reports,111,todo,
-/rules/[id],src/app/(dashboard)/rules/[id]/page.tsx,bookkeeping,8,todo,
-/rules,src/app/(dashboard)/rules/page.tsx,bookkeeping,21,todo,
+/rules/[id],src/app/(dashboard)/rules/[id]/page.tsx,bookkeeping,8,done,apps/web/src/routes/_app/rules/$id.tsx
+/rules,src/app/(dashboard)/rules/page.tsx,bookkeeping,21,done,apps/web/src/routes/_app/rules/index.tsx
 /salary/employees/[id],src/app/(dashboard)/salary/employees/[id]/page.tsx,salary,811,todo,
 /salary/employees,src/app/(dashboard)/salary/employees/page.tsx,salary,166,todo,
 /salary,src/app/(dashboard)/salary/page.tsx,salary,267,todo,

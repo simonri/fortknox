@@ -252,3 +252,43 @@ db_objects,policy:projects.projects_update,done,services/api/src/api/tests/tenan
 db_objects,policy:projects.projects_delete,done,services/api/src/api/tests/tenancy/test_cross_tenant.py (generic: every CompanyScoped model's ORM SELECT/UPDATE/DELETE carries company_id = the scope; a member reads and changes only their own company's rows; an archived company drops out); the scope is the active company (current_active_company_id()); the current_user_can_write() half is with_route_context(require_write) (auth's require_write_permission; integrity/test_pg_rls_role_gate.py)
 stubs,api.accounts.service.seed_chart_of_accounts,done,ported: services/api/src/api/accounts/chart_seed.py (re-exported by api.accounts.service); tests/ledger/test_pg_seed_chart_of_accounts.py
 db_objects,function:seed_chart_of_accounts,done,services/api/src/api/accounts/chart_seed.py seed_chart_of_accounts (VALUES of 20261002200000_ekonomisk_forening_foundation.sql verbatim); tests/ledger/test_pg_seed_chart_of_accounts.py (seed-chart-of-accounts.pg 9 cases + the ideell/ekonomisk förening seed cases + per-form totals)
+stubs,api.dimensions.service.normalize_line_dimensions,done,ported: services/api/src/api/dimensions/resolver.py (re-exported by api.dimensions.service)
+stubs,api.dimensions.service.coerce_dimensions_bag,done,ported: services/api/src/api/dimensions/resolver.py (re-exported by api.dimensions.service)
+stubs,api.dimensions.service.validate_entry_dimensions,done,ported: services/api/src/api/dimensions/resolver.py (re-exported by api.dimensions.service)
+stubs,api.dimensions.service.dimensions_bag_key,done,ported: services/api/src/api/dimensions/resolver.py (re-exported by api.dimensions.service)
+stubs,api.dimensions.service.merge_dimension_bags,done,ported: services/api/src/api/dimensions/resolver.py (re-exported by api.dimensions.service)
+stubs,api.dimensions.service.fetch_active_dimension_rules,done,ported: services/api/src/api/dimensions/rules.py (re-exported by api.dimensions.service)
+stubs,api.dimensions.service.apply_dimension_rules,done,ported: services/api/src/api/dimensions/rules.py (re-exported by api.dimensions.service)
+stubs,api.dimensions.service.assert_mandatory_dimensions,done,ported: services/api/src/api/dimensions/rules.py (re-exported by api.dimensions.service)
+stubs,api.dimensions.service.is_dimension_rule_exempt_source,done,ported: services/api/src/api/dimensions/rules.py (re-exported by api.dimensions.service)
+stubs,api.dimensions.service.is_dimension_validation_exempt_source,done,ported: services/api/src/api/dimensions/rules.py (re-exported by api.dimensions.service)
+stubs,api.dimensions.service.carries_object_balances,done,ported: services/api/src/api/dimensions/carry.py (re-exported by api.dimensions.service)
+stubs,api.dimensions.service.fetch_accumulating_dimensions,done,ported: services/api/src/api/dimensions/carry.py (re-exported by api.dimensions.service)
+stubs,api.dimensions.service.split_balance_lines,done,ported: services/api/src/api/dimensions/carry.py (re-exported by api.dimensions.service)
+stubs,api.dimensions.service.retag_line_dimensions,done,ported: services/api/src/api/dimensions/retag_service.py (api.dimensions.service delegates at call time)
+stubs,api.accounts.account_backfill.backfill_standard_bas_accounts,done,ported: services/api/src/api/accounts/account_backfill.py
+stubs,api.accounts.service.resolve_sek_amount_or_null,done,ported: services/api/src/api/currency/currency_utils.py (re-exported by api.accounts.service)
+stubs,api.accounts.service.resolve_sek_amount,done,ported: services/api/src/api/currency/currency_utils.py (re-exported by api.accounts.service)
+stubs,api.accounts.service.build_currency_metadata,done,ported: services/api/src/api/currency/currency_utils.py (re-exported by api.accounts.service)
+stubs,api.accounts.service.find_unresolvable_accounts,done,ported: services/api/src/api/accounts/account_validation.py (api.accounts.service delegates at call time)
+stubs,api.currency.revaluation.preview_currency_revaluation,done,ported: services/api/src/api/currency/revaluation.py
+stubs,api.currency.revaluation.execute_currency_revaluation,done,ported: services/api/src/api/currency/revaluation.py
+stubs,api.currency.service.resolve_supplier_invoice_exchange_rate,done,"ported: services/api/src/api/currency/supplier_invoice_rate.py (api.currency.service answers the TS's {ok, rate} object as a dict)"
+stubs,api.currency.service.supplier_invoice_sek_amounts,done,ported: services/api/src/api/currency/supplier_invoice_rate.py (re-exported by api.currency.service)
+stubs,web:apps/web/src/lib/bookkeeping/account-search.ts foldText,done,ported: apps/web/src/lib/bookkeeping/account-search.ts
+stubs,"web:apps/web/src/lib/bookkeeping/account-search.ts buildAccountIndex,searchAccounts",done,ported: apps/web/src/lib/bookkeeping/account-search.ts
+stubs,web:apps/web/src/lib/bookkeeping/bas-lazy.ts getBasLoadedByNumber,done,ported: apps/web/src/lib/bookkeeping/bas-lazy.ts
+stubs,web:apps/web/src/lib/bookkeeping/bas-lazy.ts ensureBasLoaded,done,"ported: apps/web/src/lib/bookkeeping/bas-lazy.ts (ChartOfAccountsManager takes BASReferenceAccount from bas-reference.ts, as Accounted did)"
+stubs,web:apps/web/src/lib/bookkeeping/bas-account-numbers.ts,done,ported: apps/web/src/lib/bookkeeping/bas-account-numbers.ts (generated by api.cli ledger generate-bas-account-numbers)
+stubs,web:apps/web/src/lib/bookkeeping/account-classifier-client.ts,done,ported: apps/web/src/lib/bookkeeping/account-classifier-client.ts
+stubs,web:apps/web/src/components/dimensions/dimension-label.ts,done,ported: apps/web/src/components/dimensions/dimension-label.ts
+stubs,web:apps/web/src/components/dimensions/RetagLineDialog.tsx,done,ported: apps/web/src/components/dimensions/RetagLineDialog.tsx
+stubs,web:apps/web/src/lib/reference-data/hooks.ts useDimensions,done,ported: apps/web/src/lib/reference-data/hooks.ts
+stubs,web:apps/web/src/lib/bookkeeping/currency-utils.ts buildCurrencyMetadata,done,ported: apps/web/src/lib/bookkeeping/currency-utils.ts
+stubs,web:apps/web/src/lib/bookkeeping/account-descriptions.ts getAccountClassName,done,ported: apps/web/src/lib/bookkeeping/account-descriptions.ts
+stubs,web:apps/web/src/components/dimensions/DimensionCombobox.tsx,done,ported: apps/web/src/components/dimensions/DimensionCombobox.tsx
+stubs,web:apps/web/src/lib/reference-data/fetchers.ts fetchDimensions,done,ported: apps/web/src/lib/reference-data/fetchers.ts
+stubs,web:apps/web/src/components/dimensions/types.ts rule DTOs,done,ported: apps/web/src/components/dimensions/types.ts
+stubs,web:apps/web/src/components/bookkeeping/ChartOfAccountsManager.tsx accounts routes,done,ported: services/api/src/api/accounts/endpoints.py (the /bookkeeping/accounts routes)
+stubs,web:apps/web/src/components/bookkeeping/EditAccountDialog.tsx dimension rules routes,done,ported: services/api/src/api/dimensions/endpoints.py (/dimensions/rules)
+stubs,web:apps/web/src/components/bookkeeping/JournalEntryForm.tsx ledger routes,done,ported: services/api/src/api/currency/endpoints.py (GET /currency/rate) and services/api/src/api/accounts/endpoints.py (GET /bookkeeping/account-balances)
