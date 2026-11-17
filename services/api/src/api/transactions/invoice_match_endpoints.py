@@ -30,6 +30,7 @@ from api.bookkeeping.invoice_payment_lines import build_invoice_match_clearing_l
 from api.bookkeeping.rows import pg_error_message, pg_row
 from api.bookkeeping.service import AccountsNotInChartError, is_bookkeeping_error
 from api.bookkeeping.settlement_account import resolve_settlement_account
+from api.common import zod
 from api.common.api_schemas.banking import MatchInvoiceSchema
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code
@@ -37,7 +38,6 @@ from api.common.js_error import is_number
 from api.common.js_json import js_number
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
-from api.common import zod
 from api.common.zod import ZodModel, zod_output
 from api.companies.entity_type import resolve_company_entity_type
 from api.currency import riksbanken
@@ -49,7 +49,6 @@ from api.invoices import service as invoices
 from api.money import ORE_ROUNDING_SETTLEMENT_MAX, js_math_round, js_round2, round_ore, to_double
 
 router = APIRouter(tags=["transactions"])
-
 
 
 class _PreviewQuery(ZodModel):
@@ -134,61 +133,56 @@ def _fx_rate_missing(transaction: dict[str, Any]) -> bool:
   return foreign and transaction.get("amount_sek") is None and not (rate is not None and _num(rate) > 0)
 
 
-# ── preview ────────────────────────────────────────────────────────────────────────────────────────────────────────
+def paid_in_invoice_currency(tx_abs_sek: float, rate: Any) -> float:
+  """`Math.round((txAbsSek / rate) * 10000) / 10000`: how many units of the invoice's currency the bank SEK satisfies,
+  kept to four decimals through later partial-payment accumulations (the preview's and the POST's FX conversion)."""
+  return _round4(tx_abs_sek / to_double(rate))
 
 
-@router.get("/transactions/{transaction_id}/match-invoice/preview", summary="Preview an invoice match", response_model=None)
-@with_route_context("transaction.match_invoice_preview")
-async def match_invoice_preview(request: Request, ctx: RouteContext, transaction_id: str) -> Response:
-  """The journal entry lines match-invoice would create for this (transaction, invoice) pair. Read-only. The rows
-  come from the builders the POST books with, fed the POST's arguments, so what the dialog shows is what is booked."""
-  log = ctx.log
-  invoice_id = request.query_params.get("invoice_id")
-  if not _valid_invoice_id(invoice_id):
-    return error_response_from_code("VALIDATION_ERROR", log, request_id=ctx.request_id, details={"field": "invoice_id", "message": "invoice_id must be a UUID"})
+def custom_lines_unbalanced(custom_lines: list[dict[str, Any]]) -> dict[str, Any] | None:
+  """The POST's check of user-edited rows: the INVOICE_PAID_LINES_UNBALANCED details when the rows do not balance to
+  the öre or debit nothing (`Math.round((totalDebit - totalCredit) * 100) !== 0 || totalDebit <= 0`), else None."""
+  total_debit = 0.0
+  total_credit = 0.0
+  for line in custom_lines:
+    total_debit += to_double(line["debit_amount"])
+    total_credit += to_double(line["credit_amount"])
+  if js_math_round((total_debit - total_credit) * 100) != 0 or total_debit <= 0:
+    return {"totalDebit": total_debit, "totalCredit": total_credit}
+  return None
 
-  # Data minimization (GDPR Art.5(1)(c)): only what the bank-leg math and the settlement account need.
-  transaction = await _one(
-    ctx.session,
-    "SELECT id, date, amount, amount_sek, currency, exchange_rate, cash_account_id FROM transactions WHERE id = CAST(:id AS uuid) AND company_id = :c",
-    {"id": transaction_id, "c": ctx.company_id},
-  )
-  if transaction is None:
-    return error_response_from_code("TX_CATEGORIZE_TX_NOT_FOUND", log, request_id=ctx.request_id)
 
-  invoice = await _invoice(ctx.session, invoice_id, ctx.company_id, full_customer=False, credit_notes=False)
-  if invoice is None:
-    return error_response_from_code("MATCH_INVOICE_NOT_FOUND", log, request_id=ctx.request_id)
-
-  settings = await _settings(ctx.session, ctx.company_id)
-  accounting_method = (settings or {}).get("accounting_method") or "accrual"
-  entity_type = await resolve_company_entity_type(ctx.session, ctx.company_id, (settings or {}).get("entity_type"))
-
-  payment_account = await resolve_settlement_account(ctx.session, ctx.company_id, transaction["cash_account_id"], log)
-
+def preview_match_invoice(
+  transaction: dict[str, Any],
+  invoice: dict[str, Any],
+  accounting_method: str,
+  entity_type: Any,
+  payment_account: str,
+  rate_info: dict[str, Any] | None,
+) -> dict[str, Any]:
+  """The preview's computation past its reads: `{"error": {code, details}}` for a refusal, else `{"body": ...}`, the
+  JSON the route answers. `rate_info` is fetchExchangeRate's answer for a cross-currency pair (None when it found
+  nothing, ignored for a same-currency pair). Pinned to the TS route by the parity fixture
+  tests/parity/banking/match_invoice_preview.expected.json.gz."""
   if _fx_rate_missing(transaction):
-    return error_response_from_code(
-      "MATCH_INVOICE_TX_FX_RATE_MISSING",
-      log,
-      request_id=ctx.request_id,
-      details={"transactionCurrency": transaction["currency"], "transactionDate": transaction["date"]},
-    )
+    return {
+      "error": {
+        "code": "MATCH_INVOICE_TX_FX_RATE_MISSING",
+        "details": {"transactionCurrency": transaction["currency"], "transactionDate": transaction["date"]},
+      }
+    }
   tx_abs_sek = _tx_abs_sek(transaction)
 
-  # Cross-currency: the Riksbanken rate for invoice.currency on the payment date (ML 8 kap 21-23§), BEFORE the
-  # paid/remaining math, which is in the invoice's currency.
   fx_conversion: dict[str, Any] = {"required": False}
   if transaction["currency"] != invoice["currency"]:
-    rate_info = await riksbanken.fetch_exchange_rate(invoice["currency"], transaction["date"])
     if rate_info and to_double(rate_info["rate"]) > 0:
-      rate = to_double(rate_info["rate"])
       fx_conversion = {
         "required": True,
         "tx_currency": transaction["currency"],
         "invoice_currency": invoice["currency"],
         "rate": rate_info["rate"],
         "rate_date": rate_info["date"],
-        "paid_in_invoice_currency": _round4(tx_abs_sek / rate),
+        "paid_in_invoice_currency": paid_in_invoice_currency(tx_abs_sek, rate_info["rate"]),
       }
     else:
       fx_conversion = {"required": True, "error": "rate_unavailable", "tx_currency": transaction["currency"], "invoice_currency": invoice["currency"]}
@@ -218,7 +212,7 @@ async def match_invoice_preview(request: Request, ctx: RouteContext, transaction
       pays_remaining_in_full=is_fully_paid,
     )
     if cash_block:
-      return error_response_from_code("INVOICE_PAID_CASH_PARTIAL_UNSUPPORTED", log, request_id=ctx.request_id, details={"reason": cash_block})
+      return {"error": {"code": "INVOICE_PAID_CASH_PARTIAL_UNSUPPORTED", "details": {"reason": cash_block}}}
 
   customer = invoice.get("customer")
   entry_type: Literal["clearing", "cash"] = "clearing"
@@ -273,7 +267,55 @@ async def match_invoice_preview(request: Request, ctx: RouteContext, transaction
   document_dimensions = coerce_dimensions_bag(invoice.get("default_dimensions"))
   if document_dimensions is not None:
     body["document_dimensions"] = document_dimensions
-  return _json(body)
+  return {"body": body}
+
+
+# ── preview ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+@router.get("/transactions/{transaction_id}/match-invoice/preview", summary="Preview an invoice match", response_model=None)
+@with_route_context("transaction.match_invoice_preview")
+async def match_invoice_preview(request: Request, ctx: RouteContext, transaction_id: str) -> Response:
+  """The journal entry lines match-invoice would create for this (transaction, invoice) pair. Read-only. The rows
+  come from the builders the POST books with, fed the POST's arguments, so what the dialog shows is what is booked."""
+  log = ctx.log
+  invoice_id = request.query_params.get("invoice_id")
+  if not _valid_invoice_id(invoice_id):
+    return error_response_from_code("VALIDATION_ERROR", log, request_id=ctx.request_id, details={"field": "invoice_id", "message": "invoice_id must be a UUID"})
+
+  # Data minimization (GDPR Art.5(1)(c)): only what the bank-leg math and the settlement account need.
+  transaction = await _one(
+    ctx.session,
+    "SELECT id, date, amount, amount_sek, currency, exchange_rate, cash_account_id FROM transactions WHERE id = CAST(:id AS uuid) AND company_id = :c",
+    {"id": transaction_id, "c": ctx.company_id},
+  )
+  if transaction is None:
+    return error_response_from_code("TX_CATEGORIZE_TX_NOT_FOUND", log, request_id=ctx.request_id)
+
+  invoice = await _invoice(ctx.session, invoice_id, ctx.company_id, full_customer=False, credit_notes=False)
+  if invoice is None:
+    return error_response_from_code("MATCH_INVOICE_NOT_FOUND", log, request_id=ctx.request_id)
+
+  settings = await _settings(ctx.session, ctx.company_id)
+  accounting_method = (settings or {}).get("accounting_method") or "accrual"
+  entity_type = await resolve_company_entity_type(ctx.session, ctx.company_id, (settings or {}).get("entity_type"))
+
+  payment_account = await resolve_settlement_account(ctx.session, ctx.company_id, transaction["cash_account_id"], log)
+
+  if _fx_rate_missing(transaction):
+    return error_response_from_code(
+      "MATCH_INVOICE_TX_FX_RATE_MISSING",
+      log,
+      request_id=ctx.request_id,
+      details={"transactionCurrency": transaction["currency"], "transactionDate": transaction["date"]},
+    )
+  # Cross-currency: the Riksbanken rate for invoice.currency on the payment date (ML 8 kap 21-23§), BEFORE the
+  # paid/remaining math, which is in the invoice's currency.
+  rate_info = await riksbanken.fetch_exchange_rate(invoice["currency"], transaction["date"]) if transaction["currency"] != invoice["currency"] else None
+  outcome = preview_match_invoice(transaction, invoice, accounting_method, entity_type, payment_account, rate_info)
+  if "error" in outcome:
+    return error_response_from_code(outcome["error"]["code"], log, request_id=ctx.request_id, details=outcome["error"]["details"])
+  return _json(outcome["body"])
 
 
 # ── POST ───────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -355,7 +397,7 @@ async def match_invoice(request: Request, ctx: RouteContext, transaction_id: str
       "required": True,
       "rate": rate,
       "rate_date": rate_date,
-      "paidInInvoiceCurrency": _round4(tx_abs_sek / to_double(rate)),
+      "paidInInvoiceCurrency": paid_in_invoice_currency(tx_abs_sek, rate),
       "source": "manual" if manual_rate is not None else "riksbanken",
     }
 
@@ -475,15 +517,9 @@ async def match_invoice(request: Request, ctx: RouteContext, transaction_id: str
 
   # User-edited rows from the match dialog must balance.
   if custom_lines:
-    total_debit = 0.0
-    total_credit = 0.0
-    for line in custom_lines:
-      total_debit += to_double(line["debit_amount"])
-      total_credit += to_double(line["credit_amount"])
-    if js_math_round((total_debit - total_credit) * 100) != 0 or total_debit <= 0:
-      return error_response_from_code(
-        "INVOICE_PAID_LINES_UNBALANCED", tx_log, request_id=request_id, details={"totalDebit": total_debit, "totalCredit": total_credit}
-      )
+    unbalanced = custom_lines_unbalanced(custom_lines)
+    if unbalanced is not None:
+      return error_response_from_code("INVOICE_PAID_LINES_UNBALANCED", tx_log, request_id=request_id, details=unbalanced)
 
   # One open period for every booking shape.
   fiscal_period_id = await engine.find_fiscal_period(session, company_id, transaction["date"])

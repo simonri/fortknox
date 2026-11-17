@@ -14,7 +14,18 @@ import httpx
 import pytest
 from api.models.user import User
 from api.tests.banking.conftest import set_role
-from api.tests.fixtures.pg import Line, Seeded, insert_company, insert_company_member, insert_posted_journal_entry, insert_transaction, insert_user, scalar, seed_company
+from api.tests.fixtures.pg import (
+  Line,
+  Seeded,
+  insert_company,
+  insert_company_member,
+  insert_fiscal_period,
+  insert_posted_journal_entry,
+  insert_transaction,
+  insert_user,
+  scalar,
+  seed_company,
+)
 from api.transactions.service import release_reversed_entry_transactions
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -41,9 +52,7 @@ async def seed_residual_booking(session: AsyncSession, s: Seeded | None = None) 
   main = await insert_posted_journal_entry(session, s, voucher_number=1, lines=[Line("6212", 1000, 0), Line("1930", 0, 1000)])
   residual = await insert_posted_journal_entry(session, s, voucher_number=2, lines=[Line("6570", 10, 0), Line("1930", 0, 10)])
   tx = await insert_transaction(session, s.company_id, s.user_id, amount=-1010, journal_entry_id=main)
-  await session.execute(
-    text("UPDATE transactions SET is_business = true, category = 'office', reconciliation_method = 'manual' WHERE id = :id"), {"id": tx}
-  )
+  await session.execute(text("UPDATE transactions SET is_business = true, category = 'office', reconciliation_method = 'manual' WHERE id = :id"), {"id": tx})
   await insert_link(session, s, tx, residual, -10, "other")
   return s, main, residual, tx
 
@@ -110,16 +119,11 @@ class TestReleaseReversedEntryTransactions:
   async def test_a_viewer_cannot_release_the_writer_role_gate_stops_the_write(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
-    s = Seeded(user.id, company, await scalar(session, "SELECT id FROM fiscal_periods WHERE company_id = :c", c=company) or (await _period(session, user.id, company)))
+    period = await scalar(session, "SELECT id FROM fiscal_periods WHERE company_id = :c", c=company) or await insert_fiscal_period(session, user.id, company)
+    s = Seeded(user.id, company, period)
     _, main, _, tx = await seed_residual_booking(session, s)
     await set_role(session, company, user.id, "viewer")
     res = await client.post(f"/bookkeeping/journal-entries/{main}/reverse")
     assert res.status_code == 403
     assert (await read_tx(session, tx))["journal_entry_id"] == main
     assert await scalar(session, "SELECT status FROM journal_entries WHERE id = :id", id=main) == "posted"
-
-
-async def _period(session: AsyncSession, user_id: UUID, company_id: UUID) -> UUID:
-  from api.tests.fixtures.pg import insert_fiscal_period
-
-  return await insert_fiscal_period(session, user_id, company_id)
