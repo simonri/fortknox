@@ -54,6 +54,7 @@ import { Route as AppSettingsTaxRouteImport } from './routes/_app/settings/tax'
 import { Route as AppSettingsTeamRouteImport } from './routes/_app/settings/team'
 import { Route as AppSettingsTemplatesRouteImport } from './routes/_app/settings/templates'
 import { Route as AppBookkeepingYearEndIndexRouteImport } from './routes/_app/bookkeeping/year-end/index'
+import { Route as AppBookkeepingYearEndPeriodiseringRouteImport } from './routes/_app/bookkeeping/year-end/periodisering'
 import { Route as AppExtensionsSectorIndexRouteImport } from './routes/_app/extensions/$sector/index'
 import { Route as AppExtensionsSectorExtensionRouteImport } from './routes/_app/extensions/$sector/$extension'
 
@@ -283,6 +284,12 @@ const AppBookkeepingYearEndIndexRoute =
     path: '/bookkeeping/year-end/',
     getParentRoute: () => AppRoute,
   } as any)
+const AppBookkeepingYearEndPeriodiseringRoute =
+  AppBookkeepingYearEndPeriodiseringRouteImport.update({
+    id: '/bookkeeping/year-end/periodisering',
+    path: '/bookkeeping/year-end/periodisering',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppExtensionsSectorIndexRoute =
   AppExtensionsSectorIndexRouteImport.update({
     id: '/extensions/$sector/',
@@ -340,6 +347,7 @@ export interface FileRoutesByFullPath {
   '/extensions/': typeof AppExtensionsIndexRoute
   '/rules/': typeof AppRulesIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
+  '/bookkeeping/year-end/periodisering': typeof AppBookkeepingYearEndPeriodiseringRoute
   '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
   '/bookkeeping/year-end/': typeof AppBookkeepingYearEndIndexRoute
   '/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
@@ -387,6 +395,7 @@ export interface FileRoutesByTo {
   '/extensions': typeof AppExtensionsIndexRoute
   '/rules': typeof AppRulesIndexRoute
   '/settings': typeof AppSettingsIndexRoute
+  '/bookkeeping/year-end/periodisering': typeof AppBookkeepingYearEndPeriodiseringRoute
   '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
   '/bookkeeping/year-end': typeof AppBookkeepingYearEndIndexRoute
   '/extensions/$sector': typeof AppExtensionsSectorIndexRoute
@@ -437,6 +446,7 @@ export interface FileRoutesById {
   '/_app/extensions/': typeof AppExtensionsIndexRoute
   '/_app/rules/': typeof AppRulesIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
+  '/_app/bookkeeping/year-end/periodisering': typeof AppBookkeepingYearEndPeriodiseringRoute
   '/_app/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
   '/_app/bookkeeping/year-end/': typeof AppBookkeepingYearEndIndexRoute
   '/_app/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
@@ -487,6 +497,7 @@ export interface FileRouteTypes {
     | '/extensions/'
     | '/rules/'
     | '/settings/'
+    | '/bookkeeping/year-end/periodisering'
     | '/extensions/$sector/$extension'
     | '/bookkeeping/year-end/'
     | '/extensions/$sector/'
@@ -534,6 +545,7 @@ export interface FileRouteTypes {
     | '/extensions'
     | '/rules'
     | '/settings'
+    | '/bookkeeping/year-end/periodisering'
     | '/extensions/$sector/$extension'
     | '/bookkeeping/year-end'
     | '/extensions/$sector'
@@ -583,6 +595,7 @@ export interface FileRouteTypes {
     | '/_app/extensions/'
     | '/_app/rules/'
     | '/_app/settings/'
+    | '/_app/bookkeeping/year-end/periodisering'
     | '/_app/extensions/$sector/$extension'
     | '/_app/bookkeeping/year-end/'
     | '/_app/extensions/$sector/'
@@ -921,6 +934,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBookkeepingYearEndIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/bookkeeping/year-end/periodisering': {
+      id: '/_app/bookkeeping/year-end/periodisering'
+      path: '/bookkeeping/year-end/periodisering'
+      fullPath: '/bookkeeping/year-end/periodisering'
+      preLoaderRoute: typeof AppBookkeepingYearEndPeriodiseringRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/extensions/$sector/': {
       id: '/_app/extensions/$sector/'
       path: '/extensions/$sector'
@@ -998,6 +1018,7 @@ interface AppRouteChildren {
   AppClientsIndexRoute: typeof AppClientsIndexRoute
   AppExtensionsIndexRoute: typeof AppExtensionsIndexRoute
   AppRulesIndexRoute: typeof AppRulesIndexRoute
+  AppBookkeepingYearEndPeriodiseringRoute: typeof AppBookkeepingYearEndPeriodiseringRoute
   AppExtensionsSectorExtensionRoute: typeof AppExtensionsSectorExtensionRoute
   AppBookkeepingYearEndIndexRoute: typeof AppBookkeepingYearEndIndexRoute
   AppExtensionsSectorIndexRoute: typeof AppExtensionsSectorIndexRoute
@@ -1017,6 +1038,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppClientsIndexRoute: AppClientsIndexRoute,
   AppExtensionsIndexRoute: AppExtensionsIndexRoute,
   AppRulesIndexRoute: AppRulesIndexRoute,
+  AppBookkeepingYearEndPeriodiseringRoute:
+    AppBookkeepingYearEndPeriodiseringRoute,
   AppExtensionsSectorExtensionRoute: AppExtensionsSectorExtensionRoute,
   AppBookkeepingYearEndIndexRoute: AppBookkeepingYearEndIndexRoute,
   AppExtensionsSectorIndexRoute: AppExtensionsSectorIndexRoute,

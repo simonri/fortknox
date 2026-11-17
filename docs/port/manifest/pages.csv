@@ -23,7 +23,7 @@ url,file,module,lines,status,notes
 /bookkeeping/periodiseringar,src/app/(dashboard)/bookkeeping/periodiseringar/page.tsx,bookkeeping,427,done,apps/web/src/routes/_app/bookkeeping/periodiseringar.tsx
 /bookkeeping/year-end/arsredovisning,src/app/(dashboard)/bookkeeping/year-end/arsredovisning/page.tsx,bookkeeping,1501,todo,
 /bookkeeping/year-end,src/app/(dashboard)/bookkeeping/year-end/page.tsx,bookkeeping,456,done,apps/web/src/routes/_app/bookkeeping/year-end/index.tsx
-/bookkeeping/year-end/periodisering,src/app/(dashboard)/bookkeeping/year-end/periodisering/page.tsx,bookkeeping,1076,todo,
+/bookkeeping/year-end/periodisering,src/app/(dashboard)/bookkeeping/year-end/periodisering/page.tsx,bookkeeping,1076,done,apps/web/src/routes/_app/bookkeeping/year-end/periodisering.tsx
 /byra/automations,src/app/(dashboard)/byra/automations/page.tsx,tenancy,60,done,apps/web/src/routes/_app/byra/automations.tsx (getByraMembership is the dashboard context's byraTeam)
 /byra/kpi,src/app/(dashboard)/byra/kpi/page.tsx,tenancy,60,done,apps/web/src/routes/_app/byra/kpi.tsx over GET /byra/kpi (services/api/src/api/teams/page_endpoints.py)
 /byra,src/app/(dashboard)/byra/page.tsx,tenancy,117,done,apps/web/src/routes/_app/byra/index.tsx over GET /byra/overview (services/api/src/api/teams/page_endpoints.py)

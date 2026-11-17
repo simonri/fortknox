@@ -795,3 +795,5 @@ files,src/components/bookkeeping/year-end/EfDeclarationSection.tsx,done,"ported 
 files,src/components/bookkeeping/year-end/PreviewStep.tsx,done,"ported early by bookkeeping.web.02: apps/web/src/components/bookkeeping/year-end/PreviewStep.tsx"
 files,src/components/bookkeeping/year-end/ExecuteStep.tsx,done,"ported early by bookkeeping.web.02: apps/web/src/components/bookkeeping/year-end/ExecuteStep.tsx"
 files,src/components/bookkeeping/year-end/ResultStep.tsx,done,"ported early by bookkeeping.web.02: apps/web/src/components/bookkeeping/year-end/ResultStep.tsx"
+files,src/app/(dashboard)/bookkeeping/year-end/periodisering/page.tsx,done,"apps/web/src/routes/_app/bookkeeping/year-end/periodisering.tsx (apiFetch for the accruals route; the router-state useSearchParams for ?period=). It reads ledger's useFiscalPeriods stub, so the page lands on the page boundary until ledger.web.01, and the manual rows render ledger's LineDimensionFields stub (RULINGS 14); the templates come from closing's owner-value stub"
+pages,src/app/(dashboard)/bookkeeping/year-end/periodisering/page.tsx,done,apps/web/src/routes/_app/bookkeeping/year-end/periodisering.tsx
