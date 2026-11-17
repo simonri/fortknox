@@ -868,8 +868,8 @@ src/app/api/receipt-hunt/cron/route.ts,route,api,93,purchasing,purchasing.api.01
 src/app/api/receipt-hunt/run/__tests__/route-auth.test.ts,test,api,133,purchasing,purchasing.api.01,todo,
 src/app/api/receipt-hunt/run/__tests__/route.test.ts,test,api,214,purchasing,purchasing.api.01,todo,
 src/app/api/receipt-hunt/run/route.ts,route,api,196,purchasing,purchasing.api.01,todo,
-src/app/api/reconciliation/accounts/[accountKey]/attachments/[attachmentId]/route.ts,route,api,87,reconciliation,reconciliation.api.01,todo,
-src/app/api/reconciliation/accounts/[accountKey]/attachments/route.ts,route,api,85,reconciliation,reconciliation.api.01,todo,
+src/app/api/reconciliation/accounts/[accountKey]/attachments/[attachmentId]/route.ts,route,api,87,reconciliation,reconciliation.api.01,done,services/api/src/api/reconciliation/endpoints.py (GET/DELETE /reconciliation/accounts/{accountKey}/attachments/{attachmentId})
+src/app/api/reconciliation/accounts/[accountKey]/attachments/route.ts,route,api,85,reconciliation,reconciliation.api.01,done,services/api/src/api/reconciliation/endpoints.py (GET/POST /reconciliation/accounts/{accountKey}/attachments)
 src/app/api/reconciliation/accounts/[accountKey]/items/[itemId]/ignore/route.ts,route,api,55,reconciliation,reconciliation.api.01,todo,
 src/app/api/reconciliation/accounts/[accountKey]/items/route.ts,route,api,51,reconciliation,reconciliation.api.01,todo,
 src/app/api/reconciliation/accounts/[accountKey]/links/[linkId]/route.ts,route,api,40,reconciliation,reconciliation.api.01,todo,
@@ -878,7 +878,7 @@ src/app/api/reconciliation/accounts/[accountKey]/residual/route.ts,route,api,76,
 src/app/api/reconciliation/accounts/[accountKey]/route.ts,route,api,40,reconciliation,reconciliation.api.01,todo,
 src/app/api/reconciliation/accounts/[accountKey]/signoff/[signoffId]/reopen/route.ts,route,api,54,reconciliation,reconciliation.api.01,todo,
 src/app/api/reconciliation/accounts/[accountKey]/signoff/route.ts,route,api,104,reconciliation,reconciliation.api.01,todo,
-src/app/api/reconciliation/accounts/__tests__/attachments-route.test.ts,test,api,188,reconciliation,reconciliation.api.01,todo,
+src/app/api/reconciliation/accounts/__tests__/attachments-route.test.ts,test,api,188,reconciliation,reconciliation.api.01,done,services/api/src/api/tests/reconciliation/test_attachment_routes.py
 src/app/api/reconciliation/accounts/__tests__/residual-route.test.ts,test,api,98,reconciliation,reconciliation.api.01,todo,
 src/app/api/reconciliation/accounts/__tests__/route.test.ts,test,api,185,reconciliation,reconciliation.api.01,todo,
 src/app/api/reconciliation/accounts/__tests__/signoff-route.test.ts,test,api,206,reconciliation,reconciliation.api.01,todo,
@@ -887,8 +887,8 @@ src/app/api/reconciliation/bank/confirm-suggestions/__tests__/route.test.ts,test
 src/app/api/reconciliation/bank/confirm-suggestions/route.ts,route,api,53,reconciliation,reconciliation.api.01,todo,
 src/app/api/reconciliation/bank/link/__tests__/route.test.ts,test,api,233,reconciliation,reconciliation.api.01,todo,
 src/app/api/reconciliation/bank/link/route.ts,route,api,42,reconciliation,reconciliation.api.01,todo,
-src/app/api/reconciliation/bank/mark-opening-balance/__tests__/route.test.ts,test,api,119,reconciliation,reconciliation.api.01,todo,
-src/app/api/reconciliation/bank/mark-opening-balance/route.ts,route,api,52,reconciliation,reconciliation.api.01,todo,
+src/app/api/reconciliation/bank/mark-opening-balance/__tests__/route.test.ts,test,api,119,reconciliation,reconciliation.api.01,done,services/api/src/api/tests/reconciliation/test_mark_opening_balance_route.py
+src/app/api/reconciliation/bank/mark-opening-balance/route.ts,route,api,52,reconciliation,reconciliation.api.01,done,services/api/src/api/reconciliation/endpoints.py (POST /reconciliation/bank/mark-opening-balance; RPC is import_export's api.sie.service stub)
 src/app/api/reconciliation/bank/run/__tests__/route.test.ts,test,api,337,reconciliation,reconciliation.api.01,todo,
 src/app/api/reconciliation/bank/run/route.ts,route,api,148,reconciliation,reconciliation.api.01,todo,
 src/app/api/reconciliation/bank/status/route.ts,route,api,53,reconciliation,reconciliation.api.01,todo,
@@ -5242,10 +5242,10 @@ src/lib/receipt-hunt/mail-intelligence.ts,lib,api,237,purchasing,purchasing.api.
 src/lib/receipt-hunt/portal-directory.ts,lib,api,199,purchasing,purchasing.api.05,todo,
 src/lib/receipt-hunt/select.ts,lib,api,368,purchasing,purchasing.api.05,todo,
 src/lib/reconciliation/__tests__/actions.test.ts,test,api,658,reconciliation,reconciliation.api.01,todo,
-src/lib/reconciliation/__tests__/attachments-store.test.ts,test,api,111,reconciliation,reconciliation.api.01,todo,
-src/lib/reconciliation/__tests__/attachments.test.ts,test,api,158,reconciliation,reconciliation.api.01,todo,
+src/lib/reconciliation/__tests__/attachments-store.test.ts,test,api,111,reconciliation,reconciliation.api.01,done,services/api/src/api/tests/reconciliation/test_attachments_store.py
+src/lib/reconciliation/__tests__/attachments.test.ts,test,api,158,reconciliation,reconciliation.api.01,done,services/api/src/api/tests/reconciliation/test_attachments.py
 src/lib/reconciliation/__tests__/auto-reconcile-linked-voucher.test.ts,test,api,300,reconciliation,reconciliation.api.02,todo,
-src/lib/reconciliation/__tests__/bank-logos.test.ts,test,api,46,reconciliation,reconciliation.api.01,todo,
+src/lib/reconciliation/__tests__/bank-logos.test.ts,test,api,46,reconciliation,reconciliation.api.01,done,services/api/src/api/tests/reconciliation/test_bank_logos.py
 src/lib/reconciliation/__tests__/bank-reconciliation.test.ts,test,api,3256,reconciliation,reconciliation.api.02,todo,
 src/lib/reconciliation/__tests__/cash-account-scope.test.ts,test,api,236,reconciliation,reconciliation.api.02,todo,
 src/lib/reconciliation/__tests__/covering-set-candidate.test.ts,test,api,141,reconciliation,reconciliation.api.02,todo,
@@ -5266,9 +5266,9 @@ src/lib/reconciliation/__tests__/unattended-sweep.test.ts,test,api,249,reconcili
 src/lib/reconciliation/__tests__/voucher-candidate.test.ts,test,api,77,reconciliation,reconciliation.api.04,todo,
 src/lib/reconciliation/__tests__/voucher-search.test.ts,test,api,47,reconciliation,reconciliation.api.04,todo,
 src/lib/reconciliation/actions.ts,lib,api,622,reconciliation,reconciliation.api.01,todo,
-src/lib/reconciliation/attachments-store.ts,lib,api,166,reconciliation,reconciliation.api.01,todo,
-src/lib/reconciliation/attachments.ts,lib,api,182,reconciliation,reconciliation.api.01,todo,
-src/lib/reconciliation/bank-logos.ts,lib,api,40,reconciliation,reconciliation.api.01,todo,
+src/lib/reconciliation/attachments-store.ts,lib,api,166,reconciliation,reconciliation.api.01,done,services/api/src/api/reconciliation/attachments_store.py (INSERT/UPDATE policies as writer checks on app.current_user_id())
+src/lib/reconciliation/attachments.ts,lib,api,182,reconciliation,reconciliation.api.01,done,services/api/src/api/reconciliation/attachments.py
+src/lib/reconciliation/bank-logos.ts,lib,api,40,reconciliation,reconciliation.api.01,done,services/api/src/api/reconciliation/bank_logos.py
 src/lib/reconciliation/bank-reconciliation.ts,lib,api,2463,reconciliation,reconciliation.api.02,todo,
 src/lib/reconciliation/cash-account-scope.ts,lib,api,168,reconciliation,reconciliation.api.02,todo,
 src/lib/reconciliation/covering-set-candidate.ts,lib,api,113,reconciliation,reconciliation.api.02,todo,
@@ -5278,7 +5278,7 @@ src/lib/reconciliation/items.ts,lib,api,358,reconciliation,reconciliation.api.02
 src/lib/reconciliation/manual-reconciliation.ts,lib,api,412,reconciliation,reconciliation.api.03,todo,
 src/lib/reconciliation/overview-rows.ts,lib,api,50,reconciliation,reconciliation.api.03,todo,
 src/lib/reconciliation/residual.ts,lib,api,336,reconciliation,reconciliation.api.03,todo,
-src/lib/reconciliation/schemas.ts,lib,api,333,reconciliation,reconciliation.api.03,todo,
+src/lib/reconciliation/schemas.ts,lib,api,333,reconciliation,reconciliation.api.03,done,services/api/src/api/reconciliation/schemas.py; ported early by reconciliation.api.01
 src/lib/reconciliation/service.ts,lib,api,490,reconciliation,reconciliation.api.03,todo,
 src/lib/reconciliation/signoff-store.ts,lib,api,192,reconciliation,reconciliation.api.03,todo,
 src/lib/reconciliation/signoff.ts,lib,api,306,reconciliation,reconciliation.api.03,todo,

@@ -39,7 +39,22 @@ class TestBankLogoUrl:
 
   def test_every_mapped_icon_file_exists_in_public_logos_banks(self) -> None:
     files = {p.name for p in (WEB_PUBLIC / "logos" / "banks").iterdir()}
-    slugs = ["handelsbanken", "swedbank", "seb", "nordea", "lunar", "svea", "lansforsakringar", "revolut", "wise", "danske", "klarna", "northmill", "paypal", "stripe"]
+    slugs = [
+      "handelsbanken",
+      "swedbank",
+      "seb",
+      "nordea",
+      "lunar",
+      "svea",
+      "lansforsakringar",
+      "revolut",
+      "wise",
+      "danske",
+      "klarna",
+      "northmill",
+      "paypal",
+      "stripe",
+    ]
     assert list(BANK_LOGO_SLUGS) == slugs
     for slug in slugs:
       assert f"{slug}.png" in files, slug

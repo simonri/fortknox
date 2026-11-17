@@ -5089,3 +5089,141 @@ export type DispositionerAdjustmentsResponses = {
    */
   200: unknown;
 };
+
+export type ListAttachmentsData = {
+  body?: never;
+  path: {
+    /**
+     * Accountkey
+     */
+    accountKey: string;
+  };
+  query?: never;
+  url: "/reconciliation/accounts/{accountKey}/attachments";
+};
+
+export type ListAttachmentsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ListAttachmentsError =
+  ListAttachmentsErrors[keyof ListAttachmentsErrors];
+
+export type ListAttachmentsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateAttachmentData = {
+  body?: never;
+  path: {
+    /**
+     * Accountkey
+     */
+    accountKey: string;
+  };
+  query?: never;
+  url: "/reconciliation/accounts/{accountKey}/attachments";
+};
+
+export type CreateAttachmentErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CreateAttachmentError =
+  CreateAttachmentErrors[keyof CreateAttachmentErrors];
+
+export type CreateAttachmentResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RemoveAttachmentData = {
+  body?: never;
+  path: {
+    /**
+     * Accountkey
+     */
+    accountKey: string;
+    /**
+     * Attachmentid
+     */
+    attachmentId: string;
+  };
+  query?: never;
+  url: "/reconciliation/accounts/{accountKey}/attachments/{attachmentId}";
+};
+
+export type RemoveAttachmentErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RemoveAttachmentError =
+  RemoveAttachmentErrors[keyof RemoveAttachmentErrors];
+
+export type RemoveAttachmentResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type AttachmentFileData = {
+  body?: never;
+  path: {
+    /**
+     * Accountkey
+     */
+    accountKey: string;
+    /**
+     * Attachmentid
+     */
+    attachmentId: string;
+  };
+  query?: never;
+  url: "/reconciliation/accounts/{accountKey}/attachments/{attachmentId}";
+};
+
+export type AttachmentFileErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type AttachmentFileError =
+  AttachmentFileErrors[keyof AttachmentFileErrors];
+
+export type AttachmentFileResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MarkOpeningBalanceData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reconciliation/bank/mark-opening-balance";
+};
+
+export type MarkOpeningBalanceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};

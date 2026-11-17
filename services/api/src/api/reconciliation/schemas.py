@@ -14,26 +14,9 @@ Account keys:
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal, NotRequired, TypedDict
 
-from api.common.zod import (
-  OMIT,
-  RefineCtx,
-  ZBool,
-  ZNumber,
-  ZodModel,
-  ZString,
-  compile_js_regex,
-  gte,
-  lte,
-  max_len,
-  min_len,
-  regex,
-  uuid,
-  zod_refine,
-)
+from api.common.zod import OMIT, RefineCtx, ZBool, ZNumber, ZodModel, ZString, compile_js_regex, gte, lte, max_len, min_len, regex, uuid, zod_refine
 
-ACCOUNT_KEY_REGEX = (
-  r"^(bank:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|skattekonto|manual:\d{4})$"
-)
+ACCOUNT_KEY_REGEX = r"^(bank:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|skattekonto|manual:\d{4})$"
 _ACCOUNT_KEY = compile_js_regex(ACCOUNT_KEY_REGEX)
 
 type AccountKeySchema = Annotated[ZString, regex(ACCOUNT_KEY_REGEX, "Ogiltig account_key")]

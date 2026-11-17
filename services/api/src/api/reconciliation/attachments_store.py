@@ -24,9 +24,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.bookkeeping.rows import pg_error_message, pg_value
 from api.reconciliation.schemas import ReconciliationAttachment
 
-_COLUMNS = (
-  "id, account_key, through_date, file_name, mime_type, size_bytes, storage_bucket, storage_path, sha256, note, uploaded_by, "
-  "uploaded_at, removed_at, removed_by, removed_reason"
+_COLUMNS = ", ".join(
+  (
+    "id, account_key, through_date, file_name, mime_type, size_bytes, storage_bucket, storage_path, sha256, note",
+    "uploaded_by, uploaded_at, removed_at, removed_by, removed_reason",
+  )
 )
 
 # The policies' writer predicate: the caller is an owner, admin or member of the row's company. No user = service role.
@@ -152,18 +154,18 @@ class InsertAttachmentInput(TypedDict):
   uploaded_by: str
 
 
-async def insert_attachment_row(session: AsyncSession, company_id: UUID | str, input: InsertAttachmentInput | dict[str, Any]) -> AttachmentRow:
+async def insert_attachment_row(session: AsyncSession, company_id: UUID | str, row_input: InsertAttachmentInput | dict[str, Any]) -> AttachmentRow:
   """Insert one row and return it; a failed insert raises `Kunde inte spara underlag: <message>`. The INSERT policy
   refuses a viewer, a non-member and an upload in someone else's name."""
   allowed = await session.execute(
-    text(f"""
+    text("""
       SELECT app.current_user_id() IS NULL
         OR (CAST(CAST(:u AS text) AS uuid) = app.current_user_id() AND CAST(CAST(:c AS text) AS uuid) IN (
           SELECT cm.company_id FROM company_members cm
           WHERE cm.user_id = app.current_user_id() AND cm.role = ANY (ARRAY['owner', 'admin', 'member'])
         ))
     """),
-    {"u": str(input["uploaded_by"]), "c": str(company_id)},
+    {"u": str(row_input["uploaded_by"]), "c": str(company_id)},
   )
   if not allowed.scalar_one():
     raise Exception(f"Kunde inte spara underlag: {_RLS_INSERT_MESSAGE}")
@@ -179,16 +181,16 @@ async def insert_attachment_row(session: AsyncSession, company_id: UUID | str, i
     """,
     {
       "c": str(company_id),
-      "account_key": input["account_key"],
-      "through_date": input["through_date"],
-      "file_name": input["file_name"],
-      "mime_type": input["mime_type"],
-      "size_bytes": input["size_bytes"],
-      "storage_bucket": input["storage_bucket"],
-      "storage_path": input["storage_path"],
-      "sha256": input["sha256"],
-      "note": input["note"],
-      "uploaded_by": str(input["uploaded_by"]),
+      "account_key": row_input["account_key"],
+      "through_date": row_input["through_date"],
+      "file_name": row_input["file_name"],
+      "mime_type": row_input["mime_type"],
+      "size_bytes": row_input["size_bytes"],
+      "storage_bucket": row_input["storage_bucket"],
+      "storage_path": row_input["storage_path"],
+      "sha256": row_input["sha256"],
+      "note": row_input["note"],
+      "uploaded_by": str(row_input["uploaded_by"]),
     },
     "Kunde inte spara underlag",
   )

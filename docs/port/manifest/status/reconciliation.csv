@@ -1,0 +1,23 @@
+table,key,status,notes
+files,src/lib/reconciliation/bank-logos.ts,done,services/api/src/api/reconciliation/bank_logos.py
+files,src/lib/reconciliation/attachments-store.ts,done,"services/api/src/api/reconciliation/attachments_store.py (INSERT/UPDATE policies as writer checks on app.current_user_id())"
+files,src/lib/reconciliation/attachments.ts,done,services/api/src/api/reconciliation/attachments.py
+files,src/lib/reconciliation/schemas.ts,done,services/api/src/api/reconciliation/schemas.py; ported early by reconciliation.api.01
+files,src/app/api/reconciliation/accounts/[accountKey]/attachments/route.ts,done,services/api/src/api/reconciliation/endpoints.py (GET/POST /reconciliation/accounts/{accountKey}/attachments)
+files,src/app/api/reconciliation/accounts/[accountKey]/attachments/[attachmentId]/route.ts,done,services/api/src/api/reconciliation/endpoints.py (GET/DELETE /reconciliation/accounts/{accountKey}/attachments/{attachmentId})
+files,src/app/api/reconciliation/bank/mark-opening-balance/route.ts,done,services/api/src/api/reconciliation/endpoints.py (POST /reconciliation/bank/mark-opening-balance; RPC is import_export's api.sie.service stub)
+files,src/lib/reconciliation/__tests__/bank-logos.test.ts,done,services/api/src/api/tests/reconciliation/test_bank_logos.py
+files,src/lib/reconciliation/__tests__/attachments-store.test.ts,done,services/api/src/api/tests/reconciliation/test_attachments_store.py
+files,src/lib/reconciliation/__tests__/attachments.test.ts,done,services/api/src/api/tests/reconciliation/test_attachments.py
+files,src/app/api/reconciliation/accounts/__tests__/attachments-route.test.ts,done,services/api/src/api/tests/reconciliation/test_attachment_routes.py
+files,src/app/api/reconciliation/bank/mark-opening-balance/__tests__/route.test.ts,done,services/api/src/api/tests/reconciliation/test_mark_opening_balance_route.py
+tests,src/lib/reconciliation/__tests__/bank-logos.test.ts,done,cases 3/3 (services/api/src/api/tests/reconciliation/test_bank_logos.py)
+tests,src/lib/reconciliation/__tests__/attachments-store.test.ts,done,"cases 7/7 (services/api/src/api/tests/reconciliation/test_attachments_store.py, plus 3 writer-policy cases)"
+tests,src/lib/reconciliation/__tests__/attachments.test.ts,done,"cases 6/6 (services/api/src/api/tests/reconciliation/test_attachments.py, plus a sanitize case)"
+tests,src/app/api/reconciliation/accounts/__tests__/attachments-route.test.ts,done,cases 6/6 (services/api/src/api/tests/reconciliation/test_attachment_routes.py)
+tests,src/app/api/reconciliation/bank/mark-opening-balance/__tests__/route.test.ts,done,"cases 5/5 (services/api/src/api/tests/reconciliation/test_mark_opening_balance_route.py, plus the message ladder); the RPC is faked while import_export's stub raises"
+routes,src/app/api/reconciliation/accounts/[accountKey]/attachments/route.ts,done,GET POST /reconciliation/accounts/{accountKey}/attachments (services/api/src/api/reconciliation/endpoints.py)
+routes,src/app/api/reconciliation/accounts/[accountKey]/attachments/[attachmentId]/route.ts,done,GET DELETE /reconciliation/accounts/{accountKey}/attachments/{attachmentId} (services/api/src/api/reconciliation/endpoints.py)
+routes,src/app/api/reconciliation/bank/mark-opening-balance/route.ts,done,POST /reconciliation/bank/mark-opening-balance (services/api/src/api/reconciliation/endpoints.py)
+stubs,api.reconciliation.service.insert_attachment_row,done,"ported: services/api/src/api/reconciliation/attachments_store.py (re-exported from api.reconciliation.service); documents' test_pg_account_reconciliation_attachments.py viewer/member cases unskipped"
+stubs,reconciliation:src/lib/reconciliation/attachments-store.ts removeAttachment,done,"ported: stamp_attachment_removed in services/api/src/api/reconciliation/attachments_store.py; cross-tenant/viewer case test_attachments_store.py::TestAttachmentWritePolicies::test_a_viewer_or_a_stranger_cannot_stamp_removal"

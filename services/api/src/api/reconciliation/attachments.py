@@ -55,10 +55,10 @@ def sanitize_file_name(name: str) -> str:
   return js_slice(trimmed or "underlag", 180)
 
 
-def attachment_storage_path(company_id: str | UUID, account_key: str, through_date: str, file_name: str, id: str | None = None) -> str:
+def attachment_storage_path(company_id: str | UUID, account_key: str, through_date: str, file_name: str, object_id: str | None = None) -> str:
   """`manual:2350` is a fine key but a poor path segment; keep the key readable without the colon."""
   key_segment = account_key.replace(":", "_", 1)
-  return f"documents/{company_id}/reconciliation/{key_segment}/{through_date}/{id or uuid4()}_{sanitize_file_name(file_name)}"
+  return f"documents/{company_id}/reconciliation/{key_segment}/{through_date}/{object_id or uuid4()}_{sanitize_file_name(file_name)}"
 
 
 def _js_date_parses(value: str) -> bool:
@@ -97,16 +97,16 @@ class AttachInput(TypedDict, total=False):
 
 
 async def attach_underlag(
-  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, account_key: str, input: AttachInput | dict[str, Any]
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, account_key: str, attach_input: AttachInput | dict[str, Any]
 ) -> ReconciliationAttachment:
   """Validate, hash, upload, record. The row is written after the object so a failed upload leaves nothing behind; a
   failed insert after a successful upload is logged with the key (the object is harmless: nothing points at it)."""
-  _assert_scope(account_key, input["through_date"])
-  raw_note = input.get("note")
+  _assert_scope(account_key, attach_input["through_date"])
+  raw_note = attach_input.get("note")
   note = js_trim(raw_note) if raw_note and js_trim(raw_note) else None
   if note and _utf16_len(note) > MAX_ATTACHMENT_NOTE_LENGTH:
     raise ReconciliationAttachmentError("Noteringen är för lång.", "NOTE_TOO_LONG")
-  file = input["file"]
+  file = attach_input["file"]
   size_error = validate_document_file({"size": file["size"], "type": file["type"]})
   if size_error:
     raise ReconciliationAttachmentError(size_error, "INVALID_FILE")
@@ -117,7 +117,7 @@ async def attach_underlag(
     raise ReconciliationAttachmentError(magic_error, "INVALID_FILE")
 
   sha256 = compute_sha256(file["buffer"])
-  storage_path = attachment_storage_path(str(company_id), account_key, input["through_date"], file["name"])
+  storage_path = attachment_storage_path(str(company_id), account_key, attach_input["through_date"], file["name"])
 
   upload_error = await bookkeeping.upload_documents_bucket_object(storage_path, file["buffer"], file["type"], upsert=False)
   if upload_error:
@@ -129,7 +129,7 @@ async def attach_underlag(
       company_id,
       {
         "account_key": account_key,
-        "through_date": input["through_date"],
+        "through_date": attach_input["through_date"],
         "file_name": sanitize_file_name(file["name"]),
         "mime_type": file["type"],
         "size_bytes": file["size"],
@@ -142,7 +142,7 @@ async def attach_underlag(
     )
     return store.to_public_attachment(row)
   except Exception as err:
-    log.error("attachment row insert failed after upload", err, {"companyId": str(company_id), "accountKey": account_key, "storagePath": storage_path})
+    log.error("attachment row insert failed after upload", err, {"companyId": str(company_id), "accountKey": account_key, "storagePath": storage_path})  # noqa: TRY400
     raise
 
 

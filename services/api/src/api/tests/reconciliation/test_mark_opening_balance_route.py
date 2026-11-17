@@ -62,10 +62,14 @@ class TestOpeningBalanceErrorMessage:
   async def test_maps_each_rpc_message(self) -> None:
     assert opening_balance_error_message("Only Owners and Admins may do this") == "Endast ägare och administratörer kan markera en ingående balans."
     assert opening_balance_error_message("Journal entry not found") == "Verifikationen kunde inte hittas."
-    assert opening_balance_error_message("Only manual/import entries") == "Bara manuellt eller importerat bokförda verifikationer kan markeras som ingående balans."
+    assert (
+      opening_balance_error_message("Only manual/import entries") == "Bara manuellt eller importerat bokförda verifikationer kan markeras som ingående balans."
+    )
     assert opening_balance_error_message("Only posted entries can be marked") == "Bara bokförda verifikationer kan markeras som ingående balans."
     assert opening_balance_error_message("Entry has no bank/cash account line") == (
       "Verifikationen saknar rad på ett bankkonto (19xx) och kan inte vara en ingående balans."
     )
-    assert opening_balance_error_message("Cannot modify entries in a closed fiscal period") == "Perioden är stängd. Öppna perioden innan du ändrar verifikationen."
+    assert (
+      opening_balance_error_message("Cannot modify entries in a closed fiscal period") == "Perioden är stängd. Öppna perioden innan du ändrar verifikationen."
+    )
     assert opening_balance_error_message("boom") == "Kunde inte markera verifikationen som ingående balans."

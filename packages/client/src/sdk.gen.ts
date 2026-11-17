@@ -74,6 +74,9 @@ import type {
   ArsredovisningVersionsListData,
   ArsredovisningVersionsListErrors,
   ArsredovisningVersionsListResponses,
+  AttachmentFileData,
+  AttachmentFileErrors,
+  AttachmentFileResponses,
   AuthCallbackData,
   AuthCallbackResponses,
   BasCatalogData,
@@ -126,6 +129,9 @@ import type {
   CorrectMetadataResponses,
   CreateApiKeyData,
   CreateApiKeyResponses,
+  CreateAttachmentData,
+  CreateAttachmentErrors,
+  CreateAttachmentResponses,
   CreateBookingTemplateData,
   CreateBookingTemplateResponses,
   CreateChartAccountData,
@@ -314,6 +320,9 @@ import type {
   ListAccrualsResponses,
   ListApiKeysData,
   ListApiKeysResponses,
+  ListAttachmentsData,
+  ListAttachmentsErrors,
+  ListAttachmentsResponses,
   ListAuditTrailData,
   ListAuditTrailResponses,
   ListBookingTemplatesData,
@@ -363,6 +372,8 @@ import type {
   LockFiscalPeriodResponses,
   ManifestData,
   ManifestResponses,
+  MarkOpeningBalanceData,
+  MarkOpeningBalanceResponses,
   MigrationResetArchiveData,
   MigrationResetArchiveErrors,
   MigrationResetArchiveResponses,
@@ -424,6 +435,9 @@ import type {
   RefreshCompanyProfileResponses,
   RegisterPeppolData,
   RegisterPeppolResponses,
+  RemoveAttachmentData,
+  RemoveAttachmentErrors,
+  RemoveAttachmentResponses,
   RemoveMemberData,
   RemoveMemberErrors,
   RemoveMemberResponses,
@@ -4593,5 +4607,111 @@ export const dispositionerAdjustments = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/bookkeeping/fiscal-periods/{period_id}/bokslutsdispositioner",
+    ...options,
+  });
+
+/**
+ * List a balansdag's underlag
+ *
+ * ?through_date= (required); ?include_removed=1 adds the removed files with their stamp.
+ */
+export const listAttachments = <ThrowOnError extends boolean = false>(
+  options: Options<ListAttachmentsData, ThrowOnError>,
+): RequestResult<
+  ListAttachmentsResponses,
+  ListAttachmentsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListAttachmentsResponses,
+    ListAttachmentsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}/attachments",
+    ...options,
+  });
+
+/**
+ * Attach underlag to a balansdag
+ *
+ * Multipart: `file`, `through_date` and optional `note`.
+ */
+export const createAttachment = <ThrowOnError extends boolean = false>(
+  options: Options<CreateAttachmentData, ThrowOnError>,
+): RequestResult<
+  CreateAttachmentResponses,
+  CreateAttachmentErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateAttachmentResponses,
+    CreateAttachmentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}/attachments",
+    ...options,
+  });
+
+/**
+ * Stamp underlag removed
+ *
+ * Body { reason? } (an empty body is fine). The file and the row stay (BFL 7 kap.).
+ */
+export const removeAttachment = <ThrowOnError extends boolean = false>(
+  options: Options<RemoveAttachmentData, ThrowOnError>,
+): RequestResult<
+  RemoveAttachmentResponses,
+  RemoveAttachmentErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    RemoveAttachmentResponses,
+    RemoveAttachmentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}/attachments/{attachmentId}",
+    ...options,
+  });
+
+/**
+ * The underlag file, inline
+ *
+ * Streams the file inline (same shape as /documents/{id}/inline: the company-scoped row authorizes the caller,
+ * then the non-public bucket is read).
+ */
+export const attachmentFile = <ThrowOnError extends boolean = false>(
+  options: Options<AttachmentFileData, ThrowOnError>,
+): RequestResult<AttachmentFileResponses, AttachmentFileErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    AttachmentFileResponses,
+    AttachmentFileErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}/attachments/{attachmentId}",
+    ...options,
+  });
+
+/**
+ * Mark a bank voucher as the opening balance
+ *
+ * Re-tag a posted manual/import voucher on a bank account as an opening balance (source_type='opening_balance') so
+ * bank reconciliation stops counting it as a phantom difference. The mark_entry_as_opening_balance RPC enforces the
+ * owner/admin role, the manual/import precondition, a bank-line check and the period lock; its errors become
+ * Swedish here.
+ */
+export const markOpeningBalance = <ThrowOnError extends boolean = false>(
+  options?: Options<MarkOpeningBalanceData, ThrowOnError>,
+): RequestResult<MarkOpeningBalanceResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    MarkOpeningBalanceResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/bank/mark-opening-balance",
     ...options,
   });

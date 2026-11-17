@@ -350,8 +350,8 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/receipt-hunt/agent-handoff,GET,src/app/api/receipt-hunt/agent-handoff/route.ts,purchasing,,route_context,yes,30,todo,
 /api/receipt-hunt/cron,GET POST,src/app/api/receipt-hunt/cron/route.ts,purchasing,,custom,yes,93,todo,
 /api/receipt-hunt/run,POST,src/app/api/receipt-hunt/run/route.ts,purchasing,,route_context,yes,196,todo,
-/api/reconciliation/accounts/[accountKey]/attachments/[attachmentId],DELETE GET,src/app/api/reconciliation/accounts/[accountKey]/attachments/[attachmentId]/route.ts,reconciliation,,route_context,yes,87,todo,
-/api/reconciliation/accounts/[accountKey]/attachments,GET POST,src/app/api/reconciliation/accounts/[accountKey]/attachments/route.ts,reconciliation,,route_context,yes,85,todo,
+/api/reconciliation/accounts/[accountKey]/attachments/[attachmentId],DELETE GET,src/app/api/reconciliation/accounts/[accountKey]/attachments/[attachmentId]/route.ts,reconciliation,,route_context,yes,87,done,GET DELETE /reconciliation/accounts/{accountKey}/attachments/{attachmentId} (services/api/src/api/reconciliation/endpoints.py)
+/api/reconciliation/accounts/[accountKey]/attachments,GET POST,src/app/api/reconciliation/accounts/[accountKey]/attachments/route.ts,reconciliation,,route_context,yes,85,done,GET POST /reconciliation/accounts/{accountKey}/attachments (services/api/src/api/reconciliation/endpoints.py)
 /api/reconciliation/accounts/[accountKey]/items/[itemId]/ignore,POST,src/app/api/reconciliation/accounts/[accountKey]/items/[itemId]/ignore/route.ts,reconciliation,,route_context,yes,55,todo,
 /api/reconciliation/accounts/[accountKey]/items,GET,src/app/api/reconciliation/accounts/[accountKey]/items/route.ts,reconciliation,,route_context,yes,51,todo,
 /api/reconciliation/accounts/[accountKey]/links/[linkId],DELETE,src/app/api/reconciliation/accounts/[accountKey]/links/[linkId]/route.ts,reconciliation,,route_context,yes,40,todo,
@@ -363,7 +363,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/reconciliation/accounts,GET,src/app/api/reconciliation/accounts/route.ts,reconciliation,,route_context,yes,35,todo,
 /api/reconciliation/bank/confirm-suggestions,POST,src/app/api/reconciliation/bank/confirm-suggestions/route.ts,reconciliation,,route_context,yes,53,todo,
 /api/reconciliation/bank/link,POST,src/app/api/reconciliation/bank/link/route.ts,reconciliation,,route_context,yes,42,todo,
-/api/reconciliation/bank/mark-opening-balance,POST,src/app/api/reconciliation/bank/mark-opening-balance/route.ts,reconciliation,,route_context,yes,52,todo,
+/api/reconciliation/bank/mark-opening-balance,POST,src/app/api/reconciliation/bank/mark-opening-balance/route.ts,reconciliation,,route_context,yes,52,done,POST /reconciliation/bank/mark-opening-balance (services/api/src/api/reconciliation/endpoints.py)
 /api/reconciliation/bank/run,POST,src/app/api/reconciliation/bank/run/route.ts,reconciliation,,route_context,yes,148,todo,
 /api/reconciliation/bank/status,GET,src/app/api/reconciliation/bank/status/route.ts,reconciliation,,route_context,yes,53,todo,
 /api/reconciliation/bank/unmatched-entries,GET,src/app/api/reconciliation/bank/unmatched-entries/route.ts,reconciliation,,route_context,yes,187,todo,

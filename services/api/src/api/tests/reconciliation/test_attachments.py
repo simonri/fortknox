@@ -96,9 +96,9 @@ class TestAttachUnderlag:
     monkeypatch.setattr(bookkeeping, "upload_documents_bucket_object", upload)
     inserted: list[tuple[Any, Any, dict[str, Any]]] = []
 
-    async def insert(s: Any, c: Any, input: dict[str, Any]) -> dict[str, Any]:
-      inserted.append((s, c, input))
-      return row(**input)
+    async def insert(s: Any, c: Any, given: dict[str, Any]) -> dict[str, Any]:
+      inserted.append((s, c, given))
+      return row(**given)
 
     monkeypatch.setattr(store, "insert_attachment_row", insert)
     result = await attach_underlag(
@@ -118,14 +118,14 @@ class TestAttachUnderlag:
     assert data == PDF_BYTES
     blob, error = await bucket.download(path)
     assert error is None and blob is not None and blob.data == PDF_BYTES
-    s, c, input = inserted[0]
+    s, c, given = inserted[0]
     assert (s, c) == (session, COMPANY)
-    assert input["account_key"] == "manual:2350"
-    assert input["through_date"] == "2026-12-31"
-    assert input["note"] == "Engagemangsbesked"
-    assert input["uploaded_by"] == USER
-    assert input["storage_bucket"] == "documents"
-    assert re.fullmatch(r"[0-9a-f]{64}", input["sha256"])
+    assert given["account_key"] == "manual:2350"
+    assert given["through_date"] == "2026-12-31"
+    assert given["note"] == "Engagemangsbesked"
+    assert given["uploaded_by"] == USER
+    assert given["storage_bucket"] == "documents"
+    assert re.fullmatch(r"[0-9a-f]{64}", given["sha256"])
     assert result["file_name"] == "engagemangsbesked.pdf"
 
   async def test_refuses_unsupported_types_and_content_that_does_not_match_the_declared_type_without_uploading(

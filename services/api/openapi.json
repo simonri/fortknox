@@ -7810,6 +7810,229 @@
           }
         }
       }
+    },
+    "/reconciliation/accounts/{accountKey}/attachments": {
+      "get": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "List a balansdag's underlag",
+        "description": "?through_date= (required); ?include_removed=1 adds the removed files with their stamp.",
+        "operationId": "list_attachments",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Attach underlag to a balansdag",
+        "description": "Multipart: `file`, `through_date` and optional `note`.",
+        "operationId": "create_attachment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reconciliation/accounts/{accountKey}/attachments/{attachmentId}": {
+      "get": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "The underlag file, inline",
+        "description": "Streams the file inline (same shape as /documents/{id}/inline: the company-scoped row authorizes the caller,\nthen the non-public bucket is read).",
+        "operationId": "attachment_file",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          },
+          {
+            "name": "attachmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Attachmentid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Stamp underlag removed",
+        "description": "Body { reason? } (an empty body is fine). The file and the row stay (BFL 7 kap.).",
+        "operationId": "remove_attachment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          },
+          {
+            "name": "attachmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Attachmentid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reconciliation/bank/mark-opening-balance": {
+      "post": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Mark a bank voucher as the opening balance",
+        "description": "Re-tag a posted manual/import voucher on a bank account as an opening balance (source_type='opening_balance') so\nbank reconciliation stops counting it as a phantom difference. The mark_entry_as_opening_balance RPC enforces the\nowner/admin role, the manual/import precondition, a bank-line check and the period lock; its errors become\nSwedish here.",
+        "operationId": "mark_opening_balance",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {

@@ -75,9 +75,7 @@ class TestDashboardUnderlagRoutes:
     res = await anonymous(app, "GET", "/reconciliation/accounts/manual:2350/attachments?through_date=2026-12-31")
     assert res.status_code == 401
 
-  async def test_get_lists_the_files_for_the_date_400s_without_a_date_404s_a_bad_key(
-    self, client: httpx.AsyncClient, tenant: Seeded, mocks: Mocks
-  ) -> None:
+  async def test_get_lists_the_files_for_the_date_400s_without_a_date_404s_a_bad_key(self, client: httpx.AsyncClient, tenant: Seeded, mocks: Mocks) -> None:
     ok = await client.get("/reconciliation/accounts/manual:2350/attachments?through_date=2026-12-31&include_removed=1")
     assert ok.status_code == 200
     assert len(ok.json()["data"]["attachments"]) == 1
@@ -101,10 +99,10 @@ class TestDashboardUnderlagRoutes:
     assert res.status_code == 201
     args, _ = mocks.attach.calls[0]
     assert args[1:4] == (tenant.company_id, tenant.user_id, "manual:2350")
-    input = args[4]
-    assert input["through_date"] == "2026-12-31"
-    assert input["note"] == "Kontoutdrag december"
-    assert (input["file"]["name"], input["file"]["type"], input["file"]["size"]) == ("kontoutdrag.pdf", "application/pdf", 4)
+    given = args[4]
+    assert given["through_date"] == "2026-12-31"
+    assert given["note"] == "Kontoutdrag december"
+    assert (given["file"]["name"], given["file"]["type"], given["file"]["size"]) == ("kontoutdrag.pdf", "application/pdf", 4)
 
     mocks.attach.result = ReconciliationAttachmentError("Filtypen stöds inte.", "INVALID_FILE")
     refused = await client.post(

@@ -32,6 +32,7 @@ import {
   arsredovisningSignaturesList,
   arsredovisningVersionsCreate,
   arsredovisningVersionsList,
+  attachmentFile,
   authCallback,
   basCatalog,
   basLookup,
@@ -53,6 +54,7 @@ import {
   correctJournalEntry,
   correctMetadata,
   createApiKey,
+  createAttachment,
   createBookingTemplate,
   createChartAccount,
   createDimension,
@@ -129,6 +131,7 @@ import {
   link,
   listAccruals,
   listApiKeys,
+  listAttachments,
   listAuditTrail,
   listBookingTemplates,
   listCashMismatch,
@@ -152,6 +155,7 @@ import {
   listVoucherSequences,
   lockFiscalPeriod,
   manifest,
+  markOpeningBalance,
   migrationResetArchive,
   migrationResetExecute,
   migrationResetPreview,
@@ -179,6 +183,7 @@ import {
   references,
   refreshCompanyProfile,
   registerPeppol,
+  removeAttachment,
   removeMember,
   removeSignupAccess,
   removeTeamMember,
@@ -282,6 +287,8 @@ import type {
   ArsredovisningVersionsCreateError,
   ArsredovisningVersionsListData,
   ArsredovisningVersionsListError,
+  AttachmentFileData,
+  AttachmentFileError,
   AuthCallbackData,
   BasCatalogData,
   BasLookupData,
@@ -313,6 +320,8 @@ import type {
   CorrectMetadataData,
   CorrectMetadataError,
   CreateApiKeyData,
+  CreateAttachmentData,
+  CreateAttachmentError,
   CreateBookingTemplateData,
   CreateChartAccountData,
   CreateDimensionData,
@@ -428,6 +437,8 @@ import type {
   LinkError,
   ListAccrualsData,
   ListApiKeysData,
+  ListAttachmentsData,
+  ListAttachmentsError,
   ListAuditTrailData,
   ListBookingTemplatesData,
   ListCashMismatchData,
@@ -454,6 +465,7 @@ import type {
   LockFiscalPeriodData,
   LockFiscalPeriodError,
   ManifestData,
+  MarkOpeningBalanceData,
   MigrationResetArchiveData,
   MigrationResetArchiveError,
   MigrationResetExecuteData,
@@ -489,6 +501,8 @@ import type {
   ReferencesError,
   RefreshCompanyProfileData,
   RegisterPeppolData,
+  RemoveAttachmentData,
+  RemoveAttachmentError,
   RemoveMemberData,
   RemoveMemberError,
   RemoveSignupAccessData,
@@ -6833,6 +6847,152 @@ export const dispositionerAdjustmentsMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await dispositionerAdjustments({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listAttachmentsQueryKey = (
+  options: Options<ListAttachmentsData>,
+) => createQueryKey("listAttachments", options);
+
+/**
+ * List a balansdag's underlag
+ *
+ * ?through_date= (required); ?include_removed=1 adds the removed files with their stamp.
+ */
+export const listAttachmentsOptions = (options: Options<ListAttachmentsData>) =>
+  queryOptions<
+    unknown,
+    ListAttachmentsError,
+    unknown,
+    ReturnType<typeof listAttachmentsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listAttachments({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listAttachmentsQueryKey(options),
+  });
+
+/**
+ * Attach underlag to a balansdag
+ *
+ * Multipart: `file`, `through_date` and optional `note`.
+ */
+export const createAttachmentMutation = (
+  options?: Partial<Options<CreateAttachmentData>>,
+): UseMutationOptions<
+  unknown,
+  CreateAttachmentError,
+  Options<CreateAttachmentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CreateAttachmentError,
+    Options<CreateAttachmentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createAttachment({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Stamp underlag removed
+ *
+ * Body { reason? } (an empty body is fine). The file and the row stay (BFL 7 kap.).
+ */
+export const removeAttachmentMutation = (
+  options?: Partial<Options<RemoveAttachmentData>>,
+): UseMutationOptions<
+  unknown,
+  RemoveAttachmentError,
+  Options<RemoveAttachmentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RemoveAttachmentError,
+    Options<RemoveAttachmentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await removeAttachment({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const attachmentFileQueryKey = (options: Options<AttachmentFileData>) =>
+  createQueryKey("attachmentFile", options);
+
+/**
+ * The underlag file, inline
+ *
+ * Streams the file inline (same shape as /documents/{id}/inline: the company-scoped row authorizes the caller,
+ * then the non-public bucket is read).
+ */
+export const attachmentFileOptions = (options: Options<AttachmentFileData>) =>
+  queryOptions<
+    unknown,
+    AttachmentFileError,
+    unknown,
+    ReturnType<typeof attachmentFileQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await attachmentFile({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: attachmentFileQueryKey(options),
+  });
+
+/**
+ * Mark a bank voucher as the opening balance
+ *
+ * Re-tag a posted manual/import voucher on a bank account as an opening balance (source_type='opening_balance') so
+ * bank reconciliation stops counting it as a phantom difference. The mark_entry_as_opening_balance RPC enforces the
+ * owner/admin role, the manual/import precondition, a bank-line check and the period lock; its errors become
+ * Swedish here.
+ */
+export const markOpeningBalanceMutation = (
+  options?: Partial<Options<MarkOpeningBalanceData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<MarkOpeningBalanceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<MarkOpeningBalanceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await markOpeningBalance({
         ...options,
         ...fnOptions,
         throwOnError: true,

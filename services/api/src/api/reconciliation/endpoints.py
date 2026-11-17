@@ -1,10 +1,10 @@
 """The reconciliation routes (src/app/api/reconciliation/**/route.ts), at their paths minus /api (PLAN 1 decision 4).
 
-  GET    /reconciliation/accounts/{accountKey}/attachments                  the underlag of one balansdag
-  POST   /reconciliation/accounts/{accountKey}/attachments                  attach one file (multipart)
-  GET    /reconciliation/accounts/{accountKey}/attachments/{attachmentId}   the file itself, inline
-  DELETE /reconciliation/accounts/{accountKey}/attachments/{attachmentId}   stamp it removed (the file and row stay)
-  POST   /reconciliation/bank/mark-opening-balance                          re-tag a bank voucher as the IB
+GET    /reconciliation/accounts/{accountKey}/attachments                  the underlag of one balansdag
+POST   /reconciliation/accounts/{accountKey}/attachments                  attach one file (multipart)
+GET    /reconciliation/accounts/{accountKey}/attachments/{attachmentId}   the file itself, inline
+DELETE /reconciliation/accounts/{accountKey}/attachments/{attachmentId}   stamp it removed (the file and row stay)
+POST   /reconciliation/bank/mark-opening-balance                          re-tag a bank voucher as the IB
 """
 
 from typing import Annotated, Any
