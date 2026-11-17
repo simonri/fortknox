@@ -51,6 +51,9 @@ class TestConfirmSuggestionAmountCheck:
   async def test_the_unreadable_check_sees_the_raw_decimal(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
     je, _ = await suggested_pair(session, tenant, "-400")
     tx = {"potential_journal_entry_id": str(je), "currency": "SEK", "amount": Decimal("NaN")}
-    assert await suggestions._verify_suggested_amount(session, tx, "1930") == "Transaktionens belopp kunde inte läsas"
-    assert await suggestions._verify_suggested_amount(session, {**tx, "amount": Decimal("-400")}, "1930") is None
-    assert await suggestions._verify_suggested_amount(session, {**tx, "amount": Decimal("400")}, "1930") == "Riktningen stämmer inte längre med verifikationen"
+    assert await suggestions._verify_suggested_amount(session, tenant.company_id, tx, "1930") == "Transaktionens belopp kunde inte läsas"
+    assert await suggestions._verify_suggested_amount(session, tenant.company_id, {**tx, "amount": Decimal("-400")}, "1930") is None
+    assert (
+      await suggestions._verify_suggested_amount(session, tenant.company_id, {**tx, "amount": Decimal("400")}, "1930")
+      == "Riktningen stämmer inte längre med verifikationen"
+    )

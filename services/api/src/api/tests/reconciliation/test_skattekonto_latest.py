@@ -41,3 +41,17 @@ class TestSkattekontoUnexplainedFrom:
     assert skattekonto_unexplained_from(latest(unexplained_difference=2), float("inf")) == 2
     assert skattekonto_unexplained_from(latest(unexplained_difference=Decimal("1.5")), Decimal("NaN")) == Decimal("1.5")
     assert skattekonto_unexplained_from(latest(unexplained_difference=Decimal("0.5")), Decimal("Infinity")) is None
+
+
+class TestPersistedJsonNumbersAreDecimal:
+  """Additions (no TS counterpart): the summary's JSON numbers come back as the Decimal of their shortest digits."""
+
+  def test_a_float_or_int_amount_is_returned_as_its_decimal(self) -> None:
+    found = skattekonto_unexplained_from(latest(unexplained_difference=-12.35))
+    assert isinstance(found, Decimal) and str(found) == "-12.35"
+    assert skattekonto_unexplained_from(latest(unexplained_difference=100)) == Decimal(100)
+    assert skattekonto_unexplained_from(latest(unexplained_difference=0.1 + 0.2), 0.3) == Decimal("0.30000000000000004")
+
+  def test_a_nan_difference_is_not_surfaced_as_the_js_compare_was_false(self) -> None:
+    assert skattekonto_unexplained_from(latest(unexplained_difference=Decimal("NaN"))) is None
+    assert skattekonto_unexplained_from(latest(unexplained_difference=float("nan"))) is None

@@ -879,9 +879,9 @@ src/app/api/reconciliation/accounts/[accountKey]/route.ts,route,api,40,reconcili
 src/app/api/reconciliation/accounts/[accountKey]/signoff/[signoffId]/reopen/route.ts,route,api,54,reconciliation,reconciliation.api.01,done,services/api/src/api/reconciliation/account_endpoints.py (POST .../signoff/{signoffId}/reopen)
 src/app/api/reconciliation/accounts/[accountKey]/signoff/route.ts,route,api,104,reconciliation,reconciliation.api.01,done,services/api/src/api/reconciliation/account_endpoints.py (GET POST .../signoff)
 src/app/api/reconciliation/accounts/__tests__/attachments-route.test.ts,test,api,188,reconciliation,reconciliation.api.01,done,services/api/src/api/tests/reconciliation/test_attachment_routes.py
-src/app/api/reconciliation/accounts/__tests__/residual-route.test.ts,test,api,98,reconciliation,reconciliation.api.01,done,services/api/src/api/tests/reconciliation/test_account_routes.py
-src/app/api/reconciliation/accounts/__tests__/route.test.ts,test,api,185,reconciliation,reconciliation.api.01,done,services/api/src/api/tests/reconciliation/test_account_routes.py
-src/app/api/reconciliation/accounts/__tests__/signoff-route.test.ts,test,api,206,reconciliation,reconciliation.api.01,done,services/api/src/api/tests/reconciliation/test_account_routes.py
+src/app/api/reconciliation/accounts/__tests__/residual-route.test.ts,test,api,98,reconciliation,reconciliation.api.01,done,services/api/src/api/tests/reconciliation/test_reconciliation_account_routes.py
+src/app/api/reconciliation/accounts/__tests__/route.test.ts,test,api,185,reconciliation,reconciliation.api.01,done,services/api/src/api/tests/reconciliation/test_reconciliation_account_routes.py
+src/app/api/reconciliation/accounts/__tests__/signoff-route.test.ts,test,api,206,reconciliation,reconciliation.api.01,done,services/api/src/api/tests/reconciliation/test_reconciliation_account_routes.py
 src/app/api/reconciliation/accounts/route.ts,route,api,35,reconciliation,reconciliation.api.01,done,services/api/src/api/reconciliation/account_endpoints.py (GET /reconciliation/accounts)
 src/app/api/reconciliation/bank/confirm-suggestions/__tests__/route.test.ts,test,api,151,reconciliation,reconciliation.api.01,done,services/api/src/api/tests/reconciliation/test_bank_confirm_suggestions_route.py
 src/app/api/reconciliation/bank/confirm-suggestions/route.ts,route,api,53,reconciliation,reconciliation.api.01,done,services/api/src/api/reconciliation/bank_endpoints.py (POST /reconciliation/bank/confirm-suggestions)

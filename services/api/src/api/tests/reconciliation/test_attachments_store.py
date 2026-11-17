@@ -3,6 +3,7 @@ of a queued PostgREST double: the filters the TS asserted on the query builder a
 through. Plus the UPDATE policy's writer check on the removal stamp (stubs.csv: removeAttachment's cross-tenant
 case)."""
 
+import re
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -137,6 +138,8 @@ class TestAttachmentsStore:
       assert stamped["removed_by"] == str(s.user_id)
       assert stamped["removed_reason"] is None
       assert stamped["removed_at"] is not None
+      # new Date().toISOString(): the stamp has millisecond precision, never microseconds.
+      assert re.search(r"\.\d{4,}", stamped["removed_at"]) is None, stamped["removed_at"]
       # Already removed: the `removed_at IS NULL` filter matches nothing.
       assert await store.stamp_attachment_removed(session, s.company_id, str(row_id), removed_by=str(s.user_id), reason=None) is None
 

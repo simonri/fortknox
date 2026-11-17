@@ -197,6 +197,12 @@ async def insert_attachment_row(session: AsyncSession, company_id: UUID | str, r
   return rows[0]
 
 
+def _now_ms() -> datetime:
+  """new Date().toISOString(): the clock at millisecond precision."""
+  now = datetime.now(UTC)
+  return now.replace(microsecond=now.microsecond // 1000 * 1000)
+
+
 async def stamp_attachment_removed(
   session: AsyncSession, company_id: UUID | str, attachment_id: str, *, removed_by: str, reason: str | None
 ) -> AttachmentRow | None:
@@ -210,7 +216,7 @@ async def stamp_attachment_removed(
       WHERE company_id = :c AND id = CAST(CAST(:id AS text) AS uuid) AND removed_at IS NULL AND {_CALLER_MAY_WRITE}
       RETURNING {_COLUMNS}
     """,
-    {"c": str(company_id), "id": attachment_id, "at": datetime.now(UTC), "by": str(removed_by), "reason": reason},
+    {"c": str(company_id), "id": attachment_id, "at": _now_ms(), "by": str(removed_by), "reason": reason},
     "Kunde inte ta bort underlag",
   )
   return rows[0] if rows else None

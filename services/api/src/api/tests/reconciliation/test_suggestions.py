@@ -13,7 +13,7 @@ import pytest
 from api.reconciliation import bank_reconciliation as bank
 from api.reconciliation import suggestions
 from api.reconciliation.suggestions import SuggestionSkip, confirm_journal_entry_suggestions, reject_journal_entry_suggestions
-from api.tests.fixtures.pg import Seeded
+from api.tests.fixtures.pg import Seeded, seed_company
 from api.tests.reconciliation.conftest import Recorder
 from api.tests.reconciliation.fakes import MatchLog, install_fakes
 from api.tests.reconciliation.rows import L, cash_account, entry, transaction, tx_row
@@ -219,10 +219,26 @@ class TestAmountCheckInDoubles:
     je2 = await voucher(session, tenant, credit=2)
     je100 = await voucher(session, tenant, credit=100, number=3)
     assert (
-      await suggestions._verify_suggested_amount(session, {"potential_journal_entry_id": str(je2), "currency": "SEK", "amount": Decimal("-2.011")}, "1930")
+      await suggestions._verify_suggested_amount(
+        session, tenant.company_id, {"potential_journal_entry_id": str(je2), "currency": "SEK", "amount": Decimal("-2.011")}, "1930"
+      )
       == "Beloppet stämmer inte längre med verifikationen"
     )
     assert (
-      await suggestions._verify_suggested_amount(session, {"potential_journal_entry_id": str(je100), "currency": "SEK", "amount": Decimal("-100.011")}, "1930")
+      await suggestions._verify_suggested_amount(
+        session, tenant.company_id, {"potential_journal_entry_id": str(je100), "currency": "SEK", "amount": Decimal("-100.011")}, "1930"
+      )
       is None
     )
+
+
+class TestVoucherLinesAreReadInTheCompany:
+  """Addition (no TS counterpart; Accounted had RLS on journal_entry_lines): a suggestion pointing at another company's
+  verifikat finds no bank leg, so it is skipped rather than compared against the stranger's lines."""
+
+  async def test_another_companys_voucher_has_no_bank_leg(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
+    other = await seed_company(session)
+    foreign = await voucher(session, other, credit=1000)
+    tx = {"potential_journal_entry_id": str(foreign), "currency": "SEK", "amount": Decimal("-1000")}
+    assert await suggestions._verify_suggested_amount(session, tenant.company_id, tx, "1930") == "Verifikationen saknar rad på 1930"
+    assert await suggestions._verify_suggested_amount(session, other.company_id, tx, "1930") is None

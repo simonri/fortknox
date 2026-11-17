@@ -14,7 +14,7 @@ from api.reconciliation import db, manual_reconciliation, signoff_store
 from api.reconciliation import skattekonto_reconciliation as skattekonto
 from api.reconciliation.accounts import get_account_status, list_reconciliation_accounts
 from api.reconciliation.schemas import ParsedAccountKey, bank_account_key, parse_account_key
-from api.tests.fixtures.pg import Seeded
+from api.tests.fixtures.pg import Seeded, seed_company
 from api.tests.reconciliation.conftest import Recorder
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -437,3 +437,27 @@ class TestGetAccountStatus:
     s = await get_account_status(session, tenant.company_id, bank_account_key(ID_A), today="2026-08-20")
     assert s is not None
     subset(s["bank"], {"bank_reported_balance": None, "bank_reported_available_balance": None, "bank_balance_updated_at": None})
+
+
+class TestBankRowNameAndConnectionScope:
+  """Additions (no TS counterpart): `a.name ?? 'Bankkonto <account>'` falls back only on NULL, and the connection read
+  is scoped to the company (Accounted had RLS on bank_connections)."""
+
+  async def test_an_empty_name_stays_empty_and_a_null_name_falls_back(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
+    await cash(session, tenant, ID_A, is_primary=True, connected=False)
+    await cash(session, tenant, ID_C, ledger_account="1931", connected=False)
+    await session.execute(text("UPDATE cash_accounts SET name = '' WHERE id = :id"), {"id": UUID(ID_A)})
+    await session.execute(text("UPDATE cash_accounts SET name = NULL WHERE id = :id"), {"id": UUID(ID_C)})
+    listed = await list_reconciliation_accounts(session, tenant.company_id, today="2026-08-20", with_status=False)
+    names = {a["account_key"]: a["name"] for a in listed}
+    assert names[bank_account_key(ID_A)] == ""
+    assert names[bank_account_key(ID_C)] == "Bankkonto 1931"
+
+  async def test_another_companys_connection_is_not_read(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
+    other = await seed_company(session)
+    await connection(session, other, "Swedbank", "2026-08-19T06:00:00Z")
+    await cash(session, tenant, ID_A, is_primary=True)
+    listed = await list_reconciliation_accounts(session, tenant.company_id, today="2026-08-20", with_status=False)
+    [row] = [a for a in listed if a["account_key"] == bank_account_key(ID_A)]
+    assert row["logo_url"] != "/logos/banks/swedbank.png"
+    assert row["source"]["synced_at"] is None

@@ -169,7 +169,9 @@ async def insert_signoff(session: AsyncSession, company_id: Any, input_: dict[st
 async def stamp_reopen(session: AsyncSession, company_id: Any, signoff_id: str, *, reopened_by: Any, reason: str | None) -> dict[str, Any] | None:
   """stampReopen: stamp an ACTIVE sign-off reopened (the Python clock, as the TS's new Date()); None when it was not
   active any more."""
+  # new Date().toISOString() carries milliseconds; the stored and returned reopened_at do too.
   now = datetime.now(UTC)
+  now = now.replace(microsecond=now.microsecond // 1000 * 1000)
   try:
     async with session.begin_nested():
       found = await db.rows(

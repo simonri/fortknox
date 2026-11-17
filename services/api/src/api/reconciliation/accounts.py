@@ -236,7 +236,11 @@ async def list_reconciliation_accounts(
   if connection_ids:
     conn_rows, conn_error = await db.attempt(
       session,
-      lambda: db.rows(session, "SELECT id, bank_name, last_synced_at FROM bank_connections WHERE id = ANY(CAST(:ids AS uuid[]))", {"ids": connection_ids}),
+      lambda: db.rows(
+        session,
+        "SELECT id, bank_name, last_synced_at FROM bank_connections WHERE id = ANY(CAST(:ids AS uuid[])) AND company_id = CAST(:c AS uuid)",
+        {"ids": connection_ids, "c": str(company_id)},
+      ),
     )
     if conn_error is not None:
       log.warn("bank_connections read failed; monograms instead of logos", {"companyId": str(company_id), "error": str(conn_error.orig)})
@@ -265,7 +269,8 @@ async def list_reconciliation_accounts(
         "account_key": key,
         "kind": "bank",
         "account_number": a["ledger_account"],
-        "name": a.get("name") or f"Bankkonto {a['ledger_account']}",
+        # `a.name ?? ...`: only a NULL name falls back; an empty name stays empty.
+        "name": a["name"] if a.get("name") is not None else f"Bankkonto {a['ledger_account']}",
         "currency": a.get("currency") or "SEK",
         "logo_url": bank_logo_url(bank_name_by_connection.get(a["bank_connection_id"]) if a.get("bank_connection_id") else None, a.get("name")),
         "source": {

@@ -68,14 +68,16 @@ async def _resolve_settlement_account(session: AsyncSession, company_id: Any, ca
   return (found[0].get("ledger_account") if len(found) == 1 else None) or "1930"
 
 
-async def _verify_suggested_amount(session: AsyncSession, tx: dict[str, Any], account_number: str) -> str | None:
+async def _verify_suggested_amount(session: AsyncSession, company_id: Any, tx: dict[str, Any], account_number: str) -> str | None:
+  # journal_entry_lines has no company_id; the EXISTS scopes the read to the company's verifikat (Accounted had RLS).
   lines = await db.rows(
     session,
     """
     SELECT debit_amount, credit_amount, currency, amount_in_currency FROM journal_entry_lines
      WHERE journal_entry_id = CAST(:je AS uuid) AND account_number = :acct
+       AND EXISTS (SELECT 1 FROM journal_entries je WHERE je.id = CAST(:je AS uuid) AND je.company_id = CAST(:c AS uuid))
     """,
-    {"je": tx["potential_journal_entry_id"], "acct": account_number},
+    {"je": tx["potential_journal_entry_id"], "acct": account_number, "c": str(company_id)},
   )
   if not lines:
     return f"Verifikationen saknar rad på {account_number}"
@@ -124,7 +126,7 @@ async def confirm_journal_entry_suggestions(session: AsyncSession, company_id: A
       result.skipped.append(SuggestionSkip(transaction_id, "voucher_consumed"))
       continue
     account_number = await _resolve_settlement_account(session, company_id, tx.get("cash_account_id"))
-    problem = await _verify_suggested_amount(session, tx, account_number)
+    problem = await _verify_suggested_amount(session, company_id, tx, account_number)
     if problem:
       result.skipped.append(SuggestionSkip(transaction_id, "amount_mismatch", problem))
       continue

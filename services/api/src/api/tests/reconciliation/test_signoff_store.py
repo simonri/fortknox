@@ -1,6 +1,7 @@
 """src/lib/reconciliation/__tests__/signoff-store.test.ts, on real account_reconciliations rows. The TS asserted the
 builder's filters (`.is('reopened_at', null)`, `.limit(200)`); here the rows those filters keep or drop are asserted."""
 
+import re
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -117,5 +118,7 @@ class TestSignoffStore:
     signed = await store.insert_signoff(session, tenant.company_id, signoff_input(tenant))
     first = await store.stamp_reopen(session, tenant.company_id, signed["id"], reopened_by=tenant.user_id, reason=None)
     assert first is not None and first["reopened_by"] == str(tenant.user_id)
+    # new Date().toISOString(): the stamp has millisecond precision, never microseconds.
+    assert re.search(r"\.\d{4,}", first["reopened_at"]) is None, first["reopened_at"]
     # Already reopened: the IS NULL guard matches nothing.
     assert await store.stamp_reopen(session, tenant.company_id, signed["id"], reopened_by=tenant.user_id, reason=None) is None

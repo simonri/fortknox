@@ -214,8 +214,15 @@ async def book_residual_and_link(
     raise ReconciliationResidualError("Verifikatet hittades inte.", "RESIDUAL_ENTRY_NOT_FOUND")
   if entry["status"] != "posted":
     raise ReconciliationResidualError("Verifikatet är inte bokfört.", "RESIDUAL_ENTRY_NOT_POSTED")
+  # journal_entry_lines has no company_id; the EXISTS scopes the read to the company's verifikat (Accounted had RLS).
   lines_of_entry = await db.rows(
-    session, "SELECT account_number, debit_amount, credit_amount FROM journal_entry_lines WHERE journal_entry_id = CAST(:id AS uuid)", {"id": entry_id}
+    session,
+    """
+    SELECT account_number, debit_amount, credit_amount FROM journal_entry_lines
+     WHERE journal_entry_id = CAST(:id AS uuid)
+       AND EXISTS (SELECT 1 FROM journal_entries je WHERE je.id = CAST(:id AS uuid) AND je.company_id = CAST(:c AS uuid))
+    """,
+    {"id": entry_id, "c": str(company_id)},
   )
   preview = residual_preview(account_key, input_, ledger_account, currency, tx_rows, entry, lines_of_entry)
   residual = preview["residual_amount"]
