@@ -7,6 +7,7 @@ Each fake is the TS function it stands in for, translated line for line; the tab
   (+ eu-countries.ts), and vies-client.ts vatValidationColumns; validateVatNumber is the TS tests' own mock (never
   reach VIES from a unit test), answered by the `vies` fixture
 - invoicing: syncDraftVatHeadersForCustomer (best effort, answers 0: no drafts in these cases)
+- purchasing: src/lib/bankgiro/luhn.ts luhnValidate (tenancy's fake), which normalizeOrgNumber checks with
 - reports/import_export: the xlsx column builders and parseExportFormat; buildRegisterExport is NOT faked (the
   xlsx/csv byte cases are needs_stub)
 """
@@ -21,9 +22,11 @@ from typing import Any
 import pytest
 from api.common.observability.redact import iso_string
 from api.invoices import service as invoices_service
+from api.payment_files import service as payment_files_service
 from api.reports import service as reports_service
 from api.salary import service as salary_service
 from api.sie import service as sie_service
+from api.tests.tenancy import owner_fakes as tenancy_fakes
 from api.vat import service as vat_service
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
@@ -306,3 +309,5 @@ def install(monkeypatch: pytest.MonkeyPatch, vies: Vies, synced: list[str]) -> N
   fake_if_stubbed(monkeypatch, reports_service, "decimal_column", _column("decimal"))
   fake_if_stubbed(monkeypatch, reports_service, "integer_column", _column("integer"))
   fake_if_stubbed(monkeypatch, sie_service, "parse_export_format", parse_export_format)
+  # purchasing's luhnValidate, which normalizeOrgNumber checks the org number with (the registry lookup key).
+  fake_if_stubbed(monkeypatch, payment_files_service, "luhn_validate", tenancy_fakes.luhn_validate)

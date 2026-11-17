@@ -11,6 +11,7 @@ supabase-js leaves undefined keys out of the JSON body, so an insert or update w
 carried; the ports do the same.
 """
 
+from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter, Request
@@ -25,7 +26,7 @@ from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import zod_output
 from api.events.bus import event_bus
 from api.events.types import SupplierCreated, event
-from api.money import round_ore_double
+from api.money import round_ore
 from api.parties.exports import export_response, register_export
 from api.parties.rows import attempt, insert_returning, json_rows, select_rows, sqlstate, update_returning
 from api.reports import service as xlsx
@@ -103,18 +104,27 @@ async def create_supplier(request: Request, ctx: RouteContext) -> Response:
   return JSONResponse({"data": data})
 
 
+def _amount(value: Any) -> Decimal:
+  """`Number(x) || 0` on a numeric column: the column's Decimal, 0 for NULL."""
+  if value is None:
+    return Decimal(0)
+  return value if isinstance(value, Decimal) else Decimal(str(value))
+
+
 def supplier_stats(invoices: list[dict[str, Any]]) -> dict[str, Any]:
   """invoice_count and, per currency, the outstanding and paid totals. Amounts are in each invoice's own currency, so a
-  single sum across a mixed-currency supplier would be meaningless. Summed in doubles and roundOre'd, as the TS did."""
-  per_currency: dict[str, dict[str, float]] = {}
+  single sum across a mixed-currency supplier would be meaningless. Summed as Decimal (the numeric columns' own
+  values) and rounded with roundOre (api.money.round_ore, on the sum's shortest digits); the TS summed doubles, which
+  for the columns' two-decimal amounts rounds to the same öre (tests/parity/parties/test_parity_supplier_stats.py)."""
+  per_currency: dict[str, dict[str, Decimal]] = {}
   for inv in invoices:
     currency = inv.get("currency") or "SEK"
-    row = per_currency.setdefault(currency, {"total_outstanding": 0.0, "total_paid": 0.0})
+    row = per_currency.setdefault(currency, {"total_outstanding": Decimal(0), "total_paid": Decimal(0)})
     if inv.get("status") not in ("paid", "credited"):
-      row["total_outstanding"] += float(inv.get("remaining_amount") or 0)
-    row["total_paid"] += float(inv.get("paid_amount") or 0)
+      row["total_outstanding"] += _amount(inv.get("remaining_amount"))
+    row["total_paid"] += _amount(inv.get("paid_amount"))
   by_currency = [
-    {"currency": currency, "total_outstanding": round_ore_double(row["total_outstanding"]), "total_paid": round_ore_double(row["total_paid"])}
+    {"currency": currency, "total_outstanding": float(round_ore(row["total_outstanding"])), "total_paid": float(round_ore(row["total_paid"]))}
     for currency, row in per_currency.items()
   ]
   by_currency.sort(key=lambda r: r["currency"])
@@ -137,7 +147,7 @@ async def get_supplier(ctx: RouteContext, supplier_id: str) -> Response:
     columns="status, total, remaining_amount, paid_amount, currency",
   )
   # The error was not read: no rows count as none.
-  stats = supplier_stats(json_rows(invoices) if invoices.error is None else [])
+  stats = supplier_stats([dict(r) for r in invoices.rows] if invoices.error is None else [])
   return JSONResponse({"data": {**supplier, "stats": stats}})
 
 

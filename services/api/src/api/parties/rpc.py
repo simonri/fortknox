@@ -44,7 +44,7 @@ class RpcError(Exception):
     self.sqlstate = code
 
 
-def _rpc[**P, R](fn: Callable[P, Awaitable[R]]) -> Callable[P, Awaitable[R]]:
+def as_rpc[**P, R](fn: Callable[P, Awaitable[R]]) -> Callable[P, Awaitable[R]]:
   @functools.wraps(fn)
   async def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
     session = args[0]
@@ -68,7 +68,7 @@ def _ids(values: Sequence[UUID | str]) -> list[str]:
   return [str(v) for v in values]
 
 
-@_rpc
+@as_rpc
 async def decide_parties(
   session: AsyncSession, company_id: UUID | str, user_id: UUID | str, party_ids: Sequence[UUID | str], kind: str, note: str | None = None
 ) -> int:
@@ -123,7 +123,7 @@ async def decide_parties(
   return int((await session.execute(text(sql), params)).scalar_one())
 
 
-@_rpc
+@as_rpc
 async def undo_party_decisions(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, party_ids: Sequence[UUID | str]) -> int:
   """Reverse the latest confirm or dismiss per party (30 days), unless a later decision of any kind followed it."""
   _guard_caller(session, "undo_party_decisions", user_id)
@@ -161,7 +161,7 @@ async def undo_party_decisions(session: AsyncSession, company_id: UUID | str, us
   return int((await session.execute(text(sql), {"c": str(company_id), "u": str(user_id), "ids": _ids(party_ids)})).scalar_one())
 
 
-@_rpc
+@as_rpc
 async def merge_parties(
   session: AsyncSession, company_id: UUID | str, user_id: UUID | str, survivor: UUID | str, merged: Sequence[UUID | str], note: str | None = None
 ) -> str:
@@ -253,7 +253,7 @@ async def merge_parties(
   return str(decision_id)
 
 
-@_rpc
+@as_rpc
 async def undo_party_merge(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, decision_id: UUID | str) -> int:
   """Restore the parties one merge decision folded, within 30 days; a 'split' decision records the undo."""
   _guard_caller(session, "undo_party_merge", user_id)
@@ -345,7 +345,7 @@ def _format_plusgiro(value: str | None) -> str | None:
   return f"{value[:-1]}-{value[-1:]}" if len(value) >= 2 else value
 
 
-@_rpc
+@as_rpc
 async def promote_parties(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, items: Any) -> dict[str, int]:
   """Confirm suggestions into roles: each item {party_id, roles} becomes a supplier and/or customer row filled from
   the party's facts (unless one already points at it), and the party is confirmed. Undo via undo_party_promotions."""
@@ -501,7 +501,7 @@ def _jsonb_text(value: Any) -> str | None:
   return json.dumps(value, separators=(", ", ": "))
 
 
-@_rpc
+@as_rpc
 async def undo_party_promotions(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, party_ids: Sequence[UUID | str]) -> int:
   """Reverse the latest promotion per party (30 days): the rows it created are archived unless an invoice already
   points at them, and the party goes back to suggested."""
@@ -560,7 +560,7 @@ async def undo_party_promotions(session: AsyncSession, company_id: UUID | str, u
 _FACT_SOURCES = ("user", "registry_scb", "registry_tic", "vies", "peppol", "document", "bank", "ledger", "model")
 
 
-@_rpc
+@as_rpc
 async def record_party_facts(
   session: AsyncSession,
   company_id: UUID | str,
