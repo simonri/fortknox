@@ -126,3 +126,16 @@ export function formatDateLong(date: Date | string, locale = "sv"): string {
     year: "numeric",
   });
 }
+
+/**
+ * formatOrgNumber of Accounted's src/lib/utils.ts (platform), copied for the parties pages and components
+ * (parties.web.01).
+ */
+export function formatOrgNumber(orgNumber: string): string {
+  // Format Swedish org number: XXXXXX-XXXX
+  const cleaned = orgNumber.replace(/\D/g, "");
+  if (cleaned.length === 10) {
+    return `${cleaned.slice(0, 6)}-${cleaned.slice(6)}`;
+  }
+  return orgNumber;
+}
