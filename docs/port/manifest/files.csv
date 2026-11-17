@@ -37,10 +37,10 @@ src/app/(dashboard)/articles/page.tsx,page,web,497,parties,parties.web.01,todo,
 src/app/(dashboard)/assets/[id]/dispose/page.tsx,page,web,507,assets,assets.web.01,todo,
 src/app/(dashboard)/assets/loading.tsx,layout,web,5,assets,assets.web.01,todo,
 src/app/(dashboard)/assets/page.tsx,page,web,269,assets,assets.web.01,todo,
-src/app/(dashboard)/bookkeeping/[id]/loading.tsx,layout,web,6,bookkeeping,bookkeeping.web.01,todo,
-src/app/(dashboard)/bookkeeping/[id]/page.tsx,page,web,1335,bookkeeping,bookkeeping.web.01,todo,
-src/app/(dashboard)/bookkeeping/loading.tsx,layout,web,31,bookkeeping,bookkeeping.web.01,todo,
-src/app/(dashboard)/bookkeeping/page.tsx,page,web,384,bookkeeping,bookkeeping.web.01,todo,
+src/app/(dashboard)/bookkeeping/[id]/loading.tsx,layout,web,6,bookkeeping,bookkeeping.web.01,done,apps/web/src/routes/_app/bookkeeping/$id.tsx pendingComponent (DetailPageSkeleton)
+src/app/(dashboard)/bookkeeping/[id]/page.tsx,page,web,1335,bookkeeping,bookkeeping.web.01,done,"apps/web/src/routes/_app/bookkeeping/$id.tsx (keyed by id; apiFetch for the journal-entry routes). Render path: AccountNumber reads ledger's useAccounts/useBasReference stubs (web_shell's rows), so a verifikat with lines lands on the page boundary until ledger.web.01 (RULINGS 14); dimensionDisplayName (ledger stub, this chunk's row) throws for dimension-tagged lines; RetagLineDialog and useDimensions are non-throwing ledger stubs. The dialogs it opens are ported early; CorrectionEntryDialog/StrikeLinesDialog throw on open on the AccountCombobox stub (bookkeeping.web.03), EditDraftEntryDialog on the JournalEntryForm stub (bookkeeping.web.05)"
+src/app/(dashboard)/bookkeeping/loading.tsx,layout,web,31,bookkeeping,bookkeeping.web.01,todo,lands with the list page (src/app/(dashboard)/bookkeeping/page.tsx) as the index route's pendingComponent
+src/app/(dashboard)/bookkeeping/page.tsx,page,web,384,bookkeeping,bookkeeping.web.01,todo,"blocked on same-module JournalEntryList (bookkeeping.web.06: 2142 lines, with AttachmentPreviewSheet, VoucherGapNotice, NoDocRequiredToggle about 3.3k more) and TemplateBookDialog (bookkeeping.web.07); port bookkeeping.web.06 first, then this page. NewJournalEntryDialog is already ported early"
 src/app/(dashboard)/bookkeeping/periodiseringar/loading.tsx,layout,web,5,bookkeeping,bookkeeping.web.01,done,apps/web/src/routes/_app/bookkeeping/periodiseringar.tsx pendingComponent (ListPageSkeleton)
 src/app/(dashboard)/bookkeeping/periodiseringar/page.tsx,page,web,427,bookkeeping,bookkeeping.web.01,done,apps/web/src/routes/_app/bookkeeping/periodiseringar.tsx (apiFetch for the accruals routes)
 src/app/(dashboard)/bookkeeping/year-end/arsredovisning/page.tsx,page,web,1501,bookkeeping,bookkeeping.web.02,todo,

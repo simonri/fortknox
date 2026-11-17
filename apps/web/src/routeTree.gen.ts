@@ -24,6 +24,7 @@ import { Route as CompaniesNewClientRouteImport } from './routes/companies/new-c
 import { Route as InviteTokenRouteImport } from './routes/invite/$token'
 import { Route as MfaEnrollRouteImport } from './routes/mfa/enroll'
 import { Route as MfaVerifyRouteImport } from './routes/mfa/verify'
+import { Route as AppBookkeepingIdRouteImport } from './routes/_app/bookkeeping/$id'
 import { Route as AppBookkeepingPeriodiseringarRouteImport } from './routes/_app/bookkeeping/periodiseringar'
 import { Route as AppByraIndexRouteImport } from './routes/_app/byra/index'
 import { Route as AppByraAutomationsRouteImport } from './routes/_app/byra/automations'
@@ -125,6 +126,11 @@ const MfaVerifyRoute = MfaVerifyRouteImport.update({
   id: '/mfa/verify',
   path: '/mfa/verify',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppBookkeepingIdRoute = AppBookkeepingIdRouteImport.update({
+  id: '/bookkeeping/$id',
+  path: '/bookkeeping/$id',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppBookkeepingPeriodiseringarRoute =
   AppBookkeepingPeriodiseringarRouteImport.update({
@@ -280,6 +286,7 @@ export interface FileRoutesByFullPath {
   '/invite/$token': typeof InviteTokenRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
+  '/bookkeeping/$id': typeof AppBookkeepingIdRoute
   '/bookkeeping/periodiseringar': typeof AppBookkeepingPeriodiseringarRoute
   '/byra/automations': typeof AppByraAutomationsRoute
   '/byra/kpi': typeof AppByraKpiRoute
@@ -322,6 +329,7 @@ export interface FileRoutesByTo {
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/': typeof AppIndexRoute
+  '/bookkeeping/$id': typeof AppBookkeepingIdRoute
   '/bookkeeping/periodiseringar': typeof AppBookkeepingPeriodiseringarRoute
   '/byra/automations': typeof AppByraAutomationsRoute
   '/byra/kpi': typeof AppByraKpiRoute
@@ -367,6 +375,7 @@ export interface FileRoutesById {
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/bookkeeping/$id': typeof AppBookkeepingIdRoute
   '/_app/bookkeeping/periodiseringar': typeof AppBookkeepingPeriodiseringarRoute
   '/_app/byra/automations': typeof AppByraAutomationsRoute
   '/_app/byra/kpi': typeof AppByraKpiRoute
@@ -412,6 +421,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/mfa/enroll'
     | '/mfa/verify'
+    | '/bookkeeping/$id'
     | '/bookkeeping/periodiseringar'
     | '/byra/automations'
     | '/byra/kpi'
@@ -454,6 +464,7 @@ export interface FileRouteTypes {
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/'
+    | '/bookkeeping/$id'
     | '/bookkeeping/periodiseringar'
     | '/byra/automations'
     | '/byra/kpi'
@@ -498,6 +509,7 @@ export interface FileRouteTypes {
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/_app/'
+    | '/_app/bookkeeping/$id'
     | '/_app/bookkeeping/periodiseringar'
     | '/_app/byra/automations'
     | '/_app/byra/kpi'
@@ -649,6 +661,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/mfa/verify'
       preLoaderRoute: typeof MfaVerifyRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/bookkeeping/$id': {
+      id: '/_app/bookkeeping/$id'
+      path: '/bookkeeping/$id'
+      fullPath: '/bookkeeping/$id'
+      preLoaderRoute: typeof AppBookkeepingIdRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/bookkeeping/periodiseringar': {
       id: '/_app/bookkeeping/periodiseringar'
@@ -891,6 +910,7 @@ const AppSettingsRouteWithChildren = AppSettingsRoute._addFileChildren(
 interface AppRouteChildren {
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
+  AppBookkeepingIdRoute: typeof AppBookkeepingIdRoute
   AppBookkeepingPeriodiseringarRoute: typeof AppBookkeepingPeriodiseringarRoute
   AppByraAutomationsRoute: typeof AppByraAutomationsRoute
   AppByraKpiRoute: typeof AppByraKpiRoute
@@ -905,6 +925,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppSettingsRoute: AppSettingsRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
+  AppBookkeepingIdRoute: AppBookkeepingIdRoute,
   AppBookkeepingPeriodiseringarRoute: AppBookkeepingPeriodiseringarRoute,
   AppByraAutomationsRoute: AppByraAutomationsRoute,
   AppByraKpiRoute: AppByraKpiRoute,

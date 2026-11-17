@@ -1,4 +1,5 @@
-import { PortStub } from "@/lib/port-stub";
+import type { DimensionDto } from "@/components/dimensions/types";
+import { markPortStub, PortStub } from "@/lib/port-stub";
 import type {
   BookingTemplateLibrary,
   CashAccount,
@@ -61,6 +62,23 @@ export function useBookingTemplates(): ReferenceListState & {
   templates: BookingTemplateWithUsage[];
 } {
   throw new PortStub("src/lib/reference-data/hooks.ts:useBookingTemplates");
+}
+
+/**
+ * Stub of useDimensions (ledger.web.01), which the verifikat page (bookkeeping.web.01) calls on every render for the
+ * dimension names of tagged lines. Non-throwing: it answers the empty registry the page reads while the real list
+ * loads (raw codes render meanwhile). Row: docs/port/manifest/stubs/bookkeeping.csv.
+ */
+export function useDimensions(): ReferenceListState & {
+  dimensions: DimensionDto[];
+} {
+  markPortStub("src/lib/reference-data/hooks.ts:useDimensions");
+  return {
+    dimensions: [],
+    isLoading: false,
+    error: null,
+    refresh: async () => undefined,
+  };
 }
 
 /** Accounted re-exported tenancy's useCompanySettings here (src/components/settings/useSettings.ts). */
