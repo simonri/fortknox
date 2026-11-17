@@ -1,7 +1,7 @@
-"""One PSD2 session shared by several companies (port of src/extensions/general/enable-banking/lib/session-sharing.ts,
-in part: fetchCrossCompanyAccountContext, fanOutSessionRenewal and the renew_shared_bank_connection RPC (db_objects:
-banking, python_service); ported early by banking.api.01 for the Enable Banking callback). findReusableSessions,
-unclaimedAccountsFor and countLiveSiblings stay with banking.api.05.
+"""One PSD2 session shared by several companies (port of src/extensions/general/enable-banking/lib/session-sharing.ts:
+fetchCrossCompanyAccountContext, fanOutSessionRenewal and the renew_shared_bank_connection RPC (db_objects:
+banking, python_service); ported early by banking.api.01 for the Enable Banking callback), findReusableSessions and
+unclaimedAccountsFor by banking.api.03, countLiveSiblings with banking.api.04.
 
 These run across the user's companies (the TS used the service-role client): every query filters on the user's own
 rows explicitly (bank_connections.user_id, company_members).
@@ -262,6 +262,24 @@ async def renew_shared_bank_connection(
   for payload in mirrors:
     await promote_psd2_cash_account(session, c, payload)
   return {"applied": True, "remapped": remapped, "unmatched": unmatched}
+
+
+async def count_live_siblings(session: AsyncSession, session_id: str, exclude_connection_id: UUID | str) -> int:
+  """The other non-revoked connections on a PSD2 session (ported by banking.api.04). A failed count reports one
+  sibling: revoking a session another company still syncs from takes its feed down, leaving one un-revoked costs a
+  row at Enable Banking that lapses within 90 days."""
+  try:
+    async with session.begin_nested():
+      count = (
+        await session.execute(
+          text("SELECT count(*) FROM bank_connections WHERE session_id = :s AND id <> CAST(:x AS uuid) AND status <> 'revoked'"),
+          {"s": session_id, "x": str(exclude_connection_id)},
+        )
+      ).scalar_one()
+  except DBAPIError as e:
+    log.error("sibling count failed, treating session as shared", sessionId="[REDACTED]", error=str(e.orig))  # noqa: TRY400 - the TS log.error
+    return 1
+  return int(count or 0)
 
 
 async def fan_out_session_renewal(session: AsyncSession, input_: Mapping[str, Any]) -> dict[str, int]:

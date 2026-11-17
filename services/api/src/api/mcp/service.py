@@ -36,6 +36,13 @@ async def disconnect_bank_connection(session: AsyncSession, company_id: str, use
   raise PortStub("function:disconnect_bank_connection")
 
 
+def normalize_bank_transaction_code(value: Any) -> str | None:
+  """packages/connect-contract/src/index.ts normalizeBankTransactionCode: a provider transaction code flattened to
+  text (a trimmed string; an object's `code/sub_code`, else `code`, else `description`), None when it carries
+  nothing. Stub for banking.api.04's convertTransaction."""
+  raise PortStub("packages/connect-contract/src/index.ts:normalizeBankTransactionCode")
+
+
 def get_authorization_header() -> str:
   """src/lib/connect/upstreams/enable-banking-jwt.ts getAuthorizationHeader: `Bearer <RS256 JWT>` for the Enable
   Banking API, minted from the app id and private key and cached until shortly before it expires."""

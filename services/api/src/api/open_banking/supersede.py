@@ -1,7 +1,6 @@
-"""Supersede sibling bank connections (port of src/extensions/general/enable-banking/lib/supersede.ts, in part:
+"""Supersede sibling bank connections (port of src/extensions/general/enable-banking/lib/supersede.ts:
 finishBankSupersession, and the supersede_bank_connections RPC it pairs with (db_objects: banking, python_service);
-ported early by banking.api.01 for the Enable Banking callback). supersedeSiblingConnections stays with
-banking.api.05.
+ported early by banking.api.01 for the Enable Banking callback), and supersedeSiblingConnections (banking.api.04).
 """
 
 from collections.abc import Mapping, Sequence
@@ -180,6 +179,42 @@ def _json(value: Any) -> str:
   import json
 
   return json.dumps(value)
+
+
+def _receipt_valid(data: Any) -> bool:
+  if not isinstance(data, dict) or not isinstance(data.get("superseded"), list) or not isinstance(data.get("accounts"), list):
+    return False
+  return all(
+    isinstance(row, dict) and isinstance(row.get("id"), str) and (row.get("session_id") is None or isinstance(row.get("session_id"), str))
+    for row in data["superseded"]
+  )
+
+
+async def supersede_sibling_connections(session: AsyncSession, input_: Mapping[str, Any]) -> dict[str, Any]:
+  """Park siblings, repoint feed metadata, release claims and carry sync state through one checked transaction (the
+  RPC, committed here as its own call was), then the provider work and events after it. `input_`: {companyId,
+  userId, newConnectionId, bankName, newSessionId, newAccounts, preserveDedupScopeUids}. Returns `{supersededIds,
+  accounts}`: the committed metadata, including any carried legacy dedup scope. A refused RPC raises with its code
+  and nothing external runs."""
+  from api.cash_accounts.configuration import read_bank_configuration
+
+  snapshot = await read_bank_configuration(session, input_["companyId"], input_["newConnectionId"])
+  async with session.begin_nested():
+    data: Any = await supersede_bank_connections(
+      session,
+      input_["companyId"],
+      input_["userId"],
+      input_["newConnectionId"],
+      snapshot["token"],
+      input_.get("newSessionId"),
+      list(input_.get("preserveDedupScopeUids") or []),
+    )
+  await session.commit()
+  if not _receipt_valid(data):
+    raise RuntimeError("Bank supersession receipt missing")
+  superseded = data["superseded"]
+  await finish_bank_supersession(session, {**input_, "bankName": snapshot["connection"]["bank_name"]}, superseded)
+  return {"supersededIds": [row["id"] for row in superseded], "accounts": data["accounts"]}
 
 
 async def finish_bank_supersession(session: AsyncSession, input_: Mapping[str, Any], superseded: Sequence[Mapping[str, Any]]) -> None:
