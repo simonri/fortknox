@@ -1,15 +1,28 @@
 """Reads and writes of account_reconciliations, the sign-off history (port of src/lib/reconciliation/signoff-store.ts,
 ported early by reconciliation.api.01). Rows are immutable but for the reopen stamp; the partial unique index
-ux_account_reconciliations_active keeps one active sign-off per (account, date)."""
+ux_account_reconciliations_active keeps one active sign-off per (account, date).
+
+Accounted ran these on the caller's RLS client: members read (the company scope plus the explicit filter), only an
+owner, admin or member writes, a sign-off only in the caller's own name (signed_by = auth.uid()), and there is no
+DELETE policy, so this store has no delete. The write checks run against the session's acting user."""
 
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.money import round_ore
 from api.reconciliation import db
+
+# The INSERT and UPDATE policies' writer predicate (an owner, admin or member of the company); a session without a user
+# is the service role, which RLS did not filter (PLAN 4.2 permission checks, as attachments_store).
+_WRITER_COMPANIES = """
+  SELECT cm.company_id FROM company_members cm
+   WHERE cm.user_id = app.current_user_id() AND cm.role = ANY (ARRAY['owner', 'admin', 'member'])
+"""
+_RLS_INSERT_MESSAGE = 'new row violates row-level security policy for table "account_reconciliations"'
 
 _COLUMNS = (
   "id, account_key, through_date, external_balance, ledger_balance, unexplained_difference, note, signed_by, signed_at, reopened_at, reopened_by, reopen_reason"
@@ -113,7 +126,17 @@ async def list_signoffs(
 
 
 async def insert_signoff(session: AsyncSession, company_id: Any, input_: dict[str, Any]) -> dict[str, Any]:
-  """insertSignoff: one sign-off row; a failed insert raises "Kunde inte spara signeringen: <db message>"."""
+  """insertSignoff: one sign-off row; a failed insert raises "Kunde inte spara signeringen: <db message>". The INSERT
+  policy refuses a viewer, a non-member and a sign-off in someone else's name."""
+  allowed = await session.execute(
+    text(f"""
+      SELECT app.current_user_id() IS NULL
+        OR (CAST(CAST(:by AS text) AS uuid) = app.current_user_id() AND CAST(CAST(:c AS text) AS uuid) IN ({_WRITER_COMPANIES}))
+    """),
+    {"by": str(input_["signed_by"]), "c": str(company_id)},
+  )
+  if not allowed.scalar_one():
+    raise RuntimeError(f"Kunde inte spara signeringen: {_RLS_INSERT_MESSAGE}")
   try:
     async with session.begin_nested():
       found = await db.rows(
@@ -154,6 +177,7 @@ async def stamp_reopen(session: AsyncSession, company_id: Any, signoff_id: str, 
         f"""
         UPDATE account_reconciliations SET reopened_at = :now, reopened_by = CAST(:by AS uuid), reopen_reason = :reason
          WHERE company_id = CAST(:c AS uuid) AND id = CAST(:id AS uuid) AND reopened_at IS NULL
+           AND (app.current_user_id() IS NULL OR company_id IN ({_WRITER_COMPANIES}))
         RETURNING {_COLUMNS}
         """,
         {"now": now, "by": str(reopened_by), "reason": reason, "c": str(company_id), "id": signoff_id},
