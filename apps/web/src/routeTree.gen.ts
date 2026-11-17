@@ -53,6 +53,7 @@ import { Route as AppSettingsSkatteverketRouteImport } from './routes/_app/setti
 import { Route as AppSettingsTaxRouteImport } from './routes/_app/settings/tax'
 import { Route as AppSettingsTeamRouteImport } from './routes/_app/settings/team'
 import { Route as AppSettingsTemplatesRouteImport } from './routes/_app/settings/templates'
+import { Route as AppBookkeepingYearEndIndexRouteImport } from './routes/_app/bookkeeping/year-end/index'
 import { Route as AppExtensionsSectorIndexRouteImport } from './routes/_app/extensions/$sector/index'
 import { Route as AppExtensionsSectorExtensionRouteImport } from './routes/_app/extensions/$sector/$extension'
 
@@ -276,6 +277,12 @@ const AppSettingsTemplatesRoute = AppSettingsTemplatesRouteImport.update({
   path: '/templates',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppBookkeepingYearEndIndexRoute =
+  AppBookkeepingYearEndIndexRouteImport.update({
+    id: '/bookkeeping/year-end/',
+    path: '/bookkeeping/year-end/',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppExtensionsSectorIndexRoute =
   AppExtensionsSectorIndexRouteImport.update({
     id: '/extensions/$sector/',
@@ -334,6 +341,7 @@ export interface FileRoutesByFullPath {
   '/rules/': typeof AppRulesIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
   '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
+  '/bookkeeping/year-end/': typeof AppBookkeepingYearEndIndexRoute
   '/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
 }
 export interface FileRoutesByTo {
@@ -380,6 +388,7 @@ export interface FileRoutesByTo {
   '/rules': typeof AppRulesIndexRoute
   '/settings': typeof AppSettingsIndexRoute
   '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
+  '/bookkeeping/year-end': typeof AppBookkeepingYearEndIndexRoute
   '/extensions/$sector': typeof AppExtensionsSectorIndexRoute
 }
 export interface FileRoutesById {
@@ -429,6 +438,7 @@ export interface FileRoutesById {
   '/_app/rules/': typeof AppRulesIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
   '/_app/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
+  '/_app/bookkeeping/year-end/': typeof AppBookkeepingYearEndIndexRoute
   '/_app/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
 }
 export interface FileRouteTypes {
@@ -478,6 +488,7 @@ export interface FileRouteTypes {
     | '/rules/'
     | '/settings/'
     | '/extensions/$sector/$extension'
+    | '/bookkeeping/year-end/'
     | '/extensions/$sector/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -524,6 +535,7 @@ export interface FileRouteTypes {
     | '/rules'
     | '/settings'
     | '/extensions/$sector/$extension'
+    | '/bookkeeping/year-end'
     | '/extensions/$sector'
   id:
     | '__root__'
@@ -572,6 +584,7 @@ export interface FileRouteTypes {
     | '/_app/rules/'
     | '/_app/settings/'
     | '/_app/extensions/$sector/$extension'
+    | '/_app/bookkeeping/year-end/'
     | '/_app/extensions/$sector/'
   fileRoutesById: FileRoutesById
 }
@@ -901,6 +914,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsTemplatesRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/bookkeeping/year-end/': {
+      id: '/_app/bookkeeping/year-end/'
+      path: '/bookkeeping/year-end'
+      fullPath: '/bookkeeping/year-end/'
+      preLoaderRoute: typeof AppBookkeepingYearEndIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/extensions/$sector/': {
       id: '/_app/extensions/$sector/'
       path: '/extensions/$sector'
@@ -979,6 +999,7 @@ interface AppRouteChildren {
   AppExtensionsIndexRoute: typeof AppExtensionsIndexRoute
   AppRulesIndexRoute: typeof AppRulesIndexRoute
   AppExtensionsSectorExtensionRoute: typeof AppExtensionsSectorExtensionRoute
+  AppBookkeepingYearEndIndexRoute: typeof AppBookkeepingYearEndIndexRoute
   AppExtensionsSectorIndexRoute: typeof AppExtensionsSectorIndexRoute
 }
 
@@ -997,6 +1018,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppExtensionsIndexRoute: AppExtensionsIndexRoute,
   AppRulesIndexRoute: AppRulesIndexRoute,
   AppExtensionsSectorExtensionRoute: AppExtensionsSectorExtensionRoute,
+  AppBookkeepingYearEndIndexRoute: AppBookkeepingYearEndIndexRoute,
   AppExtensionsSectorIndexRoute: AppExtensionsSectorIndexRoute,
 }
 

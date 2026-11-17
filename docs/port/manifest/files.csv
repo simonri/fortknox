@@ -44,8 +44,8 @@ src/app/(dashboard)/bookkeeping/page.tsx,page,web,384,bookkeeping,bookkeeping.we
 src/app/(dashboard)/bookkeeping/periodiseringar/loading.tsx,layout,web,5,bookkeeping,bookkeeping.web.01,done,apps/web/src/routes/_app/bookkeeping/periodiseringar.tsx pendingComponent (ListPageSkeleton)
 src/app/(dashboard)/bookkeeping/periodiseringar/page.tsx,page,web,427,bookkeeping,bookkeeping.web.01,done,apps/web/src/routes/_app/bookkeeping/periodiseringar.tsx (apiFetch for the accruals routes)
 src/app/(dashboard)/bookkeeping/year-end/arsredovisning/page.tsx,page,web,1501,bookkeeping,bookkeeping.web.02,todo,
-src/app/(dashboard)/bookkeeping/year-end/loading.tsx,layout,web,5,bookkeeping,bookkeeping.web.02,todo,
-src/app/(dashboard)/bookkeeping/year-end/page.tsx,page,web,456,bookkeeping,bookkeeping.web.02,todo,
+src/app/(dashboard)/bookkeeping/year-end/loading.tsx,layout,web,5,bookkeeping,bookkeeping.web.02,done,"pendingComponent (ListPageSkeleton) of apps/web/src/routes/_app/bookkeeping/year-end/index.tsx, arsredovisning.tsx and periodisering.tsx (the Next segment's loading state covered the nested pages)"
+src/app/(dashboard)/bookkeeping/year-end/page.tsx,page,web,456,bookkeeping,bookkeeping.web.02,done,"apps/web/src/routes/_app/bookkeeping/year-end/index.tsx (apiFetch for the bokslut-readiness, year-end and close-external routes; useAppRouter and the router-state useSearchParams for ?period=). The period list reads ledger's useFiscalPeriods stub and the close actions its invalidateReferenceData stub, so the page lands on the page boundary until ledger.web.01 (RULINGS 14)"
 src/app/(dashboard)/bookkeeping/year-end/periodisering/page.tsx,page,web,1076,bookkeeping,bookkeeping.web.02,todo,
 src/app/(dashboard)/byra/automations/page.tsx,page,web,60,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/byra/automations.tsx (getByraMembership is the dashboard context's byraTeam)
 src/app/(dashboard)/byra/kpi/page.tsx,page,web,60,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/byra/kpi.tsx over GET /byra/kpi (services/api/src/api/teams/page_endpoints.py)
@@ -1794,15 +1794,15 @@ src/components/bookkeeping/correction-entry-description.ts,component,web,34,book
 src/components/bookkeeping/correction-line-description.ts,component,web,32,bookkeeping,bookkeeping.web.07,done,apps/web/src/components/bookkeeping/correction-line-description.ts; ported early by bookkeeping.web.01 (the verifikat page's correction dialogs import it)
 src/components/bookkeeping/correction-preview-rows.ts,component,web,103,bookkeeping,bookkeeping.web.07,done,apps/web/src/components/bookkeeping/correction-preview-rows.ts; ported early by bookkeeping.web.01 (the verifikat page's correction dialogs import it)
 src/components/bookkeeping/payment-line-dimensions.ts,component,web,24,bookkeeping,bookkeeping.web.07,todo,
-src/components/bookkeeping/year-end/AccrualsStep.tsx,component,web,424,bookkeeping,bookkeeping.web.07,todo,
-src/components/bookkeeping/year-end/BokslutChecklist.tsx,component,web,169,bookkeeping,bookkeeping.web.08,todo,
-src/components/bookkeeping/year-end/DepreciationPanel.tsx,component,web,726,bookkeeping,bookkeeping.web.08,todo,
-src/components/bookkeeping/year-end/DispositionsStep.tsx,component,web,804,bookkeeping,bookkeeping.web.08,todo,
-src/components/bookkeeping/year-end/EfDeclarationSection.tsx,component,web,373,bookkeeping,bookkeeping.web.08,todo,
-src/components/bookkeeping/year-end/ExecuteStep.tsx,component,web,93,bookkeeping,bookkeeping.web.08,todo,
-src/components/bookkeeping/year-end/PreflightStep.tsx,component,web,193,bookkeeping,bookkeeping.web.08,todo,
-src/components/bookkeeping/year-end/PreviewStep.tsx,component,web,196,bookkeeping,bookkeeping.web.08,todo,
-src/components/bookkeeping/year-end/ResultStep.tsx,component,web,320,bookkeeping,bookkeeping.web.08,todo,
+src/components/bookkeeping/year-end/AccrualsStep.tsx,component,web,424,bookkeeping,bookkeeping.web.07,done,ported early by bookkeeping.web.02: apps/web/src/components/bookkeeping/year-end/AccrualsStep.tsx (apiFetch for the accruals route)
+src/components/bookkeeping/year-end/BokslutChecklist.tsx,component,web,169,bookkeeping,bookkeeping.web.08,done,ported early by bookkeeping.web.02: apps/web/src/components/bookkeeping/year-end/BokslutChecklist.tsx (apiFetch for the bokslut-checklist route; the shapes from closing's types-only checklist stub)
+src/components/bookkeeping/year-end/DepreciationPanel.tsx,component,web,726,bookkeeping,bookkeeping.web.08,done,ported early by bookkeeping.web.02: apps/web/src/components/bookkeeping/year-end/DepreciationPanel.tsx (apiFetch for the depreciation route)
+src/components/bookkeeping/year-end/DispositionsStep.tsx,component,web,804,bookkeeping,bookkeeping.web.08,done,ported early by bookkeeping.web.02: apps/web/src/components/bookkeeping/year-end/DispositionsStep.tsx (apiFetch for the bokslutsdispositioner route)
+src/components/bookkeeping/year-end/EfDeclarationSection.tsx,component,web,373,bookkeeping,bookkeeping.web.08,done,"ported early by bookkeeping.web.02: apps/web/src/components/bookkeeping/year-end/EfDeclarationSection.tsx; the NE-bilaga SRU link is a fetched download (apps/web/src/lib/bookkeeping/api-file.ts, DECISIONS); the ef-declaration route it reads does not exist in Accounted either (FOLLOWUPS)"
+src/components/bookkeeping/year-end/ExecuteStep.tsx,component,web,93,bookkeeping,bookkeeping.web.08,done,ported early by bookkeeping.web.02: apps/web/src/components/bookkeeping/year-end/ExecuteStep.tsx
+src/components/bookkeeping/year-end/PreflightStep.tsx,component,web,193,bookkeeping,bookkeeping.web.08,done,ported early by bookkeeping.web.02: apps/web/src/components/bookkeeping/year-end/PreflightStep.tsx
+src/components/bookkeeping/year-end/PreviewStep.tsx,component,web,196,bookkeeping,bookkeeping.web.08,done,ported early by bookkeeping.web.02: apps/web/src/components/bookkeeping/year-end/PreviewStep.tsx
+src/components/bookkeeping/year-end/ResultStep.tsx,component,web,320,bookkeeping,bookkeeping.web.08,done,ported early by bookkeeping.web.02: apps/web/src/components/bookkeeping/year-end/ResultStep.tsx
 src/components/branding/BrandHomeLink.tsx,component,web,71,tenancy,tenancy.web.01,done,apps/web/src/components/branding/BrandHomeLink.tsx (next/image as <img>)
 src/components/branding/BrandWordmark.tsx,component,web,73,tenancy,tenancy.web.01,done,apps/web/src/components/branding/BrandWordmark.tsx (next/image as <img>)
 src/components/branding/SourceCodeFooter.tsx,component,web,30,tenancy,tenancy.web.01,done,apps/web/src/components/branding/SourceCodeFooter.tsx (links Fortknox's own repo: DECISIONS 2026-11-16)

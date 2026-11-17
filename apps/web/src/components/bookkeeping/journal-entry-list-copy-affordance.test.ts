@@ -43,6 +43,7 @@ describe("JournalEntryList row copy affordance", () => {
     // open the row instead of (or as well as) starting the copy.
     const start = SRC.indexOf('aria-label={t("copy_voucher_tooltip")}');
     expect(start).toBeGreaterThan(-1);
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: the test searches the component source for this template text
     const push = SRC.indexOf("/bookkeeping?copy_from=${entry.id}", start);
     expect(push).toBeGreaterThan(-1);
 

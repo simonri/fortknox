@@ -364,7 +364,10 @@ export default function RuleDetail({ id }: { id: string }) {
             <Kv
               k={t("linked_counterparty")}
               v={
-                <Link to={"/parties" as string} className="underline underline-offset-2">
+                <Link
+                  to={"/parties" as string}
+                  className="underline underline-offset-2"
+                >
                   {counterpartyTitle(rule.counterparty_name)}
                 </Link>
               }
