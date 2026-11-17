@@ -129,3 +129,4 @@ tests,src/lib/reconciliation/__tests__/skattekonto-reconciliation.test.ts,done,"
 tests,src/lib/reconciliation/__tests__/split-selection.test.ts,done,cases 11/11 (apps/web/src/lib/reconciliation/split-selection.test.ts)
 tests,src/lib/reconciliation/__tests__/suggestions.test.ts,done,"cases 11/11 (services/api/src/api/tests/reconciliation/test_suggestions.py, plus the doubles bound on the amount re-check)"
 chunks,reconciliation.api.03,done,"21 of 21 file rows closed (8 lib files ported early by reconciliation.api.01; overview-rows and split-selection to apps/web); cases 117/117; parity fixture tests/parity/reconciliation/skattekonto_ledger"
+stubs,web:apps/web/src/lib/reconciliation/schemas.ts ReconciliationAccount,done,"ported: apps/web/src/lib/reconciliation/schemas.ts (reconciliation.api.03, the browser copy of ReconciliationAccountSchema)"
