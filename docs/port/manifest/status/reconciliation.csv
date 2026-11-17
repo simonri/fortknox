@@ -124,8 +124,8 @@ tests,src/lib/reconciliation/__tests__/residual.test.ts,done,cases 7/7 (services
 tests,src/lib/reconciliation/__tests__/service.test.ts,done,cases 17/17 (services/api/src/api/tests/reconciliation/test_service.py; real cash accounts / connections / sign-offs; the reconnect duplicate on 1932 per cash_accounts_company_id_ledger_account_key)
 tests,src/lib/reconciliation/__tests__/signoff-store.test.ts,done,cases 5/5 (services/api/src/api/tests/reconciliation/test_signoff_store.py)
 tests,src/lib/reconciliation/__tests__/signoff.test.ts,done,cases 20/20 (services/api/src/api/tests/reconciliation/test_signoff.py; real sign-off store and races)
-tests,src/lib/reconciliation/__tests__/skattekonto-latest.test.ts,done,"cases 2/2 (services/api/src/api/tests/reconciliation/test_skattekonto_latest.py, plus a non-finite tolerance case)"
+tests,src/lib/reconciliation/__tests__/skattekonto-latest.test.ts,done,"cases 2/2 (services/api/src/api/tests/reconciliation/test_skattekonto_latest.py, plus the tolerance bound and non-finite tolerance cases)"
 tests,src/lib/reconciliation/__tests__/skattekonto-reconciliation.test.ts,done,"cases 25/25 (services/api/src/api/tests/reconciliation/test_skattekonto_reconciliation.py, 31 functions with the two it.each tables; real 1630 ledger, IB floor and annulment detector; parity fixture skattekonto_ledger)"
 tests,src/lib/reconciliation/__tests__/split-selection.test.ts,done,cases 11/11 (apps/web/src/lib/reconciliation/split-selection.test.ts)
 tests,src/lib/reconciliation/__tests__/suggestions.test.ts,done,"cases 11/11 (services/api/src/api/tests/reconciliation/test_suggestions.py, plus the doubles bound on the amount re-check)"
-chunks,reconciliation.api.03,done,"21 of 21 file rows closed (7 lib files ported early by reconciliation.api.01; overview-rows and split-selection to apps/web); cases 117/117; parity fixture tests/parity/reconciliation/skattekonto_ledger"
+chunks,reconciliation.api.03,done,"21 of 21 file rows closed (8 lib files ported early by reconciliation.api.01; overview-rows and split-selection to apps/web); cases 117/117; parity fixture tests/parity/reconciliation/skattekonto_ledger"

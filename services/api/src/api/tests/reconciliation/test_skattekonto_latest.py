@@ -32,6 +32,10 @@ class TestSkattekontoUnexplainedFrom:
     # A nonsense tolerance falls back to the default (1 SEK).
     assert skattekonto_unexplained_from(latest(unexplained_difference=2), -5) == 2
 
+  def test_an_amount_equal_to_the_tolerance_agrees(self) -> None:
+    assert skattekonto_unexplained_from(latest(unexplained_difference=-1)) is None
+    assert skattekonto_unexplained_from(latest(unexplained_difference=Decimal("50.00")), 50) is None
+
   def test_a_non_finite_tolerance_falls_back_to_the_default_as_number_is_finite_did(self) -> None:
     assert skattekonto_unexplained_from(latest(unexplained_difference=2), float("nan")) == 2
     assert skattekonto_unexplained_from(latest(unexplained_difference=2), float("inf")) == 2
