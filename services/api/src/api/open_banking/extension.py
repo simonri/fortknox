@@ -16,12 +16,16 @@ Differences from the TS, each recorded in docs/port/DECISIONS.md:
 - The dispatcher has already authenticated the user; `supabase.auth.getUser()` is the context's user_id (an empty one
   answers 401) and `ctx.companyId` its company_id (an empty one answers 400).
 - Each Supabase call committed on its own. Here the writes the TS committed before going on (the zombie sweep, the
-  reconnect state, the selection save, the attachment, the disconnect) commit the request session at that point, so a
-  later failure cannot take them back.
-- The accounts of one connection sync in order on the request session (the TS ran them with Promise.all), and the
-  inline backfill's 60 s race cancels the backfill when it loses (the TS left it running past the response); the
-  lease it holds keeps the cron off for 15 minutes, after which the cron runs it (initial_sync_completed_at IS NULL).
-- The `triggerConnectionSync` service the TS registered (lib/trigger-sync.ts) lands with banking.api.05.
+  reconnect state, the selection save, the attachment, the disconnect, the /sync courtesy lease hold, the backfill's
+  lease claim) commit the request session at that point, so a later failure cannot take them back and the other syncs
+  see the lease at once.
+- The accounts of one connection sync in order on the request session (api.open_banking.sync_all; the TS ran them
+  with Promise.all): every account still runs when one fails, and the first error by account order is raised after.
+- The inline backfill's 60 s race bounds the account syncs only, as the TS's did. When it is lost the cancelled syncs
+  are rolled back and run again as a worker job (open_banking.continue_initial_backfill), the TS's syncPromise left
+  running past the response; the response is the same INITIAL_SYNC_TIMEOUT.
+- The extension registers the `triggerConnectionSync` service (api.open_banking.trigger_sync, lib/trigger-sync.ts
+  ported early).
 """
 
 import asyncio
@@ -56,7 +60,7 @@ from api.companies.entitlement_keys import CAPABILITY
 from api.events.types import BankConnectionAccountSelectionChanged, BankConnectionConsentGranted, event
 from api.integrations.types import ApiRouteDefinition, Extension, ExtensionContext, SettingsPanelDefinition
 from api.money import js_math_round
-from api.open_banking import api_client, retire_connection, session_sharing, sync
+from api.open_banking import api_client, retire_connection, session_sharing
 from api.open_banking import sync_lease as lease
 from api.open_banking.api_client import (
   BANK_UNAVAILABLE_MESSAGE,
@@ -81,7 +85,9 @@ from api.open_banking.initial_sync_error import INITIAL_SYNC_DEFERRED, INITIAL_S
 from api.open_banking.mirror_card_account import is_mirror_card_account
 from api.open_banking.prefill_credentials import build_prefilled_credentials, wants_company_id
 from api.open_banking.rate_limit_message import rate_limit_messages, retry_after_seconds
+from api.open_banking.sync_all import CONTINUE_INITIAL_BACKFILL_ACTOR, sync_all_accounts
 from api.open_banking.sync_failure_event import emit_bank_sync_failed
+from api.open_banking.trigger_sync import trigger_connection_sync
 from api.reconciliation import service as reconciliation
 
 # error_response logs through structlog; the handlers' own lines go to ctx.log as the TS's did.
@@ -773,10 +779,13 @@ async def sync_connection(request: Request, ctx: ExtensionContext | None) -> Res
       return _json({"error": 'Inga konton är valda för synkning. Öppna "Hantera konton" för att aktivera minst ett.'}, 400)
 
     # Hold the shared sync lease without checking it: a person asking for a sync is never put on a cooldown, but the
-    # cron and the agent-triggered sync stay off this connection meanwhile. Best effort.
+    # cron and the agent-triggered sync stay off this connection meanwhile. Best effort. Committed at once, as the TS's
+    # write was: the other syncs' lease claims must see it, and an uncommitted hold would keep the row locked for the
+    # whole bank sync.
     try:
       async with session.begin_nested():
         await lease.hold_sync_lease(session, {"connectionId": connection["id"]}, _now_ms() + lease.SYNC_COOLDOWN_MS)
+      await session.commit()
     except Exception as lease_error:
       log.warn("[enable-banking] Sync: could not hold the sync lease", {"connection_id": log_connection_id, "message": str(lease_error)})
 
@@ -801,9 +810,7 @@ async def sync_connection(request: Request, ctx: ExtensionContext | None) -> Res
         "SIE import overlap detected: suppressing auto-categorization", {"sieImportId": str(sie_overlap["id"]), "fromDate": from_date, "toDate": to_date}
       )
 
-    results = []
-    for account in accounts:
-      results.append(await sync.sync_account_transactions(session, company_id, user_id, connection["id"], account, from_date, to_date, ingest_fn, sync_options))
+    results = await sync_all_accounts(session, company_id, user_id, connection["id"], accounts, from_date, to_date, ingest_fn, sync_options)
     total_imported = sum(r["imported"] for r in results)
     total_duplicates = sum(r["duplicates"] for r in results)
 
@@ -1355,14 +1362,7 @@ async def update_accounts(request: Request, ctx: ExtensionContext | None) -> Res
 
   if initial_sync_leased:
     try:
-      initial_sync_summary = await asyncio.wait_for(
-        _initial_backfill(ctx, company_id, user_id, connection, updated_accounts, initial_lookback_days), INITIAL_SYNC_TIMEOUT_S
-      )
-    except TimeoutError:
-      # The cron retries the backfill (initial_sync_completed_at IS NULL) once the lease expires; what the cancelled
-      # run wrote is rolled back.
-      await session.rollback()
-      initial_sync_error = INITIAL_SYNC_TIMEOUT
+      initial_sync_summary = await _initial_backfill(ctx, company_id, user_id, connection, updated_accounts, initial_lookback_days)
     except Exception as sync_error:
       initial_sync_error = str(sync_error)
     if initial_sync_error is not None:
@@ -1377,6 +1377,39 @@ async def update_accounts(request: Request, ctx: ExtensionContext | None) -> Res
   if initial_sync_error:
     response["initial_sync_error"] = initial_sync_error
   return _json(response)
+
+
+def _job_queue() -> Any:
+  """The request's JobQueueManager, flushed after the response; None outside one (a script)."""
+  from api.worker import JobQueueManager
+
+  try:
+    return JobQueueManager.get()
+  except (RuntimeError, LookupError):
+    return None
+
+
+async def _continue_backfill_in_worker(
+  ctx: ExtensionContext,
+  company_id: str,
+  user_id: str,
+  connection_id: str,
+  accounts: list[dict[str, Any]],
+  from_date: str,
+  to_date: str,
+  options: dict[str, Any],
+) -> None:
+  """The 60 s race was lost. The TS's syncPromise kept running past the response and its imports landed; the sweep and
+  persistBankSyncResult never ran, so the cron still backfilled the connection (initial_sync_completed_at IS NULL)
+  once the lease expired. Here the cancelled syncs are rolled back (a cancellation inside a statement invalidates the
+  connection; the selection save and the lease claim are committed already) and the same syncs run again as a worker
+  job on its own session (api.open_banking.jobs), which commits their imports and, like the TS, persists nothing."""
+  await ctx.session.rollback()
+  queue = _job_queue()
+  if queue is None:
+    ctx.log.warn("[enable-banking] Inline initial backfill timed out outside a request: left to the cron", {"connectionId": connection_id})
+    return
+  queue.enqueue_job(CONTINUE_INITIAL_BACKFILL_ACTOR, company_id, user_id, connection_id, accounts, from_date, to_date, options)
 
 
 async def _initial_backfill(
@@ -1414,9 +1447,15 @@ async def _initial_backfill(
     **({"skipAutoCategorization": True} if sie_overlap else {}),
     **({"rawInsertOnly": True} if is_viewer else {}),
   }
-  results = []
-  for account in accounts_to_sync:
-    results.append(await sync.sync_account_transactions(session, company_id, user_id, connection["id"], account, from_date, to_date, ingest_fn, options))
+  # The 60 s race bounds the account syncs only, as Promise.race([syncPromise, timeoutPromise]) did: the reads above
+  # and the sweep and persist below run outside it.
+  try:
+    results = await asyncio.wait_for(
+      sync_all_accounts(session, company_id, user_id, connection["id"], accounts_to_sync, from_date, to_date, ingest_fn, options), INITIAL_SYNC_TIMEOUT_S
+    )
+  except TimeoutError:
+    await _continue_backfill_in_worker(ctx, company_id, user_id, connection["id"], accounts_to_sync, from_date, to_date, options)
+    raise RuntimeError(INITIAL_SYNC_TIMEOUT) from None
 
   total_imported = sum(r["imported"] for r in results)
   total_duplicates = sum(r["duplicates"] for r in results)
@@ -1530,6 +1569,9 @@ enable_banking_extension = Extension(
   name="Enable Banking (PSD2)",
   version="1.0.0",
   settings_panel=SettingsPanelDefinition(label="Bankintegration (PSD2)", path="/settings/banking"),
+  # Registry-resolved services for core callers (contract: lib/bank-sync/trigger-sync-contract.ts). The agent-triggered
+  # sync behind POST /v1/companies/{id}/bank-connections/{connectionId}/sync and the MCP tool.
+  services={"triggerConnectionSync": trigger_connection_sync},
   api_routes=[
     ApiRouteDefinition(method="GET", path="/banks", handler=list_banks),
     ApiRouteDefinition(method="GET", path="/reusable-sessions", handler=list_reusable_sessions),

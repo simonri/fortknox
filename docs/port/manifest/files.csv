@@ -2589,7 +2589,7 @@ src/extensions/general/enable-banking/components/BankConnectionStatus.tsx,extens
 src/extensions/general/enable-banking/components/BankSelector.tsx,extension,web,322,banking,banking.web.07,todo,
 src/extensions/general/enable-banking/components/BankSyncProgressDialog.tsx,extension,web,290,banking,banking.web.07,todo,
 src/extensions/general/enable-banking/components/BankingSettingsPanel.tsx,extension,web,1041,banking,banking.web.07,todo,
-src/extensions/general/enable-banking/index.ts,extension,api,1951,banking,banking.api.03,done,"services/api/src/api/open_banking/extension.py (enable_banking_extension, registered in api.integrations.loader; the triggerConnectionSync service registration lands with lib/trigger-sync.ts, banking.api.05)"
+src/extensions/general/enable-banking/index.ts,extension,api,1951,banking,banking.api.03,done,"services/api/src/api/open_banking/extension.py (enable_banking_extension, registered in api.integrations.loader; services={'triggerConnectionSync': api.open_banking.trigger_sync.trigger_connection_sync}; the 60 s backfill race continues in the open_banking.continue_initial_backfill actor, api.open_banking.jobs)"
 src/extensions/general/enable-banking/lib/__tests__/account-currency.test.ts,test,api,32,banking,banking.api.03,done,services/api/src/api/tests/banking/test_enable_banking_account_currency.py
 src/extensions/general/enable-banking/lib/__tests__/api-client.test.ts,test,api,1238,banking,banking.api.04,todo,
 src/extensions/general/enable-banking/lib/__tests__/claimed-accounts.test.ts,test,api,135,banking,banking.api.04,todo,
@@ -2599,13 +2599,13 @@ src/extensions/general/enable-banking/lib/__tests__/cron-lookback.test.ts,test,a
 src/extensions/general/enable-banking/lib/__tests__/cron-plan.test.ts,test,api,98,banking,banking.api.04,todo,
 src/extensions/general/enable-banking/lib/__tests__/date-suggestions.test.ts,test,api,125,banking,banking.api.04,todo,
 src/extensions/general/enable-banking/lib/__tests__/prefill-credentials.test.ts,test,api,90,banking,banking.api.04,todo,
-src/extensions/general/enable-banking/lib/__tests__/rate-limit-message.test.ts,test,api,25,banking,banking.api.04,todo,
+src/extensions/general/enable-banking/lib/__tests__/rate-limit-message.test.ts,test,api,25,banking,banking.api.04,done,ported early by banking.api.03: services/api/src/api/tests/banking/test_enable_banking_rate_limit_message.py
 src/extensions/general/enable-banking/lib/__tests__/session-sharing.test.ts,test,api,306,banking,banking.api.04,todo,
 src/extensions/general/enable-banking/lib/__tests__/sync-failure-event.test.ts,test,api,165,banking,banking.api.04,todo,
 src/extensions/general/enable-banking/lib/__tests__/sync-lease.test.ts,test,api,148,banking,banking.api.05,todo,
 src/extensions/general/enable-banking/lib/__tests__/sync.test.ts,test,api,861,banking,banking.api.05,todo,
 src/extensions/general/enable-banking/lib/__tests__/transaction-label.test.ts,test,api,60,banking,banking.api.05,todo,
-src/extensions/general/enable-banking/lib/__tests__/trigger-sync.test.ts,test,api,476,banking,banking.api.05,todo,
+src/extensions/general/enable-banking/lib/__tests__/trigger-sync.test.ts,test,api,476,banking,banking.api.05,done,ported early by banking.api.03: services/api/src/api/tests/banking/test_enable_banking_trigger_sync.py
 src/extensions/general/enable-banking/lib/account-currency.ts,extension,api,37,banking,banking.api.03,done,ported early by banking.api.01: services/api/src/api/open_banking/account_currency.py
 src/extensions/general/enable-banking/lib/api-client.ts,extension,api,1564,banking,banking.api.04,todo,"partial: the error messages, isSessionExpiredResponse, parseRetryAfter, isQuotaLimit, authenticatedFetch(WithRetry), getSession, probeSessionHealth, extractBban, createSession, deleteSession ported early by banking.api.01; getASPSPs, selectPreferredAuthMethod, getPreferredAuthMethod(Details), startAuthorization, isSandboxMode, isConsentExpiringSoon, getDaysUntilExpiry, bankRateLimited by banking.api.03 (services/api/src/api/open_banking/api_client.py); balances, transactions, pickAccountIdentifier and convertTransaction stay with banking.api.04"
 src/extensions/general/enable-banking/lib/bank-match.ts,extension,api,40,banking,banking.api.04,todo,
@@ -2619,7 +2619,7 @@ src/extensions/general/enable-banking/lib/date-suggestions.ts,extension,api,120,
 src/extensions/general/enable-banking/lib/history-window.ts,extension,api,39,banking,banking.api.04,todo,
 src/extensions/general/enable-banking/lib/jwt.ts,extension,api,10,banking,banking.api.04,todo,
 src/extensions/general/enable-banking/lib/prefill-credentials.ts,extension,api,73,banking,banking.api.04,done,ported early by banking.api.03: services/api/src/api/open_banking/prefill_credentials.py
-src/extensions/general/enable-banking/lib/rate-limit-message.ts,extension,api,29,banking,banking.api.04,done,ported early by banking.api.03: services/api/src/api/open_banking/rate_limit_message.py
+src/extensions/general/enable-banking/lib/rate-limit-message.ts,extension,api,29,banking,banking.api.04,done,"ported early by banking.api.03: services/api/src/api/open_banking/rate_limit_message.py (parity: tests/parity/banking/test_parity_rate_limit_message.py, record_banking_rate_limit_message.py)"
 src/extensions/general/enable-banking/lib/retire-connection.ts,extension,api,71,banking,banking.api.04,done,"ported early by banking.api.03: services/api/src/api/open_banking/retire_connection.py (the disconnect_bank_connection RPC behind the api.mcp.service stub, ruling 14)"
 src/extensions/general/enable-banking/lib/session-revocation.ts,extension,api,32,banking,banking.api.04,done,ported early by banking.api.01: services/api/src/api/open_banking/session_revocation.py (over auth's claim/finish RPC ports)
 src/extensions/general/enable-banking/lib/session-sharing.ts,extension,api,606,banking,banking.api.04,todo,"partial: fetchCrossCompanyAccountContext, fanOutSessionRenewal and the renew_shared_bank_connection RPC ported early by banking.api.01, findReusableSessions and unclaimedAccountsFor by banking.api.03 (services/api/src/api/open_banking/session_sharing.py); countLiveSiblings stays with banking.api.04"
@@ -2628,7 +2628,7 @@ src/extensions/general/enable-banking/lib/sync-failure-event.ts,extension,api,20
 src/extensions/general/enable-banking/lib/sync-lease.ts,extension,api,132,banking,banking.api.05,done,ported early by banking.api.01: services/api/src/api/open_banking/sync_lease.py
 src/extensions/general/enable-banking/lib/sync.ts,extension,api,488,banking,banking.api.05,todo,
 src/extensions/general/enable-banking/lib/transaction-label.ts,extension,api,104,banking,banking.api.05,todo,
-src/extensions/general/enable-banking/lib/trigger-sync.ts,extension,api,388,banking,banking.api.05,todo,
+src/extensions/general/enable-banking/lib/trigger-sync.ts,extension,api,388,banking,banking.api.05,done,ported early by banking.api.03: services/api/src/api/open_banking/trigger_sync.py (registered as the extension's triggerConnectionSync service on api.open_banking.extension)
 src/extensions/general/enable-banking/manifest.json,extension,api,20,banking,banking.api.05,todo,
 src/extensions/general/enable-banking/types.ts,extension,api,59,banking,banking.api.05,todo,
 src/extensions/general/example-logger/index.ts,extension,api,34,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/example_logger.py (not wired into the loader; as in Accounted)

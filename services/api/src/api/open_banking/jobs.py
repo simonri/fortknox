@@ -22,7 +22,9 @@ from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
+from uuid import UUID
 
+import structlog
 from sqlalchemy import bindparam, text
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
@@ -32,17 +34,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.bookkeeping.rows import pg_row
 from api.common.concurrency import map_with_concurrency
 from api.common.cron_context import CronContext, with_cron_context
-from api.common.db import DBContext, db_context
+from api.common.db import DBContext, db_context, set_session_context
 from api.companies import capabilities
 from api.companies.entitlement_keys import CAPABILITY
+from api.companies.scoping import clear_scope, scope_session
 from api.events.bus import event_bus
+from api.integrations.context_factory import ExtensionServices
 from api.integrations.registry import extension_registry
-from api.open_banking import api_client, bank_sync, cron_plan, sync, sync_failure_event, sync_lease
+from api.open_banking import api_client, bank_sync, cron_plan, sync, sync_all, sync_failure_event, sync_lease
 from api.open_banking.consent_expiry_notification import send_consent_expiry_notification
 from api.reconciliation import service as reconciliation
 from api.settings import settings
 from api.worker import AsyncSessionMaker, TaskPriority, actor
 from api.worker.cron_placeholders import crontab_trigger
+
+_job_log = structlog.get_logger("enable-banking")
 
 PROBE_BUDGET_S = 280
 PROVEN_ALIVE_S = 24 * 60 * 60
@@ -151,6 +157,47 @@ async def _run(name: str, run: Any) -> dict[str, Any]:
 @actor(actor_name="open_banking.health_probe", priority=TaskPriority.LOW, cron_trigger=crontab_trigger("30 4 * * *"))
 async def open_banking_health_probe() -> None:
   await _run("cron.bank_session_probe", run_health_probe)
+
+
+# ── open_banking.continue_initial_backfill: PATCH /accounts' initial backfill past its 60 s race ─────────────────────
+
+
+async def continue_initial_backfill(
+  session: AsyncSession,
+  company_id: str,
+  user_id: str,
+  connection_id: str,
+  accounts: list[dict[str, Any]],
+  from_date: str,
+  to_date: str,
+  options: dict[str, Any],
+) -> None:
+  """The account syncs of a backfill that lost index.ts's Promise.race, run to the end as the TS's syncPromise was
+  (enqueued by api.open_banking.extension). Like that orphaned promise it neither sweeps nor persists the sync result,
+  so the cron still runs the first sync (initial_sync_completed_at IS NULL), and a failure is swallowed
+  (`syncPromise.catch(() => {})`); the imports of the accounts that synced are committed."""
+  try:
+    await sync_all.sync_all_accounts(
+      session, company_id, user_id, connection_id, accounts, from_date, to_date, ExtensionServices().ingest_transactions, options
+    )
+  except Exception as error:
+    _job_log.warning("initial backfill continuation failed: cron will retry", connectionId=connection_id, error=str(error))
+  await session.commit()
+
+
+@actor(actor_name=sync_all.CONTINUE_INITIAL_BACKFILL_ACTOR, priority=TaskPriority.MEDIUM, max_retries=0)
+async def open_banking_continue_initial_backfill(
+  company_id: str, user_id: str, connection_id: str, accounts: list[dict[str, Any]], from_date: str, to_date: str, options: dict[str, Any]
+) -> None:
+  context = DBContext(user_id=UUID(user_id), company_id=UUID(company_id), actor_type="user")
+  with db_context(context):
+    async with AsyncSessionMaker() as session:
+      await set_session_context(session, context)
+      scope_session(session, UUID(company_id))
+      try:
+        await continue_initial_backfill(session, company_id, user_id, connection_id, accounts, from_date, to_date, options)
+      finally:
+        clear_scope(session)
 
 
 # ── open_banking.sync (0 * * * *): port of src/app/api/extensions/enable-banking/sync/cron/route.ts ──────────────────

@@ -793,13 +793,13 @@ src/extensions/general/enable-banking/lib/__tests__/cron-lookback.test.ts,test,b
 src/extensions/general/enable-banking/lib/__tests__/cron-plan.test.ts,test,banking,7,98,todo,
 src/extensions/general/enable-banking/lib/__tests__/date-suggestions.test.ts,test,banking,14,125,todo,
 src/extensions/general/enable-banking/lib/__tests__/prefill-credentials.test.ts,test,banking,7,90,todo,
-src/extensions/general/enable-banking/lib/__tests__/rate-limit-message.test.ts,test,banking,3,25,todo,
+src/extensions/general/enable-banking/lib/__tests__/rate-limit-message.test.ts,test,banking,3,25,done,cases 3/3 (test_enable_banking_rate_limit_message.py; ported early by banking.api.03)
 src/extensions/general/enable-banking/lib/__tests__/session-sharing.test.ts,test,banking,8,306,todo,
 src/extensions/general/enable-banking/lib/__tests__/sync-failure-event.test.ts,test,banking,7,165,todo,
 src/extensions/general/enable-banking/lib/__tests__/sync-lease.test.ts,test,banking,14,148,todo,
 src/extensions/general/enable-banking/lib/__tests__/sync.test.ts,test,banking,30,861,todo,
 src/extensions/general/enable-banking/lib/__tests__/transaction-label.test.ts,test,banking,7,60,todo,
-src/extensions/general/enable-banking/lib/__tests__/trigger-sync.test.ts,test,banking,26,476,todo,
+src/extensions/general/enable-banking/lib/__tests__/trigger-sync.test.ts,test,banking,26,476,done,cases 26/26 (27 rows; test_enable_banking_trigger_sync.py; ported early by banking.api.03)
 src/extensions/general/invoice-inbox/__tests__/book-direct-route.test.ts,test,purchasing,18,552,todo,
 src/extensions/general/invoice-inbox/__tests__/convert-route.test.ts,test,purchasing,31,918,todo,
 src/extensions/general/invoice-inbox/__tests__/custom-domain-routes.test.ts,test,purchasing,13,256,todo,

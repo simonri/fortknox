@@ -212,7 +212,7 @@ db_objects,function:capture_bank_booking_context,done,services/api/src/api/trans
 db_objects,function:lock_cash_account_booking_state,done,services/api/src/api/transactions/bank_booking_state.py lock_cash_account_booking_state (banking.api.02)
 stubs,api.transactions.service.bulk_book_transactions,done,"ported: services/api/src/api/transactions/bulk_book.py, delegated from service.py (banking.api.02)"
 chunks,banking.api.02,done,"all file rows closed (fix round: supplier, match-batch, bulk-book and suggest-categories routes against owner stubs, ruling 14)"
-files,src/extensions/general/enable-banking/index.ts,done,"services/api/src/api/open_banking/extension.py (enable_banking_extension, registered in api.integrations.loader; the triggerConnectionSync service registration lands with lib/trigger-sync.ts, banking.api.05)"
+files,src/extensions/general/enable-banking/index.ts,done,"services/api/src/api/open_banking/extension.py (enable_banking_extension, registered in api.integrations.loader; services={'triggerConnectionSync': api.open_banking.trigger_sync.trigger_connection_sync}; the 60 s backfill race continues in the open_banking.continue_initial_backfill actor, api.open_banking.jobs)"
 files,src/extensions/general/enable-banking/__tests__/accounts-route.test.ts,done,services/api/src/api/tests/banking/test_enable_banking_accounts_route.py
 tests,src/extensions/general/enable-banking/__tests__/accounts-route.test.ts,done,cases 52/52 (test_enable_banking_accounts_route.py)
 files,src/extensions/general/enable-banking/__tests__/attach-route.test.ts,done,services/api/src/api/tests/banking/test_enable_banking_attach_route.py
@@ -227,8 +227,13 @@ files,src/extensions/general/enable-banking/lib/__tests__/account-currency.test.
 tests,src/extensions/general/enable-banking/lib/__tests__/account-currency.test.ts,done,cases 4/4 (test_enable_banking_account_currency.py)
 files,src/extensions/general/enable-banking/lib/claimed-accounts.ts,done,ported early by banking.api.03: services/api/src/api/open_banking/claimed_accounts.py
 files,src/extensions/general/enable-banking/lib/prefill-credentials.ts,done,ported early by banking.api.03: services/api/src/api/open_banking/prefill_credentials.py
-files,src/extensions/general/enable-banking/lib/rate-limit-message.ts,done,ported early by banking.api.03: services/api/src/api/open_banking/rate_limit_message.py
+files,src/extensions/general/enable-banking/lib/rate-limit-message.ts,done,"ported early by banking.api.03: services/api/src/api/open_banking/rate_limit_message.py (parity: tests/parity/banking/test_parity_rate_limit_message.py, record_banking_rate_limit_message.py)"
 files,src/extensions/general/enable-banking/lib/retire-connection.ts,done,"ported early by banking.api.03: services/api/src/api/open_banking/retire_connection.py (the disconnect_bank_connection RPC behind the api.mcp.service stub, ruling 14)"
 files,src/lib/bank-sync/initial-sync-error.ts,done,ported early by banking.api.03: services/api/src/api/open_banking/initial_sync_error.py
 db_objects,function:save_bank_account_selection,done,services/api/src/api/cash_accounts/configuration.py save_bank_account_selection_rpc (banking.api.03)
 chunks,banking.api.03,done,"all file rows closed: extension.py routes against owner stubs (reconciliation, mcp; ruling 14), early-ported libs"
+files,src/extensions/general/enable-banking/lib/trigger-sync.ts,done,"ported early by banking.api.03: services/api/src/api/open_banking/trigger_sync.py (registered as the extension's triggerConnectionSync service on api.open_banking.extension)"
+files,src/extensions/general/enable-banking/lib/__tests__/trigger-sync.test.ts,done,ported early by banking.api.03: services/api/src/api/tests/banking/test_enable_banking_trigger_sync.py
+tests,src/extensions/general/enable-banking/lib/__tests__/trigger-sync.test.ts,done,cases 26/26 (27 rows; test_enable_banking_trigger_sync.py; ported early by banking.api.03)
+files,src/extensions/general/enable-banking/lib/__tests__/rate-limit-message.test.ts,done,ported early by banking.api.03: services/api/src/api/tests/banking/test_enable_banking_rate_limit_message.py
+tests,src/extensions/general/enable-banking/lib/__tests__/rate-limit-message.test.ts,done,cases 3/3 (test_enable_banking_rate_limit_message.py; ported early by banking.api.03)
