@@ -5269,7 +5269,7 @@ src/lib/reconciliation/actions.ts,lib,api,622,reconciliation,reconciliation.api.
 src/lib/reconciliation/attachments-store.ts,lib,api,166,reconciliation,reconciliation.api.01,done,services/api/src/api/reconciliation/attachments_store.py (INSERT/UPDATE policies as writer checks on app.current_user_id())
 src/lib/reconciliation/attachments.ts,lib,api,182,reconciliation,reconciliation.api.01,done,services/api/src/api/reconciliation/attachments.py
 src/lib/reconciliation/bank-logos.ts,lib,api,40,reconciliation,reconciliation.api.01,done,services/api/src/api/reconciliation/bank_logos.py
-src/lib/reconciliation/bank-reconciliation.ts,lib,api,2463,reconciliation,reconciliation.api.02,done,"services/api/src/api/reconciliation/bank_reconciliation.py (whole); ported early by reconciliation.api.01; its test file (api.02) stays todo, DB smoke cases in services/api/src/api/tests/reconciliation/test_bank_reconciliation_db.py"
+src/lib/reconciliation/bank-reconciliation.ts,lib,api,2463,reconciliation,reconciliation.api.02,done,"services/api/src/api/reconciliation/bank_reconciliation.py (whole); ported early by reconciliation.api.01; its test file (api.02) stays todo, DB smoke cases in services/api/src/api/tests/reconciliation/test_bank_reconciliation_db.py; parity fixture tests/parity/reconciliation/try_reconcile_transaction.expected.json.gz"
 src/lib/reconciliation/cash-account-scope.ts,lib,api,168,reconciliation,reconciliation.api.02,todo,
 src/lib/reconciliation/covering-set-candidate.ts,lib,api,113,reconciliation,reconciliation.api.02,done,services/api/src/api/reconciliation/covering_set_candidate.py; ported early by reconciliation.api.01 (detectExplainingVoucherSets is invoicing's stub)
 src/lib/reconciliation/covering-set.ts,lib,api,107,reconciliation,reconciliation.api.02,todo,
@@ -5277,7 +5277,7 @@ src/lib/reconciliation/gl-balance.ts,lib,api,158,reconciliation,reconciliation.a
 src/lib/reconciliation/items.ts,lib,api,358,reconciliation,reconciliation.api.02,done,services/api/src/api/reconciliation/items.py; ported early by reconciliation.api.01
 src/lib/reconciliation/manual-reconciliation.ts,lib,api,412,reconciliation,reconciliation.api.03,done,services/api/src/api/reconciliation/manual_reconciliation.py; ported early by reconciliation.api.01 (the four report readers are reports' stubs)
 src/lib/reconciliation/overview-rows.ts,lib,api,50,reconciliation,reconciliation.api.03,todo,
-src/lib/reconciliation/residual.ts,lib,api,336,reconciliation,reconciliation.api.03,done,services/api/src/api/reconciliation/residual.py (RESIDUAL_KINDS in services/api/src/api/reconciliation/residual_kinds.py); ported early by reconciliation.api.01
+src/lib/reconciliation/residual.ts,lib,api,336,reconciliation,reconciliation.api.03,done,services/api/src/api/reconciliation/residual.py (RESIDUAL_KINDS in services/api/src/api/reconciliation/residual_kinds.py); ported early by reconciliation.api.01; parity fixture tests/parity/reconciliation/residual_dry_run.expected.json.gz (residual_preview)
 src/lib/reconciliation/schemas.ts,lib,api,333,reconciliation,reconciliation.api.03,done,services/api/src/api/reconciliation/schemas.py; ported early by reconciliation.api.01
 src/lib/reconciliation/service.ts,lib,api,490,reconciliation,reconciliation.api.03,done,services/api/src/api/reconciliation/accounts.py; ported early by reconciliation.api.01
 src/lib/reconciliation/signoff-store.ts,lib,api,192,reconciliation,reconciliation.api.03,done,services/api/src/api/reconciliation/signoff_store.py; ported early by reconciliation.api.01

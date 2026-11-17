@@ -66,12 +66,12 @@ routes,src/app/api/reconciliation/bank/link/route.ts,done,POST /reconciliation/b
 routes,src/app/api/reconciliation/bank/run/route.ts,done,POST /reconciliation/bank/run (services/api/src/api/reconciliation/bank_endpoints.py)
 routes,src/app/api/reconciliation/bank/status/route.ts,done,GET /reconciliation/bank/status (services/api/src/api/reconciliation/bank_endpoints.py)
 routes,src/app/api/reconciliation/bank/unmatched-entries/route.ts,done,GET /reconciliation/bank/unmatched-entries (services/api/src/api/reconciliation/bank_endpoints.py)
-files,src/lib/reconciliation/bank-reconciliation.ts,done,"services/api/src/api/reconciliation/bank_reconciliation.py (whole); ported early by reconciliation.api.01; its test file (api.02) stays todo, DB smoke cases in services/api/src/api/tests/reconciliation/test_bank_reconciliation_db.py"
+files,src/lib/reconciliation/bank-reconciliation.ts,done,"services/api/src/api/reconciliation/bank_reconciliation.py (whole); ported early by reconciliation.api.01; its test file (api.02) stays todo, DB smoke cases in services/api/src/api/tests/reconciliation/test_bank_reconciliation_db.py; parity fixture tests/parity/reconciliation/try_reconcile_transaction.expected.json.gz"
 files,src/lib/reconciliation/gl-balance.ts,done,services/api/src/api/reconciliation/gl_balance.py; ported early by reconciliation.api.01
 files,src/lib/reconciliation/items.ts,done,services/api/src/api/reconciliation/items.py; ported early by reconciliation.api.01
 files,src/lib/reconciliation/covering-set-candidate.ts,done,services/api/src/api/reconciliation/covering_set_candidate.py; ported early by reconciliation.api.01 (detectExplainingVoucherSets is invoicing's stub)
 files,src/lib/reconciliation/manual-reconciliation.ts,done,services/api/src/api/reconciliation/manual_reconciliation.py; ported early by reconciliation.api.01 (the four report readers are reports' stubs)
-files,src/lib/reconciliation/residual.ts,done,services/api/src/api/reconciliation/residual.py (RESIDUAL_KINDS in services/api/src/api/reconciliation/residual_kinds.py); ported early by reconciliation.api.01
+files,src/lib/reconciliation/residual.ts,done,"services/api/src/api/reconciliation/residual.py (RESIDUAL_KINDS in services/api/src/api/reconciliation/residual_kinds.py); ported early by reconciliation.api.01; parity fixture tests/parity/reconciliation/residual_dry_run.expected.json.gz (residual_preview)"
 files,src/lib/reconciliation/service.ts,done,services/api/src/api/reconciliation/accounts.py; ported early by reconciliation.api.01
 files,src/lib/reconciliation/signoff-store.ts,done,services/api/src/api/reconciliation/signoff_store.py; ported early by reconciliation.api.01
 files,src/lib/reconciliation/signoff.ts,done,services/api/src/api/reconciliation/signoff.py; ported early by reconciliation.api.01
