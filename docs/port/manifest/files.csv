@@ -1817,7 +1817,7 @@ src/components/common/LazyCommandPalette.tsx,component,web,31,web_shell,web_shel
 src/components/common/ListPageSkeleton.tsx,component,web,38,web_shell,web_shell.web.01,done,apps/web/src/components/common/ListPageSkeleton.tsx
 src/components/common/ReportDateRange.tsx,component,web,369,web_shell,web_shell.web.02,done,apps/web/src/components/common/ReportDateRange.tsx (reports drill-down stubs; tests apps/web/src/components/common/ReportDateRange.test.ts)
 src/components/common/fiscal-year-storage.ts,component,web,9,web_shell,web_shell.web.02,done,apps/web/src/components/common/fiscal-year-storage.ts (ported early by web_shell.web.01)
-src/components/customers/CustomerCombobox.tsx,component,web,473,parties,parties.web.02,todo,
+src/components/customers/CustomerCombobox.tsx,component,web,473,parties,parties.web.02,done,"apps/web/src/components/customers/CustomerCombobox.tsx (hosts InvoiceEditor, NewRecurringScheduleDialog, SalesOrderForm are invoicing's and DeadlineForm tax's; they import it when they land); Accounted had no test (0 cases); 6 new vitest cases in CustomerCombobox.test.tsx"
 src/components/customers/CustomerForm.tsx,component,web,669,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/customers/CustomerForm.tsx (POST /vat/validate is vat's and not ported: the VIES check lands on the form's failed-check toast; web copy of vat's country-codes.ts)
 src/components/dashboard/AgentPromo.tsx,component,web,80,reports,reports.web.01,todo,
 src/components/dashboard/AiTaskAction.tsx,component,web,24,reports,reports.web.01,todo,
