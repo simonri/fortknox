@@ -26,6 +26,8 @@ import { Route as CompaniesNewClientRouteImport } from './routes/companies/new-c
 import { Route as InviteTokenRouteImport } from './routes/invite/$token'
 import { Route as MfaEnrollRouteImport } from './routes/mfa/enroll'
 import { Route as MfaVerifyRouteImport } from './routes/mfa/verify'
+import { Route as AppArticlesIndexRouteImport } from './routes/_app/articles/index'
+import { Route as AppArticlesIdRouteImport } from './routes/_app/articles/$id'
 import { Route as AppBookkeepingIndexRouteImport } from './routes/_app/bookkeeping/index'
 import { Route as AppBookkeepingIdRouteImport } from './routes/_app/bookkeeping/$id'
 import { Route as AppBookkeepingPeriodiseringarRouteImport } from './routes/_app/bookkeeping/periodiseringar'
@@ -34,6 +36,7 @@ import { Route as AppByraAutomationsRouteImport } from './routes/_app/byra/autom
 import { Route as AppByraKpiRouteImport } from './routes/_app/byra/kpi'
 import { Route as AppClientsIndexRouteImport } from './routes/_app/clients/index'
 import { Route as AppClientsAccessRouteImport } from './routes/_app/clients/access'
+import { Route as AppCustomersIndexRouteImport } from './routes/_app/customers/index'
 import { Route as AppDimensionsIndexRouteImport } from './routes/_app/dimensions/index'
 import { Route as AppDimensionsTaggingRouteImport } from './routes/_app/dimensions/tagging'
 import { Route as AppExtensionsIndexRouteImport } from './routes/_app/extensions/index'
@@ -147,6 +150,16 @@ const MfaVerifyRoute = MfaVerifyRouteImport.update({
   path: '/mfa/verify',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppArticlesIndexRoute = AppArticlesIndexRouteImport.update({
+  id: '/articles/',
+  path: '/articles/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppArticlesIdRoute = AppArticlesIdRouteImport.update({
+  id: '/articles/$id',
+  path: '/articles/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppBookkeepingIndexRoute = AppBookkeepingIndexRouteImport.update({
   id: '/bookkeeping/',
   path: '/bookkeeping/',
@@ -186,6 +199,11 @@ const AppClientsIndexRoute = AppClientsIndexRouteImport.update({
 const AppClientsAccessRoute = AppClientsAccessRouteImport.update({
   id: '/clients/access',
   path: '/clients/access',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCustomersIndexRoute = AppCustomersIndexRouteImport.update({
+  id: '/customers/',
+  path: '/customers/',
   getParentRoute: () => AppRoute,
 } as any)
 const AppDimensionsIndexRoute = AppDimensionsIndexRouteImport.update({
@@ -351,6 +369,7 @@ export interface FileRoutesByFullPath {
   '/invite/$token': typeof InviteTokenRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
+  '/articles/$id': typeof AppArticlesIdRoute
   '/bookkeeping/$id': typeof AppBookkeepingIdRoute
   '/bookkeeping/periodiseringar': typeof AppBookkeepingPeriodiseringarRoute
   '/byra/automations': typeof AppByraAutomationsRoute
@@ -375,9 +394,11 @@ export interface FileRoutesByFullPath {
   '/settings/tax': typeof AppSettingsTaxRoute
   '/settings/team': typeof AppSettingsTeamRoute
   '/settings/templates': typeof AppSettingsTemplatesRoute
+  '/articles/': typeof AppArticlesIndexRoute
   '/bookkeeping/': typeof AppBookkeepingIndexRoute
   '/byra/': typeof AppByraIndexRoute
   '/clients/': typeof AppClientsIndexRoute
+  '/customers/': typeof AppCustomersIndexRoute
   '/dimensions/': typeof AppDimensionsIndexRoute
   '/extensions/': typeof AppExtensionsIndexRoute
   '/rules/': typeof AppRulesIndexRoute
@@ -404,6 +425,7 @@ export interface FileRoutesByTo {
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/': typeof AppIndexRoute
+  '/articles/$id': typeof AppArticlesIdRoute
   '/bookkeeping/$id': typeof AppBookkeepingIdRoute
   '/bookkeeping/periodiseringar': typeof AppBookkeepingPeriodiseringarRoute
   '/byra/automations': typeof AppByraAutomationsRoute
@@ -428,9 +450,11 @@ export interface FileRoutesByTo {
   '/settings/tax': typeof AppSettingsTaxRoute
   '/settings/team': typeof AppSettingsTeamRoute
   '/settings/templates': typeof AppSettingsTemplatesRoute
+  '/articles': typeof AppArticlesIndexRoute
   '/bookkeeping': typeof AppBookkeepingIndexRoute
   '/byra': typeof AppByraIndexRoute
   '/clients': typeof AppClientsIndexRoute
+  '/customers': typeof AppCustomersIndexRoute
   '/dimensions': typeof AppDimensionsIndexRoute
   '/extensions': typeof AppExtensionsIndexRoute
   '/rules': typeof AppRulesIndexRoute
@@ -460,6 +484,7 @@ export interface FileRoutesById {
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/articles/$id': typeof AppArticlesIdRoute
   '/_app/bookkeeping/$id': typeof AppBookkeepingIdRoute
   '/_app/bookkeeping/periodiseringar': typeof AppBookkeepingPeriodiseringarRoute
   '/_app/byra/automations': typeof AppByraAutomationsRoute
@@ -484,9 +509,11 @@ export interface FileRoutesById {
   '/_app/settings/tax': typeof AppSettingsTaxRoute
   '/_app/settings/team': typeof AppSettingsTeamRoute
   '/_app/settings/templates': typeof AppSettingsTemplatesRoute
+  '/_app/articles/': typeof AppArticlesIndexRoute
   '/_app/bookkeeping/': typeof AppBookkeepingIndexRoute
   '/_app/byra/': typeof AppByraIndexRoute
   '/_app/clients/': typeof AppClientsIndexRoute
+  '/_app/customers/': typeof AppCustomersIndexRoute
   '/_app/dimensions/': typeof AppDimensionsIndexRoute
   '/_app/extensions/': typeof AppExtensionsIndexRoute
   '/_app/rules/': typeof AppRulesIndexRoute
@@ -516,6 +543,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/mfa/enroll'
     | '/mfa/verify'
+    | '/articles/$id'
     | '/bookkeeping/$id'
     | '/bookkeeping/periodiseringar'
     | '/byra/automations'
@@ -540,9 +568,11 @@ export interface FileRouteTypes {
     | '/settings/tax'
     | '/settings/team'
     | '/settings/templates'
+    | '/articles/'
     | '/bookkeeping/'
     | '/byra/'
     | '/clients/'
+    | '/customers/'
     | '/dimensions/'
     | '/extensions/'
     | '/rules/'
@@ -569,6 +599,7 @@ export interface FileRouteTypes {
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/'
+    | '/articles/$id'
     | '/bookkeeping/$id'
     | '/bookkeeping/periodiseringar'
     | '/byra/automations'
@@ -593,9 +624,11 @@ export interface FileRouteTypes {
     | '/settings/tax'
     | '/settings/team'
     | '/settings/templates'
+    | '/articles'
     | '/bookkeeping'
     | '/byra'
     | '/clients'
+    | '/customers'
     | '/dimensions'
     | '/extensions'
     | '/rules'
@@ -624,6 +657,7 @@ export interface FileRouteTypes {
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/_app/'
+    | '/_app/articles/$id'
     | '/_app/bookkeeping/$id'
     | '/_app/bookkeeping/periodiseringar'
     | '/_app/byra/automations'
@@ -648,9 +682,11 @@ export interface FileRouteTypes {
     | '/_app/settings/tax'
     | '/_app/settings/team'
     | '/_app/settings/templates'
+    | '/_app/articles/'
     | '/_app/bookkeeping/'
     | '/_app/byra/'
     | '/_app/clients/'
+    | '/_app/customers/'
     | '/_app/dimensions/'
     | '/_app/extensions/'
     | '/_app/rules/'
@@ -799,6 +835,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MfaVerifyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/articles/': {
+      id: '/_app/articles/'
+      path: '/articles'
+      fullPath: '/articles/'
+      preLoaderRoute: typeof AppArticlesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/articles/$id': {
+      id: '/_app/articles/$id'
+      path: '/articles/$id'
+      fullPath: '/articles/$id'
+      preLoaderRoute: typeof AppArticlesIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/bookkeeping/': {
       id: '/_app/bookkeeping/'
       path: '/bookkeeping'
@@ -853,6 +903,13 @@ declare module '@tanstack/react-router' {
       path: '/clients/access'
       fullPath: '/clients/access'
       preLoaderRoute: typeof AppClientsAccessRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/customers/': {
+      id: '/_app/customers/'
+      path: '/customers'
+      fullPath: '/customers/'
+      preLoaderRoute: typeof AppCustomersIndexRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/dimensions/': {
@@ -1105,6 +1162,7 @@ interface AppRouteChildren {
   AppChartOfAccountsRoute: typeof AppChartOfAccountsRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
+  AppArticlesIdRoute: typeof AppArticlesIdRoute
   AppBookkeepingIdRoute: typeof AppBookkeepingIdRoute
   AppBookkeepingPeriodiseringarRoute: typeof AppBookkeepingPeriodiseringarRoute
   AppByraAutomationsRoute: typeof AppByraAutomationsRoute
@@ -1112,9 +1170,11 @@ interface AppRouteChildren {
   AppClientsAccessRoute: typeof AppClientsAccessRoute
   AppDimensionsTaggingRoute: typeof AppDimensionsTaggingRoute
   AppRulesIdRoute: typeof AppRulesIdRoute
+  AppArticlesIndexRoute: typeof AppArticlesIndexRoute
   AppBookkeepingIndexRoute: typeof AppBookkeepingIndexRoute
   AppByraIndexRoute: typeof AppByraIndexRoute
   AppClientsIndexRoute: typeof AppClientsIndexRoute
+  AppCustomersIndexRoute: typeof AppCustomersIndexRoute
   AppDimensionsIndexRoute: typeof AppDimensionsIndexRoute
   AppExtensionsIndexRoute: typeof AppExtensionsIndexRoute
   AppRulesIndexRoute: typeof AppRulesIndexRoute
@@ -1130,6 +1190,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppChartOfAccountsRoute: AppChartOfAccountsRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
+  AppArticlesIdRoute: AppArticlesIdRoute,
   AppBookkeepingIdRoute: AppBookkeepingIdRoute,
   AppBookkeepingPeriodiseringarRoute: AppBookkeepingPeriodiseringarRoute,
   AppByraAutomationsRoute: AppByraAutomationsRoute,
@@ -1137,9 +1198,11 @@ const AppRouteChildren: AppRouteChildren = {
   AppClientsAccessRoute: AppClientsAccessRoute,
   AppDimensionsTaggingRoute: AppDimensionsTaggingRoute,
   AppRulesIdRoute: AppRulesIdRoute,
+  AppArticlesIndexRoute: AppArticlesIndexRoute,
   AppBookkeepingIndexRoute: AppBookkeepingIndexRoute,
   AppByraIndexRoute: AppByraIndexRoute,
   AppClientsIndexRoute: AppClientsIndexRoute,
+  AppCustomersIndexRoute: AppCustomersIndexRoute,
   AppDimensionsIndexRoute: AppDimensionsIndexRoute,
   AppExtensionsIndexRoute: AppExtensionsIndexRoute,
   AppRulesIndexRoute: AppRulesIndexRoute,
