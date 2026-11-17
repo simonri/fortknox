@@ -13,7 +13,10 @@ import asyncio
 from typing import Any
 from uuid import UUID
 
+import httpx
 import pytest
+from api.integrations import endpoints
+from api.integrations.registry import extension_registry
 from api.models.user import User
 from api.open_banking import extension, jobs, sync
 from api.open_banking import sync_lease as lease
@@ -56,12 +59,13 @@ class TestInitialBackfillRace:
   async def test_a_lost_race_answers_initial_sync_timeout_and_queues_the_syncs_to_run_to_the_end(
     self, h: Harness, monkeypatch: pytest.MonkeyPatch, job_queue_manager: Any
   ) -> None:
-    async def slow_sync(*_args: Any) -> Any:
+    async def slow_sync(sync_session: AsyncSession, company_id: str, user_id: str, conn: str, *_rest: Any) -> Any:
+      await insert_transaction(sync_session, UUID(company_id), UUID(user_id), bank_connection_id=UUID(conn))
       await asyncio.sleep(5)
 
     monkeypatch.setattr(sync, "sync_account_transactions", slow_sync)
     connection_id = await h.connection(status="pending_selection", accounts_data=[{"uid": "acc-1", "currency": "SEK", "enabled": True}])
-    user_id = str(h.user.id)  # the rollback expires the ORM user
+    user_id = str(h.user.id)
     res = await h.patch({"connection_id": "conn-1", "enabled_uids": ["acc-1"], "initial_lookback_days": 90})
     assert res.status_code == 200
     body = body_of(res)
@@ -78,6 +82,11 @@ class TestInitialBackfillRace:
     assert from_date < to_date
     assert options == {"strategy": "longest"}
     assert any("Inline initial backfill failed" in message and fields["error"] == "initial_sync_timeout" for message, fields in h.log.calls["error"])
+    # Cancelled between statements: the account's savepoint undid its import, and nothing else was rolled back (the
+    # session keeps its state, the ORM user included).
+    assert await _tx_count(h.session, connection_id) == 0
+    assert (await h.session.execute(text("SELECT count(*) FROM bank_connections WHERE id = :id"), {"id": connection_id})).scalar_one() == 1
+    assert str(h.user.id) == user_id
 
   async def test_a_race_lost_inside_a_statement_leaves_the_request_session_usable(
     self, h: Harness, monkeypatch: pytest.MonkeyPatch, session: AsyncSession, job_queue_manager: Any
@@ -115,6 +124,31 @@ class TestInitialBackfillRace:
     assert "initial_sync_error" not in body
     assert len(h.persist_calls) == 1
     assert enqueued(job_queue_manager, CONTINUE_INITIAL_BACKFILL_ACTOR) == []
+
+  async def test_a_race_lost_inside_a_statement_still_answers_200_through_the_dispatcher(
+    self, h: Harness, monkeypatch: pytest.MonkeyPatch, client: httpx.AsyncClient
+  ) -> None:
+    async def sync_in_a_statement(sync_session: AsyncSession, *_args: Any) -> Any:
+      await sync_session.execute(text("SELECT pg_sleep(2)"))
+
+    async def allowed(*_args: Any) -> None:
+      return None
+
+    monkeypatch.setattr(sync, "sync_account_transactions", sync_in_a_statement)
+    # The dispatcher's paywall, as the TS suites mocked requireCapability.
+    monkeypatch.setattr(endpoints, "require_capability", allowed)
+    registered = extension_registry.get("enable-banking")
+    if registered is None:
+      extension_registry.register(extension.enable_banking_extension)
+    try:
+      connection_id = await h.connection(status="pending_selection", accounts_data=[{"uid": "acc-1", "currency": "SEK", "enabled": True}])
+      response = await client.patch("/extensions/ext/enable-banking/accounts", json={"connection_id": connection_id, "enabled_uids": ["acc-1"]})
+    finally:
+      if registered is None:
+        extension_registry.unregister("enable-banking")
+    # The rollback that recovers the invalidated connection must not leave the dispatcher reading an expired user.
+    assert response.status_code == 200
+    assert response.json()["initial_sync_error"] == "initial_sync_timeout"
 
 
 class TestContinueInitialBackfill:

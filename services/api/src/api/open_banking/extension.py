@@ -39,7 +39,7 @@ from typing import Annotated, Any
 
 import structlog
 from sqlalchemy import text
-from sqlalchemy.exc import DBAPIError
+from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
@@ -1389,6 +1389,21 @@ def _job_queue() -> Any:
     return None
 
 
+async def _recover_after_cancel(session: AsyncSession) -> None:
+  """Leave the request session usable after the race cancelled the syncs. Cancelled between statements (bank I/O),
+  each account's savepoint has already rolled its writes back and the connection is fine: nothing to do. Cancelled
+  inside a statement, the connection is invalidated and only a full rollback recovers the session; everything before
+  the backfill (the selection save, the lease claim) is committed already, so only the cancelled syncs' writes go.
+  A rollback expires every instance in the session, and the dispatcher still reads the authenticated user after the
+  handler returns, so the instances are detached first, keeping what they loaded."""
+  try:
+    async with session.begin_nested():
+      await session.execute(text("SELECT 1"))
+  except (SQLAlchemyError, OSError):
+    session.expunge_all()
+    await session.rollback()
+
+
 async def _continue_backfill_in_worker(
   ctx: ExtensionContext,
   company_id: str,
@@ -1401,10 +1416,9 @@ async def _continue_backfill_in_worker(
 ) -> None:
   """The 60 s race was lost. The TS's syncPromise kept running past the response and its imports landed; the sweep and
   persistBankSyncResult never ran, so the cron still backfilled the connection (initial_sync_completed_at IS NULL)
-  once the lease expired. Here the cancelled syncs are rolled back (a cancellation inside a statement invalidates the
-  connection; the selection save and the lease claim are committed already) and the same syncs run again as a worker
-  job on its own session (api.open_banking.jobs), which commits their imports and, like the TS, persists nothing."""
-  await ctx.session.rollback()
+  once the lease expired. Here the cancelled syncs are undone and the same syncs run again as a worker job on its own
+  session (api.open_banking.jobs), which commits their imports and, like the TS, persists nothing."""
+  await _recover_after_cancel(ctx.session)
   queue = _job_queue()
   if queue is None:
     ctx.log.warn("[enable-banking] Inline initial backfill timed out outside a request: left to the cron", {"connectionId": connection_id})
