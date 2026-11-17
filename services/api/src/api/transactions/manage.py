@@ -96,7 +96,7 @@ async def delete_transaction(ctx: OperationContext, transaction_id: str, *, dry_
     code = getattr(e.orig, "sqlstate", None) or getattr(getattr(e.orig, "__cause__", None), "sqlstate", None)
     if code == "P0001" or _AUDIT_TRAIL.search(str(e.orig)):
       return OperationOutcome(ok=False, code="TRANSACTION_DELETE_HAS_AUDIT_TRAIL")
-    ctx.log.error("transaction delete failed", transactionId=transaction_id, code=code)
+    ctx.log.error("transaction delete failed", transactionId=transaction_id, code=code)  # noqa: TRY400 - logged as the TS log.error did
     return OperationOutcome(ok=False, code="TRANSACTION_DELETE_FAILED")
 
   ctx.log.info("transaction deleted", transactionId=transaction_id, actor=str(ctx.user_id))
@@ -151,7 +151,8 @@ async def update_transaction(ctx: OperationContext, transaction_id: str, data: d
           (
             await ctx.session.execute(
               text(
-                "SELECT id, ledger_account, currency, enabled, bank_connection_id, invoice_payee FROM cash_accounts WHERE company_id = :c AND ledger_account = :l"
+                """SELECT id, ledger_account, currency, enabled, bank_connection_id, invoice_payee
+                   FROM cash_accounts WHERE company_id = :c AND ledger_account = :l"""
               ),
               {"c": ctx.company_id, "l": data["account_number"]},
             )
@@ -211,9 +212,9 @@ async def update_transaction(ctx: OperationContext, transaction_id: str, data: d
         (
           await ctx.session.execute(
             text(
-              f"UPDATE transactions SET {', '.join(sets)} WHERE id = :id AND company_id = :c"
-              " AND journal_entry_id IS NULL AND invoice_id IS NULL AND supplier_invoice_id IS NULL"
-              " RETURNING id, description, title_edited_at, cash_account_id"
+              f"UPDATE transactions SET {', '.join(sets)} WHERE id = :id AND company_id = :c "
+              + "AND journal_entry_id IS NULL AND invoice_id IS NULL AND supplier_invoice_id IS NULL "
+              + "RETURNING id, description, title_edited_at, cash_account_id"
             ),
             params,
           )
@@ -296,8 +297,8 @@ async def refresh_transaction_exchange_rate(ctx: OperationContext, transaction_i
         (
           await ctx.session.execute(
             text(
-              "UPDATE transactions SET amount_sek = :sek, exchange_rate = :rate, exchange_rate_date = CAST(:rd AS date)"
-              " WHERE id = :id AND company_id = :c AND journal_entry_id IS NULL RETURNING *"
+              """UPDATE transactions SET amount_sek = :sek, exchange_rate = :rate, exchange_rate_date = CAST(:rd AS date)
+                 WHERE id = :id AND company_id = :c AND journal_entry_id IS NULL RETURNING *"""
             ),
             {
               "sek": round_ore(to_double(transaction["amount"]) * to_double(rate["rate"])),

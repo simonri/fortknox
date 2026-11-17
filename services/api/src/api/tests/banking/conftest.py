@@ -261,3 +261,40 @@ async def replica(session: AsyncSession) -> AsyncIterator[None]:
     yield
   finally:
     await session.execute(text("SET LOCAL session_replication_role = origin"))
+
+
+async def insert_document(
+  session: AsyncSession, company_id: UUID, user_id: UUID, *, journal_entry_id: UUID | None = None, file_name: str = "kvitto.pdf"
+) -> UUID:
+  """A document_attachments row (an uploaded underlag), linked to a verifikat when journal_entry_id is given."""
+  document_id = uuid4()
+  await session.execute(
+    text("""
+      INSERT INTO document_attachments (id, user_id, company_id, storage_path, file_name, file_size_bytes, mime_type, sha256_hash, journal_entry_id)
+      VALUES (:id, :u, :c, :path, :name, 1024, 'application/pdf', :sha, :je)
+    """),
+    {
+      "id": document_id,
+      "u": user_id,
+      "c": company_id,
+      "path": f"documents/{user_id}/{document_id}.pdf",
+      "name": file_name,
+      "sha": "a" * 64,
+      "je": journal_entry_id,
+    },
+  )
+  return document_id
+
+
+async def insert_inbox_item(session: AsyncSession, company_id: UUID, user_id: UUID, **columns: Any) -> UUID:
+  """An invoice_inbox_items row (status 'received' unless given)."""
+  values: dict[str, Any] = {"id": uuid4(), "user_id": user_id, "company_id": company_id, "status": "received", **columns}
+  cols = ", ".join(values)
+  params = ", ".join(f":{k}" for k in values)
+  await session.execute(text(f"INSERT INTO invoice_inbox_items ({cols}) VALUES ({params})"), values)
+  return values["id"]
+
+
+async def fetch_row(session: AsyncSession, table: str, row_id: UUID) -> dict[str, Any]:
+  row = (await session.execute(text(f"SELECT * FROM {table} WHERE id = :id"), {"id": row_id})).mappings().one()
+  return dict(row)

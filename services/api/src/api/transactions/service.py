@@ -4,6 +4,7 @@ from datetime import date
 from typing import Any
 
 from api.common.port_stub import PortStub
+from api.transactions import inbox_underlag
 
 
 def normalise_swish(value: str | None) -> str:
@@ -42,24 +43,24 @@ def read_underlag_facts(extracted: Any) -> dict[str, Any] | None:
 async def resolve_booked_journal_entry_ids(session: Any, company_id: Any, tx_ids: list[str]) -> dict[str, str]:
   """src/lib/transactions/inbox-underlag.ts resolveBookedJournalEntryIds: transaction id -> the verifikat it is booked
   on (its journal_entry_id, else a verifikat linked through its voucher), for the booked ones only; a failed read logs
-  and answers what it had. Stub (PLAN 4.10), needed by documents.api.02 (the inbox list's booked-state enrichment)."""
-  raise PortStub("src/lib/transactions/inbox-underlag.ts:resolveBookedJournalEntryIds")
+  and answers what it had (api.transactions.inbox_underlag, ported early by banking.api.01)."""
+  return await inbox_underlag.resolve_booked_journal_entry_ids(session, company_id, tx_ids)
 
 
 async def resolve_underlag_anchoring(session: Any, company_id: Any, items: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
   """src/lib/transactions/inbox-underlag.ts resolveUnderlagAnchoring: inbox item id -> `{status, document_journal_entry_id}`
   (status 'anchored' | 'unlinked' | 'unlinked_locked' | 'anchored_elsewhere') for items `{id, document_id,
-  journalEntryId}`: whether the item's document reached the verifikat its transaction was booked on (#1548). Stub
-  (PLAN 4.10), needed by documents.api.02."""
-  raise PortStub("src/lib/transactions/inbox-underlag.ts:resolveUnderlagAnchoring")
+  journalEntryId}`: whether the item's document reached the verifikat its transaction was booked on (#1548)
+  (api.transactions.inbox_underlag)."""
+  return dict(await inbox_underlag.resolve_underlag_anchoring(session, company_id, items))
 
 
 async def complete_inbox_items_for_booked_transaction(session: Any, company_id: Any, tx_id: str) -> str | None:
   """src/lib/transactions/inbox-underlag.ts completeInboxItemsForBookedTransaction (without `opts`): when the
   transaction is already booked, complete its matched inbox items against the anchoring verifikat (underlag link and
-  consumed stamp), best-effort; the verifikat's id, or None when the transaction is not booked. Stub (PLAN 4.10),
-  needed by documents.api.03 (inbox-match.ts)."""
-  raise PortStub("src/lib/transactions/inbox-underlag.ts:completeInboxItemsForBookedTransaction")
+  consumed stamp), best-effort; the verifikat's id, or None when the transaction is not booked
+  (api.transactions.inbox_underlag)."""
+  return await inbox_underlag.complete_inbox_items_for_booked_transaction(session, company_id, tx_id)
 
 
 async def transactions_without_documents(session: Any, company_id: Any, since: date | None = None, limit: int = 20, offset: int = 0) -> dict[str, Any]:
