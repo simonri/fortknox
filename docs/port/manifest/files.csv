@@ -5745,8 +5745,8 @@ src/lib/supplier-invoices/planted-rows.ts,lib,api,55,purchasing,purchasing.api.0
 src/lib/supplier-invoices/rounding-item.ts,lib,api,39,purchasing,purchasing.api.06,todo,
 src/lib/supplier-invoices/stages.ts,lib,api,89,purchasing,purchasing.api.06,todo,
 src/lib/supplier-invoices/supplier-invoice-list-sort.ts,lib,api,119,purchasing,purchasing.api.06,todo,
-src/lib/suppliers/__tests__/match-supplier.test.ts,test,api,336,parties,parties.api.03,todo,
-src/lib/suppliers/match-supplier.ts,lib,api,215,parties,parties.api.03,todo,
+src/lib/suppliers/__tests__/match-supplier.test.ts,test,api,336,parties,parties.api.03,done,services/api/src/api/tests/parties/test_match_supplier.py
+src/lib/suppliers/match-supplier.ts,lib,api,215,parties,parties.api.03,done,services/api/src/api/suppliers/match.py
 src/lib/support/__tests__/attachments.test.ts,test,api,94,workspace,workspace.api.01,todo,
 src/lib/support/__tests__/conversations.test.ts,test,api,132,workspace,workspace.api.01,todo,
 src/lib/support/__tests__/draft.test.ts,test,api,81,workspace,workspace.api.01,todo,
