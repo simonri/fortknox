@@ -4,10 +4,12 @@ from the dossier, the ?expand=party read against real rows and the pydantic sche
 """
 
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Any
 from uuid import uuid4
 
 import pytest
+from api.common.zod import ZodValidationError, parse
 from api.models.user import User
 from api.parties.party_api import PartyForApi, expand_party, party_for_api
 from api.tests.parties.conftest import insert_party, insert_row, insert_supplier
@@ -85,6 +87,57 @@ class TestPartyForApi:
     assert out["registry"]["legal_name"] == "Loopia AB"
     assert out["registry"]["fetched_at"] == "2026-09-01T10:00:00+00:00"
     PartyForApi.model_validate(out)
+
+
+class TestPartyForApiSchema:
+  """PartyForApiSchema as Zod has it: z.number() is {type: number}, strings are not numbers, uuids stay the string."""
+
+  def test_the_number_fields_are_json_schema_numbers(self) -> None:
+    schema = PartyForApi.model_json_schema()
+    defs = schema["$defs"]
+
+    def resolved(prop: dict[str, Any]) -> dict[str, Any]:
+      if "anyOf" in prop:
+        prop = next(p for p in prop["anyOf"] if p != {"type": "null"})
+      return defs[prop["$ref"].split("/")[-1]] if "$ref" in prop else prop
+
+    ledger = defs["PartyLedger"]["properties"]
+    for name in ("occurrences", "expense_sek", "revenue_sek"):
+      assert resolved(ledger[name]) == {"type": "number"}, name
+    assert resolved(defs["PartyIdentity"]["properties"]["seen_count"]) == {"type": "number"}
+    workplaces = defs["PartyRegistry"]["properties"]["workplaces"]
+    assert workplaces["anyOf"][1] == {"type": "null"} and resolved(workplaces) == {"type": "number"}
+
+  def test_string_numbers_are_refused(self) -> None:
+    out = party_for_api(dossier(stats={"occurrences": "3", "expenseSek": "1.5", "revenueSek": 0, "firstSeen": None, "lastSeen": None}))
+    with pytest.raises(ZodValidationError) as e:
+      parse(PartyForApi, out)
+    assert sorted((i.code, tuple(i.path)) for i in e.value.issues) == [
+      ("invalid_type", ("ledger", "expense_sek")),
+      ("invalid_type", ("ledger", "occurrences")),
+    ]
+
+  def test_non_canonical_uuids_are_refused_and_a_valid_one_is_kept_as_is(self) -> None:
+    braced = "{12345678-1234-1234-1234-123456789ABC}"
+    for bad in (
+      dossier(id=braced),
+      dossier(roles={"supplierId": braced, "customerId": None}),
+      dossier(roles={"supplierId": None, "customerId": "123456781234123412341234567890ab"}),
+    ):
+      with pytest.raises(ZodValidationError) as e:
+        parse(PartyForApi, party_for_api(bad))
+      assert [i.code for i in e.value.issues] == ["invalid_format"]
+    upper = "12345678-1234-4234-8234-123456789ABC"
+    parsed = PartyForApi.model_validate(party_for_api(dossier(id=upper, roles={"supplierId": upper, "customerId": None})))
+    assert parsed.id == upper and parsed.roles.supplier_id == upper
+
+  def test_amounts_are_decimal_in_the_parsed_object_and_numbers_on_the_wire(self) -> None:
+    stats = {"occurrences": 7, "expenseSek": 1234.5, "revenueSek": 0.1, "firstSeen": None, "lastSeen": None}
+    parsed = PartyForApi.model_validate(party_for_api(dossier(stats=stats)))
+    assert parsed.ledger is not None
+    assert parsed.ledger.expense_sek == Decimal("1234.5") and parsed.ledger.revenue_sek == Decimal("0.1")
+    wire = parsed.model_dump(mode="json")["ledger"]
+    assert wire["expense_sek"] == 1234.5 and wire["revenue_sek"] == 0.1
 
 
 @pytest.mark.asyncio

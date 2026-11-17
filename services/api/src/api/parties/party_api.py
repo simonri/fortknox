@@ -5,18 +5,19 @@ One shape for both surfaces: identity, where the party sits (roles, status), the
 ledger has seen. Read-only; the write paths (promote, enrich, merge) stay in the app until the parties resource lands
 in v1.
 
-`party_for_api` returns the TS's JSON object (snake_case keys, as the TS wrote them). `PartyForApi` is the pydantic
-counterpart of the TS's `PartyForApiSchema`, for the OpenAPI spec and the agent skill; `z.number()` is `int | float`
-so a whole number serializes as the TS wrote it.
+`party_for_api` returns the TS's JSON object (snake_case keys, as the TS wrote them). `PartyForApi` is the ZodModel
+port of the TS's `PartyForApiSchema` (PLAN 4.9), for the OpenAPI spec and the agent skill: strict like Zod (no string
+numbers, `z.string().uuid()` kept as the string it was), `z.number()` as ZNumber (`{type: number}` in the JSON schema)
+and the two amounts as ZMoney (Decimal in the parsed object, a number on the wire).
 """
 
 from collections.abc import Mapping
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.common.zod import ZBool, ZMoney, ZNumber, ZodModel, ZString, uuid
 from api.parties.register import get_dossier
 from api.parties.registry_summary import registry_summary
 
@@ -63,89 +64,92 @@ async def expand_party(session: AsyncSession, company_id: UUID | str, party_id: 
 # ── The v1 REST schema (PartyForApiSchema) ──────────────────────────────────
 
 
-class RegistryStatus(BaseModel):
-  label: str
-  active: bool
+type _Uuid = Annotated[ZString, uuid()]
 
 
-class RegistryRegistrations(BaseModel):
-  f_tax: bool | None
-  vat: bool | None
-  employer: bool | None
+class RegistryStatus(ZodModel):
+  label: ZString
+  active: ZBool
 
 
-class RegistryIndustry(BaseModel):
-  code: str
-  label: str
+class RegistryRegistrations(ZodModel):
+  f_tax: ZBool | None
+  vat: ZBool | None
+  employer: ZBool | None
 
 
-class RegistryTurnover(BaseModel):
-  band: str
-  year: str | None
+class RegistryIndustry(ZodModel):
+  code: ZString
+  label: ZString
 
 
-class RegistryAddress(BaseModel):
-  co: str | None
-  street: str | None
-  postal_code: str | None
-  city: str | None
+class RegistryTurnover(ZodModel):
+  band: ZString
+  year: ZString | None
 
 
-class RegistryContact(BaseModel):
-  email: str | None
-  phone: str | None
+class RegistryAddress(ZodModel):
+  co: ZString | None
+  street: ZString | None
+  postal_code: ZString | None
+  city: ZString | None
+
+
+class RegistryContact(ZodModel):
+  email: ZString | None
+  phone: ZString | None
   address: RegistryAddress | None
 
 
-class PartyRegistry(BaseModel):
-  legal_name: str | None
-  legal_form: str | None
+class PartyRegistry(ZodModel):
+  legal_name: ZString | None
+  legal_form: ZString | None
   status: RegistryStatus | None
-  warning: str | None
+  warning: ZString | None
   registrations: RegistryRegistrations
   industry: RegistryIndustry | None
-  seat: str | None
-  registered_at: str | None
-  active_since: str | None
-  active_until: str | None
-  employees_band: str | None
+  seat: ZString | None
+  registered_at: ZString | None
+  active_since: ZString | None
+  active_until: ZString | None
+  employees_band: ZString | None
   turnover: RegistryTurnover | None
-  workplaces: int | float | None
+  workplaces: ZNumber | None
   contact: RegistryContact
-  vat_number: str | None
-  fetched_at: str | None
+  vat_number: ZString | None
+  fetched_at: ZString | None
 
 
-class PartyLedger(BaseModel):
-  occurrences: int | float
-  expense_sek: int | float
-  revenue_sek: int | float
-  first_seen: str | None
-  last_seen: str | None
-  dominant_account: str | None
+class PartyLedger(ZodModel):
+  occurrences: ZNumber
+  expense_sek: ZMoney
+  revenue_sek: ZMoney
+  first_seen: ZString | None
+  last_seen: ZString | None
+  dominant_account: ZString | None
 
 
-class PartyRoles(BaseModel):
-  supplier_id: UUID | None
-  customer_id: UUID | None
+class PartyRoles(ZodModel):
+  supplier_id: _Uuid | None
+  customer_id: _Uuid | None
 
 
-class PartyIdentity(BaseModel):
-  scheme: str
-  value: str
-  status: str
-  seen_count: int | float
+class PartyIdentity(ZodModel):
+  scheme: ZString
+  value: ZString
+  status: ZString
+  seen_count: ZNumber
 
 
-class PartyForApi(BaseModel):
-  id: UUID
-  display_name: str
-  legal_name: str | None
-  org_number: str | None
-  vat_number: str | None
-  country: str | None
+class PartyForApi(ZodModel):
+  id: _Uuid
+  display_name: ZString
+  legal_name: ZString | None
+  org_number: ZString | None
+  vat_number: ZString | None
+  country: ZString | None
   """ISO 3166-1 alpha-2 read out of vouchers or a register; None when unknown."""
-  kind: str
+  kind: ZString
   status: Literal["confirmed", "suggested"]
   roles: PartyRoles
   registry: PartyRegistry | None

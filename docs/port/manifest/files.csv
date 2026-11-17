@@ -4998,7 +4998,7 @@ src/lib/parties/ledger-key.ts,lib,api,169,parties,parties.api.02,done,ported ear
 src/lib/parties/list.ts,lib,api,335,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/list.py
 src/lib/parties/name-extract.ts,lib,api,285,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/name_extract.py
 src/lib/parties/observed.ts,lib,api,66,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/observed.py (with the get_observed_parties RPC)
-src/lib/parties/party-api.ts,lib,api,122,parties,parties.api.02,done,services/api/src/api/parties/party_api.py (party_for_api; expand_party; PartyForApi pydantic schema); tests services/api/src/api/tests/parties/test_party_api.py
+src/lib/parties/party-api.ts,lib,api,122,parties,parties.api.02,done,services/api/src/api/parties/party_api.py (party_for_api; expand_party; PartyForApi ZodModel schema); tests services/api/src/api/tests/parties/test_party_api.py
 src/lib/parties/refresh.ts,lib,api,23,parties,parties.api.02,done,web: apps/web/src/lib/parties/refresh.ts (a browser helper; paths minus /api)
 src/lib/parties/register.ts,lib,api,575,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/register.py
 src/lib/parties/registry-form-fill.ts,lib,api,118,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/registry_form_fill.py
