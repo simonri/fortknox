@@ -1544,13 +1544,13 @@ src/lib/core/bookkeeping/__tests__/period-service.test.ts,test,bookkeeping,51,12
 src/lib/core/bookkeeping/__tests__/posted-line-input.test.ts,test,bookkeeping,4,58,done,services/api/src/api/tests/bookkeeping/test_posted_line_input.py; cases 4/4
 src/lib/core/bookkeeping/__tests__/prior-result-guard.test.ts,test,bookkeeping,26,235,done,services/api/src/api/tests/bookkeeping/test_prior_result.py; cases 26/26; ported early by bookkeeping.api.01
 src/lib/core/bookkeeping/__tests__/recordate-entry.pg.test.ts,pg_test,platform,2,183,done,"services/api/src/api/tests/integrity/test_pg_correction_chains.py; cases 2/2 (the period-lock case runs; the cross-year rebooking is needs_stub api.bookkeeping.service.commit_journal_entry); the api.bookkeeping.service needs_stub markers (commit_journal_entry, next_voucher_number, the typed error classes) were dropped when bookkeeping.api.01 ported them early, so those cases run"
-src/lib/core/bookkeeping/__tests__/recordate-entry.test.ts,test,bookkeeping,7,208,todo,
-src/lib/core/bookkeeping/__tests__/result-appropriation-repair.test.ts,test,bookkeeping,14,340,todo,
+src/lib/core/bookkeeping/__tests__/recordate-entry.test.ts,test,bookkeeping,7,208,done,"services/api/src/api/tests/bookkeeping/test_recordate_entry.py; cases 7/7 (target status from real periods and the company lock date, not a mocked resolvePeriodStatusForDate)"
+src/lib/core/bookkeeping/__tests__/result-appropriation-repair.test.ts,test,bookkeeping,14,340,done,services/api/src/api/tests/bookkeeping/test_result_appropriation_repair.py; cases 14/14 (the membership check on real company_members rows; extra assess/post cases on real rows)
 src/lib/core/bookkeeping/__tests__/result-appropriation.test.ts,test,bookkeeping,23,498,done,services/api/src/api/tests/bookkeeping/test_result_appropriation.py; cases 23/23; ported early by bookkeeping.api.01
-src/lib/core/bookkeeping/__tests__/storno-service.test.ts,test,bookkeeping,32,869,todo,
+src/lib/core/bookkeeping/__tests__/storno-service.test.ts,test,bookkeeping,32,869,done,"services/api/src/api/tests/bookkeeping/test_storno_service.py; cases 32/32 (real rows through the real engine; failing steps are the engine functions storno_service calls, relink failures are temporary triggers)"
 src/lib/core/bookkeeping/__tests__/year-end-invariants.pg.test.ts,pg_test,closing,6,253,done,services/api/src/api/tests/bookkeeping/test_pg_year_end_invariants.py; cases 6/6
 src/lib/core/bookkeeping/__tests__/year-end-service.test.ts,test,bookkeeping,55,1699,done,services/api/src/api/tests/bookkeeping/test_year_end_service.py; cases 55/55; ported early by bookkeeping.api.01
-src/lib/core/documents/__tests__/customer-invoice-underlag.test.ts,test,bookkeeping,9,151,todo,
+src/lib/core/documents/__tests__/customer-invoice-underlag.test.ts,test,bookkeeping,9,151,done,"services/api/src/api/tests/bookkeeping/test_customer_invoice_underlag.py; cases 9/9 (real rows; the .from() call counts became 'document still floating, picker never consulted')"
 src/lib/core/documents/__tests__/document-immutability.pg.test.ts,pg_test,documents,16,499,todo,
 src/lib/core/documents/__tests__/document-service.test.ts,test,bookkeeping,92,1934,todo,
 src/lib/core/documents/__tests__/office-magic-bytes.test.ts,test,bookkeeping,4,47,todo,
