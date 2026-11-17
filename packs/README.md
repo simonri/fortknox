@@ -55,7 +55,8 @@ wrong amount, so the schema rejects it rather than trusting you to remember.
 
 ## Rules the CI gate enforces
 
-Run `npm run validate:packs` before pushing. It checks:
+Run `uv run python -m api.cli bookkeeping validate-packs` (from `services/api`)
+before pushing; CI runs it as `tests/bookkeeping/test_pack_validation.py`. It checks:
 
 1. The schema, including the `vat_rate` / `ratio` split above.
 2. Filename equals `meta.slug`.
@@ -64,7 +65,7 @@ Run `npm run validate:packs` before pushing. It checks:
    standard accounts, because a non-standard one cannot be seeded into a
    company's chart and the template will fail to apply.
 5. **The pack balances** at five probe amounts, applied through the real
-   `applyTemplate()`. Debits must equal credits or the verifikat cannot post.
+   `apply_template()`. Debits must equal credits or the verifikat cannot post.
 6. Both a debit and a credit line are present.
 
 ## Account numbers are strings
@@ -83,7 +84,7 @@ translated, in either locale. They are statutory content, per
 
 Four packs ported out of the original migration have pre-existing problems
 (an unbalanced salary template, and accounts that no longer exist in BAS 2026).
-They are listed in `KNOWN_BROKEN` in `scripts/validate-packs.ts` with the reason
+They are listed in `KNOWN_BROKEN` in `services/api/src/api/bookkeeping/pack_validation.py` with the reason
 for each. They are quarantined, not accepted: the list may only shrink, and
 fixing one means deleting its entry. Each needs a Swedish accounting decision
 rather than a code change, which is why they were not fixed during the port.
@@ -92,6 +93,6 @@ rather than a code change, which is why they were not fixed during the port.
 
 1. Copy the closest existing file, rename it to your slug.
 2. Set `meta.order` to one past the current highest.
-3. Run `npm run validate:packs`.
+3. Run `uv run python -m api.cli bookkeeping validate-packs`.
 4. New user-facing strings go in the YAML, not in `messages/*.json`: a pack
    carries its own Swedish.

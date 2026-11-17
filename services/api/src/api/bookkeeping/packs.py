@@ -149,7 +149,7 @@ def list_pack_files(root: Path | str | None = None) -> list[Path]:
 def load_packs(root: Path | str | None = None) -> PackLoadResult:
   """Load and schema-validate every pack. Collects errors rather than throwing on the first one. Structural
   validation only: the cross-file and semantic rules (unique slug and order, accounts in BAS, balance) are
-  scripts/validate-packs.ts' CI gate."""
+  api.bookkeeping.pack_validation's CI gate (`api.cli bookkeeping validate-packs`)."""
   base = Path(root if root is not None else default_root())
   packs: list[LoadedPack] = []
   errors: list[PackLoadError] = []

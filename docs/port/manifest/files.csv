@@ -5998,7 +5998,7 @@ scripts/__tests__/generate-skill-bodies.test.ts,test,api,101,tooling,agent.scrip
 scripts/__tests__/import-tax-tables.test.ts,test,api,40,tooling,salary.script.01,replaced,
 scripts/__tests__/log-percentiles.test.ts,test,api,123,tooling,bookkeeping.script.01,replaced,
 scripts/__tests__/skills-admin.test.ts,test,api,78,tooling,agent.script.01,replaced,
-scripts/__tests__/year-end-undo-gate.test.ts,test,api,135,tooling,bookkeeping.script.01,replaced,
+scripts/__tests__/year-end-undo-gate.test.ts,test,api,135,tooling,bookkeeping.script.01,done,services/api/src/api/tests/bookkeeping/test_year_end_undo_gate.py (cases 12/12)
 scripts/api-skill/generate.ts,script,script,365,public_api,public_api.script.01,todo,
 scripts/api-skill/overlays/conventions.md,script,script,86,public_api,public_api.script.01,todo,
 scripts/api-skill/overlays/gotchas.md,script,script,38,public_api,public_api.script.01,todo,
@@ -6113,9 +6113,9 @@ scripts/support/unlink-bankid.ts,script,script,200,workspace,workspace.script.01
 scripts/swedish-compliance-review.mjs,script,script,257,tooling,,replaced,
 scripts/sync-public-skills.ts,script,script,104,agent,agent.script.01,todo,
 scripts/tool-pg/reset.sh,script,script,87,tooling,,replaced,
-scripts/undo-year-end-closing.ts,script,script,533,bookkeeping,bookkeeping.script.01,todo,
+scripts/undo-year-end-closing.ts,script,script,533,bookkeeping,bookkeeping.script.01,done,"services/api/src/api/bookkeeping/year_end_undo.py (undo + the gate from scripts/lib/year-end-undo-gate.ts) and api/cli/bookkeeping (command undo-year-end-closing); tests test_year_end_undo.py (15, real Postgres)"
 scripts/validate-ixbrl.mjs,script,script,114,closing,closing.script.01,todo,
-scripts/validate-packs.ts,script,script,203,bookkeeping,bookkeeping.script.01,todo,
+scripts/validate-packs.ts,script,script,203,bookkeeping,bookkeeping.script.01,done,"services/api/src/api/bookkeeping/pack_validation.py and api/cli/bookkeeping (command validate-packs, --json); tests test_pack_validation.py (16, the real-catalogue gate needs_stub get_bas_reference)"
 scripts/validate-registry.ts,script,script,279,tooling,,replaced,
 tests/fixtures/receipt-images/embedded-pdf.jpeg,doc,knowledge,0,platform,platform.knowledge.01,done,services/api/src/api/tests/fixtures/receipt_images/embedded-pdf.jpeg (bytes unchanged; sha256 pinned by services/api/src/api/tests/platform/test_test_helpers.py)
 tests/fixtures/receipt-images/receipt.heic,doc,knowledge,0,platform,platform.knowledge.01,done,services/api/src/api/tests/fixtures/receipt_images/receipt.heic (bytes unchanged; sha256 pinned by services/api/src/api/tests/platform/test_test_helpers.py)
