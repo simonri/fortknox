@@ -1982,7 +1982,7 @@ src/lib/parties/resolver/__tests__/directory.test.ts,test,parties,8,75,done,case
 src/lib/parties/resolver/__tests__/model-reading.test.ts,test,parties,8,71,done,cases 9/9; services/api/src/api/tests/parties/test_resolver.py (ported early by parties.api.01)
 src/lib/parties/resolver/__tests__/plan.test.ts,test,parties,13,122,done,cases 13/13; services/api/src/api/tests/parties/test_resolver.py (ported early by parties.api.01)
 src/lib/parties/resolver/__tests__/preclean.test.ts,test,parties,19,120,done,cases 17/17; services/api/src/api/tests/parties/test_resolver.py (ported early by parties.api.01)
-src/lib/parties/resolver/__tests__/run.test.ts,test,parties,6,126,done,cases 6/6; services/api/src/api/tests/parties/test_resolver.py (ported early by parties.api.01)
+src/lib/parties/resolver/__tests__/run.test.ts,test,parties,6,126,done,cases 7/7; services/api/src/api/tests/parties/test_resolver.py (ported early by parties.api.01)
 src/lib/parties/scb/__tests__/scb.test.ts,test,parties,16,234,done,cases 16/16; services/api/src/api/tests/parties/test_registry_and_scb.py (ported early by parties.api.01)
 src/lib/payments/__tests__/batch-eligibility.test.ts,test,banking,14,156,todo,
 src/lib/payments/__tests__/batch-service.test.ts,test,banking,22,770,todo,

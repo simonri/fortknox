@@ -105,3 +105,6 @@ htmlcov
 .coverage
 /bin/
 dist/
+
+# Accounted-style private working data (drawn golden sets, labels, evaluation reports with customer voucher text)
+dev_docs/

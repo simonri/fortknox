@@ -6055,14 +6055,14 @@ scripts/migration/attach-settlement-vouchers.ts,script,script,236,tooling,,repla
 scripts/migration/refresh-supplier-payment-state.ts,script,script,198,tooling,,replaced,
 scripts/migration/relink-released-bank-rows.ts,script,script,303,tooling,,replaced,
 scripts/parity-trial-balance-rpc.ts,script,script,421,import_export,import_export.script.01,todo,
-scripts/parties/README.md,script,script,137,parties,parties.script.01,todo,
-scripts/parties/benchmark-observed.ts,script,script,106,parties,parties.script.01,todo,
-scripts/parties/draw-golden-set.sql,script,script,77,parties,parties.script.01,todo,
-scripts/parties/draw-selection-gold.sql,script,script,44,parties,parties.script.01,todo,
-scripts/parties/eval-preclassifier.ts,script,script,276,parties,parties.script.01,todo,
-scripts/parties/eval-selection.ts,script,script,226,parties,parties.script.01,todo,
-scripts/parties/observed-benchmark.md,script,script,108,parties,parties.script.01,todo,
-scripts/parties/seed-observed-benchmark.ts,script,script,116,parties,parties.script.01,todo,
+scripts/parties/README.md,script,script,137,parties,parties.script.01,done,docs/parties/resolver-phase0.md (adapted: commands rewritten to api.cli parties; Accounted's measurements kept as its history)
+scripts/parties/benchmark-observed.ts,script,script,106,parties,parties.script.01,dropped,"bound to Accounted's Supabase staging project (asserted project ref), PostgREST's 8 s limit, RLS cost and an oracle sliced from a Supabase migration; get_observed_parties is a Python service (DECISIONS 2026-11-17, FOLLOWUPS)"
+scripts/parties/draw-golden-set.sql,script,script,77,parties,parties.script.01,done,services/api/src/api/parties/golden_draws.py (SQL verbatim; key function swapped for pg_temp over the Python normalizer); command api.cli parties draw-golden-set; tests api/tests/parties/test_parties_scripts.py
+scripts/parties/draw-selection-gold.sql,script,script,44,parties,parties.script.01,done,services/api/src/api/parties/golden_draws.py (SQL verbatim; key function swapped for pg_temp over the Python normalizer); command api.cli parties draw-selection-gold; tests api/tests/parties/test_parties_scripts.py
+scripts/parties/eval-preclassifier.ts,script,script,276,parties,parties.script.01,done,services/api/src/api/parties/eval_preclassifier.py (+ shadow_eval.py); command api.cli parties eval-preclassifier; parity api/tests/parity/parties/test_parity_scripts.py (report and stdout byte for byte); model path api/tests/parties/test_parties_scripts.py
+scripts/parties/eval-selection.ts,script,script,226,parties,parties.script.01,done,services/api/src/api/parties/eval_selection.py (+ shadow_eval.py); command api.cli parties eval-selection; parity api/tests/parity/parties/test_parity_scripts.py (report and stdout byte for byte); model path api/tests/parties/test_parties_scripts.py
+scripts/parties/observed-benchmark.md,script,script,108,parties,parties.script.01,dropped,the run book and measurements of the dropped Supabase staging benchmark (DECISIONS 2026-11-17)
+scripts/parties/seed-observed-benchmark.ts,script,script,116,parties,parties.script.01,dropped,"seeds Accounted's Supabase staging project through Supabase auth admin and the TS SIE worker; staging-only by assertion (DECISIONS 2026-11-17, FOLLOWUPS)"
 scripts/peppol/access.ts,script,script,131,peppol,peppol.script.01,todo,
 scripts/peppol/qvalia-probe.ts,script,script,213,peppol,peppol.script.01,todo,
 scripts/perf/README.md,script,script,69,tooling,,replaced,
@@ -6075,7 +6075,7 @@ scripts/provider-migration/results-2026-09-18.json,script,script,55,import_expor
 scripts/provider-migration/results-2026-09-19-pr-review.json,script,script,94,import_export,import_export.script.01,todo,
 scripts/provider-migration/results-2026-09-19.json,script,script,325,import_export,import_export.script.01,todo,
 scripts/provider-migration/write-sql-load.ts,script,script,94,import_export,import_export.script.01,todo,
-scripts/repair-customer-personal-number-in-org-number.ts,script,script,169,parties,parties.script.01,todo,
+scripts/repair-customer-personal-number-in-org-number.ts,script,script,169,parties,parties.script.01,done,services/api/src/api/customers/personal_number_repair.py; command api.cli parties repair-customer-personal-number-in-org-number [--confirm] [--company]; tests api/tests/parties/test_parties_scripts.py (real Postgres; encryption through salary's encrypt_personnummer stub via the owner fake)
 scripts/repair-result-appropriation.ts,script,script,276,closing,closing.script.01,todo,
 scripts/repair-stranded-categorized-transactions.ts,script,script,293,banking,banking.script.01,todo,
 scripts/repair-substring-reference-auto-links.sql,script,script,61,tooling,,replaced,

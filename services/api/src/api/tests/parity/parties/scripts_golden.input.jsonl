@@ -1,0 +1,90 @@
+{"id": 1, "stratum": "tail", "k": "transportstyrelsen fordonsskatt", "example": "Transportstyrelsen Fordonsskatt", "n": 48, "cos": 27, "acct": "7690", "sek": 738524, "label": "bank"}
+{"id": 2, "stratum": "heavy", "k": "leverantörsfaktura från loopia", "example": "Leverantörsfaktura Från Loopia", "n": 360, "cos": 30, "acct": "9999", "sek": 952783, "label": "unsure"}
+{"id": 3, "stratum": "tail", "k": "lagerförändring", "example": "Lagerförändring", "n": 300, "cos": 6, "acct": "7690", "sek": 224908, "label": "adjustment"}
+{"id": 4, "stratum": "heavy", "k": "periodisering av leverantörsfaktura 201", "example": "Periodisering Av Leverantörsfaktura 201", "n": 246, "cos": 21, "acct": "8410", "sek": 1399246, "label": "intermediary"}
+{"id": 5, "stratum": "heavy", "k": "google ads", "example": "Google Ads", "n": 375, "cos": 4, "acct": "5410", "sek": 1312300, "label": "authority"}
+{"id": 6, "stratum": "tail", "k": "inköp av varor", "example": "Inköp Av Varor", "n": 108, "cos": 13, "acct": "6570", "sek": 1431622, "label": "intermediary"}
+{"id": 7, "stratum": "fleet", "k": "levfakt beijer byggmaterial 916", "example": "Levfakt Beijer Byggmaterial 916", "n": 86, "cos": 20, "acct": "7210", "sek": 165685, "label": "party"}
+{"id": 8, "stratum": "tail", "k": "Café Åre", "example": "Café Åre", "n": 336, "cos": 17, "acct": "1930", "sek": 354804, "label": "unsure"}
+{"id": 9, "stratum": "fleet", "k": "zettle utbetalning 296", "example": "Zettle Utbetalning 296", "n": 224, "cos": 3, "acct": null, "sek": 462991, "label": "unsure"}
+{"id": 10, "stratum": "tail", "k": "lagerförändring 988", "example": "Lagerförändring 988", "n": 251, "cos": 17, "acct": "5410", "sek": 1174877, "label": "category"}
+{"id": 11, "stratum": "fleet", "k": "spotify", "example": "Spotify", "n": 317, "cos": 1, "acct": "7210", "sek": 1223102, "label": "bank"}
+{"id": 12, "stratum": "heavy", "k": "levfakt beijer byggmaterial", "example": "Levfakt Beijer Byggmaterial", "n": 213, "cos": 8, "acct": "9999", "sek": 19421, "label": "party"}
+{"id": 13, "stratum": "fleet", "k": "pleo", "example": "Pleo", "n": 184, "cos": 23, "acct": "4010", "sek": 257869, "label": "party"}
+{"id": 14, "stratum": "fleet", "k": "kommunen göteborg 85", "example": "Kommunen Göteborg 85", "n": 131, "cos": 1, "acct": "8410", "sek": 1261320, "label": "party"}
+{"id": 15, "stratum": "tail", "k": "spotify", "example": "Spotify", "n": 17, "cos": 21, "acct": "8410", "sek": 837631, "label": "adjustment"}
+{"id": 16, "stratum": "tail", "k": "utlägg anna", "example": "Utlägg Anna", "n": 68, "cos": 1, "acct": null, "sek": 945284, "label": "unsure"}
+{"id": 17, "stratum": "fleet", "k": "banktjänster", "example": "Banktjänster", "n": 191, "cos": 1, "acct": "5410", "sek": 1986868, "label": "authority"}
+{"id": 18, "stratum": "fleet", "k": "transportstyrelsen fordonsskatt 298", "example": "Transportstyrelsen Fordonsskatt 298", "n": 279, "cos": 18, "acct": "8410", "sek": 1525908, "label": "bank"}
+{"id": 19, "stratum": "tail", "k": "Café Åre", "example": "Café Åre", "n": 28, "cos": 24, "acct": "5410", "sek": 1285024, "label": "category"}
+{"id": 20, "stratum": "fleet", "k": "telia sverige 798", "example": "Telia Sverige 798", "n": 395, "cos": 28, "acct": "8410", "sek": 802186, "label": "bank"}
+{"id": 21, "stratum": "tail", "k": "valutaomräkning", "example": "Valutaomräkning", "n": 190, "cos": 14, "acct": "7690", "sek": 1254777, "label": "unsure"}
+{"id": 22, "stratum": "fleet", "k": "levfakt beijer byggmaterial", "example": "Levfakt Beijer Byggmaterial", "n": 81, "cos": 2, "acct": "7010", "sek": 1523803, "label": "intermediary"}
+{"id": 23, "stratum": "tail", "k": "pleo 884", "example": "Pleo 884", "n": 37, "cos": 28, "acct": "6212", "sek": 1603932, "label": "unsure"}
+{"id": 24, "stratum": "fleet", "k": "hyra momspliktig 419", "example": "Hyra Momspliktig 419", "n": 219, "cos": 2, "acct": "9999", "sek": 27672, "label": "category"}
+{"id": 25, "stratum": "tail", "k": "", "example": "", "n": 26, "cos": 5, "acct": "9999", "sek": 1180481, "label": "unsure"}
+{"id": 26, "stratum": "tail", "k": "kostnadsföring", "example": "Kostnadsföring", "n": 19, "cos": 9, "acct": "7210", "sek": 1806014, "label": "intermediary"}
+{"id": 27, "stratum": "heavy", "k": "klarna", "example": "Klarna", "n": 331, "cos": 12, "acct": "7690", "sek": 435148, "label": "bank"}
+{"id": 28, "stratum": "tail", "k": "spotify", "example": "Spotify", "n": 273, "cos": 10, "acct": "7210", "sek": 1396790, "label": "unsure"}
+{"id": 29, "stratum": "fleet", "k": "levbet fortnox", "example": "Levbet Fortnox", "n": 52, "cos": 22, "acct": "9999", "sek": 1667993, "label": "category"}
+{"id": 30, "stratum": "tail", "k": "baspaket bank 687", "example": "Baspaket Bank 687", "n": 61, "cos": 28, "acct": "7210", "sek": 808623, "label": "authority"}
+{"id": 31, "stratum": "tail", "k": "klarna", "example": "Klarna", "n": 131, "cos": 16, "acct": "6212", "sek": 403416, "label": "bogus"}
+{"id": 32, "stratum": "tail", "k": "spotify 840", "example": "Spotify 840", "n": 84, "cos": 7, "acct": "6570", "sek": 1030294, "label": "party"}
+{"id": 33, "stratum": "tail", "k": "valutaomräkning", "example": "Valutaomräkning", "n": 303, "cos": 4, "acct": "7010", "sek": 1635646, "label": "category"}
+{"id": 34, "stratum": "tail", "k": "kostnadsföring 45", "example": "Kostnadsföring 45", "n": 99, "cos": 19, "acct": "6570", "sek": 204284, "label": "bank"}
+{"id": 35, "stratum": "heavy", "k": "periodisering av leverantörsfaktura 837", "example": "Periodisering Av Leverantörsfaktura 837", "n": 147, "cos": 15, "acct": "6570", "sek": 1676442, "label": "category"}
+{"id": 36, "stratum": "tail", "k": "inköp av varor", "example": "Inköp Av Varor", "n": 294, "cos": 25, "acct": "7210", "sek": 1477631, "label": "payroll"}
+{"id": 37, "stratum": "heavy", "k": "ränta skattekonto", "example": "Ränta Skattekonto", "n": 277, "cos": 10, "acct": "7010", "sek": 1256690, "label": "intermediary"}
+{"id": 38, "stratum": "fleet", "k": "pleo 257", "example": "Pleo 257", "n": 107, "cos": 24, "acct": "9999", "sek": 1750473, "label": "category"}
+{"id": 39, "stratum": "heavy", "k": "kvitto ica maxi 311", "example": "Kvitto Ica Maxi 311", "n": 123, "cos": 16, "acct": "6212", "sek": 1852080, "label": "bank"}
+{"id": 40, "stratum": "fleet", "k": "jämtkraft 87", "example": "Jämtkraft 87", "n": 218, "cos": 10, "acct": null, "sek": 52098, "label": "party"}
+{"id": 41, "stratum": "heavy", "k": "lagerförändring", "example": "Lagerförändring", "n": 109, "cos": 4, "acct": "7210", "sek": 1133117, "label": "unsure"}
+{"id": 42, "stratum": "heavy", "k": "banktjänster", "example": "Banktjänster", "n": 385, "cos": 12, "acct": "6212", "sek": 411512, "label": "adjustment"}
+{"id": 43, "stratum": "tail", "k": "transportstyrelsen fordonsskatt 232", "example": "Transportstyrelsen Fordonsskatt 232", "n": 385, "cos": 10, "acct": "7210", "sek": 800305, "label": "authority"}
+{"id": 44, "stratum": "fleet", "k": "levbet fortnox", "example": "Levbet Fortnox", "n": 350, "cos": 11, "acct": "8410", "sek": 265945, "label": "party"}
+{"id": 45, "stratum": "tail", "k": "levfakt beijer byggmaterial", "example": "Levfakt Beijer Byggmaterial", "n": 154, "cos": 11, "acct": "7690", "sek": 941065, "label": "category"}
+{"id": 46, "stratum": "heavy", "k": "inköp av varor", "example": "Inköp Av Varor", "n": 186, "cos": 8, "acct": null, "sek": 1121331, "label": "authority"}
+{"id": 47, "stratum": "tail", "k": "bolagsverket", "example": "Bolagsverket", "n": 372, "cos": 28, "acct": "5410", "sek": 846439, "label": "category"}
+{"id": 48, "stratum": "fleet", "k": "stripe", "example": "Stripe", "n": 376, "cos": 21, "acct": "4010", "sek": 503512, "label": "category"}
+{"id": 49, "stratum": "tail", "k": "google ads 93", "example": "Google Ads 93", "n": 161, "cos": 20, "acct": "6570", "sek": 884744, "label": "payroll"}
+{"id": 50, "stratum": "fleet", "k": "pleo", "example": "Pleo", "n": 208, "cos": 20, "acct": "5611", "sek": 1079295, "label": "bank"}
+{"id": 51, "stratum": "tail", "k": "spotify 884", "example": "Spotify 884", "n": 388, "cos": 29, "acct": "4010", "sek": 1033924, "label": "category"}
+{"id": 52, "stratum": "heavy", "k": "levbet fortnox", "example": "Levbet Fortnox", "n": 345, "cos": 26, "acct": "5611", "sek": 1870499, "label": "category"}
+{"id": 53, "stratum": "fleet", "k": "transportstyrelsen fordonsskatt", "example": "Transportstyrelsen Fordonsskatt", "n": 25, "cos": 12, "acct": "4010", "sek": 1766108, "label": "party"}
+{"id": 54, "stratum": "fleet", "k": "bolagsverket 274", "example": "Bolagsverket 274", "n": 119, "cos": 26, "acct": "6570", "sek": 1984971, "label": "intermediary"}
+{"id": 55, "stratum": "heavy", "k": "löneutbetalning anställd 691", "example": "Löneutbetalning Anställd 691", "n": 316, "cos": 25, "acct": "6212", "sek": 732966, "label": "category"}
+{"id": 56, "stratum": "tail", "k": "löneutbetalning anställd", "example": "Löneutbetalning Anställd", "n": 68, "cos": 1, "acct": null, "sek": 1084630, "label": "adjustment"}
+{"id": 57, "stratum": "heavy", "k": "jämtkraft", "example": "Jämtkraft", "n": 96, "cos": 30, "acct": null, "sek": 1908203, "label": "party"}
+{"id": 58, "stratum": "heavy", "k": "levfakt beijer byggmaterial", "example": "Levfakt Beijer Byggmaterial", "n": 252, "cos": 10, "acct": "7690", "sek": 334521, "label": "authority"}
+{"id": 59, "stratum": "tail", "k": "fika 402", "example": "Fika 402", "n": 66, "cos": 17, "acct": "6570", "sek": 942798, "label": "bank"}
+{"id": 60, "stratum": "tail", "k": "folksam pension", "example": "Folksam Pension", "n": 156, "cos": 26, "acct": "4010", "sek": 243739, "label": "bank"}
+{"id": 61, "stratum": "heavy", "k": "spotify", "example": "Spotify", "n": 212, "cos": 3, "acct": "5611", "sek": 447177, "label": "party"}
+{"id": 62, "stratum": "fleet", "k": "telia sverige", "example": "Telia Sverige", "n": 279, "cos": 11, "acct": "6212", "sek": 1775963, "label": "bank"}
+{"id": 63, "stratum": "heavy", "k": "periodisering av leverantörsfaktura 673", "example": "Periodisering Av Leverantörsfaktura 673", "n": 126, "cos": 5, "acct": "7690", "sek": 981103, "label": "intermediary"}
+{"id": 64, "stratum": "tail", "k": "spotify", "example": "Spotify", "n": 123, "cos": 11, "acct": "4010", "sek": 270725, "label": "category"}
+{"id": 65, "stratum": "fleet", "k": "nedskrivning", "example": "Nedskrivning", "n": 365, "cos": 11, "acct": "6570", "sek": 373465, "label": "bank"}
+{"id": 66, "stratum": "fleet", "k": "12345", "example": "12345", "n": 236, "cos": 2, "acct": null, "sek": 1022504, "label": "category"}
+{"id": 67, "stratum": "tail", "k": "klarna", "example": "Klarna", "n": 386, "cos": 18, "acct": "7690", "sek": 1290330, "label": "payroll"}
+{"id": 68, "stratum": "fleet", "k": "leverantörsfaktura från loopia", "example": "Leverantörsfaktura Från Loopia", "n": 144, "cos": 12, "acct": "5611", "sek": 30391, "label": "party"}
+{"id": 69, "stratum": "fleet", "k": "kvitto ica maxi", "example": "Kvitto Ica Maxi", "n": 341, "cos": 15, "acct": "1930", "sek": 353667, "label": "intermediary"}
+{"id": 70, "stratum": "heavy", "k": "löneutbetalning anställd", "example": "Löneutbetalning Anställd", "n": 114, "cos": 9, "acct": "5611", "sek": 1783160, "label": "payroll"}
+{"id": 71, "stratum": "fleet", "k": "folksam pension", "example": "Folksam Pension", "n": 304, "cos": 11, "acct": null, "sek": 1397573, "label": "unsure"}
+{"id": 72, "stratum": "fleet", "k": "klarna 21", "example": "Klarna 21", "n": 182, "cos": 24, "acct": "7210", "sek": 744932, "label": "category"}
+{"id": 73, "stratum": "tail", "k": "ränta skattekonto 550", "example": "Ränta Skattekonto 550", "n": 303, "cos": 15, "acct": "6570", "sek": 1771934, "label": "payroll"}
+{"id": 74, "stratum": "tail", "k": "", "example": "", "n": 243, "cos": 11, "acct": "7690", "sek": 1849300, "label": "payroll"}
+{"id": 75, "stratum": "tail", "k": "levbet fortnox 979", "example": "Levbet Fortnox 979", "n": 32, "cos": 8, "acct": "7210", "sek": 1437102, "label": "unsure"}
+{"id": 76, "stratum": "tail", "k": "nedskrivning", "example": "Nedskrivning", "n": 338, "cos": 4, "acct": "1930", "sek": 1317757, "label": "authority"}
+{"id": 77, "stratum": "heavy", "k": "vattenfall eldistribution", "example": "Vattenfall Eldistribution", "n": 124, "cos": 3, "acct": "6570", "sek": 1782966, "label": "adjustment"}
+{"id": 78, "stratum": "fleet", "k": "banktjänster", "example": "Banktjänster", "n": 372, "cos": 26, "acct": "5410", "sek": 894259, "label": "category"}
+{"id": 79, "stratum": "heavy", "k": "", "example": "", "n": 355, "cos": 2, "acct": "7010", "sek": 1786243, "label": "payroll"}
+{"id": 80, "stratum": "fleet", "k": "leverantörsfaktura från loopia", "example": "Leverantörsfaktura Från Loopia", "n": 340, "cos": 24, "acct": "8410", "sek": 227505, "label": "category"}
+{"id": 81, "stratum": "heavy", "k": "bolagsverket", "example": "Bolagsverket", "n": 302, "cos": 21, "acct": "6540", "sek": 1738171, "label": "category"}
+{"id": 82, "stratum": "tail", "k": "jämtkraft", "example": "Jämtkraft", "n": 333, "cos": 24, "acct": "8410", "sek": 901783, "label": "party"}
+{"id": 83, "stratum": "fleet", "k": "leverantörsfaktura från loopia 824", "example": "Leverantörsfaktura Från Loopia 824", "n": 146, "cos": 8, "acct": "7690", "sek": 259826, "label": "party"}
+{"id": 84, "stratum": "heavy", "k": "klarna 484", "example": "Klarna 484", "n": 239, "cos": 20, "acct": "6570", "sek": 1740692, "label": "intermediary"}
+{"id": 85, "stratum": "fleet", "k": "spotify", "example": "Spotify", "n": 182, "cos": 5, "acct": "6212", "sek": 1853090, "label": "payroll"}
+{"id": 86, "stratum": "fleet", "k": "bolagsverket", "example": "Bolagsverket", "n": 348, "cos": 15, "acct": "8410", "sek": 726794, "label": "payroll"}
+{"id": 87, "stratum": "tail", "k": "utlägg anna 274", "example": "Utlägg Anna 274", "n": 223, "cos": 15, "acct": null, "sek": 299445, "label": "unsure"}
+{"id": 88, "stratum": "heavy", "k": "valutaomräkning", "example": "Valutaomräkning", "n": 291, "cos": 13, "acct": "7210", "sek": 126975, "label": "bank"}
+{"id": 89, "stratum": "tail", "k": "fika", "example": "Fika", "n": 386, "cos": 2, "acct": "5611", "sek": 1372976, "label": "payroll"}
+{"id": 90, "stratum": "heavy", "k": "stripe", "example": "Stripe", "n": 208, "cos": 1, "acct": "9999", "sek": 436339, "label": "bank"}
