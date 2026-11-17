@@ -19,6 +19,7 @@ from uuid import UUID, uuid4
 import pytest
 import pytest_asyncio
 from api.bookkeeping import document_service as svc
+from api.bookkeeping import jobs as bookkeeping_jobs
 from api.bookkeeping.document_content import MAX_DOCUMENT_SIZE as MAX_SIZE
 from api.bookkeeping.document_content import (
   PENDING_DOCUMENT_UPLOAD_RETENTION_MS,
@@ -35,10 +36,10 @@ from api.bookkeeping.documents_bucket import DUPLICATE_MESSAGE, ListedObject, St
 from api.common.db_error import DatabaseError
 from api.documents import service as documents
 from api.events.bus import event_bus
-from api.events.types import EVENT_PAYLOADS
 from api.tests.bookkeeping.documents_fakes import FakeBucket, PinReads, bucket_fixture, documents_owner_fixture  # noqa: F401 (fixtures)
 from api.tests.fixtures.pg import Seeded, insert_document, insert_posted_journal_entry, scalar, seed_company
 from api.tests.fixtures.receipt_images import RECEIPT_IMAGE_FORMATS, receipt_image
+from api.worker._encoder import JSONEncoder
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from structlog.testing import capture_logs
@@ -89,6 +90,35 @@ async def count_rows(session: AsyncSession, company_id: UUID) -> int:
 
 def ids(t: Seeded) -> tuple[str, str]:
   return str(t.company_id), str(t.user_id)
+
+
+@pytest.fixture
+def worker_session(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> AsyncSession:
+  """The bookkeeping worker jobs open their session on the test session: the rows they read live in its transaction."""
+
+  class SessionContext:
+    async def __aenter__(self) -> AsyncSession:
+      return session
+
+    async def __aexit__(self, *args: Any) -> None:
+      return None
+
+  async def commit() -> None:
+    return None
+
+  monkeypatch.setattr(bookkeeping_jobs, "AsyncSessionMaker", SessionContext)
+  monkeypatch.setattr(session, "commit", commit)
+  return session
+
+
+def enqueued(manager: Any, actor: str) -> list[tuple[Any, ...]]:
+  """The args of `actor`'s jobs on the request's JobQueueManager, through the worker's encoder as the flush sends them."""
+  encoder = JSONEncoder()
+  return [tuple(encoder.decode(encoder.encode({"a": list(args)}))["a"]) for name, args, _kwargs, _delay in manager._enqueued_jobs if name == actor]
+
+
+def deferred_emits(manager: Any) -> list[dict[str, Any]]:
+  return [args[0] for args in enqueued(manager, svc.EMIT_UPLOADED_ACTOR)]
 
 
 def fail_insert_once(monkeypatch: pytest.MonkeyPatch, code: str, message: str) -> list[int]:
@@ -475,13 +505,14 @@ class TestUploadDocument:
 
 
 class TestUploadedSubscribersAndTheResponse:
-  """deferUploadedEvent: Accounted ran the subscribers after the HTTP response (after()); Fortknox's slow subscribers
-  are worker actors (run_async), enqueued by the emit and flushed after the request commits (DECISIONS
-  bookkeeping.api.12)."""
+  """deferUploadedEvent: Accounted handed the whole emit to after(), so no subscriber ran before the HTTP response.
+  Fortknox enqueues one bookkeeping.emit_document_uploaded job on the request's JobQueueManager, flushed after the
+  request commits (DECISIONS bookkeeping.api.12); the TS's scheduled after() task is that job, run here with its
+  wire payload through the worker's encoder. The subscribers are plain in-transaction ones, as the TS's eventBus.on."""
 
   FILE = {"name": "kvitto.pdf", "buffer": pdf_buffer("receipt"), "type": "application/pdf"}
 
-  async def test_awaits_subscribers_by_default(self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket) -> None:
+  async def test_awaits_subscribers_by_default(self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket, job_queue_manager: Any) -> None:
     company, user = ids(tenant)
     order: list[str] = []
 
@@ -495,60 +526,52 @@ class TestUploadedSubscribersAndTheResponse:
     finally:
       unsubscribe()
     assert order == ["subscriber", "returned"]
+    assert deferred_emits(job_queue_manager) == []
 
   async def test_deferred_resolves_while_a_slow_subscriber_is_still_pending_and_the_subscriber_still_runs(
-    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket, monkeypatch: pytest.MonkeyPatch
+    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket, job_queue_manager: Any, worker_session: AsyncSession
   ) -> None:
     company, user = ids(tenant)
     ran: list[Any] = []
-    jobs: list[tuple[Any, ...]] = []
 
-    async def extraction(payload: Any, _session: Any) -> None:
+    async def slow(payload: Any, _session: Any) -> None:
       ran.append(payload)
 
-    import api.worker
-
-    monkeypatch.setattr(api.worker, "enqueue_job", lambda actor, *args, **kw: jobs.append((actor, *args)))
-    unsubscribe = event_bus.on("document.uploaded", extraction, run_async=True)
+    unsubscribe = event_bus.on("document.uploaded", slow)
     try:
       doc = await svc.upload_document(session, user, company, self.FILE, {"deferUploadedEvent": True})
       # The caller has its row; the subscriber has not run.
+      assert doc["file_name"] == "kvitto.pdf"
       assert ran == []
-      assert len(jobs) == 1
-      actor, key, event_type, wire = jobs[0]
-      assert (actor, event_type) == ("events.run_handler", "document.uploaded")
-      assert (wire["document"]["id"], wire["userId"], wire["companyId"]) == (doc["id"], user, company)
-      # The worker runs it.
-      handler = event_bus.handler_by_key(key)
-      assert handler is not None
-      await handler(EVENT_PAYLOADS[event_type].model_validate(wire), None)  # type: ignore[misc]
+      [wire] = deferred_emits(job_queue_manager)
+      await bookkeeping_jobs.emit_document_uploaded_after_commit(wire)
     finally:
       unsubscribe()
     assert len(ran) == 1
+    assert (ran[0].document["id"], ran[0].user_id, ran[0].company_id) == (doc["id"], user, company)
 
   async def test_deferred_inside_a_request_hands_the_subscribers_on_and_runs_nothing_before_the_response(
-    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket, monkeypatch: pytest.MonkeyPatch
+    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket, job_queue_manager: Any, worker_session: AsyncSession
   ) -> None:
     company, user = ids(tenant)
-    ran: list[Any] = []
-    scheduled: list[Any] = []
+    calls: list[Any] = []
 
-    async def extraction(payload: Any, _session: Any) -> None:
-      ran.append(payload)
+    def handler(payload: Any, _session: Any) -> None:
+      calls.append(payload)
 
-    import api.worker
-
-    monkeypatch.setattr(api.worker, "enqueue_job", lambda actor, *args, **kw: scheduled.append(args))
-    unsubscribe = event_bus.on("document.uploaded", extraction, run_async=True)
+    unsubscribe = event_bus.on("document.uploaded", handler)
     try:
       await svc.upload_document(session, user, company, self.FILE, {"deferUploadedEvent": True})
+      scheduled = deferred_emits(job_queue_manager)
+      assert len(scheduled) == 1
+      assert calls == []
+      await bookkeeping_jobs.emit_document_uploaded_after_commit(scheduled[0])
     finally:
       unsubscribe()
-    assert len(scheduled) == 1
-    assert ran == []
+    assert len(calls) == 1
 
   async def test_deferred_a_throwing_subscriber_is_logged_does_not_fail_the_upload_and_does_not_starve_the_others(
-    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket
+    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket, job_queue_manager: Any, worker_session: AsyncSession
   ) -> None:
     company, user = ids(tenant)
     healthy: list[Any] = []
@@ -561,8 +584,11 @@ class TestUploadedSubscribersAndTheResponse:
 
     off = [event_bus.on("document.uploaded", extraction_handler), event_bus.on("document.uploaded", ok)]
     try:
+      doc = await svc.upload_document(session, user, company, self.FILE, {"deferUploadedEvent": True})
+      assert healthy == []
       with capture_logs() as logs:
-        doc = await svc.upload_document(session, user, company, self.FILE, {"deferUploadedEvent": True})
+        for wire in deferred_emits(job_queue_manager):
+          await bookkeeping_jobs.emit_document_uploaded_after_commit(wire)
     finally:
       for unsubscribe in off:
         unsubscribe()
@@ -571,6 +597,25 @@ class TestUploadedSubscribersAndTheResponse:
     logged = json.dumps(logs, default=str)
     assert "handler failed" in logged
     assert "document.uploaded" in logged
+    assert company in logged
+
+  async def test_deferred_a_failing_emit_is_logged_and_never_raises(
+    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket, job_queue_manager: Any, worker_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    # announceDocumentUploaded's run() catch: the job never raises (a retry would rerun the paid extraction).
+    company, user = ids(tenant)
+    doc = await svc.upload_document(session, user, company, self.FILE, {"deferUploadedEvent": True})
+
+    async def broken(*_: Any, **__: Any) -> None:
+      raise RuntimeError("bus down")
+
+    monkeypatch.setattr(event_bus, "emit", broken)
+    with capture_logs() as logs:
+      for wire in deferred_emits(job_queue_manager):
+        await bookkeeping_jobs.emit_document_uploaded_after_commit(wire)
+    logged = json.dumps(logs, default=str)
+    assert "deferred document.uploaded emit failed" in logged
+    assert doc["id"] in logged
     assert company in logged
 
   async def test_checks_the_documents_bucket_once_per_process_not_once_per_upload(self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket) -> None:
@@ -819,22 +864,44 @@ async def loose_document(session: AsyncSession, t: Seeded, storage_path: str | N
 
 class TestDeleteDocument:
   async def test_removes_both_key_layouts_so_no_readable_orphan_copy_survives(
-    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket, documents_owner: PinReads
+    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket, documents_owner: PinReads, job_queue_manager: Any, worker_session: AsyncSession
   ) -> None:
     company, user = ids(tenant)
     legacy = f"documents/{user}/1_a.pdf"
     document_id = await loose_document(session, tenant, legacy)
     result = await svc.delete_document(session, company, document_id)
     assert result["ok"] is True
-    assert bucket.calls["remove"] == [[legacy, f"documents/{company}/{user}/1_a.pdf", f"previews/{company}/{document_id}-v1.jpg"]]
     assert await row(session, document_id) is None
+    # Accounted removed the objects only after its row DELETE had committed: here a job flushed after the commit.
+    paths = [legacy, f"documents/{company}/{user}/1_a.pdf", f"previews/{company}/{document_id}-v1.jpg"]
+    assert bucket.calls["remove"] == []
+    assert enqueued(job_queue_manager, svc.REMOVE_DELETED_OBJECTS_ACTOR) == [(company, document_id, paths)]
+    assert await bookkeeping_jobs.remove_deleted_document_objects(company, document_id, paths) is True
+    assert bucket.calls["remove"] == [paths]
 
-  async def test_does_not_touch_storage_when_the_company_filtered_fetch_finds_nothing(self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket) -> None:
+  async def test_a_rolled_back_delete_keeps_the_storage_objects(
+    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket, documents_owner: PinReads, job_queue_manager: Any, worker_session: AsyncSession
+  ) -> None:
+    # Fortknox-only: the request transaction rolled back after the job was enqueued, so the row is still there.
+    company, user = ids(tenant)
+    document_id = await loose_document(session, tenant, f"documents/{company}/{user}/1_a.pdf")
+    async with session.begin_nested() as rolled_back:
+      assert (await svc.delete_document(session, company, document_id))["ok"] is True
+      await rolled_back.rollback()
+    assert await row(session, document_id) is not None
+    [(job_company, job_document, paths)] = enqueued(job_queue_manager, svc.REMOVE_DELETED_OBJECTS_ACTOR)
+    assert await bookkeeping_jobs.remove_deleted_document_objects(job_company, job_document, paths) is False
+    assert bucket.calls["remove"] == []
+
+  async def test_does_not_touch_storage_when_the_company_filtered_fetch_finds_nothing(
+    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket, job_queue_manager: Any
+  ) -> None:
     other = await seed_company(session)
     document_id = await loose_document(session, other)
     result = await svc.delete_document(session, str(tenant.company_id), document_id)
     assert result == {"ok": False, "reason": "not_found", "status": 404, "message": "Underlaget hittades inte."}
     assert bucket.calls["remove"] == []
+    assert enqueued(job_queue_manager, svc.REMOVE_DELETED_OBJECTS_ACTOR) == []
     assert await row(session, document_id) is not None
 
   async def test_refuses_to_delete_a_document_linked_to_a_journal_entry(

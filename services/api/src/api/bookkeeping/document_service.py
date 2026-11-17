@@ -335,9 +335,51 @@ async def _insert_document(session: AsyncSession, values: dict[str, Any]) -> tup
   return pg_row(row), None
 
 
-async def _emit_uploaded(session: AsyncSession, document: dict[str, Any], user_id: str, company_id: str, extraction_owner: str | None) -> None:
+EMIT_UPLOADED_ACTOR = "bookkeeping.emit_document_uploaded"
+"""Worker job that emits a deferred document.uploaded after the upload's transaction committed (bookkeeping.jobs)."""
+
+REMOVE_DELETED_OBJECTS_ACTOR = "bookkeeping.remove_deleted_document_objects"
+"""Worker job that removes a deleted document's objects after the row DELETE committed (bookkeeping.jobs)."""
+
+
+def _after_commit_queue() -> Any:
+  """The request's (or actor run's) JobQueueManager, flushed after the work committed; None outside one (scripts)."""
+  from api.worker import JobQueueManager
+
+  try:
+    return JobQueueManager.get()
+  except (RuntimeError, LookupError):  # closed, or never opened in this context
+    return None
+
+
+async def emit_deferred_document_uploaded(session: AsyncSession | None, wire: dict[str, Any]) -> None:
+  """announceDocumentUploaded's run(): emit document.uploaded and never raise; a failure is logged."""
+  document = wire.get("document") if isinstance(wire.get("document"), dict) else {}
+  try:
+    payload = DocumentUploaded.model_validate(wire)
+    await event_bus.emit(event(payload), session=session)
+  except Exception as err:
+    log.error(  # noqa: TRY400 (create_logger, not logging)
+      "deferred document.uploaded emit failed", err, {"documentId": document.get("id"), "companyId": wire.get("companyId")}
+    )
+
+
+async def _emit_uploaded(
+  session: AsyncSession, document: dict[str, Any], user_id: str, company_id: str, extraction_owner: str | None, *, defer: bool = False
+) -> None:
+  """announceDocumentUploaded. Without `defer` the emit is awaited. With it the whole emit, every subscriber, moves
+  after the commit: one worker job (EMIT_UPLOADED_ACTOR) on the request's JobQueueManager, which the TS's after() was.
+  Outside a JobQueueManager there is no response to defer past, so the emit runs now, logged and never raising, as the
+  TS's queueMicrotask fallback ran it in-process."""
   payload = DocumentUploaded(document=document, user_id=user_id, company_id=company_id, **({"extraction_owner": extraction_owner} if extraction_owner else {}))
-  await event_bus.emit(event(payload), session=session)
+  if not defer:
+    await event_bus.emit(event(payload), session=session)
+    return
+  queue = _after_commit_queue()
+  if queue is None:
+    await emit_deferred_document_uploaded(session, payload.to_wire())
+    return
+  queue.enqueue_job(EMIT_UPLOADED_ACTOR, payload.to_wire())
 
 
 async def complete_pending_document_upload(
@@ -464,9 +506,8 @@ async def upload_document(
   content)), dedupeByContent, extractionOwner, deferUploadedEvent.
 
   deferUploadedEvent: Accounted ran the document.uploaded subscribers after the HTTP response (after()) so a person
-  did not wait on the paid extraction call. Here the emit is the same either way: a run_async subscriber is a worker
-  job flushed after the request commits, an in-transaction one runs in the emit. Extension handlers (integrations'
-  registry) subscribe in-transaction today, so the deferral is not achieved for them yet (DECISIONS and FOLLOWUPS
+  did not wait on the paid extraction call. Here the whole emit becomes one worker job flushed after the request
+  commits, so no subscriber, in-transaction or run_async, runs inside the upload (_emit_uploaded; DECISIONS
   bookkeeping.api.12)."""
   meta = metadata or {}
   user, company = str(user_id), str(company_id)
@@ -546,7 +587,7 @@ async def upload_document(
     await store.remove([storage_path])
     raise RuntimeError(f"Failed to create document record: {pg_error_message(insert_error) if insert_error else 'no row returned'}")
 
-  await _emit_uploaded(session, row, user, company, meta.get("extractionOwner"))
+  await _emit_uploaded(session, row, user, company, meta.get("extractionOwner"), defer=meta.get("deferUploadedEvent") is True)
   return row
 
 
@@ -743,8 +784,16 @@ async def delete_document(session: AsyncSession, company_id: str | UUID, documen
     raise db_error(e, None) from e
 
   if doc["storage_path"]:
-    # Both key layouts, and the viewer's preview with the file it was made from.
-    await bucket().remove([*document_storage_path_candidates(doc["storage_path"], company), documents.preview_path(company, doc["id"])])
+    # Both key layouts, and the viewer's preview with the file it was made from. Accounted's row DELETE was its own
+    # committed call and the objects went only afterwards; here the removal is a worker job flushed after the request
+    # commits, and the job keeps the objects if the row is still there (a rolled-back request). Outside a
+    # JobQueueManager (scripts) there is no later point to hand it to, so it runs now.
+    paths = [*document_storage_path_candidates(doc["storage_path"], company), documents.preview_path(company, doc["id"])]
+    queue = _after_commit_queue()
+    if queue is None:
+      await bucket().remove(paths)
+    else:
+      queue.enqueue_job(REMOVE_DELETED_OBJECTS_ACTOR, company, doc["id"], paths)
 
   await event_bus.emit(
     event(DocumentDeleted(document=DocumentRef(id=doc["id"], file_name=doc["file_name"]), user_id=doc["user_id"], company_id=company)),
