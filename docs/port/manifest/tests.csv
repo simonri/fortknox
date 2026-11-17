@@ -2122,16 +2122,16 @@ src/lib/reconciliation/__tests__/covering-set-candidate.test.ts,test,reconciliat
 src/lib/reconciliation/__tests__/covering-set.test.ts,test,reconciliation,8,61,done,cases 8/8 (services/api/src/api/tests/reconciliation/test_covering_set.py; parity fixture find_exact_covering_set)
 src/lib/reconciliation/__tests__/gl-balance.test.ts,test,reconciliation,8,119,done,cases 8/8 (services/api/src/api/tests/reconciliation/test_gl_balance.py)
 src/lib/reconciliation/__tests__/items.test.ts,test,reconciliation,8,285,done,cases 8/8 (services/api/src/api/tests/reconciliation/test_items.py)
-src/lib/reconciliation/__tests__/manual-reconciliation.test.ts,test,reconciliation,10,236,todo,
-src/lib/reconciliation/__tests__/overview-rows.test.ts,test,reconciliation,9,162,todo,
-src/lib/reconciliation/__tests__/residual.test.ts,test,reconciliation,7,198,todo,
-src/lib/reconciliation/__tests__/service.test.ts,test,reconciliation,17,480,todo,
-src/lib/reconciliation/__tests__/signoff-store.test.ts,test,reconciliation,5,98,todo,
-src/lib/reconciliation/__tests__/signoff.test.ts,test,reconciliation,20,445,todo,
-src/lib/reconciliation/__tests__/skattekonto-latest.test.ts,test,reconciliation,2,32,todo,
-src/lib/reconciliation/__tests__/skattekonto-reconciliation.test.ts,test,reconciliation,25,811,todo,
-src/lib/reconciliation/__tests__/split-selection.test.ts,test,reconciliation,11,118,todo,
-src/lib/reconciliation/__tests__/suggestions.test.ts,test,reconciliation,11,280,todo,
+src/lib/reconciliation/__tests__/manual-reconciliation.test.ts,test,reconciliation,10,236,done,cases 10/10 (services/api/src/api/tests/reconciliation/test_manual_reconciliation.py; real fiscal period and chart rows; reports' four readers replaced as the TS mocked them)
+src/lib/reconciliation/__tests__/overview-rows.test.ts,test,reconciliation,9,162,done,cases 9/9 (apps/web/src/lib/reconciliation/overview-rows.test.ts)
+src/lib/reconciliation/__tests__/residual.test.ts,test,reconciliation,7,198,done,cases 7/7 (services/api/src/api/tests/reconciliation/test_residual.py; real matchPairs and engine)
+src/lib/reconciliation/__tests__/service.test.ts,test,reconciliation,17,480,done,cases 17/17 (services/api/src/api/tests/reconciliation/test_service.py; real cash accounts / connections / sign-offs; the reconnect duplicate on 1932 per cash_accounts_company_id_ledger_account_key)
+src/lib/reconciliation/__tests__/signoff-store.test.ts,test,reconciliation,5,98,done,cases 5/5 (services/api/src/api/tests/reconciliation/test_signoff_store.py)
+src/lib/reconciliation/__tests__/signoff.test.ts,test,reconciliation,20,445,done,cases 20/20 (services/api/src/api/tests/reconciliation/test_signoff.py; real sign-off store and races)
+src/lib/reconciliation/__tests__/skattekonto-latest.test.ts,test,reconciliation,2,32,done,"cases 2/2 (services/api/src/api/tests/reconciliation/test_skattekonto_latest.py, plus a non-finite tolerance case)"
+src/lib/reconciliation/__tests__/skattekonto-reconciliation.test.ts,test,reconciliation,25,811,done,"cases 25/25 (services/api/src/api/tests/reconciliation/test_skattekonto_reconciliation.py, 31 functions with the two it.each tables; real 1630 ledger, IB floor and annulment detector; parity fixture skattekonto_ledger)"
+src/lib/reconciliation/__tests__/split-selection.test.ts,test,reconciliation,11,118,done,cases 11/11 (apps/web/src/lib/reconciliation/split-selection.test.ts)
+src/lib/reconciliation/__tests__/suggestions.test.ts,test,reconciliation,11,280,done,"cases 11/11 (services/api/src/api/tests/reconciliation/test_suggestions.py, plus the doubles bound on the amount re-check)"
 src/lib/reconciliation/__tests__/unattended-sweep.test.ts,test,reconciliation,8,249,todo,
 src/lib/reconciliation/__tests__/voucher-candidate.test.ts,test,reconciliation,11,77,todo,
 src/lib/reconciliation/__tests__/voucher-search.test.ts,test,reconciliation,5,47,todo,

@@ -75,8 +75,8 @@ files,src/lib/reconciliation/residual.ts,done,services/api/src/api/reconciliatio
 files,src/lib/reconciliation/service.ts,done,services/api/src/api/reconciliation/accounts.py; ported early by reconciliation.api.01
 files,src/lib/reconciliation/signoff-store.ts,done,services/api/src/api/reconciliation/signoff_store.py; ported early by reconciliation.api.01
 files,src/lib/reconciliation/signoff.ts,done,services/api/src/api/reconciliation/signoff.py; ported early by reconciliation.api.01
-files,src/lib/reconciliation/skattekonto-reconciliation.ts,done,services/api/src/api/reconciliation/skattekonto_reconciliation.py; ported early by reconciliation.api.01
-files,src/lib/reconciliation/suggestions.ts,done,services/api/src/api/reconciliation/suggestions.py; ported early by reconciliation.api.01
+files,src/lib/reconciliation/skattekonto-reconciliation.ts,done,services/api/src/api/reconciliation/skattekonto_reconciliation.py; ported early by reconciliation.api.01; per-entry 1630 nets and the linked-before-start sum in doubles (reconciliation.api.03); parity fixture tests/parity/reconciliation/skattekonto_ledger.expected.json.gz
+files,src/lib/reconciliation/suggestions.ts,done,services/api/src/api/reconciliation/suggestions.py; ported early by reconciliation.api.01; the confirm amount re-check compares doubles (reconciliation.api.03; test_suggestions.py TestAmountCheckInDoubles)
 files,src/lib/reconciliation/unattended-sweep.ts,done,services/api/src/api/reconciliation/unattended_sweep.py; ported early by reconciliation.api.01
 db_objects,function:get_account_gl_lines_for_matching,done,"services/api/src/api/reconciliation/gl_lines.py (latest body, 20260923150000; tenant guard as api.common.gl_lines)"
 events,reconciliation.matched,done,emitted by services/api/src/api/reconciliation/actions.py match_pairs
@@ -89,7 +89,7 @@ stubs,api.reconciliation.service.RESIDUAL_KINDS,done,ported: services/api/src/ap
 tests,tests/pg/get_account_gl_lines_for_matching.pg.test.ts,done,cases 12/12 (services/api/src/api/tests/reconciliation/test_pg_get_account_gl_lines_for_matching.py against api.reconciliation.gl_lines; the historical NULL-link reads clone the SQL onto a pg_temp transactions table as withHistoricalBankLink did)
 chunks,reconciliation.api.01,done,"34 of 34 file rows closed; cases 122/122; closure ported early from api.02-.04 (12 lib files); parity fixtures tests/parity/reconciliation/ (tryReconcileTransaction, residual dry run)"
 files,src/lib/reconciliation/cash-account-scope.ts,done,services/api/src/api/reconciliation/cash_account_scope.py
-files,src/lib/reconciliation/covering-set.ts,done,services/api/src/api/reconciliation/covering_set.py; parity fixture tests/parity/reconciliation/find_exact_covering_set.expected.json.gz
+files,src/lib/reconciliation/covering-set.ts,done,services/api/src/api/reconciliation/covering_set.py; parity fixture tests/parity/reconciliation/find_exact_covering_set.expected.json.gz; also web: apps/web/src/lib/reconciliation/covering-set.ts (reconciliation.api.03; split-selection.ts uses it)
 files,src/lib/reconciliation/__tests__/auto-reconcile-linked-voucher.test.ts,done,services/api/src/api/tests/reconciliation/test_auto_reconcile_linked_voucher.py
 files,src/lib/reconciliation/__tests__/bank-reconciliation.test.ts,done,services/api/src/api/tests/reconciliation/test_bank_reconciliation.py + services/api/src/api/tests/reconciliation/test_bank_reconciliation_flows.py
 files,src/lib/reconciliation/__tests__/cash-account-scope.test.ts,done,services/api/src/api/tests/reconciliation/test_cash_account_scope.py
@@ -105,3 +105,27 @@ tests,src/lib/reconciliation/__tests__/covering-set.test.ts,done,cases 8/8 (serv
 tests,src/lib/reconciliation/__tests__/gl-balance.test.ts,done,cases 8/8 (services/api/src/api/tests/reconciliation/test_gl_balance.py)
 tests,src/lib/reconciliation/__tests__/items.test.ts,done,cases 8/8 (services/api/src/api/tests/reconciliation/test_items.py)
 chunks,reconciliation.api.02,done,13 of 13 file rows closed (4 ported early by reconciliation.api.01); cases 169/169; parity fixtures tests/parity/reconciliation/find_exact_covering_set, linked_voucher_pick, reconciliation_status, link_split, gl_balance and opening_balance_floor
+files,src/lib/reconciliation/overview-rows.ts,done,apps/web/src/lib/reconciliation/overview-rows.ts (web only: its one importer is AccountOverview; ReconciliationItem/ReconciliationProposal added to apps/web/src/lib/reconciliation/schemas.ts)
+files,src/lib/reconciliation/skattekonto-latest.ts,done,services/api/src/api/reconciliation/skattekonto_latest.py
+files,src/lib/reconciliation/split-selection.ts,done,apps/web/src/lib/reconciliation/split-selection.ts (web only: its one importer is MatchVoucherDialog; covering-set.ts copied beside it)
+files,src/lib/reconciliation/__tests__/manual-reconciliation.test.ts,done,services/api/src/api/tests/reconciliation/test_manual_reconciliation.py
+files,src/lib/reconciliation/__tests__/overview-rows.test.ts,done,apps/web/src/lib/reconciliation/overview-rows.test.ts
+files,src/lib/reconciliation/__tests__/residual.test.ts,done,services/api/src/api/tests/reconciliation/test_residual.py
+files,src/lib/reconciliation/__tests__/service.test.ts,done,services/api/src/api/tests/reconciliation/test_service.py
+files,src/lib/reconciliation/__tests__/signoff-store.test.ts,done,services/api/src/api/tests/reconciliation/test_signoff_store.py
+files,src/lib/reconciliation/__tests__/signoff.test.ts,done,services/api/src/api/tests/reconciliation/test_signoff.py
+files,src/lib/reconciliation/__tests__/skattekonto-latest.test.ts,done,services/api/src/api/tests/reconciliation/test_skattekonto_latest.py
+files,src/lib/reconciliation/__tests__/skattekonto-reconciliation.test.ts,done,services/api/src/api/tests/reconciliation/test_skattekonto_reconciliation.py
+files,src/lib/reconciliation/__tests__/split-selection.test.ts,done,apps/web/src/lib/reconciliation/split-selection.test.ts
+files,src/lib/reconciliation/__tests__/suggestions.test.ts,done,services/api/src/api/tests/reconciliation/test_suggestions.py
+tests,src/lib/reconciliation/__tests__/manual-reconciliation.test.ts,done,cases 10/10 (services/api/src/api/tests/reconciliation/test_manual_reconciliation.py; real fiscal period and chart rows; reports' four readers replaced as the TS mocked them)
+tests,src/lib/reconciliation/__tests__/overview-rows.test.ts,done,cases 9/9 (apps/web/src/lib/reconciliation/overview-rows.test.ts)
+tests,src/lib/reconciliation/__tests__/residual.test.ts,done,cases 7/7 (services/api/src/api/tests/reconciliation/test_residual.py; real matchPairs and engine)
+tests,src/lib/reconciliation/__tests__/service.test.ts,done,cases 17/17 (services/api/src/api/tests/reconciliation/test_service.py; real cash accounts / connections / sign-offs; the reconnect duplicate on 1932 per cash_accounts_company_id_ledger_account_key)
+tests,src/lib/reconciliation/__tests__/signoff-store.test.ts,done,cases 5/5 (services/api/src/api/tests/reconciliation/test_signoff_store.py)
+tests,src/lib/reconciliation/__tests__/signoff.test.ts,done,cases 20/20 (services/api/src/api/tests/reconciliation/test_signoff.py; real sign-off store and races)
+tests,src/lib/reconciliation/__tests__/skattekonto-latest.test.ts,done,"cases 2/2 (services/api/src/api/tests/reconciliation/test_skattekonto_latest.py, plus a non-finite tolerance case)"
+tests,src/lib/reconciliation/__tests__/skattekonto-reconciliation.test.ts,done,"cases 25/25 (services/api/src/api/tests/reconciliation/test_skattekonto_reconciliation.py, 31 functions with the two it.each tables; real 1630 ledger, IB floor and annulment detector; parity fixture skattekonto_ledger)"
+tests,src/lib/reconciliation/__tests__/split-selection.test.ts,done,cases 11/11 (apps/web/src/lib/reconciliation/split-selection.test.ts)
+tests,src/lib/reconciliation/__tests__/suggestions.test.ts,done,"cases 11/11 (services/api/src/api/tests/reconciliation/test_suggestions.py, plus the doubles bound on the amount re-check)"
+chunks,reconciliation.api.03,done,"21 of 21 file rows closed (7 lib files ported early by reconciliation.api.01; overview-rows and split-selection to apps/web); cases 117/117; parity fixture tests/parity/reconciliation/skattekonto_ledger"

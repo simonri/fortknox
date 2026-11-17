@@ -5252,16 +5252,16 @@ src/lib/reconciliation/__tests__/covering-set-candidate.test.ts,test,api,141,rec
 src/lib/reconciliation/__tests__/covering-set.test.ts,test,api,61,reconciliation,reconciliation.api.02,done,services/api/src/api/tests/reconciliation/test_covering_set.py
 src/lib/reconciliation/__tests__/gl-balance.test.ts,test,api,119,reconciliation,reconciliation.api.02,done,services/api/src/api/tests/reconciliation/test_gl_balance.py
 src/lib/reconciliation/__tests__/items.test.ts,test,api,285,reconciliation,reconciliation.api.02,done,services/api/src/api/tests/reconciliation/test_items.py
-src/lib/reconciliation/__tests__/manual-reconciliation.test.ts,test,api,236,reconciliation,reconciliation.api.03,todo,
-src/lib/reconciliation/__tests__/overview-rows.test.ts,test,api,162,reconciliation,reconciliation.api.03,todo,
-src/lib/reconciliation/__tests__/residual.test.ts,test,api,198,reconciliation,reconciliation.api.03,todo,
-src/lib/reconciliation/__tests__/service.test.ts,test,api,480,reconciliation,reconciliation.api.03,todo,
-src/lib/reconciliation/__tests__/signoff-store.test.ts,test,api,98,reconciliation,reconciliation.api.03,todo,
-src/lib/reconciliation/__tests__/signoff.test.ts,test,api,445,reconciliation,reconciliation.api.03,todo,
-src/lib/reconciliation/__tests__/skattekonto-latest.test.ts,test,api,32,reconciliation,reconciliation.api.03,todo,
-src/lib/reconciliation/__tests__/skattekonto-reconciliation.test.ts,test,api,811,reconciliation,reconciliation.api.03,todo,
-src/lib/reconciliation/__tests__/split-selection.test.ts,test,api,118,reconciliation,reconciliation.api.03,todo,
-src/lib/reconciliation/__tests__/suggestions.test.ts,test,api,280,reconciliation,reconciliation.api.03,todo,
+src/lib/reconciliation/__tests__/manual-reconciliation.test.ts,test,api,236,reconciliation,reconciliation.api.03,done,services/api/src/api/tests/reconciliation/test_manual_reconciliation.py
+src/lib/reconciliation/__tests__/overview-rows.test.ts,test,api,162,reconciliation,reconciliation.api.03,done,apps/web/src/lib/reconciliation/overview-rows.test.ts
+src/lib/reconciliation/__tests__/residual.test.ts,test,api,198,reconciliation,reconciliation.api.03,done,services/api/src/api/tests/reconciliation/test_residual.py
+src/lib/reconciliation/__tests__/service.test.ts,test,api,480,reconciliation,reconciliation.api.03,done,services/api/src/api/tests/reconciliation/test_service.py
+src/lib/reconciliation/__tests__/signoff-store.test.ts,test,api,98,reconciliation,reconciliation.api.03,done,services/api/src/api/tests/reconciliation/test_signoff_store.py
+src/lib/reconciliation/__tests__/signoff.test.ts,test,api,445,reconciliation,reconciliation.api.03,done,services/api/src/api/tests/reconciliation/test_signoff.py
+src/lib/reconciliation/__tests__/skattekonto-latest.test.ts,test,api,32,reconciliation,reconciliation.api.03,done,services/api/src/api/tests/reconciliation/test_skattekonto_latest.py
+src/lib/reconciliation/__tests__/skattekonto-reconciliation.test.ts,test,api,811,reconciliation,reconciliation.api.03,done,services/api/src/api/tests/reconciliation/test_skattekonto_reconciliation.py
+src/lib/reconciliation/__tests__/split-selection.test.ts,test,api,118,reconciliation,reconciliation.api.03,done,apps/web/src/lib/reconciliation/split-selection.test.ts
+src/lib/reconciliation/__tests__/suggestions.test.ts,test,api,280,reconciliation,reconciliation.api.03,done,services/api/src/api/tests/reconciliation/test_suggestions.py
 src/lib/reconciliation/__tests__/unattended-sweep.test.ts,test,api,249,reconciliation,reconciliation.api.04,todo,
 src/lib/reconciliation/__tests__/voucher-candidate.test.ts,test,api,77,reconciliation,reconciliation.api.04,todo,
 src/lib/reconciliation/__tests__/voucher-search.test.ts,test,api,47,reconciliation,reconciliation.api.04,todo,
@@ -5272,20 +5272,20 @@ src/lib/reconciliation/bank-logos.ts,lib,api,40,reconciliation,reconciliation.ap
 src/lib/reconciliation/bank-reconciliation.ts,lib,api,2463,reconciliation,reconciliation.api.02,done,services/api/src/api/reconciliation/bank_reconciliation.py (whole); ported early by reconciliation.api.01; its test file is services/api/src/api/tests/reconciliation/test_bank_reconciliation.py + test_bank_reconciliation_flows.py (reconciliation.api.02); parity fixtures tests/parity/reconciliation/try_reconcile_transaction.expected.json.gz and linked_voucher_pick.expected.json.gz (autoReconcileTransactionForLinkedVoucher candidate filter
 src/lib/reconciliation/cash-account-scope.ts,lib,api,168,reconciliation,reconciliation.api.02,done,services/api/src/api/reconciliation/cash_account_scope.py
 src/lib/reconciliation/covering-set-candidate.ts,lib,api,113,reconciliation,reconciliation.api.02,done,services/api/src/api/reconciliation/covering_set_candidate.py; ported early by reconciliation.api.01 (detectExplainingVoucherSets is invoicing's stub)
-src/lib/reconciliation/covering-set.ts,lib,api,107,reconciliation,reconciliation.api.02,done,services/api/src/api/reconciliation/covering_set.py; parity fixture tests/parity/reconciliation/find_exact_covering_set.expected.json.gz
+src/lib/reconciliation/covering-set.ts,lib,api,107,reconciliation,reconciliation.api.02,done,services/api/src/api/reconciliation/covering_set.py; parity fixture tests/parity/reconciliation/find_exact_covering_set.expected.json.gz; also web: apps/web/src/lib/reconciliation/covering-set.ts (reconciliation.api.03; split-selection.ts uses it)
 src/lib/reconciliation/gl-balance.ts,lib,api,158,reconciliation,reconciliation.api.02,done,services/api/src/api/reconciliation/gl_balance.py; ported early by reconciliation.api.01; parity fixtures tests/parity/reconciliation/gl_balance.expected.json.gz and opening_balance_floor.expected.json.gz (sums in doubles)
 src/lib/reconciliation/items.ts,lib,api,358,reconciliation,reconciliation.api.02,done,services/api/src/api/reconciliation/items.py; ported early by reconciliation.api.01; unmatched-ledger line amount subtracted in doubles (test_items.py)
 src/lib/reconciliation/manual-reconciliation.ts,lib,api,412,reconciliation,reconciliation.api.03,done,services/api/src/api/reconciliation/manual_reconciliation.py; ported early by reconciliation.api.01 (the four report readers are reports' stubs)
-src/lib/reconciliation/overview-rows.ts,lib,api,50,reconciliation,reconciliation.api.03,todo,
+src/lib/reconciliation/overview-rows.ts,lib,api,50,reconciliation,reconciliation.api.03,done,apps/web/src/lib/reconciliation/overview-rows.ts (web only: its one importer is AccountOverview; ReconciliationItem/ReconciliationProposal added to apps/web/src/lib/reconciliation/schemas.ts)
 src/lib/reconciliation/residual.ts,lib,api,336,reconciliation,reconciliation.api.03,done,services/api/src/api/reconciliation/residual.py (RESIDUAL_KINDS in services/api/src/api/reconciliation/residual_kinds.py); ported early by reconciliation.api.01; parity fixture tests/parity/reconciliation/residual_dry_run.expected.json.gz (residual_preview)
 src/lib/reconciliation/schemas.ts,lib,api,333,reconciliation,reconciliation.api.03,done,services/api/src/api/reconciliation/schemas.py; ported early by reconciliation.api.01
 src/lib/reconciliation/service.ts,lib,api,490,reconciliation,reconciliation.api.03,done,services/api/src/api/reconciliation/accounts.py; ported early by reconciliation.api.01
 src/lib/reconciliation/signoff-store.ts,lib,api,192,reconciliation,reconciliation.api.03,done,services/api/src/api/reconciliation/signoff_store.py; ported early by reconciliation.api.01
 src/lib/reconciliation/signoff.ts,lib,api,306,reconciliation,reconciliation.api.03,done,services/api/src/api/reconciliation/signoff.py; ported early by reconciliation.api.01
-src/lib/reconciliation/skattekonto-latest.ts,lib,api,48,reconciliation,reconciliation.api.03,todo,
-src/lib/reconciliation/skattekonto-reconciliation.ts,lib,api,788,reconciliation,reconciliation.api.03,done,services/api/src/api/reconciliation/skattekonto_reconciliation.py; ported early by reconciliation.api.01
-src/lib/reconciliation/split-selection.ts,lib,api,116,reconciliation,reconciliation.api.03,todo,
-src/lib/reconciliation/suggestions.ts,lib,api,270,reconciliation,reconciliation.api.03,done,services/api/src/api/reconciliation/suggestions.py; ported early by reconciliation.api.01
+src/lib/reconciliation/skattekonto-latest.ts,lib,api,48,reconciliation,reconciliation.api.03,done,services/api/src/api/reconciliation/skattekonto_latest.py
+src/lib/reconciliation/skattekonto-reconciliation.ts,lib,api,788,reconciliation,reconciliation.api.03,done,services/api/src/api/reconciliation/skattekonto_reconciliation.py; ported early by reconciliation.api.01; per-entry 1630 nets and the linked-before-start sum in doubles (reconciliation.api.03); parity fixture tests/parity/reconciliation/skattekonto_ledger.expected.json.gz
+src/lib/reconciliation/split-selection.ts,lib,api,116,reconciliation,reconciliation.api.03,done,apps/web/src/lib/reconciliation/split-selection.ts (web only: its one importer is MatchVoucherDialog; covering-set.ts copied beside it)
+src/lib/reconciliation/suggestions.ts,lib,api,270,reconciliation,reconciliation.api.03,done,services/api/src/api/reconciliation/suggestions.py; ported early by reconciliation.api.01; the confirm amount re-check compares doubles (reconciliation.api.03; test_suggestions.py TestAmountCheckInDoubles)
 src/lib/reconciliation/unattended-sweep.ts,lib,api,235,reconciliation,reconciliation.api.04,done,services/api/src/api/reconciliation/unattended_sweep.py; ported early by reconciliation.api.01
 src/lib/reconciliation/voucher-candidate.ts,lib,api,56,reconciliation,reconciliation.api.04,todo,
 src/lib/reconciliation/voucher-search.ts,lib,api,43,reconciliation,reconciliation.api.04,todo,
