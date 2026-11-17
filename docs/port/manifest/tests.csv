@@ -2356,7 +2356,7 @@ src/lib/supplier-invoices/__tests__/rounding-booking.test.ts,test,purchasing,3,1
 src/lib/supplier-invoices/__tests__/rounding-item.test.ts,test,purchasing,5,37,todo,
 src/lib/supplier-invoices/__tests__/stages.test.ts,test,purchasing,5,44,todo,
 src/lib/supplier-invoices/__tests__/supplier-invoice-list-sort.test.ts,test,purchasing,7,148,todo,
-src/lib/suppliers/__tests__/match-supplier.test.ts,test,parties,24,336,done,cases 24/24; services/api/src/api/tests/parties/test_match_supplier.py (real Postgres; query shapes observed by wrapping _scan/_first_id)
+src/lib/suppliers/__tests__/match-supplier.test.ts,test,parties,24,336,done,"cases 24/24; services/api/src/api/tests/parties/test_match_supplier.py (real Postgres; query shapes observed by wrapping _scan/_first_id; plus 3 fix-round cases: js_trim blank, supplier_identity_from -> match_supplier_id composition, camelCase blob)"
 src/lib/support/__tests__/attachments.test.ts,test,workspace,13,94,todo,
 src/lib/support/__tests__/conversations.test.ts,test,workspace,17,132,todo,
 src/lib/support/__tests__/draft.test.ts,test,workspace,5,81,todo,

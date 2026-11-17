@@ -10,8 +10,9 @@ caller's transaction usable, as each supabase-js call was a request of its own.
 """
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Literal, TypedDict
+from typing import Any, Literal
 from uuid import UUID
 
 from sqlalchemy.exc import DBAPIError
@@ -21,9 +22,9 @@ from api.accounts.ops import attempt
 from api.bookkeeping.rows import pg_error_message
 from api.common.invariants.org_number import org_number_key
 from api.common.logger import create_logger
+from api.common.zod import js_trim
 
 __all__ = [
-  "ResolvedSupplierIdentity",
   "SupplierIdentity",
   "SupplierMatch",
   "SupplierMatchKey",
@@ -42,19 +43,29 @@ SupplierMatchKey = Literal["org_number", "vat_number", "name"]
 
 @dataclass(frozen=True, slots=True)
 class SupplierIdentity:
-  """The extracted identity to resolve; any field may be absent."""
+  """The extracted identity to resolve; any field may be absent. `supplier_identity_from` returns this shape, and the
+  matchers also take the TS's camelCase mapping (`{"orgNumber", "vatNumber", "name"}`, e.g. an extraction's
+  `supplier` blob passed straight through), so the two halves compose as they did in Accounted."""
 
   org_number: str | None = None
   vat_number: str | None = None
   name: str | None = None
 
 
-class ResolvedSupplierIdentity(TypedDict):
-  """The same shape with every key present: what `supplier_identity_from` guarantees (the TS's camelCase keys)."""
+def _as_identity(identity: "SupplierIdentity | Mapping[str, Any] | None") -> SupplierIdentity:
+  """The matcher's input as a SupplierIdentity. A mapping is read by the TS interface's camelCase keys, as-is (no
+  trimming, as the TS matcher read `identity.orgNumber` directly); a non-string value counts as absent so the lookup
+  never raises."""
+  if isinstance(identity, SupplierIdentity):
+    return identity
+  if not isinstance(identity, Mapping):
+    return SupplierIdentity()
 
-  orgNumber: str | None
-  vatNumber: str | None
-  name: str | None
+  def field(key: str) -> str | None:
+    value = identity.get(key)
+    return value if isinstance(value, str) else None
+
+  return SupplierIdentity(org_number=field("orgNumber"), vat_number=field("vatNumber"), name=field("name"))
 
 
 @dataclass(frozen=True, slots=True)
@@ -145,10 +156,11 @@ async def _first_id(session: AsyncSession, company_id: str, where: str, value: s
   return str(row["id"]) if row is not None else None
 
 
-async def match_supplier_by_identity(session: AsyncSession, company_id: UUID | str, identity: SupplierIdentity) -> SupplierMatch | None:
+async def match_supplier_by_identity(session: AsyncSession, company_id: UUID | str, identity: SupplierIdentity | Mapping[str, Any]) -> SupplierMatch | None:
   """Resolve an extracted supplier identity to a supplier in this company, strongest key first: org_number (exact and
   unique once canonical), vat_number (exact once normalised), then name (a heuristic). None when nothing matches."""
   company = str(company_id)
+  identity = _as_identity(identity)
 
   # The register holds org numbers in every spelling (form XXXXXX-XXXX, API/MCP as sent, extractor bare digits), so
   # the comparison is key-based over the suppliers that have one. Archived suppliers are skipped: a register holding
@@ -187,21 +199,23 @@ async def match_supplier_by_identity(session: AsyncSession, company_id: UUID | s
 
 
 def _str(value: Any) -> str | None:
-  return value if isinstance(value, str) and value.strip() != "" else None
+  """`typeof value === 'string' && value.trim() !== ''`: JS trim's whitespace set, not str.strip()'s."""
+  return value if isinstance(value, str) and js_trim(value) != "" else None
 
 
-def supplier_identity_from(raw: Any) -> ResolvedSupplierIdentity:
-  """Read a supplier identity out of a loosely-typed `extracted_data.supplier` blob. `organizationNumber` is accepted
-  alongside the schema's `orgNumber` because the MCP inbox resolver has always read that spelling."""
-  supplier = raw if isinstance(raw, dict) else {}
-  return {
-    "orgNumber": _str(supplier.get("orgNumber")) or _str(supplier.get("organizationNumber")),
-    "vatNumber": _str(supplier.get("vatNumber")),
-    "name": _str(supplier.get("name")),
-  }
+def supplier_identity_from(raw: Any) -> SupplierIdentity:
+  """Read a supplier identity out of a loosely-typed `extracted_data.supplier` blob, every field resolved (the TS's
+  ResolvedSupplierIdentity), in the shape the matchers take. `organizationNumber` is accepted alongside the schema's
+  `orgNumber` because the MCP inbox resolver has always read that spelling."""
+  supplier = raw if isinstance(raw, Mapping) else {}
+  return SupplierIdentity(
+    org_number=_str(supplier.get("orgNumber")) or _str(supplier.get("organizationNumber")),
+    vat_number=_str(supplier.get("vatNumber")),
+    name=_str(supplier.get("name")),
+  )
 
 
-async def match_supplier_id(session: AsyncSession, company_id: UUID | str, identity: SupplierIdentity) -> str | None:
+async def match_supplier_id(session: AsyncSession, company_id: UUID | str, identity: SupplierIdentity | Mapping[str, Any]) -> str | None:
   """Convenience wrapper for the call sites that only persist the id."""
   match = await match_supplier_by_identity(session, company_id, identity)
   return match.supplier_id if match is not None else None

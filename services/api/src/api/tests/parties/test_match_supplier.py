@@ -4,6 +4,9 @@ The TS stubbed the suppliers table per query shape and asserted on the recorded 
 rows in a seeded company, and the query shapes are observed by wrapping the module's two statement helpers (`spy`):
 `_scan` (the fetchAllRows scans over org_number / vat_number) and `_first_id` (the maybeSingle lookups: exact
 org_number and name). A scan error is the wrapped `_scan` raising, as fetchAllRows threw on `{ error }`.
+
+Three cases beyond the TS file pin the parties.api.03 fix round: `_str`'s blank check uses JS trim's whitespace, and
+the matchers take both `supplier_identity_from`'s output and the camelCase extraction blob, as Accounted's callers do.
 """
 
 from typing import Any
@@ -113,20 +116,26 @@ def test_vat_numbers_match_never_matches_on_a_missing_value() -> None:
 
 
 def test_supplier_identity_from_reads_the_extraction_schema_shape() -> None:
-  assert supplier_identity_from({"name": "Adobe Systems Software Ireland Ltd", "orgNumber": None, "vatNumber": "IE6364992H"}) == {
-    "name": "Adobe Systems Software Ireland Ltd",
-    "orgNumber": None,
-    "vatNumber": "IE6364992H",
-  }
+  assert supplier_identity_from({"name": "Adobe Systems Software Ireland Ltd", "orgNumber": None, "vatNumber": "IE6364992H"}) == SupplierIdentity(
+    name="Adobe Systems Software Ireland Ltd", org_number=None, vat_number="IE6364992H"
+  )
 
 
 def test_supplier_identity_from_accepts_the_legacy_organization_number_spelling() -> None:
-  assert supplier_identity_from({"organizationNumber": "5566778899"})["orgNumber"] == "5566778899"
+  assert supplier_identity_from({"organizationNumber": "5566778899"}).org_number == "5566778899"
 
 
 def test_supplier_identity_from_treats_blank_strings_and_non_strings_as_absent() -> None:
-  assert supplier_identity_from({"name": "  ", "vatNumber": 42}) == {"name": None, "orgNumber": None, "vatNumber": None}
-  assert supplier_identity_from(None) == {"name": None, "orgNumber": None, "vatNumber": None}
+  assert supplier_identity_from({"name": "  ", "vatNumber": 42}) == SupplierIdentity()
+  assert supplier_identity_from(None) == SupplierIdentity()
+
+
+def test_supplier_identity_from_blank_is_js_trim_whitespace() -> None:
+  # JS trim() strips U+FEFF (a BOM-only name is blank) and keeps U+001C-U+001F and U+0085, unlike str.strip().
+  assert supplier_identity_from({"name": "\ufeff"}).name is None
+  assert supplier_identity_from({"name": " \u3000\ufeff\u00a0"}).name is None
+  assert supplier_identity_from({"name": "\x1c"}).name == "\x1c"
+  assert supplier_identity_from({"name": "\x85"}).name == "\x85"
 
 
 # --- matchSupplierByIdentity ---
@@ -284,3 +293,29 @@ async def test_match_supplier_id_returns_just_the_id(session: AsyncSession, seed
 @pytest.mark.asyncio
 async def test_match_supplier_id_returns_null_when_unmatched(session: AsyncSession, seeded: Seeded) -> None:
   assert await match_supplier_id(session, seeded.company_id, SupplierIdentity(name="Nope")) is None
+
+
+# --- composition: supplierIdentityFrom -> matchSupplierId, and the camelCase blob passed straight in ---
+
+
+@pytest.mark.asyncio
+async def test_match_supplier_id_takes_supplier_identity_from_output(session: AsyncSession, seeded: Seeded) -> None:
+  # receipt-hunt/ingest.ts and credit-target.ts: matchSupplierId(supabase, companyId, supplierIdentityFrom(extracted.supplier)).
+  by_org = await supplier(session, seeded, name="Org Holder AB", org_number="556677-8899")
+  by_vat = await supplier(session, seeded, name="Adobe Systems Software Ireland Ltd", vat_number="IE6364992H")
+  assert await match_supplier_id(session, seeded.company_id, supplier_identity_from({"orgNumber": "5566778899"})) == by_org
+  assert await match_supplier_id(session, seeded.company_id, supplier_identity_from({"organizationNumber": "556677-8899"})) == by_org
+  assert await match_supplier_id(session, seeded.company_id, supplier_identity_from({"orgNumber": None, "vatNumber": "ie 6364992h"})) == by_vat
+  assert await match_supplier_id(session, seeded.company_id, supplier_identity_from({"name": "\ufeff"})) is None
+  assert await match_supplier_id(session, seeded.company_id, supplier_identity_from(None)) is None
+
+
+@pytest.mark.asyncio
+async def test_match_supplier_by_identity_takes_the_camel_case_extraction_blob(session: AsyncSession, seeded: Seeded) -> None:
+  # upload-and-extract.ts and the MCP server pass extracted.supplier (camelCase, extra keys) straight to the matcher.
+  by_org = await supplier(session, seeded, name="Org Holder AB", org_number="556677-8899")
+  by_name = await supplier(session, seeded, name="Named Supplier AB")
+  blob = {"orgNumber": "5566778899", "vatNumber": None, "name": "Something Else", "address": "Gatan 1"}
+  assert await match_supplier_by_identity(session, seeded.company_id, blob) == SupplierMatch(supplier_id=by_org, matched_on="org_number")
+  assert await match_supplier_id(session, seeded.company_id, {"name": "named supplier ab"}) == by_name
+  assert await match_supplier_id(session, seeded.company_id, {"orgNumber": 5566778899, "name": None}) is None
