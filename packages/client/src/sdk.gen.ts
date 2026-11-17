@@ -338,6 +338,9 @@ import type {
   KuSignalResponses,
   LinkData,
   LinkErrors,
+  LinkJournalEntryData,
+  LinkJournalEntryErrors,
+  LinkJournalEntryResponses,
   LinkResponses,
   ListAccrualsData,
   ListAccrualsResponses,
@@ -401,6 +404,12 @@ import type {
   MakePrimaryResponses,
   ManifestData,
   ManifestResponses,
+  MatchExpensePayoutData,
+  MatchExpensePayoutErrors,
+  MatchExpensePayoutResponses,
+  MatchRotRutPayoutData,
+  MatchRotRutPayoutErrors,
+  MatchRotRutPayoutResponses,
   MigrationResetArchiveData,
   MigrationResetArchiveErrors,
   MigrationResetArchiveResponses,
@@ -5166,6 +5175,80 @@ export const batchMatchInvoices = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/transactions/batch-match-invoices",
+    ...options,
+  });
+
+/**
+ * Link a transaction to an existing verifikat
+ *
+ * Link a bank transaction to an already-posted verifikat without new bookkeeping: the duplicate-payment UI's
+ * "this voucher already books it". With `invoice_id` also an invoice_payments row on that verifikat and the invoice
+ * flipped to paid/partially_paid. Never creates a journal entry (api.transactions.link_journal_entry, shared with
+ * the MCP commit handler).
+ */
+export const linkJournalEntry = <ThrowOnError extends boolean = false>(
+  options: Options<LinkJournalEntryData, ThrowOnError>,
+): RequestResult<
+  LinkJournalEntryResponses,
+  LinkJournalEntryErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    LinkJournalEntryResponses,
+    LinkJournalEntryErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/link-journal-entry",
+    ...options,
+  });
+
+/**
+ * Match a bank row to an expense payout
+ *
+ * Book an outgoing bank row as the repayment of one person's registered utlägg (liability -> the row's own 19xx),
+ * linked to the voucher inside the same RPC transaction so the transfer can never be booked twice. The rules live
+ * in purchasing's matchExpensePayout, shared with the v1 operation and gnubok_match_expense_payout.
+ */
+export const matchExpensePayout = <ThrowOnError extends boolean = false>(
+  options: Options<MatchExpensePayoutData, ThrowOnError>,
+): RequestResult<
+  MatchExpensePayoutResponses,
+  MatchExpensePayoutErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    MatchExpensePayoutResponses,
+    MatchExpensePayoutErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/match-expense-payout",
+    ...options,
+  });
+
+/**
+ * Match a bank row to a ROT/RUT payout
+ *
+ * Match an income bank row to the ROT/RUT begäran whose payout it is (Debit the row's 19xx, Credit 1513), the row
+ * linked to the voucher in the same call so the payout can never be booked twice. Skatteverket bundles the beslut it
+ * pays that day into one transfer: `request_ids` names several begäran, one voucher with one 1513 credit per begäran,
+ * provided the expected payouts sum to the row exactly (#2239).
+ */
+export const matchRotRutPayout = <ThrowOnError extends boolean = false>(
+  options: Options<MatchRotRutPayoutData, ThrowOnError>,
+): RequestResult<
+  MatchRotRutPayoutResponses,
+  MatchRotRutPayoutErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    MatchRotRutPayoutResponses,
+    MatchRotRutPayoutErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/match-rot-rut-payout",
     ...options,
   });
 

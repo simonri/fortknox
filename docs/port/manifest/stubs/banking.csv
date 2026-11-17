@@ -44,3 +44,10 @@ api.invoices.service.detect_explaining_voucher_set_for_transaction,invoicing,ban
 api.invoices.service.get_best_invoice_match,invoicing,banking.api.02,src/lib/invoices/invoice-matching.ts:getBestInvoiceMatch (batch-match-invoices)
 api.invoices.service.load_open_rot_rut_payout_requests,invoicing,banking.api.02,src/lib/invoices/rot-rut-payout-candidates.ts:loadOpenRotRutPayoutRequests (batch-match-invoices)
 api.invoices.service.find_rot_rut_payout_match,invoicing,banking.api.02,src/lib/invoices/rot-rut-payout-matching.ts:findRotRutPayoutMatch (batch-match-invoices)
+api.invoices.service.paid_at_from_date,invoicing,banking.api.02,"src/lib/invoices/paid-at.ts:paidAtFromDate (link-journal-entry, match-invoice)"
+api.invoices.service.emit_invoice_paid_if_settled,invoicing,banking.api.02,"src/lib/invoices/paid-events.ts:emitInvoicePaidIfSettled (link-journal-entry, match-invoice)"
+api.invoices.service.record_invoice_payment_row,invoicing,banking.api.02,"src/lib/invoices/invoice-payment-row.ts:recordInvoicePaymentRow (link-journal-entry, match-invoice)"
+api.invoices.service.clear_settled_invoice_suggestions,invoicing,banking.api.02,"src/lib/invoices/clear-settled-invoice-suggestions.ts:clearSettledInvoiceSuggestions (link-journal-entry, match-invoice, match-supplier-invoice)"
+api.invoices.service.log_match_event,invoicing,banking.api.02,"src/lib/invoices/match-log.ts:logMatchEvent (link-journal-entry, match-invoice, match-supplier-invoice)"
+api.invoices.service.match_transaction_to_rot_rut_payout,invoicing,banking.api.02,src/lib/invoices/rot-rut-match-transaction.ts:matchTransactionToRotRutPayout (POST /transactions/{id}/match-rot-rut-payout)
+api.expenses.service.match_expense_payout,purchasing,banking.api.02,src/lib/expenses/expense-claim-actions.ts:matchExpensePayout (POST /transactions/{id}/match-expense-payout)

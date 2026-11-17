@@ -1225,19 +1225,19 @@ src/app/api/transactions/[id]/duplicate-payment-check/__tests__/route.test.ts,te
 src/app/api/transactions/[id]/duplicate-payment-check/route.ts,route,api,94,banking,banking.api.02,done,services/api/src/api/transactions/records_endpoints.py (GET /transactions/{id}/duplicate-payment-check; detectors are invoicing stubs)
 src/app/api/transactions/[id]/ignore/__tests__/route.test.ts,test,api,223,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transaction_ignore_route.py
 src/app/api/transactions/[id]/ignore/route.ts,route,api,71,banking,banking.api.02,done,services/api/src/api/transactions/records_endpoints.py (POST/DELETE /transactions/{id}/ignore)
-src/app/api/transactions/[id]/link-journal-entry/__tests__/route.test.ts,test,api,543,banking,banking.api.02,todo,
-src/app/api/transactions/[id]/link-journal-entry/route.ts,route,api,85,banking,banking.api.02,todo,
+src/app/api/transactions/[id]/link-journal-entry/__tests__/route.test.ts,test,api,543,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transaction_link_journal_entry_route.py
+src/app/api/transactions/[id]/link-journal-entry/route.ts,route,api,85,banking,banking.api.02,done,services/api/src/api/transactions/match_endpoints.py (POST /transactions/{id}/link-journal-entry)
 src/app/api/transactions/[id]/match-batch/__tests__/route.test.ts,test,api,528,banking,banking.api.02,todo,
 src/app/api/transactions/[id]/match-batch/route.ts,route,api,47,banking,banking.api.02,todo,
-src/app/api/transactions/[id]/match-expense-payout/__tests__/route.test.ts,test,api,204,banking,banking.api.02,todo,
-src/app/api/transactions/[id]/match-expense-payout/route.ts,route,api,49,banking,banking.api.02,todo,
+src/app/api/transactions/[id]/match-expense-payout/__tests__/route.test.ts,test,api,204,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transaction_match_expense_payout_route.py
+src/app/api/transactions/[id]/match-expense-payout/route.ts,route,api,49,banking,banking.api.02,done,services/api/src/api/transactions/match_endpoints.py (POST /transactions/{id}/match-expense-payout; matchExpensePayout is a purchasing stub)
 src/app/api/transactions/[id]/match-invoice/__tests__/preview-parity.test.ts,test,api,290,banking,banking.api.02,todo,
 src/app/api/transactions/[id]/match-invoice/__tests__/route.test.ts,test,api,1833,banking,banking.api.02,todo,
 src/app/api/transactions/[id]/match-invoice/preview/__tests__/route.test.ts,test,api,355,banking,banking.api.02,todo,
 src/app/api/transactions/[id]/match-invoice/preview/route.ts,route,api,325,banking,banking.api.02,todo,
 src/app/api/transactions/[id]/match-invoice/route.ts,route,api,894,banking,banking.api.02,todo,
-src/app/api/transactions/[id]/match-rot-rut-payout/__tests__/route.test.ts,test,api,299,banking,banking.api.02,todo,
-src/app/api/transactions/[id]/match-rot-rut-payout/route.ts,route,api,88,banking,banking.api.02,todo,
+src/app/api/transactions/[id]/match-rot-rut-payout/__tests__/route.test.ts,test,api,299,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transaction_match_rot_rut_payout_route.py
+src/app/api/transactions/[id]/match-rot-rut-payout/route.ts,route,api,88,banking,banking.api.02,done,services/api/src/api/transactions/match_endpoints.py (POST /transactions/{id}/match-rot-rut-payout; matchTransactionToRotRutPayout is an invoicing stub)
 src/app/api/transactions/[id]/match-supplier-invoice/__tests__/door-parity.test.ts,test,api,345,banking,banking.api.02,todo,
 src/app/api/transactions/[id]/match-supplier-invoice/__tests__/route.test.ts,test,api,1205,banking,banking.api.02,todo,
 src/app/api/transactions/[id]/match-supplier-invoice/preview/__tests__/route.test.ts,test,api,562,banking,banking.api.02,todo,
@@ -5824,7 +5824,7 @@ src/lib/transactions/inbox-underlag.ts,lib,api,433,banking,banking.api.08,done,p
 src/lib/transactions/ingest.ts,lib,api,1338,banking,banking.api.08,todo,
 src/lib/transactions/invoice-match-suggestion.ts,lib,api,445,banking,banking.api.08,done,ported early by banking.api.01: services/api/src/api/transactions/invoice_match_suggestion.py (invoicing helpers stubbed)
 src/lib/transactions/is-booked.ts,lib,api,243,banking,banking.api.09,done,ported early by banking.api.01: services/api/src/api/transactions/is_booked.py
-src/lib/transactions/link-journal-entry.ts,lib,api,559,banking,banking.api.09,todo,
+src/lib/transactions/link-journal-entry.ts,lib,api,559,banking,banking.api.09,done,ported early by banking.api.02: services/api/src/api/transactions/link_journal_entry.py (whole file)
 src/lib/transactions/manage.ts,lib,api,433,banking,banking.api.09,done,"ported early by banking.api.01: services/api/src/api/transactions/manage.py (delete, update, refresh exchange rate)"
 src/lib/transactions/match-batch.ts,lib,api,335,banking,banking.api.09,todo,
 src/lib/transactions/migration-coverage.ts,lib,api,71,banking,banking.api.09,todo,

@@ -145,3 +145,16 @@ tests,src/app/api/transactions/batch-match-invoices/__tests__/route.test.ts,done
 db_objects,function:release_reversed_entry_transactions,done,services/api/src/api/transactions/service.py release_reversed_entry_transactions (banking.api.02)
 stubs,api.transactions.service.release_reversed_entry_transactions,done,ported: services/api/src/api/transactions/service.py (banking.api.02)
 stubs,api.transactions.service.read_underlag_facts,done,"ported: services/api/src/api/transactions/underlag_read.py, delegated from service.py (banking.api.02); the documents extraction-status case keeps its needs_stub marker for wave 7 to lift"
+files,src/app/api/transactions/[id]/link-journal-entry/route.ts,done,services/api/src/api/transactions/match_endpoints.py (POST /transactions/{id}/link-journal-entry)
+files,src/app/api/transactions/[id]/link-journal-entry/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_transaction_link_journal_entry_route.py
+files,src/app/api/transactions/[id]/match-expense-payout/route.ts,done,services/api/src/api/transactions/match_endpoints.py (POST /transactions/{id}/match-expense-payout; matchExpensePayout is a purchasing stub)
+files,src/app/api/transactions/[id]/match-expense-payout/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_transaction_match_expense_payout_route.py
+files,src/app/api/transactions/[id]/match-rot-rut-payout/route.ts,done,services/api/src/api/transactions/match_endpoints.py (POST /transactions/{id}/match-rot-rut-payout; matchTransactionToRotRutPayout is an invoicing stub)
+files,src/app/api/transactions/[id]/match-rot-rut-payout/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_transaction_match_rot_rut_payout_route.py
+files,src/lib/transactions/link-journal-entry.ts,done,ported early by banking.api.02: services/api/src/api/transactions/link_journal_entry.py (whole file)
+routes,src/app/api/transactions/[id]/link-journal-entry/route.ts,done,POST /transactions/{transaction_id}/link-journal-entry
+routes,src/app/api/transactions/[id]/match-expense-payout/route.ts,done,POST /transactions/{transaction_id}/match-expense-payout
+routes,src/app/api/transactions/[id]/match-rot-rut-payout/route.ts,done,POST /transactions/{transaction_id}/match-rot-rut-payout
+tests,src/app/api/transactions/[id]/link-journal-entry/__tests__/route.test.ts,done,cases 14/14 (test_transaction_link_journal_entry_route.py; invoicing helpers run their TS behavior via match_fakes while stubbed)
+tests,src/app/api/transactions/[id]/match-expense-payout/__tests__/route.test.ts,done,cases 9/9 (test_transaction_match_expense_payout_route.py; matchExpensePayout's TS behavior over the mocked seams while stubbed)
+tests,src/app/api/transactions/[id]/match-rot-rut-payout/__tests__/route.test.ts,done,cases 13/13 (test_transaction_match_rot_rut_payout_route.py; matchTransactionToRotRutPayout's TS behavior over the mocked seams while stubbed)

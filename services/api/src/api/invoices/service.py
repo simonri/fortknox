@@ -529,3 +529,46 @@ def find_rot_rut_payout_match(transaction: Mapping[str, Any], open_requests: lis
   """src/lib/invoices/rot-rut-payout-matching.ts findRotRutPayoutMatch: the one open begäran whose expected payout
   equals a SEK income row ({request, ...}), or None. Stub (PLAN 4.10) for banking.api.02 (batch-match-invoices)."""
   raise PortStub("src/lib/invoices/rot-rut-payout-matching.ts:findRotRutPayoutMatch")
+
+
+def paid_at_from_date(payment_date: str) -> str:
+  """src/lib/invoices/paid-at.ts paidAtFromDate: the paid_at timestamp of a settlement on `payment_date`
+  (`<date>T12:00:00Z`). Stub (PLAN 4.10) for banking.api.02 (link-journal-entry, match-invoice)."""
+  raise PortStub("src/lib/invoices/paid-at.ts:paidAtFromDate")
+
+
+async def emit_invoice_paid_if_settled(session: AsyncSession, params: Mapping[str, Any]) -> str:
+  """src/lib/invoices/paid-events.ts emitInvoicePaidIfSettled: emit invoice.paid when `params.newStatus` is 'paid'
+  ({newStatus, invoice, paymentAmount, paymentDate, userId, companyId}); 'emitted' | 'not_fully_paid' |
+  'emit_failed'. Stub (PLAN 4.10) for banking.api.02 (link-journal-entry, match-invoice)."""
+  raise PortStub("src/lib/invoices/paid-events.ts:emitInvoicePaidIfSettled")
+
+
+async def record_invoice_payment_row(session: AsyncSession, params: Mapping[str, Any]) -> dict[str, Any]:
+  """src/lib/invoices/invoice-payment-row.ts recordInvoicePaymentRow: insert the invoice_payments row for a payment
+  ({userId, companyId, invoice {id, currency, exchange_rate, paid_amount}, paymentDate, newPaidAmount,
+  journalEntryId, transactionId?, exchangeRate?, notes?}; amount = newPaidAmount minus the prior paid_amount, öre
+  rounded); {ok: true, id} or {ok: false, error, code?} (code the SQLSTATE, e.g. 23505). Stub (PLAN 4.10) for
+  banking.api.02 (link-journal-entry, match-invoice)."""
+  raise PortStub("src/lib/invoices/invoice-payment-row.ts:recordInvoicePaymentRow")
+
+
+async def clear_settled_invoice_suggestions(
+  session: AsyncSession, company_id: Any, kind: str, invoice_id: Any, options: Mapping[str, Any] | None = None
+) -> None:
+  """src/lib/invoices/clear-settled-invoice-suggestions.ts clearSettledInvoiceSuggestions: null the suggestion
+  pointer (potential_invoice_id / potential_supplier_invoice_id / potential_rot_rut_payout_request_id by `kind`) of
+  every company transaction still naming the settled invoice, except `options.exceptTransactionId`; a failure is
+  logged, never raised. Stub (PLAN 4.10) for banking.api.02 (link-journal-entry, match-invoice,
+  match-supplier-invoice)."""
+  raise PortStub("src/lib/invoices/clear-settled-invoice-suggestions.ts:clearSettledInvoiceSuggestions")
+
+
+async def match_transaction_to_rot_rut_payout(session: AsyncSession, user_id: Any, company_id: Any, params: Mapping[str, Any], log: Any) -> dict[str, Any]:
+  """src/lib/invoices/rot-rut-match-transaction.ts matchTransactionToRotRutPayout: settle the ROT/RUT begäran
+  `params.requestIds` (one, or a Skatteverket bundle) from an income SEK bank row `params.transactionId`, linking the
+  row to the one voucher (Debit the row's 19xx, Credit 1513 per begäran). {ok: true, journalEntryId, amount,
+  fullyPaid, requests, request?} | {ok: false, kind: 'code', code, details?} | {ok: false, kind: 'error', error,
+  stage: 'fetch' | 'book' | 'update', journalEntryId?}. Stub (PLAN 4.10) for banking.api.02's
+  POST /transactions/{id}/match-rot-rut-payout."""
+  raise PortStub("src/lib/invoices/rot-rut-match-transaction.ts:matchTransactionToRotRutPayout")

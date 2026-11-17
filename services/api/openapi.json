@@ -8708,6 +8708,144 @@
         ]
       }
     },
+    "/transactions/{transaction_id}/link-journal-entry": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Link a transaction to an existing verifikat",
+        "description": "Link a bank transaction to an already-posted verifikat without new bookkeeping: the duplicate-payment UI's\n\"this voucher already books it\". With `invoice_id` also an invoice_payments row on that verifikat and the invoice\nflipped to paid/partially_paid. Never creates a journal entry (api.transactions.link_journal_entry, shared with\nthe MCP commit handler).",
+        "operationId": "link_journal_entry",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/match-expense-payout": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Match a bank row to an expense payout",
+        "description": "Book an outgoing bank row as the repayment of one person's registered utl\u00e4gg (liability -> the row's own 19xx),\nlinked to the voucher inside the same RPC transaction so the transfer can never be booked twice. The rules live\nin purchasing's matchExpensePayout, shared with the v1 operation and gnubok_match_expense_payout.",
+        "operationId": "match_expense_payout",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/match-rot-rut-payout": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Match a bank row to a ROT/RUT payout",
+        "description": "Match an income bank row to the ROT/RUT beg\u00e4ran whose payout it is (Debit the row's 19xx, Credit 1513), the row\nlinked to the voucher in the same call so the payout can never be booked twice. Skatteverket bundles the beslut it\npays that day into one transfer: `request_ids` names several beg\u00e4ran, one voucher with one 1513 credit per beg\u00e4ran,\nprovided the expected payouts sum to the row exactly (#2239).",
+        "operationId": "match_rot_rut_payout",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/extensions/enable-banking/callback": {
       "get": {
         "summary": "Enable Banking PSD2 authorization callback",

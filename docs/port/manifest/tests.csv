@@ -486,13 +486,13 @@ src/app/api/transactions/[id]/categorize/__tests__/route.test.ts,test,banking,50
 src/app/api/transactions/[id]/categorize/__tests__/suggestion-band-currency.test.ts,test,banking,4,370,done,"cases 4/4 (test_transaction_categorize_suggestion_bands.py: the recorded sweep filters become band-edge rows; TestSweepCurrencyFilter observes the currency.eq.EUR and currency.is.null,currency.eq.SEK filters through LIMIT 5, mutation-checked)"
 src/app/api/transactions/[id]/duplicate-payment-check/__tests__/route.test.ts,test,banking,5,116,done,cases 5/5 (test_transaction_duplicate_payment_check_route.py)
 src/app/api/transactions/[id]/ignore/__tests__/route.test.ts,test,banking,13,223,done,cases 13/13 (test_transaction_ignore_route.py)
-src/app/api/transactions/[id]/link-journal-entry/__tests__/route.test.ts,test,banking,14,543,todo,
+src/app/api/transactions/[id]/link-journal-entry/__tests__/route.test.ts,test,banking,14,543,done,cases 14/14 (test_transaction_link_journal_entry_route.py; invoicing helpers run their TS behavior via match_fakes while stubbed)
 src/app/api/transactions/[id]/match-batch/__tests__/route.test.ts,test,banking,15,528,todo,
-src/app/api/transactions/[id]/match-expense-payout/__tests__/route.test.ts,test,banking,9,204,todo,
+src/app/api/transactions/[id]/match-expense-payout/__tests__/route.test.ts,test,banking,9,204,done,cases 9/9 (test_transaction_match_expense_payout_route.py; matchExpensePayout's TS behavior over the mocked seams while stubbed)
 src/app/api/transactions/[id]/match-invoice/__tests__/preview-parity.test.ts,test,banking,4,290,todo,
 src/app/api/transactions/[id]/match-invoice/__tests__/route.test.ts,test,banking,50,1833,todo,
 src/app/api/transactions/[id]/match-invoice/preview/__tests__/route.test.ts,test,banking,7,355,todo,
-src/app/api/transactions/[id]/match-rot-rut-payout/__tests__/route.test.ts,test,banking,13,299,todo,
+src/app/api/transactions/[id]/match-rot-rut-payout/__tests__/route.test.ts,test,banking,13,299,done,cases 13/13 (test_transaction_match_rot_rut_payout_route.py; matchTransactionToRotRutPayout's TS behavior over the mocked seams while stubbed)
 src/app/api/transactions/[id]/match-supplier-invoice/__tests__/door-parity.test.ts,test,banking,2,345,todo,
 src/app/api/transactions/[id]/match-supplier-invoice/__tests__/route.test.ts,test,banking,49,1205,todo,
 src/app/api/transactions/[id]/match-supplier-invoice/preview/__tests__/route.test.ts,test,banking,18,562,todo,

@@ -5651,6 +5651,93 @@ export type BatchMatchInvoicesResponses = {
   200: unknown;
 };
 
+export type LinkJournalEntryData = {
+  body?: never;
+  path: {
+    /**
+     * Transaction Id
+     */
+    transaction_id: string;
+  };
+  query?: never;
+  url: "/transactions/{transaction_id}/link-journal-entry";
+};
+
+export type LinkJournalEntryErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type LinkJournalEntryError =
+  LinkJournalEntryErrors[keyof LinkJournalEntryErrors];
+
+export type LinkJournalEntryResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MatchExpensePayoutData = {
+  body?: never;
+  path: {
+    /**
+     * Transaction Id
+     */
+    transaction_id: string;
+  };
+  query?: never;
+  url: "/transactions/{transaction_id}/match-expense-payout";
+};
+
+export type MatchExpensePayoutErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MatchExpensePayoutError =
+  MatchExpensePayoutErrors[keyof MatchExpensePayoutErrors];
+
+export type MatchExpensePayoutResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MatchRotRutPayoutData = {
+  body?: never;
+  path: {
+    /**
+     * Transaction Id
+     */
+    transaction_id: string;
+  };
+  query?: never;
+  url: "/transactions/{transaction_id}/match-rot-rut-payout";
+};
+
+export type MatchRotRutPayoutErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MatchRotRutPayoutError =
+  MatchRotRutPayoutErrors[keyof MatchRotRutPayoutErrors];
+
+export type MatchRotRutPayoutResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type EnableBankingCallbackData = {
   body?: never;
   path?: never;

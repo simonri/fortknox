@@ -138,6 +138,7 @@ import {
   journalEntryChain,
   kuSignal,
   link,
+  linkJournalEntry,
   listAccruals,
   listApiKeys,
   listAuditTrail,
@@ -167,6 +168,8 @@ import {
   lockFiscalPeriod,
   makePrimary,
   manifest,
+  matchExpensePayout,
+  matchRotRutPayout,
   migrationResetArchive,
   migrationResetExecute,
   migrationResetPreview,
@@ -468,6 +471,8 @@ import type {
   KuSignalData,
   LinkData,
   LinkError,
+  LinkJournalEntryData,
+  LinkJournalEntryError,
   ListAccrualsData,
   ListApiKeysData,
   ListAuditTrailData,
@@ -501,6 +506,10 @@ import type {
   MakePrimaryData,
   MakePrimaryError,
   ManifestData,
+  MatchExpensePayoutData,
+  MatchExpensePayoutError,
+  MatchRotRutPayoutData,
+  MatchRotRutPayoutError,
   MigrationResetArchiveData,
   MigrationResetArchiveError,
   MigrationResetExecuteData,
@@ -7602,6 +7611,101 @@ export const batchMatchInvoicesMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await batchMatchInvoices({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Link a transaction to an existing verifikat
+ *
+ * Link a bank transaction to an already-posted verifikat without new bookkeeping: the duplicate-payment UI's
+ * "this voucher already books it". With `invoice_id` also an invoice_payments row on that verifikat and the invoice
+ * flipped to paid/partially_paid. Never creates a journal entry (api.transactions.link_journal_entry, shared with
+ * the MCP commit handler).
+ */
+export const linkJournalEntryMutation = (
+  options?: Partial<Options<LinkJournalEntryData>>,
+): UseMutationOptions<
+  unknown,
+  LinkJournalEntryError,
+  Options<LinkJournalEntryData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    LinkJournalEntryError,
+    Options<LinkJournalEntryData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await linkJournalEntry({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Match a bank row to an expense payout
+ *
+ * Book an outgoing bank row as the repayment of one person's registered utlägg (liability -> the row's own 19xx),
+ * linked to the voucher inside the same RPC transaction so the transfer can never be booked twice. The rules live
+ * in purchasing's matchExpensePayout, shared with the v1 operation and gnubok_match_expense_payout.
+ */
+export const matchExpensePayoutMutation = (
+  options?: Partial<Options<MatchExpensePayoutData>>,
+): UseMutationOptions<
+  unknown,
+  MatchExpensePayoutError,
+  Options<MatchExpensePayoutData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MatchExpensePayoutError,
+    Options<MatchExpensePayoutData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await matchExpensePayout({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Match a bank row to a ROT/RUT payout
+ *
+ * Match an income bank row to the ROT/RUT begäran whose payout it is (Debit the row's 19xx, Credit 1513), the row
+ * linked to the voucher in the same call so the payout can never be booked twice. Skatteverket bundles the beslut it
+ * pays that day into one transfer: `request_ids` names several begäran, one voucher with one 1513 credit per begäran,
+ * provided the expected payouts sum to the row exactly (#2239).
+ */
+export const matchRotRutPayoutMutation = (
+  options?: Partial<Options<MatchRotRutPayoutData>>,
+): UseMutationOptions<
+  unknown,
+  MatchRotRutPayoutError,
+  Options<MatchRotRutPayoutData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MatchRotRutPayoutError,
+    Options<MatchRotRutPayoutData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await matchRotRutPayout({
         ...options,
         ...fnOptions,
         throwOnError: true,
