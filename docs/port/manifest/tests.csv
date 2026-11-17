@@ -770,12 +770,12 @@ src/extensions/general/email/__tests__/resend-service.test.ts,test,channels,16,2
 src/extensions/general/email/__tests__/sending-domain-routes.test.ts,test,channels,16,278,todo,
 src/extensions/general/email/__tests__/sending-domains.test.ts,test,channels,28,427,todo,
 src/extensions/general/email/__tests__/smtp-service.test.ts,test,channels,16,263,todo,
-src/extensions/general/enable-banking/__tests__/accounts-route.test.ts,test,banking,52,1889,todo,
-src/extensions/general/enable-banking/__tests__/attach-route.test.ts,test,banking,9,79,todo,
+src/extensions/general/enable-banking/__tests__/accounts-route.test.ts,test,banking,52,1889,done,cases 52/52 (test_enable_banking_accounts_route.py)
+src/extensions/general/enable-banking/__tests__/attach-route.test.ts,test,banking,9,79,done,cases 9/9 (test_enable_banking_attach_route.py)
 src/extensions/general/enable-banking/__tests__/bank-match.test.ts,test,banking,7,58,todo,
-src/extensions/general/enable-banking/__tests__/capability-gate.test.ts,test,banking,1,82,todo,
-src/extensions/general/enable-banking/__tests__/connect-cleanup.test.ts,test,banking,16,751,todo,
-src/extensions/general/enable-banking/__tests__/disconnect-route.test.ts,test,banking,13,166,todo,
+src/extensions/general/enable-banking/__tests__/capability-gate.test.ts,test,banking,1,82,done,cases 1/1 (test_enable_banking_capability_gate.py)
+src/extensions/general/enable-banking/__tests__/connect-cleanup.test.ts,test,banking,16,751,done,cases 16/16 (test_enable_banking_connect_route.py)
+src/extensions/general/enable-banking/__tests__/disconnect-route.test.ts,test,banking,13,166,done,cases 13/13 (test_enable_banking_disconnect_route.py)
 src/extensions/general/enable-banking/__tests__/error-status-retry.test.ts,test,banking,9,290,todo,
 src/extensions/general/enable-banking/__tests__/session-expired.test.ts,test,banking,22,645,todo,
 src/extensions/general/enable-banking/__tests__/session-revocation.test.ts,test,banking,6,58,todo,
@@ -784,7 +784,7 @@ src/extensions/general/enable-banking/__tests__/supersede.test.ts,test,banking,7
 src/extensions/general/enable-banking/__tests__/sync-connector-mode.test.ts,test,banking,8,178,todo,
 src/extensions/general/enable-banking/__tests__/sync-filter.test.ts,test,banking,2,97,todo,
 src/extensions/general/enable-banking/__tests__/sync-rate-limited.test.ts,test,banking,9,263,todo,
-src/extensions/general/enable-banking/lib/__tests__/account-currency.test.ts,test,banking,4,32,todo,
+src/extensions/general/enable-banking/lib/__tests__/account-currency.test.ts,test,banking,4,32,done,cases 4/4 (test_enable_banking_account_currency.py)
 src/extensions/general/enable-banking/lib/__tests__/api-client.test.ts,test,banking,77,1238,todo,
 src/extensions/general/enable-banking/lib/__tests__/claimed-accounts.test.ts,test,banking,16,135,todo,
 src/extensions/general/enable-banking/lib/__tests__/connection-state.test.ts,test,banking,18,201,todo,

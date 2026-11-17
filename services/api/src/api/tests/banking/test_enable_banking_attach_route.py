@@ -1,4 +1,4 @@
-"""Port of src/extensions/general/enable-banking/__tests__/attach-route.test.ts (9 cases, 17 rows): POST
+"""Port of src/extensions/general/enable-banking/__tests__/attach-route.test.ts (9 cases, 16 rows): POST
 /extensions/ext/enable-banking/attach, the checked shared-session attachment.
 
 As in the TS, the service-only attach_shared_bank_session RPC (api.auth.bank_session_attach) is replaced, and the
@@ -15,7 +15,7 @@ from api.auth.bank_session_attach import BankSessionAttachError
 from api.auth.rate_limit_http import RateLimitResult
 from api.models.user import User
 from api.tests.banking.enable_banking_harness import Gates, body_of, make_ctx, make_request, route, without_company, without_user
-from api.tests.banking.enable_banking_harness import gates as gates  # noqa: F401 - the fixture
+from api.tests.banking.enable_banking_harness import gates as gates
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import Response

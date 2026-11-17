@@ -27,7 +27,7 @@ from api.reconciliation import service as reconciliation
 from api.sie import service as sie_service
 from api.tests.banking.conftest import insert_cash_account, set_role, sync_mapped_accounts
 from api.tests.banking.enable_banking_harness import Gates, body_of, make_ctx, make_request, route, without_company, without_user
-from api.tests.banking.enable_banking_harness import gates as gates  # noqa: F401 - the fixture
+from api.tests.banking.enable_banking_harness import gates as gates
 from api.tests.banking.test_enable_banking_callback_e2e import build_sie_account_rows
 from api.tests.ledger.owner_fakes import fake_if_stubbed
 from sqlalchemy import text
@@ -139,7 +139,9 @@ class Harness:
       self.selection_receipts.append({"status": status, "accounts_data": accounts})
       return {"status": status, "accounts": accounts}
 
-    async def persist_rpc(_session: Any, company_id: Any, connection_id: Any, session_id: Any, started: Any, completed: Any, accounts: Any, initial: Any) -> Any:
+    async def persist_rpc(
+      _session: Any, company_id: Any, connection_id: Any, session_id: Any, started: Any, completed: Any, accounts: Any, initial: Any
+    ) -> Any:
       self.persist_calls.append(
         {
           "p_company_id": str(company_id),
@@ -391,9 +393,13 @@ class TestMirrorCardAccount:
   MAIN = {"uid": "acc-main", "currency": "SEK", "enabled": True, "name": "Testbrand AB", "iban": "SE1234"}
 
   async def test_keeps_it_off_and_unmapped_even_when_the_request_selects_it(self, h: Harness) -> None:
-    await h.connection(status="pending_selection", accounts_data=[self.MAIN, {"uid": "acc-card", "currency": "SEK", "enabled": False, "name": "BOKIO_Debit_Business"}])
+    await h.connection(
+      status="pending_selection", accounts_data=[self.MAIN, {"uid": "acc-card", "currency": "SEK", "enabled": False, "name": "BOKIO_Debit_Business"}]
+    )
     # A ledger for the card is dropped with it, so it cannot fail the chart check either (no chart rows exist).
-    res = await h.patch({"connection_id": "conn-1", "enabled_uids": ["acc-main", "acc-card"], "account_mappings": [{"uid": "acc-card", "ledger_account": "1935"}]})
+    res = await h.patch(
+      {"connection_id": "conn-1", "enabled_uids": ["acc-main", "acc-card"], "account_mappings": [{"uid": "acc-card", "ledger_account": "1935"}]}
+    )
     assert res.status_code == 200
     body = body_of(res)
     assert (body["enabled_count"], body["total_count"]) == (1, 2)
@@ -415,14 +421,17 @@ class TestMirrorCardAccount:
     assert (card["enabled"], card["ledger_account"]) == (False, "1935")
 
   async def test_returns_400_when_it_is_the_only_account_selected(self, h: Harness) -> None:
-    await h.connection(status="pending_selection", accounts_data=[self.MAIN, {"uid": "acc-card", "currency": "SEK", "enabled": False, "name": "SVEA_MQ_Debit_B2B"}])
+    await h.connection(
+      status="pending_selection", accounts_data=[self.MAIN, {"uid": "acc-card", "currency": "SEK", "enabled": False, "name": "SVEA_MQ_Debit_B2B"}]
+    )
     res = await h.patch({"connection_id": "conn-1", "enabled_uids": ["acc-card"]})
     assert res.status_code == 400
     assert h.selection_calls == []
 
   async def test_leaves_a_real_account_with_the_same_label_alone(self, h: Harness) -> None:
     await h.connection(
-      status="pending_selection", accounts_data=[{"uid": "acc-real", "currency": "SEK", "enabled": False, "name": "BOKIO_Debit_Business", "bban": "12345678901"}]
+      status="pending_selection",
+      accounts_data=[{"uid": "acc-real", "currency": "SEK", "enabled": False, "name": "BOKIO_Debit_Business", "bban": "12345678901"}],
     )
     res = await h.patch({"connection_id": "conn-1", "enabled_uids": ["acc-real"]})
     assert res.status_code == 200

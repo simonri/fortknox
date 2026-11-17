@@ -1,4 +1,5 @@
-"""Port of src/extensions/general/enable-banking/__tests__/connect-cleanup.test.ts (16 cases, 18 rows): POST
+"""Port of src/extensions/general/enable-banking/__tests__/connect-cleanup.test.ts (16 cases, 18 rows; the zombie case's is()-filter
+assertions are their own test, test_keeps_established_rows_out_of_the_sweep): POST
 /extensions/ext/enable-banking/connect, the credential prefill, the never-activated row sweep, the auth-method pinning
 and the existing-connection guard.
 
@@ -19,7 +20,7 @@ from api.cash_accounts.manage import CashAccountRpcError
 from api.models.user import User
 from api.open_banking import api_client, extension, retire_connection
 from api.tests.banking.enable_banking_harness import Gates, body_of, make_ctx, make_request, route
-from api.tests.banking.enable_banking_harness import gates as gates  # noqa: F401 - the fixture
+from api.tests.banking.enable_banking_harness import gates as gates
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 

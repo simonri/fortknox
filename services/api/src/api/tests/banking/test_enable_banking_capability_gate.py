@@ -7,7 +7,7 @@ from api.companies.capabilities import capability_blocked_response
 from api.companies.entitlement_keys import CAPABILITY
 from api.models.user import User
 from api.tests.banking.enable_banking_harness import Gates, body_of, make_ctx, make_request, route
-from api.tests.banking.enable_banking_harness import gates as gates  # noqa: F401 - the fixture
+from api.tests.banking.enable_banking_harness import gates as gates
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio

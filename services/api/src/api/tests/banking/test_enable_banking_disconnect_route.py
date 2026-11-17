@@ -18,7 +18,7 @@ from api.mcp import service as mcp_service
 from api.models.user import User
 from api.open_banking import api_client
 from api.tests.banking.enable_banking_harness import Gates, body_of, make_ctx, make_request, route, without_company, without_user
-from api.tests.banking.enable_banking_harness import gates as gates  # noqa: F401 - the fixture
+from api.tests.banking.enable_banking_harness import gates as gates
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio

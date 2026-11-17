@@ -101,6 +101,11 @@ api.agent.service.load_reads,agent,banking.api.02,src/lib/agent/categorize/read.
 api.agent.service.read_is_fresh,agent,banking.api.02,src/lib/agent/categorize/read-shape.ts:readIsFresh (propose.ts),todo,
 api.agent.service.assistant_suggestion_from_read,agent,banking.api.02,src/lib/agent/categorize/read.ts:assistantSuggestionFromRead (propose.ts),todo,
 api.agent.service.merge_assistant_suggestion,agent,banking.api.02,src/lib/agent/categorize/read.ts:mergeAssistantSuggestion (propose.ts),todo,
+api.mcp.service.disconnect_bank_connection,mcp,banking.api.03,"function:disconnect_bank_connection (RPC, db_objects mcp python_service; retireBankConnection's atomic disconnect)",todo,
+api.mcp.service.CONNECTOR_COMPANY_HEADER,mcp,banking.api.03,"src/lib/connect/instance/upstreams.ts:CONNECTOR_COMPANY_HEADER (value stub, RULINGS ruling 1; pinned by tests/banking/test_owner_stub_values.py)",todo,
+api.reconciliation.service.run_reconciliation,reconciliation,banking.api.03,src/lib/reconciliation/bank-reconciliation.ts:runReconciliation (PATCH /accounts post-backfill sweep),todo,
+api.reconciliation.service.resolve_cash_account_scope,reconciliation,banking.api.03,src/lib/reconciliation/cash-account-scope.ts:resolveCashAccountScope (PATCH /accounts post-backfill sweep),todo,
+api.reconciliation.service.DEFAULT_UNATTENDED_CONFIDENCE_THRESHOLD,reconciliation,banking.api.03,"src/lib/reconciliation/bank-reconciliation.ts:DEFAULT_UNATTENDED_CONFIDENCE_THRESHOLD (value stub, RULINGS ruling 1; pinned by tests/banking/test_owner_stub_values.py)",todo,
 api.bookkeeping.engine.create_journal_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/engine.ts:createJournalEntry (same module, bookkeeping.api.05)",done,ported: services/api/src/api/bookkeeping/engine.py
 api.bookkeeping.engine.reverse_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/engine.ts:reverseEntry (same module, bookkeeping.api.05)",done,ported: services/api/src/api/bookkeeping/engine.py
 api.bookkeeping.invoice_entries.create_invoice_payment_journal_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/invoice-entries.ts:createInvoicePaymentJournalEntry (same module, bookkeeping.api.06)",done,ported: services/api/src/api/bookkeeping/invoice_entries.py
