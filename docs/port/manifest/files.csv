@@ -1752,7 +1752,7 @@ src/components/bookkeeping/CorrectMetadataDialog.tsx,component,web,156,bookkeepi
 src/components/bookkeeping/CorrectOpeningBalanceDialog.tsx,component,web,382,bookkeeping,bookkeeping.web.03,done,apps/web/src/components/bookkeeping/CorrectOpeningBalanceDialog.tsx; ported early by bookkeeping.web.01 (the verifikat page imports it)
 src/components/bookkeeping/CorrectionAffordance.tsx,component,web,95,bookkeeping,bookkeeping.web.04,todo,
 src/components/bookkeeping/CorrectionChain.tsx,component,web,85,bookkeeping,bookkeeping.web.04,done,apps/web/src/components/bookkeeping/CorrectionChain.tsx; ported early by bookkeeping.web.01 (the verifikat pages import it)
-src/components/bookkeeping/CorrectionEntryDialog.tsx,component,web,491,bookkeeping,bookkeeping.web.04,todo,
+src/components/bookkeeping/CorrectionEntryDialog.tsx,component,web,491,bookkeeping,bookkeeping.web.04,done,apps/web/src/components/bookkeeping/CorrectionEntryDialog.tsx; ported early by bookkeeping.web.01 (the verifikat page imports it); AccountCombobox is still the integrations_core stub (bookkeeping.web.03)
 src/components/bookkeeping/CorrectionPreview.tsx,component,web,132,bookkeeping,bookkeeping.web.04,done,apps/web/src/components/bookkeeping/CorrectionPreview.tsx; ported early by bookkeeping.web.01 (the verifikat page's correction dialogs import it)
 src/components/bookkeeping/CreatePeriodDialog.tsx,component,web,225,bookkeeping,bookkeeping.web.04,todo,
 src/components/bookkeeping/DocumentUploadZone.tsx,component,web,451,bookkeeping,bookkeeping.web.04,todo,
@@ -1775,7 +1775,7 @@ src/components/bookkeeping/PruneAccountsDialog.tsx,component,web,343,bookkeeping
 src/components/bookkeeping/RattelseExplainer.tsx,component,web,39,bookkeeping,bookkeeping.web.06,done,apps/web/src/components/bookkeeping/RattelseExplainer.tsx; ported early by bookkeeping.web.01 (the verifikat pages import it)
 src/components/bookkeeping/RecordateEntryDialog.tsx,component,web,293,bookkeeping,bookkeeping.web.07,done,apps/web/src/components/bookkeeping/RecordateEntryDialog.tsx; ported early by bookkeeping.web.01 (the verifikat pages import it)
 src/components/bookkeeping/SplitOpeningBalanceDialog.tsx,component,web,255,bookkeeping,bookkeeping.web.07,done,apps/web/src/components/bookkeeping/SplitOpeningBalanceDialog.tsx; ported early by bookkeeping.web.01 (the verifikat page imports it)
-src/components/bookkeeping/StrikeLinesDialog.tsx,component,web,429,bookkeeping,bookkeeping.web.07,todo,
+src/components/bookkeeping/StrikeLinesDialog.tsx,component,web,429,bookkeeping,bookkeeping.web.07,done,apps/web/src/components/bookkeeping/StrikeLinesDialog.tsx; ported early by bookkeeping.web.01 (the verifikat page imports it); AccountCombobox is still the integrations_core stub (bookkeeping.web.03)
 src/components/bookkeeping/TemplateApplyButton.tsx,component,web,138,bookkeeping,bookkeeping.web.07,todo,
 src/components/bookkeeping/TemplateBookDialog.tsx,component,web,256,bookkeeping,bookkeeping.web.07,todo,
 src/components/bookkeeping/VoucherGapNotice.tsx,component,web,272,bookkeeping,bookkeeping.web.07,todo,
