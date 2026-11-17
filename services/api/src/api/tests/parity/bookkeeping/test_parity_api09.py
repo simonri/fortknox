@@ -1,11 +1,14 @@
 """bookkeeping.api.09 against Accounted, recorded by docs/port/tools/parity/record_bookkeeping_api09.py:
 
-- api.bookkeeping.vat_entries: REVERSE_CHARGE_KINDS, REVERSE_CHARGE_TREATMENT_KINDS, is_reverse_charge_kind,
+- api.bookkeeping.vat_entries: REVERSE_CHARGE_KINDS, REVERSE_CHARGE_TREATMENT_KINDS, DEFAULT_REVERSE_CHARGE_KIND,
+  RC_BASIS_OFFSET_ACCOUNT, the RC_BASIS_ACCOUNTS / REVERSE_CHARGE_VAT_ACCOUNTS / GENERATED_VAT_ACCOUNTS sets and their
+  predicates (is_reverse_charge_basis_account, is_reverse_charge_basis_leg, is_reverse_charge_vat_account,
+  is_generated_vat_account) over a dense account corpus, is_reverse_charge_kind,
   reverse_charge_kind_ruta, reverse_charge_kind_for_supplier_type, get_vat_rate, resolve_reverse_charge_rate,
   cost_account_reports_rc_basis (with and without the chart row), generate_sales_vat_lines,
   generate_reverse_charge_purchase_lines, generate_reverse_charge_basis_lines, generate_input_vat_line,
   extract_net_amount, extract_vat_amount;
-- api.bookkeeping.vat_registration: is_not_vat_registered, vat_treatment_for_registration, seller_vat_is_cost,
+- api.bookkeeping.vat_registration: NO_VAT_TREATMENT, is_not_vat_registered, vat_treatment_for_registration, seller_vat_is_cost,
   fold_seller_vat_into_cost, seller_vat_as_cost_note;
 - api.bookkeeping.voucher_series_resolver: VOUCHER_SERIES_PRESETS, voucher_series_label,
   build_voucher_series_options, is_standard_voucher_series_map, resolve_default_series_for_source,
@@ -22,8 +25,13 @@ from typing import Any
 
 import pytest
 from api.bookkeeping.vat_entries import (
+  DEFAULT_REVERSE_CHARGE_KIND,
+  GENERATED_VAT_ACCOUNTS,
+  RC_BASIS_ACCOUNTS,
+  RC_BASIS_OFFSET_ACCOUNT,
   REVERSE_CHARGE_KINDS,
   REVERSE_CHARGE_TREATMENT_KINDS,
+  REVERSE_CHARGE_VAT_ACCOUNTS,
   cost_account_reports_rc_basis,
   extract_net_amount,
   extract_vat_amount,
@@ -32,12 +40,17 @@ from api.bookkeeping.vat_entries import (
   generate_reverse_charge_purchase_lines,
   generate_sales_vat_lines,
   get_vat_rate,
+  is_generated_vat_account,
+  is_reverse_charge_basis_account,
+  is_reverse_charge_basis_leg,
   is_reverse_charge_kind,
+  is_reverse_charge_vat_account,
   resolve_reverse_charge_rate,
   reverse_charge_kind_for_supplier_type,
   reverse_charge_kind_ruta,
 )
 from api.bookkeeping.vat_registration import (
+  NO_VAT_TREATMENT,
   fold_seller_vat_into_cost,
   is_not_vat_registered,
   seller_vat_as_cost_note,
@@ -86,6 +99,12 @@ def test_owner_values_match_ts(parity_fixture, assert_parity) -> None:
   def values() -> dict[str, Any]:
     return {
       "REVERSE_CHARGE_KINDS": list(REVERSE_CHARGE_KINDS),
+      "DEFAULT_REVERSE_CHARGE_KIND": DEFAULT_REVERSE_CHARGE_KIND,
+      "RC_BASIS_ACCOUNTS": sorted(RC_BASIS_ACCOUNTS),
+      "RC_BASIS_OFFSET_ACCOUNT": RC_BASIS_OFFSET_ACCOUNT,
+      "REVERSE_CHARGE_VAT_ACCOUNTS": sorted(REVERSE_CHARGE_VAT_ACCOUNTS),
+      "GENERATED_VAT_ACCOUNTS": sorted(GENERATED_VAT_ACCOUNTS),
+      "NO_VAT_TREATMENT": NO_VAT_TREATMENT,
       "REVERSE_CHARGE_TREATMENT_KINDS": [[k, v] for k, v in REVERSE_CHARGE_TREATMENT_KINDS.items()],
       "VOUCHER_SERIES_PRESETS": [[p["letter"], p["label"]] for p in VOUCHER_SERIES_PRESETS],
     }
@@ -220,3 +239,16 @@ def test_parse_voucher_matches_ts(parity_fixture, assert_parity) -> None:
 
 def test_resolve_default_series_for_source_matches_ts(parity_fixture, assert_parity) -> None:
   assert_parity(resolve_default_series_for_source, parity_fixture("bookkeeping/api09_resolve_default_series.expected.json.gz"))
+
+
+@pytest.mark.parametrize(
+  ("predicate", "fixture"),
+  [
+    (is_reverse_charge_basis_account, "api09_is_rc_basis_account"),
+    (is_reverse_charge_basis_leg, "api09_is_rc_basis_leg"),
+    (is_reverse_charge_vat_account, "api09_is_rc_vat_account"),
+    (is_generated_vat_account, "api09_is_generated_vat_account"),
+  ],
+)
+def test_account_set_predicates_match_ts(parity_fixture, assert_parity, predicate: Any, fixture: str) -> None:
+  assert_parity(predicate, parity_fixture(f"bookkeeping/{fixture}.expected.json.gz"))

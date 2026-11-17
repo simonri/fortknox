@@ -4,12 +4,14 @@
   python3 docs/port/tools/parity/record_bookkeeping_api09.py      # writes the *.expected.json.gz files
 
 Covers every export of lib/bookkeeping/vat-entries.ts the chunk closed: the owner values (REVERSE_CHARGE_KINDS,
-REVERSE_CHARGE_TREATMENT_KINDS), isReverseChargeKind, reverseChargeKindRuta, reverseChargeKindForSupplierType,
+REVERSE_CHARGE_TREATMENT_KINDS, DEFAULT_REVERSE_CHARGE_KIND, RC_BASIS_OFFSET_ACCOUNT, the RC_BASIS_ACCOUNTS,
+REVERSE_CHARGE_VAT_ACCOUNTS and GENERATED_VAT_ACCOUNTS sets, and their predicates isReverseChargeBasisAccount,
+isReverseChargeBasisLeg, isReverseChargeVatAccount and isGeneratedVatAccount over a dense account corpus), isReverseChargeKind, reverseChargeKindRuta, reverseChargeKindForSupplierType,
 getVatRate (unknown treatments included), resolveReverseChargeRate, costAccountReportsRcBasis (both the no-row
 44xx/45xx branch and the chart-row branch over every account treatment), and the line generators
 (generateSalesVatLines, generateReverseChargePurchaseLines, generateReverseChargeBasisLines, generateInputVatLine)
 and extractNetAmount / extractVatAmount over seeded awkward öre amounts and rates; lib/bookkeeping/vat-registration.ts
-(isNotVatRegistered, vatTreatmentForRegistration, sellerVatIsCost, foldSellerVatIntoCost over seeded line sets with
+(NO_VAT_TREATMENT, isNotVatRegistered, vatTreatmentForRegistration, sellerVatIsCost, foldSellerVatIntoCost over seeded line sets with
 awkward öre amounts, discounts and zero lines, sellerVatAsCostNote) and lib/bookkeeping/voucher-series-resolver.ts
 (VOUCHER_SERIES_PRESETS, voucherSeriesLabel, buildVoucherSeriesOptions, isStandardVoucherSeriesMap,
 resolveDefaultSeriesForSource, applyDefaultSeriesToMap, formatVoucher, parseVoucher with digit strings past the
@@ -259,6 +261,16 @@ def main() -> None:
   extract = [[_amount(rng), _rate(rng)] for _ in range(500)]
   record("extractNetAmount", extract, "api09_extract_net_amount.expected.json.gz", VAT_ENTRIES)
   record("extractVatAmount", extract, "api09_extract_vat_amount.expected.json.gz", VAT_ENTRIES)
+
+  # The account-set predicates over every account of 2600-2669 and 4400-4619, plus the odd spellings.
+  corpus = [[a] for a in [*map(str, range(2600, 2670)), *map(str, range(4400, 4620)), *ACCOUNTS]]
+  for export, out in (
+    ("isReverseChargeBasisAccount", "api09_is_rc_basis_account"),
+    ("isReverseChargeBasisLeg", "api09_is_rc_basis_leg"),
+    ("isReverseChargeVatAccount", "api09_is_rc_vat_account"),
+    ("isGeneratedVatAccount", "api09_is_generated_vat_account"),
+  ):
+    record(export, corpus, f"{out}.expected.json.gz", VAT_ENTRIES)
 
   # The rest of vat-registration.ts.
   registrations = [True, False, None, 0, 1, "false", ""]
