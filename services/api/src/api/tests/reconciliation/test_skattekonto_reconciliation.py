@@ -79,13 +79,16 @@ class Scene:
   def names_of(self, items: list[dict[str, Any]]) -> list[str]:
     return [self.name(i["item_id"]) for i in items]
 
-  async def snapshot(self, saldo: int | float, fetched_at: int = FETCHED_AT) -> None:
+  async def snapshot(self, saldo: Any, fetched_at: int = FETCHED_AT) -> None:
+    await self.snapshot_value({"saldo": {"saldoSkatteverket": saldo}, "fetchedAt": fetched_at})
+
+  async def snapshot_value(self, value: Any) -> None:
     await self.session.execute(
       text("""
         INSERT INTO extension_data (company_id, user_id, extension_id, key, value)
         VALUES (:c, :u, 'skatteverket', 'skattekonto_balance_snapshot', CAST(:v AS jsonb))
       """),
-      {"c": self.s.company_id, "u": self.s.user_id, "v": json.dumps({"saldo": {"saldoSkatteverket": saldo}, "fetchedAt": fetched_at})},
+      {"c": self.s.company_id, "u": self.s.user_id, "v": json.dumps(value)},
     )
 
   async def _period(self, on: date) -> UUID:
@@ -614,3 +617,32 @@ class TestImportedAnnulmentPairs:
     assert [c[0][1:] for c in scene.storno_pairs.calls] == [(scene.s.company_id, "2026-03-01", "2026-03-20")]
     assert scene.names_of(s["items"]["unmatched_ledger"]) == ["A10", "A20"]
     assert (s["counts"]["unmatched_ledger"], s["unexplained_difference"], s["is_reconciled"]) == (2, 0, False)
+
+
+class TestSnapshotSaldoReadAsJsNumber:
+  """readSnapshot: `Number(value.saldo?.saldoSkatteverket)`, kept when finite. Not a TS case: pins the coercion."""
+
+  @pytest.mark.parametrize(
+    ("saldo", "expected"),
+    [(None, 0), ("", 0), ("  ", 0), (True, 1), (False, 0), ([5], 5), ([], 0), (" 12.345 ", Decimal("12.35")), ("0x10", 16), (-1.005, Decimal("-1"))],
+  )
+  async def test_keeps_a_finite_saldo(self, scene: Scene, saldo: Any, expected: Any) -> None:
+    await scene.snapshot(saldo)
+    s = await scene.status()
+    assert s["external_balance"] == expected
+
+  @pytest.mark.parametrize(
+    "value",
+    [
+      {"saldo": {}, "fetchedAt": FETCHED_AT},
+      {"saldo": None, "fetchedAt": FETCHED_AT},
+      {"saldo": "5", "fetchedAt": FETCHED_AT},
+      {"saldo": {"saldoSkatteverket": "1,5"}, "fetchedAt": FETCHED_AT},
+      {"saldo": {"saldoSkatteverket": {}}, "fetchedAt": FETCHED_AT},
+      {"saldo": {"saldoSkatteverket": [1, 2]}, "fetchedAt": FETCHED_AT},
+      {"saldo": {"saldoSkatteverket": "Infinity"}, "fetchedAt": FETCHED_AT},
+    ],
+  )
+  async def test_drops_a_saldo_that_is_not_a_finite_number(self, scene: Scene, value: Any) -> None:
+    await scene.snapshot_value(value)
+    assert await get_skattekonto_reconciliation_status(scene.session, scene.s.company_id, today=TODAY) is None

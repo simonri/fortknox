@@ -249,6 +249,20 @@ class TestSignOffAccount:
     [row] = await stored(session, tenant)
     assert (row["unexplained_difference"], row["note"]) == (12.5, "Bankavgift 12,50 bokförs i augusti.")
 
+  async def test_trims_the_note_as_js_trim_does(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
+    """Not a TS case: a note of only U+FEFF is empty to String.prototype.trim (str.strip would keep it)."""
+    mocks.status.result = status(unexplained_difference=12.5, is_reconciled=False)
+    with pytest.raises(ReconciliationSignoffError) as bom:
+      await sign_off_account(
+        session, tenant.company_id, tenant.user_id, "skattekonto", {"through_date": "2026-07-31", "force": True, "note": "\ufeff"}, today=TODAY
+      )
+    assert bom.value.code == "NOTE_REQUIRED"
+    await sign_off_account(
+      session, tenant.company_id, tenant.user_id, "skattekonto", {"through_date": "2026-07-31", "force": True, "note": "\x1c"}, today=TODAY
+    )
+    [row] = await stored(session, tenant)
+    assert row["note"] == "\x1c"
+
   async def test_refuses_when_the_outside_balance_is_unknown(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     mocks.status.result = status(external_balance=None, unexplained_difference=None, is_reconciled=False)
     with pytest.raises(ReconciliationSignoffError) as refused:
@@ -328,6 +342,12 @@ class TestReopenSignoff:
     [(kind, payload)] = mocks.emitted()
     assert kind == "reconciliation.reopened"
     assert (payload["signoffId"], payload["reason"]) == (signed["id"], "sen rad")
+
+  async def test_trims_the_reason_as_js_trim_does(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
+    """Not a TS case: a reason of only U+FEFF is no reason."""
+    signed = await earlier_signoff(session, tenant, "2026-07-31")
+    result = await reopen_signoff(session, tenant.company_id, tenant.user_id, "skattekonto", signed["id"], reason="\ufeff")
+    assert result is not None and result["reopen_reason"] is None
 
   async def test_refuses_a_missing_or_already_reopened_sign_off_and_reports_a_lost_race(
     self, session: AsyncSession, tenant: Seeded, mocks: Mocks, monkeypatch: pytest.MonkeyPatch

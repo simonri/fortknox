@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.common.dates import today_iso_utc
 from api.common.invariants.iso_date import is_iso_date_shaped
 from api.common.logger import create_logger
+from api.common.zod import js_trim
 from api.events.bus import event_bus
 from api.events.types import ReconciliationReopened, ReconciliationSignedOff, event
 from api.money import round_ore
@@ -93,7 +94,7 @@ async def sign_off_account(
   if through_date > today:
     raise ReconciliationSignoffError("Du kan inte stämma av framåt i tiden.", "DATE_IN_FUTURE")
   raw_note = input_.get("note")
-  note = raw_note.strip() if isinstance(raw_note, str) and raw_note.strip() else None
+  note = js_trim(raw_note) if isinstance(raw_note, str) and js_trim(raw_note) else None
   force = input_.get("force") is True
   if force and not note:
     raise ReconciliationSignoffError("Skriv en rad om varför du signerar trots att allt inte är förklarat.", "NOTE_REQUIRED")
@@ -203,7 +204,7 @@ async def reopen_signoff(
     raise ReconciliationSignoffError("Signeringen hittades inte.", "SIGNOFF_NOT_FOUND")
   if existing.get("reopened_at"):
     raise ReconciliationSignoffError("Signeringen är redan öppnad igen.", "ALREADY_REOPENED")
-  trimmed = reason.strip() if isinstance(reason, str) and reason.strip() else None
+  trimmed = js_trim(reason) if isinstance(reason, str) and js_trim(reason) else None
   updated = await signoff_store.stamp_reopen(session, company_id, signoff_id, reopened_by=user_id, reason=trimmed)
   if not updated:
     raise ReconciliationSignoffError("Signeringen öppnades precis av någon annan.", "SIGNOFF_RACE")

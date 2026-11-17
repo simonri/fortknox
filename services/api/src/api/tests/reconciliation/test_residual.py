@@ -83,6 +83,17 @@ class TestBookResidualAndLink:
     assert match.calls == []
     assert (await tx_row(session, UUID(tx)))["journal_entry_id"] is None
 
+  async def test_trims_the_description_as_js_trim_does(
+    self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    """Not a TS case: String.prototype.trim strips U+FEFF but keeps U+001C, unlike str.strip."""
+    key, tx, je = await scene(session, tenant, -1010)
+    monkeypatch.setattr(actions, "match_pairs", Recorder())
+    bom = await book_residual_and_link(session, tenant.company_id, tenant.user_id, key, {**body(tx, je), "description": "\ufeff "}, dry_run=True)
+    assert bom is not None and bom["would_book"]["description"] == "Bankavgift: Faktura 1234"
+    sep = await book_residual_and_link(session, tenant.company_id, tenant.user_id, key, {**body(tx, je), "description": "\x1c"}, dry_run=True)
+    assert sep is not None and sep["would_book"]["description"] == "\x1c"
+
   async def test_links_first_then_books_the_residual_then_anchors_it_through_the_junction(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, monkeypatch: pytest.MonkeyPatch
   ) -> None:

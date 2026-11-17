@@ -12,6 +12,7 @@ Account keys:
 """
 
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Annotated, Any, Literal, NotRequired, TypedDict
 
 from api.common.zod import OMIT, RefineCtx, ZBool, ZNumber, ZodModel, ZString, compile_js_regex, gte, lte, max_len, min_len, regex, uuid, zod_refine
@@ -114,9 +115,9 @@ class ReconciliationSignoff(TypedDict):
   id: str
   account_key: str
   through_date: str
-  external_balance: float | None
-  ledger_balance: float | None
-  unexplained_difference: float | None
+  external_balance: Decimal | None
+  ledger_balance: Decimal | None
+  unexplained_difference: Decimal | None
   note: str | None
   signed_by: str
   signed_at: str
@@ -153,7 +154,7 @@ class ReconciliationAccountStatus(TypedDict):
   state: ReconciliationState
   # ISO timestamp the status was computed for (snapshot time or now).
   as_of: str
-  unexplained_difference: float | None
+  unexplained_difference: Decimal | None
   open_counts: OpenCounts
 
 
@@ -178,7 +179,7 @@ class BridgeLine(TypedDict):
   key: str
   label_sv: str
   label_en: str
-  amount: float
+  amount: Decimal
   count: int | None
   # Bucket to request from the items endpoint to see these rows, when any.
   items_bucket: str | None
@@ -200,7 +201,7 @@ class ReconciliationProposalVoucher(TypedDict):
   voucher_series: str | None
   entry_date: str
   description: str
-  amount: float
+  amount: Decimal
 
 
 class ReconciliationProposal(TypedDict):
@@ -234,7 +235,7 @@ class ReconciliationItem(TypedDict):
   date: str
   description: str
   # Signed amount in the account's natural direction (debit positive on the ledger side).
-  amount: float
+  amount: Decimal
   currency: str
   voucher_number: NotRequired[int | None]
   voucher_series: NotRequired[str | None]
@@ -248,13 +249,13 @@ class ReconciliationItem(TypedDict):
 
 
 class SkattekontoStatusBlock(TypedDict):
-  saldo_skatteverket: float | None
+  saldo_skatteverket: Decimal | None
   fetched_at: str | None
   history_start: str | None
-  opening_difference: float | None
+  opening_difference: Decimal | None
   upcoming_count: int
-  upcoming_total: float
-  ledger_balance_before_start: float | None
+  upcoming_total: Decimal
+  ledger_balance_before_start: Decimal | None
 
 
 class ManualSpecification(TypedDict):
@@ -263,7 +264,7 @@ class ManualSpecification(TypedDict):
   provider: Literal["ar", "ap", "vacation"]
   label_sv: str
   label_en: str
-  amount: float
+  amount: Decimal
   # Foreign-currency rows left out for lack of a rate (see lib/reports/ar-reconciliation.ts).
   unconverted_fx_count: int
 
@@ -272,9 +273,9 @@ class ManualStatusBlock(TypedDict):
   period_id: str
   period_start: str
   period_end: str
-  opening_balance: float
-  movement: float
-  closing_balance: float
+  opening_balance: Decimal
+  movement: Decimal
+  closing_balance: Decimal
   specification: ManualSpecification | None
 
 
@@ -298,10 +299,10 @@ class ReconciliationStatus(TypedDict):
   window: StatusWindowDict
   as_of: str
   stale: bool
-  external_balance: float | None
-  ledger_balance: float | None
-  difference: float | None
-  unexplained_difference: float | None
+  external_balance: Decimal | None
+  ledger_balance: Decimal | None
+  difference: Decimal | None
+  unexplained_difference: Decimal | None
   is_reconciled: bool
   bridge: list[BridgeLine]
   counts: StatusCounts

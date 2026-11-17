@@ -25,6 +25,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.dates import add_days_iso, days_between_iso, to_iso_date
+from api.common.js_json import js_number, js_to_number
 from api.common.logger import create_logger
 from api.money import from_double, round_ore, round_ore_double, to_double
 from api.reconciliation import db
@@ -42,6 +43,47 @@ ENTRY_ID_CHUNK = 100
 BUCKETS = ("proposed", "unmatched_external", "unmatched_ledger", "matched", "ignored", "upcoming")
 
 _HEAD_COLUMNS = "id, status, voucher_number, voucher_series, entry_date, description, source_type, reverses_id, reversed_by_id"
+
+
+_UNDEFINED = object()
+
+
+def _js_string(v: Any) -> str:
+  """String(v) for a JSON value, as Array.prototype.join stringifies an element (null becomes '')."""
+  if v is None or v is _UNDEFINED:
+    return ""
+  if isinstance(v, bool):
+    return "true" if v else "false"
+  if isinstance(v, str):
+    return v
+  if isinstance(v, list):
+    return ",".join(_js_string(x) for x in v)
+  if isinstance(v, dict):
+    return "[object Object]"
+  d = to_double(v)
+  if math.isnan(d):
+    return "NaN"
+  if math.isinf(d):
+    return "Infinity" if d > 0 else "-Infinity"
+  return js_number(d)
+
+
+def _js_number(v: Any) -> float:
+  """Number(v) for a JSON value: undefined is NaN, null 0, a boolean 0/1, a string per js_to_number, an array via its
+  String() form ([5] is 5, [] is 0), an object NaN."""
+  if v is _UNDEFINED:
+    return math.nan
+  if v is None:
+    return 0.0
+  if isinstance(v, bool):
+    return 1.0 if v else 0.0
+  if isinstance(v, str):
+    return js_to_number(v)
+  if isinstance(v, list):
+    return js_to_number(_js_string(v))
+  if isinstance(v, dict):
+    return math.nan
+  return to_double(v)
 
 
 def _iso_ms(d: datetime) -> str:
@@ -84,12 +126,11 @@ async def _read_snapshot(session: AsyncSession, company_id: Any) -> tuple[Decima
   if not isinstance(value, dict):
     return None
   fetched_at = _parse_fetched_at(value.get("fetchedAt"))
-  saldo_raw = (value.get("saldo") or {}).get("saldoSkatteverket") if isinstance(value.get("saldo"), dict) else None
-  try:
-    saldo = Decimal(str(saldo_raw)) if isinstance(saldo_raw, int | float | str) and not isinstance(saldo_raw, bool) else None
-  except ArithmeticError:
-    saldo = None
-  if fetched_at is None or saldo is None or not saldo.is_finite():
+  saldo_obj = value.get("saldo")
+  # value.saldo?.saldoSkatteverket: a missing key, a null saldo or a non-object saldo reads as undefined (NaN).
+  saldo_raw = saldo_obj.get("saldoSkatteverket", _UNDEFINED) if isinstance(saldo_obj, dict) else _UNDEFINED
+  saldo = _js_number(saldo_raw)
+  if fetched_at is None or not math.isfinite(saldo):
     return None
   return round_ore(saldo), fetched_at
 

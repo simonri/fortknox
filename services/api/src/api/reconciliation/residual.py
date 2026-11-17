@@ -14,6 +14,7 @@ from api.common.invariants.iso_date import is_iso_date_shaped
 from api.common.invariants.uuid import is_uuid
 from api.common.js_json import js_to_number
 from api.common.logger import create_logger
+from api.common.zod import js_trim
 from api.money import round_ore, to_double
 from api.reconciliation import actions, db
 from api.reconciliation.residual_kinds import RESIDUAL_KINDS as RESIDUAL_KINDS
@@ -116,9 +117,9 @@ def residual_preview(
   latest_tx_date = dates[-1] if dates else datetime.now(UTC).date().isoformat()
   # `input.entry_date ?? latestTxDate`: only a missing date falls back.
   entry_date = input_["entry_date"] if input_.get("entry_date") is not None else latest_tx_date
-  given_description = (input_.get("description") or "").strip()
+  given_description = js_trim(input_.get("description") or "")
   description = (
-    given_description or f"{spec['label_sv']}: {(entry.get('description') or '').strip() or (tx_rows[0].get('description') or '').strip() or 'avstämning'}"
+    given_description or f"{spec['label_sv']}: {js_trim(entry.get("description") or "") or js_trim(tx_rows[0].get("description") or "") or 'avstämning'}"
   )
   return {
     "account_key": account_key,
