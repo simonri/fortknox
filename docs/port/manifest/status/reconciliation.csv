@@ -2,7 +2,7 @@ table,key,status,notes
 files,src/lib/reconciliation/bank-logos.ts,done,services/api/src/api/reconciliation/bank_logos.py
 files,src/lib/reconciliation/attachments-store.ts,done,services/api/src/api/reconciliation/attachments_store.py (INSERT/UPDATE policies as writer checks on app.current_user_id())
 files,src/lib/reconciliation/attachments.ts,done,services/api/src/api/reconciliation/attachments.py
-files,src/lib/reconciliation/schemas.ts,done,services/api/src/api/reconciliation/schemas.py; ported early by reconciliation.api.01
+files,src/lib/reconciliation/schemas.ts,done,"services/api/src/api/reconciliation/schemas.py; ported early by reconciliation.api.01; also web: apps/web/src/lib/reconciliation/schemas.ts (the inferred types, reconciliation.api.03 and reconciliation.web.01)"
 files,src/app/api/reconciliation/accounts/[accountKey]/attachments/route.ts,done,services/api/src/api/reconciliation/endpoints.py (GET/POST /reconciliation/accounts/{accountKey}/attachments)
 files,src/app/api/reconciliation/accounts/[accountKey]/attachments/[attachmentId]/route.ts,done,services/api/src/api/reconciliation/endpoints.py (GET/DELETE /reconciliation/accounts/{accountKey}/attachments/{attachmentId})
 files,src/app/api/reconciliation/bank/mark-opening-balance/route.ts,done,services/api/src/api/reconciliation/endpoints.py (POST /reconciliation/bank/mark-opening-balance; RPC is import_export's api.sie.service stub)
@@ -71,7 +71,7 @@ files,src/lib/reconciliation/gl-balance.ts,done,services/api/src/api/reconciliat
 files,src/lib/reconciliation/items.ts,done,services/api/src/api/reconciliation/items.py; ported early by reconciliation.api.01; unmatched-ledger line amount subtracted in doubles (test_items.py)
 files,src/lib/reconciliation/covering-set-candidate.ts,done,services/api/src/api/reconciliation/covering_set_candidate.py; ported early by reconciliation.api.01 (detectExplainingVoucherSets is invoicing's stub)
 files,src/lib/reconciliation/manual-reconciliation.ts,done,services/api/src/api/reconciliation/manual_reconciliation.py; ported early by reconciliation.api.01 (the four report readers are reports' stubs)
-files,src/lib/reconciliation/residual.ts,done,services/api/src/api/reconciliation/residual.py (RESIDUAL_KINDS in services/api/src/api/reconciliation/residual_kinds.py); ported early by reconciliation.api.01; parity fixture tests/parity/reconciliation/residual_dry_run.expected.json.gz (residual_preview)
+files,src/lib/reconciliation/residual.ts,done,"services/api/src/api/reconciliation/residual.py (RESIDUAL_KINDS in services/api/src/api/reconciliation/residual_kinds.py); ported early by reconciliation.api.01; parity fixture tests/parity/reconciliation/residual_dry_run.expected.json.gz (residual_preview); also web: ResidualKind in apps/web/src/lib/reconciliation/schemas.ts (reconciliation.web.01)"
 files,src/lib/reconciliation/service.ts,done,services/api/src/api/reconciliation/accounts.py; ported early by reconciliation.api.01
 files,src/lib/reconciliation/signoff-store.ts,done,services/api/src/api/reconciliation/signoff_store.py; ported early by reconciliation.api.01
 files,src/lib/reconciliation/signoff.ts,done,services/api/src/api/reconciliation/signoff.py; ported early by reconciliation.api.01
@@ -139,3 +139,18 @@ tests,src/lib/reconciliation/__tests__/unattended-sweep.test.ts,done,cases 8/8 (
 tests,src/lib/reconciliation/__tests__/voucher-candidate.test.ts,done,cases 11/11 (services/api/src/api/tests/reconciliation/test_voucher_candidate.py)
 tests,src/lib/reconciliation/__tests__/voucher-search.test.ts,done,cases 5/5 (apps/web/src/lib/reconciliation/voucher-search.test.ts; parseAmountTerm's TS body stands in while invoicing's web stub throws)
 chunks,reconciliation.api.04,done,6 of 6 file rows closed (unattended-sweep.ts ported early by reconciliation.api.01; voucher-search to apps/web); cases 24/24
+files,src/app/(dashboard)/reconciliation/loading.tsx,done,apps/web/src/routes/_app/reconciliation.tsx (pendingComponent: ListPageSkeleton)
+files,src/app/(dashboard)/reconciliation/page.tsx,done,"apps/web/src/routes/_app/reconciliation.tsx (no server read: FyPicker reads the company's cached fiscal periods; no Suspense boundary, DECISIONS 2026-11-17)"
+files,src/components/reconciliation/AccountOverview.tsx,done,"apps/web/src/components/reconciliation/AccountOverview.tsx (apiFetch; next/dynamic dialogs as React.lazy + Suspense; SkattekontoBookDialog/SkattekontoMatchDialog are tax's markPortStub stubs; PATCH /transactions/{id}/cash-account and the bokfor-batch extension route are route stubs)"
+files,src/components/reconciliation/ManualMatchMode.tsx,done,apps/web/src/components/reconciliation/ManualMatchMode.tsx
+files,src/components/reconciliation/MatchVerifikationPicker.tsx,done,"apps/web/src/components/reconciliation/MatchVerifikationPicker.tsx (its importer, banking's MatchVoucherDialog, lands with banking's web side; search reaches invoicing's parseAmountTerm web stub)"
+files,src/components/reconciliation/MatcherPreview.tsx,done,apps/web/src/components/reconciliation/MatcherPreview.tsx
+files,src/components/reconciliation/ReconciliationPairs.tsx,done,apps/web/src/components/reconciliation/ReconciliationPairs.tsx
+files,src/components/reconciliation/ReconciliationRail.tsx,done,apps/web/src/components/reconciliation/ReconciliationRail.tsx (next/image unoptimized as a plain img)
+files,src/components/reconciliation/ReconciliationSummary.tsx,done,apps/web/src/components/reconciliation/ReconciliationSummary.tsx
+files,src/components/reconciliation/ReconciliationTable.tsx,done,apps/web/src/components/reconciliation/ReconciliationTable.tsx
+files,src/components/reconciliation/ReconciliationUnderlag.tsx,done,"apps/web/src/components/reconciliation/ReconciliationUnderlag.tsx (the file link opens a deferred tab on an apiFetch blob, DECISIONS 2026-11-17)"
+files,src/components/reconciliation/ReconciliationWorkspace.tsx,done,apps/web/src/components/reconciliation/ReconciliationWorkspace.tsx
+files,src/components/reconciliation/SignoffDialog.tsx,done,apps/web/src/components/reconciliation/SignoffDialog.tsx
+pages,src/app/(dashboard)/reconciliation/page.tsx,done,"apps/web/src/routes/_app/reconciliation.tsx (ReconciliationWorkspace over GET /reconciliation/accounts and the account routes)"
+chunks,reconciliation.web.01,done,"13 of 13 file rows closed; 0 original test cases (no Accounted test covers these components); web copies: apps/web/src/types/skatteverket.ts, the status/attachment/residual types in apps/web/src/lib/reconciliation/schemas.ts; 4 stubs (2 tax dialogs, 2 routes)"

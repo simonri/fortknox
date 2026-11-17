@@ -63,7 +63,7 @@ url,file,module,lines,status,notes
 /pending,src/app/(dashboard)/pending/page.tsx,agent,1334,todo,
 /purchases,src/app/(dashboard)/purchases/page.tsx,purchasing,10,todo,
 /quotes,src/app/(dashboard)/quotes/page.tsx,invoicing,17,todo,
-/reconciliation,src/app/(dashboard)/reconciliation/page.tsx,reconciliation,27,todo,
+/reconciliation,src/app/(dashboard)/reconciliation/page.tsx,reconciliation,27,done,apps/web/src/routes/_app/reconciliation.tsx (ReconciliationWorkspace over GET /reconciliation/accounts and the account routes)
 /reports/[slug],src/app/(dashboard)/reports/[slug]/page.tsx,reports,48,todo,
 /reports/kassaflodesanalys,src/app/(dashboard)/reports/kassaflodesanalys/page.tsx,reports,10,todo,
 /reports,src/app/(dashboard)/reports/page.tsx,reports,111,todo,
