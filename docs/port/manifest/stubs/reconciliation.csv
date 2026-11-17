@@ -17,3 +17,4 @@ api.reports.service.generate_trial_balance,reports,reconciliation.api.01,src/lib
 api.reports.service.generate_ar_reconciliation,reports,reconciliation.api.01,src/lib/reports/ar-reconciliation.ts:generateARReconciliation (manual-reconciliation.ts 1510 specification)
 api.reports.service.generate_supplier_reconciliation,reports,reconciliation.api.01,src/lib/reports/supplier-reconciliation.ts:generateReconciliation (manual-reconciliation.ts 2440 specification)
 api.reports.service.generate_vacation_liability,reports,reconciliation.api.01,src/lib/reports/vacation-liability.ts:generateVacationLiability (manual-reconciliation.ts 2920/2940 specification)
+web:apps/web/src/lib/invoices/invoice-search.ts parseAmountTerm,invoicing,reconciliation.api.04,"src/lib/invoices/invoice-search.ts:parseAmountTerm (throws; voucher-search.ts matchesVoucherSearch, so MatchVerifikationPicker's search throws on a term no text field matches until invoicing.api.06 lands)"

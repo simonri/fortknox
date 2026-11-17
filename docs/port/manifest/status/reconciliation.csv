@@ -130,3 +130,12 @@ tests,src/lib/reconciliation/__tests__/split-selection.test.ts,done,cases 11/11 
 tests,src/lib/reconciliation/__tests__/suggestions.test.ts,done,"cases 11/11 (services/api/src/api/tests/reconciliation/test_suggestions.py, plus the doubles bound on the amount re-check)"
 chunks,reconciliation.api.03,done,"21 of 21 file rows closed (8 lib files ported early by reconciliation.api.01; overview-rows and split-selection to apps/web); cases 118/118; parity fixture tests/parity/reconciliation/skattekonto_ledger"
 stubs,web:apps/web/src/lib/reconciliation/schemas.ts ReconciliationAccount,done,"ported: apps/web/src/lib/reconciliation/schemas.ts (reconciliation.api.03, the browser copy of ReconciliationAccountSchema)"
+files,src/lib/reconciliation/voucher-candidate.ts,done,services/api/src/api/reconciliation/voucher_candidate.py (no importer in Accounted outside its test; beside the ledger_line_amount_in port it reads)
+files,src/lib/reconciliation/voucher-search.ts,done,apps/web/src/lib/reconciliation/voucher-search.ts (web only: its one importer is MatchVerifikationPicker; parseAmountTerm is invoicing's web stub)
+files,src/lib/reconciliation/__tests__/unattended-sweep.test.ts,done,services/api/src/api/tests/reconciliation/test_unattended_sweep.py
+files,src/lib/reconciliation/__tests__/voucher-candidate.test.ts,done,services/api/src/api/tests/reconciliation/test_voucher_candidate.py
+files,src/lib/reconciliation/__tests__/voucher-search.test.ts,done,apps/web/src/lib/reconciliation/voucher-search.test.ts
+tests,src/lib/reconciliation/__tests__/unattended-sweep.test.ts,done,cases 8/8 (services/api/src/api/tests/reconciliation/test_unattended_sweep.py)
+tests,src/lib/reconciliation/__tests__/voucher-candidate.test.ts,done,cases 11/11 (services/api/src/api/tests/reconciliation/test_voucher_candidate.py)
+tests,src/lib/reconciliation/__tests__/voucher-search.test.ts,done,cases 5/5 (apps/web/src/lib/reconciliation/voucher-search.test.ts; parseAmountTerm's TS body stands in while invoicing's web stub throws)
+chunks,reconciliation.api.04,done,6 of 6 file rows closed (unattended-sweep.ts ported early by reconciliation.api.01; voucher-search to apps/web); cases 24/24

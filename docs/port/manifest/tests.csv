@@ -2132,9 +2132,9 @@ src/lib/reconciliation/__tests__/skattekonto-latest.test.ts,test,reconciliation,
 src/lib/reconciliation/__tests__/skattekonto-reconciliation.test.ts,test,reconciliation,25,811,done,"cases 26/26 (services/api/src/api/tests/reconciliation/test_skattekonto_reconciliation.py, 24 it() and 2 it.each tables, 31 collected with the tables expanded; the generated cases column reads 25 because the inventory counter misses an it.each whose table holds a call; plus a JS Number() snapshot-saldo class; real 1630 ledger, IB floor and annulment detector; parity fixture skattekonto_ledger)"
 src/lib/reconciliation/__tests__/split-selection.test.ts,test,reconciliation,11,118,done,cases 11/11 (apps/web/src/lib/reconciliation/split-selection.test.ts)
 src/lib/reconciliation/__tests__/suggestions.test.ts,test,reconciliation,11,280,done,"cases 11/11 (services/api/src/api/tests/reconciliation/test_suggestions.py, plus the doubles bound on the amount re-check)"
-src/lib/reconciliation/__tests__/unattended-sweep.test.ts,test,reconciliation,8,249,todo,
-src/lib/reconciliation/__tests__/voucher-candidate.test.ts,test,reconciliation,11,77,todo,
-src/lib/reconciliation/__tests__/voucher-search.test.ts,test,reconciliation,5,47,todo,
+src/lib/reconciliation/__tests__/unattended-sweep.test.ts,test,reconciliation,8,249,done,cases 8/8 (services/api/src/api/tests/reconciliation/test_unattended_sweep.py)
+src/lib/reconciliation/__tests__/voucher-candidate.test.ts,test,reconciliation,11,77,done,cases 11/11 (services/api/src/api/tests/reconciliation/test_voucher_candidate.py)
+src/lib/reconciliation/__tests__/voucher-search.test.ts,test,reconciliation,5,47,done,cases 5/5 (apps/web/src/lib/reconciliation/voucher-search.test.ts; parseAmountTerm's TS body stands in while invoicing's web stub throws)
 src/lib/reference-data/__tests__/fetchers.test.ts,test,ledger,9,141,done,apps/web/src/lib/reference-data/fetchers.test.ts; cases 9/9
 src/lib/reference-data/__tests__/fiscal-scope.test.ts,test,ledger,9,89,done,apps/web/src/lib/reference-data/fiscal-scope.test.ts; cases 9/9
 src/lib/reference-data/__tests__/keys.test.ts,test,ledger,5,57,done,apps/web/src/lib/reference-data/keys.test.ts; cases 5/5

@@ -5262,9 +5262,9 @@ src/lib/reconciliation/__tests__/skattekonto-latest.test.ts,test,api,32,reconcil
 src/lib/reconciliation/__tests__/skattekonto-reconciliation.test.ts,test,api,811,reconciliation,reconciliation.api.03,done,services/api/src/api/tests/reconciliation/test_skattekonto_reconciliation.py
 src/lib/reconciliation/__tests__/split-selection.test.ts,test,api,118,reconciliation,reconciliation.api.03,done,apps/web/src/lib/reconciliation/split-selection.test.ts
 src/lib/reconciliation/__tests__/suggestions.test.ts,test,api,280,reconciliation,reconciliation.api.03,done,services/api/src/api/tests/reconciliation/test_suggestions.py
-src/lib/reconciliation/__tests__/unattended-sweep.test.ts,test,api,249,reconciliation,reconciliation.api.04,todo,
-src/lib/reconciliation/__tests__/voucher-candidate.test.ts,test,api,77,reconciliation,reconciliation.api.04,todo,
-src/lib/reconciliation/__tests__/voucher-search.test.ts,test,api,47,reconciliation,reconciliation.api.04,todo,
+src/lib/reconciliation/__tests__/unattended-sweep.test.ts,test,api,249,reconciliation,reconciliation.api.04,done,services/api/src/api/tests/reconciliation/test_unattended_sweep.py
+src/lib/reconciliation/__tests__/voucher-candidate.test.ts,test,api,77,reconciliation,reconciliation.api.04,done,services/api/src/api/tests/reconciliation/test_voucher_candidate.py
+src/lib/reconciliation/__tests__/voucher-search.test.ts,test,api,47,reconciliation,reconciliation.api.04,done,apps/web/src/lib/reconciliation/voucher-search.test.ts
 src/lib/reconciliation/actions.ts,lib,api,622,reconciliation,reconciliation.api.01,done,services/api/src/api/reconciliation/actions.py (skattekonto-link calls are skatteverket's stubs)
 src/lib/reconciliation/attachments-store.ts,lib,api,166,reconciliation,reconciliation.api.01,done,services/api/src/api/reconciliation/attachments_store.py (INSERT/UPDATE policies as writer checks on app.current_user_id())
 src/lib/reconciliation/attachments.ts,lib,api,182,reconciliation,reconciliation.api.01,done,services/api/src/api/reconciliation/attachments.py
@@ -5287,8 +5287,8 @@ src/lib/reconciliation/skattekonto-reconciliation.ts,lib,api,788,reconciliation,
 src/lib/reconciliation/split-selection.ts,lib,api,116,reconciliation,reconciliation.api.03,done,apps/web/src/lib/reconciliation/split-selection.ts (web only: its one importer is MatchVoucherDialog; covering-set.ts copied beside it)
 src/lib/reconciliation/suggestions.ts,lib,api,270,reconciliation,reconciliation.api.03,done,services/api/src/api/reconciliation/suggestions.py; ported early by reconciliation.api.01; the confirm amount re-check compares doubles (reconciliation.api.03; test_suggestions.py TestAmountCheckInDoubles)
 src/lib/reconciliation/unattended-sweep.ts,lib,api,235,reconciliation,reconciliation.api.04,done,services/api/src/api/reconciliation/unattended_sweep.py; ported early by reconciliation.api.01
-src/lib/reconciliation/voucher-candidate.ts,lib,api,56,reconciliation,reconciliation.api.04,todo,
-src/lib/reconciliation/voucher-search.ts,lib,api,43,reconciliation,reconciliation.api.04,todo,
+src/lib/reconciliation/voucher-candidate.ts,lib,api,56,reconciliation,reconciliation.api.04,done,services/api/src/api/reconciliation/voucher_candidate.py (no importer in Accounted outside its test; beside the ledger_line_amount_in port it reads)
+src/lib/reconciliation/voucher-search.ts,lib,api,43,reconciliation,reconciliation.api.04,done,apps/web/src/lib/reconciliation/voucher-search.ts (web only: its one importer is MatchVerifikationPicker; parseAmountTerm is invoicing's web stub)
 src/lib/reference-data/__tests__/fetchers.test.ts,test,api,141,ledger,ledger.api.08,done,apps/web/src/lib/reference-data/fetchers.test.ts
 src/lib/reference-data/__tests__/fiscal-scope.test.ts,test,api,89,ledger,ledger.api.08,done,apps/web/src/lib/reference-data/fiscal-scope.test.ts
 src/lib/reference-data/__tests__/keys.test.ts,test,api,57,ledger,ledger.api.08,done,apps/web/src/lib/reference-data/keys.test.ts
