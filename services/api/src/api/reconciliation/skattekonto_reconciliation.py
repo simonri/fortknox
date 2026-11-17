@@ -11,7 +11,8 @@ Identity (matched pairs cancel by construction):
 
 Anchored at the snapshot instant; the ledger is floored at the latest ingående balans on 1630. Storno pairs (in-app and
 imported) settle themselves. The TS's chunked / paged reads are single SQL reads; the item and bucket logic is the TS's
-line for line. Amounts are Decimals.
+line for line. Amounts are Decimals, except the per-entry 1630 nets, which the TS sums in doubles (to_double in,
+roundOre on the double, from_double out).
 """
 
 import math
@@ -25,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.dates import add_days_iso, days_between_iso, to_iso_date
 from api.common.logger import create_logger
-from api.money import round_ore
+from api.money import from_double, round_ore, round_ore_double, to_double
 from api.reconciliation import db
 from api.reconciliation.gl_balance import OpeningBalanceFloor, find_opening_balance_floor, sum_account_balance
 from api.reconciliation.schemas import AWAITING_EXTERNAL_DAYS, SKATTEKONTO_ACCOUNT_KEY, STALE_AFTER_DAYS
@@ -36,6 +37,7 @@ log = create_logger("reconciliation/skattekonto")
 SKATTEVERKET_EXTENSION_ID = "skatteverket"
 BALANCE_SNAPSHOT_KEY = "skattekonto_balance_snapshot"
 MAX_ITEMS_PER_BUCKET = 500
+ENTRY_ID_CHUNK = 100
 
 BUCKETS = ("proposed", "unmatched_external", "unmatched_ledger", "matched", "ignored", "upcoming")
 
@@ -137,32 +139,59 @@ async def _fetch_ledger_entries(session: AsyncSession, company_id: Any, from_dat
     """,
     params,
   )
+  return net_ledger_lines(lines)
+
+
+def net_ledger_lines(lines: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+  """fetchLedgerEntries' netting: each line (head columns on it, in line id order) adds `Number(debit || 0) -
+  Number(credit || 0)` to its entry's net with roundOre, in doubles as the TS did; the line amounts are unbounded
+  numeric, so an exact Decimal net of sub-öre lines can round to another öre. Entries keep the order of their first
+  line. Pinned by tests/parity/reconciliation/skattekonto_ledger.expected.json.gz."""
+  net: dict[str, float] = {}
   by_entry: dict[str, dict[str, Any]] = {}
   for line in lines:
     head = {c.strip(): line[c.strip()] for c in _HEAD_COLUMNS.split(",")}
-    amount = db.num(line.get("debit_amount")) - db.num(line.get("credit_amount"))
-    existing = by_entry.get(head["id"])
-    if existing:
-      existing["amount"] = round_ore(existing["amount"] + amount)
+    amount = _or_zero_double(line.get("debit_amount")) - _or_zero_double(line.get("credit_amount"))
+    if head["id"] in net:
+      net[head["id"]] = round_ore_double(net[head["id"]] + amount)
     else:
-      by_entry[head["id"]] = {"head": head, "amount": round_ore(amount)}
+      net[head["id"]] = round_ore_double(amount)
+      by_entry[head["id"]] = {"head": head}
+  for entry_id, entry in by_entry.items():
+    entry["amount"] = from_double(net[entry_id]) + 0
   return by_entry
 
 
-async def _sum_ledger_amount_for_entries(session: AsyncSession, company_id: Any, entry_ids: list[str]) -> Decimal:
-  found = await db.rows(
-    session,
-    """
-    SELECT l.debit_amount, l.credit_amount FROM journal_entry_lines l JOIN journal_entries je ON je.id = l.journal_entry_id
-     WHERE je.company_id = CAST(:c AS uuid) AND je.status IN ('posted', 'reversed') AND je.id = ANY(CAST(:ids AS uuid[]))
-       AND l.account_number = :acct
-    """,
-    {"c": str(company_id), "ids": entry_ids, "acct": skatteverket.SKATTEKONTO_ACCOUNT},
-  )
-  total = Decimal(0)
-  for line in found:
-    total = round_ore(total + db.num(line.get("debit_amount")) - db.num(line.get("credit_amount")))
+def add_entry_lines(total: float, lines: list[dict[str, Any]]) -> float:
+  """sumLedgerAmountForEntries' running total over one read's lines: `total = roundOre(total + Number(debit || 0) -
+  Number(credit || 0))`, in doubles."""
+  for line in lines:
+    total = round_ore_double(total + _or_zero_double(line.get("debit_amount")) - _or_zero_double(line.get("credit_amount")))
   return total
+
+
+async def _sum_ledger_amount_for_entries(session: AsyncSession, company_id: Any, entry_ids: list[str]) -> Decimal:
+  """sumLedgerAmountForEntries: `total = roundOre(total + Number(debit || 0) - Number(credit || 0))` in doubles, over
+  the lines in the TS's order (ENTRY_ID_CHUNK ids per read, each read's lines by id, as fetchEntryLines sorts)."""
+  total = 0.0
+  for start in range(0, len(entry_ids), ENTRY_ID_CHUNK):
+    found = await db.rows(
+      session,
+      """
+      SELECT l.debit_amount, l.credit_amount FROM journal_entry_lines l JOIN journal_entries je ON je.id = l.journal_entry_id
+       WHERE je.company_id = CAST(:c AS uuid) AND je.status IN ('posted', 'reversed') AND je.id = ANY(CAST(:ids AS uuid[]))
+         AND l.account_number = :acct
+       ORDER BY l.id
+      """,
+      {"c": str(company_id), "ids": entry_ids[start : start + ENTRY_ID_CHUNK], "acct": skatteverket.SKATTEKONTO_ACCOUNT},
+    )
+    total = add_entry_lines(total, found)
+  return from_double(total) + 0
+
+
+def _or_zero_double(value: Any) -> float:
+  """`Number(x || 0)` on a numeric column: the double the TS summed."""
+  return to_double(db.num(value))
 
 
 def _ore(amount: Decimal) -> int:

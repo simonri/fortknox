@@ -19,11 +19,16 @@
   and unexplained_difference, with the opening-balance floor and the linked rows' window alignment),
   linkTransactionToVouchers' dry run (each voucher's net, the resolved slices and every refusal message), and
   gl-balance.ts' sumAccountBalance and findOpeningBalanceFloor.
+- getSkattekontoReconciliationStatus' 1630 sums (src/lib/reconciliation/skattekonto-reconciliation.ts,
+  reconciliation.api.03, record_reconciliation_api03.py through reconciliation_oracle.ts#skattekontoLedger over
+  in-memory tables): each verifikat's net on 1630 (fetchLedgerEntries' per-line roundOre in doubles) as the
+  unmatched_ledger lists it, and ledger_balance_before_start (the balance before the history start less
+  sumLedgerAmountForEntries over the verifikat a row links from before it), on sub-öre multi-line verifikat.
 """
 
 from typing import Any
 
-from api.money import from_double
+from api.money import from_double, round_ore
 from api.reconciliation.bank_reconciliation import (
   _is_in_window,
   floor_status_lines,
@@ -36,6 +41,7 @@ from api.reconciliation.bank_reconciliation import (
 from api.reconciliation.covering_set import find_exact_covering_set
 from api.reconciliation.gl_balance import net_debit_minus_credit, opening_balance_floor_of
 from api.reconciliation.residual import ReconciliationResidualError, residual_preview
+from api.reconciliation.skattekonto_reconciliation import add_entry_lines, net_ledger_lines
 
 
 def _match(*args: Any) -> dict[str, Any] | None:
@@ -198,3 +204,29 @@ def _opening_balance_floor(tables: dict[str, list[dict[str, Any]]], account: str
 
 def test_opening_balance_floor_matches_ts(parity_fixture, assert_parity) -> None:
   assert_parity(_opening_balance_floor, parity_fixture("reconciliation/opening_balance_floor.expected.json.gz"))
+
+
+def _skattekonto_ledger(tables: dict[str, list[dict[str, Any]]], today: str) -> dict[str, Any]:
+  """The fixture's one Skatteverket row starts the history and links a verifikat dated before it; nothing is floored,
+  proposed, linked inside the history or a storno pair, so every non-zero net in [start, today] is listed."""
+  [row] = tables["skattekonto_transactions"]
+  start = row["transaktionsdatum"]
+  entries = {e["id"]: e for e in tables["journal_entries"] if e["company_id"] == _COMPANY and e["status"] in _LIVE}
+  lines = [
+    ln for ln in sorted(tables["journal_entry_lines"], key=lambda ln: ln["id"]) if ln["journal_entry_id"] in entries and ln["account_number"] == "1630"
+  ]
+  in_history = [{**ln, **entries[ln["journal_entry_id"]]} for ln in lines if start <= entries[ln["journal_entry_id"]]["entry_date"] <= today]
+  nets = net_ledger_lines(in_history)
+  before_by_date = net_debit_minus_credit([ln for ln in lines if entries[ln["journal_entry_id"]]["entry_date"] < start])
+  pre = entries.get(row["journal_entry_id"])
+  pre_lines = [ln for ln in lines if ln["journal_entry_id"] == row["journal_entry_id"]] if pre and pre["status"] == "posted" and pre["entry_date"] < start else []
+  pre_total = from_double(add_entry_lines(0.0, pre_lines)) + 0
+  return {
+    "history_start": start,
+    "ledger_balance_before_start": round_ore(before_by_date - pre_total),
+    "unmatched_ledger": sorted([entry_id, e["amount"]] for entry_id, e in nets.items() if e["amount"] != 0),
+  }
+
+
+def test_skattekonto_ledger_matches_ts(parity_fixture, assert_parity) -> None:
+  assert_parity(_skattekonto_ledger, parity_fixture("reconciliation/skattekonto_ledger.expected.json.gz"))

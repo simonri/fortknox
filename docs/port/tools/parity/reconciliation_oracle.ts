@@ -15,6 +15,11 @@
  * reconciliationStatus, linkSplitDryRun, glAccountBalance and glOpeningBalanceFloor (reconciliation.api.02):
  * getReconciliationStatus' figures, linkTransactionToVouchers' resolved split (dryRun), and gl-balance.ts'
  * sumAccountBalance / findOpeningBalanceFloor, each over in-memory tables served by memSupabase.
+ *
+ * skattekontoLedger (reconciliation.api.03): getSkattekontoReconciliationStatus
+ * (src/lib/reconciliation/skattekonto-reconciliation.ts) over in-memory tables, recording the per-entry 1630 nets it
+ * lists as unmatched_ledger (sorted by id), the history start and ledger_balance_before_start (the balance before the
+ * start minus the 1630 lines of the verifikat a row links from before it).
  */
 import {
   autoReconcileTransactionForLinkedVoucher,
@@ -26,6 +31,7 @@ import {
   sumAccountBalance,
 } from "@/lib/reconciliation/gl-balance";
 import { bookResidualAndLink } from "@/lib/reconciliation/residual";
+import { getSkattekontoReconciliationStatus } from "@/lib/reconciliation/skattekonto-reconciliation";
 
 type Row = Record<string, unknown>;
 
@@ -315,4 +321,24 @@ export async function glOpeningBalanceFloor(
     accountNumber,
     cutoffDate,
   );
+}
+
+/** getSkattekontoReconciliationStatus over in-memory tables: the 1630 nets per entry and the balance before the start. */
+export async function skattekontoLedger(
+  tables: Record<string, Row[]>,
+  today: string,
+): Promise<unknown> {
+  const s = await getSkattekontoReconciliationStatus(
+    memSupabase(tables) as never,
+    "company-1",
+    { today },
+  );
+  if (!s) return null;
+  return {
+    history_start: s.skattekonto?.history_start ?? null,
+    ledger_balance_before_start: s.skattekonto?.ledger_balance_before_start ?? null,
+    unmatched_ledger: s.items.unmatched_ledger
+      .map((i) => [i.item_id, i.amount])
+      .sort((a, b) => (String(a[0]) < String(b[0]) ? -1 : 1)),
+  };
 }
