@@ -564,6 +564,7 @@ class TestUploadedSubscribersAndTheResponse:
       await svc.upload_document(session, user, company, self.FILE, {"deferUploadedEvent": True})
       scheduled = deferred_emits(job_queue_manager)
       assert len(scheduled) == 1
+      assert [job[0] for job in job_queue_manager._enqueued_jobs] == [svc.EMIT_UPLOADED_ACTOR]
       assert calls == []
       await bookkeeping_jobs.emit_document_uploaded_after_commit(scheduled[0])
     finally:
