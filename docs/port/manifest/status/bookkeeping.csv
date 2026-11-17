@@ -726,3 +726,6 @@ files,scripts/__tests__/year-end-undo-gate.test.ts,done,"services/api/src/api/te
 tests,scripts/__tests__/year-end-undo-gate.test.ts,done,"services/api/src/api/tests/bookkeeping/test_year_end_undo_gate.py (cases 12/12: the it.each over three statuses runs as 3 cases; tests.csv counts it once, 10)"
 files,scripts/lib/year-end-undo-gate.ts,done,"ported early by bookkeeping.script.01: services/api/src/api/bookkeeping/year_end_undo.py (evaluate_year_end_undo_gate)"
 chunks,bookkeeping.script.01,done,"7 of 7 file rows closed (the four other scripts/__tests__ rows are tooling subjects, replaced by the generator); tests 12/12 cases"
+files,src/app/(dashboard)/bookkeeping/periodiseringar/page.tsx,done,apps/web/src/routes/_app/bookkeeping/periodiseringar.tsx (apiFetch for the accruals routes)
+files,src/app/(dashboard)/bookkeeping/periodiseringar/loading.tsx,done,apps/web/src/routes/_app/bookkeeping/periodiseringar.tsx pendingComponent (ListPageSkeleton)
+pages,src/app/(dashboard)/bookkeeping/periodiseringar/page.tsx,done,apps/web/src/routes/_app/bookkeeping/periodiseringar.tsx

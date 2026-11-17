@@ -20,7 +20,7 @@ url,file,module,lines,status,notes
 /assets,src/app/(dashboard)/assets/page.tsx,assets,269,todo,
 /bookkeeping/[id],src/app/(dashboard)/bookkeeping/[id]/page.tsx,bookkeeping,1335,todo,
 /bookkeeping,src/app/(dashboard)/bookkeeping/page.tsx,bookkeeping,384,todo,
-/bookkeeping/periodiseringar,src/app/(dashboard)/bookkeeping/periodiseringar/page.tsx,bookkeeping,427,todo,
+/bookkeeping/periodiseringar,src/app/(dashboard)/bookkeeping/periodiseringar/page.tsx,bookkeeping,427,done,apps/web/src/routes/_app/bookkeeping/periodiseringar.tsx
 /bookkeeping/year-end/arsredovisning,src/app/(dashboard)/bookkeeping/year-end/arsredovisning/page.tsx,bookkeeping,1501,todo,
 /bookkeeping/year-end,src/app/(dashboard)/bookkeeping/year-end/page.tsx,bookkeeping,456,todo,
 /bookkeeping/year-end/periodisering,src/app/(dashboard)/bookkeeping/year-end/periodisering/page.tsx,bookkeeping,1076,todo,

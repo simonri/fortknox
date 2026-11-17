@@ -41,8 +41,8 @@ src/app/(dashboard)/bookkeeping/[id]/loading.tsx,layout,web,6,bookkeeping,bookke
 src/app/(dashboard)/bookkeeping/[id]/page.tsx,page,web,1335,bookkeeping,bookkeeping.web.01,todo,
 src/app/(dashboard)/bookkeeping/loading.tsx,layout,web,31,bookkeeping,bookkeeping.web.01,todo,
 src/app/(dashboard)/bookkeeping/page.tsx,page,web,384,bookkeeping,bookkeeping.web.01,todo,
-src/app/(dashboard)/bookkeeping/periodiseringar/loading.tsx,layout,web,5,bookkeeping,bookkeeping.web.01,todo,
-src/app/(dashboard)/bookkeeping/periodiseringar/page.tsx,page,web,427,bookkeeping,bookkeeping.web.01,todo,
+src/app/(dashboard)/bookkeeping/periodiseringar/loading.tsx,layout,web,5,bookkeeping,bookkeeping.web.01,done,apps/web/src/routes/_app/bookkeeping/periodiseringar.tsx pendingComponent (ListPageSkeleton)
+src/app/(dashboard)/bookkeeping/periodiseringar/page.tsx,page,web,427,bookkeeping,bookkeeping.web.01,done,apps/web/src/routes/_app/bookkeeping/periodiseringar.tsx (apiFetch for the accruals routes)
 src/app/(dashboard)/bookkeeping/year-end/arsredovisning/page.tsx,page,web,1501,bookkeeping,bookkeeping.web.02,todo,
 src/app/(dashboard)/bookkeeping/year-end/loading.tsx,layout,web,5,bookkeeping,bookkeeping.web.02,todo,
 src/app/(dashboard)/bookkeeping/year-end/page.tsx,page,web,456,bookkeeping,bookkeeping.web.02,todo,
