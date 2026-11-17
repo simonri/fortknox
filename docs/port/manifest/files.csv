@@ -6422,10 +6422,10 @@ tests/pg/vat-declaration-totals-rpc.pg.test.ts,pg_test,api,470,vat,vat.tests.01,
 tests/pg/vat-ruta-drilldown-reconcile.pg.test.ts,pg_test,api,358,reconciliation,reconciliation.tests.01,todo,
 tests/pg/vat-skattekonto-counter-entries.pg.test.ts,pg_test,api,336,tax,tax.tests.01,todo,
 tests/pg/vat-totals-closing-entry.pg.test.ts,pg_test,api,282,closing,closing.tests.01,todo,
-tests/pg/verifikat-without-documents-rpc.pg.test.ts,pg_test,api,217,bookkeeping,bookkeeping.tests.03,todo,
-tests/pg/voucher-delete-registers.pg.test.ts,pg_test,api,528,bookkeeping,bookkeeping.tests.03,todo,
-tests/pg/voucher-series-labels.pg.test.ts,pg_test,api,113,bookkeeping,bookkeeping.tests.03,todo,
-tests/pg/voucher-series-standard-default.pg.test.ts,pg_test,api,96,bookkeeping,bookkeeping.tests.03,todo,
+tests/pg/verifikat-without-documents-rpc.pg.test.ts,pg_test,api,217,bookkeeping,bookkeeping.tests.03,done,services/api/src/api/tests/bookkeeping/test_pg_verifikat_without_documents_rpc.py; cases 8/8
+tests/pg/voucher-delete-registers.pg.test.ts,pg_test,api,528,bookkeeping,bookkeeping.tests.03,done,services/api/src/api/tests/bookkeeping/test_pg_voucher_delete_registers.py; cases 13/13 (against api.bookkeeping.journal_rpc.delete_last_voucher through the engine)
+tests/pg/voucher-series-labels.pg.test.ts,pg_test,api,113,bookkeeping,bookkeeping.tests.03,done,services/api/src/api/tests/bookkeeping/test_pg_voucher_series_labels.py; cases 7/7
+tests/pg/voucher-series-standard-default.pg.test.ts,pg_test,api,96,bookkeeping,bookkeeping.tests.03,done,"services/api/src/api/tests/bookkeeping/test_pg_voucher_series_standard_default.py; cases 3/3 (the migration re-run re-applies the baseline's SET DEFAULT, DECISIONS)"
 tests/pg/webshop-orders.pg.test.ts,pg_test,api,504,webshops,webshops.tests.01,todo,
 tests/pg/whatsapp-account-deletion.pg.test.ts,pg_test,api,183,auth,auth.tests.01,done,services/api/src/api/tests/auth/test_pg_account_deletion.py; cases 4/4 (through api.common.account_erasure.anonymize_user_account)
 tests/pg/whatsapp-channel.pg.test.ts,pg_test,api,345,channels,channels.tests.01,todo,
