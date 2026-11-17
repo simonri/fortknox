@@ -7,6 +7,7 @@ the TS mocked outright (logMatchEvent, clearSettledInvoiceSuggestions, eventBus)
 """
 
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -14,11 +15,12 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from api.bookkeeping.booking_mode import cash_partial_block_reason
 from api.bookkeeping.ore_rounding import ore_settlement_residual
 from api.events.bus import event_bus
-from api.events.types import InvoicePaid, event
+from api.events.types import InvoicePaid, SupplierInvoicePaid, event
 from api.invoices import service as invoices_service
-from api.money import ORE_ROUNDING_SETTLEMENT_MAX, ORE_TOLERANCE, round_ore, round_ore_double, to_double
+from api.money import ORE_ROUNDING_SETTLEMENT_MAX, ORE_TOLERANCE, js_math_round, round_ore, round_ore_double, to_double
 from api.tests.ledger.owner_fakes import fake_if_stubbed
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
@@ -168,8 +170,193 @@ def plan_invoice_payment(invoice: dict[str, Any], payment: Any, opts: dict[str, 
   }
 
 
+# src/lib/invoices/apply-supplier-payment.ts (planSupplierPayment, splitSupplierBankFee, planSupplierBankMatch), in the
+# TS's double arithmetic. RESIDUAL_MAX_AMOUNT is lib/reconciliation/residual.ts's value.
+RESIDUAL_MAX_AMOUNT = 5000.0
+_ORE_MAX = float(ORE_ROUNDING_SETTLEMENT_MAX)
+_ORE_TOL = float(ORE_TOLERANCE)
+
+
+def _num(value: Any) -> float | None:
+  return None if value is None else to_double(value)
+
+
+def _round2(x: float) -> float:
+  """`Math.round(x * 100) / 100`."""
+  return js_math_round(x * 100) / 100
+
+
+def plan_supplier_payment(invoice: dict[str, Any], payment: float, opts: dict[str, Any] | None = None) -> dict[str, Any]:
+  absorb = bool(opts and opts.get("absorbOreRounding") is True)
+  paid = _num(invoice.get("paid_amount")) or 0.0
+  remaining = _num(invoice.get("remaining_amount"))
+  current_remaining = remaining if remaining is not None else to_double(invoice["total"]) - paid
+  overshoots = round_ore_double(payment - current_remaining) >= _ORE_MAX if absorb else payment > current_remaining + _ORE_TOL
+  if overshoots:
+    return {
+      "ok": False,
+      "code": "MATCH_SI_AMOUNT_EXCEEDS_REMAINING",
+      "details": {
+        "transaction_amount": payment,
+        "remaining_amount": round_ore_double(current_remaining),
+        "excess": round_ore_double(payment - current_remaining),
+      },
+    }
+  diff = round_ore_double(current_remaining - payment)
+  if absorb and abs(diff) < _ORE_MAX:
+    return {
+      "ok": True,
+      "plan": {
+        "newPaidAmount": round_ore_double(paid + current_remaining),
+        "newRemaining": 0,
+        "isFullyPaid": True,
+        "newStatus": "paid",
+        "oreSettled": abs(diff) >= _ORE_TOL,
+      },
+    }
+  new_paid = round_ore_double(paid + payment)
+  new_remaining = max(0, round_ore_double(current_remaining - payment))
+  fully = new_remaining <= 0
+  return {
+    "ok": True,
+    "plan": {
+      "newPaidAmount": new_paid,
+      "newRemaining": new_remaining,
+      "isFullyPaid": fully,
+      "newStatus": "paid" if fully else "partially_paid",
+      "oreSettled": False,
+    },
+  }
+
+
+def split_supplier_bank_fee(payment_amount: float, remaining: float, bank_sek: float | None, invoice_rate: float | None, absorb: bool) -> dict[str, Any]:
+  unchanged = {"paymentAmount": payment_amount, "bankSek": bank_sek, "feeSek": 0}
+  excess = round_ore_double(payment_amount - remaining)
+  within = excess < _ORE_MAX if absorb else payment_amount <= remaining + _ORE_TOL
+  if within:
+    return unchanged
+  if bank_sek is not None:
+    fee: float | None = round_ore_double((bank_sek * excess) / payment_amount)
+  elif invoice_rate is not None and invoice_rate > 0:
+    fee = round_ore_double(excess * invoice_rate)
+  else:
+    fee = None
+  if fee is None or fee <= 0 or fee > RESIDUAL_MAX_AMOUNT:
+    return unchanged
+  return {"paymentAmount": round_ore_double(remaining), "bankSek": round_ore_double(bank_sek - fee) if bank_sek is not None else None, "feeSek": fee}
+
+
+def plan_supplier_bank_match(args: Mapping[str, Any]) -> dict[str, Any]:
+  invoice, transaction = args["invoice"], args["transaction"]
+  accounting_method = args.get("accountingMethod") or "accrual"
+  tx_amount_abs = abs(to_double(transaction["amount"]))
+  stored_remaining = _num(invoice.get("remaining_amount"))
+  paid = _num(invoice.get("paid_amount"))
+  remaining = stored_remaining if stored_remaining is not None else round_ore_double(to_double(invoice["total"]) - (paid or 0))
+  same_currency = transaction["currency"] == invoice["currency"]
+  is_pure_sek = transaction["currency"] == "SEK" and invoice["currency"] == "SEK"
+  amount_sek = _num(transaction.get("amount_sek"))
+  bank_sek_row = tx_amount_abs if transaction["currency"] == "SEK" else abs(amount_sek) if amount_sek is not None else None
+
+  invoice_rate_raw = _num(invoice.get("exchange_rate"))
+  fee_split = (
+    split_supplier_bank_fee(tx_amount_abs, remaining, bank_sek_row, 1.0 if invoice["currency"] == "SEK" else invoice_rate_raw, is_pure_sek)
+    if same_currency
+    else None
+  )
+  bank_fee_sek = fee_split["feeSek"] if fee_split else 0
+  payment_invoice_currency = fee_split["paymentAmount"] if fee_split else remaining
+
+  ledger = plan_supplier_payment(
+    {"total": invoice["total"], "paid_amount": invoice.get("paid_amount"), "remaining_amount": remaining},
+    payment_invoice_currency,
+    {"absorbOreRounding": is_pure_sek},
+  )
+  if not ledger["ok"]:
+    return {"ok": False, "code": ledger["code"], "details": ledger["details"]}
+
+  invoice_fx_rate = invoice_rate_raw
+  if invoice["currency"] == "SEK":
+    booked_sek: float | None = payment_invoice_currency
+  elif invoice_fx_rate and invoice_fx_rate > 0:
+    booked_sek = _round2(payment_invoice_currency * invoice_fx_rate)
+  else:
+    booked_sek = None
+
+  bank_sek_stored = fee_split["bankSek"] if fee_split else bank_sek_row
+  actual_bank_sek = bank_sek_stored if bank_sek_stored is not None else booked_sek
+  if actual_bank_sek is None:
+    return {"ok": False, "code": "SI_FX_RATE_MISSING", "details": {"transaction_currency": transaction["currency"], "invoice_currency": invoice["currency"]}}
+  original_booked_sek = booked_sek if booked_sek is not None else actual_bank_sek
+  exchange_rate_difference = _round2(original_booked_sek - actual_bank_sek)
+
+  full_settlement = (not same_currency) or ledger["plan"]["isFullyPaid"]
+  invoice_already_booked = bool(invoice.get("registration_journal_entry_id"))
+  use_cash_entry = not invoice_already_booked and accounting_method == "cash"
+
+  if use_cash_entry and exchange_rate_difference != 0 and not full_settlement:
+    return {
+      "ok": False,
+      "code": "MATCH_SI_CASH_FX_UNSUPPORTED",
+      "details": {"exchangeRateDifference": exchange_rate_difference, "invoiceCurrency": invoice["currency"], "transactionCurrency": transaction["currency"]},
+    }
+  cash_block = cash_partial_block_reason(
+    invoice_already_booked=invoice_already_booked,
+    accounting_method=accounting_method,
+    prior_paid_amount=invoice.get("paid_amount"),
+    pays_remaining_in_full=full_settlement,
+  )
+  if cash_block:
+    return {
+      "ok": False,
+      "code": "SI_CASH_PARTIAL_UNSUPPORTED",
+      "details": {"reason": cash_block, "payment_amount": tx_amount_abs, "remaining_amount": remaining},
+    }
+
+  if use_cash_entry:
+    settled_bank_sek = actual_bank_sek if is_pure_sek or exchange_rate_difference != 0 else None
+    if settled_bank_sek is None and invoice["currency"] != "SEK" and booked_sek is None:
+      return {"ok": False, "code": "SI_FX_RATE_MISSING", "details": {"transaction_currency": transaction["currency"], "invoice_currency": invoice["currency"]}}
+    booking: dict[str, Any] = {"kind": "cash", "settledBankSek": settled_bank_sek, "bankFeeSek": bank_fee_sek}
+  elif is_pure_sek:
+    booking = {"kind": "clearing", "paymentAmount": actual_bank_sek, "sekClearingDebt": remaining, "bankFeeSek": bank_fee_sek}
+  elif exchange_rate_difference != 0:
+    booking = {"kind": "clearing", "paymentAmount": original_booked_sek, "exchangeRateDifference": exchange_rate_difference, "bankFeeSek": bank_fee_sek}
+  else:
+    booking = {"kind": "clearing", "paymentAmount": actual_bank_sek, "bankFeeSek": bank_fee_sek}
+
+  return {
+    "ok": True,
+    "plan": {
+      **ledger["plan"],
+      "settledAmount": round_ore_double(ledger["plan"]["newPaidAmount"] - (paid or 0)),
+      "bankFeeSek": bank_fee_sek,
+      "booking": booking,
+    },
+  }
+
+
+async def emit_supplier_invoice_paid_if_settled(session: AsyncSession, params: dict[str, Any]) -> str:  # src/lib/invoices/paid-events.ts
+  if params["newStatus"] != "paid":
+    return "not_fully_paid"
+  try:
+    await event_bus.emit(
+      event(
+        SupplierInvoicePaid(
+          supplier_invoice=params["supplierInvoice"], payment_amount=params["paymentAmount"], user_id=params["userId"], company_id=params["companyId"]
+        )
+      ),
+      session=session,
+    )
+  except Exception:
+    return "emit_failed"
+  return "emitted"
+
+
 def install(monkeypatch: pytest.MonkeyPatch) -> None:
   for name, fake in (
+    ("plan_supplier_bank_match", plan_supplier_bank_match),
+    ("emit_supplier_invoice_paid_if_settled", emit_supplier_invoice_paid_if_settled),
     ("plan_invoice_payment", plan_invoice_payment),
     ("paid_at_from_date", paid_at_from_date),
     ("emit_invoice_paid_if_settled", emit_invoice_paid_if_settled),

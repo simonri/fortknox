@@ -581,3 +581,66 @@ def plan_invoice_payment(invoice: Mapping[str, Any], payment_amount_in_invoice_c
   isFullyPaid, newStatus, oreSettled}} or {ok: false, code: 'MATCH_AMOUNT_EXCEEDS_REMAINING', details:
   {transaction_amount, remaining_amount, excess}}. Stub (PLAN 4.10) for banking.api.02 (match-invoice)."""
   raise PortStub("src/lib/invoices/apply-invoice-payment.ts:planInvoicePayment")
+
+
+def plan_supplier_bank_match(args: Mapping[str, Any]) -> dict[str, Any]:
+  """src/lib/invoices/apply-supplier-payment.ts planSupplierBankMatch: the whole payment plan of matching one bank row
+  (`args.transaction` {amount (negative), currency, amount_sek?}) to one supplier invoice (`args.invoice` {total,
+  paid_amount?, remaining_amount?, currency, exchange_rate?, registration_journal_entry_id?}) under
+  `args.accountingMethod`: the 6570 bank fee split, the overshoot guard, öresavrundning (3740), the SEK and
+  kursdifferens resolution and the kontantmetoden refusals. {ok: true, plan: {newPaidAmount, newRemaining, isFullyPaid,
+  newStatus, oreSettled, settledAmount, bankFeeSek, booking}} (booking {kind: 'cash', settledBankSek?, bankFeeSek} |
+  {kind: 'clearing', paymentAmount, exchangeRateDifference?, sekClearingDebt?, bankFeeSek}) or {ok: false, code:
+  'MATCH_SI_AMOUNT_EXCEEDS_REMAINING' | 'SI_FX_RATE_MISSING' | 'MATCH_SI_CASH_FX_UNSUPPORTED' |
+  'SI_CASH_PARTIAL_UNSUPPORTED', details}. Stub (PLAN 4.10) for banking.api.02 (match-supplier-invoice and its
+  preview)."""
+  raise PortStub("src/lib/invoices/apply-supplier-payment.ts:planSupplierBankMatch")
+
+
+async def emit_supplier_invoice_paid_if_settled(session: AsyncSession, params: Mapping[str, Any]) -> str:
+  """src/lib/invoices/paid-events.ts emitSupplierInvoicePaidIfSettled: emit supplier_invoice.paid when
+  `params.newStatus` is 'paid' ({newStatus, supplierInvoice, paymentAmount, userId, companyId}); 'emitted' |
+  'not_fully_paid' | 'emit_failed'. Stub (PLAN 4.10) for banking.api.02 (match-supplier-invoice, match-batch)."""
+  raise PortStub("src/lib/invoices/paid-events.ts:emitSupplierInvoicePaidIfSettled")
+
+
+async def guard_already_explained(
+  session: AsyncSession, company_id: Any, transaction: str | Mapping[str, Any], override: Mapping[str, Any], options: Mapping[str, Any] | None = None
+) -> dict[str, Any]:
+  """src/lib/invoices/already-explained-guard.ts guardAlreadyExplained: detect the posted unlinked vouchers that already
+  explain the bank row (detectExplainingVoucherSetForTransaction) and bind the caller's override {force?,
+  expected_journal_entry_ids?} to that set: {status: 'clear'} | {status: 'blocked', set, force_rejected} | {status:
+  'overridden', set} | {status: 'unverifiable', error} (force with a failed detector). A detector failure calls
+  `options.onDetectError` and fails open without force. Stub (PLAN 4.10) for banking.api.02 (match-batch)."""
+  raise PortStub("src/lib/invoices/already-explained-guard.ts:guardAlreadyExplained")
+
+
+def already_explained_details(outcome: Mapping[str, Any]) -> dict[str, Any]:
+  """src/lib/invoices/already-explained-guard.ts alreadyExplainedDetails: a 'blocked' outcome's details block
+  {vouchers, total, bank_account_number, same_date, force_rejected}. Stub (PLAN 4.10) for banking.api.02 (match-batch)."""
+  raise PortStub("src/lib/invoices/already-explained-guard.ts:alreadyExplainedDetails")
+
+
+async def record_explained_override(
+  session: AsyncSession, company_id: Any, transaction_id: str, explaining_set: Mapping[str, Any], audit: Mapping[str, Any], on_error: Any = None
+) -> None:
+  """src/lib/invoices/already-explained-guard.ts recordExplainedOverride: the BankTransactionDuplicateDismissed
+  behandlingshistorik record of an honoured override (dismissed_journal_entry_ids, dismissed_voucher_labels,
+  total_ore, bank_account_number, same_date, via); `audit` {actor, via}. Best-effort: a failure calls `on_error`.
+  Stub (PLAN 4.10) for banking.api.02 (match-batch)."""
+  raise PortStub("src/lib/invoices/already-explained-guard.ts:recordExplainedOverride")
+
+
+async def find_cash_method_unbooked_allocations(session: AsyncSession, company_id: Any, allocations: list[dict[str, Any]]) -> dict[str, Any]:
+  """src/lib/invoices/batch-cash-method-guard.ts findCashMethodUnbookedAllocations: under kontantmetoden, the
+  allocations whose invoice has no booking yet (clearing it off 1510/2440 would never book its revenue/cost and moms):
+  {ok: true, unbooked: [{kind, id, invoice_number}]} or {ok: false, error} on a lookup failure. Stub (PLAN 4.10) for
+  banking.api.02 (match-batch)."""
+  raise PortStub("src/lib/invoices/batch-cash-method-guard.ts:findCashMethodUnbookedAllocations")
+
+
+async def clear_settled_batch_allocation_suggestions(session: AsyncSession, company_id: Any, allocations: list[Mapping[str, Any]], transaction_id: str) -> None:
+  """src/lib/invoices/clear-settled-batch-allocations.ts clearSettledBatchAllocationSuggestions: for every allocation
+  the batch settled in full (status 'paid'), clearSettledInvoiceSuggestions on its invoice ('invoice' or
+  'supplier_invoice') except the source transaction. Best effort. Stub (PLAN 4.10) for banking.api.02 (match-batch)."""
+  raise PortStub("src/lib/invoices/clear-settled-batch-allocations.ts:clearSettledBatchAllocationSuggestions")

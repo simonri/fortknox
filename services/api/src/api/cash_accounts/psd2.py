@@ -25,6 +25,7 @@ from api.accounts.bas_reference import get_bas_reference
 from api.cash_accounts.ledger_slots import bank_ledger_name
 from api.cash_accounts.manage import CashAccountRpcError, cash_account_retirement_dependencies
 from api.sie import service as sie_service
+from api.transactions.bank_booking_state import lock_cash_account_booking_state
 
 log = structlog.get_logger("cash-accounts")
 
@@ -96,7 +97,7 @@ async def _row(session: AsyncSession, sql: str, params: Mapping[str, Any]) -> di
 
 async def set_cash_account_primary(session: AsyncSession, company_id: UUID | str, cash_account_id: UUID | str) -> None:
   """The set_cash_account_primary(p_company_id, p_cash_account_id) RPC."""
-  await session.execute(text("SELECT public.lock_cash_account_booking_state(:c)"), {"c": company_id})
+  await lock_cash_account_booking_state(session, company_id)
   if await _row(session, "SELECT 1 AS x FROM cash_accounts WHERE id = :id AND company_id = :c", {"id": cash_account_id, "c": company_id}) is None:
     raise CashAccountRpcError("cash_account not found for company", "P0001")
   await session.execute(

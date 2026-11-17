@@ -31,8 +31,11 @@ async def bulk_book_transactions(
   one from `new_entry` ({description, lines: [{account_number, debit_amount, credit_amount, currency, dimensions?}]})
   or an existing posted one. Returns the RPC's jsonb `{ok, code?, details?, mode?, journal_entry_id?,
   linked_tx_count?, tx_sum?}` (codes such as BULK_BOOK_INVALID_DIMENSIONS, BULK_BOOK_MIXED_CURRENCY and
-  BULK_BOOK_FOREIGN_CURRENCY). The acting user is the session's (auth.uid()), else `user_id`."""
-  raise PortStub("function:bulk_book_transactions")
+  BULK_BOOK_FOREIGN_CURRENCY). The acting user is the session's (auth.uid()), else `user_id`. Ported by banking.api.02
+  (api.transactions.bulk_book): a RAISE of the function rolls the call back and raises."""
+  from api.transactions.bulk_book import bulk_book_transactions_rpc  # the engine imports this module
+
+  return await bulk_book_transactions_rpc(session, tx_ids, existing_journal_entry_id, new_entry, company_id, user_id)
 
 
 def read_underlag_facts(extracted: Any) -> dict[str, Any] | None:

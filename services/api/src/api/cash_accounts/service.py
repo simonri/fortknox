@@ -457,6 +457,50 @@ def _twin_ledgers_of(topology: CashAccountTopology, own: Mapping[str, Any] | Non
   return twins
 
 
+@dataclass(frozen=True, slots=True)
+class CounterLegContext:
+  """Ledger of the transaction's own cash_accounts row (None when unknown), and the other ledgers of the same physical
+  account (same IBAN, same currency)."""
+
+  settlement_ledger: str | None
+  twins: AbstractSet[str]
+
+
+@dataclass(slots=True)
+class CounterLegTopology:
+  """`orphaned`: ledgers that must never be PROPOSED or accepted as a counter leg; `context_for(cash_account_id)`."""
+
+  orphaned: AbstractSet[str]
+  _topology: CashAccountTopology
+  _cache: dict[str, CounterLegContext]
+
+  def context_for(self, cash_account_id: Any) -> CounterLegContext:
+    if not cash_account_id:
+      return CounterLegContext(None, frozenset())
+    key = str(cash_account_id)
+    cached = self._cache.get(key)
+    if cached is not None:
+      return cached
+    own = next((row for row in self._topology.rows if row["id"] == key), None)
+    context = (
+      CounterLegContext(own["ledger_account"], _twin_ledgers_of(self._topology, own, own["ledger_account"])) if own else CounterLegContext(None, frozenset())
+    )
+    self._cache[key] = context
+    return context
+
+
+async def load_counter_leg_topology(session: AsyncSession, company_id: UUID | str) -> CounterLegTopology | None:
+  """loadCounterLegTopology (src/lib/cash-accounts/service.ts, ported early by banking.api.02 for
+  POST /transactions/suggest-categories): one topology load for a batch of transactions, exposing the twin and orphan
+  rules guard_counter_legs applies at commit. A learned 19xx leg that is a twin of the transaction's own row is that
+  account's stale BANK leg (rewrite it to the settlement ledger, never withhold); only a true counter-position orphan
+  disqualifies a suggestion. None when the lookup fails (nothing is withheld)."""
+  topology = await load_cash_account_topology(session, company_id)
+  if not topology:
+    return None
+  return CounterLegTopology(orphaned=topology.orphaned, _topology=topology, _cache={})
+
+
 async def find_pairable_cash_account_by_iban(
   session: AsyncSession, company_id: UUID | str, iban: str, opts: Mapping[str, Any] | None = None
 ) -> dict[str, Any] | None:

@@ -89,3 +89,34 @@ def is_agents_page_enabled(company_id: str | None) -> bool:
   """src/lib/agent-skills/flag.ts isAgentsPageEnabled: the /agents page rollout. AGENTS_PAGE_COMPANY_IDS unset is on
   everywhere but production, '*' is on for every company, else a comma-separated allowlist (no company: off)."""
   raise PortStub("src/lib/agent-skills/flag.ts:isAgentsPageEnabled")
+
+
+# src/lib/agent/categorize/read.ts (and read-shape.ts): the assistant's stored reads (transaction_assistant_reads), as
+# AssistantRead dicts {transaction_id, underlag_key, has_underlag, account, category, vat_treatment, reverse_charge,
+# confidence, model_confidence, agreement, from_candidate, reasoning, candidates, model, updated_at?}. Stubs (PLAN 4.10)
+# for banking.api.02 (propose.ts proposeForTransactions, POST /transactions/suggest-categories).
+
+
+async def load_reads(session: AsyncSession, company_id: Any, transaction_ids: list[str]) -> dict[str, dict[str, Any]]:
+  """loadReads: the stored reads of these transactions, keyed by transaction id (confidence as a number, candidates
+  [] when null); an empty dict for no ids."""
+  raise PortStub("src/lib/agent/categorize/read.ts:loadReads")
+
+
+def read_is_fresh(read: dict[str, Any], tx: dict[str, Any]) -> bool:
+  """readIsFresh (read-shape.ts): a read is fresh while the transaction's document_id is the one it was made with
+  (`(read.underlag_key ?? null) === (tx.document_id ?? null)`)."""
+  raise PortStub("src/lib/agent/categorize/read-shape.ts:readIsFresh")
+
+
+def assistant_suggestion_from_read(read: dict[str, Any], tx: dict[str, Any], entity_type: str | None = None) -> dict[str, Any] | None:
+  """assistantSuggestionFromRead: the read as a row BookingProposal (source 'assistant'): its account with its name,
+  booked as one account with an explicit VAT, the reasoning's first sentence as the description; None when the read
+  found no account."""
+  raise PortStub("src/lib/agent/categorize/read.ts:assistantSuggestionFromRead")
+
+
+def merge_assistant_suggestion(proposals: list[dict[str, Any]], suggestion: dict[str, Any]) -> list[dict[str, Any]]:
+  """mergeAssistantSuggestion: the list without its earlier 'assistant' entry, the suggestion placed before the first
+  catalog proposal when it is at least ASSISTANT_LIKELY, else last."""
+  raise PortStub("src/lib/agent/categorize/read.ts:mergeAssistantSuggestion")
