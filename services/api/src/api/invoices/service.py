@@ -425,3 +425,9 @@ def build_batch_allocation_preview(input_: Mapping[str, Any]) -> dict[str, Any]:
   allocations, invoices (id -> {currency, remaining_amount, total}). One supplier invoice is described "Utbetalning
   leverantörsfaktura" (no number or name, GDPR Art. 25), two or more "Samlingsbetalning <date>"."""
   raise PortStub("src/lib/invoices/batch-allocation-preview.ts:buildBatchAllocationPreview")
+
+
+async def sync_draft_vat_headers_for_customer(session: AsyncSession, company_id: UUID | str, customer_id: UUID | str) -> int:
+  """Re-derive the VAT header of the customer's open drafts after a customer write. Best effort: answers the number
+  of drafts updated and never raises."""
+  raise PortStub("src/lib/invoices/sync-draft-vat-headers.ts:syncDraftVatHeadersForCustomer")

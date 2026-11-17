@@ -135,3 +135,14 @@ async def commit_opening_balance_replacement(
   api.bookkeeping.engine.replace_opening_balance_entry calls it (PLAN 4.3). A refusal raises
   api.bookkeeping.journal_rpc.RpcError with the SQL's message and SQLSTATE."""
   raise PortStub("function:commit_opening_balance_replacement")
+
+
+def parse_export_format(raw: str | None) -> Literal["xlsx", "csv"]:
+  """src/lib/export/register-export.ts parseExportFormat: 'csv' when asked for, otherwise 'xlsx'."""
+  raise PortStub("src/lib/export/register-export.ts:parseExportFormat")
+
+
+def build_register_export(spec: list[dict[str, Any]], *, format: Literal["xlsx", "csv"], slug: str, company_name: str, date: str) -> dict[str, Any]:
+  """src/lib/export/register-export.ts buildRegisterExport: {"buffer": bytes, "content_type": str, "filename": str}
+  for a register export. `spec` is reportToWorkbook's sheets ({"name", "columns", "rows", "map_row"})."""
+  raise PortStub("src/lib/export/register-export.ts:buildRegisterExport")

@@ -1,26 +1,55 @@
-"""Customer services. Stubs for the parts other modules need before parties is ported (PLAN 4.10).
+"""Customer services (src/lib/customers): the personnummer shape, mask and protection helpers, the delete guard and
+the default payment terms. Other modules import them from here."""
 
-PERSONAL_NUMBER_INPUT_RE is a stub too: its JS source is copied verbatim so that request schemas built on it
-(lib/api/schemas.ts) import; the parties executor replaces it with the real port and closes the stub row.
-"""
+from api.customers.default_payment_terms import resolve_default_payment_terms
+from api.customers.delete_guard import CustomerDeleteCheck, CustomerDependents, check_customer_deletable, customer_delete_blocker
+from api.customers.mask_personal_number import (
+  PERSONAL_NUMBER_INPUT_RE,
+  PERSONAL_NUMBER_MASK_RE,
+  PERSONAL_NUMBER_PLAINTEXT_RE,
+  UNDECRYPTABLE_PERSONAL_NUMBER_MASK,
+  customer_list_identifier,
+  is_masked_personal_number,
+  mask_customer_personal_number,
+)
+from api.customers.personal_number_shape import (
+  is_personal_number_org_number_disallowed,
+  looks_like_swedish_personal_number,
+  normalize_rerouted_personal_number,
+  org_number_holds_personal_number,
+  org_number_is_personal_identifier,
+  personal_number_digits,
+)
+from api.customers.protect_personal_number import (
+  encrypt_customer_personal_number,
+  mask_customer_row,
+  mask_embedded_customer,
+  mask_stored_customer_personal_number,
+  reveal_stored_customer_personal_number,
+)
 
-from api.common.port_stub import PortStub
-
-# src/lib/customers/mask-personal-number.ts:PERSONAL_NUMBER_INPUT_RE (stub: JS source copied verbatim)
-PERSONAL_NUMBER_INPUT_RE = r"^(?:(?:\d{6}|\d{8})[-+]?\d{4}|\*{8}-(?:\d{4}|\?{4}))$"
-
-
-def is_personal_number_org_number_disallowed(customer_type: str | None, org_number: str | None) -> bool:
-  raise PortStub("src/lib/customers/personal-number-shape.ts:isPersonalNumberOrgNumberDisallowed")
-
-
-def org_number_holds_personal_number(customer_type: str | None, org_number: str | None) -> bool:
-  raise PortStub("src/lib/customers/personal-number-shape.ts:orgNumberHoldsPersonalNumber")
-
-
-def normalize_rerouted_personal_number(org_number: str) -> str:
-  raise PortStub("src/lib/customers/personal-number-shape.ts:normalizeReroutedPersonalNumber")
-
-
-def personal_number_digits(value: str) -> str:
-  raise PortStub("src/lib/customers/personal-number-shape.ts:personalNumberDigits")
+__all__ = [
+  "PERSONAL_NUMBER_INPUT_RE",
+  "PERSONAL_NUMBER_MASK_RE",
+  "PERSONAL_NUMBER_PLAINTEXT_RE",
+  "UNDECRYPTABLE_PERSONAL_NUMBER_MASK",
+  "CustomerDeleteCheck",
+  "CustomerDependents",
+  "check_customer_deletable",
+  "customer_delete_blocker",
+  "customer_list_identifier",
+  "encrypt_customer_personal_number",
+  "is_masked_personal_number",
+  "is_personal_number_org_number_disallowed",
+  "looks_like_swedish_personal_number",
+  "mask_customer_personal_number",
+  "mask_customer_row",
+  "mask_embedded_customer",
+  "mask_stored_customer_personal_number",
+  "normalize_rerouted_personal_number",
+  "org_number_holds_personal_number",
+  "org_number_is_personal_identifier",
+  "personal_number_digits",
+  "resolve_default_payment_terms",
+  "reveal_stored_customer_personal_number",
+]

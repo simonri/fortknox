@@ -240,3 +240,17 @@ ACCOUNT_RUTA: dict[str, dict[str, str]] = {
   "4546": {"box": "ruta50", "side": "debit"},
   "4547": {"box": "ruta50", "side": "debit"},
 }
+
+
+# src/lib/reports/xlsx-export.ts ColumnSpec: {"header": str, "format": "text" | "currency" | "decimal" | "date" |
+# "integer" | "percent"}.
+def text_column(header: str) -> dict[str, Any]:
+  raise PortStub("src/lib/reports/xlsx-export.ts:textColumn")
+
+
+def decimal_column(header: str) -> dict[str, Any]:
+  raise PortStub("src/lib/reports/xlsx-export.ts:decimalColumn")
+
+
+def integer_column(header: str) -> dict[str, Any]:
+  raise PortStub("src/lib/reports/xlsx-export.ts:integerColumn")

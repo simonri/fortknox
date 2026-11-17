@@ -158,3 +158,15 @@ def resolve_vat_treatment_ruta(treatment: AccountVatTreatment, account_class: in
   """The momsdeklaration mapping (`{box, ...}`) of an account's configured VAT treatment for an account of the class,
   or None."""
   raise PortStub("src/lib/vat/account-vat-treatment.ts:resolveVatTreatmentRuta")
+
+
+async def validate_vat_number(raw_vat_number: str) -> dict[str, Any]:
+  """VIES validation of an EU VAT number: the VatValidationResult dict (`valid`, and `unavailable: True` when VIES
+  gave no verdict, plus country_code, vat_number, name, address, error as the TS sets them). Never raises."""
+  raise PortStub("src/lib/vat/vies-client.ts:validateVatNumber")
+
+
+def vat_validation_columns(result: dict[str, Any], previous_vat_number: str | None, next_vat_number: str) -> dict[str, Any] | None:
+  """The {vat_number_validated, vat_number_validated_at} columns to write after re-validating a customer's VAT number
+  on update, or None to leave them untouched (a VIES outage keeps an earlier check of the same number)."""
+  raise PortStub("src/lib/vat/vies-client.ts:vatValidationColumns")
