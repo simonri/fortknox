@@ -1,3 +1,4 @@
+# ruff: noqa: E501 (the prompt lines are kept whole, as in the TS)
 """Parties: the model reads a counterpart out of a voucher text that the rules could not anchor (port of
 src/lib/parties/ai-name.ts).
 

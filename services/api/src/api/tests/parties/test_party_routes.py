@@ -127,7 +127,9 @@ class TestPromote:
   ) -> None:
     party = await insert_party(session, company, user.id, status="suggested", org_number="5566778899")
     other = await insert_party(session, company, user.id, display_name="Anna Andersson", kind="person", status="suggested")
-    await insert_row(session, "party_identities", {"party_id": party, "company_id": company, "user_id": user.id, "scheme": "bankgiro", "value": "53170900", "source": "bank"})
+    await insert_row(
+      session, "party_identities", {"party_id": party, "company_id": company, "user_id": user.id, "scheme": "bankgiro", "value": "53170900", "source": "bank"}
+    )
     res = await client.post(
       "/parties/promote", json={"items": [{"partyId": str(party), "roles": ["supplier"]}, {"partyId": str(other), "roles": ["customer"]}]}
     )

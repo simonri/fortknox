@@ -67,7 +67,9 @@ class TestCountryOnUpdate:
     assert res.status_code == 200
     assert (await row(session, "customers", customer))["country"] == "SE"
 
-  async def test_refuses_a_type_change_that_contradicts_the_stored_country(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+  async def test_refuses_a_type_change_that_contradicts_the_stored_country(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
     customer = await insert_customer(session, company, user.id, country="SE")
     res = await client.patch(f"/customers/{customer}", json={"customer_type": "eu_business"})
     assert res.status_code == 400
@@ -87,7 +89,9 @@ class TestCountryOnUpdate:
     assert error["details"]["issue"] == "VAT_PREFIX_COUNTRY_MISMATCH"
     assert (await row(session, "customers", customer))["country"] == "DE"
 
-  async def test_lets_a_contradictory_legacy_row_change_unrelated_fields(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+  async def test_lets_a_contradictory_legacy_row_change_unrelated_fields(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
     customer = await insert_customer(session, company, user.id, customer_type="eu_business", country="SE", vat_number="DE811234567")
     res = await client.patch(f"/customers/{customer}", json={"email": "new@example.test"})
     assert res.status_code == 200
@@ -169,7 +173,9 @@ class TestCustomerNumberOnUpdate:
     assert res.status_code == 200
     assert (await row(session, "customers", customer))["customer_number"] is None
 
-  async def test_clears_the_customer_number_when_an_empty_string_is_sent(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+  async def test_clears_the_customer_number_when_an_empty_string_is_sent(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
     customer = await insert_customer(session, company, user.id, customer_number="K-1")
     res = await client.patch(f"/customers/{customer}", json={"customer_number": ""})
     assert res.status_code == 200

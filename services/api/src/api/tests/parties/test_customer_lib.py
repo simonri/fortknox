@@ -142,7 +142,9 @@ class TestCustomerListIdentifier:
   def test_shows_the_masked_personal_number_for_individual_rows(self) -> None:
     assert customer_list_identifier({"customer_type": "individual", "personal_number": "********-1234"}) == "********-1234"
     assert customer_list_identifier({"customer_type": "individual", "personal_number": "19900101-1234"}) == "********-1234"
-    assert customer_list_identifier({"customer_type": "individual", "personal_number": UNDECRYPTABLE_PERSONAL_NUMBER_MASK}) == UNDECRYPTABLE_PERSONAL_NUMBER_MASK
+    assert (
+      customer_list_identifier({"customer_type": "individual", "personal_number": UNDECRYPTABLE_PERSONAL_NUMBER_MASK}) == UNDECRYPTABLE_PERSONAL_NUMBER_MASK
+    )
 
   def test_masks_the_org_number_of_an_enskild_firma(self) -> None:
     assert customer_list_identifier({"customer_type": "swedish_business", "org_number": "19900101-1234"}) == "********-1234"

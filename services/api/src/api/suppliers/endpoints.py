@@ -131,7 +131,10 @@ async def get_supplier(ctx: RouteContext, supplier_id: str) -> Response:
   supplier = json_rows(found)[0]
 
   invoices = await select_rows(
-    ctx.session, "supplier_invoices", {"supplier_id": supplier_id, "company_id": ctx.company_id}, columns="status, total, remaining_amount, paid_amount, currency"
+    ctx.session,
+    "supplier_invoices",
+    {"supplier_id": supplier_id, "company_id": ctx.company_id},
+    columns="status, total, remaining_amount, paid_amount, currency",
   )
   # The error was not read: no rows count as none.
   stats = supplier_stats(json_rows(invoices) if invoices.error is None else [])
@@ -247,5 +250,5 @@ async def export_suppliers(request: Request, ctx: RouteContext) -> Response:
     log.info("register exported", entity="suppliers", format=fmt, rowCount=len(rows))
     return export_response(built)
   except Exception as err:
-    log.error("supplier export failed", error=str(err))
+    log.error("supplier export failed", error=str(err))  # noqa: TRY400 (the TS's log.error, no traceback)
     return error_response(err, log, request_id=ctx.request_id)

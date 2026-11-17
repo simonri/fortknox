@@ -186,7 +186,8 @@ async def aliases(request: Request, ctx: RouteContext) -> Response:
     stamped = await attempt(
       ctx.session,
       """
-        UPDATE counterparty_aliases SET superseded_at = CAST(CAST(:now AS text) AS timestamptz), human_outcome = :outcome, outcome_at = CAST(CAST(:now AS text) AS timestamptz)
+        UPDATE counterparty_aliases
+        SET superseded_at = CAST(CAST(:now AS text) AS timestamptz), human_outcome = :outcome, outcome_at = CAST(CAST(:now AS text) AS timestamptz)
         WHERE id = :id AND company_id = :c
       """,
       {"now": now, "outcome": "agree" if agree else "disagree", "id": row["id"], "c": ctx.company_id},

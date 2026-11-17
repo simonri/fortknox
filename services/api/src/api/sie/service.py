@@ -142,7 +142,7 @@ def parse_export_format(raw: str | None) -> Literal["xlsx", "csv"]:
   raise PortStub("src/lib/export/register-export.ts:parseExportFormat")
 
 
-def build_register_export(spec: list[dict[str, Any]], *, format: Literal["xlsx", "csv"], slug: str, company_name: str, date: str) -> dict[str, Any]:
+def build_register_export(spec: list[dict[str, Any]], *, export_format: Literal["xlsx", "csv"], slug: str, company_name: str, date: str) -> dict[str, Any]:
   """src/lib/export/register-export.ts buildRegisterExport: {"buffer": bytes, "content_type": str, "filename": str}
   for a register export. `spec` is reportToWorkbook's sheets ({"name", "columns", "rows", "map_row"})."""
   raise PortStub("src/lib/export/register-export.ts:buildRegisterExport")

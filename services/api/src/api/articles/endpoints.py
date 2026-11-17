@@ -286,5 +286,5 @@ async def export_articles(request: Request, ctx: RouteContext) -> Response:
     log.info("register exported", entity="articles", format=fmt, rowCount=len(rows))
     return export_response(built)
   except Exception as err:
-    log.error("article export failed", error=str(err))
+    log.error("article export failed", error=str(err))  # noqa: TRY400 (the TS's log.error, no traceback)
     return error_response(err, log, request_id=ctx.request_id)

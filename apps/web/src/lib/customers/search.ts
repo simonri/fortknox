@@ -32,51 +32,51 @@
  * searchCustomers per keystroke.
  */
 
-import { foldText } from '@/lib/bookkeeping/account-search'
+import { foldText } from "@/lib/bookkeeping/account-search";
 import {
-  PERSONAL_NUMBER_INPUT_RE,
   customerListIdentifier,
   maskCustomerPersonalNumber,
-} from '@/lib/customers/mask-personal-number'
+  PERSONAL_NUMBER_INPUT_RE,
+} from "@/lib/customers/mask-personal-number";
 
 /** Minimal shape every picker host can supply; DeadlineForm passes only id + name. */
 export interface SearchableCustomer {
-  id: string
-  name: string
-  customer_type?: string | null
-  customer_number?: string | null
-  org_number?: string | null
-  personal_number?: string | null
-  email?: string | null
-  archived_at?: string | null
+  id: string;
+  name: string;
+  customer_type?: string | null;
+  customer_number?: string | null;
+  org_number?: string | null;
+  personal_number?: string | null;
+  email?: string | null;
+  archived_at?: string | null;
 }
 
 export interface CustomerIndexEntry<T extends SearchableCustomer> {
-  item: T
+  item: T;
   /** Folded "name number org personnummer email": the text every token is matched against. */
-  haystack: string
-  nameFolded: string
+  haystack: string;
+  nameFolded: string;
   /** Folded words of the name, for "surname starts with" ranking. */
-  nameWords: string[]
-  numberFolded: string
+  nameWords: string[];
+  numberFolded: string;
   /** Digits-only forms of the identifiers (customer number, org number, personnummer). */
-  identDigits: string[]
+  identDigits: string[];
 }
 
 export interface CustomerSearchResult<T extends SearchableCustomer> {
-  items: T[]
+  items: T[];
   /** Matches before the cap: greater than items.length means the list was cut. */
-  total: number
+  total: number;
 }
 
-export const CUSTOMER_SEARCH_LIMIT = 50
+export const CUSTOMER_SEARCH_LIMIT = 50;
 
-const nameCollator = new Intl.Collator('sv', { sensitivity: 'base' })
+const nameCollator = new Intl.Collator("sv", { sensitivity: "base" });
 
 /** The personnummer value the picker may index or render: plaintext or masked, never ciphertext. */
 function safePersonalNumber(value: string | null | undefined): string | null {
-  if (!value) return null
-  return PERSONAL_NUMBER_INPUT_RE.test(value) ? value : null
+  if (!value) return null;
+  return PERSONAL_NUMBER_INPUT_RE.test(value) ? value : null;
 }
 
 /**
@@ -88,50 +88,59 @@ export function buildCustomerIndex<T extends SearchableCustomer>(
   customers: readonly T[],
   opts: { keepIds?: ReadonlyArray<string | null | undefined> } = {},
 ): CustomerIndexEntry<T>[] {
-  const keep = new Set((opts.keepIds ?? []).filter((id): id is string => Boolean(id)))
-  const seen = new Set<string>()
-  const entries: CustomerIndexEntry<T>[] = []
+  const keep = new Set(
+    (opts.keepIds ?? []).filter((id): id is string => Boolean(id)),
+  );
+  const seen = new Set<string>();
+  const entries: CustomerIndexEntry<T>[] = [];
 
   for (const c of customers) {
-    if (seen.has(c.id)) continue
-    if (c.archived_at && !keep.has(c.id)) continue
-    seen.add(c.id)
+    if (seen.has(c.id)) continue;
+    if (c.archived_at && !keep.has(c.id)) continue;
+    seen.add(c.id);
 
-    const number = c.customer_number?.trim() ?? ''
-    const org = c.org_number?.trim() ?? ''
-    const personal = safePersonalNumber(c.personal_number)
-    const email = c.email?.trim() ?? ''
-    const nameFolded = foldText(c.name)
+    const number = c.customer_number?.trim() ?? "";
+    const org = c.org_number?.trim() ?? "";
+    const personal = safePersonalNumber(c.personal_number);
+    const email = c.email?.trim() ?? "";
+    const nameFolded = foldText(c.name);
 
     entries.push({
       item: c,
-      haystack: foldText([c.name, number, org, personal ?? '', email].join(' ')),
+      haystack: foldText(
+        [c.name, number, org, personal ?? "", email].join(" "),
+      ),
       nameFolded,
       nameWords: nameFolded.split(/[\s,.-]+/).filter(Boolean),
       numberFolded: foldText(number),
-      identDigits: [number, org, personal ?? '']
-        .map((v) => v.replace(/\D/g, ''))
+      identDigits: [number, org, personal ?? ""]
+        .map((v) => v.replace(/\D/g, ""))
         .filter((d) => d.length > 0),
-    })
+    });
   }
 
   entries.sort(
-    (a, b) => nameCollator.compare(a.item.name, b.item.name) || a.item.id.localeCompare(b.item.id),
-  )
-  return entries
+    (a, b) =>
+      nameCollator.compare(a.item.name, b.item.name) ||
+      a.item.id.localeCompare(b.item.id),
+  );
+  return entries;
 }
 
 /** A token the user typed as an identifier: digits with optional hyphen/plus, e.g. 556000-0000. */
 function identifierDigits(token: string): string | null {
-  if (!/^[\d+-]+$/.test(token)) return null
-  const digits = token.replace(/\D/g, '')
-  return digits.length > 0 ? digits : null
+  if (!/^[\d+-]+$/.test(token)) return null;
+  const digits = token.replace(/\D/g, "");
+  return digits.length > 0 ? digits : null;
 }
 
-function tokenMatches<T extends SearchableCustomer>(entry: CustomerIndexEntry<T>, token: string): boolean {
-  if (entry.haystack.includes(token)) return true
-  const digits = identifierDigits(token)
-  return digits !== null && entry.identDigits.some((d) => d.includes(digits))
+function tokenMatches<T extends SearchableCustomer>(
+  entry: CustomerIndexEntry<T>,
+  token: string,
+): boolean {
+  if (entry.haystack.includes(token)) return true;
+  const digits = identifierDigits(token);
+  return digits !== null && entry.identDigits.some((d) => d.includes(digits));
 }
 
 /**
@@ -143,14 +152,17 @@ export function searchCustomers<T extends SearchableCustomer>(
   query: string,
   limit: number = CUSTOMER_SEARCH_LIMIT,
 ): CustomerSearchResult<T> {
-  const tokens = foldText(query.trim()).split(/\s+/).filter(Boolean)
+  const tokens = foldText(query.trim()).split(/\s+/).filter(Boolean);
 
   if (tokens.length === 0) {
-    return { items: index.slice(0, limit).map((e) => e.item), total: index.length }
+    return {
+      items: index.slice(0, limit).map((e) => e.item),
+      total: index.length,
+    };
   }
 
-  const hits = index.filter((e) => tokens.every((t) => tokenMatches(e, t)))
-  return { items: rank(hits, tokens, limit), total: hits.length }
+  const hits = index.filter((e) => tokens.every((t) => tokenMatches(e, t)));
+  return { items: rank(hits, tokens, limit), total: hits.length };
 }
 
 /**
@@ -164,21 +176,21 @@ function rank<T extends SearchableCustomer>(
   tokens: string[],
   limit: number,
 ): T[] {
-  const first = tokens[0] ?? ''
+  const first = tokens[0] ?? "";
   const scored = entries.map((e, order) => {
-    let score = 0
+    let score = 0;
     if (first && e.numberFolded) {
-      if (e.numberFolded === first) score += 300
-      else if (e.numberFolded.startsWith(first)) score += 200
+      if (e.numberFolded === first) score += 300;
+      else if (e.numberFolded.startsWith(first)) score += 200;
     }
-    if (first && e.nameFolded.startsWith(first)) score += 100
-    else if (first && e.nameWords.some((w) => w.startsWith(first))) score += 80
-    if (tokens.every((t) => e.nameFolded.includes(t))) score += 50
-    return { e, score, order }
-  })
+    if (first && e.nameFolded.startsWith(first)) score += 100;
+    else if (first && e.nameWords.some((w) => w.startsWith(first))) score += 80;
+    if (tokens.every((t) => e.nameFolded.includes(t))) score += 50;
+    return { e, score, order };
+  });
 
-  scored.sort((a, b) => b.score - a.score || a.order - b.order)
-  return scored.slice(0, limit).map((s) => s.e.item)
+  scored.sort((a, b) => b.score - a.score || a.order - b.order);
+  return scored.slice(0, limit).map((s) => s.e.item);
 }
 
 /**
@@ -193,9 +205,11 @@ export function customerPickerSecondary(c: SearchableCustomer): string {
   const identifier = customerListIdentifier({
     customer_type: c.customer_type,
     org_number: c.org_number,
-    personal_number: maskCustomerPersonalNumber(safePersonalNumber(c.personal_number)),
-  })
+    personal_number: maskCustomerPersonalNumber(
+      safePersonalNumber(c.personal_number),
+    ),
+  });
   return [c.customer_number?.trim(), identifier, c.email?.trim()]
     .filter((part): part is string => Boolean(part))
-    .join(' · ')
+    .join(" · ");
 }

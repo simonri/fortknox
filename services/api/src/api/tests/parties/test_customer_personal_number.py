@@ -121,7 +121,9 @@ class TestPersonalNumberOnCustomerRoutes:
   async def test_does_not_treat_a_masked_value_as_a_personal_number_on_a_corporate_customer(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
-    customer = await insert_customer(session, company, user.id, customer_type="individual", name="Anna A", personal_number=encrypt_personnummer(PERSONAL_NUMBER))
+    customer = await insert_customer(
+      session, company, user.id, customer_type="individual", name="Anna A", personal_number=encrypt_personnummer(PERSONAL_NUMBER)
+    )
     # Switching type away from individual while echoing the mask clears the column and does not trip the
     # "not allowed for businesses" guard.
     res = await client.patch(f"/customers/{customer}", json={"customer_type": "swedish_business", "personal_number": MASKED})
@@ -253,7 +255,9 @@ class TestRevealPersonalNumber:
   async def test_returns_401_when_unauthenticated_before_touching_the_row(self, app: FastAPI) -> None:
     assert (await anonymous(app, "GET", f"/customers/{uuid4()}/personal-number")).status_code == 401
 
-  async def test_returns_the_full_personnummer_for_a_stored_ciphertext(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+  async def test_returns_the_full_personnummer_for_a_stored_ciphertext(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
     customer = await insert_customer(session, company, user.id, customer_type="individual", personal_number=encrypt_personnummer(PERSONAL_NUMBER))
     res = await client.get(f"/customers/{customer}/personal-number")
     assert res.status_code == 200
@@ -271,7 +275,9 @@ class TestRevealPersonalNumber:
   async def test_returns_404_when_the_customer_does_not_exist_in_the_active_company(self, client: httpx.AsyncClient, company: UUID) -> None:
     assert (await client.get(f"/customers/{uuid4()}/personal-number")).status_code == 404
 
-  async def test_returns_404_when_the_customer_has_no_stored_personnummer(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+  async def test_returns_404_when_the_customer_has_no_stored_personnummer(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
     customer = await insert_customer(session, company, user.id, customer_type="individual")
     res = await client.get(f"/customers/{customer}/personal-number")
     assert res.status_code == 404
@@ -285,7 +291,9 @@ class TestRevealPersonalNumber:
     assert res.status_code == 422
     assert res.json()["error"]["code"] == "CUSTOMER_PERSONAL_NUMBER_UNREADABLE"
 
-  async def test_never_leaks_the_stored_ciphertext_whatever_the_outcome(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+  async def test_never_leaks_the_stored_ciphertext_whatever_the_outcome(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
     stored = encrypt_personnummer(PERSONAL_NUMBER)
     customer = await insert_customer(session, company, user.id, customer_type="individual", personal_number=stored)
     assert stored not in (await client.get(f"/customers/{customer}/personal-number")).text
@@ -298,7 +306,14 @@ UNAVAILABLE = {"valid": False, "unavailable": True, "error": "VAT validation ser
 class TestViesRevalidation:
   async def eu_customer(self, session: AsyncSession, company: UUID, user: User) -> UUID:
     return await insert_customer(
-      session, company, user.id, customer_type="eu_business", country="FR", vat_number=STORED_VAT, vat_number_validated=True, vat_number_validated_at=date(2026, 1, 1)
+      session,
+      company,
+      user.id,
+      customer_type="eu_business",
+      country="FR",
+      vat_number=STORED_VAT,
+      vat_number_validated=True,
+      vat_number_validated_at=date(2026, 1, 1),
     )
 
   async def validation(self, session: AsyncSession, customer: UUID) -> tuple[Any, Any]:
@@ -325,7 +340,9 @@ class TestViesRevalidation:
     assert res.status_code == 200
     assert await self.validation(session, customer) == (False, None)
 
-  async def test_clears_the_flag_on_a_definitive_invalid_verdict(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, vies: Vies) -> None:
+  async def test_clears_the_flag_on_a_definitive_invalid_verdict(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, vies: Vies
+  ) -> None:
     customer = await self.eu_customer(session, company, user)
     vies.result = {"valid": False}
     res = await client.patch(f"/customers/{customer}", json={"vat_number": STORED_VAT})
@@ -352,7 +369,9 @@ class TestViesRevalidation:
     assert synced_drafts == [f"{company}:{customer}"]
 
 
-async def add_dependents(session: AsyncSession, company: UUID, user: User, customer: UUID, *, issued: int = 0, drafts: int = 0, orders: int = 0, schedules: int = 0) -> None:
+async def add_dependents(
+  session: AsyncSession, company: UUID, user: User, customer: UUID, *, issued: int = 0, drafts: int = 0, orders: int = 0, schedules: int = 0
+) -> None:
   base = {"user_id": user.id, "company_id": company, "customer_id": customer, "invoice_date": date(2026, 3, 1), "due_date": date(2026, 3, 31)}
   for i in range(issued):
     await insert_row(session, "invoices", {**base, "status": "sent", "invoice_number": f"F{i + 1}"})
@@ -369,7 +388,9 @@ async def add_dependents(session: AsyncSession, company: UUID, user: User, custo
 
 
 class TestDeleteCustomer:
-  async def test_returns_401_when_unauthenticated_before_counting_or_deleting_anything(self, app: FastAPI, session: AsyncSession, company: UUID, user: User) -> None:
+  async def test_returns_401_when_unauthenticated_before_counting_or_deleting_anything(
+    self, app: FastAPI, session: AsyncSession, company: UUID, user: User
+  ) -> None:
     customer = await insert_customer(session, company, user.id)
     assert (await anonymous(app, "DELETE", f"/customers/{customer}")).status_code == 401
     assert await customer_count(session, company) == 1
@@ -426,14 +447,18 @@ class TestDeleteCustomer:
     assert res.status_code == 404
     assert res.json()["error"]["code"] == "CUSTOMER_NOT_FOUND"
 
-  async def test_does_not_delete_when_the_dependents_cannot_be_counted(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+  async def test_does_not_delete_when_the_dependents_cannot_be_counted(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
     customer = await insert_customer(session, company, user.id)
     # A count the database refuses (the TS's statement timeout, 57014, on sales_orders): the table is shadowed by a
     # view whose read raises it (on the row it reads).
     await add_dependents(session, company, user, customer, orders=1)
     await session.execute(text("ALTER TABLE sales_orders RENAME TO sales_orders_real"))
     await session.execute(
-      text("CREATE FUNCTION pg_temp.timeout() RETURNS boolean LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'canceling statement due to statement timeout' USING ERRCODE = '57014'; END $$")
+      text(
+        "CREATE FUNCTION pg_temp.timeout() RETURNS boolean LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'canceling statement due to statement timeout' USING ERRCODE = '57014'; END $$"  # noqa: E501
+      )
     )
     await session.execute(text("CREATE VIEW sales_orders AS SELECT * FROM sales_orders_real WHERE pg_temp.timeout()"))
     res = await client.delete(f"/customers/{customer}")

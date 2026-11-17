@@ -71,9 +71,7 @@ def org_number_is_personal_identifier(customer_type: str | None, org_number: str
   """True when a row's org_number identifies a natural person and a LIST surface must therefore mask it (GDPR art.
   5.1 c): an enskild firma stored as swedish_business, or a legacy individual row with its personnummer there."""
   return (
-    customer_type in ("individual", "swedish_business")
-    and _non_blank(org_number)
-    and looks_like_swedish_personal_number(org_number)  # type: ignore[arg-type]
+    customer_type in ("individual", "swedish_business") and _non_blank(org_number) and looks_like_swedish_personal_number(org_number)  # type: ignore[arg-type]
   )
 
 

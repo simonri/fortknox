@@ -17,7 +17,7 @@ async def register_export(ctx: RouteContext, *, sheet: dict[str, Any], fmt: Lite
   company = await select_rows(ctx.session, "company_settings", {"company_id": ctx.company_id}, columns="company_name")
   # .single(): anything but exactly one row reads as no row.
   company_name = (company.rows[0]["company_name"] if company.error is None and len(company.rows) == 1 else None) or ""
-  return register.build_register_export([sheet], format=fmt, slug=slug, company_name=company_name, date=today_iso_utc())
+  return register.build_register_export([sheet], export_format=fmt, slug=slug, company_name=company_name, date=today_iso_utc())
 
 
 def export_response(built: dict[str, Any]) -> Response:

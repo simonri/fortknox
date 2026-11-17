@@ -31,7 +31,9 @@ async def generate_article_number(session: AsyncSession, company_id: UUID | str,
       ctx = current_db_context(session)
       if ctx is not None and ctx.user_id is not None:
         member = (
-          await session.execute(text("SELECT 1 FROM company_members WHERE user_id = :u AND company_id = CAST(:c AS uuid)"), {"u": ctx.user_id, "c": str(company_id)})
+          await session.execute(
+            text("SELECT 1 FROM company_members WHERE user_id = :u AND company_id = CAST(:c AS uuid)"), {"u": ctx.user_id, "c": str(company_id)}
+          )
         ).scalar_one_or_none()
         if member is None:
           raise RpcError(f"unauthorized: caller is not a member of company {company_id}", "42501")

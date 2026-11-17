@@ -1,3 +1,4 @@
+# ruff: noqa: E501 (the ported SQL keeps its statements on single lines)
 """The party decision RPCs (db_objects parties/python_service), ported from their plpgsql bodies:
 decide_parties, undo_party_decisions, merge_parties, undo_party_merge, promote_parties, undo_party_promotions and
 record_party_facts.
@@ -68,7 +69,9 @@ def _ids(values: Sequence[UUID | str]) -> list[str]:
 
 
 @_rpc
-async def decide_parties(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, party_ids: Sequence[UUID | str], kind: str, note: str | None = None) -> int:
+async def decide_parties(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, party_ids: Sequence[UUID | str], kind: str, note: str | None = None
+) -> int:
   """Bulk confirm or dismiss suggested parties; one party_decisions row per party that changed. Dismiss is the
   queue's "not a party" answer and only touches live suggested rows."""
   _guard_caller(session, "decide_parties", user_id)
@@ -227,8 +230,13 @@ async def merge_parties(
       params,
     )
   ).one()
-  await session.execute(text("UPDATE parties SET merged_into = CAST(:s AS uuid), archived_at = coalesce(archived_at, now()) WHERE id = ANY(CAST(:ids AS text[])::uuid[])"), params)
-  await session.execute(text("UPDATE parties SET alias_keys = CAST(:alias AS text[]), org_number = :org WHERE id = CAST(:s AS uuid)"), {**params, "alias": list(decision.alias), "org": decision.org})
+  await session.execute(
+    text("UPDATE parties SET merged_into = CAST(:s AS uuid), archived_at = coalesce(archived_at, now()) WHERE id = ANY(CAST(:ids AS text[])::uuid[])"), params
+  )
+  await session.execute(
+    text("UPDATE parties SET alias_keys = CAST(:alias AS text[]), org_number = :org WHERE id = CAST(:s AS uuid)"),
+    {**params, "alias": list(decision.alias), "org": decision.org},
+  )
   decision_id = (
     await session.execute(
       text("""
@@ -380,13 +388,17 @@ async def promote_parties(session: AsyncSession, company_id: UUID | str, user_id
     ref = {"c": c, "p": str(party["id"])}
     supplier_id = (
       await session.execute(
-        text("SELECT s.id FROM suppliers s WHERE s.company_id = CAST(:c AS uuid) AND s.party_id = CAST(:p AS uuid) AND s.archived_at IS NULL ORDER BY s.created_at LIMIT 1"),
+        text(
+          "SELECT s.id FROM suppliers s WHERE s.company_id = CAST(:c AS uuid) AND s.party_id = CAST(:p AS uuid) AND s.archived_at IS NULL ORDER BY s.created_at LIMIT 1"
+        ),
         ref,
       )
     ).scalar_one_or_none()
     customer_id = (
       await session.execute(
-        text("SELECT c.id FROM customers c WHERE c.company_id = CAST(:c AS uuid) AND c.party_id = CAST(:p AS uuid) AND c.archived_at IS NULL ORDER BY c.created_at LIMIT 1"),
+        text(
+          "SELECT c.id FROM customers c WHERE c.company_id = CAST(:c AS uuid) AND c.party_id = CAST(:p AS uuid) AND c.archived_at IS NULL ORDER BY c.created_at LIMIT 1"
+        ),
         ref,
       )
     ).scalar_one_or_none()
@@ -395,7 +407,9 @@ async def promote_parties(session: AsyncSession, company_id: UUID | str, user_id
     bankgiro = _format_bankgiro(
       (
         await session.execute(
-          text("SELECT i.value FROM party_identities i WHERE i.party_id = CAST(:p AS uuid) AND i.scheme = 'bankgiro' ORDER BY i.seen_count DESC, i.last_seen DESC NULLS LAST LIMIT 1"),
+          text(
+            "SELECT i.value FROM party_identities i WHERE i.party_id = CAST(:p AS uuid) AND i.scheme = 'bankgiro' ORDER BY i.seen_count DESC, i.last_seen DESC NULLS LAST LIMIT 1"
+          ),
           ref,
         )
       ).scalar_one_or_none()
@@ -403,7 +417,9 @@ async def promote_parties(session: AsyncSession, company_id: UUID | str, user_id
     plusgiro = _format_plusgiro(
       (
         await session.execute(
-          text("SELECT i.value FROM party_identities i WHERE i.party_id = CAST(:p AS uuid) AND i.scheme = 'plusgiro' ORDER BY i.seen_count DESC, i.last_seen DESC NULLS LAST LIMIT 1"),
+          text(
+            "SELECT i.value FROM party_identities i WHERE i.party_id = CAST(:p AS uuid) AND i.scheme = 'plusgiro' ORDER BY i.seen_count DESC, i.last_seen DESC NULLS LAST LIMIT 1"
+          ),
           ref,
         )
       ).scalar_one_or_none()
@@ -598,14 +614,18 @@ async def record_party_facts(
 
     if existing is not None and existing.same:
       await session.execute(
-        text("UPDATE party_facts SET fetched_at = CAST(CAST(:at AS text) AS timestamptz), reference = coalesce(CAST(:fact AS jsonb)->'reference', reference) WHERE id = :id"),
+        text(
+          "UPDATE party_facts SET fetched_at = CAST(CAST(:at AS text) AS timestamptz), reference = coalesce(CAST(:fact AS jsonb)->'reference', reference) WHERE id = :id"
+        ),
         {"at": at_param, "fact": fact_json, "id": existing.id},
       )
       counts["refreshed"] += 1
       continue
 
     if existing is not None:
-      await session.execute(text("UPDATE party_facts SET superseded_at = CAST(CAST(:at AS text) AS timestamptz) WHERE id = :id"), {"at": at_param, "id": existing.id})
+      await session.execute(
+        text("UPDATE party_facts SET superseded_at = CAST(CAST(:at AS text) AS timestamptz) WHERE id = :id"), {"at": at_param, "id": existing.id}
+      )
       counts["superseded"] += 1
 
     await session.execute(

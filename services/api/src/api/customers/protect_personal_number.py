@@ -44,7 +44,7 @@ def mask_stored_customer_personal_number(value: str | None) -> str | None:
     # An unported owner is not an undecryptable row (PLAN 4.10): it must surface, not read as '********-????'.
     raise
   except Exception as err:
-    log.error("customer personal_number decrypt failed; returning placeholder mask", reason=str(err))
+    log.error("customer personal_number decrypt failed; returning placeholder mask", reason=str(err))  # noqa: TRY400 (the value is never logged, nor its traceback)
     return UNDECRYPTABLE_PERSONAL_NUMBER_MASK
 
 

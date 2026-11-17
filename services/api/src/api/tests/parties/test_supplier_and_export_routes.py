@@ -28,8 +28,6 @@ from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = pytest.mark.asyncio
-
 REGISTER_EXPORT = "api.sie.service.build_register_export"
 DETECT_ARTICLE_COLUMNS = "api.sie.service.detect_article_columns"
 
@@ -41,6 +39,7 @@ def xlsx_rows(content: bytes) -> list[list[Any]]:
   return [list(r) for r in sheet.iter_rows(values_only=True)]
 
 
+@pytest.mark.asyncio
 class TestListSuppliers:
   async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
     assert (await anonymous(app, "GET", "/suppliers")).status_code == 401
@@ -84,6 +83,7 @@ async def supplier_invoice(session: AsyncSession, company: UUID, user: User, sup
   )
 
 
+@pytest.mark.asyncio
 class TestGetSupplier:
   async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
     assert (await anonymous(app, "GET", f"/suppliers/{uuid4()}")).status_code == 401
@@ -141,6 +141,7 @@ CUSTOMER = {
 }
 
 
+@pytest.mark.asyncio
 class TestExportCustomers:
   async def test_returns_401_when_unauthenticated(self, app: FastAPI) -> None:
     assert (await anonymous(app, "GET", "/export/customers")).status_code == 401
@@ -181,7 +182,10 @@ class TestExportCustomers:
   ) -> None:
     stored = encrypt_personnummer("19900101-1234")
     await insert_customer(
-      session, company, user.id, **{**CUSTOMER, "name": "Anna Andersson", "customer_type": "individual", "org_number": None, "vat_number": None, "personal_number": stored}
+      session,
+      company,
+      user.id,
+      **{**CUSTOMER, "name": "Anna Andersson", "customer_type": "individual", "org_number": None, "vat_number": None, "personal_number": stored},
     )
     rows = xlsx_rows((await client.get("/export/customers")).content)
     assert "********-1234" in rows[1]
@@ -194,7 +198,10 @@ class TestExportCustomers:
   ) -> None:
     garbage = "ab" * 40
     await insert_customer(
-      session, company, user.id, **{**CUSTOMER, "name": "Berit Bengtsson", "customer_type": "individual", "org_number": None, "vat_number": None, "personal_number": garbage}
+      session,
+      company,
+      user.id,
+      **{**CUSTOMER, "name": "Berit Bengtsson", "customer_type": "individual", "org_number": None, "vat_number": None, "personal_number": garbage},
     )
     res = await client.get("/export/customers", params={"format": "csv"})
     assert res.status_code == 200
@@ -252,6 +259,7 @@ ARTICLE = {
 }
 
 
+@pytest.mark.asyncio
 class TestExportArticles:
   async def test_returns_401_when_unauthenticated(self, app: FastAPI) -> None:
     assert (await anonymous(app, "GET", "/export/articles")).status_code == 401
@@ -290,6 +298,7 @@ class TestExportArticles:
     assert "Webdesign" in res.content.decode("utf-8")
 
 
+@pytest.mark.asyncio
 class TestExportSuppliers:
   async def test_returns_401_when_unauthenticated(self, app: FastAPI) -> None:
     assert (await anonymous(app, "GET", "/export/suppliers")).status_code == 401
@@ -305,4 +314,3 @@ class TestExportSuppliers:
     rows = xlsx_rows(res.content)
     assert "Bankgiro" in rows[0] and "Valuta" in rows[0]
     assert "Leverantör AB" in rows[1]
-

@@ -23,8 +23,6 @@ from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = pytest.mark.asyncio
-
 
 @pytest.fixture
 def emitted(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
@@ -39,6 +37,7 @@ def emitted(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
   return events
 
 
+@pytest.mark.asyncio
 class TestListAndCreate:
   async def test_get_lists_the_company_articles(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     await insert_article(session, company, user.id, name="Konsulttimme")
@@ -100,6 +99,7 @@ class TestListAndCreate:
     assert emitted[0]["payload"]["article"]["article_number"] == "7"
 
 
+@pytest.mark.asyncio
 class TestArticleById:
   async def test_get_returns_404_when_the_article_is_not_found(self, client: httpx.AsyncClient, company: UUID) -> None:
     res = await client.get(f"/articles/{uuid4()}")

@@ -9,16 +9,19 @@
  * the numbered ones.
  */
 
-const numberCollator = new Intl.Collator('sv', { numeric: true, sensitivity: 'base' })
+const numberCollator = new Intl.Collator("sv", {
+  numeric: true,
+  sensitivity: "base",
+});
 
 export function compareCustomerNumbers(
   a: string | null | undefined,
   b: string | null | undefined,
 ): number {
-  const aNum = a?.trim()
-  const bNum = b?.trim()
-  if (aNum && bNum) return numberCollator.compare(aNum, bNum)
-  if (aNum) return -1
-  if (bNum) return 1
-  return 0
+  const aNum = a?.trim();
+  const bNum = b?.trim();
+  if (aNum && bNum) return numberCollator.compare(aNum, bNum);
+  if (aNum) return -1;
+  if (bNum) return 1;
+  return 0;
 }

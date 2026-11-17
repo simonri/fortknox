@@ -7,7 +7,7 @@
  * half lives in lib/customers/protect-personal-number.ts, which is server-only.
  */
 
-import { orgNumberIsPersonalIdentifier } from '@/lib/customers/personal-number-shape'
+import { orgNumberIsPersonalIdentifier } from "@/lib/customers/personal-number-shape";
 
 /**
  * Placeholder used when a stored personal_number cannot be decrypted
@@ -21,7 +21,7 @@ import { orgNumberIsPersonalIdentifier } from '@/lib/customers/personal-number-s
  * which the update route treats as "clear the column", destroying the stored
  * ciphertext.
  */
-export const UNDECRYPTABLE_PERSONAL_NUMBER_MASK = '********-????'
+export const UNDECRYPTABLE_PERSONAL_NUMBER_MASK = "********-????";
 
 /**
  * Every masked display form the read paths can emit: '********-1234' for a
@@ -38,11 +38,11 @@ export const UNDECRYPTABLE_PERSONAL_NUMBER_MASK = '********-????'
  * The asterisk prefix can never collide with a valid personnummer, so widening
  * the suffix does not loosen anything a real value relies on.
  */
-export const PERSONAL_NUMBER_MASK_RE = /^\*{8}-(?:\d{4}|\?{4})$/
+export const PERSONAL_NUMBER_MASK_RE = /^\*{8}-(?:\d{4}|\?{4})$/;
 
 /** True when `value` is a masked display form rather than a real personnummer. */
 export function isMaskedPersonalNumber(value: unknown): boolean {
-  return typeof value === 'string' && PERSONAL_NUMBER_MASK_RE.test(value)
+  return typeof value === "string" && PERSONAL_NUMBER_MASK_RE.test(value);
 }
 
 /**
@@ -53,14 +53,15 @@ export function isMaskedPersonalNumber(value: unknown): boolean {
  * and the server cannot drift on which values are submittable. Create paths use
  * the plaintext half alone.
  */
-export const PERSONAL_NUMBER_INPUT_RE = /^(?:(?:\d{6}|\d{8})[-+]?\d{4}|\*{8}-(?:\d{4}|\?{4}))$/
+export const PERSONAL_NUMBER_INPUT_RE =
+  /^(?:(?:\d{6}|\d{8})[-+]?\d{4}|\*{8}-(?:\d{4}|\?{4}))$/;
 
 /**
  * The plaintext half alone: the four accepted written forms of a personnummer
  * (YYMMDD-XXXX, YYMMDD+XXXX, YYYYMMDD-XXXX, or the 10/12 digits). What a create
  * path accepts.
  */
-export const PERSONAL_NUMBER_PLAINTEXT_RE = /^(?:\d{6}|\d{8})[-+]?\d{4}$/
+export const PERSONAL_NUMBER_PLAINTEXT_RE = /^(?:\d{6}|\d{8})[-+]?\d{4}$/;
 
 /**
  * Display a personal identity number without exposing birth date or full ID.
@@ -70,11 +71,13 @@ export const PERSONAL_NUMBER_PLAINTEXT_RE = /^(?:\d{6}|\d{8})[-+]?\d{4}$/
  * something else, nor '********-????' into null (which would render as "no
  * personnummer" for a row that has one).
  */
-export function maskCustomerPersonalNumber(value: string | null | undefined): string | null {
-  if (!value) return null
-  if (isMaskedPersonalNumber(value)) return value
-  const last4 = value.replace(/\D/g, '').slice(-4)
-  return last4.length === 4 ? `********-${last4}` : null
+export function maskCustomerPersonalNumber(
+  value: string | null | undefined,
+): string | null {
+  if (!value) return null;
+  if (isMaskedPersonalNumber(value)) return value;
+  const last4 = value.replace(/\D/g, "").slice(-4);
+  return last4.length === 4 ? `********-${last4}` : null;
 }
 
 /**
@@ -93,17 +96,18 @@ export function maskCustomerPersonalNumber(value: string | null | undefined): st
  * (maskStoredCustomerPersonalNumber).
  */
 export function customerListIdentifier(row: {
-  customer_type?: string | null
-  org_number?: string | null
-  personal_number?: string | null
+  customer_type?: string | null;
+  org_number?: string | null;
+  personal_number?: string | null;
 }): string {
-  if (row.customer_type === 'individual' && row.personal_number) {
-    return maskCustomerPersonalNumber(row.personal_number) ?? ''
+  if (row.customer_type === "individual" && row.personal_number) {
+    return maskCustomerPersonalNumber(row.personal_number) ?? "";
   }
-  const orgNumber = row.org_number || ''
+  const orgNumber = row.org_number || "";
   if (orgNumberIsPersonalIdentifier(row.customer_type, orgNumber)) {
-    return maskCustomerPersonalNumber(orgNumber) ?? ''
+    return maskCustomerPersonalNumber(orgNumber) ?? "";
   }
-  if (row.customer_type !== 'individual') return orgNumber || row.personal_number || ''
-  return orgNumber
+  if (row.customer_type !== "individual")
+    return orgNumber || row.personal_number || "";
+  return orgNumber;
 }

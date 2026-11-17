@@ -17,25 +17,25 @@
  * server routes can all share it, same as mask-personal-number.ts.
  */
 export function looksLikeSwedishPersonalNumber(value: string): boolean {
-  const digits = value.replace(/[\s+-]/g, '')
-  if (!/^(\d{10}|\d{12})$/.test(digits)) return false
+  const digits = value.replace(/[\s+-]/g, "");
+  if (!/^(\d{10}|\d{12})$/.test(digits)) return false;
 
   if (digits.length === 12) {
     // 12-digit organisationsnummer are written with a '16' century prefix
     // (Skatteverket convention); personnummer centuries are 18/19/20.
-    const century = digits.slice(0, 2)
-    if (century !== '18' && century !== '19' && century !== '20') return false
+    const century = digits.slice(0, 2);
+    if (century !== "18" && century !== "19" && century !== "20") return false;
   }
 
-  const body = digits.length === 12 ? digits.slice(2) : digits
-  const month = parseInt(body.slice(2, 4), 10)
-  const day = parseInt(body.slice(4, 6), 10)
+  const body = digits.length === 12 ? digits.slice(2) : digits;
+  const month = Number.parseInt(body.slice(2, 4), 10);
+  const day = Number.parseInt(body.slice(4, 6), 10);
 
-  if (month < 1 || month > 12) return false
+  if (month < 1 || month > 12) return false;
 
   // Day 1-31 for a personnummer, 61-91 for a samordningsnummer (+60 offset).
-  const birthDay = day > 60 ? day - 60 : day
-  return birthDay >= 1 && birthDay <= 31
+  const birthDay = day > 60 ? day - 60 : day;
+  return birthDay >= 1 && birthDay <= 31;
 }
 
 /**
@@ -48,7 +48,10 @@ export function looksLikeSwedishPersonalNumber(value: string): boolean {
  * foreign registration number, so a Swedish personnummer there is always
  * either a mistake or a privatperson filed under the wrong type.
  */
-const FOREIGN_BUSINESS_CUSTOMER_TYPES = new Set(['eu_business', 'non_eu_business'])
+const FOREIGN_BUSINESS_CUSTOMER_TYPES = new Set([
+  "eu_business",
+  "non_eu_business",
+]);
 
 /**
  * True when a personnummer-shaped org_number must be refused outright.
@@ -68,12 +71,12 @@ export function isPersonalNumberOrgNumberDisallowed(
   orgNumber: string | null | undefined,
 ): boolean {
   return (
-    typeof customerType === 'string'
-    && FOREIGN_BUSINESS_CUSTOMER_TYPES.has(customerType)
-    && typeof orgNumber === 'string'
-    && orgNumber.trim() !== ''
-    && looksLikeSwedishPersonalNumber(orgNumber)
-  )
+    typeof customerType === "string" &&
+    FOREIGN_BUSINESS_CUSTOMER_TYPES.has(customerType) &&
+    typeof orgNumber === "string" &&
+    orgNumber.trim() !== "" &&
+    looksLikeSwedishPersonalNumber(orgNumber)
+  );
 }
 
 /**
@@ -96,11 +99,11 @@ export function orgNumberIsPersonalIdentifier(
   orgNumber: string | null | undefined,
 ): boolean {
   return (
-    (customerType === 'individual' || customerType === 'swedish_business')
-    && typeof orgNumber === 'string'
-    && orgNumber.trim() !== ''
-    && looksLikeSwedishPersonalNumber(orgNumber)
-  )
+    (customerType === "individual" || customerType === "swedish_business") &&
+    typeof orgNumber === "string" &&
+    orgNumber.trim() !== "" &&
+    looksLikeSwedishPersonalNumber(orgNumber)
+  );
 }
 
 /**
@@ -119,11 +122,11 @@ export function orgNumberHoldsPersonalNumber(
   orgNumber: string | null | undefined,
 ): boolean {
   return (
-    customerType === 'individual'
-    && typeof orgNumber === 'string'
-    && orgNumber.trim() !== ''
-    && looksLikeSwedishPersonalNumber(orgNumber)
-  )
+    customerType === "individual" &&
+    typeof orgNumber === "string" &&
+    orgNumber.trim() !== "" &&
+    looksLikeSwedishPersonalNumber(orgNumber)
+  );
 }
 
 /**
@@ -134,10 +137,10 @@ export function orgNumberHoldsPersonalNumber(
  * reveal regex.
  */
 export function normalizeReroutedPersonalNumber(orgNumber: string): string {
-  return orgNumber.replace(/\s+/g, '')
+  return orgNumber.replace(/\s+/g, "");
 }
 
 /** Digits only, for comparing a personnummer across its written forms. */
 export function personalNumberDigits(value: string): string {
-  return value.replace(/\D/g, '')
+  return value.replace(/\D/g, "");
 }

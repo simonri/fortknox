@@ -21,8 +21,6 @@ from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = pytest.mark.asyncio
-
 
 @pytest.fixture
 def vies() -> owner_fakes.Vies:
@@ -87,11 +85,15 @@ async def insert_row(session: AsyncSession, table: str, values: dict[str, Any]) 
 
 
 async def insert_customer(session: AsyncSession, company_id: UUID, user_id: UUID, **values: Any) -> UUID:
-  return await insert_row(session, "customers", {"company_id": company_id, "user_id": user_id, "name": "Acme AB", "customer_type": "swedish_business", **values})
+  return await insert_row(
+    session, "customers", {"company_id": company_id, "user_id": user_id, "name": "Acme AB", "customer_type": "swedish_business", **values}
+  )
 
 
 async def insert_supplier(session: AsyncSession, company_id: UUID, user_id: UUID, **values: Any) -> UUID:
-  return await insert_row(session, "suppliers", {"company_id": company_id, "user_id": user_id, "name": "Leverantör AB", "supplier_type": "swedish_business", **values})
+  return await insert_row(
+    session, "suppliers", {"company_id": company_id, "user_id": user_id, "name": "Leverantör AB", "supplier_type": "swedish_business", **values}
+  )
 
 
 async def insert_article(session: AsyncSession, company_id: UUID, user_id: UUID, **values: Any) -> UUID:

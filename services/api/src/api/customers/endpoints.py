@@ -150,7 +150,7 @@ async def create_customer(request: Request, ctx: RouteContext) -> Response:
       # The update's own error was not read.
       await attempt(
         ctx.session,
-        "UPDATE customers SET vat_number_validated = true, vat_number_validated_at = CAST(CAST(:at AS text) AS timestamptz) WHERE id = CAST(:id AS uuid) AND company_id = :c",
+        "UPDATE customers SET vat_number_validated = true, vat_number_validated_at = CAST(CAST(:at AS text) AS timestamptz) WHERE id = CAST(:id AS uuid) AND company_id = :c",  # noqa: E501
         {"at": _now_iso(), "id": data["id"], "c": ctx.company_id},
       )
       data["vat_number_validated"] = True
@@ -194,7 +194,9 @@ async def update_customer(request: Request, ctx: RouteContext, customer_id: str)
   except ValidationFailed as failed:
     return failed.response
 
-  found = await select_rows(ctx.session, "customers", {"id": customer_id, "company_id": ctx.company_id}, columns="id, customer_type, country, vat_number, org_number")
+  found = await select_rows(
+    ctx.session, "customers", {"id": customer_id, "company_id": ctx.company_id}, columns="id, customer_type, country, vat_number, org_number"
+  )
   if found.error is not None or len(found.rows) != 1:
     if found.error is None:
       return error_response_from_code("CUSTOMER_NOT_FOUND", op_log, request_id=request_id)
@@ -450,5 +452,5 @@ async def export_customers(request: Request, ctx: RouteContext) -> Response:
     log.info("register exported", entity="customers", format=fmt, rowCount=len(rows))
     return export_response(built)
   except Exception as err:
-    log.error("customer export failed", error=str(err))
+    log.error("customer export failed", error=str(err))  # noqa: TRY400 (the TS's log.error, no traceback)
     return error_response(err, log, request_id=ctx.request_id)

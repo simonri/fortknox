@@ -6,26 +6,32 @@
  */
 
 interface SortableArticle {
-  article_number?: string | null
-  name: string
+  article_number?: string | null;
+  name: string;
 }
 
-const numberCollator = new Intl.Collator('sv', { numeric: true, sensitivity: 'base' })
+const numberCollator = new Intl.Collator("sv", {
+  numeric: true,
+  sensitivity: "base",
+});
 
-export function compareArticles(a: SortableArticle, b: SortableArticle): number {
-  const aNum = a.article_number?.trim()
-  const bNum = b.article_number?.trim()
+export function compareArticles(
+  a: SortableArticle,
+  b: SortableArticle,
+): number {
+  const aNum = a.article_number?.trim();
+  const bNum = b.article_number?.trim();
   if (aNum && bNum) {
-    const byNumber = numberCollator.compare(aNum, bNum)
-    if (byNumber !== 0) return byNumber
+    const byNumber = numberCollator.compare(aNum, bNum);
+    if (byNumber !== 0) return byNumber;
   } else if (aNum) {
-    return -1
+    return -1;
   } else if (bNum) {
-    return 1
+    return 1;
   }
-  return numberCollator.compare(a.name, b.name)
+  return numberCollator.compare(a.name, b.name);
 }
 
 export function sortArticles<T extends SortableArticle>(articles: T[]): T[] {
-  return [...articles].sort(compareArticles)
+  return [...articles].sort(compareArticles);
 }

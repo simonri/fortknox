@@ -1,3 +1,4 @@
+# ruff: noqa: E501 (the rule regexes are kept whole, as in the TS)
 """Pre-classifier for counterparty keys: routes a key before entity resolution (port of src/lib/parties/classify.ts).
 
 Deterministic rules only; scored against the founder-labelled golden set on 2026-09-02 at 0.965 agreement (party
@@ -20,8 +21,8 @@ from functools import cache
 from typing import Literal, get_args
 
 from api.accounts.bas_data import BAS_REFERENCE
-from api.common.zod import js_trim
 from api.common.js_regex import js_re
+from api.common.zod import js_trim
 from api.parties.directory import match_seed_text
 
 type PartyLabel = Literal["party", "category", "payroll", "adjustment", "authority", "bank", "intermediary", "unsure"]
@@ -30,8 +31,38 @@ PARTY_LABELS: tuple[PartyLabel, ...] = get_args(PartyLabel.__value__)
 _STOP = frozenset(
   # fmt: off
   [
-    "av", "och", "för", "via", "kort", "ej", "moms", "inkl", "exkl", "per", "utanför", "inom", "eu", "se", "ab",
-    "till", "mot", "med", "från", "på", "i", "en", "ett", "den", "det", "som", "om", "utan", "the", "usd", "eur", "sek",
+    "av",
+    "och",
+    "för",
+    "via",
+    "kort",
+    "ej",
+    "moms",
+    "inkl",
+    "exkl",
+    "per",
+    "utanför",
+    "inom",
+    "eu",
+    "se",
+    "ab",
+    "till",
+    "mot",
+    "med",
+    "från",
+    "på",
+    "i",
+    "en",
+    "ett",
+    "den",
+    "det",
+    "som",
+    "om",
+    "utan",
+    "the",
+    "usd",
+    "eur",
+    "sek",
   ]
   # fmt: on
 )
