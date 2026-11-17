@@ -5795,6 +5795,121 @@ export type MatchInvoiceResponses = {
   200: unknown;
 };
 
+export type SuggestCategoriesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/transactions/suggest-categories";
+};
+
+export type SuggestCategoriesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BulkBookData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/transactions/bulk-book";
+};
+
+export type BulkBookResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MatchBatchRouteData = {
+  body?: never;
+  path: {
+    /**
+     * Transaction Id
+     */
+    transaction_id: string;
+  };
+  query?: never;
+  url: "/transactions/{transaction_id}/match-batch";
+};
+
+export type MatchBatchRouteErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MatchBatchRouteError =
+  MatchBatchRouteErrors[keyof MatchBatchRouteErrors];
+
+export type MatchBatchRouteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MatchSupplierInvoicePreviewData = {
+  body?: never;
+  path: {
+    /**
+     * Transaction Id
+     */
+    transaction_id: string;
+  };
+  query?: never;
+  url: "/transactions/{transaction_id}/match-supplier-invoice/preview";
+};
+
+export type MatchSupplierInvoicePreviewErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MatchSupplierInvoicePreviewError =
+  MatchSupplierInvoicePreviewErrors[keyof MatchSupplierInvoicePreviewErrors];
+
+export type MatchSupplierInvoicePreviewResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MatchSupplierInvoiceData = {
+  body?: never;
+  path: {
+    /**
+     * Transaction Id
+     */
+    transaction_id: string;
+  };
+  query?: never;
+  url: "/transactions/{transaction_id}/match-supplier-invoice";
+};
+
+export type MatchSupplierInvoiceErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MatchSupplierInvoiceError =
+  MatchSupplierInvoiceErrors[keyof MatchSupplierInvoiceErrors];
+
+export type MatchSupplierInvoiceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type EnableBankingCallbackData = {
   body?: never;
   path?: never;

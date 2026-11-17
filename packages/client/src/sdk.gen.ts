@@ -99,6 +99,8 @@ import type {
   BookTransactionData,
   BookTransactionErrors,
   BookTransactionResponses,
+  BulkBookData,
+  BulkBookResponses,
   BulkMissingNoDocumentRequiredData,
   BulkMissingNoDocumentRequiredResponses,
   ByraKpiData,
@@ -404,6 +406,9 @@ import type {
   MakePrimaryResponses,
   ManifestData,
   ManifestResponses,
+  MatchBatchRouteData,
+  MatchBatchRouteErrors,
+  MatchBatchRouteResponses,
   MatchExpensePayoutData,
   MatchExpensePayoutErrors,
   MatchExpensePayoutResponses,
@@ -416,6 +421,12 @@ import type {
   MatchRotRutPayoutData,
   MatchRotRutPayoutErrors,
   MatchRotRutPayoutResponses,
+  MatchSupplierInvoiceData,
+  MatchSupplierInvoiceErrors,
+  MatchSupplierInvoicePreviewData,
+  MatchSupplierInvoicePreviewErrors,
+  MatchSupplierInvoicePreviewResponses,
+  MatchSupplierInvoiceResponses,
   MigrationResetArchiveData,
   MigrationResetArchiveErrors,
   MigrationResetArchiveResponses,
@@ -566,6 +577,8 @@ import type {
   StrikeLinesData,
   StrikeLinesErrors,
   StrikeLinesResponses,
+  SuggestCategoriesData,
+  SuggestCategoriesResponses,
   SwitchActiveCompanyData,
   SwitchActiveCompanyResponses,
   TaggingApplyData,
@@ -5299,6 +5312,113 @@ export const matchInvoice = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/transactions/{transaction_id}/match-invoice",
+    ...options,
+  });
+
+/**
+ * Suggest booking proposals for transactions
+ *
+ * The booking proposals for a batch of transactions (propose_for_transactions), keyed by transaction id, plus the
+ * assistant's fresh stored reads. Batch size limited to 50.
+ */
+export const suggestCategories = <ThrowOnError extends boolean = false>(
+  options?: Options<SuggestCategoriesData, ThrowOnError>,
+): RequestResult<SuggestCategoriesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    SuggestCategoriesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/suggest-categories",
+    ...options,
+  });
+
+/**
+ * Bulk-book transactions on one samlingsverifikation
+ *
+ * Bulk-book N bank transactions on the same date into one combined verifikat (samlingsverifikation per BFL 5 kap
+ * 6§): link them to an existing voucher, expand a booking template, or pass manual lines. The rules live in
+ * api.transactions.bulk_book, shared with the v1 door.
+ */
+export const bulkBook = <ThrowOnError extends boolean = false>(
+  options?: Options<BulkBookData, ThrowOnError>,
+): RequestResult<BulkBookResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<BulkBookResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/bulk-book",
+    ...options,
+  });
+
+/**
+ * Allocate a transaction across several invoices
+ *
+ * Allocate one bank transaction across N customer OR N supplier invoices: one samlingsverifikat and N payment rows
+ * through the match_batch_allocate RPC. The rules live in api.transactions.match_batch, shared with the v1 door.
+ */
+export const matchBatchRoute = <ThrowOnError extends boolean = false>(
+  options: Options<MatchBatchRouteData, ThrowOnError>,
+): RequestResult<
+  MatchBatchRouteResponses,
+  MatchBatchRouteErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    MatchBatchRouteResponses,
+    MatchBatchRouteErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/match-batch",
+    ...options,
+  });
+
+/**
+ * Preview a supplier-invoice match
+ *
+ * Read-only preview of the verifikat rows match-supplier-invoice would book: the POST's own plan and the same line
+ * builder with the same inputs (the 3740 öresavrundning, the 6570 bank fee, the kursdifferens and the invoice's
+ * dimensions on every leg), so it refuses exactly where the commit refuses.
+ */
+export const matchSupplierInvoicePreview = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<MatchSupplierInvoicePreviewData, ThrowOnError>,
+): RequestResult<
+  MatchSupplierInvoicePreviewResponses,
+  MatchSupplierInvoicePreviewErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    MatchSupplierInvoicePreviewResponses,
+    MatchSupplierInvoicePreviewErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/match-supplier-invoice/preview",
+    ...options,
+  });
+
+/**
+ * Match a transaction to a supplier invoice
+ *
+ * Match a negative transaction (expense) to a supplier invoice: book the payment verifikat from the plan, settle the
+ * invoice under an optimistic lock, record the supplier_invoice_payments row and link the transaction.
+ */
+export const matchSupplierInvoice = <ThrowOnError extends boolean = false>(
+  options: Options<MatchSupplierInvoiceData, ThrowOnError>,
+): RequestResult<
+  MatchSupplierInvoiceResponses,
+  MatchSupplierInvoiceErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    MatchSupplierInvoiceResponses,
+    MatchSupplierInvoiceErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/match-supplier-invoice",
     ...options,
   });
 

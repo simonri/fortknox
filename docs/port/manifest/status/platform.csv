@@ -43,7 +43,6 @@ db_objects,function:caller_is_company_member,done,disposition=sql_integrity help
 db_objects,function:caller_is_company_owner,done,disposition=sql_integrity helper of kept trigger enforce_company_owner_only_columns (no TS caller); in 0001_baseline
 db_objects,function:caller_is_team_owner,done,disposition=sql_integrity helper of kept trigger enforce_team_member_role_transitions (no TS caller); in 0001_baseline
 db_objects,function:canonical_party_id,todo,also kept in SQL in 0003_reviewed_functions (called by link_party_on_role_write); the python_service port stays todo
-db_objects,function:capture_bank_booking_context,todo,"disposition=python_service helper of RPCs bulk_book_transactions, create_expense_payout_batch and match_batch_allocate (python_service) (no TS caller); moves with them"
 db_objects,function:capture_cash_twin_expected_state,todo,"blocked by open stubs api.cash_accounts.service.heal_cash_account_twins / verify_cash_account_twin_repair (banking, wave 2): a helper of those RPCs, it moves with them (PLAN 4.1 step 5)"
 db_objects,function:capture_invoice_delivery_payload,todo,disposition=python_service RPC called from lib/invoices/invoice-deliveries.ts; ported with the invoice delivery service
 db_objects,function:cash_account_payee_changed,done,disposition=sql_integrity helper of kept trigger cash_accounts_payee_admin_only (no TS caller); in 0003_reviewed_functions
@@ -391,7 +390,6 @@ db_objects,function:list_invoice_delivery_summaries,todo,disposition=python_serv
 db_objects,function:list_invoice_delivery_summaries_for_service,todo,disposition=python_service RPC called from the MCP server; a tenant-scoped query in the invoice delivery service
 db_objects,function:load_invoice_completion_candidates,todo,disposition=python_service RPC of the arcim invoice-completion worker (invoice-completion-worker.ts); goes with the import_export worker port
 db_objects,function:lock_bank_provider_session,done,disposition=sql_integrity helper of kept trigger guard_bank_provider_session_claim (no TS caller); in 0001_baseline
-db_objects,function:lock_cash_account_booking_state,todo,"disposition=python_service helper of RPCs bulk_book_transactions, capture_bank_booking_context, create_expense_payout_batch and make_cash_account_primary and others (python_service) (no TS caller); moves with them"
 db_objects,function:lock_cash_account_company,done,disposition=sql_integrity both overloads are helpers of kept trigger guard_bank_configuration_writer (no TS caller); in 0001_baseline
 db_objects,function:lock_cash_history_for_journal_line,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:lock_invoice_completion_work,todo,"disposition=python_service helper of ported RPCs load_invoice_completion_candidates, save_invoice_completion_page and finish_invoice_completion (no TS caller)"

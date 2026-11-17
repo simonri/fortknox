@@ -30,7 +30,15 @@ BAG = {"6": "P1", "1": "KS1"}
 
 
 async def tx(
-  session: AsyncSession, company: UUID, user: User, amount: Any, *, currency: str = "SEK", amount_sek: Any = None, cash_account_id: UUID | None = None, day: date = date(2026, 2, 1)
+  session: AsyncSession,
+  company: UUID,
+  user: User,
+  amount: Any,
+  *,
+  currency: str = "SEK",
+  amount_sek: Any = None,
+  cash_account_id: UUID | None = None,
+  day: date = date(2026, 2, 1),
 ) -> UUID:
   async with replica(session):
     tx_id = await insert_transaction(session, company, user.id, amount=Decimal(str(amount)), tx_date=day, currency=currency, cash_account_id=cash_account_id)
@@ -205,7 +213,16 @@ class TestThePreviewIsTheBooking:
     res = await preview(client, t, invoice)
     assert res.status_code == 200, res.text
     body = res.json()
-    row = {"currency": "SEK", "exchange_rate": None, "total": 1000, "remaining_amount": 1000, "paid_amount": 0, "supplier_invoice_number": "LF-9", "arrival_number": 9, "default_dimensions": BAG}
+    row = {
+      "currency": "SEK",
+      "exchange_rate": None,
+      "total": 1000,
+      "remaining_amount": 1000,
+      "paid_amount": 0,
+      "supplier_invoice_number": "LF-9",
+      "arrival_number": 9,
+      "default_dimensions": BAG,
+    }
     booked = build_supplier_invoice_payment_lines(row, {"paymentAmount": 1000, "paymentAccount": "1930", "bankFeeSek": 50, "sekClearingDebt": 1000})
     assert as_numbers(body["lines"]) == [to_preview(b) for b in booked["lines"]]
     assert [(row["account_number"], row.get("dimensions")) for row in body["lines"]] == [("2440", BAG), ("1930", BAG), ("6570", BAG)]
@@ -216,9 +233,20 @@ class TestThePreviewIsTheBooking:
   ) -> None:
     # 100 EUR booked at 11.00 (1 100 kr on 2440); the bank paid 1 080 kr.
     t = await tx(session, company, user, -1080, day=date(2026, 5, 12))
-    invoice = await si(session, company, user, currency="EUR", exchange_rate=11, total=100, supplier_invoice_number="LF-10", arrival_number=10, default_dimensions=BAG)
+    invoice = await si(
+      session, company, user, currency="EUR", exchange_rate=11, total=100, supplier_invoice_number="LF-10", arrival_number=10, default_dimensions=BAG
+    )
     body = (await preview(client, t, invoice)).json()
-    row = {"currency": "EUR", "exchange_rate": 11, "total": 100, "remaining_amount": 100, "paid_amount": 0, "supplier_invoice_number": "LF-10", "arrival_number": 10, "default_dimensions": BAG}
+    row = {
+      "currency": "EUR",
+      "exchange_rate": 11,
+      "total": 100,
+      "remaining_amount": 100,
+      "paid_amount": 0,
+      "supplier_invoice_number": "LF-10",
+      "arrival_number": 10,
+      "default_dimensions": BAG,
+    }
     booked = build_supplier_invoice_payment_lines(row, {"paymentAmount": 1100, "exchangeRateDifference": 20, "paymentAccount": "1930", "bankFeeSek": 0})
     assert as_numbers(body["lines"]) == [to_preview(b) for b in booked["lines"]]
     assert [[r["account_number"], r["debit_amount"], r["credit_amount"], r.get("dimensions")] for r in body["lines"]] == [
@@ -255,7 +283,9 @@ class TestThePreviewIsTheBooking:
 
 
 class TestRefusesWhatThePostRefuses:
-  async def test_refuses_an_overshoot_past_the_fee_cap_with_the_post_code(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+  async def test_refuses_an_overshoot_past_the_fee_cap_with_the_post_code(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
     t = await tx(session, company, user, -50000, day=date(2026, 5, 12))
     invoice = await si(session, company, user, total=5000)
     res = await preview(client, t, invoice)

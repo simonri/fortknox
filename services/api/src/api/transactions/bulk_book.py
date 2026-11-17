@@ -45,7 +45,7 @@ from api.transactions.bank_booking_state import RpcError, capture_bank_booking_c
 
 _ZERO = Decimal(0)
 _TOLERANCE = Decimal("0.005")
-_CANONICAL_DIM_KEY = re.compile(r"^[1-9][0-9]*$")
+_CANONICAL_DIM_KEY = re.compile(r"^[1-9][0-9]*\Z")  # Postgres `~ '^[1-9][0-9]*$'`: no trailing-newline match
 _PARSE_FLOAT = re.compile(r"^[\t\n\v\f\r    -     　﻿]*([+-]?(?:Infinity|\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?))")
 
 

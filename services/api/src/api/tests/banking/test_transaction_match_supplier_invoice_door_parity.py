@@ -28,7 +28,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 __all__ = ["recorder"]
 
-ITEMS = [{"description": "Kontorsmaterial", "quantity": 1, "unit": "st", "unit_price": 800, "line_total": 800, "account_number": "6110", "vat_rate": 0.25, "vat_amount": 200}]
+ITEMS = [
+  {
+    "description": "Kontorsmaterial",
+    "quantity": 1,
+    "unit": "st",
+    "unit_price": 800,
+    "line_total": 800,
+    "account_number": "6110",
+    "vat_rate": 0.25,
+    "vat_amount": 200,
+  }
+]
 
 
 @dataclass
@@ -95,9 +106,19 @@ def shape(lines: list[dict[str, Any]]) -> list[list[Any]]:
 
 CASES = [
   pytest.param(Fixture({"amount": -1000}), [["2440", 1000, 0], ["1930", 0, 1000]], ("paid", 1000, 0), 1000, id="an exact SEK payment"),
-  pytest.param(Fixture({"amount": -1010}), [["2440", 1000, 0], ["1930", 0, 1010], ["6570", 10, 0]], ("paid", 1000, 0), 1000, id="a SEK payment with a bank fee on top (6570)"),
   pytest.param(
-    Fixture({"amount": -1001}), [["2440", 1000, 0], ["1930", 0, 1001], ["6570", 1, 0]], ("paid", 1000, 0), 1000, id="a SEK payment exactly one krona over (6570, not a gap)"
+    Fixture({"amount": -1010}),
+    [["2440", 1000, 0], ["1930", 0, 1010], ["6570", 10, 0]],
+    ("paid", 1000, 0),
+    1000,
+    id="a SEK payment with a bank fee on top (6570)",
+  ),
+  pytest.param(
+    Fixture({"amount": -1001}),
+    [["2440", 1000, 0], ["1930", 0, 1001], ["6570", 1, 0]],
+    ("paid", 1000, 0),
+    1000,
+    id="a SEK payment exactly one krona over (6570, not a gap)",
   ),
   pytest.param(
     Fixture({"amount": -501}, {"paid_amount": 500, "remaining_amount": 500}),
@@ -120,7 +141,9 @@ CASES = [
     1234.44,
     id="a rounded-up whole-krona payment (3740 förlust)",
   ),
-  pytest.param(Fixture({"amount": -500}), [["2440", 500, 0], ["1930", 0, 500]], ("partially_paid", 500, 500), 500, id="a partial payment a krona or more short"),
+  pytest.param(
+    Fixture({"amount": -500}), [["2440", 500, 0], ["1930", 0, 500]], ("partially_paid", 500, 500), 500, id="a partial payment a krona or more short"
+  ),
   pytest.param(
     Fixture({"amount": -1050}, {"currency": "EUR", "exchange_rate": 11, "total": 100, "remaining_amount": 100}),
     [["2440", 1100, 0], ["1930", 0, 1050], ["3960", 0, 50]],

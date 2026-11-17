@@ -42,6 +42,7 @@ import {
   bokslutChecklistSet,
   bokslutReadiness,
   bookTransaction,
+  bulkBook,
   bulkMissingNoDocumentRequired,
   byraKpi,
   byraOverview,
@@ -168,10 +169,13 @@ import {
   lockFiscalPeriod,
   makePrimary,
   manifest,
+  matchBatchRoute,
   matchExpensePayout,
   matchInvoice,
   matchInvoicePreview,
   matchRotRutPayout,
+  matchSupplierInvoice,
+  matchSupplierInvoicePreview,
   migrationResetArchive,
   migrationResetExecute,
   migrationResetPreview,
@@ -233,6 +237,7 @@ import {
   setUiState,
   signup,
   strikeLines,
+  suggestCategories,
   switchActiveCompany,
   taggingApply,
   taggingLines,
@@ -326,6 +331,7 @@ import type {
   BokslutReadinessError,
   BookTransactionData,
   BookTransactionError,
+  BulkBookData,
   BulkMissingNoDocumentRequiredData,
   ByraKpiData,
   ByraOverviewData,
@@ -508,6 +514,8 @@ import type {
   MakePrimaryData,
   MakePrimaryError,
   ManifestData,
+  MatchBatchRouteData,
+  MatchBatchRouteError,
   MatchExpensePayoutData,
   MatchExpensePayoutError,
   MatchInvoiceData,
@@ -516,6 +524,10 @@ import type {
   MatchInvoicePreviewError,
   MatchRotRutPayoutData,
   MatchRotRutPayoutError,
+  MatchSupplierInvoiceData,
+  MatchSupplierInvoiceError,
+  MatchSupplierInvoicePreviewData,
+  MatchSupplierInvoicePreviewError,
   MigrationResetArchiveData,
   MigrationResetArchiveError,
   MigrationResetExecuteData,
@@ -606,6 +618,7 @@ import type {
   SignupData,
   StrikeLinesData,
   StrikeLinesError,
+  SuggestCategoriesData,
   SwitchActiveCompanyData,
   TaggingApplyData,
   TaggingLinesData,
@@ -7775,6 +7788,155 @@ export const matchInvoiceMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await matchInvoice({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Suggest booking proposals for transactions
+ *
+ * The booking proposals for a batch of transactions (propose_for_transactions), keyed by transaction id, plus the
+ * assistant's fresh stored reads. Batch size limited to 50.
+ */
+export const suggestCategoriesMutation = (
+  options?: Partial<Options<SuggestCategoriesData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<SuggestCategoriesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SuggestCategoriesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await suggestCategories({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Bulk-book transactions on one samlingsverifikation
+ *
+ * Bulk-book N bank transactions on the same date into one combined verifikat (samlingsverifikation per BFL 5 kap
+ * 6§): link them to an existing voucher, expand a booking template, or pass manual lines. The rules live in
+ * api.transactions.bulk_book, shared with the v1 door.
+ */
+export const bulkBookMutation = (
+  options?: Partial<Options<BulkBookData>>,
+): UseMutationOptions<unknown, DefaultError, Options<BulkBookData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<BulkBookData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bulkBook({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Allocate a transaction across several invoices
+ *
+ * Allocate one bank transaction across N customer OR N supplier invoices: one samlingsverifikat and N payment rows
+ * through the match_batch_allocate RPC. The rules live in api.transactions.match_batch, shared with the v1 door.
+ */
+export const matchBatchRouteMutation = (
+  options?: Partial<Options<MatchBatchRouteData>>,
+): UseMutationOptions<
+  unknown,
+  MatchBatchRouteError,
+  Options<MatchBatchRouteData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MatchBatchRouteError,
+    Options<MatchBatchRouteData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await matchBatchRoute({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const matchSupplierInvoicePreviewQueryKey = (
+  options: Options<MatchSupplierInvoicePreviewData>,
+) => createQueryKey("matchSupplierInvoicePreview", options);
+
+/**
+ * Preview a supplier-invoice match
+ *
+ * Read-only preview of the verifikat rows match-supplier-invoice would book: the POST's own plan and the same line
+ * builder with the same inputs (the 3740 öresavrundning, the 6570 bank fee, the kursdifferens and the invoice's
+ * dimensions on every leg), so it refuses exactly where the commit refuses.
+ */
+export const matchSupplierInvoicePreviewOptions = (
+  options: Options<MatchSupplierInvoicePreviewData>,
+) =>
+  queryOptions<
+    unknown,
+    MatchSupplierInvoicePreviewError,
+    unknown,
+    ReturnType<typeof matchSupplierInvoicePreviewQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await matchSupplierInvoicePreview({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: matchSupplierInvoicePreviewQueryKey(options),
+  });
+
+/**
+ * Match a transaction to a supplier invoice
+ *
+ * Match a negative transaction (expense) to a supplier invoice: book the payment verifikat from the plan, settle the
+ * invoice under an optimistic lock, record the supplier_invoice_payments row and link the transaction.
+ */
+export const matchSupplierInvoiceMutation = (
+  options?: Partial<Options<MatchSupplierInvoiceData>>,
+): UseMutationOptions<
+  unknown,
+  MatchSupplierInvoiceError,
+  Options<MatchSupplierInvoiceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MatchSupplierInvoiceError,
+    Options<MatchSupplierInvoiceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await matchSupplierInvoice({
         ...options,
         ...fnOptions,
         throwOnError: true,

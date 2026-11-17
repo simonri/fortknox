@@ -87,6 +87,20 @@ api.invoices.service.log_match_event,invoicing,banking.api.02,"src/lib/invoices/
 api.invoices.service.match_transaction_to_rot_rut_payout,invoicing,banking.api.02,src/lib/invoices/rot-rut-match-transaction.ts:matchTransactionToRotRutPayout (POST /transactions/{id}/match-rot-rut-payout),todo,
 api.expenses.service.match_expense_payout,purchasing,banking.api.02,src/lib/expenses/expense-claim-actions.ts:matchExpensePayout (POST /transactions/{id}/match-expense-payout),todo,
 api.invoices.service.plan_invoice_payment,invoicing,banking.api.02,src/lib/invoices/apply-invoice-payment.ts:planInvoicePayment (POST /transactions/{id}/match-invoice),todo,
+api.invoices.service.plan_supplier_bank_match,invoicing,banking.api.02,src/lib/invoices/apply-supplier-payment.ts:planSupplierBankMatch (POST /transactions/{id}/match-supplier-invoice and its preview; apply-supplier-payment.ts exports no applySupplierPayment),todo,
+api.invoices.service.emit_supplier_invoice_paid_if_settled,invoicing,banking.api.02,"src/lib/invoices/paid-events.ts:emitSupplierInvoicePaidIfSettled (match-supplier-invoice, match-batch)",todo,
+api.invoices.service.guard_already_explained,invoicing,banking.api.02,src/lib/invoices/already-explained-guard.ts:guardAlreadyExplained (match-batch.ts),todo,
+api.invoices.service.already_explained_details,invoicing,banking.api.02,src/lib/invoices/already-explained-guard.ts:alreadyExplainedDetails (match-batch.ts),todo,
+api.invoices.service.record_explained_override,invoicing,banking.api.02,src/lib/invoices/already-explained-guard.ts:recordExplainedOverride (match-batch.ts),todo,
+api.invoices.service.find_cash_method_unbooked_allocations,invoicing,banking.api.02,src/lib/invoices/batch-cash-method-guard.ts:findCashMethodUnbookedAllocations (match-batch.ts),todo,
+api.invoices.service.build_batch_allocation_preview,invoicing,banking.api.02,src/lib/invoices/batch-allocation-preview.ts:buildBatchAllocationPreview (match-batch.ts dry run),todo,
+api.invoices.service.clear_settled_batch_allocation_suggestions,invoicing,banking.api.02,src/lib/invoices/clear-settled-batch-allocations.ts:clearSettledBatchAllocationSuggestions (match-batch.ts),todo,
+api.reconciliation.service.match_batch_allocate,reconciliation,banking.api.02,"function:match_batch_allocate (RPC, db_objects python_service; match-batch.ts)",todo,
+api.tax.service.suggest_category,tax,banking.api.02,src/lib/tax/expense-warnings.ts:suggestCategory (category-suggestions.ts getSuggestedCategories),todo,
+api.agent.service.load_reads,agent,banking.api.02,src/lib/agent/categorize/read.ts:loadReads (propose.ts; POST /transactions/suggest-categories),todo,
+api.agent.service.read_is_fresh,agent,banking.api.02,src/lib/agent/categorize/read-shape.ts:readIsFresh (propose.ts),todo,
+api.agent.service.assistant_suggestion_from_read,agent,banking.api.02,src/lib/agent/categorize/read.ts:assistantSuggestionFromRead (propose.ts),todo,
+api.agent.service.merge_assistant_suggestion,agent,banking.api.02,src/lib/agent/categorize/read.ts:mergeAssistantSuggestion (propose.ts),todo,
 api.bookkeeping.engine.create_journal_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/engine.ts:createJournalEntry (same module, bookkeeping.api.05)",done,ported: services/api/src/api/bookkeeping/engine.py
 api.bookkeeping.engine.reverse_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/engine.ts:reverseEntry (same module, bookkeeping.api.05)",done,ported: services/api/src/api/bookkeeping/engine.py
 api.bookkeeping.invoice_entries.create_invoice_payment_journal_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/invoice-entries.ts:createInvoicePaymentJournalEntry (same module, bookkeeping.api.06)",done,ported: services/api/src/api/bookkeeping/invoice_entries.py
@@ -521,7 +535,7 @@ web:apps/web/src/lib/reconciliation/schemas.ts ReconciliationAccount,reconciliat
 web:apps/web/src/lib/cash-accounts/labels.ts CashAccountWithBank,banking,ledger.web.01,"src/lib/cash-accounts/labels.ts:CashAccountWithBank (owner-type stub, RULINGS 1; the reference-data hooks, fetchers and seed; was declared in the hooks stub)",todo,
 route:GET /api/reconciliation/accounts,reconciliation,ledger.web.01,src/app/api/reconciliation/accounts/route.ts: the Konton page (AccountsOverview) reads GET /reconciliation/accounts ({data: {accounts}}); until reconciliation ports it the page shows accounts_v2.load_failed,todo,
 route:POST /api/bookkeeping/journal-entry-lines/[lineId]/retag,bookkeeping,ledger.web.01,"src/app/api/bookkeeping/journal-entry-lines/[lineId]/retag/route.ts: RetagLineDialog posts {dimensions, reason}; ported on port/bookkeeping (bookkeeping.api.02), not yet on master",todo,
-api.transactions.service.bulk_book_transactions,banking,ledger.tests.01,"function:bulk_book_transactions (RPC, db_objects python_service; tests/pg/bulk-book-dimensions and bulk-book-mixed-currency)",todo,
+api.transactions.service.bulk_book_transactions,banking,ledger.tests.01,"function:bulk_book_transactions (RPC, db_objects python_service; tests/pg/bulk-book-dimensions and bulk-book-mixed-currency)",done,"ported: services/api/src/api/transactions/bulk_book.py, delegated from service.py (banking.api.02)"
 api.reconciliation.service.match_batch_allocate,reconciliation,ledger.tests.01,"function:match_batch_allocate (RPC, db_objects python_service; tests/pg/settlement-dimensions)",todo,
 api.invoices.service.link_invoice_to_voucher,invoicing,ledger.tests.01,"function:link_invoice_to_voucher (RPC, db_objects python_service; tests/pg/settlement-dimensions)",todo,
 api.supplier_invoices.service.link_supplier_invoice_to_voucher,purchasing,ledger.tests.01,"function:link_supplier_invoice_to_voucher (RPC, db_objects python_service; tests/pg/settlement-dimensions)",todo,

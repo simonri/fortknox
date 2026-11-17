@@ -90,7 +90,7 @@ ledger.api.08,ledger,api,1,19,3212,src/lib/bookkeeping/currency-utils.ts,src/lib
 ledger.script.01,ledger,script,1,2,432,scripts/generate-bas-account-numbers.ts,scripts/generate-taxonomy-registry.ts,done,both script rows closed; Accounted had no tests of either script (0 cases); 15 new cases in api/tests/ledger/test_ledger_scripts.py
 ledger.web.01,ledger,web,1,20,3364,src/app/(dashboard)/accounts/page.tsx,src/lib/reference-data/hooks.ts,done,"all 20 file rows closed (types.ts and use-bas-reference.ts ported early by ledger.api.08 / ledger.api.01); 11/11 original cases + 8 new (hooks.test.tsx, line-dimension-fields.test.tsx)"
 banking.api.01,banking,api,2,13,3490,src/app/api/cash-accounts/[id]/primary/route.ts,src/app/api/transactions/[id]/categorize/route.ts,todo,
-banking.api.02,banking,api,2,18,2775,src/app/api/transactions/[id]/duplicate-payment-check/route.ts,src/app/api/transactions/suggest-categories/route.ts,todo,
+banking.api.02,banking,api,2,18,2775,src/app/api/transactions/[id]/duplicate-payment-check/route.ts,src/app/api/transactions/suggest-categories/route.ts,done,"all file rows closed (fix round: supplier, match-batch, bulk-book and suggest-categories routes against owner stubs, ruling 14)"
 banking.api.03,banking,api,2,2,1988,src/extensions/general/enable-banking/index.ts,src/extensions/general/enable-banking/lib/account-currency.ts,todo,
 banking.api.04,banking,api,2,18,3499,src/extensions/general/enable-banking/lib/api-client.ts,src/extensions/general/enable-banking/lib/sync-failure-event.ts,todo,
 banking.api.05,banking,api,2,20,3287,src/extensions/general/enable-banking/lib/sync-lease.ts,src/lib/cash-accounts/resolve-account.ts,todo,

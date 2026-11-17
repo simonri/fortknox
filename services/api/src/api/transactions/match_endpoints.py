@@ -1,5 +1,6 @@
-"""Bank transaction matching routes (ports of src/app/api/transactions/[id]/{link-journal-entry,match-*}/route.ts and
-src/app/api/transactions/bulk-book/route.ts, banking.api.02):
+"""Bank transaction matching routes (ports of src/app/api/transactions/[id]/{link-journal-entry,match-expense-payout,
+match-rot-rut-payout}/route.ts, banking.api.02; match-invoice is in invoice_match_endpoints, match-supplier-invoice in
+supplier_match_endpoints, match-batch and bulk-book in batch_endpoints):
 
   POST /transactions/{id}/link-journal-entry     link a row to an existing posted verifikat (optionally settle an invoice)
   POST /transactions/{id}/match-expense-payout   book an outgoing row as the repayment of registered utlägg

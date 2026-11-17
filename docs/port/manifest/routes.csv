@@ -548,21 +548,21 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/transactions/[id]/duplicate-payment-check,GET,src/app/api/transactions/[id]/duplicate-payment-check/route.ts,banking,,route_context,,94,done,GET /transactions/{transaction_id}/duplicate-payment-check
 /api/transactions/[id]/ignore,DELETE POST,src/app/api/transactions/[id]/ignore/route.ts,banking,,route_context,,71,done,POST/DELETE /transactions/{transaction_id}/ignore
 /api/transactions/[id]/link-journal-entry,POST,src/app/api/transactions/[id]/link-journal-entry/route.ts,banking,,route_context,yes,85,done,POST /transactions/{transaction_id}/link-journal-entry
-/api/transactions/[id]/match-batch,POST,src/app/api/transactions/[id]/match-batch/route.ts,banking,,route_context,yes,47,todo,
+/api/transactions/[id]/match-batch,POST,src/app/api/transactions/[id]/match-batch/route.ts,banking,,route_context,yes,47,done,POST /transactions/{transaction_id}/match-batch
 /api/transactions/[id]/match-expense-payout,POST,src/app/api/transactions/[id]/match-expense-payout/route.ts,banking,,route_context,yes,49,done,POST /transactions/{transaction_id}/match-expense-payout
 /api/transactions/[id]/match-invoice/preview,GET,src/app/api/transactions/[id]/match-invoice/preview/route.ts,banking,,route_context,yes,325,done,GET /transactions/{transaction_id}/match-invoice/preview
 /api/transactions/[id]/match-invoice,POST,src/app/api/transactions/[id]/match-invoice/route.ts,banking,,route_context,yes,894,done,POST /transactions/{transaction_id}/match-invoice
 /api/transactions/[id]/match-rot-rut-payout,POST,src/app/api/transactions/[id]/match-rot-rut-payout/route.ts,banking,,route_context,yes,88,done,POST /transactions/{transaction_id}/match-rot-rut-payout
-/api/transactions/[id]/match-supplier-invoice/preview,GET,src/app/api/transactions/[id]/match-supplier-invoice/preview/route.ts,banking,,route_context,yes,156,todo,
-/api/transactions/[id]/match-supplier-invoice,POST,src/app/api/transactions/[id]/match-supplier-invoice/route.ts,banking,,route_context,yes,384,todo,
+/api/transactions/[id]/match-supplier-invoice/preview,GET,src/app/api/transactions/[id]/match-supplier-invoice/preview/route.ts,banking,,route_context,yes,156,done,GET /transactions/{transaction_id}/match-supplier-invoice/preview
+/api/transactions/[id]/match-supplier-invoice,POST,src/app/api/transactions/[id]/match-supplier-invoice/route.ts,banking,,route_context,yes,384,done,POST /transactions/{transaction_id}/match-supplier-invoice
 /api/transactions/[id]/refresh-exchange-rate,POST,src/app/api/transactions/[id]/refresh-exchange-rate/route.ts,banking,,route_context,,30,done,POST /transactions/{transaction_id}/refresh-exchange-rate
 /api/transactions/[id],DELETE PATCH,src/app/api/transactions/[id]/route.ts,banking,,route_context,,67,done,DELETE/PATCH /transactions/{transaction_id}
 /api/transactions/[id]/uncategorize,POST,src/app/api/transactions/[id]/uncategorize/route.ts,banking,,route_context,yes,77,done,POST /transactions/{transaction_id}/uncategorize
 /api/transactions/[id]/underlag,GET,src/app/api/transactions/[id]/underlag/route.ts,banking,,route_context,,68,done,GET /transactions/{transaction_id}/underlag
 /api/transactions/batch-match-invoices,POST,src/app/api/transactions/batch-match-invoices/route.ts,banking,,route_context,,88,done,POST /transactions/batch-match-invoices
-/api/transactions/bulk-book,POST,src/app/api/transactions/bulk-book/route.ts,banking,,route_context,yes,44,todo,
+/api/transactions/bulk-book,POST,src/app/api/transactions/bulk-book/route.ts,banking,,route_context,yes,44,done,POST /transactions/bulk-book
 /api/transactions,GET POST,src/app/api/transactions/route.ts,banking,,route_context,yes,172,done,GET/POST /transactions
-/api/transactions/suggest-categories,POST,src/app/api/transactions/suggest-categories/route.ts,banking,,route_context,,36,todo,
+/api/transactions/suggest-categories,POST,src/app/api/transactions/suggest-categories/route.ts,banking,,route_context,,36,done,POST /transactions/suggest-categories
 /api/user/locale,POST,src/app/api/user/locale/route.ts,auth,,custom,,44,done,services/api/src/api/users/endpoints.py POST /user/locale
 /api/user/preferences,GET PATCH,src/app/api/user/preferences/route.ts,auth,,custom,,108,done,services/api/src/api/users/endpoints.py GET PATCH /user/preferences
 /api/user/profile,POST,src/app/api/user/profile/route.ts,auth,,route_context,,66,done,services/api/src/api/users/endpoints.py POST /user/profile

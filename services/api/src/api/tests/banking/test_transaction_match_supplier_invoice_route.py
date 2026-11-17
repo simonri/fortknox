@@ -483,14 +483,18 @@ class TestNonFxPaths:
     t, inv = await happy(si, amount=-1000, remaining=1000, status="overdue")
     assert (await post(client, t, inv)).status_code == 200
 
-  async def test_does_not_trigger_overshoot_guard_on_currency_mismatch_fx_path_clamps_to_remaining(self, client: httpx.AsyncClient, si: SI, recorder: Recorder) -> None:
+  async def test_does_not_trigger_overshoot_guard_on_currency_mismatch_fx_path_clamps_to_remaining(
+    self, client: httpx.AsyncClient, si: SI, recorder: Recorder
+  ) -> None:
     t = await tx(si.session, si.company, si.user, -10000)
     inv = await invoice(si.session, si.company, si.user, currency="EUR", remaining=200, exchange_rate=11.5)
     assert (await post(client, t, inv)).status_code == 200
 
 
 class TestCashMethodAndFx:
-  async def test_full_cross_currency_settlement_books_at_the_payment_rate_no_fx_unsupported_error(self, client: httpx.AsyncClient, si: SI, recorder: Recorder) -> None:
+  async def test_full_cross_currency_settlement_books_at_the_payment_rate_no_fx_unsupported_error(
+    self, client: httpx.AsyncClient, si: SI, recorder: Recorder
+  ) -> None:
     t = await tx(si.session, si.company, si.user, -239)
     inv = await invoice(si.session, si.company, si.user, currency="USD", exchange_rate=9.20, remaining=25)
     await set_settings(si.session, si.company, accounting_method="cash")
@@ -510,7 +514,9 @@ class TestCashMethodAndFx:
     assert res.status_code == 200, res.text
     assert si.cash_entries[0][9] == 175.28
 
-  async def test_foreign_tx_with_no_amount_sek_books_at_the_invoice_rate_not_the_raw_foreign_amount(self, client: httpx.AsyncClient, si: SI, recorder: Recorder) -> None:
+  async def test_foreign_tx_with_no_amount_sek_books_at_the_invoice_rate_not_the_raw_foreign_amount(
+    self, client: httpx.AsyncClient, si: SI, recorder: Recorder
+  ) -> None:
     t = await tx(si.session, si.company, si.user, -19, currency="USD")
     inv = await invoice(si.session, si.company, si.user, currency="USD", exchange_rate=9.225, remaining=19)
     await set_settings(si.session, si.company, accounting_method="cash")
@@ -529,7 +535,9 @@ class TestCashMethodAndFx:
     assert res.json()["error"]["code"] == "MATCH_SI_CASH_FX_UNSUPPORTED"
     assert si.cash_entries == []
 
-  async def test_absorbs_ore_under_the_cash_method_a_rounded_down_whole_krona_row_settles_in_full(self, client: httpx.AsyncClient, si: SI, recorder: Recorder) -> None:
+  async def test_absorbs_ore_under_the_cash_method_a_rounded_down_whole_krona_row_settles_in_full(
+    self, client: httpx.AsyncClient, si: SI, recorder: Recorder
+  ) -> None:
     t, inv = await happy(si, amount=-11231, remaining=11231.25, accounting_method="cash")
     res = await post(client, t, inv)
     assert res.status_code == 200, res.text
@@ -539,7 +547,9 @@ class TestCashMethodAndFx:
     # The debt settled, not the cash moved: the 0,25 lives on 3740.
     assert (body["invoice_status"], body["remaining_amount"], body["paid_amount"]) == ("paid", 0, 11231.25)
 
-  async def test_absorbs_ore_under_the_cash_method_a_rounded_up_whole_krona_row_is_not_an_overshoot(self, client: httpx.AsyncClient, si: SI, recorder: Recorder) -> None:
+  async def test_absorbs_ore_under_the_cash_method_a_rounded_up_whole_krona_row_is_not_an_overshoot(
+    self, client: httpx.AsyncClient, si: SI, recorder: Recorder
+  ) -> None:
     t, inv = await happy(si, amount=-1235, remaining=1234.56, accounting_method="cash")
     res = await post(client, t, inv)
     assert res.status_code == 200, res.text

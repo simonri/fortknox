@@ -8,6 +8,7 @@ link path, a period and chart for the create path, two dates for BULK_BOOK_DATE_
 the recorded call list of the RPC port.
 """
 
+import json
 from datetime import date
 from decimal import Decimal
 from typing import Any
@@ -164,9 +165,13 @@ class TestBulkBook:
       """),
       {
         "id": template_id,
-        "lines": '[{"account": "1930", "label": "Bank", "side": "debit", "type": "settlement"},'
-        ' {"account": "3001", "label": "Försäljning", "side": "credit", "type": "business", "ratio": 0.8},'
-        ' {"account": "2611", "label": "Utg moms 25%", "side": "credit", "type": "vat", "vat_rate": 0.25}]',
+        "lines": json.dumps(
+          [
+            {"account": "1930", "label": "Bank", "side": "debit", "type": "settlement"},
+            {"account": "3001", "label": "Försäljning", "side": "credit", "type": "business", "ratio": 0.8},
+            {"account": "2611", "label": "Utg moms 25%", "side": "credit", "type": "vat", "vat_rate": 0.25},
+          ]
+        ),
       },
     )
 
@@ -350,7 +355,10 @@ class TestDimensionPolicy:
     dim = (
       await session.execute(
         text(
-          "INSERT INTO dimensions (company_id, sie_dim_no, name, resets_annually, is_system, sort_order) VALUES (:c, 6, 'Projekt', false, true, 20) RETURNING id"
+          """
+            INSERT INTO dimensions (company_id, sie_dim_no, name, resets_annually, is_system, sort_order)
+            VALUES (:c, 6, 'Projekt', false, true, 20) RETURNING id
+          """
         ),
         {"c": company},
       )

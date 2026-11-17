@@ -1227,8 +1227,8 @@ src/app/api/transactions/[id]/ignore/__tests__/route.test.ts,test,api,223,bankin
 src/app/api/transactions/[id]/ignore/route.ts,route,api,71,banking,banking.api.02,done,services/api/src/api/transactions/records_endpoints.py (POST/DELETE /transactions/{id}/ignore)
 src/app/api/transactions/[id]/link-journal-entry/__tests__/route.test.ts,test,api,543,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transaction_link_journal_entry_route.py
 src/app/api/transactions/[id]/link-journal-entry/route.ts,route,api,85,banking,banking.api.02,done,services/api/src/api/transactions/match_endpoints.py (POST /transactions/{id}/link-journal-entry)
-src/app/api/transactions/[id]/match-batch/__tests__/route.test.ts,test,api,528,banking,banking.api.02,todo,not yet ported (banking.api.02)
-src/app/api/transactions/[id]/match-batch/route.ts,route,api,47,banking,banking.api.02,todo,"not yet ported (banking.api.02): needs lib/transactions/match-batch.ts and batch-allocation-events.ts ported early, match_batch_allocate (reconciliation stub, TS test answered it from the queue), invoicing already-explained/batch-cash-method/batch-allocation-preview stubs"
+src/app/api/transactions/[id]/match-batch/__tests__/route.test.ts,test,api,528,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transaction_match_batch_route.py
+src/app/api/transactions/[id]/match-batch/route.ts,route,api,47,banking,banking.api.02,done,"services/api/src/api/transactions/batch_endpoints.py (POST /transactions/{id}/match-batch; match_batch_allocate is a reconciliation stub, the already-explained/cash-method/cleanup helpers invoicing stubs)"
 src/app/api/transactions/[id]/match-expense-payout/__tests__/route.test.ts,test,api,204,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transaction_match_expense_payout_route.py
 src/app/api/transactions/[id]/match-expense-payout/route.ts,route,api,49,banking,banking.api.02,done,services/api/src/api/transactions/match_endpoints.py (POST /transactions/{id}/match-expense-payout; matchExpensePayout is a purchasing stub)
 src/app/api/transactions/[id]/match-invoice/__tests__/preview-parity.test.ts,test,api,290,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transaction_match_invoice_preview_parity.py
@@ -1238,11 +1238,11 @@ src/app/api/transactions/[id]/match-invoice/preview/route.ts,route,api,325,banki
 src/app/api/transactions/[id]/match-invoice/route.ts,route,api,894,banking,banking.api.02,done,services/api/src/api/transactions/invoice_match_endpoints.py (POST /transactions/{id}/match-invoice; planInvoicePayment and the payment-row/paid-event helpers are invoicing stubs)
 src/app/api/transactions/[id]/match-rot-rut-payout/__tests__/route.test.ts,test,api,299,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transaction_match_rot_rut_payout_route.py
 src/app/api/transactions/[id]/match-rot-rut-payout/route.ts,route,api,88,banking,banking.api.02,done,services/api/src/api/transactions/match_endpoints.py (POST /transactions/{id}/match-rot-rut-payout; matchTransactionToRotRutPayout is an invoicing stub)
-src/app/api/transactions/[id]/match-supplier-invoice/__tests__/door-parity.test.ts,test,api,345,banking,banking.api.02,todo,not yet ported (banking.api.02)
-src/app/api/transactions/[id]/match-supplier-invoice/__tests__/route.test.ts,test,api,1205,banking,banking.api.02,todo,not yet ported (banking.api.02)
-src/app/api/transactions/[id]/match-supplier-invoice/preview/__tests__/route.test.ts,test,api,562,banking,banking.api.02,todo,"not yet ported (banking.api.02), see the preview route row; 18 cases"
-src/app/api/transactions/[id]/match-supplier-invoice/preview/route.ts,route,api,156,banking,banking.api.02,todo,"not yet ported (banking.api.02, left for the next round): GET preview needs invoicing's planSupplierBankMatch (apply-supplier-payment.ts, ran unmocked in the TS test: a TS-behaviour fake is needed while stubbed); bookkeeping's build_supplier_bank_match_lines, resolve_settlement_account and coerce_dimensions_bag are ported"
-src/app/api/transactions/[id]/match-supplier-invoice/route.ts,route,api,384,banking,banking.api.02,todo,"not yet ported (banking.api.02, left for the next round): POST over planSupplierBankMatch/applySupplierPayment (invoicing stubs) and bookkeeping's supplier_bank_match_entry (ported); match-log and clear-settled suggestions are stubbed with TS fakes in tests/banking/match_fakes.py"
+src/app/api/transactions/[id]/match-supplier-invoice/__tests__/door-parity.test.ts,test,api,345,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transaction_match_supplier_invoice_door_parity.py
+src/app/api/transactions/[id]/match-supplier-invoice/__tests__/route.test.ts,test,api,1205,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transaction_match_supplier_invoice_route.py
+src/app/api/transactions/[id]/match-supplier-invoice/preview/__tests__/route.test.ts,test,api,562,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transaction_match_supplier_invoice_preview_route.py
+src/app/api/transactions/[id]/match-supplier-invoice/preview/route.ts,route,api,156,banking,banking.api.02,done,services/api/src/api/transactions/supplier_match_endpoints.py (GET /transactions/{id}/match-supplier-invoice/preview; planSupplierBankMatch is an invoicing stub)
+src/app/api/transactions/[id]/match-supplier-invoice/route.ts,route,api,384,banking,banking.api.02,done,services/api/src/api/transactions/supplier_match_endpoints.py (POST /transactions/{id}/match-supplier-invoice; planSupplierBankMatch and emitSupplierInvoicePaidIfSettled are invoicing stubs)
 src/app/api/transactions/[id]/refresh-exchange-rate/route.ts,route,api,30,banking,banking.api.02,done,services/api/src/api/transactions/records_endpoints.py (POST /transactions/{id}/refresh-exchange-rate)
 src/app/api/transactions/[id]/route.ts,route,api,67,banking,banking.api.02,done,services/api/src/api/transactions/records_endpoints.py (DELETE/PATCH /transactions/{id})
 src/app/api/transactions/[id]/uncategorize/__tests__/route.test.ts,test,api,141,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transaction_uncategorize_route.py
@@ -1252,11 +1252,11 @@ src/app/api/transactions/[id]/underlag/route.ts,route,api,68,banking,banking.api
 src/app/api/transactions/__tests__/route.test.ts,test,api,243,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transactions_list_route.py
 src/app/api/transactions/batch-match-invoices/__tests__/route.test.ts,test,api,131,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transactions_batch_match_invoices_route.py
 src/app/api/transactions/batch-match-invoices/route.ts,route,api,88,banking,banking.api.02,done,services/api/src/api/transactions/records_endpoints.py (POST /transactions/batch-match-invoices; matchers are invoicing stubs)
-src/app/api/transactions/bulk-book/__tests__/route.test.ts,test,api,676,banking,banking.api.02,todo,not yet ported (banking.api.02)
-src/app/api/transactions/bulk-book/route.ts,route,api,44,banking,banking.api.02,todo,not yet ported (banking.api.02): needs lib/transactions/bulk-book.ts ported early and the banking-owned bulk_book_transactions RPC (python_service) ported
+src/app/api/transactions/bulk-book/__tests__/route.test.ts,test,api,676,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transactions_bulk_book_route.py
+src/app/api/transactions/bulk-book/route.ts,route,api,44,banking,banking.api.02,done,services/api/src/api/transactions/batch_endpoints.py (POST /transactions/bulk-book over api.transactions.bulk_book)
 src/app/api/transactions/route.ts,route,api,172,banking,banking.api.02,done,services/api/src/api/transactions/records_endpoints.py (GET/POST /transactions)
-src/app/api/transactions/suggest-categories/__tests__/route.test.ts,test,api,243,banking,banking.api.02,todo,not yet ported (banking.api.02)
-src/app/api/transactions/suggest-categories/route.ts,route,api,36,banking,banking.api.02,todo,"not yet ported (banking.api.02): needs lib/transactions/propose.ts and category-suggestions.ts ported early, cash-accounts loadCounterLegTopology (banking.api.06) early, agent/categorize/read stubs (loadReads, readIsFresh, assistantSuggestionFromRead, mergeAssistantSuggestion)"
+src/app/api/transactions/suggest-categories/__tests__/route.test.ts,test,api,243,banking,banking.api.02,done,services/api/src/api/tests/banking/test_transactions_suggest_categories_route.py
+src/app/api/transactions/suggest-categories/route.ts,route,api,36,banking,banking.api.02,done,services/api/src/api/transactions/batch_endpoints.py (POST /transactions/suggest-categories over api.transactions.propose)
 src/app/api/user/locale/route.ts,route,api,44,auth,auth.api.01,done,services/api/src/api/users/endpoints.py POST /user/locale
 src/app/api/user/preferences/__tests__/route.test.ts,test,api,155,auth,auth.api.01,done,services/api/src/api/tests/auth/test_user_routes.py; cases 12/12 (the cleared cookie is the cleared Redis timeout slot)
 src/app/api/user/preferences/route.ts,route,api,108,auth,auth.api.01,done,services/api/src/api/users/endpoints.py GET/PATCH /user/preferences
@@ -3937,7 +3937,7 @@ src/lib/cash-accounts/ledger-slots.ts,lib,api,100,banking,banking.api.05,done,po
 src/lib/cash-accounts/manage.ts,lib,api,583,banking,banking.api.05,done,ported early by banking.api.01: services/api/src/api/cash_accounts/manage.py (with the remove_cash_account RPC and cash_account_retirement_dependencies)
 src/lib/cash-accounts/primary.ts,lib,api,87,banking,banking.api.05,done,ported early by banking.api.01: services/api/src/api/cash_accounts/primary.py (with the make_cash_account_primary RPC)
 src/lib/cash-accounts/resolve-account.ts,lib,api,31,banking,banking.api.05,done,ported early by banking.api.01: services/api/src/api/cash_accounts/service.py resolve_account (the web copy is still a stub)
-src/lib/cash-accounts/service.ts,lib,api,1447,banking,banking.api.06,todo,"partial, ported early by banking.api.01: listForCompany, getPrimary, findFreeLedgerAccount, getRevokedConnectionIds, hasOpenTransactions, setEnabled, setVoucherSeries, reenableIfUnused, the topology helpers (services/api/src/api/cash_accounts/service.py) and the PSD2 half the callback needs: resolvePsd2LedgerAccount, allocatePsd2LedgerAccount, ledgersWithPostedLines, pickKeeper (services/api/src/api/cash_accounts/psd2.py, with the promote_psd2_cash_account and set_cash_account_primary RPCs); upsertFromPsd2, ensureManualCashAccount, setLedgerAccount, setPrimary and loadCounterLegTopology stay with banking.api.06"
+src/lib/cash-accounts/service.ts,lib,api,1447,banking,banking.api.06,todo,"partial, ported early by banking.api.01: listForCompany, getPrimary, findFreeLedgerAccount, getRevokedConnectionIds, hasOpenTransactions, setEnabled, setVoucherSeries, reenableIfUnused, the topology helpers (services/api/src/api/cash_accounts/service.py) and the PSD2 half the callback needs: resolvePsd2LedgerAccount, allocatePsd2LedgerAccount, ledgersWithPostedLines, pickKeeper (services/api/src/api/cash_accounts/psd2.py, with the promote_psd2_cash_account and set_cash_account_primary RPCs); loadCounterLegTopology ported early by banking.api.02 (cash_accounts/service.py); upsertFromPsd2, ensureManualCashAccount, setLedgerAccount and setPrimary stay with banking.api.06"
 src/lib/clients/__tests__/aggregate.test.ts,test,api,215,tenancy,tenancy.api.02,done,services/api/src/api/tests/tenancy/test_byra_aggregates.py; cases 15/15 (daysUntilDeadline faked while tax's stub stands)
 src/lib/clients/aggregate.ts,lib,api,171,tenancy,tenancy.api.02,done,"services/api/src/api/teams/aggregate.py (tenancy.api.01 part plus group_deadlines_by_company, filter_client_rows, DEADLINES_PER_COMPANY_CAP); also web: apps/web/src/lib/clients/aggregate.ts (row types, filterClientRows with its 4 cases; tenancy.web.01)"
 src/lib/clients/fetch-client-overview.ts,lib,api,284,tenancy,tenancy.api.03,done,"services/api/src/api/teams/byra.py getByraMembership, fetchClientOverview, fetchOverviewRowsForCompanies incl. includeDeadlines (ported early by tenancy.api.01, completed by tenancy.api.02; grouped SQL instead of PostgREST chunks); daysUntilDeadline is a tax stub"
@@ -5771,7 +5771,7 @@ src/lib/transactions/__tests__/bank-sync-store.test.ts,test,api,139,banking,bank
 src/lib/transactions/__tests__/batch-duplicates.test.ts,test,api,218,banking,banking.api.07,todo,
 src/lib/transactions/__tests__/booking-duplicate-detection.test.ts,test,api,897,banking,banking.api.07,todo,
 src/lib/transactions/__tests__/booking-duplicate-guard.test.ts,test,api,252,banking,banking.api.07,todo,
-src/lib/transactions/__tests__/bulk-book-dimension-policy.test.ts,test,api,145,banking,banking.api.07,todo,
+src/lib/transactions/__tests__/bulk-book-dimension-policy.test.ts,test,api,145,banking,banking.api.07,done,ported early by banking.api.02: services/api/src/api/tests/banking/test_bulk_book_dimension_policy.py
 src/lib/transactions/__tests__/categorize-core.bulk.test.ts,test,api,624,banking,banking.api.07,todo,
 src/lib/transactions/__tests__/categorize-core.duplicate-message.test.ts,test,api,223,banking,banking.api.07,todo,
 src/lib/transactions/__tests__/categorize-core.fail-closed.test.ts,test,api,199,banking,banking.api.07,todo,
@@ -5781,19 +5781,19 @@ src/lib/transactions/__tests__/categorize-core.override.test.ts,test,api,313,ban
 src/lib/transactions/__tests__/categorize-core.pre-fy.test.ts,test,api,180,banking,banking.api.07,todo,
 src/lib/transactions/__tests__/categorize-core.settlement-fallback.test.ts,test,api,118,banking,banking.api.07,todo,
 src/lib/transactions/__tests__/categorize-core.vat-registration.test.ts,test,api,88,banking,banking.api.07,todo,
-src/lib/transactions/__tests__/category-suggestions.test.ts,test,api,251,banking,banking.api.07,todo,
+src/lib/transactions/__tests__/category-suggestions.test.ts,test,api,251,banking,banking.api.07,done,ported early by banking.api.02: services/api/src/api/tests/banking/test_category_suggestions_lib.py
 src/lib/transactions/__tests__/columns-v2.test.ts,test,api,26,banking,banking.api.07,todo,
 src/lib/transactions/__tests__/counterparty-suggestion.test.ts,test,api,90,banking,banking.api.07,todo,
 src/lib/transactions/__tests__/dedup-preview.test.ts,test,api,181,banking,banking.api.07,todo,
 src/lib/transactions/__tests__/direct-booking.test.ts,test,api,28,banking,banking.api.07,todo,
 src/lib/transactions/__tests__/external-id.test.ts,test,api,296,banking,banking.api.08,todo,
-src/lib/transactions/__tests__/ignore.test.ts,test,api,178,banking,banking.api.08,todo,
+src/lib/transactions/__tests__/ignore.test.ts,test,api,178,banking,banking.api.08,done,ported early by banking.api.02: services/api/src/api/tests/banking/test_ignore_lib.py
 src/lib/transactions/__tests__/inbox-underlag-reconcile.test.ts,test,api,441,banking,banking.api.08,todo,
 src/lib/transactions/__tests__/inbox-underlag.test.ts,test,api,473,banking,banking.api.08,todo,
 src/lib/transactions/__tests__/ingest.test.ts,test,api,2959,banking,banking.api.08,todo,
 src/lib/transactions/__tests__/invoice-match-suggestion.test.ts,test,api,177,banking,banking.api.08,todo,
 src/lib/transactions/__tests__/is-booked.test.ts,test,api,226,banking,banking.api.09,todo,
-src/lib/transactions/__tests__/link-journal-entry.test.ts,test,api,130,banking,banking.api.09,todo,
+src/lib/transactions/__tests__/link-journal-entry.test.ts,test,api,130,banking,banking.api.09,done,ported early by banking.api.02: services/api/src/api/tests/banking/test_link_journal_entry_lib.py
 src/lib/transactions/__tests__/migration-coverage.test.ts,test,api,108,banking,banking.api.09,todo,
 src/lib/transactions/__tests__/origin.test.ts,test,api,52,banking,banking.api.09,todo,
 src/lib/transactions/__tests__/period-filter.test.ts,test,api,114,banking,banking.api.09,todo,
@@ -5801,18 +5801,18 @@ src/lib/transactions/__tests__/purchases-without-underlag.test.ts,test,api,110,b
 src/lib/transactions/__tests__/split-match.test.ts,test,api,29,banking,banking.api.09,todo,
 src/lib/transactions/__tests__/transaction-method.test.ts,test,api,228,banking,banking.api.09,todo,
 src/lib/transactions/__tests__/unbooked.test.ts,test,api,159,banking,banking.api.09,todo,
-src/lib/transactions/__tests__/underlag-read.test.ts,test,api,179,banking,banking.api.09,todo,
+src/lib/transactions/__tests__/underlag-read.test.ts,test,api,179,banking,banking.api.09,done,ported early by banking.api.02: services/api/src/api/tests/banking/test_underlag_read_lib.py
 src/lib/transactions/__tests__/underlag-status.test.ts,test,api,78,banking,banking.api.09,todo,
 src/lib/transactions/bank-sync-chip-state.ts,lib,api,116,banking,banking.api.06,todo,
 src/lib/transactions/bank-sync-signal.ts,lib,api,26,banking,banking.api.06,todo,
 src/lib/transactions/bank-sync-store.ts,lib,api,125,banking,banking.api.07,todo,
-src/lib/transactions/batch-allocation-events.ts,lib,api,157,banking,banking.api.07,todo,
+src/lib/transactions/batch-allocation-events.ts,lib,api,157,banking,banking.api.07,done,ported early by banking.api.02: services/api/src/api/transactions/batch_allocation_events.py (whole file)
 src/lib/transactions/batch-duplicates.ts,lib,api,139,banking,banking.api.07,todo,
 src/lib/transactions/booking-duplicate-detection.ts,lib,api,800,banking,banking.api.07,done,ported early by banking.api.01: services/api/src/api/transactions/booking_duplicate.py
 src/lib/transactions/booking-duplicate-guard.ts,lib,api,175,banking,banking.api.07,done,ported early by banking.api.01: services/api/src/api/transactions/booking_duplicate.py run_booking_duplicate_guard
-src/lib/transactions/bulk-book.ts,lib,api,494,banking,banking.api.07,todo,
+src/lib/transactions/bulk-book.ts,lib,api,494,banking,banking.api.07,done,"ported early by banking.api.02: services/api/src/api/transactions/bulk_book.py (whole file, with the bulk_book_transactions RPC)"
 src/lib/transactions/categorize-core.ts,lib,api,755,banking,banking.api.07,todo,
-src/lib/transactions/category-suggestions.ts,lib,api,431,banking,banking.api.07,todo,
+src/lib/transactions/category-suggestions.ts,lib,api,431,banking,banking.api.07,done,ported early by banking.api.02: services/api/src/api/transactions/category_suggestions.py (whole file; suggestCategory is a tax stub)
 src/lib/transactions/columns-v2.ts,lib,api,40,banking,banking.api.07,todo,
 src/lib/transactions/dedup-preview.ts,lib,api,149,banking,banking.api.07,todo,
 src/lib/transactions/direct-booking.ts,lib,api,35,banking,banking.api.07,todo,
@@ -5826,11 +5826,11 @@ src/lib/transactions/invoice-match-suggestion.ts,lib,api,445,banking,banking.api
 src/lib/transactions/is-booked.ts,lib,api,243,banking,banking.api.09,done,ported early by banking.api.01: services/api/src/api/transactions/is_booked.py
 src/lib/transactions/link-journal-entry.ts,lib,api,559,banking,banking.api.09,done,ported early by banking.api.02: services/api/src/api/transactions/link_journal_entry.py (whole file)
 src/lib/transactions/manage.ts,lib,api,433,banking,banking.api.09,done,"ported early by banking.api.01: services/api/src/api/transactions/manage.py (delete, update, refresh exchange rate)"
-src/lib/transactions/match-batch.ts,lib,api,335,banking,banking.api.09,todo,
+src/lib/transactions/match-batch.ts,lib,api,335,banking,banking.api.09,done,ported early by banking.api.02: services/api/src/api/transactions/match_batch.py (whole file)
 src/lib/transactions/migration-coverage.ts,lib,api,71,banking,banking.api.09,todo,
 src/lib/transactions/origin.ts,lib,api,63,banking,banking.api.09,done,ported early by banking.api.01: services/api/src/api/transactions/origin.py
 src/lib/transactions/period-filter.ts,lib,api,68,banking,banking.api.09,todo,
-src/lib/transactions/propose.ts,lib,api,162,banking,banking.api.09,todo,
+src/lib/transactions/propose.ts,lib,api,162,banking,banking.api.09,done,ported early by banking.api.02: services/api/src/api/transactions/propose.py (whole file)
 src/lib/transactions/purchases-without-underlag.ts,lib,api,115,banking,banking.api.09,todo,
 src/lib/transactions/split-match.ts,lib,api,21,banking,banking.api.09,todo,
 src/lib/transactions/transaction-method.ts,lib,api,252,banking,banking.api.09,todo,
@@ -6338,7 +6338,7 @@ tests/pg/record-party-facts.pg.test.ts,pg_test,api,76,parties,parties.tests.01,t
 tests/pg/recurring-schedule-text-rows.pg.test.ts,pg_test,api,80,invoicing,invoicing.tests.01,todo,
 tests/pg/register-import-undo.pg.test.ts,pg_test,api,514,import_export,import_export.tests.01,todo,
 tests/pg/release-bank-rows-on-entry-delete.pg.test.ts,pg_test,api,575,banking,banking.tests.02,todo,
-tests/pg/release-reversed-entry-transactions.pg.test.ts,pg_test,api,242,banking,banking.tests.02,todo,
+tests/pg/release-reversed-entry-transactions.pg.test.ts,pg_test,api,242,banking,banking.tests.02,done,ported early by banking.api.02: services/api/src/api/tests/banking/test_pg_release_reversed_entry_transactions.py
 tests/pg/relink-bank-rows-after-sie-import.pg.test.ts,pg_test,api,683,import_export,import_export.tests.01,todo,
 tests/pg/remove-cash-account.pg.test.ts,pg_test,api,413,banking,banking.tests.02,todo,
 tests/pg/repair-stranded-transactions.pg.test.ts,pg_test,api,282,banking,banking.tests.02,todo,

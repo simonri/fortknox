@@ -487,21 +487,21 @@ src/app/api/transactions/[id]/categorize/__tests__/suggestion-band-currency.test
 src/app/api/transactions/[id]/duplicate-payment-check/__tests__/route.test.ts,test,banking,5,116,done,cases 5/5 (test_transaction_duplicate_payment_check_route.py)
 src/app/api/transactions/[id]/ignore/__tests__/route.test.ts,test,banking,13,223,done,cases 13/13 (test_transaction_ignore_route.py)
 src/app/api/transactions/[id]/link-journal-entry/__tests__/route.test.ts,test,banking,14,543,done,cases 14/14 (test_transaction_link_journal_entry_route.py; invoicing helpers run their TS behavior via match_fakes while stubbed)
-src/app/api/transactions/[id]/match-batch/__tests__/route.test.ts,test,banking,15,528,todo,
+src/app/api/transactions/[id]/match-batch/__tests__/route.test.ts,test,banking,15,528,done,cases 15/15 (test_transaction_match_batch_route.py; match_batch_allocate answered with the queued envelope while reconciliation's stub)
 src/app/api/transactions/[id]/match-expense-payout/__tests__/route.test.ts,test,banking,9,204,done,cases 9/9 (test_transaction_match_expense_payout_route.py; matchExpensePayout's TS behavior over the mocked seams while stubbed)
 src/app/api/transactions/[id]/match-invoice/__tests__/preview-parity.test.ts,test,banking,4,290,done,cases 4/4 (test_transaction_match_invoice_preview_parity.py: preview rows equal the booked rows)
 src/app/api/transactions/[id]/match-invoice/__tests__/route.test.ts,test,banking,50,1833,done,cases 50/50 (test_transaction_match_invoice_route.py; the mocked engine answers real posted verifikat)
 src/app/api/transactions/[id]/match-invoice/preview/__tests__/route.test.ts,test,banking,7,355,done,cases 7/7 (test_transaction_match_invoice_preview_route.py)
 src/app/api/transactions/[id]/match-rot-rut-payout/__tests__/route.test.ts,test,banking,13,299,done,cases 13/13 (test_transaction_match_rot_rut_payout_route.py; matchTransactionToRotRutPayout's TS behavior over the mocked seams while stubbed)
-src/app/api/transactions/[id]/match-supplier-invoice/__tests__/door-parity.test.ts,test,banking,2,345,todo,
-src/app/api/transactions/[id]/match-supplier-invoice/__tests__/route.test.ts,test,banking,49,1205,todo,
-src/app/api/transactions/[id]/match-supplier-invoice/preview/__tests__/route.test.ts,test,banking,18,562,todo,
+src/app/api/transactions/[id]/match-supplier-invoice/__tests__/door-parity.test.ts,test,banking,2,345,done,"cases 2/2 (test_transaction_match_supplier_invoice_door_parity.py: the dashboard door against each row's expected books, 11 cases; the v1 equality half is needs_stub until public_api ports the v1 route)"
+src/app/api/transactions/[id]/match-supplier-invoice/__tests__/route.test.ts,test,banking,49,1205,done,"cases 49/49 (test_transaction_match_supplier_invoice_route.py, 59 with each it.each row its own case; the mocked engine answers real posted verifikat; planSupplierBankMatch runs its TS behavior while stubbed)"
+src/app/api/transactions/[id]/match-supplier-invoice/preview/__tests__/route.test.ts,test,banking,18,562,done,"cases 18/18 (test_transaction_match_supplier_invoice_preview_route.py, 19 with the it.each rows; planSupplierBankMatch runs its TS behavior while stubbed)"
 src/app/api/transactions/[id]/uncategorize/__tests__/route.test.ts,test,banking,7,141,done,cases 7/7 (test_transaction_uncategorize_route.py; success runs the real engine storno)
 src/app/api/transactions/[id]/underlag/__tests__/route.test.ts,test,banking,6,111,done,cases 6/6 (test_transaction_underlag_route.py)
 src/app/api/transactions/__tests__/route.test.ts,test,banking,9,243,done,cases 9/9 (test_transactions_list_route.py)
 src/app/api/transactions/batch-match-invoices/__tests__/route.test.ts,test,banking,5,131,done,cases 5/5 (test_transactions_batch_match_invoices_route.py)
-src/app/api/transactions/bulk-book/__tests__/route.test.ts,test,banking,18,676,todo,
-src/app/api/transactions/suggest-categories/__tests__/route.test.ts,test,banking,8,243,todo,
+src/app/api/transactions/bulk-book/__tests__/route.test.ts,test,banking,18,676,done,cases 18/18 (test_transactions_bulk_book_route.py; the bulk_book_transactions port runs for real)
+src/app/api/transactions/suggest-categories/__tests__/route.test.ts,test,banking,8,243,done,cases 8/8 (test_transactions_suggest_categories_route.py)
 src/app/api/user/preferences/__tests__/route.test.ts,test,auth,12,155,done,services/api/src/api/tests/auth/test_user_routes.py; cases 12/12 (the cleared cookie is the cleared Redis timeout slot)
 src/app/api/user/ui-state/__tests__/route.test.ts,test,auth,20,256,done,services/api/src/api/tests/auth/test_user_routes.py; cases 20/20 (+7 for Zod datetime calendar checks)
 src/app/api/v1/companies/[companyId]/__tests__/cursor-pagination.test.ts,test,public_api,15,641,todo,
@@ -2371,7 +2371,7 @@ src/lib/transactions/__tests__/bank-sync-store.test.ts,test,banking,13,139,todo,
 src/lib/transactions/__tests__/batch-duplicates.test.ts,test,banking,12,218,todo,
 src/lib/transactions/__tests__/booking-duplicate-detection.test.ts,test,banking,53,897,todo,
 src/lib/transactions/__tests__/booking-duplicate-guard.test.ts,test,banking,11,252,todo,
-src/lib/transactions/__tests__/bulk-book-dimension-policy.test.ts,test,banking,8,145,todo,
+src/lib/transactions/__tests__/bulk-book-dimension-policy.test.ts,test,banking,8,145,done,cases 8/8 (test_bulk_book_dimension_policy.py; ported early by banking.api.02)
 src/lib/transactions/__tests__/categorize-core.bulk.test.ts,test,banking,24,624,todo,
 src/lib/transactions/__tests__/categorize-core.duplicate-message.test.ts,test,banking,7,223,todo,
 src/lib/transactions/__tests__/categorize-core.fail-closed.test.ts,test,banking,4,199,todo,
@@ -2381,19 +2381,19 @@ src/lib/transactions/__tests__/categorize-core.override.test.ts,test,banking,9,3
 src/lib/transactions/__tests__/categorize-core.pre-fy.test.ts,test,banking,5,180,todo,
 src/lib/transactions/__tests__/categorize-core.settlement-fallback.test.ts,test,banking,2,118,todo,
 src/lib/transactions/__tests__/categorize-core.vat-registration.test.ts,test,banking,0,88,todo,
-src/lib/transactions/__tests__/category-suggestions.test.ts,test,banking,14,251,todo,
+src/lib/transactions/__tests__/category-suggestions.test.ts,test,banking,14,251,done,cases 14/14 (test_category_suggestions_lib.py; ported early by banking.api.02)
 src/lib/transactions/__tests__/columns-v2.test.ts,test,banking,4,26,todo,
 src/lib/transactions/__tests__/counterparty-suggestion.test.ts,test,banking,5,90,todo,
 src/lib/transactions/__tests__/dedup-preview.test.ts,test,banking,7,181,todo,
 src/lib/transactions/__tests__/direct-booking.test.ts,test,banking,5,28,todo,
 src/lib/transactions/__tests__/external-id.test.ts,test,banking,31,296,todo,
-src/lib/transactions/__tests__/ignore.test.ts,test,banking,12,178,todo,
+src/lib/transactions/__tests__/ignore.test.ts,test,banking,12,178,done,cases 12/12 (test_ignore_lib.py; ported early by banking.api.02)
 src/lib/transactions/__tests__/inbox-underlag-reconcile.test.ts,test,banking,14,441,todo,
 src/lib/transactions/__tests__/inbox-underlag.test.ts,test,banking,24,473,todo,
 src/lib/transactions/__tests__/ingest.test.ts,test,banking,87,2959,todo,
 src/lib/transactions/__tests__/invoice-match-suggestion.test.ts,test,banking,5,177,todo,
 src/lib/transactions/__tests__/is-booked.test.ts,test,banking,24,226,todo,
-src/lib/transactions/__tests__/link-journal-entry.test.ts,test,banking,10,130,todo,
+src/lib/transactions/__tests__/link-journal-entry.test.ts,test,banking,10,130,done,cases 10/10 (test_link_journal_entry_lib.py; ported early by banking.api.02)
 src/lib/transactions/__tests__/migration-coverage.test.ts,test,banking,5,108,todo,
 src/lib/transactions/__tests__/origin.test.ts,test,banking,10,52,todo,
 src/lib/transactions/__tests__/period-filter.test.ts,test,banking,14,114,todo,
@@ -2401,7 +2401,7 @@ src/lib/transactions/__tests__/purchases-without-underlag.test.ts,test,banking,7
 src/lib/transactions/__tests__/split-match.test.ts,test,banking,5,29,todo,
 src/lib/transactions/__tests__/transaction-method.test.ts,test,banking,21,228,todo,
 src/lib/transactions/__tests__/unbooked.test.ts,test,banking,9,159,todo,
-src/lib/transactions/__tests__/underlag-read.test.ts,test,banking,22,179,todo,
+src/lib/transactions/__tests__/underlag-read.test.ts,test,banking,22,179,done,cases 22/22 (test_underlag_read_lib.py; ported early by banking.api.02)
 src/lib/transactions/__tests__/underlag-status.test.ts,test,banking,7,78,todo,
 src/lib/ui-state/__tests__/client.test.ts,test,auth,6,61,done,apps/web/src/lib/ui-state/client.test.ts; cases 6/6 (the API client's post is the mock where the TS stubbed fetch; path /user/ui-state)
 src/lib/vat/__tests__/account-vat-box.test.ts,test,vat,12,120,todo,
@@ -2681,7 +2681,7 @@ tests/pg/record-party-facts.pg.test.ts,pg_test,parties,2,76,todo,
 tests/pg/recurring-schedule-text-rows.pg.test.ts,pg_test,invoicing,3,80,todo,
 tests/pg/register-import-undo.pg.test.ts,pg_test,import_export,17,514,todo,
 tests/pg/release-bank-rows-on-entry-delete.pg.test.ts,pg_test,banking,19,575,todo,
-tests/pg/release-reversed-entry-transactions.pg.test.ts,pg_test,banking,5,242,todo,
+tests/pg/release-reversed-entry-transactions.pg.test.ts,pg_test,banking,5,242,done,"cases 5/5 (test_pg_release_reversed_entry_transactions.py; ported early by banking.api.02; the RLS cases run as the app scopes: the outsider's own company, and a viewer refused by the storno route's write gate)"
 tests/pg/relink-bank-rows-after-sie-import.pg.test.ts,pg_test,import_export,11,683,todo,
 tests/pg/remove-cash-account.pg.test.ts,pg_test,banking,16,413,todo,
 tests/pg/repair-stranded-transactions.pg.test.ts,pg_test,banking,5,282,todo,

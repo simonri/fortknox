@@ -52,3 +52,17 @@ api.invoices.service.log_match_event,invoicing,banking.api.02,"src/lib/invoices/
 api.invoices.service.match_transaction_to_rot_rut_payout,invoicing,banking.api.02,src/lib/invoices/rot-rut-match-transaction.ts:matchTransactionToRotRutPayout (POST /transactions/{id}/match-rot-rut-payout)
 api.expenses.service.match_expense_payout,purchasing,banking.api.02,src/lib/expenses/expense-claim-actions.ts:matchExpensePayout (POST /transactions/{id}/match-expense-payout)
 api.invoices.service.plan_invoice_payment,invoicing,banking.api.02,src/lib/invoices/apply-invoice-payment.ts:planInvoicePayment (POST /transactions/{id}/match-invoice)
+api.invoices.service.plan_supplier_bank_match,invoicing,banking.api.02,"src/lib/invoices/apply-supplier-payment.ts:planSupplierBankMatch (POST /transactions/{id}/match-supplier-invoice and its preview; apply-supplier-payment.ts exports no applySupplierPayment)"
+api.invoices.service.emit_supplier_invoice_paid_if_settled,invoicing,banking.api.02,"src/lib/invoices/paid-events.ts:emitSupplierInvoicePaidIfSettled (match-supplier-invoice, match-batch)"
+api.invoices.service.guard_already_explained,invoicing,banking.api.02,src/lib/invoices/already-explained-guard.ts:guardAlreadyExplained (match-batch.ts)
+api.invoices.service.already_explained_details,invoicing,banking.api.02,src/lib/invoices/already-explained-guard.ts:alreadyExplainedDetails (match-batch.ts)
+api.invoices.service.record_explained_override,invoicing,banking.api.02,src/lib/invoices/already-explained-guard.ts:recordExplainedOverride (match-batch.ts)
+api.invoices.service.find_cash_method_unbooked_allocations,invoicing,banking.api.02,src/lib/invoices/batch-cash-method-guard.ts:findCashMethodUnbookedAllocations (match-batch.ts)
+api.invoices.service.build_batch_allocation_preview,invoicing,banking.api.02,src/lib/invoices/batch-allocation-preview.ts:buildBatchAllocationPreview (match-batch.ts dry run)
+api.invoices.service.clear_settled_batch_allocation_suggestions,invoicing,banking.api.02,src/lib/invoices/clear-settled-batch-allocations.ts:clearSettledBatchAllocationSuggestions (match-batch.ts)
+api.reconciliation.service.match_batch_allocate,reconciliation,banking.api.02,"function:match_batch_allocate (RPC, db_objects python_service; match-batch.ts)"
+api.tax.service.suggest_category,tax,banking.api.02,src/lib/tax/expense-warnings.ts:suggestCategory (category-suggestions.ts getSuggestedCategories)
+api.agent.service.load_reads,agent,banking.api.02,src/lib/agent/categorize/read.ts:loadReads (propose.ts; POST /transactions/suggest-categories)
+api.agent.service.read_is_fresh,agent,banking.api.02,src/lib/agent/categorize/read-shape.ts:readIsFresh (propose.ts)
+api.agent.service.assistant_suggestion_from_read,agent,banking.api.02,src/lib/agent/categorize/read.ts:assistantSuggestionFromRead (propose.ts)
+api.agent.service.merge_assistant_suggestion,agent,banking.api.02,src/lib/agent/categorize/read.ts:mergeAssistantSuggestion (propose.ts)

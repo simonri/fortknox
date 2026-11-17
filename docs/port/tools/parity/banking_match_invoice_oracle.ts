@@ -43,7 +43,9 @@ function txAbsSekOf(transaction: Tx): number {
     Math.round(
       resolveSekAmount(
         Math.abs(transaction.amount),
-        transaction.amount_sek != null ? Math.abs(transaction.amount_sek) : null,
+        transaction.amount_sek != null
+          ? Math.abs(transaction.amount_sek)
+          : null,
         transaction.currency,
         transaction.exchange_rate,
       ) * 100,
@@ -54,7 +56,6 @@ function txAbsSekOf(transaction: Tx): number {
 /** The preview route past its reads; `rateInfo` is fetchExchangeRate's answer (null when it found nothing). */
 export function preview(
   transaction: Tx,
-  // biome-ignore lint/suspicious/noExplicitAny: the route reads invoice columns off the untyped select('*').
   invoice: any,
   accountingMethod: string,
   entityType: EntityType,
@@ -70,15 +71,27 @@ export function preview(
         rate_date: string;
         paid_in_invoice_currency: number;
       }
-    | { required: true; error: "rate_unavailable"; tx_currency: string; invoice_currency: string }
+    | {
+        required: true;
+        error: "rate_unavailable";
+        tx_currency: string;
+        invoice_currency: string;
+      }
     | { required: false };
 
   const txIsForeign = !!transaction.currency && transaction.currency !== "SEK";
-  if (txIsForeign && transaction.amount_sek == null && !(transaction.exchange_rate != null && transaction.exchange_rate > 0)) {
+  if (
+    txIsForeign &&
+    transaction.amount_sek == null &&
+    !(transaction.exchange_rate != null && transaction.exchange_rate > 0)
+  ) {
     return wire({
       error: {
         code: "MATCH_INVOICE_TX_FX_RATE_MISSING",
-        details: { transactionCurrency: transaction.currency, transactionDate: transaction.date },
+        details: {
+          transactionCurrency: transaction.currency,
+          transactionDate: transaction.date,
+        },
       },
     });
   }
@@ -87,7 +100,8 @@ export function preview(
   let fxConversion: FxConversion = { required: false };
   if (transaction.currency !== invoice.currency) {
     if (rateInfo && rateInfo.rate > 0) {
-      const paidInInvoiceCurrency = Math.round((txAbsSek / rateInfo.rate) * 10000) / 10000;
+      const paidInInvoiceCurrency =
+        Math.round((txAbsSek / rateInfo.rate) * 10000) / 10000;
       fxConversion = {
         required: true,
         tx_currency: transaction.currency,
@@ -106,15 +120,28 @@ export function preview(
     }
   }
 
-  const paidAmount = fxConversion.required && !("error" in fxConversion) ? fxConversion.paid_in_invoice_currency : transaction.amount;
-  const currentRemaining = invoice.remaining_amount ?? invoice.total - (invoice.paid_amount || 0);
-  const newRemaining = Math.max(0, Math.round((currentRemaining - paidAmount) * 100) / 100);
+  const paidAmount =
+    fxConversion.required && !("error" in fxConversion)
+      ? fxConversion.paid_in_invoice_currency
+      : transaction.amount;
+  const currentRemaining =
+    invoice.remaining_amount ?? invoice.total - (invoice.paid_amount || 0);
+  const newRemaining = Math.max(
+    0,
+    Math.round((currentRemaining - paidAmount) * 100) / 100,
+  );
   const fxRateUnavailable = fxConversion.required && "error" in fxConversion;
   const pureSek = transaction.currency === "SEK" && invoice.currency === "SEK";
-  const isFullyPaid = !fxRateUnavailable && (newRemaining <= 0 || (pureSek && newRemaining < ORE_ROUNDING_SETTLEMENT_MAX));
+  const isFullyPaid =
+    !fxRateUnavailable &&
+    (newRemaining <= 0 ||
+      (pureSek && newRemaining < ORE_ROUNDING_SETTLEMENT_MAX));
 
-  const invoiceAlreadyBooked = !!(invoice as { journal_entry_id?: string | null }).journal_entry_id;
-  const useCashEntry = !invoiceAlreadyBooked && accountingMethod === "cash" && isFullyPaid;
+  const invoiceAlreadyBooked = !!(
+    invoice as { journal_entry_id?: string | null }
+  ).journal_entry_id;
+  const useCashEntry =
+    !invoiceAlreadyBooked && accountingMethod === "cash" && isFullyPaid;
 
   if (!fxRateUnavailable) {
     const cashBlock = cashPartialBlockReason({
@@ -124,17 +151,30 @@ export function preview(
       paysRemainingInFull: isFullyPaid,
     });
     if (cashBlock) {
-      return wire({ error: { code: "INVOICE_PAID_CASH_PARTIAL_UNSUPPORTED", details: { reason: cashBlock } } });
+      return wire({
+        error: {
+          code: "INVOICE_PAID_CASH_PARTIAL_UNSUPPORTED",
+          details: { reason: cashBlock },
+        },
+      });
     }
   }
 
-  const inv = invoice as Invoice & { customer?: { name?: string | null } | null };
+  const inv = invoice as Invoice & {
+    customer?: { name?: string | null } | null;
+  };
   let entryType: "clearing" | "cash" = "clearing";
   let booked: CreateJournalEntryLineInput[];
 
   if (useCashEntry) {
     entryType = "cash";
-    booked = buildInvoiceCashLines(inv, entityType, inv.customer?.name ?? undefined, paymentAccount, invoiceCashBankSek(transaction)).lines;
+    booked = buildInvoiceCashLines(
+      inv,
+      entityType,
+      inv.customer?.name ?? undefined,
+      paymentAccount,
+      invoiceCashBankSek(transaction),
+    ).lines;
   } else {
     booked = buildInvoiceMatchClearingLines(
       {
@@ -153,7 +193,9 @@ export function preview(
         customer: inv.customer,
         default_dimensions: inv.default_dimensions,
       },
-      fxConversion.required && !("error" in fxConversion) ? fxConversion.paid_in_invoice_currency : undefined,
+      fxConversion.required && !("error" in fxConversion)
+        ? fxConversion.paid_in_invoice_currency
+        : undefined,
       paymentAccount,
     ).lines;
   }
@@ -163,7 +205,9 @@ export function preview(
     debit_amount: line.debit_amount,
     credit_amount: line.credit_amount,
     description: line.line_description ?? "",
-    ...(line.dimensions && Object.keys(line.dimensions).length > 0 ? { dimensions: line.dimensions } : {}),
+    ...(line.dimensions && Object.keys(line.dimensions).length > 0
+      ? { dimensions: line.dimensions }
+      : {}),
   }));
 
   return wire({
@@ -182,11 +226,16 @@ export function preview(
 /** POST: the actual SEK that hit the bank and its conversion into the invoice's currency at `rate`. */
 export function postFx(transaction: Tx, rate: number): unknown {
   const txAbsSek = txAbsSekOf(transaction);
-  return wire({ txAbsSek, paidInInvoiceCurrency: Math.round((txAbsSek / rate) * 10000) / 10000 });
+  return wire({
+    txAbsSek,
+    paidInInvoiceCurrency: Math.round((txAbsSek / rate) * 10000) / 10000,
+  });
 }
 
 /** POST: the user-edited rows' balance check; the refusal's details, or null when the rows book. */
-export function customLinesCheck(customLines: Array<{ debit_amount: number; credit_amount: number }>): unknown {
+export function customLinesCheck(
+  customLines: Array<{ debit_amount: number; credit_amount: number }>,
+): unknown {
   const totalDebit = customLines.reduce((s, l) => s + l.debit_amount, 0);
   const totalCredit = customLines.reduce((s, l) => s + l.credit_amount, 0);
   if (Math.round((totalDebit - totalCredit) * 100) !== 0 || totalDebit <= 0) {
