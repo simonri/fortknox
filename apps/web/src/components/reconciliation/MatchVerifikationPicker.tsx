@@ -167,7 +167,9 @@ export function MatchVerifikationPicker({
         : confidenceMark(line.confidence);
     return (
       <div className="flex items-center gap-2 rounded-lg border border-border bg-secondary/40 px-3 py-2 text-sm">
-        <span className="font-mono text-xs shrink-0">{formatVoucher(line)}</span>
+        <span className="font-mono text-xs shrink-0">
+          {formatVoucher(line)}
+        </span>
         <span className="text-muted-foreground shrink-0 tabular-nums">
           {formatDate(line.entry_date)}
         </span>

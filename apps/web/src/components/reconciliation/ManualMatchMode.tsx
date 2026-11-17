@@ -92,9 +92,11 @@ export function ManualMatchMode({
       const led = (await ledRes.json()).data as { items: ReconciliationItem[] };
       const seen = new Set<string>();
       const open = [...ext.items, ...prop.items]
-        .filter((i) =>
-          seen.has(i.item_id) ? false : (seen.add(i.item_id), true),
-        )
+        .filter((i) => {
+          if (seen.has(i.item_id)) return false;
+          seen.add(i.item_id);
+          return true;
+        })
         .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
       setExternal(open);
       setLedger(led.items);
@@ -449,7 +451,10 @@ export function ManualMatchMode({
                         {formatDate(item.date)}
                       </td>
                       <td
-                        className={cn(TD_CLASS, "whitespace-nowrap tabular-nums")}
+                        className={cn(
+                          TD_CLASS,
+                          "whitespace-nowrap tabular-nums",
+                        )}
                         data-ph-mask
                       >
                         {item.voucher_number != null

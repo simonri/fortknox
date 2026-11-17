@@ -71,7 +71,8 @@ export function PairsHead({ externalLabel }: { externalLabel: string }) {
       <th className={cn(TH_CLASS, "w-[120px] text-right")}>
         {t("col_amount")}
       </th>
-      <th className={cn(TH_CLASS, "!pr-0 w-[150px]")} aria-hidden="true"></th>
+      {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: Accounted's empty action column header, kept as is */}
+      <th className={cn(TH_CLASS, "!pr-0 w-[150px]")} aria-hidden="true" />
     </tr>
   );
 }
@@ -137,19 +138,13 @@ export function PairRow({
           {voucherOf(item) ?? item.item_id.slice(0, 8)}
         </Link>
         {item.entry_status === "draft" && <Chip>{t("chip_draft")}</Chip>}
-        {item.entry_status === "reversed" && (
-          <Chip>{t("chip_reversed")}</Chip>
-        )}
+        {item.entry_status === "reversed" && <Chip>{t("chip_reversed")}</Chip>}
         {item.awaiting_external && (
           <Chip>{t("chip_awaiting", { source: sourceLabel })}</Chip>
         )}
       </span>
     );
-  } else if (
-    item.proposal &&
-    item.proposal.vouchers &&
-    item.proposal.vouchers.length > 1
-  ) {
+  } else if (item.proposal?.vouchers && item.proposal.vouchers.length > 1) {
     // An explaining set (#2293): the row equals several verifikat together.
     const set = item.proposal.vouchers;
     ledgerAmount = set.reduce((s, v) => s + v.amount, 0);
@@ -226,9 +221,7 @@ export function PairRow({
             {linked.description}
           </span>
         ) : null}
-        {item.link_problem === "entry_draft" && (
-          <Chip>{t("chip_draft")}</Chip>
-        )}
+        {item.link_problem === "entry_draft" && <Chip>{t("chip_draft")}</Chip>}
         {item.link_problem === "entry_reversed" && (
           <Chip>{t("chip_reversed")}</Chip>
         )}
@@ -321,7 +314,11 @@ export function PairRow({
       </td>
       <td className={cn(TD_CLASS, "max-w-0")}>
         {external && (
-          <span className="block truncate" data-ph-mask title={item.description}>
+          <span
+            className="block truncate"
+            data-ph-mask
+            title={item.description}
+          >
             {item.description}
           </span>
         )}

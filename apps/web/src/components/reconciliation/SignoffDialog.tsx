@@ -125,8 +125,7 @@ export function SignoffDialog({
   // below, so it is not previewed (the preview would only say "unknown").
   useEffect(() => {
     const previewFn = onPreviewRef.current;
-    if (!open || !previewFn || askExternalBalance || date.length !== 10)
-      return;
+    if (!open || !previewFn || askExternalBalance || date.length !== 10) return;
     const seq = ++previewSeq.current;
     setPreviewing(true);
     previewFn({ through_date: date, note: null, force: false })

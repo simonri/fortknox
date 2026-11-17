@@ -6,7 +6,13 @@ import {
 } from "@fortknox/ui/components/dry-table";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { Paperclip } from "lucide-react";
-import { type MouseEvent, useCallback, useEffect, useRef, useState } from "react";
+import {
+  type MouseEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslations } from "use-intl";
 import { apiUrl } from "@/lib/api-base-url";
 import { openDeferredTab } from "@/lib/browser/deferred-tab";
@@ -228,7 +234,11 @@ export function ReconciliationUnderlag({
                   type="button"
                   onClick={() => void remove(a)}
                   disabled={busy !== null}
-                  className={cn(QUIET_LINK_CLASS, HOVER_REVEAL_CLASS, "shrink-0")}
+                  className={cn(
+                    QUIET_LINK_CLASS,
+                    HOVER_REVEAL_CLASS,
+                    "shrink-0",
+                  )}
                 >
                   {t("remove")}
                 </button>

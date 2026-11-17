@@ -37,10 +37,7 @@ export function AccountLogo({
         alt=""
         width={20}
         height={20}
-        className={cn(
-          "h-5 w-5 shrink-0 rounded-sm object-contain",
-          className,
-        )}
+        className={cn("h-5 w-5 shrink-0 rounded-sm object-contain", className)}
       />
     );
   }

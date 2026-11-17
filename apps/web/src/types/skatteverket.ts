@@ -16,33 +16,33 @@
 
 /** Row shape for the `skattekonto_transactions` table (DB → app). */
 export interface StoredSkattekontoTransaction {
-  id: string
-  company_id: string
-  transaktionsidentitet: number | null
-  dedup_key: string
-  transaktionsdatum: string
-  forfallodatum: string | null
-  ranteberakningsdatum: string | null
-  transaktionstext: string
-  belopp_skatteverket: number
-  belopp_kronofogden: number | null
-  status: 'booked' | 'upcoming'
-  journal_entry_id: string | null
+  id: string;
+  company_id: string;
+  transaktionsidentitet: number | null;
+  dedup_key: string;
+  transaktionsdatum: string;
+  forfallodatum: string | null;
+  ranteberakningsdatum: string | null;
+  transaktionstext: string;
+  belopp_skatteverket: number;
+  belopp_kronofogden: number | null;
+  status: "booked" | "upcoming";
+  journal_entry_id: string | null;
   /** User's explicit "hide from the work list, never going to book it".
    *  Mirrors transactions.is_ignored; an ignored row never has a
    *  journal_entry_id (DB CHECK, migration 20260819200000). */
-  is_ignored: boolean
-  source: 'api' | 'file_import'
-  file_import_id: string | null
-  imported_at: string
-  updated_at: string
+  is_ignored: boolean;
+  source: "api" | "file_import";
+  file_import_id: string | null;
+  imported_at: string;
+  updated_at: string;
   /**
    * Best exact-twin verifikat proposed by the sync (migration 20260823120000).
    * A proposal, never a link: journal_entry_id is the only link. Optional on
    * the type because rows fetched with a narrower select omit it.
    */
-  suggested_journal_entry_id?: string | null
-  suggested_at?: string | null
+  suggested_journal_entry_id?: string | null;
+  suggested_at?: string | null;
 }
 
 /**
@@ -52,12 +52,12 @@ export interface StoredSkattekontoTransaction {
  * of forcing the user to open the full Matcha-dialog.
  */
 export interface SkattekontoMatchSuggestion {
-  journal_entry_id: string
-  voucher_number: number | null
-  voucher_series: string | null
-  entry_date: string
-  description: string
-  status: 'draft' | 'posted' | 'reversed'
+  journal_entry_id: string;
+  voucher_number: number | null;
+  voucher_series: string | null;
+  entry_date: string;
+  description: string;
+  status: "draft" | "posted" | "reversed";
 }
 
 /**
@@ -68,9 +68,9 @@ export interface SkattekontoMatchSuggestion {
  * may be null for custom accounts; `label` is the matched rule's label.
  */
 export interface SkattekontoBookingSuggestion {
-  account: string
-  account_name?: string | null
-  label?: string | null
+  account: string;
+  account_name?: string | null;
+  label?: string | null;
 }
 
 /**
@@ -80,9 +80,10 @@ export interface SkattekontoBookingSuggestion {
  * `booking_suggestion` is likewise only computed for unbooked genomförda
  * rows: undefined means "not computed", null means "no rule matched".
  */
-export interface SkattekontoTransactionWithSuggestion extends StoredSkattekontoTransaction {
-  match_suggestion?: SkattekontoMatchSuggestion | null
-  booking_suggestion?: SkattekontoBookingSuggestion | null
+export interface SkattekontoTransactionWithSuggestion
+  extends StoredSkattekontoTransaction {
+  match_suggestion?: SkattekontoMatchSuggestion | null;
+  booking_suggestion?: SkattekontoBookingSuggestion | null;
   /**
    * Why booking_suggestion is null despite a rule matching the text.
    * 'requires_employer': the matched rule is employer-gated and this is an
@@ -90,7 +91,7 @@ export interface SkattekontoTransactionWithSuggestion extends StoredSkattekontoT
    * likely the owner's private A-skatt, not the firm's payroll liability.
    * The UI shows a distinct hint instead of the generic "no rule matched".
    */
-  booking_gate?: 'requires_employer' | null
+  booking_gate?: "requires_employer" | null;
 }
 
 /**
@@ -101,22 +102,22 @@ export interface SkattekontoTransactionWithSuggestion extends StoredSkattekontoT
  * LEDGER_TWIN_EXISTS and names these instead.
  */
 export interface SkattekontoLedgerTwin {
-  journal_entry_id: string
-  voucher_series: string | null
-  voucher_number: number | null
-  entry_date: string
-  description: string
-  status: 'draft' | 'posted' | 'reversed'
+  journal_entry_id: string;
+  voucher_series: string | null;
+  voucher_number: number | null;
+  entry_date: string;
+  description: string;
+  status: "draft" | "posted" | "reversed";
   /**
    * Present when the verifikat carries the event together with these other
    * open same-day rows (a combined candidate): linking links all of them.
    */
   combined_with?: Array<{
-    id: string
-    transaktionsdatum: string
-    transaktionstext: string
-    belopp_skatteverket: number
-  }>
+    id: string;
+    transaktionsdatum: string;
+    transaktionstext: string;
+    belopp_skatteverket: number;
+  }>;
 }
 
 /**
@@ -126,28 +127,28 @@ export interface SkattekontoLedgerTwin {
  * `ledger_twins` is present on LEDGER_TWIN_EXISTS.
  */
 export interface SkattekontoBatchRowResult {
-  id: string
-  ok: boolean
-  journal_entry_id?: string
-  voucher_number?: number | null
-  voucher_series?: string | null
+  id: string;
+  ok: boolean;
+  journal_entry_id?: string;
+  voucher_number?: number | null;
+  voucher_series?: string | null;
   error_code?:
-    | 'NO_COUNTER_ACCOUNT'
-    | 'NO_FISCAL_PERIOD'
-    | 'PERIOD_LOCKED'
-    | 'ALREADY_BOOKED'
-    | 'NOT_SETTLED'
-    | 'ROW_IGNORED'
-    | 'TRANSACTION_NOT_FOUND'
-    | 'LEDGER_TWIN_EXISTS'
-    | 'COMMIT_FAILED'
-    | 'UNKNOWN'
-  error_message?: string
-  ledger_twins?: SkattekontoLedgerTwin[]
+    | "NO_COUNTER_ACCOUNT"
+    | "NO_FISCAL_PERIOD"
+    | "PERIOD_LOCKED"
+    | "ALREADY_BOOKED"
+    | "NOT_SETTLED"
+    | "ROW_IGNORED"
+    | "TRANSACTION_NOT_FOUND"
+    | "LEDGER_TWIN_EXISTS"
+    | "COMMIT_FAILED"
+    | "UNKNOWN";
+  error_message?: string;
+  ledger_twins?: SkattekontoLedgerTwin[];
 }
 
 /** Response envelope body for the bokfor-batch endpoint. */
 export interface SkattekontoBatchResult {
-  results: SkattekontoBatchRowResult[]
-  summary: { total: number; succeeded: number; failed: number }
+  results: SkattekontoBatchRowResult[];
+  summary: { total: number; succeeded: number; failed: number };
 }

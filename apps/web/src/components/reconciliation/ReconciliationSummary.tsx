@@ -94,10 +94,11 @@ export function ReconciliationSummary({
       <table className="w-full border-collapse text-[13px]">
         <thead>
           <tr className="text-[11px] font-medium uppercase tracking-[0.07em] text-muted-foreground">
+            {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: Accounted's empty label column header, kept as is */}
             <th
               className="w-full py-1.5 text-left font-medium"
               aria-hidden="true"
-            ></th>
+            />
             <th className={cn(NUM, "font-medium")}>{externalHead}</th>
             <th className={cn(NUM, "font-medium")}>
               {t("v2_col_ledger", { account: status.account_number })}

@@ -158,7 +158,8 @@ export function ReconciliationTable({
                 {t("v2_th_unexplained")}
               </th>
               <th className={TH_CLASS}>{t("v2_th_signed_off")}</th>
-              <th className={cn(TH_CLASS, "!pr-0")} aria-hidden="true"></th>
+              {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: Accounted's empty action column header, kept as is */}
+              <th className={cn(TH_CLASS, "!pr-0")} aria-hidden="true" />
             </tr>
           </thead>
           <tbody>

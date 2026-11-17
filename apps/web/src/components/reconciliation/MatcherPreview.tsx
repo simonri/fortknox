@@ -70,7 +70,11 @@ export function MatcherPreview({
           {t("matcher_title", { count: matches.length })}
         </p>
         {strong.length > 0 && (
-          <Button size="sm" onClick={() => onApply(strong, true)} disabled={busy}>
+          <Button
+            size="sm"
+            onClick={() => onApply(strong, true)}
+            disabled={busy}
+          >
             {t("matcher_apply_strong", { count: strong.length })}
           </Button>
         )}
