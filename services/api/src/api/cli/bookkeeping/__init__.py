@@ -85,10 +85,7 @@ def undo_year_end_closing_command(
 
 
 async def _run_undo(target_settings: Any, url: str, *, company_id: str, period_id: str, user_id: str | None, commit: bool) -> int:
-  from uuid import UUID
-
   from api.bookkeeping.year_end_undo import UndoBlockedError, UndoOutput, UndoVerificationError, undo_year_end_closing
-  from api.common.db import DBContext, db_context
   from api.common.db.postgres import create_async_engine, create_async_sessionmaker
 
   typer.echo(f"Mode: {'COMMIT' if commit else 'dry-run'}   target: {url}")
@@ -100,28 +97,23 @@ async def _run_undo(target_settings: Any, url: str, *, company_id: str, period_i
     command_timeout=target_settings.DATABASE_COMMAND_TIMEOUT_SECONDS,
   )
   out = UndoOutput(log=typer.echo, warn=_err)
-  # The service role's run: no signed-in user (auth.uid() was null), a system actor for the audit triggers.
   try:
-    company = UUID(company_id)
-  except ValueError:
-    company = None
-  try:
-    with db_context(DBContext(company_id=company, actor_type="system", actor_label="cli:undo-year-end-closing")):
-      async with create_async_sessionmaker(engine)() as session:
-        try:
-          await undo_year_end_closing(session, company_id=company_id, period_id=period_id, user_id=user_id, commit=commit, checkpoint=session.commit, out=out)
-        except UndoBlockedError as e:
-          _err(f"BLOCKED: {e}")
-          return 1
-        except UndoVerificationError as e:
-          _err(f"VERIFICATION FAILED: inspect state manually {json.dumps(e.details, default=str)}")
-          return 1
-        except Exception as e:
-          _err(f"FAILED: {e!r}")
-          return 1
-        finally:
-          # A dry run commits nothing; a failed step leaves the earlier steps committed (resumable, as in the TS).
-          await session.rollback()
+    # undo_year_end_closing sets the session's database context (the service role's: a system actor, no user).
+    async with create_async_sessionmaker(engine)() as session:
+      try:
+        await undo_year_end_closing(session, company_id=company_id, period_id=period_id, user_id=user_id, commit=commit, checkpoint=session.commit, out=out)
+      except UndoBlockedError as e:
+        _err(f"BLOCKED: {e}")
+        return 1
+      except UndoVerificationError as e:
+        _err(f"VERIFICATION FAILED: inspect state manually {json.dumps(e.details, default=str)}")
+        return 1
+      except Exception as e:
+        _err(f"FAILED: {e!r}")
+        return 1
+      finally:
+        # A dry run commits nothing; a failed step leaves the earlier steps committed (resumable, as in the TS).
+        await session.rollback()
   finally:
     await engine.dispose()
   return 0

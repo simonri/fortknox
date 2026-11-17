@@ -197,6 +197,18 @@ class TestUndoYearEndClosing:
       "voided_signature_request_ids": [],
     }
     assert out.logs[-1] == "\nDone. The period is open again; the dispositions/preview step can be re-run."
+    # The run is the service role's: the triggers' own audit rows record the system actor of the script.
+    trigger_rows = (
+      await session.execute(
+        text("""
+          SELECT DISTINCT actor_type, actor_label FROM audit_log
+           WHERE company_id = :c AND table_name = 'fiscal_periods' AND record_id = :p AND description IS DISTINCT FROM :d
+             AND actor_label = 'cli:undo-year-end-closing'
+        """),
+        {"c": company, "p": s.fiscal_period_id, "d": audit["description"]},
+      )
+    ).all()
+    assert [(r[0], r[1]) for r in trigger_rows] == [("system", "cli:undo-year-end-closing")]
 
   async def test_a_second_run_finds_nothing_left_to_undo(self, session: AsyncSession, user: User, company: UUID) -> None:
     s, _ = await closed_year(session, user, company)

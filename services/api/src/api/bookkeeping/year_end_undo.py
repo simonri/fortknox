@@ -37,6 +37,7 @@ import json
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any, TypedDict
+from uuid import UUID
 
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
@@ -45,6 +46,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.bookkeeping.engine import get_swedish_local_date, is_uuid, reverse_entry
 from api.bookkeeping.rows import pg_error_message
 from api.common.dates import add_days_iso
+from api.common.db import DBContext, set_session_context
+
+ACTOR_LABEL = "cli:undo-year-end-closing"
 
 # ── The årsredovisning gate (scripts/lib/year-end-undo-gate.ts) ─────────────────────────────────────────────────────
 #
@@ -231,6 +235,9 @@ async def undo_year_end_closing(
   params = {"c": company_id, "p": period_id}
   if not is_uuid(company_id) or not is_uuid(period_id):
     raise _fail("fiscal period not found: invalid input syntax for type uuid")
+  # The service role's run: no signed-in user (auth.uid() was null), a system actor for the audit triggers. The
+  # stornos and the explicit audit_log row carry the attribution user themselves.
+  await set_session_context(session, DBContext(company_id=UUID(company_id), actor_type="system", actor_label=ACTOR_LABEL))
 
   # ── Load period ────────────────────────────────────────────────
   period = await _maybe_one(session, f"SELECT {_PERIOD_COLUMNS} FROM fiscal_periods WHERE id = CAST(:p AS uuid) AND company_id = CAST(:c AS uuid)", params)
