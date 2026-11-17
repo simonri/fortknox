@@ -74,6 +74,9 @@ import type {
   ArsredovisningVersionsListData,
   ArsredovisningVersionsListErrors,
   ArsredovisningVersionsListResponses,
+  AttachDocumentData,
+  AttachDocumentErrors,
+  AttachDocumentResponses,
   AuthCallbackData,
   AuthCallbackResponses,
   BasCatalogData,
@@ -201,6 +204,9 @@ import type {
   DeregisterPeppolData,
   DeregisterPeppolResponses,
   DetachData,
+  DetachDocumentData,
+  DetachDocumentErrors,
+  DetachDocumentResponses,
   DetachErrors,
   DetachResponses,
   DispositionerAdjustmentsData,
@@ -381,6 +387,9 @@ import type {
   MigrationResetPreviewData,
   MigrationResetPreviewErrors,
   MigrationResetPreviewResponses,
+  MoveTransactionCashAccountData,
+  MoveTransactionCashAccountErrors,
+  MoveTransactionCashAccountResponses,
   NewClientContextData,
   NewClientContextResponses,
   NewCompanyContextData,
@@ -4755,5 +4764,71 @@ export const makePrimary = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/cash-accounts/{cash_account_id}/primary",
+    ...options,
+  });
+
+/**
+ * Move a transaction to another cash account
+ *
+ * Move an unbooked bank transaction to another of the company's cash accounts (addressed by its BAS 19xx ledger
+ * account): the escape hatch for rows that ingested under the wrong account or none. Only a mutable staging row may
+ * move: not booked, not confirmed-matched, not anchored through transaction_voucher_links; same currency; a disabled
+ * unused target is turned back on first (api.transactions.manage, shared with the v1 operation).
+ */
+export const moveTransactionCashAccount = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<MoveTransactionCashAccountData, ThrowOnError>,
+): RequestResult<
+  MoveTransactionCashAccountResponses,
+  MoveTransactionCashAccountErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    MoveTransactionCashAccountResponses,
+    MoveTransactionCashAccountErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/cash-account",
+    ...options,
+  });
+
+/**
+ * Detach the document from a transaction
+ *
+ * Detach the document, releasing the inbox back-link first so the next booking does not re-anchor it. Blocked
+ * once the document has propagated into a journal entry (BFL 5 kap 6 §): only a storno undoes it then.
+ */
+export const detachDocument = <ThrowOnError extends boolean = false>(
+  options: Options<DetachDocumentData, ThrowOnError>,
+): RequestResult<DetachDocumentResponses, DetachDocumentErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DetachDocumentResponses,
+    DetachDocumentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/attach-document",
+    ...options,
+  });
+
+/**
+ * Attach a document to a transaction
+ *
+ * Pin an unmatched document_attachments row to a bank transaction, before or after it is categorized; on a
+ * booked transaction the link propagates to the verifikat at once. Idempotent: overwrites any existing link unless
+ * that one is already räkenskapsinformation (api.transactions.document_attach, shared with v1 and MCP).
+ */
+export const attachDocument = <ThrowOnError extends boolean = false>(
+  options: Options<AttachDocumentData, ThrowOnError>,
+): RequestResult<AttachDocumentResponses, AttachDocumentErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    AttachDocumentResponses,
+    AttachDocumentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/attach-document",
     ...options,
   });

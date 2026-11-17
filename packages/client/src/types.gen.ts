@@ -5231,3 +5231,90 @@ export type MakePrimaryResponses = {
    */
   200: unknown;
 };
+
+export type MoveTransactionCashAccountData = {
+  body?: never;
+  path: {
+    /**
+     * Transaction Id
+     */
+    transaction_id: string;
+  };
+  query?: never;
+  url: "/transactions/{transaction_id}/cash-account";
+};
+
+export type MoveTransactionCashAccountErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MoveTransactionCashAccountError =
+  MoveTransactionCashAccountErrors[keyof MoveTransactionCashAccountErrors];
+
+export type MoveTransactionCashAccountResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DetachDocumentData = {
+  body?: never;
+  path: {
+    /**
+     * Transaction Id
+     */
+    transaction_id: string;
+  };
+  query?: never;
+  url: "/transactions/{transaction_id}/attach-document";
+};
+
+export type DetachDocumentErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DetachDocumentError =
+  DetachDocumentErrors[keyof DetachDocumentErrors];
+
+export type DetachDocumentResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type AttachDocumentData = {
+  body?: never;
+  path: {
+    /**
+     * Transaction Id
+     */
+    transaction_id: string;
+  };
+  query?: never;
+  url: "/transactions/{transaction_id}/attach-document";
+};
+
+export type AttachDocumentErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type AttachDocumentError =
+  AttachDocumentErrors[keyof AttachDocumentErrors];
+
+export type AttachDocumentResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};

@@ -8042,6 +8042,142 @@
           }
         }
       }
+    },
+    "/transactions/{transaction_id}/cash-account": {
+      "patch": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Move a transaction to another cash account",
+        "description": "Move an unbooked bank transaction to another of the company's cash accounts (addressed by its BAS 19xx ledger\naccount): the escape hatch for rows that ingested under the wrong account or none. Only a mutable staging row may\nmove: not booked, not confirmed-matched, not anchored through transaction_voucher_links; same currency; a disabled\nunused target is turned back on first (api.transactions.manage, shared with the v1 operation).",
+        "operationId": "move_transaction_cash_account",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/attach-document": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Attach a document to a transaction",
+        "description": "Pin an unmatched document_attachments row to a bank transaction, before or after it is categorized; on a\nbooked transaction the link propagates to the verifikat at once. Idempotent: overwrites any existing link unless\nthat one is already r\u00e4kenskapsinformation (api.transactions.document_attach, shared with v1 and MCP).",
+        "operationId": "attach_document",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Detach the document from a transaction",
+        "description": "Detach the document, releasing the inbox back-link first so the next booking does not re-anchor it. Blocked\nonce the document has propagated into a journal entry (BFL 5 kap 6 \u00a7): only a storno undoes it then.",
+        "operationId": "detach_document",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

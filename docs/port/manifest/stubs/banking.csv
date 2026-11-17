@@ -5,3 +5,4 @@ api.invoices.service.normalize_invoice_payment_account,invoicing,banking.api.01,
 api.invoices.service.has_usable_invoice_payment_account,invoicing,banking.api.01,src/lib/invoices/payment-accounts.ts:hasUsableInvoicePaymentAccount (isUsableInvoicePayee)
 api.invoices.service.is_invoice_payment_account_currency,invoicing,banking.api.01,src/lib/invoices/payment-accounts.ts:isInvoicePaymentAccountCurrency (propagateLegacyPayeeWrite)
 api.sie.service.sync_mapped_accounts,import_export,banking.api.01,src/lib/import/account-sync.ts:syncMappedAccounts (the chart row of a manual bank account; insertManualBankAccount)
+api.onboarding.service.guard_sandbox,onboarding,banking.api.01,src/lib/sandbox/guard.ts:guardSandbox (PATCH /transactions/{id}/cash-account)

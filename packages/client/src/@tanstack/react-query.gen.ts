@@ -32,6 +32,7 @@ import {
   arsredovisningSignaturesList,
   arsredovisningVersionsCreate,
   arsredovisningVersionsList,
+  attachDocument,
   authCallback,
   basCatalog,
   basLookup,
@@ -84,6 +85,7 @@ import {
   depreciationPreview,
   deregisterPeppol,
   detach,
+  detachDocument,
   dispositionerAdjustments,
   dispositionerPost,
   dispositionerPreview,
@@ -159,6 +161,7 @@ import {
   migrationResetArchive,
   migrationResetExecute,
   migrationResetPreview,
+  moveTransactionCashAccount,
   newClientContext,
   newCompanyContext,
   nextVoucherNumber,
@@ -289,6 +292,8 @@ import type {
   ArsredovisningVersionsCreateError,
   ArsredovisningVersionsListData,
   ArsredovisningVersionsListError,
+  AttachDocumentData,
+  AttachDocumentError,
   AuthCallbackData,
   BasCatalogData,
   BasLookupData,
@@ -365,6 +370,8 @@ import type {
   DepreciationPreviewError,
   DeregisterPeppolData,
   DetachData,
+  DetachDocumentData,
+  DetachDocumentError,
   DetachError,
   DispositionerAdjustmentsData,
   DispositionerAdjustmentsError,
@@ -472,6 +479,8 @@ import type {
   MigrationResetExecuteError,
   MigrationResetPreviewData,
   MigrationResetPreviewError,
+  MoveTransactionCashAccountData,
+  MoveTransactionCashAccountError,
   NewClientContextData,
   NewCompanyContextData,
   NextVoucherNumberData,
@@ -7058,6 +7067,99 @@ export const makePrimaryMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await makePrimary({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Move a transaction to another cash account
+ *
+ * Move an unbooked bank transaction to another of the company's cash accounts (addressed by its BAS 19xx ledger
+ * account): the escape hatch for rows that ingested under the wrong account or none. Only a mutable staging row may
+ * move: not booked, not confirmed-matched, not anchored through transaction_voucher_links; same currency; a disabled
+ * unused target is turned back on first (api.transactions.manage, shared with the v1 operation).
+ */
+export const moveTransactionCashAccountMutation = (
+  options?: Partial<Options<MoveTransactionCashAccountData>>,
+): UseMutationOptions<
+  unknown,
+  MoveTransactionCashAccountError,
+  Options<MoveTransactionCashAccountData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MoveTransactionCashAccountError,
+    Options<MoveTransactionCashAccountData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await moveTransactionCashAccount({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Detach the document from a transaction
+ *
+ * Detach the document, releasing the inbox back-link first so the next booking does not re-anchor it. Blocked
+ * once the document has propagated into a journal entry (BFL 5 kap 6 §): only a storno undoes it then.
+ */
+export const detachDocumentMutation = (
+  options?: Partial<Options<DetachDocumentData>>,
+): UseMutationOptions<
+  unknown,
+  DetachDocumentError,
+  Options<DetachDocumentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DetachDocumentError,
+    Options<DetachDocumentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await detachDocument({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Attach a document to a transaction
+ *
+ * Pin an unmatched document_attachments row to a bank transaction, before or after it is categorized; on a
+ * booked transaction the link propagates to the verifikat at once. Idempotent: overwrites any existing link unless
+ * that one is already räkenskapsinformation (api.transactions.document_attach, shared with v1 and MCP).
+ */
+export const attachDocumentMutation = (
+  options?: Partial<Options<AttachDocumentData>>,
+): UseMutationOptions<
+  unknown,
+  AttachDocumentError,
+  Options<AttachDocumentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    AttachDocumentError,
+    Options<AttachDocumentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await attachDocument({
         ...options,
         ...fnOptions,
         throwOnError: true,
