@@ -67,8 +67,8 @@ url,file,module,lines,status,notes
 /reports/[slug],src/app/(dashboard)/reports/[slug]/page.tsx,reports,48,todo,
 /reports/kassaflodesanalys,src/app/(dashboard)/reports/kassaflodesanalys/page.tsx,reports,10,todo,
 /reports,src/app/(dashboard)/reports/page.tsx,reports,111,todo,
-/rules/[id],src/app/(dashboard)/rules/[id]/page.tsx,bookkeeping,8,todo,
-/rules,src/app/(dashboard)/rules/page.tsx,bookkeeping,21,todo,
+/rules/[id],src/app/(dashboard)/rules/[id]/page.tsx,bookkeeping,8,done,apps/web/src/routes/_app/rules/$id.tsx
+/rules,src/app/(dashboard)/rules/page.tsx,bookkeeping,21,done,apps/web/src/routes/_app/rules/index.tsx
 /salary/employees/[id],src/app/(dashboard)/salary/employees/[id]/page.tsx,salary,811,todo,
 /salary/employees,src/app/(dashboard)/salary/employees/page.tsx,salary,166,todo,
 /salary,src/app/(dashboard)/salary/page.tsx,salary,267,todo,

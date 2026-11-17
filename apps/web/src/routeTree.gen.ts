@@ -33,6 +33,8 @@ import { Route as AppByraKpiRouteImport } from './routes/_app/byra/kpi'
 import { Route as AppClientsIndexRouteImport } from './routes/_app/clients/index'
 import { Route as AppClientsAccessRouteImport } from './routes/_app/clients/access'
 import { Route as AppExtensionsIndexRouteImport } from './routes/_app/extensions/index'
+import { Route as AppRulesIndexRouteImport } from './routes/_app/rules/index'
+import { Route as AppRulesIdRouteImport } from './routes/_app/rules/$id'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
 import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings/account'
 import { Route as AppSettingsApiRouteImport } from './routes/_app/settings/api'
@@ -174,6 +176,16 @@ const AppExtensionsIndexRoute = AppExtensionsIndexRouteImport.update({
   path: '/extensions/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppRulesIndexRoute = AppRulesIndexRouteImport.update({
+  id: '/rules/',
+  path: '/rules/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRulesIdRoute = AppRulesIdRouteImport.update({
+  id: '/rules/$id',
+  path: '/rules/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -297,6 +309,7 @@ export interface FileRoutesByFullPath {
   '/byra/automations': typeof AppByraAutomationsRoute
   '/byra/kpi': typeof AppByraKpiRoute
   '/clients/access': typeof AppClientsAccessRoute
+  '/rules/$id': typeof AppRulesIdRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/api': typeof AppSettingsApiRoute
   '/settings/assistant': typeof AppSettingsAssistantRoute
@@ -318,6 +331,7 @@ export interface FileRoutesByFullPath {
   '/byra/': typeof AppByraIndexRoute
   '/clients/': typeof AppClientsIndexRoute
   '/extensions/': typeof AppExtensionsIndexRoute
+  '/rules/': typeof AppRulesIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
   '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
   '/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
@@ -341,6 +355,7 @@ export interface FileRoutesByTo {
   '/byra/automations': typeof AppByraAutomationsRoute
   '/byra/kpi': typeof AppByraKpiRoute
   '/clients/access': typeof AppClientsAccessRoute
+  '/rules/$id': typeof AppRulesIdRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/api': typeof AppSettingsApiRoute
   '/settings/assistant': typeof AppSettingsAssistantRoute
@@ -362,6 +377,7 @@ export interface FileRoutesByTo {
   '/byra': typeof AppByraIndexRoute
   '/clients': typeof AppClientsIndexRoute
   '/extensions': typeof AppExtensionsIndexRoute
+  '/rules': typeof AppRulesIndexRoute
   '/settings': typeof AppSettingsIndexRoute
   '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
   '/extensions/$sector': typeof AppExtensionsSectorIndexRoute
@@ -388,6 +404,7 @@ export interface FileRoutesById {
   '/_app/byra/automations': typeof AppByraAutomationsRoute
   '/_app/byra/kpi': typeof AppByraKpiRoute
   '/_app/clients/access': typeof AppClientsAccessRoute
+  '/_app/rules/$id': typeof AppRulesIdRoute
   '/_app/settings/account': typeof AppSettingsAccountRoute
   '/_app/settings/api': typeof AppSettingsApiRoute
   '/_app/settings/assistant': typeof AppSettingsAssistantRoute
@@ -409,6 +426,7 @@ export interface FileRoutesById {
   '/_app/byra/': typeof AppByraIndexRoute
   '/_app/clients/': typeof AppClientsIndexRoute
   '/_app/extensions/': typeof AppExtensionsIndexRoute
+  '/_app/rules/': typeof AppRulesIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
   '/_app/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
   '/_app/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
@@ -435,6 +453,7 @@ export interface FileRouteTypes {
     | '/byra/automations'
     | '/byra/kpi'
     | '/clients/access'
+    | '/rules/$id'
     | '/settings/account'
     | '/settings/api'
     | '/settings/assistant'
@@ -456,6 +475,7 @@ export interface FileRouteTypes {
     | '/byra/'
     | '/clients/'
     | '/extensions/'
+    | '/rules/'
     | '/settings/'
     | '/extensions/$sector/$extension'
     | '/extensions/$sector/'
@@ -479,6 +499,7 @@ export interface FileRouteTypes {
     | '/byra/automations'
     | '/byra/kpi'
     | '/clients/access'
+    | '/rules/$id'
     | '/settings/account'
     | '/settings/api'
     | '/settings/assistant'
@@ -500,6 +521,7 @@ export interface FileRouteTypes {
     | '/byra'
     | '/clients'
     | '/extensions'
+    | '/rules'
     | '/settings'
     | '/extensions/$sector/$extension'
     | '/extensions/$sector'
@@ -525,6 +547,7 @@ export interface FileRouteTypes {
     | '/_app/byra/automations'
     | '/_app/byra/kpi'
     | '/_app/clients/access'
+    | '/_app/rules/$id'
     | '/_app/settings/account'
     | '/_app/settings/api'
     | '/_app/settings/assistant'
@@ -546,6 +569,7 @@ export interface FileRouteTypes {
     | '/_app/byra/'
     | '/_app/clients/'
     | '/_app/extensions/'
+    | '/_app/rules/'
     | '/_app/settings/'
     | '/_app/extensions/$sector/$extension'
     | '/_app/extensions/$sector/'
@@ -735,6 +759,20 @@ declare module '@tanstack/react-router' {
       path: '/extensions'
       fullPath: '/extensions/'
       preLoaderRoute: typeof AppExtensionsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/rules/': {
+      id: '/_app/rules/'
+      path: '/rules'
+      fullPath: '/rules/'
+      preLoaderRoute: typeof AppRulesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/rules/$id': {
+      id: '/_app/rules/$id'
+      path: '/rules/$id'
+      fullPath: '/rules/$id'
+      preLoaderRoute: typeof AppRulesIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings/': {
@@ -934,10 +972,12 @@ interface AppRouteChildren {
   AppByraAutomationsRoute: typeof AppByraAutomationsRoute
   AppByraKpiRoute: typeof AppByraKpiRoute
   AppClientsAccessRoute: typeof AppClientsAccessRoute
+  AppRulesIdRoute: typeof AppRulesIdRoute
   AppBookkeepingIndexRoute: typeof AppBookkeepingIndexRoute
   AppByraIndexRoute: typeof AppByraIndexRoute
   AppClientsIndexRoute: typeof AppClientsIndexRoute
   AppExtensionsIndexRoute: typeof AppExtensionsIndexRoute
+  AppRulesIndexRoute: typeof AppRulesIndexRoute
   AppExtensionsSectorExtensionRoute: typeof AppExtensionsSectorExtensionRoute
   AppExtensionsSectorIndexRoute: typeof AppExtensionsSectorIndexRoute
 }
@@ -950,10 +990,12 @@ const AppRouteChildren: AppRouteChildren = {
   AppByraAutomationsRoute: AppByraAutomationsRoute,
   AppByraKpiRoute: AppByraKpiRoute,
   AppClientsAccessRoute: AppClientsAccessRoute,
+  AppRulesIdRoute: AppRulesIdRoute,
   AppBookkeepingIndexRoute: AppBookkeepingIndexRoute,
   AppByraIndexRoute: AppByraIndexRoute,
   AppClientsIndexRoute: AppClientsIndexRoute,
   AppExtensionsIndexRoute: AppExtensionsIndexRoute,
+  AppRulesIndexRoute: AppRulesIndexRoute,
   AppExtensionsSectorExtensionRoute: AppExtensionsSectorExtensionRoute,
   AppExtensionsSectorIndexRoute: AppExtensionsSectorIndexRoute,
 }

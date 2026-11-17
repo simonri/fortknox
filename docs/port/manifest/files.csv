@@ -123,8 +123,8 @@ src/app/(dashboard)/reports/kassaflodesanalys/page.tsx,page,web,10,reports,repor
 src/app/(dashboard)/reports/loading.tsx,layout,web,22,reports,reports.web.01,todo,
 src/app/(dashboard)/reports/page.tsx,page,web,111,reports,reports.web.01,todo,
 src/app/(dashboard)/request-context.ts,lib,api,132,web_shell,web_shell.api.01,replaced,"server-only React cache of the Next dashboard layout: auth is the API's per-request auth dependency (api.auth.dependencies), the active company api.companies.active_company.get_active_company_id, settings GET /settings and /company/current read through @fortknox/client + TanStack Query (one fetch per key per page); the team-memberships and sandbox agent-profile reads go with the layout (web_shell.web.01, FOLLOWUPS)"
-src/app/(dashboard)/rules/[id]/page.tsx,page,web,8,bookkeeping,bookkeeping.web.02,todo,
-src/app/(dashboard)/rules/page.tsx,page,web,21,bookkeeping,bookkeeping.web.02,todo,
+src/app/(dashboard)/rules/[id]/page.tsx,page,web,8,bookkeeping,bookkeeping.web.02,done,apps/web/src/routes/_app/rules/$id.tsx
+src/app/(dashboard)/rules/page.tsx,page,web,21,bookkeeping,bookkeeping.web.02,done,apps/web/src/routes/_app/rules/index.tsx (getTranslations is useTranslations in the route component)
 src/app/(dashboard)/salary/employees/[id]/page.tsx,page,web,811,salary,salary.web.01,todo,
 src/app/(dashboard)/salary/employees/loading.tsx,layout,web,5,salary,salary.web.01,todo,
 src/app/(dashboard)/salary/employees/page.tsx,page,web,166,salary,salary.web.01,todo,
@@ -2123,9 +2123,9 @@ src/components/reports/lazy-views/VatDeclarationView.tsx,component,web,3,reports
 src/components/reports/use-vat-settlement-proposal.ts,component,web,72,reports,reports.web.04,todo,
 src/components/reports/useRecentReports.ts,component,web,74,reports,reports.web.04,todo,
 src/components/reports/views/index.tsx,component,web,3898,reports,reports.web.05,todo,
-src/components/rules/RuleDetail.tsx,component,web,269,bookkeeping,bookkeeping.web.08,todo,
-src/components/rules/RulesList.tsx,component,web,216,bookkeeping,bookkeeping.web.08,todo,
-src/components/rules/rule-text.ts,component,web,39,bookkeeping,bookkeeping.web.08,todo,
+src/components/rules/RuleDetail.tsx,component,web,269,bookkeeping,bookkeeping.web.08,done,ported early by bookkeeping.web.02: apps/web/src/components/rules/RuleDetail.tsx (SWR is a TanStack query on /rules/{id}; apiFetch; the RuleMatch shape copied to apps/web/src/lib/rules/service.ts)
+src/components/rules/RulesList.tsx,component,web,216,bookkeeping,bookkeeping.web.08,done,ported early by bookkeeping.web.02: apps/web/src/components/rules/RulesList.tsx (SWR is a TanStack query on /rules with SWR's revalidate defaults; apiFetch)
+src/components/rules/rule-text.ts,component,web,39,bookkeeping,bookkeeping.web.08,done,"ported early by bookkeeping.web.02: apps/web/src/components/rules/rule-text.ts; accountLabel reads ledger's getAccountName stub (apps/web/src/lib/bookkeeping/client-account-names.ts), so a non-empty rule list lands on the page boundary until ledger.api.07 (RULINGS 14)"
 src/components/salary/AGIPanel.tsx,component,web,1418,salary,salary.web.02,todo,
 src/components/salary/AddPayslipLineDialog.tsx,component,web,249,salary,salary.web.02,todo,
 src/components/salary/EmployeeBenefitsPanel.tsx,component,web,308,salary,salary.web.02,todo,
@@ -5471,7 +5471,7 @@ src/lib/reports/vat-settlement-booking.ts,lib,api,230,reports,reports.api.09,tod
 src/lib/reports/vat-settlement.ts,lib,api,260,reports,reports.api.09,todo,
 src/lib/reports/xlsx-export.ts,lib,api,300,reports,reports.api.09,todo,
 src/lib/rules/__tests__/model.test.ts,test,api,85,bookkeeping,bookkeeping.api.12,done,services/api/src/api/tests/bookkeeping/test_rules_model.py; cases 8/8
-src/lib/rules/model.ts,lib,api,145,bookkeeping,bookkeeping.api.12,done,"services/api/src/api/bookkeeping/rules_model.py (aliasPatterns, USER_SETTABLE_MODES, RuleMode early by bookkeeping.api.02 in rules_service.py, re-exported); parity: services/api/src/api/tests/parity/bookkeeping/test_parity_api12.py"
+src/lib/rules/model.ts,lib,api,145,bookkeeping,bookkeeping.api.12,done,"services/api/src/api/bookkeeping/rules_model.py (aliasPatterns, USER_SETTABLE_MODES, RuleMode early by bookkeeping.api.02 in rules_service.py, re-exported); parity: services/api/src/api/tests/parity/bookkeeping/test_parity_api12.py; also web: apps/web/src/lib/rules/model.ts (whole file, by bookkeeping.web.02, with model.test.ts run as vitest)"
 src/lib/rules/service.ts,lib,api,132,bookkeeping,bookkeeping.api.12,done,"ported early by bookkeeping.api.02 in services/api/src/api/bookkeeping/rules_service.py (the pre-ladder 42703 fallback not ported: the baseline has the ladder columns, DECISIONS 2026-11-16 bookkeeping.api.02)"
 src/lib/salary/__tests__/absence-calculator.test.ts,test,api,217,salary,salary.api.02,todo,
 src/lib/salary/__tests__/absence.test.ts,test,api,442,salary,salary.api.02,todo,
