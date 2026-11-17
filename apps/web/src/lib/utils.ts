@@ -60,6 +60,16 @@ export function formatCurrency(
 }
 
 /**
+ * formatAmount of Accounted's src/lib/utils.ts (platform), copied for JournalEntryReviewContent (bookkeeping.web.05).
+ */
+export function formatAmount(amount: number): string {
+  return new Intl.NumberFormat("sv-SE", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
+/**
  * Shown by the date formatters when handed an Invalid Date. We fail closed:
  * render a neutral placeholder rather than the raw malformed string: so a
  * corrupted value is never surfaced to the UI, and never throws either. After
