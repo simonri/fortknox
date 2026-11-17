@@ -3,20 +3,27 @@ src/lib/reconciliation/suggestions.ts, ported early by reconciliation.api.01). C
 suggested verifikat through manual_link with full revalidation per pair; a pair that went stale is skipped and
 reported, never a failed batch."""
 
+import math
 from dataclasses import dataclass, field
-from decimal import Decimal
 from typing import Any, Literal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.invariants.uuid import is_uuid
 from api.invoices import service as invoicing
+from api.money import to_double
 from api.reconciliation import bank_reconciliation as bank
 from api.reconciliation import db
 
 type SuggestionSkipReason = Literal["not_found", "no_suggestion", "already_linked", "voucher_consumed", "amount_mismatch", "link_failed"]
 
-CONFIRM_AMOUNT_TOLERANCE = Decimal("0.011")
+CONFIRM_AMOUNT_TOLERANCE = 0.011
+"""The TS's double bound on |(|tx| - |movement|)|."""
+
+
+def _js_sign(value: float) -> int:
+  """`Math.sign(x) !== Math.sign(y)` on finite doubles: -0 and 0 compare equal under ===."""
+  return (value > 0) - (value < 0)
 
 
 @dataclass
@@ -73,20 +80,23 @@ async def _verify_suggested_amount(session: AsyncSession, tx: dict[str, Any], ac
   if not lines:
     return f"Verifikationen saknar rad på {account_number}"
   tx_currency = tx.get("currency") or "SEK"
-  movement = Decimal(0)
+  # The TS sums and compares doubles (`movement += amount`, `Number(tx.amount)`): transactions.amount and the line
+  # amounts are unbounded numeric, so a sub-öre value can sit on the 0.011 bound, where the double and the exact sum
+  # disagree (DECISIONS, reconciliation.api.03).
+  movement = 0.0
   for line in lines:
     amount = bank.ledger_line_amount_in(line, tx_currency)
     if amount is None:
       return "Verifikationens belopp kan inte jämföras i transaktionens valuta"
-    movement += amount
+    movement += to_double(amount)
   # Number(tx.amount): a NULL amount is 0 (finite); amount is NOT NULL in the schema but takes 'NaN'.
   raw = tx.get("amount")
-  tx_amount = db.num(raw)
-  if not tx_amount.is_finite():
+  tx_amount = 0.0 if raw is None else to_double(raw)
+  if not math.isfinite(tx_amount):
     return "Transaktionens belopp kunde inte läsas"
   if abs(abs(tx_amount) - abs(movement)) > CONFIRM_AMOUNT_TOLERANCE:
     return "Beloppet stämmer inte längre med verifikationen"
-  if (tx_amount > 0) != (movement > 0) or (tx_amount < 0) != (movement < 0):
+  if _js_sign(tx_amount) != _js_sign(movement):
     return "Riktningen stämmer inte längre med verifikationen"
   return None
 

@@ -222,4 +222,3 @@ class TestListManualAccounts:
 
   async def test_returns_nothing_when_no_period_covers_the_date(self, session: AsyncSession, tenant: Seeded, mocks: Reports) -> None:
     assert await list_manual_accounts(session, tenant.company_id, as_of="2019-12-31", exclude=set(), signoffs={}) == []
-

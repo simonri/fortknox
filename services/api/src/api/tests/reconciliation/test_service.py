@@ -209,7 +209,9 @@ class TestListReconciliationAccounts:
       {"account_key": "manual:2440", "kind": "manual", "account_number": "2440", "name": "Leverantörsskulder"},
     ]
 
-    listed = await list_reconciliation_accounts(session, tenant.company_id, today="2026-08-20", window_from="2026-01-01", window_to="2026-07-31", with_status=False)
+    listed = await list_reconciliation_accounts(
+      session, tenant.company_id, today="2026-08-20", window_from="2026-01-01", window_to="2026-07-31", with_status=False
+    )
 
     assert [a["account_key"] for a in listed] == [bank_account_key(ID_A), bank_account_key(ID_C), "skattekonto", "manual:1510", "manual:2440"]
     _, opts = mocks.list_manual.calls[0]
@@ -237,9 +239,7 @@ class TestListReconciliationAccounts:
     # latestBankSyncAt per account (with_status=False skips the bank status).
     await newest_transaction(session, tenant, ID_A, "2026-08-19T06:00:00Z")
     await newest_transaction(session, tenant, ID_B, "2026-06-01T06:00:00Z")
-    mocks.skv(
-      skv_status(is_reconciled=False, counts={"proposed": 2, "unmatched_external": 3, "unmatched_ledger": 1, "matched": 41, "ignored": 0})
-    )
+    mocks.skv(skv_status(is_reconciled=False, counts={"proposed": 2, "unmatched_external": 3, "unmatched_ledger": 1, "matched": 41, "ignored": 0}))
     # The connection itself has never synced, so each account goes by its newest transaction; ID_C has none.
 
     listed = await list_reconciliation_accounts(session, tenant.company_id, today="2026-08-20", with_status=False)
@@ -437,4 +437,3 @@ class TestGetAccountStatus:
     s = await get_account_status(session, tenant.company_id, bank_account_key(ID_A), today="2026-08-20")
     assert s is not None
     subset(s["bank"], {"bank_reported_balance": None, "bank_reported_available_balance": None, "bank_balance_updated_at": None})
-

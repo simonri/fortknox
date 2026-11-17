@@ -137,9 +137,7 @@ class TestBookResidualAndLink:
         await nested.rollback()
     assert match.calls == []
 
-  async def test_books_interest_income_on_the_income_side_when_the_bank_received_more(
-    self, session: AsyncSession, tenant: Seeded, match_log: MatchLog
-  ) -> None:
+  async def test_books_interest_income_on_the_income_side_when_the_bank_received_more(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
     key, tx, je = await scene(session, tenant, "1002.5", 1000)
     result = await book_residual_and_link(session, tenant.company_id, tenant.user_id, key, body(tx, je, "interest_income"), dry_run=True)
     assert result is not None and result["dry_run"] is True
@@ -179,4 +177,3 @@ class TestBookResidualAndLink:
       await book_residual_and_link(session, tenant.company_id, tenant.user_id, key, body(tx, je))
     assert (refused.value.code, refused.value.message) == ("RESIDUAL_LINK_FAILED", "Verifikationen saknar rad på 1930")
     assert create.calls == []
-

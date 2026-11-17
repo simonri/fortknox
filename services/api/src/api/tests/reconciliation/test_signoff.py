@@ -151,12 +151,12 @@ class TestSignOffAccount:
       [row] = await stored(session, tenant)
       assert (row["account_key"], row["external_balance"], row["ledger_balance"], row["unexplained_difference"]) == ("manual:2350", -250000, -250000, 0)
 
-    async def test_treats_the_gap_between_stated_and_booked_as_the_unexplained_difference(
-      self, session: AsyncSession, tenant: Seeded, mocks: Mocks
-    ) -> None:
+    async def test_treats_the_gap_between_stated_and_booked_as_the_unexplained_difference(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
       mocks.status.result = manual_status()
       with pytest.raises(ReconciliationSignoffError) as refused:
-        await sign_off_account(session, tenant.company_id, tenant.user_id, "manual:2350", {"through_date": "2026-07-31", "external_balance": -249500}, today=TODAY)
+        await sign_off_account(
+          session, tenant.company_id, tenant.user_id, "manual:2350", {"through_date": "2026-07-31", "external_balance": -249500}, today=TODAY
+        )
       assert refused.value.code == "NOT_RECONCILED"
       forced = await sign_off_account(
         session,
@@ -177,9 +177,7 @@ class TestSignOffAccount:
         await sign_off_account(session, tenant.company_id, tenant.user_id, "manual:2350", {"through_date": "2026-07-31"}, today=TODAY)
       assert refused.value.code == "OUTSIDE_UNKNOWN"
 
-    async def test_refuses_a_stated_balance_where_the_system_already_has_an_outside_truth(
-      self, session: AsyncSession, tenant: Seeded, mocks: Mocks
-    ) -> None:
+    async def test_refuses_a_stated_balance_where_the_system_already_has_an_outside_truth(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
       mocks.status.result = manual_status(
         account_key="manual:1510",
         account_number="1510",
@@ -190,7 +188,9 @@ class TestSignOffAccount:
         manual={"specification": {"provider": "ar", "amount": 12000}},
       )
       with pytest.raises(ReconciliationSignoffError) as ar:
-        await sign_off_account(session, tenant.company_id, tenant.user_id, "manual:1510", {"through_date": "2026-07-31", "external_balance": 12000}, today=TODAY)
+        await sign_off_account(
+          session, tenant.company_id, tenant.user_id, "manual:1510", {"through_date": "2026-07-31", "external_balance": 12000}, today=TODAY
+        )
       assert ar.value.code == "EXTERNAL_BALANCE_NOT_ALLOWED"
       mocks.status.result = status()
       with pytest.raises(ReconciliationSignoffError) as skv:
@@ -314,17 +314,13 @@ class TestSignOffAccount:
       await sign_off_account(session, tenant.company_id, tenant.user_id, "skattekonto", {"through_date": "2026-07-31"}, today=TODAY)
     assert (refused.value.code, refused.value.details) == ("NOT_RECONCILED", {"unexplained_difference": 53717})
 
-  async def test_404s_none_when_the_status_says_the_account_does_not_exist_for_the_company(
-    self, session: AsyncSession, tenant: Seeded, mocks: Mocks
-  ) -> None:
+  async def test_404s_none_when_the_status_says_the_account_does_not_exist_for_the_company(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     mocks.status.result = None
     assert await sign_off_account(session, tenant.company_id, tenant.user_id, BANK, {"through_date": "2026-07-31"}, today=TODAY) is None
 
 
 class TestReopenSignoff:
-  async def test_stamps_the_row_emits_reconciliation_reopened_and_returns_the_updated_row(
-    self, session: AsyncSession, tenant: Seeded, mocks: Mocks
-  ) -> None:
+  async def test_stamps_the_row_emits_reconciliation_reopened_and_returns_the_updated_row(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     signed = await earlier_signoff(session, tenant, "2026-07-31")
     result = await reopen_signoff(session, tenant.company_id, tenant.user_id, "skattekonto", signed["id"], reason=" sen rad ")
     assert result is not None
