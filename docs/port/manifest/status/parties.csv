@@ -195,7 +195,7 @@ tests,src/lib/parties/resolver/__tests__/plan.test.ts,done,cases 13/13; services
 files,src/lib/parties/resolver/__tests__/preclean.test.ts,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_resolver.py
 tests,src/lib/parties/resolver/__tests__/preclean.test.ts,done,cases 17/17; services/api/src/api/tests/parties/test_resolver.py (ported early by parties.api.01)
 files,src/lib/parties/resolver/__tests__/run.test.ts,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_resolver.py
-tests,src/lib/parties/resolver/__tests__/run.test.ts,done,cases 7/7; services/api/src/api/tests/parties/test_resolver.py (ported early by parties.api.01)
+tests,src/lib/parties/resolver/__tests__/run.test.ts,done,cases 6/6; services/api/src/api/tests/parties/test_resolver.py (ported early by parties.api.01)
 files,src/lib/parties/scb/__tests__/scb.test.ts,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_registry_and_scb.py
 tests,src/lib/parties/scb/__tests__/scb.test.ts,done,cases 16/16; services/api/src/api/tests/parties/test_registry_and_scb.py (ported early by parties.api.01)
 files,src/lib/parties/scb/__tests__/fixtures/volvo-je.json,done,ported early by parties.api.01: services/api/src/api/tests/parties/fixtures/volvo-je.json (copied verbatim)
