@@ -107,8 +107,7 @@ async def _load_transactions(session: AsyncSession, company_id: str, since_days:
     async with session.begin_nested():
       result = await session.execute(
         text(
-          "SELECT id::text AS id, original_description, description, amount, currency, merchant_name FROM transactions"
-          " WHERE company_id = CAST(:c AS uuid) AND date >= CAST(CAST(:since AS text) AS date) ORDER BY date DESC LIMIT :lim"
+          "SELECT id::text AS id, original_description, description, amount, currency, merchant_name FROM transactions WHERE company_id = CAST(:c AS uuid) AND date >= CAST(CAST(:since AS text) AS date) ORDER BY date DESC LIMIT :lim"
         ),
         {"c": company_id, "since": since, "lim": _PAGE * 20},
       )
@@ -154,7 +153,9 @@ async def _load_live_alias_keys(session: AsyncSession, company_id: str, keys: li
     try:
       async with session.begin_nested():
         rows = await session.execute(
-          text("SELECT alias_key FROM counterparty_aliases WHERE company_id = CAST(:c AS uuid) AND superseded_at IS NULL AND alias_key = ANY(CAST(:keys AS text[]))"),
+          text(
+            "SELECT alias_key FROM counterparty_aliases WHERE company_id = CAST(:c AS uuid) AND superseded_at IS NULL AND alias_key = ANY(CAST(:keys AS text[]))"
+          ),
           {"c": company_id, "keys": keys[i : i + 200]},
         )
     except DBAPIError as e:
@@ -170,8 +171,7 @@ async def _load_document_hits(session: AsyncSession, company_id: str, tx_ids: li
       async with session.begin_nested():
         rows = await session.execute(
           text(
-            "SELECT matched_transaction_id::text AS matched_transaction_id, extracted_data FROM invoice_inbox_items"
-            " WHERE company_id = CAST(:c AS uuid) AND matched_transaction_id = ANY(CAST(:ids AS text[])::uuid[])"
+            "SELECT matched_transaction_id::text AS matched_transaction_id, extracted_data FROM invoice_inbox_items WHERE company_id = CAST(:c AS uuid) AND matched_transaction_id = ANY(CAST(:ids AS text[])::uuid[])"
           ),
           {"c": company_id, "ids": tx_ids[i : i + 200]},
         )
@@ -192,7 +192,9 @@ async def _load_parties(session: AsyncSession, company_id: str) -> list[dict[str
   try:
     async with session.begin_nested():
       rows = await session.execute(
-        text("SELECT id::text AS id, display_name, alias_keys, status FROM parties WHERE company_id = CAST(:c AS uuid) AND archived_at IS NULL AND merged_into IS NULL LIMIT 5000"),
+        text(
+          "SELECT id::text AS id, display_name, alias_keys, status FROM parties WHERE company_id = CAST(:c AS uuid) AND archived_at IS NULL AND merged_into IS NULL LIMIT 5000"
+        ),
         {"c": company_id},
       )
   except DBAPIError as e:
@@ -245,7 +247,9 @@ async def _load_party_giros(session: AsyncSession, company_id: str) -> dict[str,
   try:
     async with session.begin_nested():
       rows = await session.execute(
-        text("SELECT party_id::text AS party_id, scheme, value FROM party_identities WHERE company_id = CAST(:c AS uuid) AND scheme IN ('bankgiro', 'plusgiro') LIMIT 5000"),
+        text(
+          "SELECT party_id::text AS party_id, scheme, value FROM party_identities WHERE company_id = CAST(:c AS uuid) AND scheme IN ('bankgiro', 'plusgiro') LIMIT 5000"
+        ),
         {"c": company_id},
       )
   except DBAPIError as e:
@@ -444,7 +448,9 @@ async def resolve_company_counterparts(
   for d in decisions:
     if d.source != "model" or d.band != "link" or not d.display_name:
       continue
-    if await promote_if_shared(session, PromotionCandidate(alias_key=d.alias_key, display_name=d.display_name, kind=d.kind, rail=d.rail, country=d.country, what=d.what)):
+    if await promote_if_shared(
+      session, PromotionCandidate(alias_key=d.alias_key, display_name=d.display_name, kind=d.kind, rail=d.rail, country=d.country, what=d.what)
+    ):
       summary.promoted += 1
 
   _log.info("counterparts resolved", {**summary.to_dict(), "bySource": json.dumps(summary.by_source, ensure_ascii=False, separators=(",", ":"))})

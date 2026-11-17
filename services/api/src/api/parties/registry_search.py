@@ -49,9 +49,7 @@ def plan_registry_queries(*, legal_name: str | None, display_name: str, voucher_
   foreign_anchored = [c for c in candidates if c.foreign and c.source != "head"]
   foreign = foreign_anchored[0] if not swedish_form and foreign_anchored else None
   ordered = (
-    []
-    if foreign
-    else [*swedish_form, *(c for c in candidates if c.source != "legal_form" and not c.foreign), *(c for c in candidates if c.source == "head")]
+    [] if foreign else [*swedish_form, *(c for c in candidates if c.source != "legal_form" and not c.foreign), *(c for c in candidates if c.source == "head")]
   )
   queries: list[str] = []
   for c in ordered:

@@ -119,7 +119,11 @@ class TestRegistrySummary:
 
 
 class TestContactFill:
-  now: dict[str, Any] = {"email": "info@webhallen.com", "phone": "086736000", "address": {"co": None, "street": "Telegrafgatan 4", "postal_code": "169 72", "city": "Solna"}}
+  now: dict[str, Any] = {
+    "email": "info@webhallen.com",
+    "phone": "086736000",
+    "address": {"co": None, "street": "Telegrafgatan 4", "postal_code": "169 72", "city": "Solna"},
+  }
   empty: dict[str, Any] = {"email": None, "phone": None, "address_line1": None, "address_line2": None, "postal_code": None, "city": None}
 
   def test_fills_empty_fields_and_never_a_value_a_person_typed(self) -> None:
@@ -135,8 +139,19 @@ class TestContactFill:
     assert contact_fill(typed, self.now, None) == {"phone": "086736000"}
 
   def test_replaces_what_the_register_said_last_time_when_the_register_changed_and_nothing_when_it_did_not(self) -> None:
-    before = {"email": "old@webhallen.com", "phone": "086736000", "address": {"co": None, "street": "Gamla gatan 1", "postal_code": "111 11", "city": "Stockholm"}}
-    row = {"email": "old@webhallen.com", "phone": "086736000", "address_line1": "Gamla gatan 1", "address_line2": None, "postal_code": "111 11", "city": "Stockholm"}
+    before = {
+      "email": "old@webhallen.com",
+      "phone": "086736000",
+      "address": {"co": None, "street": "Gamla gatan 1", "postal_code": "111 11", "city": "Stockholm"},
+    }
+    row = {
+      "email": "old@webhallen.com",
+      "phone": "086736000",
+      "address_line1": "Gamla gatan 1",
+      "address_line2": None,
+      "postal_code": "111 11",
+      "city": "Stockholm",
+    }
     assert contact_fill(row, self.now, before) == {
       "email": "info@webhallen.com",
       "address_line1": "Telegrafgatan 4",
@@ -287,9 +302,7 @@ class TestPlanRegistryQueries:
     plan = plan_registry_queries(
       legal_name=None,
       display_name="TIC identity",
-      voucher_texts=[
-        "TIC identity     BG 0000005786439 Bg-bet. via internet · Faktura 20250746, The Intelligence Company AB (publ). TIC Identity-abonnemang."
-      ],
+      voucher_texts=["TIC identity     BG 0000005786439 Bg-bet. via internet · Faktura 20250746, The Intelligence Company AB (publ). TIC Identity-abonnemang."],
     )
     assert plan.queries == ["The Intelligence Company", "TIC identity"]
     assert plan.foreign is None
@@ -452,7 +465,11 @@ class TestNameSearch:
       calls.append(f"{path}:{body['Variabler'][0]['Operator']}")
       if path.endswith("RaknaForetag"):
         return 3
-      return [row("5020594593", "ADOBE SYSTEMS SOFTWARE IRELAND LTD", "9"), row("5564082161", "Adobe Systems Nordic Aktiebolag"), row("8001011234", "ADOBE, ANNA", "1", "10")]
+      return [
+        row("5020594593", "ADOBE SYSTEMS SOFTWARE IRELAND LTD", "9"),
+        row("5564082161", "Adobe Systems Nordic Aktiebolag"),
+        row("8001011234", "ADOBE, ANNA", "1", "10"),
+      ]
 
     r = await create_scb_client(CFG, json=json_, session=session).search_by_name("Levfakt Adobe Systems (2)")
     assert calls == ["/api/Je/RaknaForetag:BorjarPa", "/api/Je/HamtaForetag:BorjarPa"]
@@ -478,7 +495,11 @@ class TestNameSearch:
     async def json_(_c: Any, _m: str, path: str, _body: Any) -> Any:
       if path.endswith("RaknaForetag"):
         return 3
-      return [row("5564082161", "Adobe Systems Nordic Aktiebolag"), row("8001011234", "ADOBE, ANNA", "1", "10"), row("8001011235", "ADOBE, ANNA DÖDSBO", "1", "91")]
+      return [
+        row("5564082161", "Adobe Systems Nordic Aktiebolag"),
+        row("8001011234", "ADOBE, ANNA", "1", "10"),
+        row("8001011235", "ADOBE, ANNA DÖDSBO", "1", "91"),
+      ]
 
     client = create_scb_client(CFG, json=json_, session=session)
     parties = await client.search_by_name("Adobe")

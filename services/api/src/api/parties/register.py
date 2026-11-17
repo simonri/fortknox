@@ -331,9 +331,7 @@ async def get_register(
   rank = await sv_key((r["displayName"] for r in selected), session)
   selected.sort(key=lambda r: (-_money(r), rank(r["displayName"])))
   observed_selected = (
-    sorted(
-      (r for r in observed_rows if _matches(query, r["name"], r["key"])), key=lambda r: -(_num(r["stats"]["expenseSek"]) + _num(r["stats"]["revenueSek"]))
-    )
+    sorted((r for r in observed_rows if _matches(query, r["name"], r["key"])), key=lambda r: -(_num(r["stats"]["expenseSek"]) + _num(r["stats"]["revenueSek"])))
     if view_ == "observed"
     else []
   )

@@ -1,4 +1,3 @@
-# ruff: noqa: E501 (the reads keep their statements on single lines)
 """Parties, phase 1c: the suggestion pipeline (port of src/lib/parties/suggest.ts, ported early by parties.api.01).
 
 Turns what the ledger already knows about a company into suggested parties so a migrant's register is full on

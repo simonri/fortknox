@@ -1,4 +1,3 @@
-# ruff: noqa: E501 (the form and country tables are kept whole, as in the TS)
 """Parties: which company a voucher text is talking about (port of src/lib/parties/name-extract.ts, ported early by
 parties.api.01).
 

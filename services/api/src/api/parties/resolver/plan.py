@@ -145,7 +145,15 @@ def _kind_for_label(label: str) -> str:
 
 
 def _decision(pre: Precleaned, **values: Any) -> AliasDecision:
-  base = {"alias_key": pre.alias_key, "sample_text": pre.raw[:500], "rail": pre.rail, "country": pre.country, "model": None, "verified": False, "needs_verify": False}
+  base = {
+    "alias_key": pre.alias_key,
+    "sample_text": pre.raw[:500],
+    "rail": pre.rail,
+    "country": pre.country,
+    "model": None,
+    "verified": False,
+    "needs_verify": False,
+  }
   return AliasDecision(**{**base, **values})
 
 

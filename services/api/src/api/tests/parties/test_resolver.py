@@ -22,7 +22,16 @@ from api.models.user import User
 from api.parties.directory import PromotionCandidate, directory_keys_for, lookup_directory, match_seed, match_seed_text, promote_if_shared
 from api.parties.ledger_key import ledger_key
 from api.parties.resolver import run as run_module
-from api.parties.resolver.model_reading import ModelReading, ReaderCandidate, ReaderLine, VerifyLine, is_grounded, parse_reading, read_counterparts, verify_counterparts
+from api.parties.resolver.model_reading import (
+  ModelReading,
+  ReaderCandidate,
+  ReaderLine,
+  VerifyLine,
+  is_grounded,
+  parse_reading,
+  read_counterparts,
+  verify_counterparts,
+)
 from api.parties.resolver.plan import DirectoryHit, DocumentHit, IdentityHit, LedgerHit, PlanInput, RegisterMatch, band_for, plan_alias
 from api.parties.resolver.preclean import Giro, extract_domain, parse_lb_line, preclean, repair_charset, split_rail, strip_noise
 from api.parties.resolver.run import candidates_for, group_strings, resolve_company_counterparts, resolver_mode
@@ -321,7 +330,22 @@ class TestParseReading:
 
 class TestReadCounterparts:
   async def test_maps_readings_back_by_line_number_and_survives_a_failed_batch(self) -> None:
-    ai = _FakeAi({"items": [{"i": 1, "pick": None, "counterpart": "Fittja Matmarknad", "kind": "merchant", "rail": None, "country": "SE", "what": "Livsmedel", "confidence": "medium"}]})
+    ai = _FakeAi(
+      {
+        "items": [
+          {
+            "i": 1,
+            "pick": None,
+            "counterpart": "Fittja Matmarknad",
+            "kind": "merchant",
+            "rail": None,
+            "country": "SE",
+            "what": "Livsmedel",
+            "confidence": "medium",
+          }
+        ]
+      }
+    )
     out = await read_counterparts([line()], ai)  # type: ignore[arg-type]
     assert (out[1].counterpart, out[1].confidence, out[1].model) == ("Fittja Matmarknad", "medium", "haiku-test")
     assert len(await read_counterparts([line()], _FakeAi(error=RuntimeError("boom")))) == 0  # type: ignore[arg-type]
@@ -339,7 +363,9 @@ class TestVerifyCounterparts:
 
 class TestMatchSeedText:
   async def test_matches_whole_tokens_longest_pattern_first(self) -> None:
-    names = [match_seed_text(t) for t in ("APPLE.COM/BILL 866-712-7753", "GOOGLE WORKSPACE DILEN", "GOOGLE*CLOUD X6VXKX", "Slack Technologies", "Kortköp 260810 SL")]
+    names = [
+      match_seed_text(t) for t in ("APPLE.COM/BILL 866-712-7753", "GOOGLE WORKSPACE DILEN", "GOOGLE*CLOUD X6VXKX", "Slack Technologies", "Kortköp 260810 SL")
+    ]
     assert [n.name if n else None for n in names] == ["Apple", "Google Workspace", "Google Cloud", "Slack", "SL"]
 
   async def test_does_not_fire_on_a_fragment_inside_another_word(self) -> None:
@@ -366,7 +392,9 @@ class TestMatchSeed:
     for raw in ("FACEBK *EG3BLLVQF2", "BKG*BOOKING.COM HOTEL K3667 Kortköp/uttag", "Hotel at Booking.com K3667 Kortköp/uttag"):
       hit = match_seed(preclean(raw))
       assert hit is not None
-    assert [match_seed(preclean(r)).name for r in ("FACEBK *EG3BLLVQF2", "BKG*BOOKING.COM HOTEL K3667 Kortköp/uttag", "Hotel at Booking.com K3667 Kortköp/uttag")] == [  # type: ignore[union-attr]
+    assert [
+      match_seed(preclean(r)).name for r in ("FACEBK *EG3BLLVQF2", "BKG*BOOKING.COM HOTEL K3667 Kortköp/uttag", "Hotel at Booking.com K3667 Kortköp/uttag")
+    ] == [  # type: ignore[union-attr]
       "Meta",
       "Booking.com",
       "Booking.com",
@@ -433,7 +461,14 @@ class TestGroupStrings:
     g = group_strings(
       [
         {"id": "t1", "original_description": "ANTHROPIC* CLAUDE SUB", "description": None, "amount": -200, "currency": "SEK", "merchant_name": None},
-        {"id": "t2", "original_description": "ANTHROPIC* CLAUDE SUB", "description": "renamed by user", "amount": -220, "currency": "SEK", "merchant_name": None},
+        {
+          "id": "t2",
+          "original_description": "ANTHROPIC* CLAUDE SUB",
+          "description": "renamed by user",
+          "amount": -220,
+          "currency": "SEK",
+          "merchant_name": None,
+        },
         {"id": "t3", "original_description": None, "description": "Lön Jakob Juni", "amount": -20000, "currency": "SEK", "merchant_name": None},
         {"id": "t4", "original_description": None, "description": "", "amount": -1, "currency": "SEK", "merchant_name": None},
       ]
@@ -460,9 +495,13 @@ class TestCandidatesFor:
 
 
 async def bank_tx(session: AsyncSession, company_id: UUID, user_id: UUID, original: str, amount: int, description: str | None = None) -> None:
-  tx = await insert_transaction(session, company_id, user_id, amount=amount, transaction_date=(datetime.now(UTC) - timedelta(days=3)).date(), description=description or original)
+  tx = await insert_transaction(
+    session, company_id, user_id, amount=amount, transaction_date=(datetime.now(UTC) - timedelta(days=3)).date(), description=description or original
+  )
   # description is NOT NULL here (the TS mock passed null): the bank text stands in, which keys the same.
-  await session.execute(text("UPDATE transactions SET original_description = :o, description = :d WHERE id = :id"), {"o": original, "d": description or original, "id": tx})
+  await session.execute(
+    text("UPDATE transactions SET original_description = :o, description = :d WHERE id = :id"), {"o": original, "d": description or original, "id": tx}
+  )
 
 
 async def inserted_aliases(session: AsyncSession, company_id: UUID) -> dict[str, dict[str, Any]]:
@@ -475,8 +514,15 @@ class TestResolveCompanyCounterparts:
   def _no_model(self, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(run_module.model_reading, "reader_available", lambda: False)
 
-  async def test_writes_one_alias_per_new_string_from_the_anchors_and_the_directory_without_a_model(self, session: AsyncSession, company: UUID, user: User) -> None:
-    for original, amount in (("Kortköp 260828 KRONANS APOTEK AB", -475), ("SQSP  WORKSP", -92), ("Lön Jakob Juni Överföring via internet", -20654), ("ALREADY DONE AB", -10)):
+  async def test_writes_one_alias_per_new_string_from_the_anchors_and_the_directory_without_a_model(
+    self, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    for original, amount in (
+      ("Kortköp 260828 KRONANS APOTEK AB", -475),
+      ("SQSP  WORKSP", -92),
+      ("Lön Jakob Juni Överföring via internet", -20654),
+      ("ALREADY DONE AB", -10),
+    ):
       await bank_tx(session, company, user.id, original, amount)
     # The fourth string is already resolved.
     await live_alias(session, company, "already done", "Already Done")
@@ -499,7 +545,9 @@ class TestResolveCompanyCounterparts:
 
   async def test_links_a_text_the_company_booked_before_to_its_own_party_without_the_model(self, session: AsyncSession, company: UUID, user: User) -> None:
     await bank_tx(session, company, user.id, "Kontorsplatser Oktober", -12000, description="Kontorsplatser Oktober")
-    party = await insert_party(session, company, user.id, display_name="Kontorsplatser i Stockholm AB", alias_keys=[ledger_key("Kontorsplatser Oktober")], status="confirmed")
+    party = await insert_party(
+      session, company, user.id, display_name="Kontorsplatser i Stockholm AB", alias_keys=[ledger_key("Kontorsplatser Oktober")], status="confirmed"
+    )
     summary = await resolve_company_counterparts(session, company, use_model=False)
     assert summary.by_source.get("ledger") == 1
     assert summary.model_lines == 0
@@ -511,6 +559,4 @@ class TestResolveCompanyCounterparts:
     await live_alias(session, company, "sqsp worksp", "Squarespace")
     summary = await resolve_company_counterparts(session, company, use_model=False)
     assert (summary.strings, summary.already_resolved, summary.planned, summary.written) == (1, 1, 0, 0)
-    assert list((await inserted_aliases(session, company))) == ["sqsp worksp"]
-
-
+    assert list(await inserted_aliases(session, company)) == ["sqsp worksp"]

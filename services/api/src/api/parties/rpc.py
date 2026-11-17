@@ -67,6 +67,20 @@ def _guard_caller(session: AsyncSession, name: str, user_id: UUID | str) -> None
     raise RpcError(f"{name}: p_user_id must be the caller", "42501")
 
 
+async def _caller_sees(session: AsyncSession, company_id: UUID | str) -> bool:
+  """Accounted ran these RPCs as the caller under RLS: a signed-in user who is not a member of the company saw none of
+  its rows (updates matched nothing, lookups found nothing, inserts were refused). A session without an acting user
+  is the trusted service path and sees everything."""
+  ctx = current_db_context(session)
+  if ctx is None or ctx.user_id is None:
+    return True
+  member = await session.execute(
+    text("SELECT 1 FROM company_members WHERE company_id = CAST(CAST(:c AS text) AS uuid) AND user_id = CAST(CAST(:u AS text) AS uuid)"),
+    {"c": str(company_id), "u": str(ctx.user_id)},
+  )
+  return member.first() is not None
+
+
 def _ids(values: Sequence[UUID | str]) -> list[str]:
   return [str(v) for v in values]
 
@@ -78,6 +92,8 @@ async def decide_parties(
   """Bulk confirm or dismiss suggested parties; one party_decisions row per party that changed. Dismiss is the
   queue's "not a party" answer and only touches live suggested rows."""
   _guard_caller(session, "decide_parties", user_id)
+  if not await _caller_sees(session, company_id):
+    return 0
   if kind not in ("confirm", "dismiss"):
     raise RpcError(f"decide_parties: kind must be confirm or dismiss, got {kind}", "22023")
   params = {"c": str(company_id), "u": str(user_id), "ids": _ids(party_ids), "note": note}
@@ -130,6 +146,8 @@ async def decide_parties(
 async def undo_party_decisions(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, party_ids: Sequence[UUID | str]) -> int:
   """Reverse the latest confirm or dismiss per party (30 days), unless a later decision of any kind followed it."""
   _guard_caller(session, "undo_party_decisions", user_id)
+  if not await _caller_sees(session, company_id):
+    return 0
   sql = """
     WITH latest AS (
       SELECT DISTINCT ON (d.party_id) d.id, d.party_id, d.kind, d.before, d.created_at
@@ -171,6 +189,8 @@ async def merge_parties(
   """Soft-merge live parties into a survivor: the merged rows point at it and are archived, the survivor takes the
   union of their alias keys and the first org number. Returns the 'merge' decision id (undo_party_merge)."""
   _guard_caller(session, "merge_parties", user_id)
+  if not await _caller_sees(session, company_id):
+    raise RpcError("merge_parties: survivor is not a live party of this company", "23503")
   c = str(company_id)
   v_survivor = (
     (
@@ -260,6 +280,8 @@ async def merge_parties(
 async def undo_party_merge(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, decision_id: UUID | str) -> int:
   """Restore the parties one merge decision folded, within 30 days; a 'split' decision records the undo."""
   _guard_caller(session, "undo_party_merge", user_id)
+  if not await _caller_sees(session, company_id):
+    raise RpcError(f"undo_party_merge: no merge decision {decision_id} in this company", "23503")
   c = str(company_id)
   d = (
     (
@@ -358,6 +380,7 @@ async def promote_parties(session: AsyncSession, company_id: UUID | str, user_id
   c = str(company_id)
   u = str(user_id)
   counts = {"parties": 0, "suppliers": 0, "customers": 0}
+  sees = await _caller_sees(session, company_id)
 
   for item in items:
     raw_roles = item.get("roles") if isinstance(item, dict) else None
@@ -384,7 +407,7 @@ async def promote_parties(session: AsyncSession, company_id: UUID | str, user_id
       .mappings()
       .first()
     )
-    if party is None:
+    if party is None or not sees:
       raise RpcError(f"promote_parties: party {party_ref if party_ref is not None else '<NULL>'} is not a live party of this company", "23503")
 
     created: list[str] = []
@@ -509,6 +532,8 @@ async def undo_party_promotions(session: AsyncSession, company_id: UUID | str, u
   """Reverse the latest promotion per party (30 days): the rows it created are archived unless an invoice already
   points at them, and the party goes back to suggested."""
   _guard_caller(session, "undo_party_promotions", user_id)
+  if not await _caller_sees(session, company_id):
+    return 0
   sql = """
     WITH latest AS (
       SELECT DISTINCT ON (d.party_id) d.id, d.party_id, d.kind, d.before, d.after, d.created_at
@@ -576,6 +601,8 @@ async def record_party_facts(
   """Record facts about a party with provenance: an unchanged live fact of the same field and source is refreshed
   (fetched_at, reference), a changed one is superseded by a new row. Returns {inserted, superseded, refreshed}."""
   _guard_caller(session, "record_party_facts", user_id)
+  if not await _caller_sees(session, company_id):
+    raise RpcError(f"record_party_facts: party {party_id} is not a live party of this company", "23503")
   if source not in _FACT_SOURCES:
     raise RpcError(f"record_party_facts: unknown source {source}", "22023")
   if not isinstance(facts, list):
@@ -684,6 +711,9 @@ async def apply_party_suggestions(session: AsyncSession, company_id: UUID | str,
   otherwise inserts a suggested party. Never merges on name. Idempotent. Returns {created, attached, identities,
   facts, renamed}."""
   _guard_caller(session, "apply_party_suggestions", user_id)
+  # Under RLS a non-member's first write (every item writes) was refused; an empty list wrote nothing.
+  if items and isinstance(items, list) and not await _caller_sees(session, company_id):
+    raise RpcError('new row violates row-level security policy for table "parties"', "42501")
   if not isinstance(items, list):
     raise RpcError("apply_party_suggestions: p_items must be a JSON array", "22023")
   c, u = str(company_id), str(user_id)
@@ -698,9 +728,7 @@ async def apply_party_suggestions(session: AsyncSession, company_id: UUID | str,
     if key is None:
       raise RpcError("apply_party_suggestions: every item needs a key", "22023")
     org = await one("SELECT normalize_org_number(CAST(:o AS text))", o=_jsonb_text(item.get("org_number")))
-    vat = await one(
-      "SELECT nullif(upper(regexp_replace(coalesce(CAST(:v AS text), ''), '[^0-9A-Za-z]', '', 'g')), '')", v=_jsonb_text(item.get("vat_number"))
-    )
+    vat = await one("SELECT nullif(upper(regexp_replace(coalesce(CAST(:v AS text), ''), '[^0-9A-Za-z]', '', 'g')), '')", v=_jsonb_text(item.get("vat_number")))
     raw_aliases = item.get("alias_keys") if isinstance(item.get("alias_keys"), list) else []
     aliases: list[str] = list(
       (
@@ -717,15 +745,11 @@ async def apply_party_suggestions(session: AsyncSession, company_id: UUID | str,
     party_id: Any = None
     explicit = _jsonb_text(item.get("party_id"))
     if explicit is not None:
-      party_id = await one(
-        "SELECT id FROM parties WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid) AND merged_into IS NULL", id=explicit, c=c
-      )
+      party_id = await one("SELECT id FROM parties WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid) AND merged_into IS NULL", id=explicit, c=c)
       if party_id is None:
         raise RpcError(f"apply_party_suggestions: party {explicit} is not a live party of this company", "23503")
     if party_id is None and org is not None:
-      party_id = await one(
-        "SELECT id FROM parties WHERE company_id = CAST(:c AS uuid) AND org_number = :o AND merged_into IS NULL", c=c, o=org
-      )
+      party_id = await one("SELECT id FROM parties WHERE company_id = CAST(:c AS uuid) AND org_number = :o AND merged_into IS NULL", c=c, o=org)
     # A VAT number is a hard key too: foreign suppliers never carry a Swedish org number.
     if party_id is None and vat is not None:
       party_id = await one(
@@ -779,9 +803,7 @@ async def apply_party_suggestions(session: AsyncSession, company_id: UUID | str,
       )
       if party_id is None:
         # Lost a race on (company_id, org_number): attach to the winner.
-        party_id = await one(
-          "SELECT id FROM parties WHERE company_id = CAST(:c AS uuid) AND org_number = :o AND merged_into IS NULL", c=c, o=org
-        )
+        party_id = await one("SELECT id FROM parties WHERE company_id = CAST(:c AS uuid) AND org_number = :o AND merged_into IS NULL", c=c, o=org)
         counts["attached"] += 1
       else:
         counts["created"] += 1

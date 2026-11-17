@@ -95,7 +95,12 @@ class TestBuildSuggestions:
       bankgiro=[{"value": "53170900", "n": 3, "first_seen": "2026-01-10", "last_seen": "2026-03-10"}],
     )
     [item] = build_suggestions(observed=[observed(key="beijer byggmaterial")], evidence=[ev], existing=[])["items"]
-    assert (item["org_number"], item["origin"], item["display_name"], item["legal_name"]) == (ORG, "document", "Beijer Byggmaterial AB", "Beijer Byggmaterial AB")
+    assert (item["org_number"], item["origin"], item["display_name"], item["legal_name"]) == (
+      ORG,
+      "document",
+      "Beijer Byggmaterial AB",
+      "Beijer Byggmaterial AB",
+    )
     assert item["vat_number"] == f"SE{ORG}01"
     assert item["identities"] == [{"scheme": "bankgiro", "value": "53170900", "first_seen": "2026-01-10", "last_seen": "2026-03-10", "seen_count": 3}]
     assert [f["field"] for f in item["facts"]] == ["dominant_account", "cadence_days", "org_number", "legal_name", "voucher_text"]
@@ -120,7 +125,14 @@ class TestBuildSuggestions:
     r = build_suggestions(
       observed=[
         observed(key="tic identity", name=tic1, expense_sek=2385, occurrences=1, first_seen="2026-02-01", last_seen="2026-02-01"),
-        observed(key="utbetalning leverantörsfaktura the intelligence company publ", name=tic2, expense_sek=2385, occurrences=1, first_seen="2026-03-01", last_seen="2026-03-01"),
+        observed(
+          key="utbetalning leverantörsfaktura the intelligence company publ",
+          name=tic2,
+          expense_sek=2385,
+          occurrences=1,
+          first_seen="2026-03-01",
+          last_seen="2026-03-01",
+        ),
       ],
       evidence=[],
       existing=[],
@@ -193,7 +205,9 @@ class TestBuildSuggestions:
     assert item["reason"]["similar_to"] == [{"party_id": "p1", "display_name": "Levfakt Beijer Byggmaterial AB 2089"}]
 
 
-def raw_observed(key: str, name: str, occurrences: int, expense: int, first: str, last: str, cadence: int | None, account: str, share: float, count: int, total: int) -> dict[str, Any]:
+def raw_observed(
+  key: str, name: str, occurrences: int, expense: int, first: str, last: str, cadence: int | None, account: str, share: float, count: int, total: int
+) -> dict[str, Any]:
   return {
     "key": key,
     "name": name,
@@ -304,5 +318,3 @@ class TestPlanDuplicateMerges:
       )
       == []
     )
-
-

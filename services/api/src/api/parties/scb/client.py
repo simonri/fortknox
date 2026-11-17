@@ -84,7 +84,10 @@ _NON_COMPANY_LEGAL_FORMS = frozenset({"10", "91"})
 # SCB legal form code for a natural person running a business (enskild näringsidkare).
 SCB_LEGAL_FORM_SOLE_TRADER = "10"
 
-_QUERY_PREFIX = js_re(r"^(levfakt|levfkt|lev\.?fakt\.?|leverantörsfaktura från\s*\d*|leverantörsfaktura|levbet\.?|kundbet\.?|kundfaktura|faktura från|faktura|kvitto|utgift|inköp)\s+", "i")
+_QUERY_PREFIX = js_re(
+  r"^(levfakt|levfkt|lev\.?fakt\.?|leverantörsfaktura från\s*\d*|leverantörsfaktura|levbet\.?|kundbet\.?|kundfaktura|faktura från|faktura|kvitto|utgift|inköp)\s+",
+  "i",
+)
 _QUERY_PUNCT = js_re(r"[(),]", "g")
 _QUERY_NUMBERS = js_re(r"\b\d{1,6}\b", "g")
 _QUERY_LEGAL_FORM = js_re(r"(\s+(?:ab|aktiebolag|hb|kb|publ|\(publ\)))+\.?\s*$", "i")
@@ -108,7 +111,10 @@ def name_query(raw: str) -> str:
 
 
 def name_search_body(query: str, mode: SearchMode) -> dict[str, Any]:
-  return {"Variabler": [{"Variabel": "Namn", "Operator": "BorjarPa" if mode == "starts_with" else "Innehaller", "Varde1": query, "Varde2": ""}], "Kategorier": []}
+  return {
+    "Variabler": [{"Variabel": "Namn", "Operator": "BorjarPa" if mode == "starts_with" else "Innehaller", "Varde1": query, "Varde2": ""}],
+    "Kategorier": [],
+  }
 
 
 def identity_lookup_body(org_number10: str) -> dict[str, Any]:

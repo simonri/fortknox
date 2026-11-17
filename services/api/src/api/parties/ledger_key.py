@@ -137,7 +137,7 @@ _INITIAL_LOWER = js_re(r"^[a-zåäö]$")
 
 
 def strip_trailing_when_and_who(s: str) -> str:
-  """"KjellCo Oktober", "Resend Jul", "Supabase JW Maj", "Kontorsplatser j": a trailing month or a one- or two-letter
+  """ "KjellCo Oktober", "Resend Jul", "Supabase JW Maj", "Kontorsplatser j": a trailing month or a one- or two-letter
   initial says when and who, not which company. Same rule as the bank-side key, minus the legal forms ("Visma Spcs
   AB" keeps its AB). Always keeps at least one token."""
   tokens = [t for t in _SPACES.split(js_trim(s)) if t]

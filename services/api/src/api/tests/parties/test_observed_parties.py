@@ -238,7 +238,13 @@ class TestGetObservedPartiesPg:
       {"u": s.user_id, "c": s.company_id},
     )
     await insert_posted_journal_entry(
-      session, Seeded(s.user_id, s.company_id, previous), voucher_number=1, description="Telia Sverige AB", lines=expense("6212", 100), entry_date=date(2025, 6, 1), source_type="import"
+      session,
+      Seeded(s.user_id, s.company_id, previous),
+      voucher_number=1,
+      description="Telia Sverige AB",
+      lines=expense("6212", 100),
+      entry_date=date(2025, 6, 1),
+      source_type="import",
     )
     voucher = _Voucher(session, s)
     await voucher("Telia Sverige AB", expense("6212", 100), entry_date=date(2026, 6, 1))
@@ -257,7 +263,9 @@ class TestGetObservedPartiesPg:
     voucher = _Voucher(session, s)
     with_bank = await voucher("Loopia AB", [Line("6542", debit_amount=99), Line("1930", credit_amount=99)], entry_date=date(2026, 5, 1))
     await voucher("Loopia AB", expense("6542", 99), entry_date=date(2026, 5, 2))
-    tx = await insert_transaction(session, s.company_id, s.user_id, journal_entry_id=with_bank, description="LOOPIA AB", amount=-99, transaction_date=date(2026, 5, 1))
+    tx = await insert_transaction(
+      session, s.company_id, s.user_id, journal_entry_id=with_bank, description="LOOPIA AB", amount=-99, transaction_date=date(2026, 5, 1)
+    )
     await session.execute(text("UPDATE transactions SET merchant_name = 'LOOPIA AB' WHERE id = :id"), {"id": tx})
     loopia = next(r for r in await observed(session, s) if r["key"] == "loopia")
     assert loopia["occurrences"] == 1

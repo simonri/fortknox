@@ -1,0 +1,116 @@
+"""Parties' worker jobs: the counterpart resolver cron (replaces GET /api/parties/resolver/cron, PLAN 4.5; port of
+src/app/api/parties/resolver/cron/route.ts, parties.api.01).
+
+Daily at 05:45 UTC (Vercel's `45 5 * * *`): names the counterpart behind every new bank string, per company, after the
+05:00 bank sync and before people open the app. Writes only alias rows, a display-time overlay; nothing in the ledger
+or the transactions changes. FORTKNOX_COUNTERPARTY_RESOLVER_MODE=off is the kill switch.
+
+The route answered 500 `{success: false, failed: true}` when the company listing failed; the actor raises instead, so
+the worker records the failed run (the accrual cron's precedent). Its summary is the actor's return value and its last
+log line. The route's CRON_SECRET check is gone with the HTTP route.
+"""
+
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import text
+
+from api.common.cron_context import CronContext, CronFailure, CronItemContext, with_cron_context
+from api.common.db import DBContext, set_session_context
+from api.parties.resolver import run as resolver
+from api.worker import AsyncSessionMaker, CronTrigger, TaskPriority, actor
+
+ACTIVE_WINDOW_DAYS = 30
+
+
+@dataclass(slots=True)
+class ResolverCronSummary:
+  success: bool
+  total: int = 0
+  succeeded: int = 0
+  failed: int = 0
+  skipped: bool = False
+  reason: str | None = None
+  strings: int = 0
+  planned: int = 0
+  written: int = 0
+  model_lines: int = 0
+  promoted: int = 0
+  failures: list[CronFailure] = field(default_factory=list)
+
+  def to_dict(self) -> dict[str, Any]:
+    if self.skipped:
+      return {"success": True, "skipped": True, "reason": self.reason, "total": 0}
+    return {
+      "success": self.success,
+      "total": self.total,
+      "succeeded": self.succeeded,
+      "failed": self.failed,
+      "strings": self.strings,
+      "planned": self.planned,
+      "written": self.written,
+      "modelLines": self.model_lines,
+      "promoted": self.promoted,
+    }
+
+
+async def active_company_ids() -> list[UUID]:
+  """The companies with a transaction in the last 30 days, in first-seen order (`.select('company_id').gte('date',
+  since).limit(50000)`, deduplicated). A cross-company read, so raw SQL outside the request scope."""
+  since = (datetime.now(UTC) - timedelta(days=ACTIVE_WINDOW_DAYS)).date().isoformat()
+  async with AsyncSessionMaker() as session:
+    rows = (
+      await session.execute(
+        text("SELECT company_id FROM transactions WHERE date >= CAST(CAST(:since AS text) AS date) LIMIT 50000"),
+        {"since": since},
+      )
+    ).scalars()
+    return list(dict.fromkeys(r for r in rows if r))
+
+
+@with_cron_context("cron.counterparty_resolver")
+async def resolve_counterparts(ctx: CronContext) -> ResolverCronSummary:
+  if resolver.resolver_mode() == "off":
+    ctx.log.info("counterparty resolver skipped: mode off")
+    return ResolverCronSummary(success=True, skipped=True, reason="COUNTERPARTY_RESOLVER_MODE=off")
+
+  try:
+    company_ids = await active_company_ids()
+  except Exception:
+    ctx.log.exception("counterparty resolver could not list active companies")
+    raise
+
+  results: list[resolver.RunSummary] = []
+
+  async def run(company_id: UUID, item_ctx: CronItemContext) -> None:
+    try:
+      async with AsyncSessionMaker() as session:
+        await set_session_context(session, DBContext(company_id=company_id, actor_type="cron"))
+        results.append(await resolver.resolve_company_counterparts(session, company_id))
+        await session.commit()
+    except Exception:
+      item_ctx.log.exception("counterparty resolver failed for company", companyId=str(company_id))
+      raise
+
+  summary = await ctx.for_each("company", company_ids, run)
+  out = ResolverCronSummary(
+    success=True,
+    total=summary.total,
+    succeeded=summary.succeeded,
+    failed=summary.failed,
+    failures=summary.failures,
+    strings=sum(r.strings for r in results),
+    planned=sum(r.planned for r in results),
+    written=sum(r.written for r in results),
+    model_lines=sum(r.model_lines for r in results),
+    promoted=sum(r.promoted for r in results),
+  )
+  ctx.log.info("counterparty resolver summary", **{k: v for k, v in out.to_dict().items() if k != "success"})
+  return out
+
+
+@actor(actor_name="parties.resolver", priority=TaskPriority.LOW, cron_trigger=CronTrigger.from_crontab("45 5 * * *", timezone=UTC))
+async def parties_resolver() -> None:
+  await resolve_counterparts()

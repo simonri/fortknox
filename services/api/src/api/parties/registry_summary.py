@@ -92,12 +92,19 @@ def registry_summary(facts: Sequence[Any]) -> Summary | None:
     "active_since": _text(get("active_since")),
     "active_until": _text(get("active_until")),
     "employees_band": _text((_coded(get("employees_band")) or {}).get("label")),
-    "turnover": {"band": _text(turnover.get("label")) or "", "year": _text(turnover.get("year"))} if turnover is not None and _text(turnover.get("label")) else None,
+    "turnover": {"band": _text(turnover.get("label")) or "", "year": _text(turnover.get("year"))}
+    if turnover is not None and _text(turnover.get("label"))
+    else None,
     "workplaces": workplaces if isinstance(workplaces, int | float) and not isinstance(workplaces, bool) else None,
     "contact": {
       "email": _text(get("email")),
       "phone": _text(get("phone")),
-      "address": {"co": _text(addr.get("co")), "street": _text(addr.get("street")), "postal_code": _text(addr.get("postal_code")), "city": _text(addr.get("city"))}
+      "address": {
+        "co": _text(addr.get("co")),
+        "street": _text(addr.get("street")),
+        "postal_code": _text(addr.get("postal_code")),
+        "city": _text(addr.get("city")),
+      }
       if addr is not None and (_text(addr.get("street")) or _text(addr.get("postal_code")) or _text(addr.get("city")))
       else None,
     },
@@ -151,7 +158,7 @@ def from_registry(row_value: str | None, registry_value: str | None) -> bool:
 
 
 def list_sv(items: Sequence[str], and_: str) -> str:
-  """"E-post, telefon och adress": a list the way Swedish (or English) joins it."""
+  """ "E-post, telefon och adress": a list the way Swedish (or English) joins it."""
   if len(items) <= 1:
     return "".join(items)
   return f"{', '.join(items[:-1])} {and_} {items[-1]}"

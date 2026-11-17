@@ -145,7 +145,9 @@ class TestComposeCounterparts:
     assert matches(out["rows"][0], {"name": "Kontorsplatser", "status": "suggested", "reason": {"occurrences": 3}, "source": None})
 
   async def test_gives_a_party_its_bank_money_when_aliases_point_at_it_and_the_ledger_money_otherwise(self, session: AsyncSession) -> None:
-    visma_stats = stats(occurrences=3, expenseSek=900, firstSeen="2026-01-01", lastSeen="2026-06-01", dominantAccount="5420", dominantAccountName="Programvaror", dominantShare=1)
+    visma_stats = stats(
+      occurrences=3, expenseSek=900, firstSeen="2026-01-01", lastSeen="2026-06-01", dominantAccount="5420", dominantAccountName="Programvaror", dominantShare=1
+    )
     out = await compose(
       session,
       parties=[party(id="p1", displayName="Anthropic", country="US"), party(id="p2", displayName="Visma Spcs AB", status="suggested", stats=visma_stats)],
@@ -153,10 +155,14 @@ class TestComposeCounterparts:
       bank=bank(),
     )
     a = next(r for r in out["rows"] if r["id"] == "p1")
-    assert matches(a, {"statsSource": "bank", "count": 1, "outSek": 200, "what": "AI-assistent (Claude), SaaS", "status": "confirmed", "aliasKeys": [ANTHROPIC_KEY]})
+    assert matches(
+      a, {"statsSource": "bank", "count": 1, "outSek": 200, "what": "AI-assistent (Claude), SaaS", "status": "confirmed", "aliasKeys": [ANTHROPIC_KEY]}
+    )
     v = next(r for r in out["rows"] if r["id"] == "p2")
     # A suggestion that names a legal entity keeps that name: Visma Spcs AB and Visma Solutions Oy are two companies.
-    assert matches(v, {"statsSource": "ledger", "count": 3, "outSek": 900, "account": "5420", "status": "suggested", "what": "Ekonomiprogram, SaaS", "name": "Visma Spcs AB"})
+    assert matches(
+      v, {"statsSource": "ledger", "count": 3, "outSek": 900, "account": "5420", "status": "suggested", "what": "Ekonomiprogram, SaaS", "name": "Visma Spcs AB"}
+    )
     assert a["name"] == "Anthropic"
     # The register comes first: the confirmed counterpart outranks a larger suggestion.
     assert [r["id"] for r in out["rows"]] == ["p1", "p2"]
@@ -172,13 +178,17 @@ class TestComposeCounterparts:
       bank=bank(),
     )
     assert len(out["rows"]) == 1
-    assert matches(out["rows"][0], {"id": f"alias:{SQSP_KEY}", "name": "Squarespace", "status": "tentative", "outSek": 92, "partyId": None, "defaultRoles": ["supplier"]})
+    assert matches(
+      out["rows"][0], {"id": f"alias:{SQSP_KEY}", "name": "Squarespace", "status": "tentative", "outSek": 92, "partyId": None, "defaultRoles": ["supplier"]}
+    )
     # The salary line, the Anthropic string nobody has read here, and the unread string.
     assert out["counts"]["unnamedTransactions"] == 3
     assert matches(out["counts"], {"total": 1, "tentative": 1})
 
   async def test_folds_a_reading_with_a_partys_name_into_that_party(self, session: AsyncSession) -> None:
-    out = await compose(session, parties=[party(id="p1", displayName="Squarespace")], aliases=[alias(alias_key=SQSP_KEY, display_name="Squarespace")], bank=bank())
+    out = await compose(
+      session, parties=[party(id="p1", displayName="Squarespace")], aliases=[alias(alias_key=SQSP_KEY, display_name="Squarespace")], bank=bank()
+    )
     assert len(out["rows"]) == 1
     assert matches(out["rows"][0], {"id": "p1", "outSek": 92, "aliasKeys": [SQSP_KEY], "statsSource": "bank"})
 
@@ -195,7 +205,17 @@ class TestComposeCounterparts:
 
 
 def money_stats(expense: int) -> dict[str, Any]:
-  return {"expenseSek": expense, "revenueSek": 0, "count": 1, "lastSeen": "2026-09-01", "account": "6570", "accountName": "Bankavgifter", "dominantAccountName": "Bankavgifter", "rhythm": None, "occurrences": 1}
+  return {
+    "expenseSek": expense,
+    "revenueSek": 0,
+    "count": 1,
+    "lastSeen": "2026-09-01",
+    "account": "6570",
+    "accountName": "Bankavgifter",
+    "dominantAccountName": "Bankavgifter",
+    "rhythm": None,
+    "occurrences": 1,
+  }
 
 
 class TestRegisterBeforeReadings:
@@ -228,6 +248,9 @@ class TestBrandNamesAFragment:
 
   async def test_keeps_a_legal_entity_apart_from_its_brand_so_two_entities_stay_two_rows_with_two_names(self, session: AsyncSession) -> None:
     out = await compose(
-      session, parties=[party(id="us", displayName="Anthropic, PBC", status="suggested"), party(id="ie", displayName="Anthropic Ireland", status="suggested")], aliases=[], bank={}
+      session,
+      parties=[party(id="us", displayName="Anthropic, PBC", status="suggested"), party(id="ie", displayName="Anthropic Ireland", status="suggested")],
+      aliases=[],
+      bank={},
     )
     assert sorted(r["name"] for r in out["rows"]) == ["Anthropic Ireland", "Anthropic, PBC"]

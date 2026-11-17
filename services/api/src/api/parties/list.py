@@ -110,7 +110,12 @@ def _matches(q: str, *fields: str | None) -> bool:
 
 
 def compose_counterparts(
-  *, parties: Sequence[Mapping[str, Any]], aliases: Sequence[Mapping[str, Any]], bank: Mapping[str, BankStats], q: str | None = None, rank: Callable[[str], int] | None = None
+  *,
+  parties: Sequence[Mapping[str, Any]],
+  aliases: Sequence[Mapping[str, Any]],
+  bank: Mapping[str, BankStats],
+  q: str | None = None,
+  rank: Callable[[str], int] | None = None,
 ) -> dict[str, Any]:
   """Pure composition of the list from its three sources; the loaders sit below. `rank` orders names as
   localeCompare(..., 'sv') does (api.parties.collation.sv_key over the row names)."""
@@ -280,8 +285,7 @@ async def get_counterpart_list(session: AsyncSession, company_id: UUID | str, *,
     for r in (
       await session.execute(
         text(
-          "SELECT amount, amount_sek, date, original_description, description, merchant_name FROM transactions WHERE company_id = CAST(:c AS uuid) AND is_ignored = false"
-          " AND (CAST(:since AS text) IS NULL OR date >= CAST(CAST(:since AS text) AS date)) ORDER BY date DESC"
+          "SELECT amount, amount_sek, date, original_description, description, merchant_name FROM transactions WHERE company_id = CAST(:c AS uuid) AND is_ignored = false AND (CAST(:since AS text) IS NULL OR date >= CAST(CAST(:since AS text) AS date)) ORDER BY date DESC"
         ),
         {"c": str(company_id), "since": since},
       )

@@ -137,7 +137,9 @@ _OBSERVED = f"""
 
 
 @as_rpc
-async def get_observed_parties_rpc(session: AsyncSession, company_id: UUID | str, from_date: str | None = None, limit: int | None = 200) -> list[dict[str, Any]]:
+async def get_observed_parties_rpc(
+  session: AsyncSession, company_id: UUID | str, from_date: str | None = None, limit: int | None = 200
+) -> list[dict[str, Any]]:
   """The get_observed_parties RPC: observed parties from posted vouchers keyed on ledger_key(description), the
   description-keyed twin of get_ledger_deep_context for companies without bank feeds. The JSON array it returned."""
   # The RPC ran as the caller under RLS: a signed-in non-member saw no vouchers, so no rows.

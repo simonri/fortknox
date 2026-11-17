@@ -1,3 +1,4 @@
+# ruff: noqa: E501 (the reads keep their statements on single lines)
 """Counterpart resolver, the directory: the shared knowledge of what a bank string means, consulted before any model
 call (port of src/lib/parties/resolver/directory.ts, ported early by parties.api.01).
 
@@ -99,7 +100,15 @@ def _giros() -> dict[str, DirectoryEntry]:
 
 def _from_entry(entry: DirectoryEntry, key: str, confidence: float) -> DirectoryMatch:
   return DirectoryMatch(
-    key=key, name=entry.name, kind=entry.kind, country=entry.country, what=entry.what, rail=None, logo_domain=entry.logo_domain, confidence=confidence, source="seed"
+    key=key,
+    name=entry.name,
+    kind=entry.kind,
+    country=entry.country,
+    what=entry.what,
+    rail=None,
+    logo_domain=entry.logo_domain,
+    confidence=confidence,
+    source="seed",
   )
 
 
@@ -138,10 +147,7 @@ def _number(v: Any) -> float:
   return 0.0 if f != f else f
 
 
-_LOOKUP = (
-  "SELECT directory_key, display_name, kind, rail, country, what, logo_domain, source, confidence FROM counterparty_directory"
-  " WHERE directory_key = ANY(CAST(:keys AS text[])) LIMIT 5"
-)
+_LOOKUP = "SELECT directory_key, display_name, kind, rail, country, what, logo_domain, source, confidence FROM counterparty_directory WHERE directory_key = ANY(CAST(:keys AS text[])) LIMIT 5"
 
 
 async def lookup_directory(session: AsyncSession, pre: "Precleaned") -> DirectoryMatch | None:

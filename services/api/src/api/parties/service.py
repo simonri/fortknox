@@ -33,6 +33,6 @@ async def scb_lookup_by_org_number(org_number: str, *, timeout_ms: int) -> ScbLo
   """createScbClient({...scbConfigFromEnv(), timeoutMs}).lookupByOrgNumber(orgNumber): the register row for one
   organisationsnummer mapped to facts (factsFromScbCompany). Raises ScbApiError."""
   config = scb_config_from_env()
-  return await create_scb_client(type(config)(base_url=config.base_url, pfx=config.pfx, passphrase=config.passphrase, timeout_ms=timeout_ms)).lookup_by_org_number(
-    org_number
-  )
+  return await create_scb_client(
+    type(config)(base_url=config.base_url, pfx=config.pfx, passphrase=config.passphrase, timeout_ms=timeout_ms)
+  ).lookup_by_org_number(org_number)
