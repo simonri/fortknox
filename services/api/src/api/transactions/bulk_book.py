@@ -193,7 +193,7 @@ async def _bulk_book(
           INSERT INTO transaction_voucher_links (user_id, company_id, transaction_id, journal_entry_id, allocated_amount, role)
           VALUES (:u, :c, :t, :je, :amount, 'bank_line')
         """),
-        {"u": str(caller), "c": company, "t": tx["id"], "je": journal_entry_id, "amount": tx["amount"]},
+        {"u": str(caller), "c": company, "t": tx["id"], "je": journal_entry_id, "amount": Decimal(str(tx["amount"]))},
       )
 
   async def mark_booked(journal_entry_id: str, *, reconciliation_method: str | None) -> None:

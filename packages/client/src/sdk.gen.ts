@@ -4951,6 +4951,182 @@ export const categorizeTransaction = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Suggest booking proposals for transactions
+ *
+ * The booking proposals for a batch of transactions (propose_for_transactions), keyed by transaction id, plus the
+ * assistant's fresh stored reads. Batch size limited to 50.
+ */
+export const suggestCategories = <ThrowOnError extends boolean = false>(
+  options?: Options<SuggestCategoriesData, ThrowOnError>,
+): RequestResult<SuggestCategoriesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    SuggestCategoriesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/suggest-categories",
+    ...options,
+  });
+
+/**
+ * Bulk-book transactions on one samlingsverifikation
+ *
+ * Bulk-book N bank transactions on the same date into one combined verifikat (samlingsverifikation per BFL 5 kap
+ * 6§): link them to an existing voucher, expand a booking template, or pass manual lines. The rules live in
+ * api.transactions.bulk_book, shared with the v1 door.
+ */
+export const bulkBook = <ThrowOnError extends boolean = false>(
+  options?: Options<BulkBookData, ThrowOnError>,
+): RequestResult<BulkBookResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<BulkBookResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/bulk-book",
+    ...options,
+  });
+
+/**
+ * Allocate a transaction across several invoices
+ *
+ * Allocate one bank transaction across N customer OR N supplier invoices: one samlingsverifikat and N payment rows
+ * through the match_batch_allocate RPC. The rules live in api.transactions.match_batch, shared with the v1 door.
+ */
+export const matchBatchRoute = <ThrowOnError extends boolean = false>(
+  options: Options<MatchBatchRouteData, ThrowOnError>,
+): RequestResult<
+  MatchBatchRouteResponses,
+  MatchBatchRouteErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    MatchBatchRouteResponses,
+    MatchBatchRouteErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/match-batch",
+    ...options,
+  });
+
+/**
+ * Preview an invoice match
+ *
+ * The journal entry lines match-invoice would create for this (transaction, invoice) pair. Read-only. The rows
+ * come from the builders the POST books with, fed the POST's arguments, so what the dialog shows is what is booked.
+ */
+export const matchInvoicePreview = <ThrowOnError extends boolean = false>(
+  options: Options<MatchInvoicePreviewData, ThrowOnError>,
+): RequestResult<
+  MatchInvoicePreviewResponses,
+  MatchInvoicePreviewErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    MatchInvoicePreviewResponses,
+    MatchInvoicePreviewErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/match-invoice/preview",
+    ...options,
+  });
+
+/**
+ * Confirm an invoice match
+ *
+ * Confirm an invoice match, partial payments included: storno a conflicting categorization verifikat, book the
+ * payment verifikat (clearing or kontantmetoden cash entry), settle the invoice under an optimistic lock, record the
+ * invoice_payments row and link the transaction. Every refusal that can be decided up front runs before anything is
+ * written; a failure after the first posted verifikat names it (`posted_ids`).
+ */
+export const matchInvoice = <ThrowOnError extends boolean = false>(
+  options: Options<MatchInvoiceData, ThrowOnError>,
+): RequestResult<MatchInvoiceResponses, MatchInvoiceErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    MatchInvoiceResponses,
+    MatchInvoiceErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/match-invoice",
+    ...options,
+  });
+
+/**
+ * Link a transaction to an existing verifikat
+ *
+ * Link a bank transaction to an already-posted verifikat without new bookkeeping: the duplicate-payment UI's
+ * "this voucher already books it". With `invoice_id` also an invoice_payments row on that verifikat and the invoice
+ * flipped to paid/partially_paid. Never creates a journal entry (api.transactions.link_journal_entry, shared with
+ * the MCP commit handler).
+ */
+export const linkJournalEntry = <ThrowOnError extends boolean = false>(
+  options: Options<LinkJournalEntryData, ThrowOnError>,
+): RequestResult<
+  LinkJournalEntryResponses,
+  LinkJournalEntryErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    LinkJournalEntryResponses,
+    LinkJournalEntryErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/link-journal-entry",
+    ...options,
+  });
+
+/**
+ * Match a bank row to an expense payout
+ *
+ * Book an outgoing bank row as the repayment of one person's registered utlägg (liability -> the row's own 19xx),
+ * linked to the voucher inside the same RPC transaction so the transfer can never be booked twice. The rules live
+ * in purchasing's matchExpensePayout, shared with the v1 operation and gnubok_match_expense_payout.
+ */
+export const matchExpensePayout = <ThrowOnError extends boolean = false>(
+  options: Options<MatchExpensePayoutData, ThrowOnError>,
+): RequestResult<
+  MatchExpensePayoutResponses,
+  MatchExpensePayoutErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    MatchExpensePayoutResponses,
+    MatchExpensePayoutErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/match-expense-payout",
+    ...options,
+  });
+
+/**
+ * Match a bank row to a ROT/RUT payout
+ *
+ * Match an income bank row to the ROT/RUT begäran whose payout it is (Debit the row's 19xx, Credit 1513), the row
+ * linked to the voucher in the same call so the payout can never be booked twice. Skatteverket bundles the beslut it
+ * pays that day into one transfer: `request_ids` names several begäran, one voucher with one 1513 credit per begäran,
+ * provided the expected payouts sum to the row exactly (#2239).
+ */
+export const matchRotRutPayout = <ThrowOnError extends boolean = false>(
+  options: Options<MatchRotRutPayoutData, ThrowOnError>,
+): RequestResult<
+  MatchRotRutPayoutResponses,
+  MatchRotRutPayoutErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    MatchRotRutPayoutResponses,
+    MatchRotRutPayoutErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/match-rot-rut-payout",
+    ...options,
+  });
+
+/**
  * List bank transactions
  *
  * The company's bank transactions, newest first, capped at 500 with `has_more`. `unmatched=true` keeps unbooked,
@@ -5194,182 +5370,6 @@ export const batchMatchInvoices = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/transactions/batch-match-invoices",
-    ...options,
-  });
-
-/**
- * Link a transaction to an existing verifikat
- *
- * Link a bank transaction to an already-posted verifikat without new bookkeeping: the duplicate-payment UI's
- * "this voucher already books it". With `invoice_id` also an invoice_payments row on that verifikat and the invoice
- * flipped to paid/partially_paid. Never creates a journal entry (api.transactions.link_journal_entry, shared with
- * the MCP commit handler).
- */
-export const linkJournalEntry = <ThrowOnError extends boolean = false>(
-  options: Options<LinkJournalEntryData, ThrowOnError>,
-): RequestResult<
-  LinkJournalEntryResponses,
-  LinkJournalEntryErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    LinkJournalEntryResponses,
-    LinkJournalEntryErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/transactions/{transaction_id}/link-journal-entry",
-    ...options,
-  });
-
-/**
- * Match a bank row to an expense payout
- *
- * Book an outgoing bank row as the repayment of one person's registered utlägg (liability -> the row's own 19xx),
- * linked to the voucher inside the same RPC transaction so the transfer can never be booked twice. The rules live
- * in purchasing's matchExpensePayout, shared with the v1 operation and gnubok_match_expense_payout.
- */
-export const matchExpensePayout = <ThrowOnError extends boolean = false>(
-  options: Options<MatchExpensePayoutData, ThrowOnError>,
-): RequestResult<
-  MatchExpensePayoutResponses,
-  MatchExpensePayoutErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    MatchExpensePayoutResponses,
-    MatchExpensePayoutErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/transactions/{transaction_id}/match-expense-payout",
-    ...options,
-  });
-
-/**
- * Match a bank row to a ROT/RUT payout
- *
- * Match an income bank row to the ROT/RUT begäran whose payout it is (Debit the row's 19xx, Credit 1513), the row
- * linked to the voucher in the same call so the payout can never be booked twice. Skatteverket bundles the beslut it
- * pays that day into one transfer: `request_ids` names several begäran, one voucher with one 1513 credit per begäran,
- * provided the expected payouts sum to the row exactly (#2239).
- */
-export const matchRotRutPayout = <ThrowOnError extends boolean = false>(
-  options: Options<MatchRotRutPayoutData, ThrowOnError>,
-): RequestResult<
-  MatchRotRutPayoutResponses,
-  MatchRotRutPayoutErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    MatchRotRutPayoutResponses,
-    MatchRotRutPayoutErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/transactions/{transaction_id}/match-rot-rut-payout",
-    ...options,
-  });
-
-/**
- * Preview an invoice match
- *
- * The journal entry lines match-invoice would create for this (transaction, invoice) pair. Read-only. The rows
- * come from the builders the POST books with, fed the POST's arguments, so what the dialog shows is what is booked.
- */
-export const matchInvoicePreview = <ThrowOnError extends boolean = false>(
-  options: Options<MatchInvoicePreviewData, ThrowOnError>,
-): RequestResult<
-  MatchInvoicePreviewResponses,
-  MatchInvoicePreviewErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).get<
-    MatchInvoicePreviewResponses,
-    MatchInvoicePreviewErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/transactions/{transaction_id}/match-invoice/preview",
-    ...options,
-  });
-
-/**
- * Confirm an invoice match
- *
- * Confirm an invoice match, partial payments included: storno a conflicting categorization verifikat, book the
- * payment verifikat (clearing or kontantmetoden cash entry), settle the invoice under an optimistic lock, record the
- * invoice_payments row and link the transaction. Every refusal that can be decided up front runs before anything is
- * written; a failure after the first posted verifikat names it (`posted_ids`).
- */
-export const matchInvoice = <ThrowOnError extends boolean = false>(
-  options: Options<MatchInvoiceData, ThrowOnError>,
-): RequestResult<MatchInvoiceResponses, MatchInvoiceErrors, ThrowOnError> =>
-  (options.client ?? client).post<
-    MatchInvoiceResponses,
-    MatchInvoiceErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/transactions/{transaction_id}/match-invoice",
-    ...options,
-  });
-
-/**
- * Suggest booking proposals for transactions
- *
- * The booking proposals for a batch of transactions (propose_for_transactions), keyed by transaction id, plus the
- * assistant's fresh stored reads. Batch size limited to 50.
- */
-export const suggestCategories = <ThrowOnError extends boolean = false>(
-  options?: Options<SuggestCategoriesData, ThrowOnError>,
-): RequestResult<SuggestCategoriesResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).post<
-    SuggestCategoriesResponses,
-    unknown,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/transactions/suggest-categories",
-    ...options,
-  });
-
-/**
- * Bulk-book transactions on one samlingsverifikation
- *
- * Bulk-book N bank transactions on the same date into one combined verifikat (samlingsverifikation per BFL 5 kap
- * 6§): link them to an existing voucher, expand a booking template, or pass manual lines. The rules live in
- * api.transactions.bulk_book, shared with the v1 door.
- */
-export const bulkBook = <ThrowOnError extends boolean = false>(
-  options?: Options<BulkBookData, ThrowOnError>,
-): RequestResult<BulkBookResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).post<BulkBookResponses, unknown, ThrowOnError>({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/transactions/bulk-book",
-    ...options,
-  });
-
-/**
- * Allocate a transaction across several invoices
- *
- * Allocate one bank transaction across N customer OR N supplier invoices: one samlingsverifikat and N payment rows
- * through the match_batch_allocate RPC. The rules live in api.transactions.match_batch, shared with the v1 door.
- */
-export const matchBatchRoute = <ThrowOnError extends boolean = false>(
-  options: Options<MatchBatchRouteData, ThrowOnError>,
-): RequestResult<
-  MatchBatchRouteResponses,
-  MatchBatchRouteErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    MatchBatchRouteResponses,
-    MatchBatchRouteErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/transactions/{transaction_id}/match-batch",
     ...options,
   });
 

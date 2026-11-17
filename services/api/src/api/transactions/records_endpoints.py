@@ -19,7 +19,7 @@ import contextlib
 import re
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
@@ -42,10 +42,11 @@ from api.invoices import service as invoices
 from api.onboarding import service as onboarding
 from api.reconciliation import service as reconciliation
 from api.transactions import manage
+from api.transactions.endpoints import router as transactions_router
 from api.transactions.ignore import set_transaction_ignored
 from api.transactions.underlag_read import TransactionUnderlag, read_underlag_facts
 
-router = APIRouter(tags=["transactions"])
+router = transactions_router  # the module's one router: its routes register on api.transactions.endpoints.router
 
 MAX_ROWS = 500
 _CURRENCY = re.compile(r"^[A-Z]{3}$")

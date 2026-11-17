@@ -12,7 +12,7 @@ never-booked invoice under kontantmetoden that the receipt pays in full gets the
 
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
@@ -47,8 +47,9 @@ from api.events.bus import event_bus
 from api.events.types import InvoiceMatchConfirmed, event
 from api.invoices import service as invoices
 from api.money import ORE_ROUNDING_SETTLEMENT_MAX, js_math_round, js_round2, round_ore, to_double
+from api.transactions.endpoints import router as transactions_router
 
-router = APIRouter(tags=["transactions"])
+router = transactions_router  # the module's one router: its routes register on api.transactions.endpoints.router
 
 
 class _PreviewQuery(ZodModel):

@@ -274,6 +274,30 @@ class TestMixedCurrencyGuard:
     res = await post(client, {"tx_ids": [str(t1), str(t2)], "entry_description": "Samlingsverifikation", "manual_lines": manual(200)})
     assert res.status_code == 200, res.text
 
+  async def test_books_ore_amounts_exactly_on_the_lines_and_the_links(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
+  ) -> None:
+    # No TS case: the port's own check that öre amounts reach the numeric columns as their decimal digits.
+    await books(session, company, user)
+    t1, t2 = await tx(session, company, user, 217.04), await tx(session, company, user, 99.96)
+    lines = [
+      {"account_number": "1930", "debit_amount": 317, "credit_amount": 0, "currency": "SEK"},
+      {"account_number": "3001", "debit_amount": 0, "credit_amount": 253.6, "currency": "SEK"},
+      {"account_number": "2611", "debit_amount": 0, "credit_amount": 63.4, "currency": "SEK"},
+    ]
+    res = await post(client, {"tx_ids": [str(t1), str(t2)], "entry_description": "Samlingsverifikation", "manual_lines": lines})
+    assert res.status_code == 200, res.text
+    je = res.json()["data"]["journal_entry_id"]
+    allocated = (
+      await session.execute(text("SELECT allocated_amount FROM transaction_voucher_links WHERE journal_entry_id = :je ORDER BY allocated_amount"), {"je": je})
+    ).scalars()
+    assert list(allocated) == [Decimal("99.96"), Decimal("217.04")]
+    booked = (
+      await session.execute(text("SELECT credit_amount FROM journal_entry_lines WHERE journal_entry_id = :je AND account_number = '3001'"), {"je": je})
+    ).scalar_one()
+    assert booked == Decimal("253.6")
+    assert (await session.execute(text("SELECT status FROM journal_entries WHERE id = :je"), {"je": je})).scalar_one() == "posted"
+
 
 CANDIDATE = {
   "transaction_id": None,

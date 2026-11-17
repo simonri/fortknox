@@ -12,7 +12,7 @@ sticky last_supplier_payment_account of the manual mark-paid flow.
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
@@ -41,8 +41,9 @@ from api.events.bus import event_bus
 from api.events.types import SupplierInvoiceMatchConfirmed, event
 from api.invoices import service as invoices
 from api.money import from_double, js_math_round, to_double
+from api.transactions.endpoints import router as transactions_router
 
-router = APIRouter(tags=["transactions"])
+router = transactions_router  # the module's one router: its routes register on api.transactions.endpoints.router
 
 _OPEN = ("registered", "approved", "partially_paid", "overdue")
 

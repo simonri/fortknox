@@ -8271,6 +8271,332 @@
         }
       }
     },
+    "/transactions/suggest-categories": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Suggest booking proposals for transactions",
+        "description": "The booking proposals for a batch of transactions (propose_for_transactions), keyed by transaction id, plus the\nassistant's fresh stored reads. Batch size limited to 50.",
+        "operationId": "suggest_categories",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/bulk-book": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Bulk-book transactions on one samlingsverifikation",
+        "description": "Bulk-book N bank transactions on the same date into one combined verifikat (samlingsverifikation per BFL 5 kap\n6\u00a7): link them to an existing voucher, expand a booking template, or pass manual lines. The rules live in\napi.transactions.bulk_book, shared with the v1 door.",
+        "operationId": "bulk_book",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/{transaction_id}/match-batch": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Allocate a transaction across several invoices",
+        "description": "Allocate one bank transaction across N customer OR N supplier invoices: one samlingsverifikat and N payment rows\nthrough the match_batch_allocate RPC. The rules live in api.transactions.match_batch, shared with the v1 door.",
+        "operationId": "match_batch_route",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/match-invoice/preview": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Preview an invoice match",
+        "description": "The journal entry lines match-invoice would create for this (transaction, invoice) pair. Read-only. The rows\ncome from the builders the POST books with, fed the POST's arguments, so what the dialog shows is what is booked.",
+        "operationId": "match_invoice_preview",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/match-invoice": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Confirm an invoice match",
+        "description": "Confirm an invoice match, partial payments included: storno a conflicting categorization verifikat, book the\npayment verifikat (clearing or kontantmetoden cash entry), settle the invoice under an optimistic lock, record the\ninvoice_payments row and link the transaction. Every refusal that can be decided up front runs before anything is\nwritten; a failure after the first posted verifikat names it (`posted_ids`).",
+        "operationId": "match_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/link-journal-entry": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Link a transaction to an existing verifikat",
+        "description": "Link a bank transaction to an already-posted verifikat without new bookkeeping: the duplicate-payment UI's\n\"this voucher already books it\". With `invoice_id` also an invoice_payments row on that verifikat and the invoice\nflipped to paid/partially_paid. Never creates a journal entry (api.transactions.link_journal_entry, shared with\nthe MCP commit handler).",
+        "operationId": "link_journal_entry",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/match-expense-payout": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Match a bank row to an expense payout",
+        "description": "Book an outgoing bank row as the repayment of one person's registered utl\u00e4gg (liability -> the row's own 19xx),\nlinked to the voucher inside the same RPC transaction so the transfer can never be booked twice. The rules live\nin purchasing's matchExpensePayout, shared with the v1 operation and gnubok_match_expense_payout.",
+        "operationId": "match_expense_payout",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/match-rot-rut-payout": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Match a bank row to a ROT/RUT payout",
+        "description": "Match an income bank row to the ROT/RUT beg\u00e4ran whose payout it is (Debit the row's 19xx, Credit 1513), the row\nlinked to the voucher in the same call so the payout can never be booked twice. Skatteverket bundles the beslut it\npays that day into one transfer: `request_ids` names several beg\u00e4ran, one voucher with one 1513 credit per beg\u00e4ran,\nprovided the expected payouts sum to the row exactly (#2239).",
+        "operationId": "match_rot_rut_payout",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/transactions": {
       "get": {
         "tags": [
@@ -8706,332 +9032,6 @@
             "HTTPBearer": []
           }
         ]
-      }
-    },
-    "/transactions/{transaction_id}/link-journal-entry": {
-      "post": {
-        "tags": [
-          "transactions"
-        ],
-        "summary": "Link a transaction to an existing verifikat",
-        "description": "Link a bank transaction to an already-posted verifikat without new bookkeeping: the duplicate-payment UI's\n\"this voucher already books it\". With `invoice_id` also an invoice_payments row on that verifikat and the invoice\nflipped to paid/partially_paid. Never creates a journal entry (api.transactions.link_journal_entry, shared with\nthe MCP commit handler).",
-        "operationId": "link_journal_entry",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "transaction_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Transaction Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/transactions/{transaction_id}/match-expense-payout": {
-      "post": {
-        "tags": [
-          "transactions"
-        ],
-        "summary": "Match a bank row to an expense payout",
-        "description": "Book an outgoing bank row as the repayment of one person's registered utl\u00e4gg (liability -> the row's own 19xx),\nlinked to the voucher inside the same RPC transaction so the transfer can never be booked twice. The rules live\nin purchasing's matchExpensePayout, shared with the v1 operation and gnubok_match_expense_payout.",
-        "operationId": "match_expense_payout",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "transaction_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Transaction Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/transactions/{transaction_id}/match-rot-rut-payout": {
-      "post": {
-        "tags": [
-          "transactions"
-        ],
-        "summary": "Match a bank row to a ROT/RUT payout",
-        "description": "Match an income bank row to the ROT/RUT beg\u00e4ran whose payout it is (Debit the row's 19xx, Credit 1513), the row\nlinked to the voucher in the same call so the payout can never be booked twice. Skatteverket bundles the beslut it\npays that day into one transfer: `request_ids` names several beg\u00e4ran, one voucher with one 1513 credit per beg\u00e4ran,\nprovided the expected payouts sum to the row exactly (#2239).",
-        "operationId": "match_rot_rut_payout",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "transaction_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Transaction Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/transactions/{transaction_id}/match-invoice/preview": {
-      "get": {
-        "tags": [
-          "transactions"
-        ],
-        "summary": "Preview an invoice match",
-        "description": "The journal entry lines match-invoice would create for this (transaction, invoice) pair. Read-only. The rows\ncome from the builders the POST books with, fed the POST's arguments, so what the dialog shows is what is booked.",
-        "operationId": "match_invoice_preview",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "transaction_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Transaction Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/transactions/{transaction_id}/match-invoice": {
-      "post": {
-        "tags": [
-          "transactions"
-        ],
-        "summary": "Confirm an invoice match",
-        "description": "Confirm an invoice match, partial payments included: storno a conflicting categorization verifikat, book the\npayment verifikat (clearing or kontantmetoden cash entry), settle the invoice under an optimistic lock, record the\ninvoice_payments row and link the transaction. Every refusal that can be decided up front runs before anything is\nwritten; a failure after the first posted verifikat names it (`posted_ids`).",
-        "operationId": "match_invoice",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "transaction_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Transaction Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/transactions/suggest-categories": {
-      "post": {
-        "tags": [
-          "transactions"
-        ],
-        "summary": "Suggest booking proposals for transactions",
-        "description": "The booking proposals for a batch of transactions (propose_for_transactions), keyed by transaction id, plus the\nassistant's fresh stored reads. Batch size limited to 50.",
-        "operationId": "suggest_categories",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/transactions/bulk-book": {
-      "post": {
-        "tags": [
-          "transactions"
-        ],
-        "summary": "Bulk-book transactions on one samlingsverifikation",
-        "description": "Bulk-book N bank transactions on the same date into one combined verifikat (samlingsverifikation per BFL 5 kap\n6\u00a7): link them to an existing voucher, expand a booking template, or pass manual lines. The rules live in\napi.transactions.bulk_book, shared with the v1 door.",
-        "operationId": "bulk_book",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/transactions/{transaction_id}/match-batch": {
-      "post": {
-        "tags": [
-          "transactions"
-        ],
-        "summary": "Allocate a transaction across several invoices",
-        "description": "Allocate one bank transaction across N customer OR N supplier invoices: one samlingsverifikat and N payment rows\nthrough the match_batch_allocate RPC. The rules live in api.transactions.match_batch, shared with the v1 door.",
-        "operationId": "match_batch_route",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "transaction_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Transaction Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
       }
     },
     "/transactions/{transaction_id}/match-supplier-invoice/preview": {

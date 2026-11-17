@@ -10,7 +10,7 @@ The rules live in the shared services (api.transactions.propose, .bulk_book, .ma
 
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
@@ -26,9 +26,10 @@ from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import zod_output
 from api.transactions import match_batch
 from api.transactions.bulk_book import bulk_book_transactions
+from api.transactions.endpoints import router as transactions_router
 from api.transactions.propose import propose_for_transactions
 
-router = APIRouter(tags=["transactions"])
+router = transactions_router  # the module's one router: its routes register on api.transactions.endpoints.router
 
 
 def _json(data: Any, status_code: int = 200) -> JSONResponse:
@@ -41,6 +42,9 @@ async def suggest_categories(request: Request, ctx: RouteContext) -> Response:
   """The booking proposals for a batch of transactions (propose_for_transactions), keyed by transaction id, plus the
   assistant's fresh stored reads. Batch size limited to 50."""
   body = json_parse(await request.body())
+  if body is None:
+    # `const { transaction_ids } = await request.json()` throws on a JSON null (an error answer, not the 400).
+    raise TypeError("Cannot destructure property 'transaction_ids' of null")
   transaction_ids = body.get("transaction_ids") if isinstance(body, dict) else None
   if not isinstance(transaction_ids, list) or len(transaction_ids) == 0:
     return JSONResponse({"error": "transaction_ids is required"}, status_code=400)

@@ -7301,6 +7301,251 @@ export const categorizeTransactionMutation = (
   return mutationOptions;
 };
 
+/**
+ * Suggest booking proposals for transactions
+ *
+ * The booking proposals for a batch of transactions (propose_for_transactions), keyed by transaction id, plus the
+ * assistant's fresh stored reads. Batch size limited to 50.
+ */
+export const suggestCategoriesMutation = (
+  options?: Partial<Options<SuggestCategoriesData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<SuggestCategoriesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SuggestCategoriesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await suggestCategories({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Bulk-book transactions on one samlingsverifikation
+ *
+ * Bulk-book N bank transactions on the same date into one combined verifikat (samlingsverifikation per BFL 5 kap
+ * 6§): link them to an existing voucher, expand a booking template, or pass manual lines. The rules live in
+ * api.transactions.bulk_book, shared with the v1 door.
+ */
+export const bulkBookMutation = (
+  options?: Partial<Options<BulkBookData>>,
+): UseMutationOptions<unknown, DefaultError, Options<BulkBookData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<BulkBookData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bulkBook({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Allocate a transaction across several invoices
+ *
+ * Allocate one bank transaction across N customer OR N supplier invoices: one samlingsverifikat and N payment rows
+ * through the match_batch_allocate RPC. The rules live in api.transactions.match_batch, shared with the v1 door.
+ */
+export const matchBatchRouteMutation = (
+  options?: Partial<Options<MatchBatchRouteData>>,
+): UseMutationOptions<
+  unknown,
+  MatchBatchRouteError,
+  Options<MatchBatchRouteData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MatchBatchRouteError,
+    Options<MatchBatchRouteData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await matchBatchRoute({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const matchInvoicePreviewQueryKey = (
+  options: Options<MatchInvoicePreviewData>,
+) => createQueryKey("matchInvoicePreview", options);
+
+/**
+ * Preview an invoice match
+ *
+ * The journal entry lines match-invoice would create for this (transaction, invoice) pair. Read-only. The rows
+ * come from the builders the POST books with, fed the POST's arguments, so what the dialog shows is what is booked.
+ */
+export const matchInvoicePreviewOptions = (
+  options: Options<MatchInvoicePreviewData>,
+) =>
+  queryOptions<
+    unknown,
+    MatchInvoicePreviewError,
+    unknown,
+    ReturnType<typeof matchInvoicePreviewQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await matchInvoicePreview({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: matchInvoicePreviewQueryKey(options),
+  });
+
+/**
+ * Confirm an invoice match
+ *
+ * Confirm an invoice match, partial payments included: storno a conflicting categorization verifikat, book the
+ * payment verifikat (clearing or kontantmetoden cash entry), settle the invoice under an optimistic lock, record the
+ * invoice_payments row and link the transaction. Every refusal that can be decided up front runs before anything is
+ * written; a failure after the first posted verifikat names it (`posted_ids`).
+ */
+export const matchInvoiceMutation = (
+  options?: Partial<Options<MatchInvoiceData>>,
+): UseMutationOptions<
+  unknown,
+  MatchInvoiceError,
+  Options<MatchInvoiceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MatchInvoiceError,
+    Options<MatchInvoiceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await matchInvoice({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Link a transaction to an existing verifikat
+ *
+ * Link a bank transaction to an already-posted verifikat without new bookkeeping: the duplicate-payment UI's
+ * "this voucher already books it". With `invoice_id` also an invoice_payments row on that verifikat and the invoice
+ * flipped to paid/partially_paid. Never creates a journal entry (api.transactions.link_journal_entry, shared with
+ * the MCP commit handler).
+ */
+export const linkJournalEntryMutation = (
+  options?: Partial<Options<LinkJournalEntryData>>,
+): UseMutationOptions<
+  unknown,
+  LinkJournalEntryError,
+  Options<LinkJournalEntryData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    LinkJournalEntryError,
+    Options<LinkJournalEntryData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await linkJournalEntry({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Match a bank row to an expense payout
+ *
+ * Book an outgoing bank row as the repayment of one person's registered utlägg (liability -> the row's own 19xx),
+ * linked to the voucher inside the same RPC transaction so the transfer can never be booked twice. The rules live
+ * in purchasing's matchExpensePayout, shared with the v1 operation and gnubok_match_expense_payout.
+ */
+export const matchExpensePayoutMutation = (
+  options?: Partial<Options<MatchExpensePayoutData>>,
+): UseMutationOptions<
+  unknown,
+  MatchExpensePayoutError,
+  Options<MatchExpensePayoutData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MatchExpensePayoutError,
+    Options<MatchExpensePayoutData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await matchExpensePayout({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Match a bank row to a ROT/RUT payout
+ *
+ * Match an income bank row to the ROT/RUT begäran whose payout it is (Debit the row's 19xx, Credit 1513), the row
+ * linked to the voucher in the same call so the payout can never be booked twice. Skatteverket bundles the beslut it
+ * pays that day into one transfer: `request_ids` names several begäran, one voucher with one 1513 credit per begäran,
+ * provided the expected payouts sum to the row exactly (#2239).
+ */
+export const matchRotRutPayoutMutation = (
+  options?: Partial<Options<MatchRotRutPayoutData>>,
+): UseMutationOptions<
+  unknown,
+  MatchRotRutPayoutError,
+  Options<MatchRotRutPayoutData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MatchRotRutPayoutError,
+    Options<MatchRotRutPayoutData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await matchRotRutPayout({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const listTransactionsQueryKey = (
   options?: Options<ListTransactionsData>,
 ) => createQueryKey("listTransactions", options);
@@ -7630,251 +7875,6 @@ export const batchMatchInvoicesMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await batchMatchInvoices({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-/**
- * Link a transaction to an existing verifikat
- *
- * Link a bank transaction to an already-posted verifikat without new bookkeeping: the duplicate-payment UI's
- * "this voucher already books it". With `invoice_id` also an invoice_payments row on that verifikat and the invoice
- * flipped to paid/partially_paid. Never creates a journal entry (api.transactions.link_journal_entry, shared with
- * the MCP commit handler).
- */
-export const linkJournalEntryMutation = (
-  options?: Partial<Options<LinkJournalEntryData>>,
-): UseMutationOptions<
-  unknown,
-  LinkJournalEntryError,
-  Options<LinkJournalEntryData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    LinkJournalEntryError,
-    Options<LinkJournalEntryData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await linkJournalEntry({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-/**
- * Match a bank row to an expense payout
- *
- * Book an outgoing bank row as the repayment of one person's registered utlägg (liability -> the row's own 19xx),
- * linked to the voucher inside the same RPC transaction so the transfer can never be booked twice. The rules live
- * in purchasing's matchExpensePayout, shared with the v1 operation and gnubok_match_expense_payout.
- */
-export const matchExpensePayoutMutation = (
-  options?: Partial<Options<MatchExpensePayoutData>>,
-): UseMutationOptions<
-  unknown,
-  MatchExpensePayoutError,
-  Options<MatchExpensePayoutData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    MatchExpensePayoutError,
-    Options<MatchExpensePayoutData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await matchExpensePayout({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-/**
- * Match a bank row to a ROT/RUT payout
- *
- * Match an income bank row to the ROT/RUT begäran whose payout it is (Debit the row's 19xx, Credit 1513), the row
- * linked to the voucher in the same call so the payout can never be booked twice. Skatteverket bundles the beslut it
- * pays that day into one transfer: `request_ids` names several begäran, one voucher with one 1513 credit per begäran,
- * provided the expected payouts sum to the row exactly (#2239).
- */
-export const matchRotRutPayoutMutation = (
-  options?: Partial<Options<MatchRotRutPayoutData>>,
-): UseMutationOptions<
-  unknown,
-  MatchRotRutPayoutError,
-  Options<MatchRotRutPayoutData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    MatchRotRutPayoutError,
-    Options<MatchRotRutPayoutData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await matchRotRutPayout({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-export const matchInvoicePreviewQueryKey = (
-  options: Options<MatchInvoicePreviewData>,
-) => createQueryKey("matchInvoicePreview", options);
-
-/**
- * Preview an invoice match
- *
- * The journal entry lines match-invoice would create for this (transaction, invoice) pair. Read-only. The rows
- * come from the builders the POST books with, fed the POST's arguments, so what the dialog shows is what is booked.
- */
-export const matchInvoicePreviewOptions = (
-  options: Options<MatchInvoicePreviewData>,
-) =>
-  queryOptions<
-    unknown,
-    MatchInvoicePreviewError,
-    unknown,
-    ReturnType<typeof matchInvoicePreviewQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await matchInvoicePreview({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: matchInvoicePreviewQueryKey(options),
-  });
-
-/**
- * Confirm an invoice match
- *
- * Confirm an invoice match, partial payments included: storno a conflicting categorization verifikat, book the
- * payment verifikat (clearing or kontantmetoden cash entry), settle the invoice under an optimistic lock, record the
- * invoice_payments row and link the transaction. Every refusal that can be decided up front runs before anything is
- * written; a failure after the first posted verifikat names it (`posted_ids`).
- */
-export const matchInvoiceMutation = (
-  options?: Partial<Options<MatchInvoiceData>>,
-): UseMutationOptions<
-  unknown,
-  MatchInvoiceError,
-  Options<MatchInvoiceData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    MatchInvoiceError,
-    Options<MatchInvoiceData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await matchInvoice({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-/**
- * Suggest booking proposals for transactions
- *
- * The booking proposals for a batch of transactions (propose_for_transactions), keyed by transaction id, plus the
- * assistant's fresh stored reads. Batch size limited to 50.
- */
-export const suggestCategoriesMutation = (
-  options?: Partial<Options<SuggestCategoriesData>>,
-): UseMutationOptions<
-  unknown,
-  DefaultError,
-  Options<SuggestCategoriesData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    DefaultError,
-    Options<SuggestCategoriesData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await suggestCategories({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-/**
- * Bulk-book transactions on one samlingsverifikation
- *
- * Bulk-book N bank transactions on the same date into one combined verifikat (samlingsverifikation per BFL 5 kap
- * 6§): link them to an existing voucher, expand a booking template, or pass manual lines. The rules live in
- * api.transactions.bulk_book, shared with the v1 door.
- */
-export const bulkBookMutation = (
-  options?: Partial<Options<BulkBookData>>,
-): UseMutationOptions<unknown, DefaultError, Options<BulkBookData>> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    DefaultError,
-    Options<BulkBookData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await bulkBook({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-/**
- * Allocate a transaction across several invoices
- *
- * Allocate one bank transaction across N customer OR N supplier invoices: one samlingsverifikat and N payment rows
- * through the match_batch_allocate RPC. The rules live in api.transactions.match_batch, shared with the v1 door.
- */
-export const matchBatchRouteMutation = (
-  options?: Partial<Options<MatchBatchRouteData>>,
-): UseMutationOptions<
-  unknown,
-  MatchBatchRouteError,
-  Options<MatchBatchRouteData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    MatchBatchRouteError,
-    Options<MatchBatchRouteData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await matchBatchRoute({
         ...options,
         ...fnOptions,
         throwOnError: true,

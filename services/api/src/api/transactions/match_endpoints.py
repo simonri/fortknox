@@ -11,7 +11,7 @@ Success shapes and failure envelopes are those of the TS routes.
 
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
@@ -25,9 +25,10 @@ from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import zod_output
 from api.expenses import service as expenses
 from api.invoices import service as invoices
+from api.transactions.endpoints import router as transactions_router
 from api.transactions.link_journal_entry import link_transaction_to_journal_entry
 
-router = APIRouter(tags=["transactions"])
+router = transactions_router  # the module's one router: its routes register on api.transactions.endpoints.router
 
 
 def _json(data: Any, status_code: int = 200) -> JSONResponse:
