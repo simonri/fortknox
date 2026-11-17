@@ -1,3 +1,5 @@
+import { PortStub } from "@/lib/port-stub";
+
 /**
  * Stub of Accounted's src/lib/vat/account-vat-treatment.ts (vat.api.01): the AccountVatTreatment type only, which the
  * import mapping types and the migration wizard (integrations_core.web.02) read. The vat module ports the file
@@ -20,3 +22,36 @@ export type AccountVatTreatment =
   | "triangulation_eu_goods"
   | "own_use"
   | "import_goods";
+
+/** account-vat-treatment.ts AccountVatRate. */
+export type AccountVatRate = 0 | 0.06 | 0.12 | 0.25 | null;
+
+/**
+ * Stubs of the class filters and the default rate, which AccountVatTreatmentSelect and AddAccountDialog (bookkeeping,
+ * ported early by bookkeeping.web.01) call; they throw until vat ports the file. Row: docs/port/manifest/stubs/bookkeeping.csv.
+ */
+export function isVatTreatmentAllowedForAccountClass(
+  _treatment: AccountVatTreatment,
+  _accountClass: number,
+): boolean {
+  throw new PortStub(
+    "src/lib/vat/account-vat-treatment.ts:isVatTreatmentAllowedForAccountClass",
+  );
+}
+
+export function vatTreatmentsForAccountClass(
+  _accountClass: number | null,
+): AccountVatTreatment[] {
+  throw new PortStub(
+    "src/lib/vat/account-vat-treatment.ts:vatTreatmentsForAccountClass",
+  );
+}
+
+export function defaultRateForVatTreatment(
+  _treatment: AccountVatTreatment,
+  _accountClass: number,
+): AccountVatRate {
+  throw new PortStub(
+    "src/lib/vat/account-vat-treatment.ts:defaultRateForVatTreatment",
+  );
+}

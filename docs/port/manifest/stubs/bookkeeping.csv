@@ -149,3 +149,6 @@ api.documents.service.DOC_DELETE_LINKED_CODE,documents,bookkeeping.api.12,"src/l
 api.documents.service.preview_path,documents,bookkeeping.api.12,src/lib/documents/preview.ts:previewPath
 web:apps/web/src/lib/bookkeeping/bas-lazy.ts getBasLoadedByNumber,ledger,bookkeeping.web.01,src/lib/bookkeeping/bas-lazy.ts:getBasLoadedByNumber (throws; CorrectOpeningBalanceDialog)
 web:apps/web/src/components/import/OpeningBalanceRowEditor.tsx,import_export,bookkeeping.web.01,"src/components/import/OpeningBalanceRowEditor.tsx:default (throws on render, with the EditableRow and OpeningBalanceEditorState types; CorrectOpeningBalanceDialog)"
+web:apps/web/src/lib/vat/account-vat-treatment.ts class filters,vat,bookkeeping.web.01,"src/lib/vat/account-vat-treatment.ts:isVatTreatmentAllowedForAccountClass,vatTreatmentsForAccountClass,defaultRateForVatTreatment (throw, with the AccountVatRate type; AccountVatTreatmentSelect, AddAccountDialog)"
+web:apps/web/src/lib/bookkeeping/bas-account-numbers.ts,ledger,bookkeeping.web.01,src/lib/bookkeeping/bas-account-numbers.ts:isStandardBASAccountNumber (throws; AddAccountDialog)
+web:apps/web/src/lib/bookkeeping/account-classifier-client.ts,ledger,bookkeeping.web.01,"src/lib/bookkeeping/account-classifier-client.ts:classifyAccountClient (throws, with the ClassifiedAccount type; AddAccountDialog)"

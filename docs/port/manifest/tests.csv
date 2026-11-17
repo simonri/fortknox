@@ -637,9 +637,9 @@ src/components/agent/__tests__/message-anatomy.test.ts,test,agent,7,80,todo,
 src/components/agent-knowledge/__tests__/ledger-graph-magnitude.test.ts,test,agent,8,163,todo,
 src/components/bookkeeping/__tests__/account-combobox-position.test.ts,test,bookkeeping,13,138,todo,
 src/components/bookkeeping/__tests__/accrual-k2-hint.test.ts,test,bookkeeping,15,121,todo,
-src/components/bookkeeping/__tests__/correction-entry-description.test.ts,test,bookkeeping,6,40,todo,
-src/components/bookkeeping/__tests__/correction-line-description.test.ts,test,bookkeeping,6,50,todo,
-src/components/bookkeeping/__tests__/correction-preview-rows.test.ts,test,bookkeeping,12,177,todo,
+src/components/bookkeeping/__tests__/correction-entry-description.test.ts,test,bookkeeping,6,40,done,apps/web/src/components/bookkeeping/correction-entry-description.test.ts (vitest); cases 6/6; ported early by bookkeeping.web.01
+src/components/bookkeeping/__tests__/correction-line-description.test.ts,test,bookkeeping,6,50,done,apps/web/src/components/bookkeeping/correction-line-description.test.ts (vitest); cases 6/6; ported early by bookkeeping.web.01
+src/components/bookkeeping/__tests__/correction-preview-rows.test.ts,test,bookkeeping,12,177,done,apps/web/src/components/bookkeeping/correction-preview-rows.test.ts (vitest); cases 12/12; ported early by bookkeeping.web.01
 src/components/bookkeeping/__tests__/journal-entry-list-copy-affordance.test.ts,test,bookkeeping,4,47,todo,
 src/components/bookkeeping/__tests__/payment-line-dimensions.test.ts,test,bookkeeping,3,27,todo,
 src/components/dashboard/__tests__/nav-prefetch.test.ts,test,reports,4,33,todo,
