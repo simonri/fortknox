@@ -1,3 +1,5 @@
+"use client";
+
 // Periodisering: the guided year-end accruals flow (semesterlöneskuld, revisionsarvode, auto-detected and manual
 // periodiseringar, review).
 //

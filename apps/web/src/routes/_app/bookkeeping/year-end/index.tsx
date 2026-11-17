@@ -1,3 +1,5 @@
+"use client";
+
 // Årsbokslut: the year-end wizard (Kontroll, Periodiseringar, Dispositioner, Förhandsgranska, Verkställ, Klart).
 //
 // Port of Accounted's src/app/(dashboard)/bookkeeping/year-end/page.tsx; year-end/loading.tsx is this route's

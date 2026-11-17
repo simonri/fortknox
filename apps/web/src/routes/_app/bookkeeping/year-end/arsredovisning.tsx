@@ -1,3 +1,5 @@
+"use client";
+
 // Årsredovisning: the annual report workspace (narrative, disclosures, signatures, versions, PDF and digital filing).
 //
 // Port of Accounted's src/app/(dashboard)/bookkeeping/year-end/arsredovisning/page.tsx; year-end/loading.tsx is its
