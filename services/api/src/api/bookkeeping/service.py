@@ -648,3 +648,83 @@ async def fetch_entry_lines(
     return q.in_("account_number", account_numbers) if account_numbers is not None else q
 
   return await port(session, line_columns="account_number", filter_entries=entries, filter_lines=lines)
+
+
+# What documents' inbox convert, document routes and pg tests call of bookkeeping (stubs/documents.csv, ported by
+# bookkeeping). The imports are inside the functions, as above: these modules reach agent and documents, which import
+# this one.
+
+
+def is_slp_pension_account(account_number: str) -> bool:
+  """src/lib/bookkeeping/slp-lines.ts isSlpPensionAccount: a 741x pension premium account."""
+  from api.bookkeeping.slp_lines import is_slp_pension_account as port
+
+  return port(account_number)
+
+
+def suggest_balance_account(kind: Any, account_number: str) -> str:
+  """src/lib/bookkeeping/accruals/account-suggestions.ts suggestBalanceAccount: the 17xx/29xx balance account a
+  deferred line defaults to, from the cost (or revenue) account's BAS convention."""
+  from api.bookkeeping.accruals_accounts import suggest_balance_account as port
+
+  return port(kind, account_number)
+
+
+def books_invoices_on_issue(settings: Any) -> bool:
+  """src/lib/bookkeeping/booking-mode.ts booksInvoicesOnIssue: faktureringsmetoden without defer_invoice_booking."""
+  from api.bookkeeping.booking_mode import books_invoices_on_issue as port
+
+  return port(settings)
+
+
+def seller_vat_is_cost(vat_registered: Any, reverse_charge: bool) -> bool:
+  """src/lib/bookkeeping/vat-registration.ts sellerVatIsCost."""
+  from api.bookkeeping.vat_registration import seller_vat_is_cost as port
+
+  return port(vat_registered, reverse_charge)
+
+
+def fold_seller_vat_into_cost(lines: Any) -> Any:
+  """src/lib/bookkeeping/vat-registration.ts foldSellerVatIntoCost: `{lines, sellerVat}`."""
+  from api.bookkeeping.vat_registration import fold_seller_vat_into_cost as port
+
+  return port(lines)
+
+
+def seller_vat_as_cost_note(seller_vat: Any, total: Any) -> str:
+  """src/lib/bookkeeping/vat-registration.ts sellerVatAsCostNote."""
+  from api.bookkeeping.vat_registration import seller_vat_as_cost_note as port
+
+  return port(seller_vat, total)
+
+
+async def create_supplier_invoice_registration_entry(
+  session: AsyncSession, company_id: Any, user_id: Any, invoice: Any, items: Any, supplier_type: Any, supplier_name: str | None = None
+) -> dict[str, Any] | None:
+  """src/lib/bookkeeping/supplier-invoice-entries.ts createSupplierInvoiceRegistrationEntry."""
+  from api.bookkeeping.supplier_invoice_entries import create_supplier_invoice_registration_entry as port
+
+  return await port(session, company_id, user_id, invoice, items, supplier_type, supplier_name)
+
+
+async def create_schedules_for_supplier_invoice(session: AsyncSession, company_id: Any, user_id: Any, invoice: Any, items: Any, journal_entry_id: Any) -> Any:
+  """src/lib/bookkeeping/accruals/from-invoices.ts createSchedulesForSupplierInvoice (a ScheduleCreationResult)."""
+  from api.bookkeeping.accruals_from_invoices import create_schedules_for_supplier_invoice as port
+
+  return await port(session, company_id, user_id, invoice, items, journal_entry_id)
+
+
+async def get_invoice_references_for_journal_entries(session: AsyncSession, company_id: Any, journal_entry_ids: Any) -> dict[str, list[str]]:
+  """src/lib/core/bookkeeping/journal-entry-references.ts getInvoiceReferencesForJournalEntries."""
+  from api.bookkeeping.journal_entry_references import get_invoice_references_for_journal_entries as port
+
+  return await port(session, company_id, journal_entry_ids)
+
+
+async def verifikat_without_documents(
+  session: AsyncSession, company_id: Any, since: Any = None, min_amount: Any = 0, limit: int | None = 20, offset: int | None = 0
+) -> Any:
+  """The `verifikat_without_documents` RPC (api.bookkeeping.verifikat_without_documents)."""
+  from api.bookkeeping.verifikat_without_documents import verifikat_without_documents as port
+
+  return await port(session, company_id, since, min_amount, limit, offset)

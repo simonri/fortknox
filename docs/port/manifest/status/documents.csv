@@ -1,2 +1,375 @@
 table,key,status,notes
-tests,tests/pg/teams-kind-deterministic-attachment.pg.test.ts,todo,"services/api/src/api/tests/integrity/test_pg_teams_kind_deterministic_attachment.py; cases 10/14; dropped 1 (a plain member cannot rename: RLS, PLAN 4.1 step 4); the other 3 test ensure_user_team (python_service, tenancy) and move with its port"
+files,src/lib/documents/classify/taxonomy.ts,done,services/api/src/api/documents/classify/taxonomy.py; also web: apps/web/src/lib/documents/classify/taxonomy.ts (verbatim)
+files,src/lib/documents/classify/rules.ts,done,services/api/src/api/documents/classify/rules.py
+files,src/lib/documents/classify/classify.ts,done,services/api/src/api/documents/classify/classify.py; parity: services/api/src/api/tests/parity/documents/classify_system/classify_prompt/content_hash
+files,src/lib/documents/classify/stale.ts,done,services/api/src/api/documents/classify/stale.py
+files,src/lib/documents/channel-context-notes.ts,done,services/api/src/api/documents/channel_context_notes.py; also web: apps/web/src/lib/documents/channel-context-notes.ts (verbatim); parity: services/api/src/api/tests/parity/documents/channel_context_notes
+files,src/lib/documents/locked-period.ts,done,ported early by documents.api.01: services/api/src/api/documents/locked_period.py
+files,src/lib/documents/__tests__/channel-context-notes.test.ts,done,services/api/src/api/tests/documents/test_channel_context_notes.py; also web: apps/web/src/lib/documents/channel-context-notes.test.ts (verbatim); cases 13/13
+files,src/lib/documents/classify/__tests__/classify.test.ts,done,services/api/src/api/tests/documents/test_classify.py; cases 16/16
+files,src/lib/documents/classify/__tests__/classify-backfill.test.ts,done,services/api/src/api/tests/documents/test_classify.py (TestClassifyUnclassifiedDocuments); cases 3/3
+files,src/lib/documents/classify/__tests__/stale.test.ts,done,services/api/src/api/tests/documents/test_classify_stale.py; cases 3/3 (the oldest-first case expects 4 candidates: the TS double ignored .limit(limit * 2))
+db_objects,function:enqueue_document_job,done,ported early by documents.api.01: api.documents.service.enqueue_document_job
+stubs,api.documents.service.enqueue_document_job,done,ported early by documents.api.01 (queue.ts enqueueDocumentJob with the enqueue_document_job RPC; the rest of queue.ts stays documents.api.03's)
+stubs,web:apps/web/src/lib/documents/channel-context-notes.ts,done,documents.api.01: the verbatim copy
+stubs,web:apps/web/src/lib/documents/channel-context-notes.ts renderChannelParticipant,done,documents.api.01: the verbatim copy
+stubs,web:apps/web/src/lib/documents/classify/taxonomy.ts,done,documents.api.01: the verbatim copy
+files,src/lib/documents/upload-file-name.ts,done,ported early by documents.api.01: services/api/src/api/documents/upload_types.py (uploaded_file_base_name)
+files,src/lib/documents/upload-types.ts,done,ported early by documents.api.01: services/api/src/api/documents/upload_types.py
+files,src/lib/documents/filename-voucher-ref.ts,done,ported early by documents.api.01: services/api/src/api/documents/filename_voucher_ref.py; parity: services/api/src/api/tests/parity/documents/voucher_ref_from_file_name
+files,src/lib/documents/provenance.ts,done,ported early by documents.api.01: services/api/src/api/documents/provenance.py
+files,src/lib/documents/inbox-kind.ts,done,ported early by documents.api.01: services/api/src/api/documents/inbox_kind.py; also web: apps/web/src/lib/documents/inbox-kind.ts (verbatim)
+files,src/lib/documents/inbox-field-visibility.ts,done,ported early by documents.api.01: apps/web/src/lib/documents/inbox-field-visibility.ts (verbatim; only the Underlag rail reads it)
+files,src/lib/documents/upload-size.ts,done,ported early by documents.api.01: apps/web/src/lib/documents/upload-size.ts (browser only; isSelfHosted from lib/analytics/enabled: FORTKNOX_SELF_HOSTED)
+files,src/lib/documents/shrink-image.ts,done,ported early by documents.api.01: apps/web/src/lib/documents/shrink-image.ts (verbatim; browser canvas)
+files,src/lib/documents/direct-upload.ts,done,"ported early by documents.api.01: apps/web/src/lib/documents/direct-upload.ts (API paths minus /api through apiFetch, the signed Storage URL fetched as it is)"
+files,src/lib/documents/__tests__/upload-file-name.test.ts,done,services/api/src/api/tests/documents/test_upload_names.py; cases 4/4
+files,src/lib/documents/__tests__/upload-types.test.ts,done,services/api/src/api/tests/documents/test_upload_names.py; cases 5/5
+files,src/lib/documents/__tests__/filename-voucher-ref.test.ts,done,services/api/src/api/tests/documents/test_upload_names.py; cases 15/15
+files,src/lib/documents/__tests__/provenance.test.ts,done,services/api/src/api/tests/documents/test_provenance.py; cases 5/5
+files,src/lib/documents/__tests__/inbox-kind.test.ts,done,apps/web/src/lib/documents/inbox-kind.test.ts (verbatim); also services/api/src/api/tests/documents/test_inbox_kind.py for the Python port; cases 15/15
+files,src/lib/documents/__tests__/inbox-field-visibility.test.ts,done,apps/web/src/lib/documents/inbox-field-visibility.test.ts (verbatim); cases 6/6
+files,src/lib/documents/__tests__/upload-size.test.ts,done,apps/web/src/lib/documents/upload-size.test.ts (NEXT_PUBLIC_SELF_HOSTED stubbed as FORTKNOX_SELF_HOSTED); cases 15/15
+files,src/lib/documents/__tests__/direct-upload.test.ts,done,apps/web/src/lib/documents/direct-upload.test.ts (verbatim: the tests inject fetchImpl); cases 5/5
+stubs,web:apps/web/src/lib/documents/inbox-kind.ts readsAsCredit,done,documents.api.01: the verbatim copy
+stubs,web:apps/web/src/lib/documents/inbox-kind.ts resolveInboxKind,done,documents.api.01: the verbatim copy
+stubs,web:apps/web/src/lib/documents/inbox-field-visibility.ts,done,documents.api.01: the verbatim copy
+stubs,web:apps/web/src/lib/documents/upload-size.ts exceedsHostedUploadLimit,done,documents.api.01: the port
+stubs,web:apps/web/src/lib/documents/upload-size.ts isShrinkableImage,done,documents.api.01: the port
+stubs,web:apps/web/src/lib/documents/shrink-image.ts shrinkImageForUpload,done,documents.api.01: the verbatim copy
+stubs,web:apps/web/src/lib/documents/direct-upload.ts,done,documents.api.01: the port (apiFetch for the API paths)
+files,src/app/api/documents/route.ts,done,services/api/src/api/documents/endpoints.py (POST/GET /documents)
+routes,src/app/api/documents/route.ts,done,services/api/src/api/documents/endpoints.py (POST/GET /documents)
+files,src/app/api/documents/[id]/route.ts,done,"services/api/src/api/documents/endpoints.py (GET/DELETE /documents/{id} (removeDocument: api.documents.document_actions.remove_document, documents.api.02))"
+routes,src/app/api/documents/[id]/route.ts,done,"services/api/src/api/documents/endpoints.py (GET/DELETE /documents/{id} (removeDocument: api.documents.document_actions.remove_document, documents.api.02))"
+files,src/app/api/documents/[id]/admission/route.ts,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/admission)
+routes,src/app/api/documents/[id]/admission/route.ts,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/admission)
+files,src/app/api/documents/[id]/classification/route.ts,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/classification)
+routes,src/app/api/documents/[id]/classification/route.ts,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/classification)
+files,src/app/api/documents/[id]/detach/route.ts,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/detach; detach_underlag_duplicate ported in services/api/src/api/documents/repository.py)
+routes,src/app/api/documents/[id]/detach/route.ts,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/detach; detach_underlag_duplicate ported in services/api/src/api/documents/repository.py)
+files,src/app/api/documents/[id]/extraction/fields/route.ts,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/extraction/fields)
+routes,src/app/api/documents/[id]/extraction/fields/route.ts,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/extraction/fields)
+files,src/app/api/documents/[id]/extraction/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/extraction)
+routes,src/app/api/documents/[id]/extraction/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/extraction)
+files,src/app/api/documents/[id]/extraction-status/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/extraction-status; deriveExtractionStatus in services/api/src/api/documents/extraction_status.py)
+routes,src/app/api/documents/[id]/extraction-status/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/extraction-status; deriveExtractionStatus in services/api/src/api/documents/extraction_status.py)
+files,src/app/api/documents/[id]/inline/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/inline)
+routes,src/app/api/documents/[id]/inline/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/inline)
+files,src/app/api/documents/[id]/integrity/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/integrity)
+routes,src/app/api/documents/[id]/integrity/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/integrity)
+files,src/app/api/documents/[id]/link/route.ts,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/link)
+routes,src/app/api/documents/[id]/link/route.ts,done,services/api/src/api/documents/endpoints.py (POST /documents/{id}/link)
+files,src/app/api/documents/[id]/links/[linkId]/route.ts,done,services/api/src/api/documents/endpoints.py (DELETE /documents/{id}/links/{link_id})
+routes,src/app/api/documents/[id]/links/[linkId]/route.ts,done,services/api/src/api/documents/endpoints.py (DELETE /documents/{id}/links/{link_id})
+files,src/app/api/documents/[id]/links/route.ts,done,services/api/src/api/documents/endpoints.py (GET/POST /documents/{id}/links)
+routes,src/app/api/documents/[id]/links/route.ts,done,services/api/src/api/documents/endpoints.py (GET/POST /documents/{id}/links)
+files,src/app/api/documents/[id]/pipeline/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/pipeline)
+routes,src/app/api/documents/[id]/pipeline/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/pipeline)
+files,src/app/api/documents/[id]/text/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/text)
+routes,src/app/api/documents/[id]/text/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/{id}/text)
+files,src/app/api/documents/[id]/versions/route.ts,done,services/api/src/api/documents/endpoints.py (GET/POST /documents/{id}/versions)
+routes,src/app/api/documents/[id]/versions/route.ts,done,services/api/src/api/documents/endpoints.py (GET/POST /documents/{id}/versions)
+files,src/app/api/documents/counts/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/counts)
+routes,src/app/api/documents/counts/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/counts)
+files,src/app/api/documents/inbox-available/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/inbox-available)
+routes,src/app/api/documents/inbox-available/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/inbox-available)
+files,src/app/api/documents/search/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/search; search_document_pages ported in services/api/src/api/documents/repository.py)
+routes,src/app/api/documents/search/route.ts,done,services/api/src/api/documents/endpoints.py (GET /documents/search; search_document_pages ported in services/api/src/api/documents/repository.py)
+files,src/app/api/documents/verify/cron/route.ts,replaced,"Dramatiq actor documents.verify, 0 3 * * * UTC (services/api/src/api/documents/jobs.py)"
+routes,src/app/api/documents/verify/cron/route.ts,replaced,Dramatiq actor documents.verify (services/api/src/api/documents/jobs.py)
+crons,/api/documents/verify/cron,replaced,"actor documents.verify, 0 3 * * * UTC (services/api/src/api/documents/jobs.py)"
+stubs,api.worker.cron_placeholders.documents_verify,done,documents.api.01: the real actor documents.verify in services/api/src/api/documents/jobs.py
+files,src/app/api/documents/reanchor/cron/route.ts,replaced,"Dramatiq actor documents.reanchor, 30 3 * * * UTC (services/api/src/api/documents/jobs.py)"
+routes,src/app/api/documents/reanchor/cron/route.ts,replaced,Dramatiq actor documents.reanchor (services/api/src/api/documents/jobs.py)
+crons,/api/documents/reanchor/cron,replaced,"actor documents.reanchor, 30 3 * * * UTC (services/api/src/api/documents/jobs.py)"
+stubs,api.worker.cron_placeholders.documents_reanchor,done,documents.api.01: the real actor documents.reanchor in services/api/src/api/documents/jobs.py
+files,src/app/api/documents/read/cron/route.ts,replaced,"Dramatiq actor documents.read, */5 * * * * UTC (services/api/src/api/documents/jobs.py)"
+routes,src/app/api/documents/read/cron/route.ts,replaced,Dramatiq actor documents.read (services/api/src/api/documents/jobs.py)
+crons,/api/documents/read/cron,replaced,"actor documents.read, */5 * * * * UTC (services/api/src/api/documents/jobs.py)"
+stubs,api.worker.cron_placeholders.documents_read,done,documents.api.01: the real actor documents.read in services/api/src/api/documents/jobs.py
+files,src/app/api/documents/classify/cron/route.ts,replaced,"Dramatiq actor documents.classify, 2-59/5 * * * * UTC (services/api/src/api/documents/jobs.py)"
+routes,src/app/api/documents/classify/cron/route.ts,replaced,Dramatiq actor documents.classify (services/api/src/api/documents/jobs.py)
+crons,/api/documents/classify/cron,replaced,"actor documents.classify, 2-59/5 * * * * UTC (services/api/src/api/documents/jobs.py)"
+stubs,api.worker.cron_placeholders.documents_classify,done,documents.api.01: the real actor documents.classify in services/api/src/api/documents/jobs.py
+files,src/app/api/documents/jobs/cron/route.ts,replaced,"Dramatiq actor documents.jobs, * * * * * UTC (services/api/src/api/documents/jobs.py)"
+routes,src/app/api/documents/jobs/cron/route.ts,replaced,Dramatiq actor documents.jobs (services/api/src/api/documents/jobs.py)
+crons,/api/documents/jobs/cron,replaced,"actor documents.jobs, * * * * * UTC (services/api/src/api/documents/jobs.py)"
+stubs,api.worker.cron_placeholders.documents_jobs,done,documents.api.01: the real actor documents.jobs in services/api/src/api/documents/jobs.py
+files,src/extensions/general/document-extraction/index.ts,done,services/api/src/api/documents/extraction_extension.py (registered in api.integrations.loader FIRST_PARTY_ENTRY_POINTS)
+files,src/extensions/general/document-extraction/manifest.json,done,the catalog entry is api.integrations.catalog's (integrations_core); the entry point line is in api.integrations.loader
+db_objects,function:detach_underlag_duplicate,done,services/api/src/api/documents/repository.py
+db_objects,function:search_document_pages,done,services/api/src/api/documents/repository.py
+db_objects,function:next_documents_for_integrity_check,done,services/api/src/api/documents/repository.py
+files,src/app/api/documents/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_routes.py (TestPostDocuments); cases 9/9
+tests,src/app/api/documents/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_routes.py (TestPostDocuments); cases 9/9
+files,src/app/api/documents/[id]/__tests__/route.test.ts,done,"services/api/src/api/tests/documents/test_document_routes.py (TestGetDocument, TestDeleteDocument); cases 15/15; 8 DELETE cases (12 items) needs_stub api.bookkeeping.service.delete_document (deleteDocument, bookkeeping.api.12)"
+tests,src/app/api/documents/[id]/__tests__/route.test.ts,done,"services/api/src/api/tests/documents/test_document_routes.py (TestGetDocument, TestDeleteDocument); cases 15/15; 8 DELETE cases (12 items) needs_stub api.bookkeeping.service.delete_document (deleteDocument, bookkeeping.api.12)"
+files,src/app/api/documents/[id]/admission/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestAdmission); cases 6/6
+tests,src/app/api/documents/[id]/admission/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestAdmission); cases 6/6
+files,src/app/api/documents/[id]/classification/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestClassification); cases 6/6
+tests,src/app/api/documents/[id]/classification/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestClassification); cases 6/6
+files,src/app/api/documents/[id]/detach/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestDetach); cases 5/5 (the ported RPC runs for real)
+tests,src/app/api/documents/[id]/detach/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestDetach); cases 5/5 (the ported RPC runs for real)
+files,src/app/api/documents/[id]/extraction/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestExtraction); cases 3/3
+tests,src/app/api/documents/[id]/extraction/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestExtraction); cases 3/3
+files,src/app/api/documents/[id]/extraction/fields/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestExtractionFields); cases 5/5
+tests,src/app/api/documents/[id]/extraction/fields/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestExtractionFields); cases 5/5
+files,src/app/api/documents/[id]/extraction-status/__tests__/route.test.ts,done,"services/api/src/api/tests/documents/test_document_file_routes.py (TestDeriveExtractionStatus, TestExtractionStatusRoute); cases 11/11; 1 needs_stub api.transactions.service.read_underlag_facts"
+tests,src/app/api/documents/[id]/extraction-status/__tests__/route.test.ts,done,"services/api/src/api/tests/documents/test_document_file_routes.py (TestDeriveExtractionStatus, TestExtractionStatusRoute); cases 11/11; 1 needs_stub api.transactions.service.read_underlag_facts"
+files,src/app/api/documents/[id]/inline/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_file_routes.py (TestInline); cases 14/14 (13 it and one it.each)
+tests,src/app/api/documents/[id]/inline/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_file_routes.py (TestInline); cases 14/14 (13 it and one it.each)
+files,src/app/api/documents/[id]/integrity/__tests__/route.test.ts,done,"services/api/src/api/tests/documents/test_document_file_routes.py (TestIntegrity); cases 11/11 (the two source-text checks are behavior checks here: no download before the membership read, superseded versions 404)"
+tests,src/app/api/documents/[id]/integrity/__tests__/route.test.ts,done,"services/api/src/api/tests/documents/test_document_file_routes.py (TestIntegrity); cases 11/11 (the two source-text checks are behavior checks here: no download before the membership read, superseded versions 404)"
+files,src/app/api/documents/[id]/link/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestLink); cases 12/12
+tests,src/app/api/documents/[id]/link/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestLink); cases 12/12
+files,src/app/api/documents/[id]/links/[linkId]/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestRetireLink); cases 1/1
+tests,src/app/api/documents/[id]/links/[linkId]/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestRetireLink); cases 1/1
+files,src/app/api/documents/[id]/links/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestLinks); cases 5/5
+tests,src/app/api/documents/[id]/links/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestLinks); cases 5/5
+files,src/app/api/documents/[id]/pipeline/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestPipeline); cases 5/5 (documentTitle faked while arkiv's stub)
+tests,src/app/api/documents/[id]/pipeline/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestPipeline); cases 5/5 (documentTitle faked while arkiv's stub)
+files,src/app/api/documents/[id]/text/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestText); cases 3/3
+tests,src/app/api/documents/[id]/text/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestText); cases 3/3
+files,src/app/api/documents/[id]/versions/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestVersions); cases 4/4
+tests,src/app/api/documents/[id]/versions/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestVersions); cases 4/4
+files,src/app/api/documents/counts/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestCounts); cases 14/14
+tests,src/app/api/documents/counts/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestCounts); cases 14/14
+files,src/app/api/documents/inbox-available/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestInboxAvailable); cases 4/4
+tests,src/app/api/documents/inbox-available/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestInboxAvailable); cases 4/4
+files,src/app/api/documents/search/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestSearch); cases 4/4 (the search RPC runs for real)
+tests,src/app/api/documents/search/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestSearch); cases 4/4 (the search RPC runs for real)
+files,src/app/api/documents/classify/cron/__tests__/route.test.ts,done,"services/api/src/api/tests/documents/test_document_crons.py (TestClassifyCron); cases 1/2; dropped 1 (CRON_SECRET 401: crons are actors, PLAN 4.5)"
+tests,src/app/api/documents/classify/cron/__tests__/route.test.ts,done,"services/api/src/api/tests/documents/test_document_crons.py (TestClassifyCron); cases 1/2; dropped 1 (CRON_SECRET 401: crons are actors, PLAN 4.5)"
+files,src/app/api/documents/jobs/cron/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_crons.py (TestJobsCron); cases 2/3; dropped 1 (CRON_SECRET 401); the 500 raises in the actor
+tests,src/app/api/documents/jobs/cron/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_crons.py (TestJobsCron); cases 2/3; dropped 1 (CRON_SECRET 401); the 500 raises in the actor
+files,src/app/api/documents/read/cron/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_crons.py (TestReadCron); cases 4/5; dropped 1 (CRON_SECRET 401)
+tests,src/app/api/documents/read/cron/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_crons.py (TestReadCron); cases 4/5; dropped 1 (CRON_SECRET 401)
+files,src/app/api/documents/reanchor/cron/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_crons.py (TestReanchorCron); cases 1/3; dropped 2 (CRON_SECRET 401; missing Supabase configuration: no Supabase)
+tests,src/app/api/documents/reanchor/cron/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_crons.py (TestReanchorCron); cases 1/3; dropped 2 (CRON_SECRET 401; missing Supabase configuration: no Supabase)
+files,src/app/api/documents/verify/cron/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_crons.py (TestVerifyCron); cases 10/12; dropped 2 (CRON_SECRET 401; maxDuration declaration); the queue-fetch 500 raises in the actor
+tests,src/app/api/documents/verify/cron/__tests__/route.test.ts,done,services/api/src/api/tests/documents/test_document_crons.py (TestVerifyCron); cases 10/12; dropped 2 (CRON_SECRET 401; maxDuration declaration); the queue-fetch 500 raises in the actor
+files,src/extensions/general/document-extraction/__tests__/handler.test.ts,done,services/api/src/api/tests/documents/test_extraction_extension.py; cases 11/11
+tests,src/extensions/general/document-extraction/__tests__/handler.test.ts,done,services/api/src/api/tests/documents/test_extraction_extension.py; cases 11/11
+tests,src/lib/documents/__tests__/channel-context-notes.test.ts,done,services/api/src/api/tests/documents/test_channel_context_notes.py; also web: apps/web/src/lib/documents/channel-context-notes.test.ts (verbatim); cases 13/13
+tests,src/lib/documents/classify/__tests__/classify.test.ts,done,services/api/src/api/tests/documents/test_classify.py; cases 16/16
+tests,src/lib/documents/classify/__tests__/classify-backfill.test.ts,done,services/api/src/api/tests/documents/test_classify.py (TestClassifyUnclassifiedDocuments); cases 3/3
+tests,src/lib/documents/classify/__tests__/stale.test.ts,done,services/api/src/api/tests/documents/test_classify_stale.py; cases 3/3 (the oldest-first case expects 4 candidates: the TS double ignored .limit(limit * 2))
+tests,src/lib/documents/__tests__/upload-file-name.test.ts,done,services/api/src/api/tests/documents/test_upload_names.py; cases 4/4
+tests,src/lib/documents/__tests__/upload-types.test.ts,done,services/api/src/api/tests/documents/test_upload_names.py; cases 5/5
+tests,src/lib/documents/__tests__/filename-voucher-ref.test.ts,done,services/api/src/api/tests/documents/test_upload_names.py; cases 15/15
+tests,src/lib/documents/__tests__/provenance.test.ts,done,services/api/src/api/tests/documents/test_provenance.py; cases 5/5
+tests,src/lib/documents/__tests__/inbox-kind.test.ts,done,apps/web/src/lib/documents/inbox-kind.test.ts (verbatim); also services/api/src/api/tests/documents/test_inbox_kind.py; cases 15/15
+tests,src/lib/documents/__tests__/inbox-field-visibility.test.ts,done,apps/web/src/lib/documents/inbox-field-visibility.test.ts (verbatim); cases 6/6
+tests,src/lib/documents/__tests__/upload-size.test.ts,done,apps/web/src/lib/documents/upload-size.test.ts (NEXT_PUBLIC_SELF_HOSTED stubbed as FORTKNOX_SELF_HOSTED); cases 15/15
+tests,src/lib/documents/__tests__/direct-upload.test.ts,done,apps/web/src/lib/documents/direct-upload.test.ts (verbatim: the tests inject fetchImpl); cases 5/5
+files,src/lib/documents/deletion.ts,done,ported early by documents.api.01: services/api/src/api/documents/deletion.py
+files,src/lib/documents/__tests__/deletion.test.ts,done,services/api/src/api/tests/documents/test_deletion.py; cases 11/11 (the pin reads run against real rows)
+tests,src/lib/documents/__tests__/deletion.test.ts,done,services/api/src/api/tests/documents/test_deletion.py; cases 11/11 (the pin reads run against real rows)
+files,src/lib/documents/core-receipt-matcher.ts,done,ported early by documents.api.01: services/api/src/api/documents/core_receipt_matcher.py; parity: services/api/src/api/tests/parity/documents/merchant_similarity/amount_variance/match_confidence/match_score (the 39 test pairs) and the two normalizers
+files,src/lib/documents/voucher-ref-resolver.ts,done,ported early by documents.api.01: services/api/src/api/documents/voucher_ref_resolver.py
+files,src/lib/documents/underlag-import.ts,done,ported early by documents.api.01: services/api/src/api/documents/underlag_import.py
+files,src/lib/documents/unlinked-documents.ts,done,ported early by documents.api.01: services/api/src/api/documents/unlinked_documents.py
+files,src/lib/documents/preview.ts,done,"ported early by documents.api.01: services/api/src/api/documents/preview.py (sharp -> Pillow per npm_deps.csv; decodeHeicToJpeg and IMAGE_MAX_DIMENSION of read/image.ts in services/api/src/api/documents/read/image.py, heic-convert -> pillow-heif)"
+files,src/lib/documents/link-documents.ts,done,ported early by documents.api.01: apps/web/src/lib/documents/link-documents.ts (a browser helper; POST /documents/{id}/link through apiFetch)
+files,src/lib/documents/inbox-convert.ts,done,"ported early by documents.api.01: services/api/src/api/documents/inbox_convert.py (the owners' rules through their stubs: bookkeeping, ledger currency/dimensions, purchasing, vat); parity: services/api/src/api/tests/parity/documents/priced_invoice (the priced-item arithmetic; the folded cases needs_stub)"
+files,src/lib/documents/__tests__/core-receipt-matcher.test.ts,done,services/api/src/api/tests/documents/test_core_receipt_matcher.py; cases 40/40
+tests,src/lib/documents/__tests__/core-receipt-matcher.test.ts,done,services/api/src/api/tests/documents/test_core_receipt_matcher.py; cases 40/40
+files,src/lib/documents/__tests__/voucher-ref-resolver.test.ts,done,services/api/src/api/tests/documents/test_voucher_ref_resolver.py; cases 15/15
+tests,src/lib/documents/__tests__/voucher-ref-resolver.test.ts,done,services/api/src/api/tests/documents/test_voucher_ref_resolver.py; cases 15/15
+files,src/lib/documents/__tests__/underlag-import.test.ts,done,services/api/src/api/tests/documents/test_underlag_import.py; cases 23/23 (real posted entries with source refs; the isPeriodLocked case reads the live trigger with pg_get_functiondef)
+tests,src/lib/documents/__tests__/underlag-import.test.ts,done,services/api/src/api/tests/documents/test_underlag_import.py; cases 23/23 (real posted entries with source refs; the isPeriodLocked case reads the live trigger with pg_get_functiondef)
+files,src/lib/documents/__tests__/unlinked-documents.test.ts,done,services/api/src/api/tests/documents/test_unlinked_documents.py; cases 7/7 (each of the eight referencing tables claims a real row)
+tests,src/lib/documents/__tests__/unlinked-documents.test.ts,done,services/api/src/api/tests/documents/test_unlinked_documents.py; cases 7/7 (each of the eight referencing tables claims a real row)
+files,src/lib/documents/__tests__/preview.test.ts,done,services/api/src/api/tests/documents/test_preview.py; cases 7/7
+tests,src/lib/documents/__tests__/preview.test.ts,done,services/api/src/api/tests/documents/test_preview.py; cases 7/7
+files,src/lib/documents/__tests__/link-documents.test.ts,done,apps/web/src/lib/documents/link-documents.test.ts (paths minus /api); cases 12/12
+tests,src/lib/documents/__tests__/link-documents.test.ts,done,apps/web/src/lib/documents/link-documents.test.ts (paths minus /api); cases 12/12
+files,src/lib/documents/__tests__/inbox-convert-booking-moment.test.ts,done,"services/api/src/api/tests/documents/test_inbox_convert.py; cases 3/3, needs_stub (vat default_vat_rate_for_treatment, currency resolve_supplier_invoice_exchange_rate, bookkeeping books_invoices_on_issue, purchasing get_next_arrival_number; bookkeeping's supplier-invoice handler on the real bus)"
+tests,src/lib/documents/__tests__/inbox-convert-booking-moment.test.ts,done,"services/api/src/api/tests/documents/test_inbox_convert.py; cases 3/3, needs_stub (vat default_vat_rate_for_treatment, currency resolve_supplier_invoice_exchange_rate, bookkeeping books_invoices_on_issue, purchasing get_next_arrival_number; bookkeeping's supplier-invoice handler on the real bus)"
+stubs,api.documents.service.ensure_preview,done,ported early by documents.api.01: api.documents.preview.ensure_preview (over the documents bucket: bookkeeping's download and upload stubs)
+stubs,api.documents.service.decode_heic_to_jpeg,done,ported early by documents.api.01: api.documents.read.image.decode_heic_to_jpeg (pillow-heif)
+chunks,documents.api.01,done,"all 76 rows closed; the subjects of seven test rows ported early (DECISIONS 2026-11-16, documents.api.01 fix round)"
+files,src/lib/documents/document-actions.ts,done,"services/api/src/api/documents/document_actions.py (listDocumentsPage, getDocumentMetadata, removeDocument; the route's entry api.documents.service.remove_document); tested through the v1 operations (agent.api.07) and services/api/src/api/tests/documents/test_document_actions.py"
+files,src/lib/documents/inbox-item-actions.ts,done,"services/api/src/api/documents/inbox_item_actions.py (list/get/delete/unmatch/updateInboxItemFields, mergeInboxItemFields, UpdateInboxItemFieldsSchema); parity: tests/parity/documents/inbox_merge_fields, inbox_fields_parse; tested through the v1 operations (agent.api.08) and test_document_actions.py"
+files,src/lib/documents/extract/acting.ts,done,services/api/src/api/documents/extract/acting.py
+files,src/lib/documents/extract/eager.ts,done,services/api/src/api/documents/extract/eager.py (FIELD_PREDICATES: arkiv's value stub); parity: extract_schema_views
+files,src/lib/documents/extract/extract.ts,done,services/api/src/api/documents/extract/extract.py; parity: extract_system/extract_prompt/extract_select_pages
+files,src/lib/documents/extract/fields.ts,done,services/api/src/api/documents/extract/fields.py; parity: extract_normalize_amount/_date/_org_number/_value/extract_is_valid_org_number/extract_values_agree
+files,src/lib/documents/extract/locate.ts,done,services/api/src/api/documents/extract/locate.py; parity: extract_locate_quote
+files,src/lib/documents/extract/merge.ts,done,services/api/src/api/documents/extract/merge.py; parity: extract_merge
+files,src/lib/documents/extract/schemas.ts,done,services/api/src/api/documents/extract/schemas.py (SCHEMAS generated from the recorded TS value); parity: extract_schemas/extract_schema_views
+files,src/lib/documents/extract/store.ts,done,services/api/src/api/documents/extract/store.py (save_document_extraction in repository.py); parity: extract_audit_sample
+files,src/lib/documents/extract/__tests__/acting.test.ts,done,services/api/src/api/tests/documents/test_extract.py (acting); cases 1/1
+files,src/lib/documents/extract/__tests__/audit-sample.test.ts,done,services/api/src/api/tests/documents/test_extract.py (audit sample); cases 1/1
+files,src/lib/documents/extract/__tests__/eager.test.ts,done,services/api/src/api/tests/documents/test_extract.py (TestEagerFields); cases 2/2
+files,src/lib/documents/extract/__tests__/extract.test.ts,done,"services/api/src/api/tests/documents/test_extract.py (TestBuildExtractSystem, TestSelectPages, TestReadFields); cases 7/7"
+files,src/lib/documents/extract/__tests__/fields.test.ts,done,services/api/src/api/tests/documents/test_extract.py (fields); cases 8/8
+files,src/lib/documents/extract/__tests__/locate.test.ts,done,services/api/src/api/tests/documents/test_extract.py (TestLocateQuote); cases 4/4
+files,src/lib/documents/extract/__tests__/merge.test.ts,done,services/api/src/api/tests/documents/test_extract.py (TestMergeReadings and run_checks); cases 9/9
+files,src/lib/documents/extract/__tests__/schemas.test.ts,done,services/api/src/api/tests/documents/test_extract.py (TestExtractionSchemas); cases 4/4
+files,src/lib/documents/extract/__tests__/store.test.ts,done,"services/api/src/api/tests/documents/test_extract.py (TestExtractDocument, TestRecordHumanFields, plus one prototype-key case of the port; real rows, provenance and the ported RPC; the person's-record case moves the schema to version 2 since extraction_schemas holds versions from 1); cases 9/9"
+tests,src/lib/documents/extract/__tests__/acting.test.ts,done,services/api/src/api/tests/documents/test_extract.py; cases 1/1
+tests,src/lib/documents/extract/__tests__/audit-sample.test.ts,done,services/api/src/api/tests/documents/test_extract.py; cases 1/1
+tests,src/lib/documents/extract/__tests__/eager.test.ts,done,services/api/src/api/tests/documents/test_extract.py; cases 2/2
+tests,src/lib/documents/extract/__tests__/extract.test.ts,done,services/api/src/api/tests/documents/test_extract.py; cases 7/7
+tests,src/lib/documents/extract/__tests__/fields.test.ts,done,services/api/src/api/tests/documents/test_extract.py; cases 8/8
+tests,src/lib/documents/extract/__tests__/locate.test.ts,done,services/api/src/api/tests/documents/test_extract.py; cases 4/4
+tests,src/lib/documents/extract/__tests__/merge.test.ts,done,services/api/src/api/tests/documents/test_extract.py; cases 9/9
+tests,src/lib/documents/extract/__tests__/schemas.test.ts,done,services/api/src/api/tests/documents/test_extract.py; cases 4/4
+tests,src/lib/documents/extract/__tests__/store.test.ts,done,services/api/src/api/tests/documents/test_extract.py; cases 9/9
+db_objects,function:save_document_extraction,done,services/api/src/api/documents/repository.py (save_document_extraction)
+stubs,api.documents.service.remove_document,done,documents.api.02: api.documents.document_actions.remove_document (the route's DELETE cases now wait on bookkeeping's delete_document)
+stubs,api.documents.service.record_human_fields,done,documents.api.02: api.documents.extract.store.record_human_fields
+stubs,api.documents.service.schema_for_type,done,documents.api.02: api.documents.extract.schemas.schema_for_type
+chunks,documents.api.02,done,"all 25 rows closed (6 ported early by documents.api.01); extract tests 45/45; new stubs: arkiv FIELD_PREDICATES (value) and audit_one_in, public_api cursor codec, banking booked-state resolvers"
+files,src/lib/documents/inbox-match.ts,done,"services/api/src/api/documents/inbox_match.py (match_inbox_item_supplier, match_inbox_item_transaction); services/api/src/api/tests/documents/test_inbox_match.py"
+files,src/lib/documents/jobs/queue.ts,done,services/api/src/api/documents/job_queue.py (enqueueDocumentJob was ported early into api.documents.service; claim RPCs in repository.py)
+files,src/lib/documents/read/image.ts,done,services/api/src/api/documents/read/image.py (fit_image_for_model with Pillow; the rest ported early by documents.api.01)
+files,src/lib/documents/read/lanes.ts,done,services/api/src/api/documents/read/lanes.py
+files,src/lib/documents/read/office.ts,done,"services/api/src/api/documents/read/office.py (AnyDoc -> python-docx, openpyxl, odfpy; pptx slides with the standard library; content with no signature (CSV) refused as AnyDoc refused it; .xls with xlrd, .doc and .ppt from olefile, RTF with a stripper, DECISIONS)"
+files,src/lib/documents/read/on-demand.ts,done,services/api/src/api/documents/read/on_demand.py
+files,src/lib/documents/read/pdf.ts,done,"services/api/src/api/documents/read/pdf.py (unpdf and pdf-lib -> pypdfium2, DECISIONS)"
+files,src/lib/documents/read/router.ts,done,services/api/src/api/documents/read/router.py
+files,src/lib/documents/read/search.ts,done,services/api/src/api/documents/read/search.py
+files,src/lib/documents/read/store.ts,done,"services/api/src/api/documents/read/store.py (document_backfill_candidates, document_retry_candidates in repository.py)"
+files,src/lib/documents/read/text.ts,done,services/api/src/api/documents/read/text.py
+files,src/lib/documents/read/types.ts,done,services/api/src/api/documents/read/types.py
+files,src/lib/documents/read/vision.ts,done,services/api/src/api/documents/read/vision.py
+files,src/lib/documents/jobs/__tests__/queue.test.ts,done,services/api/src/api/tests/documents/test_job_queue.py; cases 17/17 plus one port case (a step the trigger refuses rolls back to its savepoint)
+tests,src/lib/documents/jobs/__tests__/queue.test.ts,done,services/api/src/api/tests/documents/test_job_queue.py; cases 17/17 plus one port case (a step the trigger refuses rolls back to its savepoint)
+files,src/lib/documents/read/__tests__/image.test.ts,done,services/api/src/api/tests/documents/test_read.py (TestFitImageForModel); cases 4/4
+tests,src/lib/documents/read/__tests__/image.test.ts,done,services/api/src/api/tests/documents/test_read.py (TestFitImageForModel); cases 4/4
+files,src/lib/documents/read/__tests__/lanes.test.ts,done,services/api/src/api/tests/documents/test_read.py (lanes); cases 9/9 plus 1 port case (legacy office stamps cured)
+tests,src/lib/documents/read/__tests__/lanes.test.ts,done,services/api/src/api/tests/documents/test_read.py (lanes); cases 9/9 plus 1 port case (legacy office stamps cured)
+files,src/lib/documents/read/__tests__/on-demand.test.ts,done,services/api/src/api/tests/documents/test_read_store.py (TestEnsureDocumentRead); cases 3/3
+tests,src/lib/documents/read/__tests__/on-demand.test.ts,done,services/api/src/api/tests/documents/test_read_store.py (TestEnsureDocumentRead); cases 3/3
+files,src/lib/documents/read/__tests__/pdf.test.ts,done,services/api/src/api/tests/documents/test_read.py (TestReadPdfTextLayer; PDFs made with WeasyPrint); cases 5/5 (the it.skipIf picture-page case runs unconditionally)
+tests,src/lib/documents/read/__tests__/pdf.test.ts,done,services/api/src/api/tests/documents/test_read.py (TestReadPdfTextLayer; PDFs made with WeasyPrint); cases 5/5 (the it.skipIf picture-page case runs unconditionally)
+files,src/lib/documents/read/__tests__/reader-unavailable.test.ts,done,services/api/src/api/tests/documents/test_read.py (TestNativeReaderLoaders); cases 2/2
+tests,src/lib/documents/read/__tests__/reader-unavailable.test.ts,done,services/api/src/api/tests/documents/test_read.py (TestNativeReaderLoaders); cases 2/2
+files,src/lib/documents/read/__tests__/router.test.ts,done,services/api/src/api/tests/documents/test_read.py (TestReadDocumentBytes); cases 13/13 plus 3 port cases (page failures unwrapped)
+tests,src/lib/documents/read/__tests__/router.test.ts,done,services/api/src/api/tests/documents/test_read.py (TestReadDocumentBytes); cases 13/13 plus 3 port cases (page failures unwrapped)
+files,src/lib/documents/read/__tests__/search.test.ts,done,services/api/src/api/tests/documents/test_read_store.py (TestSearchDocumentPages); cases 3/3
+tests,src/lib/documents/read/__tests__/search.test.ts,done,services/api/src/api/tests/documents/test_read_store.py (TestSearchDocumentPages); cases 3/3
+files,src/lib/documents/read/__tests__/store-lanes.test.ts,done,"services/api/src/api/tests/documents/test_read_store.py (TestPlanForDocument, TestTheMeter, TestTheLanesAndTheBudget); cases 6/6"
+tests,src/lib/documents/read/__tests__/store-lanes.test.ts,done,"services/api/src/api/tests/documents/test_read_store.py (TestPlanForDocument, TestTheMeter, TestTheLanesAndTheBudget); cases 6/6"
+files,src/lib/documents/read/__tests__/store.test.ts,done,"services/api/src/api/tests/documents/test_read_store.py (TestReadAndStoreDocument, TestStorableText, TestReadUnreadDocuments); cases 15/15 plus 3 port cases (page failures through the real router; a CSV upload stamped read_failed)"
+tests,src/lib/documents/read/__tests__/store.test.ts,done,"services/api/src/api/tests/documents/test_read_store.py (TestReadAndStoreDocument, TestStorableText, TestReadUnreadDocuments); cases 15/15 plus 3 port cases (page failures through the real router; a CSV upload stamped read_failed)"
+files,src/lib/documents/read/__tests__/text.test.ts,done,services/api/src/api/tests/documents/test_read.py (TestHtmlToText); cases 4/4
+tests,src/lib/documents/read/__tests__/text.test.ts,done,services/api/src/api/tests/documents/test_read.py (TestHtmlToText); cases 4/4
+files,src/lib/documents/read/__tests__/vision.test.ts,done,"services/api/src/api/tests/documents/test_read.py (TestIsReaderCommentary, TestTranscribeWithModel); cases 4/4"
+tests,src/lib/documents/read/__tests__/vision.test.ts,done,"services/api/src/api/tests/documents/test_read.py (TestIsReaderCommentary, TestTranscribeWithModel); cases 4/4"
+db_objects,function:claim_document_jobs,done,services/api/src/api/documents/repository.py (claim_document_jobs)
+db_objects,function:claim_document_job_for,done,services/api/src/api/documents/repository.py (claim_document_job_for)
+db_objects,function:document_backfill_candidates,done,services/api/src/api/documents/repository.py (document_backfill_candidates)
+db_objects,function:document_retry_candidates,done,services/api/src/api/documents/repository.py (document_retry_candidates)
+db_objects,function:enqueue_missing_document_extractions,done,services/api/src/api/documents/repository.py (enqueue_missing_document_extractions)
+stubs,api.documents.service.run_document_job_for,done,documents.api.03: api.documents.job_queue.run_document_job_for
+stubs,api.documents.service.enqueue_missing_extractions,done,documents.api.03: api.documents.job_queue.enqueue_missing_extractions
+stubs,api.documents.service.run_document_jobs,done,documents.api.03: api.documents.job_queue.run_document_jobs
+stubs,api.documents.service.ensure_document_read,done,documents.api.03: api.documents.read.on_demand.ensure_document_read
+stubs,api.documents.service.read_unread_documents,done,documents.api.03: api.documents.read.store.read_unread_documents
+stubs,api.documents.service.is_booked,done,documents.api.03: api.documents.read.lanes.is_booked
+stubs,api.documents.service.read_lane_for,done,documents.api.03: api.documents.read.lanes.read_lane_for
+stubs,api.documents.service.reader_for_mime,done,documents.api.03: api.documents.read.types.reader_for_mime
+chunks,documents.api.03,done,"all 37 rows closed (14 ported early by documents.api.01); read and queue tests 85/85 plus 22 port cases; new stubs: arkiv arkiv_brain_rollout, record_arkiv_usage, derive_document, record_facts_for_document; banking complete_inbox_items_for_booked_transaction"
+files,scripts/backfill-document-storage-paths.ts,dropped,one-time Phase B re-homing of Accounted's legacy uploader-scoped documents-bucket keys and the Phase C storage-policy gate; Fortknox starts fresh (PLAN 1 Data) and has no Supabase storage policies (PLAN 4.1 step 4) (DECISIONS 2026-11-16)
+chunks,documents.script.01,done,"1 of 1 file rows closed (dropped: one-time legacy storage-key backfill; fresh start, no Supabase storage policies); no tests"
+files,tests/pg/account-reconciliation-attachments.pg.test.ts,done,"services/api/src/api/tests/documents/test_pg_account_reconciliation_attachments.py; cases 7/7 (RLS reads on company_scope; 'no DELETE policy' as the no-delete trigger refusing the member too; the viewer and attach-as-someone-else INSERT cases needs_stub api.reconciliation.service.insert_attachment_row, which carries the insert policy)"
+tests,tests/pg/account-reconciliation-attachments.pg.test.ts,done,"services/api/src/api/tests/documents/test_pg_account_reconciliation_attachments.py; cases 7/7 (RLS reads on company_scope; 'no DELETE policy' as the no-delete trigger refusing the member too; the viewer and attach-as-someone-else INSERT cases needs_stub api.reconciliation.service.insert_attachment_row, which carries the insert policy)"
+files,tests/pg/bank-session-attachment.pg.test.ts,done,"services/api/src/api/tests/auth/test_pg_bank_session_attachment.py (against api.auth.bank_session_attach, auth's port of the RPC; the 4 races on a scratch database with two committing sessions); cases 20/21; dropped: 'keeps the mutation service-only for anon/authenticated' (EXECUTE grants; no roles or grants under PLAN 4.1 step 4)"
+tests,tests/pg/bank-session-attachment.pg.test.ts,done,"services/api/src/api/tests/auth/test_pg_bank_session_attachment.py (against api.auth.bank_session_attach, auth's port of the RPC; the 4 races on a scratch database with two committing sessions); cases 20/21; dropped: 'keeps the mutation service-only for anon/authenticated' (EXECUTE grants; no roles or grants under PLAN 4.1 step 4)"
+files,tests/pg/detach-underlag-duplicate.pg.test.ts,done,"services/api/src/api/tests/documents/test_pg_detach_underlag_duplicate.py (against api.documents.repository.detach_underlag_duplicate); cases 8/8 ('not a member' answered by the port's writer-role refusal, the JWT branch being the route context: DECISIONS documents.api.01)"
+tests,tests/pg/detach-underlag-duplicate.pg.test.ts,done,"services/api/src/api/tests/documents/test_pg_detach_underlag_duplicate.py (against api.documents.repository.detach_underlag_duplicate); cases 8/8 ('not a member' answered by the port's writer-role refusal, the JWT branch being the route context: DECISIONS documents.api.01)"
+files,tests/pg/document-backfill-candidates.pg.test.ts,done,"services/api/src/api/tests/documents/test_pg_document_backfill_candidates.py; cases 4/5; dropped: 'is for the service role only' (EXECUTE grants, PLAN 4.1 step 4)"
+tests,tests/pg/document-backfill-candidates.pg.test.ts,done,"services/api/src/api/tests/documents/test_pg_document_backfill_candidates.py; cases 4/5; dropped: 'is for the service role only' (EXECUTE grants, PLAN 4.1 step 4)"
+files,tests/pg/document-classifications.pg.test.ts,done,"services/api/src/api/tests/documents/test_pg_document_classifications_and_pages.py (TestDocumentClassifications); cases 4/4 (RLS read on company_scope; dropped: the 'members cannot write' half (RLS with no write policy, PLAN 4.1 step 4; no member write path exists))"
+tests,tests/pg/document-classifications.pg.test.ts,done,"services/api/src/api/tests/documents/test_pg_document_classifications_and_pages.py (TestDocumentClassifications); cases 4/4 (RLS read on company_scope; dropped: the 'members cannot write' half (RLS with no write policy, PLAN 4.1 step 4; no member write path exists))"
+files,tests/pg/document-integrity-checks.pg.test.ts,done,"services/api/src/api/tests/documents/test_pg_document_integrity_checks.py; cases 15/19 (the closed/locked legacy stamp parametrized); dropped 4: service_role-only EXECUTE, pg_policy/relrowsecurity, role table grants, authenticated INSERT (no roles, grants or RLS under PLAN 4.1 step 4)"
+tests,tests/pg/document-integrity-checks.pg.test.ts,done,"services/api/src/api/tests/documents/test_pg_document_integrity_checks.py; cases 15/19 (the closed/locked legacy stamp parametrized); dropped 4: service_role-only EXECUTE, pg_policy/relrowsecurity, role table grants, authenticated INSERT (no roles, grants or RLS under PLAN 4.1 step 4)"
+files,tests/pg/document-jobs.pg.test.ts,done,"services/api/src/api/tests/documents/test_pg_document_jobs.py; cases 10/11 (RLS reads on company_scope; dropped: the queue-hidden-from-members, member EXECUTE denial and member UPDATE halves (RLS and grants, PLAN 4.1 step 4; no member path)); dropped: the agents read policy case (RLS, PLAN 4.1 step 4; agent's policy row 'agents.view software agents and your own' carries it, FOLLOWUPS)"
+tests,tests/pg/document-jobs.pg.test.ts,done,"services/api/src/api/tests/documents/test_pg_document_jobs.py; cases 10/11 (RLS reads on company_scope; dropped: the queue-hidden-from-members, member EXECUTE denial and member UPDATE halves (RLS and grants, PLAN 4.1 step 4; no member path)); dropped: the agents read policy case (RLS, PLAN 4.1 step 4; agent's policy row 'agents.view software agents and your own' carries it, FOLLOWUPS)"
+files,tests/pg/document-pages.pg.test.ts,done,"services/api/src/api/tests/documents/test_pg_document_classifications_and_pages.py (TestDocumentPagesAndSearch); cases 3/4 ('another company even with the company id in hand' through GET /documents/search, which searches the active company only); dropped: 'refuses page writes from a member' (RLS, PLAN 4.1 step 4; only api.documents.read.store writes pages)"
+tests,tests/pg/document-pages.pg.test.ts,done,"services/api/src/api/tests/documents/test_pg_document_classifications_and_pages.py (TestDocumentPagesAndSearch); cases 3/4 ('another company even with the company id in hand' through GET /documents/search, which searches the active company only); dropped: 'refuses page writes from a member' (RLS, PLAN 4.1 step 4; only api.documents.read.store writes pages)"
+files,tests/pg/document-surfaces-unification.pg.test.ts,done,"services/api/src/api/tests/documents/test_pg_document_surfaces_unification.py; cases 13/13 (11 needs_stub api.bookkeeping.service.verifikat_without_documents / api.transactions.service.transactions_without_documents; the two migration backfills run verbatim; the reversed registration is posted, then reversed)"
+tests,tests/pg/document-surfaces-unification.pg.test.ts,done,"services/api/src/api/tests/documents/test_pg_document_surfaces_unification.py; cases 13/13 (11 needs_stub api.bookkeeping.service.verifikat_without_documents / api.transactions.service.transactions_without_documents; the two migration backfills run verbatim; the reversed registration is posted, then reversed)"
+files,tests/pg/documents-bucket-company-scope.pg.test.ts,replaced,"cases 0/12; Supabase storage.objects RLS policies (company-scoped read and insert, Phase A legacy coexistence) with no counterpart: objects are in S3 and no client holds storage credentials (PLAN 4.1 step 4, 4.6); company scoping of document bytes is the documents routes' (services/api/src/api/tests/documents/test_document_file_routes.py: 404 outside the active company, 404 for a non-member) (DECISIONS documents.tests.01)"
+tests,tests/pg/documents-bucket-company-scope.pg.test.ts,replaced,"cases 0/12; Supabase storage.objects RLS policies (company-scoped read and insert, Phase A legacy coexistence) with no counterpart: objects are in S3 and no client holds storage credentials (PLAN 4.1 step 4, 4.6); company scoping of document bytes is the documents routes' (services/api/src/api/tests/documents/test_document_file_routes.py: 404 outside the active company, 404 for a non-member) (DECISIONS documents.tests.01)"
+files,tests/pg/documents-bucket-worm.pg.test.ts,done,"services/api/src/api/tests/documents/test_documents_bucket_worm.py; cases 3/6 (no DELETE/PATCH/POST under the /storage proxy, the client-reachable storage surface; DELETE of the legacy and company-scoped keys refused); dropped 3: the pg_policy ratchet probes over storage.objects (PLAN 4.1 step 4)"
+tests,tests/pg/documents-bucket-worm.pg.test.ts,done,"services/api/src/api/tests/documents/test_documents_bucket_worm.py; cases 3/6 (no DELETE/PATCH/POST under the /storage proxy, the client-reachable storage surface; DELETE of the legacy and company-scoped keys refused); dropped 3: the pg_policy ratchet probes over storage.objects (PLAN 4.1 step 4)"
+files,tests/pg/teams-kind-deterministic-attachment.pg.test.ts,done,"services/api/src/api/tests/integrity/test_pg_teams_kind_deterministic_attachment.py; cases 13/14 (ensure_user_team through api.teams.service.ensure_user_team); dropped 1 (a plain member cannot rename: RLS, PLAN 4.1 step 4; no team rename service)"
+tests,tests/pg/teams-kind-deterministic-attachment.pg.test.ts,done,"services/api/src/api/tests/integrity/test_pg_teams_kind_deterministic_attachment.py; cases 13/14 (ensure_user_team through api.teams.service.ensure_user_team); dropped 1 (a plain member cannot rename: RLS, PLAN 4.1 step 4; no team rename service)"
+db_objects,policy:account_reconciliation_attachments.account_reconciliation_attachments_select,done,services/api/src/api/tests/documents/test_pg_account_reconciliation_attachments.py test_lets_company_members_read_strangers_see_nothing
+db_objects,policy:document_classifications.view own-company document classifications,done,services/api/src/api/tests/documents/test_pg_document_classifications_and_pages.py test_lets_a_member_read_and_a_stranger_see_nothing
+db_objects,policy:document_extractions.view own-company document extractions,done,services/api/src/api/tests/documents/test_pg_document_jobs.py test_lets_members_read_the_record_and_its_activity_and_shows_strangers_nothing
+db_objects,policy:document_integrity_checks.document_integrity_checks_select,done,"services/api/src/api/tests/documents/test_pg_document_integrity_checks.py test_lets_a_company_member_read_its_own_ledger_rows, test_hides_them_from_a_user_outside_the_company"
+db_objects,policy:document_pages.view own-company document pages,done,services/api/src/api/tests/documents/test_pg_document_classifications_and_pages.py test_lets_a_member_read_the_pages_and_a_stranger_see_none
+db_objects,policy:account_reconciliation_attachments.account_reconciliation_attachments_insert,todo,"blocked by open stub api.reconciliation.service.insert_attachment_row (reconciliation, wave 2): closed by services/api/src/api/tests/documents/test_pg_account_reconciliation_attachments.py test_lets_viewers_read_but_not_attach and test_lets_members_attach_as_themselves_but_not_as_someone_else (needs_stub; ruling 14)"
+chunks,documents.tests.01,done,"12 of 12 file rows closed (1 replaced: Supabase storage RLS); pg tests 100/124 cases (11 needs_stub on the bookkeeping/banking surfaces, 2 on reconciliation's insert); new stubs: reconciliation insert_attachment_row, bookkeeping verifikat_without_documents, banking transactions_without_documents, agent NEEDS_DOC_SOURCE_TYPES (value)"
+files,src/lib/core/bookkeeping/__tests__/correction-document-relink.pg.test.ts,done,"services/api/src/api/tests/documents/test_pg_correction_document_relink.py; cases 8/9 (the spoofed p_user_id case tested the RPC's JWT branch, which the port has no counterpart for: DECISIONS documents gate)"
+files,src/lib/core/documents/__tests__/document-immutability.pg.test.ts,done,"services/api/src/api/tests/documents/test_pg_document_immutability.py; cases 15/16 (the spoofed p_user_id case tested the RPC's JWT branch: DECISIONS documents gate)"
+tests,src/lib/core/bookkeeping/__tests__/correction-document-relink.pg.test.ts,done,services/api/src/api/tests/documents/test_pg_correction_document_relink.py; cases 8/9
+tests,src/lib/core/documents/__tests__/document-immutability.pg.test.ts,done,services/api/src/api/tests/documents/test_pg_document_immutability.py; cases 15/16
+db_objects,function:create_document_version,done,services/api/src/api/documents/service.py create_document_version (allow_supersede through sanctioned()); test_pg_document_immutability.py and integrity/test_pg_security_role_gates_and_posting_integrity.py
+db_objects,function:relink_documents_to_correction,done,services/api/src/api/documents/service.py relink_documents_to_correction (allow_correction_relink through sanctioned()); test_pg_correction_document_relink.py
+db_objects,function:latest_sent_invoice_delivery_document,done,"services/api/src/api/documents/service.py latest_sent_invoice_delivery_document (explicit company_id with the membership check; for lib/invoices/book-invoice-deferred.ts, moved here from status/platform.csv); test_pg_document_rpcs.py"
+db_objects,function:arkiv_document_page,done,services/api/src/api/documents/archive_folders.py arkiv_document_page (SQL kept; arkiv_effective_doc_type inline); test_pg_document_rpcs.py
+db_objects,function:arkiv_document_type_counts,done,services/api/src/api/documents/archive_folders.py arkiv_document_type_counts; test_pg_document_rpcs.py
+db_objects,function:arkiv_document_day,done,"services/api/src/api/documents/archive_folders.py _document_day (the CASE inside both folder statements; disposition=python_service helper that moves with the folder RPCs, moved here from status/platform.csv); test_pg_document_rpcs.py"
+db_objects,policy:document_attachments.document_attachments_select,done,"services/api/src/api/tests/documents/test_document_file_routes.py TestInline test_returns_404_when_the_document_is_outside_the_active_company; test_document_actions.py TestDocumentMetadata test_answers_not_found_for_a_malformed_id_and_for_another_companys_document"
+db_objects,policy:document_attachments.document_attachments_update,done,"services/api/src/api/tests/documents/test_arkiv_routes.py TestClassification test_returns_404_for_a_document_that_is_not_the_companys, TestAdmission test_returns_404_for_a_document_outside_the_company_and_409_when_it_is_already_admitted"
+db_objects,policy:document_attachments.document_attachments_insert,todo,"blocked by open stub api.bookkeeping.service.upload_document (bookkeeping, wave 1, not on master): every insert goes through uploadDocument; its cross-tenant test closes the policy (ruling 14)"
+db_objects,policy:document_attachments.document_attachments_delete,todo,"blocked by open stub api.bookkeeping.service.delete_document (bookkeeping, wave 1, not on master): DELETE /documents/{id} commits through deleteDocument; its cross-tenant test closes the policy (ruling 14)"
+db_objects,policy:document_links.view own-company document links,done,services/api/src/api/tests/documents/test_arkiv_routes.py TestLinks test_port_shows_none_of_another_companys_links
+db_objects,policy:knowledge_documents.knowledge_documents_select,dropped,"global reference table without company_id: the policy let any signed-in user read every row (USING true); there is no tenant scope to test, and Fortknox has no RLS or client database role (PLAN 4.1 step 4)"
+db_objects,policy:peppol_inbound_documents.view own-company peppol inbound documents,todo,"blocked by open stub invoicing:src/lib/invoices/peppol-inbound.ts inbound documents (invoicing, wave 3): the table's only reader and writer; its cross-tenant test closes the policy (ruling 14)"
+db_objects,policy:receipt_line_items.receipt_line_items_select,todo,"blocked by open stub api.reports.full_archive_export.generate_full_archive (reports, wave 4): the full-archive export is the table's only reader; its cross-tenant test closes the policy (ruling 14)"
+db_objects,policy:receipt_line_items.receipt_line_items_insert,dropped,"no Accounted code inserts into receipt_line_items (only the full-archive export reads it): no write path to scope, and Fortknox has no RLS or client database role (PLAN 4.1 step 4)"
+db_objects,policy:receipt_line_items.receipt_line_items_update,dropped,"no Accounted code updates receipt_line_items: no write path to scope, and Fortknox has no RLS or client database role (PLAN 4.1 step 4)"
+db_objects,policy:receipt_line_items.receipt_line_items_delete,dropped,"no Accounted code deletes from receipt_line_items: no write path to scope, and Fortknox has no RLS or client database role (PLAN 4.1 step 4)"
+db_objects,policy:receipts.receipts_select,todo,"blocked by open stub banking:src/app/api/transactions/[id]/categorize/route.ts receipts (banking, wave 2; agent's categorize underlag, wave 6): their cross-tenant tests close the policy (ruling 14)"
+db_objects,policy:receipts.receipts_insert,todo,"blocked by open stub banking:src/app/api/transactions/[id]/categorize/route.ts receipts (banking, wave 2): its cross-tenant test closes the policy (ruling 14)"
+db_objects,policy:receipts.receipts_update,todo,"blocked by open stub banking:src/app/api/transactions/[id]/categorize/route.ts receipts (banking, wave 2): its cross-tenant test closes the policy (ruling 14)"
+db_objects,policy:receipts.receipts_delete,todo,"blocked by open stub banking:src/app/api/transactions/[id]/categorize/route.ts receipts (banking, wave 2): its cross-tenant test closes the policy (ruling 14)"
+db_objects,policy:account_reconciliation_attachments.account_reconciliation_attachments_update,todo,"blocked by open stub reconciliation:src/lib/reconciliation/attachments-store.ts removeAttachment (reconciliation, wave 2): the table's only UPDATE; its cross-tenant test closes the policy (ruling 14)"
+mcp_tools,gnubok_ask_document,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/arkiv-tools.ts tool registry (mcp, wave 6): defined in arkiv-tools.ts (mcp.api.02) over documents' read layer"
+mcp_tools,gnubok_read_document,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/arkiv-tools.ts tool registry (mcp, wave 6): defined in arkiv-tools.ts (mcp.api.02) over documents' read layer"
+mcp_tools,gnubok_complete_document_upload,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04)"
+mcp_tools,gnubok_create_document_upload,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04)"
+mcp_tools,gnubok_get_document_content,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04)"
+mcp_tools,gnubok_link_document_to_voucher,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04)"
+mcp_tools,gnubok_link_documents_to_vouchers,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04)"
+mcp_tools,gnubok_list_unmatched_documents,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over api.documents.unlinked_documents"
+mcp_tools,gnubok_receipt_matcher,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over api.documents.core_receipt_matcher"
+mcp_tools,gnubok_upload_document,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04)"
+mcp_tools,gnubok_delete_document,todo,"blocked by open stub agent:src/lib/operations/documents.ts operations (agent, wave 6): the operation over api.documents.service.remove_document"
+mcp_tools,gnubok_mark_no_document_required,todo,"blocked by open stub agent:src/lib/operations/journal-entries.ts operations (agent, wave 6)"
+events,document.accessed,done,"services/api/src/api/events/types.py payload model; emitted by GET /documents/{id} (api.documents.endpoints, test_document_routes.py test_returns_the_document_with_a_signed_download_url_and_emits_document_accessed); the v1 download route's emit is public_api's"
+events,document.classified,done,"services/api/src/api/events/types.py payload model; emitted by api.documents.classify.classify (test_classify.py, test_arkiv_routes.py)"
+events,document.uploaded,todo,"blocked by open stub api.bookkeeping.service.upload_document (bookkeeping, wave 1, not on master): emitted by uploadDocument in document-service.ts; payload model in services/api/src/api/events/types.py and its subscribers (events/handlers/document_read.py, documents/extraction_extension.py) are ported"
+events,document.deleted,todo,"blocked by open stub api.bookkeeping.service.delete_document (bookkeeping, wave 1, not on master): emitted by deleteDocument in document-service.ts; payload model in services/api/src/api/events/types.py"
+events,receipt.extracted,done,"services/api/src/api/events/types.py payload model; no emitter in Accounted (src/ never emits it); the subscriber is push-notifications (channels)"
+events,receipt.matched,done,"services/api/src/api/events/types.py payload model; no emitter in Accounted; subscribers push-notifications (channels) and the event log handler (events/handlers/event_log.py)"
+events,receipt.confirmed,done,"services/api/src/api/events/types.py payload model; no emitter in Accounted; subscriber the event log handler (events/handlers/event_log.py)"
+stubs,api.documents.service.create_document_version,done,"services/api/src/api/documents/service.py create_document_version; the integrity test's needs_stub marker is removed and it runs"
+npm_deps,sharp,replaced,services/api/src/api/documents/preview.py (Pillow; the documents overlay added pillow to pyproject.toml)
+npm_deps,heic-convert,replaced,services/api/src/api/documents/read/image.py (pillow-heif)
+stubs,api.documents.service.relink_documents_to_correction,done,"merge of master: api.documents.service re-exports documents' port under the stub's name (upload_types, deletion, core_receipt_matcher, preview; relink_documents_to_correction is the RPC port)"
+stubs,api.documents.service.normalize_merchant_name,done,"merge of master: api.documents.service re-exports documents' port under the stub's name (upload_types, deletion, core_receipt_matcher, preview; relink_documents_to_correction is the RPC port)"
+stubs,api.documents.service.levenshtein_distance,done,"merge of master: api.documents.service re-exports documents' port under the stub's name (upload_types, deletion, core_receipt_matcher, preview; relink_documents_to_correction is the RPC port)"
+stubs,api.documents.service.ALLOWED_DOCUMENT_TYPES,done,"merge of master: api.documents.service re-exports documents' port under the stub's name (upload_types, deletion, core_receipt_matcher, preview; relink_documents_to_correction is the RPC port)"
+stubs,api.documents.service.OFFICE_DOCUMENT_TYPES,done,"merge of master: api.documents.service re-exports documents' port under the stub's name (upload_types, deletion, core_receipt_matcher, preview; relink_documents_to_correction is the RPC port)"
+stubs,api.documents.service.declared_document_type,done,"merge of master: api.documents.service re-exports documents' port under the stub's name (upload_types, deletion, core_receipt_matcher, preview; relink_documents_to_correction is the RPC port)"
+stubs,api.documents.service.DocumentDeletePins,done,"merge of master: api.documents.service re-exports documents' port under the stub's name (upload_types, deletion, core_receipt_matcher, preview; relink_documents_to_correction is the RPC port)"
+stubs,api.documents.service.DocumentDeleteRefusal,done,"merge of master: api.documents.service re-exports documents' port under the stub's name (upload_types, deletion, core_receipt_matcher, preview; relink_documents_to_correction is the RPC port)"
+stubs,api.documents.service.can_delete_document,done,"merge of master: api.documents.service re-exports documents' port under the stub's name (upload_types, deletion, core_receipt_matcher, preview; relink_documents_to_correction is the RPC port)"
+stubs,api.documents.service.document_delete_refusal,done,"merge of master: api.documents.service re-exports documents' port under the stub's name (upload_types, deletion, core_receipt_matcher, preview; relink_documents_to_correction is the RPC port)"
+stubs,api.documents.service.read_document_delete_pins,done,"merge of master: api.documents.service re-exports documents' port under the stub's name (upload_types, deletion, core_receipt_matcher, preview; relink_documents_to_correction is the RPC port)"
+stubs,api.documents.service.DOC_DELETE_LINKED_CODE,done,"merge of master: api.documents.service re-exports documents' port under the stub's name (upload_types, deletion, core_receipt_matcher, preview; relink_documents_to_correction is the RPC port)"
+stubs,api.documents.service.preview_path,done,"merge of master: api.documents.service re-exports documents' port under the stub's name (upload_types, deletion, core_receipt_matcher, preview; relink_documents_to_correction is the RPC port)"
+stubs,web:apps/web/src/lib/documents/shrink-image.ts prepareForMultipartUpload,done,"merge of master: documents' port replaces the stub (apps/web/src/lib/documents/link-documents.ts and shrink-image.ts are the ports; GET /documents/counts, GET /documents/{id}/inline and POST /documents/{id}/link are documents.api.01's routes)"
+stubs,web:apps/web/src/components/bookkeeping/DocumentViewButton.tsx documents inline,done,"merge of master: documents' port replaces the stub (apps/web/src/lib/documents/link-documents.ts and shrink-image.ts are the ports; GET /documents/counts, GET /documents/{id}/inline and POST /documents/{id}/link are documents.api.01's routes)"
+stubs,web:apps/web/src/lib/documents/link-documents.ts,done,"merge of master: documents' port replaces the stub (apps/web/src/lib/documents/link-documents.ts and shrink-image.ts are the ports; GET /documents/counts, GET /documents/{id}/inline and POST /documents/{id}/link are documents.api.01's routes)"
+stubs,web:apps/web/src/components/bookkeeping/JournalEntryForm.tsx documents link route,done,"merge of master: documents' port replaces the stub (apps/web/src/lib/documents/link-documents.ts and shrink-image.ts are the ports; GET /documents/counts, GET /documents/{id}/inline and POST /documents/{id}/link are documents.api.01's routes)"
+stubs,web:apps/web/src/components/bookkeeping/JournalEntryList.tsx documents counts route,done,"merge of master: documents' port replaces the stub (apps/web/src/lib/documents/link-documents.ts and shrink-image.ts are the ports; GET /documents/counts, GET /documents/{id}/inline and POST /documents/{id}/link are documents.api.01's routes)"

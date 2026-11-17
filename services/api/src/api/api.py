@@ -8,6 +8,7 @@ from api.bookkeeping.endpoints import router as bookkeeping_router
 from api.bookkeeping.storage_object_endpoints import router as storage_object_router
 from api.common.endpoints import router as platform_router
 from api.companies.endpoints import router as companies_router
+from api.documents.endpoints import router as documents_router
 from api.events.endpoints import router as events_router
 from api.integrations.endpoints import router as integrations_router
 from api.mcp.endpoints import router as mcp_router
@@ -36,6 +37,7 @@ router.include_router(audit_router)
 router.include_router(storage_object_router)
 router.include_router(storage_router)
 router.include_router(companies_router)
+router.include_router(documents_router)
 router.include_router(teams_router)
 router.include_router(users_router)
 router.include_router(api_keys_router)

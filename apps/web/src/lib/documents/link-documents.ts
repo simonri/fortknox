@@ -1,17 +1,33 @@
-import { markPortStub } from "@/lib/port-stub";
-
 /**
- * Stub of Accounted's src/lib/documents/link-documents.ts (documents.api.03), the helper that links uploaded underlag
- * to a verifikat via POST /documents/{id}/link. JournalEntryForm (bookkeeping.web.05) calls it AFTER the entry is
- * committed, so the stub must keep the original contract: never throw, never swallow. Non-throwing (markPortStub):
- * every target resolves into `failed` (status 0, as an unanswered request), so the form shows its "verifikation
- * skapad, men underlag saknas" toast and keeps the files, never a false success and never a "skapande misslyckades"
- * for a voucher that exists (DECISIONS 2026-11-17 bookkeeping.web.05). The types and formatFailedDocumentNames are
- * copied as the TS spells them; documents replaces the file when it ports the helper.
+ * Link underlag (receipts, invoices, other räkenskapsinformation) to a
+ * journal entry via POST /documents/{id}/link.
+ *
+ * Why this is a shared helper and not an inline loop per dialog:
+ *
+ * BFL 5 kap 7 § requires a verifikation to carry a reference to the underlag
+ * it rests on, and BFL 7 kap requires that underlag to be archived with the
+ * verifikat for 7 years. By the time this runs the verifikat is already
+ * committed (the voucher number is assigned atomically), so a failed link
+ * cannot be rolled back: it leaves a verifikat whose underlag is missing from
+ * the archive. That is a compliance defect, and the only way it becomes
+ * recoverable is if the user is told about it. Callers must therefore never
+ * report plain success while `failed` is non-empty, and must never discard the
+ * user's files on a failure.
+ *
+ * The contract: this function never throws and never swallows. Every target
+ * ends up in exactly one of `linked` or `failed`, and a failure carries enough
+ * (file name, HTTP status, error code) to name the specific documents that did
+ * not attach.
+ *
+ * Fortknox: Accounted posted to its own origin's /api/documents/{id}/link. The
+ * API is another origin here, reached through apiFetch with the bearer token,
+ * at the same path minus /api (DECISIONS, documents.api.01).
  */
 
+import { type ApiFetchInit, apiFetch } from "@/lib/extensions/api-fetch";
+
 export interface DocumentLinkTarget {
-  /** documents.id: the row POST /api/documents/{id}/link is addressed at. */
+  /** documents.id: the row POST /documents/{id}/link is addressed at. */
   documentId: string;
   /** Shown to the user when this document fails to attach. */
   fileName?: string | null;
@@ -44,27 +60,101 @@ export interface LinkDocumentsResult {
 }
 
 export interface LinkDocumentsOptions {
-  /** Injectable fetch, for tests. Defaults to the global fetch. */
+  /** Injectable fetch, for tests. Defaults to the API through apiFetch. */
   fetchImpl?: typeof fetch;
 }
 
+interface ErrorEnvelope {
+  error?: { code?: string; message?: string; message_en?: string };
+}
+
+async function readErrorEnvelope(
+  res: Response,
+): Promise<{ code: string | null; reason: string | null }> {
+  try {
+    const body = (await res.json()) as ErrorEnvelope | null;
+    const err = body?.error;
+    return {
+      code: err?.code ?? null,
+      reason: err?.message ?? err?.message_en ?? null,
+    };
+  } catch {
+    // Non-JSON body (proxy error page, empty 502): the status alone is the
+    // signal. Still a failure, never a silent success.
+    return { code: null, reason: null };
+  }
+}
+
+/**
+ * Link every target to `journalEntryId`, sequentially (input order is the
+ * "first linked doc wins" order the link route relies on for its transaction
+ * pin). Resolves with a per-document verdict; never rejects.
+ */
 export async function linkDocuments(
   targets: DocumentLinkTarget[],
-  _journalEntryId: string,
-  _options: LinkDocumentsOptions = {},
+  journalEntryId: string,
+  options: LinkDocumentsOptions = {},
 ): Promise<LinkDocumentsResult> {
-  markPortStub("src/lib/documents/link-documents.ts:linkDocuments");
-  const failed = targets.map((target) => ({
-    documentId: target.documentId,
-    fileName: target.fileName?.trim() ? target.fileName.trim() : null,
-    status: 0,
-    code: null,
-    reason: null,
-  }));
+  const doFetch: typeof fetch =
+    options.fetchImpl ??
+    (((input: RequestInfo | URL, init?: RequestInit) =>
+      apiFetch(String(input), {
+        method: init?.method as ApiFetchInit["method"],
+        headers: init?.headers,
+        body: init?.body as string | undefined,
+      })) as typeof fetch);
+
+  const linked: string[] = [];
+  const failed: DocumentLinkFailure[] = [];
+
+  for (const target of targets) {
+    const fileName = target.fileName?.trim() ? target.fileName.trim() : null;
+    try {
+      const res = await doFetch(
+        `/documents/${encodeURIComponent(target.documentId)}/link`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            journal_entry_id: journalEntryId,
+            ...(target.inboxItemId
+              ? { inbox_item_id: target.inboxItemId }
+              : {}),
+            ...(target.transactionId
+              ? { transaction_id: target.transactionId }
+              : {}),
+          }),
+        },
+      );
+      if (res.ok) {
+        linked.push(target.documentId);
+        continue;
+      }
+      // A 4xx/5xx here is the exact case the old inline loops missed: the
+      // request completed, so nothing threw, but the underlag never attached.
+      const { code, reason } = await readErrorEnvelope(res);
+      failed.push({
+        documentId: target.documentId,
+        fileName,
+        status: res.status,
+        code,
+        reason,
+      });
+    } catch (err) {
+      failed.push({
+        documentId: target.documentId,
+        fileName,
+        status: 0,
+        code: null,
+        reason: err instanceof Error ? err.message : null,
+      });
+    }
+  }
+
   return {
-    linked: [],
+    linked,
     failed,
-    firstLinkedId: null,
+    firstLinkedId: linked[0] ?? null,
     allLinked: failed.length === 0,
   };
 }

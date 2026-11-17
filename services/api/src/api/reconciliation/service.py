@@ -26,6 +26,18 @@ async def get_account_gl_lines_for_matching(
   raise PortStub("function:get_account_gl_lines_for_matching")
 
 
+async def insert_attachment_row(session: AsyncSession, company_id: UUID, attachment: dict[str, Any]) -> dict[str, Any]:
+  """src/lib/reconciliation/attachments-store.ts insertAttachmentRow: insert an account_reconciliation_attachments row
+  (account_key, through_date, file_name, mime_type, size_bytes, storage_bucket, storage_path, sha256, note,
+  uploaded_by) and return it as an AttachmentRow; a failed insert raises `Kunde inte spara underlag: <message>`.
+
+  Accounted ran it on the caller's RLS client, so the account_reconciliation_attachments_insert policy refused the
+  insert unless uploaded_by is the caller (auth.uid(), here the session's app.user_id) and the caller is an owner,
+  admin or member of the company: a viewer cannot attach, and nobody attaches in someone else's name. The port keeps
+  that refusal (PLAN 4.2 permission checks)."""
+  raise PortStub("src/lib/reconciliation/attachments-store.ts:insertAttachmentRow")
+
+
 async def match_batch_allocate(session: AsyncSession, transaction_id: UUID | str, allocations: list[dict[str, Any]], company_id: UUID | str) -> dict[str, Any]:
   """The `match_batch_allocate(p_transaction_id, p_allocations, p_company_id)` RPC (db_objects: reconciliation,
   python_service; SECURITY DEFINER, migration 20260929015251 for the series and description): book one bank

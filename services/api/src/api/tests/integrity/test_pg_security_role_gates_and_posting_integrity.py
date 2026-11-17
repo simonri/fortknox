@@ -288,7 +288,6 @@ class TestCPostingIntegrityForDirectStatements:
 
 
 class TestDDocumentRpcs:
-  @pytest.mark.needs_stub("api.documents.service.create_document_version")
   async def test_create_document_version_refuses_viewers_and_foreign_storage_paths(self, session: AsyncSession) -> None:
     roles = await seed_with_roles(session)
     doc_id = await scalar(

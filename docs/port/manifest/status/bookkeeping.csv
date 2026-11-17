@@ -944,3 +944,24 @@ db_objects,policy:voucher_sequences.voucher_sequences_update,done,services/api/s
 stubs,api.bookkeeping.service.import_sie_journal_entries,done,ported: services/api/src/api/bookkeeping/journal_rpc.py import_sie_journal_entries (the bookkeeping gate; api.bookkeeping.service delegates)
 db_objects,function:import_sie_journal_entries,done,"services/api/src/api/bookkeeping/journal_rpc.py import_sie_journal_entries (ported by the bookkeeping gate; sie_correction_snapshots inlined as a SQL expression); services/api/src/api/tests/bookkeeping/test_import_sie_journal_entries.py, services/api/src/api/tests/integrity/test_pg_security_role_gates_and_posting_integrity.py test_blocks_a_viewer_posting_through_import_sie_journal_entries"
 stubs,web:apps/web/src/lib/bookkeeping/voucher-sequences.ts,done,implemented: apps/web/src/lib/bookkeeping/voucher-sequences.ts over the new GET /bookkeeping/voucher-sequences (api.bookkeeping.journal_entry_endpoints.list_voucher_sequences; test_journal_entry_routes.py TestVoucherSequenceList; voucher-sequences.test.ts 2/2)
+stubs,api.bookkeeping.service.validate_document_file,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port
+stubs,api.bookkeeping.service.validate_document_magic_bytes,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port
+stubs,api.bookkeeping.service.upload_document,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port
+stubs,api.bookkeeping.service.create_new_version,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port
+stubs,api.bookkeeping.service.link_to_journal_entry,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port
+stubs,api.bookkeeping.service.delete_document,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port
+stubs,api.bookkeeping.service.download_document_object,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port
+stubs,api.bookkeeping.service.download_documents_bucket_object,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port
+stubs,api.bookkeeping.service.sign_documents_bucket_url,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port
+stubs,api.bookkeeping.service.get_invoice_references_for_journal_entries,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port
+stubs,api.bookkeeping.service.sweep_floating_supplier_invoice_documents,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port
+stubs,api.bookkeeping.service.upload_documents_bucket_object,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port
+stubs,api.bookkeeping.service.is_slp_pension_account,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port
+stubs,api.bookkeeping.service.suggest_balance_account,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port
+stubs,api.bookkeeping.service.books_invoices_on_issue,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port
+stubs,api.bookkeeping.service.seller_vat_is_cost,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port
+stubs,api.bookkeeping.service.fold_seller_vat_into_cost,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port
+stubs,api.bookkeeping.service.seller_vat_as_cost_note,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port
+stubs,api.bookkeeping.service.create_supplier_invoice_registration_entry,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port
+stubs,api.bookkeeping.service.create_schedules_for_supplier_invoice,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port
+stubs,api.bookkeeping.service.verifikat_without_documents,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port

@@ -174,30 +174,30 @@ src/app/api/dimensions/__tests__/value-id.test.ts,test,ledger,10,195,todo,
 src/app/api/dimensions/__tests__/values.test.ts,test,ledger,7,175,todo,
 src/app/api/dimensions/tagging/__tests__/apply.test.ts,test,ledger,9,193,todo,
 src/app/api/dimensions/tagging/__tests__/lines.test.ts,test,ledger,12,316,todo,
-src/app/api/documents/[id]/__tests__/route.test.ts,test,documents,15,421,todo,
-src/app/api/documents/[id]/admission/__tests__/route.test.ts,test,documents,6,81,todo,
-src/app/api/documents/[id]/classification/__tests__/route.test.ts,test,documents,6,94,todo,
-src/app/api/documents/[id]/detach/__tests__/route.test.ts,test,documents,5,125,todo,
-src/app/api/documents/[id]/extraction/__tests__/route.test.ts,test,documents,3,57,todo,
-src/app/api/documents/[id]/extraction/fields/__tests__/route.test.ts,test,documents,5,78,todo,
-src/app/api/documents/[id]/extraction-status/__tests__/route.test.ts,test,documents,11,127,todo,
-src/app/api/documents/[id]/inline/__tests__/route.test.ts,test,documents,13,296,todo,
-src/app/api/documents/[id]/integrity/__tests__/route.test.ts,test,documents,11,240,todo,
-src/app/api/documents/[id]/link/__tests__/route.test.ts,test,documents,12,214,todo,
-src/app/api/documents/[id]/links/[linkId]/__tests__/route.test.ts,test,documents,1,42,todo,
-src/app/api/documents/[id]/links/__tests__/route.test.ts,test,documents,5,77,todo,
-src/app/api/documents/[id]/pipeline/__tests__/route.test.ts,test,documents,5,125,todo,
-src/app/api/documents/[id]/text/__tests__/route.test.ts,test,documents,3,51,todo,
-src/app/api/documents/[id]/versions/__tests__/route.test.ts,test,documents,4,104,todo,
-src/app/api/documents/__tests__/route.test.ts,test,documents,9,170,todo,
-src/app/api/documents/classify/cron/__tests__/route.test.ts,test,documents,2,49,todo,
-src/app/api/documents/counts/__tests__/route.test.ts,test,documents,14,240,todo,
-src/app/api/documents/inbox-available/__tests__/route.test.ts,test,documents,4,127,todo,
-src/app/api/documents/jobs/cron/__tests__/route.test.ts,test,documents,3,45,todo,
-src/app/api/documents/read/cron/__tests__/route.test.ts,test,documents,5,75,todo,
-src/app/api/documents/reanchor/cron/__tests__/route.test.ts,test,documents,3,60,todo,
-src/app/api/documents/search/__tests__/route.test.ts,test,documents,4,55,todo,
-src/app/api/documents/verify/cron/__tests__/route.test.ts,test,documents,12,355,todo,
+src/app/api/documents/[id]/__tests__/route.test.ts,test,documents,15,421,done,"services/api/src/api/tests/documents/test_document_routes.py (TestGetDocument, TestDeleteDocument); cases 15/15; 8 DELETE cases (12 items) needs_stub api.bookkeeping.service.delete_document (deleteDocument, bookkeeping.api.12)"
+src/app/api/documents/[id]/admission/__tests__/route.test.ts,test,documents,6,81,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestAdmission); cases 6/6
+src/app/api/documents/[id]/classification/__tests__/route.test.ts,test,documents,6,94,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestClassification); cases 6/6
+src/app/api/documents/[id]/detach/__tests__/route.test.ts,test,documents,5,125,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestDetach); cases 5/5 (the ported RPC runs for real)
+src/app/api/documents/[id]/extraction/__tests__/route.test.ts,test,documents,3,57,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestExtraction); cases 3/3
+src/app/api/documents/[id]/extraction/fields/__tests__/route.test.ts,test,documents,5,78,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestExtractionFields); cases 5/5
+src/app/api/documents/[id]/extraction-status/__tests__/route.test.ts,test,documents,11,127,done,"services/api/src/api/tests/documents/test_document_file_routes.py (TestDeriveExtractionStatus, TestExtractionStatusRoute); cases 11/11; 1 needs_stub api.transactions.service.read_underlag_facts"
+src/app/api/documents/[id]/inline/__tests__/route.test.ts,test,documents,13,296,done,services/api/src/api/tests/documents/test_document_file_routes.py (TestInline); cases 14/14 (13 it and one it.each)
+src/app/api/documents/[id]/integrity/__tests__/route.test.ts,test,documents,11,240,done,"services/api/src/api/tests/documents/test_document_file_routes.py (TestIntegrity); cases 11/11 (the two source-text checks are behavior checks here: no download before the membership read, superseded versions 404)"
+src/app/api/documents/[id]/link/__tests__/route.test.ts,test,documents,12,214,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestLink); cases 12/12
+src/app/api/documents/[id]/links/[linkId]/__tests__/route.test.ts,test,documents,1,42,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestRetireLink); cases 1/1
+src/app/api/documents/[id]/links/__tests__/route.test.ts,test,documents,5,77,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestLinks); cases 5/5
+src/app/api/documents/[id]/pipeline/__tests__/route.test.ts,test,documents,5,125,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestPipeline); cases 5/5 (documentTitle faked while arkiv's stub)
+src/app/api/documents/[id]/text/__tests__/route.test.ts,test,documents,3,51,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestText); cases 3/3
+src/app/api/documents/[id]/versions/__tests__/route.test.ts,test,documents,4,104,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestVersions); cases 4/4
+src/app/api/documents/__tests__/route.test.ts,test,documents,9,170,done,services/api/src/api/tests/documents/test_document_routes.py (TestPostDocuments); cases 9/9
+src/app/api/documents/classify/cron/__tests__/route.test.ts,test,documents,2,49,done,"services/api/src/api/tests/documents/test_document_crons.py (TestClassifyCron); cases 1/2; dropped 1 (CRON_SECRET 401: crons are actors, PLAN 4.5)"
+src/app/api/documents/counts/__tests__/route.test.ts,test,documents,14,240,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestCounts); cases 14/14
+src/app/api/documents/inbox-available/__tests__/route.test.ts,test,documents,4,127,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestInboxAvailable); cases 4/4
+src/app/api/documents/jobs/cron/__tests__/route.test.ts,test,documents,3,45,done,services/api/src/api/tests/documents/test_document_crons.py (TestJobsCron); cases 2/3; dropped 1 (CRON_SECRET 401); the 500 raises in the actor
+src/app/api/documents/read/cron/__tests__/route.test.ts,test,documents,5,75,done,services/api/src/api/tests/documents/test_document_crons.py (TestReadCron); cases 4/5; dropped 1 (CRON_SECRET 401)
+src/app/api/documents/reanchor/cron/__tests__/route.test.ts,test,documents,3,60,done,services/api/src/api/tests/documents/test_document_crons.py (TestReanchorCron); cases 1/3; dropped 2 (CRON_SECRET 401; missing Supabase configuration: no Supabase)
+src/app/api/documents/search/__tests__/route.test.ts,test,documents,4,55,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestSearch); cases 4/4 (the search RPC runs for real)
+src/app/api/documents/verify/cron/__tests__/route.test.ts,test,documents,12,355,done,services/api/src/api/tests/documents/test_document_crons.py (TestVerifyCron); cases 10/12; dropped 2 (CRON_SECRET 401; maxDuration declaration); the queue-fetch 500 raises in the actor
 src/app/api/events/__tests__/route.test.ts,test,events,20,428,done,"services/api/src/api/tests/events/test_events_route.py; cases 20/20 (auth and tenancy stubs replaced per test, real event_log rows)"
 src/app/api/events/cleanup/cron/__tests__/route.test.ts,test,events,2,108,done,services/api/src/api/tests/events/test_bus_and_handlers.py (TestEventLogCleanup); cases 2/2 (a failed pass raises in the actor instead of a 500)
 src/app/api/expense-claims/[id]/__tests__/route.test.ts,test,purchasing,5,89,todo,
@@ -762,7 +762,7 @@ src/extensions/general/cloud-backup/lib/__tests__/google-oauth.test.ts,test,impo
 src/extensions/general/cloud-backup/lib/__tests__/schedule.test.ts,test,import_export,13,135,todo,
 src/extensions/general/cloud-backup/lib/__tests__/sync-providers.test.ts,test,import_export,9,284,todo,
 src/extensions/general/cloud-backup/lib/__tests__/sync.test.ts,test,import_export,16,536,todo,
-src/extensions/general/document-extraction/__tests__/handler.test.ts,test,documents,11,166,todo,
+src/extensions/general/document-extraction/__tests__/handler.test.ts,test,documents,11,166,done,services/api/src/api/tests/documents/test_extraction_extension.py; cases 11/11
 src/extensions/general/email/__tests__/company-sending-domains.pg.test.ts,pg_test,tenancy,10,268,done,"services/api/src/api/tests/integrity/test_pg_company_sending_domains.py; cases 11/11 (constraints, unique indexes, the tenant-guard trigger and the scoped read run; the owner/admin write cases are split: the predicate and the owner's write run, the member/outsider refusals are needs_stub on channels' api.mail.service sending-domain writers)"
 src/extensions/general/email/__tests__/delivery-webhook.test.ts,test,channels,23,449,todo,
 src/extensions/general/email/__tests__/email-provider.test.ts,test,channels,5,51,todo,
@@ -1533,7 +1533,7 @@ src/lib/connect/upstreams/__tests__/skatteverket-oauth.test.ts,test,mcp,6,80,tod
 src/lib/core/audit/__tests__/audit-service.test.ts,test,bookkeeping,2,43,done,services/api/src/api/tests/bookkeeping/test_audit_service.py; cases 2/2 (real Postgres instead of the builder mock)
 src/lib/core/bookkeeping/__tests__/correct-correction.pg.test.ts,pg_test,platform,1,173,done,"services/api/src/api/tests/integrity/test_pg_correction_chains.py; cases 1/1, needs_stub api.bookkeeping.service.commit_journal_entry; the api.bookkeeping.service needs_stub markers (commit_journal_entry, next_voucher_number, the typed error classes) were dropped when bookkeeping.api.01 ported them early, so those cases run"
 src/lib/core/bookkeeping/__tests__/correction-chain.test.ts,test,bookkeeping,7,145,done,services/api/src/api/tests/bookkeeping/test_correction_chain.py; cases 7/7 (real Postgres chains)
-src/lib/core/bookkeeping/__tests__/correction-document-relink.pg.test.ts,pg_test,documents,9,333,todo,
+src/lib/core/bookkeeping/__tests__/correction-document-relink.pg.test.ts,pg_test,documents,9,333,done,services/api/src/api/tests/documents/test_pg_correction_document_relink.py; cases 8/9
 src/lib/core/bookkeeping/__tests__/correction-junction-relink.pg.test.ts,pg_test,platform,4,281,done,services/api/src/api/tests/integrity/test_pg_correction_junction_relink.py; cases 4/4 (3 run as the user; the tenant case is needs_stub api.companies.scoping.company_scope); tenancy gate: the api.companies.scoping.company_scope cases run (stub closed)
 src/lib/core/bookkeeping/__tests__/fiscal-year-reset.test.ts,test,bookkeeping,8,169,done,services/api/src/api/tests/bookkeeping/test_fiscal_year_reset.py; cases 8/8
 src/lib/core/bookkeeping/__tests__/journal-entry-references.test.ts,test,bookkeeping,32,566,done,services/api/src/api/tests/bookkeeping/test_journal_entry_references.py; cases 32/32 (the array-form document embed case is the same document claim through the registration link; the NULL invoice_id payment sub-case cannot exist: invoice_id is NOT NULL)
@@ -1551,7 +1551,7 @@ src/lib/core/bookkeeping/__tests__/storno-service.test.ts,test,bookkeeping,32,86
 src/lib/core/bookkeeping/__tests__/year-end-invariants.pg.test.ts,pg_test,closing,6,253,done,services/api/src/api/tests/bookkeeping/test_pg_year_end_invariants.py; cases 6/6
 src/lib/core/bookkeeping/__tests__/year-end-service.test.ts,test,bookkeeping,55,1699,done,services/api/src/api/tests/bookkeeping/test_year_end_service.py; cases 55/55; ported early by bookkeeping.api.01
 src/lib/core/documents/__tests__/customer-invoice-underlag.test.ts,test,bookkeeping,9,151,done,"services/api/src/api/tests/bookkeeping/test_customer_invoice_underlag.py; cases 9/9 (real rows; the .from() call counts became 'document still floating, picker never consulted')"
-src/lib/core/documents/__tests__/document-immutability.pg.test.ts,pg_test,documents,16,499,todo,
+src/lib/core/documents/__tests__/document-immutability.pg.test.ts,pg_test,documents,16,499,done,services/api/src/api/tests/documents/test_pg_document_immutability.py; cases 15/16
 src/lib/core/documents/__tests__/document-service.test.ts,test,bookkeeping,92,1934,done,"services/api/src/api/tests/bookkeeping/test_document_content.py (33) + test_document_service.py (62, of them 2 Fortknox-only: a failing deferred emit, a rolled-back delete); cases 92/93 (93 it/it.each blocks); 1 needs_stub(api.documents.service.declared_document_type): declaredDocumentType is documents' upload-types.ts, re-exported by the service; the sharp decode of the receipt fixtures reads the 8x8 RGB geometry from the container headers; Accounted's caller-vs-service-role storage clients are one bucket client; the concurrent cases run sequentially with the loser's earlier reads replayed; deferUploadedEvent moves the whole emit to a post-commit worker job, and deletes remove the objects in one (DECISIONS)"
 src/lib/core/documents/__tests__/office-magic-bytes.test.ts,test,bookkeeping,4,47,done,services/api/src/api/tests/bookkeeping/test_office_magic_bytes.py; cases 4/4
 src/lib/core/documents/__tests__/storage-proxy.test.ts,test,bookkeeping,14,190,done,"services/api/src/api/tests/bookkeeping/test_storage_proxy_helpers.py; cases 14/14 (the rewrite's app URL is passed explicitly, both origins are FORTKNOX_API_BASE_URL in Fortknox)"
@@ -1571,47 +1571,47 @@ src/lib/dates/__tests__/iso.test.ts,test,platform,7,40,done,services/api/src/api
 src/lib/deadlines/__tests__/complete-tax-deadline.test.ts,test,tax,4,81,todo,
 src/lib/dimensions/__tests__/create-dimension-value.test.ts,test,ledger,9,165,todo,
 src/lib/docs/content/__tests__/reference.test.ts,test,public_api,10,110,todo,
-src/lib/documents/__tests__/channel-context-notes.test.ts,test,documents,13,210,todo,
-src/lib/documents/__tests__/core-receipt-matcher.test.ts,test,documents,40,321,todo,
-src/lib/documents/__tests__/deletion.test.ts,test,documents,11,126,todo,
-src/lib/documents/__tests__/direct-upload.test.ts,test,documents,5,133,todo,
-src/lib/documents/__tests__/filename-voucher-ref.test.ts,test,documents,15,179,todo,
-src/lib/documents/__tests__/inbox-convert-booking-moment.test.ts,test,documents,3,139,todo,
-src/lib/documents/__tests__/inbox-field-visibility.test.ts,test,documents,6,72,todo,
-src/lib/documents/__tests__/inbox-kind.test.ts,test,documents,15,120,todo,
-src/lib/documents/__tests__/link-documents.test.ts,test,documents,12,192,todo,
-src/lib/documents/__tests__/preview.test.ts,test,documents,7,87,todo,
-src/lib/documents/__tests__/provenance.test.ts,test,documents,5,58,todo,
-src/lib/documents/__tests__/underlag-import.test.ts,test,documents,23,378,todo,
-src/lib/documents/__tests__/unlinked-documents.test.ts,test,documents,7,113,todo,
-src/lib/documents/__tests__/upload-file-name.test.ts,test,documents,4,28,todo,
-src/lib/documents/__tests__/upload-size.test.ts,test,documents,15,141,todo,
-src/lib/documents/__tests__/upload-types.test.ts,test,documents,5,61,todo,
-src/lib/documents/__tests__/voucher-ref-resolver.test.ts,test,documents,15,193,todo,
-src/lib/documents/classify/__tests__/classify-backfill.test.ts,test,documents,3,57,todo,
-src/lib/documents/classify/__tests__/classify.test.ts,test,documents,16,273,todo,
-src/lib/documents/classify/__tests__/stale.test.ts,test,documents,3,83,todo,
-src/lib/documents/extract/__tests__/acting.test.ts,test,documents,1,26,todo,
-src/lib/documents/extract/__tests__/audit-sample.test.ts,test,documents,1,16,todo,
-src/lib/documents/extract/__tests__/eager.test.ts,test,documents,2,34,todo,
-src/lib/documents/extract/__tests__/extract.test.ts,test,documents,7,101,todo,
-src/lib/documents/extract/__tests__/fields.test.ts,test,documents,8,77,todo,
-src/lib/documents/extract/__tests__/locate.test.ts,test,documents,4,35,todo,
-src/lib/documents/extract/__tests__/merge.test.ts,test,documents,9,88,todo,
-src/lib/documents/extract/__tests__/schemas.test.ts,test,documents,4,50,todo,
-src/lib/documents/extract/__tests__/store.test.ts,test,documents,9,185,todo,
-src/lib/documents/jobs/__tests__/queue.test.ts,test,documents,17,239,todo,
-src/lib/documents/read/__tests__/image.test.ts,test,documents,4,42,todo,
-src/lib/documents/read/__tests__/lanes.test.ts,test,documents,9,80,todo,
-src/lib/documents/read/__tests__/on-demand.test.ts,test,documents,3,58,todo,
-src/lib/documents/read/__tests__/pdf.test.ts,test,documents,4,84,todo,
-src/lib/documents/read/__tests__/reader-unavailable.test.ts,test,documents,2,35,todo,
-src/lib/documents/read/__tests__/router.test.ts,test,documents,13,195,todo,
-src/lib/documents/read/__tests__/search.test.ts,test,documents,3,39,todo,
-src/lib/documents/read/__tests__/store-lanes.test.ts,test,documents,6,140,todo,
-src/lib/documents/read/__tests__/store.test.ts,test,documents,15,223,todo,
-src/lib/documents/read/__tests__/text.test.ts,test,documents,4,25,todo,
-src/lib/documents/read/__tests__/vision.test.ts,test,documents,4,42,todo,
+src/lib/documents/__tests__/channel-context-notes.test.ts,test,documents,13,210,done,services/api/src/api/tests/documents/test_channel_context_notes.py; also web: apps/web/src/lib/documents/channel-context-notes.test.ts (verbatim); cases 13/13
+src/lib/documents/__tests__/core-receipt-matcher.test.ts,test,documents,40,321,done,services/api/src/api/tests/documents/test_core_receipt_matcher.py; cases 40/40
+src/lib/documents/__tests__/deletion.test.ts,test,documents,11,126,done,services/api/src/api/tests/documents/test_deletion.py; cases 11/11 (the pin reads run against real rows)
+src/lib/documents/__tests__/direct-upload.test.ts,test,documents,5,133,done,apps/web/src/lib/documents/direct-upload.test.ts (verbatim: the tests inject fetchImpl); cases 5/5
+src/lib/documents/__tests__/filename-voucher-ref.test.ts,test,documents,15,179,done,services/api/src/api/tests/documents/test_upload_names.py; cases 15/15
+src/lib/documents/__tests__/inbox-convert-booking-moment.test.ts,test,documents,3,139,done,"services/api/src/api/tests/documents/test_inbox_convert.py; cases 3/3, needs_stub (vat default_vat_rate_for_treatment, currency resolve_supplier_invoice_exchange_rate, bookkeeping books_invoices_on_issue, purchasing get_next_arrival_number; bookkeeping's supplier-invoice handler on the real bus)"
+src/lib/documents/__tests__/inbox-field-visibility.test.ts,test,documents,6,72,done,apps/web/src/lib/documents/inbox-field-visibility.test.ts (verbatim); cases 6/6
+src/lib/documents/__tests__/inbox-kind.test.ts,test,documents,15,120,done,apps/web/src/lib/documents/inbox-kind.test.ts (verbatim); also services/api/src/api/tests/documents/test_inbox_kind.py; cases 15/15
+src/lib/documents/__tests__/link-documents.test.ts,test,documents,12,192,done,apps/web/src/lib/documents/link-documents.test.ts (paths minus /api); cases 12/12
+src/lib/documents/__tests__/preview.test.ts,test,documents,7,87,done,services/api/src/api/tests/documents/test_preview.py; cases 7/7
+src/lib/documents/__tests__/provenance.test.ts,test,documents,5,58,done,services/api/src/api/tests/documents/test_provenance.py; cases 5/5
+src/lib/documents/__tests__/underlag-import.test.ts,test,documents,23,378,done,services/api/src/api/tests/documents/test_underlag_import.py; cases 23/23 (real posted entries with source refs; the isPeriodLocked case reads the live trigger with pg_get_functiondef)
+src/lib/documents/__tests__/unlinked-documents.test.ts,test,documents,7,113,done,services/api/src/api/tests/documents/test_unlinked_documents.py; cases 7/7 (each of the eight referencing tables claims a real row)
+src/lib/documents/__tests__/upload-file-name.test.ts,test,documents,4,28,done,services/api/src/api/tests/documents/test_upload_names.py; cases 4/4
+src/lib/documents/__tests__/upload-size.test.ts,test,documents,15,141,done,apps/web/src/lib/documents/upload-size.test.ts (NEXT_PUBLIC_SELF_HOSTED stubbed as FORTKNOX_SELF_HOSTED); cases 15/15
+src/lib/documents/__tests__/upload-types.test.ts,test,documents,5,61,done,services/api/src/api/tests/documents/test_upload_names.py; cases 5/5
+src/lib/documents/__tests__/voucher-ref-resolver.test.ts,test,documents,15,193,done,services/api/src/api/tests/documents/test_voucher_ref_resolver.py; cases 15/15
+src/lib/documents/classify/__tests__/classify-backfill.test.ts,test,documents,3,57,done,services/api/src/api/tests/documents/test_classify.py (TestClassifyUnclassifiedDocuments); cases 3/3
+src/lib/documents/classify/__tests__/classify.test.ts,test,documents,16,273,done,services/api/src/api/tests/documents/test_classify.py; cases 16/16
+src/lib/documents/classify/__tests__/stale.test.ts,test,documents,3,83,done,services/api/src/api/tests/documents/test_classify_stale.py; cases 3/3 (the oldest-first case expects 4 candidates: the TS double ignored .limit(limit * 2))
+src/lib/documents/extract/__tests__/acting.test.ts,test,documents,1,26,done,services/api/src/api/tests/documents/test_extract.py; cases 1/1
+src/lib/documents/extract/__tests__/audit-sample.test.ts,test,documents,1,16,done,services/api/src/api/tests/documents/test_extract.py; cases 1/1
+src/lib/documents/extract/__tests__/eager.test.ts,test,documents,2,34,done,services/api/src/api/tests/documents/test_extract.py; cases 2/2
+src/lib/documents/extract/__tests__/extract.test.ts,test,documents,7,101,done,services/api/src/api/tests/documents/test_extract.py; cases 7/7
+src/lib/documents/extract/__tests__/fields.test.ts,test,documents,8,77,done,services/api/src/api/tests/documents/test_extract.py; cases 8/8
+src/lib/documents/extract/__tests__/locate.test.ts,test,documents,4,35,done,services/api/src/api/tests/documents/test_extract.py; cases 4/4
+src/lib/documents/extract/__tests__/merge.test.ts,test,documents,9,88,done,services/api/src/api/tests/documents/test_extract.py; cases 9/9
+src/lib/documents/extract/__tests__/schemas.test.ts,test,documents,4,50,done,services/api/src/api/tests/documents/test_extract.py; cases 4/4
+src/lib/documents/extract/__tests__/store.test.ts,test,documents,9,185,done,services/api/src/api/tests/documents/test_extract.py; cases 9/9
+src/lib/documents/jobs/__tests__/queue.test.ts,test,documents,17,239,done,services/api/src/api/tests/documents/test_job_queue.py; cases 17/17 plus one port case (a step the trigger refuses rolls back to its savepoint)
+src/lib/documents/read/__tests__/image.test.ts,test,documents,4,42,done,services/api/src/api/tests/documents/test_read.py (TestFitImageForModel); cases 4/4
+src/lib/documents/read/__tests__/lanes.test.ts,test,documents,9,80,done,services/api/src/api/tests/documents/test_read.py (lanes); cases 9/9 plus 1 port case (legacy office stamps cured)
+src/lib/documents/read/__tests__/on-demand.test.ts,test,documents,3,58,done,services/api/src/api/tests/documents/test_read_store.py (TestEnsureDocumentRead); cases 3/3
+src/lib/documents/read/__tests__/pdf.test.ts,test,documents,4,84,done,services/api/src/api/tests/documents/test_read.py (TestReadPdfTextLayer; PDFs made with WeasyPrint); cases 5/5 (the it.skipIf picture-page case runs unconditionally)
+src/lib/documents/read/__tests__/reader-unavailable.test.ts,test,documents,2,35,done,services/api/src/api/tests/documents/test_read.py (TestNativeReaderLoaders); cases 2/2
+src/lib/documents/read/__tests__/router.test.ts,test,documents,13,195,done,services/api/src/api/tests/documents/test_read.py (TestReadDocumentBytes); cases 13/13 plus 3 port cases (page failures unwrapped)
+src/lib/documents/read/__tests__/search.test.ts,test,documents,3,39,done,services/api/src/api/tests/documents/test_read_store.py (TestSearchDocumentPages); cases 3/3
+src/lib/documents/read/__tests__/store-lanes.test.ts,test,documents,6,140,done,"services/api/src/api/tests/documents/test_read_store.py (TestPlanForDocument, TestTheMeter, TestTheLanesAndTheBudget); cases 6/6"
+src/lib/documents/read/__tests__/store.test.ts,test,documents,15,223,done,"services/api/src/api/tests/documents/test_read_store.py (TestReadAndStoreDocument, TestStorableText, TestReadUnreadDocuments); cases 15/15 plus 3 port cases (page failures through the real router; a CSV upload stamped read_failed)"
+src/lib/documents/read/__tests__/text.test.ts,test,documents,4,25,done,services/api/src/api/tests/documents/test_read.py (TestHtmlToText); cases 4/4
+src/lib/documents/read/__tests__/vision.test.ts,test,documents,4,42,done,"services/api/src/api/tests/documents/test_read.py (TestIsReaderCommentary, TestTranscribeWithModel); cases 4/4"
 src/lib/domains/__tests__/legacy-redirect.test.ts,test,tenancy,3,30,dropped,"cases 0/3: the subject (legacy-redirect.ts) is dropped, Fortknox has no legacy host"
 src/lib/domains/__tests__/production-white-label-backend.test.ts,test,tenancy,14,196,dropped,"cases 0/14: the subject (production-white-label-backend.ts) is dropped, Fortknox has no Supabase or Vercel project to pin"
 src/lib/domains/__tests__/trusted-app-origin.test.ts,test,tenancy,12,187,done,"services/api/src/api/tests/tenancy/test_trusted_origin.py; cases 11/12 (the Vercel deployment-own hostnames case dropped with those hosts, DECISIONS tenancy.api.01)"
@@ -2479,7 +2479,7 @@ scripts/self-host/__tests__/shell-syntax.test.ts,test,tooling,13,223,replaced,
 tests/pg/account-deletion-rpcs.pg.test.ts,pg_test,auth,9,184,done,"services/api/src/api/tests/auth/test_pg_account_deletion.py; cases 8/9 (through api.common.account_erasure.anonymize_user_account; 'exists and is SECURITY DEFINER' as 'not a SQL function', anon call-time denial as the not-signed-in refusal, auth.users scrub as the users tombstone; dropped: the anon/PUBLIC EXECUTE-grant case, no roles or grants under PLAN 4.1 step 4)"
 tests/pg/account-dimension-rules.pg.test.ts,pg_test,ledger,10,232,todo,
 tests/pg/account-erasure.pg.test.ts,pg_test,platform,5,599,done,"services/api/src/api/tests/integrity/test_pg_account_erasure.py; cases 4/5 (4 run: the FK ratchet now over FKs to public.users with Accounted's ERASED/RETAINED lists unchanged, the erase_user_personal_data reach check, and both behavioural cases through api.common.account_erasure.anonymize_user_account, ported by this chunk; auth.users assertions read the users tombstone, the auth.identities/refresh_tokens/sessions ones are dropped as Auth0's; 'cannot be executed by anon, authenticated or service_role' dropped under PLAN 4.1 step 4; plus a guards test of the port)"
-tests/pg/account-reconciliation-attachments.pg.test.ts,pg_test,documents,7,188,todo,
+tests/pg/account-reconciliation-attachments.pg.test.ts,pg_test,documents,7,188,done,"services/api/src/api/tests/documents/test_pg_account_reconciliation_attachments.py; cases 7/7 (RLS reads on company_scope; 'no DELETE policy' as the no-delete trigger refusing the member too; the viewer and attach-as-someone-else INSERT cases needs_stub api.reconciliation.service.insert_attachment_row, which carries the insert policy)"
 tests/pg/account-reconciliations.pg.test.ts,pg_test,reconciliation,7,151,todo,
 tests/pg/account-usage-counts-rpc.pg.test.ts,pg_test,ledger,4,185,todo,
 tests/pg/accrual-schedules.pg.test.ts,pg_test,bookkeeping,14,378,done,"services/api/src/api/tests/bookkeeping/test_pg_accrual_schedules.py; cases 14/14 (RLS isolation via company_scope; 'lets owners delete only unposted rows' against the BEFORE DELETE triggers enforce_accrual_installment_delete_guard / enforce_accrual_schedule_delete_guard, revision 0005_accrual_delete_guards: the integrity half of the two DELETE policies kept in SQL, PLAN 4.1 step 5)"
@@ -2516,7 +2516,7 @@ tests/pg/bank-consent-erasure.pg.test.ts,pg_test,banking,6,118,todo,
 tests/pg/bank-disconnect.pg.test.ts,pg_test,banking,12,190,todo,
 tests/pg/bank-ingest-route.pg.test.ts,pg_test,banking,14,233,todo,
 tests/pg/bank-reconciliation-references.pg.test.ts,pg_test,reconciliation,9,128,todo,
-tests/pg/bank-session-attachment.pg.test.ts,pg_test,documents,21,191,todo,
+tests/pg/bank-session-attachment.pg.test.ts,pg_test,documents,21,191,done,"services/api/src/api/tests/auth/test_pg_bank_session_attachment.py (against api.auth.bank_session_attach, auth's port of the RPC; the 4 races on a scratch database with two committing sessions); cases 20/21; dropped: 'keeps the mutation service-only for anon/authenticated' (EXECUTE grants; no roles or grants under PLAN 4.1 step 4)"
 tests/pg/bank-session-revocation.pg.test.ts,pg_test,auth,14,146,done,"services/api/src/api/tests/auth/test_pg_bank_session_revocation.py; cases 12/14 (against api.auth.bank_session_revocation, ported here; the races on a scratch database with two committing sessions; dropped: 'denies authenticated/anon access to claims and completion' and 'authenticated caller cannot read the marker table', no roles/RLS under PLAN 4.1 step 4)"
 tests/pg/bank-supersede.pg.test.ts,pg_test,banking,21,235,todo,
 tests/pg/bank-sync-result.pg.test.ts,pg_test,banking,12,279,todo,
@@ -2572,19 +2572,19 @@ tests/pg/default-privileges.pg.test.ts,pg_test,platform,6,218,dropped,"cases 0/6
 tests/pg/definer-function-grants.pg.test.ts,pg_test,platform,9,371,done,"services/api/src/api/tests/integrity/test_pg_definer_function_grants.py; cases 3/9 (2 run against api.rate_limit.inbox: non-member refused, member and server path counted; 1 needs_stub: the trusted server path still numbers, api.invoices.service.peek_next_invoice_number/generate_delivery_note_number and api.supplier_invoices.service.get_next_arrival_number); 6 dropped under PLAN 4.1 step 4: the 3 grant ratchets and the 3 anon-shaped-caller refusals (no anon caller; a user-less caller is the trusted server path, DECISIONS 2026-11-15)"
 tests/pg/delete-last-voucher-ib.pg.test.ts,pg_test,bookkeeping,2,157,done,services/api/src/api/tests/bookkeeping/test_pg_delete_last_voucher_ib.py; cases 2/2 (engine.delete_last_voucher)
 tests/pg/depreciation-schedule-storno-release.pg.test.ts,pg_test,assets,10,294,todo,
-tests/pg/detach-underlag-duplicate.pg.test.ts,pg_test,documents,8,260,todo,
+tests/pg/detach-underlag-duplicate.pg.test.ts,pg_test,documents,8,260,done,"services/api/src/api/tests/documents/test_pg_detach_underlag_duplicate.py (against api.documents.repository.detach_underlag_duplicate); cases 8/8 ('not a member' answered by the port's writer-role refusal, the JWT branch being the route context: DECISIONS documents.api.01)"
 tests/pg/detect-voucher-gaps.pg.test.ts,pg_test,bookkeeping,4,56,done,services/api/src/api/tests/bookkeeping/test_pg_detect_voucher_gaps.py; cases 4/4 (journal_rpc.detect_voucher_gaps)
 tests/pg/dimension-retag.pg.test.ts,pg_test,ledger,17,551,todo,
 tests/pg/dimensions-generated-cutover.pg.test.ts,pg_test,ledger,3,99,todo,
 tests/pg/dimensions-substrate.pg.test.ts,pg_test,ledger,19,472,todo,
-tests/pg/document-backfill-candidates.pg.test.ts,pg_test,documents,5,96,todo,
-tests/pg/document-classifications.pg.test.ts,pg_test,documents,4,69,todo,
-tests/pg/document-integrity-checks.pg.test.ts,pg_test,documents,19,413,todo,
-tests/pg/document-jobs.pg.test.ts,pg_test,documents,11,210,todo,
-tests/pg/document-pages.pg.test.ts,pg_test,documents,4,92,todo,
-tests/pg/document-surfaces-unification.pg.test.ts,pg_test,documents,13,835,todo,
-tests/pg/documents-bucket-company-scope.pg.test.ts,pg_test,documents,12,261,todo,
-tests/pg/documents-bucket-worm.pg.test.ts,pg_test,documents,6,254,todo,
+tests/pg/document-backfill-candidates.pg.test.ts,pg_test,documents,5,96,done,"services/api/src/api/tests/documents/test_pg_document_backfill_candidates.py; cases 4/5; dropped: 'is for the service role only' (EXECUTE grants, PLAN 4.1 step 4)"
+tests/pg/document-classifications.pg.test.ts,pg_test,documents,4,69,done,"services/api/src/api/tests/documents/test_pg_document_classifications_and_pages.py (TestDocumentClassifications); cases 4/4 (RLS read on company_scope; dropped: the 'members cannot write' half (RLS with no write policy, PLAN 4.1 step 4; no member write path exists))"
+tests/pg/document-integrity-checks.pg.test.ts,pg_test,documents,19,413,done,"services/api/src/api/tests/documents/test_pg_document_integrity_checks.py; cases 15/19 (the closed/locked legacy stamp parametrized); dropped 4: service_role-only EXECUTE, pg_policy/relrowsecurity, role table grants, authenticated INSERT (no roles, grants or RLS under PLAN 4.1 step 4)"
+tests/pg/document-jobs.pg.test.ts,pg_test,documents,11,210,done,"services/api/src/api/tests/documents/test_pg_document_jobs.py; cases 10/11 (RLS reads on company_scope; dropped: the queue-hidden-from-members, member EXECUTE denial and member UPDATE halves (RLS and grants, PLAN 4.1 step 4; no member path)); dropped: the agents read policy case (RLS, PLAN 4.1 step 4; agent's policy row 'agents.view software agents and your own' carries it, FOLLOWUPS)"
+tests/pg/document-pages.pg.test.ts,pg_test,documents,4,92,done,"services/api/src/api/tests/documents/test_pg_document_classifications_and_pages.py (TestDocumentPagesAndSearch); cases 3/4 ('another company even with the company id in hand' through GET /documents/search, which searches the active company only); dropped: 'refuses page writes from a member' (RLS, PLAN 4.1 step 4; only api.documents.read.store writes pages)"
+tests/pg/document-surfaces-unification.pg.test.ts,pg_test,documents,13,835,done,"services/api/src/api/tests/documents/test_pg_document_surfaces_unification.py; cases 13/13 (11 needs_stub api.bookkeeping.service.verifikat_without_documents / api.transactions.service.transactions_without_documents; the two migration backfills run verbatim; the reversed registration is posted, then reversed)"
+tests/pg/documents-bucket-company-scope.pg.test.ts,pg_test,documents,12,261,replaced,"cases 0/12; Supabase storage.objects RLS policies (company-scoped read and insert, Phase A legacy coexistence) with no counterpart: objects are in S3 and no client holds storage credentials (PLAN 4.1 step 4, 4.6); company scoping of document bytes is the documents routes' (services/api/src/api/tests/documents/test_document_file_routes.py: 404 outside the active company, 404 for a non-member) (DECISIONS documents.tests.01)"
+tests/pg/documents-bucket-worm.pg.test.ts,pg_test,documents,6,254,done,"services/api/src/api/tests/documents/test_documents_bucket_worm.py; cases 3/6 (no DELETE/PATCH/POST under the /storage proxy, the client-reachable storage surface; DELETE of the legacy and company-scoped keys refused); dropped 3: the pg_policy ratchet probes over storage.objects (PLAN 4.1 step 4)"
 tests/pg/employee-opening-balances.pg.test.ts,pg_test,import_export,9,202,todo,
 tests/pg/employee-recurring-lines.pg.test.ts,pg_test,invoicing,7,208,todo,
 tests/pg/employee-vacation-balances.pg.test.ts,pg_test,salary,7,180,todo,
@@ -2736,7 +2736,7 @@ tests/pg/supplier-payment-batches.pg.test.ts,pg_test,purchasing,21,846,todo,
 tests/pg/targeted-fk-indexes.pg.test.ts,pg_test,platform,4,224,done,services/api/src/api/tests/integrity/test_pg_targeted_fk_indexes.py; cases 4/4 (4 run)
 tests/pg/tax-assessment-notices.pg.test.ts,pg_test,agent,5,111,todo,
 tests/pg/tax-depreciation-elections.pg.test.ts,pg_test,assets,7,192,todo,
-tests/pg/teams-kind-deterministic-attachment.pg.test.ts,pg_test,documents,14,345,todo,"services/api/src/api/tests/integrity/test_pg_teams_kind_deterministic_attachment.py; cases 10/14; dropped 1 (a plain member cannot rename: RLS, PLAN 4.1 step 4); the other 3 test ensure_user_team (python_service, tenancy) and move with its port"
+tests/pg/teams-kind-deterministic-attachment.pg.test.ts,pg_test,documents,14,345,done,"services/api/src/api/tests/integrity/test_pg_teams_kind_deterministic_attachment.py; cases 13/14 (ensure_user_team through api.teams.service.ensure_user_team); dropped 1 (a plain member cannot rename: RLS, PLAN 4.1 step 4; no team rename service)"
 tests/pg/transaction-assistant-reads.pg.test.ts,pg_test,banking,6,94,todo,
 tests/pg/transaction_voucher_links.pg.test.ts,pg_test,banking,7,367,todo,
 tests/pg/transactions-cash-account-backfill.pg.test.ts,pg_test,banking,12,304,todo,

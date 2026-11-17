@@ -12,6 +12,7 @@ import {
   accrualsPost,
   accrualsPreview,
   addSignupAccess,
+  admission,
   applyCashMismatchFix,
   arsredovisningComplianceGet,
   arsredovisningCompliancePatch,
@@ -37,6 +38,7 @@ import {
   byraOverview,
   changeEmail,
   checkOrgNumber,
+  classification,
   clearNoDocumentRequired,
   clientsLanding,
   closeFiscalPeriodExternally,
@@ -48,12 +50,15 @@ import {
   createBookingTemplate,
   createFiscalPeriod,
   createJournalEntry,
+  createLink,
+  createVersion,
   dashboardContext,
   deleteAccount,
   deleteBookingTemplate,
   deleteByraLogo,
   deleteCompany,
   deleteCounterpartyTemplate,
+  deleteDocument,
   deleteExtensionData,
   deleteInvoiceFont,
   deleteJournalEntry,
@@ -61,18 +66,25 @@ import {
   depreciationCommit,
   depreciationPreview,
   deregisterPeppol,
+  detach,
   dispositionerAdjustments,
   dispositionerPost,
   dispositionerPreview,
   dissolve,
+  documentCounts,
+  documentText,
   emailHook,
   entryCount,
   euTradeSignal,
   explainVoucherGap,
   exportBookingTemplates,
   extensionCatalog,
+  extraction,
+  extractionFields,
+  extractionStatus,
   getByraBrand,
   getCurrentCompany,
+  getDocument,
   getExtensionData,
   getExtensionSettings,
   getHeartbeat,
@@ -90,10 +102,14 @@ import {
   hideBookingTemplate,
   hostBrand,
   importBookingTemplates,
+  inboxAvailable,
+  inline,
+  integrity,
   inviteMember,
   inviteToTeam,
   journalEntryChain,
   kuSignal,
+  link,
   listAccruals,
   listApiKeys,
   listAuditTrail,
@@ -102,13 +118,16 @@ import {
   listClients,
   listCompanies,
   listCounterpartyTemplates,
+  listDocuments,
   listEvents,
   listFiscalPeriods,
   listJournalEntries,
+  listLinks,
   listMembers,
   listNoDocRequired,
   listRules,
   listTeamMembers,
+  listVersions,
   listVoucherGaps,
   listVoucherSequences,
   lockFiscalPeriod,
@@ -128,6 +147,7 @@ import {
   patchRule,
   patchSignupAccess,
   periodStatus,
+  pipeline,
   postDue,
   postHeartbeat,
   postSessionGate,
@@ -150,6 +170,7 @@ import {
   resetPreview,
   retagLine,
   retagLog,
+  retireLink,
   retryWebhookDelivery,
   reverseJournalEntry,
   revokeApiKey,
@@ -157,6 +178,7 @@ import {
   revokeTeamInvite,
   rotRutSignal,
   searchCompanies,
+  searchDocuments,
   selectCompany,
   setExtensionData,
   setLocale,
@@ -182,6 +204,7 @@ import {
   updateSettings,
   updateTeamMemberRole,
   uploadByraLogo,
+  uploadDocument,
   uploadInvoiceFont,
   uploadLogo,
   vacationYearBasis,
@@ -197,6 +220,8 @@ import type {
   AccrualsPreviewData,
   AccrualsPreviewError,
   AddSignupAccessData,
+  AdmissionData,
+  AdmissionError,
   ApplyCashMismatchFixData,
   ArsredovisningComplianceGetData,
   ArsredovisningComplianceGetError,
@@ -239,6 +264,8 @@ import type {
   ByraOverviewData,
   ChangeEmailData,
   CheckOrgNumberData,
+  ClassificationData,
+  ClassificationError,
   ClearNoDocumentRequiredData,
   ClearNoDocumentRequiredError,
   ClientsLandingData,
@@ -256,6 +283,10 @@ import type {
   CreateBookingTemplateData,
   CreateFiscalPeriodData,
   CreateJournalEntryData,
+  CreateLinkData,
+  CreateLinkError,
+  CreateVersionData,
+  CreateVersionError,
   DashboardContextData,
   DashboardContextError,
   DeleteAccountData,
@@ -264,6 +295,8 @@ import type {
   DeleteCompanyData,
   DeleteCompanyError,
   DeleteCounterpartyTemplateData,
+  DeleteDocumentData,
+  DeleteDocumentError,
   DeleteExtensionDataData,
   DeleteExtensionDataError,
   DeleteInvoiceFontData,
@@ -275,6 +308,8 @@ import type {
   DepreciationPreviewData,
   DepreciationPreviewError,
   DeregisterPeppolData,
+  DetachData,
+  DetachError,
   DispositionerAdjustmentsData,
   DispositionerAdjustmentsError,
   DispositionerPostData,
@@ -283,6 +318,9 @@ import type {
   DispositionerPreviewError,
   DissolveData,
   DissolveError,
+  DocumentCountsData,
+  DocumentTextData,
+  DocumentTextError,
   EmailHookData,
   EntryCountData,
   EntryCountError,
@@ -291,8 +329,16 @@ import type {
   ExportBookingTemplatesData,
   ExtensionCatalogData,
   ExtensionCatalogError,
+  ExtractionData,
+  ExtractionError,
+  ExtractionFieldsData,
+  ExtractionFieldsError,
+  ExtractionStatusData,
+  ExtractionStatusError,
   GetByraBrandData,
   GetCurrentCompanyData,
+  GetDocumentData,
+  GetDocumentError,
   GetExtensionDataData,
   GetExtensionDataError,
   GetExtensionSettingsData,
@@ -319,11 +365,18 @@ import type {
   HostBrandError,
   HostBrandResponse,
   ImportBookingTemplatesData,
+  InboxAvailableData,
+  InlineData,
+  InlineError,
+  IntegrityData,
+  IntegrityError,
   InviteMemberData,
   InviteToTeamData,
   JournalEntryChainData,
   JournalEntryChainError,
   KuSignalData,
+  LinkData,
+  LinkError,
   ListAccrualsData,
   ListApiKeysData,
   ListAuditTrailData,
@@ -332,13 +385,18 @@ import type {
   ListClientsData,
   ListCompaniesData,
   ListCounterpartyTemplatesData,
+  ListDocumentsData,
   ListEventsData,
   ListFiscalPeriodsData,
   ListJournalEntriesData,
+  ListLinksData,
+  ListLinksError,
   ListMembersData,
   ListNoDocRequiredData,
   ListRulesData,
   ListTeamMembersData,
+  ListVersionsData,
+  ListVersionsError,
   ListVoucherGapsData,
   ListVoucherSequencesData,
   LockFiscalPeriodData,
@@ -363,6 +421,8 @@ import type {
   PatchRuleError,
   PatchSignupAccessData,
   PeriodStatusData,
+  PipelineData,
+  PipelineError,
   PostDueData,
   PostHeartbeatData,
   PostSessionGateData,
@@ -397,6 +457,8 @@ import type {
   RetagLineError,
   RetagLogData,
   RetagLogError,
+  RetireLinkData,
+  RetireLinkError,
   RetryWebhookDeliveryData,
   RetryWebhookDeliveryError,
   ReverseJournalEntryData,
@@ -409,6 +471,7 @@ import type {
   RevokeTeamInviteError,
   RotRutSignalData,
   SearchCompaniesData,
+  SearchDocumentsData,
   SelectCompanyData,
   SetExtensionDataData,
   SetExtensionDataError,
@@ -451,6 +514,7 @@ import type {
   UpdateTeamMemberRoleData,
   UpdateTeamMemberRoleError,
   UploadByraLogoData,
+  UploadDocumentData,
   UploadInvoiceFontData,
   UploadLogoData,
   VacationYearBasisData,
@@ -1901,6 +1965,639 @@ export const migrationResetArchiveOptions = (
     },
     queryKey: migrationResetArchiveQueryKey(options),
   });
+
+export const listDocumentsQueryKey = (options?: Options<ListDocumentsData>) =>
+  createQueryKey("listDocuments", options);
+
+/**
+ * List documents
+ */
+export const listDocumentsOptions = (options?: Options<ListDocumentsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listDocumentsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listDocuments({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listDocumentsQueryKey(options),
+  });
+
+/**
+ * Upload a document
+ */
+export const uploadDocumentMutation = (
+  options?: Partial<Options<UploadDocumentData>>,
+): UseMutationOptions<unknown, DefaultError, Options<UploadDocumentData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<UploadDocumentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await uploadDocument({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const documentCountsQueryKey = (options?: Options<DocumentCountsData>) =>
+  createQueryKey("documentCounts", options);
+
+/**
+ * Underlag counts per journal entry
+ *
+ * Underlag counts per journal entry id (max 50, each a UUID). `data` counts direct attachments and the anchored
+ * documents of supplier invoices that reference the entry (BFL 5 kap 7 §: underlag via hänvisning), each document
+ * once per entry; `invoice_references` counts the customer invoices that point at it.
+ */
+export const documentCountsOptions = (options?: Options<DocumentCountsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof documentCountsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await documentCounts({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: documentCountsQueryKey(options),
+  });
+
+export const inboxAvailableQueryKey = (options?: Options<InboxAvailableData>) =>
+  createQueryKey("inboxAvailable", options);
+
+/**
+ * Inbox documents available as underlag
+ *
+ * Unconsumed invoice-inbox items with an attachable file: no supplier invoice, no journal entry, no matched
+ * transaction, not routed to Arkiv, and whose current document is not linked to a verifikat yet (BFL 7 kap).
+ */
+export const inboxAvailableOptions = (options?: Options<InboxAvailableData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof inboxAvailableQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await inboxAvailable({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: inboxAvailableQueryKey(options),
+  });
+
+export const searchDocumentsQueryKey = (
+  options?: Options<SearchDocumentsData>,
+) => createQueryKey("searchDocuments", options);
+
+/**
+ * Search document text
+ */
+export const searchDocumentsOptions = (
+  options?: Options<SearchDocumentsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof searchDocumentsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await searchDocuments({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: searchDocumentsQueryKey(options),
+  });
+
+/**
+ * Delete an unlinked document
+ *
+ * Only permitted when the document is not yet linked to a journal entry: once linked, it is räkenskapsinformation
+ * under BFL 7 kap 2§ and must be retained for 7 years. The rule lives in removeDocument (document-actions.ts), shared
+ * with the v1 operation documents.delete.
+ */
+export const deleteDocumentMutation = (
+  options?: Partial<Options<DeleteDocumentData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteDocumentError,
+  Options<DeleteDocumentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteDocumentError,
+    Options<DeleteDocumentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteDocument({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getDocumentQueryKey = (options: Options<GetDocumentData>) =>
+  createQueryKey("getDocument", options);
+
+/**
+ * Get a document
+ */
+export const getDocumentOptions = (options: Options<GetDocumentData>) =>
+  queryOptions<
+    unknown,
+    GetDocumentError,
+    unknown,
+    ReturnType<typeof getDocumentQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getDocument({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getDocumentQueryKey(options),
+  });
+
+/**
+ * Admit or discard a held document
+ *
+ * The answer to "Är du säker på att det här rör bolaget?". Admit records a human classification (relevance
+ * relevant, keeping the model's type), starts retention and queues the extraction; discard removes the held file,
+ * which never became räkenskapsinformation. Only held documents can be discarded here.
+ */
+export const admissionMutation = (
+  options?: Partial<Options<AdmissionData>>,
+): UseMutationOptions<unknown, AdmissionError, Options<AdmissionData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    AdmissionError,
+    Options<AdmissionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await admission({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Set the document's type
+ *
+ * A person says what the document is: the current classification, never overridden by the model. A held document
+ * is admitted by this answer too. The type decides the schema, so the extraction is queued again (in the brain); what
+ * the old type derived is withdrawn unless the new type is the same kind of agreement.
+ */
+export const classificationMutation = (
+  options?: Partial<Options<ClassificationData>>,
+): UseMutationOptions<
+  unknown,
+  ClassificationError,
+  Options<ClassificationData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ClassificationError,
+    Options<ClassificationData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await classification({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Detach a duplicate underlag
+ *
+ * Detach a redundant duplicate underlag from its posted verifikation (detach_underlag_duplicate). The document is
+ * never deleted: it returns to the unlinked document pool.
+ */
+export const detachMutation = (
+  options?: Partial<Options<DetachData>>,
+): UseMutationOptions<unknown, DetachError, Options<DetachData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DetachError,
+    Options<DetachData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await detach({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const extractionQueryKey = (options: Options<ExtractionData>) =>
+  createQueryKey("extraction", options);
+
+/**
+ * The document's current record
+ *
+ * Every field with its value, page, quote and region, the failed checks, the fields waiting for a person, and the
+ * schema's field definitions. 404 outside the rollout, for another company's document, and before the first
+ * extraction.
+ */
+export const extractionOptions = (options: Options<ExtractionData>) =>
+  queryOptions<
+    unknown,
+    ExtractionError,
+    unknown,
+    ReturnType<typeof extractionQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await extraction({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: extractionQueryKey(options),
+  });
+
+/**
+ * Settle fields of the record
+ *
+ * A person settles fields of the document's current record: a new current extraction (pass 'human'), the settled
+ * fields out of review. An agreement is derived again from the settled record.
+ */
+export const extractionFieldsMutation = (
+  options?: Partial<Options<ExtractionFieldsData>>,
+): UseMutationOptions<
+  unknown,
+  ExtractionFieldsError,
+  Options<ExtractionFieldsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ExtractionFieldsError,
+    Options<ExtractionFieldsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await extractionFields({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const extractionStatusQueryKey = (
+  options: Options<ExtractionStatusData>,
+) => createQueryKey("extractionStatus", options);
+
+/**
+ * The extraction's status
+ *
+ * Light-weight polling for the AI extraction pipeline, without touching storage. Once the extraction succeeded it
+ * also returns the facts a booking needs off it.
+ */
+export const extractionStatusOptions = (
+  options: Options<ExtractionStatusData>,
+) =>
+  queryOptions<
+    unknown,
+    ExtractionStatusError,
+    unknown,
+    ReturnType<typeof extractionStatusQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await extractionStatus({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: extractionStatusQueryKey(options),
+  });
+
+export const inlineQueryKey = (options: Options<InlineData>) =>
+  createQueryKey("inline", options);
+
+/**
+ * The document file, inline
+ *
+ * The file with `Content-Disposition: inline`, so it renders in an <iframe> or <img>. Only the natively
+ * inline-safe types (PDF, raster images) render with the app origin's authority; every other type is served under
+ * OPAQUE_DOCUMENT_CSP. `?original=1` is "open in a new tab": the file itself, not the viewer's preview.
+ */
+export const inlineOptions = (options: Options<InlineData>) =>
+  queryOptions<
+    unknown,
+    InlineError,
+    unknown,
+    ReturnType<typeof inlineQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await inline({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: inlineQueryKey(options),
+  });
+
+export const integrityQueryKey = (options: Options<IntegrityData>) =>
+  createQueryKey("integrity", options);
+
+/**
+ * Probe the stored bytes
+ *
+ * The stored bytes against the declared MIME type, for the Bilagor modal's "this file is corrupt" warning. The
+ * answer is `{ valid }` only; the reason is logged. Authorization is keyed on the document's own company (a member
+ * may probe a document in any company they belong to), not on the active company.
+ */
+export const integrityOptions = (options: Options<IntegrityData>) =>
+  queryOptions<
+    unknown,
+    IntegrityError,
+    unknown,
+    ReturnType<typeof integrityQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await integrity({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: integrityQueryKey(options),
+  });
+
+/**
+ * Link a document to a journal entry
+ *
+ * Link a document to a journal entry. With `inbox_item_id` the inbox item that owns the document is stamped with
+ * the verifikat so it drops out of the active inbox; with `transaction_id` the document is pinned to the transaction
+ * when it has no pin yet. Both are best effort after the legally relevant link.
+ */
+export const linkMutation = (
+  options?: Partial<Options<LinkData>>,
+): UseMutationOptions<unknown, LinkError, Options<LinkData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    LinkError,
+    Options<LinkData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await link({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listLinksQueryKey = (options: Options<ListLinksData>) =>
+  createQueryKey("listLinks", options);
+
+/**
+ * The document's live links
+ */
+export const listLinksOptions = (options: Options<ListLinksData>) =>
+  queryOptions<
+    unknown,
+    ListLinksError,
+    unknown,
+    ReturnType<typeof listLinksQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listLinks({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listLinksQueryKey(options),
+  });
+
+/**
+ * Link a document to a party, agreement or asset
+ *
+ * A person ties a document to a party, an agreement or an asset of the company: basis proven, method person. The
+ * legal link to a verifikat is POST /documents/{id}/link, a different thing.
+ */
+export const createLinkMutation = (
+  options?: Partial<Options<CreateLinkData>>,
+): UseMutationOptions<unknown, CreateLinkError, Options<CreateLinkData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CreateLinkError,
+    Options<CreateLinkData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createLink({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Retire a link
+ *
+ * Links are never deleted: the row keeps who made it and why it was retired, and a derivation may make the same
+ * link again.
+ */
+export const retireLinkMutation = (
+  options?: Partial<Options<RetireLinkData>>,
+): UseMutationOptions<unknown, RetireLinkError, Options<RetireLinkData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RetireLinkError,
+    Options<RetireLinkData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await retireLink({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const pipelineQueryKey = (options: Options<PipelineData>) =>
+  createQueryKey("pipeline", options);
+
+/**
+ * Where an upload is on its way
+ *
+ * Where an uploaded document is on its way and where it landed. With advance=1 the next due step of this document
+ * runs before the answer, so a person watching sees it land in seconds rather than on the cron's ticks.
+ */
+export const pipelineOptions = (options: Options<PipelineData>) =>
+  queryOptions<
+    unknown,
+    PipelineError,
+    unknown,
+    ReturnType<typeof pipelineQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await pipeline({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: pipelineQueryKey(options),
+  });
+
+export const documentTextQueryKey = (options: Options<DocumentTextData>) =>
+  createQueryKey("documentText", options);
+
+/**
+ * The document's text
+ *
+ * The document as Arkiv read it, page by page (the text agents get through gnubok_get_source). Reads on demand
+ * what the history lanes left unread. Capped so a 300-page bundle does not become one answer.
+ */
+export const documentTextOptions = (options: Options<DocumentTextData>) =>
+  queryOptions<
+    unknown,
+    DocumentTextError,
+    unknown,
+    ReturnType<typeof documentTextQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await documentText({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: documentTextQueryKey(options),
+  });
+
+export const listVersionsQueryKey = (options: Options<ListVersionsData>) =>
+  createQueryKey("listVersions", options);
+
+/**
+ * List the version chain
+ */
+export const listVersionsOptions = (options: Options<ListVersionsData>) =>
+  queryOptions<
+    unknown,
+    ListVersionsError,
+    unknown,
+    ReturnType<typeof listVersionsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listVersions({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listVersionsQueryKey(options),
+  });
+
+/**
+ * Create a new version
+ */
+export const createVersionMutation = (
+  options?: Partial<Options<CreateVersionData>>,
+): UseMutationOptions<
+  unknown,
+  CreateVersionError,
+  Options<CreateVersionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CreateVersionError,
+    Options<CreateVersionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createVersion({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
 
 export const getByraBrandQueryKey = (options?: Options<GetByraBrandData>) =>
   createQueryKey("getByraBrand", options);
