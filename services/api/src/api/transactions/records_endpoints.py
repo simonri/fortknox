@@ -82,7 +82,7 @@ async def list_transactions(request: Request, ctx: RouteContext) -> Response:
   reconciled = params.get("reconciled") == "true"
   currency = params.get("currency") or None
   # currency is interpolated into the scope filter: anything but a 3-letter ISO code is refused.
-  if currency and not _CURRENCY.match(currency):
+  if currency and not _CURRENCY.fullmatch(currency):
     return JSONResponse({"error": "Ogiltig valutakod"}, status_code=400)
   date_from = params.get("date_from") or None
   date_to = params.get("date_to") or None
@@ -500,7 +500,8 @@ async def batch_match_invoices(ctx: RouteContext) -> Response:
         with contextlib.suppress(DBAPIError):
           async with ctx.session.begin_nested():
             await ctx.session.execute(
-              text("UPDATE transactions SET potential_invoice_id = :inv WHERE id = :id"), {"inv": best_match["invoice"]["id"], "id": tx["id"]}
+              text("UPDATE transactions SET potential_invoice_id = :inv WHERE id = :id AND company_id = :c"),
+              {"inv": best_match["invoice"]["id"], "id": tx["id"], "c": ctx.company_id},
             )
         matched_invoice_ids.add(str(best_match["invoice"]["id"]))
         matched += 1
@@ -512,7 +513,8 @@ async def batch_match_invoices(ctx: RouteContext) -> Response:
           # A hint that never persisted must not drain the pool or count: a failed update raises.
           async with ctx.session.begin_nested():
             await ctx.session.execute(
-              text("UPDATE transactions SET potential_rot_rut_payout_request_id = :r WHERE id = :id"), {"r": payout_match["request"]["id"], "id": tx["id"]}
+              text("UPDATE transactions SET potential_rot_rut_payout_request_id = :r WHERE id = :id AND company_id = :c"),
+              {"r": payout_match["request"]["id"], "id": tx["id"], "c": ctx.company_id},
             )
           # One payout per begäran: drain so a same-amount sibling can't claim it.
           open_rot_rut_requests = [r for r in open_rot_rut_requests if r["id"] != payout_match["request"]["id"]]

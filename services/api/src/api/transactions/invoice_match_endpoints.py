@@ -10,12 +10,12 @@ never-booked invoice under kontantmetoden that the receipt pays in full gets the
 26xx). Money is computed in doubles where the TS did (Math.round idioms through api.money).
 """
 
-import re
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
+from pydantic import ValidationError
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -37,7 +37,8 @@ from api.common.js_error import is_number
 from api.common.js_json import js_number
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
-from api.common.zod import zod_output
+from api.common import zod
+from api.common.zod import ZodModel, zod_output
 from api.companies.entity_type import resolve_company_entity_type
 from api.currency import riksbanken
 from api.currency.currency_utils import resolve_sek_amount
@@ -49,7 +50,22 @@ from api.money import ORE_ROUNDING_SETTLEMENT_MAX, js_math_round, js_round2, rou
 
 router = APIRouter(tags=["transactions"])
 
-_UUID_RE = r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+
+
+class _PreviewQuery(ZodModel):
+  """`z.object({ invoice_id: z.string().uuid() })`: Zod 4's RFC 9562 uuid format."""
+
+  invoice_id: Annotated[str, zod.uuid()]
+
+
+def _valid_invoice_id(value: str | None) -> bool:
+  if value is None:
+    return False
+  try:
+    _PreviewQuery.model_validate({"invoice_id": value})
+  except ValidationError:
+    return False
+  return True
 
 
 def _json(data: Any, status_code: int = 200) -> JSONResponse:
@@ -128,7 +144,7 @@ async def match_invoice_preview(request: Request, ctx: RouteContext, transaction
   come from the builders the POST books with, fed the POST's arguments, so what the dialog shows is what is booked."""
   log = ctx.log
   invoice_id = request.query_params.get("invoice_id")
-  if invoice_id is None or not re.match(_UUID_RE, invoice_id):
+  if not _valid_invoice_id(invoice_id):
     return error_response_from_code("VALIDATION_ERROR", log, request_id=ctx.request_id, details={"field": "invoice_id", "message": "invoice_id must be a UUID"})
 
   # Data minimization (GDPR Art.5(1)(c)): only what the bank-leg math and the settlement account need.
@@ -527,7 +543,9 @@ async def match_invoice(request: Request, ctx: RouteContext, transaction_id: str
       posted_ids["reversal_journal_entry_id"] = str(reversal["id"])
       try:
         async with session.begin_nested():
-          await session.execute(text("UPDATE transactions SET journal_entry_id = NULL WHERE id = CAST(:id AS uuid)"), {"id": transaction_id})
+          await session.execute(
+            text("UPDATE transactions SET journal_entry_id = NULL WHERE id = CAST(:id AS uuid) AND company_id = :c"), {"id": transaction_id, "c": company_id}
+          )
       except DBAPIError as e:
         tx_log.warning("failed to clear journal_entry_id after storno", error=pg_error_message(e))
       await invoices.log_match_event(
@@ -621,9 +639,9 @@ async def match_invoice(request: Request, ctx: RouteContext, transaction_id: str
         await session.execute(
           text("""
             UPDATE invoices SET status = :status, paid_at = CAST(CAST(:paid_at AS text) AS timestamptz), paid_amount = :paid, remaining_amount = :remaining
-            WHERE id = CAST(:id AS uuid) AND status IN ('sent', 'overdue', 'partially_paid') RETURNING id
+            WHERE id = CAST(:id AS uuid) AND company_id = :c AND status IN ('sent', 'overdue', 'partially_paid') RETURNING id
           """),
-          {"status": new_status, "paid_at": paid_at, "paid": new_paid_amount, "remaining": new_remaining, "id": invoice_id},
+          {"status": new_status, "paid_at": paid_at, "paid": new_paid_amount, "remaining": new_remaining, "id": invoice_id, "c": company_id},
         )
       ).all()
   except DBAPIError as e:
@@ -671,9 +689,9 @@ async def match_invoice(request: Request, ctx: RouteContext, transaction_id: str
         text("""
           UPDATE transactions SET invoice_id = CAST(:inv AS uuid), potential_invoice_id = NULL, journal_entry_id = CAST(:je AS uuid), is_business = true,
                  category = 'income_services', reconciliation_method = NULL
-          WHERE id = CAST(:id AS uuid)
+          WHERE id = CAST(:id AS uuid) AND company_id = :c
         """),
-        {"inv": invoice_id, "je": journal_entry_id, "id": transaction_id},
+        {"inv": invoice_id, "je": journal_entry_id, "id": transaction_id, "c": company_id},
       )
   except DBAPIError as e:
     tx_log.error("failed to link transaction to invoice", error=pg_error_message(e), postedIds=posted_ids)

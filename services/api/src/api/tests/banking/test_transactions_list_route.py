@@ -125,6 +125,13 @@ class TestListTransactions:
     assert res.status_code == 500
     assert res.json()["error"] == "Något gick fel. Försök igen."
 
+  async def test_refuses_a_currency_with_a_trailing_newline_as_the_ts_regex_does(self, client: httpx.AsyncClient, company: UUID) -> None:
+    # Port review: JS /^[A-Z]{3}$/.test('SEK\n') is false; Python's `$` matches before a final newline, so the guard
+    # is a fullmatch.
+    res = await client.get("/transactions", params={"currency": "SEK\n"})
+    assert res.status_code == 400
+    assert res.json() == {"error": "Ogiltig valutakod"}
+
 
 class TestCreateTransaction:
   """POST /transactions has no TS case; one round trip pins the insert and its defaults."""

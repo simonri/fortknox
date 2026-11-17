@@ -54,6 +54,27 @@ def preview(client: httpx.AsyncClient, tx_id: Any, invoice_id: Any) -> Any:
 
 
 class TestMatchInvoicePreview:
+  @pytest.mark.parametrize(
+    "invoice_id",
+    [
+      # Version 0 and a wrong variant: the lax GUID shape, but not Zod 4's z.string().uuid().
+      "12345678-1234-0234-1234-123456789012",
+      "12345678-1234-4234-1234-123456789012",
+      # A valid UUID with a trailing newline (Python's `$` would have let it through).
+      "12345678-1234-4234-8234-123456789012\n",
+    ],
+  )
+  async def test_refuses_an_invoice_id_zod_s_uuid_format_refuses(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, rates: list[Any], invoice_id: str
+  ) -> None:
+    # Port review: the query is QuerySchema = z.object({ invoice_id: z.string().uuid() }), so these never reach the
+    # invoice lookup (no 404 MATCH_INVOICE_NOT_FOUND).
+    t = await tx(session, company, user, 1000)
+    res = await preview(client, t, invoice_id)
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert res.json()["error"]["details"] == {"field": "invoice_id", "message": "invoice_id must be a UUID"}
+
   async def test_cross_currency_partial_under_kontantmetoden_is_rejected_like_the_post_handler(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, rates: list[Any]
   ) -> None:
