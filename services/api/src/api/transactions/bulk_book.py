@@ -34,12 +34,13 @@ from api.bookkeeping.template_library import apply_template
 from api.common.db import current_db_context
 from api.common.error_messages import get_error_message
 from api.common.js_error import js_slice
+from api.common.zod import js_trim
 from api.dimensions import resolver as dimension_resolver
 from api.dimensions import rules as dimension_rules
 from api.events.bus import event_bus
 from api.events.types import TransactionReconciled, event
 from api.invoices.service import OperationOutcome
-from api.money import round_ore
+from api.money import round_ore, to_double
 from api.transactions import booking_duplicate, inbox_underlag
 from api.transactions.bank_booking_state import RpcError, capture_bank_booking_context, lock_cash_account_booking_state
 
@@ -120,9 +121,16 @@ async def bulk_book_transactions_rpc(
 async def _bulk_book(
   session: AsyncSession, tx_ids: list[Any], existing_je: Any | None, new_entry: Any | None, company: str, user_id: Any | None
 ) -> dict[str, Any]:
-  # The acting user: the session's (the SQL's auth.uid()), else the asserted p_user_id (the service-role door).
+  # The acting user. The SQL honoured p_user_id only for a service_role caller, as COALESCE(p_user_id, auth.uid()),
+  # and pinned every other caller to its own auth.uid(). Fortknox has no service-role client: a signed-in session
+  # (a user actor) is the authenticated caller and is pinned to its own user; any other door (api key, MCP, agent,
+  # cron, system, no context) is the service door, where the asserted user_id wins (DECISIONS banking.api.02).
   db_ctx = current_db_context(session)
-  caller = (db_ctx.user_id if db_ctx is not None else None) or user_id
+  session_user = db_ctx.user_id if db_ctx is not None else None
+  if session_user is not None and db_ctx is not None and db_ctx.actor_type in (None, "user"):
+    caller: Any = session_user
+  else:
+    caller = user_id if user_id is not None else session_user
   if caller is None:
     return _refused("BULK_BOOK_UNAUTHORIZED")
   member = (await session.execute(text("SELECT 1 FROM company_members WHERE user_id = :u AND company_id = :c"), {"u": str(caller), "c": company})).first()
@@ -405,6 +413,94 @@ def _with_optional(line: dict[str, Any], **optional: Any) -> dict[str, Any]:
   return line
 
 
+def _tx_sum(txs: Sequence[Mapping[str, Any]], magnitude: bool) -> Decimal:
+  """`roundOre(txs.reduce((s, t) => s + t.amount, 0))` (or of Math.abs(t.amount)): summed in doubles, row order."""
+  total = 0.0
+  for tx in txs:
+    amount = to_double(tx["amount"])
+    total += abs(amount) if magnitude else amount
+  return round_ore(total)
+
+
+def manual_entry_lines(manual_lines: Sequence[Mapping[str, Any]], default_dimensions: Any) -> list[dict[str, Any]]:
+  """The manual_lines path's samlingsverifikat lines: amounts through roundOre, sort_order by position, and the per-line
+  bag merged over the header default (the line wins)."""
+  return [
+    _with_optional(
+      {
+        "account_number": line["account_number"],
+        "debit_amount": round_ore(line["debit_amount"]),
+        "credit_amount": round_ore(line["credit_amount"]),
+        "currency": line["currency"],
+      },
+      line_description=line.get("line_description"),
+      sort_order=i,
+      dimensions=dimension_resolver.merge_dimension_bags(default_dimensions, line.get("dimensions")),
+    )
+    for i, line in enumerate(manual_lines)
+  ]
+
+
+def template_entry_lines(
+  mode: str, template_lines: Sequence[Mapping[str, Any]], txs: Sequence[Mapping[str, Any]], currency: str, default_dimensions: Any
+) -> list[dict[str, Any]]:
+  """The template path's lines. sum_per_account: one application at roundOre of the summed |amount|, one line per
+  template line. one_line_per_tx: the template per row at |amount|, each line tagged '<label>: <first 40 chars of the
+  row's description>' (BFL 5 kap 7 §). Each line's amounts through parseFloat(...) || 0, all-zero lines dropped, then
+  roundOre."""
+  lines: list[dict[str, Any]] = []
+
+  def push(form_line: Mapping[str, Any], line_description: Any) -> None:
+    debit, credit = _parse_float(form_line["debit_amount"]), _parse_float(form_line["credit_amount"])
+    if debit == 0 and credit == 0:
+      return
+    lines.append(
+      _with_optional(
+        {"account_number": form_line["account_number"], "debit_amount": round_ore(debit), "credit_amount": round_ore(credit), "currency": currency},
+        line_description=line_description,
+        sort_order=len(lines),
+        dimensions=default_dimensions,
+      )
+    )
+
+  if mode == "sum_per_account":
+    # Per-row detail stays recoverable via transaction_voucher_links.
+    for form_line in apply_template(template_lines, _tx_sum(txs, magnitude=True)):
+      push(form_line, form_line.get("line_description") or None)
+  else:
+    for tx in txs:
+      for form_line in apply_template(template_lines, abs(to_double(tx["amount"]))):
+        tx_tag = js_trim(js_slice(tx.get("description") or "", 40))
+        label = form_line.get("line_description")
+        push(form_line, js_trim(f"{label if label is not None else ''}: {tx_tag}") if tx_tag else (label or None))
+  return lines
+
+
+def dry_run_preview(
+  txs: Sequence[Mapping[str, Any]], currency: str, existing_je: str | None, new_entry: Mapping[str, Any] | None, force: Any
+) -> dict[str, Any]:
+  """A dry run's preview: the signed SEK sum of the rows (roundOre, summed in doubles) and its magnitude, the lines the
+  verifikat would carry, and what the RPC still re-checks."""
+  tx_sum = _tx_sum(txs, magnitude=False)
+  preview: dict[str, Any] = {
+    "mode": "link_existing" if existing_je else "create_new",
+    "tx_count": len(txs),
+    # Signed SEK sum of the selected rows (this path is SEK-only).
+    "tx_sum": tx_sum,
+    "tx_sum_abs": abs(tx_sum),
+    "currency": currency,
+  }
+  if existing_je:
+    preview["existing_journal_entry_id"] = existing_je
+  if new_entry is not None:
+    preview["entry_description"] = new_entry["description"]
+    preview["lines"] = new_entry["lines"]
+  if force:
+    preview["duplicate_guard"] = "bypassed (force=true)"
+  preview["note"] = "The RPC re-checks date, direction, balance, period locks and not-already-booked at commit."
+  return preview
+
+
 async def enforce_bulk_book_dimension_policy(session: AsyncSession, company_id: Any, lines: list[dict[str, Any]], log: Any = None) -> list[dict[str, Any]]:
   """The dimension policy every bulk-book door runs on a new samlingsverifikat's lines before bulk_book_transactions:
   account dimension rules (default/fixed applied; a failed rule fetch fails open), registry validation, then the
@@ -553,24 +649,7 @@ async def bulk_book_transactions(
     invalid = [n for n in account_numbers if n not in known]
     if invalid:
       return _failure("BULK_BOOK_INVALID_ACCOUNT", {"invalid_accounts": invalid})
-    new_entry = {
-      "description": body["entry_description"],
-      "lines": [
-        _with_optional(
-          {
-            "account_number": line["account_number"],
-            "debit_amount": round_ore(line["debit_amount"]),
-            "credit_amount": round_ore(line["credit_amount"]),
-            "currency": line["currency"],
-          },
-          line_description=line.get("line_description"),
-          sort_order=i,
-          # The per-line bag wins over the header default.
-          dimensions=dimension_resolver.merge_dimension_bags(body.get("default_dimensions"), line.get("dimensions")),
-        )
-        for i, line in enumerate(manual_lines)
-      ],
-    }
+    new_entry = {"description": body["entry_description"], "lines": manual_entry_lines(manual_lines, body.get("default_dimensions"))}
   elif body.get("template_id") and body.get("mode") and body.get("entry_description"):
     try:
       async with session.begin_nested():
@@ -593,41 +672,7 @@ async def bulk_book_transactions(
     if not template["is_active"]:
       return _failure("BULK_BOOK_TEMPLATE_NOT_FOUND", {"reason": "template_inactive"})
 
-    template_lines = template["lines"] or []
-    default_dimensions = body.get("default_dimensions")
-    lines: list[dict[str, Any]] = []
-    if body["mode"] == "sum_per_account":
-      # One application at the summed amount: one line per template line.
-      total_abs = round_ore(sum((abs(Decimal(str(t["amount"]))) for t in txs), Decimal(0)))
-      for form_line in apply_template(template_lines, total_abs):
-        debit, credit = _parse_float(form_line["debit_amount"]), _parse_float(form_line["credit_amount"])
-        if debit == 0 and credit == 0:
-          continue
-        lines.append(
-          _with_optional(
-            {"account_number": form_line["account_number"], "debit_amount": round_ore(debit), "credit_amount": round_ore(credit), "currency": currency},
-            line_description=form_line.get("line_description") or None,
-            sort_order=len(lines),
-            dimensions=default_dimensions,
-          )
-        )
-    else:
-      # one_line_per_tx: the template per row, each line tagged with a short row reference (BFL 5 kap 7 §).
-      for tx in txs:
-        for form_line in apply_template(template_lines, abs(Decimal(str(tx["amount"])))):
-          debit, credit = _parse_float(form_line["debit_amount"]), _parse_float(form_line["credit_amount"])
-          if debit == 0 and credit == 0:
-            continue
-          tx_tag = js_slice(tx.get("description") or "", 40).strip()
-          label = form_line.get("line_description")
-          lines.append(
-            _with_optional(
-              {"account_number": form_line["account_number"], "debit_amount": round_ore(debit), "credit_amount": round_ore(credit), "currency": currency},
-              line_description=f"{label if label is not None else ''}: {tx_tag}".strip() if tx_tag else (label or None),
-              sort_order=len(lines),
-              dimensions=default_dimensions,
-            )
-          )
+    lines = template_entry_lines(body["mode"], template["lines"] or [], txs, currency, body.get("default_dimensions"))
     new_entry = {"description": body["entry_description"], "lines": lines}
 
   # Dimension policy: the RPC bypasses the engine's policy, so it runs here.
@@ -641,23 +686,7 @@ async def bulk_book_transactions(
       raise
 
   if dry_run:
-    tx_sum = round_ore(sum((Decimal(str(t["amount"])) for t in txs), Decimal(0)))
-    preview: dict[str, Any] = {
-      "mode": "link_existing" if existing_je else "create_new",
-      "tx_count": len(txs),
-      # Signed SEK sum of the selected rows (this path is SEK-only).
-      "tx_sum": tx_sum,
-      "tx_sum_abs": abs(tx_sum),
-      "currency": currency,
-    }
-    if existing_je:
-      preview["existing_journal_entry_id"] = existing_je
-    if new_entry is not None:
-      preview["entry_description"] = new_entry["description"]
-      preview["lines"] = new_entry["lines"]
-    if body.get("force"):
-      preview["duplicate_guard"] = "bypassed (force=true)"
-    preview["note"] = "The RPC re-checks date, direction, balance, period locks and not-already-booked at commit."
+    preview = dry_run_preview(txs, currency, existing_je, new_entry, body.get("force"))
     return OperationOutcome(ok=True, dry_run=True, preview=preview)
 
   try:

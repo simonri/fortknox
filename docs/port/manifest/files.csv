@@ -5810,7 +5810,7 @@ src/lib/transactions/batch-allocation-events.ts,lib,api,157,banking,banking.api.
 src/lib/transactions/batch-duplicates.ts,lib,api,139,banking,banking.api.07,todo,
 src/lib/transactions/booking-duplicate-detection.ts,lib,api,800,banking,banking.api.07,done,ported early by banking.api.01: services/api/src/api/transactions/booking_duplicate.py
 src/lib/transactions/booking-duplicate-guard.ts,lib,api,175,banking,banking.api.07,done,ported early by banking.api.01: services/api/src/api/transactions/booking_duplicate.py run_booking_duplicate_guard
-src/lib/transactions/bulk-book.ts,lib,api,494,banking,banking.api.07,done,"ported early by banking.api.02: services/api/src/api/transactions/bulk_book.py (whole file, with the bulk_book_transactions RPC)"
+src/lib/transactions/bulk-book.ts,lib,api,494,banking,banking.api.07,done,"ported early by banking.api.02: services/api/src/api/transactions/bulk_book.py (whole file, with the bulk_book_transactions RPC; parity: tests/parity/banking/bulk_book_lines)"
 src/lib/transactions/categorize-core.ts,lib,api,755,banking,banking.api.07,todo,
 src/lib/transactions/category-suggestions.ts,lib,api,431,banking,banking.api.07,done,ported early by banking.api.02: services/api/src/api/transactions/category_suggestions.py (whole file; suggestCategory is a tax stub)
 src/lib/transactions/columns-v2.ts,lib,api,40,banking,banking.api.07,todo,
@@ -5824,7 +5824,7 @@ src/lib/transactions/inbox-underlag.ts,lib,api,433,banking,banking.api.08,done,p
 src/lib/transactions/ingest.ts,lib,api,1338,banking,banking.api.08,todo,
 src/lib/transactions/invoice-match-suggestion.ts,lib,api,445,banking,banking.api.08,done,ported early by banking.api.01: services/api/src/api/transactions/invoice_match_suggestion.py (invoicing helpers stubbed)
 src/lib/transactions/is-booked.ts,lib,api,243,banking,banking.api.09,done,ported early by banking.api.01: services/api/src/api/transactions/is_booked.py
-src/lib/transactions/link-journal-entry.ts,lib,api,559,banking,banking.api.09,done,ported early by banking.api.02: services/api/src/api/transactions/link_journal_entry.py (whole file)
+src/lib/transactions/link-journal-entry.ts,lib,api,559,banking,banking.api.09,done,ported early by banking.api.02: services/api/src/api/transactions/link_journal_entry.py (whole file; parity: tests/parity/banking/link_journal_entry_ledger)
 src/lib/transactions/manage.ts,lib,api,433,banking,banking.api.09,done,"ported early by banking.api.01: services/api/src/api/transactions/manage.py (delete, update, refresh exchange rate)"
 src/lib/transactions/match-batch.ts,lib,api,335,banking,banking.api.09,done,ported early by banking.api.02: services/api/src/api/transactions/match_batch.py (whole file)
 src/lib/transactions/migration-coverage.ts,lib,api,71,banking,banking.api.09,todo,

@@ -20,7 +20,7 @@ from starlette.responses import Response
 from api.agent import service as operations
 from api.bookkeeping.rows import pg_row
 from api.common.api_schemas.banking import BulkBookSchema, MatchBatchSchema
-from api.common.js_json import json_parse
+from api.common.js_json import js_stringify, json_parse, to_js_value
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import zod_output
@@ -32,8 +32,10 @@ from api.transactions.propose import propose_for_transactions
 router = transactions_router  # the module's one router: its routes register on api.transactions.endpoints.router
 
 
-def _json(data: Any, status_code: int = 200) -> JSONResponse:
-  return JSONResponse(jsonable_encoder(data), status_code=status_code)
+def _json(data: Any, status_code: int = 200) -> Response:
+  """NextResponse.json: JSON.stringify of the body, so a lone surrogate (a description cut inside a surrogate pair by
+  slice(0, 40)) is written as its escape instead of failing the UTF-8 encode, and -0 reads as 0."""
+  return Response(js_stringify(to_js_value(jsonable_encoder(data))), status_code=status_code, media_type="application/json")
 
 
 @router.post("/transactions/suggest-categories", summary="Suggest booking proposals for transactions", response_model=None)

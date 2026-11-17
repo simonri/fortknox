@@ -7,6 +7,7 @@ duplicate-payment UI) and the MCP commit handler (gnubok_link_transaction_to_jou
 entry; the match log records 'linked_to_existing_voucher'.
 """
 
+from decimal import Decimal
 from typing import Any, Literal, TypedDict
 
 from sqlalchemy import text
@@ -36,6 +37,34 @@ class LinkTransactionJournalEntryResult(TypedDict):
   invoiceStatus: Literal["paid", "partially_paid"] | None
   paidAmount: Any
   remainingAmount: Any
+
+
+class InvoiceLedgerUpdate(TypedDict):
+  newPaidAmount: Decimal
+  newRemaining: Decimal | int
+  isFullyPaid: bool
+  newStatus: Literal["paid", "partially_paid"]
+  paymentAmount: Decimal
+
+
+def invoice_ledger_update(tx_amount: Any, paid_amount: Any, remaining_amount: Any, total: Any) -> InvoiceLedgerUpdate:
+  """The invoice's new ledger state once a same-currency bank line of `tx_amount` is linked to it, in doubles as the
+  TS computed it: paid_amount + amount (Math.round(x*100)/100), the remaining amount (stored, else total - paid) less
+  the amount, clamped at 0, the status it settles to, and the invoice.paid event's paymentAmount
+  (roundOre(newPaid - paid_amount))."""
+  amount = to_double(tx_amount)
+  prior_paid = to_double(paid_amount or 0)
+  new_paid_amount = js_round2(prior_paid + amount)
+  current_remaining = to_double(remaining_amount) if remaining_amount is not None else to_double(total) - prior_paid
+  new_remaining = max(0, js_round2(current_remaining - amount))
+  is_fully_paid = new_remaining <= 0
+  return {
+    "newPaidAmount": new_paid_amount,
+    "newRemaining": new_remaining,
+    "isFullyPaid": is_fully_paid,
+    "newStatus": "paid" if is_fully_paid else "partially_paid",
+    "paymentAmount": round_ore(to_double(new_paid_amount) - to_double(paid_amount if paid_amount is not None else 0)),
+  }
 
 
 def format_voucher_label(voucher_series: str | None, voucher_number: int | str | None) -> str:
@@ -131,6 +160,7 @@ async def link_transaction_to_journal_entry(
   new_remaining: Any = 0
   is_fully_paid = False
   new_status: Literal["paid", "partially_paid"] = "paid"
+  payment_amount = Decimal(0)
 
   if invoice_id:
     # Explicit column list (GDPR Art.5(1)(c) / SOC 2 CC6.1): a new PII column on invoices does not widen this read.
@@ -156,13 +186,9 @@ async def link_transaction_to_journal_entry(
     if transaction["currency"] != invoice["currency"]:
       return _refused("LINK_TX_INVOICE_CURRENCY_MISMATCH", {"transactionCurrency": transaction["currency"], "invoiceCurrency": invoice["currency"]})
 
-    paid_amount = to_double(transaction["amount"])
-    prior_paid = to_double(invoice["paid_amount"] or 0)
-    new_paid_amount = js_round2(prior_paid + paid_amount)
-    current_remaining = to_double(invoice["remaining_amount"]) if invoice["remaining_amount"] is not None else to_double(invoice["total"]) - prior_paid
-    new_remaining = max(0, js_round2(current_remaining - paid_amount))
-    is_fully_paid = new_remaining <= 0
-    new_status = "paid" if is_fully_paid else "partially_paid"
+    update = invoice_ledger_update(transaction["amount"], invoice["paid_amount"], invoice["remaining_amount"], invoice["total"])
+    new_paid_amount, new_remaining = update["newPaidAmount"], update["newRemaining"]
+    is_fully_paid, new_status, payment_amount = update["isFullyPaid"], update["newStatus"], update["paymentAmount"]
 
   def result(voucher_label: str) -> LinkTransactionJournalEntryResult:
     return {
@@ -356,7 +382,7 @@ async def link_transaction_to_journal_entry(
         {
           "newStatus": new_status,
           "invoice": committed if committed is not None else settled_invoice,
-          "paymentAmount": round_ore(to_double(new_paid_amount) - to_double(invoice["paid_amount"] or 0)),
+          "paymentAmount": payment_amount,
           "paymentDate": transaction["date"],
           "userId": str(user_id),
           "companyId": str(company_id),
