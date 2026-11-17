@@ -1,0 +1,335 @@
+"""Shared shapes of the account-keyed reconciliation surface (port of src/lib/reconciliation/schemas.ts, ported early by
+reconciliation.api.01).
+
+One engine, three doors: the dashboard routes, the public v1 API and the MCP tools all speak these shapes. The request
+schemas are ZodModels (api.common.zod); the response shapes are TypedDicts, as api.common.shared_types does (RULINGS 2).
+
+Account keys:
+  bank:<cash_account_id>   one cash_accounts row (PSD2 or file-fed)
+  skattekonto              the company's Skatteverket tax account (BAS 1630)
+  manual:<account_number>  any other balance account: reconciled against a system specification (reskontra,
+                           semesterskuld) or the balance the signer states from underlag
+"""
+
+from dataclasses import dataclass
+from typing import Annotated, Any, Literal, NotRequired, TypedDict
+
+from api.common.zod import (
+  OMIT,
+  RefineCtx,
+  ZBool,
+  ZNumber,
+  ZodModel,
+  ZString,
+  compile_js_regex,
+  gte,
+  lte,
+  max_len,
+  min_len,
+  regex,
+  uuid,
+  zod_refine,
+)
+
+ACCOUNT_KEY_REGEX = (
+  r"^(bank:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|skattekonto|manual:\d{4})$"
+)
+_ACCOUNT_KEY = compile_js_regex(ACCOUNT_KEY_REGEX)
+
+type AccountKeySchema = Annotated[ZString, regex(ACCOUNT_KEY_REGEX, "Ogiltig account_key")]
+
+type ReconciliationKind = Literal["bank", "skattekonto", "manual"]
+
+
+def is_account_key(value: Any) -> bool:
+  """`AccountKeySchema.safeParse(value).success`."""
+  return isinstance(value, str) and _ACCOUNT_KEY.search(value) is not None
+
+
+type _Uuid = Annotated[ZString, uuid()]
+
+
+class ReconciliationAllocation(ZodModel):
+  journal_entry_id: _Uuid
+  amount: ZNumber
+
+
+class ReconciliationPairSchema(ZodModel):
+  """One link request: outside rows against verifikat (N:1), or a bank 1:N with allocations."""
+
+  external_ids: Annotated[list[_Uuid], min_len(1), max_len(50)]
+  journal_entry_ids: Annotated[list[_Uuid], min_len(1), max_len(50)]
+  # Bank 1:N only: the signed slice per verifikat (transaction sign convention). Omitted: each slice defaults to the
+  # voucher's bank line.
+  allocations: Annotated[list[ReconciliationAllocation], min_len(2), max_len(50)] = OMIT
+
+
+LINKS_BODY_REFINEMENT_MESSAGE = "Ange pairs eller use_proposals: true."
+
+
+class ReconciliationLinksBodyFields(ZodModel):
+  """`reconciliationLinksBodyFields` with `reconciliationLinksBodyRefinement`: the links body must carry explicit pairs
+  or opt into the persisted proposals."""
+
+  pairs: Annotated[list[ReconciliationPairSchema], max_len(200)] = OMIT
+  use_proposals: ZBool = OMIT
+  confidence_threshold: Annotated[ZNumber, gte(0), lte(1)] = OMIT
+
+  @zod_refine
+  def _refine(self) -> "ReconciliationLinksBodyFields":
+    ctx = RefineCtx()
+    if not ((self.pairs and len(self.pairs) > 0) or self.use_proposals is True):
+      ctx.add(LINKS_BODY_REFINEMENT_MESSAGE, [])
+    ctx.done()
+    return self
+
+
+@dataclass(frozen=True, slots=True)
+class ParsedAccountKey:
+  """`{kind: 'bank', cashAccountId}` | `{kind: 'skattekonto'}` | `{kind: 'manual', accountNumber}`."""
+
+  kind: ReconciliationKind
+  cash_account_id: str | None = None
+  account_number: str | None = None
+
+
+def parse_account_key(key: str) -> ParsedAccountKey | None:
+  if not is_account_key(key):
+    return None
+  if key == "skattekonto":
+    return ParsedAccountKey("skattekonto")
+  if key.startswith("bank:"):
+    return ParsedAccountKey("bank", cash_account_id=key[len("bank:") :])
+  return ParsedAccountKey("manual", account_number=key[len("manual:") :])
+
+
+def bank_account_key(cash_account_id: str) -> str:
+  return f"bank:{cash_account_id}"
+
+
+SKATTEKONTO_ACCOUNT_KEY = "skattekonto"
+
+
+def manual_account_key(account_number: str) -> str:
+  return f"manual:{account_number}"
+
+
+class ReconciliationSource(TypedDict):
+  type: Literal["psd2", "bank_file", "skatteverket_api", "skatteverket_file", "manual"]
+  # ISO timestamp of the last successful sync / import; None when never.
+  synced_at: str | None
+  # True when the outside truth is older than STALE_AFTER_DAYS.
+  stale: bool
+
+
+type ReconciliationState = Literal["reconciled", "open", "stale", "not_configured"]
+
+
+class ReconciliationSignoff(TypedDict):
+  """The latest active sign-off on an account: "avstämt t.o.m. through_date" with the numbers as they stood."""
+
+  id: str
+  account_key: str
+  through_date: str
+  external_balance: float | None
+  ledger_balance: float | None
+  unexplained_difference: float | None
+  note: str | None
+  signed_by: str
+  signed_at: str
+  reopened_at: str | None
+  reopened_by: str | None
+  reopen_reason: str | None
+
+
+class ReconciliationAttachment(TypedDict):
+  """One underlag file attached to an account's balansdag (account_reconciliation_attachments)."""
+
+  id: str
+  account_key: str
+  through_date: str
+  file_name: str
+  mime_type: str
+  size_bytes: int
+  sha256: str
+  note: str | None
+  uploaded_by: str
+  uploaded_at: str
+  removed_at: str | None
+  removed_by: str | None
+  removed_reason: str | None
+
+
+class OpenCounts(TypedDict):
+  proposed: int
+  unmatched_external: int
+  unmatched_ledger: int
+
+
+class ReconciliationAccountStatus(TypedDict):
+  state: ReconciliationState
+  # ISO timestamp the status was computed for (snapshot time or now).
+  as_of: str
+  unexplained_difference: float | None
+  open_counts: OpenCounts
+
+
+class ReconciliationAccount(TypedDict):
+  account_key: str
+  kind: ReconciliationKind
+  account_number: str
+  name: str
+  currency: str
+  logo_url: str | None
+  source: ReconciliationSource
+  status: ReconciliationAccountStatus | None
+  # Another enabled cash account shares this IBAN and currency (reconnect duplicate).
+  superseded_by: str | None
+  # through_date of the latest active sign-off, None when the account was never signed off.
+  signed_off_through: NotRequired[str | None]
+
+
+class BridgeLine(TypedDict):
+  """One explanatory line of the bridge: label + amount + the filter that lists its rows."""
+
+  key: str
+  label_sv: str
+  label_en: str
+  amount: float
+  count: int | None
+  # Bucket to request from the items endpoint to see these rows, when any.
+  items_bucket: str | None
+
+
+type ReconciliationItemBucket = Literal["proposed", "unmatched_external", "unmatched_ledger", "matched", "ignored", "upcoming"]
+RECONCILIATION_ITEM_BUCKETS: tuple[str, ...] = ("proposed", "unmatched_external", "unmatched_ledger", "matched", "ignored", "upcoming")
+
+type ReconciliationItemAction = Literal["match", "unmatch", "book", "ignore", "unignore", "review"]
+
+type EntryStatus = Literal["draft", "posted", "reversed"]
+
+
+class ReconciliationProposalVoucher(TypedDict):
+  """One verifikat of a set proposal: its bank leg in the row's direction, positive, in the account currency."""
+
+  journal_entry_id: str
+  voucher_number: int | None
+  voucher_series: str | None
+  entry_date: str
+  description: str
+  amount: float
+
+
+class ReconciliationProposal(TypedDict):
+  journal_entry_id: str
+  voucher_number: int | None
+  voucher_series: str | None
+  entry_date: str
+  description: str
+  entry_status: EntryStatus
+  confidence: float
+  reasons: list[str]
+  # An explaining SET of unlinked verifikat whose bank legs sum exactly to the row (#2293): apply with explicit pairs.
+  vouchers: NotRequired[list[ReconciliationProposalVoucher]]
+  # Skattekonto only: every row id of a group that settles this verifikat together (crm#128); applied as ONE pair.
+  external_ids: NotRequired[list[str]]
+
+
+class LinkedEntry(TypedDict):
+  entry_date: str
+  voucher_series: str | None
+  voucher_number: int | None
+  description: str
+
+
+class ReconciliationItem(TypedDict):
+  # Qualified id of the row on its side: skattekonto_transaction_id, transaction_id or journal_entry_id.
+  item_id: str
+  item_type: Literal["skattekonto_transaction", "transaction", "journal_entry"]
+  side: Literal["external", "ledger"]
+  bucket: ReconciliationItemBucket
+  date: str
+  description: str
+  # Signed amount in the account's natural direction (debit positive on the ledger side).
+  amount: float
+  currency: str
+  voucher_number: NotRequired[int | None]
+  voucher_series: NotRequired[str | None]
+  entry_status: NotRequired[EntryStatus]
+  linked_journal_entry_id: NotRequired[str | None]
+  linked_entry: NotRequired[LinkedEntry | None]
+  link_problem: NotRequired[Literal["entry_reversed", "entry_draft", "entry_missing"] | None]
+  proposal: NotRequired[ReconciliationProposal | None]
+  awaiting_external: NotRequired[bool]
+  actions: list[ReconciliationItemAction]
+
+
+class SkattekontoStatusBlock(TypedDict):
+  saldo_skatteverket: float | None
+  fetched_at: str | None
+  history_start: str | None
+  opening_difference: float | None
+  upcoming_count: int
+  upcoming_total: float
+  ledger_balance_before_start: float | None
+
+
+class ManualSpecification(TypedDict):
+  """A specification the system keeps for a manual account, in ledger sign (debit positive)."""
+
+  provider: Literal["ar", "ap", "vacation"]
+  label_sv: str
+  label_en: str
+  amount: float
+  # Foreign-currency rows left out for lack of a rate (see lib/reports/ar-reconciliation.ts).
+  unconverted_fx_count: int
+
+
+class ManualStatusBlock(TypedDict):
+  period_id: str
+  period_start: str
+  period_end: str
+  opening_balance: float
+  movement: float
+  closing_balance: float
+  specification: ManualSpecification | None
+
+
+# `from` is a Python keyword: the key is spelled through the functional form.
+StatusWindowDict = TypedDict("StatusWindowDict", {"from": str | None, "to": str | None})
+
+
+class StatusCounts(TypedDict):
+  proposed: int
+  unmatched_external: int
+  unmatched_ledger: int
+  matched: int
+  ignored: int
+
+
+class ReconciliationStatus(TypedDict):
+  account_key: str
+  kind: ReconciliationKind
+  account_number: str
+  currency: str
+  window: StatusWindowDict
+  as_of: str
+  stale: bool
+  external_balance: float | None
+  ledger_balance: float | None
+  difference: float | None
+  unexplained_difference: float | None
+  is_reconciled: bool
+  bridge: list[BridgeLine]
+  counts: StatusCounts
+  skattekonto: SkattekontoStatusBlock | None
+  bank: dict[str, Any] | None
+  manual: NotRequired[ManualStatusBlock | None]
+  signoff: NotRequired[ReconciliationSignoff | None]
+
+
+# Outside truth older than this is flagged stale on every read.
+STALE_AFTER_DAYS = 7
+
+# A ledger line this close to the snapshot may simply be waiting for Skatteverket to post the same event.
+AWAITING_EXTERNAL_DAYS = 5
