@@ -112,9 +112,7 @@ class TestResolveCashAccountScope:
     assert scope.cash_account_id is None
     assert lookups.tables == ["cash_accounts"]
 
-  async def test_falls_back_to_the_legacy_currency_only_scope_when_the_company_has_no_cash_accounts_at_all(
-    self, session: AsyncSession, tenant: Seeded
-  ) -> None:
+  async def test_falls_back_to_the_legacy_currency_only_scope_when_the_company_has_no_cash_accounts_at_all(self, session: AsyncSession, tenant: Seeded) -> None:
     await other_company_1930(session)
 
     scope = await resolve_cash_account_scope(session, tenant.company_id)

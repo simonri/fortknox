@@ -80,10 +80,7 @@ def random_cases(rng: random.Random) -> list[list[object]]:
   cases: list[list[object]] = []
   for i in range(400):
     n = rng.randint(1, 60)
-    pool = [
-      c(f"v{i}-{k}", round(rng.uniform(1, 50000), rng.choice((0, 2, 2, 2, 3))), rng.randint(0, 10))
-      for k in range(n)
-    ]
+    pool = [c(f"v{i}-{k}", round(rng.uniform(1, 50000), rng.choice((0, 2, 2, 2, 3))), rng.randint(0, 10)) for k in range(n)]
     planted = rng.sample(pool, k=min(len(pool), rng.randint(1, 5)))
     target: Any = round(sum(p["amount"] for p in planted), 2)
     if rng.random() < 0.15:

@@ -1,6 +1,6 @@
 table,key,status,notes
 files,src/lib/reconciliation/bank-logos.ts,done,services/api/src/api/reconciliation/bank_logos.py
-files,src/lib/reconciliation/attachments-store.ts,done,"services/api/src/api/reconciliation/attachments_store.py (INSERT/UPDATE policies as writer checks on app.current_user_id())"
+files,src/lib/reconciliation/attachments-store.ts,done,services/api/src/api/reconciliation/attachments_store.py (INSERT/UPDATE policies as writer checks on app.current_user_id())
 files,src/lib/reconciliation/attachments.ts,done,services/api/src/api/reconciliation/attachments.py
 files,src/lib/reconciliation/schemas.ts,done,services/api/src/api/reconciliation/schemas.py; ported early by reconciliation.api.01
 files,src/app/api/reconciliation/accounts/[accountKey]/attachments/route.ts,done,services/api/src/api/reconciliation/endpoints.py (GET/POST /reconciliation/accounts/{accountKey}/attachments)
@@ -19,8 +19,8 @@ tests,src/app/api/reconciliation/bank/mark-opening-balance/__tests__/route.test.
 routes,src/app/api/reconciliation/accounts/[accountKey]/attachments/route.ts,done,GET POST /reconciliation/accounts/{accountKey}/attachments (services/api/src/api/reconciliation/endpoints.py)
 routes,src/app/api/reconciliation/accounts/[accountKey]/attachments/[attachmentId]/route.ts,done,GET DELETE /reconciliation/accounts/{accountKey}/attachments/{attachmentId} (services/api/src/api/reconciliation/endpoints.py)
 routes,src/app/api/reconciliation/bank/mark-opening-balance/route.ts,done,POST /reconciliation/bank/mark-opening-balance (services/api/src/api/reconciliation/endpoints.py)
-stubs,api.reconciliation.service.insert_attachment_row,done,"ported: services/api/src/api/reconciliation/attachments_store.py (re-exported from api.reconciliation.service); documents' test_pg_account_reconciliation_attachments.py viewer/member cases unskipped"
-stubs,reconciliation:src/lib/reconciliation/attachments-store.ts removeAttachment,done,"ported: stamp_attachment_removed in services/api/src/api/reconciliation/attachments_store.py; cross-tenant/viewer case test_attachments_store.py::TestAttachmentWritePolicies::test_a_viewer_or_a_stranger_cannot_stamp_removal"
+stubs,api.reconciliation.service.insert_attachment_row,done,ported: services/api/src/api/reconciliation/attachments_store.py (re-exported from api.reconciliation.service); documents' test_pg_account_reconciliation_attachments.py viewer/member cases unskipped
+stubs,reconciliation:src/lib/reconciliation/attachments-store.ts removeAttachment,done,ported: stamp_attachment_removed in services/api/src/api/reconciliation/attachments_store.py; cross-tenant/viewer case test_attachments_store.py::TestAttachmentWritePolicies::test_a_viewer_or_a_stranger_cannot_stamp_removal
 files,src/app/api/reconciliation/accounts/route.ts,done,services/api/src/api/reconciliation/account_endpoints.py (GET /reconciliation/accounts)
 files,src/app/api/reconciliation/accounts/[accountKey]/route.ts,done,services/api/src/api/reconciliation/account_endpoints.py (GET /reconciliation/accounts/{accountKey})
 files,src/app/api/reconciliation/accounts/[accountKey]/items/route.ts,done,services/api/src/api/reconciliation/account_endpoints.py (GET .../items)
@@ -66,12 +66,12 @@ routes,src/app/api/reconciliation/bank/link/route.ts,done,POST /reconciliation/b
 routes,src/app/api/reconciliation/bank/run/route.ts,done,POST /reconciliation/bank/run (services/api/src/api/reconciliation/bank_endpoints.py)
 routes,src/app/api/reconciliation/bank/status/route.ts,done,GET /reconciliation/bank/status (services/api/src/api/reconciliation/bank_endpoints.py)
 routes,src/app/api/reconciliation/bank/unmatched-entries/route.ts,done,GET /reconciliation/bank/unmatched-entries (services/api/src/api/reconciliation/bank_endpoints.py)
-files,src/lib/reconciliation/bank-reconciliation.ts,done,"services/api/src/api/reconciliation/bank_reconciliation.py (whole); ported early by reconciliation.api.01; its test file (api.02) stays todo, DB smoke cases in services/api/src/api/tests/reconciliation/test_bank_reconciliation_db.py; parity fixture tests/parity/reconciliation/try_reconcile_transaction.expected.json.gz"
+files,src/lib/reconciliation/bank-reconciliation.ts,done,services/api/src/api/reconciliation/bank_reconciliation.py (whole); ported early by reconciliation.api.01; its test file is services/api/src/api/tests/reconciliation/test_bank_reconciliation.py + test_bank_reconciliation_flows.py (reconciliation.api.02); parity fixture tests/parity/reconciliation/try_reconcile_transaction.expected.json.gz
 files,src/lib/reconciliation/gl-balance.ts,done,services/api/src/api/reconciliation/gl_balance.py; ported early by reconciliation.api.01
 files,src/lib/reconciliation/items.ts,done,services/api/src/api/reconciliation/items.py; ported early by reconciliation.api.01
 files,src/lib/reconciliation/covering-set-candidate.ts,done,services/api/src/api/reconciliation/covering_set_candidate.py; ported early by reconciliation.api.01 (detectExplainingVoucherSets is invoicing's stub)
 files,src/lib/reconciliation/manual-reconciliation.ts,done,services/api/src/api/reconciliation/manual_reconciliation.py; ported early by reconciliation.api.01 (the four report readers are reports' stubs)
-files,src/lib/reconciliation/residual.ts,done,"services/api/src/api/reconciliation/residual.py (RESIDUAL_KINDS in services/api/src/api/reconciliation/residual_kinds.py); ported early by reconciliation.api.01; parity fixture tests/parity/reconciliation/residual_dry_run.expected.json.gz (residual_preview)"
+files,src/lib/reconciliation/residual.ts,done,services/api/src/api/reconciliation/residual.py (RESIDUAL_KINDS in services/api/src/api/reconciliation/residual_kinds.py); ported early by reconciliation.api.01; parity fixture tests/parity/reconciliation/residual_dry_run.expected.json.gz (residual_preview)
 files,src/lib/reconciliation/service.ts,done,services/api/src/api/reconciliation/accounts.py; ported early by reconciliation.api.01
 files,src/lib/reconciliation/signoff-store.ts,done,services/api/src/api/reconciliation/signoff_store.py; ported early by reconciliation.api.01
 files,src/lib/reconciliation/signoff.ts,done,services/api/src/api/reconciliation/signoff.py; ported early by reconciliation.api.01
@@ -88,3 +88,20 @@ stubs,route:GET /api/reconciliation/accounts,done,ported: GET /reconciliation/ac
 stubs,api.reconciliation.service.RESIDUAL_KINDS,done,ported: services/api/src/api/reconciliation/residual_kinds.py (re-exported from api.reconciliation.service and residual.py); tests/parity/bookkeeping/test_parity_api07.py green
 tests,tests/pg/get_account_gl_lines_for_matching.pg.test.ts,done,cases 12/12 (services/api/src/api/tests/reconciliation/test_pg_get_account_gl_lines_for_matching.py against api.reconciliation.gl_lines; the historical NULL-link reads clone the SQL onto a pg_temp transactions table as withHistoricalBankLink did)
 chunks,reconciliation.api.01,done,"34 of 34 file rows closed; cases 122/122; closure ported early from api.02-.04 (12 lib files); parity fixtures tests/parity/reconciliation/ (tryReconcileTransaction, residual dry run)"
+files,src/lib/reconciliation/cash-account-scope.ts,done,services/api/src/api/reconciliation/cash_account_scope.py
+files,src/lib/reconciliation/covering-set.ts,done,services/api/src/api/reconciliation/covering_set.py; parity fixture tests/parity/reconciliation/find_exact_covering_set.expected.json.gz
+files,src/lib/reconciliation/__tests__/auto-reconcile-linked-voucher.test.ts,done,services/api/src/api/tests/reconciliation/test_auto_reconcile_linked_voucher.py
+files,src/lib/reconciliation/__tests__/bank-reconciliation.test.ts,done,services/api/src/api/tests/reconciliation/test_bank_reconciliation.py + services/api/src/api/tests/reconciliation/test_bank_reconciliation_flows.py
+files,src/lib/reconciliation/__tests__/cash-account-scope.test.ts,done,services/api/src/api/tests/reconciliation/test_cash_account_scope.py
+files,src/lib/reconciliation/__tests__/covering-set-candidate.test.ts,done,services/api/src/api/tests/reconciliation/test_covering_set_candidate.py
+files,src/lib/reconciliation/__tests__/covering-set.test.ts,done,services/api/src/api/tests/reconciliation/test_covering_set.py
+files,src/lib/reconciliation/__tests__/gl-balance.test.ts,done,services/api/src/api/tests/reconciliation/test_gl_balance.py
+files,src/lib/reconciliation/__tests__/items.test.ts,done,services/api/src/api/tests/reconciliation/test_items.py
+tests,src/lib/reconciliation/__tests__/auto-reconcile-linked-voucher.test.ts,done,cases 12/12 (services/api/src/api/tests/reconciliation/test_auto_reconcile_linked_voucher.py)
+tests,src/lib/reconciliation/__tests__/bank-reconciliation.test.ts,done,"cases 117/117 (services/api/src/api/tests/reconciliation/test_bank_reconciliation.py 28 pure, services/api/src/api/tests/reconciliation/test_bank_reconciliation_flows.py 89 on real rows; one case split into four functions)"
+tests,src/lib/reconciliation/__tests__/cash-account-scope.test.ts,done,cases 10/10 (services/api/src/api/tests/reconciliation/test_cash_account_scope.py)
+tests,src/lib/reconciliation/__tests__/covering-set-candidate.test.ts,done,cases 6/6 (services/api/src/api/tests/reconciliation/test_covering_set_candidate.py)
+tests,src/lib/reconciliation/__tests__/covering-set.test.ts,done,cases 8/8 (services/api/src/api/tests/reconciliation/test_covering_set.py; parity fixture find_exact_covering_set)
+tests,src/lib/reconciliation/__tests__/gl-balance.test.ts,done,cases 8/8 (services/api/src/api/tests/reconciliation/test_gl_balance.py)
+tests,src/lib/reconciliation/__tests__/items.test.ts,done,cases 8/8 (services/api/src/api/tests/reconciliation/test_items.py)
+chunks,reconciliation.api.02,done,13 of 13 file rows closed (4 ported early by reconciliation.api.01); cases 169/169; parity fixture tests/parity/reconciliation/find_exact_covering_set

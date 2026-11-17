@@ -51,28 +51,38 @@ def find_exact_covering_set[T: Mapping[str, Any]](
   pool = entries[:pool_cap]
 
   for size in range(1, min(size_cap, len(pool)) + 1):
-    best: tuple[list[int], float] | None = None
-    chosen: list[int] = []
-
-    def walk(start: int, remaining: float, distance: float, size: int = size) -> None:
-      nonlocal best
-      if len(chosen) == size:
-        if remaining == 0 and (best is None or distance < best[1]):
-          best = (list(chosen), distance)
-        return
-      slots_left = size - len(chosen)
-      for i in range(start, len(pool) - slots_left + 1):
-        candidate, ore = pool[i]
-        if ore > remaining:
-          continue
-        # Nothing smaller than what is left can complete the set once the last slot is being filled.
-        if slots_left == 1 and ore != remaining:
-          continue
-        chosen.append(i)
-        walk(i + 1, remaining - ore, distance + candidate["date_distance_days"])
-        chosen.pop()
-
-    walk(0, target_ore, 0)
+    best = _Search(pool, size).run(target_ore)
     if best is not None:
-      return [pool[i][0] for i in best[0]]
+      return [pool[i][0] for i in best]
   return None
+
+
+class _Search[T: Mapping[str, Any]]:
+  """One size of the walk: the first set (in walk order) with the smallest summed date distance, as indices."""
+
+  def __init__(self, pool: list[tuple[T, float]], size: int) -> None:
+    self.pool = pool
+    self.size = size
+    self.chosen: list[int] = []
+    self.best: tuple[list[int], float] | None = None
+
+  def run(self, target_ore: float) -> list[int] | None:
+    self._walk(0, target_ore, 0)
+    return None if self.best is None else self.best[0]
+
+  def _walk(self, start: int, remaining: float, distance: float) -> None:
+    if len(self.chosen) == self.size:
+      if remaining == 0 and (self.best is None or distance < self.best[1]):
+        self.best = (list(self.chosen), distance)
+      return
+    slots_left = self.size - len(self.chosen)
+    for i in range(start, len(self.pool) - slots_left + 1):
+      candidate, ore = self.pool[i]
+      if ore > remaining:
+        continue
+      # Nothing smaller than what is left can complete the set once the last slot is being filled.
+      if slots_left == 1 and ore != remaining:
+        continue
+      self.chosen.append(i)
+      self._walk(i + 1, remaining - ore, distance + candidate["date_distance_days"])
+      self.chosen.pop()

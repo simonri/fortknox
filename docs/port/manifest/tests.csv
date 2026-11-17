@@ -2114,14 +2114,14 @@ src/lib/receipt-hunt/__tests__/select.test.ts,test,purchasing,37,430,todo,
 src/lib/reconciliation/__tests__/actions.test.ts,test,reconciliation,25,658,done,cases 25/25 (services/api/src/api/tests/reconciliation/test_actions.py)
 src/lib/reconciliation/__tests__/attachments-store.test.ts,test,reconciliation,7,111,done,"cases 7/7 (services/api/src/api/tests/reconciliation/test_attachments_store.py, plus 3 writer-policy cases)"
 src/lib/reconciliation/__tests__/attachments.test.ts,test,reconciliation,6,158,done,"cases 6/6 (services/api/src/api/tests/reconciliation/test_attachments.py, plus a sanitize case)"
-src/lib/reconciliation/__tests__/auto-reconcile-linked-voucher.test.ts,test,reconciliation,12,300,todo,
+src/lib/reconciliation/__tests__/auto-reconcile-linked-voucher.test.ts,test,reconciliation,12,300,done,cases 12/12 (services/api/src/api/tests/reconciliation/test_auto_reconcile_linked_voucher.py)
 src/lib/reconciliation/__tests__/bank-logos.test.ts,test,reconciliation,3,46,done,cases 3/3 (services/api/src/api/tests/reconciliation/test_bank_logos.py)
-src/lib/reconciliation/__tests__/bank-reconciliation.test.ts,test,reconciliation,117,3256,todo,
-src/lib/reconciliation/__tests__/cash-account-scope.test.ts,test,reconciliation,10,236,todo,
-src/lib/reconciliation/__tests__/covering-set-candidate.test.ts,test,reconciliation,6,141,todo,
-src/lib/reconciliation/__tests__/covering-set.test.ts,test,reconciliation,8,61,todo,
-src/lib/reconciliation/__tests__/gl-balance.test.ts,test,reconciliation,8,119,todo,
-src/lib/reconciliation/__tests__/items.test.ts,test,reconciliation,8,285,todo,
+src/lib/reconciliation/__tests__/bank-reconciliation.test.ts,test,reconciliation,117,3256,done,"cases 117/117 (services/api/src/api/tests/reconciliation/test_bank_reconciliation.py 28 pure, services/api/src/api/tests/reconciliation/test_bank_reconciliation_flows.py 89 on real rows; one case split into four functions)"
+src/lib/reconciliation/__tests__/cash-account-scope.test.ts,test,reconciliation,10,236,done,cases 10/10 (services/api/src/api/tests/reconciliation/test_cash_account_scope.py)
+src/lib/reconciliation/__tests__/covering-set-candidate.test.ts,test,reconciliation,6,141,done,cases 6/6 (services/api/src/api/tests/reconciliation/test_covering_set_candidate.py)
+src/lib/reconciliation/__tests__/covering-set.test.ts,test,reconciliation,8,61,done,cases 8/8 (services/api/src/api/tests/reconciliation/test_covering_set.py; parity fixture find_exact_covering_set)
+src/lib/reconciliation/__tests__/gl-balance.test.ts,test,reconciliation,8,119,done,cases 8/8 (services/api/src/api/tests/reconciliation/test_gl_balance.py)
+src/lib/reconciliation/__tests__/items.test.ts,test,reconciliation,8,285,done,cases 8/8 (services/api/src/api/tests/reconciliation/test_items.py)
 src/lib/reconciliation/__tests__/manual-reconciliation.test.ts,test,reconciliation,10,236,todo,
 src/lib/reconciliation/__tests__/overview-rows.test.ts,test,reconciliation,9,162,todo,
 src/lib/reconciliation/__tests__/residual.test.ts,test,reconciliation,7,198,todo,

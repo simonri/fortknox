@@ -47,7 +47,9 @@ async def run(session: AsyncSession, s: Seeded, je: UUID, *, invoice_id: UUID | 
 
 
 class TestAutoReconcileTransactionForLinkedVoucher:
-  async def test_links_the_single_matching_unbooked_transaction_for_a_customer_payment(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
+  async def test_links_the_single_matching_unbooked_transaction_for_a_customer_payment(
+    self, session: AsyncSession, tenant: Seeded, match_log: MatchLog
+  ) -> None:
     await sek_primary(session, tenant)
     je = await entry(session, tenant, 1, (L("1930", debit_amount=1000), L("1510", credit_amount=1000)), on=ON)
     tx = await transaction(session, tenant, 1000, ON)
@@ -60,7 +62,9 @@ class TestAutoReconcileTransactionForLinkedVoucher:
     assert str(invoice_id) == str(inv)
     assert [c[2] for c in match_log.calls] == ["linked_to_existing_voucher"]
 
-  async def test_links_the_single_matching_unbooked_transaction_for_a_supplier_payment(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
+  async def test_links_the_single_matching_unbooked_transaction_for_a_supplier_payment(
+    self, session: AsyncSession, tenant: Seeded, match_log: MatchLog
+  ) -> None:
     await sek_primary(session, tenant)
     je = await entry(session, tenant, 1, (L("2440", debit_amount=1000), L("1930", credit_amount=1000)), on=ON)
     tx = await transaction(session, tenant, -1000, ON)

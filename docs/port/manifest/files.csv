@@ -5244,14 +5244,14 @@ src/lib/receipt-hunt/select.ts,lib,api,368,purchasing,purchasing.api.05,todo,
 src/lib/reconciliation/__tests__/actions.test.ts,test,api,658,reconciliation,reconciliation.api.01,done,services/api/src/api/tests/reconciliation/test_actions.py
 src/lib/reconciliation/__tests__/attachments-store.test.ts,test,api,111,reconciliation,reconciliation.api.01,done,services/api/src/api/tests/reconciliation/test_attachments_store.py
 src/lib/reconciliation/__tests__/attachments.test.ts,test,api,158,reconciliation,reconciliation.api.01,done,services/api/src/api/tests/reconciliation/test_attachments.py
-src/lib/reconciliation/__tests__/auto-reconcile-linked-voucher.test.ts,test,api,300,reconciliation,reconciliation.api.02,todo,
+src/lib/reconciliation/__tests__/auto-reconcile-linked-voucher.test.ts,test,api,300,reconciliation,reconciliation.api.02,done,services/api/src/api/tests/reconciliation/test_auto_reconcile_linked_voucher.py
 src/lib/reconciliation/__tests__/bank-logos.test.ts,test,api,46,reconciliation,reconciliation.api.01,done,services/api/src/api/tests/reconciliation/test_bank_logos.py
-src/lib/reconciliation/__tests__/bank-reconciliation.test.ts,test,api,3256,reconciliation,reconciliation.api.02,todo,
-src/lib/reconciliation/__tests__/cash-account-scope.test.ts,test,api,236,reconciliation,reconciliation.api.02,todo,
-src/lib/reconciliation/__tests__/covering-set-candidate.test.ts,test,api,141,reconciliation,reconciliation.api.02,todo,
-src/lib/reconciliation/__tests__/covering-set.test.ts,test,api,61,reconciliation,reconciliation.api.02,todo,
-src/lib/reconciliation/__tests__/gl-balance.test.ts,test,api,119,reconciliation,reconciliation.api.02,todo,
-src/lib/reconciliation/__tests__/items.test.ts,test,api,285,reconciliation,reconciliation.api.02,todo,
+src/lib/reconciliation/__tests__/bank-reconciliation.test.ts,test,api,3256,reconciliation,reconciliation.api.02,done,services/api/src/api/tests/reconciliation/test_bank_reconciliation.py + services/api/src/api/tests/reconciliation/test_bank_reconciliation_flows.py
+src/lib/reconciliation/__tests__/cash-account-scope.test.ts,test,api,236,reconciliation,reconciliation.api.02,done,services/api/src/api/tests/reconciliation/test_cash_account_scope.py
+src/lib/reconciliation/__tests__/covering-set-candidate.test.ts,test,api,141,reconciliation,reconciliation.api.02,done,services/api/src/api/tests/reconciliation/test_covering_set_candidate.py
+src/lib/reconciliation/__tests__/covering-set.test.ts,test,api,61,reconciliation,reconciliation.api.02,done,services/api/src/api/tests/reconciliation/test_covering_set.py
+src/lib/reconciliation/__tests__/gl-balance.test.ts,test,api,119,reconciliation,reconciliation.api.02,done,services/api/src/api/tests/reconciliation/test_gl_balance.py
+src/lib/reconciliation/__tests__/items.test.ts,test,api,285,reconciliation,reconciliation.api.02,done,services/api/src/api/tests/reconciliation/test_items.py
 src/lib/reconciliation/__tests__/manual-reconciliation.test.ts,test,api,236,reconciliation,reconciliation.api.03,todo,
 src/lib/reconciliation/__tests__/overview-rows.test.ts,test,api,162,reconciliation,reconciliation.api.03,todo,
 src/lib/reconciliation/__tests__/residual.test.ts,test,api,198,reconciliation,reconciliation.api.03,todo,
@@ -5269,10 +5269,10 @@ src/lib/reconciliation/actions.ts,lib,api,622,reconciliation,reconciliation.api.
 src/lib/reconciliation/attachments-store.ts,lib,api,166,reconciliation,reconciliation.api.01,done,services/api/src/api/reconciliation/attachments_store.py (INSERT/UPDATE policies as writer checks on app.current_user_id())
 src/lib/reconciliation/attachments.ts,lib,api,182,reconciliation,reconciliation.api.01,done,services/api/src/api/reconciliation/attachments.py
 src/lib/reconciliation/bank-logos.ts,lib,api,40,reconciliation,reconciliation.api.01,done,services/api/src/api/reconciliation/bank_logos.py
-src/lib/reconciliation/bank-reconciliation.ts,lib,api,2463,reconciliation,reconciliation.api.02,done,"services/api/src/api/reconciliation/bank_reconciliation.py (whole); ported early by reconciliation.api.01; its test file (api.02) stays todo, DB smoke cases in services/api/src/api/tests/reconciliation/test_bank_reconciliation_db.py; parity fixture tests/parity/reconciliation/try_reconcile_transaction.expected.json.gz"
-src/lib/reconciliation/cash-account-scope.ts,lib,api,168,reconciliation,reconciliation.api.02,todo,
+src/lib/reconciliation/bank-reconciliation.ts,lib,api,2463,reconciliation,reconciliation.api.02,done,services/api/src/api/reconciliation/bank_reconciliation.py (whole); ported early by reconciliation.api.01; its test file is services/api/src/api/tests/reconciliation/test_bank_reconciliation.py + test_bank_reconciliation_flows.py (reconciliation.api.02); parity fixture tests/parity/reconciliation/try_reconcile_transaction.expected.json.gz
+src/lib/reconciliation/cash-account-scope.ts,lib,api,168,reconciliation,reconciliation.api.02,done,services/api/src/api/reconciliation/cash_account_scope.py
 src/lib/reconciliation/covering-set-candidate.ts,lib,api,113,reconciliation,reconciliation.api.02,done,services/api/src/api/reconciliation/covering_set_candidate.py; ported early by reconciliation.api.01 (detectExplainingVoucherSets is invoicing's stub)
-src/lib/reconciliation/covering-set.ts,lib,api,107,reconciliation,reconciliation.api.02,todo,
+src/lib/reconciliation/covering-set.ts,lib,api,107,reconciliation,reconciliation.api.02,done,services/api/src/api/reconciliation/covering_set.py; parity fixture tests/parity/reconciliation/find_exact_covering_set.expected.json.gz
 src/lib/reconciliation/gl-balance.ts,lib,api,158,reconciliation,reconciliation.api.02,done,services/api/src/api/reconciliation/gl_balance.py; ported early by reconciliation.api.01
 src/lib/reconciliation/items.ts,lib,api,358,reconciliation,reconciliation.api.02,done,services/api/src/api/reconciliation/items.py; ported early by reconciliation.api.01
 src/lib/reconciliation/manual-reconciliation.ts,lib,api,412,reconciliation,reconciliation.api.03,done,services/api/src/api/reconciliation/manual_reconciliation.py; ported early by reconciliation.api.01 (the four report readers are reports' stubs)

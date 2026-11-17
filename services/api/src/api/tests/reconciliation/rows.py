@@ -106,7 +106,16 @@ async def cash_account(
       INSERT INTO cash_accounts (id, company_id, ledger_account, currency, is_primary, enabled, source, iban, bank_connection_id)
       VALUES (:id, :c, :acct, :cur, :primary, :enabled, 'manual', :iban, :conn)
     """),
-    {"id": cash_id, "c": company_id, "acct": ledger_account, "cur": currency, "primary": is_primary, "enabled": enabled, "iban": iban, "conn": bank_connection_id},
+    {
+      "id": cash_id,
+      "c": company_id,
+      "acct": ledger_account,
+      "cur": currency,
+      "primary": is_primary,
+      "enabled": enabled,
+      "iban": iban,
+      "conn": bank_connection_id,
+    },
   )
   return cash_id
 

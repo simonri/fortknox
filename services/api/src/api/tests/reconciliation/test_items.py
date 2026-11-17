@@ -90,7 +90,9 @@ async def bank_account(session: AsyncSession, s: Seeded) -> UUID:
 
 async def propose(session: AsyncSession, tx: UUID, journal_entry_id: UUID, method: str, confidence: str) -> None:
   await session.execute(
-    text("UPDATE transactions SET potential_journal_entry_id = :je, potential_match_method = :m, potential_match_confidence = CAST(:conf AS numeric) WHERE id = :t"),
+    text(
+      "UPDATE transactions SET potential_journal_entry_id = :je, potential_match_method = :m, potential_match_confidence = CAST(:conf AS numeric) WHERE id = :t"
+    ),
     {"je": journal_entry_id, "m": method, "conf": confidence, "t": tx},
   )
 
@@ -156,7 +158,12 @@ class TestListAccountItems:
     items = by_id(result)
 
     prop = items[str(t_prop)]
-    assert (prop["bucket"], prop["description"], prop["proposal"]["journal_entry_id"], prop["proposal"]["confidence"]) == ("proposed", "Swish 123", str(e2), 0.82)
+    assert (prop["bucket"], prop["description"], prop["proposal"]["journal_entry_id"], prop["proposal"]["confidence"]) == (
+      "proposed",
+      "Swish 123",
+      str(e2),
+      0.82,
+    )
     assert (items[str(t_open)]["bucket"], items[str(t_open)]["actions"]) == ("unmatched_external", ["book", "match", "ignore"])
     link = items[str(t_link)]
     assert (link["bucket"], link["linked_journal_entry_id"], link["actions"]) == ("matched", str(e1), ["unmatch"])
@@ -248,8 +255,22 @@ class TestListAccountItems:
       "confidence": 0.95,
       "reasons": ["exact_sum_same_date"],
       "vouchers": [
-        {"journal_entry_id": "e-57", "voucher_number": 57, "voucher_series": "A", "entry_date": "2026-07-31", "description": "Inbetalning 063", "amount": 62500},
-        {"journal_entry_id": "e-58", "voucher_number": 58, "voucher_series": "A", "entry_date": "2026-07-31", "description": "Inbetalning 064", "amount": 25750},
+        {
+          "journal_entry_id": "e-57",
+          "voucher_number": 57,
+          "voucher_series": "A",
+          "entry_date": "2026-07-31",
+          "description": "Inbetalning 063",
+          "amount": 62500,
+        },
+        {
+          "journal_entry_id": "e-58",
+          "voucher_number": 58,
+          "voucher_series": "A",
+          "entry_date": "2026-07-31",
+          "description": "Inbetalning 064",
+          "amount": 25750,
+        },
       ],
     }
     mocks.covering.result = {str(t_bg): set_proposal}
