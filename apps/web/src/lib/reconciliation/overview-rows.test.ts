@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import { dropProposedLedgerDuplicates } from "@/lib/reconciliation/overview-rows";
 import type {
   ReconciliationItem,

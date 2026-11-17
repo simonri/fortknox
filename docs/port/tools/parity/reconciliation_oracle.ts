@@ -336,7 +336,8 @@ export async function skattekontoLedger(
   if (!s) return null;
   return {
     history_start: s.skattekonto?.history_start ?? null,
-    ledger_balance_before_start: s.skattekonto?.ledger_balance_before_start ?? null,
+    ledger_balance_before_start:
+      s.skattekonto?.ledger_balance_before_start ?? null,
     unmatched_ledger: s.items.unmatched_ledger
       .map((i) => [i.item_id, i.amount])
       .sort((a, b) => (String(a[0]) < String(b[0]) ? -1 : 1)),

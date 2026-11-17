@@ -212,14 +212,14 @@ def _skattekonto_ledger(tables: dict[str, list[dict[str, Any]]], today: str) -> 
   [row] = tables["skattekonto_transactions"]
   start = row["transaktionsdatum"]
   entries = {e["id"]: e for e in tables["journal_entries"] if e["company_id"] == _COMPANY and e["status"] in _LIVE}
-  lines = [
-    ln for ln in sorted(tables["journal_entry_lines"], key=lambda ln: ln["id"]) if ln["journal_entry_id"] in entries and ln["account_number"] == "1630"
-  ]
+  lines = [ln for ln in sorted(tables["journal_entry_lines"], key=lambda ln: ln["id"]) if ln["journal_entry_id"] in entries and ln["account_number"] == "1630"]
   in_history = [{**ln, **entries[ln["journal_entry_id"]]} for ln in lines if start <= entries[ln["journal_entry_id"]]["entry_date"] <= today]
   nets = net_ledger_lines(in_history)
   before_by_date = net_debit_minus_credit([ln for ln in lines if entries[ln["journal_entry_id"]]["entry_date"] < start])
   pre = entries.get(row["journal_entry_id"])
-  pre_lines = [ln for ln in lines if ln["journal_entry_id"] == row["journal_entry_id"]] if pre and pre["status"] == "posted" and pre["entry_date"] < start else []
+  pre_lines = (
+    [ln for ln in lines if ln["journal_entry_id"] == row["journal_entry_id"]] if pre and pre["status"] == "posted" and pre["entry_date"] < start else []
+  )
   pre_total = from_double(add_entry_lines(0.0, pre_lines)) + 0
   return {
     "history_start": start,

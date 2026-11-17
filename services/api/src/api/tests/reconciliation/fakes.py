@@ -156,7 +156,10 @@ async def load_imported_storno_pairs(session: Any, company_id: Any, from_: str, 
   by_id = {h["id"]: {**h, "lines": []} for h in heads}
   lines = await db.rows(
     session,
-    "SELECT journal_entry_id, account_number, debit_amount, credit_amount FROM journal_entry_lines WHERE journal_entry_id = ANY(CAST(:ids AS uuid[])) ORDER BY id",
+    """
+    SELECT journal_entry_id, account_number, debit_amount, credit_amount FROM journal_entry_lines
+     WHERE journal_entry_id = ANY(CAST(:ids AS uuid[])) ORDER BY id
+    """,
     {"ids": list(by_id)},
   )
   for line in lines:

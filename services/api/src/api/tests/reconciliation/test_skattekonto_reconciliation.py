@@ -136,7 +136,14 @@ class Scene:
           INSERT INTO journal_entry_lines (id, journal_entry_id, account_number, debit_amount, credit_amount, sort_order)
           VALUES (:id, :je, :acct, :d, :c, :i)
         """),
-        {"id": self.next_id(), "je": entry_id, "acct": line.account_number, "d": Decimal(str(line.debit_amount)), "c": Decimal(str(line.credit_amount)), "i": i},
+        {
+          "id": self.next_id(),
+          "je": entry_id,
+          "acct": line.account_number,
+          "d": Decimal(str(line.debit_amount)),
+          "c": Decimal(str(line.credit_amount)),
+          "i": i,
+        },
       )
     if status != "draft":
       await post(self.session, entry_id)
@@ -303,7 +310,13 @@ class TestGetSkattekontoReconciliationStatus:
 
   @pytest.mark.parametrize(
     "case",
-    ["unrelated equal and opposite entries", "a mismatched reversal amount", "a broken reciprocal link", "an original still posted", "a correction that is not a storno"],
+    [
+      "unrelated equal and opposite entries",
+      "a mismatched reversal amount",
+      "a broken reciprocal link",
+      "an original still posted",
+      "a correction that is not a storno",
+    ],
   )
   async def test_keeps_visible(self, scene: Scene, case: str) -> None:
     amount = -999.99 if case == "a mismatched reversal amount" else -1000
@@ -317,7 +330,9 @@ class TestGetSkattekontoReconciliationStatus:
       await scene.mark_reversed("E1", "E2")
     elif case == "an original still posted":
       await scene.head("E2", "2026-08-02", [amount], source_type="storno", reverses="E1")
-      await scene.session.execute(text("UPDATE journal_entries SET reversed_by_id = :by WHERE id = :id"), {"by": UUID(scene.ids["E2"]), "id": UUID(scene.ids["E1"])})
+      await scene.session.execute(
+        text("UPDATE journal_entries SET reversed_by_id = :by WHERE id = :id"), {"by": UUID(scene.ids["E2"]), "id": UUID(scene.ids["E1"])}
+      )
       await post(scene.session, UUID(scene.ids["E1"]))
     else:
       await scene.head("E2", "2026-08-02", [amount], source_type="manual" if case == "a correction that is not a storno" else "storno", reverses="E1")

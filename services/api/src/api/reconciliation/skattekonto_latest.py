@@ -46,9 +46,7 @@ def _is_finite(value: Amount) -> bool:
   return value.is_finite() if isinstance(value, Decimal) else math.isfinite(value)
 
 
-def skattekonto_unexplained_from(
-  latest: SkattekontoReconciliationLatest | None, tolerance: Amount = DEFAULT_SKATTEKONTO_TOLERANCE_SEK
-) -> Amount | None:
+def skattekonto_unexplained_from(latest: SkattekontoReconciliationLatest | None, tolerance: Amount = DEFAULT_SKATTEKONTO_TOLERANCE_SEK) -> Amount | None:
   """skattekontoUnexplainedFrom: the unexplained amount worth surfacing, or None when the skattekonto agrees with the
   ledger (within tolerance), the summary is missing, or the outside balance is unknown. A tolerance that is not a
   finite positive number falls back to the default."""
