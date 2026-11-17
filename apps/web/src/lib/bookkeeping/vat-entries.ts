@@ -1,8 +1,62 @@
+import type { CreateJournalEntryLineInput } from "@/types";
+
 /**
  * Copy of Accounted's src/lib/bookkeeping/vat-entries.ts, in part: REVERSE_CHARGE_VAT_ACCOUNTS and
  * isReverseChargeVatAccount, which the template library and template families need in the browser (copied by
- * bookkeeping.api.08; the server-side port is services/api/src/api/bookkeeping/vat_entries.py).
+ * bookkeeping.api.08; the server-side port is services/api/src/api/bookkeeping/vat_entries.py), and what the
+ * static-template kontering (proposal-lines.ts staticTemplateToFormLines, TemplateBookDialog) needs (copied by
+ * bookkeeping.web.01): the reverse-charge basis accounts, the generated moms accounts and the complete
+ * reverse-charge purchase line set.
  */
+
+/**
+ * Expense/basis accounts that already populate momsdeklaration ruta 20-24
+ * directly when debited (the basbelopp for a reverse-charge purchase). If an RC
+ * item is booked straight to one of these, the engine must NOT add the parallel
+ * basbeloppsrader: that would double-count ruta 20-24.
+ *
+ *   ruta 20  EU goods             4515/4516/4517
+ *   ruta 21  EU services          4535/4536/4537
+ *   ruta 22  non-EU services      4531/4532/4533
+ *   ruta 23  domestic goods RC    4415/4416/4417
+ *   ruta 24  domestic services RC 4425/4426/4427
+ */
+export const RC_BASIS_ACCOUNTS: ReadonlySet<string> = new Set([
+  "4515",
+  "4516",
+  "4517",
+  "4535",
+  "4536",
+  "4537",
+  "4531",
+  "4532",
+  "4533",
+  "4415",
+  "4416",
+  "4417",
+  "4425",
+  "4426",
+  "4427",
+]);
+
+export function isReverseChargeBasisAccount(account: string): boolean {
+  return RC_BASIS_ACCOUNTS.has(account);
+}
+
+/**
+ * The offsetting credit of the basis pair: 45xx is debited for the statistic
+ * (ruta 20-22) and 4598 credited with the same amount, so the income
+ * statement nets to zero. Named here because a basis leg is never the
+ * business line of a booking.
+ */
+export const RC_BASIS_OFFSET_ACCOUNT = "4598";
+
+/** True for either leg of the reverse-charge basis pair (the 45xx statistic or its 4598 offset). */
+export function isReverseChargeBasisLeg(account: string): boolean {
+  return (
+    isReverseChargeBasisAccount(account) || account === RC_BASIS_OFFSET_ACCOUNT
+  );
+}
 
 /**
  * Fiktiv-moms VAT accounts: self-assessed output VAT for reverse charge (2614/2624/2634) and import (2615/2625/2635),
@@ -22,4 +76,246 @@ export const REVERSE_CHARGE_VAT_ACCOUNTS: ReadonlySet<string> = new Set([
 
 export function isReverseChargeVatAccount(account: string): boolean {
   return REVERSE_CHARGE_VAT_ACCOUNTS.has(account);
+}
+
+/**
+ * Every moms account a generated verifikat can carry: the output legs
+ * (2611-2613 domestic, plus the fiktiv-moms and import legs above), the
+ * deductible input leg 2641, and the clearing account 2650. Used to tell a
+ * proposal's moms lines apart from the business line it books against.
+ */
+export const GENERATED_VAT_ACCOUNTS: ReadonlySet<string> = new Set([
+  "2610",
+  "2611",
+  "2612",
+  "2613",
+  "2616",
+  "2617",
+  "2618",
+  "2620",
+  "2621",
+  "2622",
+  "2623",
+  "2630",
+  "2631",
+  "2632",
+  "2633",
+  "2641",
+  "2642",
+  "2650",
+  ...REVERSE_CHARGE_VAT_ACCOUNTS,
+]);
+
+/** True for a moms leg of a generated verifikat (ingående, utgående, fiktiv or clearing). */
+export function isGeneratedVatAccount(account: string): boolean {
+  return GENERATED_VAT_ACCOUNTS.has(account);
+}
+
+/**
+ * The supplier classification the reverse-charge producers already carry
+ * (booking templates, suppliers, kontantmetod groups).
+ */
+export type ReverseChargeSupplierType =
+  | "eu_business"
+  | "non_eu_business"
+  | "swedish_business";
+
+/**
+ * What kind of omvänd-skattskyldighet purchase this is. It decides the basis
+ * account, and with it the momsdeklaration ruta, plus whether the fiktiv
+ * ingående moms goes to 2645 or 2647 (BAS 2026, swedish-vat reference):
+ *
+ *   eu_goods          4515/4516/4517  ruta 20  2645  (unionsinternt förvärv)
+ *   eu_services       4535/4536/4537  ruta 21  2645  (huvudregeln, ML 6 kap. 33 §)
+ *   non_eu_services   4531/4532/4533  ruta 22  2645
+ *   domestic_services 4425/4426/4427  ruta 24  2647  (ML 16 kap: byggtjänster m.m.)
+ *
+ * The output leg is 2614/2624/2634 (ruta 30/31/32) for every kind.
+ */
+export type ReverseChargeKind =
+  | "eu_goods"
+  | "eu_services"
+  | "non_eu_services"
+  | "domestic_services";
+
+export function reverseChargeKindForSupplierType(
+  supplierType: ReverseChargeSupplierType,
+): ReverseChargeKind {
+  if (supplierType === "non_eu_business") return "non_eu_services";
+  if (supplierType === "swedish_business") return "domestic_services";
+  return "eu_services";
+}
+
+/**
+ * Whether a debit on `account` already reports the reverse-charge basis in
+ * ruta 20-24 by itself, so a producer must not add the 44xx/45xx / 4598 pair
+ * on top of it (the pair would count the purchase twice).
+ *
+ * Copied in part: the form without the account's chart row (`accountVatTreatment` undefined), where the 44xx/45xx
+ * range stands in, as it always has for the pure producers (mapping rules, booking templates): it covers the
+ * static accounts and the company-numbered basis accounts (4518, 4534, 4538) that carry a configured treatment in
+ * practice. The chart-row branch reads the vat module's account-vat-treatment rules and stays the API's.
+ */
+export function costAccountReportsRcBasis(account: string): boolean {
+  return /^4[45]\d{2}$/.test(account);
+}
+
+/** One reverse-charge purchase (or one rate group of one). */
+export interface ReverseChargePurchase {
+  /** Beskattningsunderlag in SEK: the purchase amount, the seller charged no VAT. */
+  base: number;
+  /** Self-assessed Swedish rate (resolveReverseChargeRate). Defaults to 25 %. */
+  rate?: number;
+  kind: ReverseChargeKind;
+  /**
+   * The part of `base` that still needs the basis pair. Defaults to all of
+   * it. Pass 0, or the share booked elsewhere, when the cost line already sits
+   * on an account that reports ruta 20-24 itself (costAccountReportsRcBasis).
+   */
+  basisBase?: number;
+}
+
+/**
+ * The complete line set of a reverse-charge purchase: the fiktiv-moms pair
+ * (2645|2647 D / 26x4 K, ruta 30-32 and 48) AND the basis pair (44xx|45xx D /
+ * 4598 K, ruta 20-24). This is the only exported way to generate the fiktiv
+ * pair, so no producer can post rutor 30-32 without the basis that
+ * Skatteverket requires beside them (felkod FK004: "Eftersom det finns ett
+ * belopp i någon momsuppgift som avser utgående moms på inköp (30-32) måste
+ * det finnas ett belopp i någon av momsuppgifterna avseende momspliktiga
+ * inköp vid omvänd betalningsskyldighet (20-24)"). Four producers used to pair
+ * the two generators on their own; the category path forgot (#2919).
+ *
+ * The user's cost account (e.g. 6540) stays in the income statement: 45xx is
+ * debited and 4598 credited with the same amount, so the pair nets to zero
+ * there while the 45xx account feeds the declaration box.
+ *
+ * Domestic goods (ruta 23, 4415-4417) have no kind: no producer books them.
+ */
+export function generateReverseChargePurchaseLines(
+  purchase: ReverseChargePurchase,
+): CreateJournalEntryLineInput[] {
+  if (!(purchase.base > 0)) return [];
+  const rate = purchase.rate ?? 0.25;
+  return [
+    ...fiktivMomsLines(
+      purchase.base,
+      rate,
+      purchase.kind === "domestic_services",
+    ),
+    ...basisPairLines(purchase.basisBase ?? purchase.base, rate, purchase.kind),
+  ];
+}
+
+function basisPairLines(
+  baseAmount: number,
+  vatRate: number,
+  kind: ReverseChargeKind,
+): CreateJournalEntryLineInput[] {
+  if (baseAmount <= 0) return [];
+
+  const basisAccount = pickBasisAccount(vatRate, kind);
+  if (!basisAccount) return [];
+
+  const amount = Math.round(baseAmount * 100) / 100;
+  const rateLabel = `${Math.round(vatRate * 100)}%`;
+
+  return [
+    {
+      account_number: basisAccount.account,
+      debit_amount: amount,
+      credit_amount: 0,
+      line_description: `${basisAccount.label} ${rateLabel} (basbelopp omvänd skattskyldighet)`,
+    },
+    {
+      account_number: RC_BASIS_OFFSET_ACCOUNT,
+      debit_amount: 0,
+      credit_amount: amount,
+      line_description: `Motkonto beräknad omvänd moms ${rateLabel}`,
+    },
+  ];
+}
+
+function pickBasisAccount(
+  vatRate: number,
+  kind: ReverseChargeKind,
+): { account: string; label: string } | null {
+  const rateIdx =
+    vatRate === 0.25 ? 0 : vatRate === 0.12 ? 1 : vatRate === 0.06 ? 2 : -1;
+  if (rateIdx < 0) return null;
+
+  if (kind === "eu_goods") {
+    return {
+      account: ["4515", "4516", "4517"][rateIdx],
+      label: "Inköp varor från annat EU-land",
+    };
+  }
+  if (kind === "eu_services") {
+    return {
+      account: ["4535", "4536", "4537"][rateIdx],
+      label: "Inköp tjänster annat EU-land",
+    };
+  }
+  if (kind === "non_eu_services") {
+    return {
+      account: ["4531", "4532", "4533"][rateIdx],
+      label: "Inköp tjänster land utanför EU",
+    };
+  }
+  // domestic_services: domestic RC (byggtjänster m.m.)
+  return {
+    account: ["4425", "4426", "4427"][rateIdx],
+    label: "Inköp tjänster i Sverige omvänd skattskyldighet",
+  };
+}
+
+/**
+ * The fiktiv-moms pair. Private on purpose: see
+ * generateReverseChargePurchaseLines.
+ * For EU/non-EU purchases: Debit 2645 + Credit 26x4 (offsetting entries)
+ * For domestic reverse charge: Debit 2647 + Credit 26x4 (offsetting entries)
+ */
+function fiktivMomsLines(
+  baseAmount: number,
+  vatRate: number,
+  isDomestic: boolean,
+): CreateJournalEntryLineInput[] {
+  const vatAmount = Math.round(baseAmount * vatRate * 100) / 100;
+
+  // Determine output account based on rate
+  let outputAccount: string;
+  switch (vatRate) {
+    case 0.25:
+      outputAccount = "2614"; // Utgående moms omvänd skattskyldighet 25%
+      break;
+    case 0.12:
+      outputAccount = "2624"; // Utgående moms omvänd skattskyldighet 12%
+      break;
+    case 0.06:
+      outputAccount = "2634"; // Utgående moms omvänd skattskyldighet 6%
+      break;
+    default:
+      outputAccount = "2614";
+  }
+
+  // Input VAT account: 2647 for domestic RC (ML 16 kap), 2645 for EU/non-EU
+  const inputAccount = isDomestic ? "2647" : "2645";
+  const context = isDomestic
+    ? "omvänd skattskyldighet i Sverige"
+    : "omvänd skattskyldighet";
+
+  return [
+    {
+      account_number: inputAccount,
+      debit_amount: vatAmount,
+      credit_amount: 0,
+      line_description: `Fiktiv ingående moms ${vatRate * 100}% (${context})`,
+    },
+    {
+      account_number: outputAccount,
+      debit_amount: 0,
+      credit_amount: vatAmount,
+      line_description: `Fiktiv utgående moms ${vatRate * 100}% (${context})`,
+    },
+  ];
 }

@@ -40,3 +40,50 @@ export function useInlineDocumentUrl(
 
   return loaded && loaded.id === documentId ? loaded.url : null;
 }
+
+/**
+ * useInlineDocumentUrl for a list of documents (AttachmentPreviewSheet renders one preview per attachment in a map,
+ * where a hook per row cannot be called): each id's inline bytes as an object URL, keyed by id. An id is missing from
+ * the map while its read is in flight or when it failed; every URL is revoked when the id list changes or the
+ * component unmounts.
+ */
+export function useInlineDocumentUrls(
+  documentIds: readonly string[],
+): Record<string, string> {
+  const key = documentIds.join(",");
+  const [loaded, setLoaded] = useState<{
+    key: string;
+    urls: Record<string, string>;
+  } | null>(null);
+
+  useEffect(() => {
+    const ids = key ? key.split(",") : [];
+    if (ids.length === 0) return;
+    let cancelled = false;
+    const created: string[] = [];
+    for (const id of ids) {
+      (async () => {
+        try {
+          const res = await apiFetch(`/documents/${id}/inline`);
+          if (!res.ok || cancelled) return;
+          const blob = await res.blob();
+          if (cancelled) return;
+          const url = URL.createObjectURL(blob);
+          created.push(url);
+          setLoaded((prev) => ({
+            key,
+            urls: { ...(prev?.key === key ? prev.urls : {}), [id]: url },
+          }));
+        } catch {
+          // A failed read leaves that preview empty, as a broken inline src did.
+        }
+      })();
+    }
+    return () => {
+      cancelled = true;
+      for (const url of created) URL.revokeObjectURL(url);
+    };
+  }, [key]);
+
+  return loaded && loaded.key === key ? loaded.urls : {};
+}
