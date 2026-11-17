@@ -21,7 +21,7 @@ url,file,module,lines,status,notes
 /bookkeeping/[id],src/app/(dashboard)/bookkeeping/[id]/page.tsx,bookkeeping,1335,done,apps/web/src/routes/_app/bookkeeping/$id.tsx
 /bookkeeping,src/app/(dashboard)/bookkeeping/page.tsx,bookkeeping,384,done,apps/web/src/routes/_app/bookkeeping/index.tsx
 /bookkeeping/periodiseringar,src/app/(dashboard)/bookkeeping/periodiseringar/page.tsx,bookkeeping,427,done,apps/web/src/routes/_app/bookkeeping/periodiseringar.tsx
-/bookkeeping/year-end/arsredovisning,src/app/(dashboard)/bookkeeping/year-end/arsredovisning/page.tsx,bookkeeping,1501,todo,
+/bookkeeping/year-end/arsredovisning,src/app/(dashboard)/bookkeeping/year-end/arsredovisning/page.tsx,bookkeeping,1501,done,apps/web/src/routes/_app/bookkeeping/year-end/arsredovisning.tsx
 /bookkeeping/year-end,src/app/(dashboard)/bookkeeping/year-end/page.tsx,bookkeeping,456,done,apps/web/src/routes/_app/bookkeeping/year-end/index.tsx
 /bookkeeping/year-end/periodisering,src/app/(dashboard)/bookkeeping/year-end/periodisering/page.tsx,bookkeeping,1076,done,apps/web/src/routes/_app/bookkeeping/year-end/periodisering.tsx
 /byra/automations,src/app/(dashboard)/byra/automations/page.tsx,tenancy,60,done,apps/web/src/routes/_app/byra/automations.tsx (getByraMembership is the dashboard context's byraTeam)
