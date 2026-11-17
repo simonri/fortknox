@@ -40,7 +40,7 @@ files,src/app/api/extensions/enable-banking/callback/route.ts,done,services/api/
 files,src/app/api/extensions/enable-banking/health-probe/cron/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_open_banking_health_probe.py
 files,src/app/api/extensions/enable-banking/health-probe/cron/route.ts,done,"services/api/src/api/open_banking/jobs.py (actor open_banking.health_probe, run_health_probe)"
 files,src/app/api/extensions/enable-banking/sync/cron/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_open_banking_sync.py
-files,src/app/api/extensions/enable-banking/sync/cron/route.ts,todo,"the actor is services/api/src/api/open_banking/jobs.py run_bank_sync (open_banking.sync, cases 25/25); the row stays open until sync.ts syncAccountTransactions (with the rest of api-client.ts, lib/transactions/ingest.ts and resolveBankIngestRoute) is ported: services/api/src/api/open_banking/sync.py still raises"
+files,src/app/api/extensions/enable-banking/sync/cron/route.ts,todo,"run_bank_sync ported (services/api/src/api/open_banking/jobs.py, cases 25/25), not yet scheduled; the row stays open until sync.ts syncAccountTransactions is ported (with the rest of api-client.ts: getAllTransactionsWithRaw, convertTransaction, getAccountBalance; history-window.ts, lib/transactions/external-id.ts, transaction-method.ts, ingest.ts and the resolve_bank_ingest_route, insert_bank_transaction and bind_bank_transaction RPCs). services/api/src/api/open_banking/sync.py still raises; then run_bank_sync_cron gets its @actor and the placeholder row goes"
 files,src/app/api/transactions/[id]/attach-document/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_transaction_attach_document_route.py
 files,src/app/api/transactions/[id]/attach-document/route.ts,done,services/api/src/api/transactions/endpoints.py (POST/DELETE /transactions/{id}/attach-document)
 files,src/app/api/transactions/[id]/book/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_transaction_book_route.py
@@ -53,7 +53,7 @@ files,src/app/api/transactions/[id]/categorize/route.ts,done,services/api/src/ap
 routes,src/app/api/connect/bank/[...path]/route.ts,done,GET/POST/DELETE /connect/bank/{path:path} (services/api/src/api/open_banking/connect_proxy.py)
 routes,src/app/api/extensions/enable-banking/callback/route.ts,done,GET /extensions/enable-banking/callback (services/api/src/api/open_banking/callback.py)
 routes,src/app/api/extensions/enable-banking/health-probe/cron/route.ts,replaced,"actor open_banking.health_probe (PLAN 4.5: crons are actors, no HTTP route)"
-routes,src/app/api/extensions/enable-banking/sync/cron/route.ts,replaced,"actor open_banking.sync (PLAN 4.5: crons are actors, no HTTP route)"
+routes,src/app/api/extensions/enable-banking/sync/cron/route.ts,todo,"run_bank_sync ported (services/api/src/api/open_banking/jobs.py, cases 25/25); scheduled as actor open_banking.sync when sync.ts lands (the placeholder stays until then)"
 routes,src/app/api/transactions/[id]/attach-document/route.ts,done,POST/DELETE /transactions/{transaction_id}/attach-document
 routes,src/app/api/transactions/[id]/book/route.ts,done,POST /transactions/{transaction_id}/book
 routes,src/app/api/transactions/[id]/cash-account/route.ts,done,PATCH /transactions/{transaction_id}/cash-account
@@ -68,7 +68,7 @@ tests,src/app/api/transactions/[id]/book/__tests__/route.test.ts,done,cases 31/3
 tests,src/app/api/transactions/[id]/cash-account/__tests__/route.test.ts,done,"cases 17/17 (test_transaction_cash_account_route.py; it.each and the three booked/matched columns are parametrized, 21 pytest items)"
 tests,src/app/api/transactions/[id]/categorize/__tests__/route.test.ts,done,"cases 50/50 (test_transaction_categorize_route.py; it.each parametrized, plus a receipts cross-tenant case)"
 tests,src/app/api/transactions/[id]/categorize/__tests__/suggestion-band-currency.test.ts,done,"cases 4/4 (test_transaction_categorize_suggestion_bands.py: the recorded sweep filters become band-edge rows; TestSweepCurrencyFilter observes the currency.eq.EUR and currency.is.null,currency.eq.SEK filters through LIMIT 5, mutation-checked)"
-stubs,api.worker.cron_placeholders.open_banking_sync,done,ported: services/api/src/api/open_banking/jobs.py open_banking_sync (placeholder row removed)
+stubs,api.worker.cron_placeholders.open_banking_sync,todo,run_bank_sync ported (cases 25/25); scheduled when sync.ts lands: the placeholder stays until syncAccountTransactions is real (a run now would park every connection in 'error')
 stubs,api.worker.cron_placeholders.open_banking_health_probe,done,ported: services/api/src/api/open_banking/jobs.py open_banking_health_probe (placeholder row removed)
 stubs,banking:src/app/api/transactions/[id]/categorize/route.ts receipts,done,"POST /transactions/{id}/categorize reads receipts inside the company (receipts_select); cross-tenant case TestReceiptsTenancy in test_transaction_categorize_route.py. The route writes no receipts row, so the insert/update/delete policies stay with their writers (documents)"
 files,src/lib/transactions/manage.ts,done,"ported early by banking.api.01: services/api/src/api/transactions/manage.py (delete, update, refresh exchange rate)"
@@ -100,7 +100,7 @@ db_objects,function:renew_shared_bank_connection,done,services/api/src/api/open_
 db_objects,function:promote_psd2_cash_account,done,services/api/src/api/cash_accounts/psd2.py promote_psd2_cash_account
 db_objects,function:set_cash_account_primary,done,services/api/src/api/cash_accounts/psd2.py set_cash_account_primary
 stubs,api.cash_accounts.service.promote_psd2_cash_account,done,ported: services/api/src/api/cash_accounts/psd2.py (banking.api.01; service.py delegates). The integrity twin-recovery cases stay needs_stub on plan_cash_account_twins
-crons,/api/extensions/enable-banking/sync/cron,replaced,"actor open_banking.sync, 0 * * * * UTC (services/api/src/api/open_banking/jobs.py run_bank_sync)"
+crons,/api/extensions/enable-banking/sync/cron,todo,"run_bank_sync ported (services/api/src/api/open_banking/jobs.py, cases 25/25); scheduled when sync.ts lands: the placeholder actor open_banking.sync stays in api.worker.cron_placeholders until then"
 files,src/extensions/general/enable-banking/lib/sync-lease.ts,done,ported early by banking.api.01: services/api/src/api/open_banking/sync_lease.py
 files,src/extensions/general/enable-banking/lib/cron-plan.ts,done,ported early by banking.api.01: services/api/src/api/open_banking/cron_plan.py plan_bank_sync_run
 files,src/extensions/general/enable-banking/lib/cron-lookback.ts,done,ported early by banking.api.01: services/api/src/api/open_banking/cron_plan.py incremental_lookback_days

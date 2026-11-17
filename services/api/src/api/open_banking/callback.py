@@ -21,7 +21,7 @@ from typing import Any
 from urllib.parse import parse_qsl, quote, quote_plus, urlsplit, urlunsplit
 
 import structlog
-from fastapi import APIRouter, Request
+from fastapi import Request
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -40,11 +40,10 @@ from api.events.types import BankConnectionConsentDenied, BankConnectionConsentG
 from api.mcp import service as connect
 from api.open_banking import api_client, finalize_page, session_revocation, session_sharing, supersede
 from api.open_banking.account_currency import resolve_account_currency
+from api.open_banking.endpoints import router
 from api.open_banking.mirror_card_account import is_mirror_card_account
 from api.postgres import DBSession
 from api.users.service import user_service
-
-router = APIRouter(tags=["open-banking"])
 
 log = structlog.get_logger("enable-banking/callback")
 AUDIT_EMIT_FAILED = "audit event emit failed"

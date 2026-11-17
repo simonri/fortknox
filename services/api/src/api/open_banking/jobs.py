@@ -536,11 +536,16 @@ async def run_bank_sync(
   return {**summary, "results": results}
 
 
-@actor(actor_name="open_banking.sync", priority=TaskPriority.LOW, cron_trigger=crontab_trigger("0 * * * *"))
-async def open_banking_sync() -> None:
+async def run_bank_sync_cron() -> dict[str, Any]:
+  """The `open_banking.sync` actor's body (cron.bank_sync context, AsyncSessionMaker per group). Not scheduled yet:
+  the actor stays api.worker.cron_placeholders' placeholder until sync.ts syncAccountTransactions is ported (a run now
+  would park every connection in 'error'). The sync route's owner registers
+  `@actor(actor_name="open_banking.sync", priority=TaskPriority.LOW, cron_trigger=crontab_trigger("0 * * * *"))` on
+  this and removes the placeholder row."""
+
   @with_cron_context("cron.bank_sync")
   async def wrapped(ctx: CronContext) -> dict[str, Any]:
     with db_context(DBContext(actor_type="cron", actor_label="cron.bank_sync")):
       return await run_bank_sync(AsyncSessionMaker, ctx)
 
-  await wrapped()
+  return await wrapped()

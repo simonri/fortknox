@@ -127,15 +127,6 @@ import type {
   CommitJournalEntryResponses,
   CompanyProfileData,
   CompanyProfileResponses,
-  ConnectBankDeleteData,
-  ConnectBankDeleteErrors,
-  ConnectBankDeleteResponses,
-  ConnectBankGetData,
-  ConnectBankGetErrors,
-  ConnectBankGetResponses,
-  ConnectBankPostData,
-  ConnectBankPostErrors,
-  ConnectBankPostResponses,
   CorrectJournalEntryData,
   CorrectJournalEntryErrors,
   CorrectJournalEntryResponses,
@@ -4900,50 +4891,6 @@ export const categorizeTransaction = <ThrowOnError extends boolean = false>(
     url: "/transactions/{transaction_id}/categorize",
     ...options,
   });
-
-/**
- * Enable Banking proxy (DELETE) for self-hosted instances
- */
-export const connectBankDelete = <ThrowOnError extends boolean = false>(
-  options: Options<ConnectBankDeleteData, ThrowOnError>,
-): RequestResult<
-  ConnectBankDeleteResponses,
-  ConnectBankDeleteErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).delete<
-    ConnectBankDeleteResponses,
-    ConnectBankDeleteErrors,
-    ThrowOnError
-  >({ url: "/connect/bank/{path}", ...options });
-
-/**
- * Enable Banking proxy (GET) for self-hosted instances
- */
-export const connectBankGet = <ThrowOnError extends boolean = false>(
-  options: Options<ConnectBankGetData, ThrowOnError>,
-): RequestResult<ConnectBankGetResponses, ConnectBankGetErrors, ThrowOnError> =>
-  (options.client ?? client).get<
-    ConnectBankGetResponses,
-    ConnectBankGetErrors,
-    ThrowOnError
-  >({ url: "/connect/bank/{path}", ...options });
-
-/**
- * Enable Banking proxy (POST) for self-hosted instances
- */
-export const connectBankPost = <ThrowOnError extends boolean = false>(
-  options: Options<ConnectBankPostData, ThrowOnError>,
-): RequestResult<
-  ConnectBankPostResponses,
-  ConnectBankPostErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    ConnectBankPostResponses,
-    ConnectBankPostErrors,
-    ThrowOnError
-  >({ url: "/connect/bank/{path}", ...options });
 
 /**
  * Enable Banking PSD2 authorization callback

@@ -27,16 +27,15 @@ import re
 from typing import Any
 from urllib.parse import quote, unquote, urlsplit
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
 from api.common import fetch as fetch_module
 from api.common.whatwg_url import url_origin
 from api.mcp import service as connect
+from api.open_banking.endpoints import router
 from api.settings import settings
-
-router = APIRouter(tags=["connect"])
 
 COMPANY_HEADER = "x-connector-company"
 FETCH_TIMEOUT_S = 30
@@ -342,16 +341,16 @@ async def handle_delete(request: Request, ctx: connect.ConnectorContext) -> Resp
   return passthrough(res)
 
 
-@router.get("/connect/bank/{path:path}", summary="Enable Banking proxy (GET) for self-hosted instances", response_model=None)
+@router.get("/connect/bank/{path:path}", summary="Enable Banking proxy (GET) for self-hosted instances", response_model=None, include_in_schema=False)
 async def connect_bank_get(request: Request, path: str) -> Response:
   return await connect.with_connector_auth("connect.bank", handle_get)(request)
 
 
-@router.post("/connect/bank/{path:path}", summary="Enable Banking proxy (POST) for self-hosted instances", response_model=None)
+@router.post("/connect/bank/{path:path}", summary="Enable Banking proxy (POST) for self-hosted instances", response_model=None, include_in_schema=False)
 async def connect_bank_post(request: Request, path: str) -> Response:
   return await connect.with_connector_auth("connect.bank", handle_post)(request)
 
 
-@router.delete("/connect/bank/{path:path}", summary="Enable Banking proxy (DELETE) for self-hosted instances", response_model=None)
+@router.delete("/connect/bank/{path:path}", summary="Enable Banking proxy (DELETE) for self-hosted instances", response_model=None, include_in_schema=False)
 async def connect_bank_delete(request: Request, path: str) -> Response:
   return await connect.with_connector_auth("connect.bank", handle_delete)(request)

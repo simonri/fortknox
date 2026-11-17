@@ -376,7 +376,7 @@ api.worker.cron_placeholders.deadlines_status,tax,events.api.01,src/app/api/dead
 api.worker.cron_placeholders.invoices_recurring,invoicing,events.api.01,src/app/api/invoices/recurring/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.companies_booking_templates_sync,tenancy,events.api.01,src/app/api/settings/booking-templates/sync/cron/route.ts:GET,done,replaced by the Dramatiq actor booking_templates.sync (services/api/src/api/companies/jobs.py); placeholder row deleted
 api.worker.cron_placeholders.deadlines_tax_deadlines,tax,events.api.01,src/app/api/tax-deadlines/cron/route.ts:GET,todo,
-api.worker.cron_placeholders.open_banking_sync,banking,events.api.01,src/app/api/extensions/enable-banking/sync/cron/route.ts:GET,done,ported: services/api/src/api/open_banking/jobs.py open_banking_sync (placeholder row removed)
+api.worker.cron_placeholders.open_banking_sync,banking,events.api.01,src/app/api/extensions/enable-banking/sync/cron/route.ts:GET,todo,run_bank_sync ported (cases 25/25); scheduled when sync.ts lands: the placeholder stays until syncAccountTransactions is real (a run now would park every connection in 'error')
 api.worker.cron_placeholders.open_banking_health_probe,banking,events.api.01,src/app/api/extensions/enable-banking/health-probe/cron/route.ts:GET,done,ported: services/api/src/api/open_banking/jobs.py open_banking_health_probe (placeholder row removed)
 api.worker.cron_placeholders.stripe_payments_transactions,webshops,events.api.01,src/app/api/extensions/stripe/transactions/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.woocommerce_orders,webshops,events.api.01,src/app/api/extensions/woocommerce/orders/cron/route.ts:GET,todo,

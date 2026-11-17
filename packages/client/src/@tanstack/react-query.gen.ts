@@ -53,9 +53,6 @@ import {
   closeFiscalPeriodExternally,
   commitJournalEntry,
   companyProfile,
-  connectBankDelete,
-  connectBankGet,
-  connectBankPost,
   correctJournalEntry,
   correctMetadata,
   createApiKey,
@@ -330,12 +327,6 @@ import type {
   CommitJournalEntryData,
   CommitJournalEntryError,
   CompanyProfileData,
-  ConnectBankDeleteData,
-  ConnectBankDeleteError,
-  ConnectBankGetData,
-  ConnectBankGetError,
-  ConnectBankPostData,
-  ConnectBankPostError,
   CorrectJournalEntryData,
   CorrectJournalEntryError,
   CorrectMetadataData,
@@ -7242,85 +7233,6 @@ export const categorizeTransactionMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await categorizeTransaction({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-/**
- * Enable Banking proxy (DELETE) for self-hosted instances
- */
-export const connectBankDeleteMutation = (
-  options?: Partial<Options<ConnectBankDeleteData>>,
-): UseMutationOptions<
-  unknown,
-  ConnectBankDeleteError,
-  Options<ConnectBankDeleteData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    ConnectBankDeleteError,
-    Options<ConnectBankDeleteData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await connectBankDelete({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-export const connectBankGetQueryKey = (options: Options<ConnectBankGetData>) =>
-  createQueryKey("connectBankGet", options);
-
-/**
- * Enable Banking proxy (GET) for self-hosted instances
- */
-export const connectBankGetOptions = (options: Options<ConnectBankGetData>) =>
-  queryOptions<
-    unknown,
-    ConnectBankGetError,
-    unknown,
-    ReturnType<typeof connectBankGetQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await connectBankGet({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: connectBankGetQueryKey(options),
-  });
-
-/**
- * Enable Banking proxy (POST) for self-hosted instances
- */
-export const connectBankPostMutation = (
-  options?: Partial<Options<ConnectBankPostData>>,
-): UseMutationOptions<
-  unknown,
-  ConnectBankPostError,
-  Options<ConnectBankPostData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    ConnectBankPostError,
-    Options<ConnectBankPostData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await connectBankPost({
         ...options,
         ...fnOptions,
         throwOnError: true,
