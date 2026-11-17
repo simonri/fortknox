@@ -35,10 +35,10 @@ gnubok_connect_migration,src/extensions/general/mcp-server/server.ts,import_expo
 gnubok_connect_skatteverket,src/extensions/general/mcp-server/server.ts,skatteverket,,todo,
 gnubok_convert_invoice,src/extensions/general/mcp-server/server.ts,invoicing,,todo,
 gnubok_correct_entry,src/extensions/general/mcp-server/server.ts,bookkeeping,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, not on master): defined in server.ts (mcp.api.04); the services it calls are bookkeeping's, ported (RULINGS 14)"
-gnubok_create_article,src/extensions/general/mcp-server/server.ts,parties,,todo,
+gnubok_create_article,src/extensions/general/mcp-server/server.ts,parties,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts parties tools (mcp, wave 6): defined in server.ts (mcp.api.04); the services it calls are ported in parties (api.customers, api.suppliers, api.articles, api.parties)"
 gnubok_create_asset,src/extensions/general/mcp-server/server.ts,assets,,todo,
 gnubok_create_company,src/extensions/general/mcp-server/server.ts,tenancy,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, later wave): defined in server.ts (mcp.api.04); the services it calls are tenancy's (api.teams.portfolio/runner, api.companies.create_company, api.companies.facts)"
-gnubok_create_customer,src/extensions/general/mcp-server/server.ts,parties,,todo,
+gnubok_create_customer,src/extensions/general/mcp-server/server.ts,parties,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts parties tools (mcp, wave 6): defined in server.ts (mcp.api.04); the services it calls are ported in parties (api.customers, api.suppliers, api.articles, api.parties)"
 gnubok_create_dimension_value,src/extensions/general/mcp-server/server.ts,ledger,,todo,
 gnubok_create_document_upload,src/extensions/general/mcp-server/server.ts,documents,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04)"
 gnubok_create_employee,src/extensions/general/mcp-server/server.ts,salary,,todo,
@@ -49,7 +49,7 @@ gnubok_create_salary_run,src/extensions/general/mcp-server/server.ts,salary,,tod
 gnubok_create_sales_order,src/extensions/general/mcp-server/server.ts,invoicing,,todo,
 gnubok_create_sie_upload,src/extensions/general/mcp-server/server.ts,import_export,,todo,
 gnubok_create_skill,src/extensions/general/mcp-server/server.ts,agent,,todo,
-gnubok_create_supplier,src/extensions/general/mcp-server/server.ts,parties,,todo,
+gnubok_create_supplier,src/extensions/general/mcp-server/server.ts,parties,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts parties tools (mcp, wave 6): defined in server.ts (mcp.api.04); the services it calls are ported in parties (api.customers, api.suppliers, api.articles, api.parties)"
 gnubok_create_supplier_invoice_from_inbox,src/extensions/general/mcp-server/server.ts,purchasing,,todo,
 gnubok_create_transactions,src/extensions/general/mcp-server/server.ts,banking,,todo,
 gnubok_create_voucher,src/extensions/general/mcp-server/server.ts,bookkeeping,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, not on master): defined in server.ts (mcp.api.04); the services it calls are bookkeeping's, ported (RULINGS 14)"
@@ -81,13 +81,13 @@ gnubok_get_income_statement,src/extensions/general/mcp-server/server.ts,reports,
 gnubok_get_invoice,src/extensions/general/mcp-server/server.ts,invoicing,,todo,
 gnubok_get_invoice_deliveries,src/extensions/general/mcp-server/server.ts,invoicing,,todo,
 gnubok_get_kpi_report,src/extensions/general/mcp-server/server.ts,reports,,todo,
-gnubok_get_party,src/extensions/general/mcp-server/server.ts,parties,,todo,
+gnubok_get_party,src/extensions/general/mcp-server/server.ts,parties,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts parties tools (mcp, wave 6): defined in server.ts (mcp.api.04); the services it calls are ported in parties (api.customers, api.suppliers, api.articles, api.parties)"
 gnubok_get_payslip,src/extensions/general/mcp-server/server.ts,salary,,todo,
 gnubok_get_reconciliation_status,src/extensions/general/mcp-server/server.ts,reconciliation,,todo,
 gnubok_get_salary_journal,src/extensions/general/mcp-server/server.ts,bookkeeping,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, not on master): defined in server.ts (mcp.api.04); the services it calls are bookkeeping's, ported (RULINGS 14)"
 gnubok_get_salary_run,src/extensions/general/mcp-server/server.ts,salary,,todo,
 gnubok_get_sales_order,src/extensions/general/mcp-server/server.ts,invoicing,,todo,
-gnubok_get_supplier_ledger,src/extensions/general/mcp-server/server.ts,parties,,todo,
+gnubok_get_supplier_ledger,src/extensions/general/mcp-server/server.ts,parties,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts parties tools (mcp, wave 6): defined in server.ts (mcp.api.04); the services it calls are ported in parties (api.customers, api.suppliers, api.articles, api.parties) and reports' generateSupplierLedger"
 gnubok_get_task,src/extensions/general/mcp-server/server.ts,mcp,,todo,
 gnubok_get_trial_balance,src/extensions/general/mcp-server/server.ts,bookkeeping,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, not on master): defined in server.ts (mcp.api.04); the services it calls are bookkeeping's, ported (RULINGS 14)"
 gnubok_get_vacation_balance,src/extensions/general/mcp-server/server.ts,salary,,todo,
@@ -105,11 +105,11 @@ gnubok_list_absence,src/extensions/general/mcp-server/server.ts,mcp,,todo,
 gnubok_list_accounts,src/extensions/general/mcp-server/server.ts,mcp,,todo,
 gnubok_list_accrual_schedules,src/extensions/general/mcp-server/server.ts,bookkeeping,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, not on master): defined in server.ts (mcp.api.04); the services it calls are bookkeeping's, ported (RULINGS 14)"
 gnubok_list_arsredovisning_versions,src/extensions/general/mcp-server/server.ts,closing,,todo,
-gnubok_list_articles,src/extensions/general/mcp-server/server.ts,parties,,todo,
+gnubok_list_articles,src/extensions/general/mcp-server/server.ts,parties,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts parties tools (mcp, wave 6): defined in server.ts (mcp.api.04); the services it calls are ported in parties (api.customers, api.suppliers, api.articles, api.parties)"
 gnubok_list_assets,src/extensions/general/mcp-server/server.ts,assets,,todo,
 gnubok_list_cash_accounts,src/extensions/general/mcp-server/server.ts,banking,,todo,
 gnubok_list_companies,src/extensions/general/mcp-server/server.ts,tenancy,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, later wave): defined in server.ts (mcp.api.04); the services it calls are tenancy's (api.teams.portfolio/runner, api.companies.create_company, api.companies.facts)"
-gnubok_list_customers,src/extensions/general/mcp-server/server.ts,parties,,todo,
+gnubok_list_customers,src/extensions/general/mcp-server/server.ts,parties,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts parties tools (mcp, wave 6): defined in server.ts (mcp.api.04); the services it calls are ported in parties (api.customers, api.suppliers, api.articles, api.parties)"
 gnubok_list_dimension_values,src/extensions/general/mcp-server/server.ts,ledger,,todo,
 gnubok_list_dimensions,src/extensions/general/mcp-server/server.ts,ledger,,todo,
 gnubok_list_employees,src/extensions/general/mcp-server/server.ts,salary,,todo,
@@ -124,7 +124,7 @@ gnubok_list_rot_rut_payout_requests,src/extensions/general/mcp-server/server.ts,
 gnubok_list_sales_orders,src/extensions/general/mcp-server/server.ts,invoicing,,todo,
 gnubok_list_skills,src/extensions/general/mcp-server/server.ts,agent,,todo,
 gnubok_list_supplier_invoices,src/extensions/general/mcp-server/server.ts,purchasing,,todo,
-gnubok_list_suppliers,src/extensions/general/mcp-server/server.ts,parties,,todo,
+gnubok_list_suppliers,src/extensions/general/mcp-server/server.ts,parties,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts parties tools (mcp, wave 6): defined in server.ts (mcp.api.04); the services it calls are ported in parties (api.customers, api.suppliers, api.articles, api.parties)"
 gnubok_list_transactions_without_documents,src/extensions/general/mcp-server/server.ts,banking,,todo,
 gnubok_list_uncategorized_transactions,src/extensions/general/mcp-server/server.ts,banking,,todo,
 gnubok_list_unmatched_documents,src/extensions/general/mcp-server/server.ts,documents,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over api.documents.unlinked_documents"
@@ -181,9 +181,9 @@ gnubok_transition_sales_order,src/extensions/general/mcp-server/server.ts,invoic
 gnubok_uncategorize_transaction,src/extensions/general/mcp-server/server.ts,banking,,todo,
 gnubok_undo_sie_import,src/extensions/general/mcp-server/server.ts,import_export,,todo,
 gnubok_unlock_period,src/extensions/general/mcp-server/server.ts,mcp,,todo,
-gnubok_update_article,src/extensions/general/mcp-server/server.ts,parties,,todo,
+gnubok_update_article,src/extensions/general/mcp-server/server.ts,parties,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts parties tools (mcp, wave 6): defined in server.ts (mcp.api.04); the services it calls are ported in parties (api.customers, api.suppliers, api.articles, api.parties)"
 gnubok_update_asset,src/extensions/general/mcp-server/server.ts,assets,,todo,
-gnubok_update_customer,src/extensions/general/mcp-server/server.ts,parties,,todo,
+gnubok_update_customer,src/extensions/general/mcp-server/server.ts,parties,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts parties tools (mcp, wave 6): defined in server.ts (mcp.api.04); the services it calls are ported in parties (api.customers, api.suppliers, api.articles, api.parties)"
 gnubok_update_employee,src/extensions/general/mcp-server/server.ts,salary,,todo,
 gnubok_update_invoice,src/extensions/general/mcp-server/server.ts,invoicing,,todo,
 gnubok_update_payslip_line,src/extensions/general/mcp-server/server.ts,salary,,todo,
