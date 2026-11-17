@@ -33,6 +33,7 @@ VAT_ENTRIES = "src/lib/bookkeeping/vat-entries.ts"
 VAT_REGISTRATION = "src/lib/bookkeeping/vat-registration.ts"
 RESOLVER = "src/lib/bookkeeping/voucher-series-resolver.ts"
 SEED = 20261119
+UNDEFINED = {"$undefined": True}
 
 STANDARD = {
   "manual": "A",
@@ -248,7 +249,10 @@ def main() -> None:
   record("generateReverseChargePurchaseLines", purchases, "api09_rc_purchase_lines.expected.json.gz", VAT_ENTRIES)
   record(
     "generateReverseChargeBasisLines",
-    [[_amount(rng), _rate(rng), rng.choice(SUPPLIER_TYPES)] for _ in range(300)],
+    # The undefined-rate calls (the TS `vatRate = 0.25` default) are appended without drawing from the rng, so the
+    # files recorded after this one keep their inputs.
+    [[_amount(rng), _rate(rng), rng.choice(SUPPLIER_TYPES)] for _ in range(300)]
+    + [[base, UNDEFINED, t] for base in (1000, 0, 123.45, -500.5, 0.01) for t in SUPPLIER_TYPES],
     "api09_rc_basis_lines.expected.json.gz",
     VAT_ENTRIES,
   )

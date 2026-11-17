@@ -568,6 +568,18 @@ async def _preview_redate(ctx: OperationContext, entry_id: str, input_: dict[str
   if not rows:
     return _bookkeeping_failure(JournalEntryNotFoundError())
   original = rows[0]
+  # The TS read the lines in the same select (`lines:journal_entry_lines(...)`), so a failed line read is the same
+  # not-found refusal as a failed entry read, before any status check.
+  try:
+    lines = await _rows(
+      ctx,
+      "SELECT account_number, debit_amount, credit_amount, line_description, currency, amount_in_currency, dimensions, sort_order"
+      + " FROM journal_entry_lines WHERE journal_entry_id = CAST(:je AS uuid) ORDER BY sort_order",
+      {"je": original["id"]},
+    )
+  except DBAPIError as e:
+    ctx.log.error("failed to load journal entry for redate preview", error=str(e.orig), entryId=entry_id)  # noqa: TRY400 - the TS log.error
+    return _bookkeeping_failure(JournalEntryNotFoundError())
   new_entry_date = input_["new_entry_date"]
   if original["status"] != "posted":
     return _bookkeeping_failure(CannotCorrectNonPostedError(original["status"]))
@@ -603,15 +615,6 @@ async def _preview_redate(ctx: OperationContext, entry_id: str, input_: dict[str
     if chain.depth >= CORRECTION_CHAIN_GUARD_DEPTH:
       return _bookkeeping_failure(CorrectionChainTooDeepError(chain.depth, chain.root_voucher))
 
-  try:
-    lines = await _rows(
-      ctx,
-      "SELECT account_number, debit_amount, credit_amount, line_description, currency, amount_in_currency, dimensions, sort_order"
-      + " FROM journal_entry_lines WHERE journal_entry_id = CAST(:je AS uuid) ORDER BY sort_order",
-      {"je": original["id"]},
-    )
-  except DBAPIError:
-    lines = []
   unresolvable = await ledger.find_unresolvable_accounts(ctx.session, ctx.company_id, [line["account_number"] for line in lines])
   if unresolvable:
     return _bookkeeping_failure(AccountsNotInChartError(unresolvable))

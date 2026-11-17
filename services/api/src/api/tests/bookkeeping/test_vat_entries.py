@@ -177,6 +177,12 @@ class TestBasisPairAndInvariants:
     assert generate_reverse_charge_basis_lines(1000, 0.25, "swedish_business")[0]["account_number"] == "4425"
     assert reverse_charge_kind_for_supplier_type("non_eu_business") == "non_eu_services"
 
+  def test_generate_reverse_charge_basis_lines_defaults_an_omitted_rate_to_25_percent(self) -> None:
+    # generateReverseChargeBasisLines(1000, undefined, 'eu_business'): the `vatRate = 0.25` default.
+    lines = generate_reverse_charge_basis_lines(1000, None, "eu_business")
+    assert [(line["account_number"], line["debit_amount"], line["credit_amount"]) for line in lines] == [("4535", 1000, 0), ("4598", 0, 1000)]
+    assert lines == generate_reverse_charge_basis_lines(1000, 0.25, "eu_business")
+
 
 class TestCostAccountReportsRcBasis:
   def test_without_a_chart_row_treats_the_44xx_45xx_range_as_reporting_the_basis(self) -> None:

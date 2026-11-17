@@ -270,10 +270,12 @@ def generate_reverse_charge_purchase_lines(
   ]
 
 
-def generate_reverse_charge_basis_lines(base_amount: float, vat_rate: float, supplier_type: ReverseChargeSupplierType) -> list[dict[str, Any]]:
+def generate_reverse_charge_basis_lines(base_amount: float, vat_rate: float | None, supplier_type: ReverseChargeSupplierType) -> list[dict[str, Any]]:
   """generateReverseChargeBasisLines (ported early by bookkeeping.api.08 for the supplier credit note): only the
-  basis pair (44xx|45xx D / 4598 K) of a reverse-charge purchase, for the supplier type's kind."""
-  return _basis_pair_lines(base_amount, vat_rate, reverse_charge_kind_for_supplier_type(supplier_type))
+  basis pair (44xx|45xx D / 4598 K) of a reverse-charge purchase, for the supplier type's kind. None is the TS
+  `vatRate = 0.25` default (an `undefined` passed in the middle of the arguments)."""
+  rate = 0.25 if vat_rate is None else vat_rate
+  return _basis_pair_lines(base_amount, rate, reverse_charge_kind_for_supplier_type(supplier_type))
 
 
 def generate_input_vat_line(total_amount: float, vat_rate: float = 0.25) -> dict[str, Any] | None:

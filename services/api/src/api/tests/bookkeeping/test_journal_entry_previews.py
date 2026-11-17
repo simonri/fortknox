@@ -12,11 +12,14 @@ from uuid import UUID
 
 import pytest
 import structlog
+import structlog.testing
+from api.bookkeeping import journal_entry_corrections
 from api.bookkeeping.fiscal_year_service import OperationContext
 from api.bookkeeping.journal_entry_corrections import correct_journal_entry_metadata, redate_journal_entry, strike_journal_entry_lines
 from api.bookkeeping.journal_entry_edits import update_draft_journal_entry
 from api.tests.fixtures.pg import Line, Seeded, insert_draft_journal_entry, insert_posted_journal_entry, seed_company
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
@@ -187,6 +190,25 @@ class TestPreviewRedate:
     assert outcome.ok and outcome.dry_run
     assert outcome.preview["storno"]["lines"][0]["credit_amount"] == 1000.0
     assert outcome.preview["corrected"]["description"] == "Rättelse: Test entry"
+
+  async def test_refuses_as_not_found_when_the_line_read_fails(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    # The TS read the lines in the entry's select, so a failed line read is the not-found refusal, never an empty preview.
+    s = await seed_company(session)
+    await _chart(session, s, "1930", "3001")
+    entry_id = await insert_posted_journal_entry(session, s, voucher_number=3, entry_date=date(2026, 6, 1))
+    real_rows = journal_entry_corrections._rows
+
+    async def failing_line_read(ctx: OperationContext, sql: str, params: dict[str, Any]) -> list[dict[str, Any]]:
+      if "FROM journal_entry_lines" in sql:
+        raise DBAPIError("SELECT", {}, Exception("boom"))
+      return await real_rows(ctx, sql, params)
+
+    monkeypatch.setattr(journal_entry_corrections, "_rows", failing_line_read)
+    with structlog.testing.capture_logs() as logs:
+      outcome = await redate_journal_entry(_ctx(session, s), str(entry_id), {"new_entry_date": "2026-07-01"}, dry_run=True)
+    assert not outcome.ok
+    assert outcome.code == "JOURNAL_ENTRY_NOT_FOUND"
+    assert any(log["event"] == "failed to load journal entry for redate preview" for log in logs)
 
 
 class TestPreviewDraftUpdate:

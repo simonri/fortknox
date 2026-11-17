@@ -69,6 +69,7 @@ from api.bookkeeping.voucher_series_resolver import (
 )
 from api.common.js_error import UNDEFINED
 from api.money import from_double
+from api.tests.parity.conftest import UNDEFINED as FIXTURE_UNDEFINED
 
 
 def _to_float(value: Any) -> Any:
@@ -92,7 +93,9 @@ def _from_float(value: Any) -> Any:
 
 
 def _defined(value: Any) -> Any:
-  return None if value is UNDEFINED else value
+  # The fixture decoder has its own `undefined` sentinel, apart from the js_error one (and pytest may load conftest twice).
+  fixture_undefined = value is FIXTURE_UNDEFINED or (type(value).__name__ == type(FIXTURE_UNDEFINED).__name__ and repr(value) == "UNDEFINED")
+  return None if value is UNDEFINED or fixture_undefined else value
 
 
 def test_owner_values_match_ts(parity_fixture, assert_parity) -> None:
@@ -205,7 +208,11 @@ def test_generate_reverse_charge_purchase_lines_matches_ts(parity_fixture, asser
 
 
 def test_generate_reverse_charge_basis_lines_matches_ts(parity_fixture, assert_parity) -> None:
-  assert_parity(_floats_in_out(generate_reverse_charge_basis_lines), parity_fixture("bookkeeping/api09_rc_basis_lines.expected.json.gz"))
+  # An undefined rate is the TS `vatRate = 0.25` default, which the port reads from None.
+  assert_parity(
+    _floats_in_out(lambda base, rate, supplier_type: generate_reverse_charge_basis_lines(base, _defined(rate), supplier_type)),
+    parity_fixture("bookkeeping/api09_rc_basis_lines.expected.json.gz"),
+  )
 
 
 def test_generate_input_vat_line_matches_ts(parity_fixture, assert_parity) -> None:
