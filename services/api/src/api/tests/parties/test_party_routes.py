@@ -234,3 +234,28 @@ class TestCrossTenant:
     assert (await client.post("/parties/merge", json={"survivorId": str(foreign), "mergedIds": [str(own)]})).status_code == 404
     assert (await client.post("/parties/merge", json={"survivorId": str(own), "mergedIds": [str(foreign)]})).status_code == 404
     assert (await row(session, "parties", foreign))["merged_into"] is None
+
+  async def test_aliases_and_the_counterpart_list_never_reach_another_companys_alias_rows(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    other_company = await insert_company(session, user.id, name="Other AB")
+    alias = await insert_row(
+      session,
+      "counterparty_aliases",
+      {
+        "company_id": other_company,
+        "alias_key": "hotel hansson",
+        "sample_text": "HOTEL HANSSON",
+        "display_name": "Hansson",
+        "kind": "merchant",
+        "source": "model",
+        "confidence": 0.85,
+        "band": "link",
+      },
+    )
+    res = await client.post("/parties/aliases", json={"aliasKeys": ["hotel hansson"], "action": "not_same"})
+    assert res.status_code == 404
+    stored = await row(session, "counterparty_aliases", alias)
+    assert (stored["superseded_at"], stored["display_name"]) == (None, "Hansson")
+    listed = (await client.get("/parties/list?period=all")).json()["data"]
+    assert listed["rows"] == [] and listed["counts"]["total"] == 0

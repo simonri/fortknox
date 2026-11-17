@@ -18,7 +18,7 @@ import re
 from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
@@ -46,13 +46,12 @@ from api.parties.registry_name import display_name_from_registry, same_name
 from api.parties.registry_search import needs_model_reading, plan_registry_queries
 from api.parties.registry_summary import contact_fill, registry_summary
 from api.parties.resolver import run as resolver
+from api.parties.router import router
 from api.parties.rows import attempt
 from api.parties.scb import client as scb_client
 from api.parties.scb import config as scb_config
 from api.parties.scb.org_number import is_legal_person_org_number
 from api.parties.scb.transport import ScbApiError
-
-router = APIRouter(tags=["parties"])
 
 _PARTY_ID = re.compile(r"[0-9a-fA-F-]{36}")
 

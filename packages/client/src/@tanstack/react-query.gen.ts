@@ -99,6 +99,8 @@ import {
   documentCounts,
   documentText,
   emailHook,
+  enrich,
+  enrichCandidates,
   entryCount,
   euTradeSignal,
   explainVoucherGap,
@@ -112,9 +114,11 @@ import {
   extractionStatus,
   getArticle,
   getByraBrand,
+  getCounterparts,
   getCurrentCompany,
   getCustomer,
   getDocument,
+  getDossier,
   getExtensionData,
   getExtensionSettings,
   getHeartbeat,
@@ -124,6 +128,7 @@ import {
   getMe,
   getPeppol,
   getPreferences,
+  getRegister,
   getRule,
   getSettings,
   getSignupAccess,
@@ -201,6 +206,7 @@ import {
   references,
   refreshCompanyProfile,
   registerPeppol,
+  registryLookup,
   removeMember,
   removeSignupAccess,
   removeTeamMember,
@@ -211,6 +217,7 @@ import {
   resendTeamInvite,
   resetExecute,
   resetPreview,
+  resolverRun,
   retagLine,
   retagLog,
   retireLink,
@@ -232,6 +239,7 @@ import {
   setUiState,
   signup,
   strikeLines,
+  suggest,
   switchActiveCompany,
   taggingApply,
   taggingLines,
@@ -408,6 +416,10 @@ import type {
   DocumentTextData,
   DocumentTextError,
   EmailHookData,
+  EnrichCandidatesData,
+  EnrichCandidatesError,
+  EnrichData,
+  EnrichError,
   EntryCountData,
   EntryCountError,
   EuTradeSignalData,
@@ -427,11 +439,14 @@ import type {
   GetArticleData,
   GetArticleError,
   GetByraBrandData,
+  GetCounterpartsData,
   GetCurrentCompanyData,
   GetCustomerData,
   GetCustomerError,
   GetDocumentData,
   GetDocumentError,
+  GetDossierData,
+  GetDossierError,
   GetExtensionDataData,
   GetExtensionDataError,
   GetExtensionSettingsData,
@@ -446,6 +461,7 @@ import type {
   GetMeResponse,
   GetPeppolData,
   GetPreferencesData,
+  GetRegisterData,
   GetRuleData,
   GetRuleError,
   GetSettingsData,
@@ -543,6 +559,7 @@ import type {
   ReferencesError,
   RefreshCompanyProfileData,
   RegisterPeppolData,
+  RegistryLookupData,
   RemoveMemberData,
   RemoveMemberError,
   RemoveSignupAccessData,
@@ -560,6 +577,7 @@ import type {
   ResetExecuteError,
   ResetPreviewData,
   ResetPreviewError,
+  ResolverRunData,
   RetagLineData,
   RetagLineError,
   RetagLogData,
@@ -593,6 +611,7 @@ import type {
   SignupData,
   StrikeLinesData,
   StrikeLinesError,
+  SuggestData,
   SwitchActiveCompanyData,
   TaggingApplyData,
   TaggingLinesData,
@@ -7590,3 +7609,229 @@ export const aliasesMutation = (
   };
   return mutationOptions;
 };
+
+export const getRegisterQueryKey = (options?: Options<GetRegisterData>) =>
+  createQueryKey("getRegister", options);
+
+/**
+ * The Kontakter register
+ *
+ * One response carries the counts for every view plus the rows of the requested view, so the segmented switch
+ * never waits on a second request.
+ */
+export const getRegisterOptions = (options?: Options<GetRegisterData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getRegisterQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getRegister({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getRegisterQueryKey(options),
+  });
+
+export const getCounterpartsQueryKey = (
+  options?: Options<GetCounterpartsData>,
+) => createQueryKey("getCounterparts", options);
+
+/**
+ * Motparter as one flat list
+ *
+ * Parties and resolver readings alike, with money from the bank side when there is one and from the ledger
+ * otherwise.
+ */
+export const getCounterpartsOptions = (
+  options?: Options<GetCounterpartsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getCounterpartsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getCounterparts({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getCounterpartsQueryKey(options),
+  });
+
+export const registryLookupQueryKey = (options?: Options<RegistryLookupData>) =>
+  createQueryKey("registryLookup", options);
+
+/**
+ * Look up a Swedish legal person in SCB's register
+ *
+ * Reads only: no party, no facts, no row is written. An environment without SCB credentials answers 503 before
+ * anything else, and a personnummer (a sole trader's org number) never reaches SCB. Writers only: the lookup exists
+ * to create a row, which viewers cannot.
+ */
+export const registryLookupOptions = (options?: Options<RegistryLookupData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof registryLookupQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await registryLookup({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: registryLookupQueryKey(options),
+  });
+
+/**
+ * Refresh the party suggestions
+ *
+ * Idempotent: re-running attaches new evidence and creates nothing a person already decided on.
+ */
+export const suggestMutation = (
+  options?: Partial<Options<SuggestData>>,
+): UseMutationOptions<unknown, DefaultError, Options<SuggestData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SuggestData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await suggest({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Name the new bank strings now
+ *
+ * A write (alias rows), so a viewer cannot trigger it; the nightly cron is the background path, this route is the
+ * person pressing Läs nya.
+ */
+export const resolverRunMutation = (
+  options?: Partial<Options<ResolverRunData>>,
+): UseMutationOptions<unknown, DefaultError, Options<ResolverRunData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ResolverRunData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await resolverRun({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getDossierQueryKey = (options: Options<GetDossierData>) =>
+  createQueryKey("getDossier", options);
+
+/**
+ * The dossier for one party
+ *
+ * Facts, identities, decisions, vouchers.
+ */
+export const getDossierOptions = (options: Options<GetDossierData>) =>
+  queryOptions<
+    unknown,
+    GetDossierError,
+    unknown,
+    ReturnType<typeof getDossierQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getDossier({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getDossierQueryKey(options),
+  });
+
+/**
+ * Fetch a party's registry facts from SCB
+ *
+ * Legal persons only: a sole trader's org number is a personnummer and stays out of registry lookups. Body
+ * {orgNumber} is the picker's answer for a party that had none: the choice is recorded as a fact with source 'user'
+ * and set on the party before the fetch. A number already held by another live party is refused (merge them
+ * instead).
+ */
+export const enrichMutation = (
+  options?: Partial<Options<EnrichData>>,
+): UseMutationOptions<unknown, EnrichError, Options<EnrichData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    EnrichError,
+    Options<EnrichData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await enrich({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const enrichCandidatesQueryKey = (
+  options: Options<EnrichCandidatesData>,
+) => createQueryKey("enrichCandidates", options);
+
+/**
+ * SCB companies whose name matches the party
+ *
+ * Without q the server plans the search itself from the party's name and voucher texts: the Swedish legal person
+ * named in the text first, the cleaned head last, and no SCB call at all when the text names a foreign company.
+ * Never chooses; the user does, and the choice lands through POST .../enrich.
+ */
+export const enrichCandidatesOptions = (
+  options: Options<EnrichCandidatesData>,
+) =>
+  queryOptions<
+    unknown,
+    EnrichCandidatesError,
+    unknown,
+    ReturnType<typeof enrichCandidatesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await enrichCandidates({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: enrichCandidatesQueryKey(options),
+  });

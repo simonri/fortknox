@@ -8637,6 +8637,269 @@
           }
         ]
       }
+    },
+    "/parties": {
+      "get": {
+        "tags": [
+          "parties"
+        ],
+        "summary": "The Kontakter register",
+        "description": "One response carries the counts for every view plus the rows of the requested view, so the segmented switch\nnever waits on a second request.",
+        "operationId": "get_register",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/parties/list": {
+      "get": {
+        "tags": [
+          "parties"
+        ],
+        "summary": "Motparter as one flat list",
+        "description": "Parties and resolver readings alike, with money from the bank side when there is one and from the ledger\notherwise.",
+        "operationId": "get_counterparts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/parties/registry": {
+      "get": {
+        "tags": [
+          "parties"
+        ],
+        "summary": "Look up a Swedish legal person in SCB's register",
+        "description": "Reads only: no party, no facts, no row is written. An environment without SCB credentials answers 503 before\nanything else, and a personnummer (a sole trader's org number) never reaches SCB. Writers only: the lookup exists\nto create a row, which viewers cannot.",
+        "operationId": "registry_lookup",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/parties/suggest": {
+      "post": {
+        "tags": [
+          "parties"
+        ],
+        "summary": "Refresh the party suggestions",
+        "description": "Idempotent: re-running attaches new evidence and creates nothing a person already decided on.",
+        "operationId": "suggest",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/parties/resolver/run": {
+      "post": {
+        "tags": [
+          "parties"
+        ],
+        "summary": "Name the new bank strings now",
+        "description": "A write (alias rows), so a viewer cannot trigger it; the nightly cron is the background path, this route is the\nperson pressing L\u00e4s nya.",
+        "operationId": "resolver_run",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/parties/{party_id}": {
+      "get": {
+        "tags": [
+          "parties"
+        ],
+        "summary": "The dossier for one party",
+        "description": "Facts, identities, decisions, vouchers.",
+        "operationId": "get_dossier",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "party_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Party Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parties/{party_id}/enrich": {
+      "post": {
+        "tags": [
+          "parties"
+        ],
+        "summary": "Fetch a party's registry facts from SCB",
+        "description": "Legal persons only: a sole trader's org number is a personnummer and stays out of registry lookups. Body\n{orgNumber} is the picker's answer for a party that had none: the choice is recorded as a fact with source 'user'\nand set on the party before the fetch. A number already held by another live party is refused (merge them\ninstead).",
+        "operationId": "enrich",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "party_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Party Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parties/{party_id}/enrich/candidates": {
+      "get": {
+        "tags": [
+          "parties"
+        ],
+        "summary": "SCB companies whose name matches the party",
+        "description": "Without q the server plans the search itself from the party's name and voucher texts: the Swedish legal person\nnamed in the text first, the cleaned head last, and no SCB call at all when the text names a foreign company.\nNever chooses; the user does, and the choice lands through POST .../enrich.",
+        "operationId": "enrich_candidates",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "party_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Party Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

@@ -5598,3 +5598,158 @@ export type AliasesResponses = {
    */
   200: unknown;
 };
+
+export type GetRegisterData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/parties";
+};
+
+export type GetRegisterResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetCounterpartsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/parties/list";
+};
+
+export type GetCounterpartsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RegistryLookupData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/parties/registry";
+};
+
+export type RegistryLookupResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SuggestData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/parties/suggest";
+};
+
+export type SuggestResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ResolverRunData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/parties/resolver/run";
+};
+
+export type ResolverRunResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetDossierData = {
+  body?: never;
+  path: {
+    /**
+     * Party Id
+     */
+    party_id: string;
+  };
+  query?: never;
+  url: "/parties/{party_id}";
+};
+
+export type GetDossierErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetDossierError = GetDossierErrors[keyof GetDossierErrors];
+
+export type GetDossierResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type EnrichData = {
+  body?: never;
+  path: {
+    /**
+     * Party Id
+     */
+    party_id: string;
+  };
+  query?: never;
+  url: "/parties/{party_id}/enrich";
+};
+
+export type EnrichErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type EnrichError = EnrichErrors[keyof EnrichErrors];
+
+export type EnrichResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type EnrichCandidatesData = {
+  body?: never;
+  path: {
+    /**
+     * Party Id
+     */
+    party_id: string;
+  };
+  query?: never;
+  url: "/parties/{party_id}/enrich/candidates";
+};
+
+export type EnrichCandidatesErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type EnrichCandidatesError =
+  EnrichCandidatesErrors[keyof EnrichCandidatesErrors];
+
+export type EnrichCandidatesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};

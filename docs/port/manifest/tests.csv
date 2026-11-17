@@ -315,11 +315,11 @@ src/app/api/onboarding/ai-status/__tests__/route.test.ts,test,onboarding,5,71,to
 src/app/api/onboarding/books/exit/__tests__/route.test.ts,test,onboarding,8,131,todo,
 src/app/api/onboarding/findings/__tests__/route.test.ts,test,onboarding,4,64,todo,
 src/app/api/onboarding/state/__tests__/route.test.ts,test,onboarding,10,199,todo,
-src/app/api/parties/[id]/enrich/__tests__/route.test.ts,test,parties,21,358,todo,"cases 0/21; waits for POST /parties/{id}/enrich and GET .../candidates (scb/*, registry-*)"
-src/app/api/parties/__tests__/counterparts.test.ts,test,parties,10,141,todo,cases 4/10; test_party_routes.py: aliases cases; the 6 list/resolver-run cases wait for their routes
-src/app/api/parties/__tests__/route.test.ts,test,parties,20,263,todo,cases 12/20; test_party_routes.py: decide/merge/promote cases; the 8 register/dossier/suggest cases wait for their routes
-src/app/api/parties/registry/__tests__/route.test.ts,test,parties,9,133,todo,"cases 0/9; waits for GET /parties/registry (scb/*, registry-*)"
-src/app/api/parties/resolver/cron/__tests__/route.test.ts,test,parties,4,59,todo,cases 0/4; waits for the resolver actor (resolver/run.ts)
+src/app/api/parties/[id]/enrich/__tests__/route.test.ts,test,parties,21,358,done,cases 21/21; services/api/src/api/tests/parties/test_party_register_routes.py
+src/app/api/parties/__tests__/counterparts.test.ts,test,parties,10,141,done,"cases 10/10; services/api/src/api/tests/parties/test_party_routes.py (aliases, 4) and services/api/src/api/tests/parties/test_party_register_routes.py (list, resolver run, 6)"
+src/app/api/parties/__tests__/route.test.ts,test,parties,20,263,done,"cases 20/20; services/api/src/api/tests/parties/test_party_routes.py (decide/merge/promote, 12) and services/api/src/api/tests/parties/test_party_register_routes.py (register, dossier, suggest, 8)"
+src/app/api/parties/registry/__tests__/route.test.ts,test,parties,9,133,done,cases 9/9; services/api/src/api/tests/parties/test_party_register_routes.py
+src/app/api/parties/resolver/cron/__tests__/route.test.ts,test,parties,4,59,done,"cases 3/4; services/api/src/api/tests/parties/test_party_register_routes.py TestResolverCron; dropped 1: the CRON_SECRET case (an actor, no HTTP route, PLAN 4.5)"
 src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,test,salary,10,323,todo,
 src/app/api/pending-operations/[id]/__tests__/route.test.ts,test,agent,16,582,todo,
 src/app/api/pending-operations/[id]/commit/__tests__/route.test.ts,test,agent,9,306,todo,
@@ -1967,23 +1967,23 @@ src/lib/packs/__tests__/schema.test.ts,test,bookkeeping,15,121,done,services/api
 src/lib/packs/__tests__/sync.test.ts,test,bookkeeping,7,171,done,services/api/src/api/tests/bookkeeping/test_packs_sync.py; cases 7/7 (real booking_template_library rows; writes counted from audit_log)
 src/lib/parties/__tests__/ai-name.test.ts,test,parties,3,53,done,cases 3/3; services/api/src/api/tests/parties/test_party_lib.py
 src/lib/parties/__tests__/classify.test.ts,test,parties,6,60,done,cases 6/6; services/api/src/api/tests/parties/test_party_lib.py
-src/lib/parties/__tests__/ledger-key.test.ts,test,parties,6,71,todo,
-src/lib/parties/__tests__/list.test.ts,test,parties,10,179,todo,
-src/lib/parties/__tests__/name-extract.test.ts,test,parties,9,89,todo,
-src/lib/parties/__tests__/observed.test.ts,test,parties,4,75,todo,
+src/lib/parties/__tests__/ledger-key.test.ts,test,parties,6,71,done,cases 24/24; services/api/src/api/tests/parties/test_ledger_key_and_names.py (ported early by parties.api.01)
+src/lib/parties/__tests__/list.test.ts,test,parties,10,179,done,cases 10/10; services/api/src/api/tests/parties/test_register_and_list.py (ported early by parties.api.01)
+src/lib/parties/__tests__/name-extract.test.ts,test,parties,9,89,done,cases 9/9; services/api/src/api/tests/parties/test_ledger_key_and_names.py (ported early by parties.api.01)
+src/lib/parties/__tests__/observed.test.ts,test,parties,4,75,done,cases 10/10; services/api/src/api/tests/parties/test_observed_parties.py (ported early by parties.api.01)
 src/lib/parties/__tests__/refresh.test.ts,test,parties,4,34,todo,
-src/lib/parties/__tests__/register.test.ts,test,parties,5,85,todo,
-src/lib/parties/__tests__/registry-form-fill.test.ts,test,parties,14,140,todo,
-src/lib/parties/__tests__/registry-name.test.ts,test,parties,3,28,todo,
-src/lib/parties/__tests__/registry-search.test.ts,test,parties,4,46,todo,
-src/lib/parties/__tests__/registry-summary.test.ts,test,parties,5,82,todo,
-src/lib/parties/__tests__/suggest.test.ts,test,parties,17,317,todo,
-src/lib/parties/resolver/__tests__/directory.test.ts,test,parties,8,75,todo,
-src/lib/parties/resolver/__tests__/model-reading.test.ts,test,parties,8,71,todo,
-src/lib/parties/resolver/__tests__/plan.test.ts,test,parties,13,122,todo,
-src/lib/parties/resolver/__tests__/preclean.test.ts,test,parties,19,120,todo,
-src/lib/parties/resolver/__tests__/run.test.ts,test,parties,6,126,todo,
-src/lib/parties/scb/__tests__/scb.test.ts,test,parties,16,234,todo,
+src/lib/parties/__tests__/register.test.ts,test,parties,5,85,done,cases 5/5; services/api/src/api/tests/parties/test_register_and_list.py (ported early by parties.api.01)
+src/lib/parties/__tests__/registry-form-fill.test.ts,test,parties,14,140,done,cases 14/14; services/api/src/api/tests/parties/test_registry_and_scb.py (ported early by parties.api.01)
+src/lib/parties/__tests__/registry-name.test.ts,test,parties,3,28,done,cases 3/3; services/api/src/api/tests/parties/test_registry_and_scb.py (ported early by parties.api.01)
+src/lib/parties/__tests__/registry-search.test.ts,test,parties,4,46,done,cases 4/4; services/api/src/api/tests/parties/test_registry_and_scb.py (ported early by parties.api.01)
+src/lib/parties/__tests__/registry-summary.test.ts,test,parties,5,82,done,cases 5/5; services/api/src/api/tests/parties/test_registry_and_scb.py (ported early by parties.api.01)
+src/lib/parties/__tests__/suggest.test.ts,test,parties,17,317,done,cases 17/17; services/api/src/api/tests/parties/test_suggest.py (ported early by parties.api.01)
+src/lib/parties/resolver/__tests__/directory.test.ts,test,parties,8,75,done,cases 8/8; services/api/src/api/tests/parties/test_resolver.py (ported early by parties.api.01)
+src/lib/parties/resolver/__tests__/model-reading.test.ts,test,parties,8,71,done,cases 9/9; services/api/src/api/tests/parties/test_resolver.py (ported early by parties.api.01)
+src/lib/parties/resolver/__tests__/plan.test.ts,test,parties,13,122,done,cases 13/13; services/api/src/api/tests/parties/test_resolver.py (ported early by parties.api.01)
+src/lib/parties/resolver/__tests__/preclean.test.ts,test,parties,19,120,done,cases 17/17; services/api/src/api/tests/parties/test_resolver.py (ported early by parties.api.01)
+src/lib/parties/resolver/__tests__/run.test.ts,test,parties,6,126,done,cases 7/7; services/api/src/api/tests/parties/test_resolver.py (ported early by parties.api.01)
+src/lib/parties/scb/__tests__/scb.test.ts,test,parties,16,234,done,cases 16/16; services/api/src/api/tests/parties/test_registry_and_scb.py (ported early by parties.api.01)
 src/lib/payments/__tests__/batch-eligibility.test.ts,test,banking,14,156,todo,
 src/lib/payments/__tests__/batch-service.test.ts,test,banking,22,770,todo,
 src/lib/payments/__tests__/pain001-supplier.test.ts,test,banking,23,276,todo,
@@ -2504,7 +2504,7 @@ tests/pg/arkiv-lint.pg.test.ts,pg_test,arkiv,6,141,todo,
 tests/pg/arkiv-routing.pg.test.ts,pg_test,arkiv,3,78,todo,
 tests/pg/arkiv-usage.pg.test.ts,pg_test,arkiv,1,32,todo,
 tests/pg/arsredovisning-submissions.pg.test.ts,pg_test,closing,13,326,todo,
-tests/pg/articles.pg.test.ts,pg_test,parties,9,190,todo,
+tests/pg/articles.pg.test.ts,pg_test,parties,9,190,done,"cases 8/9; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestGenerateArticleNumber..TestArticlesTriggers; dropped 1: the RLS isolation case (no RLS, PLAN 4.1 step 4; the company scope is pinned by tests/tenancy/test_cross_tenant.py GET/PATCH/DELETE /articles/{id})"
 tests/pg/asset-depreciation-atomic.pg.test.ts,pg_test,assets,26,741,todo,
 tests/pg/assets.pg.test.ts,pg_test,assets,26,677,todo,
 tests/pg/atomic-bank-booking.pg.test.ts,pg_test,agent,10,363,todo,
@@ -2565,7 +2565,7 @@ tests/pg/create-company-for-user.pg.test.ts,pg_test,tenancy,7,153,done,services/
 tests/pg/credential-columns.pg.test.ts,pg_test,platform,11,348,done,"services/api/src/api/tests/integrity/test_pg_credential_columns.py; cases 3/11 (3 run: dashboard head count, calendar_feeds session write, every secret reads back on the server path); the 8 column-grant/role cases dropped under PLAN 4.1 step 4, the withheld-credential invariant moves to API response schemas (FOLLOWUPS)"
 tests/pg/credit-note-amount-cap.pg.test.ts,pg_test,invoicing,11,349,todo,
 tests/pg/credit-note-creation-guards.pg.test.ts,pg_test,invoicing,2,91,todo,
-tests/pg/customers-personal-number-ciphertext.pg.test.ts,pg_test,parties,9,153,todo,
+tests/pg/customers-personal-number-ciphertext.pg.test.ts,pg_test,parties,9,153,done,cases 9/9; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestCustomersPersonalNumberCiphertext
 tests/pg/dashboard-nav-flags-rpc.pg.test.ts,pg_test,platform,7,111,done,services/api/src/api/tests/integrity/test_pg_dashboard_nav_flags_rpc.py; cases 6/7 (6 run; the grant-only case dropped under PLAN 4.1 step 4)
 tests/pg/db-advisor-lockdowns.pg.test.ts,pg_test,platform,6,113,done,services/api/src/api/tests/integrity/test_pg_db_advisor_lockdowns.py; cases 2/6 (2 run; 4 RLS/grant/storage cases dropped under PLAN 4.1 step 4)
 tests/pg/default-privileges.pg.test.ts,pg_test,platform,6,218,dropped,"cases 0/6; all 6 assert Supabase's default ACL for anon/authenticated/service_role and supabase/bootstrap.sql; Fortknox has no API roles or grants (PLAN 4.1 step 4) and no bootstrap.sql (Alembic builds the schema), so nothing is left to test (DECISIONS 2026-11-15)"
@@ -2644,15 +2644,15 @@ tests/pg/notice-dismissals.pg.test.ts,pg_test,agent,7,193,todo,
 tests/pg/null-safe-tenant-guards.pg.test.ts,pg_test,platform,3,76,done,services/api/src/api/tests/integrity/test_pg_null_safe_tenant_guards.py; cases 3/3 (3 run)
 tests/pg/oauth-flows.pg.test.ts,pg_test,mcp,6,165,todo,
 tests/pg/oauth-used-codes-lockdown.pg.test.ts,pg_test,auth,4,54,done,"services/api/src/api/tests/auth/test_pg_auth_tables.py; cases 1/4 (dropped: the three anon/authenticated SELECT/INSERT denials, no such roles under PLAN 4.1 step 4)"
-tests/pg/observed-parties-rpc.pg.test.ts,pg_test,parties,9,239,todo,
+tests/pg/observed-parties-rpc.pg.test.ts,pg_test,parties,9,239,done,"cases 8/9; services/api/src/api/tests/parties/test_observed_parties.py; dropped 1: the invoker-security/grants case (no roles or grants, PLAN 4.1 step 4)"
 tests/pg/onboarding-books-summary-rpc.pg.test.ts,pg_test,onboarding,10,318,todo,
 tests/pg/own-knowledge-in-flows.pg.test.ts,pg_test,platform,1,16,done,"services/api/src/api/tests/integrity/test_pg_own_knowledge_in_flows.py; cases 1/1 (1 run, every assertion kept)"
 tests/pg/parties-phase0.pg.test.ts,pg_test,parties,3,36,todo,
 tests/pg/parties-substrate.pg.test.ts,pg_test,parties,9,266,todo,
-tests/pg/party-merge-undo.pg.test.ts,pg_test,parties,4,135,todo,
-tests/pg/party-promotion.pg.test.ts,pg_test,parties,5,112,todo,
+tests/pg/party-merge-undo.pg.test.ts,pg_test,parties,4,135,done,cases 4/4; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestMergeParties
+tests/pg/party-promotion.pg.test.ts,pg_test,parties,5,112,done,cases 5/5; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestPromoteParties
 tests/pg/party-role-link-trigger.pg.test.ts,pg_test,parties,6,110,todo,
-tests/pg/party-suggestions.pg.test.ts,pg_test,parties,12,364,todo,
+tests/pg/party-suggestions.pg.test.ts,pg_test,parties,12,364,done,"cases 15/15; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestApplyPartySuggestions, TestDecideParties, TestUndoPartyDecisions; 3 needs_stub on api.reports.service.get_ledger_key_evidence (TestGetLedgerKeyEvidence)"
 tests/pg/payment-company-consistency.pg.test.ts,pg_test,tenancy,8,203,done,"services/api/src/api/tests/integrity/test_pg_payment_company_consistency.py; cases 8/8 (enforce_payment_company_consistency, kept SQL)"
 tests/pg/payment-match-log-actions.pg.test.ts,pg_test,banking,2,65,todo,
 tests/pg/payroll-rates-calendar.pg.test.ts,pg_test,tax,1,26,todo,
@@ -2677,7 +2677,7 @@ tests/pg/provider-migration-credit-note-counts.pg.test.ts,pg_test,invoicing,1,23
 tests/pg/provider-migration-jobs.pg.test.ts,pg_test,import_export,1,15,todo,
 tests/pg/quote-source-conversion-guards.pg.test.ts,pg_test,invoicing,10,295,todo,
 tests/pg/record-bokio-upload.pg.test.ts,pg_test,platform,6,181,done,"services/api/src/api/tests/integrity/test_pg_record_bokio_upload.py; cases 6/6 (6 run against api.common.bokio_uploads.record_bokio_upload, ported by this chunk; plus 2 tests for the function-level statement_timeout/lock_timeout)"
-tests/pg/record-party-facts.pg.test.ts,pg_test,parties,2,76,todo,
+tests/pg/record-party-facts.pg.test.ts,pg_test,parties,2,76,done,cases 2/2; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestRecordPartyFacts
 tests/pg/recurring-schedule-text-rows.pg.test.ts,pg_test,invoicing,3,80,todo,
 tests/pg/register-import-undo.pg.test.ts,pg_test,import_export,17,514,todo,
 tests/pg/release-bank-rows-on-entry-delete.pg.test.ts,pg_test,banking,19,575,todo,

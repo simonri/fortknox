@@ -15,7 +15,7 @@ and the wrapper answers the canonical envelope.
 from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
@@ -33,9 +33,8 @@ from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import js_trim, zod_output
 from api.parties import rpc
+from api.parties.router import router
 from api.parties.rows import attempt
-
-router = APIRouter(tags=["parties"])
 
 
 @router.post("/parties/decide", summary="Confirm or dismiss suggested parties", response_model=None)
@@ -226,3 +225,9 @@ async def aliases(request: Request, ctx: RouteContext) -> Response:
     return error_response_from_code("INTERNAL_ERROR", log, request_id=ctx.request_id)
 
   return JSONResponse({"data": {"updated": len(live), "partyId": party_id}})
+
+
+# The register, list, registry, suggest, resolver and enrich routes register on the same router.
+from api.parties import register_endpoints  # noqa: F401
+
+__all__ = ["router"]

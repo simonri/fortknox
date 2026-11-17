@@ -241,6 +241,12 @@ import type {
   DocumentTextResponses,
   EmailHookData,
   EmailHookResponses,
+  EnrichCandidatesData,
+  EnrichCandidatesErrors,
+  EnrichCandidatesResponses,
+  EnrichData,
+  EnrichErrors,
+  EnrichResponses,
   EntryCountData,
   EntryCountErrors,
   EntryCountResponses,
@@ -273,6 +279,8 @@ import type {
   GetArticleResponses,
   GetByraBrandData,
   GetByraBrandResponses,
+  GetCounterpartsData,
+  GetCounterpartsResponses,
   GetCurrentCompanyData,
   GetCurrentCompanyResponses,
   GetCustomerData,
@@ -281,6 +289,9 @@ import type {
   GetDocumentData,
   GetDocumentErrors,
   GetDocumentResponses,
+  GetDossierData,
+  GetDossierErrors,
+  GetDossierResponses,
   GetExtensionDataData,
   GetExtensionDataErrors,
   GetExtensionDataResponses,
@@ -302,6 +313,8 @@ import type {
   GetPeppolResponses,
   GetPreferencesData,
   GetPreferencesResponses,
+  GetRegisterData,
+  GetRegisterResponses,
   GetRuleData,
   GetRuleErrors,
   GetRuleResponses,
@@ -474,6 +487,8 @@ import type {
   RefreshCompanyProfileResponses,
   RegisterPeppolData,
   RegisterPeppolResponses,
+  RegistryLookupData,
+  RegistryLookupResponses,
   RemoveMemberData,
   RemoveMemberErrors,
   RemoveMemberResponses,
@@ -501,6 +516,8 @@ import type {
   ResetPreviewData,
   ResetPreviewErrors,
   ResetPreviewResponses,
+  ResolverRunData,
+  ResolverRunResponses,
   RetagLineData,
   RetagLineErrors,
   RetagLineResponses,
@@ -555,6 +572,8 @@ import type {
   StrikeLinesData,
   StrikeLinesErrors,
   StrikeLinesResponses,
+  SuggestData,
+  SuggestResponses,
   SwitchActiveCompanyData,
   SwitchActiveCompanyResponses,
   TaggingApplyData,
@@ -5082,5 +5101,149 @@ export const aliases = <ThrowOnError extends boolean = false>(
   (options?.client ?? client).post<AliasesResponses, unknown, ThrowOnError>({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/parties/aliases",
+    ...options,
+  });
+
+/**
+ * The Kontakter register
+ *
+ * One response carries the counts for every view plus the rows of the requested view, so the segmented switch
+ * never waits on a second request.
+ */
+export const getRegister = <ThrowOnError extends boolean = false>(
+  options?: Options<GetRegisterData, ThrowOnError>,
+): RequestResult<GetRegisterResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<GetRegisterResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/parties",
+    ...options,
+  });
+
+/**
+ * Motparter as one flat list
+ *
+ * Parties and resolver readings alike, with money from the bank side when there is one and from the ledger
+ * otherwise.
+ */
+export const getCounterparts = <ThrowOnError extends boolean = false>(
+  options?: Options<GetCounterpartsData, ThrowOnError>,
+): RequestResult<GetCounterpartsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetCounterpartsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/parties/list",
+    ...options,
+  });
+
+/**
+ * Look up a Swedish legal person in SCB's register
+ *
+ * Reads only: no party, no facts, no row is written. An environment without SCB credentials answers 503 before
+ * anything else, and a personnummer (a sole trader's org number) never reaches SCB. Writers only: the lookup exists
+ * to create a row, which viewers cannot.
+ */
+export const registryLookup = <ThrowOnError extends boolean = false>(
+  options?: Options<RegistryLookupData, ThrowOnError>,
+): RequestResult<RegistryLookupResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    RegistryLookupResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/parties/registry",
+    ...options,
+  });
+
+/**
+ * Refresh the party suggestions
+ *
+ * Idempotent: re-running attaches new evidence and creates nothing a person already decided on.
+ */
+export const suggest = <ThrowOnError extends boolean = false>(
+  options?: Options<SuggestData, ThrowOnError>,
+): RequestResult<SuggestResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<SuggestResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/parties/suggest",
+    ...options,
+  });
+
+/**
+ * Name the new bank strings now
+ *
+ * A write (alias rows), so a viewer cannot trigger it; the nightly cron is the background path, this route is the
+ * person pressing Läs nya.
+ */
+export const resolverRun = <ThrowOnError extends boolean = false>(
+  options?: Options<ResolverRunData, ThrowOnError>,
+): RequestResult<ResolverRunResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<ResolverRunResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/parties/resolver/run",
+      ...options,
+    },
+  );
+
+/**
+ * The dossier for one party
+ *
+ * Facts, identities, decisions, vouchers.
+ */
+export const getDossier = <ThrowOnError extends boolean = false>(
+  options: Options<GetDossierData, ThrowOnError>,
+): RequestResult<GetDossierResponses, GetDossierErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetDossierResponses,
+    GetDossierErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/parties/{party_id}",
+    ...options,
+  });
+
+/**
+ * Fetch a party's registry facts from SCB
+ *
+ * Legal persons only: a sole trader's org number is a personnummer and stays out of registry lookups. Body
+ * {orgNumber} is the picker's answer for a party that had none: the choice is recorded as a fact with source 'user'
+ * and set on the party before the fetch. A number already held by another live party is refused (merge them
+ * instead).
+ */
+export const enrich = <ThrowOnError extends boolean = false>(
+  options: Options<EnrichData, ThrowOnError>,
+): RequestResult<EnrichResponses, EnrichErrors, ThrowOnError> =>
+  (options.client ?? client).post<EnrichResponses, EnrichErrors, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/parties/{party_id}/enrich",
+    ...options,
+  });
+
+/**
+ * SCB companies whose name matches the party
+ *
+ * Without q the server plans the search itself from the party's name and voucher texts: the Swedish legal person
+ * named in the text first, the cleaned head last, and no SCB call at all when the text names a foreign company.
+ * Never chooses; the user does, and the choice lands through POST .../enrich.
+ */
+export const enrichCandidates = <ThrowOnError extends boolean = false>(
+  options: Options<EnrichCandidatesData, ThrowOnError>,
+): RequestResult<
+  EnrichCandidatesResponses,
+  EnrichCandidatesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    EnrichCandidatesResponses,
+    EnrichCandidatesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/parties/{party_id}/enrich/candidates",
     ...options,
   });

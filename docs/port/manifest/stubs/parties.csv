@@ -10,3 +10,4 @@ api.reports.service.integer_column,reports,parties.api.01,src/lib/reports/xlsx-e
 api.sie.service.parse_export_format,import_export,parties.api.01,src/lib/export/register-export.ts:parseExportFormat
 api.sie.service.build_register_export,import_export,parties.api.01,src/lib/export/register-export.ts:buildRegisterExport
 api.sie.service.detect_article_columns,import_export,parties.api.01,src/lib/import/articles/column-detector.ts:detectArticleColumns (test-only: the article export round-trip case)
+api.reports.service.get_ledger_key_evidence,reports,parties.api.01,supabase/migrations get_ledger_key_evidence RPC (python_service owned by reports; called by src/lib/parties/suggest.ts:suggestPartiesForCompany)

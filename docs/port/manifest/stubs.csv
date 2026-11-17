@@ -365,7 +365,7 @@ api.worker.cron_placeholders.expenses_receipt_hunt,purchasing,events.api.01,src/
 api.worker.cron_placeholders.peppol_inbound,peppol,events.api.01,src/app/api/peppol/inbound/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.agent_categorize,agent,events.api.01,src/app/api/agent/categorize/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.peppol_outbound_status,peppol,events.api.01,src/app/api/peppol/outbound/status/cron/route.ts:GET,todo,
-api.worker.cron_placeholders.parties_resolver,parties,events.api.01,src/app/api/parties/resolver/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.parties_resolver,parties,events.api.01,src/app/api/parties/resolver/cron/route.ts:GET,done,closed by parties.api.01: actor parties.resolver in services/api/src/api/parties/jobs.py; placeholder row deleted
 api.worker.cron_placeholders.documents_read,documents,events.api.01,src/app/api/documents/read/cron/route.ts:GET,done,documents.api.01: the real actor documents.read in services/api/src/api/documents/jobs.py
 api.worker.cron_placeholders.documents_classify,documents,events.api.01,src/app/api/documents/classify/cron/route.ts:GET,done,documents.api.01: the real actor documents.classify in services/api/src/api/documents/jobs.py
 api.worker.cron_placeholders.documents_jobs,documents,events.api.01,src/app/api/documents/jobs/cron/route.ts:GET,done,documents.api.01: the real actor documents.jobs in services/api/src/api/documents/jobs.py
@@ -490,6 +490,7 @@ api.reports.service.integer_column,reports,parties.api.01,src/lib/reports/xlsx-e
 api.sie.service.parse_export_format,import_export,parties.api.01,src/lib/export/register-export.ts:parseExportFormat,todo,
 api.sie.service.build_register_export,import_export,parties.api.01,src/lib/export/register-export.ts:buildRegisterExport,todo,
 api.sie.service.detect_article_columns,import_export,parties.api.01,src/lib/import/articles/column-detector.ts:detectArticleColumns (test-only: the article export round-trip case),todo,
+api.reports.service.get_ledger_key_evidence,reports,parties.api.01,supabase/migrations get_ledger_key_evidence RPC (python_service owned by reports; called by src/lib/parties/suggest.ts:suggestPartiesForCompany),todo,
 api.bookkeeping.service.get_audit_log,bookkeeping,platform.api.01,src/lib/core/audit/audit-service.ts:getAuditLog,done,ported: services/api/src/api/bookkeeping/audit_service.py (re-exported from api.bookkeeping.service)
 api.bookkeeping.service.inline_safe_mime_type,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:inlineSafeMimeType,done,ported: services/api/src/api/bookkeeping/storage_proxy.py (re-exported from api.bookkeeping.service)
 api.bookkeeping.service.document_key_from_proxy_path,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:documentKeyFromProxyPath,done,ported: services/api/src/api/bookkeeping/storage_proxy.py (re-exported from api.bookkeeping.service)
@@ -669,8 +670,8 @@ api.agent.service.session_failure_response,agent,tenancy.api.01,src/lib/operatio
 api.migration_providers.service.get_company_migration_reset_eligibility,import_export,tenancy.api.01,"function:get_company_migration_reset_eligibility (RPC, db_objects python_service)",todo,
 api.migration_providers.service.reset_company_for_migration,import_export,tenancy.api.01,"function:reset_company_for_migration (RPC, db_objects python_service)",todo,
 api.events.bus.emit,events,tenancy.api.01,src/lib/events/index.ts:eventBus.emit (company.deleted),todo,
-api.parties.service.is_scb_configured,parties,tenancy.api.01,src/lib/parties/scb/config.ts:isScbConfigured,todo,
-api.parties.service.scb_search_by_name,parties,tenancy.api.01,"src/lib/parties/scb/client.ts:createScbClient(...).searchByName (with ScbApiError, ScbCandidate, ScbSearchResult)",todo,
+api.parties.service.is_scb_configured,parties,tenancy.api.01,src/lib/parties/scb/config.ts:isScbConfigured,done,"closed by parties.api.01: real port (api.parties.scb), re-exported from api.parties.service"
+api.parties.service.scb_search_by_name,parties,tenancy.api.01,"src/lib/parties/scb/client.ts:createScbClient(...).searchByName (with ScbApiError, ScbCandidate, ScbSearchResult)",done,"closed by parties.api.01: real port (api.parties.scb), re-exported from api.parties.service"
 api.company_lookup.service.COMPANY_SUGGEST_MAX,company_lookup,tenancy.api.01,"src/lib/company-lookup/types.ts:COMPANY_SUGGEST_MAX (value stub, pinned by tests/tenancy/test_owner_value_stubs.py)",todo,
 api.company_lookup.service.to_company_suggestion,company_lookup,tenancy.api.01,src/lib/company-lookup/scb-suggestion.ts:toCompanySuggestion,todo,
 api.mail.service.end_company_grants,channels,tenancy.api.01,src/lib/mail-search/service.ts:getMailSearchService().endCompanyGrants,todo,
@@ -696,8 +697,8 @@ api.auth.service.hash_invite_token,auth,tenancy.api.02,src/lib/auth/invite-token
 api.public_v1.service.with_api_v1,public_api,tenancy.api.02,src/lib/api/v1/with-api-v1.ts:withApiV1 (mounts api.teams.portfolio.handle_portfolio_overview as GET /api/v1/portfolio/overview),todo,
 api.public_v1.service.v1_validation_error,public_api,tenancy.api.02,src/lib/api/v1/errors.ts:v1ValidationError,todo,
 api.public_v1.service.ok,public_api,tenancy.api.02,src/lib/api/v1/response.ts:ok,todo,
-api.parties.service.is_legal_person_org_number,parties,tenancy.api.03,src/lib/parties/scb/org-number.ts:isLegalPersonOrgNumber,todo,
-api.parties.service.scb_lookup_by_org_number,parties,tenancy.api.03,"src/lib/parties/scb/client.ts:createScbClient(...).lookupByOrgNumber (with the ScbFact and ScbLookupResult dataclasses, map.ts ScbFact)",todo,
+api.parties.service.is_legal_person_org_number,parties,tenancy.api.03,src/lib/parties/scb/org-number.ts:isLegalPersonOrgNumber,done,"closed by parties.api.01: real port (api.parties.scb), re-exported from api.parties.service"
+api.parties.service.scb_lookup_by_org_number,parties,tenancy.api.03,"src/lib/parties/scb/client.ts:createScbClient(...).lookupByOrgNumber (with the ScbFact and ScbLookupResult dataclasses, map.ts ScbFact)",done,"closed by parties.api.01: real port (api.parties.scb), re-exported from api.parties.service"
 api.vat.service.is_valid_swedish_vat_number,vat,tenancy.api.03,src/lib/vat/vat-number.ts:isValidSwedishVatNumber,todo,
 api.vat.service.derive_swedish_vat_number,vat,tenancy.api.03,src/lib/vat/vat-number.ts:deriveSwedishVatNumber,todo,
 api.bookkeeping.service.parse_date_parts,bookkeeping,tenancy.api.03,src/lib/bookkeeping/validate-period-duration.ts:parseDateParts,done,ported: services/api/src/api/bookkeeping/validate_period_duration.py (re-exported from api.bookkeeping.service)

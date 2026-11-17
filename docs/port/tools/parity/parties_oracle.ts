@@ -19,11 +19,17 @@ export function supplierStats(invoices: Invoice[] | null) {
   // Amounts are in each invoice's own currency, so a single sum across a
   // mixed-currency supplier would be meaningless: group per currency instead
   // (nearly every supplier has exactly one).
-  const perCurrency = new Map<string, { total_outstanding: number; total_paid: number }>();
+  const perCurrency = new Map<
+    string,
+    { total_outstanding: number; total_paid: number }
+  >();
   if (invoices) {
     for (const inv of invoices) {
       const currency = inv.currency || "SEK";
-      const row = perCurrency.get(currency) ?? { total_outstanding: 0, total_paid: 0 };
+      const row = perCurrency.get(currency) ?? {
+        total_outstanding: 0,
+        total_paid: 0,
+      };
       if (inv.status !== "paid" && inv.status !== "credited") {
         row.total_outstanding += inv.remaining_amount || 0;
       }

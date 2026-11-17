@@ -820,27 +820,27 @@ src/app/api/onboarding/findings/__tests__/route.test.ts,test,api,64,onboarding,o
 src/app/api/onboarding/findings/route.ts,route,api,29,onboarding,onboarding.api.01,todo,
 src/app/api/onboarding/state/__tests__/route.test.ts,test,api,199,onboarding,onboarding.api.01,todo,
 src/app/api/onboarding/state/route.ts,route,api,134,onboarding,onboarding.api.01,todo,
-src/app/api/parties/[id]/enrich/__tests__/route.test.ts,test,api,358,parties,parties.api.01,todo,"cases 0/21; waits for POST /parties/{id}/enrich and GET .../candidates (scb/*, registry-*)"
-src/app/api/parties/[id]/enrich/candidates/route.ts,route,api,130,parties,parties.api.01,todo,"needs parties.api.02/.03 code (register.ts, list.ts, suggest.ts, resolver/run.ts, scb/*, registry-*): same-module, not stubbed (DECISIONS 2026-11-17)"
-src/app/api/parties/[id]/enrich/route.ts,route,api,195,parties,parties.api.01,todo,"needs parties.api.02/.03 code (register.ts, list.ts, suggest.ts, resolver/run.ts, scb/*, registry-*): same-module, not stubbed (DECISIONS 2026-11-17)"
-src/app/api/parties/[id]/route.ts,route,api,17,parties,parties.api.01,todo,"needs parties.api.02/.03 code (register.ts, list.ts, suggest.ts, resolver/run.ts, scb/*, registry-*): same-module, not stubbed (DECISIONS 2026-11-17)"
-src/app/api/parties/__tests__/counterparts.test.ts,test,api,141,parties,parties.api.01,todo,cases 4/10; test_party_routes.py: aliases cases; the 6 list/resolver-run cases wait for their routes
-src/app/api/parties/__tests__/route.test.ts,test,api,263,parties,parties.api.01,todo,cases 12/20; test_party_routes.py: decide/merge/promote cases; the 8 register/dossier/suggest cases wait for their routes
+src/app/api/parties/[id]/enrich/__tests__/route.test.ts,test,api,358,parties,parties.api.01,done,services/api/src/api/tests/parties/test_party_register_routes.py
+src/app/api/parties/[id]/enrich/candidates/route.ts,route,api,130,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (GET /parties/{party_id}/enrich/candidates)
+src/app/api/parties/[id]/enrich/route.ts,route,api,195,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (POST /parties/{party_id}/enrich)
+src/app/api/parties/[id]/route.ts,route,api,17,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (GET /parties/{party_id})
+src/app/api/parties/__tests__/counterparts.test.ts,test,api,141,parties,parties.api.01,done,"services/api/src/api/tests/parties/test_party_routes.py (aliases, 4) and services/api/src/api/tests/parties/test_party_register_routes.py (list, resolver run, 6)"
+src/app/api/parties/__tests__/route.test.ts,test,api,263,parties,parties.api.01,done,"services/api/src/api/tests/parties/test_party_routes.py (decide/merge/promote, 12) and services/api/src/api/tests/parties/test_party_register_routes.py (register, dossier, suggest, 8)"
 src/app/api/parties/aliases/route.ts,route,api,100,parties,parties.api.01,done,services/api/src/api/parties/endpoints.py (POST /parties/aliases; RPCs in services/api/src/api/parties/rpc.py)
 src/app/api/parties/decide/route.ts,route,api,24,parties,parties.api.01,done,services/api/src/api/parties/endpoints.py (POST /parties/decide; RPCs in services/api/src/api/parties/rpc.py)
 src/app/api/parties/decide/undo/route.ts,route,api,21,parties,parties.api.01,done,services/api/src/api/parties/endpoints.py (POST /parties/decide/undo; RPCs in services/api/src/api/parties/rpc.py)
-src/app/api/parties/list/route.ts,route,api,18,parties,parties.api.01,todo,"needs parties.api.02/.03 code (register.ts, list.ts, suggest.ts, resolver/run.ts, scb/*, registry-*): same-module, not stubbed (DECISIONS 2026-11-17)"
+src/app/api/parties/list/route.ts,route,api,18,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (GET /parties/list)
 src/app/api/parties/merge/route.ts,route,api,31,parties,parties.api.01,done,services/api/src/api/parties/endpoints.py (POST /parties/merge; RPCs in services/api/src/api/parties/rpc.py)
 src/app/api/parties/merge/undo/route.ts,route,api,25,parties,parties.api.01,done,services/api/src/api/parties/endpoints.py (POST /parties/merge/undo; RPCs in services/api/src/api/parties/rpc.py)
 src/app/api/parties/promote/route.ts,route,api,30,parties,parties.api.01,done,services/api/src/api/parties/endpoints.py (POST /parties/promote; RPCs in services/api/src/api/parties/rpc.py)
 src/app/api/parties/promote/undo/route.ts,route,api,21,parties,parties.api.01,done,services/api/src/api/parties/endpoints.py (POST /parties/promote/undo; RPCs in services/api/src/api/parties/rpc.py)
-src/app/api/parties/registry/__tests__/route.test.ts,test,api,133,parties,parties.api.01,todo,"cases 0/9; waits for GET /parties/registry (scb/*, registry-*)"
-src/app/api/parties/registry/route.ts,route,api,55,parties,parties.api.01,todo,"needs parties.api.02/.03 code (register.ts, list.ts, suggest.ts, resolver/run.ts, scb/*, registry-*): same-module, not stubbed (DECISIONS 2026-11-17)"
-src/app/api/parties/resolver/cron/__tests__/route.test.ts,test,api,59,parties,parties.api.01,todo,cases 0/4; waits for the resolver actor (resolver/run.ts)
-src/app/api/parties/resolver/cron/route.ts,route,api,56,parties,parties.api.01,todo,"needs parties.api.02/.03 code (register.ts, list.ts, suggest.ts, resolver/run.ts, scb/*, registry-*): same-module, not stubbed (DECISIONS 2026-11-17)"
-src/app/api/parties/resolver/run/route.ts,route,api,26,parties,parties.api.01,todo,"needs parties.api.02/.03 code (register.ts, list.ts, suggest.ts, resolver/run.ts, scb/*, registry-*): same-module, not stubbed (DECISIONS 2026-11-17)"
-src/app/api/parties/route.ts,route,api,18,parties,parties.api.01,todo,"needs parties.api.02/.03 code (register.ts, list.ts, suggest.ts, resolver/run.ts, scb/*, registry-*): same-module, not stubbed (DECISIONS 2026-11-17)"
-src/app/api/parties/suggest/route.ts,route,api,18,parties,parties.api.01,todo,"needs parties.api.02/.03 code (register.ts, list.ts, suggest.ts, resolver/run.ts, scb/*, registry-*): same-module, not stubbed (DECISIONS 2026-11-17)"
+src/app/api/parties/registry/__tests__/route.test.ts,test,api,133,parties,parties.api.01,done,services/api/src/api/tests/parties/test_party_register_routes.py
+src/app/api/parties/registry/route.ts,route,api,55,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (GET /parties/registry)
+src/app/api/parties/resolver/cron/__tests__/route.test.ts,test,api,59,parties,parties.api.01,done,"services/api/src/api/tests/parties/test_party_register_routes.py TestResolverCron; dropped 1: the CRON_SECRET case (an actor, no HTTP route, PLAN 4.5)"
+src/app/api/parties/resolver/cron/route.ts,route,api,56,parties,parties.api.01,done,"replaced: actor parties.resolver (services/api/src/api/parties/jobs.py), 45 5 * * * UTC"
+src/app/api/parties/resolver/run/route.ts,route,api,26,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (POST /parties/resolver/run)
+src/app/api/parties/route.ts,route,api,18,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (GET /parties)
+src/app/api/parties/suggest/route.ts,route,api,18,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (POST /parties/suggest)
 src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,test,api,323,salary,salary.api.01,todo,
 src/app/api/payslip/[token]/pdf/route.ts,route,api,128,salary,salary.api.01,todo,
 src/app/api/pending-operations/[id]/__tests__/route.test.ts,test,api,582,agent,agent.api.01,todo,
@@ -4981,49 +4981,49 @@ src/lib/packs/schema.ts,lib,api,138,bookkeeping,bookkeeping.api.12,done,"service
 src/lib/packs/sync.ts,lib,api,188,bookkeeping,bookkeeping.api.12,done,services/api/src/api/bookkeeping/packs.py sync_system_packs (re-exported from api.bookkeeping.service; the cron is tenancy's booking_templates.sync)
 src/lib/parties/__tests__/ai-name.test.ts,test,api,53,parties,parties.api.01,done,services/api/src/api/tests/parties/test_party_lib.py
 src/lib/parties/__tests__/classify.test.ts,test,api,60,parties,parties.api.01,done,services/api/src/api/tests/parties/test_party_lib.py
-src/lib/parties/__tests__/ledger-key.test.ts,test,api,71,parties,parties.api.02,todo,
-src/lib/parties/__tests__/list.test.ts,test,api,179,parties,parties.api.02,todo,
-src/lib/parties/__tests__/name-extract.test.ts,test,api,89,parties,parties.api.02,todo,
-src/lib/parties/__tests__/observed.test.ts,test,api,75,parties,parties.api.02,todo,
+src/lib/parties/__tests__/ledger-key.test.ts,test,api,71,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_ledger_key_and_names.py
+src/lib/parties/__tests__/list.test.ts,test,api,179,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_register_and_list.py
+src/lib/parties/__tests__/name-extract.test.ts,test,api,89,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_ledger_key_and_names.py
+src/lib/parties/__tests__/observed.test.ts,test,api,75,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_observed_parties.py
 src/lib/parties/__tests__/refresh.test.ts,test,api,34,parties,parties.api.02,todo,
-src/lib/parties/__tests__/register.test.ts,test,api,85,parties,parties.api.02,todo,
-src/lib/parties/__tests__/registry-form-fill.test.ts,test,api,140,parties,parties.api.02,todo,
-src/lib/parties/__tests__/registry-name.test.ts,test,api,28,parties,parties.api.02,todo,
-src/lib/parties/__tests__/registry-search.test.ts,test,api,46,parties,parties.api.02,todo,
-src/lib/parties/__tests__/registry-summary.test.ts,test,api,82,parties,parties.api.02,todo,
-src/lib/parties/__tests__/suggest.test.ts,test,api,317,parties,parties.api.03,todo,
+src/lib/parties/__tests__/register.test.ts,test,api,85,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_register_and_list.py
+src/lib/parties/__tests__/registry-form-fill.test.ts,test,api,140,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_registry_and_scb.py
+src/lib/parties/__tests__/registry-name.test.ts,test,api,28,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_registry_and_scb.py
+src/lib/parties/__tests__/registry-search.test.ts,test,api,46,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_registry_and_scb.py
+src/lib/parties/__tests__/registry-summary.test.ts,test,api,82,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_registry_and_scb.py
+src/lib/parties/__tests__/suggest.test.ts,test,api,317,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_suggest.py
 src/lib/parties/ai-name.ts,lib,api,105,parties,parties.api.01,done,services/api/src/api/parties/ai_name.py
 src/lib/parties/classify.ts,lib,api,104,parties,parties.api.01,done,services/api/src/api/parties/classify.py
-src/lib/parties/ledger-key.ts,lib,api,169,parties,parties.api.02,todo,
-src/lib/parties/list.ts,lib,api,335,parties,parties.api.02,todo,
-src/lib/parties/name-extract.ts,lib,api,285,parties,parties.api.02,todo,
-src/lib/parties/observed.ts,lib,api,66,parties,parties.api.02,todo,
+src/lib/parties/ledger-key.ts,lib,api,169,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/ledger_key.py
+src/lib/parties/list.ts,lib,api,335,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/list.py
+src/lib/parties/name-extract.ts,lib,api,285,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/name_extract.py
+src/lib/parties/observed.ts,lib,api,66,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/observed.py (with the get_observed_parties RPC)
 src/lib/parties/party-api.ts,lib,api,122,parties,parties.api.02,todo,
 src/lib/parties/refresh.ts,lib,api,23,parties,parties.api.02,todo,
-src/lib/parties/register.ts,lib,api,575,parties,parties.api.02,todo,
-src/lib/parties/registry-form-fill.ts,lib,api,118,parties,parties.api.02,todo,
-src/lib/parties/registry-name.ts,lib,api,43,parties,parties.api.02,todo,
-src/lib/parties/registry-search.ts,lib,api,76,parties,parties.api.02,todo,
-src/lib/parties/registry-summary.ts,lib,api,157,parties,parties.api.02,todo,
-src/lib/parties/resolver/__tests__/directory.test.ts,test,api,75,parties,parties.api.02,todo,
-src/lib/parties/resolver/__tests__/model-reading.test.ts,test,api,71,parties,parties.api.02,todo,
-src/lib/parties/resolver/__tests__/plan.test.ts,test,api,122,parties,parties.api.02,todo,
-src/lib/parties/resolver/__tests__/preclean.test.ts,test,api,120,parties,parties.api.02,todo,
-src/lib/parties/resolver/__tests__/run.test.ts,test,api,126,parties,parties.api.03,todo,
+src/lib/parties/register.ts,lib,api,575,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/register.py
+src/lib/parties/registry-form-fill.ts,lib,api,118,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/registry_form_fill.py
+src/lib/parties/registry-name.ts,lib,api,43,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/registry_name.py
+src/lib/parties/registry-search.ts,lib,api,76,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/registry_search.py
+src/lib/parties/registry-summary.ts,lib,api,157,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/registry_summary.py
+src/lib/parties/resolver/__tests__/directory.test.ts,test,api,75,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_resolver.py
+src/lib/parties/resolver/__tests__/model-reading.test.ts,test,api,71,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_resolver.py
+src/lib/parties/resolver/__tests__/plan.test.ts,test,api,122,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_resolver.py
+src/lib/parties/resolver/__tests__/preclean.test.ts,test,api,120,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_resolver.py
+src/lib/parties/resolver/__tests__/run.test.ts,test,api,126,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_resolver.py
 src/lib/parties/resolver/directory-seed.ts,lib,api,225,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/directory_seed.py (classify.ts needs it)
-src/lib/parties/resolver/directory.ts,lib,api,206,parties,parties.api.02,todo,matchSeedText ported early by parties.api.01 (services/api/src/api/parties/directory.py); matchSeed/lookupDirectory/promoteIfShared with the resolver
-src/lib/parties/resolver/model-reading.ts,lib,api,273,parties,parties.api.02,todo,
-src/lib/parties/resolver/plan.ts,lib,api,270,parties,parties.api.02,todo,
-src/lib/parties/resolver/preclean.ts,lib,api,199,parties,parties.api.02,todo,
-src/lib/parties/resolver/run.ts,lib,api,418,parties,parties.api.03,todo,
-src/lib/parties/scb/__tests__/fixtures/volvo-je.json,test,api,101,parties,parties.api.03,todo,
-src/lib/parties/scb/__tests__/scb.test.ts,test,api,234,parties,parties.api.03,todo,
-src/lib/parties/scb/client.ts,lib,api,168,parties,parties.api.03,todo,
-src/lib/parties/scb/config.ts,lib,api,41,parties,parties.api.03,todo,
-src/lib/parties/scb/map.ts,lib,api,264,parties,parties.api.03,todo,
-src/lib/parties/scb/org-number.ts,lib,api,22,parties,parties.api.03,todo,
-src/lib/parties/scb/transport.ts,lib,api,89,parties,parties.api.03,todo,
-src/lib/parties/suggest.ts,lib,api,501,parties,parties.api.03,todo,
+src/lib/parties/resolver/directory.ts,lib,api,206,parties,parties.api.02,done,"ported early by parties.api.01: services/api/src/api/parties/directory.py (matchSeedText, matchSeed, lookupDirectory, promoteIfShared)"
+src/lib/parties/resolver/model-reading.ts,lib,api,273,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/resolver/model_reading.py
+src/lib/parties/resolver/plan.ts,lib,api,270,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/resolver/plan.py
+src/lib/parties/resolver/preclean.ts,lib,api,199,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/resolver/preclean.py
+src/lib/parties/resolver/run.ts,lib,api,418,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/parties/resolver/run.py
+src/lib/parties/scb/__tests__/fixtures/volvo-je.json,test,api,101,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/tests/parties/fixtures/volvo-je.json (copied verbatim)
+src/lib/parties/scb/__tests__/scb.test.ts,test,api,234,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_registry_and_scb.py
+src/lib/parties/scb/client.ts,lib,api,168,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/parties/scb/client.py
+src/lib/parties/scb/config.ts,lib,api,41,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/parties/scb/config.py (env FORTKNOX_SCB_*)
+src/lib/parties/scb/map.ts,lib,api,264,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/parties/scb/map.py
+src/lib/parties/scb/org-number.ts,lib,api,22,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/parties/scb/org_number.py
+src/lib/parties/scb/transport.ts,lib,api,89,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/parties/scb/transport.py (PKCS#12 client certificate via cryptography + httpx)
+src/lib/parties/suggest.ts,lib,api,501,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/parties/suggest.py (get_ledger_key_evidence is reports' stub)
 src/lib/payments/__tests__/batch-eligibility.test.ts,test,api,156,banking,banking.api.06,todo,
 src/lib/payments/__tests__/batch-service.test.ts,test,api,770,banking,banking.api.06,todo,
 src/lib/payments/__tests__/pain001-supplier.test.ts,test,api,276,banking,banking.api.06,todo,
@@ -6153,7 +6153,7 @@ tests/pg/arkiv-lint.pg.test.ts,pg_test,api,141,arkiv,arkiv.tests.01,todo,
 tests/pg/arkiv-routing.pg.test.ts,pg_test,api,78,arkiv,arkiv.tests.01,todo,
 tests/pg/arkiv-usage.pg.test.ts,pg_test,api,32,arkiv,arkiv.tests.01,todo,
 tests/pg/arsredovisning-submissions.pg.test.ts,pg_test,api,326,closing,closing.tests.01,todo,
-tests/pg/articles.pg.test.ts,pg_test,api,190,parties,parties.tests.01,todo,
+tests/pg/articles.pg.test.ts,pg_test,api,190,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_party_rpcs_pg.py
 tests/pg/asset-depreciation-atomic.pg.test.ts,pg_test,api,741,assets,assets.tests.01,todo,
 tests/pg/assets.pg.test.ts,pg_test,api,677,assets,assets.tests.01,todo,
 tests/pg/atomic-bank-booking.pg.test.ts,pg_test,api,363,agent,agent.tests.01,todo,
@@ -6220,7 +6220,7 @@ tests/pg/create-company-for-user.pg.test.ts,pg_test,api,153,tenancy,tenancy.test
 tests/pg/credential-columns.pg.test.ts,pg_test,api,348,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_credential_columns.py; cases 3/11 (3 run: dashboard head count, calendar_feeds session write, every secret reads back on the server path); the 8 column-grant/role cases dropped under PLAN 4.1 step 4, the withheld-credential invariant moves to API response schemas (FOLLOWUPS)"
 tests/pg/credit-note-amount-cap.pg.test.ts,pg_test,api,349,invoicing,invoicing.tests.01,todo,
 tests/pg/credit-note-creation-guards.pg.test.ts,pg_test,api,91,invoicing,invoicing.tests.01,todo,
-tests/pg/customers-personal-number-ciphertext.pg.test.ts,pg_test,api,153,parties,parties.tests.01,todo,
+tests/pg/customers-personal-number-ciphertext.pg.test.ts,pg_test,api,153,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_party_rpcs_pg.py
 tests/pg/dashboard-nav-flags-rpc.pg.test.ts,pg_test,api,111,platform,platform.tests.01,done,services/api/src/api/tests/integrity/test_pg_dashboard_nav_flags_rpc.py; cases 6/7 (6 run against api.common.dashboard_nav_flags; the RLS case runs against caller_is_company_member; 'grants EXECUTE to authenticated but not anon' dropped under PLAN 4.1 step 4)
 tests/pg/db-advisor-lockdowns.pg.test.ts,pg_test,api,113,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_db_advisor_lockdowns.py; cases 2/6 (2 run: cached exchange-rate read, duplicate index dropped; the 4 RLS/grant/storage.objects cases dropped under PLAN 4.1 step 4: no anon/authenticated roles, no Supabase storage schema)"
 tests/pg/default-privileges.pg.test.ts,pg_test,api,218,platform,platform.tests.01,dropped,"cases 0/6; all 6 assert Supabase's default ACL for anon/authenticated/service_role and supabase/bootstrap.sql; Fortknox has no API roles or grants (PLAN 4.1 step 4) and no bootstrap.sql (Alembic builds the schema), so nothing is left to test (DECISIONS 2026-11-15)"
@@ -6300,16 +6300,16 @@ tests/pg/notice-dismissals.pg.test.ts,pg_test,api,193,agent,agent.tests.01,todo,
 tests/pg/null-safe-tenant-guards.pg.test.ts,pg_test,api,76,platform,platform.tests.02,done,services/api/src/api/tests/integrity/test_pg_null_safe_tenant_guards.py; cases 3/3 (3 run)
 tests/pg/oauth-flows.pg.test.ts,pg_test,api,165,mcp,mcp.tests.01,todo,
 tests/pg/oauth-used-codes-lockdown.pg.test.ts,pg_test,api,54,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_auth_tables.py; cases 1/4 (dropped: the three anon/authenticated SELECT/INSERT denials, no such roles under PLAN 4.1 step 4)"
-tests/pg/observed-parties-rpc.pg.test.ts,pg_test,api,239,parties,parties.tests.01,todo,
+tests/pg/observed-parties-rpc.pg.test.ts,pg_test,api,239,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_observed_parties.py
 tests/pg/onboarding-books-summary-rpc.pg.test.ts,pg_test,api,318,onboarding,onboarding.tests.01,todo,
 tests/pg/own-knowledge-in-flows.pg.test.ts,pg_test,api,16,platform,platform.knowledge.01,done,"services/api/src/api/tests/integrity/test_pg_own_knowledge_in_flows.py; cases 1/1 (1 run, every assertion kept)"
 tests/pg/own-knowledge-in-flows.sql,doc,knowledge,101,platform,platform.knowledge.01,done,translated into services/api/src/api/tests/integrity/test_pg_own_knowledge_in_flows.py (the scenario of tests/pg/own-knowledge-in-flows.pg.test.ts)
 tests/pg/parties-phase0.pg.test.ts,pg_test,api,36,parties,parties.tests.01,todo,
 tests/pg/parties-substrate.pg.test.ts,pg_test,api,266,parties,parties.tests.01,todo,
-tests/pg/party-merge-undo.pg.test.ts,pg_test,api,135,parties,parties.tests.01,todo,
-tests/pg/party-promotion.pg.test.ts,pg_test,api,112,parties,parties.tests.01,todo,
+tests/pg/party-merge-undo.pg.test.ts,pg_test,api,135,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_party_rpcs_pg.py
+tests/pg/party-promotion.pg.test.ts,pg_test,api,112,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_party_rpcs_pg.py
 tests/pg/party-role-link-trigger.pg.test.ts,pg_test,api,110,parties,parties.tests.01,todo,
-tests/pg/party-suggestions.pg.test.ts,pg_test,api,364,parties,parties.tests.01,todo,
+tests/pg/party-suggestions.pg.test.ts,pg_test,api,364,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_party_rpcs_pg.py
 tests/pg/payment-company-consistency.pg.test.ts,pg_test,api,203,tenancy,tenancy.tests.01,done,"services/api/src/api/tests/integrity/test_pg_payment_company_consistency.py; cases 8/8 (enforce_payment_company_consistency, kept SQL)"
 tests/pg/payment-match-log-actions.pg.test.ts,pg_test,api,65,banking,banking.tests.02,todo,
 tests/pg/payroll-rates-calendar.pg.test.ts,pg_test,api,26,tax,tax.tests.01,todo,
@@ -6334,7 +6334,7 @@ tests/pg/provider-migration-credit-note-counts.pg.test.ts,pg_test,api,23,invoici
 tests/pg/provider-migration-jobs.pg.test.ts,pg_test,api,15,import_export,import_export.tests.01,todo,
 tests/pg/quote-source-conversion-guards.pg.test.ts,pg_test,api,295,invoicing,invoicing.tests.01,todo,
 tests/pg/record-bokio-upload.pg.test.ts,pg_test,api,181,platform,platform.tests.02,done,"services/api/src/api/tests/integrity/test_pg_record_bokio_upload.py; cases 6/6 (6 run against api.common.bokio_uploads.record_bokio_upload, ported by this chunk; plus 2 tests for the function-level statement_timeout/lock_timeout)"
-tests/pg/record-party-facts.pg.test.ts,pg_test,api,76,parties,parties.tests.01,todo,
+tests/pg/record-party-facts.pg.test.ts,pg_test,api,76,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_party_rpcs_pg.py
 tests/pg/recurring-schedule-text-rows.pg.test.ts,pg_test,api,80,invoicing,invoicing.tests.01,todo,
 tests/pg/register-import-undo.pg.test.ts,pg_test,api,514,import_export,import_export.tests.01,todo,
 tests/pg/release-bank-rows-on-entry-delete.pg.test.ts,pg_test,api,575,banking,banking.tests.02,todo,

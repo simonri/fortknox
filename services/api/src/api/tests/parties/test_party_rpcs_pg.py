@@ -1,3 +1,4 @@
+# ruff: noqa: E501 (the statements are kept on single lines, as the TS suites wrote them)
 """Ports of the parties pg suites against the Python RPCs (api.parties.rpc, api.articles.service) on real Postgres:
 
 - tests/pg/party-merge-undo.pg.test.ts (4 cases): merge_parties, undo_party_merge, canonical_party_id
@@ -62,7 +63,8 @@ async def party(session: AsyncSession, c: Seeded, name: str, *, org: str | None 
   return str(
     await scalar(
       session,
-      "INSERT INTO parties (company_id, user_id, display_name, org_number, alias_keys, status) VALUES (:c, :u, :n, :o, CAST(:a AS text[]), :s) RETURNING id",
+      # clock_timestamp(), not now(): parties made one after another keep that order (merge orders by created_at, id).
+      "INSERT INTO parties (company_id, user_id, display_name, org_number, alias_keys, status, created_at) VALUES (:c, :u, :n, :o, CAST(:a AS text[]), :s, clock_timestamp()) RETURNING id",
       c=c.company_id,
       u=c.user_id,
       n=name,
@@ -101,7 +103,9 @@ class TestMergeParties:
     dup_a = await party(session, c, "BEIJER BYGG", alias=["beijer bygg"], org=ORG_A, status="suggested")
     dup_b = await party(session, c, "Beijer", alias=["beijer", "beijer byggmaterial"])
     # A role link and an identity on a merged party stay where they are.
-    await session.execute(text("INSERT INTO suppliers (company_id, user_id, name, party_id) VALUES (:c, :u, 'Beijer', :p)"), {"c": c.company_id, "u": c.user_id, "p": dup_a})
+    await session.execute(
+      text("INSERT INTO suppliers (company_id, user_id, name, party_id) VALUES (:c, :u, 'Beijer', :p)"), {"c": c.company_id, "u": c.user_id, "p": dup_a}
+    )
     await session.execute(
       text("INSERT INTO party_identities (party_id, company_id, user_id, scheme, value, source) VALUES (:p, :c, :u, 'bankgiro', '53170900', 'document')"),
       {"p": dup_a, "c": c.company_id, "u": c.user_id},
@@ -120,12 +124,16 @@ class TestMergeParties:
     assert (b["merged_into"], b["canonical"]) == (survivor, survivor)
 
     d = await session.execute(
-      text("SELECT kind, party_id::text AS party_id, note, ARRAY(SELECT jsonb_array_elements_text(after->'merged')) AS merged FROM party_decisions WHERE id = :id"),
+      text(
+        "SELECT kind, party_id::text AS party_id, note, ARRAY(SELECT jsonb_array_elements_text(after->'merged')) AS merged FROM party_decisions WHERE id = :id"
+      ),
       {"id": decision},
     )
     assert dict(d.mappings().one()) == {"kind": "merge", "party_id": survivor, "note": "same supplier", "merged": [dup_a, dup_b]}
     links = await session.execute(
-      text("SELECT (SELECT party_id::text FROM suppliers WHERE company_id = :c) AS s, (SELECT party_id::text FROM party_identities WHERE company_id = :c) AS i"),
+      text(
+        "SELECT (SELECT party_id::text FROM suppliers WHERE company_id = :c) AS s, (SELECT party_id::text FROM party_identities WHERE company_id = :c) AS i"
+      ),
       {"c": c.company_id},
     )
     assert tuple(links.one()) == (dup_a, dup_a)
@@ -188,7 +196,9 @@ class TestMergeParties:
 # ── promotion ───────────────────────────────────────────────────────────
 
 
-async def suggested(session: AsyncSession, c: Seeded, name: str, *, org: str | None = None, vat: str | None = None, bankgiro: str | None = None, kind: str = "company") -> str:
+async def suggested(
+  session: AsyncSession, c: Seeded, name: str, *, org: str | None = None, vat: str | None = None, bankgiro: str | None = None, kind: str = "company"
+) -> str:
   party_id = str(
     await scalar(
       session,
@@ -207,7 +217,9 @@ async def suggested(session: AsyncSession, c: Seeded, name: str, *, org: str | N
   )
   if bankgiro:
     await session.execute(
-      text("INSERT INTO party_identities (party_id, company_id, user_id, scheme, value, source, seen_count) VALUES (:p, :c, :u, 'bankgiro', :v, 'document', 3)"),
+      text(
+        "INSERT INTO party_identities (party_id, company_id, user_id, scheme, value, source, seen_count) VALUES (:p, :c, :u, 'bankgiro', :v, 'document', 3)"
+      ),
       {"p": party_id, "c": c.company_id, "u": c.user_id, "v": bankgiro},
     )
   return party_id
@@ -234,11 +246,20 @@ class TestPromoteParties:
       text("SELECT name, supplier_type, org_number, vat_number, bankgiro, party_id::text AS party_id FROM suppliers WHERE company_id = :c"), {"c": c.company_id}
     )
     assert [dict(r) for r in rows.mappings()] == [
-      {"name": "Beijer Byggmaterial AB", "supplier_type": "swedish_business", "org_number": ORG_A, "vat_number": "SE556430014201", "bankgiro": "5317-0900", "party_id": pid}
+      {
+        "name": "Beijer Byggmaterial AB",
+        "supplier_type": "swedish_business",
+        "org_number": ORG_A,
+        "vat_number": "SE556430014201",
+        "bankgiro": "5317-0900",
+        "party_id": pid,
+      }
     ]
     p = (await session.execute(text("SELECT status, suggested_reason FROM parties WHERE id = :id"), {"id": pid})).one()
     assert tuple(p) == ("confirmed", None)
-    d = await session.execute(text("SELECT kind, ARRAY(SELECT jsonb_array_elements_text(after->'created')) AS created FROM party_decisions WHERE party_id = :p"), {"p": pid})
+    d = await session.execute(
+      text("SELECT kind, ARRAY(SELECT jsonb_array_elements_text(after->'created')) AS created FROM party_decisions WHERE party_id = :p"), {"p": pid}
+    )
     assert [dict(r) for r in d.mappings()] == [{"kind": "role", "created": ["supplier"]}]
 
   async def test_creates_both_roles_for_one_party_never_a_duplicate_for_a_role_that_already_exists(self, session: AsyncSession) -> None:
@@ -246,7 +267,9 @@ class TestPromoteParties:
     pid = await suggested(session, c, "Nordic Studio HB", org=ORG_A)
     await promote(session, c, [{"party_id": pid, "roles": ["supplier", "customer"]}])
     assert await promote(session, c, [{"party_id": pid, "roles": ["supplier", "customer"]}]) == {"parties": 1, "suppliers": 0, "customers": 0}
-    n = await session.execute(text("SELECT (SELECT count(*) FROM suppliers WHERE party_id = :p), (SELECT count(*) FROM customers WHERE party_id = :p)"), {"p": pid})
+    n = await session.execute(
+      text("SELECT (SELECT count(*) FROM suppliers WHERE party_id = :p), (SELECT count(*) FROM customers WHERE party_id = :p)"), {"p": pid}
+    )
     assert tuple(n.one()) == (1, 1)
 
   async def test_types_an_eu_party_without_org_number_as_eu_business_and_a_person_party_as_an_individual_customer(self, session: AsyncSession) -> None:
@@ -309,7 +332,9 @@ async def beijer(session: AsyncSession, c: Seeded) -> str:
   )
 
 
-async def record(session: AsyncSession, c: Seeded, party_id: str, source: str, facts: list[dict[str, Any]], fetched_at: str = "2026-09-03T10:00:00Z") -> dict[str, int]:
+async def record(
+  session: AsyncSession, c: Seeded, party_id: str, source: str, facts: list[dict[str, Any]], fetched_at: str = "2026-09-03T10:00:00Z"
+) -> dict[str, int]:
   return await rpc.record_party_facts(session, c.company_id, c.user_id, party_id, source, facts, fetched_at)
 
 
@@ -318,7 +343,9 @@ class TestRecordPartyFacts:
     c = await seed_company(session)
     pid = await beijer(session, c)
     await session.execute(
-      text("INSERT INTO party_facts (party_id, company_id, user_id, field, value, source) VALUES (:p, :c, :u, 'legal_name', '\"Beijer Bygg\"'::jsonb, 'document')"),
+      text(
+        "INSERT INTO party_facts (party_id, company_id, user_id, field, value, source) VALUES (:p, :c, :u, 'legal_name', '\"Beijer Bygg\"'::jsonb, 'document')"
+      ),
       {"p": pid, "c": c.company_id, "u": c.user_id},
     )
     first = await record(
@@ -326,7 +353,10 @@ class TestRecordPartyFacts:
       c,
       pid,
       "registry_scb",
-      [{"field": "legal_name", "value": "Beijer Byggmaterial AB", "reference": {"layout": "Je"}}, {"field": "f_tax", "value": {"code": "1", "label": "Godkänd för F-skatt"}}],
+      [
+        {"field": "legal_name", "value": "Beijer Byggmaterial AB", "reference": {"layout": "Je"}},
+        {"field": "f_tax", "value": {"code": "1", "label": "Godkänd för F-skatt"}},
+      ],
     )
     assert first == {"inserted": 2, "superseded": 0, "refreshed": 0}
     second = await record(
@@ -424,12 +454,20 @@ class TestApplyPartySuggestions:
     rows = [
       dict(r)
       for r in (
-        await session.execute(text("SELECT id::text AS id, status, org_number, alias_keys, suggested_reason, origin FROM parties WHERE company_id = :c"), {"c": c.company_id})
+        await session.execute(
+          text("SELECT id::text AS id, status, org_number, alias_keys, suggested_reason, origin FROM parties WHERE company_id = :c"), {"c": c.company_id}
+        )
       ).mappings()
     ]
     assert len(rows) == 1
     p = rows[0]
-    assert (p["status"], p["org_number"], p["alias_keys"], p["origin"], p["suggested_reason"]["attach"]) == ("suggested", LOOPIA_ORG, ["loopia"], "document", "new")
+    assert (p["status"], p["org_number"], p["alias_keys"], p["origin"], p["suggested_reason"]["attach"]) == (
+      "suggested",
+      LOOPIA_ORG,
+      ["loopia"],
+      "document",
+      "new",
+    )
 
     # Same org under another key: attaches, unions aliases, promotes the identity to known.
     second = await apply(
@@ -447,7 +485,9 @@ class TestApplyPartySuggestions:
     assert second == {"created": 0, "attached": 1, "identities": 1, "facts": 0, "renamed": 0}
     assert await scalar(session, "SELECT count(*) FROM parties WHERE company_id = :c", c=c.company_id) == 1
     assert sorted(await scalar(session, "SELECT alias_keys FROM parties WHERE id = :p", p=p["id"])) == ["loopia", "loopia webbhotell"]
-    ident = await session.execute(text("SELECT status, seen_count, first_seen::text, last_seen::text FROM party_identities WHERE party_id = :p"), {"p": p["id"]})
+    ident = await session.execute(
+      text("SELECT status, seen_count, first_seen::text, last_seen::text FROM party_identities WHERE party_id = :p"), {"p": p["id"]}
+    )
     assert [tuple(r) for r in ident.all()] == [("known", 2, "2026-01-10", "2026-03-10")]
 
     # Exact alias key without org: attaches too. Re-running creates nothing new.
@@ -463,7 +503,9 @@ class TestApplyPartySuggestions:
     assert await scalar(session, "SELECT count(*) FROM parties WHERE company_id = :c", c=c.company_id) == 1
     assert sorted(await scalar(session, "SELECT alias_keys FROM parties WHERE company_id = :c", c=c.company_id)) == ["framer utlägg", "utlägg framer"]
 
-  async def test_renames_an_untouched_suggestion_to_a_legal_form_anchored_name_on_a_later_run_never_a_decided_one_or_a_memo(self, session: AsyncSession) -> None:
+  async def test_renames_an_untouched_suggestion_to_a_legal_form_anchored_name_on_a_later_run_never_a_decided_one_or_a_memo(
+    self, session: AsyncSession
+  ) -> None:
     c = await seed_company(session)
     await apply(session, c, [{"key": "tic identity", "display_name": "TIC identity"}])
     renamed = await apply(session, c, [{"key": "tic identity", "display_name": "The Intelligence Company AB (publ)", "name_anchored": True}])
@@ -526,7 +568,9 @@ class TestDecideParties:
     assert await decide(session, c, [by_name["Noise"]], "dismiss") == 1
 
     rows = await session.execute(
-      text("SELECT display_name, status, archived_at IS NOT NULL AS archived, suggested_reason AS reason FROM parties WHERE company_id = :c ORDER BY display_name"),
+      text(
+        "SELECT display_name, status, archived_at IS NOT NULL AS archived, suggested_reason AS reason FROM parties WHERE company_id = :c ORDER BY display_name"
+      ),
       {"c": c.company_id},
     )
     assert [dict(r) for r in rows.mappings()] == [
@@ -576,7 +620,9 @@ class TestUndoPartyDecisions:
 
     assert await undo_decisions(session, c, [by_name["Loopia AB"], by_name["Noise"]]) == 2
     rows = await session.execute(
-      text("SELECT display_name, status, archived_at IS NOT NULL AS archived, suggested_reason AS reason FROM parties WHERE company_id = :c ORDER BY display_name"),
+      text(
+        "SELECT display_name, status, archived_at IS NOT NULL AS archived, suggested_reason AS reason FROM parties WHERE company_id = :c ORDER BY display_name"
+      ),
       {"c": c.company_id},
     )
     assert [dict(r) for r in rows.mappings()] == [
@@ -621,7 +667,13 @@ async def loopia_voucher(session: AsyncSession, c: Seeded, n: int, entry_date: s
 
   y, m, d = (int(x) for x in entry_date.split("-"))
   return await insert_posted_journal_entry(
-    session, c, voucher_number=n, description=description, entry_date=date_(y, m, d), source_type="import", lines=[Line("6540", debit_amount=100), Line("2440", credit_amount=100)]
+    session,
+    c,
+    voucher_number=n,
+    description=description,
+    entry_date=date_(y, m, d),
+    source_type="import",
+    lines=[Line("6540", debit_amount=100), Line("2440", credit_amount=100)],
   )
 
 
@@ -633,7 +685,9 @@ class TestGetLedgerKeyEvidence:
     e1 = await loopia_voucher(session, c, 1, "2026-01-10")
     e2 = await loopia_voucher(session, c, 2, "2026-02-10")
     e3 = await loopia_voucher(session, c, 3, "2026-03-10")
-    await link_document(session, c, e1, {"name": "Loopia AB", "orgNumber": "556666-1012", "vatNumber": "SE556666101201", "bankgiro": "5317-0900", "plusgiro": None})
+    await link_document(
+      session, c, e1, {"name": "Loopia AB", "orgNumber": "556666-1012", "vatNumber": "SE556666101201", "bankgiro": "5317-0900", "plusgiro": None}
+    )
     await link_document(session, c, e2, {"name": "Loopia AB", "orgNumber": LOOPIA_ORG, "vatNumber": "SE556666101201", "bankgiro": "53170900", "plusgiro": None})
     # Own sales invoice uploaded as underlag: the company's own org number.
     await link_document(session, c, e3, {"name": "Me AB", "orgNumber": ORG_A, "vatNumber": None, "bankgiro": "11112222", "plusgiro": None})
@@ -780,7 +834,9 @@ PLAINTEXTS = ("9001011234", "900101-1234", "199001011234", "19900101-1234")
 class TestCustomersPersonalNumberCiphertext:
   async def test_is_validated_after_full_replay(self, session: AsyncSession) -> None:
     rows = (
-      await session.execute(text("SELECT convalidated FROM pg_constraint WHERE conname = 'customers_personal_number_check' AND conrelid = 'public.customers'::regclass"))
+      await session.execute(
+        text("SELECT convalidated FROM pg_constraint WHERE conname = 'customers_personal_number_check' AND conrelid = 'public.customers'::regclass")
+      )
     ).scalars()
     assert rows.all() == [True]
 

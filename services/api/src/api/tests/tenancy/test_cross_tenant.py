@@ -298,6 +298,24 @@ async def _article_row(session: AsyncSession, company_id: UUID, owner: UUID) -> 
   return article_id, f"SELECT name || active::text FROM articles WHERE id = '{article_id}'"
 
 
+async def _party_row(session: AsyncSession, company_id: UUID, owner: UUID) -> tuple[UUID, str]:
+  # A party with a fact and an identity: the dossier reads all three on the company it belongs to.
+  party_id = uuid4()
+  await session.execute(
+    text("INSERT INTO parties (id, user_id, company_id, display_name, status) VALUES (:id, :u, :c, 'Leverantör AB', 'suggested')"),
+    {"id": party_id, "u": owner, "c": company_id},
+  )
+  await session.execute(
+    text("INSERT INTO party_facts (party_id, company_id, user_id, field, value, source) VALUES (:p, :c, :u, 'country', '\"SE\"'::jsonb, 'ledger')"),
+    {"p": party_id, "u": owner, "c": company_id},
+  )
+  await session.execute(
+    text("INSERT INTO party_identities (party_id, company_id, user_id, scheme, value, source) VALUES (:p, :c, :u, 'bankgiro', '53170900', 'document')"),
+    {"p": party_id, "u": owner, "c": company_id},
+  )
+  return party_id, f"SELECT display_name || status || (SELECT count(*) FROM party_facts WHERE party_id = '{party_id}') FROM parties WHERE id = '{party_id}'"
+
+
 CROSS_TENANT_ROUTES: list[CrossTenantRoute] = [
   CrossTenantRoute("DELETE", "/company/members/{id}", _member_row),
   CrossTenantRoute("POST", "/company/members/invite/{id}", _invite_row),
@@ -330,6 +348,8 @@ CROSS_TENANT_ROUTES: list[CrossTenantRoute] = [
   CrossTenantRoute("GET", "/articles/{id}", _article_row, status=404),
   CrossTenantRoute("PATCH", "/articles/{id}", _article_row, {"active": False}, status=404),
   CrossTenantRoute("DELETE", "/articles/{id}", _article_row, status=404),
+  # The party dossier (parties, party_facts, party_identities, party_decisions read on the caller's company).
+  CrossTenantRoute("GET", "/parties/{id}", _party_row, status=404),
   # /company/{id}/migration-reset (GET, POST) and its /archive call the reset RPC and archive export stubs before
   # anything else; their non-owner refusals are pinned in test_company_routes.py (the eligibility RPC rejecting a
   # non-owner, the archive's non-owner replacement member) and they join this table when those stubs close.

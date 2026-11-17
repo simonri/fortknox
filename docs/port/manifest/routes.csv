@@ -321,22 +321,22 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/onboarding/books/exit,POST,src/app/api/onboarding/books/exit/route.ts,onboarding,,route_context,,80,todo,
 /api/onboarding/findings,GET,src/app/api/onboarding/findings/route.ts,onboarding,,route_context,,29,todo,
 /api/onboarding/state,GET PATCH,src/app/api/onboarding/state/route.ts,onboarding,,route_context,,134,todo,
-/api/parties/[id]/enrich/candidates,GET,src/app/api/parties/[id]/enrich/candidates/route.ts,parties,,route_context,,130,todo,
-/api/parties/[id]/enrich,POST,src/app/api/parties/[id]/enrich/route.ts,parties,,route_context,,195,todo,
-/api/parties/[id],GET,src/app/api/parties/[id]/route.ts,parties,,route_context,,17,todo,
+/api/parties/[id]/enrich/candidates,GET,src/app/api/parties/[id]/enrich/candidates/route.ts,parties,,route_context,,130,done,GET /parties/{party_id}/enrich/candidates
+/api/parties/[id]/enrich,POST,src/app/api/parties/[id]/enrich/route.ts,parties,,route_context,,195,done,POST /parties/{party_id}/enrich
+/api/parties/[id],GET,src/app/api/parties/[id]/route.ts,parties,,route_context,,17,done,GET /parties/{party_id}
 /api/parties/aliases,POST,src/app/api/parties/aliases/route.ts,parties,,route_context,,100,done,POST /parties/aliases
 /api/parties/decide,POST,src/app/api/parties/decide/route.ts,parties,,route_context,,24,done,POST /parties/decide
 /api/parties/decide/undo,POST,src/app/api/parties/decide/undo/route.ts,parties,,route_context,,21,done,POST /parties/decide/undo
-/api/parties/list,GET,src/app/api/parties/list/route.ts,parties,,route_context,,18,todo,
+/api/parties/list,GET,src/app/api/parties/list/route.ts,parties,,route_context,,18,done,GET /parties/list
 /api/parties/merge,POST,src/app/api/parties/merge/route.ts,parties,,route_context,,31,done,POST /parties/merge
 /api/parties/merge/undo,POST,src/app/api/parties/merge/undo/route.ts,parties,,route_context,,25,done,POST /parties/merge/undo
 /api/parties/promote,POST,src/app/api/parties/promote/route.ts,parties,,route_context,,30,done,POST /parties/promote
 /api/parties/promote/undo,POST,src/app/api/parties/promote/undo/route.ts,parties,,route_context,,21,done,POST /parties/promote/undo
-/api/parties/registry,GET,src/app/api/parties/registry/route.ts,parties,,route_context,,55,todo,
-/api/parties/resolver/cron,GET,src/app/api/parties/resolver/cron/route.ts,parties,,custom,yes,56,todo,
-/api/parties/resolver/run,POST,src/app/api/parties/resolver/run/route.ts,parties,,route_context,,26,todo,
-/api/parties,GET,src/app/api/parties/route.ts,parties,,route_context,,18,todo,
-/api/parties/suggest,POST,src/app/api/parties/suggest/route.ts,parties,,route_context,,18,todo,
+/api/parties/registry,GET,src/app/api/parties/registry/route.ts,parties,,route_context,,55,done,GET /parties/registry
+/api/parties/resolver/cron,GET,src/app/api/parties/resolver/cron/route.ts,parties,,custom,yes,56,replaced,"replaced: actor parties.resolver (services/api/src/api/parties/jobs.py), no HTTP cron route (PLAN 4.5)"
+/api/parties/resolver/run,POST,src/app/api/parties/resolver/run/route.ts,parties,,route_context,,26,done,POST /parties/resolver/run
+/api/parties,GET,src/app/api/parties/route.ts,parties,,route_context,,18,done,GET /parties
+/api/parties/suggest,POST,src/app/api/parties/suggest/route.ts,parties,,route_context,,18,done,POST /parties/suggest
 /api/payslip/[token]/pdf,GET,src/app/api/payslip/[token]/pdf/route.ts,salary,,custom,,128,todo,
 /api/pending-operations/[id]/commit,POST,src/app/api/pending-operations/[id]/commit/route.ts,agent,,route_context,yes,73,todo,
 /api/pending-operations/[id]/reject,POST,src/app/api/pending-operations/[id]/reject/route.ts,agent,,route_context,,123,todo,
