@@ -61,6 +61,15 @@ def iso_bmff(brand: str) -> bytes:
   return bytes(data)
 
 
+@pytest.fixture(autouse=True)
+def cleared_event_bus(monkeypatch: pytest.MonkeyPatch) -> None:
+  """The TS beforeEach ran eventBus.clear(): no app subscriber (documents' extraction handler stamps the row on
+  document.uploaded) runs in these cases, only the ones a case adds. The registered handlers come back afterwards."""
+  monkeypatch.setattr(event_bus, "_handlers", {})
+  monkeypatch.setattr(event_bus, "_async", {})
+  monkeypatch.setattr(event_bus, "_by_key", {})
+
+
 @pytest_asyncio.fixture
 async def tenant(session: AsyncSession) -> Seeded:
   return await seed_company(session)
