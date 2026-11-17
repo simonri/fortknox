@@ -44,6 +44,8 @@ never committed without review; auto_exact (0.95) and auto_reference (0.90) stil
 
 VOUCHER_LINK_AMOUNT_TOLERANCE = Decimal("0.005")
 """Float tolerance for matching a bank line to a verifikat (0.5 öre)."""
+VOUCHER_LINK_TOLERANCE_DOUBLE = 0.005
+"""The same bound as the double the TS compares against (autoReconcileTransactionForLinkedVoucher's filter)."""
 
 VOUCHER_LINK_DATE_WINDOW_DAYS = 7
 
@@ -1203,6 +1205,28 @@ def _shift_iso_date(d: str, days: int) -> str:
     return d
 
 
+def _js_sign(x: float) -> float:
+  return 1.0 if x > 0 else -1.0 if x < 0 else x
+
+
+def pick_voucher_link_transaction(movement: Decimal, candidates: list[dict[str, Any]]) -> Any:
+  """autoReconcileTransactionForLinkedVoucher's candidate filter: the one unbooked row whose |amount| is within
+  VOUCHER_LINK_AMOUNT_TOLERANCE of the voucher's bank movement and on the same side, else None (none, or two that
+  would need a guess). Computed on doubles as the TS does: |100.01| - |100.005| is 0.00500000000000966 there, outside
+  the band, where the exact Decimal difference 0.005 would sit on it (pinned by tests/parity/reconciliation)."""
+  move = to_double(movement)
+  if abs(move) <= VOUCHER_LINK_TOLERANCE_DOUBLE:
+    return None
+  matches = []
+  for t in candidates:
+    amt = to_double(db.num(t["amount"]))
+    if abs(abs(amt) - abs(move)) > VOUCHER_LINK_TOLERANCE_DOUBLE:
+      continue
+    if _js_sign(amt) == _js_sign(move):
+      matches.append(t)
+  return matches[0]["id"] if len(matches) == 1 else None
+
+
 async def auto_reconcile_transaction_for_linked_voucher(
   session: AsyncSession,
   company_id: Any,
@@ -1258,7 +1282,7 @@ async def auto_reconcile_transaction_for_linked_voucher(
   account_number = cash_line["account_number"]
   cash_account = cash_by_account[account_number]
   movement = ledger_line_amount_in(cash_line, cash_account["currency"])
-  if movement is None or abs(movement) <= VOUCHER_LINK_AMOUNT_TOLERANCE:
+  if movement is None or to_double(abs(movement)) <= VOUCHER_LINK_TOLERANCE_DOUBLE:
     return None
 
   scope_sql, scope_params = scope_transactions_to_account(cash_account["id"], cash_account["currency"], cash_account["is_primary"])
@@ -1276,16 +1300,9 @@ async def auto_reconcile_transaction_for_linked_voucher(
       **scope_params,
     },
   )
-  matches = [
-    t
-    for t in candidates
-    if abs(abs(db.num(t["amount"])) - abs(movement)) <= VOUCHER_LINK_AMOUNT_TOLERANCE
-    and (db.num(t["amount"]) > 0) == (movement > 0)
-    and (db.num(t["amount"]) < 0) == (movement < 0)
-  ]
-  if len(matches) != 1:
+  transaction_id = pick_voucher_link_transaction(movement, candidates)
+  if transaction_id is None:
     return None
-  transaction_id = matches[0]["id"]
   result = await manual_link(session, company_id, transaction_id, journal_entry_id, user_id, account_number)
   if not result["success"]:
     return None

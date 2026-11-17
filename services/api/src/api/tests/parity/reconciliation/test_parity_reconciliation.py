@@ -10,12 +10,15 @@
   in-memory tables): the would_book preview (transactions_total, entry_net, residual_amount after roundOre, the two
   lines per direction, the date and description fallbacks) and the ZERO / TOO_LARGE / DIRECTION refusals, computed
   by api.reconciliation.residual.residual_preview from the rows the oracle's reads served.
+- autoReconcileTransactionForLinkedVoucher's candidate filter (bank-reconciliation.ts, reconciliation.api.02, from
+  record_reconciliation_api02.py through reconciliation_oracle.ts#linkedVoucherPick): the one bank row a linked
+  voucher's cash movement picks, compared in doubles at the 0.005 bound (100.01 against 100.005 is outside it).
 """
 
 from typing import Any
 
 from api.money import from_double
-from api.reconciliation.bank_reconciliation import try_reconcile_transaction
+from api.reconciliation.bank_reconciliation import ledger_line_amount_in, pick_voucher_link_transaction, try_reconcile_transaction
 from api.reconciliation.covering_set import find_exact_covering_set
 from api.reconciliation.residual import ReconciliationResidualError, residual_preview
 
@@ -60,3 +63,15 @@ def _covering_set(target: Any, candidates: list[dict[str, Any]], options: dict[s
 
 def test_find_exact_covering_set_matches_ts(parity_fixture, assert_parity) -> None:
   assert_parity(_covering_set, parity_fixture("reconciliation/find_exact_covering_set.expected.json.gz"))
+
+
+def _linked_voucher_pick(cash_line: dict[str, Any], cash_currency: str, candidates: list[dict[str, Any]]) -> dict[str, Any]:
+  """The row autoReconcileTransactionForLinkedVoucher would hand manualLink (the oracle records the id manualLink
+  reads; that read then refuses, so the function's own result is always null there)."""
+  movement = ledger_line_amount_in(cash_line, cash_currency)
+  picked = None if movement is None else pick_voucher_link_transaction(movement, candidates)
+  return {"picked": picked, "result": None}
+
+
+def test_linked_voucher_pick_matches_ts(parity_fixture, assert_parity) -> None:
+  assert_parity(_linked_voucher_pick, parity_fixture("reconciliation/linked_voucher_pick.expected.json.gz"))

@@ -66,7 +66,7 @@ routes,src/app/api/reconciliation/bank/link/route.ts,done,POST /reconciliation/b
 routes,src/app/api/reconciliation/bank/run/route.ts,done,POST /reconciliation/bank/run (services/api/src/api/reconciliation/bank_endpoints.py)
 routes,src/app/api/reconciliation/bank/status/route.ts,done,GET /reconciliation/bank/status (services/api/src/api/reconciliation/bank_endpoints.py)
 routes,src/app/api/reconciliation/bank/unmatched-entries/route.ts,done,GET /reconciliation/bank/unmatched-entries (services/api/src/api/reconciliation/bank_endpoints.py)
-files,src/lib/reconciliation/bank-reconciliation.ts,done,services/api/src/api/reconciliation/bank_reconciliation.py (whole); ported early by reconciliation.api.01; its test file is services/api/src/api/tests/reconciliation/test_bank_reconciliation.py + test_bank_reconciliation_flows.py (reconciliation.api.02); parity fixture tests/parity/reconciliation/try_reconcile_transaction.expected.json.gz
+files,src/lib/reconciliation/bank-reconciliation.ts,done,services/api/src/api/reconciliation/bank_reconciliation.py (whole); ported early by reconciliation.api.01; its test file is services/api/src/api/tests/reconciliation/test_bank_reconciliation.py + test_bank_reconciliation_flows.py (reconciliation.api.02); parity fixtures tests/parity/reconciliation/try_reconcile_transaction.expected.json.gz and linked_voucher_pick.expected.json.gz (autoReconcileTransactionForLinkedVoucher candidate filter, reconciliation.api.02)
 files,src/lib/reconciliation/gl-balance.ts,done,services/api/src/api/reconciliation/gl_balance.py; ported early by reconciliation.api.01
 files,src/lib/reconciliation/items.ts,done,services/api/src/api/reconciliation/items.py; ported early by reconciliation.api.01
 files,src/lib/reconciliation/covering-set-candidate.ts,done,services/api/src/api/reconciliation/covering_set_candidate.py; ported early by reconciliation.api.01 (detectExplainingVoucherSets is invoicing's stub)
@@ -104,4 +104,4 @@ tests,src/lib/reconciliation/__tests__/covering-set-candidate.test.ts,done,cases
 tests,src/lib/reconciliation/__tests__/covering-set.test.ts,done,cases 8/8 (services/api/src/api/tests/reconciliation/test_covering_set.py; parity fixture find_exact_covering_set)
 tests,src/lib/reconciliation/__tests__/gl-balance.test.ts,done,cases 8/8 (services/api/src/api/tests/reconciliation/test_gl_balance.py)
 tests,src/lib/reconciliation/__tests__/items.test.ts,done,cases 8/8 (services/api/src/api/tests/reconciliation/test_items.py)
-chunks,reconciliation.api.02,done,13 of 13 file rows closed (4 ported early by reconciliation.api.01); cases 169/169; parity fixture tests/parity/reconciliation/find_exact_covering_set
+chunks,reconciliation.api.02,done,13 of 13 file rows closed (4 ported early by reconciliation.api.01); cases 169/169; parity fixtures tests/parity/reconciliation/find_exact_covering_set and linked_voucher_pick

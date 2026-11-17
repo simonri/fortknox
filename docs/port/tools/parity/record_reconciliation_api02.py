@@ -3,9 +3,15 @@
   docs/port/tools/parity/setup.sh                                # once: the Accounted copy and its node_modules
   python3 -I docs/port/tools/parity/record_reconciliation_api02.py
 
-Fixture, under services/api/src/api/tests/parity/reconciliation/:
+Fixtures, under services/api/src/api/tests/parity/reconciliation/:
 - find_exact_covering_set.expected.json.gz: src/lib/reconciliation/covering-set.ts#findExactCoveringSet, against
   api.reconciliation.covering_set.find_exact_covering_set.
+- linked_voucher_pick.expected.json.gz: reconciliation_oracle.ts#linkedVoucherPick (the bank row
+  autoReconcileTransactionForLinkedVoucher picks, over in-memory tables), against
+  api.reconciliation.bank_reconciliation.pick_voucher_link_transaction. Cases sit on the 0.005 bound the TS compares
+  in doubles: 3-decimal movements and amounts (100.01 against 100.005, where the double gap is 0.00500000000000966),
+  movements at the tolerance, both directions, foreign amount_in_currency legs, zero and wrong-side candidates, two
+  candidates in the band, then seeded random pools around the bound.
 
 Hand-built cases around every rule (the öre conversion of doubles such as 400.01, 999.99, 0.1 + 0.2 and half-öre
 amounts, non-positive targets and candidates, candidates above the target, the size cap and the pool cap, the
@@ -97,6 +103,95 @@ def random_cases(rng: random.Random) -> list[list[object]]:
   return cases
 
 
+def sek(movement: Any) -> dict[str, Any]:
+  """A SEK cash line moving `movement` (+ in = debit, - out = credit)."""
+  if movement >= 0:
+    return {"debit_amount": movement, "credit_amount": 0, "currency": "SEK", "amount_in_currency": None}
+  return {"debit_amount": 0, "credit_amount": -movement, "currency": "SEK", "amount_in_currency": None}
+
+
+def fx(movement: Any, currency: str = "EUR", sek_amount: Any = 1150) -> dict[str, Any]:
+  """A foreign cash line: the SEK side gives the direction, amount_in_currency the magnitude."""
+  side = {"debit_amount": sek_amount, "credit_amount": 0} if movement >= 0 else {"debit_amount": 0, "credit_amount": sek_amount}
+  return {**side, "currency": currency, "amount_in_currency": abs(movement)}
+
+
+def t(tid: str, amount: Any) -> dict[str, Any]:
+  return {"id": tid, "amount": amount}
+
+
+def pick_hand_cases() -> list[list[object]]:
+  return [
+    [sek(100.005), "SEK", [t("a", 100.01)]],
+    [sek(100.005), "SEK", [t("a", "100.01")]],
+    [sek(100.005), "SEK", [t("a", 100.0)]],
+    [sek(100.005), "SEK", [t("a", 100)]],
+    [sek(-100.005), "SEK", [t("a", -100.01)]],
+    [sek(-100.005), "SEK", [t("a", -100)]],
+    [sek(100.01), "SEK", [t("a", 100.005)]],
+    [sek(100.01), "SEK", [t("a", 100.015)]],
+    [sek(100.01), "SEK", [t("a", 100.004)]],
+    [sek(100.01), "SEK", [t("a", 100.006)]],
+    [sek(100.01), "SEK", [t("a", 100.01)]],
+    [sek(0.015), "SEK", [t("a", 0.01)]],
+    [sek(0.015), "SEK", [t("a", 0.02)]],
+    [sek(1.005), "SEK", [t("a", 1.0)]],
+    [sek(1.005), "SEK", [t("a", 1.01)]],
+    [sek(10.235), "SEK", [t("a", 10.24)]],
+    [sek(10.235), "SEK", [t("a", 10.23)]],
+    [sek(12345.675), "SEK", [t("a", 12345.68)]],
+    [sek(12345.675), "SEK", [t("a", 12345.67)]],
+    [sek(1000000.005), "SEK", [t("a", 1000000.01)]],
+    [sek(1000000.005), "SEK", [t("a", 1000000)]],
+    [sek(0.005), "SEK", [t("a", 0.005)]],
+    [sek(0.004), "SEK", [t("a", 0.004)]],
+    [sek(-0.005), "SEK", [t("a", -0.005)]],
+    [sek(0.006), "SEK", [t("a", 0.006)]],
+    [sek(0.006), "SEK", [t("a", 0.001)]],
+    [sek(0.006), "SEK", [t("a", 0.011)]],
+    [sek(0), "SEK", [t("a", 0)]],
+    [sek(100), "SEK", [t("a", -100)]],
+    [sek(100), "SEK", [t("a", 0)]],
+    [sek(100), "SEK", [t("a", 100), t("b", 100.004)]],
+    [sek(100.005), "SEK", [t("a", 100.01), t("b", 100.0)]],
+    [sek(100.005), "SEK", [t("a", 100.01), t("b", 100.009)]],
+    [sek(100), "SEK", [t("a", None)]],
+    [sek(100), "SEK", []],
+    [{"debit_amount": "100.005", "credit_amount": "0", "currency": "SEK", "amount_in_currency": None}, "SEK", [t("a", "100.01")]],
+    [{"debit_amount": 200.005, "credit_amount": 100, "currency": "SEK", "amount_in_currency": None}, "SEK", [t("a", 100.01)]],
+    [{"debit_amount": 200.015, "credit_amount": 100.01, "currency": "SEK", "amount_in_currency": None}, "SEK", [t("a", 100.01)]],
+    [fx(100.005), "EUR", [t("a", 100.01)]],
+    [fx(100.005), "EUR", [t("a", 100.0)]],
+    [fx(-100.005), "EUR", [t("a", -100.01)]],
+    [fx(100.01), "EUR", [t("a", 100.005)]],
+    [fx(0.005), "EUR", [t("a", 0.005)]],
+    [{"debit_amount": 1150, "credit_amount": 0, "currency": "EUR", "amount_in_currency": None}, "EUR", [t("a", 100)]],
+    [{"debit_amount": 1150, "credit_amount": 0, "currency": "USD", "amount_in_currency": 100}, "EUR", [t("a", 100)]],
+    [{"debit_amount": 0, "credit_amount": 0, "currency": "EUR", "amount_in_currency": 100}, "EUR", [t("a", 100)]],
+  ]
+
+
+def pick_random_cases(rng: random.Random) -> list[list[object]]:
+  cases: list[list[object]] = []
+  for i in range(600):
+    base = round(rng.uniform(0.01, 10 ** rng.randint(1, 7)), 2)
+    movement = round(base + rng.choice((0, 0.005, -0.005, 0.004, -0.004, 0.006)), 3)
+    if rng.random() < 0.3:
+      movement = -movement
+    pool = []
+    for k in range(rng.randint(0, 4)):
+      delta = rng.choice((0, 0.005, -0.005, 0.01, -0.01, 0.004, 0.006, 0.0049, 0.0051, 1))
+      amount: Any = round(abs(movement) + delta, rng.choice((2, 3, 4)))
+      if movement < 0 and rng.random() < 0.9:
+        amount = -amount
+      if rng.random() < 0.1:
+        amount = str(amount)
+      pool.append(t(f"r{i}-{k}", amount))
+    line = fx(movement) if rng.random() < 0.25 else sek(movement)
+    cases.append([line, line["currency"], pool])
+  return cases
+
+
 def main() -> None:
   rng = random.Random(20261117)
   OUT.mkdir(parents=True, exist_ok=True)
@@ -107,6 +202,15 @@ def main() -> None:
     inputs.write_text(json.dumps({"cases": [{"args": args} for args in cases]}, ensure_ascii=False))
     subprocess.run(
       ["node", str(RUN), "src/lib/reconciliation/covering-set.ts", "findExactCoveringSet", str(inputs), "--out", str(out)],
+      check=True,
+      env=dict(os.environ),
+    )
+    out = OUT / "linked_voucher_pick.expected.json.gz"
+    inputs = Path(tmp) / "pick_cases.json"
+    pick_cases = pick_hand_cases() + pick_random_cases(rng)
+    inputs.write_text(json.dumps({"cases": [{"args": args} for args in pick_cases]}, ensure_ascii=False))
+    subprocess.run(
+      ["node", str(RUN), "parity:reconciliation_oracle.ts", "linkedVoucherPick", str(inputs), "--out", str(out)],
       check=True,
       env=dict(os.environ),
     )
