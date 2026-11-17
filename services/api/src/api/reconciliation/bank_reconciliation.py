@@ -362,7 +362,7 @@ async def fetch_junction_link_map(session: AsyncSession, company_id: Any, transa
 # ── Window alignment ────────────────────────────────────────────────────────────────────────────────────────────────
 
 _STATUS_COLUMNS = "id, date, amount, journal_entry_id, reconciliation_method, is_ignored, cash_account_id"
-_ITEMS_COLUMNS = (
+ITEMS_COLUMNS = (
   "id, date, description, merchant_name, amount, currency, journal_entry_id, potential_journal_entry_id, "  # noqa: ISC002
   "potential_match_method, potential_match_confidence, is_ignored, reconciliation_method"
 )
@@ -446,7 +446,7 @@ async def align_linked_transactions_to_window(
         seen.add(rid)
         pulled.append(row)
 
-    select = _ITEMS_COLUMNS if columns == "items" else _STATUS_COLUMNS
+    select = ITEMS_COLUMNS if columns == "items" else _STATUS_COLUMNS
     scope_sql, scope_params = scope_transactions_to_account(cash_account_id, currency, include_unassigned)
 
     async def read_tx(*, entry_ids: list[str] | None = None, before: str | None = None, after: str | None = None, ids: list[str] | None = None) -> list[Row]:

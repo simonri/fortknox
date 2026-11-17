@@ -201,4 +201,5 @@ async def mark_opening_balance(request: Request, ctx: RouteContext) -> Response:
 
 
 # The other route modules register on the same router.
+from api.reconciliation import account_endpoints as account_endpoints
 from api.reconciliation import bank_endpoints as bank_endpoints

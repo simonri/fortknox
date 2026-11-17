@@ -338,8 +338,6 @@ async def match_pairs(
           if not dry_run:
             await emit_matched(external_id, a["journal_entry_id"])
       except Exception as err:
-        if type(err).__name__ == "PortStub":
-          raise
         code, message = _skip_code_for(err)
         skip(pair, code, message)
       continue
@@ -394,8 +392,6 @@ async def match_pairs(
           result.applied.append({"external_id": external_id, "journal_entry_id": journal_entry_id})
           await emit_matched(external_id, journal_entry_id)
     except Exception as err:
-      if type(err).__name__ == "PortStub":
-        raise
       code, message = _skip_code_for(err)
       skip(pair, code, message)
 

@@ -425,3 +425,12 @@ def build_batch_allocation_preview(input_: Mapping[str, Any]) -> dict[str, Any]:
   allocations, invoices (id -> {currency, remaining_amount, total}). One supplier invoice is described "Utbetalning
   leverantörsfaktura" (no number or name, GDPR Art. 25), two or more "Samlingsbetalning <date>"."""
   raise PortStub("src/lib/invoices/batch-allocation-preview.ts:buildBatchAllocationPreview")
+
+
+async def detect_explaining_voucher_sets(session: AsyncSession, args: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+  """src/lib/invoices/duplicate-payment-detection.ts detectExplainingVoucherSets: per bank transaction id, the one set
+  (up to EXPLAINING_SET_MAX_VOUCHERS) of unlinked posted verifikat whose bank legs sum exactly to it, as
+  ExplainingVoucherSet `{vouchers: [{journal_entry_id, voucher_number, voucher_series, entry_date, description, amount}],
+  same_date}`. `args`: {companyId, bankAccountNumber, transactions: [{id, date, amount, currency}]}. Stub (PLAN 4.10)
+  for reconciliation.api.01 (items.ts covering-set proposals, #2293)."""
+  raise PortStub("src/lib/invoices/duplicate-payment-detection.ts:detectExplainingVoucherSets")

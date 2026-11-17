@@ -1,4 +1,6 @@
-"""Reconciliation services. Stubs for the parts other modules need before reconciliation is ported (PLAN 4.10)."""
+"""Reconciliation's service surface for other modules: the ported functions they call, re-exported from their modules
+(attachments_store, gl_lines, residual_kinds), and the stub of the one RPC another module still waits on (PLAN 4.10).
+The account-keyed reads (listReconciliationAccounts, getAccountStatus) are api.reconciliation.accounts."""
 
 from typing import Any
 from uuid import UUID
@@ -8,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.common.port_stub import PortStub
 from api.reconciliation.attachments_store import insert_attachment_row as insert_attachment_row
 from api.reconciliation.gl_lines import get_account_gl_lines_for_matching as get_account_gl_lines_for_matching
+from api.reconciliation.residual_kinds import RESIDUAL_KINDS as RESIDUAL_KINDS
 
 
 async def match_batch_allocate(session: AsyncSession, transaction_id: UUID | str, allocations: list[dict[str, Any]], company_id: UUID | str) -> dict[str, Any]:
@@ -22,16 +25,3 @@ async def match_batch_allocate(session: AsyncSession, transaction_id: UUID | str
   "Inbetalning kundfaktura <displayed number>[, <customer>]"); two or more "Samlingsbetalning <date>" /
   "Samlingsinbetalning <date>"."""
   raise PortStub("function:match_batch_allocate")
-
-
-RESIDUAL_KINDS: dict[str, dict[str, str]] = {
-  "bank_fee": {"account": "6570", "label_sv": "Bankavgift", "label_en": "Bank fee", "direction": "out"},
-  "interest_expense": {"account": "8410", "label_sv": "Räntekostnad", "label_en": "Interest expense", "direction": "out"},
-  "interest_income": {"account": "8310", "label_sv": "Ränteintäkt", "label_en": "Interest income", "direction": "in"},
-  "rounding": {"account": "3740", "label_sv": "Öresavrundning", "label_en": "Rounding", "direction": "any"},
-}
-"""src/lib/reconciliation/residual.ts RESIDUAL_KINDS: per residual kind of a bank match, its BAS account, Swedish and
-English label and the direction it applies to. Owner-value stub (RULINGS 2026-11-15 ruling 1) for bookkeeping.api.07's
-early port of supplier-payment-lines.ts (the 6570 bank fee), pinned by
-tests/parity/bookkeeping/test_parity_api07.py (test_residual_kinds_match_ts); reconciliation replaces it with the
-port."""

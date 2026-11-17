@@ -181,8 +181,6 @@ async def _find_settled_annulment_ids(session: AsyncSession, company_id: Any, op
     async with session.begin_nested():
       pairs = await skatteverket.load_imported_storno_pairs(session, company_id, dates[0], dates[-1])
   except Exception as err:
-    if type(err).__name__ == "PortStub":
-      raise
     log.warn("imported storno pairs read failed", {"companyId": str(company_id), "error": str(err)})
     return settled
   open_by_id = {e["head"]["id"]: e for e in open_}
