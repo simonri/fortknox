@@ -253,3 +253,8 @@ stubs,api.parties.service.is_legal_person_org_number,done,"closed by parties.api
 stubs,api.parties.service.scb_lookup_by_org_number,done,"closed by parties.api.01: real port (api.parties.scb), re-exported from api.parties.service"
 stubs,api.worker.cron_placeholders.parties_resolver,done,closed by parties.api.01: actor parties.resolver in services/api/src/api/parties/jobs.py; placeholder row deleted
 chunks,parties.api.01,done,"all 39 file rows closed (fix round: the 9 route rows, their 48 test cases, the .02/.03 closure ported early)"
+files,src/lib/parties/party-api.ts,done,services/api/src/api/parties/party_api.py (party_for_api; expand_party; PartyForApi pydantic schema); tests services/api/src/api/tests/parties/test_party_api.py
+files,src/lib/parties/refresh.ts,done,web: apps/web/src/lib/parties/refresh.ts (a browser helper; paths minus /api)
+files,src/lib/parties/__tests__/refresh.test.ts,done,apps/web/src/lib/parties/refresh.test.ts
+tests,src/lib/parties/__tests__/refresh.test.ts,done,cases 4/4; apps/web/src/lib/parties/refresh.test.ts
+chunks,parties.api.02,done,"all 16 file rows closed (13 ported early by parties.api.01; party-api.ts, refresh.ts and its test here)"
