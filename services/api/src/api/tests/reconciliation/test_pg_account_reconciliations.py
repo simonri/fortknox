@@ -110,6 +110,19 @@ class TestAccountReconciliationsAccess:
     async with as_user(session, viewer, s.company_id):
       assert await signoff_store.stamp_reopen(session, s.company_id, str(row_id), reopened_by=viewer, reason="sen rad") is None
 
+  async def test_a_member_of_another_company_can_neither_sign_nor_reopen_here(self, session: AsyncSession) -> None:
+    """The write policies' company half: membership of the row's own company, not of any company."""
+    s = await seed_company(session)
+    row_id = await insert_signoff_row(session, s.company_id, s.user_id)
+    other = await seed_company(session)
+
+    async with as_user(session, other.user_id, other.company_id):
+      with pytest.raises(RuntimeError, match="row-level security"):
+        await signoff_store.insert_signoff(session, s.company_id, signoff_input(other.user_id, "2026-08-31"))
+      assert await signoff_store.stamp_reopen(session, s.company_id, str(row_id), reopened_by=other.user_id, reason="x") is None
+    reopened = (await session.execute(text("SELECT reopened_at FROM account_reconciliations WHERE id = :id"), {"id": row_id})).scalar_one()
+    assert reopened is None
+
 
 class TestAccountReconciliationsConstraints:
   async def test_rejects_an_account_key_that_is_not_bank_uuid_skattekonto_or_manual_nnnn(self, session: AsyncSession) -> None:

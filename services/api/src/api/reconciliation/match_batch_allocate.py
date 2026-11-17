@@ -38,6 +38,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.bookkeeping import engine
 from api.common.db.context import current_db_context
 from api.dimensions.service import coerce_dimensions_bag
+from api.reconciliation.db import plain_value
 from api.transactions import bank_booking_state
 
 _ZERO = Decimal(0)
@@ -308,7 +309,7 @@ async def _match_batch_allocate(session: AsyncSession, tx_id: str, allocations: 
       {
         "fiscal_period_id": str(period["id"]),
         "is_closed": period["is_closed"],
-        "locked_at": period["locked_at"].isoformat() if period["locked_at"] is not None else None,
+        "locked_at": plain_value(period["locked_at"]),
       },
     )
 
@@ -361,7 +362,7 @@ async def _match_batch_allocate(session: AsyncSession, tx_id: str, allocations: 
 
   lines: list[dict[str, Any]] = []
 
-  def line(account: Any, debit: Decimal, credit: Decimal, line_description: str, dims: dict[str, str]) -> None:
+  def line(account: Any, debit: Decimal, credit: Decimal, line_description: str | None, dims: dict[str, str]) -> None:
     lines.append(
       {
         "account_number": account,
@@ -420,7 +421,8 @@ async def _match_batch_allocate(session: AsyncSession, tx_id: str, allocations: 
       else:
         booked_sek = _round2(remaining * rate)
         fx_diff = _round2(booked_sek - amount)
-        line("1510", _ZERO, booked_sek, f"Faktura {number_short} ({currency})", doc_dims)
+        # `'(' || currency || ')'`: a NULL currency makes the whole text NULL.
+        line("1510", _ZERO, booked_sek, f"Faktura {number_short} ({currency})" if currency is not None else None, doc_dims)
         if abs(fx_diff) > _HALF_ORE:
           if fx_diff > 0:
             line("7960", fx_diff, _ZERO, f"Valutakursförlust {number_short}", doc_dims)
@@ -442,7 +444,7 @@ async def _match_batch_allocate(session: AsyncSession, tx_id: str, allocations: 
       else:
         booked_sek = _round2(remaining * rate)
         fx_diff = _round2(booked_sek - amount)
-        line("2440", booked_sek, _ZERO, f"{supplier_text} ({currency})".strip(" -"), doc_dims)
+        line("2440", booked_sek, _ZERO, f"{supplier_text} ({currency})".strip(" -") if currency is not None else None, doc_dims)
         if abs(fx_diff) > _HALF_ORE:
           if fx_diff > 0:
             line("3960", _ZERO, fx_diff, f"Valutakursvinst {number_short}", doc_dims)
