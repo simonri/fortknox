@@ -22,6 +22,7 @@ from api.teams import page_endpoints as teams_page_endpoints  # noqa: F401 - reg
 from api.teams import team_endpoints  # noqa: F401 - registers the /team routes on the teams router
 from api.teams.endpoints import router as teams_router
 from api.transactions.endpoints import router as transactions_router
+from api.transactions.invoice_match_endpoints import router as transaction_invoice_match_router
 from api.transactions.match_endpoints import router as transaction_match_router
 from api.transactions.records_endpoints import router as transaction_records_router
 from api.users.endpoints import router as users_router
@@ -62,4 +63,5 @@ router.include_router(cash_accounts_router)
 router.include_router(transactions_router)
 router.include_router(transaction_records_router)
 router.include_router(transaction_match_router)
+router.include_router(transaction_invoice_match_router)
 router.include_router(open_banking_router)

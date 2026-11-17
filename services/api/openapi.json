@@ -8846,6 +8846,98 @@
         }
       }
     },
+    "/transactions/{transaction_id}/match-invoice/preview": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Preview an invoice match",
+        "description": "The journal entry lines match-invoice would create for this (transaction, invoice) pair. Read-only. The rows\ncome from the builders the POST books with, fed the POST's arguments, so what the dialog shows is what is booked.",
+        "operationId": "match_invoice_preview",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/match-invoice": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Confirm an invoice match",
+        "description": "Confirm an invoice match, partial payments included: storno a conflicting categorization verifikat, book the\npayment verifikat (clearing or kontantmetoden cash entry), settle the invoice under an optimistic lock, record the\ninvoice_payments row and link the transaction. Every refusal that can be decided up front runs before anything is\nwritten; a failure after the first posted verifikat names it (`posted_ids`).",
+        "operationId": "match_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/extensions/enable-banking/callback": {
       "get": {
         "summary": "Enable Banking PSD2 authorization callback",

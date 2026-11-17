@@ -572,3 +572,12 @@ async def match_transaction_to_rot_rut_payout(session: AsyncSession, user_id: An
   stage: 'fetch' | 'book' | 'update', journalEntryId?}. Stub (PLAN 4.10) for banking.api.02's
   POST /transactions/{id}/match-rot-rut-payout."""
   raise PortStub("src/lib/invoices/rot-rut-match-transaction.ts:matchTransactionToRotRutPayout")
+
+
+def plan_invoice_payment(invoice: Mapping[str, Any], payment_amount_in_invoice_currency: Any, opts: Mapping[str, Any] | None = None) -> dict[str, Any]:
+  """src/lib/invoices/apply-invoice-payment.ts planInvoicePayment: the overshoot guard and paid/remaining math of one
+  payment against an invoice ({total, paid_amount?, remaining_amount?}), with `opts.absorbOreRounding` letting a
+  pure-SEK whole-krona payment settle a sub-krona remainder in full. {ok: true, plan: {newPaidAmount, newRemaining,
+  isFullyPaid, newStatus, oreSettled}} or {ok: false, code: 'MATCH_AMOUNT_EXCEEDS_REMAINING', details:
+  {transaction_amount, remaining_amount, excess}}. Stub (PLAN 4.10) for banking.api.02 (match-invoice)."""
+  raise PortStub("src/lib/invoices/apply-invoice-payment.ts:planInvoicePayment")

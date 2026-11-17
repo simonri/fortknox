@@ -550,7 +550,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/transactions/[id]/link-journal-entry,POST,src/app/api/transactions/[id]/link-journal-entry/route.ts,banking,,route_context,yes,85,done,POST /transactions/{transaction_id}/link-journal-entry
 /api/transactions/[id]/match-batch,POST,src/app/api/transactions/[id]/match-batch/route.ts,banking,,route_context,yes,47,todo,
 /api/transactions/[id]/match-expense-payout,POST,src/app/api/transactions/[id]/match-expense-payout/route.ts,banking,,route_context,yes,49,done,POST /transactions/{transaction_id}/match-expense-payout
-/api/transactions/[id]/match-invoice/preview,GET,src/app/api/transactions/[id]/match-invoice/preview/route.ts,banking,,route_context,yes,325,todo,
+/api/transactions/[id]/match-invoice/preview,GET,src/app/api/transactions/[id]/match-invoice/preview/route.ts,banking,,route_context,yes,325,done,GET /transactions/{transaction_id}/match-invoice/preview
 /api/transactions/[id]/match-invoice,POST,src/app/api/transactions/[id]/match-invoice/route.ts,banking,,route_context,yes,894,todo,
 /api/transactions/[id]/match-rot-rut-payout,POST,src/app/api/transactions/[id]/match-rot-rut-payout/route.ts,banking,,route_context,yes,88,done,POST /transactions/{transaction_id}/match-rot-rut-payout
 /api/transactions/[id]/match-supplier-invoice/preview,GET,src/app/api/transactions/[id]/match-supplier-invoice/preview/route.ts,banking,,route_context,yes,156,todo,

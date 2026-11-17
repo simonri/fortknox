@@ -169,6 +169,8 @@ import {
   makePrimary,
   manifest,
   matchExpensePayout,
+  matchInvoice,
+  matchInvoicePreview,
   matchRotRutPayout,
   migrationResetArchive,
   migrationResetExecute,
@@ -508,6 +510,10 @@ import type {
   ManifestData,
   MatchExpensePayoutData,
   MatchExpensePayoutError,
+  MatchInvoiceData,
+  MatchInvoiceError,
+  MatchInvoicePreviewData,
+  MatchInvoicePreviewError,
   MatchRotRutPayoutData,
   MatchRotRutPayoutError,
   MigrationResetArchiveData,
@@ -7706,6 +7712,69 @@ export const matchRotRutPayoutMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await matchRotRutPayout({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const matchInvoicePreviewQueryKey = (
+  options: Options<MatchInvoicePreviewData>,
+) => createQueryKey("matchInvoicePreview", options);
+
+/**
+ * Preview an invoice match
+ *
+ * The journal entry lines match-invoice would create for this (transaction, invoice) pair. Read-only. The rows
+ * come from the builders the POST books with, fed the POST's arguments, so what the dialog shows is what is booked.
+ */
+export const matchInvoicePreviewOptions = (
+  options: Options<MatchInvoicePreviewData>,
+) =>
+  queryOptions<
+    unknown,
+    MatchInvoicePreviewError,
+    unknown,
+    ReturnType<typeof matchInvoicePreviewQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await matchInvoicePreview({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: matchInvoicePreviewQueryKey(options),
+  });
+
+/**
+ * Confirm an invoice match
+ *
+ * Confirm an invoice match, partial payments included: storno a conflicting categorization verifikat, book the
+ * payment verifikat (clearing or kontantmetoden cash entry), settle the invoice under an optimistic lock, record the
+ * invoice_payments row and link the transaction. Every refusal that can be decided up front runs before anything is
+ * written; a failure after the first posted verifikat names it (`posted_ids`).
+ */
+export const matchInvoiceMutation = (
+  options?: Partial<Options<MatchInvoiceData>>,
+): UseMutationOptions<
+  unknown,
+  MatchInvoiceError,
+  Options<MatchInvoiceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MatchInvoiceError,
+    Options<MatchInvoiceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await matchInvoice({
         ...options,
         ...fnOptions,
         throwOnError: true,

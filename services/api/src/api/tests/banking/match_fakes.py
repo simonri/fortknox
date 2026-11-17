@@ -14,10 +14,11 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from api.bookkeeping.ore_rounding import ore_settlement_residual
 from api.events.bus import event_bus
 from api.events.types import InvoicePaid, event
 from api.invoices import service as invoices_service
-from api.money import round_ore, to_double
+from api.money import ORE_ROUNDING_SETTLEMENT_MAX, ORE_TOLERANCE, round_ore, round_ore_double, to_double
 from api.tests.ledger.owner_fakes import fake_if_stubbed
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
@@ -134,13 +135,56 @@ async def log_match_event(session: AsyncSession, user_id: Any, transaction_id: A
     pass
 
 
+def plan_invoice_payment(invoice: dict[str, Any], payment: Any, opts: dict[str, Any] | None = None) -> dict[str, Any]:  # apply-invoice-payment.ts
+  absorb = bool(opts and opts.get("absorbOreRounding") is True)
+  paid = to_double(invoice.get("paid_amount") or 0)
+  remaining = to_double(invoice["remaining_amount"]) if invoice.get("remaining_amount") is not None else to_double(invoice["total"]) - paid
+  amount = to_double(payment)
+  overshoot = round_ore_double(amount - remaining)
+  over = overshoot >= float(ORE_ROUNDING_SETTLEMENT_MAX) if absorb else amount > remaining + float(ORE_TOLERANCE)
+  if over:
+    return {
+      "ok": False,
+      "code": "MATCH_AMOUNT_EXCEEDS_REMAINING",
+      "details": {"transaction_amount": payment, "remaining_amount": round_ore_double(remaining), "excess": round_ore_double(amount - remaining)},
+    }
+  if absorb and ore_settlement_residual(remaining, amount) != 0:
+    return {
+      "ok": True,
+      "plan": {"newPaidAmount": round_ore_double(paid + remaining), "newRemaining": 0, "isFullyPaid": True, "newStatus": "paid", "oreSettled": True},
+    }
+  new_paid = round_ore_double(paid + amount)
+  new_remaining = max(0, round_ore_double(remaining - amount))
+  fully = new_remaining <= 0
+  return {
+    "ok": True,
+    "plan": {
+      "newPaidAmount": new_paid,
+      "newRemaining": new_remaining,
+      "isFullyPaid": fully,
+      "newStatus": "paid" if fully else "partially_paid",
+      "oreSettled": False,
+    },
+  }
+
+
 def install(monkeypatch: pytest.MonkeyPatch) -> None:
   for name, fake in (
+    ("plan_invoice_payment", plan_invoice_payment),
     ("paid_at_from_date", paid_at_from_date),
     ("emit_invoice_paid_if_settled", emit_invoice_paid_if_settled),
     ("record_invoice_payment_row", record_invoice_payment_row),
     ("clear_settled_invoice_suggestions", clear_settled_invoice_suggestions),
     ("log_match_event", log_match_event),
+  ):
+    fake_if_stubbed(monkeypatch, invoices_service, name, fake)
+  # The invoice line builders' invoicing helpers (bookkeeping's TS-behaviour fakes).
+  from api.tests.bookkeeping import invoice_fakes
+
+  for name, fake in (
+    ("get_vat_treatment_for_rate", invoice_fakes.get_vat_treatment_for_rate),
+    ("compute_deduction", invoice_fakes.compute_deduction),
+    ("get_display_total", invoice_fakes.get_display_total),
   ):
     fake_if_stubbed(monkeypatch, invoices_service, name, fake)
 
@@ -180,7 +224,7 @@ def recorder(monkeypatch: pytest.MonkeyPatch) -> Recorder:
 # ── Rows ──
 
 
-async def insert_customer(session: AsyncSession, company: UUID, user_id: UUID, name: str = "Kund AB") -> UUID:
+async def insert_customer(session: AsyncSession, company: UUID, user_id: UUID, name: str = "Test AB") -> UUID:
   customer_id = uuid4()
   await session.execute(
     text("INSERT INTO customers (id, user_id, company_id, name) VALUES (:id, :u, :c, :n)"), {"id": customer_id, "u": user_id, "c": company, "n": name}
@@ -198,7 +242,7 @@ async def insert_invoice(
   paid_amount: Decimal | int | float | None = 0,
   remaining_amount: Decimal | int | float | None = None,
   currency: str = "SEK",
-  invoice_number: str = "F-1",
+  invoice_number: str = "F-2024001",
   invoice_date: date = date(2026, 5, 1),
   customer_id: UUID | None = None,
   **columns: Any,
@@ -218,9 +262,23 @@ async def insert_invoice(
     "paid_amount": None if paid_amount is None else Decimal(str(paid_amount)),
     "remaining_amount": Decimal(str(total)) if remaining_amount is None else Decimal(str(remaining_amount)),
     "currency": currency,
+    # makeInvoice's defaults (src/tests/helpers): 10 000 net + 2 500 moms at 25 %.
+    "subtotal": Decimal(10000),
+    "vat_amount": Decimal(2500),
+    "vat_rate": Decimal(25),
+    "vat_treatment": "standard_25",
     **columns,
   }
   cols = ", ".join(values)
   params = ", ".join(f":{k}" for k in values)
   await session.execute(text(f"INSERT INTO invoices ({cols}) VALUES ({params})"), values)
   return values["id"]
+
+
+async def insert_items(session: AsyncSession, invoice_id: UUID, items: list[dict[str, Any]]) -> None:
+  """invoice_items rows (vat_rate, line_total, vat_amount, ...), in the given order."""
+  for i, item in enumerate(items):
+    values = {"invoice_id": invoice_id, "sort_order": i, "description": item.get("description", f"Rad {i + 1}"), **item}
+    cols = ", ".join(values)
+    params = ", ".join(f":{k}" for k in values)
+    await session.execute(text(f"INSERT INTO invoice_items ({cols}) VALUES ({params})"), values)

@@ -407,6 +407,12 @@ import type {
   MatchExpensePayoutData,
   MatchExpensePayoutErrors,
   MatchExpensePayoutResponses,
+  MatchInvoiceData,
+  MatchInvoiceErrors,
+  MatchInvoicePreviewData,
+  MatchInvoicePreviewErrors,
+  MatchInvoicePreviewResponses,
+  MatchInvoiceResponses,
   MatchRotRutPayoutData,
   MatchRotRutPayoutErrors,
   MatchRotRutPayoutResponses,
@@ -5249,6 +5255,50 @@ export const matchRotRutPayout = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/transactions/{transaction_id}/match-rot-rut-payout",
+    ...options,
+  });
+
+/**
+ * Preview an invoice match
+ *
+ * The journal entry lines match-invoice would create for this (transaction, invoice) pair. Read-only. The rows
+ * come from the builders the POST books with, fed the POST's arguments, so what the dialog shows is what is booked.
+ */
+export const matchInvoicePreview = <ThrowOnError extends boolean = false>(
+  options: Options<MatchInvoicePreviewData, ThrowOnError>,
+): RequestResult<
+  MatchInvoicePreviewResponses,
+  MatchInvoicePreviewErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    MatchInvoicePreviewResponses,
+    MatchInvoicePreviewErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/match-invoice/preview",
+    ...options,
+  });
+
+/**
+ * Confirm an invoice match
+ *
+ * Confirm an invoice match, partial payments included: storno a conflicting categorization verifikat, book the
+ * payment verifikat (clearing or kontantmetoden cash entry), settle the invoice under an optimistic lock, record the
+ * invoice_payments row and link the transaction. Every refusal that can be decided up front runs before anything is
+ * written; a failure after the first posted verifikat names it (`posted_ids`).
+ */
+export const matchInvoice = <ThrowOnError extends boolean = false>(
+  options: Options<MatchInvoiceData, ThrowOnError>,
+): RequestResult<MatchInvoiceResponses, MatchInvoiceErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    MatchInvoiceResponses,
+    MatchInvoiceErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/match-invoice",
     ...options,
   });
 

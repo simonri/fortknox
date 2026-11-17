@@ -5738,6 +5738,63 @@ export type MatchRotRutPayoutResponses = {
   200: unknown;
 };
 
+export type MatchInvoicePreviewData = {
+  body?: never;
+  path: {
+    /**
+     * Transaction Id
+     */
+    transaction_id: string;
+  };
+  query?: never;
+  url: "/transactions/{transaction_id}/match-invoice/preview";
+};
+
+export type MatchInvoicePreviewErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MatchInvoicePreviewError =
+  MatchInvoicePreviewErrors[keyof MatchInvoicePreviewErrors];
+
+export type MatchInvoicePreviewResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MatchInvoiceData = {
+  body?: never;
+  path: {
+    /**
+     * Transaction Id
+     */
+    transaction_id: string;
+  };
+  query?: never;
+  url: "/transactions/{transaction_id}/match-invoice";
+};
+
+export type MatchInvoiceErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MatchInvoiceError = MatchInvoiceErrors[keyof MatchInvoiceErrors];
+
+export type MatchInvoiceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type EnableBankingCallbackData = {
   body?: never;
   path?: never;

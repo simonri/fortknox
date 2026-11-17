@@ -51,3 +51,4 @@ api.invoices.service.clear_settled_invoice_suggestions,invoicing,banking.api.02,
 api.invoices.service.log_match_event,invoicing,banking.api.02,"src/lib/invoices/match-log.ts:logMatchEvent (link-journal-entry, match-invoice, match-supplier-invoice)"
 api.invoices.service.match_transaction_to_rot_rut_payout,invoicing,banking.api.02,src/lib/invoices/rot-rut-match-transaction.ts:matchTransactionToRotRutPayout (POST /transactions/{id}/match-rot-rut-payout)
 api.expenses.service.match_expense_payout,purchasing,banking.api.02,src/lib/expenses/expense-claim-actions.ts:matchExpensePayout (POST /transactions/{id}/match-expense-payout)
+api.invoices.service.plan_invoice_payment,invoicing,banking.api.02,src/lib/invoices/apply-invoice-payment.ts:planInvoicePayment (POST /transactions/{id}/match-invoice)
