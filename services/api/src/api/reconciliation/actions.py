@@ -327,9 +327,11 @@ async def match_pairs(
         {"journal_entry_id": i, "amount": next((a["amount"] for a in (given or []) if a["journal_entry_id"] == i), None)} for i in journal_entry_ids
       ]
       try:
-        r = await bank.link_transaction_to_vouchers(
-          session, company_id, external_id, allocation_input, user_id, await resolve_ledger_account(), dry_run=dry_run
-        )
+        account = await resolve_ledger_account()
+        # One savepoint per helper call: a failed statement skips this pair and the request's transaction goes on,
+        # as each PostgREST call of the TS stood alone.
+        async with session.begin_nested():
+          r = await bank.link_transaction_to_vouchers(session, company_id, external_id, allocation_input, user_id, account, dry_run=dry_run)
         if not r["success"] or r.get("allocations") is None:
           skip(pair, _bank_skip_code(r.get("code")), r.get("error") or "Kunde inte koppla")
           continue
@@ -372,18 +374,22 @@ async def match_pairs(
     try:
       if kind == "skattekonto":
         if len(external_ids) == 1:
-          r = await skatteverket.link_skattekonto_row(session, company_id, external_ids[0], journal_entry_id)
+          async with session.begin_nested():
+            r = await skatteverket.link_skattekonto_row(session, company_id, external_ids[0], journal_entry_id)
           result.applied.append({"external_id": external_ids[0], "journal_entry_id": journal_entry_id, "via": r.get("via")})
           await emit_matched(external_ids[0], journal_entry_id)
         else:
-          r = await skatteverket.link_skattekonto_rows(session, company_id, external_ids, journal_entry_id)
+          async with session.begin_nested():
+            r = await skatteverket.link_skattekonto_rows(session, company_id, external_ids, journal_entry_id)
           for external_id in r["skattekonto_transaction_ids"]:
             result.applied.append({"external_id": external_id, "journal_entry_id": journal_entry_id, "via": r.get("via")})
             await emit_matched(external_id, journal_entry_id)
       else:
         account = await resolve_ledger_account()
         for external_id in external_ids:
-          r = await bank.manual_link(session, company_id, external_id, journal_entry_id, user_id, account)
+          # Per transaction, so a later failure never rolls back a link already reported as applied.
+          async with session.begin_nested():
+            r = await bank.manual_link(session, company_id, external_id, journal_entry_id, user_id, account)
           if not r["success"]:
             skip(
               {"external_ids": [external_id], "journal_entry_ids": [journal_entry_id]}, _bank_skip_code(r.get("code")), r.get("error") or "Kunde inte koppla"

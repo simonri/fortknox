@@ -9,6 +9,7 @@ from datetime import date
 from decimal import Decimal
 from uuid import UUID, uuid4
 
+import httpx
 import pytest
 from api.reconciliation import accounts, items, residual, signoff
 from api.reconciliation import skattekonto_reconciliation as skattekonto
@@ -194,3 +195,26 @@ class TestSkattekontoStatus:
     assert status["counts"] == {"proposed": 0, "unmatched_external": 1, "unmatched_ledger": 0, "matched": 1, "ignored": 0}
     assert (status["as_of"], status["stale"]) == ("2026-06-20T08:00:00.000Z", True)
     assert [i["amount"] for i in result.items["unmatched_external"]] == [Decimal(-300)]
+
+
+class TestRoutesEndToEnd:
+  """The Konton page's read and the bank status through route, service and JSON, unmocked."""
+
+  async def test_get_accounts_lists_the_bank_account(self, client: httpx.AsyncClient, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
+    cash = await primary_cash_account(session, tenant)
+    await insert_transaction(session, tenant.company_id, tenant.user_id, amount=-75, transaction_date=date(2026, 6, 10), cash_account_id=UUID(cash))
+    res = await client.get("/reconciliation/accounts")
+    assert res.status_code == 200
+    listed = res.json()["data"]["accounts"]
+    # reports' trial balance is a stub: the manual group is absent, the bank account is listed.
+    assert [a["account_key"] for a in listed] == [f"bank:{cash}"]
+    assert listed[0]["status"]["open_counts"]["unmatched_external"] == 1
+
+  async def test_get_bank_status(self, client: httpx.AsyncClient, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
+    cash = await primary_cash_account(session, tenant)
+    await insert_transaction(session, tenant.company_id, tenant.user_id, amount=-75, transaction_date=date(2026, 6, 10), cash_account_id=UUID(cash))
+    res = await client.get("/reconciliation/bank/status?date_from=2026-01-01&date_to=2026-12-31")
+    assert res.status_code == 200
+    data = res.json()["data"]
+    assert (data["bank_transaction_total"], data["unmatched_transaction_count"], data["is_reconciled"]) == (-75, 1, False)
+    assert (await client.get("/reconciliation/bank/status?account_number=1932")).status_code == 400
