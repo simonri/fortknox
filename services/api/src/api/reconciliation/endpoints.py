@@ -5,13 +5,16 @@ POST   /reconciliation/accounts/{accountKey}/attachments                  attach
 GET    /reconciliation/accounts/{accountKey}/attachments/{attachmentId}   the file itself, inline
 DELETE /reconciliation/accounts/{accountKey}/attachments/{attachmentId}   stamp it removed (the file and row stay)
 POST   /reconciliation/bank/mark-opening-balance                          re-tag a bank voucher as the IB
+POST   /reconciliation/bank/confirm-suggestions                           confirm or reject sweep suggestions
+POST   /reconciliation/bank/link                                          link a transaction to one or several verifikat
+POST   /reconciliation/bank/run                                           auto-reconcile one account, or sweep them all
+GET    /reconciliation/bank/status                                        the bank-vs-ledger status of one account
+GET    /reconciliation/bank/unmatched-entries                             match candidates, optionally ranked
 """
 
-from typing import Annotated, Any
+from typing import Annotated
 
-from fastapi import APIRouter, Request
-from fastapi.encoders import jsonable_encoder
-from fastapi.responses import JSONResponse
+from fastapi import Request
 from starlette.datastructures import UploadFile
 from starlette.responses import Response
 
@@ -26,23 +29,13 @@ from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import OMIT, ZodModel, ZString, max_len, safe_parse
 from api.reconciliation import attachments, attachments_store
+from api.reconciliation.routing import error_response as _error
+from api.reconciliation.routing import json_response as _json
+from api.reconciliation.routing import router, search_param
 from api.reconciliation.schemas import is_account_key
 from api.sie import service as sie_service
 
-router = APIRouter(tags=["reconciliation"])
-
-
-def _json(body: Any, status: int = 200) -> JSONResponse:
-  return JSONResponse(jsonable_encoder(body), status_code=status)
-
-
-def search_param(request: Request, key: str) -> str | None:
-  """URLSearchParams.get: the FIRST value of a repeated key (Starlette's .get answers the last)."""
-  return next((value for name, value in request.query_params.multi_items() if name == key), None)
-
-
-def _error(message: str, status: int, **extra: Any) -> JSONResponse:
-  return _json({"error": message, **extra}, status)
+__all__ = ["router", "search_param"]
 
 
 # ── Underlag (attachments) ──────────────────────────────────────────────────────────────────────────────────────────
@@ -205,3 +198,7 @@ async def mark_opening_balance(request: Request, ctx: RouteContext) -> Response:
     raw = getattr(err, "message", None)
     return _error(opening_balance_error_message(raw if isinstance(raw, str) else str(err)), 400)
   return _json({"data": data})
+
+
+# The other route modules register on the same router.
+from api.reconciliation import bank_endpoints as bank_endpoints

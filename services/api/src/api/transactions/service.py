@@ -86,3 +86,17 @@ async def release_reversed_entry_transactions(session: Any, company_id: Any, ent
   reset the bank rows whose pointer names a reversed verifikat (is_business, category, journal_entry_id,
   reconciliation_method) and drop their links to other verifikat in one statement; {released, dropped}."""
   raise PortStub("function:release_reversed_entry_transactions")
+
+
+async def has_live_journal_entry_link(session: Any, company_id: Any, journal_entry_id: Any | None) -> bool:
+  """src/lib/transactions/link-journal-entry.ts hasLiveJournalEntryLink: whether the pointer names a POSTED verifikat
+  of the company (a reversed one is a stale pointer that may be re-linked, #988). False without an id; a failed read
+  answers True (fail closed). Stub (PLAN 4.10) for reconciliation.api.01's bank links."""
+  raise PortStub("src/lib/transactions/link-journal-entry.ts:hasLiveJournalEntryLink")
+
+
+def has_bank_line_junction_row(rows: list[dict[str, Any]] | None) -> bool:
+  """src/lib/transactions/is-booked.ts hasBankLineJunctionRow: whether any transaction_voucher_links row is a
+  'bank_line' anchor (a missing role reads as 'bank_line'); False for a non-list. Stub (PLAN 4.10) for
+  reconciliation.api.01's manualLink."""
+  raise PortStub("src/lib/transactions/is-booked.ts:hasBankLineJunctionRow")
