@@ -21,7 +21,7 @@ from api.bookkeeping import engine, journal_entry_edits, journal_queries, journa
 from api.bookkeeping.cash_account_voucher_series import resolve_cash_account_voucher_series
 from api.bookkeeping.fiscal_year_service import OperationContext
 from api.bookkeeping.router import router
-from api.bookkeeping.rows import pg_row
+from api.bookkeeping.rows import pg_error_code, pg_row
 from api.bookkeeping.service import bookkeeping_error_response
 from api.bookkeeping.voucher_series_resolver import resolve_default_series_for_source
 from api.common.api_schemas.enums import VoucherSequenceNextQuerySchema
@@ -33,7 +33,7 @@ from api.common.errors import error_response
 from api.common.js_json import json_parse
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body, validate_query
-from api.common.zod import OMIT, ZBool, ZodModel, ZString, max_len, safe_parse, zod_output
+from api.common.zod import OMIT, ZBool, ZodModel, ZString, js_trim, max_len, safe_parse, zod_output
 from api.dimensions import service as dimensions
 from api.events.bus import event_bus
 from api.events.types import JournalEntryDeleted, event
@@ -54,7 +54,7 @@ def _operation_context(ctx: RouteContext) -> OperationContext:
 @with_route_context("bookkeeping.journal_entries.rattelse_flags")
 async def rattelse_flags(request: Request, ctx: RouteContext) -> Response:
   values = request.query_params.getlist("ids")
-  ids = [s.strip() for s in (values[0] if values else "").split(",") if s.strip()]
+  ids = [js_trim(s) for s in (values[0] if values else "").split(",") if js_trim(s)]
   if not ids:
     return JSONResponse({"data": []})
   if len(ids) > 200:
@@ -336,7 +336,7 @@ class ReverseJournalEntrySchema(ZodModel):
 async def reverse_journal_entry(request: Request, ctx: RouteContext, entry_id: str) -> Response:
   allow_deep_chain = False
   raw_text = (await request.body()).decode("utf-8", errors="replace").removeprefix("﻿")
-  if raw_text.strip():
+  if js_trim(raw_text):
     try:
       parsed_json = json_parse(raw_text)
     except (ValueError, RecursionError):
@@ -410,7 +410,8 @@ async def retag_line(request: Request, ctx: RouteContext, line_id: str) -> Respo
   except Exception as error:
     # Classify by SQLSTATE, not message text: every rule violation is a plain RAISE EXCEPTION (P0001) with a Swedish
     # message, surfaced as 409; the tenant guard raises 42501. Anything else is an infrastructure failure.
-    code = getattr(error, "sqlstate", None) or getattr(error, "code", None)
+    # A DBAPIError carries SQLAlchemy's doc code in .code, so read its SQLSTATE from the driver error.
+    code = pg_error_code(error) if isinstance(error, DBAPIError) else getattr(error, "sqlstate", None)
     if code == "P0001":
       return JSONResponse({"error": get_error_message(error)}, status_code=409)
     if code == "42501":

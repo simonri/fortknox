@@ -9,6 +9,7 @@ a user context, the trusted backend one without, passing p_user_id. Its "not exe
 no SQL function of that name is left (no anon role, the RPC is Python: PLAN 4.1 steps 4 and 5).
 """
 
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import pytest
@@ -47,9 +48,10 @@ async def _seed(session: AsyncSession) -> Seeded:
   return seeded
 
 
-async def _cancel_sanctioned(session: AsyncSession, entry_id: UUID) -> None:
-  async with sanctioned(session, "gnubok.allow_posted_cancel"):
-    await session.execute(CANCEL, {"id": entry_id})
+async def _cancel_as_trusted(session: AsyncSession, seeded: Seeded, entry_id: UUID) -> None:
+  """Accounted's cancelAsTrusted: the sanctioned door, cancel_orphaned_entry for a trusted caller acting as the user."""
+  result = await cancel_orphaned_entry(session, seeded.company_id, entry_id, seeded.user_id)
+  assert result["cancelled"] is True
 
 
 class TestPostedToCancelledGate:
@@ -57,6 +59,9 @@ class TestPostedToCancelledGate:
     seeded = await _seed(session)
     entry_id = await insert_posted_journal_entry(session, seeded, voucher_number=1)
     async with as_user(session, seeded.user_id, seeded.company_id):
+      # The entry is visible to the writer, so the refusal comes from the gate, not a filtered zero-row update.
+      visible = await session.execute(text("SELECT 1 FROM journal_entries WHERE id = :id AND company_id = :c"), {"id": entry_id, "c": seeded.company_id})
+      assert len(visible.all()) == 1
       async with refused(session, "Cannot cancel a posted journal entry") as refusal:
         await session.execute(CANCEL, {"id": entry_id})
       assert refusal.sqlstate == "42501"
@@ -100,7 +105,7 @@ class TestLineRetentionOnCancelledOncePostedEntries:
     """For a writer, and for a session with no user (Accounted: the superuser)."""
     seeded = await _seed(session)
     entry_id = await insert_posted_journal_entry(session, seeded, voucher_number=1)
-    await _cancel_sanctioned(session, entry_id)
+    await _cancel_as_trusted(session, seeded, entry_id)
     assert await entry_status(session, entry_id) == ("cancelled", 2)
 
     async with as_user(session, seeded.user_id, seeded.company_id):
@@ -114,7 +119,7 @@ class TestLineRetentionOnCancelledOncePostedEntries:
   async def test_still_lets_the_allow_delete_teardown_paths_remove_the_entry_and_its_lines(self, session: AsyncSession) -> None:
     seeded = await _seed(session)
     entry_id = await insert_posted_journal_entry(session, seeded, voucher_number=1)
-    await _cancel_sanctioned(session, entry_id)
+    await _cancel_as_trusted(session, seeded, entry_id)
     async with sanctioned(session, "gnubok.allow_delete"):
       assert (await session.execute(DELETE_LINES, {"id": entry_id})).rowcount == 2
       assert (await session.execute(text("DELETE FROM journal_entries WHERE id = :id"), {"id": entry_id})).rowcount == 1
@@ -223,22 +228,26 @@ class TestCancelOrphanedEntry:
       {"c": seeded.company_id, "u": seeded.user_id, "fp": seeded.fiscal_period_id},
     )
     result = await cancel_orphaned_entry(session, seeded.company_id, payment, seeded.user_id, "Automatiskt makulerad: test")
-    assert (result["cancelled"], result["gap_recorded"]) == (True, False)
+    assert (result["cancelled"], result["previous_status"], result["gap_recorded"]) == (True, "posted", False)
     rows = await session.execute(text("SELECT explanation FROM voucher_gap_explanations WHERE company_id = :c"), {"c": seeded.company_id})
     assert rows.scalars().all() == ["Manuell förklaring"]
-    assert (await entry_status(session, payment))[0] == "cancelled"
+    assert await entry_status(session, payment) == ("cancelled", 2)
 
-  async def test_a_backend_caller_needs_an_actor_and_needs_no_membership(self, session: AsyncSession) -> None:
+  async def test_works_for_a_backend_caller_acting_as_p_user_id_and_refuses_one_without_an_actor(self, session: AsyncSession) -> None:
     seeded = await _seed(session)
     entry = await insert_posted_journal_entry(session, seeded, voucher_number=1)
     with pytest.raises(RpcError, match="p_user_id is required") as raised:
       await cancel_orphaned_entry(session, seeded.company_id, entry)
     assert raised.value.sqlstate == "22023"
-    assert (await cancel_orphaned_entry(session, seeded.company_id, entry, seeded.user_id))["cancelled"] is True
+    result = await cancel_orphaned_entry(session, seeded.company_id, entry, seeded.user_id)
+    assert (result["cancelled"], result["previous_status"]) == (True, "posted")
     assert await entry_status(session, entry) == ("cancelled", 2)
-    # Never stricter than commit_journal_entry: a former member's orphan is cleanable by the backend.
+
+  async def test_is_never_stricter_than_commit_journal_entry_for_a_former_members_orphan(self, session: AsyncSession) -> None:
+    seeded = await _seed(session)
+    # A former member's orphan is cleanable by the backend: no membership is required of p_user_id.
     former = await insert_user(session)
-    orphan = await insert_posted_journal_entry(session, seeded, voucher_number=2, user_id=former)
+    orphan = await insert_posted_journal_entry(session, seeded, voucher_number=1, user_id=former)
     former_result = await cancel_orphaned_entry(session, seeded.company_id, orphan, former)
     assert (former_result["cancelled"], former_result["previous_status"]) == (True, "posted")
 
@@ -251,9 +260,9 @@ class TestCancelOrphanedEntry:
       async with refused(session, "Cannot cancel a posted journal entry") as refusal:
         await session.execute(CANCEL, {"id": ordinary})
       assert refusal.sqlstate == "42501"
-    assert (await entry_status(session, ordinary))[0] == "posted"
+    assert await entry_status(session, ordinary) == ("posted", 2)
 
-  async def test_ignores_a_p_user_id_passed_by_a_signed_in_caller_and_refuses_another_users_entry(self, session: AsyncSession) -> None:
+  async def test_ignores_a_p_user_id_passed_by_a_signed_in_caller(self, session: AsyncSession) -> None:
     seeded = await _seed(session)
     colleague = await insert_user(session)
     await insert_company_member(session, seeded.company_id, colleague, "member")
@@ -262,9 +271,17 @@ class TestCancelOrphanedEntry:
       with pytest.raises(RpcError, match="not created by the acting user") as raised:
         await cancel_orphaned_entry(session, seeded.company_id, entry, seeded.user_id)
     assert raised.value.sqlstate == "42501"
-    with pytest.raises(RpcError, match="not created by the acting user"):
+    assert await entry_status(session, entry) == ("posted", 2)
+
+  async def test_refuses_another_users_entry_even_for_a_trusted_caller(self, session: AsyncSession) -> None:
+    seeded = await _seed(session)
+    colleague = await insert_user(session)
+    await insert_company_member(session, seeded.company_id, colleague, "member")
+    entry = await insert_posted_journal_entry(session, seeded, voucher_number=1)
+    with pytest.raises(RpcError, match="not created by the acting user") as raised:
       await cancel_orphaned_entry(session, seeded.company_id, entry, colleague)
-    assert (await entry_status(session, entry))[0] == "posted"
+    assert raised.value.sqlstate == "42501"
+    assert await entry_status(session, entry) == ("posted", 2)
 
   async def test_refuses_the_creator_of_an_entry_a_colleague_posted(self, session: AsyncSession) -> None:
     seeded = await _seed(session)
@@ -286,10 +303,10 @@ class TestCancelOrphanedEntry:
 
   async def test_refuses_an_entry_posted_more_than_15_minutes_ago(self, session: AsyncSession) -> None:
     seeded = await _seed(session)
-    entry = await insert_posted_journal_entry(session, seeded, voucher_number=1)
-    await session.execute(text("SET LOCAL session_replication_role = replica"))
-    await session.execute(text("UPDATE journal_entries SET committed_at = now() - interval '16 minutes' WHERE id = :id"), {"id": entry})
-    await session.execute(text("SET LOCAL session_replication_role = origin"))
+    # Posted by a trusted writer (no user context) with committed_at preset an hour back: set_committed_at keeps it.
+    hour_ago = datetime.now(UTC) - timedelta(hours=1)
+    entry = await insert_posted_journal_entry(session, seeded, voucher_number=1, committed_at=hour_ago)
+    assert await scalar(session, "SELECT committed_at FROM journal_entries WHERE id = :id", id=entry) == hour_ago
     with pytest.raises(RpcError, match="not posted within the last 15 minutes") as raised:
       await cancel_orphaned_entry(session, seeded.company_id, entry, seeded.user_id)
     assert raised.value.sqlstate == "55000"
@@ -303,7 +320,7 @@ class TestCancelOrphanedEntry:
     # The original points at the storno (an ambiguous CAS error that did land): the consistent pair stays.
     with pytest.raises(RpcError, match="referenced by another verifikat"):
       await cancel_orphaned_entry(session, seeded.company_id, storno, seeded.user_id)
-    assert (await entry_status(session, storno))[0] == "posted"
+    assert await entry_status(session, storno) == ("posted", 2)
 
   async def test_refuses_an_entry_that_a_live_correction_references(self, session: AsyncSession) -> None:
     seeded = await _seed(session)

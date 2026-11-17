@@ -180,6 +180,16 @@ class TestReverse:
     assert calls.args[0][1:] == (s.company_id, s.user_id, entry_id, None)
     assert calls.kwargs[0] == {"allow_deep_chain": True}
 
+  async def test_tests_an_empty_body_with_the_js_whitespace_set(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fortknox-only: JS .trim() keeps \\x1c (not JSON: 400) and strips U+FEFF (empty body: reverse)."""
+    calls = replace(monkeypatch, engine, "reverse_entry", returns={"id": "reversal-1", "source_type": "storno"})
+    res = await client.post(f"{URL}/{uuid4()}/reverse", content=b"\x1c")
+    assert res.status_code == 400
+    assert calls.args == []
+    res = await client.post(f"{URL}/{uuid4()}/reverse", content="\ufeff\ufeff".encode())
+    assert res.status_code == 200
+    assert calls.kwargs[0] == {"allow_deep_chain": False}
+
   async def test_maps_a_typed_concurrent_reversal_error_to_the_canonical_envelope_409(
     self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -257,6 +267,11 @@ class TestRattelseFlags:
     assert res.status_code == 500
     assert "rättelse" in res.json()["error"]
 
+  async def test_trims_ids_with_the_js_whitespace_set(self, client: httpx.AsyncClient, s: Seeded) -> None:
+    """Fortknox-only: JS .trim() keeps \\x1c, so the id reaches the query and the invalid uuid fails it (500)."""
+    res = await client.get(f"{URL}/rattelse-flags", params={"ids": "\x1c"})
+    assert res.status_code == 500
+
 
 # ── GET /{id} ────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -323,6 +338,20 @@ class TestRetagLine:
     res = await client.post(LINE_URL.format("line-1"), json={"dimensions": {"6": "P001"}, "reason": "Rätt projekt"})
     assert res.status_code == 409
     assert "stängd" in res.json()["error"]
+
+  async def test_classifies_a_database_error_by_its_sqlstate(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fortknox-only: a P0001/42501 raised by SQL arrives as a DBAPIError whose .code is SQLAlchemy's doc code."""
+    from sqlalchemy.exc import DBAPIError
+
+    class _Orig(Exception):
+      def __init__(self, sqlstate: str) -> None:
+        super().__init__("refused")
+        self.sqlstate = sqlstate
+
+    for sqlstate, status in (("P0001", 409), ("42501", 403), ("57P01", 500)):
+      replace(monkeypatch, dimensions, "retag_line_dimensions", raises=DBAPIError("SELECT 1", None, _Orig(sqlstate)))
+      res = await client.post(LINE_URL.format("line-1"), json={"dimensions": {"6": "P001"}, "reason": "Rätt projekt"})
+      assert res.status_code == status, sqlstate
 
   async def test_returns_500_on_unexpected_rpc_failure(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
     replace(monkeypatch, dimensions, "retag_line_dimensions", raises=_Refused("connection refused", "57P01"))
@@ -481,10 +510,12 @@ class TestVoucherSequenceNext:
     res = await client.get(f"{NEXT}?date=2026-03-01")
     assert res.json()["data"]["next"] == 1
 
-  async def test_returns_next_null_when_no_fiscal_period_covers_the_date(self, client: httpx.AsyncClient, s: Seeded) -> None:
+  async def test_returns_next_null_when_no_fiscal_period_covers_the_date(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    # The series still resolves from company_settings when no period covers the date.
+    await settings(session, s, default="V")
     res = await client.get(f"{NEXT}?date=2019-03-01")
     assert res.status_code == 200
-    assert res.json() == {"data": {"next": None, "series": "A", "fiscal_period_id": None}}
+    assert res.json() == {"data": {"next": None, "series": "V", "fiscal_period_id": None}}
 
   async def test_honors_a_non_default_voucher_series_from_company_settings(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
     await settings(session, s, default="V")

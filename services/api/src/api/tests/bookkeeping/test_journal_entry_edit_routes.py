@@ -76,6 +76,27 @@ class TestDelete:
     ).scalar_one()
     assert floating == 2
 
+  async def test_emits_journal_entry_deleted_with_the_freed_voucher(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    """Fortknox-only (the TS mocked the bus): the event carries the entry, its series and number, and the actor."""
+    from api.events.bus import event_bus
+
+    seen: list[Any] = []
+
+    async def handler(payload: Any, _session: Any = None) -> None:
+      seen.append(getattr(payload, "payload", payload))
+
+    unsubscribe = event_bus.on("journal_entry.deleted", handler)
+    try:
+      entry_id = await entry(session, s, number=4)
+      res = await client.delete(f"{URL}/{entry_id}")
+    finally:
+      unsubscribe()
+    assert res.status_code == 200
+    assert len(seen) == 1
+    payload = seen[0]
+    assert (str(payload.entry_id), payload.voucher_series, payload.voucher_number) == (str(entry_id), "A", 4)
+    assert (str(payload.user_id), str(payload.company_id)) == (str(s.user_id), str(s.company_id))
+
   async def test_does_not_re_anchor_when_the_rpc_refused_the_delete(
     self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:

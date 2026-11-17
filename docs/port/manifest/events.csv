@@ -32,8 +32,8 @@ invoice.paid,invoicing,todo,
 invoice.sent,invoicing,todo,
 journal_entry.cancelled,bookkeeping,done,"services/api/src/api/events/types.py payload model; emitted by src/lib/bookkeeping/engine.ts cancelDraftEntry (api.bookkeeping.engine, bookkeeping.api.05)"
 journal_entry.committed,bookkeeping,done,"services/api/src/api/events/types.py payload model; emitted by src/lib/bookkeeping/engine.ts (api.bookkeeping.engine: commitEntry and reverseEntry by bookkeeping.api.01; commitAssetDisposal, createAssetDepreciationEntry and replaceOpeningBalanceEntry by bookkeeping.api.05)"
-journal_entry.corrected,bookkeeping,todo,
-journal_entry.deleted,bookkeeping,todo,
+journal_entry.corrected,bookkeeping,done,"services/api/src/api/events/types.py payload model; emitted by src/lib/core/bookkeeping/storno-service.ts correctEntry (api.bookkeeping.storno_service.correct_entry, bookkeeping.api.02); test_storno_service.py test_emits_journal_entry_corrected_event"
+journal_entry.deleted,bookkeeping,done,"services/api/src/api/events/types.py payload model; emitted by src/app/api/bookkeeping/journal-entries/[id]/route.ts DELETE (api.bookkeeping.journal_entry_endpoints, bookkeeping.api.02); test_journal_entry_edit_routes.py test_emits_journal_entry_deleted_with_the_freed_voucher"
 journal_entry.drafted,bookkeeping,done,"services/api/src/api/events/types.py payload model; emitted by src/lib/bookkeeping/engine.ts createDraftEntry (api.bookkeeping.engine, bookkeeping.api.01)"
 journal_entry.reversed,bookkeeping,done,"services/api/src/api/events/types.py payload model; emitted by src/lib/bookkeeping/engine.ts (api.bookkeeping.engine: reverseEntry by bookkeeping.api.01, replaceOpeningBalanceEntry by bookkeeping.api.05)"
 mcp.next_hint_followed,mcp,todo,
