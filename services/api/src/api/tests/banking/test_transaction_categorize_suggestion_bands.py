@@ -3,9 +3,13 @@ suggestion bands each currency in its own unit.
 
 The TS recorded the PostgREST filters of each sweep (`.or('currency.eq.EUR')`, `.gte('remaining_amount', 980)`).
 Here the sweeps run against invoice rows: a row on the band's edge is found, one just outside is not, and a row in
-the other currency only through its own band.
+the other currency only through its own band. The currency filter itself ('currency.eq.EUR', and
+'currency.is.null,currency.eq.SEK' for kronor) is observed through the sweeps' LIMIT: wrong-currency rows inside the
+numeric band and dated later than the right row would fill the LIMIT and push it out if the filter were missing.
 """
 
+from datetime import date
+from itertools import count
 from typing import Any
 from uuid import UUID
 
@@ -31,6 +35,84 @@ async def supplier_setup(session: AsyncSession, company: UUID, user: User, fakes
   await set_settings(session, company, entity_type="enskild_firma", fiscal_year_start_month=1)
   fakes.mapping = {**BASE, "debit_account": "2440"}
   return t, await insert_row(session, "suppliers", user_id=user.id, company_id=company, name="Leverantör AB")
+
+
+_arrival = count(900)
+
+
+async def dated_supplier_invoice(
+  session: AsyncSession, company: UUID, user: User, supplier: UUID, remaining: float, currency: str, invoice_date: date, **extra: Any
+) -> UUID:
+  n = next(_arrival)
+  return await insert_row(
+    session,
+    "supplier_invoices",
+    user_id=user.id,
+    company_id=company,
+    supplier_id=supplier,
+    arrival_number=n,
+    supplier_invoice_number=f"INV-F-{n}",
+    invoice_date=invoice_date,
+    due_date=date(2026, 6, 30),
+    status="registered",
+    remaining_amount=remaining,
+    total=remaining,
+    currency=currency,
+    total_sek=extra.pop("total_sek", remaining),
+    **extra,
+  )
+
+
+async def dated_customer_invoice(
+  session: AsyncSession, company: UUID, user: User, customer: UUID, remaining: float, currency: str | None, due_date: date, **extra: Any
+) -> UUID:
+  n = next(_arrival)
+  return await insert_row(
+    session,
+    "invoices",
+    user_id=user.id,
+    company_id=company,
+    customer_id=customer,
+    invoice_number=f"2026-F{n}",
+    invoice_date=date(2026, 5, 1),
+    due_date=due_date,
+    status="sent",
+    remaining_amount=remaining,
+    total=remaining,
+    currency=currency,
+    total_sek=extra.pop("total_sek", remaining),
+    **extra,
+  )
+
+
+class TestSweepCurrencyFilter:
+  """The sweeps' SQL currency filter, seen through LIMIT 5: five later-dated rows in the wrong currency sit inside the
+  numeric band; without the filter they fill the LIMIT, fail the tolerance check afterwards and leave no candidate."""
+
+  async def test_eur_sweep_filters_currency_eq_eur(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes) -> None:
+    t, supplier = await supplier_setup(session, company, user, fakes, currency="EUR", exchange_rate=11.5)
+    for day in range(5, 10):
+      await dated_supplier_invoice(session, company, user, supplier, 1000, "SEK", date(2026, 5, day))
+    eur = await dated_supplier_invoice(session, company, user, supplier, 1000, "EUR", date(2026, 5, 1), total_sek=11500, exchange_rate=11.5)
+    res = await categorize(client, t, "expense_software")
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "TX_CATEGORIZE_SUGGEST_SI_MATCH"
+    assert [c["supplier_invoice_id"] for c in res.json()["error"]["details"]["candidates"]] == [str(eur)]
+
+  async def test_sek_sweep_filters_currency_is_null_or_sek(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
+  ) -> None:
+    t = await tx(session, company, user, amount=1000, currency="SEK", merchant_name="Acme AB", description="Inbetalning Acme AB")
+    await set_settings(session, company, entity_type="enskild_firma", fiscal_year_start_month=1)
+    fakes.mapping = {**BASE, "debit_account": "1930", "credit_account": "1510"}
+    customer = await insert_row(session, "customers", user_id=user.id, company_id=company, name="Acme AB")
+    for day in range(10, 15):
+      await dated_customer_invoice(session, company, user, customer, 1000, "EUR", date(2026, 6, day), total_sek=11500, exchange_rate=11.5)
+    null_currency = await dated_customer_invoice(session, company, user, customer, 1000, None, date(2026, 5, 31))
+    res = await categorize(client, t, "income_services")
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "TX_CATEGORIZE_SUGGEST_CI_MATCH"
+    assert [c["invoice_id"] for c in res.json()["error"]["details"]["candidates"]] == [str(null_currency)]
 
 
 class TestSuggestionBands:
