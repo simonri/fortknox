@@ -302,7 +302,7 @@ async def undo_party_merge(session: AsyncSession, company_id: UUID | str, user_i
           SET merged_into = NULL,
               archived_at = (SELECT nullif(m->>'archived_at', '')::timestamptz
                              FROM jsonb_array_elements((SELECT before FROM d)->'merged') m WHERE (m->>'id')::uuid = p.id)
-          WHERE p.id = ANY((SELECT v FROM ids)) AND p.company_id = CAST(:c AS uuid) AND p.merged_into = CAST(:survivor AS uuid)
+          WHERE p.id = ANY(CAST((SELECT v FROM ids) AS uuid[])) AND p.company_id = CAST(:c AS uuid) AND p.merged_into = CAST(:survivor AS uuid)
           RETURNING p.id
         )
         SELECT (SELECT count(*) FROM restored) AS restored, (SELECT v FROM ids) AS ids
