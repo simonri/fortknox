@@ -52,8 +52,8 @@ src/app/api/arkiv/lint/cron/__tests__/route.test.ts,test,arkiv,3,54,todo,
 src/app/api/arkiv/review/__tests__/route.test.ts,test,arkiv,4,104,todo,
 src/app/api/arkiv/search/__tests__/route.test.ts,test,arkiv,4,104,todo,
 src/app/api/arkiv/usage/__tests__/route.test.ts,test,arkiv,2,39,todo,
-src/app/api/articles/__tests__/id.test.ts,test,parties,10,205,todo,
-src/app/api/articles/__tests__/route.test.ts,test,parties,8,168,todo,
+src/app/api/articles/__tests__/id.test.ts,test,parties,10,205,done,cases 10/10; services/api/src/api/tests/parties/test_article_routes.py
+src/app/api/articles/__tests__/route.test.ts,test,parties,8,168,done,cases 8/8; services/api/src/api/tests/parties/test_article_routes.py
 src/app/api/assets/__tests__/delete.test.ts,test,assets,8,181,todo,
 src/app/api/assets/__tests__/dispose.test.ts,test,assets,4,112,todo,
 src/app/api/assets/__tests__/id.test.ts,test,assets,23,633,todo,
@@ -155,14 +155,14 @@ src/app/api/connector/status/__tests__/route.test.ts,test,mcp,6,70,todo,
 src/app/api/connector/sync/__tests__/route.test.ts,test,mcp,6,91,todo,
 src/app/api/connector/sync/cron/__tests__/route.test.ts,test,mcp,3,54,todo,
 src/app/api/currency/rate/__tests__/route.test.ts,test,ledger,8,162,done,services/api/src/api/tests/ledger/test_account_prune_and_currency.py; cases 8/8
-src/app/api/customers/__tests__/country.test.ts,test,parties,11,245,todo,
-src/app/api/customers/__tests__/customer-number.test.ts,test,parties,12,297,todo,
-src/app/api/customers/__tests__/delete.test.ts,test,parties,7,141,todo,
-src/app/api/customers/__tests__/list-archived.test.ts,test,parties,2,66,todo,
-src/app/api/customers/__tests__/personal-number.test.ts,test,parties,23,648,todo,
-src/app/api/customers/__tests__/reveal-personal-number.test.ts,test,parties,8,171,todo,
-src/app/api/customers/__tests__/vies-unavailable.test.ts,test,parties,5,150,todo,
-src/app/api/customers/__tests__/viewer.test.ts,test,parties,2,91,todo,
+src/app/api/customers/__tests__/country.test.ts,test,parties,11,245,done,cases 11/11; services/api/src/api/tests/parties/test_customer_fields.py
+src/app/api/customers/__tests__/customer-number.test.ts,test,parties,12,297,done,cases 12/12; services/api/src/api/tests/parties/test_customer_fields.py
+src/app/api/customers/__tests__/delete.test.ts,test,parties,7,141,done,cases 7/7; services/api/src/api/tests/parties/test_customer_personal_number.py
+src/app/api/customers/__tests__/list-archived.test.ts,test,parties,2,66,done,cases 2/2; services/api/src/api/tests/parties/test_customer_personal_number.py
+src/app/api/customers/__tests__/personal-number.test.ts,test,parties,23,648,done,cases 23/23; services/api/src/api/tests/parties/test_customer_personal_number.py
+src/app/api/customers/__tests__/reveal-personal-number.test.ts,test,parties,8,171,done,cases 8/8; services/api/src/api/tests/parties/test_customer_personal_number.py
+src/app/api/customers/__tests__/vies-unavailable.test.ts,test,parties,5,150,done,cases 5/5; services/api/src/api/tests/parties/test_customer_personal_number.py
+src/app/api/customers/__tests__/viewer.test.ts,test,parties,2,91,done,cases 2/2; services/api/src/api/tests/parties/test_customer_personal_number.py
 src/app/api/deadlines/[id]/__tests__/route.test.ts,test,tax,9,156,todo,
 src/app/api/deadlines/[id]/complete/__tests__/route.test.ts,test,tax,12,256,todo,
 src/app/api/dimensions/__tests__/create-dimension.test.ts,test,ledger,6,166,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 6/6
@@ -204,9 +204,9 @@ src/app/api/expense-claims/[id]/__tests__/route.test.ts,test,purchasing,5,89,tod
 src/app/api/expense-claims/__tests__/route.test.ts,test,purchasing,10,183,todo,
 src/app/api/expense-claims/payouts/__tests__/route.test.ts,test,purchasing,5,104,todo,
 src/app/api/expense-claims/suggest-template/__tests__/route.test.ts,test,purchasing,7,128,todo,
-src/app/api/export/articles/__tests__/route.test.ts,test,parties,3,107,todo,
-src/app/api/export/customers/__tests__/route.test.ts,test,parties,8,197,todo,
-src/app/api/export/suppliers/__tests__/route.test.ts,test,parties,2,79,todo,
+src/app/api/export/articles/__tests__/route.test.ts,test,parties,3,107,done,cases 3/3; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (2 needs_stub on build_register_export/detect_article_columns)
+src/app/api/export/customers/__tests__/route.test.ts,test,parties,8,197,done,cases 8/8; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (7 needs_stub on build_register_export; masking also pinned on the row mapper)
+src/app/api/export/suppliers/__tests__/route.test.ts,test,parties,2,79,done,cases 2/2; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (1 needs_stub on build_register_export)
 src/app/api/extensions/[sector]/[slug]/data/__tests__/route.test.ts,test,integrations_core,7,122,done,"services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestDataRoute; cases 7/7 (+4: first of a repeated query key, array/object key reaches the upsert, JS-falsy key, NaN/Infinity body is not JSON; POST happy path pins Accounted's 42P10 500)"
 src/app/api/extensions/[sector]/[slug]/settings/__tests__/route.test.ts,test,integrations_core,4,91,done,services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestSettingsRoute; cases 4/4 (+1: NaN body is not JSON; PATCH happy path pins Accounted's 42P10 500)
 src/app/api/extensions/arcim-migration/cleanup/cron/__tests__/route.test.ts,test,import_export,5,72,todo,
@@ -315,11 +315,11 @@ src/app/api/onboarding/ai-status/__tests__/route.test.ts,test,onboarding,5,71,to
 src/app/api/onboarding/books/exit/__tests__/route.test.ts,test,onboarding,8,131,todo,
 src/app/api/onboarding/findings/__tests__/route.test.ts,test,onboarding,4,64,todo,
 src/app/api/onboarding/state/__tests__/route.test.ts,test,onboarding,10,199,todo,
-src/app/api/parties/[id]/enrich/__tests__/route.test.ts,test,parties,21,358,todo,
-src/app/api/parties/__tests__/counterparts.test.ts,test,parties,10,141,todo,
-src/app/api/parties/__tests__/route.test.ts,test,parties,20,263,todo,
-src/app/api/parties/registry/__tests__/route.test.ts,test,parties,9,133,todo,
-src/app/api/parties/resolver/cron/__tests__/route.test.ts,test,parties,4,59,todo,
+src/app/api/parties/[id]/enrich/__tests__/route.test.ts,test,parties,21,358,todo,"cases 0/21; waits for POST /parties/{id}/enrich and GET .../candidates (scb/*, registry-*)"
+src/app/api/parties/__tests__/counterparts.test.ts,test,parties,10,141,todo,cases 4/10; test_party_routes.py: aliases cases; the 6 list/resolver-run cases wait for their routes
+src/app/api/parties/__tests__/route.test.ts,test,parties,20,263,todo,cases 12/20; test_party_routes.py: decide/merge/promote cases; the 8 register/dossier/suggest cases wait for their routes
+src/app/api/parties/registry/__tests__/route.test.ts,test,parties,9,133,todo,"cases 0/9; waits for GET /parties/registry (scb/*, registry-*)"
+src/app/api/parties/resolver/cron/__tests__/route.test.ts,test,parties,4,59,todo,cases 0/4; waits for the resolver actor (resolver/run.ts)
 src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,test,salary,10,323,todo,
 src/app/api/pending-operations/[id]/__tests__/route.test.ts,test,agent,16,582,todo,
 src/app/api/pending-operations/[id]/commit/__tests__/route.test.ts,test,agent,9,306,todo,
@@ -467,8 +467,8 @@ src/app/api/supplier-invoices/__tests__/route.test.ts,test,purchasing,56,1575,to
 src/app/api/supplier-invoices/exists/__tests__/route.test.ts,test,purchasing,7,122,todo,
 src/app/api/supplier-invoices/lifecycle/__tests__/route.test.ts,test,purchasing,4,85,todo,
 src/app/api/supplier-invoices/payment-batches/__tests__/route.test.ts,test,purchasing,20,462,todo,
-src/app/api/suppliers/[id]/__tests__/route.test.ts,test,parties,4,104,todo,
-src/app/api/suppliers/__tests__/route.test.ts,test,parties,4,84,todo,
+src/app/api/suppliers/[id]/__tests__/route.test.ts,test,parties,4,104,done,cases 4/4; services/api/src/api/tests/parties/test_supplier_and_export_routes.py
+src/app/api/suppliers/__tests__/route.test.ts,test,parties,4,84,done,cases 4/4; services/api/src/api/tests/parties/test_supplier_and_export_routes.py
 src/app/api/support/contact/__tests__/route.test.ts,test,workspace,15,238,todo,
 src/app/api/tax-assessment-notices/__tests__/route.test.ts,test,tax,7,164,todo,
 src/app/api/tax-deadlines/cron/__tests__/route.test.ts,test,tax,3,96,todo,
@@ -1268,8 +1268,8 @@ src/lib/arkiv/graph/__tests__/snapshot.test.ts,test,arkiv,4,57,todo,
 src/lib/arkiv/lint/__tests__/autonomy.test.ts,test,arkiv,3,35,todo,
 src/lib/arkiv/lint/__tests__/checks.test.ts,test,arkiv,12,213,todo,
 src/lib/arkiv/lint/__tests__/run.test.ts,test,arkiv,5,136,todo,
-src/lib/articles/__tests__/currency-scope.test.ts,test,parties,11,78,todo,
-src/lib/articles/__tests__/sort.test.ts,test,parties,8,71,todo,
+src/lib/articles/__tests__/currency-scope.test.ts,test,parties,11,78,done,cases 11/11; vitest apps/web/src/lib/articles/currency-scope.test.ts
+src/lib/articles/__tests__/sort.test.ts,test,parties,8,71,done,cases 8/8; vitest apps/web/src/lib/articles/sort.test.ts
 src/lib/auth/__tests__/api-keys.test.ts,test,auth,49,576,done,services/api/src/api/tests/auth/test_api_keys.py; cases 49/49 (+6 for the RPC port on Postgres and its Redis window)
 src/lib/auth/__tests__/api-mfa-gate.test.ts,test,auth,6,47,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
 src/lib/auth/__tests__/bankid.test.ts,test,auth,16,131,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 16/16
@@ -1559,13 +1559,13 @@ src/lib/core/documents/__tests__/supplier-invoice-underlag.test.ts,test,bookkeep
 src/lib/currency/__tests__/currencies.test.ts,test,ledger,3,52,done,services/api/src/api/tests/ledger/test_riksbanken.py TestCurrencies; cases 3/3
 src/lib/currency/__tests__/riksbanken.test.ts,test,ledger,32,495,done,services/api/src/api/tests/ledger/test_riksbanken.py (27) + test_ledger_services.py TestConvertAndFormat (5); cases 32/32
 src/lib/currency/__tests__/supplier-invoice-rate.test.ts,test,ledger,15,239,done,services/api/src/api/tests/ledger/test_supplier_invoice_rate.py; cases 15/15
-src/lib/customers/__tests__/default-payment-terms.test.ts,test,parties,5,42,todo,
-src/lib/customers/__tests__/delete-guard.test.ts,test,parties,7,91,todo,
-src/lib/customers/__tests__/mask-personal-number.test.ts,test,parties,7,62,todo,
-src/lib/customers/__tests__/personal-number-shape.test.ts,test,parties,17,133,todo,
-src/lib/customers/__tests__/protect-personal-number.test.ts,test,parties,20,215,todo,
-src/lib/customers/__tests__/search.test.ts,test,parties,21,185,todo,
-src/lib/customers/__tests__/sort.test.ts,test,parties,5,35,todo,
+src/lib/customers/__tests__/default-payment-terms.test.ts,test,parties,5,42,done,cases 5/5; services/api/src/api/tests/parties/test_customer_lib.py
+src/lib/customers/__tests__/delete-guard.test.ts,test,parties,7,91,done,cases 7/7; services/api/src/api/tests/parties/test_customer_lib.py
+src/lib/customers/__tests__/mask-personal-number.test.ts,test,parties,7,62,done,cases 7/7; services/api/src/api/tests/parties/test_customer_lib.py; also vitest apps/web/src/lib/customers/mask-personal-number.test.ts
+src/lib/customers/__tests__/personal-number-shape.test.ts,test,parties,17,133,done,cases 17/17; services/api/src/api/tests/parties/test_customer_lib.py; also vitest apps/web/src/lib/customers/personal-number-shape.test.ts
+src/lib/customers/__tests__/protect-personal-number.test.ts,test,parties,20,215,done,cases 20/20; services/api/src/api/tests/parties/test_customer_lib.py
+src/lib/customers/__tests__/search.test.ts,test,parties,21,185,done,cases 21/21; vitest apps/web/src/lib/customers/search.test.ts
+src/lib/customers/__tests__/sort.test.ts,test,parties,5,35,done,cases 5/5; vitest apps/web/src/lib/customers/sort.test.ts
 src/lib/dashboard/__tests__/nav-flags.test.ts,test,reports,5,86,todo,
 src/lib/dates/__tests__/iso.test.ts,test,platform,7,40,done,services/api/src/api/tests/platform/test_dates_iso.py; cases 7/7
 src/lib/deadlines/__tests__/complete-tax-deadline.test.ts,test,tax,4,81,todo,
@@ -1965,8 +1965,8 @@ src/lib/packs/__tests__/port-is-lossless.test.ts,test,bookkeeping,8,191,done,ser
 src/lib/packs/__tests__/reverse-charge-basis.test.ts,test,bookkeeping,4,70,done,services/api/src/api/tests/bookkeeping/test_packs.py; cases 4/4
 src/lib/packs/__tests__/schema.test.ts,test,bookkeeping,15,121,done,services/api/src/api/tests/bookkeeping/test_packs.py; cases 15/15
 src/lib/packs/__tests__/sync.test.ts,test,bookkeeping,7,171,done,services/api/src/api/tests/bookkeeping/test_packs_sync.py; cases 7/7 (real booking_template_library rows; writes counted from audit_log)
-src/lib/parties/__tests__/ai-name.test.ts,test,parties,3,53,todo,
-src/lib/parties/__tests__/classify.test.ts,test,parties,6,60,todo,
+src/lib/parties/__tests__/ai-name.test.ts,test,parties,3,53,done,cases 3/3; services/api/src/api/tests/parties/test_party_lib.py
+src/lib/parties/__tests__/classify.test.ts,test,parties,6,60,done,cases 6/6; services/api/src/api/tests/parties/test_party_lib.py
 src/lib/parties/__tests__/ledger-key.test.ts,test,parties,6,71,todo,
 src/lib/parties/__tests__/list.test.ts,test,parties,10,179,todo,
 src/lib/parties/__tests__/name-extract.test.ts,test,parties,9,89,todo,

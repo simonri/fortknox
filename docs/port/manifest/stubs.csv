@@ -479,6 +479,17 @@ mcp:src/extensions/general/mcp-server/server.ts ledger tools,mcp,ledger (mcp_too
 agent:src/lib/operations/dimensions.ts operations,agent,ledger (mcp_tools rows),"the operation registry entries (agent.api.07/.09) gnubok_create_dimension, gnubok_update_dimension, gnubok_delete_dimension over api.dimensions",todo,
 agent:src/lib/operations/dimension-rules.ts operations,agent,ledger (mcp_tools rows),"the operation registry entries (agent.api.07/.09) gnubok_list_dimension_rules, gnubok_create_dimension_rule, gnubok_update_dimension_rule, gnubok_delete_dimension_rule over api.dimensions rules",todo,
 agent:src/lib/operations/dimension-retag.ts operations,agent,ledger (mcp_tools rows),the operation registry entry (agent.api.07/.09) gnubok_list_dimension_retag_log over api.dimensions retag log,todo,
+api.salary.service.encrypt_personnummer,salary,parties.api.01,src/lib/salary/personnummer.ts:encryptPersonnummer,todo,
+api.salary.service.decrypt_personnummer,salary,parties.api.01,src/lib/salary/personnummer.ts:decryptPersonnummer,todo,
+api.vat.service.validate_vat_number,vat,parties.api.01,src/lib/vat/vies-client.ts:validateVatNumber,todo,
+api.vat.service.vat_validation_columns,vat,parties.api.01,src/lib/vat/vies-client.ts:vatValidationColumns,todo,
+api.invoices.service.sync_draft_vat_headers_for_customer,invoicing,parties.api.01,src/lib/invoices/sync-draft-vat-headers.ts:syncDraftVatHeadersForCustomer,todo,
+api.reports.service.text_column,reports,parties.api.01,src/lib/reports/xlsx-export.ts:textColumn,todo,
+api.reports.service.decimal_column,reports,parties.api.01,src/lib/reports/xlsx-export.ts:decimalColumn,todo,
+api.reports.service.integer_column,reports,parties.api.01,src/lib/reports/xlsx-export.ts:integerColumn,todo,
+api.sie.service.parse_export_format,import_export,parties.api.01,src/lib/export/register-export.ts:parseExportFormat,todo,
+api.sie.service.build_register_export,import_export,parties.api.01,src/lib/export/register-export.ts:buildRegisterExport,todo,
+api.sie.service.detect_article_columns,import_export,parties.api.01,src/lib/import/articles/column-detector.ts:detectArticleColumns (test-only: the article export round-trip case),todo,
 api.bookkeeping.service.get_audit_log,bookkeeping,platform.api.01,src/lib/core/audit/audit-service.ts:getAuditLog,done,ported: services/api/src/api/bookkeeping/audit_service.py (re-exported from api.bookkeeping.service)
 api.bookkeeping.service.inline_safe_mime_type,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:inlineSafeMimeType,done,ported: services/api/src/api/bookkeeping/storage_proxy.py (re-exported from api.bookkeeping.service)
 api.bookkeeping.service.document_key_from_proxy_path,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:documentKeyFromProxyPath,done,ported: services/api/src/api/bookkeeping/storage_proxy.py (re-exported from api.bookkeeping.service)
@@ -504,10 +515,10 @@ api.invoices.service.deduction_line_issues,invoicing,platform.api.02,src/lib/inv
 api.invoices.service.normalize_housework_type,invoicing,platform.api.02,src/lib/invoices/rot-rut-rules.ts:normalizeHouseworkType,todo,
 api.invoices.service.mentions_period_placeholder,invoicing,platform.api.02,src/lib/invoices/recurring-placeholders.ts:mentionsPeriodPlaceholder,todo,
 api.invoices.service.parse_custom_issuance_lines,invoicing,platform.api.02,src/lib/invoices/issuance-custom-lines.ts:parseCustomIssuanceLines,todo,
-api.customers.service.is_personal_number_org_number_disallowed,parties,platform.api.02,src/lib/customers/personal-number-shape.ts:isPersonalNumberOrgNumberDisallowed,todo,
-api.customers.service.org_number_holds_personal_number,parties,platform.api.02,src/lib/customers/personal-number-shape.ts:orgNumberHoldsPersonalNumber,todo,
-api.customers.service.normalize_rerouted_personal_number,parties,platform.api.02,src/lib/customers/personal-number-shape.ts:normalizeReroutedPersonalNumber,todo,
-api.customers.service.personal_number_digits,parties,platform.api.02,src/lib/customers/personal-number-shape.ts:personalNumberDigits,todo,
+api.customers.service.is_personal_number_org_number_disallowed,parties,platform.api.02,src/lib/customers/personal-number-shape.ts:isPersonalNumberOrgNumberDisallowed,done,closed by parties.api.01: real port re-exported from api.customers.service
+api.customers.service.org_number_holds_personal_number,parties,platform.api.02,src/lib/customers/personal-number-shape.ts:orgNumberHoldsPersonalNumber,done,closed by parties.api.01: real port re-exported from api.customers.service
+api.customers.service.normalize_rerouted_personal_number,parties,platform.api.02,src/lib/customers/personal-number-shape.ts:normalizeReroutedPersonalNumber,done,closed by parties.api.01: real port re-exported from api.customers.service
+api.customers.service.personal_number_digits,parties,platform.api.02,src/lib/customers/personal-number-shape.ts:personalNumberDigits,done,closed by parties.api.01: real port re-exported from api.customers.service
 api.transactions.service.normalise_swish,banking,platform.api.02,src/lib/payments/swish.ts:normaliseSwish,todo,
 api.transactions.service.is_valid_swish,banking,platform.api.02,src/lib/payments/swish.ts:isValidSwish,todo,
 api.salary.service.validate_jamkning,salary,platform.api.02,src/lib/salary/jamkning-rules.ts:validateJamkning,todo,
@@ -531,7 +542,7 @@ api.invoices.service.ARTICLE_HOUSEWORK_TYPE_VALUES,invoicing,platform.api.02,src
 api.invoices.service.DEDUCTION_LINE_ERRORS,invoicing,platform.api.02,src/lib/invoices/rot-rut-rules.ts:DEDUCTION_LINE_ERRORS (stub: value copied verbatim from the TS so the request schemas import; owner replaces it),todo,
 api.invoices.service.NON_IBAN_CURRENCIES,invoicing,platform.api.02,src/lib/invoices/payment-accounts.ts:NON_IBAN_CURRENCIES (stub: value copied verbatim from the TS so the request schemas import; owner replaces it),todo,
 api.invoices.service.PERIOD_PLACEHOLDER_REQUIRES_START_MESSAGE,invoicing,platform.api.02,src/lib/invoices/recurring-placeholders.ts:PERIOD_PLACEHOLDER_REQUIRES_START_MESSAGE (stub: value copied verbatim from the TS so the request schemas import; owner replaces it),todo,
-api.customers.service.PERSONAL_NUMBER_INPUT_RE,parties,platform.api.02,src/lib/customers/mask-personal-number.ts:PERSONAL_NUMBER_INPUT_RE (stub: value copied verbatim from the TS so the request schemas import; owner replaces it),todo,
+api.customers.service.PERSONAL_NUMBER_INPUT_RE,parties,platform.api.02,src/lib/customers/mask-personal-number.ts:PERSONAL_NUMBER_INPUT_RE (stub: value copied verbatim from the TS so the request schemas import; owner replaces it),done,closed by parties.api.01: real port re-exported from api.customers.service
 api.companies.service.get_branding,tenancy,platform.api.03,src/lib/branding/service.ts:getBranding (with the BrandingConfig dataclass),done,ported: services/api/src/api/companies/branding_config.py
 api.companies.service.resolve_brand_for_company,tenancy,platform.api.03,src/lib/branding/resolve.ts:resolveBrandForCompany (with the Brand dataclass),done,ported: services/api/src/api/companies/branding.py
 api.companies.service.resolve_brand_for_team,tenancy,platform.api.03,src/lib/branding/resolve.ts:resolveBrandForTeam,done,ported: services/api/src/api/companies/branding.py

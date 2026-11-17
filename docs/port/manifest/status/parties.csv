@@ -1,0 +1,139 @@
+table,key,status,notes
+files,src/app/api/articles/[id]/route.ts,done,services/api/src/api/articles/endpoints.py (GET/PATCH/DELETE /articles/{id})
+files,src/app/api/articles/route.ts,done,services/api/src/api/articles/endpoints.py (GET/POST /articles)
+files,src/app/api/customers/[id]/personal-number/route.ts,done,services/api/src/api/customers/endpoints.py (GET /customers/{id}/personal-number)
+files,src/app/api/customers/[id]/route.ts,done,services/api/src/api/customers/endpoints.py (GET/PATCH/DELETE /customers/{id})
+files,src/app/api/customers/route.ts,done,services/api/src/api/customers/endpoints.py (GET/POST /customers)
+files,src/app/api/export/articles/route.ts,done,services/api/src/api/articles/endpoints.py (GET /export/articles; build via import_export stub)
+files,src/app/api/export/customers/route.ts,done,services/api/src/api/customers/endpoints.py (GET /export/customers; build via import_export stub)
+files,src/app/api/export/suppliers/route.ts,done,services/api/src/api/suppliers/endpoints.py (GET /export/suppliers; build via import_export stub)
+files,src/app/api/parties/aliases/route.ts,done,services/api/src/api/parties/endpoints.py (POST /parties/aliases; RPCs in services/api/src/api/parties/rpc.py)
+files,src/app/api/parties/decide/route.ts,done,services/api/src/api/parties/endpoints.py (POST /parties/decide; RPCs in services/api/src/api/parties/rpc.py)
+files,src/app/api/parties/decide/undo/route.ts,done,services/api/src/api/parties/endpoints.py (POST /parties/decide/undo; RPCs in services/api/src/api/parties/rpc.py)
+files,src/app/api/parties/merge/route.ts,done,services/api/src/api/parties/endpoints.py (POST /parties/merge; RPCs in services/api/src/api/parties/rpc.py)
+files,src/app/api/parties/merge/undo/route.ts,done,services/api/src/api/parties/endpoints.py (POST /parties/merge/undo; RPCs in services/api/src/api/parties/rpc.py)
+files,src/app/api/parties/promote/route.ts,done,services/api/src/api/parties/endpoints.py (POST /parties/promote; RPCs in services/api/src/api/parties/rpc.py)
+files,src/app/api/parties/promote/undo/route.ts,done,services/api/src/api/parties/endpoints.py (POST /parties/promote/undo; RPCs in services/api/src/api/parties/rpc.py)
+files,src/app/api/suppliers/[id]/route.ts,done,services/api/src/api/suppliers/endpoints.py (GET/PUT/DELETE /suppliers/{id})
+files,src/app/api/suppliers/route.ts,done,services/api/src/api/suppliers/endpoints.py (GET/POST /suppliers)
+files,src/app/api/parties/[id]/enrich/candidates/route.ts,todo,"needs parties.api.02/.03 code (register.ts, list.ts, suggest.ts, resolver/run.ts, scb/*, registry-*): same-module, not stubbed (DECISIONS 2026-11-17)"
+files,src/app/api/parties/[id]/enrich/route.ts,todo,"needs parties.api.02/.03 code (register.ts, list.ts, suggest.ts, resolver/run.ts, scb/*, registry-*): same-module, not stubbed (DECISIONS 2026-11-17)"
+files,src/app/api/parties/[id]/route.ts,todo,"needs parties.api.02/.03 code (register.ts, list.ts, suggest.ts, resolver/run.ts, scb/*, registry-*): same-module, not stubbed (DECISIONS 2026-11-17)"
+files,src/app/api/parties/list/route.ts,todo,"needs parties.api.02/.03 code (register.ts, list.ts, suggest.ts, resolver/run.ts, scb/*, registry-*): same-module, not stubbed (DECISIONS 2026-11-17)"
+files,src/app/api/parties/registry/route.ts,todo,"needs parties.api.02/.03 code (register.ts, list.ts, suggest.ts, resolver/run.ts, scb/*, registry-*): same-module, not stubbed (DECISIONS 2026-11-17)"
+files,src/app/api/parties/resolver/cron/route.ts,todo,"needs parties.api.02/.03 code (register.ts, list.ts, suggest.ts, resolver/run.ts, scb/*, registry-*): same-module, not stubbed (DECISIONS 2026-11-17)"
+files,src/app/api/parties/resolver/run/route.ts,todo,"needs parties.api.02/.03 code (register.ts, list.ts, suggest.ts, resolver/run.ts, scb/*, registry-*): same-module, not stubbed (DECISIONS 2026-11-17)"
+files,src/app/api/parties/route.ts,todo,"needs parties.api.02/.03 code (register.ts, list.ts, suggest.ts, resolver/run.ts, scb/*, registry-*): same-module, not stubbed (DECISIONS 2026-11-17)"
+files,src/app/api/parties/suggest/route.ts,todo,"needs parties.api.02/.03 code (register.ts, list.ts, suggest.ts, resolver/run.ts, scb/*, registry-*): same-module, not stubbed (DECISIONS 2026-11-17)"
+files,src/lib/articles/currency-scope.ts,done,browser-only: apps/web/src/lib/articles/currency-scope.ts (copied verbatim)
+files,src/lib/articles/sort.ts,done,browser-only: apps/web/src/lib/articles/sort.ts (copied verbatim)
+files,src/lib/articles/ensure-article-number.ts,done,services/api/src/api/articles/service.py ensure_article_number (+ generate_article_number RPC)
+files,src/lib/articles/validate-revenue-account.ts,done,"services/api/src/api/articles/service.py check_revenue_account, is_valid_revenue_account"
+files,src/lib/customers/default-payment-terms.ts,done,services/api/src/api/customers/default_payment_terms.py
+files,src/lib/customers/delete-guard.ts,done,services/api/src/api/customers/delete_guard.py
+files,src/lib/customers/mask-personal-number.ts,done,services/api/src/api/customers/mask_personal_number.py; also web: apps/web/src/lib/customers/mask-personal-number.ts
+files,src/lib/customers/personal-number-shape.ts,done,services/api/src/api/customers/personal_number_shape.py; also web: apps/web/src/lib/customers/personal-number-shape.ts
+files,src/lib/customers/protect-personal-number.ts,done,services/api/src/api/customers/protect_personal_number.py
+files,src/lib/customers/search.ts,done,browser-only: apps/web/src/lib/customers/search.ts (copied verbatim)
+files,src/lib/customers/sort.ts,done,browser-only: apps/web/src/lib/customers/sort.ts (copied verbatim)
+files,src/lib/parties/ai-name.ts,done,services/api/src/api/parties/ai_name.py
+files,src/lib/parties/classify.ts,done,services/api/src/api/parties/classify.py
+files,src/lib/parties/resolver/directory-seed.ts,done,ported early by parties.api.01: services/api/src/api/parties/directory_seed.py (classify.ts needs it)
+files,src/lib/parties/resolver/directory.ts,todo,matchSeedText ported early by parties.api.01 (services/api/src/api/parties/directory.py); matchSeed/lookupDirectory/promoteIfShared with the resolver
+files,src/app/api/articles/__tests__/id.test.ts,done,services/api/src/api/tests/parties/test_article_routes.py
+tests,src/app/api/articles/__tests__/id.test.ts,done,cases 10/10; services/api/src/api/tests/parties/test_article_routes.py
+files,src/app/api/articles/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_article_routes.py
+tests,src/app/api/articles/__tests__/route.test.ts,done,cases 8/8; services/api/src/api/tests/parties/test_article_routes.py
+files,src/app/api/customers/__tests__/country.test.ts,done,services/api/src/api/tests/parties/test_customer_fields.py
+tests,src/app/api/customers/__tests__/country.test.ts,done,cases 11/11; services/api/src/api/tests/parties/test_customer_fields.py
+files,src/app/api/customers/__tests__/customer-number.test.ts,done,services/api/src/api/tests/parties/test_customer_fields.py
+tests,src/app/api/customers/__tests__/customer-number.test.ts,done,cases 12/12; services/api/src/api/tests/parties/test_customer_fields.py
+files,src/app/api/customers/__tests__/delete.test.ts,done,services/api/src/api/tests/parties/test_customer_personal_number.py
+tests,src/app/api/customers/__tests__/delete.test.ts,done,cases 7/7; services/api/src/api/tests/parties/test_customer_personal_number.py
+files,src/app/api/customers/__tests__/list-archived.test.ts,done,services/api/src/api/tests/parties/test_customer_personal_number.py
+tests,src/app/api/customers/__tests__/list-archived.test.ts,done,cases 2/2; services/api/src/api/tests/parties/test_customer_personal_number.py
+files,src/app/api/customers/__tests__/personal-number.test.ts,done,services/api/src/api/tests/parties/test_customer_personal_number.py
+tests,src/app/api/customers/__tests__/personal-number.test.ts,done,cases 23/23; services/api/src/api/tests/parties/test_customer_personal_number.py
+files,src/app/api/customers/__tests__/reveal-personal-number.test.ts,done,services/api/src/api/tests/parties/test_customer_personal_number.py
+tests,src/app/api/customers/__tests__/reveal-personal-number.test.ts,done,cases 8/8; services/api/src/api/tests/parties/test_customer_personal_number.py
+files,src/app/api/customers/__tests__/vies-unavailable.test.ts,done,services/api/src/api/tests/parties/test_customer_personal_number.py
+tests,src/app/api/customers/__tests__/vies-unavailable.test.ts,done,cases 5/5; services/api/src/api/tests/parties/test_customer_personal_number.py
+files,src/app/api/customers/__tests__/viewer.test.ts,done,services/api/src/api/tests/parties/test_customer_personal_number.py
+tests,src/app/api/customers/__tests__/viewer.test.ts,done,cases 2/2; services/api/src/api/tests/parties/test_customer_personal_number.py
+files,src/app/api/export/articles/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (2 needs_stub on build_register_export/detect_article_columns)
+tests,src/app/api/export/articles/__tests__/route.test.ts,done,cases 3/3; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (2 needs_stub on build_register_export/detect_article_columns)
+files,src/app/api/export/customers/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (7 needs_stub on build_register_export; masking also pinned on the row mapper)
+tests,src/app/api/export/customers/__tests__/route.test.ts,done,cases 8/8; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (7 needs_stub on build_register_export; masking also pinned on the row mapper)
+files,src/app/api/export/suppliers/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (1 needs_stub on build_register_export)
+tests,src/app/api/export/suppliers/__tests__/route.test.ts,done,cases 2/2; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (1 needs_stub on build_register_export)
+files,src/app/api/suppliers/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py
+tests,src/app/api/suppliers/__tests__/route.test.ts,done,cases 4/4; services/api/src/api/tests/parties/test_supplier_and_export_routes.py
+files,src/app/api/suppliers/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py
+tests,src/app/api/suppliers/[id]/__tests__/route.test.ts,done,cases 4/4; services/api/src/api/tests/parties/test_supplier_and_export_routes.py
+files,src/lib/customers/__tests__/default-payment-terms.test.ts,done,services/api/src/api/tests/parties/test_customer_lib.py
+tests,src/lib/customers/__tests__/default-payment-terms.test.ts,done,cases 5/5; services/api/src/api/tests/parties/test_customer_lib.py
+files,src/lib/customers/__tests__/delete-guard.test.ts,done,services/api/src/api/tests/parties/test_customer_lib.py
+tests,src/lib/customers/__tests__/delete-guard.test.ts,done,cases 7/7; services/api/src/api/tests/parties/test_customer_lib.py
+files,src/lib/customers/__tests__/mask-personal-number.test.ts,done,services/api/src/api/tests/parties/test_customer_lib.py; also vitest apps/web/src/lib/customers/mask-personal-number.test.ts
+tests,src/lib/customers/__tests__/mask-personal-number.test.ts,done,cases 7/7; services/api/src/api/tests/parties/test_customer_lib.py; also vitest apps/web/src/lib/customers/mask-personal-number.test.ts
+files,src/lib/customers/__tests__/personal-number-shape.test.ts,done,services/api/src/api/tests/parties/test_customer_lib.py; also vitest apps/web/src/lib/customers/personal-number-shape.test.ts
+tests,src/lib/customers/__tests__/personal-number-shape.test.ts,done,cases 17/17; services/api/src/api/tests/parties/test_customer_lib.py; also vitest apps/web/src/lib/customers/personal-number-shape.test.ts
+files,src/lib/customers/__tests__/protect-personal-number.test.ts,done,services/api/src/api/tests/parties/test_customer_lib.py
+tests,src/lib/customers/__tests__/protect-personal-number.test.ts,done,cases 20/20; services/api/src/api/tests/parties/test_customer_lib.py
+files,src/lib/parties/__tests__/ai-name.test.ts,done,services/api/src/api/tests/parties/test_party_lib.py
+tests,src/lib/parties/__tests__/ai-name.test.ts,done,cases 3/3; services/api/src/api/tests/parties/test_party_lib.py
+files,src/lib/parties/__tests__/classify.test.ts,done,services/api/src/api/tests/parties/test_party_lib.py
+tests,src/lib/parties/__tests__/classify.test.ts,done,cases 6/6; services/api/src/api/tests/parties/test_party_lib.py
+files,src/lib/articles/__tests__/currency-scope.test.ts,done,apps/web/src/lib/articles/currency-scope.test.ts
+tests,src/lib/articles/__tests__/currency-scope.test.ts,done,cases 11/11; vitest apps/web/src/lib/articles/currency-scope.test.ts
+files,src/lib/articles/__tests__/sort.test.ts,done,apps/web/src/lib/articles/sort.test.ts
+tests,src/lib/articles/__tests__/sort.test.ts,done,cases 8/8; vitest apps/web/src/lib/articles/sort.test.ts
+files,src/lib/customers/__tests__/search.test.ts,done,apps/web/src/lib/customers/search.test.ts
+tests,src/lib/customers/__tests__/search.test.ts,done,cases 21/21; vitest apps/web/src/lib/customers/search.test.ts
+files,src/lib/customers/__tests__/sort.test.ts,done,apps/web/src/lib/customers/sort.test.ts
+tests,src/lib/customers/__tests__/sort.test.ts,done,cases 5/5; vitest apps/web/src/lib/customers/sort.test.ts
+files,src/app/api/parties/__tests__/route.test.ts,todo,cases 12/20; test_party_routes.py: decide/merge/promote cases; the 8 register/dossier/suggest cases wait for their routes
+tests,src/app/api/parties/__tests__/route.test.ts,todo,cases 12/20; test_party_routes.py: decide/merge/promote cases; the 8 register/dossier/suggest cases wait for their routes
+files,src/app/api/parties/__tests__/counterparts.test.ts,todo,cases 4/10; test_party_routes.py: aliases cases; the 6 list/resolver-run cases wait for their routes
+tests,src/app/api/parties/__tests__/counterparts.test.ts,todo,cases 4/10; test_party_routes.py: aliases cases; the 6 list/resolver-run cases wait for their routes
+files,src/app/api/parties/registry/__tests__/route.test.ts,todo,"cases 0/9; waits for GET /parties/registry (scb/*, registry-*)"
+tests,src/app/api/parties/registry/__tests__/route.test.ts,todo,"cases 0/9; waits for GET /parties/registry (scb/*, registry-*)"
+files,src/app/api/parties/resolver/cron/__tests__/route.test.ts,todo,cases 0/4; waits for the resolver actor (resolver/run.ts)
+tests,src/app/api/parties/resolver/cron/__tests__/route.test.ts,todo,cases 0/4; waits for the resolver actor (resolver/run.ts)
+files,src/app/api/parties/[id]/enrich/__tests__/route.test.ts,todo,"cases 0/21; waits for POST /parties/{id}/enrich and GET .../candidates (scb/*, registry-*)"
+tests,src/app/api/parties/[id]/enrich/__tests__/route.test.ts,todo,"cases 0/21; waits for POST /parties/{id}/enrich and GET .../candidates (scb/*, registry-*)"
+routes,src/app/api/articles/[id]/route.ts,done,PATCH/GET/DELETE /articles/{id}
+routes,src/app/api/articles/route.ts,done,GET/POST /articles
+routes,src/app/api/customers/[id]/personal-number/route.ts,done,GET /customers/{id}/personal-number
+routes,src/app/api/customers/[id]/route.ts,done,GET/PATCH/DELETE /customers/{id}
+routes,src/app/api/customers/route.ts,done,GET/POST /customers
+routes,src/app/api/export/articles/route.ts,done,GET /export/articles
+routes,src/app/api/export/customers/route.ts,done,GET /export/customers
+routes,src/app/api/export/suppliers/route.ts,done,GET /export/suppliers
+routes,src/app/api/parties/aliases/route.ts,done,POST /parties/aliases
+routes,src/app/api/parties/decide/route.ts,done,POST /parties/decide
+routes,src/app/api/parties/decide/undo/route.ts,done,POST /parties/decide/undo
+routes,src/app/api/parties/merge/route.ts,done,POST /parties/merge
+routes,src/app/api/parties/merge/undo/route.ts,done,POST /parties/merge/undo
+routes,src/app/api/parties/promote/route.ts,done,POST /parties/promote
+routes,src/app/api/parties/promote/undo/route.ts,done,POST /parties/promote/undo
+routes,src/app/api/suppliers/[id]/route.ts,done,GET/PUT/DELETE /suppliers/{id}
+routes,src/app/api/suppliers/route.ts,done,GET/POST /suppliers
+db_objects,function:generate_article_number,done,services/api/src/api/articles/service.py generate_article_number
+db_objects,function:decide_parties,done,services/api/src/api/parties/rpc.py decide_parties
+db_objects,function:undo_party_decisions,done,services/api/src/api/parties/rpc.py undo_party_decisions
+db_objects,function:merge_parties,done,services/api/src/api/parties/rpc.py merge_parties
+db_objects,function:undo_party_merge,done,services/api/src/api/parties/rpc.py undo_party_merge
+db_objects,function:promote_parties,done,services/api/src/api/parties/rpc.py promote_parties
+db_objects,function:undo_party_promotions,done,services/api/src/api/parties/rpc.py undo_party_promotions
+db_objects,function:record_party_facts,done,services/api/src/api/parties/rpc.py record_party_facts
+events,article.created,done,emitted by the parties routes through api.events.bus (no parties handler)
+events,article.updated,done,emitted by the parties routes through api.events.bus (no parties handler)
+events,article.deleted,done,emitted by the parties routes through api.events.bus (no parties handler)
+events,customer.created,done,emitted by the parties routes through api.events.bus (no parties handler)
+events,supplier.created,done,emitted by the parties routes through api.events.bus (no parties handler)
+stubs,api.customers.service.is_personal_number_org_number_disallowed,done,closed by parties.api.01: real port re-exported from api.customers.service
+stubs,api.customers.service.org_number_holds_personal_number,done,closed by parties.api.01: real port re-exported from api.customers.service
+stubs,api.customers.service.normalize_rerouted_personal_number,done,closed by parties.api.01: real port re-exported from api.customers.service
+stubs,api.customers.service.personal_number_digits,done,closed by parties.api.01: real port re-exported from api.customers.service
+stubs,api.customers.service.PERSONAL_NUMBER_INPUT_RE,done,closed by parties.api.01: real port re-exported from api.customers.service
