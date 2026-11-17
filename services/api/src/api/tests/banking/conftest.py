@@ -27,8 +27,10 @@ from api.common.port_stub import PortStub
 from api.invoices import service as invoices_service
 from api.invoices.service import OperationOutcome
 from api.models.user import User
+from api.onboarding import service as onboarding_service
 from api.sie import service as sie_service
 from api.tests.ledger.owner_fakes import fake_if_stubbed
+from api.tests.ledger.owner_fakes import guard_sandbox as _guard_sandbox
 from api.tests.ledger.owner_fakes import session_failure_response as _session_failure_response
 from api.tests.tenancy.conftest import make_company
 from sqlalchemy import text
@@ -154,6 +156,7 @@ def install(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_if_stubbed(monkeypatch, invoices_service, "has_usable_invoice_payment_account", has_usable_invoice_payment_account)
   fake_if_stubbed(monkeypatch, invoices_service, "is_invoice_payment_account_currency", is_invoice_payment_account_currency)
   fake_if_stubbed(monkeypatch, sie_service, "sync_mapped_accounts", sync_mapped_accounts)
+  fake_if_stubbed(monkeypatch, onboarding_service, "guard_sandbox", _guard_sandbox)
 
 
 @pytest.fixture(autouse=True)
@@ -247,3 +250,14 @@ async def refuse(session: AsyncSession, table: str, operation: str = "UPDATE", m
   finally:
     await session.execute(text(f"DROP TRIGGER IF EXISTS {fn} ON {table}"))
     await session.execute(text(f"DROP FUNCTION IF EXISTS {fn}()"))
+
+
+@asynccontextmanager
+async def replica(session: AsyncSession) -> AsyncIterator[None]:
+  """Writes with FK and trigger enforcement off (session_replication_role = replica): a row pointing at a verifikat or
+  invoice the case does not need to build, the TS's queued row with `journal_entry_id: 'je-1'`."""
+  await session.execute(text("SET LOCAL session_replication_role = replica"))
+  try:
+    yield
+  finally:
+    await session.execute(text("SET LOCAL session_replication_role = origin"))

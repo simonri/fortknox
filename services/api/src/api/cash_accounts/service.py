@@ -31,6 +31,7 @@ __all__ = [
   "normalize_iban",
   "primary_ineligible_reason",
   "propagate_legacy_payee_write",
+  "reenable_if_unused",
   "resolve_account",
   "set_enabled",
   "set_voucher_series",
@@ -307,3 +308,40 @@ async def set_voucher_series(session: AsyncSession, company_id: UUID | str, cash
     .one_or_none()
   )
   return dict(row) if row else None
+
+
+class CashAccountServiceError(Exception):
+  """A thrown `Object.assign(new Error(message), { code })`: errorResponse reads the code."""
+
+  def __init__(self, message: str, code: str | None = None) -> None:
+    super().__init__(message)
+    if code is not None:
+      self.code = code
+
+
+async def reenable_if_unused(session: AsyncSession, company_id: UUID | str, row: Mapping[str, Any]) -> bool:
+  """src/lib/cash-accounts/service.ts reenableIfUnused: turn a disabled account no bank connection holds back on
+  because rows are being put on it (the disable guard refuses open transactions on a hidden account). False when
+  nothing had to change. An invoice-payee account is refused (CASH_ACCOUNT_DISABLED_PAYEE: only an owner or admin
+  turns a payee on). The UPDATE re-asserts `bank_connection_id IS NULL`; matching nothing raises, so the caller binds
+  no rows after a re-enable that did not happen."""
+  if row.get("enabled") is not False or row.get("bank_connection_id") is not None:
+    return False
+  if row.get("invoice_payee") is True:
+    raise CashAccountServiceError(
+      "cash_accounts re-enable refused: the account is an invoice payee, an owner or admin must turn it on", "CASH_ACCOUNT_DISABLED_PAYEE"
+    )
+  try:
+    async with session.begin_nested():
+      data = (
+        await session.execute(
+          text("UPDATE cash_accounts SET enabled = true WHERE company_id = :c AND id = :id AND bank_connection_id IS NULL RETURNING id"),
+          {"c": company_id, "id": row["id"]},
+        )
+      ).all()
+  except DBAPIError as e:
+    raise CashAccountServiceError(f"cash_accounts re-enable failed: {_db_message(e)}") from e
+  if not data:
+    raise CashAccountServiceError("cash_accounts re-enable failed: the account changed while it was being turned back on, try again")
+  log.info("re-enabled a disabled cash account: transactions are being put on it", companyId=str(company_id), cashAccountId=str(row["id"]))
+  return True
