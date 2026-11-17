@@ -176,3 +176,63 @@ async def probe_session_health(session_id: str) -> SessionHealth:
   except Exception as error:
     log.warning("[enable-banking] probeSessionHealth failed", sessionId=session_id, error=str(error))
     return "unknown"
+
+
+_BBAN_SCHEMES = frozenset({"BBAN"})
+
+
+def _scheme(identification: Any) -> str | None:
+  scheme = identification.get("scheme_name") if isinstance(identification, dict) else None
+  return scheme.upper() if isinstance(scheme, str) else None
+
+
+def extract_bban(account: dict[str, Any]) -> str | None:
+  """The account's BBAN (Swedish clearing + account number) if the ASPSP sent one, from the primary identifier or
+  the full identifier list. Enable Banking has no top-level `bban`: it arrives as `other` with scheme BBAN."""
+  account_id = account.get("account_id")
+  primary = account_id.get("other") if isinstance(account_id, dict) else None
+  if isinstance(primary, dict) and _scheme(primary) in _BBAN_SCHEMES and primary.get("identification"):
+    return re.sub(r"\s+", "", primary["identification"])
+  listed = next(
+    (i for i in (account.get("all_account_ids") or []) if isinstance(i, dict) and _scheme(i) in _BBAN_SCHEMES and bool(i.get("identification"))), None
+  )
+  return re.sub(r"\s+", "", listed["identification"]) if listed else None
+
+
+def _ok(response: httpx.Response) -> bool:
+  return 200 <= response.status_code <= 299
+
+
+async def create_session(code: str, connector_state: str | None = None) -> dict[str, Any]:
+  """Exchange an authorization code for a PSD2 session (POST /sessions). In connector mode the signed connector state
+  rides along so the proxy can bind the exchange to its pending ledger row."""
+  body = {"code": code, "connector_state": connector_state} if connector_state else {"code": code}
+  response = await authenticated_fetch("/sessions", {"method": "POST", "body": json.dumps(body, separators=(",", ":"))})
+  if not _ok(response):
+    text_ = response.text
+    log.error(
+      "[enable-banking] createSession failed",
+      status=response.status_code,
+      statusText=response.reason_phrase,
+      body=text_,
+      hasCode=bool(code),
+      codeLength=len(code) if code else None,
+      apiUrl=api_base_url(),
+    )
+    raise RuntimeError(f"Failed to create bank session ({response.status_code}): {text_}")
+  return response.json()
+
+
+async def delete_session(session_id: str) -> None:
+  """Revoke a session (DELETE /sessions/{id}). A session Enable Banking already dropped is logged as a warning;
+  any failure raises."""
+  response = await authenticated_fetch(f"/sessions/{session_id}", {"method": "DELETE"})
+  if not _ok(response):
+    body = response.text
+    already_gone = response.status_code == 404 or is_session_expired_response(response.status_code, body)
+    line = {"status": response.status_code, "statusText": response.reason_phrase, "body": body, "sessionId": session_id}
+    if already_gone:
+      log.warning("[enable-banking] deleteSession: session already gone at Enable Banking", **line)
+    else:
+      log.error("[enable-banking] deleteSession failed", **line)
+    raise RuntimeError(f"Failed to revoke session ({response.status_code}): {body}")

@@ -79,8 +79,17 @@ async def promote_psd2_cash_account(session: AsyncSession, company_id: UUID, pay
   """The `promote_psd2_cash_account(p_company_id, p_payload)` RPC (db_objects: banking, python_service; called by
   src/lib/cash-accounts/service.ts): binds a PSD2 provider account (bank_connection_id, external_uid,
   expected_session_id, currency, ledger_account, iban, enabled, reuse_cash_account_id) to a cash account, merging its
-  twins."""
-  raise PortStub("function:promote_psd2_cash_account")
+  twins. Ported early by banking.api.01 in api.cash_accounts.psd2."""
+  from api.cash_accounts import psd2
+
+  return await psd2.promote_psd2_cash_account(session, company_id, payload)
+
+
+async def resolve_psd2_ledger_account(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, input_: dict[str, Any]) -> dict[str, Any] | None:
+  """resolvePsd2LedgerAccount (api.cash_accounts.psd2, ported early by banking.api.01)."""
+  from api.cash_accounts import psd2
+
+  return await psd2.resolve_psd2_ledger_account(session, company_id, user_id, input_)
 
 
 async def plan_cash_account_twins(session: AsyncSession, company_id: UUID) -> dict[str, Any]:

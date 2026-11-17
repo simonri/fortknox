@@ -147,3 +147,11 @@ async def sync_mapped_accounts(
   AccountSyncResult {created, activated, renamed, ..., error}; `error` set (not raised) on failure. Stub (PLAN 4.10)
   for banking.api.01's manual bank account create."""
   raise PortStub("src/lib/import/account-sync.ts:syncMappedAccounts")
+
+
+def build_sie_account_rows(company_id: UUID | str, user_id: UUID | str, mappings: list[dict[str, Any]]) -> list[dict[str, Any]]:
+  """src/lib/import/account-sync.ts buildSIEAccountRows: one chart_of_accounts insert row per distinct targetAccount
+  (the last mapping wins), named by the BAS reference, else targetName/sourceName, else `Konto <n>`, with BAS
+  metadata or metadata derived from the number (buildInsertRow) and the reviewed VAT defaults. Stub (PLAN 4.10) for
+  banking.api.01's Enable Banking callback (cash-accounts/configuration.ts buildBankChartAccounts)."""
+  raise PortStub("src/lib/import/account-sync.ts:buildSIEAccountRows")

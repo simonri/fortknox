@@ -32,6 +32,7 @@ from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
 from api.common import fetch as fetch_module
+from api.common.whatwg_url import url_origin
 from api.mcp import service as connect
 from api.settings import settings
 
@@ -158,13 +159,9 @@ def _encode_component(value: str) -> str:
 def _is_on_instance(url: str, instance_url: str | None) -> bool:
   if not instance_url:
     return False
-  try:
-    a, b = urlsplit(url), urlsplit(instance_url)
-    if not a.scheme or not a.netloc or not b.scheme or not b.netloc:
-      return False
-    return (a.scheme.lower(), a.hostname, a.port) == (b.scheme.lower(), b.hostname, b.port)
-  except ValueError:
-    return False
+  # new URL(...).origin on both sides; a URL that does not parse is not on the instance.
+  a, b = url_origin(url), url_origin(instance_url)
+  return a is not None and b is not None and a == b
 
 
 def _not_allowed() -> Response:
