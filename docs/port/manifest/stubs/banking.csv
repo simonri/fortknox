@@ -18,3 +18,5 @@ api.invoices.service.magnitudes_within_tolerance,invoicing,banking.api.01,src/li
 api.invoices.service.invoice_amount_sek,invoicing,banking.api.01,src/lib/invoices/duplicate-guard-currency.ts:invoiceAmountSek (invoice-match suggestion)
 api.vat.service.is_account_vat_treatment,vat,banking.api.01,src/lib/vat/account-vat-treatment.ts:isAccountVatTreatment (categorize account_override: reconcileRcBasisWithCostAccount)
 api.vat.service.resolve_vat_treatment_ruta,vat,banking.api.01,src/lib/vat/account-vat-treatment.ts:resolveVatTreatmentRuta (categorize account_override: reconcileRcBasisWithCostAccount)
+api.mcp.service.bank_connector_mode,mcp,banking.api.01,src/lib/connect/instance/upstreams.ts:bankConnectorMode (Enable Banking requests via the hosted connector)
+api.mcp.service.get_authorization_header,mcp,banking.api.01,src/lib/connect/upstreams/enable-banking-jwt.ts:getAuthorizationHeader (the Enable Banking API JWT)

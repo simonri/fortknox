@@ -59,7 +59,6 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/invoices/recurring/cron", "0 * * * *", "invoicing", "invoices.recurring"),
   _route("/api/tax-deadlines/cron", "0 0 * * *", "tax", "deadlines.tax_deadlines"),
   _route("/api/extensions/enable-banking/sync/cron", "0 * * * *", "banking", "open_banking.sync"),
-  _route("/api/extensions/enable-banking/health-probe/cron", "30 4 * * *", "banking", "open_banking.health_probe"),
   _route("/api/extensions/stripe/transactions/cron", "30 3 * * *", "webshops", "stripe_payments.transactions"),
   _route("/api/extensions/woocommerce/orders/cron", "45 3 * * *", "webshops", "woocommerce.orders"),
   _route("/api/extensions/shopify/orders/cron", "15 3 * * *", "webshops", "shopify.orders"),
