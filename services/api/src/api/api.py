@@ -17,8 +17,8 @@ from api.documents.endpoints import router as documents_router
 from api.events.endpoints import router as events_router
 from api.integrations.endpoints import router as integrations_router
 from api.mcp.endpoints import router as mcp_router
-from api.reconciliation.endpoints import router as reconciliation_router
 from api.parties.endpoints import router as parties_router
+from api.reconciliation.endpoints import router as reconciliation_router
 from api.storage.endpoints import router as storage_router
 from api.suppliers.endpoints import router as suppliers_router
 from api.teams import page_endpoints as teams_page_endpoints  # noqa: F401 - registers the cockpit page routes on the teams router
