@@ -4,6 +4,7 @@ import type {
 } from "@/components/deadlines/DeadlineForm";
 import type { Invoice } from "@/extensions/general/calendar/components/PaymentCalendar";
 import { PortStub } from "@/lib/port-stub";
+import { fetchCustomers } from "@/lib/reference-data/fetchers";
 
 /**
  * The calendar workspace's reads and writes (CalendarWorkspace, integrations_core.web.03). Accounted ran them in the
@@ -14,7 +15,8 @@ import { PortStub } from "@/lib/port-stub";
  *   (`invoices.select('*, customer:customers(name)').order('due_date')`). GET /invoices is paged by invoice_date.
  * - deadlines (tax): not dismissed, with the customer's name, by due_date ascending (GET /deadlines with no filter);
  *   the insert (POST /deadlines) and the completion toggle (PUT /deadlines/{id}).
- * - customers (parties): id and name of the non-archived customers, by name.
+ * - customers (parties): id and name of the non-archived customers, by name: GET /customers (ported; its name order
+ *   is the sv collation where Accounted's `.order('name')` used the database default).
  *
  * Each rejects on failure, as `if (error) throw error` did, so the workspace's toasts stay as written.
  */
@@ -32,10 +34,12 @@ export async function listCalendarDeadlines(): Promise<Deadline[]> {
   );
 }
 
+/** The non-archived customers of the active company, by name, as GET /customers lists them (parties). */
 export async function listCalendarCustomers(): Promise<
   { id: string; name: string }[]
 > {
-  throw new PortStub(`${SOURCE}:supabase.from('customers').select('id, name')`);
+  const customers = await fetchCustomers();
+  return customers.map((c) => ({ id: c.id, name: c.name }));
 }
 
 export async function insertDeadline(_data: DeadlineFormValues): Promise<void> {
