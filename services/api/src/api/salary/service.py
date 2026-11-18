@@ -60,3 +60,15 @@ def generate_ku10_xml(company: Any, employees: list[Any]) -> str:
 def generate_agi_xml(company: Any, employees: list[Any], totals: Any, is_correction: bool = False) -> str:
   """The AGI arbetsgivardeklaration XML for one period."""
   raise PortStub("src/lib/salary/agi/xml-generator.ts:generateAGIXml")
+
+
+def encrypt_personnummer(personnummer: str) -> str:
+  """AES-256-GCM ciphertext of a personnummer for storage, as hex iv + ciphertext + auth tag (the key is scrypt of
+  PERSONNUMMER_ENCRYPTION_KEY; a dev-only key outside production)."""
+  raise PortStub("src/lib/salary/personnummer.ts:encryptPersonnummer")
+
+
+def decrypt_personnummer(encrypted: str) -> str:
+  """The stored personnummer back to plaintext; a raw 12-digit value is returned as is. Raises on a value that does
+  not decrypt (wrong key, tampered or not ciphertext)."""
+  raise PortStub("src/lib/salary/personnummer.ts:decryptPersonnummer")

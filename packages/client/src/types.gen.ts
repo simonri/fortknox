@@ -5575,3 +5575,681 @@ export type UnmatchedEntriesResponses = {
    */
   200: unknown;
 };
+
+export type ListCustomersData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/customers";
+};
+
+export type ListCustomersResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateCustomerData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/customers";
+};
+
+export type CreateCustomerResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteCustomerData = {
+  body?: never;
+  path: {
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+  };
+  query?: never;
+  url: "/customers/{customer_id}";
+};
+
+export type DeleteCustomerErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteCustomerError =
+  DeleteCustomerErrors[keyof DeleteCustomerErrors];
+
+export type DeleteCustomerResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetCustomerData = {
+  body?: never;
+  path: {
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+  };
+  query?: never;
+  url: "/customers/{customer_id}";
+};
+
+export type GetCustomerErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetCustomerError = GetCustomerErrors[keyof GetCustomerErrors];
+
+export type GetCustomerResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateCustomerData = {
+  body?: never;
+  path: {
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+  };
+  query?: never;
+  url: "/customers/{customer_id}";
+};
+
+export type UpdateCustomerErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateCustomerError =
+  UpdateCustomerErrors[keyof UpdateCustomerErrors];
+
+export type UpdateCustomerResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RevealPersonalNumberData = {
+  body?: never;
+  path: {
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+  };
+  query?: never;
+  url: "/customers/{customer_id}/personal-number";
+};
+
+export type RevealPersonalNumberErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RevealPersonalNumberError =
+  RevealPersonalNumberErrors[keyof RevealPersonalNumberErrors];
+
+export type RevealPersonalNumberResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ExportCustomersData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/export/customers";
+};
+
+export type ExportCustomersResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListSuppliersData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/suppliers";
+};
+
+export type ListSuppliersResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateSupplierData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/suppliers";
+};
+
+export type CreateSupplierResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteSupplierData = {
+  body?: never;
+  path: {
+    /**
+     * Supplier Id
+     */
+    supplier_id: string;
+  };
+  query?: never;
+  url: "/suppliers/{supplier_id}";
+};
+
+export type DeleteSupplierErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteSupplierError =
+  DeleteSupplierErrors[keyof DeleteSupplierErrors];
+
+export type DeleteSupplierResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetSupplierData = {
+  body?: never;
+  path: {
+    /**
+     * Supplier Id
+     */
+    supplier_id: string;
+  };
+  query?: never;
+  url: "/suppliers/{supplier_id}";
+};
+
+export type GetSupplierErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetSupplierError = GetSupplierErrors[keyof GetSupplierErrors];
+
+export type GetSupplierResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateSupplierData = {
+  body?: never;
+  path: {
+    /**
+     * Supplier Id
+     */
+    supplier_id: string;
+  };
+  query?: never;
+  url: "/suppliers/{supplier_id}";
+};
+
+export type UpdateSupplierErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateSupplierError =
+  UpdateSupplierErrors[keyof UpdateSupplierErrors];
+
+export type UpdateSupplierResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ExportSuppliersData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/export/suppliers";
+};
+
+export type ExportSuppliersResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListArticlesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/articles";
+};
+
+export type ListArticlesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateArticleData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/articles";
+};
+
+export type CreateArticleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListCurrenciesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/currencies";
+};
+
+export type ListCurrenciesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteArticleData = {
+  body?: never;
+  path: {
+    /**
+     * Article Id
+     */
+    article_id: string;
+  };
+  query?: never;
+  url: "/articles/{article_id}";
+};
+
+export type DeleteArticleErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteArticleError = DeleteArticleErrors[keyof DeleteArticleErrors];
+
+export type DeleteArticleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetArticleData = {
+  body?: never;
+  path: {
+    /**
+     * Article Id
+     */
+    article_id: string;
+  };
+  query?: never;
+  url: "/articles/{article_id}";
+};
+
+export type GetArticleErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetArticleError = GetArticleErrors[keyof GetArticleErrors];
+
+export type GetArticleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateArticleData = {
+  body?: never;
+  path: {
+    /**
+     * Article Id
+     */
+    article_id: string;
+  };
+  query?: never;
+  url: "/articles/{article_id}";
+};
+
+export type UpdateArticleErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateArticleError = UpdateArticleErrors[keyof UpdateArticleErrors];
+
+export type UpdateArticleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ExportArticlesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/export/articles";
+};
+
+export type ExportArticlesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DecideData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/parties/decide";
+};
+
+export type DecideResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DecideUndoData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/parties/decide/undo";
+};
+
+export type DecideUndoResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MergeData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/parties/merge";
+};
+
+export type MergeResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MergeUndoData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/parties/merge/undo";
+};
+
+export type MergeUndoResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PromoteData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/parties/promote";
+};
+
+export type PromoteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PromoteUndoData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/parties/promote/undo";
+};
+
+export type PromoteUndoResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type AliasesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/parties/aliases";
+};
+
+export type AliasesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetRegisterData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/parties";
+};
+
+export type GetRegisterResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetCounterpartsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/parties/list";
+};
+
+export type GetCounterpartsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RegistryLookupData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/parties/registry";
+};
+
+export type RegistryLookupResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SuggestData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/parties/suggest";
+};
+
+export type SuggestResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ResolverRunData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/parties/resolver/run";
+};
+
+export type ResolverRunResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetDossierData = {
+  body?: never;
+  path: {
+    /**
+     * Party Id
+     */
+    party_id: string;
+  };
+  query?: never;
+  url: "/parties/{party_id}";
+};
+
+export type GetDossierErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetDossierError = GetDossierErrors[keyof GetDossierErrors];
+
+export type GetDossierResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type EnrichData = {
+  body?: never;
+  path: {
+    /**
+     * Party Id
+     */
+    party_id: string;
+  };
+  query?: never;
+  url: "/parties/{party_id}/enrich";
+};
+
+export type EnrichErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type EnrichError = EnrichErrors[keyof EnrichErrors];
+
+export type EnrichResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type EnrichCandidatesData = {
+  body?: never;
+  path: {
+    /**
+     * Party Id
+     */
+    party_id: string;
+  };
+  query?: never;
+  url: "/parties/{party_id}/enrich/candidates";
+};
+
+export type EnrichCandidatesErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type EnrichCandidatesError =
+  EnrichCandidatesErrors[keyof EnrichCandidatesErrors];
+
+export type EnrichCandidatesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};

@@ -19,6 +19,7 @@ import {
   activateAccounts,
   addSignupAccess,
   admission,
+  aliases,
   applyCashMismatchFix,
   arsredovisningComplianceGet,
   arsredovisningCompliancePatch,
@@ -61,9 +62,11 @@ import {
   correctJournalEntry,
   correctMetadata,
   createApiKey,
+  createArticle,
   createAttachment,
   createBookingTemplate,
   createChartAccount,
+  createCustomer,
   createDimension,
   createDimensionRule,
   createDimensionValue,
@@ -72,16 +75,21 @@ import {
   createLink,
   createLinks,
   createSignoff,
+  createSupplier,
   createVersion,
   currencyRate,
   dashboardContext,
   deactivateAccounts,
+  decide,
+  decideUndo,
   deleteAccount,
+  deleteArticle,
   deleteBookingTemplate,
   deleteByraLogo,
   deleteChartAccount,
   deleteCompany,
   deleteCounterpartyTemplate,
+  deleteCustomer,
   deleteDimension,
   deleteDimensionRule,
   deleteDimensionValue,
@@ -91,6 +99,7 @@ import {
   deleteJournalEntry,
   deleteLink,
   deleteLogo,
+  deleteSupplier,
   depreciationCommit,
   depreciationPreview,
   deregisterPeppol,
@@ -102,17 +111,26 @@ import {
   documentCounts,
   documentText,
   emailHook,
+  enrich,
+  enrichCandidates,
   entryCount,
   euTradeSignal,
   explainVoucherGap,
+  exportArticles,
   exportBookingTemplates,
+  exportCustomers,
+  exportSuppliers,
   extensionCatalog,
   extraction,
   extractionFields,
   extractionStatus,
+  getArticle,
   getByraBrand,
+  getCounterparts,
   getCurrentCompany,
+  getCustomer,
   getDocument,
+  getDossier,
   getExtensionData,
   getExtensionSettings,
   getHeartbeat,
@@ -122,9 +140,11 @@ import {
   getMe,
   getPeppol,
   getPreferences,
+  getRegister,
   getRule,
   getSettings,
   getSignupAccess,
+  getSupplier,
   health,
   healthz,
   hideBookingTemplate,
@@ -143,6 +163,7 @@ import {
   listAccounts,
   listAccruals,
   listApiKeys,
+  listArticles,
   listAttachments,
   listAuditTrail,
   listBookingTemplates,
@@ -151,6 +172,8 @@ import {
   listClients,
   listCompanies,
   listCounterpartyTemplates,
+  listCurrencies,
+  listCustomers,
   listDimensionRules,
   listDimensions,
   listDocuments,
@@ -162,6 +185,7 @@ import {
   listNoDocRequired,
   listRules,
   listSignoffs,
+  listSuppliers,
   listTeamMembers,
   listVersions,
   listVoucherGaps,
@@ -169,6 +193,8 @@ import {
   lockFiscalPeriod,
   manifest,
   markOpeningBalance,
+  merge,
+  mergeUndo,
   migrationResetArchive,
   migrationResetExecute,
   migrationResetPreview,
@@ -188,6 +214,8 @@ import {
   postDue,
   postHeartbeat,
   postSessionGate,
+  promote,
+  promoteUndo,
   pruneAccounts,
   qvaliaWebhook,
   rattelseFlags,
@@ -196,6 +224,7 @@ import {
   references,
   refreshCompanyProfile,
   registerPeppol,
+  registryLookup,
   removeAttachment,
   removeMember,
   removeSignupAccess,
@@ -208,10 +237,12 @@ import {
   resendTeamInvite,
   resetExecute,
   resetPreview,
+  resolverRun,
   retagLine,
   retagLog,
   retireLink,
   retryWebhookDelivery,
+  revealPersonalNumber,
   reverseJournalEntry,
   revokeApiKey,
   revokeInvite,
@@ -228,6 +259,7 @@ import {
   setUiState,
   signup,
   strikeLines,
+  suggest,
   switchActiveCompany,
   taggingApply,
   taggingLines,
@@ -238,8 +270,10 @@ import {
   unlockFiscalPeriod,
   unmatchedEntries,
   updateApiKey,
+  updateArticle,
   updateBookingTemplate,
   updateChartAccount,
+  updateCustomer,
   updateDimension,
   updateDimensionRule,
   updateDimensionValue,
@@ -249,6 +283,7 @@ import {
   updateJournalEntryNotes,
   updateMe,
   updateSettings,
+  updateSupplier,
   updateTeamMemberRole,
   uploadByraLogo,
   uploadDocument,
@@ -277,6 +312,7 @@ import type {
   AddSignupAccessData,
   AdmissionData,
   AdmissionError,
+  AliasesData,
   ApplyCashMismatchFixData,
   ArsredovisningComplianceGetData,
   ArsredovisningComplianceGetError,
@@ -345,10 +381,12 @@ import type {
   CorrectMetadataData,
   CorrectMetadataError,
   CreateApiKeyData,
+  CreateArticleData,
   CreateAttachmentData,
   CreateAttachmentError,
   CreateBookingTemplateData,
   CreateChartAccountData,
+  CreateCustomerData,
   CreateDimensionData,
   CreateDimensionRuleData,
   CreateDimensionValueData,
@@ -361,13 +399,18 @@ import type {
   CreateLinksError,
   CreateSignoffData,
   CreateSignoffError,
+  CreateSupplierData,
   CreateVersionData,
   CreateVersionError,
   CurrencyRateData,
   DashboardContextData,
   DashboardContextError,
   DeactivateAccountsData,
+  DecideData,
+  DecideUndoData,
   DeleteAccountData,
+  DeleteArticleData,
+  DeleteArticleError,
   DeleteBookingTemplateData,
   DeleteByraLogoData,
   DeleteChartAccountData,
@@ -375,6 +418,8 @@ import type {
   DeleteCompanyData,
   DeleteCompanyError,
   DeleteCounterpartyTemplateData,
+  DeleteCustomerData,
+  DeleteCustomerError,
   DeleteDimensionData,
   DeleteDimensionError,
   DeleteDimensionRuleData,
@@ -391,6 +436,8 @@ import type {
   DeleteLinkData,
   DeleteLinkError,
   DeleteLogoData,
+  DeleteSupplierData,
+  DeleteSupplierError,
   DepreciationCommitData,
   DepreciationCommitError,
   DepreciationPreviewData,
@@ -410,11 +457,18 @@ import type {
   DocumentTextData,
   DocumentTextError,
   EmailHookData,
+  EnrichCandidatesData,
+  EnrichCandidatesError,
+  EnrichData,
+  EnrichError,
   EntryCountData,
   EntryCountError,
   EuTradeSignalData,
   ExplainVoucherGapData,
+  ExportArticlesData,
   ExportBookingTemplatesData,
+  ExportCustomersData,
+  ExportSuppliersData,
   ExtensionCatalogData,
   ExtensionCatalogError,
   ExtractionData,
@@ -423,10 +477,17 @@ import type {
   ExtractionFieldsError,
   ExtractionStatusData,
   ExtractionStatusError,
+  GetArticleData,
+  GetArticleError,
   GetByraBrandData,
+  GetCounterpartsData,
   GetCurrentCompanyData,
+  GetCustomerData,
+  GetCustomerError,
   GetDocumentData,
   GetDocumentError,
+  GetDossierData,
+  GetDossierError,
   GetExtensionDataData,
   GetExtensionDataError,
   GetExtensionSettingsData,
@@ -441,10 +502,13 @@ import type {
   GetMeResponse,
   GetPeppolData,
   GetPreferencesData,
+  GetRegisterData,
   GetRuleData,
   GetRuleError,
   GetSettingsData,
   GetSignupAccessData,
+  GetSupplierData,
+  GetSupplierError,
   HealthData,
   HealthzData,
   HideBookingTemplateData,
@@ -471,6 +535,7 @@ import type {
   ListAccountsData,
   ListAccrualsData,
   ListApiKeysData,
+  ListArticlesData,
   ListAttachmentsData,
   ListAttachmentsError,
   ListAuditTrailData,
@@ -480,6 +545,8 @@ import type {
   ListClientsData,
   ListCompaniesData,
   ListCounterpartyTemplatesData,
+  ListCurrenciesData,
+  ListCustomersData,
   ListDimensionRulesData,
   ListDimensionsData,
   ListDocumentsData,
@@ -493,6 +560,7 @@ import type {
   ListRulesData,
   ListSignoffsData,
   ListSignoffsError,
+  ListSuppliersData,
   ListTeamMembersData,
   ListVersionsData,
   ListVersionsError,
@@ -502,6 +570,8 @@ import type {
   LockFiscalPeriodError,
   ManifestData,
   MarkOpeningBalanceData,
+  MergeData,
+  MergeUndoData,
   MigrationResetArchiveData,
   MigrationResetArchiveError,
   MigrationResetExecuteData,
@@ -526,6 +596,8 @@ import type {
   PostDueData,
   PostHeartbeatData,
   PostSessionGateData,
+  PromoteData,
+  PromoteUndoData,
   PruneAccountsData,
   QvaliaWebhookData,
   RattelseFlagsData,
@@ -537,6 +609,7 @@ import type {
   ReferencesError,
   RefreshCompanyProfileData,
   RegisterPeppolData,
+  RegistryLookupData,
   RemoveAttachmentData,
   RemoveAttachmentError,
   RemoveMemberData,
@@ -558,6 +631,7 @@ import type {
   ResetExecuteError,
   ResetPreviewData,
   ResetPreviewError,
+  ResolverRunData,
   RetagLineData,
   RetagLineError,
   RetagLogData,
@@ -566,6 +640,8 @@ import type {
   RetireLinkError,
   RetryWebhookDeliveryData,
   RetryWebhookDeliveryError,
+  RevealPersonalNumberData,
+  RevealPersonalNumberError,
   ReverseJournalEntryData,
   ReverseJournalEntryError,
   RevokeApiKeyData,
@@ -589,6 +665,7 @@ import type {
   SignupData,
   StrikeLinesData,
   StrikeLinesError,
+  SuggestData,
   SwitchActiveCompanyData,
   TaggingApplyData,
   TaggingLinesData,
@@ -605,10 +682,14 @@ import type {
   UnmatchedEntriesData,
   UpdateApiKeyData,
   UpdateApiKeyError,
+  UpdateArticleData,
+  UpdateArticleError,
   UpdateBookingTemplateData,
   UpdateBookingTemplateError,
   UpdateChartAccountData,
   UpdateChartAccountError,
+  UpdateCustomerData,
+  UpdateCustomerError,
   UpdateDimensionData,
   UpdateDimensionError,
   UpdateDimensionRuleData,
@@ -627,6 +708,8 @@ import type {
   UpdateMeError,
   UpdateMeResponse,
   UpdateSettingsData,
+  UpdateSupplierData,
+  UpdateSupplierError,
   UpdateTeamMemberRoleData,
   UpdateTeamMemberRoleError,
   UploadByraLogoData,
@@ -7461,4 +7544,946 @@ export const unmatchedEntriesOptions = (
       return data;
     },
     queryKey: unmatchedEntriesQueryKey(options),
+  });
+
+export const listCustomersQueryKey = (options?: Options<ListCustomersData>) =>
+  createQueryKey("listCustomers", options);
+
+/**
+ * List the customer roster
+ *
+ * Archived rows (soft-deleted via the v1 API) stay in the table for BFL retention but are not part of the roster:
+ * the same `archived_at IS NULL` filter as the v1 list. Sorted by name as localeCompare(..., 'sv') did (Postgres' ICU
+ * sv-SE collation), ties in id order; each row's personnummer masked.
+ */
+export const listCustomersOptions = (options?: Options<ListCustomersData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listCustomersQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listCustomers({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listCustomersQueryKey(options),
+  });
+
+/**
+ * Create a customer
+ */
+export const createCustomerMutation = (
+  options?: Partial<Options<CreateCustomerData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateCustomerData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateCustomerData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createCustomer({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete a customer nothing needs
+ *
+ * invoices, sales_orders, projects and deadlines reference customers ON DELETE SET NULL, so the delete itself never
+ * refuses: it would leave invoices without their buyer (crm#263). Refused while anything that needs the customer
+ * still points at it.
+ */
+export const deleteCustomerMutation = (
+  options?: Partial<Options<DeleteCustomerData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteCustomerError,
+  Options<DeleteCustomerData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteCustomerError,
+    Options<DeleteCustomerData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteCustomer({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getCustomerQueryKey = (options: Options<GetCustomerData>) =>
+  createQueryKey("getCustomer", options);
+
+/**
+ * Get one customer with its invoices
+ */
+export const getCustomerOptions = (options: Options<GetCustomerData>) =>
+  queryOptions<
+    unknown,
+    GetCustomerError,
+    unknown,
+    ReturnType<typeof getCustomerQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getCustomer({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getCustomerQueryKey(options),
+  });
+
+/**
+ * Update a customer
+ */
+export const updateCustomerMutation = (
+  options?: Partial<Options<UpdateCustomerData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateCustomerError,
+  Options<UpdateCustomerData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateCustomerError,
+    Options<UpdateCustomerData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateCustomer({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const revealPersonalNumberQueryKey = (
+  options: Options<RevealPersonalNumberData>,
+) => createQueryKey("revealPersonalNumber", options);
+
+/**
+ * Reveal a customer's personnummer
+ *
+ * The deliberate drill-in behind the mask: the full personnummer of one individual customer. Gated on the write
+ * role though it only reads (a viewer keeps seeing the mask). The read is logged with the actor, never the value;
+ * audit_log is written by DB triggers only, so this is a structured application log.
+ */
+export const revealPersonalNumberOptions = (
+  options: Options<RevealPersonalNumberData>,
+) =>
+  queryOptions<
+    unknown,
+    RevealPersonalNumberError,
+    unknown,
+    ReturnType<typeof revealPersonalNumberQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await revealPersonalNumber({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: revealPersonalNumberQueryKey(options),
+  });
+
+export const exportCustomersQueryKey = (
+  options?: Options<ExportCustomersData>,
+) => createQueryKey("exportCustomers", options);
+
+/**
+ * Download the customer register
+ *
+ * xlsx (default) or csv (?format=csv). Read-only: viewers may export.
+ */
+export const exportCustomersOptions = (
+  options?: Options<ExportCustomersData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof exportCustomersQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await exportCustomers({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: exportCustomersQueryKey(options),
+  });
+
+export const listSuppliersQueryKey = (options?: Options<ListSuppliersData>) =>
+  createQueryKey("listSuppliers", options);
+
+/**
+ * List the supplier roster
+ *
+ * Archived rows (soft-deleted via the v1 API: archived_at + is_active=false) stay in the table for BFL retention but
+ * are not part of the roster; the same canonical filter as the v1 list route.
+ */
+export const listSuppliersOptions = (options?: Options<ListSuppliersData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listSuppliersQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listSuppliers({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listSuppliersQueryKey(options),
+  });
+
+/**
+ * Create a supplier
+ */
+export const createSupplierMutation = (
+  options?: Partial<Options<CreateSupplierData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateSupplierData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateSupplierData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createSupplier({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete a supplier without invoices
+ */
+export const deleteSupplierMutation = (
+  options?: Partial<Options<DeleteSupplierData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteSupplierError,
+  Options<DeleteSupplierData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteSupplierError,
+    Options<DeleteSupplierData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteSupplier({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getSupplierQueryKey = (options: Options<GetSupplierData>) =>
+  createQueryKey("getSupplier", options);
+
+/**
+ * Get one supplier with invoice stats
+ */
+export const getSupplierOptions = (options: Options<GetSupplierData>) =>
+  queryOptions<
+    unknown,
+    GetSupplierError,
+    unknown,
+    ReturnType<typeof getSupplierQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSupplier({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSupplierQueryKey(options),
+  });
+
+/**
+ * Update a supplier
+ */
+export const updateSupplierMutation = (
+  options?: Partial<Options<UpdateSupplierData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateSupplierError,
+  Options<UpdateSupplierData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateSupplierError,
+    Options<UpdateSupplierData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateSupplier({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const exportSuppliersQueryKey = (
+  options?: Options<ExportSuppliersData>,
+) => createQueryKey("exportSuppliers", options);
+
+/**
+ * Download the supplier register
+ *
+ * xlsx (default) or csv (?format=csv). Read-only: viewers may export.
+ */
+export const exportSuppliersOptions = (
+  options?: Options<ExportSuppliersData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof exportSuppliersQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await exportSuppliers({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: exportSuppliersQueryKey(options),
+  });
+
+export const listArticlesQueryKey = (options?: Options<ListArticlesData>) =>
+  createQueryKey("listArticles", options);
+
+/**
+ * List the company's articles
+ *
+ * {data: articles} by name (then id). `?include_inactive=1` returns soft-deactivated ones too (the archive view).
+ * Errors surface via the wrapper's canonical envelope.
+ */
+export const listArticlesOptions = (options?: Options<ListArticlesData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listArticlesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listArticles({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listArticlesQueryKey(options),
+  });
+
+/**
+ * Create an article
+ */
+export const createArticleMutation = (
+  options?: Partial<Options<CreateArticleData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateArticleData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateArticleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createArticle({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listCurrenciesQueryKey = (options?: Options<ListCurrenciesData>) =>
+  createQueryKey("listCurrencies", options);
+
+/**
+ * List the active currencies
+ *
+ * {data: [{code, name}]} of the active rows of the currencies reference table, by sort_order. Accounted's
+ * ArticleForm read this from the browser with the Supabase client (`.from('currencies').select('code, name')
+ * .eq('active', true).order('sort_order')`); the web form has no database client here, so the same read is a route
+ * (parties.web.01, DECISIONS).
+ */
+export const listCurrenciesOptions = (options?: Options<ListCurrenciesData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listCurrenciesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listCurrencies({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listCurrenciesQueryKey(options),
+  });
+
+/**
+ * Delete an unused article
+ *
+ * An article may be deleted only while no invoice line references it; the preflight also covers drafts.
+ */
+export const deleteArticleMutation = (
+  options?: Partial<Options<DeleteArticleData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteArticleError,
+  Options<DeleteArticleData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteArticleError,
+    Options<DeleteArticleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteArticle({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getArticleQueryKey = (options: Options<GetArticleData>) =>
+  createQueryKey("getArticle", options);
+
+/**
+ * Get one article
+ */
+export const getArticleOptions = (options: Options<GetArticleData>) =>
+  queryOptions<
+    unknown,
+    GetArticleError,
+    unknown,
+    ReturnType<typeof getArticleQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getArticle({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getArticleQueryKey(options),
+  });
+
+/**
+ * Update an article
+ */
+export const updateArticleMutation = (
+  options?: Partial<Options<UpdateArticleData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateArticleError,
+  Options<UpdateArticleData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateArticleError,
+    Options<UpdateArticleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateArticle({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const exportArticlesQueryKey = (options?: Options<ExportArticlesData>) =>
+  createQueryKey("exportArticles", options);
+
+/**
+ * Download the article register
+ *
+ * xlsx (default) or csv (?format=csv); ?include_inactive=1 adds deactivated articles. Read-only: viewers may
+ * export.
+ */
+export const exportArticlesOptions = (options?: Options<ExportArticlesData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof exportArticlesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await exportArticles({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: exportArticlesQueryKey(options),
+  });
+
+/**
+ * Confirm or dismiss suggested parties
+ */
+export const decideMutation = (
+  options?: Partial<Options<DecideData>>,
+): UseMutationOptions<unknown, DefaultError, Options<DecideData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<DecideData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await decide({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Undo the latest confirm or dismiss
+ */
+export const decideUndoMutation = (
+  options?: Partial<Options<DecideUndoData>>,
+): UseMutationOptions<unknown, DefaultError, Options<DecideUndoData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<DecideUndoData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await decideUndo({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Merge parties into a survivor
+ */
+export const mergeMutation = (
+  options?: Partial<Options<MergeData>>,
+): UseMutationOptions<unknown, DefaultError, Options<MergeData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<MergeData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await merge({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Undo a merge
+ */
+export const mergeUndoMutation = (
+  options?: Partial<Options<MergeUndoData>>,
+): UseMutationOptions<unknown, DefaultError, Options<MergeUndoData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<MergeUndoData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await mergeUndo({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Promote suggestions into supplier or customer rows
+ *
+ * Each item becomes a supplier and/or customer row filled from the party's facts; undo through
+ * /parties/promote/undo for 30 days.
+ */
+export const promoteMutation = (
+  options?: Partial<Options<PromoteData>>,
+): UseMutationOptions<unknown, DefaultError, Options<PromoteData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PromoteData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await promote({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Undo the latest promotion
+ */
+export const promoteUndoMutation = (
+  options?: Partial<Options<PromoteUndoData>>,
+): UseMutationOptions<unknown, DefaultError, Options<PromoteUndoData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PromoteUndoData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await promoteUndo({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Correct what bank strings mean
+ *
+ * The live rows for the keys are superseded and stamped with the outcome (agree when the person kept the name,
+ * disagree otherwise), and one new row per key records the person's answer with confidence 1. A rename links to the
+ * party that already carries the name, when there is one. The resolver never rewrites a person's row: it only reads
+ * strings without a live alias.
+ */
+export const aliasesMutation = (
+  options?: Partial<Options<AliasesData>>,
+): UseMutationOptions<unknown, DefaultError, Options<AliasesData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<AliasesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await aliases({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getRegisterQueryKey = (options?: Options<GetRegisterData>) =>
+  createQueryKey("getRegister", options);
+
+/**
+ * The Kontakter register
+ *
+ * One response carries the counts for every view plus the rows of the requested view, so the segmented switch
+ * never waits on a second request.
+ */
+export const getRegisterOptions = (options?: Options<GetRegisterData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getRegisterQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getRegister({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getRegisterQueryKey(options),
+  });
+
+export const getCounterpartsQueryKey = (
+  options?: Options<GetCounterpartsData>,
+) => createQueryKey("getCounterparts", options);
+
+/**
+ * Motparter as one flat list
+ *
+ * Parties and resolver readings alike, with money from the bank side when there is one and from the ledger
+ * otherwise.
+ */
+export const getCounterpartsOptions = (
+  options?: Options<GetCounterpartsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getCounterpartsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getCounterparts({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getCounterpartsQueryKey(options),
+  });
+
+export const registryLookupQueryKey = (options?: Options<RegistryLookupData>) =>
+  createQueryKey("registryLookup", options);
+
+/**
+ * Look up a Swedish legal person in SCB's register
+ *
+ * Reads only: no party, no facts, no row is written. An environment without SCB credentials answers 503 before
+ * anything else, and a personnummer (a sole trader's org number) never reaches SCB. Writers only: the lookup exists
+ * to create a row, which viewers cannot.
+ */
+export const registryLookupOptions = (options?: Options<RegistryLookupData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof registryLookupQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await registryLookup({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: registryLookupQueryKey(options),
+  });
+
+/**
+ * Refresh the party suggestions
+ *
+ * Idempotent: re-running attaches new evidence and creates nothing a person already decided on.
+ */
+export const suggestMutation = (
+  options?: Partial<Options<SuggestData>>,
+): UseMutationOptions<unknown, DefaultError, Options<SuggestData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SuggestData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await suggest({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Name the new bank strings now
+ *
+ * A write (alias rows), so a viewer cannot trigger it; the nightly cron is the background path, this route is the
+ * person pressing Läs nya.
+ */
+export const resolverRunMutation = (
+  options?: Partial<Options<ResolverRunData>>,
+): UseMutationOptions<unknown, DefaultError, Options<ResolverRunData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ResolverRunData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await resolverRun({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getDossierQueryKey = (options: Options<GetDossierData>) =>
+  createQueryKey("getDossier", options);
+
+/**
+ * The dossier for one party
+ *
+ * Facts, identities, decisions, vouchers.
+ */
+export const getDossierOptions = (options: Options<GetDossierData>) =>
+  queryOptions<
+    unknown,
+    GetDossierError,
+    unknown,
+    ReturnType<typeof getDossierQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getDossier({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getDossierQueryKey(options),
+  });
+
+/**
+ * Fetch a party's registry facts from SCB
+ *
+ * Legal persons only: a sole trader's org number is a personnummer and stays out of registry lookups. Body
+ * {orgNumber} is the picker's answer for a party that had none: the choice is recorded as a fact with source 'user'
+ * and set on the party before the fetch. A number already held by another live party is refused (merge them
+ * instead).
+ */
+export const enrichMutation = (
+  options?: Partial<Options<EnrichData>>,
+): UseMutationOptions<unknown, EnrichError, Options<EnrichData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    EnrichError,
+    Options<EnrichData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await enrich({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const enrichCandidatesQueryKey = (
+  options: Options<EnrichCandidatesData>,
+) => createQueryKey("enrichCandidates", options);
+
+/**
+ * SCB companies whose name matches the party
+ *
+ * Without q the server plans the search itself from the party's name and voucher texts: the Swedish legal person
+ * named in the text first, the cleaned head last, and no SCB call at all when the text names a foreign company.
+ * Never chooses; the user does, and the choice lands through POST .../enrich.
+ */
+export const enrichCandidatesOptions = (
+  options: Options<EnrichCandidatesData>,
+) =>
+  queryOptions<
+    unknown,
+    EnrichCandidatesError,
+    unknown,
+    ReturnType<typeof enrichCandidatesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await enrichCandidates({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: enrichCandidatesQueryKey(options),
   });

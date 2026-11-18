@@ -30,10 +30,10 @@ src/app/(dashboard)/arkiv/dokument/[id]/page.tsx,page,web,13,arkiv,arkiv.web.01,
 src/app/(dashboard)/arkiv/granska/page.tsx,page,web,17,arkiv,arkiv.web.01,todo,
 src/app/(dashboard)/arkiv/historik/page.tsx,page,web,20,arkiv,arkiv.web.01,todo,
 src/app/(dashboard)/arkiv/page.tsx,page,web,11,arkiv,arkiv.web.01,todo,
-src/app/(dashboard)/articles/[id]/loading.tsx,layout,web,6,parties,parties.web.01,todo,
-src/app/(dashboard)/articles/[id]/page.tsx,page,web,377,parties,parties.web.01,todo,
-src/app/(dashboard)/articles/loading.tsx,layout,web,40,parties,parties.web.01,todo,
-src/app/(dashboard)/articles/page.tsx,page,web,497,parties,parties.web.01,todo,
+src/app/(dashboard)/articles/[id]/loading.tsx,layout,web,6,parties,parties.web.01,done,apps/web/src/routes/_app/articles/$id.tsx pendingComponent (DetailPageSkeleton)
+src/app/(dashboard)/articles/[id]/page.tsx,page,web,377,parties,parties.web.01,done,apps/web/src/routes/_app/articles/$id.tsx (keyed by id; apiFetch for the article routes; the housework label reads the web copy of invoicing's rot-rut-rules.ts)
+src/app/(dashboard)/articles/loading.tsx,layout,web,40,parties,parties.web.01,done,"apps/web/src/routes/_app/articles/index.tsx pendingComponent (ArticlesLoading, the loading.tsx skeleton verbatim)"
+src/app/(dashboard)/articles/page.tsx,page,web,497,parties,parties.web.01,done,"apps/web/src/routes/_app/articles/index.tsx (the browser Supabase read is GET /articles?include_inactive=1; React.lazy + Suspense for next/dynamic; the export menu and the import button are reports' and import_export's non-throwing stubs, which render nothing)"
 src/app/(dashboard)/assets/[id]/dispose/page.tsx,page,web,507,assets,assets.web.01,todo,
 src/app/(dashboard)/assets/loading.tsx,layout,web,5,assets,assets.web.01,todo,
 src/app/(dashboard)/assets/page.tsx,page,web,269,assets,assets.web.01,todo,
@@ -63,10 +63,10 @@ src/app/(dashboard)/clients/NewClientCompanyButton.tsx,component,web,28,tenancy,
 src/app/(dashboard)/clients/access/SignupAccessManager.tsx,component,web,282,tenancy,tenancy.web.01,done,apps/web/src/components/clients/SignupAccessManager.tsx
 src/app/(dashboard)/clients/access/page.tsx,page,web,37,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/clients/access.tsx (getByraMembership is the dashboard context's byraTeam)
 src/app/(dashboard)/clients/page.tsx,page,web,51,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/clients/index.tsx over GET /byra/overview
-src/app/(dashboard)/customers/[id]/loading.tsx,layout,web,6,parties,parties.web.01,todo,
-src/app/(dashboard)/customers/[id]/page.tsx,page,web,498,parties,parties.web.01,todo,
-src/app/(dashboard)/customers/loading.tsx,layout,web,40,parties,parties.web.01,todo,
-src/app/(dashboard)/customers/page.tsx,page,web,467,parties,parties.web.01,todo,
+src/app/(dashboard)/customers/[id]/loading.tsx,layout,web,6,parties,parties.web.01,done,apps/web/src/routes/_app/customers/$id.tsx pendingComponent (DetailPageSkeleton)
+src/app/(dashboard)/customers/[id]/page.tsx,page,web,498,parties,parties.web.01,done,apps/web/src/routes/_app/customers/$id.tsx (keyed by id; apiFetch for the customer and personal-number routes; invoice links go to the not yet routed /invoices/$id; getCountryName and invoiceNumberDisplay are web copies of vat's and invoicing's helpers)
+src/app/(dashboard)/customers/loading.tsx,layout,web,40,parties,parties.web.01,done,"apps/web/src/routes/_app/customers/index.tsx pendingComponent (CustomersLoading, the loading.tsx skeleton verbatim)"
+src/app/(dashboard)/customers/page.tsx,page,web,467,parties,parties.web.01,done,apps/web/src/routes/_app/customers/index.tsx (useCustomers/useCompanySettings from lib/reference-data; React.lazy + Suspense for next/dynamic; export menu and import button are non-throwing stubs)
 src/app/(dashboard)/deadlines/loading.tsx,layout,web,28,tax,tax.web.01,todo,
 src/app/(dashboard)/deadlines/page.tsx,page,web,541,tax,tax.web.01,todo,
 src/app/(dashboard)/dimensions/loading.tsx,layout,web,5,ledger,ledger.web.01,done,pendingComponent (ListPageSkeleton) of apps/web/src/routes/_app/dimensions/index.tsx and dimensions/tagging.tsx (Next applied the segment's loading.tsx to the nested page too)
@@ -107,8 +107,8 @@ src/app/(dashboard)/onboarding/books/page.tsx,page,web,80,onboarding,onboarding.
 src/app/(dashboard)/orders/loading.tsx,layout,web,5,invoicing,invoicing.web.02,todo,
 src/app/(dashboard)/orders/page.tsx,page,web,694,invoicing,invoicing.web.02,todo,
 src/app/(dashboard)/page.tsx,page,web,214,workspace,workspace.web.01,todo,
-src/app/(dashboard)/parties/loading.tsx,layout,web,5,parties,parties.web.01,todo,
-src/app/(dashboard)/parties/page.tsx,page,web,394,parties,parties.web.01,todo,
+src/app/(dashboard)/parties/loading.tsx,layout,web,5,parties,parties.web.01,done,apps/web/src/routes/_app/parties/index.tsx pendingComponent (ListPageSkeleton)
+src/app/(dashboard)/parties/page.tsx,page,web,394,parties,parties.web.01,done,apps/web/src/routes/_app/parties/index.tsx (apiFetch for the /parties routes; the refresh runs through lib/parties/refresh.ts with the same post helper)
 src/app/(dashboard)/pending/loading.tsx,layout,web,35,agent,agent.web.01,todo,
 src/app/(dashboard)/pending/page.tsx,page,web,1334,agent,agent.web.01,todo,
 src/app/(dashboard)/purchases/page.tsx,page,web,10,purchasing,purchasing.web.01,todo,
@@ -177,10 +177,10 @@ src/app/(dashboard)/supplier-invoices/new/page.tsx,page,web,25,purchasing,purcha
 src/app/(dashboard)/supplier-invoices/page.tsx,page,web,946,purchasing,purchasing.web.02,todo,
 src/app/(dashboard)/supplier-invoices/payment-files/loading.tsx,layout,web,5,purchasing,purchasing.web.02,todo,
 src/app/(dashboard)/supplier-invoices/payment-files/page.tsx,page,web,438,purchasing,purchasing.web.02,todo,
-src/app/(dashboard)/suppliers/[id]/loading.tsx,layout,web,6,parties,parties.web.01,todo,
-src/app/(dashboard)/suppliers/[id]/page.tsx,page,web,455,parties,parties.web.01,todo,
-src/app/(dashboard)/suppliers/loading.tsx,layout,web,40,parties,parties.web.01,todo,
-src/app/(dashboard)/suppliers/page.tsx,page,web,287,parties,parties.web.01,todo,
+src/app/(dashboard)/suppliers/[id]/loading.tsx,layout,web,6,parties,parties.web.01,done,apps/web/src/routes/_app/suppliers/$id.tsx pendingComponent (DetailPageSkeleton)
+src/app/(dashboard)/suppliers/[id]/page.tsx,page,web,455,parties,parties.web.01,done,"apps/web/src/routes/_app/suppliers/$id.tsx (keyed by id; apiFetch for the supplier routes; GET /supplier-invoices is purchasing's and not ported, so the invoice list stays empty until it lands)"
+src/app/(dashboard)/suppliers/loading.tsx,layout,web,40,parties,parties.web.01,done,"apps/web/src/routes/_app/suppliers/index.tsx pendingComponent (SuppliersLoading, the loading.tsx skeleton verbatim)"
+src/app/(dashboard)/suppliers/page.tsx,page,web,287,parties,parties.web.01,done,"apps/web/src/routes/_app/suppliers/index.tsx (the browser Supabase read is GET /suppliers, same filter and order; React.lazy + Suspense for next/dynamic; export menu and import button are non-throwing stubs)"
 src/app/(dashboard)/transactions/loading.tsx,layout,web,38,banking,banking.web.01,todo,
 src/app/(dashboard)/transactions/page.tsx,page,web,5223,banking,banking.web.02,todo,
 src/app/(onboarding)/layout.tsx,layout,web,62,onboarding,onboarding.web.01,todo,
@@ -279,10 +279,10 @@ src/app/api/arkiv/search/__tests__/route.test.ts,test,api,104,arkiv,arkiv.api.01
 src/app/api/arkiv/search/route.ts,route,api,124,arkiv,arkiv.api.01,todo,
 src/app/api/arkiv/usage/__tests__/route.test.ts,test,api,39,arkiv,arkiv.api.01,todo,
 src/app/api/arkiv/usage/route.ts,route,api,19,arkiv,arkiv.api.01,todo,
-src/app/api/articles/[id]/route.ts,route,api,193,parties,parties.api.01,todo,
-src/app/api/articles/__tests__/id.test.ts,test,api,205,parties,parties.api.01,todo,
-src/app/api/articles/__tests__/route.test.ts,test,api,168,parties,parties.api.01,todo,
-src/app/api/articles/route.ts,route,api,125,parties,parties.api.01,todo,
+src/app/api/articles/[id]/route.ts,route,api,193,parties,parties.api.01,done,services/api/src/api/articles/endpoints.py (GET/PATCH/DELETE /articles/{id})
+src/app/api/articles/__tests__/id.test.ts,test,api,205,parties,parties.api.01,done,services/api/src/api/tests/parties/test_article_routes.py
+src/app/api/articles/__tests__/route.test.ts,test,api,168,parties,parties.api.01,done,services/api/src/api/tests/parties/test_article_routes.py
+src/app/api/articles/route.ts,route,api,125,parties,parties.api.01,done,services/api/src/api/articles/endpoints.py (GET/POST /articles)
 src/app/api/assets/[id]/dispose/route.ts,route,api,26,assets,assets.api.01,todo,
 src/app/api/assets/[id]/route.ts,route,api,207,assets,assets.api.01,todo,
 src/app/api/assets/__tests__/delete.test.ts,test,api,181,assets,assets.api.01,todo,
@@ -495,17 +495,17 @@ src/app/api/connector/sync/cron/route.ts,route,api,37,mcp,mcp.api.01,todo,
 src/app/api/connector/sync/route.ts,route,api,55,mcp,mcp.api.01,todo,
 src/app/api/currency/rate/__tests__/route.test.ts,test,api,162,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_account_prune_and_currency.py
 src/app/api/currency/rate/route.ts,route,api,60,ledger,ledger.api.01,done,services/api/src/api/currency/endpoints.py (GET /currency/rate)
-src/app/api/customers/[id]/personal-number/route.ts,route,api,82,parties,parties.api.01,todo,
-src/app/api/customers/[id]/route.ts,route,api,308,parties,parties.api.01,todo,
-src/app/api/customers/__tests__/country.test.ts,test,api,245,parties,parties.api.01,todo,
-src/app/api/customers/__tests__/customer-number.test.ts,test,api,297,parties,parties.api.01,todo,
-src/app/api/customers/__tests__/delete.test.ts,test,api,141,parties,parties.api.01,todo,
-src/app/api/customers/__tests__/list-archived.test.ts,test,api,66,parties,parties.api.01,todo,
-src/app/api/customers/__tests__/personal-number.test.ts,test,api,648,parties,parties.api.01,todo,
-src/app/api/customers/__tests__/reveal-personal-number.test.ts,test,api,171,parties,parties.api.01,todo,
-src/app/api/customers/__tests__/vies-unavailable.test.ts,test,api,150,parties,parties.api.01,todo,
-src/app/api/customers/__tests__/viewer.test.ts,test,api,91,parties,parties.api.01,todo,
-src/app/api/customers/route.ts,route,api,148,parties,parties.api.01,todo,
+src/app/api/customers/[id]/personal-number/route.ts,route,api,82,parties,parties.api.01,done,services/api/src/api/customers/endpoints.py (GET /customers/{id}/personal-number)
+src/app/api/customers/[id]/route.ts,route,api,308,parties,parties.api.01,done,services/api/src/api/customers/endpoints.py (GET/PATCH/DELETE /customers/{id})
+src/app/api/customers/__tests__/country.test.ts,test,api,245,parties,parties.api.01,done,services/api/src/api/tests/parties/test_customer_fields.py
+src/app/api/customers/__tests__/customer-number.test.ts,test,api,297,parties,parties.api.01,done,services/api/src/api/tests/parties/test_customer_fields.py
+src/app/api/customers/__tests__/delete.test.ts,test,api,141,parties,parties.api.01,done,services/api/src/api/tests/parties/test_customer_personal_number.py
+src/app/api/customers/__tests__/list-archived.test.ts,test,api,66,parties,parties.api.01,done,services/api/src/api/tests/parties/test_customer_personal_number.py
+src/app/api/customers/__tests__/personal-number.test.ts,test,api,648,parties,parties.api.01,done,services/api/src/api/tests/parties/test_customer_personal_number.py
+src/app/api/customers/__tests__/reveal-personal-number.test.ts,test,api,171,parties,parties.api.01,done,services/api/src/api/tests/parties/test_customer_personal_number.py
+src/app/api/customers/__tests__/vies-unavailable.test.ts,test,api,150,parties,parties.api.01,done,services/api/src/api/tests/parties/test_customer_personal_number.py
+src/app/api/customers/__tests__/viewer.test.ts,test,api,91,parties,parties.api.01,done,services/api/src/api/tests/parties/test_customer_personal_number.py
+src/app/api/customers/route.ts,route,api,148,parties,parties.api.01,done,services/api/src/api/customers/endpoints.py (GET/POST /customers)
 src/app/api/deadlines/[id]/__tests__/route.test.ts,test,api,156,tax,tax.api.01,todo,
 src/app/api/deadlines/[id]/complete/__tests__/route.test.ts,test,api,256,tax,tax.api.01,todo,
 src/app/api/deadlines/[id]/complete/route.ts,route,api,96,tax,tax.api.01,todo,
@@ -590,12 +590,12 @@ src/app/api/expense-claims/payouts/route.ts,route,api,35,purchasing,purchasing.a
 src/app/api/expense-claims/route.ts,route,api,43,purchasing,purchasing.api.01,todo,
 src/app/api/expense-claims/suggest-template/__tests__/route.test.ts,test,api,128,purchasing,purchasing.api.01,todo,
 src/app/api/expense-claims/suggest-template/route.ts,route,api,85,purchasing,purchasing.api.01,todo,
-src/app/api/export/articles/__tests__/route.test.ts,test,api,107,parties,parties.api.01,todo,
-src/app/api/export/articles/route.ts,route,api,98,parties,parties.api.01,todo,
-src/app/api/export/customers/__tests__/route.test.ts,test,api,197,parties,parties.api.01,todo,
-src/app/api/export/customers/route.ts,route,api,115,parties,parties.api.01,todo,
-src/app/api/export/suppliers/__tests__/route.test.ts,test,api,79,parties,parties.api.01,todo,
-src/app/api/export/suppliers/route.ts,route,api,105,parties,parties.api.01,todo,
+src/app/api/export/articles/__tests__/route.test.ts,test,api,107,parties,parties.api.01,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (2 needs_stub on build_register_export/detect_article_columns)
+src/app/api/export/articles/route.ts,route,api,98,parties,parties.api.01,done,services/api/src/api/articles/endpoints.py (GET /export/articles; build via import_export stub)
+src/app/api/export/customers/__tests__/route.test.ts,test,api,197,parties,parties.api.01,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (7 needs_stub on build_register_export; masking also pinned on the row mapper)
+src/app/api/export/customers/route.ts,route,api,115,parties,parties.api.01,done,services/api/src/api/customers/endpoints.py (GET /export/customers; build via import_export stub)
+src/app/api/export/suppliers/__tests__/route.test.ts,test,api,79,parties,parties.api.01,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (1 needs_stub on build_register_export)
+src/app/api/export/suppliers/route.ts,route,api,105,parties,parties.api.01,done,services/api/src/api/suppliers/endpoints.py (GET /export/suppliers; build via import_export stub)
 src/app/api/extensions/[sector]/[slug]/data/__tests__/route.test.ts,test,api,122,integrations_core,integrations_core.api.01,done,"services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestDataRoute; cases 7/7 (+4: first of a repeated query key, array/object key reaches the upsert, JS-falsy key, NaN/Infinity body is not JSON; POST happy path pins Accounted's 42P10 500)"
 src/app/api/extensions/[sector]/[slug]/data/route.ts,route,api,105,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/endpoints.py GET POST DELETE /extensions/{sector}/{slug}/data
 src/app/api/extensions/[sector]/[slug]/settings/__tests__/route.test.ts,test,api,91,integrations_core,integrations_core.api.01,done,services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestSettingsRoute; cases 4/4 (+1: NaN body is not JSON; PATCH happy path pins Accounted's 42P10 500)
@@ -820,27 +820,27 @@ src/app/api/onboarding/findings/__tests__/route.test.ts,test,api,64,onboarding,o
 src/app/api/onboarding/findings/route.ts,route,api,29,onboarding,onboarding.api.01,todo,
 src/app/api/onboarding/state/__tests__/route.test.ts,test,api,199,onboarding,onboarding.api.01,todo,
 src/app/api/onboarding/state/route.ts,route,api,134,onboarding,onboarding.api.01,todo,
-src/app/api/parties/[id]/enrich/__tests__/route.test.ts,test,api,358,parties,parties.api.01,todo,
-src/app/api/parties/[id]/enrich/candidates/route.ts,route,api,130,parties,parties.api.01,todo,
-src/app/api/parties/[id]/enrich/route.ts,route,api,195,parties,parties.api.01,todo,
-src/app/api/parties/[id]/route.ts,route,api,17,parties,parties.api.01,todo,
-src/app/api/parties/__tests__/counterparts.test.ts,test,api,141,parties,parties.api.01,todo,
-src/app/api/parties/__tests__/route.test.ts,test,api,263,parties,parties.api.01,todo,
-src/app/api/parties/aliases/route.ts,route,api,100,parties,parties.api.01,todo,
-src/app/api/parties/decide/route.ts,route,api,24,parties,parties.api.01,todo,
-src/app/api/parties/decide/undo/route.ts,route,api,21,parties,parties.api.01,todo,
-src/app/api/parties/list/route.ts,route,api,18,parties,parties.api.01,todo,
-src/app/api/parties/merge/route.ts,route,api,31,parties,parties.api.01,todo,
-src/app/api/parties/merge/undo/route.ts,route,api,25,parties,parties.api.01,todo,
-src/app/api/parties/promote/route.ts,route,api,30,parties,parties.api.01,todo,
-src/app/api/parties/promote/undo/route.ts,route,api,21,parties,parties.api.01,todo,
-src/app/api/parties/registry/__tests__/route.test.ts,test,api,133,parties,parties.api.01,todo,
-src/app/api/parties/registry/route.ts,route,api,55,parties,parties.api.01,todo,
-src/app/api/parties/resolver/cron/__tests__/route.test.ts,test,api,59,parties,parties.api.01,todo,
-src/app/api/parties/resolver/cron/route.ts,route,api,56,parties,parties.api.01,todo,
-src/app/api/parties/resolver/run/route.ts,route,api,26,parties,parties.api.01,todo,
-src/app/api/parties/route.ts,route,api,18,parties,parties.api.01,todo,
-src/app/api/parties/suggest/route.ts,route,api,18,parties,parties.api.01,todo,
+src/app/api/parties/[id]/enrich/__tests__/route.test.ts,test,api,358,parties,parties.api.01,done,services/api/src/api/tests/parties/test_party_register_routes.py
+src/app/api/parties/[id]/enrich/candidates/route.ts,route,api,130,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (GET /parties/{party_id}/enrich/candidates)
+src/app/api/parties/[id]/enrich/route.ts,route,api,195,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (POST /parties/{party_id}/enrich)
+src/app/api/parties/[id]/route.ts,route,api,17,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (GET /parties/{party_id})
+src/app/api/parties/__tests__/counterparts.test.ts,test,api,141,parties,parties.api.01,done,"services/api/src/api/tests/parties/test_party_routes.py (aliases, 4) and services/api/src/api/tests/parties/test_party_register_routes.py (list, resolver run, 6)"
+src/app/api/parties/__tests__/route.test.ts,test,api,263,parties,parties.api.01,done,"services/api/src/api/tests/parties/test_party_routes.py (decide/merge/promote, 12) and services/api/src/api/tests/parties/test_party_register_routes.py (register, dossier, suggest, 8)"
+src/app/api/parties/aliases/route.ts,route,api,100,parties,parties.api.01,done,services/api/src/api/parties/endpoints.py (POST /parties/aliases; RPCs in services/api/src/api/parties/rpc.py)
+src/app/api/parties/decide/route.ts,route,api,24,parties,parties.api.01,done,services/api/src/api/parties/endpoints.py (POST /parties/decide; RPCs in services/api/src/api/parties/rpc.py)
+src/app/api/parties/decide/undo/route.ts,route,api,21,parties,parties.api.01,done,services/api/src/api/parties/endpoints.py (POST /parties/decide/undo; RPCs in services/api/src/api/parties/rpc.py)
+src/app/api/parties/list/route.ts,route,api,18,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (GET /parties/list)
+src/app/api/parties/merge/route.ts,route,api,31,parties,parties.api.01,done,services/api/src/api/parties/endpoints.py (POST /parties/merge; RPCs in services/api/src/api/parties/rpc.py)
+src/app/api/parties/merge/undo/route.ts,route,api,25,parties,parties.api.01,done,services/api/src/api/parties/endpoints.py (POST /parties/merge/undo; RPCs in services/api/src/api/parties/rpc.py)
+src/app/api/parties/promote/route.ts,route,api,30,parties,parties.api.01,done,services/api/src/api/parties/endpoints.py (POST /parties/promote; RPCs in services/api/src/api/parties/rpc.py)
+src/app/api/parties/promote/undo/route.ts,route,api,21,parties,parties.api.01,done,services/api/src/api/parties/endpoints.py (POST /parties/promote/undo; RPCs in services/api/src/api/parties/rpc.py)
+src/app/api/parties/registry/__tests__/route.test.ts,test,api,133,parties,parties.api.01,done,services/api/src/api/tests/parties/test_party_register_routes.py
+src/app/api/parties/registry/route.ts,route,api,55,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (GET /parties/registry)
+src/app/api/parties/resolver/cron/__tests__/route.test.ts,test,api,59,parties,parties.api.01,done,"services/api/src/api/tests/parties/test_party_register_routes.py TestResolverCron; dropped 1: the CRON_SECRET case (an actor, no HTTP route, PLAN 4.5)"
+src/app/api/parties/resolver/cron/route.ts,route,api,56,parties,parties.api.01,done,"replaced: actor parties.resolver (services/api/src/api/parties/jobs.py), 45 5 * * * UTC"
+src/app/api/parties/resolver/run/route.ts,route,api,26,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (POST /parties/resolver/run)
+src/app/api/parties/route.ts,route,api,18,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (GET /parties)
+src/app/api/parties/suggest/route.ts,route,api,18,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (POST /parties/suggest)
 src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,test,api,323,salary,salary.api.01,todo,
 src/app/api/payslip/[token]/pdf/route.ts,route,api,128,salary,salary.api.01,todo,
 src/app/api/pending-operations/[id]/__tests__/route.test.ts,test,api,582,agent,agent.api.01,todo,
@@ -1188,10 +1188,10 @@ src/app/api/supplier-invoices/payment-batches/__tests__/route.test.ts,test,api,4
 src/app/api/supplier-invoices/payment-batches/preview/route.ts,route,api,36,purchasing,purchasing.api.01,todo,
 src/app/api/supplier-invoices/payment-batches/route.ts,route,api,97,purchasing,purchasing.api.01,todo,
 src/app/api/supplier-invoices/route.ts,route,api,90,purchasing,purchasing.api.01,todo,
-src/app/api/suppliers/[id]/__tests__/route.test.ts,test,api,104,parties,parties.api.01,todo,
-src/app/api/suppliers/[id]/route.ts,route,api,169,parties,parties.api.01,todo,
-src/app/api/suppliers/__tests__/route.test.ts,test,api,84,parties,parties.api.01,todo,
-src/app/api/suppliers/route.ts,route,api,103,parties,parties.api.01,todo,
+src/app/api/suppliers/[id]/__tests__/route.test.ts,test,api,104,parties,parties.api.01,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py
+src/app/api/suppliers/[id]/route.ts,route,api,169,parties,parties.api.01,done,services/api/src/api/suppliers/endpoints.py (GET/PUT/DELETE /suppliers/{id})
+src/app/api/suppliers/__tests__/route.test.ts,test,api,84,parties,parties.api.01,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py
+src/app/api/suppliers/route.ts,route,api,103,parties,parties.api.01,done,services/api/src/api/suppliers/endpoints.py (GET/POST /suppliers)
 src/app/api/support/contact/__tests__/route.test.ts,test,api,238,workspace,workspace.api.01,todo,
 src/app/api/support/contact/route.ts,route,api,190,workspace,workspace.api.01,todo,
 src/app/api/tax-assessment-notices/[id]/route.ts,route,api,146,tax,tax.api.01,todo,
@@ -1724,7 +1724,7 @@ src/components/arkiv/QuestionCard.tsx,component,web,314,arkiv,arkiv.web.01,todo,
 src/components/arkiv/UploadDrop.tsx,component,web,209,arkiv,arkiv.web.01,todo,
 src/components/arkiv/palette.ts,component,web,10,arkiv,arkiv.web.01,todo,
 src/components/arkiv/useFieldLabel.ts,component,web,7,arkiv,arkiv.web.01,todo,
-src/components/articles/ArticleForm.tsx,component,web,623,parties,parties.web.02,todo,
+src/components/articles/ArticleForm.tsx,component,web,623,parties,parties.web.02,done,"ported early by parties.web.01: apps/web/src/components/articles/ArticleForm.tsx (currencies from the new GET /currencies; UnitPicker is invoicing's stub, a plain text input; the inline 'Skapa konto' dialog (AddAccountDialog, ported by bookkeeping) throws on vat's account-vat-treatment stubs once opened (RULINGS 14); web copies of invoicing's posting-account.ts, units.ts and part of rot-rut-rules.ts)"
 src/components/auth/AuthFormError.tsx,component,web,35,auth,auth.web.01,done,apps/web/src/components/auth/AuthFormError.tsx
 src/components/auth/AuthPageSkeleton.tsx,component,web,16,auth,auth.web.01,done,apps/web/src/components/auth/AuthPageSkeleton.tsx
 src/components/auth/BankIdAuth.tsx,component,web,752,auth,auth.web.02,done,"apps/web/src/components/auth/BankIdAuth.tsx (the TIC routes on the API origin, /extensions/ext/tic/bankid/*, with credentials and the bearer; wire, states, copy and BankIdResult as Accounted; the routes are company_lookup's and the login completion's Auth0 exchange is PLAN 9's, FOLLOWUPS); tests apps/web/src/components/auth/BankIdAuth.test.tsx"
@@ -1817,8 +1817,8 @@ src/components/common/LazyCommandPalette.tsx,component,web,31,web_shell,web_shel
 src/components/common/ListPageSkeleton.tsx,component,web,38,web_shell,web_shell.web.01,done,apps/web/src/components/common/ListPageSkeleton.tsx
 src/components/common/ReportDateRange.tsx,component,web,369,web_shell,web_shell.web.02,done,apps/web/src/components/common/ReportDateRange.tsx (reports drill-down stubs; tests apps/web/src/components/common/ReportDateRange.test.ts)
 src/components/common/fiscal-year-storage.ts,component,web,9,web_shell,web_shell.web.02,done,apps/web/src/components/common/fiscal-year-storage.ts (ported early by web_shell.web.01)
-src/components/customers/CustomerCombobox.tsx,component,web,473,parties,parties.web.02,todo,
-src/components/customers/CustomerForm.tsx,component,web,669,parties,parties.web.02,todo,
+src/components/customers/CustomerCombobox.tsx,component,web,473,parties,parties.web.02,done,"apps/web/src/components/customers/CustomerCombobox.tsx (hosts InvoiceEditor, NewRecurringScheduleDialog, SalesOrderForm are invoicing's and DeadlineForm tax's; they import it when they land); Accounted had no test (0 cases); 6 new vitest cases in CustomerCombobox.test.tsx"
+src/components/customers/CustomerForm.tsx,component,web,669,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/customers/CustomerForm.tsx (POST /vat/validate is vat's and not ported: the VIES check lands on the form's failed-check toast; web copy of vat's country-codes.ts)
 src/components/dashboard/AgentPromo.tsx,component,web,80,reports,reports.web.01,todo,
 src/components/dashboard/AiTaskAction.tsx,component,web,24,reports,reports.web.01,todo,
 src/components/dashboard/AttGoraSection.tsx,component,web,669,reports,reports.web.01,todo,
@@ -2053,20 +2053,20 @@ src/components/orders/CreateInvoiceFromOrderDialog.tsx,component,web,141,invoici
 src/components/orders/MarkOrderBookedDialog.tsx,component,web,254,invoicing,invoicing.web.07,todo,
 src/components/orders/OrderBookingDialog.tsx,component,web,214,invoicing,invoicing.web.07,todo,
 src/components/orders/PaymentMethodMappingForm.tsx,component,web,219,invoicing,invoicing.web.07,todo,
-src/components/parties/AccountChip.tsx,component,web,1,parties,parties.web.02,todo,
-src/components/parties/AccountNub.tsx,component,web,4,parties,parties.web.02,todo,
-src/components/parties/BrandMark.tsx,component,web,46,parties,parties.web.02,todo,
-src/components/parties/CounterpartList.tsx,component,web,180,parties,parties.web.02,todo,
-src/components/parties/MergeDialog.tsx,component,web,159,parties,parties.web.02,todo,
-src/components/parties/PartyDossier.tsx,component,web,364,parties,parties.web.02,todo,
-src/components/parties/PartyFactsSection.tsx,component,web,206,parties,parties.web.02,todo,
-src/components/parties/RegistryAutofillNote.tsx,component,web,53,parties,parties.web.02,todo,
-src/components/parties/RegistryFacts.tsx,component,web,59,parties,parties.web.02,todo,
-src/components/parties/ScbPickerDialog.tsx,component,web,169,parties,parties.web.02,todo,
-src/components/parties/SuggestionQueue.tsx,component,web,233,parties,parties.web.02,todo,
-src/components/parties/format.ts,component,web,60,parties,parties.web.02,todo,
-src/components/parties/use-party-dossier.ts,component,web,44,parties,parties.web.02,todo,
-src/components/parties/use-registry-autofill.ts,component,web,104,parties,parties.web.02,todo,
+src/components/parties/AccountChip.tsx,component,web,1,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/AccountChip.tsx
+src/components/parties/AccountNub.tsx,component,web,4,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/AccountNub.tsx
+src/components/parties/BrandMark.tsx,component,web,46,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/BrandMark.tsx
+src/components/parties/CounterpartList.tsx,component,web,180,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/CounterpartList.tsx
+src/components/parties/MergeDialog.tsx,component,web,159,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/MergeDialog.tsx
+src/components/parties/PartyDossier.tsx,component,web,364,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/PartyDossier.tsx
+src/components/parties/PartyFactsSection.tsx,component,web,206,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/PartyFactsSection.tsx
+src/components/parties/RegistryAutofillNote.tsx,component,web,53,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/RegistryAutofillNote.tsx
+src/components/parties/RegistryFacts.tsx,component,web,59,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/RegistryFacts.tsx
+src/components/parties/ScbPickerDialog.tsx,component,web,169,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/ScbPickerDialog.tsx
+src/components/parties/SuggestionQueue.tsx,component,web,233,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/SuggestionQueue.tsx
+src/components/parties/format.ts,component,web,60,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/format.ts
+src/components/parties/use-party-dossier.ts,component,web,44,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/use-party-dossier.ts
+src/components/parties/use-registry-autofill.ts,component,web,104,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/use-registry-autofill.ts (registryLookupKey goes through the web copies of normalizeOrgNumber and luhnValidate)
 src/components/pending-operations/OperationPreview.tsx,component,web,839,agent,agent.web.03,todo,
 src/components/pending-operations/__tests__/vocabulary.test.ts,test,web,27,agent,agent.web.04,todo,
 src/components/pending-operations/use-account-names.ts,component,web,21,agent,agent.web.03,todo,
@@ -2298,8 +2298,8 @@ src/components/supplier-invoices/supplier-invoice-defaults.ts,component,web,47,p
 src/components/supplier-invoices/use-inbox-prefill.ts,component,web,240,purchasing,purchasing.web.04,todo,
 src/components/supplier-invoices/use-supplier-invoice-data.ts,component,web,60,purchasing,purchasing.web.04,todo,
 src/components/supplier-invoices/use-supplier-invoice-submit.ts,component,web,585,purchasing,purchasing.web.04,todo,
-src/components/suppliers/SupplierForm.tsx,component,web,456,parties,parties.web.03,todo,
-src/components/suppliers/SupplierInvoiceReviewContent.tsx,component,web,539,parties,parties.web.03,todo,
+src/components/suppliers/SupplierForm.tsx,component,web,456,parties,parties.web.03,done,ported early by parties.web.01: apps/web/src/components/suppliers/SupplierForm.tsx
+src/components/suppliers/SupplierInvoiceReviewContent.tsx,component,web,539,parties,parties.web.03,done,"apps/web/src/components/suppliers/SupplierInvoiceReviewContent.tsx (mounted by purchasing's supplier-invoice editor when it lands); also web: apps/web/src/lib/supplier-invoices/editor-amounts.ts, rounding-item.ts, display-figures.ts (purchasing's, whole), apps/web/src/lib/invoices/rounding.ts (invoicing's getDisplayTotal), apps/web/src/lib/bookkeeping/slp-lines.ts, line-side.ts, supplier-invoice-description.ts, accruals/account-suggestions.ts (whole), booking-mode.ts (invoiceBookingMoment part) and resolveReverseChargeRate in vat-entries.ts (bookkeeping's); no test row of its own; the render halves of purchasing's review-booking-moment.test.ts (4/4 cases) and rounding-booking.test.ts (cases 2 and 3) mirrored in SupplierInvoiceReviewContent.test.tsx (12 vitest tests), purchasing's rows left to purchasing"
 src/components/support/SupportDialogHost.tsx,component,web,31,workspace,workspace.web.01,todo,
 src/components/system/AppErrorBoundary.tsx,component,web,106,web_shell,web_shell.web.02,done,apps/web/src/components/system/AppErrorBoundary.tsx (ported early by web_shell.web.01)
 src/components/system/DeployReloadPrompt.tsx,component,web,78,web_shell,web_shell.web.02,done,apps/web/src/components/system/DeployReloadPrompt.tsx (FORTKNOX_BUILD_ID vs the API's /version) (ported early by web_shell.web.01)
@@ -3467,12 +3467,12 @@ src/lib/arkiv/search.ts,lib,api,107,arkiv,arkiv.api.02,todo,
 src/lib/arkiv/suggested-type.ts,lib,api,19,arkiv,arkiv.api.02,todo,
 src/lib/arkiv/untrusted.ts,lib,api,35,arkiv,arkiv.api.02,todo,
 src/lib/arkiv/usage.ts,lib,api,60,arkiv,arkiv.api.02,todo,
-src/lib/articles/__tests__/currency-scope.test.ts,test,api,78,parties,parties.api.01,todo,
-src/lib/articles/__tests__/sort.test.ts,test,api,71,parties,parties.api.01,todo,
-src/lib/articles/currency-scope.ts,lib,api,65,parties,parties.api.01,todo,
-src/lib/articles/ensure-article-number.ts,lib,api,30,parties,parties.api.01,todo,
-src/lib/articles/sort.ts,lib,api,31,parties,parties.api.01,todo,
-src/lib/articles/validate-revenue-account.ts,lib,api,70,parties,parties.api.01,todo,
+src/lib/articles/__tests__/currency-scope.test.ts,test,api,78,parties,parties.api.01,done,apps/web/src/lib/articles/currency-scope.test.ts
+src/lib/articles/__tests__/sort.test.ts,test,api,71,parties,parties.api.01,done,apps/web/src/lib/articles/sort.test.ts
+src/lib/articles/currency-scope.ts,lib,api,65,parties,parties.api.01,done,browser-only: apps/web/src/lib/articles/currency-scope.ts (copied verbatim)
+src/lib/articles/ensure-article-number.ts,lib,api,30,parties,parties.api.01,done,services/api/src/api/articles/service.py ensure_article_number (+ generate_article_number RPC)
+src/lib/articles/sort.ts,lib,api,31,parties,parties.api.01,done,browser-only: apps/web/src/lib/articles/sort.ts (copied verbatim)
+src/lib/articles/validate-revenue-account.ts,lib,api,70,parties,parties.api.01,done,"services/api/src/api/articles/service.py check_revenue_account, is_valid_revenue_account"
 src/lib/auth/__tests__/api-keys.test.ts,test,api,576,auth,auth.api.01,done,services/api/src/api/tests/auth/test_api_keys.py; cases 49/49 (+6 for the RPC port on Postgres and its Redis window)
 src/lib/auth/__tests__/api-mfa-gate.test.ts,test,api,47,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
 src/lib/auth/__tests__/bankid.test.ts,test,api,131,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 16/16
@@ -4075,20 +4075,20 @@ src/lib/currency/__tests__/riksbanken.test.ts,test,api,495,ledger,ledger.api.08,
 src/lib/currency/__tests__/supplier-invoice-rate.test.ts,test,api,239,ledger,ledger.api.08,done,services/api/src/api/tests/ledger/test_supplier_invoice_rate.py
 src/lib/currency/riksbanken.ts,lib,api,414,ledger,ledger.api.08,done,services/api/src/api/currency/riksbanken.py; ported early by ledger.api.01; parity tests/parity/ledger/test_parity_riksbanken.py
 src/lib/currency/supplier-invoice-rate.ts,lib,api,229,ledger,ledger.api.08,done,services/api/src/api/currency/supplier_invoice_rate.py; parity services/api/src/api/tests/parity/ledger/test_parity_dimensions.py (supplierInvoiceSekAmounts)
-src/lib/customers/__tests__/default-payment-terms.test.ts,test,api,42,parties,parties.api.01,todo,
-src/lib/customers/__tests__/delete-guard.test.ts,test,api,91,parties,parties.api.01,todo,
-src/lib/customers/__tests__/mask-personal-number.test.ts,test,api,62,parties,parties.api.01,todo,
-src/lib/customers/__tests__/personal-number-shape.test.ts,test,api,133,parties,parties.api.01,todo,
-src/lib/customers/__tests__/protect-personal-number.test.ts,test,api,215,parties,parties.api.01,todo,
-src/lib/customers/__tests__/search.test.ts,test,api,185,parties,parties.api.01,todo,
-src/lib/customers/__tests__/sort.test.ts,test,api,35,parties,parties.api.01,todo,
-src/lib/customers/default-payment-terms.ts,lib,api,29,parties,parties.api.01,todo,
-src/lib/customers/delete-guard.ts,lib,api,100,parties,parties.api.01,todo,
-src/lib/customers/mask-personal-number.ts,lib,api,109,parties,parties.api.01,todo,
-src/lib/customers/personal-number-shape.ts,lib,api,143,parties,parties.api.01,todo,
-src/lib/customers/protect-personal-number.ts,lib,api,90,parties,parties.api.01,todo,
-src/lib/customers/search.ts,lib,api,201,parties,parties.api.01,todo,
-src/lib/customers/sort.ts,lib,api,24,parties,parties.api.01,todo,
+src/lib/customers/__tests__/default-payment-terms.test.ts,test,api,42,parties,parties.api.01,done,services/api/src/api/tests/parties/test_customer_lib.py
+src/lib/customers/__tests__/delete-guard.test.ts,test,api,91,parties,parties.api.01,done,services/api/src/api/tests/parties/test_customer_lib.py
+src/lib/customers/__tests__/mask-personal-number.test.ts,test,api,62,parties,parties.api.01,done,services/api/src/api/tests/parties/test_customer_lib.py; also vitest apps/web/src/lib/customers/mask-personal-number.test.ts
+src/lib/customers/__tests__/personal-number-shape.test.ts,test,api,133,parties,parties.api.01,done,services/api/src/api/tests/parties/test_customer_lib.py; also vitest apps/web/src/lib/customers/personal-number-shape.test.ts
+src/lib/customers/__tests__/protect-personal-number.test.ts,test,api,215,parties,parties.api.01,done,services/api/src/api/tests/parties/test_customer_lib.py
+src/lib/customers/__tests__/search.test.ts,test,api,185,parties,parties.api.01,done,apps/web/src/lib/customers/search.test.ts
+src/lib/customers/__tests__/sort.test.ts,test,api,35,parties,parties.api.01,done,apps/web/src/lib/customers/sort.test.ts
+src/lib/customers/default-payment-terms.ts,lib,api,29,parties,parties.api.01,done,services/api/src/api/customers/default_payment_terms.py
+src/lib/customers/delete-guard.ts,lib,api,100,parties,parties.api.01,done,services/api/src/api/customers/delete_guard.py
+src/lib/customers/mask-personal-number.ts,lib,api,109,parties,parties.api.01,done,services/api/src/api/customers/mask_personal_number.py; also web: apps/web/src/lib/customers/mask-personal-number.ts
+src/lib/customers/personal-number-shape.ts,lib,api,143,parties,parties.api.01,done,services/api/src/api/customers/personal_number_shape.py; also web: apps/web/src/lib/customers/personal-number-shape.ts
+src/lib/customers/protect-personal-number.ts,lib,api,90,parties,parties.api.01,done,services/api/src/api/customers/protect_personal_number.py
+src/lib/customers/search.ts,lib,api,201,parties,parties.api.01,done,browser-only: apps/web/src/lib/customers/search.ts (copied verbatim)
+src/lib/customers/sort.ts,lib,api,24,parties,parties.api.01,done,browser-only: apps/web/src/lib/customers/sort.ts (copied verbatim)
 src/lib/dashboard/__tests__/nav-flags.test.ts,test,api,86,reports,reports.api.02,todo,
 src/lib/dashboard/nav-flags.ts,lib,api,88,reports,reports.api.02,todo,
 src/lib/dates/__tests__/iso.test.ts,test,api,40,platform,platform.api.03,done,services/api/src/api/tests/platform/test_dates_iso.py; cases 7/7
@@ -4979,51 +4979,51 @@ src/lib/packs/__tests__/sync.test.ts,test,api,171,bookkeeping,bookkeeping.api.12
 src/lib/packs/load.ts,lib,api,139,bookkeeping,bookkeeping.api.12,done,"services/api/src/api/bookkeeping/packs.py (load_packs, list_pack_files, sort_packs, pack_to_library_row; PyYAML for js-yaml); parity: services/api/src/api/tests/parity/bookkeeping/test_parity_api12.py"
 src/lib/packs/schema.ts,lib,api,138,bookkeeping,bookkeeping.api.12,done,"services/api/src/api/bookkeeping/packs.py (PackLineSchema, PackMetaSchema, PackSchema, PACK_SLUG_RE) and packs_schema.py (the enums, early by bookkeeping.api.03)"
 src/lib/packs/sync.ts,lib,api,188,bookkeeping,bookkeeping.api.12,done,services/api/src/api/bookkeeping/packs.py sync_system_packs (re-exported from api.bookkeeping.service; the cron is tenancy's booking_templates.sync)
-src/lib/parties/__tests__/ai-name.test.ts,test,api,53,parties,parties.api.01,todo,
-src/lib/parties/__tests__/classify.test.ts,test,api,60,parties,parties.api.01,todo,
-src/lib/parties/__tests__/ledger-key.test.ts,test,api,71,parties,parties.api.02,todo,
-src/lib/parties/__tests__/list.test.ts,test,api,179,parties,parties.api.02,todo,
-src/lib/parties/__tests__/name-extract.test.ts,test,api,89,parties,parties.api.02,todo,
-src/lib/parties/__tests__/observed.test.ts,test,api,75,parties,parties.api.02,todo,
-src/lib/parties/__tests__/refresh.test.ts,test,api,34,parties,parties.api.02,todo,
-src/lib/parties/__tests__/register.test.ts,test,api,85,parties,parties.api.02,todo,
-src/lib/parties/__tests__/registry-form-fill.test.ts,test,api,140,parties,parties.api.02,todo,
-src/lib/parties/__tests__/registry-name.test.ts,test,api,28,parties,parties.api.02,todo,
-src/lib/parties/__tests__/registry-search.test.ts,test,api,46,parties,parties.api.02,todo,
-src/lib/parties/__tests__/registry-summary.test.ts,test,api,82,parties,parties.api.02,todo,
-src/lib/parties/__tests__/suggest.test.ts,test,api,317,parties,parties.api.03,todo,
-src/lib/parties/ai-name.ts,lib,api,105,parties,parties.api.01,todo,
-src/lib/parties/classify.ts,lib,api,104,parties,parties.api.01,todo,
-src/lib/parties/ledger-key.ts,lib,api,169,parties,parties.api.02,todo,
-src/lib/parties/list.ts,lib,api,335,parties,parties.api.02,todo,
-src/lib/parties/name-extract.ts,lib,api,285,parties,parties.api.02,todo,
-src/lib/parties/observed.ts,lib,api,66,parties,parties.api.02,todo,
-src/lib/parties/party-api.ts,lib,api,122,parties,parties.api.02,todo,
-src/lib/parties/refresh.ts,lib,api,23,parties,parties.api.02,todo,
-src/lib/parties/register.ts,lib,api,575,parties,parties.api.02,todo,
-src/lib/parties/registry-form-fill.ts,lib,api,118,parties,parties.api.02,todo,
-src/lib/parties/registry-name.ts,lib,api,43,parties,parties.api.02,todo,
-src/lib/parties/registry-search.ts,lib,api,76,parties,parties.api.02,todo,
-src/lib/parties/registry-summary.ts,lib,api,157,parties,parties.api.02,todo,
-src/lib/parties/resolver/__tests__/directory.test.ts,test,api,75,parties,parties.api.02,todo,
-src/lib/parties/resolver/__tests__/model-reading.test.ts,test,api,71,parties,parties.api.02,todo,
-src/lib/parties/resolver/__tests__/plan.test.ts,test,api,122,parties,parties.api.02,todo,
-src/lib/parties/resolver/__tests__/preclean.test.ts,test,api,120,parties,parties.api.02,todo,
-src/lib/parties/resolver/__tests__/run.test.ts,test,api,126,parties,parties.api.03,todo,
-src/lib/parties/resolver/directory-seed.ts,lib,api,225,parties,parties.api.02,todo,
-src/lib/parties/resolver/directory.ts,lib,api,206,parties,parties.api.02,todo,
-src/lib/parties/resolver/model-reading.ts,lib,api,273,parties,parties.api.02,todo,
-src/lib/parties/resolver/plan.ts,lib,api,270,parties,parties.api.02,todo,
-src/lib/parties/resolver/preclean.ts,lib,api,199,parties,parties.api.02,todo,
-src/lib/parties/resolver/run.ts,lib,api,418,parties,parties.api.03,todo,
-src/lib/parties/scb/__tests__/fixtures/volvo-je.json,test,api,101,parties,parties.api.03,todo,
-src/lib/parties/scb/__tests__/scb.test.ts,test,api,234,parties,parties.api.03,todo,
-src/lib/parties/scb/client.ts,lib,api,168,parties,parties.api.03,todo,
-src/lib/parties/scb/config.ts,lib,api,41,parties,parties.api.03,todo,
-src/lib/parties/scb/map.ts,lib,api,264,parties,parties.api.03,todo,
-src/lib/parties/scb/org-number.ts,lib,api,22,parties,parties.api.03,todo,
-src/lib/parties/scb/transport.ts,lib,api,89,parties,parties.api.03,todo,
-src/lib/parties/suggest.ts,lib,api,501,parties,parties.api.03,todo,
+src/lib/parties/__tests__/ai-name.test.ts,test,api,53,parties,parties.api.01,done,services/api/src/api/tests/parties/test_party_lib.py
+src/lib/parties/__tests__/classify.test.ts,test,api,60,parties,parties.api.01,done,services/api/src/api/tests/parties/test_party_lib.py
+src/lib/parties/__tests__/ledger-key.test.ts,test,api,71,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_ledger_key_and_names.py
+src/lib/parties/__tests__/list.test.ts,test,api,179,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_register_and_list.py
+src/lib/parties/__tests__/name-extract.test.ts,test,api,89,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_ledger_key_and_names.py
+src/lib/parties/__tests__/observed.test.ts,test,api,75,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_observed_parties.py
+src/lib/parties/__tests__/refresh.test.ts,test,api,34,parties,parties.api.02,done,apps/web/src/lib/parties/refresh.test.ts
+src/lib/parties/__tests__/register.test.ts,test,api,85,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_register_and_list.py
+src/lib/parties/__tests__/registry-form-fill.test.ts,test,api,140,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_registry_and_scb.py
+src/lib/parties/__tests__/registry-name.test.ts,test,api,28,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_registry_and_scb.py
+src/lib/parties/__tests__/registry-search.test.ts,test,api,46,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_registry_and_scb.py
+src/lib/parties/__tests__/registry-summary.test.ts,test,api,82,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_registry_and_scb.py
+src/lib/parties/__tests__/suggest.test.ts,test,api,317,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_suggest.py
+src/lib/parties/ai-name.ts,lib,api,105,parties,parties.api.01,done,services/api/src/api/parties/ai_name.py
+src/lib/parties/classify.ts,lib,api,104,parties,parties.api.01,done,services/api/src/api/parties/classify.py
+src/lib/parties/ledger-key.ts,lib,api,169,parties,parties.api.02,done,"ported early by parties.api.01: services/api/src/api/parties/ledger_key.py; also web: apps/web/src/lib/parties/ledger-key.ts (preClean, displayNameFromVoucherText, stripTrailingWhenAndWho; parties.web.01)"
+src/lib/parties/list.ts,lib,api,335,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/list.py; also web: apps/web/src/lib/parties/list.ts (the response types; parties.web.01)
+src/lib/parties/name-extract.ts,lib,api,285,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/name_extract.py
+src/lib/parties/observed.ts,lib,api,66,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/observed.py (with the get_observed_parties RPC)
+src/lib/parties/party-api.ts,lib,api,122,parties,parties.api.02,done,services/api/src/api/parties/party_api.py (party_for_api; expand_party; PartyForApi ZodModel schema); tests services/api/src/api/tests/parties/test_party_api.py
+src/lib/parties/refresh.ts,lib,api,23,parties,parties.api.02,done,web: apps/web/src/lib/parties/refresh.ts (a browser helper; paths minus /api)
+src/lib/parties/register.ts,lib,api,575,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/register.py; also web: apps/web/src/lib/parties/register.ts (the response types; parties.web.01)
+src/lib/parties/registry-form-fill.ts,lib,api,118,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/registry_form_fill.py; also web: apps/web/src/lib/parties/registry-form-fill.ts (whole; parties.web.01)
+src/lib/parties/registry-name.ts,lib,api,43,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/registry_name.py; also web: apps/web/src/lib/parties/registry-name.ts (whole; parties.web.01)
+src/lib/parties/registry-search.ts,lib,api,76,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/registry_search.py; also web: apps/web/src/lib/parties/registry-search.ts (the response types; parties.web.01)
+src/lib/parties/registry-summary.ts,lib,api,157,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/registry_summary.py; also web: apps/web/src/lib/parties/registry-summary.ts (whole; parties.web.01)
+src/lib/parties/resolver/__tests__/directory.test.ts,test,api,75,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_resolver.py
+src/lib/parties/resolver/__tests__/model-reading.test.ts,test,api,71,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_resolver.py
+src/lib/parties/resolver/__tests__/plan.test.ts,test,api,122,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_resolver.py
+src/lib/parties/resolver/__tests__/preclean.test.ts,test,api,120,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_resolver.py
+src/lib/parties/resolver/__tests__/run.test.ts,test,api,126,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_resolver.py
+src/lib/parties/resolver/directory-seed.ts,lib,api,225,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/directory_seed.py (classify.ts needs it)
+src/lib/parties/resolver/directory.ts,lib,api,206,parties,parties.api.02,done,"ported early by parties.api.01: services/api/src/api/parties/directory.py (matchSeedText, matchSeed, lookupDirectory, promoteIfShared)"
+src/lib/parties/resolver/model-reading.ts,lib,api,273,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/resolver/model_reading.py
+src/lib/parties/resolver/plan.ts,lib,api,270,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/resolver/plan.py
+src/lib/parties/resolver/preclean.ts,lib,api,199,parties,parties.api.02,done,ported early by parties.api.01: services/api/src/api/parties/resolver/preclean.py
+src/lib/parties/resolver/run.ts,lib,api,418,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/parties/resolver/run.py
+src/lib/parties/scb/__tests__/fixtures/volvo-je.json,test,api,101,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/tests/parties/fixtures/volvo-je.json (copied verbatim)
+src/lib/parties/scb/__tests__/scb.test.ts,test,api,234,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/tests/parties/test_registry_and_scb.py
+src/lib/parties/scb/client.ts,lib,api,168,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/parties/scb/client.py; also web: apps/web/src/lib/parties/scb/client.ts (the search types; parties.web.01)
+src/lib/parties/scb/config.ts,lib,api,41,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/parties/scb/config.py (env FORTKNOX_SCB_*)
+src/lib/parties/scb/map.ts,lib,api,264,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/parties/scb/map.py
+src/lib/parties/scb/org-number.ts,lib,api,22,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/parties/scb/org_number.py; also web: apps/web/src/lib/parties/scb/org-number.ts (whole; parties.web.01)
+src/lib/parties/scb/transport.ts,lib,api,89,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/parties/scb/transport.py (PKCS#12 client certificate via cryptography + httpx)
+src/lib/parties/suggest.ts,lib,api,501,parties,parties.api.03,done,ported early by parties.api.01: services/api/src/api/parties/suggest.py (get_ledger_key_evidence is reports' stub); also web: apps/web/src/lib/parties/suggest.ts (SuggestionReason; parties.web.01)
 src/lib/payments/__tests__/batch-eligibility.test.ts,test,api,156,banking,banking.api.06,todo,
 src/lib/payments/__tests__/batch-service.test.ts,test,api,770,banking,banking.api.06,todo,
 src/lib/payments/__tests__/pain001-supplier.test.ts,test,api,276,banking,banking.api.06,todo,
@@ -5745,8 +5745,8 @@ src/lib/supplier-invoices/planted-rows.ts,lib,api,55,purchasing,purchasing.api.0
 src/lib/supplier-invoices/rounding-item.ts,lib,api,39,purchasing,purchasing.api.06,todo,
 src/lib/supplier-invoices/stages.ts,lib,api,89,purchasing,purchasing.api.06,todo,
 src/lib/supplier-invoices/supplier-invoice-list-sort.ts,lib,api,119,purchasing,purchasing.api.06,todo,
-src/lib/suppliers/__tests__/match-supplier.test.ts,test,api,336,parties,parties.api.03,todo,
-src/lib/suppliers/match-supplier.ts,lib,api,215,parties,parties.api.03,todo,
+src/lib/suppliers/__tests__/match-supplier.test.ts,test,api,336,parties,parties.api.03,done,services/api/src/api/tests/parties/test_match_supplier.py
+src/lib/suppliers/match-supplier.ts,lib,api,215,parties,parties.api.03,done,services/api/src/api/suppliers/match.py
 src/lib/support/__tests__/attachments.test.ts,test,api,94,workspace,workspace.api.01,todo,
 src/lib/support/__tests__/conversations.test.ts,test,api,132,workspace,workspace.api.01,todo,
 src/lib/support/__tests__/draft.test.ts,test,api,81,workspace,workspace.api.01,todo,
@@ -6055,14 +6055,14 @@ scripts/migration/attach-settlement-vouchers.ts,script,script,236,tooling,,repla
 scripts/migration/refresh-supplier-payment-state.ts,script,script,198,tooling,,replaced,
 scripts/migration/relink-released-bank-rows.ts,script,script,303,tooling,,replaced,
 scripts/parity-trial-balance-rpc.ts,script,script,421,import_export,import_export.script.01,todo,
-scripts/parties/README.md,script,script,137,parties,parties.script.01,todo,
-scripts/parties/benchmark-observed.ts,script,script,106,parties,parties.script.01,todo,
-scripts/parties/draw-golden-set.sql,script,script,77,parties,parties.script.01,todo,
-scripts/parties/draw-selection-gold.sql,script,script,44,parties,parties.script.01,todo,
-scripts/parties/eval-preclassifier.ts,script,script,276,parties,parties.script.01,todo,
-scripts/parties/eval-selection.ts,script,script,226,parties,parties.script.01,todo,
-scripts/parties/observed-benchmark.md,script,script,108,parties,parties.script.01,todo,
-scripts/parties/seed-observed-benchmark.ts,script,script,116,parties,parties.script.01,todo,
+scripts/parties/README.md,script,script,137,parties,parties.script.01,done,docs/parties/resolver-phase0.md (adapted: commands rewritten to api.cli parties; Accounted's measurements kept as its history)
+scripts/parties/benchmark-observed.ts,script,script,106,parties,parties.script.01,dropped,"bound to Accounted's Supabase staging project (asserted project ref), PostgREST's 8 s limit, RLS cost and an oracle sliced from a Supabase migration; get_observed_parties is a Python service (DECISIONS 2026-11-17, FOLLOWUPS)"
+scripts/parties/draw-golden-set.sql,script,script,77,parties,parties.script.01,done,services/api/src/api/parties/golden_draws.py (SQL verbatim; key function swapped for pg_temp over the Python normalizer); command api.cli parties draw-golden-set; tests api/tests/parties/test_parties_scripts.py
+scripts/parties/draw-selection-gold.sql,script,script,44,parties,parties.script.01,done,services/api/src/api/parties/golden_draws.py (SQL verbatim; key function swapped for pg_temp over the Python normalizer); command api.cli parties draw-selection-gold; tests api/tests/parties/test_parties_scripts.py
+scripts/parties/eval-preclassifier.ts,script,script,276,parties,parties.script.01,done,services/api/src/api/parties/eval_preclassifier.py (+ shadow_eval.py); command api.cli parties eval-preclassifier; parity api/tests/parity/parties/test_parity_scripts.py (report and stdout byte for byte); model path api/tests/parties/test_parties_scripts.py
+scripts/parties/eval-selection.ts,script,script,226,parties,parties.script.01,done,services/api/src/api/parties/eval_selection.py (+ shadow_eval.py); command api.cli parties eval-selection; parity api/tests/parity/parties/test_parity_scripts.py (report and stdout byte for byte); model path api/tests/parties/test_parties_scripts.py
+scripts/parties/observed-benchmark.md,script,script,108,parties,parties.script.01,dropped,the run book and measurements of the dropped Supabase staging benchmark (DECISIONS 2026-11-17)
+scripts/parties/seed-observed-benchmark.ts,script,script,116,parties,parties.script.01,dropped,"seeds Accounted's Supabase staging project through Supabase auth admin and the TS SIE worker; staging-only by assertion (DECISIONS 2026-11-17, FOLLOWUPS)"
 scripts/peppol/access.ts,script,script,131,peppol,peppol.script.01,todo,
 scripts/peppol/qvalia-probe.ts,script,script,213,peppol,peppol.script.01,todo,
 scripts/perf/README.md,script,script,69,tooling,,replaced,
@@ -6075,7 +6075,7 @@ scripts/provider-migration/results-2026-09-18.json,script,script,55,import_expor
 scripts/provider-migration/results-2026-09-19-pr-review.json,script,script,94,import_export,import_export.script.01,todo,
 scripts/provider-migration/results-2026-09-19.json,script,script,325,import_export,import_export.script.01,todo,
 scripts/provider-migration/write-sql-load.ts,script,script,94,import_export,import_export.script.01,todo,
-scripts/repair-customer-personal-number-in-org-number.ts,script,script,169,parties,parties.script.01,todo,
+scripts/repair-customer-personal-number-in-org-number.ts,script,script,169,parties,parties.script.01,done,services/api/src/api/customers/personal_number_repair.py; command api.cli parties repair-customer-personal-number-in-org-number [--confirm] [--company]; tests api/tests/parties/test_parties_scripts.py (real Postgres; encryption through salary's encrypt_personnummer stub via the owner fake)
 scripts/repair-result-appropriation.ts,script,script,276,closing,closing.script.01,todo,
 scripts/repair-stranded-categorized-transactions.ts,script,script,293,banking,banking.script.01,todo,
 scripts/repair-substring-reference-auto-links.sql,script,script,61,tooling,,replaced,
@@ -6153,7 +6153,7 @@ tests/pg/arkiv-lint.pg.test.ts,pg_test,api,141,arkiv,arkiv.tests.01,todo,
 tests/pg/arkiv-routing.pg.test.ts,pg_test,api,78,arkiv,arkiv.tests.01,todo,
 tests/pg/arkiv-usage.pg.test.ts,pg_test,api,32,arkiv,arkiv.tests.01,todo,
 tests/pg/arsredovisning-submissions.pg.test.ts,pg_test,api,326,closing,closing.tests.01,todo,
-tests/pg/articles.pg.test.ts,pg_test,api,190,parties,parties.tests.01,todo,
+tests/pg/articles.pg.test.ts,pg_test,api,190,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_party_rpcs_pg.py
 tests/pg/asset-depreciation-atomic.pg.test.ts,pg_test,api,741,assets,assets.tests.01,todo,
 tests/pg/assets.pg.test.ts,pg_test,api,677,assets,assets.tests.01,todo,
 tests/pg/atomic-bank-booking.pg.test.ts,pg_test,api,363,agent,agent.tests.01,todo,
@@ -6173,7 +6173,7 @@ tests/pg/bankid-consumed-sessions.pg.test.ts,pg_test,api,99,auth,auth.tests.01,d
 tests/pg/bas2026-retired-12xx-labels.pg.test.ts,pg_test,api,171,platform,platform.tests.01,dropped,"cases 0/6; all 6 run the one-time data backfill migration 20260908120449_backfill_bas2026_retired_12xx_labels.sql over existing production charts; Fortknox starts fresh with no ETL (PLAN 1 Data) and its baseline is schema-only, so the migration has no counterpart (DECISIONS 2026-11-15)"
 tests/pg/behandlingshistorik-audit-triggers.pg.test.ts,pg_test,api,307,platform,platform.tests.01,done,services/api/src/api/tests/integrity/test_pg_behandlingshistorik_audit_triggers.py; cases 8/8 (the tests row was closed when it was ported; this closes the file row to match)
 tests/pg/bfl-retention-expiry.pg.test.ts,pg_test,api,160,bookkeeping,bookkeeping.tests.01,done,services/api/src/api/tests/integrity/test_pg_bfl_retention_expiry.py; cases 5/5 (ported earlier; files row closed by bookkeeping.tests.01)
-tests/pg/bokio-supplier-completion.pg.test.ts,pg_test,api,14,parties,parties.tests.01,todo,
+tests/pg/bokio-supplier-completion.pg.test.ts,pg_test,api,14,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_bokio_supplier_completion_pg.py
 tests/pg/bokslut-checklist-items.pg.test.ts,pg_test,api,113,closing,closing.tests.01,todo,
 tests/pg/booking-template-hidden.pg.test.ts,pg_test,api,196,bookkeeping,bookkeeping.tests.01,done,"services/api/src/api/tests/bookkeeping/test_pg_booking_template_hidden.py; cases 7/7 (the bth_* RLS write cases through the hide/unhide routes, which carry the active-company, writer and system-template conditions; the read isolation via company_scope)"
 tests/pg/booking-template-pack-slug.pg.test.ts,pg_test,api,97,bookkeeping,bookkeeping.tests.01,done,services/api/src/api/tests/bookkeeping/test_pg_booking_template_pack_slug.py; cases 6/6
@@ -6215,12 +6215,12 @@ tests/pg/company-skills.sql,doc,knowledge,114,platform,platform.knowledge.01,don
 tests/pg/complete-invoice-rows-rpc.pg.test.ts,pg_test,api,362,invoicing,invoicing.tests.01,todo,
 tests/pg/connector-keys.pg.test.ts,pg_test,api,142,mcp,mcp.tests.01,todo,
 tests/pg/connector-proxy-ledger.pg.test.ts,pg_test,api,145,mcp,mcp.tests.01,todo,
-tests/pg/counterparty-aliases.pg.test.ts,pg_test,api,62,parties,parties.tests.01,todo,
+tests/pg/counterparty-aliases.pg.test.ts,pg_test,api,62,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_party_substrate_pg.py
 tests/pg/create-company-for-user.pg.test.ts,pg_test,api,153,tenancy,tenancy.tests.01,done,services/api/src/api/tests/integrity/test_pg_create_company_for_user.py; cases 5/7 (the BAS chart seed case is needs_stub on api.accounts.service.seed_chart_of_accounts; the authenticated- and anon-caller grant refusals dropped under PLAN 4.1 step 4: no client database role)
 tests/pg/credential-columns.pg.test.ts,pg_test,api,348,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_credential_columns.py; cases 3/11 (3 run: dashboard head count, calendar_feeds session write, every secret reads back on the server path); the 8 column-grant/role cases dropped under PLAN 4.1 step 4, the withheld-credential invariant moves to API response schemas (FOLLOWUPS)"
 tests/pg/credit-note-amount-cap.pg.test.ts,pg_test,api,349,invoicing,invoicing.tests.01,todo,
 tests/pg/credit-note-creation-guards.pg.test.ts,pg_test,api,91,invoicing,invoicing.tests.01,todo,
-tests/pg/customers-personal-number-ciphertext.pg.test.ts,pg_test,api,153,parties,parties.tests.01,todo,
+tests/pg/customers-personal-number-ciphertext.pg.test.ts,pg_test,api,153,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_party_rpcs_pg.py
 tests/pg/dashboard-nav-flags-rpc.pg.test.ts,pg_test,api,111,platform,platform.tests.01,done,services/api/src/api/tests/integrity/test_pg_dashboard_nav_flags_rpc.py; cases 6/7 (6 run against api.common.dashboard_nav_flags; the RLS case runs against caller_is_company_member; 'grants EXECUTE to authenticated but not anon' dropped under PLAN 4.1 step 4)
 tests/pg/db-advisor-lockdowns.pg.test.ts,pg_test,api,113,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_db_advisor_lockdowns.py; cases 2/6 (2 run: cached exchange-rate read, duplicate index dropped; the 4 RLS/grant/storage.objects cases dropped under PLAN 4.1 step 4: no anon/authenticated roles, no Supabase storage schema)"
 tests/pg/default-privileges.pg.test.ts,pg_test,api,218,platform,platform.tests.01,dropped,"cases 0/6; all 6 assert Supabase's default ACL for anon/authenticated/service_role and supabase/bootstrap.sql; Fortknox has no API roles or grants (PLAN 4.1 step 4) and no bootstrap.sql (Alembic builds the schema), so nothing is left to test (DECISIONS 2026-11-15)"
@@ -6300,16 +6300,16 @@ tests/pg/notice-dismissals.pg.test.ts,pg_test,api,193,agent,agent.tests.01,todo,
 tests/pg/null-safe-tenant-guards.pg.test.ts,pg_test,api,76,platform,platform.tests.02,done,services/api/src/api/tests/integrity/test_pg_null_safe_tenant_guards.py; cases 3/3 (3 run)
 tests/pg/oauth-flows.pg.test.ts,pg_test,api,165,mcp,mcp.tests.01,todo,
 tests/pg/oauth-used-codes-lockdown.pg.test.ts,pg_test,api,54,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_auth_tables.py; cases 1/4 (dropped: the three anon/authenticated SELECT/INSERT denials, no such roles under PLAN 4.1 step 4)"
-tests/pg/observed-parties-rpc.pg.test.ts,pg_test,api,239,parties,parties.tests.01,todo,
+tests/pg/observed-parties-rpc.pg.test.ts,pg_test,api,239,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_observed_parties.py
 tests/pg/onboarding-books-summary-rpc.pg.test.ts,pg_test,api,318,onboarding,onboarding.tests.01,todo,
 tests/pg/own-knowledge-in-flows.pg.test.ts,pg_test,api,16,platform,platform.knowledge.01,done,"services/api/src/api/tests/integrity/test_pg_own_knowledge_in_flows.py; cases 1/1 (1 run, every assertion kept)"
 tests/pg/own-knowledge-in-flows.sql,doc,knowledge,101,platform,platform.knowledge.01,done,translated into services/api/src/api/tests/integrity/test_pg_own_knowledge_in_flows.py (the scenario of tests/pg/own-knowledge-in-flows.pg.test.ts)
-tests/pg/parties-phase0.pg.test.ts,pg_test,api,36,parties,parties.tests.01,todo,
-tests/pg/parties-substrate.pg.test.ts,pg_test,api,266,parties,parties.tests.01,todo,
-tests/pg/party-merge-undo.pg.test.ts,pg_test,api,135,parties,parties.tests.01,todo,
-tests/pg/party-promotion.pg.test.ts,pg_test,api,112,parties,parties.tests.01,todo,
-tests/pg/party-role-link-trigger.pg.test.ts,pg_test,api,110,parties,parties.tests.01,todo,
-tests/pg/party-suggestions.pg.test.ts,pg_test,api,364,parties,parties.tests.01,todo,
+tests/pg/parties-phase0.pg.test.ts,pg_test,api,36,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_party_substrate_pg.py
+tests/pg/parties-substrate.pg.test.ts,pg_test,api,266,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_party_substrate_pg.py
+tests/pg/party-merge-undo.pg.test.ts,pg_test,api,135,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_party_rpcs_pg.py
+tests/pg/party-promotion.pg.test.ts,pg_test,api,112,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_party_rpcs_pg.py
+tests/pg/party-role-link-trigger.pg.test.ts,pg_test,api,110,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_party_substrate_pg.py
+tests/pg/party-suggestions.pg.test.ts,pg_test,api,364,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_party_rpcs_pg.py
 tests/pg/payment-company-consistency.pg.test.ts,pg_test,api,203,tenancy,tenancy.tests.01,done,"services/api/src/api/tests/integrity/test_pg_payment_company_consistency.py; cases 8/8 (enforce_payment_company_consistency, kept SQL)"
 tests/pg/payment-match-log-actions.pg.test.ts,pg_test,api,65,banking,banking.tests.02,todo,
 tests/pg/payroll-rates-calendar.pg.test.ts,pg_test,api,26,tax,tax.tests.01,todo,
@@ -6334,7 +6334,7 @@ tests/pg/provider-migration-credit-note-counts.pg.test.ts,pg_test,api,23,invoici
 tests/pg/provider-migration-jobs.pg.test.ts,pg_test,api,15,import_export,import_export.tests.01,todo,
 tests/pg/quote-source-conversion-guards.pg.test.ts,pg_test,api,295,invoicing,invoicing.tests.01,todo,
 tests/pg/record-bokio-upload.pg.test.ts,pg_test,api,181,platform,platform.tests.02,done,"services/api/src/api/tests/integrity/test_pg_record_bokio_upload.py; cases 6/6 (6 run against api.common.bokio_uploads.record_bokio_upload, ported by this chunk; plus 2 tests for the function-level statement_timeout/lock_timeout)"
-tests/pg/record-party-facts.pg.test.ts,pg_test,api,76,parties,parties.tests.01,todo,
+tests/pg/record-party-facts.pg.test.ts,pg_test,api,76,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_party_rpcs_pg.py
 tests/pg/recurring-schedule-text-rows.pg.test.ts,pg_test,api,80,invoicing,invoicing.tests.01,todo,
 tests/pg/register-import-undo.pg.test.ts,pg_test,api,514,import_export,import_export.tests.01,todo,
 tests/pg/release-bank-rows-on-entry-delete.pg.test.ts,pg_test,api,575,banking,banking.tests.02,todo,
@@ -6414,7 +6414,7 @@ tests/pg/transactions-transaction-method.pg.test.ts,pg_test,api,311,banking,bank
 tests/pg/trial-balance-aggregates-rpc.pg.test.ts,pg_test,api,959,bookkeeping,bookkeeping.tests.02,done,"services/api/src/api/tests/bookkeeping/test_pg_trial_balance_aggregates_rpc.py; cases 28/28 (15 run against api.bookkeeping.trial_balance_aggregates; 13 that read exclude-final past the fail-closed check or call result_closing_entry_ids are needs_stub closing's api.closing.service.result_closing_entry_ids, 2 of them with a runnable include twin)"
 tests/pg/trial-suppression-byra.pg.test.ts,pg_test,api,143,billing,billing.tests.01,todo,
 tests/pg/underlag-attach-period-lock.pg.test.ts,pg_test,api,132,bookkeeping,bookkeeping.tests.02,done,services/api/src/api/tests/integrity/test_pg_underlag_attach_period_lock.py; cases 5/5 (ported earlier; files row closed by bookkeeping.tests.02)
-tests/pg/underlag-customer-invoice-reference.pg.test.ts,pg_test,api,227,parties,parties.tests.01,todo,
+tests/pg/underlag-customer-invoice-reference.pg.test.ts,pg_test,api,227,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_underlag_customer_invoice_reference_pg.py
 tests/pg/upgrade/assert.sql,doc,knowledge,85,tooling,,replaced,
 tests/pg/upgrade/seed.sql,doc,knowledge,178,tooling,,replaced,
 tests/pg/utlagg-via-lon.pg.test.ts,pg_test,api,398,platform,platform.tests.03,done,"services/api/src/api/tests/integrity/test_pg_utlagg_via_lon.py; cases 8/8 (4 run: one payslip line per claim, tenant-scoped composite FK, ON DELETE RESTRICT on booked and draft runs; 4 needs_stub api.expenses.service.settle_expense_claims_via_salary_run)"

@@ -6,7 +6,8 @@ import type { CreateJournalEntryLineInput } from "@/types";
  * bookkeeping.api.08; the server-side port is services/api/src/api/bookkeeping/vat_entries.py), and what the
  * static-template kontering (proposal-lines.ts staticTemplateToFormLines, TemplateBookDialog) needs (copied by
  * bookkeeping.web.01): the reverse-charge basis accounts, the generated moms accounts and the complete
- * reverse-charge purchase line set.
+ * reverse-charge purchase line set; and resolveReverseChargeRate, which the supplier-invoice review preview
+ * (SupplierInvoiceReviewContent) needs (copied by parties.web.03).
  */
 
 /**
@@ -109,6 +110,34 @@ export const GENERATED_VAT_ACCOUNTS: ReadonlySet<string> = new Set([
 /** True for a moms leg of a generated verifikat (ingående, utgående, fiktiv or clearing). */
 export function isGeneratedVatAccount(account: string): boolean {
   return GENERATED_VAT_ACCOUNTS.has(account);
+}
+
+/**
+ * The self-assessed VAT rate to apply to a reverse-charge line.
+ *
+ * Under omvänd skattskyldighet the supplier charges no VAT, so the line's own
+ * `vat_rate` is 0 (the v1 supplier-invoice API mandates this). The buyer must
+ * still self-assess output + input VAT at the Swedish statutory rate that would
+ * apply to the service domestically: 25% under huvudregeln for EU services
+ * (ML 6 kap 34 §), 12%/6% for reduced-rated services. Resolution order:
+ *
+ *   1. explicit per-item `reverse_charge_rate` (the UI's self-assessment picker)
+ *   2. a positive `vat_rate` on the line (legacy/API callers that encoded the
+ *      self-assessment rate directly on vat_rate)
+ *   3. 25% huvudregel default: never silently drop the fiktiv-moms lines.
+ *
+ * Keeping this in one place means the booking engine and the review-dialog
+ * preview can never drift. The original bug was two independent copies of a
+ * `rate > 0` assumption, each skipping the VAT entirely on a 0%-rate RC line.
+ */
+export function resolveReverseChargeRate(item: {
+  vat_rate?: number | null;
+  reverse_charge_rate?: number | null;
+}): number {
+  const explicit = item.reverse_charge_rate;
+  if (explicit != null && explicit > 0) return explicit;
+  if (item.vat_rate != null && item.vat_rate > 0) return item.vat_rate;
+  return 0.25;
 }
 
 /**

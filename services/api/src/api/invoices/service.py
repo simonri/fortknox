@@ -434,3 +434,8 @@ async def detect_explaining_voucher_sets(session: AsyncSession, args: Mapping[st
   same_date}`. `args`: {companyId, bankAccountNumber, transactions: [{id, date, amount, currency}]}. Stub (PLAN 4.10)
   for reconciliation.api.01 (items.ts covering-set proposals, #2293)."""
   raise PortStub("src/lib/invoices/duplicate-payment-detection.ts:detectExplainingVoucherSets")
+
+async def sync_draft_vat_headers_for_customer(session: AsyncSession, company_id: UUID | str, customer_id: UUID | str) -> int:
+  """Re-derive the VAT header of the customer's open drafts after a customer write. Best effort: answers the number
+  of drafts updated and never raises."""
+  raise PortStub("src/lib/invoices/sync-draft-vat-headers.ts:syncDraftVatHeadersForCustomer")

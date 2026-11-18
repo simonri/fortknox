@@ -44,8 +44,8 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/arkiv/review,GET,src/app/api/arkiv/review/route.ts,arkiv,,route_context,,126,todo,
 /api/arkiv/search,GET,src/app/api/arkiv/search/route.ts,arkiv,,route_context,,124,todo,
 /api/arkiv/usage,GET,src/app/api/arkiv/usage/route.ts,arkiv,,route_context,,19,todo,
-/api/articles/[id],DELETE GET PATCH,src/app/api/articles/[id]/route.ts,parties,,route_context,yes,193,todo,
-/api/articles,GET POST,src/app/api/articles/route.ts,parties,,route_context,yes,125,todo,
+/api/articles/[id],DELETE GET PATCH,src/app/api/articles/[id]/route.ts,parties,,route_context,yes,193,done,PATCH/GET/DELETE /articles/{id}
+/api/articles,GET POST,src/app/api/articles/route.ts,parties,,route_context,yes,125,done,GET/POST /articles
 /api/assets/[id]/dispose,POST,src/app/api/assets/[id]/dispose/route.ts,assets,,route_context,yes,26,todo,
 /api/assets/[id],DELETE GET PATCH,src/app/api/assets/[id]/route.ts,assets,,route_context,yes,207,todo,
 /api/assets,GET POST,src/app/api/assets/route.ts,assets,,route_context,yes,137,todo,
@@ -157,9 +157,9 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/connector/sync/cron,GET,src/app/api/connector/sync/cron/route.ts,mcp,,custom,,37,todo,
 /api/connector/sync,POST,src/app/api/connector/sync/route.ts,mcp,,route_context,,55,todo,
 /api/currency/rate,GET,src/app/api/currency/rate/route.ts,ledger,,route_context,,60,done,services/api/src/api/currency/endpoints.py (GET /currency/rate)
-/api/customers/[id]/personal-number,GET,src/app/api/customers/[id]/personal-number/route.ts,parties,,route_context,,82,todo,
-/api/customers/[id],DELETE GET PATCH,src/app/api/customers/[id]/route.ts,parties,,route_context,,308,todo,
-/api/customers,GET POST,src/app/api/customers/route.ts,parties,,route_context,yes,148,todo,
+/api/customers/[id]/personal-number,GET,src/app/api/customers/[id]/personal-number/route.ts,parties,,route_context,,82,done,GET /customers/{id}/personal-number
+/api/customers/[id],DELETE GET PATCH,src/app/api/customers/[id]/route.ts,parties,,route_context,,308,done,GET/PATCH/DELETE /customers/{id}
+/api/customers,GET POST,src/app/api/customers/route.ts,parties,,route_context,yes,148,done,GET/POST /customers
 /api/deadlines/[id]/complete,POST,src/app/api/deadlines/[id]/complete/route.ts,tax,,route_context,,96,todo,
 /api/deadlines/[id],DELETE GET PUT,src/app/api/deadlines/[id]/route.ts,tax,,route_context,,160,todo,
 /api/deadlines,GET POST,src/app/api/deadlines/route.ts,tax,,route_context,,99,todo,
@@ -203,9 +203,9 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/expense-claims/payouts,GET POST,src/app/api/expense-claims/payouts/route.ts,purchasing,,route_context,yes,35,todo,
 /api/expense-claims,GET POST,src/app/api/expense-claims/route.ts,purchasing,,route_context,yes,43,todo,
 /api/expense-claims/suggest-template,POST,src/app/api/expense-claims/suggest-template/route.ts,purchasing,,route_context,yes,85,todo,
-/api/export/articles,GET,src/app/api/export/articles/route.ts,parties,,route_context,,98,todo,
-/api/export/customers,GET,src/app/api/export/customers/route.ts,parties,,route_context,,115,todo,
-/api/export/suppliers,GET,src/app/api/export/suppliers/route.ts,parties,,route_context,,105,todo,
+/api/export/articles,GET,src/app/api/export/articles/route.ts,parties,,route_context,,98,done,GET /export/articles
+/api/export/customers,GET,src/app/api/export/customers/route.ts,parties,,route_context,,115,done,GET /export/customers
+/api/export/suppliers,GET,src/app/api/export/suppliers/route.ts,parties,,route_context,,105,done,GET /export/suppliers
 /api/extensions/[sector]/[slug]/data,DELETE GET POST,src/app/api/extensions/[sector]/[slug]/data/route.ts,integrations_core,,route_context,,105,done,services/api/src/api/integrations/endpoints.py GET POST DELETE /extensions/{sector}/{slug}/data
 /api/extensions/[sector]/[slug]/settings,GET PATCH,src/app/api/extensions/[sector]/[slug]/settings/route.ts,integrations_core,,route_context,,65,done,services/api/src/api/integrations/endpoints.py GET PATCH /extensions/{sector}/{slug}/settings
 /api/extensions/arcim-migration/cleanup/cron,GET,src/app/api/extensions/arcim-migration/cleanup/cron/route.ts,import_export,,custom,,18,todo,
@@ -321,22 +321,22 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/onboarding/books/exit,POST,src/app/api/onboarding/books/exit/route.ts,onboarding,,route_context,,80,todo,
 /api/onboarding/findings,GET,src/app/api/onboarding/findings/route.ts,onboarding,,route_context,,29,todo,
 /api/onboarding/state,GET PATCH,src/app/api/onboarding/state/route.ts,onboarding,,route_context,,134,todo,
-/api/parties/[id]/enrich/candidates,GET,src/app/api/parties/[id]/enrich/candidates/route.ts,parties,,route_context,,130,todo,
-/api/parties/[id]/enrich,POST,src/app/api/parties/[id]/enrich/route.ts,parties,,route_context,,195,todo,
-/api/parties/[id],GET,src/app/api/parties/[id]/route.ts,parties,,route_context,,17,todo,
-/api/parties/aliases,POST,src/app/api/parties/aliases/route.ts,parties,,route_context,,100,todo,
-/api/parties/decide,POST,src/app/api/parties/decide/route.ts,parties,,route_context,,24,todo,
-/api/parties/decide/undo,POST,src/app/api/parties/decide/undo/route.ts,parties,,route_context,,21,todo,
-/api/parties/list,GET,src/app/api/parties/list/route.ts,parties,,route_context,,18,todo,
-/api/parties/merge,POST,src/app/api/parties/merge/route.ts,parties,,route_context,,31,todo,
-/api/parties/merge/undo,POST,src/app/api/parties/merge/undo/route.ts,parties,,route_context,,25,todo,
-/api/parties/promote,POST,src/app/api/parties/promote/route.ts,parties,,route_context,,30,todo,
-/api/parties/promote/undo,POST,src/app/api/parties/promote/undo/route.ts,parties,,route_context,,21,todo,
-/api/parties/registry,GET,src/app/api/parties/registry/route.ts,parties,,route_context,,55,todo,
-/api/parties/resolver/cron,GET,src/app/api/parties/resolver/cron/route.ts,parties,,custom,yes,56,todo,
-/api/parties/resolver/run,POST,src/app/api/parties/resolver/run/route.ts,parties,,route_context,,26,todo,
-/api/parties,GET,src/app/api/parties/route.ts,parties,,route_context,,18,todo,
-/api/parties/suggest,POST,src/app/api/parties/suggest/route.ts,parties,,route_context,,18,todo,
+/api/parties/[id]/enrich/candidates,GET,src/app/api/parties/[id]/enrich/candidates/route.ts,parties,,route_context,,130,done,GET /parties/{party_id}/enrich/candidates
+/api/parties/[id]/enrich,POST,src/app/api/parties/[id]/enrich/route.ts,parties,,route_context,,195,done,POST /parties/{party_id}/enrich
+/api/parties/[id],GET,src/app/api/parties/[id]/route.ts,parties,,route_context,,17,done,GET /parties/{party_id}
+/api/parties/aliases,POST,src/app/api/parties/aliases/route.ts,parties,,route_context,,100,done,POST /parties/aliases
+/api/parties/decide,POST,src/app/api/parties/decide/route.ts,parties,,route_context,,24,done,POST /parties/decide
+/api/parties/decide/undo,POST,src/app/api/parties/decide/undo/route.ts,parties,,route_context,,21,done,POST /parties/decide/undo
+/api/parties/list,GET,src/app/api/parties/list/route.ts,parties,,route_context,,18,done,GET /parties/list
+/api/parties/merge,POST,src/app/api/parties/merge/route.ts,parties,,route_context,,31,done,POST /parties/merge
+/api/parties/merge/undo,POST,src/app/api/parties/merge/undo/route.ts,parties,,route_context,,25,done,POST /parties/merge/undo
+/api/parties/promote,POST,src/app/api/parties/promote/route.ts,parties,,route_context,,30,done,POST /parties/promote
+/api/parties/promote/undo,POST,src/app/api/parties/promote/undo/route.ts,parties,,route_context,,21,done,POST /parties/promote/undo
+/api/parties/registry,GET,src/app/api/parties/registry/route.ts,parties,,route_context,,55,done,GET /parties/registry
+/api/parties/resolver/cron,GET,src/app/api/parties/resolver/cron/route.ts,parties,,custom,yes,56,replaced,"replaced: actor parties.resolver (services/api/src/api/parties/jobs.py), no HTTP cron route (PLAN 4.5)"
+/api/parties/resolver/run,POST,src/app/api/parties/resolver/run/route.ts,parties,,route_context,,26,done,POST /parties/resolver/run
+/api/parties,GET,src/app/api/parties/route.ts,parties,,route_context,,18,done,GET /parties
+/api/parties/suggest,POST,src/app/api/parties/suggest/route.ts,parties,,route_context,,18,done,POST /parties/suggest
 /api/payslip/[token]/pdf,GET,src/app/api/payslip/[token]/pdf/route.ts,salary,,custom,,128,todo,
 /api/pending-operations/[id]/commit,POST,src/app/api/pending-operations/[id]/commit/route.ts,agent,,route_context,yes,73,todo,
 /api/pending-operations/[id]/reject,POST,src/app/api/pending-operations/[id]/reject/route.ts,agent,,route_context,,123,todo,
@@ -529,8 +529,8 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/supplier-invoices/payment-batches/preview,POST,src/app/api/supplier-invoices/payment-batches/preview/route.ts,purchasing,,route_context,yes,36,todo,
 /api/supplier-invoices/payment-batches,GET POST,src/app/api/supplier-invoices/payment-batches/route.ts,purchasing,,route_context,yes,97,todo,
 /api/supplier-invoices,GET POST,src/app/api/supplier-invoices/route.ts,purchasing,,route_context,yes,90,todo,
-/api/suppliers/[id],DELETE GET PUT,src/app/api/suppliers/[id]/route.ts,parties,,route_context,,169,todo,
-/api/suppliers,GET POST,src/app/api/suppliers/route.ts,parties,,route_context,yes,103,todo,
+/api/suppliers/[id],DELETE GET PUT,src/app/api/suppliers/[id]/route.ts,parties,,route_context,,169,done,GET/PUT/DELETE /suppliers/{id}
+/api/suppliers,GET POST,src/app/api/suppliers/route.ts,parties,,route_context,yes,103,done,GET/POST /suppliers
 /api/support/contact,POST,src/app/api/support/contact/route.ts,workspace,,custom,yes,190,todo,
 /api/tax-assessment-notices/[id],PATCH,src/app/api/tax-assessment-notices/[id]/route.ts,tax,,route_context,,146,todo,
 /api/tax-assessment-notices,GET POST,src/app/api/tax-assessment-notices/route.ts,tax,,route_context,,126,todo,
