@@ -1,65 +1,18 @@
-"""Reconciliation services. Stubs for the parts other modules need before reconciliation is ported (PLAN 4.10)."""
+"""Reconciliation's service surface for other modules: the ported functions they call, re-exported from their modules
+(attachments_store, gl_lines, residual_kinds, skattekonto_latest for the skatteverket sync and the notices), and the
+match_batch_allocate RPC the transaction doors call, plus reconcile_sie_import (SIE job machinery the manifest maps here by
+name; import_export's SIE job worker calls it).
+The account-keyed reads (listReconciliationAccounts, getAccountStatus) are api.reconciliation.accounts."""
 
-from datetime import date
-from typing import Any
-from uuid import UUID
-
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from api.common.port_stub import PortStub
-
-
-async def get_account_gl_lines_for_matching(
-  session: AsyncSession,
-  company_id: UUID,
-  account_number: str = "1930",
-  date_from: date | None = None,
-  date_to: date | None = None,
-  *,
-  include_matched: bool = False,
-) -> list[dict[str, Any]]:
-  """The `get_account_gl_lines_for_matching(...)` RPC (db_objects: reconciliation, python_service; SECURITY DEFINER
-  with the 20260611120000 tenant guard): posted lines on the account for bank matching, each row with line_id,
-  journal_entry_id, debit_amount, credit_amount, line_description, entry_date, voucher_number, voucher_series,
-  entry_description, source_type and linked_transaction_count. A signed-in caller that is not a member of the company
-  gets no rows; the trusted server path (no user) reads every company."""
-  raise PortStub("function:get_account_gl_lines_for_matching")
-
-
-async def insert_attachment_row(session: AsyncSession, company_id: UUID, attachment: dict[str, Any]) -> dict[str, Any]:
-  """src/lib/reconciliation/attachments-store.ts insertAttachmentRow: insert an account_reconciliation_attachments row
-  (account_key, through_date, file_name, mime_type, size_bytes, storage_bucket, storage_path, sha256, note,
-  uploaded_by) and return it as an AttachmentRow; a failed insert raises `Kunde inte spara underlag: <message>`.
-
-  Accounted ran it on the caller's RLS client, so the account_reconciliation_attachments_insert policy refused the
-  insert unless uploaded_by is the caller (auth.uid(), here the session's app.user_id) and the caller is an owner,
-  admin or member of the company: a viewer cannot attach, and nobody attaches in someone else's name. The port keeps
-  that refusal (PLAN 4.2 permission checks)."""
-  raise PortStub("src/lib/reconciliation/attachments-store.ts:insertAttachmentRow")
-
-
-async def match_batch_allocate(session: AsyncSession, transaction_id: UUID | str, allocations: list[dict[str, Any]], company_id: UUID | str) -> dict[str, Any]:
-  """The `match_batch_allocate(p_transaction_id, p_allocations, p_company_id)` RPC (db_objects: reconciliation,
-  python_service; SECURITY DEFINER, migration 20260929015251 for the series and description): book one bank
-  transaction against N customer OR N supplier invoices as one verifikat, as the session's acting user.
-  `allocations` items are {kind: 'customer_invoice', invoice_id, amount} or {kind: 'supplier_invoice',
-  supplier_invoice_id, amount}. Returns {ok: True, journal_entry_id, voucher_series, voucher_number, ...} or {ok: False,
-  code, ...}. The series is company_settings.default_voucher_series_per_source_type for invoice_paid /
-  supplier_invoice_paid as resolve_default_series_for_source answers (A without a row, a key or a valid letter). One
-  invoice is described like the single-invoice routes ("Utbetalning leverantörsfaktura <number>, <supplier>",
-  "Inbetalning kundfaktura <displayed number>[, <customer>]"); two or more "Samlingsbetalning <date>" /
-  "Samlingsinbetalning <date>"."""
-  raise PortStub("function:match_batch_allocate")
-
-
-RESIDUAL_KINDS: dict[str, dict[str, str]] = {
-  "bank_fee": {"account": "6570", "label_sv": "Bankavgift", "label_en": "Bank fee", "direction": "out"},
-  "interest_expense": {"account": "8410", "label_sv": "Räntekostnad", "label_en": "Interest expense", "direction": "out"},
-  "interest_income": {"account": "8310", "label_sv": "Ränteintäkt", "label_en": "Interest income", "direction": "in"},
-  "rounding": {"account": "3740", "label_sv": "Öresavrundning", "label_en": "Rounding", "direction": "any"},
-}
-"""src/lib/reconciliation/residual.ts RESIDUAL_KINDS: per residual kind of a bank match, its BAS account, Swedish and
-English label and the direction it applies to. Owner-value stub (RULINGS 2026-11-15 ruling 1) for bookkeeping.api.07's
-early port of supplier-payment-lines.ts (the 6570 bank fee), pinned by
-tests/parity/bookkeeping/test_parity_api07.py (test_residual_kinds_match_ts); reconciliation replaces it with the
-port."""
+from api.reconciliation.attachments_store import insert_attachment_row as insert_attachment_row
+from api.reconciliation.gl_lines import get_account_gl_lines_for_matching as get_account_gl_lines_for_matching
+from api.reconciliation.match_batch_allocate import match_batch_allocate as match_batch_allocate
+from api.reconciliation.residual_kinds import RESIDUAL_KINDS as RESIDUAL_KINDS
+from api.reconciliation.sie_import_reconcile import SieExecutionNotFound as SieExecutionNotFound
+from api.reconciliation.sie_import_reconcile import reconcile_sie_import as reconcile_sie_import
+from api.reconciliation.skattekonto_latest import DEFAULT_SKATTEKONTO_TOLERANCE_SEK as DEFAULT_SKATTEKONTO_TOLERANCE_SEK
+from api.reconciliation.skattekonto_latest import SKATTEKONTO_DRIFT_TOLERANCE_KEY as SKATTEKONTO_DRIFT_TOLERANCE_KEY
+from api.reconciliation.skattekonto_latest import SKATTEKONTO_EXTENSION_ID as SKATTEKONTO_EXTENSION_ID
+from api.reconciliation.skattekonto_latest import SKATTEKONTO_RECONCILIATION_LATEST_KEY as SKATTEKONTO_RECONCILIATION_LATEST_KEY
+from api.reconciliation.skattekonto_latest import SkattekontoReconciliationLatest as SkattekontoReconciliationLatest
+from api.reconciliation.skattekonto_latest import skattekonto_unexplained_from as skattekonto_unexplained_from

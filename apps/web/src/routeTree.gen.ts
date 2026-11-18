@@ -17,6 +17,7 @@ import { Route as SelectCompanyRouteImport } from './routes/select-company'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAccountsRouteImport } from './routes/_app/accounts'
 import { Route as AppChartOfAccountsRouteImport } from './routes/_app/chart-of-accounts'
+import { Route as AppReconciliationRouteImport } from './routes/_app/reconciliation'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AccountSetPasswordRouteImport } from './routes/account/set-password'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
@@ -107,6 +108,11 @@ const AppAccountsRoute = AppAccountsRouteImport.update({
 const AppChartOfAccountsRoute = AppChartOfAccountsRouteImport.update({
   id: '/chart-of-accounts',
   path: '/chart-of-accounts',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppReconciliationRoute = AppReconciliationRouteImport.update({
+  id: '/reconciliation',
+  path: '/reconciliation',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
@@ -384,6 +390,7 @@ export interface FileRoutesByFullPath {
   '/select-company': typeof SelectCompanyRoute
   '/accounts': typeof AppAccountsRoute
   '/chart-of-accounts': typeof AppChartOfAccountsRoute
+  '/reconciliation': typeof AppReconciliationRoute
   '/settings': typeof AppSettingsRouteWithChildren
   '/account/set-password': typeof AccountSetPasswordRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -444,6 +451,7 @@ export interface FileRoutesByTo {
   '/select-company': typeof SelectCompanyRoute
   '/accounts': typeof AppAccountsRoute
   '/chart-of-accounts': typeof AppChartOfAccountsRoute
+  '/reconciliation': typeof AppReconciliationRoute
   '/account/set-password': typeof AccountSetPasswordRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/email-change': typeof AuthEmailChangeRoute
@@ -506,6 +514,7 @@ export interface FileRoutesById {
   '/select-company': typeof SelectCompanyRoute
   '/_app/accounts': typeof AppAccountsRoute
   '/_app/chart-of-accounts': typeof AppChartOfAccountsRoute
+  '/_app/reconciliation': typeof AppReconciliationRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
   '/account/set-password': typeof AccountSetPasswordRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -570,6 +579,7 @@ export interface FileRouteTypes {
     | '/select-company'
     | '/accounts'
     | '/chart-of-accounts'
+    | '/reconciliation'
     | '/settings'
     | '/account/set-password'
     | '/auth/callback'
@@ -630,6 +640,7 @@ export interface FileRouteTypes {
     | '/select-company'
     | '/accounts'
     | '/chart-of-accounts'
+    | '/reconciliation'
     | '/account/set-password'
     | '/auth/callback'
     | '/auth/email-change'
@@ -691,6 +702,7 @@ export interface FileRouteTypes {
     | '/select-company'
     | '/_app/accounts'
     | '/_app/chart-of-accounts'
+    | '/_app/reconciliation'
     | '/_app/settings'
     | '/account/set-password'
     | '/auth/callback'
@@ -818,6 +830,13 @@ declare module '@tanstack/react-router' {
       path: '/chart-of-accounts'
       fullPath: '/chart-of-accounts'
       preLoaderRoute: typeof AppChartOfAccountsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/reconciliation': {
+      id: '/_app/reconciliation'
+      path: '/reconciliation'
+      fullPath: '/reconciliation'
+      preLoaderRoute: typeof AppReconciliationRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings': {
@@ -1236,6 +1255,7 @@ const AppSettingsRouteWithChildren = AppSettingsRoute._addFileChildren(
 interface AppRouteChildren {
   AppAccountsRoute: typeof AppAccountsRoute
   AppChartOfAccountsRoute: typeof AppChartOfAccountsRoute
+  AppReconciliationRoute: typeof AppReconciliationRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
   AppArticlesIdRoute: typeof AppArticlesIdRoute
@@ -1268,6 +1288,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppAccountsRoute: AppAccountsRoute,
   AppChartOfAccountsRoute: AppChartOfAccountsRoute,
+  AppReconciliationRoute: AppReconciliationRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
   AppArticlesIdRoute: AppArticlesIdRoute,

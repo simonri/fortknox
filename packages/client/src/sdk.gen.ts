@@ -13,8 +13,14 @@ import type {
   AcceptInviteResponses,
   AccountBalancesData,
   AccountBalancesResponses,
+  AccountItemsData,
+  AccountItemsErrors,
+  AccountItemsResponses,
   AccountsReferenceData,
   AccountsReferenceResponses,
+  AccountStatusData,
+  AccountStatusErrors,
+  AccountStatusResponses,
   AccountsUsageData,
   AccountsUsageResponses,
   AccrualsPostData,
@@ -76,8 +82,17 @@ import type {
   ArsredovisningVersionsListData,
   ArsredovisningVersionsListErrors,
   ArsredovisningVersionsListResponses,
+  AttachmentFileData,
+  AttachmentFileErrors,
+  AttachmentFileResponses,
   AuthCallbackData,
   AuthCallbackResponses,
+  BankLinkData,
+  BankLinkResponses,
+  BankRunData,
+  BankRunResponses,
+  BankStatusData,
+  BankStatusResponses,
   BasCatalogData,
   BasCatalogResponses,
   BasLookupData,
@@ -93,6 +108,9 @@ import type {
   BokslutReadinessData,
   BokslutReadinessErrors,
   BokslutReadinessResponses,
+  BookResidualData,
+  BookResidualErrors,
+  BookResidualResponses,
   BulkMissingNoDocumentRequiredData,
   BulkMissingNoDocumentRequiredResponses,
   ByraKpiData,
@@ -120,6 +138,8 @@ import type {
   CommitJournalEntryResponses,
   CompanyProfileData,
   CompanyProfileResponses,
+  ConfirmSuggestionsData,
+  ConfirmSuggestionsResponses,
   CorrectJournalEntryData,
   CorrectJournalEntryErrors,
   CorrectJournalEntryResponses,
@@ -130,6 +150,9 @@ import type {
   CreateApiKeyResponses,
   CreateArticleData,
   CreateArticleResponses,
+  CreateAttachmentData,
+  CreateAttachmentErrors,
+  CreateAttachmentResponses,
   CreateBookingTemplateData,
   CreateBookingTemplateResponses,
   CreateChartAccountData,
@@ -150,6 +173,12 @@ import type {
   CreateLinkData,
   CreateLinkErrors,
   CreateLinkResponses,
+  CreateLinksData,
+  CreateLinksErrors,
+  CreateLinksResponses,
+  CreateSignoffData,
+  CreateSignoffErrors,
+  CreateSignoffResponses,
   CreateSupplierData,
   CreateSupplierResponses,
   CreateVersionData,
@@ -206,6 +235,9 @@ import type {
   DeleteJournalEntryData,
   DeleteJournalEntryErrors,
   DeleteJournalEntryResponses,
+  DeleteLinkData,
+  DeleteLinkErrors,
+  DeleteLinkResponses,
   DeleteLogoData,
   DeleteLogoResponses,
   DeleteSupplierData,
@@ -335,6 +367,9 @@ import type {
   HostBrandData,
   HostBrandErrors,
   HostBrandResponses,
+  IgnoreItemData,
+  IgnoreItemErrors,
+  IgnoreItemResponses,
   ImportBookingTemplatesData,
   ImportBookingTemplatesResponses,
   ImportExistingData,
@@ -359,12 +394,17 @@ import type {
   LinkData,
   LinkErrors,
   LinkResponses,
+  ListAccountsData,
+  ListAccountsResponses,
   ListAccrualsData,
   ListAccrualsResponses,
   ListApiKeysData,
   ListApiKeysResponses,
   ListArticlesData,
   ListArticlesResponses,
+  ListAttachmentsData,
+  ListAttachmentsErrors,
+  ListAttachmentsResponses,
   ListAuditTrailData,
   ListAuditTrailResponses,
   ListBookingTemplatesData,
@@ -404,6 +444,9 @@ import type {
   ListNoDocRequiredResponses,
   ListRulesData,
   ListRulesResponses,
+  ListSignoffsData,
+  ListSignoffsErrors,
+  ListSignoffsResponses,
   ListSuppliersData,
   ListSuppliersResponses,
   ListTeamMembersData,
@@ -420,6 +463,8 @@ import type {
   LockFiscalPeriodResponses,
   ManifestData,
   ManifestResponses,
+  MarkOpeningBalanceData,
+  MarkOpeningBalanceResponses,
   MergeData,
   MergeResponses,
   MergeUndoData,
@@ -491,6 +536,9 @@ import type {
   RegisterPeppolResponses,
   RegistryLookupData,
   RegistryLookupResponses,
+  RemoveAttachmentData,
+  RemoveAttachmentErrors,
+  RemoveAttachmentResponses,
   RemoveMemberData,
   RemoveMemberErrors,
   RemoveMemberResponses,
@@ -504,6 +552,9 @@ import type {
   ReopenExternallyClosedFiscalPeriodData,
   ReopenExternallyClosedFiscalPeriodErrors,
   ReopenExternallyClosedFiscalPeriodResponses,
+  ReopenSignoffData,
+  ReopenSignoffErrors,
+  ReopenSignoffResponses,
   RequestPeppolAccessData,
   RequestPeppolAccessResponses,
   ResendInviteData,
@@ -597,6 +648,8 @@ import type {
   UnlockFiscalPeriodData,
   UnlockFiscalPeriodErrors,
   UnlockFiscalPeriodResponses,
+  UnmatchedEntriesData,
+  UnmatchedEntriesResponses,
   UpdateApiKeyData,
   UpdateApiKeyErrors,
   UpdateApiKeyResponses,
@@ -4676,6 +4729,383 @@ export const dispositionerAdjustments = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/bookkeeping/fiscal-periods/{period_id}/bokslutsdispositioner",
+    ...options,
+  });
+
+/**
+ * List a balansdag's underlag
+ *
+ * ?through_date= (required); ?include_removed=1 adds the removed files with their stamp.
+ */
+export const listAttachments = <ThrowOnError extends boolean = false>(
+  options: Options<ListAttachmentsData, ThrowOnError>,
+): RequestResult<
+  ListAttachmentsResponses,
+  ListAttachmentsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListAttachmentsResponses,
+    ListAttachmentsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}/attachments",
+    ...options,
+  });
+
+/**
+ * Attach underlag to a balansdag
+ *
+ * Multipart: `file`, `through_date` and optional `note`.
+ */
+export const createAttachment = <ThrowOnError extends boolean = false>(
+  options: Options<CreateAttachmentData, ThrowOnError>,
+): RequestResult<
+  CreateAttachmentResponses,
+  CreateAttachmentErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateAttachmentResponses,
+    CreateAttachmentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}/attachments",
+    ...options,
+  });
+
+/**
+ * Stamp underlag removed
+ *
+ * Body { reason? } (an empty body is fine). The file and the row stay (BFL 7 kap.).
+ */
+export const removeAttachment = <ThrowOnError extends boolean = false>(
+  options: Options<RemoveAttachmentData, ThrowOnError>,
+): RequestResult<
+  RemoveAttachmentResponses,
+  RemoveAttachmentErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    RemoveAttachmentResponses,
+    RemoveAttachmentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}/attachments/{attachmentId}",
+    ...options,
+  });
+
+/**
+ * The underlag file, inline
+ *
+ * Streams the file inline (same shape as /documents/{id}/inline: the company-scoped row authorizes the caller,
+ * then the non-public bucket is read).
+ */
+export const attachmentFile = <ThrowOnError extends boolean = false>(
+  options: Options<AttachmentFileData, ThrowOnError>,
+): RequestResult<AttachmentFileResponses, AttachmentFileErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    AttachmentFileResponses,
+    AttachmentFileErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}/attachments/{attachmentId}",
+    ...options,
+  });
+
+/**
+ * Mark a bank voucher as the opening balance
+ *
+ * Re-tag a posted manual/import voucher on a bank account as an opening balance (source_type='opening_balance') so
+ * bank reconciliation stops counting it as a phantom difference. The mark_entry_as_opening_balance RPC enforces the
+ * owner/admin role, the manual/import precondition, a bank-line check and the period lock; its errors become
+ * Swedish here.
+ */
+export const markOpeningBalance = <ThrowOnError extends boolean = false>(
+  options?: Options<MarkOpeningBalanceData, ThrowOnError>,
+): RequestResult<MarkOpeningBalanceResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    MarkOpeningBalanceResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/bank/mark-opening-balance",
+    ...options,
+  });
+
+/**
+ * Reconciliation accounts
+ *
+ * The side list of the Avstämning page. ?date_from / ?date_to scope the bank bridge; ?with_status=false skips the
+ * per-account status reads.
+ */
+export const listAccounts = <ThrowOnError extends boolean = false>(
+  options?: Options<ListAccountsData, ThrowOnError>,
+): RequestResult<ListAccountsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListAccountsResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/reconciliation/accounts",
+      ...options,
+    },
+  );
+
+/**
+ * One account's reconciliation status
+ *
+ * The bridge for one account (plus, for the skattekonto, the item buckets the page renders under it).
+ */
+export const accountStatus = <ThrowOnError extends boolean = false>(
+  options: Options<AccountStatusData, ThrowOnError>,
+): RequestResult<AccountStatusResponses, AccountStatusErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    AccountStatusResponses,
+    AccountStatusErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}",
+    ...options,
+  });
+
+/**
+ * One account's reconciliation rows
+ *
+ * ?bucket, ?date_from, ?date_to, ?limit (default 50, at most 200), ?offset.
+ */
+export const accountItems = <ThrowOnError extends boolean = false>(
+  options: Options<AccountItemsData, ThrowOnError>,
+): RequestResult<AccountItemsResponses, AccountItemsErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    AccountItemsResponses,
+    AccountItemsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}/items",
+    ...options,
+  });
+
+/**
+ * Ignore or restore one outside row
+ *
+ * Body { ignored: boolean } (default true; an empty body ignores).
+ */
+export const ignoreItem = <ThrowOnError extends boolean = false>(
+  options: Options<IgnoreItemData, ThrowOnError>,
+): RequestResult<IgnoreItemResponses, IgnoreItemErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    IgnoreItemResponses,
+    IgnoreItemErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}/items/{itemId}/ignore",
+    ...options,
+  });
+
+/**
+ * Link outside rows to verifikat
+ *
+ * "Koppla" and "Koppla N föreslagna": outside rows to existing verifikat (N:1), or one bank transaction to several
+ * verifikat (1:N, with optional allocations). A human clicked, so this applies directly (dry_run: true previews).
+ */
+export const createLinks = <ThrowOnError extends boolean = false>(
+  options: Options<CreateLinksData, ThrowOnError>,
+): RequestResult<CreateLinksResponses, CreateLinksErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CreateLinksResponses,
+    CreateLinksErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}/links",
+    ...options,
+  });
+
+/**
+ * Clear one row's link
+ *
+ * "Koppla bort" (linkId = the row id). The verifikat is untouched.
+ */
+export const deleteLink = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteLinkData, ThrowOnError>,
+): RequestResult<DeleteLinkResponses, DeleteLinkErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteLinkResponses,
+    DeleteLinkErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}/links/{linkId}",
+    ...options,
+  });
+
+/**
+ * Book the remainder and link
+ *
+ * "Bokför mellanskillnaden och koppla": books the remainder of a selection (bank rows vs one verifikat) as a bank
+ * fee / interest / rounding verifikat and links the selection. Bank accounts only.
+ */
+export const bookResidual = <ThrowOnError extends boolean = false>(
+  options: Options<BookResidualData, ThrowOnError>,
+): RequestResult<BookResidualResponses, BookResidualErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    BookResidualResponses,
+    BookResidualErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}/residual",
+    ...options,
+  });
+
+/**
+ * Sign-off history
+ *
+ * Newest first (?include_reopened=1 to see reopened ones too, ?limit).
+ */
+export const listSignoffs = <ThrowOnError extends boolean = false>(
+  options: Options<ListSignoffsData, ThrowOnError>,
+): RequestResult<ListSignoffsResponses, ListSignoffsErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    ListSignoffsResponses,
+    ListSignoffsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}/signoff",
+    ...options,
+  });
+
+/**
+ * Sign off an account
+ *
+ * "Markera som avstämd t.o.m. <datum>". Body { through_date, note?, force?, external_balance?, dry_run? }. Refused
+ * (400 + code, plus details.unexplained_difference on NOT_RECONCILED) unless reconciled through the date, or force +
+ * note.
+ */
+export const createSignoff = <ThrowOnError extends boolean = false>(
+  options: Options<CreateSignoffData, ThrowOnError>,
+): RequestResult<CreateSignoffResponses, CreateSignoffErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CreateSignoffResponses,
+    CreateSignoffErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}/signoff",
+    ...options,
+  });
+
+/**
+ * Reopen a sign-off
+ *
+ * The undo of a sign-off: stamps it reopened (the row stays as history). Body { reason? }; an empty body is fine.
+ */
+export const reopenSignoff = <ThrowOnError extends boolean = false>(
+  options: Options<ReopenSignoffData, ThrowOnError>,
+): RequestResult<ReopenSignoffResponses, ReopenSignoffErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    ReopenSignoffResponses,
+    ReopenSignoffErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}/signoff/{signoffId}/reopen",
+    ...options,
+  });
+
+/**
+ * Confirm or reject bank match suggestions
+ *
+ * Bulk confirm (or reject) the journal-entry match suggestions the SIE reconciliation sweep wrote. Confirming links
+ * each transaction through the manual-link path with full revalidation per pair; stale pairs are skipped and
+ * reported rather than failing the batch.
+ */
+export const confirmSuggestions = <ThrowOnError extends boolean = false>(
+  options?: Options<ConfirmSuggestionsData, ThrowOnError>,
+): RequestResult<ConfirmSuggestionsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ConfirmSuggestionsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/bank/confirm-suggestions",
+    ...options,
+  });
+
+/**
+ * Link a bank transaction to verifikat
+ *
+ * One verifikat: the plain link. Several (allocations): the 1:N split (#1553), all or nothing, slices summing to the
+ * transaction.
+ */
+export const bankLink = <ThrowOnError extends boolean = false>(
+  options?: Options<BankLinkData, ThrowOnError>,
+): RequestResult<BankLinkResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<BankLinkResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/bank/link",
+    ...options,
+  });
+
+/**
+ * Run bank reconciliation
+ *
+ * One account (default 1930), dry run or apply; or `all_accounts`, the per-account unattended sweep ("Kör matchning
+ * igen"), which has no preview form and so refuses dry_run, account_number, selected_matches and
+ * confidence_threshold rather than applying on a requested preview.
+ */
+export const bankRun = <ThrowOnError extends boolean = false>(
+  options?: Options<BankRunData, ThrowOnError>,
+): RequestResult<BankRunResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<BankRunResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/bank/run",
+    ...options,
+  });
+
+/**
+ * Bank reconciliation status
+ *
+ * ?date_from, ?date_to, ?account_number (default 1930): the bank side vs the ledger, in the account's currency.
+ * Only the primary account claims unassigned rows.
+ */
+export const bankStatus = <ThrowOnError extends boolean = false>(
+  options?: Options<BankStatusData, ThrowOnError>,
+): RequestResult<BankStatusResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<BankStatusResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/bank/status",
+    ...options,
+  });
+
+/**
+ * Bank match candidates
+ *
+ * Candidate verifikat lines on a REGISTERED cash account (?account_number, default 1930, 400 otherwise; ?date_from,
+ * ?date_to; ?include_matched=true adds vouchers already settled here). With ?transaction_id the list is ranked for
+ * that bank transaction (no candidates when it does not resolve in the company), widened to the account's
+ * same-currency sibling ledgers the row may move to (#1643); a transaction in another currency, or lines the
+ * account's currency cannot express, come with a not_rankable_reason.
+ */
+export const unmatchedEntries = <ThrowOnError extends boolean = false>(
+  options?: Options<UnmatchedEntriesData, ThrowOnError>,
+): RequestResult<UnmatchedEntriesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    UnmatchedEntriesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/bank/unmatched-entries",
     ...options,
   });
 

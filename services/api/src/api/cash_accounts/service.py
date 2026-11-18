@@ -79,3 +79,23 @@ def primary_ineligible_reason(account: Any) -> str | None:
 async def get_primary(session: AsyncSession, company_id: str, currency: str | None = None) -> dict[str, Any] | None:
   """The primary cash account, optionally for one currency, falling back to the global primary."""
   raise PortStub("src/lib/cash-accounts/service.ts:getPrimary")
+
+
+def normalize_iban(iban: str | None) -> str | None:
+  """src/lib/cash-accounts/ledger-slots.ts normalizeIban (re-exported by service.ts): whitespace removed, upper-cased;
+  None for an empty result. Stub (PLAN 4.10) for reconciliation.api.01's bank/unmatched-entries."""
+  raise PortStub("src/lib/cash-accounts/ledger-slots.ts:normalizeIban")
+
+
+async def describe_cash_account_siblings(session: AsyncSession, company_id: UUID | str, cash_account_id: str) -> dict[str, Any] | None:
+  """src/lib/cash-accounts/service.ts describeCashAccountSiblings: `{own, siblings}` of SiblingCashAccount `{id,
+  ledger_account, currency, live, released}`: the row itself and the other enabled rows on the same normalized IBAN in
+  the same currency on another ledger (#1643). None when the row is missing or a lookup fails; no siblings without an
+  IBAN. Stub (PLAN 4.10) for reconciliation.api.01's manualLink and bank/unmatched-entries."""
+  raise PortStub("src/lib/cash-accounts/service.ts:describeCashAccountSiblings")
+
+
+def should_repoint_to_sibling(described: dict[str, Any], sibling: dict[str, Any]) -> bool:
+  """src/lib/cash-accounts/service.ts shouldRepointToSibling: a live sibling always; otherwise only when the row's own
+  holder is released and no sibling is live. Stub (PLAN 4.10) for reconciliation.api.01."""
+  raise PortStub("src/lib/cash-accounts/service.ts:shouldRepointToSibling")

@@ -427,6 +427,15 @@ def build_batch_allocation_preview(input_: Mapping[str, Any]) -> dict[str, Any]:
   raise PortStub("src/lib/invoices/batch-allocation-preview.ts:buildBatchAllocationPreview")
 
 
+async def detect_explaining_voucher_sets(session: AsyncSession, args: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+  """src/lib/invoices/duplicate-payment-detection.ts detectExplainingVoucherSets: per bank transaction id, the one set
+  (up to EXPLAINING_SET_MAX_VOUCHERS) of unlinked posted verifikat whose bank legs sum exactly to it, as
+  ExplainingVoucherSet `{vouchers: [{journal_entry_id, voucher_number, voucher_series, entry_date, description, amount}],
+  same_date}`. `args`: {companyId, bankAccountNumber, transactions: [{id, date, amount, currency}]}. Stub (PLAN 4.10)
+  for reconciliation.api.01 (items.ts covering-set proposals, #2293)."""
+  raise PortStub("src/lib/invoices/duplicate-payment-detection.ts:detectExplainingVoucherSets")
+
+
 async def sync_draft_vat_headers_for_customer(session: AsyncSession, company_id: UUID | str, customer_id: UUID | str) -> int:
   """Re-derive the VAT header of the customer's open drafts after a customer write. Best effort: answers the number
   of drafts updated and never raises."""

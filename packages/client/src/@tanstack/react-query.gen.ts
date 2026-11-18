@@ -10,7 +10,9 @@ import { client } from "../client.gen.js";
 import {
   acceptInvite,
   accountBalances,
+  accountItems,
   accountsReference,
+  accountStatus,
   accountsUsage,
   accrualsPost,
   accrualsPreview,
@@ -33,13 +35,18 @@ import {
   arsredovisningSignaturesList,
   arsredovisningVersionsCreate,
   arsredovisningVersionsList,
+  attachmentFile,
   authCallback,
+  bankLink,
+  bankRun,
+  bankStatus,
   basCatalog,
   basLookup,
   batchNoDocumentRequired,
   bokslutChecklist,
   bokslutChecklistSet,
   bokslutReadiness,
+  bookResidual,
   bulkMissingNoDocumentRequired,
   byraKpi,
   byraOverview,
@@ -51,10 +58,12 @@ import {
   closeFiscalPeriodExternally,
   commitJournalEntry,
   companyProfile,
+  confirmSuggestions,
   correctJournalEntry,
   correctMetadata,
   createApiKey,
   createArticle,
+  createAttachment,
   createBookingTemplate,
   createChartAccount,
   createCustomer,
@@ -64,6 +73,8 @@ import {
   createFiscalPeriod,
   createJournalEntry,
   createLink,
+  createLinks,
+  createSignoff,
   createSupplier,
   createVersion,
   currencyRate,
@@ -86,6 +97,7 @@ import {
   deleteExtensionData,
   deleteInvoiceFont,
   deleteJournalEntry,
+  deleteLink,
   deleteLogo,
   deleteSupplier,
   depreciationCommit,
@@ -137,6 +149,7 @@ import {
   healthz,
   hideBookingTemplate,
   hostBrand,
+  ignoreItem,
   importBookingTemplates,
   importExisting,
   inboxAvailable,
@@ -147,9 +160,11 @@ import {
   journalEntryChain,
   kuSignal,
   link,
+  listAccounts,
   listAccruals,
   listApiKeys,
   listArticles,
+  listAttachments,
   listAuditTrail,
   listBookingTemplates,
   listCashMismatch,
@@ -169,6 +184,7 @@ import {
   listMembers,
   listNoDocRequired,
   listRules,
+  listSignoffs,
   listSuppliers,
   listTeamMembers,
   listVersions,
@@ -176,6 +192,7 @@ import {
   listVoucherSequences,
   lockFiscalPeriod,
   manifest,
+  markOpeningBalance,
   merge,
   mergeUndo,
   migrationResetArchive,
@@ -208,11 +225,13 @@ import {
   refreshCompanyProfile,
   registerPeppol,
   registryLookup,
+  removeAttachment,
   removeMember,
   removeSignupAccess,
   removeTeamMember,
   renameCounterpartyTemplate,
   reopenExternallyClosedFiscalPeriod,
+  reopenSignoff,
   requestPeppolAccess,
   resendInvite,
   resendTeamInvite,
@@ -249,6 +268,7 @@ import {
   transactions,
   unhideBookingTemplate,
   unlockFiscalPeriod,
+  unmatchedEntries,
   updateApiKey,
   updateArticle,
   updateBookingTemplate,
@@ -278,7 +298,11 @@ import {
 import type {
   AcceptInviteData,
   AccountBalancesData,
+  AccountItemsData,
+  AccountItemsError,
   AccountsReferenceData,
+  AccountStatusData,
+  AccountStatusError,
   AccountsUsageData,
   AccrualsPostData,
   AccrualsPostError,
@@ -318,7 +342,12 @@ import type {
   ArsredovisningVersionsCreateError,
   ArsredovisningVersionsListData,
   ArsredovisningVersionsListError,
+  AttachmentFileData,
+  AttachmentFileError,
   AuthCallbackData,
+  BankLinkData,
+  BankRunData,
+  BankStatusData,
   BasCatalogData,
   BasLookupData,
   BatchNoDocumentRequiredData,
@@ -328,6 +357,8 @@ import type {
   BokslutChecklistSetError,
   BokslutReadinessData,
   BokslutReadinessError,
+  BookResidualData,
+  BookResidualError,
   BulkMissingNoDocumentRequiredData,
   ByraKpiData,
   ByraOverviewData,
@@ -344,12 +375,15 @@ import type {
   CommitJournalEntryData,
   CommitJournalEntryError,
   CompanyProfileData,
+  ConfirmSuggestionsData,
   CorrectJournalEntryData,
   CorrectJournalEntryError,
   CorrectMetadataData,
   CorrectMetadataError,
   CreateApiKeyData,
   CreateArticleData,
+  CreateAttachmentData,
+  CreateAttachmentError,
   CreateBookingTemplateData,
   CreateChartAccountData,
   CreateCustomerData,
@@ -361,6 +395,10 @@ import type {
   CreateJournalEntryData,
   CreateLinkData,
   CreateLinkError,
+  CreateLinksData,
+  CreateLinksError,
+  CreateSignoffData,
+  CreateSignoffError,
   CreateSupplierData,
   CreateVersionData,
   CreateVersionError,
@@ -395,6 +433,8 @@ import type {
   DeleteInvoiceFontData,
   DeleteJournalEntryData,
   DeleteJournalEntryError,
+  DeleteLinkData,
+  DeleteLinkError,
   DeleteLogoData,
   DeleteSupplierData,
   DeleteSupplierError,
@@ -476,6 +516,8 @@ import type {
   HostBrandData,
   HostBrandError,
   HostBrandResponse,
+  IgnoreItemData,
+  IgnoreItemError,
   ImportBookingTemplatesData,
   ImportExistingData,
   InboxAvailableData,
@@ -490,9 +532,12 @@ import type {
   KuSignalData,
   LinkData,
   LinkError,
+  ListAccountsData,
   ListAccrualsData,
   ListApiKeysData,
   ListArticlesData,
+  ListAttachmentsData,
+  ListAttachmentsError,
   ListAuditTrailData,
   ListBookingTemplatesData,
   ListCashMismatchData,
@@ -513,6 +558,8 @@ import type {
   ListMembersData,
   ListNoDocRequiredData,
   ListRulesData,
+  ListSignoffsData,
+  ListSignoffsError,
   ListSuppliersData,
   ListTeamMembersData,
   ListVersionsData,
@@ -522,6 +569,7 @@ import type {
   LockFiscalPeriodData,
   LockFiscalPeriodError,
   ManifestData,
+  MarkOpeningBalanceData,
   MergeData,
   MergeUndoData,
   MigrationResetArchiveData,
@@ -562,6 +610,8 @@ import type {
   RefreshCompanyProfileData,
   RegisterPeppolData,
   RegistryLookupData,
+  RemoveAttachmentData,
+  RemoveAttachmentError,
   RemoveMemberData,
   RemoveMemberError,
   RemoveSignupAccessData,
@@ -570,6 +620,8 @@ import type {
   RenameCounterpartyTemplateData,
   ReopenExternallyClosedFiscalPeriodData,
   ReopenExternallyClosedFiscalPeriodError,
+  ReopenSignoffData,
+  ReopenSignoffError,
   RequestPeppolAccessData,
   ResendInviteData,
   ResendInviteError,
@@ -627,6 +679,7 @@ import type {
   UnhideBookingTemplateError,
   UnlockFiscalPeriodData,
   UnlockFiscalPeriodError,
+  UnmatchedEntriesData,
   UpdateApiKeyData,
   UpdateApiKeyError,
   UpdateArticleData,
@@ -6925,6 +6978,573 @@ export const dispositionerAdjustmentsMutation = (
   };
   return mutationOptions;
 };
+
+export const listAttachmentsQueryKey = (
+  options: Options<ListAttachmentsData>,
+) => createQueryKey("listAttachments", options);
+
+/**
+ * List a balansdag's underlag
+ *
+ * ?through_date= (required); ?include_removed=1 adds the removed files with their stamp.
+ */
+export const listAttachmentsOptions = (options: Options<ListAttachmentsData>) =>
+  queryOptions<
+    unknown,
+    ListAttachmentsError,
+    unknown,
+    ReturnType<typeof listAttachmentsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listAttachments({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listAttachmentsQueryKey(options),
+  });
+
+/**
+ * Attach underlag to a balansdag
+ *
+ * Multipart: `file`, `through_date` and optional `note`.
+ */
+export const createAttachmentMutation = (
+  options?: Partial<Options<CreateAttachmentData>>,
+): UseMutationOptions<
+  unknown,
+  CreateAttachmentError,
+  Options<CreateAttachmentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CreateAttachmentError,
+    Options<CreateAttachmentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createAttachment({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Stamp underlag removed
+ *
+ * Body { reason? } (an empty body is fine). The file and the row stay (BFL 7 kap.).
+ */
+export const removeAttachmentMutation = (
+  options?: Partial<Options<RemoveAttachmentData>>,
+): UseMutationOptions<
+  unknown,
+  RemoveAttachmentError,
+  Options<RemoveAttachmentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RemoveAttachmentError,
+    Options<RemoveAttachmentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await removeAttachment({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const attachmentFileQueryKey = (options: Options<AttachmentFileData>) =>
+  createQueryKey("attachmentFile", options);
+
+/**
+ * The underlag file, inline
+ *
+ * Streams the file inline (same shape as /documents/{id}/inline: the company-scoped row authorizes the caller,
+ * then the non-public bucket is read).
+ */
+export const attachmentFileOptions = (options: Options<AttachmentFileData>) =>
+  queryOptions<
+    unknown,
+    AttachmentFileError,
+    unknown,
+    ReturnType<typeof attachmentFileQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await attachmentFile({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: attachmentFileQueryKey(options),
+  });
+
+/**
+ * Mark a bank voucher as the opening balance
+ *
+ * Re-tag a posted manual/import voucher on a bank account as an opening balance (source_type='opening_balance') so
+ * bank reconciliation stops counting it as a phantom difference. The mark_entry_as_opening_balance RPC enforces the
+ * owner/admin role, the manual/import precondition, a bank-line check and the period lock; its errors become
+ * Swedish here.
+ */
+export const markOpeningBalanceMutation = (
+  options?: Partial<Options<MarkOpeningBalanceData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<MarkOpeningBalanceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<MarkOpeningBalanceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await markOpeningBalance({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listAccountsQueryKey = (options?: Options<ListAccountsData>) =>
+  createQueryKey("listAccounts", options);
+
+/**
+ * Reconciliation accounts
+ *
+ * The side list of the Avstämning page. ?date_from / ?date_to scope the bank bridge; ?with_status=false skips the
+ * per-account status reads.
+ */
+export const listAccountsOptions = (options?: Options<ListAccountsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listAccountsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listAccounts({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listAccountsQueryKey(options),
+  });
+
+export const accountStatusQueryKey = (options: Options<AccountStatusData>) =>
+  createQueryKey("accountStatus", options);
+
+/**
+ * One account's reconciliation status
+ *
+ * The bridge for one account (plus, for the skattekonto, the item buckets the page renders under it).
+ */
+export const accountStatusOptions = (options: Options<AccountStatusData>) =>
+  queryOptions<
+    unknown,
+    AccountStatusError,
+    unknown,
+    ReturnType<typeof accountStatusQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await accountStatus({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: accountStatusQueryKey(options),
+  });
+
+export const accountItemsQueryKey = (options: Options<AccountItemsData>) =>
+  createQueryKey("accountItems", options);
+
+/**
+ * One account's reconciliation rows
+ *
+ * ?bucket, ?date_from, ?date_to, ?limit (default 50, at most 200), ?offset.
+ */
+export const accountItemsOptions = (options: Options<AccountItemsData>) =>
+  queryOptions<
+    unknown,
+    AccountItemsError,
+    unknown,
+    ReturnType<typeof accountItemsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await accountItems({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: accountItemsQueryKey(options),
+  });
+
+/**
+ * Ignore or restore one outside row
+ *
+ * Body { ignored: boolean } (default true; an empty body ignores).
+ */
+export const ignoreItemMutation = (
+  options?: Partial<Options<IgnoreItemData>>,
+): UseMutationOptions<unknown, IgnoreItemError, Options<IgnoreItemData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    IgnoreItemError,
+    Options<IgnoreItemData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await ignoreItem({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Link outside rows to verifikat
+ *
+ * "Koppla" and "Koppla N föreslagna": outside rows to existing verifikat (N:1), or one bank transaction to several
+ * verifikat (1:N, with optional allocations). A human clicked, so this applies directly (dry_run: true previews).
+ */
+export const createLinksMutation = (
+  options?: Partial<Options<CreateLinksData>>,
+): UseMutationOptions<unknown, CreateLinksError, Options<CreateLinksData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CreateLinksError,
+    Options<CreateLinksData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createLinks({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Clear one row's link
+ *
+ * "Koppla bort" (linkId = the row id). The verifikat is untouched.
+ */
+export const deleteLinkMutation = (
+  options?: Partial<Options<DeleteLinkData>>,
+): UseMutationOptions<unknown, DeleteLinkError, Options<DeleteLinkData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteLinkError,
+    Options<DeleteLinkData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteLink({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Book the remainder and link
+ *
+ * "Bokför mellanskillnaden och koppla": books the remainder of a selection (bank rows vs one verifikat) as a bank
+ * fee / interest / rounding verifikat and links the selection. Bank accounts only.
+ */
+export const bookResidualMutation = (
+  options?: Partial<Options<BookResidualData>>,
+): UseMutationOptions<
+  unknown,
+  BookResidualError,
+  Options<BookResidualData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    BookResidualError,
+    Options<BookResidualData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bookResidual({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listSignoffsQueryKey = (options: Options<ListSignoffsData>) =>
+  createQueryKey("listSignoffs", options);
+
+/**
+ * Sign-off history
+ *
+ * Newest first (?include_reopened=1 to see reopened ones too, ?limit).
+ */
+export const listSignoffsOptions = (options: Options<ListSignoffsData>) =>
+  queryOptions<
+    unknown,
+    ListSignoffsError,
+    unknown,
+    ReturnType<typeof listSignoffsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listSignoffs({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listSignoffsQueryKey(options),
+  });
+
+/**
+ * Sign off an account
+ *
+ * "Markera som avstämd t.o.m. <datum>". Body { through_date, note?, force?, external_balance?, dry_run? }. Refused
+ * (400 + code, plus details.unexplained_difference on NOT_RECONCILED) unless reconciled through the date, or force +
+ * note.
+ */
+export const createSignoffMutation = (
+  options?: Partial<Options<CreateSignoffData>>,
+): UseMutationOptions<
+  unknown,
+  CreateSignoffError,
+  Options<CreateSignoffData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CreateSignoffError,
+    Options<CreateSignoffData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createSignoff({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Reopen a sign-off
+ *
+ * The undo of a sign-off: stamps it reopened (the row stays as history). Body { reason? }; an empty body is fine.
+ */
+export const reopenSignoffMutation = (
+  options?: Partial<Options<ReopenSignoffData>>,
+): UseMutationOptions<
+  unknown,
+  ReopenSignoffError,
+  Options<ReopenSignoffData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ReopenSignoffError,
+    Options<ReopenSignoffData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await reopenSignoff({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Confirm or reject bank match suggestions
+ *
+ * Bulk confirm (or reject) the journal-entry match suggestions the SIE reconciliation sweep wrote. Confirming links
+ * each transaction through the manual-link path with full revalidation per pair; stale pairs are skipped and
+ * reported rather than failing the batch.
+ */
+export const confirmSuggestionsMutation = (
+  options?: Partial<Options<ConfirmSuggestionsData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<ConfirmSuggestionsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ConfirmSuggestionsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await confirmSuggestions({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Link a bank transaction to verifikat
+ *
+ * One verifikat: the plain link. Several (allocations): the 1:N split (#1553), all or nothing, slices summing to the
+ * transaction.
+ */
+export const bankLinkMutation = (
+  options?: Partial<Options<BankLinkData>>,
+): UseMutationOptions<unknown, DefaultError, Options<BankLinkData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<BankLinkData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bankLink({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Run bank reconciliation
+ *
+ * One account (default 1930), dry run or apply; or `all_accounts`, the per-account unattended sweep ("Kör matchning
+ * igen"), which has no preview form and so refuses dry_run, account_number, selected_matches and
+ * confidence_threshold rather than applying on a requested preview.
+ */
+export const bankRunMutation = (
+  options?: Partial<Options<BankRunData>>,
+): UseMutationOptions<unknown, DefaultError, Options<BankRunData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<BankRunData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bankRun({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const bankStatusQueryKey = (options?: Options<BankStatusData>) =>
+  createQueryKey("bankStatus", options);
+
+/**
+ * Bank reconciliation status
+ *
+ * ?date_from, ?date_to, ?account_number (default 1930): the bank side vs the ledger, in the account's currency.
+ * Only the primary account claims unassigned rows.
+ */
+export const bankStatusOptions = (options?: Options<BankStatusData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof bankStatusQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await bankStatus({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: bankStatusQueryKey(options),
+  });
+
+export const unmatchedEntriesQueryKey = (
+  options?: Options<UnmatchedEntriesData>,
+) => createQueryKey("unmatchedEntries", options);
+
+/**
+ * Bank match candidates
+ *
+ * Candidate verifikat lines on a REGISTERED cash account (?account_number, default 1930, 400 otherwise; ?date_from,
+ * ?date_to; ?include_matched=true adds vouchers already settled here). With ?transaction_id the list is ranked for
+ * that bank transaction (no candidates when it does not resolve in the company), widened to the account's
+ * same-currency sibling ledgers the row may move to (#1643); a transaction in another currency, or lines the
+ * account's currency cannot express, come with a not_rankable_reason.
+ */
+export const unmatchedEntriesOptions = (
+  options?: Options<UnmatchedEntriesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof unmatchedEntriesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await unmatchedEntries({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: unmatchedEntriesQueryKey(options),
+  });
 
 export const listCustomersQueryKey = (options?: Options<ListCustomersData>) =>
   createQueryKey("listCustomers", options);

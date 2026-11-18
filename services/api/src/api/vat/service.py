@@ -130,6 +130,23 @@ async def get_vat_ruta_source_lines(
   raise PortStub("function:get_vat_ruta_source_lines")
 
 
+async def get_vat_declaration_totals(
+  session: AsyncSession,
+  company_id: UUID,
+  start: date,
+  end: date,
+  accounts: list[str],
+  ruta_accounts: list[str],
+  net_accounts: list[str],
+) -> dict[str, Any]:
+  """The `get_vat_declaration_totals(p_company_id, p_start, p_end, p_accounts, p_ruta_accounts, p_net_accounts)` RPC
+  (db_objects: vat, python_service): the momsdeklaration figure, `{totals: [{account_number, debit, credit}], ...}` per
+  account over posted lines in the range, without closing entries, vat_settlement entries, marked kontantmetod
+  reversals and settlement-shaped entries (a ruta account with 2650/1650, or a pure 26xx movement against 1630).
+  Stub (PLAN 4.10) for reconciliation.tests.01 (tests/pg/vat-ruta-drilldown-reconcile)."""
+  raise PortStub("function:get_vat_declaration_totals")
+
+
 def is_vat_treatment_allowed_for_account_class(treatment: AccountVatTreatment, account_class: float) -> bool:
   """src/lib/vat/account-vat-treatment.ts isVatTreatmentAllowedForAccountClass: a class 3 account takes the revenue
   treatments (REVENUE_RUTA's keys), any other class the treatments resolveVatTreatmentRuta maps to a box.

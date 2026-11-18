@@ -1,12 +1,12 @@
 """Port of tests/pg/gl_lines_rpc_tenant_guard.pg.test.ts (20260611120000_gl_lines_rpc_tenant_guard.sql).
 
 get_unlinked_gl_lines (platform, python_service: api.common.gl_lines) and get_account_gl_lines_for_matching
-(reconciliation, python_service: stub) were SECURITY DEFINER and executable by anon/authenticated, so without the guard
+(reconciliation, python_service: api.reconciliation.gl_lines) were SECURITY DEFINER and executable by anon/authenticated, so without the guard
 any signed-in user could read another company's general ledger. The guard enforces membership for a signed-in caller
 while the trusted server path (no user: Accounted's service role and direct connections) is untouched.
 
-Accounted's single case asserted both RPCs in one `it`; here the matching RPC's assertions are a case of their own,
-waiting for reconciliation's port (needs_stub), so the unlinked-lines half runs now.
+Accounted's single case asserted both RPCs in one `it`; here the matching RPC's assertions are a case of their own
+(its needs_stub marker removed by reconciliation.api.01, which ported the RPC).
 
 Dropped under PLAN 4.1 step 4: 'rejects an anon (unauthenticated) caller outright: EXECUTE revoked from anon + PUBLIC'
 asserts a role grant; Fortknox has no anon role and no grants.
@@ -63,7 +63,6 @@ class TestGlLineReadRpcsTenantIsolationGuard:
     async with as_user(session, b.user_id):
       assert await unlinked(session, a.company_id) == []
 
-  @pytest.mark.needs_stub("api.reconciliation.service.get_account_gl_lines_for_matching")
   async def test_lets_a_member_read_its_own_company_but_blocks_an_authenticated_non_member_for_matching(self, session: AsyncSession) -> None:
     a = await seed_company(session)
     b = await seed_company(session)

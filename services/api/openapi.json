@@ -7811,6 +7811,818 @@
         }
       }
     },
+    "/reconciliation/accounts/{accountKey}/attachments": {
+      "get": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "List a balansdag's underlag",
+        "description": "?through_date= (required); ?include_removed=1 adds the removed files with their stamp.",
+        "operationId": "list_attachments",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Attach underlag to a balansdag",
+        "description": "Multipart: `file`, `through_date` and optional `note`.",
+        "operationId": "create_attachment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reconciliation/accounts/{accountKey}/attachments/{attachmentId}": {
+      "get": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "The underlag file, inline",
+        "description": "Streams the file inline (same shape as /documents/{id}/inline: the company-scoped row authorizes the caller,\nthen the non-public bucket is read).",
+        "operationId": "attachment_file",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          },
+          {
+            "name": "attachmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Attachmentid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Stamp underlag removed",
+        "description": "Body { reason? } (an empty body is fine). The file and the row stay (BFL 7 kap.).",
+        "operationId": "remove_attachment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          },
+          {
+            "name": "attachmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Attachmentid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reconciliation/bank/mark-opening-balance": {
+      "post": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Mark a bank voucher as the opening balance",
+        "description": "Re-tag a posted manual/import voucher on a bank account as an opening balance (source_type='opening_balance') so\nbank reconciliation stops counting it as a phantom difference. The mark_entry_as_opening_balance RPC enforces the\nowner/admin role, the manual/import precondition, a bank-line check and the period lock; its errors become\nSwedish here.",
+        "operationId": "mark_opening_balance",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reconciliation/accounts": {
+      "get": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Reconciliation accounts",
+        "description": "The side list of the Avst\u00e4mning page. ?date_from / ?date_to scope the bank bridge; ?with_status=false skips the\nper-account status reads.",
+        "operationId": "list_accounts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reconciliation/accounts/{accountKey}": {
+      "get": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "One account's reconciliation status",
+        "description": "The bridge for one account (plus, for the skattekonto, the item buckets the page renders under it).",
+        "operationId": "account_status",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reconciliation/accounts/{accountKey}/items": {
+      "get": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "One account's reconciliation rows",
+        "description": "?bucket, ?date_from, ?date_to, ?limit (default 50, at most 200), ?offset.",
+        "operationId": "account_items",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reconciliation/accounts/{accountKey}/items/{itemId}/ignore": {
+      "post": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Ignore or restore one outside row",
+        "description": "Body { ignored: boolean } (default true; an empty body ignores).",
+        "operationId": "ignore_item",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Itemid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reconciliation/accounts/{accountKey}/links": {
+      "post": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Link outside rows to verifikat",
+        "description": "\"Koppla\" and \"Koppla N f\u00f6reslagna\": outside rows to existing verifikat (N:1), or one bank transaction to several\nverifikat (1:N, with optional allocations). A human clicked, so this applies directly (dry_run: true previews).",
+        "operationId": "create_links",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reconciliation/accounts/{accountKey}/links/{linkId}": {
+      "delete": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Clear one row's link",
+        "description": "\"Koppla bort\" (linkId = the row id). The verifikat is untouched.",
+        "operationId": "delete_link",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          },
+          {
+            "name": "linkId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Linkid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reconciliation/accounts/{accountKey}/residual": {
+      "post": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Book the remainder and link",
+        "description": "\"Bokf\u00f6r mellanskillnaden och koppla\": books the remainder of a selection (bank rows vs one verifikat) as a bank\nfee / interest / rounding verifikat and links the selection. Bank accounts only.",
+        "operationId": "book_residual",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reconciliation/accounts/{accountKey}/signoff": {
+      "get": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Sign-off history",
+        "description": "Newest first (?include_reopened=1 to see reopened ones too, ?limit).",
+        "operationId": "list_signoffs",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Sign off an account",
+        "description": "\"Markera som avst\u00e4md t.o.m. <datum>\". Body { through_date, note?, force?, external_balance?, dry_run? }. Refused\n(400 + code, plus details.unexplained_difference on NOT_RECONCILED) unless reconciled through the date, or force +\nnote.",
+        "operationId": "create_signoff",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reconciliation/accounts/{accountKey}/signoff/{signoffId}/reopen": {
+      "post": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Reopen a sign-off",
+        "description": "The undo of a sign-off: stamps it reopened (the row stays as history). Body { reason? }; an empty body is fine.",
+        "operationId": "reopen_signoff",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          },
+          {
+            "name": "signoffId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signoffid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reconciliation/bank/confirm-suggestions": {
+      "post": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Confirm or reject bank match suggestions",
+        "description": "Bulk confirm (or reject) the journal-entry match suggestions the SIE reconciliation sweep wrote. Confirming links\neach transaction through the manual-link path with full revalidation per pair; stale pairs are skipped and\nreported rather than failing the batch.",
+        "operationId": "confirm_suggestions",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reconciliation/bank/link": {
+      "post": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Link a bank transaction to verifikat",
+        "description": "One verifikat: the plain link. Several (allocations): the 1:N split (#1553), all or nothing, slices summing to the\ntransaction.",
+        "operationId": "bank_link",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reconciliation/bank/run": {
+      "post": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Run bank reconciliation",
+        "description": "One account (default 1930), dry run or apply; or `all_accounts`, the per-account unattended sweep (\"K\u00f6r matchning\nigen\"), which has no preview form and so refuses dry_run, account_number, selected_matches and\nconfidence_threshold rather than applying on a requested preview.",
+        "operationId": "bank_run",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reconciliation/bank/status": {
+      "get": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Bank reconciliation status",
+        "description": "?date_from, ?date_to, ?account_number (default 1930): the bank side vs the ledger, in the account's currency.\nOnly the primary account claims unassigned rows.",
+        "operationId": "bank_status",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reconciliation/bank/unmatched-entries": {
+      "get": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Bank match candidates",
+        "description": "Candidate verifikat lines on a REGISTERED cash account (?account_number, default 1930, 400 otherwise; ?date_from,\n?date_to; ?include_matched=true adds vouchers already settled here). With ?transaction_id the list is ranked for\nthat bank transaction (no candidates when it does not resolve in the company), widened to the account's\nsame-currency sibling ledgers the row may move to (#1643); a transaction in another currency, or lines the\naccount's currency cannot express, come with a not_rankable_reason.",
+        "operationId": "unmatched_entries",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/customers": {
       "get": {
         "tags": [
