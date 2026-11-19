@@ -130,6 +130,23 @@ async def get_vat_ruta_source_lines(
   raise PortStub("function:get_vat_ruta_source_lines")
 
 
+async def get_vat_declaration_totals(
+  session: AsyncSession,
+  company_id: UUID,
+  start: date,
+  end: date,
+  accounts: list[str],
+  ruta_accounts: list[str],
+  net_accounts: list[str],
+) -> dict[str, Any]:
+  """The `get_vat_declaration_totals(p_company_id, p_start, p_end, p_accounts, p_ruta_accounts, p_net_accounts)` RPC
+  (db_objects: vat, python_service): the momsdeklaration figure, `{totals: [{account_number, debit, credit}], ...}` per
+  account over posted lines in the range, without closing entries, vat_settlement entries, marked kontantmetod
+  reversals and settlement-shaped entries (a ruta account with 2650/1650, or a pure 26xx movement against 1630).
+  Stub (PLAN 4.10) for reconciliation.tests.01 (tests/pg/vat-ruta-drilldown-reconcile)."""
+  raise PortStub("function:get_vat_declaration_totals")
+
+
 def is_vat_treatment_allowed_for_account_class(treatment: AccountVatTreatment, account_class: float) -> bool:
   """src/lib/vat/account-vat-treatment.ts isVatTreatmentAllowedForAccountClass: a class 3 account takes the revenue
   treatments (REVENUE_RUTA's keys), any other class the treatments resolveVatTreatmentRuta maps to a box.
@@ -158,3 +175,15 @@ def resolve_vat_treatment_ruta(treatment: AccountVatTreatment, account_class: in
   """The momsdeklaration mapping (`{box, ...}`) of an account's configured VAT treatment for an account of the class,
   or None."""
   raise PortStub("src/lib/vat/account-vat-treatment.ts:resolveVatTreatmentRuta")
+
+
+async def validate_vat_number(raw_vat_number: str) -> dict[str, Any]:
+  """VIES validation of an EU VAT number: the VatValidationResult dict (`valid`, and `unavailable: True` when VIES
+  gave no verdict, plus country_code, vat_number, name, address, error as the TS sets them). Never raises."""
+  raise PortStub("src/lib/vat/vies-client.ts:validateVatNumber")
+
+
+def vat_validation_columns(result: dict[str, Any], previous_vat_number: str | None, next_vat_number: str) -> dict[str, Any] | None:
+  """The {vat_number_validated, vat_number_validated_at} columns to write after re-validating a customer's VAT number
+  on update, or None to leave them untouched (a VIES outage keeps an earlier check of the same number)."""
+  raise PortStub("src/lib/vat/vies-client.ts:vatValidationColumns")

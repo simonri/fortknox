@@ -272,6 +272,50 @@ async def _account_row(session: AsyncSession, company_id: UUID, owner: UUID) -> 
   return {"number": "5010"}, f"SELECT account_name || is_active::text FROM chart_of_accounts WHERE company_id = '{company_id}' AND account_number = '5010'"
 
 
+async def _customer_row(session: AsyncSession, company_id: UUID, owner: UUID) -> tuple[UUID, str]:
+  customer_id = uuid4()
+  await session.execute(
+    text("INSERT INTO customers (id, user_id, company_id, name, customer_type) VALUES (:id, :u, :c, 'Kund AB', 'swedish_business')"),
+    {"id": customer_id, "u": owner, "c": company_id},
+  )
+  return customer_id, f"SELECT name || coalesce(personal_number, '') FROM customers WHERE id = '{customer_id}'"
+
+
+async def _supplier_row(session: AsyncSession, company_id: UUID, owner: UUID) -> tuple[UUID, str]:
+  supplier_id = uuid4()
+  await session.execute(
+    text("INSERT INTO suppliers (id, user_id, company_id, name, supplier_type) VALUES (:id, :u, :c, 'Leverantör AB', 'swedish_business')"),
+    {"id": supplier_id, "u": owner, "c": company_id},
+  )
+  return supplier_id, f"SELECT name FROM suppliers WHERE id = '{supplier_id}'"
+
+
+async def _article_row(session: AsyncSession, company_id: UUID, owner: UUID) -> tuple[UUID, str]:
+  article_id = uuid4()
+  await session.execute(
+    text("INSERT INTO articles (id, user_id, company_id, name) VALUES (:id, :u, :c, 'Konsulttimme')"), {"id": article_id, "u": owner, "c": company_id}
+  )
+  return article_id, f"SELECT name || active::text FROM articles WHERE id = '{article_id}'"
+
+
+async def _party_row(session: AsyncSession, company_id: UUID, owner: UUID) -> tuple[UUID, str]:
+  # A party with a fact and an identity: the dossier reads all three on the company it belongs to.
+  party_id = uuid4()
+  await session.execute(
+    text("INSERT INTO parties (id, user_id, company_id, display_name, status) VALUES (:id, :u, :c, 'Leverantör AB', 'suggested')"),
+    {"id": party_id, "u": owner, "c": company_id},
+  )
+  await session.execute(
+    text("INSERT INTO party_facts (party_id, company_id, user_id, field, value, source) VALUES (:p, :c, :u, 'country', '\"SE\"'::jsonb, 'ledger')"),
+    {"p": party_id, "u": owner, "c": company_id},
+  )
+  await session.execute(
+    text("INSERT INTO party_identities (party_id, company_id, user_id, scheme, value, source) VALUES (:p, :c, :u, 'bankgiro', '53170900', 'document')"),
+    {"p": party_id, "u": owner, "c": company_id},
+  )
+  return party_id, f"SELECT display_name || status || (SELECT count(*) FROM party_facts WHERE party_id = '{party_id}') FROM parties WHERE id = '{party_id}'"
+
+
 CROSS_TENANT_ROUTES: list[CrossTenantRoute] = [
   CrossTenantRoute("DELETE", "/company/members/{id}", _member_row),
   CrossTenantRoute("POST", "/company/members/invite/{id}", _invite_row),
@@ -292,6 +336,20 @@ CROSS_TENANT_ROUTES: list[CrossTenantRoute] = [
   CrossTenantRoute("DELETE", "/dimensions/rules/{rule_id}", _dimension_rule_row, status=404),
   CrossTenantRoute("PUT", "/bookkeeping/accounts/{number}", _account_row, {"account_name": "Nytt namn"}, status=404),
   CrossTenantRoute("DELETE", "/bookkeeping/accounts/{number}", _account_row, status=404),
+  # Parties: the customer, supplier and article registers.
+  CrossTenantRoute("GET", "/customers/{id}", _customer_row, status=404),
+  CrossTenantRoute("PATCH", "/customers/{id}", _customer_row, {"name": "Nytt namn"}, status=404),
+  CrossTenantRoute("DELETE", "/customers/{id}", _customer_row, status=404),
+  CrossTenantRoute("GET", "/customers/{id}/personal-number", _customer_row, status=404),
+  CrossTenantRoute("GET", "/suppliers/{id}", _supplier_row, status=404),
+  # PUT does not tell PGRST116 apart from a failed update: SUPPLIER_UPDATE_FAILED (500), as in Accounted.
+  CrossTenantRoute("PUT", "/suppliers/{id}", _supplier_row, {"name": "Nytt namn"}, status=500),
+  CrossTenantRoute("DELETE", "/suppliers/{id}", _supplier_row, status=404),
+  CrossTenantRoute("GET", "/articles/{id}", _article_row, status=404),
+  CrossTenantRoute("PATCH", "/articles/{id}", _article_row, {"active": False}, status=404),
+  CrossTenantRoute("DELETE", "/articles/{id}", _article_row, status=404),
+  # The party dossier (parties, party_facts, party_identities, party_decisions read on the caller's company).
+  CrossTenantRoute("GET", "/parties/{id}", _party_row, status=404),
   # /company/{id}/migration-reset (GET, POST) and its /archive call the reset RPC and archive export stubs before
   # anything else; their non-owner refusals are pinned in test_company_routes.py (the eligibility RPC rejecting a
   # non-owner, the archive's non-owner replacement member) and they join this table when those stubs close.

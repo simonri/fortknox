@@ -9141,6 +9141,1933 @@
           }
         }
       }
+    },
+    "/reconciliation/accounts/{accountKey}/attachments": {
+      "get": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "List a balansdag's underlag",
+        "description": "?through_date= (required); ?include_removed=1 adds the removed files with their stamp.",
+        "operationId": "list_attachments",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Attach underlag to a balansdag",
+        "description": "Multipart: `file`, `through_date` and optional `note`.",
+        "operationId": "create_attachment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reconciliation/accounts/{accountKey}/attachments/{attachmentId}": {
+      "get": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "The underlag file, inline",
+        "description": "Streams the file inline (same shape as /documents/{id}/inline: the company-scoped row authorizes the caller,\nthen the non-public bucket is read).",
+        "operationId": "attachment_file",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          },
+          {
+            "name": "attachmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Attachmentid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Stamp underlag removed",
+        "description": "Body { reason? } (an empty body is fine). The file and the row stay (BFL 7 kap.).",
+        "operationId": "remove_attachment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          },
+          {
+            "name": "attachmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Attachmentid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reconciliation/bank/mark-opening-balance": {
+      "post": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Mark a bank voucher as the opening balance",
+        "description": "Re-tag a posted manual/import voucher on a bank account as an opening balance (source_type='opening_balance') so\nbank reconciliation stops counting it as a phantom difference. The mark_entry_as_opening_balance RPC enforces the\nowner/admin role, the manual/import precondition, a bank-line check and the period lock; its errors become\nSwedish here.",
+        "operationId": "mark_opening_balance",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reconciliation/accounts": {
+      "get": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Reconciliation accounts",
+        "description": "The side list of the Avst\u00e4mning page. ?date_from / ?date_to scope the bank bridge; ?with_status=false skips the\nper-account status reads.",
+        "operationId": "list_accounts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reconciliation/accounts/{accountKey}": {
+      "get": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "One account's reconciliation status",
+        "description": "The bridge for one account (plus, for the skattekonto, the item buckets the page renders under it).",
+        "operationId": "account_status",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reconciliation/accounts/{accountKey}/items": {
+      "get": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "One account's reconciliation rows",
+        "description": "?bucket, ?date_from, ?date_to, ?limit (default 50, at most 200), ?offset.",
+        "operationId": "account_items",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reconciliation/accounts/{accountKey}/items/{itemId}/ignore": {
+      "post": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Ignore or restore one outside row",
+        "description": "Body { ignored: boolean } (default true; an empty body ignores).",
+        "operationId": "ignore_item",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Itemid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reconciliation/accounts/{accountKey}/links": {
+      "post": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Link outside rows to verifikat",
+        "description": "\"Koppla\" and \"Koppla N f\u00f6reslagna\": outside rows to existing verifikat (N:1), or one bank transaction to several\nverifikat (1:N, with optional allocations). A human clicked, so this applies directly (dry_run: true previews).",
+        "operationId": "create_links",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reconciliation/accounts/{accountKey}/links/{linkId}": {
+      "delete": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Clear one row's link",
+        "description": "\"Koppla bort\" (linkId = the row id). The verifikat is untouched.",
+        "operationId": "delete_link",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          },
+          {
+            "name": "linkId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Linkid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reconciliation/accounts/{accountKey}/residual": {
+      "post": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Book the remainder and link",
+        "description": "\"Bokf\u00f6r mellanskillnaden och koppla\": books the remainder of a selection (bank rows vs one verifikat) as a bank\nfee / interest / rounding verifikat and links the selection. Bank accounts only.",
+        "operationId": "book_residual",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reconciliation/accounts/{accountKey}/signoff": {
+      "get": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Sign-off history",
+        "description": "Newest first (?include_reopened=1 to see reopened ones too, ?limit).",
+        "operationId": "list_signoffs",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Sign off an account",
+        "description": "\"Markera som avst\u00e4md t.o.m. <datum>\". Body { through_date, note?, force?, external_balance?, dry_run? }. Refused\n(400 + code, plus details.unexplained_difference on NOT_RECONCILED) unless reconciled through the date, or force +\nnote.",
+        "operationId": "create_signoff",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reconciliation/accounts/{accountKey}/signoff/{signoffId}/reopen": {
+      "post": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Reopen a sign-off",
+        "description": "The undo of a sign-off: stamps it reopened (the row stays as history). Body { reason? }; an empty body is fine.",
+        "operationId": "reopen_signoff",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Accountkey"
+            }
+          },
+          {
+            "name": "signoffId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signoffid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reconciliation/bank/confirm-suggestions": {
+      "post": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Confirm or reject bank match suggestions",
+        "description": "Bulk confirm (or reject) the journal-entry match suggestions the SIE reconciliation sweep wrote. Confirming links\neach transaction through the manual-link path with full revalidation per pair; stale pairs are skipped and\nreported rather than failing the batch.",
+        "operationId": "confirm_suggestions",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reconciliation/bank/link": {
+      "post": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Link a bank transaction to verifikat",
+        "description": "One verifikat: the plain link. Several (allocations): the 1:N split (#1553), all or nothing, slices summing to the\ntransaction.",
+        "operationId": "bank_link",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reconciliation/bank/run": {
+      "post": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Run bank reconciliation",
+        "description": "One account (default 1930), dry run or apply; or `all_accounts`, the per-account unattended sweep (\"K\u00f6r matchning\nigen\"), which has no preview form and so refuses dry_run, account_number, selected_matches and\nconfidence_threshold rather than applying on a requested preview.",
+        "operationId": "bank_run",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reconciliation/bank/status": {
+      "get": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Bank reconciliation status",
+        "description": "?date_from, ?date_to, ?account_number (default 1930): the bank side vs the ledger, in the account's currency.\nOnly the primary account claims unassigned rows.",
+        "operationId": "bank_status",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reconciliation/bank/unmatched-entries": {
+      "get": {
+        "tags": [
+          "reconciliation"
+        ],
+        "summary": "Bank match candidates",
+        "description": "Candidate verifikat lines on a REGISTERED cash account (?account_number, default 1930, 400 otherwise; ?date_from,\n?date_to; ?include_matched=true adds vouchers already settled here). With ?transaction_id the list is ranked for\nthat bank transaction (no candidates when it does not resolve in the company), widened to the account's\nsame-currency sibling ledgers the row may move to (#1643); a transaction in another currency, or lines the\naccount's currency cannot express, come with a not_rankable_reason.",
+        "operationId": "unmatched_entries",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/customers": {
+      "get": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "List the customer roster",
+        "description": "Archived rows (soft-deleted via the v1 API) stay in the table for BFL retention but are not part of the roster:\nthe same `archived_at IS NULL` filter as the v1 list. Sorted by name as localeCompare(..., 'sv') did (Postgres' ICU\nsv-SE collation), ties in id order; each row's personnummer masked.",
+        "operationId": "list_customers",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "Create a customer",
+        "operationId": "create_customer",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/customers/{customer_id}": {
+      "get": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "Get one customer with its invoices",
+        "operationId": "get_customer",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "Update a customer",
+        "operationId": "update_customer",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "Delete a customer nothing needs",
+        "description": "invoices, sales_orders, projects and deadlines reference customers ON DELETE SET NULL, so the delete itself never\nrefuses: it would leave invoices without their buyer (crm#263). Refused while anything that needs the customer\nstill points at it.",
+        "operationId": "delete_customer",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/customers/{customer_id}/personal-number": {
+      "get": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "Reveal a customer's personnummer",
+        "description": "The deliberate drill-in behind the mask: the full personnummer of one individual customer. Gated on the write\nrole though it only reads (a viewer keeps seeing the mask). The read is logged with the actor, never the value;\naudit_log is written by DB triggers only, so this is a structured application log.",
+        "operationId": "reveal_personal_number",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/export/customers": {
+      "get": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "Download the customer register",
+        "description": "xlsx (default) or csv (?format=csv). Read-only: viewers may export.",
+        "operationId": "export_customers",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/suppliers": {
+      "get": {
+        "tags": [
+          "suppliers"
+        ],
+        "summary": "List the supplier roster",
+        "description": "Archived rows (soft-deleted via the v1 API: archived_at + is_active=false) stay in the table for BFL retention but\nare not part of the roster; the same canonical filter as the v1 list route.",
+        "operationId": "list_suppliers",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "suppliers"
+        ],
+        "summary": "Create a supplier",
+        "operationId": "create_supplier",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/suppliers/{supplier_id}": {
+      "get": {
+        "tags": [
+          "suppliers"
+        ],
+        "summary": "Get one supplier with invoice stats",
+        "operationId": "get_supplier",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "suppliers"
+        ],
+        "summary": "Update a supplier",
+        "operationId": "update_supplier",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "suppliers"
+        ],
+        "summary": "Delete a supplier without invoices",
+        "operationId": "delete_supplier",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/export/suppliers": {
+      "get": {
+        "tags": [
+          "suppliers"
+        ],
+        "summary": "Download the supplier register",
+        "description": "xlsx (default) or csv (?format=csv). Read-only: viewers may export.",
+        "operationId": "export_suppliers",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/articles": {
+      "get": {
+        "tags": [
+          "articles"
+        ],
+        "summary": "List the company's articles",
+        "description": "{data: articles} by name (then id). `?include_inactive=1` returns soft-deactivated ones too (the archive view).\nErrors surface via the wrapper's canonical envelope.",
+        "operationId": "list_articles",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "articles"
+        ],
+        "summary": "Create an article",
+        "operationId": "create_article",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/currencies": {
+      "get": {
+        "tags": [
+          "articles"
+        ],
+        "summary": "List the active currencies",
+        "description": "{data: [{code, name}]} of the active rows of the currencies reference table, by sort_order. Accounted's\nArticleForm read this from the browser with the Supabase client (`.from('currencies').select('code, name')\n.eq('active', true).order('sort_order')`); the web form has no database client here, so the same read is a route\n(parties.web.01, DECISIONS).",
+        "operationId": "list_currencies",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/articles/{article_id}": {
+      "get": {
+        "tags": [
+          "articles"
+        ],
+        "summary": "Get one article",
+        "operationId": "get_article",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "article_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Article Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "articles"
+        ],
+        "summary": "Update an article",
+        "operationId": "update_article",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "article_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Article Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "articles"
+        ],
+        "summary": "Delete an unused article",
+        "description": "An article may be deleted only while no invoice line references it; the preflight also covers drafts.",
+        "operationId": "delete_article",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "article_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Article Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/export/articles": {
+      "get": {
+        "tags": [
+          "articles"
+        ],
+        "summary": "Download the article register",
+        "description": "xlsx (default) or csv (?format=csv); ?include_inactive=1 adds deactivated articles. Read-only: viewers may\nexport.",
+        "operationId": "export_articles",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/parties/decide": {
+      "post": {
+        "tags": [
+          "parties"
+        ],
+        "summary": "Confirm or dismiss suggested parties",
+        "operationId": "decide",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/parties/decide/undo": {
+      "post": {
+        "tags": [
+          "parties"
+        ],
+        "summary": "Undo the latest confirm or dismiss",
+        "operationId": "decide_undo",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/parties/merge": {
+      "post": {
+        "tags": [
+          "parties"
+        ],
+        "summary": "Merge parties into a survivor",
+        "operationId": "merge",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/parties/merge/undo": {
+      "post": {
+        "tags": [
+          "parties"
+        ],
+        "summary": "Undo a merge",
+        "operationId": "merge_undo",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/parties/promote": {
+      "post": {
+        "tags": [
+          "parties"
+        ],
+        "summary": "Promote suggestions into supplier or customer rows",
+        "description": "Each item becomes a supplier and/or customer row filled from the party's facts; undo through\n/parties/promote/undo for 30 days.",
+        "operationId": "promote",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/parties/promote/undo": {
+      "post": {
+        "tags": [
+          "parties"
+        ],
+        "summary": "Undo the latest promotion",
+        "operationId": "promote_undo",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/parties/aliases": {
+      "post": {
+        "tags": [
+          "parties"
+        ],
+        "summary": "Correct what bank strings mean",
+        "description": "The live rows for the keys are superseded and stamped with the outcome (agree when the person kept the name,\ndisagree otherwise), and one new row per key records the person's answer with confidence 1. A rename links to the\nparty that already carries the name, when there is one. The resolver never rewrites a person's row: it only reads\nstrings without a live alias.",
+        "operationId": "aliases",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/parties": {
+      "get": {
+        "tags": [
+          "parties"
+        ],
+        "summary": "The Kontakter register",
+        "description": "One response carries the counts for every view plus the rows of the requested view, so the segmented switch\nnever waits on a second request.",
+        "operationId": "get_register",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/parties/list": {
+      "get": {
+        "tags": [
+          "parties"
+        ],
+        "summary": "Motparter as one flat list",
+        "description": "Parties and resolver readings alike, with money from the bank side when there is one and from the ledger\notherwise.",
+        "operationId": "get_counterparts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/parties/registry": {
+      "get": {
+        "tags": [
+          "parties"
+        ],
+        "summary": "Look up a Swedish legal person in SCB's register",
+        "description": "Reads only: no party, no facts, no row is written. An environment without SCB credentials answers 503 before\nanything else, and a personnummer (a sole trader's org number) never reaches SCB. Writers only: the lookup exists\nto create a row, which viewers cannot.",
+        "operationId": "registry_lookup",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/parties/suggest": {
+      "post": {
+        "tags": [
+          "parties"
+        ],
+        "summary": "Refresh the party suggestions",
+        "description": "Idempotent: re-running attaches new evidence and creates nothing a person already decided on.",
+        "operationId": "suggest",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/parties/resolver/run": {
+      "post": {
+        "tags": [
+          "parties"
+        ],
+        "summary": "Name the new bank strings now",
+        "description": "A write (alias rows), so a viewer cannot trigger it; the nightly cron is the background path, this route is the\nperson pressing L\u00e4s nya.",
+        "operationId": "resolver_run",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/parties/{party_id}": {
+      "get": {
+        "tags": [
+          "parties"
+        ],
+        "summary": "The dossier for one party",
+        "description": "Facts, identities, decisions, vouchers.",
+        "operationId": "get_dossier",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "party_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Party Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parties/{party_id}/enrich": {
+      "post": {
+        "tags": [
+          "parties"
+        ],
+        "summary": "Fetch a party's registry facts from SCB",
+        "description": "Legal persons only: a sole trader's org number is a personnummer and stays out of registry lookups. Body\n{orgNumber} is the picker's answer for a party that had none: the choice is recorded as a fact with source 'user'\nand set on the party before the fetch. A number already held by another live party is refused (merge them\ninstead).",
+        "operationId": "enrich",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "party_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Party Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parties/{party_id}/enrich/candidates": {
+      "get": {
+        "tags": [
+          "parties"
+        ],
+        "summary": "SCB companies whose name matches the party",
+        "description": "Without q the server plans the search itself from the party's name and voucher texts: the Swedish legal person\nnamed in the text first, the cleaned head last, and no SCB call at all when the text names a foreign company.\nNever chooses; the user does, and the choice lands through POST .../enrich.",
+        "operationId": "enrich_candidates",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "party_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Party Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

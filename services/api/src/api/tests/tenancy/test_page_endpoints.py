@@ -14,6 +14,7 @@ import httpx
 import pytest
 from api.companies import page_endpoints as company_pages
 from api.models.user import User
+from api.settings import settings
 from api.teams import page_endpoints as team_pages
 from api.tests.fixtures.pg import insert_company, insert_company_member, insert_user
 from api.tests.tenancy.conftest import fake_while_stubbed, make_company, new_team
@@ -27,6 +28,9 @@ pytestmark = pytest.mark.asyncio
 
 @pytest.fixture
 def scb_on(monkeypatch: pytest.MonkeyPatch) -> None:
+  # The SCB credentials isScbConfigured reads (parties ported it in parties.api.01: set, it answers True).
+  monkeypatch.setattr(settings, "SCB_API_CERT_PFX_BASE64", "AAAA")
+  monkeypatch.setattr(settings, "SCB_API_CERT_PASSWORD", "x")
   fake_while_stubbed(monkeypatch, company_pages.parties, "is_scb_configured", lambda: True)
 
 

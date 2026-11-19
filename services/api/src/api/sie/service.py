@@ -155,3 +155,20 @@ def build_sie_account_rows(company_id: UUID | str, user_id: UUID | str, mappings
   metadata or metadata derived from the number (buildInsertRow) and the reviewed VAT defaults. Stub (PLAN 4.10) for
   banking.api.01's Enable Banking callback (cash-accounts/configuration.ts buildBankChartAccounts)."""
   raise PortStub("src/lib/import/account-sync.ts:buildSIEAccountRows")
+
+
+def parse_export_format(raw: str | None) -> Literal["xlsx", "csv"]:
+  """src/lib/export/register-export.ts parseExportFormat: 'csv' when asked for, otherwise 'xlsx'."""
+  raise PortStub("src/lib/export/register-export.ts:parseExportFormat")
+
+
+def build_register_export(spec: list[dict[str, Any]], *, export_format: Literal["xlsx", "csv"], slug: str, company_name: str, date: str) -> dict[str, Any]:
+  """src/lib/export/register-export.ts buildRegisterExport: {"buffer": bytes, "content_type": str, "filename": str}
+  for a register export. `spec` is reportToWorkbook's sheets ({"name", "columns", "rows", "map_row"})."""
+  raise PortStub("src/lib/export/register-export.ts:buildRegisterExport")
+
+
+def detect_article_columns(headers: list[str]) -> dict[str, Any]:
+  """src/lib/import/articles/column-detector.ts detectArticleColumns: the article importer's column detection over a header
+  row ({confidence, name_col, price_col, vat_rate_col, revenue_account_col, ...})."""
+  raise PortStub("src/lib/import/articles/column-detector.ts:detectArticleColumns")

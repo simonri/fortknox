@@ -3,8 +3,9 @@ verifikat anchored to a transaction only through transaction_voucher_links (bulk
 bookings) counts as matched in both GL RPCs exactly like a pointer-linked one.
 
 get_unlinked_gl_lines is ported (api.common.gl_lines) and is_transaction_booked is kept in SQL, so those halves of
-each case run. get_account_gl_lines_for_matching is reconciliation's (a PortStub until reconciliation lands): each
-case's candidate and linked_transaction_count assertions are a needs_stub twin with the same scenario."""
+each case run. get_account_gl_lines_for_matching is reconciliation's (api.reconciliation.gl_lines): each case's candidate and
+linked_transaction_count assertions are a twin with the same scenario (their needs_stub markers removed by
+reconciliation.api.01, which ported the RPC)."""
 
 from datetime import date
 from decimal import Decimal
@@ -19,8 +20,6 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-needs_matching = pytest.mark.needs_stub("api.reconciliation.service.get_account_gl_lines_for_matching")
 
 
 async def link_through_junction(session: AsyncSession, s: Seeded, transaction_id: UUID, journal_entry_id: UUID, amount: int, role: str = "other") -> None:
@@ -133,7 +132,6 @@ class TestGlLineRpcsTreatTransactionVoucherLinksAsLinks:
     assert unlinked_entry in ids
     assert junction_entry not in ids
 
-  @needs_matching
   async def test_hides_a_junction_linked_verifikat_from_the_default_candidates_matching_half(self, session: AsyncSession) -> None:
     s, unlinked_entry, junction_entry = await junction_only(session)
     default = ids_of(await candidates(session, s, include_matched=False))
@@ -148,7 +146,6 @@ class TestGlLineRpcsTreatTransactionVoucherLinksAsLinks:
     # The pointer-based reader sees it linked once, as the matching RPC must.
     assert entry not in await unlinked_ids(session, s)
 
-  @needs_matching
   async def test_does_not_double_count_a_pointer_and_junction_linked_transaction_matching_half(self, session: AsyncSession) -> None:
     s, entry = await pointer_and_junction(session)
     assert count_for(await candidates(session, s, include_matched=True), entry) == 1
@@ -168,7 +165,6 @@ class TestGlLineRpcsTreatTransactionVoucherLinksAsLinks:
     booked = (await session.execute(text("SELECT public.is_transaction_booked(:t)"), {"t": tx_id})).scalar_one()
     assert booked is True
 
-  @needs_matching
   async def test_treats_one_transaction_split_over_two_verifikat_as_a_link_on_each_matching_half(self, session: AsyncSession) -> None:
     s, control, utlagg1, utlagg2, _ = await one_to_n(session)
     default = ids_of(await candidates(session, s, include_matched=False))

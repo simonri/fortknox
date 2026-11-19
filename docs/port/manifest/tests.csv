@@ -52,8 +52,8 @@ src/app/api/arkiv/lint/cron/__tests__/route.test.ts,test,arkiv,3,54,todo,
 src/app/api/arkiv/review/__tests__/route.test.ts,test,arkiv,4,104,todo,
 src/app/api/arkiv/search/__tests__/route.test.ts,test,arkiv,4,104,todo,
 src/app/api/arkiv/usage/__tests__/route.test.ts,test,arkiv,2,39,todo,
-src/app/api/articles/__tests__/id.test.ts,test,parties,10,205,todo,
-src/app/api/articles/__tests__/route.test.ts,test,parties,8,168,todo,
+src/app/api/articles/__tests__/id.test.ts,test,parties,10,205,done,cases 10/10; services/api/src/api/tests/parties/test_article_routes.py
+src/app/api/articles/__tests__/route.test.ts,test,parties,8,168,done,cases 8/8; services/api/src/api/tests/parties/test_article_routes.py
 src/app/api/assets/__tests__/delete.test.ts,test,assets,8,181,todo,
 src/app/api/assets/__tests__/dispose.test.ts,test,assets,4,112,todo,
 src/app/api/assets/__tests__/id.test.ts,test,assets,23,633,todo,
@@ -155,14 +155,14 @@ src/app/api/connector/status/__tests__/route.test.ts,test,mcp,6,70,todo,
 src/app/api/connector/sync/__tests__/route.test.ts,test,mcp,6,91,todo,
 src/app/api/connector/sync/cron/__tests__/route.test.ts,test,mcp,3,54,todo,
 src/app/api/currency/rate/__tests__/route.test.ts,test,ledger,8,162,done,services/api/src/api/tests/ledger/test_account_prune_and_currency.py; cases 8/8
-src/app/api/customers/__tests__/country.test.ts,test,parties,11,245,todo,
-src/app/api/customers/__tests__/customer-number.test.ts,test,parties,12,297,todo,
-src/app/api/customers/__tests__/delete.test.ts,test,parties,7,141,todo,
-src/app/api/customers/__tests__/list-archived.test.ts,test,parties,2,66,todo,
-src/app/api/customers/__tests__/personal-number.test.ts,test,parties,23,648,todo,
-src/app/api/customers/__tests__/reveal-personal-number.test.ts,test,parties,8,171,todo,
-src/app/api/customers/__tests__/vies-unavailable.test.ts,test,parties,5,150,todo,
-src/app/api/customers/__tests__/viewer.test.ts,test,parties,2,91,todo,
+src/app/api/customers/__tests__/country.test.ts,test,parties,11,245,done,cases 11/11; services/api/src/api/tests/parties/test_customer_fields.py
+src/app/api/customers/__tests__/customer-number.test.ts,test,parties,12,297,done,cases 12/12; services/api/src/api/tests/parties/test_customer_fields.py
+src/app/api/customers/__tests__/delete.test.ts,test,parties,7,141,done,cases 7/7; services/api/src/api/tests/parties/test_customer_personal_number.py
+src/app/api/customers/__tests__/list-archived.test.ts,test,parties,2,66,done,cases 2/2; services/api/src/api/tests/parties/test_customer_personal_number.py
+src/app/api/customers/__tests__/personal-number.test.ts,test,parties,23,648,done,cases 23/23; services/api/src/api/tests/parties/test_customer_personal_number.py
+src/app/api/customers/__tests__/reveal-personal-number.test.ts,test,parties,8,171,done,cases 8/8; services/api/src/api/tests/parties/test_customer_personal_number.py
+src/app/api/customers/__tests__/vies-unavailable.test.ts,test,parties,5,150,done,cases 5/5; services/api/src/api/tests/parties/test_customer_personal_number.py
+src/app/api/customers/__tests__/viewer.test.ts,test,parties,2,91,done,cases 2/2; services/api/src/api/tests/parties/test_customer_personal_number.py
 src/app/api/deadlines/[id]/__tests__/route.test.ts,test,tax,9,156,todo,
 src/app/api/deadlines/[id]/complete/__tests__/route.test.ts,test,tax,12,256,todo,
 src/app/api/dimensions/__tests__/create-dimension.test.ts,test,ledger,6,166,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 6/6
@@ -204,9 +204,9 @@ src/app/api/expense-claims/[id]/__tests__/route.test.ts,test,purchasing,5,89,tod
 src/app/api/expense-claims/__tests__/route.test.ts,test,purchasing,10,183,todo,
 src/app/api/expense-claims/payouts/__tests__/route.test.ts,test,purchasing,5,104,todo,
 src/app/api/expense-claims/suggest-template/__tests__/route.test.ts,test,purchasing,7,128,todo,
-src/app/api/export/articles/__tests__/route.test.ts,test,parties,3,107,todo,
-src/app/api/export/customers/__tests__/route.test.ts,test,parties,8,197,todo,
-src/app/api/export/suppliers/__tests__/route.test.ts,test,parties,2,79,todo,
+src/app/api/export/articles/__tests__/route.test.ts,test,parties,3,107,done,cases 3/3; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (2 needs_stub on build_register_export/detect_article_columns)
+src/app/api/export/customers/__tests__/route.test.ts,test,parties,8,197,done,cases 8/8; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (7 needs_stub on build_register_export; masking also pinned on the row mapper)
+src/app/api/export/suppliers/__tests__/route.test.ts,test,parties,2,79,done,cases 2/2; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (1 needs_stub on build_register_export)
 src/app/api/extensions/[sector]/[slug]/data/__tests__/route.test.ts,test,integrations_core,7,122,done,"services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestDataRoute; cases 7/7 (+4: first of a repeated query key, array/object key reaches the upsert, JS-falsy key, NaN/Infinity body is not JSON; POST happy path pins Accounted's 42P10 500)"
 src/app/api/extensions/[sector]/[slug]/settings/__tests__/route.test.ts,test,integrations_core,4,91,done,services/api/src/api/tests/integrations_core/test_data_settings_routes.py TestSettingsRoute; cases 4/4 (+1: NaN body is not JSON; PATCH happy path pins Accounted's 42P10 500)
 src/app/api/extensions/arcim-migration/cleanup/cron/__tests__/route.test.ts,test,import_export,5,72,todo,
@@ -315,11 +315,11 @@ src/app/api/onboarding/ai-status/__tests__/route.test.ts,test,onboarding,5,71,to
 src/app/api/onboarding/books/exit/__tests__/route.test.ts,test,onboarding,8,131,todo,
 src/app/api/onboarding/findings/__tests__/route.test.ts,test,onboarding,4,64,todo,
 src/app/api/onboarding/state/__tests__/route.test.ts,test,onboarding,10,199,todo,
-src/app/api/parties/[id]/enrich/__tests__/route.test.ts,test,parties,21,358,todo,
-src/app/api/parties/__tests__/counterparts.test.ts,test,parties,10,141,todo,
-src/app/api/parties/__tests__/route.test.ts,test,parties,20,263,todo,
-src/app/api/parties/registry/__tests__/route.test.ts,test,parties,9,133,todo,
-src/app/api/parties/resolver/cron/__tests__/route.test.ts,test,parties,4,59,todo,
+src/app/api/parties/[id]/enrich/__tests__/route.test.ts,test,parties,21,358,done,cases 21/21; services/api/src/api/tests/parties/test_party_register_routes.py
+src/app/api/parties/__tests__/counterparts.test.ts,test,parties,10,141,done,"cases 10/10; services/api/src/api/tests/parties/test_party_routes.py (aliases, 4) and services/api/src/api/tests/parties/test_party_register_routes.py (list, resolver run, 6)"
+src/app/api/parties/__tests__/route.test.ts,test,parties,20,263,done,"cases 20/20; services/api/src/api/tests/parties/test_party_routes.py (decide/merge/promote, 12) and services/api/src/api/tests/parties/test_party_register_routes.py (register, dossier, suggest, 8)"
+src/app/api/parties/registry/__tests__/route.test.ts,test,parties,9,133,done,cases 9/9; services/api/src/api/tests/parties/test_party_register_routes.py
+src/app/api/parties/resolver/cron/__tests__/route.test.ts,test,parties,4,59,done,"cases 3/4; services/api/src/api/tests/parties/test_party_register_routes.py TestResolverCron; dropped 1: the CRON_SECRET case (an actor, no HTTP route, PLAN 4.5)"
 src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,test,salary,10,323,todo,
 src/app/api/pending-operations/[id]/__tests__/route.test.ts,test,agent,16,582,todo,
 src/app/api/pending-operations/[id]/commit/__tests__/route.test.ts,test,agent,9,306,todo,
@@ -334,15 +334,15 @@ src/app/api/receipt-hunt/agent-handoff/__tests__/route.test.ts,test,purchasing,3
 src/app/api/receipt-hunt/cron/__tests__/route.test.ts,test,purchasing,5,118,todo,
 src/app/api/receipt-hunt/run/__tests__/route-auth.test.ts,test,purchasing,6,133,todo,
 src/app/api/receipt-hunt/run/__tests__/route.test.ts,test,purchasing,12,214,todo,
-src/app/api/reconciliation/accounts/__tests__/attachments-route.test.ts,test,reconciliation,6,188,todo,
-src/app/api/reconciliation/accounts/__tests__/residual-route.test.ts,test,reconciliation,4,98,todo,
-src/app/api/reconciliation/accounts/__tests__/route.test.ts,test,reconciliation,7,185,todo,
-src/app/api/reconciliation/accounts/__tests__/signoff-route.test.ts,test,reconciliation,9,206,todo,
-src/app/api/reconciliation/bank/confirm-suggestions/__tests__/route.test.ts,test,reconciliation,6,151,todo,
-src/app/api/reconciliation/bank/link/__tests__/route.test.ts,test,reconciliation,8,233,todo,
-src/app/api/reconciliation/bank/mark-opening-balance/__tests__/route.test.ts,test,reconciliation,5,119,todo,
-src/app/api/reconciliation/bank/run/__tests__/route.test.ts,test,reconciliation,12,337,todo,
-src/app/api/reconciliation/bank/unmatched-entries/__tests__/route.test.ts,test,reconciliation,12,371,todo,
+src/app/api/reconciliation/accounts/__tests__/attachments-route.test.ts,test,reconciliation,6,188,done,cases 6/6 (services/api/src/api/tests/reconciliation/test_attachment_routes.py)
+src/app/api/reconciliation/accounts/__tests__/residual-route.test.ts,test,reconciliation,4,98,done,cases 4/4 (services/api/src/api/tests/reconciliation/test_reconciliation_account_routes.py TestResidualRoute)
+src/app/api/reconciliation/accounts/__tests__/route.test.ts,test,reconciliation,7,185,done,cases 7/7 (services/api/src/api/tests/reconciliation/test_reconciliation_account_routes.py TestDashboardReconciliationRoutes)
+src/app/api/reconciliation/accounts/__tests__/signoff-route.test.ts,test,reconciliation,9,206,done,cases 9/9 (services/api/src/api/tests/reconciliation/test_reconciliation_account_routes.py TestSignoffRoutes)
+src/app/api/reconciliation/bank/confirm-suggestions/__tests__/route.test.ts,test,reconciliation,6,151,done,cases 6/6 (services/api/src/api/tests/reconciliation/test_bank_confirm_suggestions_route.py)
+src/app/api/reconciliation/bank/link/__tests__/route.test.ts,test,reconciliation,8,233,done,cases 8/8 (services/api/src/api/tests/reconciliation/test_bank_link_route.py)
+src/app/api/reconciliation/bank/mark-opening-balance/__tests__/route.test.ts,test,reconciliation,5,119,done,"cases 5/5 (services/api/src/api/tests/reconciliation/test_mark_opening_balance_route.py, plus the message ladder); the RPC is faked while import_export's stub raises"
+src/app/api/reconciliation/bank/run/__tests__/route.test.ts,test,reconciliation,12,337,done,cases 12/12 (services/api/src/api/tests/reconciliation/test_bank_run_route.py)
+src/app/api/reconciliation/bank/unmatched-entries/__tests__/route.test.ts,test,reconciliation,12,371,done,cases 12/12 (services/api/src/api/tests/reconciliation/test_bank_unmatched_entries_route.py; describeCashAccountSiblings faked with the TS result per scenario)
 src/app/api/reports/ar-ledger/customer/[customerId]/invoices/__tests__/route.test.ts,test,reports,5,236,todo,
 src/app/api/reports/ar-ledger/pdf/__tests__/route.test.ts,test,reports,9,290,todo,
 src/app/api/reports/audit-trail/__tests__/route.test.ts,test,reports,4,143,todo,
@@ -467,8 +467,8 @@ src/app/api/supplier-invoices/__tests__/route.test.ts,test,purchasing,56,1575,to
 src/app/api/supplier-invoices/exists/__tests__/route.test.ts,test,purchasing,7,122,todo,
 src/app/api/supplier-invoices/lifecycle/__tests__/route.test.ts,test,purchasing,4,85,todo,
 src/app/api/supplier-invoices/payment-batches/__tests__/route.test.ts,test,purchasing,20,462,todo,
-src/app/api/suppliers/[id]/__tests__/route.test.ts,test,parties,4,104,todo,
-src/app/api/suppliers/__tests__/route.test.ts,test,parties,4,84,todo,
+src/app/api/suppliers/[id]/__tests__/route.test.ts,test,parties,4,104,done,cases 4/4; services/api/src/api/tests/parties/test_supplier_and_export_routes.py
+src/app/api/suppliers/__tests__/route.test.ts,test,parties,4,84,done,cases 4/4; services/api/src/api/tests/parties/test_supplier_and_export_routes.py
 src/app/api/support/contact/__tests__/route.test.ts,test,workspace,15,238,todo,
 src/app/api/tax-assessment-notices/__tests__/route.test.ts,test,tax,7,164,todo,
 src/app/api/tax-deadlines/cron/__tests__/route.test.ts,test,tax,3,96,todo,
@@ -1268,8 +1268,8 @@ src/lib/arkiv/graph/__tests__/snapshot.test.ts,test,arkiv,4,57,todo,
 src/lib/arkiv/lint/__tests__/autonomy.test.ts,test,arkiv,3,35,todo,
 src/lib/arkiv/lint/__tests__/checks.test.ts,test,arkiv,12,213,todo,
 src/lib/arkiv/lint/__tests__/run.test.ts,test,arkiv,5,136,todo,
-src/lib/articles/__tests__/currency-scope.test.ts,test,parties,11,78,todo,
-src/lib/articles/__tests__/sort.test.ts,test,parties,8,71,todo,
+src/lib/articles/__tests__/currency-scope.test.ts,test,parties,11,78,done,cases 11/11; vitest apps/web/src/lib/articles/currency-scope.test.ts
+src/lib/articles/__tests__/sort.test.ts,test,parties,8,71,done,cases 8/8; vitest apps/web/src/lib/articles/sort.test.ts
 src/lib/auth/__tests__/api-keys.test.ts,test,auth,49,576,done,services/api/src/api/tests/auth/test_api_keys.py; cases 49/49 (+6 for the RPC port on Postgres and its Redis window)
 src/lib/auth/__tests__/api-mfa-gate.test.ts,test,auth,6,47,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 6/6
 src/lib/auth/__tests__/bankid.test.ts,test,auth,16,131,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 16/16
@@ -1559,13 +1559,13 @@ src/lib/core/documents/__tests__/supplier-invoice-underlag.test.ts,test,bookkeep
 src/lib/currency/__tests__/currencies.test.ts,test,ledger,3,52,done,services/api/src/api/tests/ledger/test_riksbanken.py TestCurrencies; cases 3/3
 src/lib/currency/__tests__/riksbanken.test.ts,test,ledger,32,495,done,services/api/src/api/tests/ledger/test_riksbanken.py (27) + test_ledger_services.py TestConvertAndFormat (5); cases 32/32
 src/lib/currency/__tests__/supplier-invoice-rate.test.ts,test,ledger,15,239,done,services/api/src/api/tests/ledger/test_supplier_invoice_rate.py; cases 15/15
-src/lib/customers/__tests__/default-payment-terms.test.ts,test,parties,5,42,todo,
-src/lib/customers/__tests__/delete-guard.test.ts,test,parties,7,91,todo,
-src/lib/customers/__tests__/mask-personal-number.test.ts,test,parties,7,62,todo,
-src/lib/customers/__tests__/personal-number-shape.test.ts,test,parties,17,133,todo,
-src/lib/customers/__tests__/protect-personal-number.test.ts,test,parties,20,215,todo,
-src/lib/customers/__tests__/search.test.ts,test,parties,21,185,todo,
-src/lib/customers/__tests__/sort.test.ts,test,parties,5,35,todo,
+src/lib/customers/__tests__/default-payment-terms.test.ts,test,parties,5,42,done,cases 5/5; services/api/src/api/tests/parties/test_customer_lib.py
+src/lib/customers/__tests__/delete-guard.test.ts,test,parties,7,91,done,cases 7/7; services/api/src/api/tests/parties/test_customer_lib.py
+src/lib/customers/__tests__/mask-personal-number.test.ts,test,parties,7,62,done,cases 7/7; services/api/src/api/tests/parties/test_customer_lib.py; also vitest apps/web/src/lib/customers/mask-personal-number.test.ts
+src/lib/customers/__tests__/personal-number-shape.test.ts,test,parties,17,133,done,cases 17/17; services/api/src/api/tests/parties/test_customer_lib.py; also vitest apps/web/src/lib/customers/personal-number-shape.test.ts
+src/lib/customers/__tests__/protect-personal-number.test.ts,test,parties,20,215,done,cases 20/20; services/api/src/api/tests/parties/test_customer_lib.py
+src/lib/customers/__tests__/search.test.ts,test,parties,21,185,done,cases 21/21; vitest apps/web/src/lib/customers/search.test.ts
+src/lib/customers/__tests__/sort.test.ts,test,parties,5,35,done,cases 5/5; vitest apps/web/src/lib/customers/sort.test.ts
 src/lib/dashboard/__tests__/nav-flags.test.ts,test,reports,5,86,todo,
 src/lib/dates/__tests__/iso.test.ts,test,platform,7,40,done,services/api/src/api/tests/platform/test_dates_iso.py; cases 7/7
 src/lib/deadlines/__tests__/complete-tax-deadline.test.ts,test,tax,4,81,todo,
@@ -1965,25 +1965,25 @@ src/lib/packs/__tests__/port-is-lossless.test.ts,test,bookkeeping,8,191,done,ser
 src/lib/packs/__tests__/reverse-charge-basis.test.ts,test,bookkeeping,4,70,done,services/api/src/api/tests/bookkeeping/test_packs.py; cases 4/4
 src/lib/packs/__tests__/schema.test.ts,test,bookkeeping,15,121,done,services/api/src/api/tests/bookkeeping/test_packs.py; cases 15/15
 src/lib/packs/__tests__/sync.test.ts,test,bookkeeping,7,171,done,services/api/src/api/tests/bookkeeping/test_packs_sync.py; cases 7/7 (real booking_template_library rows; writes counted from audit_log)
-src/lib/parties/__tests__/ai-name.test.ts,test,parties,3,53,todo,
-src/lib/parties/__tests__/classify.test.ts,test,parties,6,60,todo,
-src/lib/parties/__tests__/ledger-key.test.ts,test,parties,6,71,todo,
-src/lib/parties/__tests__/list.test.ts,test,parties,10,179,todo,
-src/lib/parties/__tests__/name-extract.test.ts,test,parties,9,89,todo,
-src/lib/parties/__tests__/observed.test.ts,test,parties,4,75,todo,
-src/lib/parties/__tests__/refresh.test.ts,test,parties,4,34,todo,
-src/lib/parties/__tests__/register.test.ts,test,parties,5,85,todo,
-src/lib/parties/__tests__/registry-form-fill.test.ts,test,parties,14,140,todo,
-src/lib/parties/__tests__/registry-name.test.ts,test,parties,3,28,todo,
-src/lib/parties/__tests__/registry-search.test.ts,test,parties,4,46,todo,
-src/lib/parties/__tests__/registry-summary.test.ts,test,parties,5,82,todo,
-src/lib/parties/__tests__/suggest.test.ts,test,parties,17,317,todo,
-src/lib/parties/resolver/__tests__/directory.test.ts,test,parties,8,75,todo,
-src/lib/parties/resolver/__tests__/model-reading.test.ts,test,parties,8,71,todo,
-src/lib/parties/resolver/__tests__/plan.test.ts,test,parties,13,122,todo,
-src/lib/parties/resolver/__tests__/preclean.test.ts,test,parties,19,120,todo,
-src/lib/parties/resolver/__tests__/run.test.ts,test,parties,6,126,todo,
-src/lib/parties/scb/__tests__/scb.test.ts,test,parties,16,234,todo,
+src/lib/parties/__tests__/ai-name.test.ts,test,parties,3,53,done,cases 3/3; services/api/src/api/tests/parties/test_party_lib.py
+src/lib/parties/__tests__/classify.test.ts,test,parties,6,60,done,cases 6/6; services/api/src/api/tests/parties/test_party_lib.py
+src/lib/parties/__tests__/ledger-key.test.ts,test,parties,6,71,done,cases 24/24; services/api/src/api/tests/parties/test_ledger_key_and_names.py (ported early by parties.api.01)
+src/lib/parties/__tests__/list.test.ts,test,parties,10,179,done,cases 10/10; services/api/src/api/tests/parties/test_register_and_list.py (ported early by parties.api.01)
+src/lib/parties/__tests__/name-extract.test.ts,test,parties,9,89,done,cases 9/9; services/api/src/api/tests/parties/test_ledger_key_and_names.py (ported early by parties.api.01)
+src/lib/parties/__tests__/observed.test.ts,test,parties,4,75,done,cases 10/10; services/api/src/api/tests/parties/test_observed_parties.py (ported early by parties.api.01)
+src/lib/parties/__tests__/refresh.test.ts,test,parties,4,34,done,cases 4/4; apps/web/src/lib/parties/refresh.test.ts
+src/lib/parties/__tests__/register.test.ts,test,parties,5,85,done,cases 5/5; services/api/src/api/tests/parties/test_register_and_list.py (ported early by parties.api.01)
+src/lib/parties/__tests__/registry-form-fill.test.ts,test,parties,14,140,done,cases 14/14; services/api/src/api/tests/parties/test_registry_and_scb.py (ported early by parties.api.01)
+src/lib/parties/__tests__/registry-name.test.ts,test,parties,3,28,done,cases 3/3; services/api/src/api/tests/parties/test_registry_and_scb.py (ported early by parties.api.01)
+src/lib/parties/__tests__/registry-search.test.ts,test,parties,4,46,done,cases 4/4; services/api/src/api/tests/parties/test_registry_and_scb.py (ported early by parties.api.01)
+src/lib/parties/__tests__/registry-summary.test.ts,test,parties,5,82,done,cases 5/5; services/api/src/api/tests/parties/test_registry_and_scb.py (ported early by parties.api.01)
+src/lib/parties/__tests__/suggest.test.ts,test,parties,17,317,done,cases 17/17; services/api/src/api/tests/parties/test_suggest.py (ported early by parties.api.01)
+src/lib/parties/resolver/__tests__/directory.test.ts,test,parties,8,75,done,cases 8/8; services/api/src/api/tests/parties/test_resolver.py (ported early by parties.api.01)
+src/lib/parties/resolver/__tests__/model-reading.test.ts,test,parties,8,71,done,cases 9/9; services/api/src/api/tests/parties/test_resolver.py (ported early by parties.api.01)
+src/lib/parties/resolver/__tests__/plan.test.ts,test,parties,13,122,done,cases 13/13; services/api/src/api/tests/parties/test_resolver.py (ported early by parties.api.01)
+src/lib/parties/resolver/__tests__/preclean.test.ts,test,parties,19,120,done,cases 17/17; services/api/src/api/tests/parties/test_resolver.py (ported early by parties.api.01)
+src/lib/parties/resolver/__tests__/run.test.ts,test,parties,6,126,done,cases 6/6; services/api/src/api/tests/parties/test_resolver.py (ported early by parties.api.01)
+src/lib/parties/scb/__tests__/scb.test.ts,test,parties,16,234,done,cases 16/16; services/api/src/api/tests/parties/test_registry_and_scb.py (ported early by parties.api.01)
 src/lib/payments/__tests__/batch-eligibility.test.ts,test,banking,14,156,todo,
 src/lib/payments/__tests__/batch-service.test.ts,test,banking,22,770,todo,
 src/lib/payments/__tests__/pain001-supplier.test.ts,test,banking,23,276,todo,
@@ -2111,30 +2111,30 @@ src/lib/receipt-hunt/__tests__/ingest.test.ts,test,purchasing,19,378,todo,
 src/lib/receipt-hunt/__tests__/mail-intelligence.test.ts,test,purchasing,15,172,todo,
 src/lib/receipt-hunt/__tests__/portal-directory.test.ts,test,purchasing,10,85,todo,
 src/lib/receipt-hunt/__tests__/select.test.ts,test,purchasing,37,430,todo,
-src/lib/reconciliation/__tests__/actions.test.ts,test,reconciliation,25,658,todo,
-src/lib/reconciliation/__tests__/attachments-store.test.ts,test,reconciliation,7,111,todo,
-src/lib/reconciliation/__tests__/attachments.test.ts,test,reconciliation,6,158,todo,
-src/lib/reconciliation/__tests__/auto-reconcile-linked-voucher.test.ts,test,reconciliation,12,300,todo,
-src/lib/reconciliation/__tests__/bank-logos.test.ts,test,reconciliation,3,46,todo,
-src/lib/reconciliation/__tests__/bank-reconciliation.test.ts,test,reconciliation,117,3256,todo,
-src/lib/reconciliation/__tests__/cash-account-scope.test.ts,test,reconciliation,10,236,todo,
-src/lib/reconciliation/__tests__/covering-set-candidate.test.ts,test,reconciliation,6,141,todo,
-src/lib/reconciliation/__tests__/covering-set.test.ts,test,reconciliation,8,61,todo,
-src/lib/reconciliation/__tests__/gl-balance.test.ts,test,reconciliation,8,119,todo,
-src/lib/reconciliation/__tests__/items.test.ts,test,reconciliation,8,285,todo,
-src/lib/reconciliation/__tests__/manual-reconciliation.test.ts,test,reconciliation,10,236,todo,
-src/lib/reconciliation/__tests__/overview-rows.test.ts,test,reconciliation,9,162,todo,
-src/lib/reconciliation/__tests__/residual.test.ts,test,reconciliation,7,198,todo,
-src/lib/reconciliation/__tests__/service.test.ts,test,reconciliation,17,480,todo,
-src/lib/reconciliation/__tests__/signoff-store.test.ts,test,reconciliation,5,98,todo,
-src/lib/reconciliation/__tests__/signoff.test.ts,test,reconciliation,20,445,todo,
-src/lib/reconciliation/__tests__/skattekonto-latest.test.ts,test,reconciliation,2,32,todo,
-src/lib/reconciliation/__tests__/skattekonto-reconciliation.test.ts,test,reconciliation,25,811,todo,
-src/lib/reconciliation/__tests__/split-selection.test.ts,test,reconciliation,11,118,todo,
-src/lib/reconciliation/__tests__/suggestions.test.ts,test,reconciliation,11,280,todo,
-src/lib/reconciliation/__tests__/unattended-sweep.test.ts,test,reconciliation,8,249,todo,
-src/lib/reconciliation/__tests__/voucher-candidate.test.ts,test,reconciliation,11,77,todo,
-src/lib/reconciliation/__tests__/voucher-search.test.ts,test,reconciliation,5,47,todo,
+src/lib/reconciliation/__tests__/actions.test.ts,test,reconciliation,25,658,done,cases 25/25 (services/api/src/api/tests/reconciliation/test_actions.py)
+src/lib/reconciliation/__tests__/attachments-store.test.ts,test,reconciliation,7,111,done,"cases 7/7 (services/api/src/api/tests/reconciliation/test_attachments_store.py, plus 3 writer-policy cases)"
+src/lib/reconciliation/__tests__/attachments.test.ts,test,reconciliation,6,158,done,"cases 6/6 (services/api/src/api/tests/reconciliation/test_attachments.py, plus a sanitize case)"
+src/lib/reconciliation/__tests__/auto-reconcile-linked-voucher.test.ts,test,reconciliation,12,300,done,cases 12/12 (services/api/src/api/tests/reconciliation/test_auto_reconcile_linked_voucher.py)
+src/lib/reconciliation/__tests__/bank-logos.test.ts,test,reconciliation,3,46,done,cases 3/3 (services/api/src/api/tests/reconciliation/test_bank_logos.py)
+src/lib/reconciliation/__tests__/bank-reconciliation.test.ts,test,reconciliation,117,3256,done,"cases 117/117 (services/api/src/api/tests/reconciliation/test_bank_reconciliation.py 28 pure, services/api/src/api/tests/reconciliation/test_bank_reconciliation_flows.py 89 on real rows; one case split into four functions)"
+src/lib/reconciliation/__tests__/cash-account-scope.test.ts,test,reconciliation,10,236,done,cases 10/10 (services/api/src/api/tests/reconciliation/test_cash_account_scope.py)
+src/lib/reconciliation/__tests__/covering-set-candidate.test.ts,test,reconciliation,6,141,done,cases 6/6 (services/api/src/api/tests/reconciliation/test_covering_set_candidate.py)
+src/lib/reconciliation/__tests__/covering-set.test.ts,test,reconciliation,8,61,done,cases 8/8 (services/api/src/api/tests/reconciliation/test_covering_set.py; parity fixture find_exact_covering_set)
+src/lib/reconciliation/__tests__/gl-balance.test.ts,test,reconciliation,8,119,done,cases 8/8 (services/api/src/api/tests/reconciliation/test_gl_balance.py)
+src/lib/reconciliation/__tests__/items.test.ts,test,reconciliation,8,285,done,cases 8/8 (services/api/src/api/tests/reconciliation/test_items.py)
+src/lib/reconciliation/__tests__/manual-reconciliation.test.ts,test,reconciliation,10,236,done,cases 10/10 (services/api/src/api/tests/reconciliation/test_manual_reconciliation.py; real fiscal period and chart rows; reports' four readers replaced as the TS mocked them)
+src/lib/reconciliation/__tests__/overview-rows.test.ts,test,reconciliation,9,162,done,cases 9/9 (apps/web/src/lib/reconciliation/overview-rows.test.ts)
+src/lib/reconciliation/__tests__/residual.test.ts,test,reconciliation,7,198,done,cases 7/7 (services/api/src/api/tests/reconciliation/test_residual.py; real matchPairs and engine)
+src/lib/reconciliation/__tests__/service.test.ts,test,reconciliation,17,480,done,cases 17/17 (services/api/src/api/tests/reconciliation/test_service.py; real cash accounts / connections / sign-offs; the reconnect duplicate on 1932 per cash_accounts_company_id_ledger_account_key)
+src/lib/reconciliation/__tests__/signoff-store.test.ts,test,reconciliation,5,98,done,cases 5/5 (services/api/src/api/tests/reconciliation/test_signoff_store.py)
+src/lib/reconciliation/__tests__/signoff.test.ts,test,reconciliation,20,445,done,cases 20/20 (services/api/src/api/tests/reconciliation/test_signoff.py; real sign-off store and races)
+src/lib/reconciliation/__tests__/skattekonto-latest.test.ts,test,reconciliation,2,32,done,"cases 2/2 (services/api/src/api/tests/reconciliation/test_skattekonto_latest.py, plus the tolerance bound and non-finite tolerance cases)"
+src/lib/reconciliation/__tests__/skattekonto-reconciliation.test.ts,test,reconciliation,25,811,done,"cases 26/26 (services/api/src/api/tests/reconciliation/test_skattekonto_reconciliation.py, 24 it() and 2 it.each tables, 31 collected with the tables expanded; the generated cases column reads 25 because the inventory counter misses an it.each whose table holds a call; plus a JS Number() snapshot-saldo class; real 1630 ledger, IB floor and annulment detector; parity fixture skattekonto_ledger)"
+src/lib/reconciliation/__tests__/split-selection.test.ts,test,reconciliation,11,118,done,cases 11/11 (apps/web/src/lib/reconciliation/split-selection.test.ts)
+src/lib/reconciliation/__tests__/suggestions.test.ts,test,reconciliation,11,280,done,"cases 11/11 (services/api/src/api/tests/reconciliation/test_suggestions.py, plus the doubles bound on the amount re-check)"
+src/lib/reconciliation/__tests__/unattended-sweep.test.ts,test,reconciliation,8,249,done,cases 8/8 (services/api/src/api/tests/reconciliation/test_unattended_sweep.py)
+src/lib/reconciliation/__tests__/voucher-candidate.test.ts,test,reconciliation,11,77,done,cases 11/11 (services/api/src/api/tests/reconciliation/test_voucher_candidate.py)
+src/lib/reconciliation/__tests__/voucher-search.test.ts,test,reconciliation,5,47,done,cases 5/5 (apps/web/src/lib/reconciliation/voucher-search.test.ts; parseAmountTerm's TS body stands in while invoicing's web stub throws)
 src/lib/reference-data/__tests__/fetchers.test.ts,test,ledger,9,141,done,apps/web/src/lib/reference-data/fetchers.test.ts; cases 9/9
 src/lib/reference-data/__tests__/fiscal-scope.test.ts,test,ledger,9,89,done,apps/web/src/lib/reference-data/fiscal-scope.test.ts; cases 9/9
 src/lib/reference-data/__tests__/keys.test.ts,test,ledger,5,57,done,apps/web/src/lib/reference-data/keys.test.ts; cases 5/5
@@ -2356,7 +2356,7 @@ src/lib/supplier-invoices/__tests__/rounding-booking.test.ts,test,purchasing,3,1
 src/lib/supplier-invoices/__tests__/rounding-item.test.ts,test,purchasing,5,37,todo,
 src/lib/supplier-invoices/__tests__/stages.test.ts,test,purchasing,5,44,todo,
 src/lib/supplier-invoices/__tests__/supplier-invoice-list-sort.test.ts,test,purchasing,7,148,todo,
-src/lib/suppliers/__tests__/match-supplier.test.ts,test,parties,24,336,todo,
+src/lib/suppliers/__tests__/match-supplier.test.ts,test,parties,24,336,done,"cases 24/24; services/api/src/api/tests/parties/test_match_supplier.py (real Postgres; query shapes observed by wrapping _scan/_first_id; plus 3 fix-round cases: js_trim blank, supplier_identity_from -> match_supplier_id composition, camelCase blob)"
 src/lib/support/__tests__/attachments.test.ts,test,workspace,13,94,todo,
 src/lib/support/__tests__/conversations.test.ts,test,workspace,17,132,todo,
 src/lib/support/__tests__/draft.test.ts,test,workspace,5,81,todo,
@@ -2480,7 +2480,7 @@ tests/pg/account-deletion-rpcs.pg.test.ts,pg_test,auth,9,184,done,"services/api/
 tests/pg/account-dimension-rules.pg.test.ts,pg_test,ledger,10,232,done,"services/api/src/api/tests/ledger/test_pg_account_dimension_rules.py; cases 10/10 (the two RLS cases inside tenancy's company_scope: ORM reads see only the member's company, a cross-company ORM write is CrossTenantWriteError; registry seeded through api.dimensions.ensure)"
 tests/pg/account-erasure.pg.test.ts,pg_test,platform,5,599,done,"services/api/src/api/tests/integrity/test_pg_account_erasure.py; cases 4/5 (4 run: the FK ratchet now over FKs to public.users with Accounted's ERASED/RETAINED lists unchanged, the erase_user_personal_data reach check, and both behavioural cases through api.common.account_erasure.anonymize_user_account, ported by this chunk; auth.users assertions read the users tombstone, the auth.identities/refresh_tokens/sessions ones are dropped as Auth0's; 'cannot be executed by anon, authenticated or service_role' dropped under PLAN 4.1 step 4; plus a guards test of the port)"
 tests/pg/account-reconciliation-attachments.pg.test.ts,pg_test,documents,7,188,done,"services/api/src/api/tests/documents/test_pg_account_reconciliation_attachments.py; cases 7/7 (RLS reads on company_scope; 'no DELETE policy' as the no-delete trigger refusing the member too; the viewer and attach-as-someone-else INSERT cases needs_stub api.reconciliation.service.insert_attachment_row, which carries the insert policy)"
-tests/pg/account-reconciliations.pg.test.ts,pg_test,reconciliation,7,151,todo,
+tests/pg/account-reconciliations.pg.test.ts,pg_test,reconciliation,7,151,done,"services/api/src/api/tests/reconciliation/test_pg_account_reconciliations.py; cases 7/7 (RLS reads on company_scope; the INSERT/UPDATE policies through signoff_store.insert_signoff/stamp_reopen, which now carry them; no DELETE policy = no delete path in the store or the routes; plus a viewer-reopen and a cross-company case for the write policies)"
 tests/pg/account-usage-counts-rpc.pg.test.ts,pg_test,ledger,4,185,done,services/api/src/api/tests/ledger/test_pg_account_usage_counts.py; cases 4/4 (through api.accounts.usage.get_account_usage_counts; usage_count compared as int where the TS compared String())
 tests/pg/accrual-schedules.pg.test.ts,pg_test,bookkeeping,14,378,done,"services/api/src/api/tests/bookkeeping/test_pg_accrual_schedules.py; cases 14/14 (RLS isolation via company_scope; 'lets owners delete only unposted rows' against the BEFORE DELETE triggers enforce_accrual_installment_delete_guard / enforce_accrual_schedule_delete_guard, revision 0005_accrual_delete_guards: the integrity half of the two DELETE policies kept in SQL, PLAN 4.1 step 5)"
 tests/pg/agent-atom-registry.pg.test.ts,pg_test,agent,4,95,todo,
@@ -2504,7 +2504,7 @@ tests/pg/arkiv-lint.pg.test.ts,pg_test,arkiv,6,141,todo,
 tests/pg/arkiv-routing.pg.test.ts,pg_test,arkiv,3,78,todo,
 tests/pg/arkiv-usage.pg.test.ts,pg_test,arkiv,1,32,todo,
 tests/pg/arsredovisning-submissions.pg.test.ts,pg_test,closing,13,326,todo,
-tests/pg/articles.pg.test.ts,pg_test,parties,9,190,todo,
+tests/pg/articles.pg.test.ts,pg_test,parties,9,190,done,"cases 8/9; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestGenerateArticleNumber..TestArticlesTriggers; dropped 1: the RLS isolation case (no RLS, PLAN 4.1 step 4; the company scope is pinned by tests/tenancy/test_cross_tenant.py GET/PATCH/DELETE /articles/{id})"
 tests/pg/asset-depreciation-atomic.pg.test.ts,pg_test,assets,26,741,todo,
 tests/pg/assets.pg.test.ts,pg_test,assets,26,677,todo,
 tests/pg/atomic-bank-booking.pg.test.ts,pg_test,agent,10,363,todo,
@@ -2515,7 +2515,7 @@ tests/pg/bank-callback-finalization.pg.test.ts,pg_test,banking,20,254,todo,
 tests/pg/bank-consent-erasure.pg.test.ts,pg_test,banking,6,118,todo,
 tests/pg/bank-disconnect.pg.test.ts,pg_test,banking,12,190,todo,
 tests/pg/bank-ingest-route.pg.test.ts,pg_test,banking,14,233,todo,
-tests/pg/bank-reconciliation-references.pg.test.ts,pg_test,reconciliation,9,128,todo,
+tests/pg/bank-reconciliation-references.pg.test.ts,pg_test,reconciliation,9,128,done,"services/api/src/api/tests/reconciliation/test_pg_bank_reconciliation_references.py; cases 9/9 (it.each per kind: 9 guard parametrizations run, the viewer 42501 from the guard's lock_cash_account_company; the 8 that promote, both races included, needs_stub api.cash_accounts.service.promote_psd2_cash_account)"
 tests/pg/bank-session-attachment.pg.test.ts,pg_test,documents,21,191,done,"services/api/src/api/tests/auth/test_pg_bank_session_attachment.py (against api.auth.bank_session_attach, auth's port of the RPC; the 4 races on a scratch database with two committing sessions); cases 20/21; dropped: 'keeps the mutation service-only for anon/authenticated' (EXECUTE grants; no roles or grants under PLAN 4.1 step 4)"
 tests/pg/bank-session-revocation.pg.test.ts,pg_test,auth,14,146,done,"services/api/src/api/tests/auth/test_pg_bank_session_revocation.py; cases 12/14 (against api.auth.bank_session_revocation, ported here; the races on a scratch database with two committing sessions; dropped: 'denies authenticated/anon access to claims and completion' and 'authenticated caller cannot read the marker table', no roles/RLS under PLAN 4.1 step 4)"
 tests/pg/bank-supersede.pg.test.ts,pg_test,banking,21,235,todo,
@@ -2524,7 +2524,7 @@ tests/pg/bankid-consumed-sessions.pg.test.ts,pg_test,auth,4,99,done,"services/ap
 tests/pg/bas2026-retired-12xx-labels.pg.test.ts,pg_test,platform,6,171,dropped,"cases 0/6; all 6 run the one-time data backfill migration 20260908120449_backfill_bas2026_retired_12xx_labels.sql over existing production charts; Fortknox starts fresh with no ETL (PLAN 1 Data) and its baseline is schema-only, so the migration has no counterpart (DECISIONS 2026-11-15)"
 tests/pg/behandlingshistorik-audit-triggers.pg.test.ts,pg_test,platform,8,307,done,"services/api/src/api/tests/integrity/test_pg_behandlingshistorik_audit_triggers.py; cases 8/8; the app_releases case keeps its immutability checks and drops the RLS read/insert ones (no RLS, PLAN 4.1 step 4)"
 tests/pg/bfl-retention-expiry.pg.test.ts,pg_test,bookkeeping,5,160,done,services/api/src/api/tests/integrity/test_pg_bfl_retention_expiry.py; cases 5/5
-tests/pg/bokio-supplier-completion.pg.test.ts,pg_test,parties,1,14,todo,
+tests/pg/bokio-supplier-completion.pg.test.ts,pg_test,parties,1,14,done,"cases 1/1; services/api/src/api/tests/parties/test_bokio_supplier_completion_pg.py TestBokioSupplierCompletionScript (needs_stub on api.supplier_invoices.service.complete_bokio_supplier_invoice and import_export's provider-migration RPCs; the anon-privilege and RLS visibility asserts dropped, PLAN 4.1 step 4); the claim lease rules also run now in TestClaimBokioSupplierCompletion (7 tests)"
 tests/pg/bokslut-checklist-items.pg.test.ts,pg_test,closing,5,113,todo,
 tests/pg/booking-template-hidden.pg.test.ts,pg_test,bookkeeping,7,196,done,"services/api/src/api/tests/bookkeeping/test_pg_booking_template_hidden.py; cases 7/7 (the bth_* RLS write cases through the hide/unhide routes, which carry the active-company, writer and system-template conditions; the read isolation via company_scope)"
 tests/pg/booking-template-pack-slug.pg.test.ts,pg_test,bookkeeping,6,97,done,services/api/src/api/tests/bookkeeping/test_pg_booking_template_pack_slug.py; cases 6/6
@@ -2560,12 +2560,12 @@ tests/pg/company-skills.pg.test.ts,pg_test,tenancy,1,16,done,"services/api/src/a
 tests/pg/complete-invoice-rows-rpc.pg.test.ts,pg_test,invoicing,10,362,todo,
 tests/pg/connector-keys.pg.test.ts,pg_test,mcp,7,142,todo,
 tests/pg/connector-proxy-ledger.pg.test.ts,pg_test,mcp,8,145,todo,
-tests/pg/counterparty-aliases.pg.test.ts,pg_test,parties,4,62,todo,
+tests/pg/counterparty-aliases.pg.test.ts,pg_test,parties,4,62,done,"cases 3/4; services/api/src/api/tests/parties/test_party_substrate_pg.py TestCounterpartyAliases, TestCounterpartyDirectory (the service read; the member half asserted a grant); dropped 1: the RLS visibility case (no RLS, PLAN 4.1 step 4; counterparty_aliases policies closed by tests/tenancy/test_cross_tenant.py)"
 tests/pg/create-company-for-user.pg.test.ts,pg_test,tenancy,7,153,done,services/api/src/api/tests/integrity/test_pg_create_company_for_user.py; cases 5/7 (the BAS chart seed case is needs_stub on api.accounts.service.seed_chart_of_accounts; the authenticated- and anon-caller grant refusals dropped under PLAN 4.1 step 4: no client database role)
 tests/pg/credential-columns.pg.test.ts,pg_test,platform,11,348,done,"services/api/src/api/tests/integrity/test_pg_credential_columns.py; cases 3/11 (3 run: dashboard head count, calendar_feeds session write, every secret reads back on the server path); the 8 column-grant/role cases dropped under PLAN 4.1 step 4, the withheld-credential invariant moves to API response schemas (FOLLOWUPS)"
 tests/pg/credit-note-amount-cap.pg.test.ts,pg_test,invoicing,11,349,todo,
 tests/pg/credit-note-creation-guards.pg.test.ts,pg_test,invoicing,2,91,todo,
-tests/pg/customers-personal-number-ciphertext.pg.test.ts,pg_test,parties,9,153,todo,
+tests/pg/customers-personal-number-ciphertext.pg.test.ts,pg_test,parties,9,153,done,cases 9/9; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestCustomersPersonalNumberCiphertext
 tests/pg/dashboard-nav-flags-rpc.pg.test.ts,pg_test,platform,7,111,done,services/api/src/api/tests/integrity/test_pg_dashboard_nav_flags_rpc.py; cases 6/7 (6 run; the grant-only case dropped under PLAN 4.1 step 4)
 tests/pg/db-advisor-lockdowns.pg.test.ts,pg_test,platform,6,113,done,services/api/src/api/tests/integrity/test_pg_db_advisor_lockdowns.py; cases 2/6 (2 run; 4 RLS/grant/storage cases dropped under PLAN 4.1 step 4)
 tests/pg/default-privileges.pg.test.ts,pg_test,platform,6,218,dropped,"cases 0/6; all 6 assert Supabase's default ACL for anon/authenticated/service_role and supabase/bootstrap.sql; Fortknox has no API roles or grants (PLAN 4.1 step 4) and no bootstrap.sql (Alembic builds the schema), so nothing is left to test (DECISIONS 2026-11-15)"
@@ -2594,14 +2594,14 @@ tests/pg/expense-payout-batch-rpc.pg.test.ts,pg_test,purchasing,9,426,todo,
 tests/pg/extension-wrappers.pg.test.ts,pg_test,integrations_core,12,197,done,services/api/src/api/tests/integrations_core/test_pg_extension_wrappers.py; cases 12/12 (+1: empty search_path and delegation to the extensions function)
 tests/pg/fiscal-period-tax-adjustments.pg.test.ts,pg_test,bookkeeping,8,201,done,"services/api/src/api/tests/bookkeeping/test_pg_fiscal_period_tax_adjustments.py; cases 8/8 (read isolation via company_scope; the viewer and non-active-company INSERT policy cases go through PUT /bookkeeping/fiscal-periods/{period_id}/bokslutsdispositioner: 403 for a viewer, PERIOD_NOT_FOUND for another membership's period, save_tax_adjustments never reached)"
 tests/pg/full-archive-coverage.pg.test.ts,pg_test,platform,11,203,done,"services/api/src/api/tests/integrity/test_pg_full_archive_coverage.py; cases 11/11, all run against the typed value stub api.reports.full_archive_export (MASTER_DATA_DUMP_TABLES, ARCHIVE_COVERED_ELSEWHERE_TABLES, ARCHIVE_EXCLUDED_TABLES), pinned to the TS by tests/parity/platform/test_parity_full_archive.py"
-tests/pg/get_account_gl_lines_for_matching.pg.test.ts,pg_test,reconciliation,12,558,todo,
+tests/pg/get_account_gl_lines_for_matching.pg.test.ts,pg_test,reconciliation,12,558,done,cases 12/12 (services/api/src/api/tests/reconciliation/test_pg_get_account_gl_lines_for_matching.py against api.reconciliation.gl_lines; the historical NULL-link reads clone the SQL onto a pg_temp transactions table as withHistoricalBankLink did)
 tests/pg/get_unlinked_1930_lines.pg.test.ts,pg_test,banking,4,209,todo,
 tests/pg/gl-lines-voucher-links.pg.test.ts,pg_test,bookkeeping,3,222,done,services/api/src/api/tests/bookkeeping/test_pg_gl_lines_voucher_links.py; cases 3/3 (get_unlinked_gl_lines and is_transaction_booked halves run; the get_account_gl_lines_for_matching halves are needs_stub api.reconciliation.service.get_account_gl_lines_for_matching)
 tests/pg/gl_lines_rpc_tenant_guard.pg.test.ts,pg_test,platform,2,114,done,"services/api/src/api/tests/integrity/test_pg_gl_lines_rpc_tenant_guard.py; cases 1/2 (its one member/non-member case is split per RPC: get_unlinked_gl_lines runs against api.common.gl_lines, ported by this chunk; the get_account_gl_lines_for_matching half is needs_stub api.reconciliation.service.get_account_gl_lines_for_matching; 'rejects an anon caller outright' asserts EXECUTE grants, dropped under PLAN 4.1 step 4)"
 tests/pg/gron-teknik-deduction-type.pg.test.ts,pg_test,platform,5,173,done,"services/api/src/api/tests/integrity/test_pg_gron_teknik_deduction_type.py; cases 5/5 (5 run: the two CHECKs, the one-CHECK-per-table ratchet, enforce_single_active_rot_rut_request)"
 tests/pg/inbox-inbound-mail-received.pg.test.ts,pg_test,channels,5,147,todo,
 tests/pg/inbox-rate-limit.pg.test.ts,pg_test,platform,5,162,done,"services/api/src/api/tests/integrity/test_pg_inbox_rate_limit.py; cases 5/5 (5 run against api.rate_limit.inbox.check_and_increment_inbox_quota; the updated_at case commits on a scratch database of the module's own, since now() never moves inside the test's transaction)"
-tests/pg/inbox-underlag-reconciled-event-type.pg.test.ts,pg_test,reconciliation,2,39,todo,
+tests/pg/inbox-underlag-reconciled-event-type.pg.test.ts,pg_test,reconciliation,2,39,done,services/api/src/api/tests/reconciliation/test_pg_inbox_underlag_reconciled_event_type.py; cases 2/2
 tests/pg/inline-rattelse-bank-origin.pg.test.ts,pg_test,bookkeeping,7,96,done,services/api/src/api/tests/bookkeeping/test_pg_inline_rattelse_bank_origin.py; cases 7/7 (the it.each as one parametrized case)
 tests/pg/inline-rattelse-opening-balance.pg.test.ts,pg_test,import_export,6,224,todo,
 tests/pg/inline-rattelse.pg.test.ts,pg_test,bookkeeping,24,726,done,services/api/src/api/tests/bookkeeping/test_pg_inline_rattelse.py; cases 24/24 (engine.correct_entry_metadata / correct_entry_lines_inline)
@@ -2632,9 +2632,9 @@ tests/pg/mail-connections.pg.test.ts,pg_test,channels,9,213,todo,
 tests/pg/mail-hunt-file-dedupe.pg.test.ts,pg_test,channels,5,100,todo,
 tests/pg/mark-entry-as-opening-balance.pg.test.ts,pg_test,import_export,15,361,todo,"services/api/src/api/tests/integrity/test_pg_mark_entry_as_opening_balance.py; cases 8/15 (immutability retag carve-out, block_transaction_link_to_opening_balance); the other 7 test the mark_entry_as_opening_balance RPC (python_service, import_export) and move with its port"
 tests/pg/match-batch-allocate-series-description.pg.test.ts,pg_test,bookkeeping,9,351,done,"services/api/src/api/tests/bookkeeping/test_pg_match_batch_allocate_series_description.py; cases 9/9 (needs_stub reconciliation's api.reconciliation.service.match_batch_allocate, two also invoicing's api.invoices.service.build_batch_allocation_preview; the resolve_default_series_for_source halves run now as 3 twins)"
-tests/pg/match-batch-allocate-service-actor.pg.test.ts,pg_test,reconciliation,5,201,todo,
-tests/pg/match-batch-allocate.pg.test.ts,pg_test,reconciliation,17,1051,todo,
-tests/pg/match-batch-preview-parity.pg.test.ts,pg_test,reconciliation,7,226,todo,
+tests/pg/match-batch-allocate-service-actor.pg.test.ts,pg_test,reconciliation,5,201,done,"services/api/src/api/tests/reconciliation/test_pg_match_batch_allocate_service_actor.py; cases 5/5 (service role = backend session actor_type system; the grants half of the last case dropped under PLAN 4.1 step 4, its one-signature half is the one Python door and no SQL twin)"
+tests/pg/match-batch-allocate.pg.test.ts,pg_test,reconciliation,17,1051,done,services/api/src/api/tests/reconciliation/test_pg_match_batch_allocate.py; cases 17/17 against api.reconciliation.match_batch_allocate (banking's bank-booking helpers from tests/reconciliation/bank_booking_fakes while they are stubs)
+tests/pg/match-batch-preview-parity.pg.test.ts,pg_test,reconciliation,7,226,done,"services/api/src/api/tests/reconciliation/test_pg_match_batch_preview_parity.py; cases 7/7 (the 4 bank-leg cases split: posting and resolver run, preview equality needs_stub api.invoices.service.build_batch_allocation_preview; the 3 resolve_primary_bank_account cases run with banking's primary_ineligible_reason faked from its TS)"
 tests/pg/mcp-oauth-rotation-grace.pg.test.ts,pg_test,mcp,10,270,todo,
 tests/pg/mcp-tasks.pg.test.ts,pg_test,mcp,4,109,todo,
 tests/pg/migration-reset-onboarded-backfill.pg.test.ts,pg_test,import_export,5,204,todo,
@@ -2644,15 +2644,15 @@ tests/pg/notice-dismissals.pg.test.ts,pg_test,agent,7,193,todo,
 tests/pg/null-safe-tenant-guards.pg.test.ts,pg_test,platform,3,76,done,services/api/src/api/tests/integrity/test_pg_null_safe_tenant_guards.py; cases 3/3 (3 run)
 tests/pg/oauth-flows.pg.test.ts,pg_test,mcp,6,165,todo,
 tests/pg/oauth-used-codes-lockdown.pg.test.ts,pg_test,auth,4,54,done,"services/api/src/api/tests/auth/test_pg_auth_tables.py; cases 1/4 (dropped: the three anon/authenticated SELECT/INSERT denials, no such roles under PLAN 4.1 step 4)"
-tests/pg/observed-parties-rpc.pg.test.ts,pg_test,parties,9,239,todo,
+tests/pg/observed-parties-rpc.pg.test.ts,pg_test,parties,9,239,done,"cases 8/9; services/api/src/api/tests/parties/test_observed_parties.py; dropped 1: the invoker-security/grants case (no roles or grants, PLAN 4.1 step 4)"
 tests/pg/onboarding-books-summary-rpc.pg.test.ts,pg_test,onboarding,10,318,todo,
 tests/pg/own-knowledge-in-flows.pg.test.ts,pg_test,platform,1,16,done,"services/api/src/api/tests/integrity/test_pg_own_knowledge_in_flows.py; cases 1/1 (1 run, every assertion kept)"
-tests/pg/parties-phase0.pg.test.ts,pg_test,parties,3,36,todo,
-tests/pg/parties-substrate.pg.test.ts,pg_test,parties,9,266,todo,
-tests/pg/party-merge-undo.pg.test.ts,pg_test,parties,4,135,todo,
-tests/pg/party-promotion.pg.test.ts,pg_test,parties,5,112,todo,
-tests/pg/party-role-link-trigger.pg.test.ts,pg_test,parties,6,110,todo,
-tests/pg/party-suggestions.pg.test.ts,pg_test,parties,12,364,todo,
+tests/pg/parties-phase0.pg.test.ts,pg_test,parties,3,36,done,cases 3/3; services/api/src/api/tests/parties/test_party_substrate_pg.py TestPartiesPhase0
+tests/pg/parties-substrate.pg.test.ts,pg_test,parties,9,266,done,"cases 8/9; services/api/src/api/tests/parties/test_party_substrate_pg.py TestPartiesSubstrate (the four-tables case keeps the table list, not rowsecurity); dropped 1: the RLS scoping case (no RLS, PLAN 4.1 step 4; parties/party_facts/party_identities policies closed by tests/tenancy/test_cross_tenant.py)"
+tests/pg/party-merge-undo.pg.test.ts,pg_test,parties,4,135,done,cases 4/4; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestMergeParties
+tests/pg/party-promotion.pg.test.ts,pg_test,parties,5,112,done,cases 5/5; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestPromoteParties
+tests/pg/party-role-link-trigger.pg.test.ts,pg_test,parties,6,110,done,cases 6/6; services/api/src/api/tests/parties/test_party_substrate_pg.py TestLinkPartyOnRoleWrite
+tests/pg/party-suggestions.pg.test.ts,pg_test,parties,12,364,done,"cases 12/12; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestApplyPartySuggestions, TestDecideParties, TestUndoPartyDecisions; 3 needs_stub on api.reports.service.get_ledger_key_evidence (TestGetLedgerKeyEvidence)"
 tests/pg/payment-company-consistency.pg.test.ts,pg_test,tenancy,8,203,done,"services/api/src/api/tests/integrity/test_pg_payment_company_consistency.py; cases 8/8 (enforce_payment_company_consistency, kept SQL)"
 tests/pg/payment-match-log-actions.pg.test.ts,pg_test,banking,2,65,todo,
 tests/pg/payroll-rates-calendar.pg.test.ts,pg_test,tax,1,26,todo,
@@ -2677,7 +2677,7 @@ tests/pg/provider-migration-credit-note-counts.pg.test.ts,pg_test,invoicing,1,23
 tests/pg/provider-migration-jobs.pg.test.ts,pg_test,import_export,1,15,todo,
 tests/pg/quote-source-conversion-guards.pg.test.ts,pg_test,invoicing,10,295,todo,
 tests/pg/record-bokio-upload.pg.test.ts,pg_test,platform,6,181,done,"services/api/src/api/tests/integrity/test_pg_record_bokio_upload.py; cases 6/6 (6 run against api.common.bokio_uploads.record_bokio_upload, ported by this chunk; plus 2 tests for the function-level statement_timeout/lock_timeout)"
-tests/pg/record-party-facts.pg.test.ts,pg_test,parties,2,76,todo,
+tests/pg/record-party-facts.pg.test.ts,pg_test,parties,2,76,done,cases 2/2; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestRecordPartyFacts
 tests/pg/recurring-schedule-text-rows.pg.test.ts,pg_test,invoicing,3,80,todo,
 tests/pg/register-import-undo.pg.test.ts,pg_test,import_export,17,514,todo,
 tests/pg/release-bank-rows-on-entry-delete.pg.test.ts,pg_test,banking,19,575,todo,
@@ -2747,10 +2747,10 @@ tests/pg/transactions-transaction-method.pg.test.ts,pg_test,banking,10,311,todo,
 tests/pg/trial-balance-aggregates-rpc.pg.test.ts,pg_test,bookkeeping,28,959,done,"services/api/src/api/tests/bookkeeping/test_pg_trial_balance_aggregates_rpc.py; cases 28/28 (15 run against api.bookkeeping.trial_balance_aggregates; 13 that read exclude-final past the fail-closed check or call result_closing_entry_ids are needs_stub closing's api.closing.service.result_closing_entry_ids, 2 of them with a runnable include twin)"
 tests/pg/trial-suppression-byra.pg.test.ts,pg_test,billing,6,143,todo,
 tests/pg/underlag-attach-period-lock.pg.test.ts,pg_test,bookkeeping,5,132,done,services/api/src/api/tests/integrity/test_pg_underlag_attach_period_lock.py; cases 5/5
-tests/pg/underlag-customer-invoice-reference.pg.test.ts,pg_test,parties,8,227,todo,
+tests/pg/underlag-customer-invoice-reference.pg.test.ts,pg_test,parties,8,227,done,"cases 8/8; services/api/src/api/tests/parties/test_underlag_customer_invoice_reference_pg.py (1 needs_stub: the bank-driven case reads api.transactions.service.transactions_without_documents, banking's)"
 tests/pg/utlagg-via-lon.pg.test.ts,pg_test,platform,8,398,done,services/api/src/api/tests/integrity/test_pg_utlagg_via_lon.py; cases 8/8 (4 run; 4 needs_stub api.expenses.service.settle_expense_claims_via_salary_run)
 tests/pg/vat-declaration-totals-rpc.pg.test.ts,pg_test,vat,11,470,todo,
-tests/pg/vat-ruta-drilldown-reconcile.pg.test.ts,pg_test,reconciliation,6,358,todo,
+tests/pg/vat-ruta-drilldown-reconcile.pg.test.ts,pg_test,reconciliation,6,358,done,"services/api/src/api/tests/reconciliation/test_pg_vat_ruta_drilldown_reconcile.py; cases 6/6 (5 needs_stub api.vat.service.get_vat_ruta_source_lines / get_vat_declaration_totals, vat wave 4; the grants case keeps its one-signature half as no SQL function left, grants dropped under PLAN 4.1 step 4)"
 tests/pg/vat-skattekonto-counter-entries.pg.test.ts,pg_test,tax,9,336,todo,
 tests/pg/vat-totals-closing-entry.pg.test.ts,pg_test,closing,6,282,todo,
 tests/pg/verifikat-without-documents-rpc.pg.test.ts,pg_test,bookkeeping,8,217,done,services/api/src/api/tests/bookkeeping/test_pg_verifikat_without_documents_rpc.py; cases 8/8

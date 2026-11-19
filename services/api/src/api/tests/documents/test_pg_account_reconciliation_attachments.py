@@ -3,7 +3,7 @@
 The append-only freeze trigger (only the removal stamp may change, and only once), the no-delete trigger, and the
 account_key / sha256 / removal-pair CHECKs are kept SQL and tested as they are. Accounted's RLS (PLAN 4.1 step 4) is
 the company scope here: members read through `company_scope`, strangers see nothing. The INSERT policy (writer role,
-uploaded_by = the caller) moves to reconciliation's port of insertAttachmentRow, so those cases wait for that stub.
+uploaded_by = the caller) is checked by reconciliation's insert_attachment_row.
 """
 
 from typing import Any
@@ -75,7 +75,6 @@ class TestAccountReconciliationAttachmentsAccess:
     async with company_scope(session, stranger.user_id, s.company_id):
       assert await visible(session, row_id) == 0
 
-  @pytest.mark.needs_stub("api.reconciliation.service.insert_attachment_row")
   async def test_lets_viewers_read_but_not_attach(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     row_id = await insert_attachment(session, s.company_id, s.user_id)
@@ -87,7 +86,6 @@ class TestAccountReconciliationAttachmentsAccess:
       with pytest.raises(Exception, match="Kunde inte spara underlag"):
         await insert_attachment_row(session, s.company_id, attachment_input(s.company_id, viewer, "x"))
 
-  @pytest.mark.needs_stub("api.reconciliation.service.insert_attachment_row")
   async def test_lets_members_attach_as_themselves_but_not_as_someone_else(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     member = await insert_user(session)

@@ -1,0 +1,24 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.salary.service.encrypt_personnummer,salary,parties.api.01,src/lib/salary/personnummer.ts:encryptPersonnummer
+api.salary.service.decrypt_personnummer,salary,parties.api.01,src/lib/salary/personnummer.ts:decryptPersonnummer
+api.vat.service.validate_vat_number,vat,parties.api.01,src/lib/vat/vies-client.ts:validateVatNumber
+api.vat.service.vat_validation_columns,vat,parties.api.01,src/lib/vat/vies-client.ts:vatValidationColumns
+api.invoices.service.sync_draft_vat_headers_for_customer,invoicing,parties.api.01,src/lib/invoices/sync-draft-vat-headers.ts:syncDraftVatHeadersForCustomer
+api.reports.service.text_column,reports,parties.api.01,src/lib/reports/xlsx-export.ts:textColumn
+api.reports.service.decimal_column,reports,parties.api.01,src/lib/reports/xlsx-export.ts:decimalColumn
+api.reports.service.integer_column,reports,parties.api.01,src/lib/reports/xlsx-export.ts:integerColumn
+api.sie.service.parse_export_format,import_export,parties.api.01,src/lib/export/register-export.ts:parseExportFormat
+api.sie.service.build_register_export,import_export,parties.api.01,src/lib/export/register-export.ts:buildRegisterExport
+api.sie.service.detect_article_columns,import_export,parties.api.01,src/lib/import/articles/column-detector.ts:detectArticleColumns (test-only: the article export round-trip case)
+web:apps/web/src/components/reports/ReportExportMenu.tsx,reports,parties.web.01,"src/components/reports/ReportExportMenu.tsx:ReportExportMenu (renders nothing, markPortStub; ExportMenuFormat/ReportExportItem types copied; the article, customer and supplier registers)"
+web:apps/web/src/components/import/RegisterImportButton.tsx,import_export,parties.web.01,"src/components/import/RegisterImportButton.tsx:RegisterImportButton (renders nothing, markPortStub; RegisterImportEntity copied; the article, customer and supplier registers)"
+web:apps/web/src/components/invoices/UnitPicker.tsx,invoicing,parties.web.01,"src/components/invoices/UnitPicker.tsx:default (markPortStub: a plain text input holding the free-text unit, at most UNIT_MAX_LENGTH; UnitPickerProps copied; ArticleForm)"
+api.reports.service.get_ledger_key_evidence,reports,parties.api.01,supabase/migrations get_ledger_key_evidence RPC (python_service owned by reports; called by src/lib/parties/suggest.ts:suggestPartiesForCompany)
+api.supplier_invoices.service.complete_bokio_supplier_invoice,purchasing,parties.tests.01,function:complete_bokio_supplier_invoice (RPC; tests/pg/bokio-supplier-completion)
+api.migration_providers.service.create_provider_migration_job,import_export,parties.tests.01,function:create_provider_migration_job (RPC; tests/pg/bokio-supplier-completion)
+api.migration_providers.service.claim_provider_migration_job,import_export,parties.tests.01,function:claim_provider_migration_job (RPC; tests/pg/bokio-supplier-completion)
+api.migration_providers.service.save_provider_migration_page,import_export,parties.tests.01,function:save_provider_migration_page (RPC; tests/pg/bokio-supplier-completion)
+api.migration_providers.service.commit_provider_migration_records,import_export,parties.tests.01,function:commit_provider_migration_records (RPC; tests/pg/bokio-supplier-completion)
+api.migration_providers.service.advance_provider_migration_job,import_export,parties.tests.01,function:advance_provider_migration_job (RPC; tests/pg/bokio-supplier-completion)
+api.migration_providers.service.commit_provider_migration_followup,import_export,parties.tests.01,function:commit_provider_migration_followup (RPC; tests/pg/bokio-supplier-completion)
+mcp:src/extensions/general/mcp-server/server.ts parties tools,mcp,parties (mcp_tools rows),"the gnubok_* tool definitions in server.ts (mcp.api.04) over parties' ported services: gnubok_list_customers, gnubok_create_customer, gnubok_update_customer (api.customers: list/create/update with resolve_default_payment_terms and the personnummer encryption), gnubok_list_suppliers, gnubok_create_supplier, gnubok_get_party (api.suppliers, api.parties.party_api.expand_party), gnubok_list_articles, gnubok_create_article, gnubok_update_article (api.articles); gnubok_get_supplier_ledger also calls reports' generateSupplierLedger (src/lib/reports/supplier-ledger.ts, reports.api.02)"

@@ -282,6 +282,15 @@ class Settings(BaseSettings):
   # (unset included) keeps the extraction tier (Accounted's ARKIV_HISTORY_READER_TIER).
   ARKIV_HISTORY_READER_TIER: str = ""
 
+  # SCB:s företagsregister (api.parties.scb.config), Accounted's SCB_API_CERT_PFX_BASE64 / SCB_API_CERT_PASSWORD /
+  # SCB_API_BASE_URL: the client certificate SCB issues, base64, and its password; empty means not configured.
+  SCB_API_CERT_PFX_BASE64: str = ""
+  SCB_API_CERT_PASSWORD: str = ""
+  SCB_API_BASE_URL: str = ""
+  # The counterpart resolver's kill switch (api.parties.resolver.run), Accounted's COUNTERPARTY_RESOLVER_MODE:
+  # 'off' (any case) turns it off, anything else (unset included) is 'act'.
+  COUNTERPARTY_RESOLVER_MODE: str = ""
+
   model_config = SettingsConfigDict(env_prefix="FORTKNOX_", env_file_encoding="utf-8", case_sensitive=False, env_file=env_file, extra="allow")
 
   def get_postgres_dsn(self, driver: Literal["asyncpg", "psycopg2"]) -> str:

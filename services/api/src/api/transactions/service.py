@@ -7,6 +7,8 @@ from sqlalchemy import text
 
 from api.common.port_stub import PortStub
 from api.transactions import inbox_underlag, underlag_read
+from api.transactions.is_booked import has_bank_line_junction_row as has_bank_line_junction_row
+from api.transactions.link_journal_entry import has_live_journal_entry_link as has_live_journal_entry_link
 
 
 def normalise_swish(value: str | None) -> str:

@@ -16,6 +16,13 @@ async def record_app_release(raw_version: str | None) -> str | None:
   raise PortStub("src/lib/reports/app-releases.ts:recordAppRelease")
 
 
+async def get_ledger_key_evidence(session: AsyncSession, company_id: UUID | str) -> list[dict[str, Any]]:
+  """The get_ledger_key_evidence RPC (python_service, reports): hard keys (org, VAT, bankgiro, plusgiro, printed name)
+  per ledger_key from documents linked to posted vouchers, as its JSON array of {key, docs, self_docs, orgs,
+  vat_numbers, names, bankgiro, plusgiro}. Self-extracted documents (supplier org = own org) count only in self_docs."""
+  raise PortStub("supabase/migrations:get_ledger_key_evidence (RPC called by src/lib/parties/suggest.ts:suggestPartiesForCompany)")
+
+
 def sru_amount(amount: Any) -> str:
   """An SRU amount field: whole kronor, öre truncated (truncateToWholeKronor), as a string."""
   raise PortStub("src/lib/reports/sru/format.ts:sruAmount")
@@ -124,11 +131,35 @@ async def generate_income_statement(session: AsyncSession, company_id: UUID | st
   raise PortStub("src/lib/reports/income-statement.ts:generateIncomeStatement")
 
 
-async def generate_trial_balance(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str, *, closing_entry: str = "exclude") -> dict[str, Any]:
+async def generate_trial_balance(
+  session: AsyncSession, company_id: UUID | str, fiscal_period_id: str, *, closing_entry: str = "exclude", to_date: str | None = None
+) -> dict[str, Any]:
   """src/lib/reports/trial-balance.ts generateTrialBalance: {rows, totalDebit, totalCredit, isBalanced}; each row has
   account_number, account_name, account_class and the opening/period/closing debit and credit (numbers).
-  `closing_entry` is the ClosingEntryMode ('include' counts the period's year-end closing entry)."""
+  `closing_entry` is the ClosingEntryMode ('include' counts the period's year-end closing entry); `to_date` (the
+  options' toDate) ends the period movement at that date (reconciliation.api.01's manual accounts)."""
   raise PortStub("src/lib/reports/trial-balance.ts:generateTrialBalance")
+
+
+async def generate_ar_reconciliation(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:
+  """src/lib/reports/ar-reconciliation.ts generateARReconciliation: the customer ledger against 1510; the result
+  carries `ar_ledger_total` (open invoices in SEK) and `unconverted_fx_count`. Stub (PLAN 4.10) for
+  reconciliation.api.01's manual accounts (the 1510 specification)."""
+  raise PortStub("src/lib/reports/ar-reconciliation.ts:generateARReconciliation")
+
+
+async def generate_supplier_reconciliation(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:
+  """src/lib/reports/supplier-reconciliation.ts generateReconciliation: the supplier ledger against 2440; the result
+  carries `supplier_ledger_total` and `unconverted_fx_count`. Stub (PLAN 4.10) for reconciliation.api.01's manual
+  accounts (the 2440 specification)."""
+  raise PortStub("src/lib/reports/supplier-reconciliation.ts:generateReconciliation")
+
+
+async def generate_vacation_liability(session: AsyncSession, company_id: UUID | str, as_of: str) -> dict[str, Any]:
+  """src/lib/reports/vacation-liability.ts generateVacationLiability: the semesterlöneskuld per payroll runs; the
+  result's `totals` carries `accruedAmount` and `accruedAvgifter`. Stub (PLAN 4.10) for reconciliation.api.01's manual
+  accounts (the 2920/2940 specification)."""
+  raise PortStub("src/lib/reports/vacation-liability.ts:generateVacationLiability")
 
 
 async def validate_balance_continuity(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:
@@ -240,3 +271,17 @@ ACCOUNT_RUTA: dict[str, dict[str, str]] = {
   "4546": {"box": "ruta50", "side": "debit"},
   "4547": {"box": "ruta50", "side": "debit"},
 }
+
+
+# src/lib/reports/xlsx-export.ts ColumnSpec: {"header": str, "format": "text" | "currency" | "decimal" | "date" |
+# "integer" | "percent"}.
+def text_column(header: str) -> dict[str, Any]:
+  raise PortStub("src/lib/reports/xlsx-export.ts:textColumn")
+
+
+def decimal_column(header: str) -> dict[str, Any]:
+  raise PortStub("src/lib/reports/xlsx-export.ts:decimalColumn")
+
+
+def integer_column(header: str) -> dict[str, Any]:
+  raise PortStub("src/lib/reports/xlsx-export.ts:integerColumn")

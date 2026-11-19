@@ -13,8 +13,14 @@ import type {
   AcceptInviteResponses,
   AccountBalancesData,
   AccountBalancesResponses,
+  AccountItemsData,
+  AccountItemsErrors,
+  AccountItemsResponses,
   AccountsReferenceData,
   AccountsReferenceResponses,
+  AccountStatusData,
+  AccountStatusErrors,
+  AccountStatusResponses,
   AccountsUsageData,
   AccountsUsageResponses,
   AccrualsPostData,
@@ -30,6 +36,8 @@ import type {
   AdmissionData,
   AdmissionErrors,
   AdmissionResponses,
+  AliasesData,
+  AliasesResponses,
   ApplyCashMismatchFixData,
   ApplyCashMismatchFixResponses,
   ArsredovisningComplianceGetData,
@@ -77,8 +85,17 @@ import type {
   AttachDocumentData,
   AttachDocumentErrors,
   AttachDocumentResponses,
+  AttachmentFileData,
+  AttachmentFileErrors,
+  AttachmentFileResponses,
   AuthCallbackData,
   AuthCallbackResponses,
+  BankLinkData,
+  BankLinkResponses,
+  BankRunData,
+  BankRunResponses,
+  BankStatusData,
+  BankStatusResponses,
   BasCatalogData,
   BasCatalogResponses,
   BasLookupData,
@@ -96,6 +113,9 @@ import type {
   BokslutReadinessData,
   BokslutReadinessErrors,
   BokslutReadinessResponses,
+  BookResidualData,
+  BookResidualErrors,
+  BookResidualResponses,
   BookTransactionData,
   BookTransactionErrors,
   BookTransactionResponses,
@@ -131,6 +151,8 @@ import type {
   CommitJournalEntryResponses,
   CompanyProfileData,
   CompanyProfileResponses,
+  ConfirmSuggestionsData,
+  ConfirmSuggestionsResponses,
   CorrectJournalEntryData,
   CorrectJournalEntryErrors,
   CorrectJournalEntryResponses,
@@ -139,12 +161,19 @@ import type {
   CorrectMetadataResponses,
   CreateApiKeyData,
   CreateApiKeyResponses,
+  CreateArticleData,
+  CreateArticleResponses,
+  CreateAttachmentData,
+  CreateAttachmentErrors,
+  CreateAttachmentResponses,
   CreateBookingTemplateData,
   CreateBookingTemplateResponses,
   CreateCashAccountData,
   CreateCashAccountResponses,
   CreateChartAccountData,
   CreateChartAccountResponses,
+  CreateCustomerData,
+  CreateCustomerResponses,
   CreateDimensionData,
   CreateDimensionResponses,
   CreateDimensionRuleData,
@@ -159,6 +188,14 @@ import type {
   CreateLinkData,
   CreateLinkErrors,
   CreateLinkResponses,
+  CreateLinksData,
+  CreateLinksErrors,
+  CreateLinksResponses,
+  CreateSignoffData,
+  CreateSignoffErrors,
+  CreateSignoffResponses,
+  CreateSupplierData,
+  CreateSupplierResponses,
   CreateTransactionData,
   CreateTransactionResponses,
   CreateVersionData,
@@ -171,8 +208,15 @@ import type {
   DashboardContextResponses,
   DeactivateAccountsData,
   DeactivateAccountsResponses,
+  DecideData,
+  DecideResponses,
+  DecideUndoData,
+  DecideUndoResponses,
   DeleteAccountData,
   DeleteAccountResponses,
+  DeleteArticleData,
+  DeleteArticleErrors,
+  DeleteArticleResponses,
   DeleteBookingTemplateData,
   DeleteBookingTemplateResponses,
   DeleteByraLogoData,
@@ -185,6 +229,9 @@ import type {
   DeleteCompanyResponses,
   DeleteCounterpartyTemplateData,
   DeleteCounterpartyTemplateResponses,
+  DeleteCustomerData,
+  DeleteCustomerErrors,
+  DeleteCustomerResponses,
   DeleteDimensionData,
   DeleteDimensionErrors,
   DeleteDimensionResponses,
@@ -205,8 +252,14 @@ import type {
   DeleteJournalEntryData,
   DeleteJournalEntryErrors,
   DeleteJournalEntryResponses,
+  DeleteLinkData,
+  DeleteLinkErrors,
+  DeleteLinkResponses,
   DeleteLogoData,
   DeleteLogoResponses,
+  DeleteSupplierData,
+  DeleteSupplierErrors,
+  DeleteSupplierResponses,
   DeleteTransactionData,
   DeleteTransactionErrors,
   DeleteTransactionResponses,
@@ -248,6 +301,12 @@ import type {
   EmailHookResponses,
   EnableBankingCallbackData,
   EnableBankingCallbackResponses,
+  EnrichCandidatesData,
+  EnrichCandidatesErrors,
+  EnrichCandidatesResponses,
+  EnrichData,
+  EnrichErrors,
+  EnrichResponses,
   EntryCountData,
   EntryCountErrors,
   EntryCountResponses,
@@ -255,8 +314,14 @@ import type {
   EuTradeSignalResponses,
   ExplainVoucherGapData,
   ExplainVoucherGapResponses,
+  ExportArticlesData,
+  ExportArticlesResponses,
   ExportBookingTemplatesData,
   ExportBookingTemplatesResponses,
+  ExportCustomersData,
+  ExportCustomersResponses,
+  ExportSuppliersData,
+  ExportSuppliersResponses,
   ExtensionCatalogData,
   ExtensionCatalogErrors,
   ExtensionCatalogResponses,
@@ -269,13 +334,24 @@ import type {
   ExtractionStatusData,
   ExtractionStatusErrors,
   ExtractionStatusResponses,
+  GetArticleData,
+  GetArticleErrors,
+  GetArticleResponses,
   GetByraBrandData,
   GetByraBrandResponses,
+  GetCounterpartsData,
+  GetCounterpartsResponses,
   GetCurrentCompanyData,
   GetCurrentCompanyResponses,
+  GetCustomerData,
+  GetCustomerErrors,
+  GetCustomerResponses,
   GetDocumentData,
   GetDocumentErrors,
   GetDocumentResponses,
+  GetDossierData,
+  GetDossierErrors,
+  GetDossierResponses,
   GetExtensionDataData,
   GetExtensionDataErrors,
   GetExtensionDataResponses,
@@ -297,6 +373,8 @@ import type {
   GetPeppolResponses,
   GetPreferencesData,
   GetPreferencesResponses,
+  GetRegisterData,
+  GetRegisterResponses,
   GetRuleData,
   GetRuleErrors,
   GetRuleResponses,
@@ -304,6 +382,9 @@ import type {
   GetSettingsResponses,
   GetSignupAccessData,
   GetSignupAccessResponses,
+  GetSupplierData,
+  GetSupplierErrors,
+  GetSupplierResponses,
   HealthData,
   HealthResponses,
   HealthzData,
@@ -314,6 +395,9 @@ import type {
   HostBrandData,
   HostBrandErrors,
   HostBrandResponses,
+  IgnoreItemData,
+  IgnoreItemErrors,
+  IgnoreItemResponses,
   IgnoreTransactionData,
   IgnoreTransactionErrors,
   IgnoreTransactionResponses,
@@ -344,10 +428,17 @@ import type {
   LinkJournalEntryErrors,
   LinkJournalEntryResponses,
   LinkResponses,
+  ListAccountsData,
+  ListAccountsResponses,
   ListAccrualsData,
   ListAccrualsResponses,
   ListApiKeysData,
   ListApiKeysResponses,
+  ListArticlesData,
+  ListArticlesResponses,
+  ListAttachmentsData,
+  ListAttachmentsErrors,
+  ListAttachmentsResponses,
   ListAuditTrailData,
   ListAuditTrailResponses,
   ListBookingTemplatesData,
@@ -364,6 +455,10 @@ import type {
   ListCompaniesResponses,
   ListCounterpartyTemplatesData,
   ListCounterpartyTemplatesResponses,
+  ListCurrenciesData,
+  ListCurrenciesResponses,
+  ListCustomersData,
+  ListCustomersResponses,
   ListDimensionRulesData,
   ListDimensionRulesResponses,
   ListDimensionsData,
@@ -387,6 +482,11 @@ import type {
   ListPayeeDefaultsResponses,
   ListRulesData,
   ListRulesResponses,
+  ListSignoffsData,
+  ListSignoffsErrors,
+  ListSignoffsResponses,
+  ListSuppliersData,
+  ListSuppliersResponses,
   ListTeamMembersData,
   ListTeamMembersResponses,
   ListTransactionsData,
@@ -406,6 +506,8 @@ import type {
   MakePrimaryResponses,
   ManifestData,
   ManifestResponses,
+  MarkOpeningBalanceData,
+  MarkOpeningBalanceResponses,
   MatchBatchRouteData,
   MatchBatchRouteErrors,
   MatchBatchRouteResponses,
@@ -427,6 +529,10 @@ import type {
   MatchSupplierInvoicePreviewErrors,
   MatchSupplierInvoicePreviewResponses,
   MatchSupplierInvoiceResponses,
+  MergeData,
+  MergeResponses,
+  MergeUndoData,
+  MergeUndoResponses,
   MigrationResetArchiveData,
   MigrationResetArchiveErrors,
   MigrationResetArchiveResponses,
@@ -472,6 +578,10 @@ import type {
   PostHeartbeatResponses,
   PostSessionGateData,
   PostSessionGateResponses,
+  PromoteData,
+  PromoteResponses,
+  PromoteUndoData,
+  PromoteUndoResponses,
   PruneAccountsData,
   PruneAccountsResponses,
   QvaliaWebhookData,
@@ -494,6 +604,11 @@ import type {
   RefreshExchangeRateResponses,
   RegisterPeppolData,
   RegisterPeppolResponses,
+  RegistryLookupData,
+  RegistryLookupResponses,
+  RemoveAttachmentData,
+  RemoveAttachmentErrors,
+  RemoveAttachmentResponses,
   RemoveCashAccountData,
   RemoveCashAccountErrors,
   RemoveCashAccountResponses,
@@ -510,6 +625,9 @@ import type {
   ReopenExternallyClosedFiscalPeriodData,
   ReopenExternallyClosedFiscalPeriodErrors,
   ReopenExternallyClosedFiscalPeriodResponses,
+  ReopenSignoffData,
+  ReopenSignoffErrors,
+  ReopenSignoffResponses,
   RequestPeppolAccessData,
   RequestPeppolAccessResponses,
   ResendInviteData,
@@ -524,6 +642,8 @@ import type {
   ResetPreviewData,
   ResetPreviewErrors,
   ResetPreviewResponses,
+  ResolverRunData,
+  ResolverRunResponses,
   RetagLineData,
   RetagLineErrors,
   RetagLineResponses,
@@ -536,6 +656,9 @@ import type {
   RetryWebhookDeliveryData,
   RetryWebhookDeliveryErrors,
   RetryWebhookDeliveryResponses,
+  RevealPersonalNumberData,
+  RevealPersonalNumberErrors,
+  RevealPersonalNumberResponses,
   ReverseJournalEntryData,
   ReverseJournalEntryErrors,
   ReverseJournalEntryResponses,
@@ -579,6 +702,8 @@ import type {
   StrikeLinesResponses,
   SuggestCategoriesData,
   SuggestCategoriesResponses,
+  SuggestData,
+  SuggestResponses,
   SwitchActiveCompanyData,
   SwitchActiveCompanyResponses,
   TaggingApplyData,
@@ -609,9 +734,14 @@ import type {
   UnlockFiscalPeriodData,
   UnlockFiscalPeriodErrors,
   UnlockFiscalPeriodResponses,
+  UnmatchedEntriesData,
+  UnmatchedEntriesResponses,
   UpdateApiKeyData,
   UpdateApiKeyErrors,
   UpdateApiKeyResponses,
+  UpdateArticleData,
+  UpdateArticleErrors,
+  UpdateArticleResponses,
   UpdateBookingTemplateData,
   UpdateBookingTemplateErrors,
   UpdateBookingTemplateResponses,
@@ -621,6 +751,9 @@ import type {
   UpdateChartAccountData,
   UpdateChartAccountErrors,
   UpdateChartAccountResponses,
+  UpdateCustomerData,
+  UpdateCustomerErrors,
+  UpdateCustomerResponses,
   UpdateDimensionData,
   UpdateDimensionErrors,
   UpdateDimensionResponses,
@@ -647,6 +780,9 @@ import type {
   UpdateMeResponses,
   UpdateSettingsData,
   UpdateSettingsResponses,
+  UpdateSupplierData,
+  UpdateSupplierErrors,
+  UpdateSupplierResponses,
   UpdateTeamMemberRoleData,
   UpdateTeamMemberRoleErrors,
   UpdateTeamMemberRoleResponses,
@@ -5433,3 +5569,972 @@ export const enableBankingCallback = <ThrowOnError extends boolean = false>(
     unknown,
     ThrowOnError
   >({ url: "/extensions/enable-banking/callback", ...options });
+
+/**
+ * List a balansdag's underlag
+ *
+ * ?through_date= (required); ?include_removed=1 adds the removed files with their stamp.
+ */
+export const listAttachments = <ThrowOnError extends boolean = false>(
+  options: Options<ListAttachmentsData, ThrowOnError>,
+): RequestResult<
+  ListAttachmentsResponses,
+  ListAttachmentsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListAttachmentsResponses,
+    ListAttachmentsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}/attachments",
+    ...options,
+  });
+
+/**
+ * Attach underlag to a balansdag
+ *
+ * Multipart: `file`, `through_date` and optional `note`.
+ */
+export const createAttachment = <ThrowOnError extends boolean = false>(
+  options: Options<CreateAttachmentData, ThrowOnError>,
+): RequestResult<
+  CreateAttachmentResponses,
+  CreateAttachmentErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateAttachmentResponses,
+    CreateAttachmentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}/attachments",
+    ...options,
+  });
+
+/**
+ * Stamp underlag removed
+ *
+ * Body { reason? } (an empty body is fine). The file and the row stay (BFL 7 kap.).
+ */
+export const removeAttachment = <ThrowOnError extends boolean = false>(
+  options: Options<RemoveAttachmentData, ThrowOnError>,
+): RequestResult<
+  RemoveAttachmentResponses,
+  RemoveAttachmentErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    RemoveAttachmentResponses,
+    RemoveAttachmentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}/attachments/{attachmentId}",
+    ...options,
+  });
+
+/**
+ * The underlag file, inline
+ *
+ * Streams the file inline (same shape as /documents/{id}/inline: the company-scoped row authorizes the caller,
+ * then the non-public bucket is read).
+ */
+export const attachmentFile = <ThrowOnError extends boolean = false>(
+  options: Options<AttachmentFileData, ThrowOnError>,
+): RequestResult<AttachmentFileResponses, AttachmentFileErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    AttachmentFileResponses,
+    AttachmentFileErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}/attachments/{attachmentId}",
+    ...options,
+  });
+
+/**
+ * Mark a bank voucher as the opening balance
+ *
+ * Re-tag a posted manual/import voucher on a bank account as an opening balance (source_type='opening_balance') so
+ * bank reconciliation stops counting it as a phantom difference. The mark_entry_as_opening_balance RPC enforces the
+ * owner/admin role, the manual/import precondition, a bank-line check and the period lock; its errors become
+ * Swedish here.
+ */
+export const markOpeningBalance = <ThrowOnError extends boolean = false>(
+  options?: Options<MarkOpeningBalanceData, ThrowOnError>,
+): RequestResult<MarkOpeningBalanceResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    MarkOpeningBalanceResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/bank/mark-opening-balance",
+    ...options,
+  });
+
+/**
+ * Reconciliation accounts
+ *
+ * The side list of the Avstämning page. ?date_from / ?date_to scope the bank bridge; ?with_status=false skips the
+ * per-account status reads.
+ */
+export const listAccounts = <ThrowOnError extends boolean = false>(
+  options?: Options<ListAccountsData, ThrowOnError>,
+): RequestResult<ListAccountsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListAccountsResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/reconciliation/accounts",
+      ...options,
+    },
+  );
+
+/**
+ * One account's reconciliation status
+ *
+ * The bridge for one account (plus, for the skattekonto, the item buckets the page renders under it).
+ */
+export const accountStatus = <ThrowOnError extends boolean = false>(
+  options: Options<AccountStatusData, ThrowOnError>,
+): RequestResult<AccountStatusResponses, AccountStatusErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    AccountStatusResponses,
+    AccountStatusErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}",
+    ...options,
+  });
+
+/**
+ * One account's reconciliation rows
+ *
+ * ?bucket, ?date_from, ?date_to, ?limit (default 50, at most 200), ?offset.
+ */
+export const accountItems = <ThrowOnError extends boolean = false>(
+  options: Options<AccountItemsData, ThrowOnError>,
+): RequestResult<AccountItemsResponses, AccountItemsErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    AccountItemsResponses,
+    AccountItemsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}/items",
+    ...options,
+  });
+
+/**
+ * Ignore or restore one outside row
+ *
+ * Body { ignored: boolean } (default true; an empty body ignores).
+ */
+export const ignoreItem = <ThrowOnError extends boolean = false>(
+  options: Options<IgnoreItemData, ThrowOnError>,
+): RequestResult<IgnoreItemResponses, IgnoreItemErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    IgnoreItemResponses,
+    IgnoreItemErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}/items/{itemId}/ignore",
+    ...options,
+  });
+
+/**
+ * Link outside rows to verifikat
+ *
+ * "Koppla" and "Koppla N föreslagna": outside rows to existing verifikat (N:1), or one bank transaction to several
+ * verifikat (1:N, with optional allocations). A human clicked, so this applies directly (dry_run: true previews).
+ */
+export const createLinks = <ThrowOnError extends boolean = false>(
+  options: Options<CreateLinksData, ThrowOnError>,
+): RequestResult<CreateLinksResponses, CreateLinksErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CreateLinksResponses,
+    CreateLinksErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}/links",
+    ...options,
+  });
+
+/**
+ * Clear one row's link
+ *
+ * "Koppla bort" (linkId = the row id). The verifikat is untouched.
+ */
+export const deleteLink = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteLinkData, ThrowOnError>,
+): RequestResult<DeleteLinkResponses, DeleteLinkErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteLinkResponses,
+    DeleteLinkErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}/links/{linkId}",
+    ...options,
+  });
+
+/**
+ * Book the remainder and link
+ *
+ * "Bokför mellanskillnaden och koppla": books the remainder of a selection (bank rows vs one verifikat) as a bank
+ * fee / interest / rounding verifikat and links the selection. Bank accounts only.
+ */
+export const bookResidual = <ThrowOnError extends boolean = false>(
+  options: Options<BookResidualData, ThrowOnError>,
+): RequestResult<BookResidualResponses, BookResidualErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    BookResidualResponses,
+    BookResidualErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}/residual",
+    ...options,
+  });
+
+/**
+ * Sign-off history
+ *
+ * Newest first (?include_reopened=1 to see reopened ones too, ?limit).
+ */
+export const listSignoffs = <ThrowOnError extends boolean = false>(
+  options: Options<ListSignoffsData, ThrowOnError>,
+): RequestResult<ListSignoffsResponses, ListSignoffsErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    ListSignoffsResponses,
+    ListSignoffsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}/signoff",
+    ...options,
+  });
+
+/**
+ * Sign off an account
+ *
+ * "Markera som avstämd t.o.m. <datum>". Body { through_date, note?, force?, external_balance?, dry_run? }. Refused
+ * (400 + code, plus details.unexplained_difference on NOT_RECONCILED) unless reconciled through the date, or force +
+ * note.
+ */
+export const createSignoff = <ThrowOnError extends boolean = false>(
+  options: Options<CreateSignoffData, ThrowOnError>,
+): RequestResult<CreateSignoffResponses, CreateSignoffErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CreateSignoffResponses,
+    CreateSignoffErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}/signoff",
+    ...options,
+  });
+
+/**
+ * Reopen a sign-off
+ *
+ * The undo of a sign-off: stamps it reopened (the row stays as history). Body { reason? }; an empty body is fine.
+ */
+export const reopenSignoff = <ThrowOnError extends boolean = false>(
+  options: Options<ReopenSignoffData, ThrowOnError>,
+): RequestResult<ReopenSignoffResponses, ReopenSignoffErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    ReopenSignoffResponses,
+    ReopenSignoffErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/accounts/{accountKey}/signoff/{signoffId}/reopen",
+    ...options,
+  });
+
+/**
+ * Confirm or reject bank match suggestions
+ *
+ * Bulk confirm (or reject) the journal-entry match suggestions the SIE reconciliation sweep wrote. Confirming links
+ * each transaction through the manual-link path with full revalidation per pair; stale pairs are skipped and
+ * reported rather than failing the batch.
+ */
+export const confirmSuggestions = <ThrowOnError extends boolean = false>(
+  options?: Options<ConfirmSuggestionsData, ThrowOnError>,
+): RequestResult<ConfirmSuggestionsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ConfirmSuggestionsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/bank/confirm-suggestions",
+    ...options,
+  });
+
+/**
+ * Link a bank transaction to verifikat
+ *
+ * One verifikat: the plain link. Several (allocations): the 1:N split (#1553), all or nothing, slices summing to the
+ * transaction.
+ */
+export const bankLink = <ThrowOnError extends boolean = false>(
+  options?: Options<BankLinkData, ThrowOnError>,
+): RequestResult<BankLinkResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<BankLinkResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/bank/link",
+    ...options,
+  });
+
+/**
+ * Run bank reconciliation
+ *
+ * One account (default 1930), dry run or apply; or `all_accounts`, the per-account unattended sweep ("Kör matchning
+ * igen"), which has no preview form and so refuses dry_run, account_number, selected_matches and
+ * confidence_threshold rather than applying on a requested preview.
+ */
+export const bankRun = <ThrowOnError extends boolean = false>(
+  options?: Options<BankRunData, ThrowOnError>,
+): RequestResult<BankRunResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<BankRunResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/bank/run",
+    ...options,
+  });
+
+/**
+ * Bank reconciliation status
+ *
+ * ?date_from, ?date_to, ?account_number (default 1930): the bank side vs the ledger, in the account's currency.
+ * Only the primary account claims unassigned rows.
+ */
+export const bankStatus = <ThrowOnError extends boolean = false>(
+  options?: Options<BankStatusData, ThrowOnError>,
+): RequestResult<BankStatusResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<BankStatusResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/bank/status",
+    ...options,
+  });
+
+/**
+ * Bank match candidates
+ *
+ * Candidate verifikat lines on a REGISTERED cash account (?account_number, default 1930, 400 otherwise; ?date_from,
+ * ?date_to; ?include_matched=true adds vouchers already settled here). With ?transaction_id the list is ranked for
+ * that bank transaction (no candidates when it does not resolve in the company), widened to the account's
+ * same-currency sibling ledgers the row may move to (#1643); a transaction in another currency, or lines the
+ * account's currency cannot express, come with a not_rankable_reason.
+ */
+export const unmatchedEntries = <ThrowOnError extends boolean = false>(
+  options?: Options<UnmatchedEntriesData, ThrowOnError>,
+): RequestResult<UnmatchedEntriesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    UnmatchedEntriesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reconciliation/bank/unmatched-entries",
+    ...options,
+  });
+
+/**
+ * List the customer roster
+ *
+ * Archived rows (soft-deleted via the v1 API) stay in the table for BFL retention but are not part of the roster:
+ * the same `archived_at IS NULL` filter as the v1 list. Sorted by name as localeCompare(..., 'sv') did (Postgres' ICU
+ * sv-SE collation), ties in id order; each row's personnummer masked.
+ */
+export const listCustomers = <ThrowOnError extends boolean = false>(
+  options?: Options<ListCustomersData, ThrowOnError>,
+): RequestResult<ListCustomersResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListCustomersResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/customers",
+    ...options,
+  });
+
+/**
+ * Create a customer
+ */
+export const createCustomer = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateCustomerData, ThrowOnError>,
+): RequestResult<CreateCustomerResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateCustomerResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/customers",
+    ...options,
+  });
+
+/**
+ * Delete a customer nothing needs
+ *
+ * invoices, sales_orders, projects and deadlines reference customers ON DELETE SET NULL, so the delete itself never
+ * refuses: it would leave invoices without their buyer (crm#263). Refused while anything that needs the customer
+ * still points at it.
+ */
+export const deleteCustomer = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteCustomerData, ThrowOnError>,
+): RequestResult<DeleteCustomerResponses, DeleteCustomerErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteCustomerResponses,
+    DeleteCustomerErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/customers/{customer_id}",
+    ...options,
+  });
+
+/**
+ * Get one customer with its invoices
+ */
+export const getCustomer = <ThrowOnError extends boolean = false>(
+  options: Options<GetCustomerData, ThrowOnError>,
+): RequestResult<GetCustomerResponses, GetCustomerErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetCustomerResponses,
+    GetCustomerErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/customers/{customer_id}",
+    ...options,
+  });
+
+/**
+ * Update a customer
+ */
+export const updateCustomer = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateCustomerData, ThrowOnError>,
+): RequestResult<UpdateCustomerResponses, UpdateCustomerErrors, ThrowOnError> =>
+  (options.client ?? client).patch<
+    UpdateCustomerResponses,
+    UpdateCustomerErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/customers/{customer_id}",
+    ...options,
+  });
+
+/**
+ * Reveal a customer's personnummer
+ *
+ * The deliberate drill-in behind the mask: the full personnummer of one individual customer. Gated on the write
+ * role though it only reads (a viewer keeps seeing the mask). The read is logged with the actor, never the value;
+ * audit_log is written by DB triggers only, so this is a structured application log.
+ */
+export const revealPersonalNumber = <ThrowOnError extends boolean = false>(
+  options: Options<RevealPersonalNumberData, ThrowOnError>,
+): RequestResult<
+  RevealPersonalNumberResponses,
+  RevealPersonalNumberErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    RevealPersonalNumberResponses,
+    RevealPersonalNumberErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/customers/{customer_id}/personal-number",
+    ...options,
+  });
+
+/**
+ * Download the customer register
+ *
+ * xlsx (default) or csv (?format=csv). Read-only: viewers may export.
+ */
+export const exportCustomers = <ThrowOnError extends boolean = false>(
+  options?: Options<ExportCustomersData, ThrowOnError>,
+): RequestResult<ExportCustomersResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ExportCustomersResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/export/customers",
+    ...options,
+  });
+
+/**
+ * List the supplier roster
+ *
+ * Archived rows (soft-deleted via the v1 API: archived_at + is_active=false) stay in the table for BFL retention but
+ * are not part of the roster; the same canonical filter as the v1 list route.
+ */
+export const listSuppliers = <ThrowOnError extends boolean = false>(
+  options?: Options<ListSuppliersData, ThrowOnError>,
+): RequestResult<ListSuppliersResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListSuppliersResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/suppliers",
+    ...options,
+  });
+
+/**
+ * Create a supplier
+ */
+export const createSupplier = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateSupplierData, ThrowOnError>,
+): RequestResult<CreateSupplierResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateSupplierResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/suppliers",
+    ...options,
+  });
+
+/**
+ * Delete a supplier without invoices
+ */
+export const deleteSupplier = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteSupplierData, ThrowOnError>,
+): RequestResult<DeleteSupplierResponses, DeleteSupplierErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteSupplierResponses,
+    DeleteSupplierErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/suppliers/{supplier_id}",
+    ...options,
+  });
+
+/**
+ * Get one supplier with invoice stats
+ */
+export const getSupplier = <ThrowOnError extends boolean = false>(
+  options: Options<GetSupplierData, ThrowOnError>,
+): RequestResult<GetSupplierResponses, GetSupplierErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetSupplierResponses,
+    GetSupplierErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/suppliers/{supplier_id}",
+    ...options,
+  });
+
+/**
+ * Update a supplier
+ */
+export const updateSupplier = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateSupplierData, ThrowOnError>,
+): RequestResult<UpdateSupplierResponses, UpdateSupplierErrors, ThrowOnError> =>
+  (options.client ?? client).put<
+    UpdateSupplierResponses,
+    UpdateSupplierErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/suppliers/{supplier_id}",
+    ...options,
+  });
+
+/**
+ * Download the supplier register
+ *
+ * xlsx (default) or csv (?format=csv). Read-only: viewers may export.
+ */
+export const exportSuppliers = <ThrowOnError extends boolean = false>(
+  options?: Options<ExportSuppliersData, ThrowOnError>,
+): RequestResult<ExportSuppliersResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ExportSuppliersResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/export/suppliers",
+    ...options,
+  });
+
+/**
+ * List the company's articles
+ *
+ * {data: articles} by name (then id). `?include_inactive=1` returns soft-deactivated ones too (the archive view).
+ * Errors surface via the wrapper's canonical envelope.
+ */
+export const listArticles = <ThrowOnError extends boolean = false>(
+  options?: Options<ListArticlesData, ThrowOnError>,
+): RequestResult<ListArticlesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListArticlesResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/articles",
+      ...options,
+    },
+  );
+
+/**
+ * Create an article
+ */
+export const createArticle = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateArticleData, ThrowOnError>,
+): RequestResult<CreateArticleResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateArticleResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/articles",
+    ...options,
+  });
+
+/**
+ * List the active currencies
+ *
+ * {data: [{code, name}]} of the active rows of the currencies reference table, by sort_order. Accounted's
+ * ArticleForm read this from the browser with the Supabase client (`.from('currencies').select('code, name')
+ * .eq('active', true).order('sort_order')`); the web form has no database client here, so the same read is a route
+ * (parties.web.01, DECISIONS).
+ */
+export const listCurrencies = <ThrowOnError extends boolean = false>(
+  options?: Options<ListCurrenciesData, ThrowOnError>,
+): RequestResult<ListCurrenciesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListCurrenciesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/currencies",
+    ...options,
+  });
+
+/**
+ * Delete an unused article
+ *
+ * An article may be deleted only while no invoice line references it; the preflight also covers drafts.
+ */
+export const deleteArticle = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteArticleData, ThrowOnError>,
+): RequestResult<DeleteArticleResponses, DeleteArticleErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteArticleResponses,
+    DeleteArticleErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/articles/{article_id}",
+    ...options,
+  });
+
+/**
+ * Get one article
+ */
+export const getArticle = <ThrowOnError extends boolean = false>(
+  options: Options<GetArticleData, ThrowOnError>,
+): RequestResult<GetArticleResponses, GetArticleErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetArticleResponses,
+    GetArticleErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/articles/{article_id}",
+    ...options,
+  });
+
+/**
+ * Update an article
+ */
+export const updateArticle = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateArticleData, ThrowOnError>,
+): RequestResult<UpdateArticleResponses, UpdateArticleErrors, ThrowOnError> =>
+  (options.client ?? client).patch<
+    UpdateArticleResponses,
+    UpdateArticleErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/articles/{article_id}",
+    ...options,
+  });
+
+/**
+ * Download the article register
+ *
+ * xlsx (default) or csv (?format=csv); ?include_inactive=1 adds deactivated articles. Read-only: viewers may
+ * export.
+ */
+export const exportArticles = <ThrowOnError extends boolean = false>(
+  options?: Options<ExportArticlesData, ThrowOnError>,
+): RequestResult<ExportArticlesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ExportArticlesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/export/articles",
+    ...options,
+  });
+
+/**
+ * Confirm or dismiss suggested parties
+ */
+export const decide = <ThrowOnError extends boolean = false>(
+  options?: Options<DecideData, ThrowOnError>,
+): RequestResult<DecideResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<DecideResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/parties/decide",
+    ...options,
+  });
+
+/**
+ * Undo the latest confirm or dismiss
+ */
+export const decideUndo = <ThrowOnError extends boolean = false>(
+  options?: Options<DecideUndoData, ThrowOnError>,
+): RequestResult<DecideUndoResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<DecideUndoResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/parties/decide/undo",
+    ...options,
+  });
+
+/**
+ * Merge parties into a survivor
+ */
+export const merge = <ThrowOnError extends boolean = false>(
+  options?: Options<MergeData, ThrowOnError>,
+): RequestResult<MergeResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<MergeResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/parties/merge",
+    ...options,
+  });
+
+/**
+ * Undo a merge
+ */
+export const mergeUndo = <ThrowOnError extends boolean = false>(
+  options?: Options<MergeUndoData, ThrowOnError>,
+): RequestResult<MergeUndoResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<MergeUndoResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/parties/merge/undo",
+    ...options,
+  });
+
+/**
+ * Promote suggestions into supplier or customer rows
+ *
+ * Each item becomes a supplier and/or customer row filled from the party's facts; undo through
+ * /parties/promote/undo for 30 days.
+ */
+export const promote = <ThrowOnError extends boolean = false>(
+  options?: Options<PromoteData, ThrowOnError>,
+): RequestResult<PromoteResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<PromoteResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/parties/promote",
+    ...options,
+  });
+
+/**
+ * Undo the latest promotion
+ */
+export const promoteUndo = <ThrowOnError extends boolean = false>(
+  options?: Options<PromoteUndoData, ThrowOnError>,
+): RequestResult<PromoteUndoResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<PromoteUndoResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/parties/promote/undo",
+      ...options,
+    },
+  );
+
+/**
+ * Correct what bank strings mean
+ *
+ * The live rows for the keys are superseded and stamped with the outcome (agree when the person kept the name,
+ * disagree otherwise), and one new row per key records the person's answer with confidence 1. A rename links to the
+ * party that already carries the name, when there is one. The resolver never rewrites a person's row: it only reads
+ * strings without a live alias.
+ */
+export const aliases = <ThrowOnError extends boolean = false>(
+  options?: Options<AliasesData, ThrowOnError>,
+): RequestResult<AliasesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<AliasesResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/parties/aliases",
+    ...options,
+  });
+
+/**
+ * The Kontakter register
+ *
+ * One response carries the counts for every view plus the rows of the requested view, so the segmented switch
+ * never waits on a second request.
+ */
+export const getRegister = <ThrowOnError extends boolean = false>(
+  options?: Options<GetRegisterData, ThrowOnError>,
+): RequestResult<GetRegisterResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<GetRegisterResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/parties",
+    ...options,
+  });
+
+/**
+ * Motparter as one flat list
+ *
+ * Parties and resolver readings alike, with money from the bank side when there is one and from the ledger
+ * otherwise.
+ */
+export const getCounterparts = <ThrowOnError extends boolean = false>(
+  options?: Options<GetCounterpartsData, ThrowOnError>,
+): RequestResult<GetCounterpartsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetCounterpartsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/parties/list",
+    ...options,
+  });
+
+/**
+ * Look up a Swedish legal person in SCB's register
+ *
+ * Reads only: no party, no facts, no row is written. An environment without SCB credentials answers 503 before
+ * anything else, and a personnummer (a sole trader's org number) never reaches SCB. Writers only: the lookup exists
+ * to create a row, which viewers cannot.
+ */
+export const registryLookup = <ThrowOnError extends boolean = false>(
+  options?: Options<RegistryLookupData, ThrowOnError>,
+): RequestResult<RegistryLookupResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    RegistryLookupResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/parties/registry",
+    ...options,
+  });
+
+/**
+ * Refresh the party suggestions
+ *
+ * Idempotent: re-running attaches new evidence and creates nothing a person already decided on.
+ */
+export const suggest = <ThrowOnError extends boolean = false>(
+  options?: Options<SuggestData, ThrowOnError>,
+): RequestResult<SuggestResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<SuggestResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/parties/suggest",
+    ...options,
+  });
+
+/**
+ * Name the new bank strings now
+ *
+ * A write (alias rows), so a viewer cannot trigger it; the nightly cron is the background path, this route is the
+ * person pressing Läs nya.
+ */
+export const resolverRun = <ThrowOnError extends boolean = false>(
+  options?: Options<ResolverRunData, ThrowOnError>,
+): RequestResult<ResolverRunResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<ResolverRunResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/parties/resolver/run",
+      ...options,
+    },
+  );
+
+/**
+ * The dossier for one party
+ *
+ * Facts, identities, decisions, vouchers.
+ */
+export const getDossier = <ThrowOnError extends boolean = false>(
+  options: Options<GetDossierData, ThrowOnError>,
+): RequestResult<GetDossierResponses, GetDossierErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetDossierResponses,
+    GetDossierErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/parties/{party_id}",
+    ...options,
+  });
+
+/**
+ * Fetch a party's registry facts from SCB
+ *
+ * Legal persons only: a sole trader's org number is a personnummer and stays out of registry lookups. Body
+ * {orgNumber} is the picker's answer for a party that had none: the choice is recorded as a fact with source 'user'
+ * and set on the party before the fetch. A number already held by another live party is refused (merge them
+ * instead).
+ */
+export const enrich = <ThrowOnError extends boolean = false>(
+  options: Options<EnrichData, ThrowOnError>,
+): RequestResult<EnrichResponses, EnrichErrors, ThrowOnError> =>
+  (options.client ?? client).post<EnrichResponses, EnrichErrors, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/parties/{party_id}/enrich",
+    ...options,
+  });
+
+/**
+ * SCB companies whose name matches the party
+ *
+ * Without q the server plans the search itself from the party's name and voucher texts: the Swedish legal person
+ * named in the text first, the cleaned head last, and no SCB call at all when the text names a foreign company.
+ * Never chooses; the user does, and the choice lands through POST .../enrich.
+ */
+export const enrichCandidates = <ThrowOnError extends boolean = false>(
+  options: Options<EnrichCandidatesData, ThrowOnError>,
+): RequestResult<
+  EnrichCandidatesResponses,
+  EnrichCandidatesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    EnrichCandidatesResponses,
+    EnrichCandidatesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/parties/{party_id}/enrich/candidates",
+    ...options,
+  });

@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends
 
 from api.accounts.endpoints import router as accounts_router
 from api.api_keys.endpoints import router as api_keys_router
+from api.articles.endpoints import router as articles_router
 from api.audit.endpoints import router as audit_router
 from api.auth.endpoints import router as auth_router
 from api.auth.session_gate import api_session_gate
@@ -11,13 +12,17 @@ from api.cash_accounts.endpoints import router as cash_accounts_router
 from api.common.endpoints import router as platform_router
 from api.companies.endpoints import router as companies_router
 from api.currency.endpoints import router as currency_router
+from api.customers.endpoints import router as customers_router
 from api.dimensions.endpoints import router as dimensions_router
 from api.documents.endpoints import router as documents_router
 from api.events.endpoints import router as events_router
 from api.integrations.endpoints import router as integrations_router
 from api.mcp.endpoints import router as mcp_router
 from api.open_banking.endpoints import router as open_banking_router
+from api.parties.endpoints import router as parties_router
+from api.reconciliation.endpoints import router as reconciliation_router
 from api.storage.endpoints import router as storage_router
+from api.suppliers.endpoints import router as suppliers_router
 from api.teams import page_endpoints as teams_page_endpoints  # noqa: F401 - registers the cockpit page routes on the teams router
 from api.teams import team_endpoints  # noqa: F401 - registers the /team routes on the teams router
 from api.teams.endpoints import router as teams_router
@@ -64,3 +69,8 @@ router.include_router(bookkeeping_router)
 router.include_router(cash_accounts_router)
 router.include_router(transactions_router)
 router.include_router(open_banking_router)
+router.include_router(reconciliation_router)
+router.include_router(customers_router)
+router.include_router(suppliers_router)
+router.include_router(articles_router)
+router.include_router(parties_router)

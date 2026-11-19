@@ -819,21 +819,19 @@ async def sync_connection(request: Request, ctx: ExtensionContext | None) -> Res
     if sie_overlap and total_imported > 0 and not is_viewer:
       try:
         async with session.begin_nested():
-          window = {"dateFrom": from_date, "dateTo": to_date}
-          recon_result = await reconciliation.run_unattended_reconciliation_sweep(session, company_id, user_id, window)
+          recon_result = await reconciliation.run_unattended_reconciliation_sweep(session, company_id, user_id, date_from=from_date, date_to=to_date)
           await session.execute(
             text("UPDATE bank_connections SET last_sie_sweep = CAST(:s AS jsonb) WHERE id = :id"),
-            {"s": json.dumps(reconciliation.to_sweep_summary(recon_result, window)), "id": connection["id"]},
+            {"s": json.dumps(reconciliation.to_sweep_summary(recon_result, date_from=from_date, date_to=to_date)), "id": connection["id"]},
           )
-        if recon_result.get("applied", 0) > 0 or recon_result.get("skippedBelowThreshold", 0) > 0:
+        if recon_result.applied > 0 or recon_result.skipped_below_threshold > 0:
           log.info(
             "Post-sync batch reconciliation matched additional transactions",
             {
-              "applied": recon_result.get("applied"),
-              "skippedBelowThreshold": recon_result.get("skippedBelowThreshold"),
+              "applied": recon_result.applied,
+              "skippedBelowThreshold": recon_result.skipped_below_threshold,
               "accounts": [
-                {"accountNumber": a.get("accountNumber"), "applied": a.get("applied"), "skippedBelowThreshold": a.get("skippedBelowThreshold")}
-                for a in recon_result.get("accounts", [])
+                {"accountNumber": a.account_number, "applied": a.applied, "skippedBelowThreshold": a.skipped_below_threshold} for a in recon_result.accounts
               ],
             },
           )

@@ -67,3 +67,46 @@ async def compute_prior_opening_balances(session: Any, company_id: Any, period_s
   """The `compute_prior_opening_balances(p_company_id, p_period_start)` RPC (db_objects: import_export,
   python_service): the opening balance lines derived from the periods before `period_start`. Raises on failure."""
   raise PortStub("function:compute_prior_opening_balances")
+
+
+async def create_provider_migration_job(
+  session: Any, company_id: Any, user_id: Any, consent_id: Any, resources: list[str], scope: dict[str, Any] | None
+) -> dict[str, Any]:
+  """The `create_provider_migration_job(p_company_id, p_user_id, p_consent_id, p_resources, p_scope)` RPC (db_objects:
+  import_export, python_service): the queued migration_jobs row. Stub (PLAN 4.10), needed by parties.tests.01."""
+  raise PortStub("function:create_provider_migration_job")
+
+
+async def claim_provider_migration_job(session: Any, worker_id: Any, job_id: Any = None) -> dict[str, Any]:
+  """The `claim_provider_migration_job(p_worker_id, p_job_id)` RPC (db_objects: import_export, python_service): the
+  claimed migration_jobs row with its new attempt. Stub (PLAN 4.10), needed by parties.tests.01."""
+  raise PortStub("function:claim_provider_migration_job")
+
+
+async def save_provider_migration_page(
+  session: Any, job_id: Any, worker_id: Any, attempt: int, resource: str, page: int, records: list[dict[str, Any]], next_page: int | None
+) -> None:
+  """The `save_provider_migration_page(p_job_id, p_worker_id, p_attempt, p_resource, p_page, p_records, p_next_page)`
+  RPC (db_objects: import_export, python_service): one fetched page of source records as migration_job_chunks. Stub
+  (PLAN 4.10), needed by parties.tests.01."""
+  raise PortStub("function:save_provider_migration_page")
+
+
+async def commit_provider_migration_records(session: Any, job_id: Any, worker_id: Any, attempt: int, records: list[dict[str, Any]]) -> None:
+  """The `commit_provider_migration_records(p_job_id, p_worker_id, p_attempt, p_records)` RPC (db_objects:
+  import_export, python_service): write the mapped rows of claimed chunks. Stub (PLAN 4.10), needed by
+  parties.tests.01."""
+  raise PortStub("function:commit_provider_migration_records")
+
+
+async def advance_provider_migration_job(session: Any, job_id: Any, worker_id: Any, attempt: int) -> None:
+  """The `advance_provider_migration_job(p_job_id, p_worker_id, p_attempt)` RPC (db_objects: import_export,
+  python_service): move the job to its next phase. Stub (PLAN 4.10), needed by parties.tests.01."""
+  raise PortStub("function:advance_provider_migration_job")
+
+
+async def commit_provider_migration_followup(session: Any, job_id: Any, worker_id: Any, attempt: int, records: list[dict[str, Any]]) -> None:
+  """The `commit_provider_migration_followup(p_job_id, p_worker_id, p_attempt, p_records)` RPC (db_objects:
+  import_export, python_service): record the voucher follow-up (link or settlement) of committed chunks. Stub (PLAN
+  4.10), needed by parties.tests.01."""
+  raise PortStub("function:commit_provider_migration_followup")

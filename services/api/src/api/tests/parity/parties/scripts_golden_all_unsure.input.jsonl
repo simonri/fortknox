@@ -1,0 +1,24 @@
+{"id": 1, "stratum": "tail", "k": "försäljning via swish 808", "example": "Försäljning Via Swish 808", "n": 327, "cos": 15, "acct": "7210", "sek": 1876388, "label": "unsure"}
+{"id": 2, "stratum": "heavy", "k": "", "example": "", "n": 17, "cos": 26, "acct": "9999", "sek": 923018, "label": "unsure"}
+{"id": 3, "stratum": "tail", "k": "jämtkraft 790", "example": "Jämtkraft 790", "n": 338, "cos": 27, "acct": "4010", "sek": 1155885, "label": "unsure"}
+{"id": 4, "stratum": "tail", "k": "jämtkraft", "example": "Jämtkraft", "n": 185, "cos": 27, "acct": "8410", "sek": 490468, "label": "unsure"}
+{"id": 5, "stratum": "fleet", "k": "skatteverket 547", "example": "Skatteverket 547", "n": 291, "cos": 7, "acct": "9999", "sek": 363884, "label": "unsure"}
+{"id": 6, "stratum": "fleet", "k": "zettle utbetalning 362", "example": "Zettle Utbetalning 362", "n": 350, "cos": 25, "acct": "7690", "sek": 1707557, "label": "unsure"}
+{"id": 7, "stratum": "fleet", "k": "nedskrivning", "example": "Nedskrivning", "n": 125, "cos": 9, "acct": "5611", "sek": 1218545, "label": "unsure"}
+{"id": 8, "stratum": "fleet", "k": "leverantörsfaktura från loopia", "example": "Leverantörsfaktura Från Loopia", "n": 385, "cos": 13, "acct": "6212", "sek": 217974, "label": "unsure"}
+{"id": 9, "stratum": "tail", "k": "telia sverige", "example": "Telia Sverige", "n": 199, "cos": 19, "acct": "1930", "sek": 982629, "label": "unsure"}
+{"id": 10, "stratum": "heavy", "k": "zettle utbetalning", "example": "Zettle Utbetalning", "n": 142, "cos": 28, "acct": "7010", "sek": 1654758, "label": "unsure"}
+{"id": 11, "stratum": "tail", "k": "inköp av varor", "example": "Inköp Av Varor", "n": 78, "cos": 24, "acct": "5611", "sek": 1173163, "label": "unsure"}
+{"id": 12, "stratum": "heavy", "k": "periodisering av leverantörsfaktura", "example": "Periodisering Av Leverantörsfaktura", "n": 11, "cos": 30, "acct": "6212", "sek": 339355, "label": "unsure"}
+{"id": 13, "stratum": "heavy", "k": "fika", "example": "Fika", "n": 367, "cos": 12, "acct": "4010", "sek": 1337536, "label": "unsure"}
+{"id": 14, "stratum": "tail", "k": "jämtkraft 830", "example": "Jämtkraft 830", "n": 177, "cos": 16, "acct": "7210", "sek": 1034300, "label": "unsure"}
+{"id": 15, "stratum": "heavy", "k": "nedskrivning 155", "example": "Nedskrivning 155", "n": 351, "cos": 8, "acct": "6540", "sek": 1654645, "label": "unsure"}
+{"id": 16, "stratum": "heavy", "k": "spotify", "example": "Spotify", "n": 325, "cos": 10, "acct": null, "sek": 528889, "label": "unsure"}
+{"id": 17, "stratum": "fleet", "k": "löneutbetalning anställd", "example": "Löneutbetalning Anställd", "n": 361, "cos": 21, "acct": "7010", "sek": 1748868, "label": "unsure"}
+{"id": 18, "stratum": "heavy", "k": "banktjänster", "example": "Banktjänster", "n": 268, "cos": 7, "acct": "6212", "sek": 963448, "label": "unsure"}
+{"id": 19, "stratum": "heavy", "k": "stripe", "example": "Stripe", "n": 172, "cos": 6, "acct": null, "sek": 1159736, "label": "unsure"}
+{"id": 20, "stratum": "fleet", "k": "ränta skattekonto", "example": "Ränta Skattekonto", "n": 179, "cos": 19, "acct": "9999", "sek": 36506, "label": "unsure"}
+{"id": 21, "stratum": "tail", "k": "nedskrivning 508", "example": "Nedskrivning 508", "n": 229, "cos": 23, "acct": "4010", "sek": 1376270, "label": "unsure"}
+{"id": 22, "stratum": "heavy", "k": "stripe", "example": "Stripe", "n": 104, "cos": 21, "acct": "7210", "sek": 370619, "label": "unsure"}
+{"id": 23, "stratum": "fleet", "k": "klarna 546", "example": "Klarna 546", "n": 247, "cos": 16, "acct": "7690", "sek": 1428733, "label": "unsure"}
+{"id": 24, "stratum": "heavy", "k": "telia sverige 775", "example": "Telia Sverige 775", "n": 133, "cos": 24, "acct": "6212", "sek": 155225, "label": "unsure"}
