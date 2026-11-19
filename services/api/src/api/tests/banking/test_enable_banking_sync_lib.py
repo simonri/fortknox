@@ -224,6 +224,13 @@ class TestSyncAccountTransactions:
     assert raw[0]["mcc_code"] == 5411
     assert raw[0]["merchant_name"] == "Store"
 
+  async def test_reads_a_numeric_merchant_category_code_as_parse_int_does(self, session: AsyncSession, m: Mocks) -> None:
+    # Not in the TS suite: parseInt(5411, 10) reads String(5411); some banks send the MCC as a JSON number.
+    m.fetch_default = {"transactions": [page(amount="10", booking_date="2024-06-15")], "rawPages": ["{}"]}
+    m.convert_impl = lambda tx, _c: converted(merchant_category_code=5411)
+    await run(session, m, make_account(), "2024-01-01", "2024-12-31")
+    assert m.batch()[0]["mcc_code"] == 5411
+
   async def test_skips_pending_entries_and_ingests_only_booked_ones(self, session: AsyncSession, m: Mocks) -> None:
     m.convert_impl = by_amount(-1, "T")
     m.fetch_default = {

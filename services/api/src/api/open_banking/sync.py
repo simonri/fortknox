@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.bookkeeping import document_service
 from api.common import fetch as fetch_module
 from api.common.abort import AbortController, race_signal
-from api.common.js_error import error_name, error_with, js_slice
+from api.common.js_error import error_name, error_with, js_slice, js_str
 from api.common.js_regex import js_re
 from api.common.zod import js_trim
 from api.documents.js_number import js_parse_int
@@ -301,7 +301,8 @@ async def sync_account_transactions(
         "amount": tx["amount"],
         "currency": tx.get("currency") or account["currency"],
         "external_id": external_ids[i],
-        "mcc_code": js_parse_int(mcc) if mcc else None,
+        # parseInt(x, 10) reads String(x): a bank may send the MCC as a JSON number.
+        "mcc_code": js_parse_int(js_str(mcc)) if mcc else None,
         "merchant_name": tx.get("counterparty_name") or None,
         "reference": tx.get("reference") or None,
         "bank_connection_id": connection_id,
