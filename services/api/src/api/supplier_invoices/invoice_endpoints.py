@@ -194,11 +194,11 @@ async def update_supplier_invoice(request: Request, ctx: RouteContext, invoice_i
     where += " AND registration_journal_entry_id IS NULL"
   if rewrites_status:
     # Compare-and-swap on the three inputs the status was derived from.
-    where += " AND status = :prev_status AND due_date = CAST(:prev_due AS date)"
+    where += " AND status = :prev_status AND due_date = CAST(CAST(:prev_due AS text) AS date)"
     params["prev_status"] = existing["status"]
     params["prev_due"] = existing["due_date"]
     if existing.get("approved_at"):
-      where += " AND approved_at = CAST(:prev_approved AS timestamptz)"
+      where += " AND approved_at = CAST(CAST(:prev_approved AS text) AS timestamptz)"
       params["prev_approved"] = existing["approved_at"]
     else:
       where += " AND approved_at IS NULL"
