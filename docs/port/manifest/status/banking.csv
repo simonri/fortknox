@@ -542,3 +542,8 @@ tests,src/components/transactions/__tests__/quick-review-template-vat.test.ts,do
 chunks,banking.web.03,done,"all 17 file rows closed: BankTransactionPicker and the three source-text tests here, the other 13 components ported early by banking.web.02"
 chunks,banking.web.04,done,"all 6 file rows closed, each ported early by banking.web.02; no tests map to the chunk"
 chunks,banking.web.05,done,"all 8 file rows closed, each ported early by banking.web.02; no test files in the chunk (review-underlag, detach-underlag and quick-review-template-vat cover these components and are done)"
+files,src/components/transactions/__tests__/invoice-candidate-ranking.test.ts,done,"apps/web/src/components/transactions/invoice-candidate-ranking.test.ts; cases 30/30 (34 at run time: the four picker source pins run for InvoicePicker.tsx and SupplierInvoicePicker.tsx)"
+tests,src/components/transactions/__tests__/invoice-candidate-ranking.test.ts,done,"cases 30/30 (apps/web/src/components/transactions/invoice-candidate-ranking.test.ts; the picker source pins read the ported InvoicePicker.tsx and SupplierInvoicePicker.tsx)"
+files,src/components/transactions/__tests__/invoice-match-dialog-fx.test.ts,done,apps/web/src/components/transactions/invoice-match-dialog-fx.test.ts; cases 21/21
+tests,src/components/transactions/__tests__/invoice-match-dialog-fx.test.ts,done,"cases 21/21 (apps/web/src/components/transactions/invoice-match-dialog-fx.test.ts; the dialog pin reads the ported InvoiceMatchDialog.tsx, the locale pin apps/web/src/messages/{sv,en}.json)"
+chunks,banking.web.06,done,"all 19 file rows closed: the two FX/ranking source-text tests here, the other 17 rows ported early by banking.web.02"
