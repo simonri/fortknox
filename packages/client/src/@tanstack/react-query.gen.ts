@@ -72,6 +72,7 @@ import {
   companyProfile,
   confirmSuggestions,
   convertInvoice,
+  convertInvoiceToOrder,
   correctJournalEntry,
   correctMetadata,
   createApiKey,
@@ -462,6 +463,8 @@ import type {
   ConfirmSuggestionsData,
   ConvertInvoiceData,
   ConvertInvoiceError,
+  ConvertInvoiceToOrderData,
+  ConvertInvoiceToOrderError,
   CorrectJournalEntryData,
   CorrectJournalEntryError,
   CorrectMetadataData,
@@ -10296,6 +10299,36 @@ export const linkInvoiceToVoucherMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await linkInvoiceToVoucher({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Convert a proforma or quote to a draft sales order
+ *
+ * Proforma or offert -> draft kundorder. Sibling of /convert (-> invoice): copies the lines into a new order; the
+ * proforma is cancelled, the quote stays as accepted.
+ */
+export const convertInvoiceToOrderMutation = (
+  options?: Partial<Options<ConvertInvoiceToOrderData>>,
+): UseMutationOptions<
+  unknown,
+  ConvertInvoiceToOrderError,
+  Options<ConvertInvoiceToOrderData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ConvertInvoiceToOrderError,
+    Options<ConvertInvoiceToOrderData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await convertInvoiceToOrder({
         ...options,
         ...fnOptions,
         throwOnError: true,

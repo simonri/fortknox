@@ -172,6 +172,9 @@ import type {
   ConvertInvoiceData,
   ConvertInvoiceErrors,
   ConvertInvoiceResponses,
+  ConvertInvoiceToOrderData,
+  ConvertInvoiceToOrderErrors,
+  ConvertInvoiceToOrderResponses,
   CorrectJournalEntryData,
   CorrectJournalEntryErrors,
   CorrectJournalEntryResponses,
@@ -7054,6 +7057,29 @@ export const linkInvoiceToVoucher = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/{invoice_id}/link-to-voucher",
+    ...options,
+  });
+
+/**
+ * Convert a proforma or quote to a draft sales order
+ *
+ * Proforma or offert -> draft kundorder. Sibling of /convert (-> invoice): copies the lines into a new order; the
+ * proforma is cancelled, the quote stays as accepted.
+ */
+export const convertInvoiceToOrder = <ThrowOnError extends boolean = false>(
+  options: Options<ConvertInvoiceToOrderData, ThrowOnError>,
+): RequestResult<
+  ConvertInvoiceToOrderResponses,
+  ConvertInvoiceToOrderErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ConvertInvoiceToOrderResponses,
+    ConvertInvoiceToOrderErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/convert-to-order",
     ...options,
   });
 

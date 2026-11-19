@@ -1,2 +1,6 @@
 stub,owner_module,needed_by_chunk,ts_source
 api.salary.service.mask_personnummer,salary,invoicing.api.01,src/lib/salary/personnummer-format.ts:maskPersonnummer (lib/invoices/deduction-personnummer.ts; GET /invoices/{id}/rot-rut)
+api.vat.service.country_permits_reverse_charge,vat,invoicing.api.01,src/lib/vat/country-codes.ts:countryPermitsReverseCharge (lib/invoices/vat-rules.ts)
+api.vat.service.is_eu_goods_destination,vat,invoicing.api.01,src/lib/vat/country-codes.ts:isEuGoodsDestination (lib/invoices/vat-rules.ts)
+api.vat.service.is_eu_trade_vat_prefix,vat,invoicing.api.01,src/lib/vat/country-codes.ts:isEuTradeVatPrefix (lib/invoices/vat-rules.ts)
+api.vat.service.vat_number_country_prefix,vat,invoicing.api.01,src/lib/vat/country-codes.ts:vatNumberCountryPrefix (lib/invoices/vat-rules.ts)

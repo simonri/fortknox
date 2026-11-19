@@ -94,3 +94,21 @@ stubs,api.invoices.service.paid_at_from_date,done,ported: services/api/src/api/i
 stubs,api.invoices.service.emit_invoice_paid_if_settled,done,ported: services/api/src/api/invoices/paid_events.py (service re-export)
 stubs,api.invoices.service.emit_supplier_invoice_paid_if_settled,done,ported: services/api/src/api/invoices/paid_events.py (service re-export)
 stubs,api.invoices.service.clear_settled_invoice_suggestions,done,ported: services/api/src/api/invoices/clear_settled.py (service re-export)
+files,src/app/api/invoices/[id]/convert-to-order/route.ts,done,services/api/src/api/invoices/endpoints.py (POST /invoices/{invoice_id}/convert-to-order)
+files,src/app/api/invoices/[id]/convert-to-order/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_convert_to_order_route.py
+routes,src/app/api/invoices/[id]/convert-to-order/route.ts,done,POST /invoices/{invoice_id}/convert-to-order
+tests,src/app/api/invoices/[id]/convert-to-order/__tests__/route.test.ts,done,cases 21/21 (test_convert_to_order_route.py; the races are competing writes between the pre-checks and the insert/mark)
+files,src/lib/sales-orders/convert-to-sales-order.ts,done,services/api/src/api/sales_orders/convert.py (ported early by invoicing.api.01)
+files,src/lib/sales-orders/write.ts,done,services/api/src/api/sales_orders/write.py (ported early by invoicing.api.01)
+files,src/lib/sales-orders/lines.ts,done,services/api/src/api/sales_orders/lines.py (ported early by invoicing.api.01)
+files,src/lib/sales-orders/load.ts,done,services/api/src/api/sales_orders/load.py (ported early by invoicing.api.01)
+files,src/lib/sales-orders/progress.ts,done,services/api/src/api/sales_orders/progress.py (ported early by invoicing.api.01)
+files,src/lib/sales-orders/result.ts,done,services/api/src/api/sales_orders/result.py (ported early by invoicing.api.01)
+files,src/lib/sales-orders/respond.ts,done,services/api/src/api/sales_orders/result.py service_failure_response (ported early by invoicing.api.01)
+files,src/lib/sales-orders/ensure-order-number.ts,done,services/api/src/api/sales_orders/numbering.py (ported early by invoicing.api.01)
+files,src/lib/invoices/line-amounts.ts,done,services/api/src/api/invoices/line_amounts.py (ported early by invoicing.api.01)
+files,src/lib/invoices/vat-rules.ts,done,services/api/src/api/invoices/vat_rules.py (ported early by invoicing.api.01; country helpers through api.vat.service stubs)
+db_objects,function:generate_sales_order_number,done,services/api/src/api/sales_orders/numbering.py generate_sales_order_number
+db_objects,function:sales_order_invoiced_quantities,done,services/api/src/api/sales_orders/load.py sales_order_invoiced_quantities
+stubs,api.invoices.service.compute_line_net,done,ported: services/api/src/api/invoices/line_amounts.py (service re-export); needs_stub marker removed in platform/test_api_schemas_gron_teknik.py
+stubs,api.invoices.service.get_vat_treatment_for_rate,done,ported: services/api/src/api/invoices/vat_rules.py (service re-export)

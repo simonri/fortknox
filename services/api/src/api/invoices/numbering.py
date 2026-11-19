@@ -31,6 +31,10 @@ async def _guard_member(session: AsyncSession, company_id: UUID | str) -> None:
     raise RpcError(f"unauthorized: caller is not a member of company {company_id}", "42501")
 
 
+# The same gate guards the other numbering RPCs of the module (generate_sales_order_number).
+guard_member = _guard_member
+
+
 def _format(prefix: str | None, number: int, document_type: str) -> str:
   # CASE WHEN p_document_type = 'proforma' THEN 'PF-' ELSE COALESCE(v_prefix, '') END
   #   || LPAD(v_number::text, GREATEST(3, length(v_number::text)), '0')

@@ -11656,6 +11656,52 @@
         }
       }
     },
+    "/invoices/{invoice_id}/convert-to-order": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Convert a proforma or quote to a draft sales order",
+        "description": "Proforma or offert -> draft kundorder. Sibling of /convert (-> invoice): copies the lines into a new order; the\nproforma is cancelled, the quote stays as accepted.",
+        "operationId": "convert_invoice_to_order",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/parties/decide": {
       "post": {
         "tags": [

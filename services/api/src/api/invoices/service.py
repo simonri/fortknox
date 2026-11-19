@@ -94,12 +94,6 @@ class DeductionLineIssue:
   code: str
 
 
-def get_vat_treatment_for_rate(rate: float) -> str:
-  """src/lib/invoices/vat-rules.ts getVatTreatmentForRate: 25 → standard_25, 12 → reduced_12, 6 → reduced_6, 0 →
-  exempt, anything else standard_25. Stub (PLAN 4.10) for bookkeeping.api.02's accruals_from_invoices."""
-  raise PortStub("src/lib/invoices/vat-rules.ts:getVatTreatmentForRate")
-
-
 def compute_deduction(item: Mapping[str, Any]) -> float:
   """src/lib/invoices/rot-rut-rules.ts computeDeduction: one item's ROT/RUT/grön teknik deduction in invoice currency
   (the kind's percent of the net line incl. VAT, capped at it, öre-rounded; 0 without a deduction or a known rate).
@@ -124,10 +118,6 @@ def to_single_line(text: str | None) -> str:
   """src/lib/invoices/display.ts toSingleLine: whitespace runs (line breaks included) collapsed to one space, trimmed.
   Stub (PLAN 4.10) for bookkeeping.api.02's accruals_from_invoices."""
   raise PortStub("src/lib/invoices/display.ts:toSingleLine")
-
-
-def compute_line_net(quantity: float, unit_price: float, discount_percent: float | None = None) -> float:
-  raise PortStub("src/lib/invoices/line-amounts.ts:computeLineNet")
 
 
 def deduction_line_issues(items: list[Any]) -> list[DeductionLineIssue]:
@@ -657,3 +647,17 @@ async def link_invoice_to_voucher(
   from api.invoices.voucher_matching import link_invoice_to_voucher_rpc
 
   return await link_invoice_to_voucher_rpc(session, invoice_id, journal_entry_id, user_id, company_id, notes)
+
+
+def get_vat_treatment_for_rate(rate: float) -> str:
+  """src/lib/invoices/vat-rules.ts getVatTreatmentForRate (api.invoices.vat_rules)."""
+  from api.invoices.vat_rules import get_vat_treatment_for_rate as impl
+
+  return impl(rate)
+
+
+def compute_line_net(quantity: float, unit_price: float, discount_percent: float | None = None) -> float:
+  """src/lib/invoices/line-amounts.ts computeLineNet (api.invoices.line_amounts)."""
+  from api.invoices.line_amounts import compute_line_net as impl
+
+  return impl(quantity, unit_price, discount_percent)

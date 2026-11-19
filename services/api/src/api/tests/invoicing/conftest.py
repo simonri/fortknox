@@ -22,9 +22,11 @@ from api.models.user import User
 from api.onboarding import service as onboarding_service
 from api.salary import service as salary_service
 from api.tests.fixtures.pg import insert_fiscal_period
+from api.tests.invoicing import owner_fakes as vat_fakes
 from api.tests.ledger.owner_fakes import guard_sandbox
 from api.tests.parties.owner_fakes import decrypt_personnummer, encrypt_personnummer, fake_if_stubbed
 from api.tests.tenancy.conftest import make_company
+from api.vat import service as vat_service
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -40,6 +42,8 @@ def mask_personnummer(personnummer: str) -> str:
 
 
 def install(monkeypatch: pytest.MonkeyPatch) -> None:
+  for name, fake in vat_fakes.FAKES.items():
+    fake_if_stubbed(monkeypatch, vat_service, name, fake)
   fake_if_stubbed(monkeypatch, onboarding_service, "guard_sandbox", guard_sandbox)
   fake_if_stubbed(monkeypatch, salary_service, "decrypt_personnummer", decrypt_personnummer)
   fake_if_stubbed(monkeypatch, salary_service, "encrypt_personnummer", encrypt_personnummer)

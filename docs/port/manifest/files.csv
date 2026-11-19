@@ -730,8 +730,8 @@ src/app/api/invoices/[id]/book/__tests__/route.test.ts,test,api,245,invoicing,in
 src/app/api/invoices/[id]/book/route.ts,route,api,36,invoicing,invoicing.api.01,todo,"next session: needs book-service.ts + book-invoice-deferred.ts (invoicing.api.03) and issue-and-book-invoice.ts (api.06), which renders the invoice PDF (render-invoice-pdf.ts api.11 over pdf-template.tsx api.08, the WeasyPrint port)"
 src/app/api/invoices/[id]/convert/__tests__/route.test.ts,test,api,475,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_convert_route.py
 src/app/api/invoices/[id]/convert/route.ts,route,api,42,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (POST /invoices/{invoice_id}/convert)
-src/app/api/invoices/[id]/convert-to-order/__tests__/route.test.ts,test,api,486,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/convert-to-order/route.ts,route,api,23,invoicing,invoicing.api.01,todo,"next session: needs src/lib/sales-orders convert-to-sales-order.ts, write.ts, lines.ts, load.ts, progress.ts, result.ts, respond.ts, ensure-order-number.ts (invoicing.api.14)"
+src/app/api/invoices/[id]/convert-to-order/__tests__/route.test.ts,test,api,486,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_convert_to_order_route.py
+src/app/api/invoices/[id]/convert-to-order/route.ts,route,api,23,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (POST /invoices/{invoice_id}/convert-to-order)
 src/app/api/invoices/[id]/deliveries/__tests__/route.test.ts,test,api,232,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_deliveries_route.py
 src/app/api/invoices/[id]/deliveries/route.ts,route,api,144,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (GET /invoices/{invoice_id}/deliveries)
 src/app/api/invoices/[id]/finalize/__tests__/route.test.ts,test,api,192,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_finalize_route.py
@@ -4760,7 +4760,7 @@ src/lib/invoices/issuance-custom-lines.ts,lib,api,83,invoicing,invoicing.api.06,
 src/lib/invoices/issue-and-book-invoice.ts,lib,api,485,invoicing,invoicing.api.06,todo,
 src/lib/invoices/issue-credit-note.ts,lib,api,277,invoicing,invoicing.api.06,todo,
 src/lib/invoices/late-payment-interest.ts,lib,api,155,invoicing,invoicing.api.07,todo,
-src/lib/invoices/line-amounts.ts,lib,api,60,invoicing,invoicing.api.07,todo,
+src/lib/invoices/line-amounts.ts,lib,api,60,invoicing,invoicing.api.07,done,services/api/src/api/invoices/line_amounts.py (ported early by invoicing.api.01)
 src/lib/invoices/link-migrated-registration-vouchers.ts,lib,api,556,invoicing,invoicing.api.07,todo,
 src/lib/invoices/list-variant.tsx,lib,web,30,invoicing,invoicing.web.07,todo,
 src/lib/invoices/match-log.ts,lib,api,44,invoicing,invoicing.api.07,todo,
@@ -4842,7 +4842,7 @@ src/lib/invoices/transports/index.ts,lib,api,83,invoicing,invoicing.api.13,todo,
 src/lib/invoices/transports/qvalia.ts,lib,api,971,invoicing,invoicing.api.13,todo,
 src/lib/invoices/unit-labels.ts,lib,api,30,invoicing,invoicing.api.13,todo,
 src/lib/invoices/units.ts,lib,api,114,invoicing,invoicing.api.13,todo,
-src/lib/invoices/vat-rules.ts,lib,api,785,invoicing,invoicing.api.13,todo,
+src/lib/invoices/vat-rules.ts,lib,api,785,invoicing,invoicing.api.13,done,services/api/src/api/invoices/vat_rules.py (ported early by invoicing.api.01; country helpers through api.vat.service stubs)
 src/lib/invoices/voucher-matching-shared.ts,lib,api,81,invoicing,invoicing.api.13,done,services/api/src/api/invoices/voucher_matching.py (ported early by invoicing.api.01)
 src/lib/invoices/voucher-matching.ts,lib,api,877,invoicing,invoicing.api.14,done,services/api/src/api/invoices/voucher_matching.py (ported early by invoicing.api.01)
 src/lib/lists/__tests__/group-rows.test.ts,test,api,71,web_shell,web_shell.api.01,done,apps/web/src/lib/lists/group-rows.test.ts; cases 6/6
@@ -5651,17 +5651,17 @@ src/lib/sales-orders/__tests__/register-delivery.test.ts,test,api,330,invoicing,
 src/lib/sales-orders/__tests__/result.test.ts,test,api,83,invoicing,invoicing.api.14,todo,
 src/lib/sales-orders/__tests__/transitions.test.ts,test,api,173,invoicing,invoicing.api.14,todo,
 src/lib/sales-orders/__tests__/write.test.ts,test,api,512,invoicing,invoicing.api.14,todo,
-src/lib/sales-orders/convert-to-sales-order.ts,lib,api,167,invoicing,invoicing.api.14,todo,
+src/lib/sales-orders/convert-to-sales-order.ts,lib,api,167,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/convert.py (ported early by invoicing.api.01)
 src/lib/sales-orders/create-invoice-from-order.ts,lib,api,244,invoicing,invoicing.api.14,todo,
-src/lib/sales-orders/ensure-order-number.ts,lib,api,24,invoicing,invoicing.api.14,todo,
-src/lib/sales-orders/lines.ts,lib,api,116,invoicing,invoicing.api.14,todo,
-src/lib/sales-orders/load.ts,lib,api,62,invoicing,invoicing.api.14,todo,
-src/lib/sales-orders/progress.ts,lib,api,71,invoicing,invoicing.api.14,todo,
+src/lib/sales-orders/ensure-order-number.ts,lib,api,24,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/numbering.py (ported early by invoicing.api.01)
+src/lib/sales-orders/lines.ts,lib,api,116,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/lines.py (ported early by invoicing.api.01)
+src/lib/sales-orders/load.ts,lib,api,62,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/load.py (ported early by invoicing.api.01)
+src/lib/sales-orders/progress.ts,lib,api,71,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/progress.py (ported early by invoicing.api.01)
 src/lib/sales-orders/register-delivery.ts,lib,api,94,invoicing,invoicing.api.14,todo,
-src/lib/sales-orders/respond.ts,lib,api,15,invoicing,invoicing.api.14,todo,
-src/lib/sales-orders/result.ts,lib,api,51,invoicing,invoicing.api.14,todo,
+src/lib/sales-orders/respond.ts,lib,api,15,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/result.py service_failure_response (ported early by invoicing.api.01)
+src/lib/sales-orders/result.ts,lib,api,51,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/result.py (ported early by invoicing.api.01)
 src/lib/sales-orders/transitions.ts,lib,api,73,invoicing,invoicing.api.14,todo,
-src/lib/sales-orders/write.ts,lib,api,287,invoicing,invoicing.api.14,todo,
+src/lib/sales-orders/write.ts,lib,api,287,invoicing,invoicing.api.14,done,services/api/src/api/sales_orders/write.py (ported early by invoicing.api.01)
 src/lib/sandbox/__tests__/ensure-agent.test.ts,test,api,36,onboarding,onboarding.api.02,todo,
 src/lib/sandbox/__tests__/guard.test.ts,test,api,59,onboarding,onboarding.api.02,todo,
 src/lib/sandbox/ensure-agent.ts,lib,api,80,onboarding,onboarding.api.02,todo,

@@ -9,6 +9,7 @@
   POST /invoices/{id}/finalize            number an unnumbered draft and emit invoice.created
   POST /invoices/{id}/refresh-exchange-rate   fill in an unbooked foreign invoice's taxable-event rate
   POST /invoices/{id}/convert             proforma or quote -> invoice
+  POST /invoices/{id}/convert-to-order    proforma or quote -> draft kundorder
   GET  /invoices/{id}/voucher-candidates  posted verifikat that could be the invoice's payment
   POST /invoices/{id}/link-to-voucher     mark the invoice paid by an existing verifikat
 
@@ -54,6 +55,8 @@ from api.invoices.quote_status import format_quote_number
 from api.invoices.rows import select_invoice_columns, select_invoice_with_customer_and_items, select_one
 from api.money import from_double, round_ore, to_double
 from api.onboarding import service as onboarding_service
+from api.sales_orders.convert import convert_to_sales_order
+from api.sales_orders.result import service_failure_response
 
 router = APIRouter(tags=["invoices"])
 
@@ -638,3 +641,18 @@ async def link_invoice_to_voucher(request: Request, ctx: RouteContext, invoice_i
       }
     }
   )
+
+
+# ── POST /invoices/{id}/convert-to-order ─────────────────────────────────────────────────────────────────────────
+
+
+@router.post("/invoices/{invoice_id}/convert-to-order", summary="Convert a proforma or quote to a draft sales order", response_model=None)
+@with_route_context("invoice.convert_to_order", require_write=True)
+async def convert_invoice_to_order(ctx: RouteContext, invoice_id: str) -> Response:
+  """Proforma or offert -> draft kundorder. Sibling of /convert (-> invoice): copies the lines into a new order; the
+  proforma is cancelled, the quote stays as accepted."""
+  result = await convert_to_sales_order(ctx.session, company_id=ctx.company_id, user_id=ctx.user.id, invoice_id=invoice_id)
+  if not result.ok:
+    return service_failure_response(result, ctx.log, ctx.request_id)
+  order = result.order or {}
+  return _json({"data": order, "sales_order_id": order["id"]}, status_code=201)

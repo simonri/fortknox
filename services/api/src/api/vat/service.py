@@ -187,3 +187,27 @@ def vat_validation_columns(result: dict[str, Any], previous_vat_number: str | No
   """The {vat_number_validated, vat_number_validated_at} columns to write after re-validating a customer's VAT number
   on update, or None to leave them untouched (a VIES outage keeps an earlier check of the same number)."""
   raise PortStub("src/lib/vat/vies-client.ts:vatValidationColumns")
+
+
+def country_permits_reverse_charge(country: str | None) -> bool:
+  """src/lib/vat/country-codes.ts countryPermitsReverseCharge: normalizeCountryCode(country) !== 'SE'. Stub (PLAN 4.10)
+  for invoicing.api.01 (vat-rules.ts)."""
+  raise PortStub("src/lib/vat/country-codes.ts:countryPermitsReverseCharge")
+
+
+def is_eu_goods_destination(code: str) -> bool:
+  """src/lib/vat/country-codes.ts isEuGoodsDestination: the EU VAT area (members and their territories) plus XI.
+  Stub (PLAN 4.10) for invoicing.api.01 (vat-rules.ts)."""
+  raise PortStub("src/lib/vat/country-codes.ts:isEuGoodsDestination")
+
+
+def is_eu_trade_vat_prefix(prefix: str | None) -> bool:
+  """src/lib/vat/country-codes.ts isEuTradeVatPrefix: a VAT-number prefix of a member state other than SE (EL, XI
+  included). Stub (PLAN 4.10) for invoicing.api.01 (vat-rules.ts)."""
+  raise PortStub("src/lib/vat/country-codes.ts:isEuTradeVatPrefix")
+
+
+def vat_number_country_prefix(vat_number: str | None) -> str | None:
+  """src/lib/vat/country-codes.ts vatNumberCountryPrefix: the two-letter prefix a VAT number starts with (whitespace,
+  dots and dashes ignored), else None. Stub (PLAN 4.10) for invoicing.api.01 (vat-rules.ts)."""
+  raise PortStub("src/lib/vat/country-codes.ts:vatNumberCountryPrefix")

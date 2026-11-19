@@ -7447,6 +7447,35 @@ export type LinkInvoiceToVoucherResponses = {
   200: unknown;
 };
 
+export type ConvertInvoiceToOrderData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}/convert-to-order";
+};
+
+export type ConvertInvoiceToOrderErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ConvertInvoiceToOrderError =
+  ConvertInvoiceToOrderErrors[keyof ConvertInvoiceToOrderErrors];
+
+export type ConvertInvoiceToOrderResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type DecideData = {
   body?: never;
   path?: never;

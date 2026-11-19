@@ -272,7 +272,7 @@ src/app/api/invoices/[id]/__tests__/patch.test.ts,test,invoicing,14,347,todo,
 src/app/api/invoices/[id]/__tests__/route.test.ts,test,invoicing,10,289,todo,
 src/app/api/invoices/[id]/book/__tests__/route.test.ts,test,invoicing,12,245,todo,
 src/app/api/invoices/[id]/convert/__tests__/route.test.ts,test,invoicing,16,475,done,cases 16/16 (test_convert_route.py)
-src/app/api/invoices/[id]/convert-to-order/__tests__/route.test.ts,test,invoicing,21,486,todo,
+src/app/api/invoices/[id]/convert-to-order/__tests__/route.test.ts,test,invoicing,21,486,done,cases 21/21 (test_convert_to_order_route.py; the races are competing writes between the pre-checks and the insert/mark)
 src/app/api/invoices/[id]/deliveries/__tests__/route.test.ts,test,invoicing,6,232,done,cases 6/6 (test_deliveries_route.py; the it.each runs its 4 rows)
 src/app/api/invoices/[id]/finalize/__tests__/route.test.ts,test,invoicing,7,192,done,cases 7/7 (test_finalize_route.py)
 src/app/api/invoices/[id]/link-to-voucher/__tests__/route.test.ts,test,invoicing,4,95,done,cases 4/4 (test_link_to_voucher_route.py; plus 2 voucher-candidates cases)
