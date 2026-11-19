@@ -2392,17 +2392,17 @@ src/lib/transactions/__tests__/inbox-underlag-reconcile.test.ts,test,banking,14,
 src/lib/transactions/__tests__/inbox-underlag.test.ts,test,banking,24,473,done,cases 24/24 (services/api/src/api/tests/banking/test_inbox_underlag_lib.py)
 src/lib/transactions/__tests__/ingest.test.ts,test,banking,87,2959,done,"cases 87/87 (test_ingest_lib.py, test_ingest_pipeline.py; 3 needs_stub on invoicing's findSupplierInvoiceMatch / findRotRutPayoutMatch / findRotRutPayoutSetMatch, which the TS ran unmocked)"
 src/lib/transactions/__tests__/invoice-match-suggestion.test.ts,test,banking,5,177,done,cases 5/5 (services/api/src/api/tests/banking/test_invoice_match_suggestion_lib.py)
-src/lib/transactions/__tests__/is-booked.test.ts,test,banking,24,226,todo,
+src/lib/transactions/__tests__/is-booked.test.ts,test,banking,24,226,done,cases 24/24 (services/api/src/api/tests/banking/test_is_booked_lib.py)
 src/lib/transactions/__tests__/link-journal-entry.test.ts,test,banking,10,130,done,cases 10/10 (test_link_journal_entry_lib.py; ported early by banking.api.02)
-src/lib/transactions/__tests__/migration-coverage.test.ts,test,banking,5,108,todo,
-src/lib/transactions/__tests__/origin.test.ts,test,banking,10,52,todo,
-src/lib/transactions/__tests__/period-filter.test.ts,test,banking,14,114,todo,
-src/lib/transactions/__tests__/purchases-without-underlag.test.ts,test,banking,7,110,todo,
-src/lib/transactions/__tests__/split-match.test.ts,test,banking,5,29,todo,
+src/lib/transactions/__tests__/migration-coverage.test.ts,test,banking,5,108,done,cases 5/5 (services/api/src/api/tests/banking/test_migration_coverage_lib.py)
+src/lib/transactions/__tests__/origin.test.ts,test,banking,10,52,done,cases 10/10 (services/api/src/api/tests/banking/test_origin_lib.py; the it.each case parametrized over its 3 sources)
+src/lib/transactions/__tests__/period-filter.test.ts,test,banking,14,114,done,cases 14/14 (apps/web/src/lib/transactions/period-filter.test.ts)
+src/lib/transactions/__tests__/purchases-without-underlag.test.ts,test,banking,7,110,done,"cases 7/7 (services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py; plus column-filter, link-scope and setMonth rollover cases)"
+src/lib/transactions/__tests__/split-match.test.ts,test,banking,5,29,done,cases 5/5 (apps/web/src/lib/transactions/split-match.test.ts)
 src/lib/transactions/__tests__/transaction-method.test.ts,test,banking,21,228,done,cases 21/21 (services/api/src/api/tests/banking/test_transaction_method_lib.py; ported early by banking.api.08)
-src/lib/transactions/__tests__/unbooked.test.ts,test,banking,9,159,todo,
+src/lib/transactions/__tests__/unbooked.test.ts,test,banking,9,159,done,cases 9/9 (services/api/src/api/tests/banking/test_unbooked_lib.py; plus one case on the service entry point)
 src/lib/transactions/__tests__/underlag-read.test.ts,test,banking,22,179,done,cases 22/22 (test_underlag_read_lib.py; ported early by banking.api.02)
-src/lib/transactions/__tests__/underlag-status.test.ts,test,banking,7,78,todo,
+src/lib/transactions/__tests__/underlag-status.test.ts,test,banking,7,78,done,cases 7/7 (apps/web/src/lib/transactions/underlag-status.test.ts)
 src/lib/ui-state/__tests__/client.test.ts,test,auth,6,61,done,apps/web/src/lib/ui-state/client.test.ts; cases 6/6 (the API client's post is the mock where the TS stubbed fetch; path /user/ui-state)
 src/lib/vat/__tests__/account-vat-box.test.ts,test,vat,12,120,todo,
 src/lib/vat/__tests__/account-vat-treatment.test.ts,test,vat,36,351,todo,

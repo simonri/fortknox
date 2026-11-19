@@ -6,7 +6,7 @@ from typing import Any
 from sqlalchemy import text
 
 from api.common.port_stub import PortStub
-from api.transactions import inbox_underlag, underlag_read
+from api.transactions import inbox_underlag, unbooked, underlag_read
 from api.transactions.is_booked import has_bank_line_junction_row as has_bank_line_junction_row
 from api.transactions.link_journal_entry import has_live_journal_entry_link as has_live_journal_entry_link
 from api.transactions.payments.swish import is_valid_swish as is_valid_swish
@@ -83,8 +83,8 @@ async def count_unbooked_bank_transactions(session: Any, company_id: Any, *, fro
   inclusive date range on transactions.date) that still owe a verifikation, as {total, untriaged, business_unbooked}.
   untriaged: is_business IS NULL and not is_ignored; business_unbooked: is_business true, not ignored, and anchored to
   no verifikat (journal_entry_id, transaction_voucher_links, invoice_payments, supplier_invoice_payments). Raises on
-  any query failure, so a caller can fail closed."""
-  raise PortStub("src/lib/transactions/unbooked.ts:countUnbookedBankTransactions")
+  any query failure, so a caller can fail closed (api.transactions.unbooked, banking.api.09)."""
+  return dict(await unbooked.count_unbooked_bank_transactions(session, company_id, from_date=from_date, to_date=to_date))
 
 
 async def release_reversed_entry_transactions(session: Any, company_id: Any, entry_id: Any) -> dict[str, int]:

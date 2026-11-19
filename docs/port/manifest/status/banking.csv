@@ -443,3 +443,28 @@ db_objects,function:insert_bank_transaction,done,"services/api/src/api/open_bank
 db_objects,function:bind_bank_transaction,done,services/api/src/api/open_banking/ingest_route.py bind_bank_transaction_rpc; tests in test_ingest_pipeline.py
 stubs,api.transactions.service.ingest_transactions,done,ported: services/api/src/api/transactions/ingest.py (banking.api.08)
 chunks,banking.api.08,done,"all 13 file rows closed (7 lib: 4 early, 3 here; 6 test: 1 early, 5 here), plus transaction-method.ts and its test ported early from banking.api.09"
+files,src/lib/transactions/unbooked.ts,done,services/api/src/api/transactions/unbooked.py (count_unbooked_bank_transactions; fetch_anchored_transaction_ids); api.transactions.service.count_unbooked_bank_transactions delegates
+files,src/lib/transactions/migration-coverage.ts,done,services/api/src/api/transactions/migration_coverage.py (fetch_migration_coverage_end; no caller until banking.web.02's transactions page)
+files,src/lib/transactions/purchases-without-underlag.ts,done,services/api/src/api/transactions/purchases_without_underlag.py (fetch_purchases_without_underlag; lookback_since reproduces Date#setMonth rollover)
+files,src/lib/transactions/period-filter.ts,done,"apps/web/src/lib/transactions/period-filter.ts (verbatim; browser-only: the transactions page). Its addDaysIso import: platform's src/lib/dates/iso.ts copied whole to apps/web/src/lib/dates/iso.ts (DECISIONS)"
+files,src/lib/transactions/split-match.ts,done,apps/web/src/lib/transactions/split-match.ts (verbatim; browser-only: TransactionInboxCard)
+files,src/lib/transactions/underlag-status.ts,done,"apps/web/src/lib/transactions/underlag-status.ts (verbatim; browser-only: the transactions page and TransactionHistoryList); NEEDS_DOC_SOURCE_TYPES read from the web owner stub @/lib/worklist/types"
+files,src/lib/transactions/__tests__/is-booked.test.ts,done,services/api/src/api/tests/banking/test_is_booked_lib.py
+files,src/lib/transactions/__tests__/origin.test.ts,done,services/api/src/api/tests/banking/test_origin_lib.py
+files,src/lib/transactions/__tests__/unbooked.test.ts,done,services/api/src/api/tests/banking/test_unbooked_lib.py
+files,src/lib/transactions/__tests__/migration-coverage.test.ts,done,services/api/src/api/tests/banking/test_migration_coverage_lib.py
+files,src/lib/transactions/__tests__/purchases-without-underlag.test.ts,done,services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py
+files,src/lib/transactions/__tests__/period-filter.test.ts,done,apps/web/src/lib/transactions/period-filter.test.ts (vitest)
+files,src/lib/transactions/__tests__/split-match.test.ts,done,apps/web/src/lib/transactions/split-match.test.ts (vitest)
+files,src/lib/transactions/__tests__/underlag-status.test.ts,done,apps/web/src/lib/transactions/underlag-status.test.ts (vitest)
+tests,src/lib/transactions/__tests__/is-booked.test.ts,done,cases 24/24 (services/api/src/api/tests/banking/test_is_booked_lib.py)
+tests,src/lib/transactions/__tests__/origin.test.ts,done,cases 10/10 (services/api/src/api/tests/banking/test_origin_lib.py; the it.each case parametrized over its 3 sources)
+tests,src/lib/transactions/__tests__/unbooked.test.ts,done,cases 9/9 (services/api/src/api/tests/banking/test_unbooked_lib.py; plus one case on the service entry point)
+tests,src/lib/transactions/__tests__/migration-coverage.test.ts,done,cases 5/5 (services/api/src/api/tests/banking/test_migration_coverage_lib.py)
+tests,src/lib/transactions/__tests__/purchases-without-underlag.test.ts,done,"cases 7/7 (services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py; plus column-filter, link-scope and setMonth rollover cases)"
+tests,src/lib/transactions/__tests__/period-filter.test.ts,done,cases 14/14 (apps/web/src/lib/transactions/period-filter.test.ts)
+tests,src/lib/transactions/__tests__/split-match.test.ts,done,cases 5/5 (apps/web/src/lib/transactions/split-match.test.ts)
+tests,src/lib/transactions/__tests__/underlag-status.test.ts,done,cases 7/7 (apps/web/src/lib/transactions/underlag-status.test.ts)
+stubs,api.transactions.service.count_unbooked_bank_transactions,done,ported: services/api/src/api/transactions/unbooked.py (banking.api.09)
+stubs,web:apps/web/src/lib/transactions/underlag-read.ts UnderlagFacts,done,"the type is the port's browser half (verbatim); readUnderlagFacts runs on the API (underlag_read.py), the extraction route returns facts (banking.api.09)"
+chunks,banking.api.09,done,"all 25 file rows closed (14 lib: 8 early, 6 here; 11 test: 3 early, 8 here)"

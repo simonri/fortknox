@@ -1,7 +1,7 @@
 /**
- * Typed stub of Accounted's src/lib/transactions/underlag-read.ts (banking.api.09): the UnderlagFacts type
- * useDocumentExtraction (web_shell.web.03) returns, copied verbatim. Types only, nothing to throw; the banking module
- * replaces this file with the full port (readUnderlagFacts) and closes its row in stubs/web_shell.csv.
+ * The browser half of Accounted's src/lib/transactions/underlag-read.ts: the UnderlagFacts type useDocumentExtraction
+ * returns, copied verbatim. readUnderlagFacts itself runs on the API (services/api/src/api/transactions/underlag_read.py),
+ * which hands the facts back already read.
  */
 
 /**

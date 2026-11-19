@@ -4091,8 +4091,8 @@ src/lib/customers/search.ts,lib,api,201,parties,parties.api.01,done,browser-only
 src/lib/customers/sort.ts,lib,api,24,parties,parties.api.01,done,browser-only: apps/web/src/lib/customers/sort.ts (copied verbatim)
 src/lib/dashboard/__tests__/nav-flags.test.ts,test,api,86,reports,reports.api.02,todo,
 src/lib/dashboard/nav-flags.ts,lib,api,88,reports,reports.api.02,todo,
-src/lib/dates/__tests__/iso.test.ts,test,api,40,platform,platform.api.03,done,services/api/src/api/tests/platform/test_dates_iso.py; cases 7/7
-src/lib/dates/iso.ts,lib,api,48,platform,platform.api.03,done,"services/api/src/api/common/dates.py (add_days_iso, days_between_iso, to_iso_date, today_iso_utc, today_iso_stockholm) on epoch-day arithmetic over V8's date-time format (±YYYYYY years, year 0000, NaN for an Invalid Date; legacy fallback parser not ported, FOLLOWUPS); parity tests/parity/platform/test_parity_mail.py incl. malformed and expanded-year inputs"
+src/lib/dates/__tests__/iso.test.ts,test,api,40,platform,platform.api.03,done,services/api/src/api/tests/platform/test_dates_iso.py; cases 7/7; also web: apps/web/src/lib/dates/iso.test.ts (vitest
+src/lib/dates/iso.ts,lib,api,48,platform,platform.api.03,done,"services/api/src/api/common/dates.py (add_days_iso, days_between_iso, to_iso_date, today_iso_utc, today_iso_stockholm) on epoch-day arithmetic over V8's date-time format (±YYYYYY years, year 0000, NaN for an Invalid Date; legacy fallback parser not ported, FOLLOWUPS); parity tests/parity/platform/test_parity_mail.py incl. malformed and expanded-year inputs; also web: apps/web/src/lib/dates/iso.ts (copied whole by banking.api.09)"
 src/lib/deadlines/__tests__/complete-tax-deadline.test.ts,test,api,81,tax,tax.api.01,todo,
 src/lib/deadlines/complete-tax-deadline.ts,lib,api,57,tax,tax.api.01,todo,
 src/lib/deadlines/status-engine.ts,lib,api,127,tax,tax.api.01,todo,
@@ -5792,17 +5792,17 @@ src/lib/transactions/__tests__/inbox-underlag-reconcile.test.ts,test,api,441,ban
 src/lib/transactions/__tests__/inbox-underlag.test.ts,test,api,473,banking,banking.api.08,done,services/api/src/api/tests/banking/test_inbox_underlag_lib.py
 src/lib/transactions/__tests__/ingest.test.ts,test,api,2959,banking,banking.api.08,done,"services/api/src/api/tests/banking/test_ingest_lib.py, services/api/src/api/tests/banking/test_ingest_pipeline.py"
 src/lib/transactions/__tests__/invoice-match-suggestion.test.ts,test,api,177,banking,banking.api.08,done,services/api/src/api/tests/banking/test_invoice_match_suggestion_lib.py
-src/lib/transactions/__tests__/is-booked.test.ts,test,api,226,banking,banking.api.09,todo,
+src/lib/transactions/__tests__/is-booked.test.ts,test,api,226,banking,banking.api.09,done,services/api/src/api/tests/banking/test_is_booked_lib.py
 src/lib/transactions/__tests__/link-journal-entry.test.ts,test,api,130,banking,banking.api.09,done,ported early by banking.api.02: services/api/src/api/tests/banking/test_link_journal_entry_lib.py
-src/lib/transactions/__tests__/migration-coverage.test.ts,test,api,108,banking,banking.api.09,todo,
-src/lib/transactions/__tests__/origin.test.ts,test,api,52,banking,banking.api.09,todo,
-src/lib/transactions/__tests__/period-filter.test.ts,test,api,114,banking,banking.api.09,todo,
-src/lib/transactions/__tests__/purchases-without-underlag.test.ts,test,api,110,banking,banking.api.09,todo,
-src/lib/transactions/__tests__/split-match.test.ts,test,api,29,banking,banking.api.09,todo,
+src/lib/transactions/__tests__/migration-coverage.test.ts,test,api,108,banking,banking.api.09,done,services/api/src/api/tests/banking/test_migration_coverage_lib.py
+src/lib/transactions/__tests__/origin.test.ts,test,api,52,banking,banking.api.09,done,services/api/src/api/tests/banking/test_origin_lib.py
+src/lib/transactions/__tests__/period-filter.test.ts,test,api,114,banking,banking.api.09,done,apps/web/src/lib/transactions/period-filter.test.ts (vitest)
+src/lib/transactions/__tests__/purchases-without-underlag.test.ts,test,api,110,banking,banking.api.09,done,services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py
+src/lib/transactions/__tests__/split-match.test.ts,test,api,29,banking,banking.api.09,done,apps/web/src/lib/transactions/split-match.test.ts (vitest)
 src/lib/transactions/__tests__/transaction-method.test.ts,test,api,228,banking,banking.api.09,done,ported early by banking.api.08: services/api/src/api/tests/banking/test_transaction_method_lib.py
-src/lib/transactions/__tests__/unbooked.test.ts,test,api,159,banking,banking.api.09,todo,
+src/lib/transactions/__tests__/unbooked.test.ts,test,api,159,banking,banking.api.09,done,services/api/src/api/tests/banking/test_unbooked_lib.py
 src/lib/transactions/__tests__/underlag-read.test.ts,test,api,179,banking,banking.api.09,done,ported early by banking.api.02: services/api/src/api/tests/banking/test_underlag_read_lib.py
-src/lib/transactions/__tests__/underlag-status.test.ts,test,api,78,banking,banking.api.09,todo,
+src/lib/transactions/__tests__/underlag-status.test.ts,test,api,78,banking,banking.api.09,done,apps/web/src/lib/transactions/underlag-status.test.ts (vitest)
 src/lib/transactions/bank-sync-chip-state.ts,lib,api,116,banking,banking.api.06,done,apps/web/src/lib/transactions/bank-sync-chip-state.ts (verbatim; browser-only: BankSyncStatusChip is its importer)
 src/lib/transactions/bank-sync-signal.ts,lib,api,26,banking,banking.api.06,done,"apps/web/src/lib/transactions/bank-sync-signal.ts (verbatim; browser-only CustomEvent: BankSyncStatusChip, BankSyncNowButton, BankingSettingsPanel, the onboarding BankStep)"
 src/lib/transactions/bank-sync-store.ts,lib,api,125,banking,banking.api.07,done,apps/web/src/lib/transactions/bank-sync-store.ts (verbatim; browser-only useSyncExternalStore state: BankSyncNowButton and useBankSync are its importers)
@@ -5827,16 +5827,16 @@ src/lib/transactions/is-booked.ts,lib,api,243,banking,banking.api.09,done,ported
 src/lib/transactions/link-journal-entry.ts,lib,api,559,banking,banking.api.09,done,ported early by banking.api.02: services/api/src/api/transactions/link_journal_entry.py (whole file; parity: tests/parity/banking/link_journal_entry_ledger)
 src/lib/transactions/manage.ts,lib,api,433,banking,banking.api.09,done,"ported early by banking.api.01: services/api/src/api/transactions/manage.py (delete, update, refresh exchange rate)"
 src/lib/transactions/match-batch.ts,lib,api,335,banking,banking.api.09,done,ported early by banking.api.02: services/api/src/api/transactions/match_batch.py (whole file)
-src/lib/transactions/migration-coverage.ts,lib,api,71,banking,banking.api.09,todo,
+src/lib/transactions/migration-coverage.ts,lib,api,71,banking,banking.api.09,done,services/api/src/api/transactions/migration_coverage.py (fetch_migration_coverage_end; no caller until banking.web.02's transactions page)
 src/lib/transactions/origin.ts,lib,api,63,banking,banking.api.09,done,ported early by banking.api.01: services/api/src/api/transactions/origin.py
-src/lib/transactions/period-filter.ts,lib,api,68,banking,banking.api.09,todo,
+src/lib/transactions/period-filter.ts,lib,api,68,banking,banking.api.09,done,apps/web/src/lib/transactions/period-filter.ts (verbatim; browser-only: the transactions page). Its addDaysIso import: platform's src/lib/dates/iso.ts copied whole to apps/web/src/lib/dates/iso.ts (DECISIONS)
 src/lib/transactions/propose.ts,lib,api,162,banking,banking.api.09,done,ported early by banking.api.02: services/api/src/api/transactions/propose.py (whole file)
-src/lib/transactions/purchases-without-underlag.ts,lib,api,115,banking,banking.api.09,todo,
-src/lib/transactions/split-match.ts,lib,api,21,banking,banking.api.09,todo,
+src/lib/transactions/purchases-without-underlag.ts,lib,api,115,banking,banking.api.09,done,services/api/src/api/transactions/purchases_without_underlag.py (fetch_purchases_without_underlag; lookback_since reproduces Date#setMonth rollover)
+src/lib/transactions/split-match.ts,lib,api,21,banking,banking.api.09,done,apps/web/src/lib/transactions/split-match.ts (verbatim; browser-only: TransactionInboxCard)
 src/lib/transactions/transaction-method.ts,lib,api,252,banking,banking.api.09,done,ported early by banking.api.08: services/api/src/api/transactions/transaction_method.py; parity tests/parity/banking/test_parity_banking_api08.py
-src/lib/transactions/unbooked.ts,lib,api,155,banking,banking.api.09,todo,
+src/lib/transactions/unbooked.ts,lib,api,155,banking,banking.api.09,done,services/api/src/api/transactions/unbooked.py (count_unbooked_bank_transactions; fetch_anchored_transaction_ids); api.transactions.service.count_unbooked_bank_transactions delegates
 src/lib/transactions/underlag-read.ts,lib,api,169,banking,banking.api.09,done,ported early by banking.api.02: services/api/src/api/transactions/underlag_read.py (whole file)
-src/lib/transactions/underlag-status.ts,lib,api,47,banking,banking.api.09,todo,
+src/lib/transactions/underlag-status.ts,lib,api,47,banking,banking.api.09,done,apps/web/src/lib/transactions/underlag-status.ts (verbatim; browser-only: the transactions page and TransactionHistoryList); NEEDS_DOC_SOURCE_TYPES read from the web owner stub @/lib/worklist/types
 src/lib/ui-state/__tests__/client.test.ts,test,api,61,auth,auth.web.02,done,apps/web/src/lib/ui-state/client.test.ts (ported early from auth.web.02 by the auth gate)
 src/lib/ui-state/client.ts,lib,web,44,auth,auth.web.02,done,"apps/web/src/lib/ui-state/client.ts (ported by the auth gate; POST /user/ui-state through the generated API client, bearer token; UserUiState shape copied from src/types, ported early from auth.web.02)"
 src/lib/utils.ts,lib,api,241,platform,platform.api.06,done,"services/api/src/api/common/format.py (formatDateTime, formatAmount, formatWholeKr, formatDateLong, swedishToday, formatOrgNumber, utcDateStamp) and common/utils.py (sleep, chunk, isValidExchangeRate, withTimeout, isSaneDateString re-export), parity tests/parity/platform/test_parity_utils.py; cn() is the web app's (apps/web); also web: apps/web/src/lib/utils.ts (formatCurrency) (web_shell.api.01), formatDateTime (integrations_core.web.04)"
