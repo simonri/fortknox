@@ -24,6 +24,7 @@ api.closing.service.has_posted_depreciation,closing,assets.api.01,src/lib/bokslu
 api.closing.service.update_asset,closing,assets.api.01,src/lib/bokslut/assets/asset-service.ts:updateAsset,todo,
 api.closing.service.delete_never_posted_asset,closing,assets.api.01,src/lib/bokslut/assets/asset-service.ts:deleteNeverPostedAsset,todo,
 api.closing.service.dispose_asset,closing,assets.api.01,src/lib/bokslut/assets/asset-service.ts:disposeAsset,todo,
+web:apps/web/src/lib/bokslut/assets/jamkning.ts,closing,assets.web.01,"src/lib/bokslut/assets/jamkning.ts:assessJamkning,assessJamkningEligibility (verbatim web copy for the dispose page, pinned by apps/web/src/lib/bokslut/assets/jamkning.test.ts with the 8 cases of closing's jamkning.test.ts)",todo,
 api.companies.service.list_user_companies_for_picker,tenancy,auth.api.01,src/lib/company/company-picker.ts:listUserCompaniesForPicker,done,ported: services/api/src/api/companies/company_picker.py (re-exported)
 api.companies.service.resolve_company_selection,tenancy,auth.api.01,src/lib/company/company-picker.ts:resolveCompanySelection,done,ported: services/api/src/api/companies/company_picker.py (re-exported)
 api.events.bus.emit,events,auth.api.01,src/lib/events/bus.ts:eventBus.emit,todo,

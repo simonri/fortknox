@@ -24,3 +24,4 @@ api.closing.service.has_posted_depreciation,closing,assets.api.01,src/lib/bokslu
 api.closing.service.update_asset,closing,assets.api.01,src/lib/bokslut/assets/asset-service.ts:updateAsset
 api.closing.service.delete_never_posted_asset,closing,assets.api.01,src/lib/bokslut/assets/asset-service.ts:deleteNeverPostedAsset
 api.closing.service.dispose_asset,closing,assets.api.01,src/lib/bokslut/assets/asset-service.ts:disposeAsset
+web:apps/web/src/lib/bokslut/assets/jamkning.ts,closing,assets.web.01,"src/lib/bokslut/assets/jamkning.ts:assessJamkning,assessJamkningEligibility (verbatim web copy for the dispose page, pinned by apps/web/src/lib/bokslut/assets/jamkning.test.ts with the 8 cases of closing's jamkning.test.ts)"

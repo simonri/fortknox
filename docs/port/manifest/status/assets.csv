@@ -15,3 +15,9 @@ routes,src/app/api/assets/[id]/route.ts,done,"services/api/src/api/assets/endpoi
 routes,src/app/api/assets/[id]/dispose/route.ts,done,services/api/src/api/assets/endpoints.py: POST /assets/{asset_id}/dispose (assets.dispose require_write)
 stubs,web:apps/web/src/components/bookkeeping/assets asset routes,done,ported by assets.api.01: POST /assets and PATCH /assets/{id} exist (services/api/src/api/assets/endpoints.py); the service behind them is closing's stub until closing.api.03/04
 chunks,assets.api.01,done,3 routes + 4 test files; 25 closing stubs (stubs/assets.csv)
+files,src/app/(dashboard)/assets/page.tsx,done,"apps/web/src/routes/_app/assets/index.tsx (apiFetch GET /assets, DELETE /assets/{id}; CreateAssetDialog/EditAssetDialog are bookkeeping.web.07's)"
+files,src/app/(dashboard)/assets/loading.tsx,done,"pendingComponent (ListPageSkeleton) of apps/web/src/routes/_app/assets/index.tsx and assets/$id/dispose.tsx (Next applied the segment's loading.tsx to the nested page too)"
+files,src/app/(dashboard)/assets/[id]/dispose/page.tsx,done,"apps/web/src/routes/_app/assets/$id/dispose.tsx (apiFetch GET /assets/{id}, POST /assets/{id}/dispose); assessJamkning/assessJamkningEligibility are the closing copy in apps/web/src/lib/bokslut/assets/jamkning.ts (stubs/assets.csv)"
+pages,src/app/(dashboard)/assets/page.tsx,done,apps/web/src/routes/_app/assets/index.tsx
+pages,src/app/(dashboard)/assets/[id]/dispose/page.tsx,done,apps/web/src/routes/_app/assets/$id/dispose.tsx
+chunks,assets.web.01,done,2 routes + loading skeleton; jamkning.ts web copy owned by closing (stubs/assets.csv)
