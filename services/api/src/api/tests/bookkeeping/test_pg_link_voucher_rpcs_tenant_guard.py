@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-needs_link_invoice = pytest.mark.needs_stub("api.invoices.service.link_invoice_to_voucher")
+needs_link_invoice = pytest.mark.usefixtures()  # api.invoices.service.link_invoice_to_voucher is ported (invoicing.api.01)
 needs_link_supplier_invoice = pytest.mark.needs_stub("api.supplier_invoices.service.link_supplier_invoice_to_voucher")
 
 _arrival_seq = 0

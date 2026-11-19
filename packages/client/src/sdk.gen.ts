@@ -451,6 +451,9 @@ import type {
   KuSignalResponses,
   LinkData,
   LinkErrors,
+  LinkInvoiceToVoucherData,
+  LinkInvoiceToVoucherErrors,
+  LinkInvoiceToVoucherResponses,
   LinkJournalEntryData,
   LinkJournalEntryErrors,
   LinkJournalEntryResponses,
@@ -501,6 +504,9 @@ import type {
   ListInvoiceDeliveriesData,
   ListInvoiceDeliveriesErrors,
   ListInvoiceDeliveriesResponses,
+  ListInvoiceVoucherCandidatesData,
+  ListInvoiceVoucherCandidatesErrors,
+  ListInvoiceVoucherCandidatesResponses,
   ListJournalEntriesData,
   ListJournalEntriesResponses,
   ListLinksData,
@@ -6999,6 +7005,55 @@ export const convertInvoice = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/{invoice_id}/convert",
+    ...options,
+  });
+
+/**
+ * Posted verifikat that could be this invoice's payment
+ *
+ * Posted verifikat candidates that could be linked as payment for this invoice ("Befintlig verifikation" in
+ * PaymentBookingDialog). Only the fields the matcher reads are projected, so the customer row does not leak.
+ */
+export const listInvoiceVoucherCandidates = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<ListInvoiceVoucherCandidatesData, ThrowOnError>,
+): RequestResult<
+  ListInvoiceVoucherCandidatesResponses,
+  ListInvoiceVoucherCandidatesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListInvoiceVoucherCandidatesResponses,
+    ListInvoiceVoucherCandidatesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/voucher-candidates",
+    ...options,
+  });
+
+/**
+ * Mark an invoice paid by an existing verifikat
+ *
+ * Marks an invoice as paid by linking an existing posted verifikat whose lines already credit AR (1510). Creates no
+ * new journal entry: only an invoice_payments row + invoice status advance. Vouchers that book income directly
+ * (1930 -> 3001) are refused with LINK_VOUCHER_NO_AR_CREDIT: those need gnubok_correct_entry first.
+ */
+export const linkInvoiceToVoucher = <ThrowOnError extends boolean = false>(
+  options: Options<LinkInvoiceToVoucherData, ThrowOnError>,
+): RequestResult<
+  LinkInvoiceToVoucherResponses,
+  LinkInvoiceToVoucherErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    LinkInvoiceToVoucherResponses,
+    LinkInvoiceToVoucherErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/link-to-voucher",
     ...options,
   });
 

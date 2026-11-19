@@ -7389,6 +7389,64 @@ export type ConvertInvoiceResponses = {
   200: unknown;
 };
 
+export type ListInvoiceVoucherCandidatesData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}/voucher-candidates";
+};
+
+export type ListInvoiceVoucherCandidatesErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ListInvoiceVoucherCandidatesError =
+  ListInvoiceVoucherCandidatesErrors[keyof ListInvoiceVoucherCandidatesErrors];
+
+export type ListInvoiceVoucherCandidatesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type LinkInvoiceToVoucherData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}/link-to-voucher";
+};
+
+export type LinkInvoiceToVoucherErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type LinkInvoiceToVoucherError =
+  LinkInvoiceToVoucherErrors[keyof LinkInvoiceToVoucherErrors];
+
+export type LinkInvoiceToVoucherResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type DecideData = {
   body?: never;
   path?: never;

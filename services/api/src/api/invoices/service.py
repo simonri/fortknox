@@ -411,26 +411,6 @@ async def sync_rot_rut_reclaim_after_reversal(session: AsyncSession, company_id:
   raise PortStub("src/lib/invoices/rot-rut-reclaim-reversal.ts:syncRotRutReclaimAfterReversal")
 
 
-async def link_invoice_to_voucher(
-  session: AsyncSession,
-  invoice_id: UUID | str,
-  journal_entry_id: UUID | str,
-  user_id: UUID | str | None,
-  company_id: UUID | str,
-  notes: str | None = None,
-) -> dict[str, Any]:
-  """The `link_invoice_to_voucher(p_invoice_id, p_journal_entry_id, p_user_id, p_company_id, p_notes)` RPC (db_objects:
-  invoicing, python_service; SECURITY DEFINER): settle the customer invoice against a posted voucher's 1510 credit
-  (accrual) or 19xx debit (kontantmetoden) and write the invoice_payments row. Returns {ok: True, invoice_status,
-  paid_amount, remaining_amount, payment_amount, fx_settled_sek, fx_residual_sek, fx_journal_entry_id,
-  fx_voucher_number} or {ok: False, code ('LINK_VOUCHER_*'), details}. A plain-SEK voucher settles a foreign invoice
-  within the 10 % band, the residual booked as its own verifikat (shortfall 7960/1510, excess 1510/3960; none on
-  kontantmetoden for an invoice never booked at issue). Notes over 2000 characters give LINK_VOUCHER_NOTES_TOO_LONG.
-  The tenant guard (20260615120000): a signed-in non-member gets LINK_VOUCHER_INVOICE_NOT_FOUND; for a signed-in
-  caller the session's user, not `user_id`, is the payment row's user."""
-  raise PortStub("function:link_invoice_to_voucher")
-
-
 def build_batch_allocation_preview(input_: Mapping[str, Any]) -> dict[str, Any]:
   """lib/invoices/batch-allocation-preview.ts buildBatchAllocationPreview: the staged verifikat of a batch allocation
   (`{description, lines, ...}`). `input_` has the TS keys: transaction {amount, currency, date}, bankAccount,
@@ -536,19 +516,6 @@ def find_rot_rut_payout_set_match(transaction: Mapping[str, Any], open_requests:
   raise PortStub("src/lib/invoices/rot-rut-payout-set-matching.ts:findRotRutPayoutSetMatch")
 
 
-def paid_at_from_date(payment_date: str) -> str:
-  """src/lib/invoices/paid-at.ts paidAtFromDate: the paid_at timestamp of a settlement on `payment_date`
-  (`<date>T12:00:00Z`). Stub (PLAN 4.10) for banking.api.02 (link-journal-entry, match-invoice)."""
-  raise PortStub("src/lib/invoices/paid-at.ts:paidAtFromDate")
-
-
-async def emit_invoice_paid_if_settled(session: AsyncSession, params: Mapping[str, Any]) -> str:
-  """src/lib/invoices/paid-events.ts emitInvoicePaidIfSettled: emit invoice.paid when `params.newStatus` is 'paid'
-  ({newStatus, invoice, paymentAmount, paymentDate, userId, companyId}); 'emitted' | 'not_fully_paid' |
-  'emit_failed'. Stub (PLAN 4.10) for banking.api.02 (link-journal-entry, match-invoice)."""
-  raise PortStub("src/lib/invoices/paid-events.ts:emitInvoicePaidIfSettled")
-
-
 async def record_invoice_payment_row(session: AsyncSession, params: Mapping[str, Any]) -> dict[str, Any]:
   """src/lib/invoices/invoice-payment-row.ts recordInvoicePaymentRow: insert the invoice_payments row for a payment
   ({userId, companyId, invoice {id, currency, exchange_rate, paid_amount}, paymentDate, newPaidAmount,
@@ -556,17 +523,6 @@ async def record_invoice_payment_row(session: AsyncSession, params: Mapping[str,
   rounded); {ok: true, id} or {ok: false, error, code?} (code the SQLSTATE, e.g. 23505). Stub (PLAN 4.10) for
   banking.api.02 (link-journal-entry, match-invoice)."""
   raise PortStub("src/lib/invoices/invoice-payment-row.ts:recordInvoicePaymentRow")
-
-
-async def clear_settled_invoice_suggestions(
-  session: AsyncSession, company_id: Any, kind: str, invoice_id: Any, options: Mapping[str, Any] | None = None
-) -> None:
-  """src/lib/invoices/clear-settled-invoice-suggestions.ts clearSettledInvoiceSuggestions: null the suggestion
-  pointer (potential_invoice_id / potential_supplier_invoice_id / potential_rot_rut_payout_request_id by `kind`) of
-  every company transaction still naming the settled invoice, except `options.exceptTransactionId`; a failure is
-  logged, never raised. Stub (PLAN 4.10) for banking.api.02 (link-journal-entry, match-invoice,
-  match-supplier-invoice)."""
-  raise PortStub("src/lib/invoices/clear-settled-invoice-suggestions.ts:clearSettledInvoiceSuggestions")
 
 
 async def match_transaction_to_rot_rut_payout(session: AsyncSession, user_id: Any, company_id: Any, params: Mapping[str, Any], log: Any) -> dict[str, Any]:
@@ -600,13 +556,6 @@ def plan_supplier_bank_match(args: Mapping[str, Any]) -> dict[str, Any]:
   'SI_CASH_PARTIAL_UNSUPPORTED', details}. Stub (PLAN 4.10) for banking.api.02 (match-supplier-invoice and its
   preview)."""
   raise PortStub("src/lib/invoices/apply-supplier-payment.ts:planSupplierBankMatch")
-
-
-async def emit_supplier_invoice_paid_if_settled(session: AsyncSession, params: Mapping[str, Any]) -> str:
-  """src/lib/invoices/paid-events.ts emitSupplierInvoicePaidIfSettled: emit supplier_invoice.paid when
-  `params.newStatus` is 'paid' ({newStatus, supplierInvoice, paymentAmount, userId, companyId}); 'emitted' |
-  'not_fully_paid' | 'emit_failed'. Stub (PLAN 4.10) for banking.api.02 (match-supplier-invoice, match-batch)."""
-  raise PortStub("src/lib/invoices/paid-events.ts:emitSupplierInvoicePaidIfSettled")
 
 
 async def guard_already_explained(
@@ -664,3 +613,47 @@ async def sync_draft_vat_headers_for_customer(session: AsyncSession, company_id:
   """Re-derive the VAT header of the customer's open drafts after a customer write. Best effort: answers the number
   of drafts updated and never raises."""
   raise PortStub("src/lib/invoices/sync-draft-vat-headers.ts:syncDraftVatHeadersForCustomer")
+
+
+# ── Ported (invoicing.api.01). The modules import the engine and other services that import this one, so the
+# re-exports resolve on first call rather than at import. ──
+
+
+def paid_at_from_date(payment_date: str) -> str:
+  from api.invoices.paid_events import paid_at_from_date as impl
+
+  return impl(payment_date)
+
+
+async def emit_invoice_paid_if_settled(session: AsyncSession, params: Mapping[str, Any]) -> str:
+  from api.invoices.paid_events import emit_invoice_paid_if_settled as impl
+
+  return await impl(session, params)
+
+
+async def emit_supplier_invoice_paid_if_settled(session: AsyncSession, params: Mapping[str, Any]) -> str:
+  from api.invoices.paid_events import emit_supplier_invoice_paid_if_settled as impl
+
+  return await impl(session, params)
+
+
+async def clear_settled_invoice_suggestions(
+  session: AsyncSession, company_id: Any, kind: str, invoice_id: Any, options: Mapping[str, Any] | None = None
+) -> None:
+  from api.invoices.clear_settled import clear_settled_invoice_suggestions as impl
+
+  await impl(session, company_id, kind, invoice_id, options)
+
+
+async def link_invoice_to_voucher(
+  session: AsyncSession,
+  invoice_id: UUID | str,
+  journal_entry_id: UUID | str,
+  user_id: UUID | str | None,
+  company_id: UUID | str,
+  notes: str | None = None,
+) -> dict[str, Any]:
+  """The `link_invoice_to_voucher` RPC (api.invoices.voucher_matching.link_invoice_to_voucher_rpc)."""
+  from api.invoices.voucher_matching import link_invoice_to_voucher_rpc
+
+  return await link_invoice_to_voucher_rpc(session, invoice_id, journal_entry_id, user_id, company_id, notes)

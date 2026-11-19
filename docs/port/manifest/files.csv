@@ -736,8 +736,8 @@ src/app/api/invoices/[id]/deliveries/__tests__/route.test.ts,test,api,232,invoic
 src/app/api/invoices/[id]/deliveries/route.ts,route,api,144,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (GET /invoices/{invoice_id}/deliveries)
 src/app/api/invoices/[id]/finalize/__tests__/route.test.ts,test,api,192,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_finalize_route.py
 src/app/api/invoices/[id]/finalize/route.ts,route,api,101,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (POST /invoices/{invoice_id}/finalize)
-src/app/api/invoices/[id]/link-to-voucher/__tests__/route.test.ts,test,api,95,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/link-to-voucher/route.ts,route,api,82,invoicing,invoicing.api.01,todo,"next session: needs voucher-matching.ts linkInvoiceToVoucher (invoicing.api.14) and the link_invoice_to_voucher RPC (python_service, ~20k chars of plpgsql; also bookkeeping.tests.02's open stub)"
+src/app/api/invoices/[id]/link-to-voucher/__tests__/route.test.ts,test,api,95,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_link_to_voucher_route.py
+src/app/api/invoices/[id]/link-to-voucher/route.ts,route,api,82,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (POST /invoices/{invoice_id}/link-to-voucher)
 src/app/api/invoices/[id]/mark-paid/__tests__/route.test.ts,test,api,1236,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/[id]/mark-paid/route.ts,route,api,296,invoicing,invoicing.api.01,todo,"next session: needs settle-invoice-payment.ts (api.12), duplicate-payment-candidates.ts (api.05), apply-invoice-payment.ts deriveCustomerSettlementAmount (api.02), invoice-payee.ts (api.06)"
 src/app/api/invoices/[id]/mark-sent/__tests__/route.test.ts,test,api,618,invoicing,invoicing.api.01,todo,
@@ -761,7 +761,7 @@ src/app/api/invoices/[id]/send/__tests__/route.test.ts,test,api,1181,invoicing,i
 src/app/api/invoices/[id]/send/route.ts,route,api,673,invoicing,invoicing.api.01,todo,"next session: needs the invoice PDF renderer, issue-and-book-invoice.ts, issue-credit-note.ts, invoice-deliveries.ts, email-recipients.ts and lib/email/invoice-templates (mail)"
 src/app/api/invoices/[id]/send-payment-confirmation/__tests__/route.test.ts,test,api,296,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/[id]/send-payment-confirmation/route.ts,route,api,222,invoicing,invoicing.api.01,todo,"next session: needs the invoice PDF renderer, payment-confirmation.ts, email-recipients.ts and lib/email/invoice-templates"
-src/app/api/invoices/[id]/voucher-candidates/route.ts,route,api,53,invoicing,invoicing.api.01,todo,next session: needs voucher-matching.ts findMatchingVouchersForInvoice (invoicing.api.14) and voucher-matching-shared.ts (api.13)
+src/app/api/invoices/[id]/voucher-candidates/route.ts,route,api,53,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (GET /invoices/{invoice_id}/voucher-candidates)
 src/app/api/invoices/__tests__/route.test.ts,test,api,1013,invoicing,invoicing.api.02,todo,
 src/app/api/invoices/bulk-book/__tests__/route.test.ts,test,api,349,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/bulk-book/route.ts,route,api,36,invoicing,invoicing.api.01,todo,next session: same blocker as [id]/book (book-service.ts bulkBookInvoices over issue-and-book-invoice.ts and the invoice PDF renderer)
@@ -4693,7 +4693,7 @@ src/lib/invoices/build-credit-note.ts,lib,api,76,invoicing,invoicing.api.03,todo
 src/lib/invoices/build-invoice-write.ts,lib,api,835,invoicing,invoicing.api.04,todo,
 src/lib/invoices/bulk-reconcile-supplier-vouchers.ts,lib,api,402,invoicing,invoicing.api.04,todo,
 src/lib/invoices/clear-settled-batch-allocations.ts,lib,api,59,invoicing,invoicing.api.04,todo,
-src/lib/invoices/clear-settled-invoice-suggestions.ts,lib,api,66,invoicing,invoicing.api.04,todo,
+src/lib/invoices/clear-settled-invoice-suggestions.ts,lib,api,66,invoicing,invoicing.api.04,done,services/api/src/api/invoices/clear_settled.py (ported early by invoicing.api.01)
 src/lib/invoices/complete-invoice-rows.ts,lib,api,183,invoicing,invoicing.api.04,todo,
 src/lib/invoices/contrast-check.ts,lib,api,80,invoicing,invoicing.api.04,todo,
 src/lib/invoices/convert-to-invoice.ts,lib,api,376,invoicing,invoicing.api.04,done,services/api/src/api/invoices/convert_to_invoice.py (ported early by invoicing.api.01)
@@ -4768,8 +4768,8 @@ src/lib/invoices/match-payment-plan.ts,lib,api,133,invoicing,invoicing.api.07,to
 src/lib/invoices/matchable-statuses.ts,lib,api,88,invoicing,invoicing.api.07,todo,
 src/lib/invoices/ocr-keys.ts,lib,api,93,invoicing,invoicing.api.07,todo,
 src/lib/invoices/ocr-reference.ts,lib,api,40,invoicing,invoicing.api.07,todo,
-src/lib/invoices/paid-at.ts,lib,api,12,invoicing,invoicing.api.07,todo,
-src/lib/invoices/paid-events.ts,lib,api,95,invoicing,invoicing.api.07,todo,
+src/lib/invoices/paid-at.ts,lib,api,12,invoicing,invoicing.api.07,done,services/api/src/api/invoices/paid_events.py paid_at_from_date (ported early by invoicing.api.01)
+src/lib/invoices/paid-events.ts,lib,api,95,invoicing,invoicing.api.07,done,services/api/src/api/invoices/paid_events.py (ported early by invoicing.api.01)
 src/lib/invoices/payment-accounts.ts,lib,api,263,invoicing,invoicing.api.07,todo,
 src/lib/invoices/payment-confirmation.ts,lib,api,21,invoicing,invoicing.api.07,todo,
 src/lib/invoices/payment-history-gap.ts,lib,api,100,invoicing,invoicing.api.07,todo,
@@ -4843,8 +4843,8 @@ src/lib/invoices/transports/qvalia.ts,lib,api,971,invoicing,invoicing.api.13,tod
 src/lib/invoices/unit-labels.ts,lib,api,30,invoicing,invoicing.api.13,todo,
 src/lib/invoices/units.ts,lib,api,114,invoicing,invoicing.api.13,todo,
 src/lib/invoices/vat-rules.ts,lib,api,785,invoicing,invoicing.api.13,todo,
-src/lib/invoices/voucher-matching-shared.ts,lib,api,81,invoicing,invoicing.api.13,todo,
-src/lib/invoices/voucher-matching.ts,lib,api,877,invoicing,invoicing.api.14,todo,
+src/lib/invoices/voucher-matching-shared.ts,lib,api,81,invoicing,invoicing.api.13,done,services/api/src/api/invoices/voucher_matching.py (ported early by invoicing.api.01)
+src/lib/invoices/voucher-matching.ts,lib,api,877,invoicing,invoicing.api.14,done,services/api/src/api/invoices/voucher_matching.py (ported early by invoicing.api.01)
 src/lib/lists/__tests__/group-rows.test.ts,test,api,71,web_shell,web_shell.api.01,done,apps/web/src/lib/lists/group-rows.test.ts; cases 6/6
 src/lib/lists/group-rows.ts,lib,api,72,web_shell,web_shell.api.01,done,apps/web/src/lib/lists/group-rows.ts
 src/lib/logger.ts,lib,api,299,platform,platform.api.06,done,"services/api/src/api/common/logger.py create_logger/create_test_logger, written through structlog; observability_processor in api.logging gives direct structlog calls the same redaction and sink forwarding"

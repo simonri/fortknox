@@ -183,6 +183,7 @@ import {
   journalEntryChain,
   kuSignal,
   link,
+  linkInvoiceToVoucher,
   linkJournalEntry,
   listAccounts,
   listAccruals,
@@ -206,6 +207,7 @@ import {
   listEvents,
   listFiscalPeriods,
   listInvoiceDeliveries,
+  listInvoiceVoucherCandidates,
   listJournalEntries,
   listLinks,
   listMembers,
@@ -632,6 +634,8 @@ import type {
   KuSignalData,
   LinkData,
   LinkError,
+  LinkInvoiceToVoucherData,
+  LinkInvoiceToVoucherError,
   LinkJournalEntryData,
   LinkJournalEntryError,
   ListAccountsData,
@@ -658,6 +662,8 @@ import type {
   ListFiscalPeriodsData,
   ListInvoiceDeliveriesData,
   ListInvoiceDeliveriesError,
+  ListInvoiceVoucherCandidatesData,
+  ListInvoiceVoucherCandidatesError,
   ListJournalEntriesData,
   ListLinksData,
   ListLinksError,
@@ -10228,6 +10234,68 @@ export const convertInvoiceMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await convertInvoice({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listInvoiceVoucherCandidatesQueryKey = (
+  options: Options<ListInvoiceVoucherCandidatesData>,
+) => createQueryKey("listInvoiceVoucherCandidates", options);
+
+/**
+ * Posted verifikat that could be this invoice's payment
+ *
+ * Posted verifikat candidates that could be linked as payment for this invoice ("Befintlig verifikation" in
+ * PaymentBookingDialog). Only the fields the matcher reads are projected, so the customer row does not leak.
+ */
+export const listInvoiceVoucherCandidatesOptions = (
+  options: Options<ListInvoiceVoucherCandidatesData>,
+) =>
+  queryOptions<
+    unknown,
+    ListInvoiceVoucherCandidatesError,
+    unknown,
+    ReturnType<typeof listInvoiceVoucherCandidatesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listInvoiceVoucherCandidates({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listInvoiceVoucherCandidatesQueryKey(options),
+  });
+
+/**
+ * Mark an invoice paid by an existing verifikat
+ *
+ * Marks an invoice as paid by linking an existing posted verifikat whose lines already credit AR (1510). Creates no
+ * new journal entry: only an invoice_payments row + invoice status advance. Vouchers that book income directly
+ * (1930 -> 3001) are refused with LINK_VOUCHER_NO_AR_CREDIT: those need gnubok_correct_entry first.
+ */
+export const linkInvoiceToVoucherMutation = (
+  options?: Partial<Options<LinkInvoiceToVoucherData>>,
+): UseMutationOptions<
+  unknown,
+  LinkInvoiceToVoucherError,
+  Options<LinkInvoiceToVoucherData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    LinkInvoiceToVoucherError,
+    Options<LinkInvoiceToVoucherData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await linkInvoiceToVoucher({
         ...options,
         ...fnOptions,
         throwOnError: true,

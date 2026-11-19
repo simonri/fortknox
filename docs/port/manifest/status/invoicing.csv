@@ -77,3 +77,20 @@ tests,src/lib/invoices/__tests__/ensure-invoice-number.test.ts,done,cases 7/7 (t
 tests,src/lib/invoices/__tests__/generate-invoice-number.pg.test.ts,done,cases 8/8 (test_pg_invoice_numbering.py; the race on a scratch database)
 tests,src/lib/invoices/__tests__/invoice-number-authorization.pg.test.ts,done,cases 5/5 (test_pg_invoice_numbering.py; 42501 under as_user)
 tests,src/lib/invoices/__tests__/peppol-failed-invoices.test.ts,done,cases 3/3 (test_pg_invoice_numbering.py)
+files,src/app/api/invoices/[id]/voucher-candidates/route.ts,done,services/api/src/api/invoices/endpoints.py (GET /invoices/{invoice_id}/voucher-candidates)
+files,src/app/api/invoices/[id]/link-to-voucher/route.ts,done,services/api/src/api/invoices/endpoints.py (POST /invoices/{invoice_id}/link-to-voucher)
+files,src/app/api/invoices/[id]/link-to-voucher/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_link_to_voucher_route.py
+routes,src/app/api/invoices/[id]/voucher-candidates/route.ts,done,GET /invoices/{invoice_id}/voucher-candidates
+routes,src/app/api/invoices/[id]/link-to-voucher/route.ts,done,POST /invoices/{invoice_id}/link-to-voucher
+tests,src/app/api/invoices/[id]/link-to-voucher/__tests__/route.test.ts,done,cases 4/4 (test_link_to_voucher_route.py; plus 2 voucher-candidates cases)
+files,src/lib/invoices/voucher-matching.ts,done,services/api/src/api/invoices/voucher_matching.py (ported early by invoicing.api.01)
+files,src/lib/invoices/voucher-matching-shared.ts,done,services/api/src/api/invoices/voucher_matching.py (ported early by invoicing.api.01)
+files,src/lib/invoices/paid-events.ts,done,services/api/src/api/invoices/paid_events.py (ported early by invoicing.api.01)
+files,src/lib/invoices/paid-at.ts,done,services/api/src/api/invoices/paid_events.py paid_at_from_date (ported early by invoicing.api.01)
+files,src/lib/invoices/clear-settled-invoice-suggestions.ts,done,services/api/src/api/invoices/clear_settled.py (ported early by invoicing.api.01)
+db_objects,function:link_invoice_to_voucher,done,services/api/src/api/invoices/voucher_matching.py link_invoice_to_voucher_rpc (FX residual through api.bookkeeping.engine)
+stubs,api.invoices.service.link_invoice_to_voucher,done,ported: services/api/src/api/invoices/voucher_matching.py (service re-export); needs_stub markers removed in bookkeeping/ledger link tests
+stubs,api.invoices.service.paid_at_from_date,done,ported: services/api/src/api/invoices/paid_events.py (service re-export)
+stubs,api.invoices.service.emit_invoice_paid_if_settled,done,ported: services/api/src/api/invoices/paid_events.py (service re-export)
+stubs,api.invoices.service.emit_supplier_invoice_paid_if_settled,done,ported: services/api/src/api/invoices/paid_events.py (service re-export)
+stubs,api.invoices.service.clear_settled_invoice_suggestions,done,ported: services/api/src/api/invoices/clear_settled.py (service re-export)

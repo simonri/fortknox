@@ -11564,6 +11564,98 @@
         }
       }
     },
+    "/invoices/{invoice_id}/voucher-candidates": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Posted verifikat that could be this invoice's payment",
+        "description": "Posted verifikat candidates that could be linked as payment for this invoice (\"Befintlig verifikation\" in\nPaymentBookingDialog). Only the fields the matcher reads are projected, so the customer row does not leak.",
+        "operationId": "list_invoice_voucher_candidates",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}/link-to-voucher": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Mark an invoice paid by an existing verifikat",
+        "description": "Marks an invoice as paid by linking an existing posted verifikat whose lines already credit AR (1510). Creates no\nnew journal entry: only an invoice_payments row + invoice status advance. Vouchers that book income directly\n(1930 -> 3001) are refused with LINK_VOUCHER_NO_AR_CREDIT: those need gnubok_correct_entry first.",
+        "operationId": "link_invoice_to_voucher",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/parties/decide": {
       "post": {
         "tags": [

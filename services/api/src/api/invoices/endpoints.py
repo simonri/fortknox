@@ -9,6 +9,8 @@
   POST /invoices/{id}/finalize            number an unnumbered draft and emit invoice.created
   POST /invoices/{id}/refresh-exchange-rate   fill in an unbooked foreign invoice's taxable-event rate
   POST /invoices/{id}/convert             proforma or quote -> invoice
+  GET  /invoices/{id}/voucher-candidates  posted verifikat that could be the invoice's payment
+  POST /invoices/{id}/link-to-voucher     mark the invoice paid by an existing verifikat
 
 ensureInitialized() has no counterpart: event handlers register at import (PLAN 4.5).
 """
@@ -28,6 +30,7 @@ from starlette.responses import Response
 
 from api.bookkeeping import period_service
 from api.bookkeeping.rows import pg_error_message
+from api.common.api_schemas.banking import LinkInvoiceToVoucherSchema
 from api.common.api_schemas.invoices import SetQuoteStatusSchema
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code
@@ -40,7 +43,7 @@ from api.common.zod import zod_output
 from api.currency import riksbanken
 from api.events.bus import event_bus
 from api.events.types import InvoiceCreated, event
-from api.invoices import convert_to_invoice
+from api.invoices import convert_to_invoice, voucher_matching
 from api.invoices.deduction_personnummer import masked_deduction_personnummer
 from api.invoices.delivery_recipient_statuses import sanitize_delivery_recipient_statuses
 from api.invoices.delivery_summaries import list_invoice_delivery_summaries
@@ -552,3 +555,86 @@ def refresh_fx_to_sek(amount: Any, rate: float) -> Decimal:
 
 def _numeric_or_none(value: Any) -> Decimal | None:
   return None if value is None else from_double(to_double(value))
+
+
+# ── GET /invoices/{id}/voucher-candidates ────────────────────────────────────────────────────────────────────────
+
+
+_VOUCHER_CANDIDATE_COLUMNS = (
+  "i.id, i.invoice_number, i.status, i.currency, i.total, i.paid_amount, i.remaining_amount, i.due_date, i.paid_at, i.exchange_rate, i.customer_id,"
+  + " (SELECT jsonb_build_object('id', cu.id, 'name', cu.name) FROM customers cu WHERE cu.id = i.customer_id) AS customer"
+)
+
+
+@router.get("/invoices/{invoice_id}/voucher-candidates", summary="Posted verifikat that could be this invoice's payment", response_model=None)
+@with_route_context("invoice.voucher_candidates")
+async def list_invoice_voucher_candidates(ctx: RouteContext, invoice_id: str) -> Response:
+  """Posted verifikat candidates that could be linked as payment for this invoice ("Befintlig verifikation" in
+  PaymentBookingDialog). Only the fields the matcher reads are projected, so the customer row does not leak."""
+  try:
+    async with ctx.session.begin_nested():
+      invoice = await select_invoice_columns(
+        ctx.session,
+        invoice_id,
+        ctx.company_id,
+        _VOUCHER_CANDIDATE_COLUMNS,
+      )
+  except DBAPIError:
+    invoice = None
+  if invoice is None:
+    return error_response_from_code("LINK_VOUCHER_INVOICE_NOT_FOUND", ctx.log, request_id=ctx.request_id)
+  if invoice["status"] not in ("sent", "overdue", "partially_paid"):
+    return _json({"data": {"candidates": [], "invoice_status": invoice["status"]}})
+  candidates = await voucher_matching.find_matching_vouchers_for_invoice(ctx.session, ctx.company_id, invoice)
+  return _json({"data": {"candidates": candidates}})
+
+
+# ── POST /invoices/{id}/link-to-voucher ──────────────────────────────────────────────────────────────────────────
+
+
+@router.post("/invoices/{invoice_id}/link-to-voucher", summary="Mark an invoice paid by an existing verifikat", response_model=None)
+@with_route_context("invoice.link_to_voucher", require_write=True)
+async def link_invoice_to_voucher(request: Request, ctx: RouteContext, invoice_id: str) -> Response:
+  """Marks an invoice as paid by linking an existing posted verifikat whose lines already credit AR (1510). Creates no
+  new journal entry: only an invoice_payments row + invoice status advance. Vouchers that book income directly
+  (1930 -> 3001) are refused with LINK_VOUCHER_NO_AR_CREDIT: those need gnubok_correct_entry first."""
+  op_log = ctx.log.bind(invoiceId=invoice_id)
+  try:
+    body = zod_output(await validate_body(request, LinkInvoiceToVoucherSchema, log=op_log, operation="invoice.link_to_voucher"))
+  except ValidationFailed as failed:
+    return failed.response
+
+  # Only a faktura carries a receivable to settle; a missing row falls through to the RPC's own 404.
+  try:
+    async with ctx.session.begin_nested():
+      doc_row = await select_one(
+        ctx.session,
+        "SELECT document_type FROM invoices WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)",
+        {"id": invoice_id, "c": ctx.company_id},
+      )
+  except DBAPIError as e:
+    op_log.error("link-to-voucher: document lookup failed", error=repr(e))
+    return error_response(e, op_log, request_id=ctx.request_id)
+  doc_type = (doc_row or {}).get("document_type")
+  if doc_type and doc_type != "invoice":
+    return error_response_from_code("MATCH_INVOICE_NOT_INVOICE_TYPE", op_log, request_id=ctx.request_id, details={"documentType": doc_type})
+
+  outcome = await voucher_matching.link_invoice_to_voucher(
+    ctx.session, ctx.user.id, ctx.company_id, invoice_id=invoice_id, journal_entry_id=body["journal_entry_id"], notes=body.get("notes")
+  )
+  if not outcome.ok:
+    return error_response_from_code(outcome.code or "LINK_VOUCHER_DB_ERROR", op_log, request_id=ctx.request_id, details=outcome.details)
+  result = outcome.result or {}
+  return _json(
+    {
+      "data": {
+        "invoice_status": result["invoiceStatus"],
+        "paid_amount": result["paidAmount"],
+        "remaining_amount": result["remainingAmount"],
+        "payment_amount": result["paymentAmount"],
+        "payment_id": result["paymentId"],
+        "journal_entry_id": result["journalEntryId"],
+        "reconciled_transaction_id": result["reconciledTransactionId"],
+      }
+    }
+  )
