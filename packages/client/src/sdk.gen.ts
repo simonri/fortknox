@@ -90,6 +90,12 @@ import type {
   AttachmentFileResponses,
   AuthCallbackData,
   AuthCallbackResponses,
+  BankConnectionCompanyData,
+  BankConnectionCompanyErrors,
+  BankConnectionCompanyResponses,
+  BankConnectionLatestImportData,
+  BankConnectionLatestImportErrors,
+  BankConnectionLatestImportResponses,
   BankConnectionStatusData,
   BankConnectionStatusResponses,
   BankConnectionSyncListData,
@@ -119,6 +125,8 @@ import type {
   BokslutReadinessData,
   BokslutReadinessErrors,
   BokslutReadinessResponses,
+  BookedCoverageData,
+  BookedCoverageResponses,
   BookResidualData,
   BookResidualErrors,
   BookResidualResponses,
@@ -451,6 +459,8 @@ import type {
   ListAttachmentsResponses,
   ListAuditTrailData,
   ListAuditTrailResponses,
+  ListBankConnectionsData,
+  ListBankConnectionsResponses,
   ListBookingTemplatesData,
   ListBookingTemplatesResponses,
   ListCashAccountsData,
@@ -501,6 +511,8 @@ import type {
   ListTeamMembersResponses,
   ListTransactionsData,
   ListTransactionsResponses,
+  ListUserCompanyBankConnectionsData,
+  ListUserCompanyBankConnectionsResponses,
   ListVersionsData,
   ListVersionsErrors,
   ListVersionsResponses,
@@ -5950,6 +5962,114 @@ export const enableBankingCallback = <ThrowOnError extends boolean = false>(
     unknown,
     ThrowOnError
   >({ url: "/extensions/enable-banking/callback", ...options });
+
+/**
+ * The company's bank connections for the banking settings panel
+ *
+ * `{data: [...]}`: every column of the company's bank connections, newest first.
+ */
+export const listBankConnections = <ThrowOnError extends boolean = false>(
+  options?: Options<ListBankConnectionsData, ThrowOnError>,
+): RequestResult<ListBankConnectionsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListBankConnectionsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bank-connections",
+    ...options,
+  });
+
+/**
+ * Live bank connections in every company of the caller
+ *
+ * `{data: [{bank_name, company_id, session_id, status}]}` for the active and pending_selection connections of every
+ * company the caller is a member of (the panel drops the active company's own rows itself).
+ */
+export const listUserCompanyBankConnections = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ListUserCompanyBankConnectionsData, ThrowOnError>,
+): RequestResult<
+  ListUserCompanyBankConnectionsResponses,
+  unknown,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListUserCompanyBankConnectionsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bank-connections/user-companies",
+    ...options,
+  });
+
+/**
+ * What the books already cover, for the account picker's lookback
+ *
+ * `{last_booked_date, sie_coverage_start}` (YYYY-MM-DD or null).
+ */
+export const bookedCoverage = <ThrowOnError extends boolean = false>(
+  options?: Options<BookedCoverageData, ThrowOnError>,
+): RequestResult<BookedCoverageResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    BookedCoverageResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bank-connections/booked-coverage",
+    ...options,
+  });
+
+/**
+ * The company a bank connection belongs to
+ *
+ * `{company_id}`, or null when the connection is not in one of the caller's companies.
+ */
+export const bankConnectionCompany = <ThrowOnError extends boolean = false>(
+  options: Options<BankConnectionCompanyData, ThrowOnError>,
+): RequestResult<
+  BankConnectionCompanyResponses,
+  BankConnectionCompanyErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    BankConnectionCompanyResponses,
+    BankConnectionCompanyErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bank-connections/{connection_id}/company",
+    ...options,
+  });
+
+/**
+ * The newest transaction a bank connection imported
+ *
+ * `{date}`: the newest transaction date of the connection or a connection it superseded, null on a first
+ * connect.
+ */
+export const bankConnectionLatestImport = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<BankConnectionLatestImportData, ThrowOnError>,
+): RequestResult<
+  BankConnectionLatestImportResponses,
+  BankConnectionLatestImportErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    BankConnectionLatestImportResponses,
+    BankConnectionLatestImportErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bank-connections/{connection_id}/latest-import",
+    ...options,
+  });
 
 /**
  * List a balansdag's underlag

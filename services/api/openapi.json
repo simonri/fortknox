@@ -9592,6 +9592,158 @@
         }
       }
     },
+    "/bank-connections": {
+      "get": {
+        "summary": "The company's bank connections for the banking settings panel",
+        "description": "`{data: [...]}`: every column of the company's bank connections, newest first.",
+        "operationId": "list_bank_connections",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bank-connections/user-companies": {
+      "get": {
+        "summary": "Live bank connections in every company of the caller",
+        "description": "`{data: [{bank_name, company_id, session_id, status}]}` for the active and pending_selection connections of every\ncompany the caller is a member of (the panel drops the active company's own rows itself).",
+        "operationId": "list_user_company_bank_connections",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bank-connections/booked-coverage": {
+      "get": {
+        "summary": "What the books already cover, for the account picker's lookback",
+        "description": "`{last_booked_date, sie_coverage_start}` (YYYY-MM-DD or null).",
+        "operationId": "booked_coverage",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bank-connections/{connection_id}/company": {
+      "get": {
+        "summary": "The company a bank connection belongs to",
+        "description": "`{company_id}`, or null when the connection is not in one of the caller's companies.",
+        "operationId": "bank_connection_company",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bank-connections/{connection_id}/latest-import": {
+      "get": {
+        "summary": "The newest transaction a bank connection imported",
+        "description": "`{date}`: the newest transaction date of the connection or a connection it superseded, null on a first\nconnect.",
+        "operationId": "bank_connection_latest_import",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/reconciliation/accounts/{accountKey}/attachments": {
       "get": {
         "tags": [

@@ -6176,6 +6176,106 @@ export type EnableBankingCallbackResponses = {
   200: unknown;
 };
 
+export type ListBankConnectionsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bank-connections";
+};
+
+export type ListBankConnectionsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListUserCompanyBankConnectionsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bank-connections/user-companies";
+};
+
+export type ListUserCompanyBankConnectionsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BookedCoverageData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bank-connections/booked-coverage";
+};
+
+export type BookedCoverageResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BankConnectionCompanyData = {
+  body?: never;
+  path: {
+    /**
+     * Connection Id
+     */
+    connection_id: string;
+  };
+  query?: never;
+  url: "/bank-connections/{connection_id}/company";
+};
+
+export type BankConnectionCompanyErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type BankConnectionCompanyError =
+  BankConnectionCompanyErrors[keyof BankConnectionCompanyErrors];
+
+export type BankConnectionCompanyResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BankConnectionLatestImportData = {
+  body?: never;
+  path: {
+    /**
+     * Connection Id
+     */
+    connection_id: string;
+  };
+  query?: never;
+  url: "/bank-connections/{connection_id}/latest-import";
+};
+
+export type BankConnectionLatestImportErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type BankConnectionLatestImportError =
+  BankConnectionLatestImportErrors[keyof BankConnectionLatestImportErrors];
+
+export type BankConnectionLatestImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListAttachmentsData = {
   body?: never;
   path: {

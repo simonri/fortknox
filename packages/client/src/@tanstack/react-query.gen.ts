@@ -38,6 +38,8 @@ import {
   attachDocument,
   attachmentFile,
   authCallback,
+  bankConnectionCompany,
+  bankConnectionLatestImport,
   bankConnectionStatus,
   bankConnectionSyncList,
   bankLink,
@@ -51,6 +53,7 @@ import {
   bokslutChecklist,
   bokslutChecklistSet,
   bokslutReadiness,
+  bookedCoverage,
   bookResidual,
   bookTransaction,
   bulkBook,
@@ -184,6 +187,7 @@ import {
   listArticles,
   listAttachments,
   listAuditTrail,
+  listBankConnections,
   listBookingTemplates,
   listCashAccounts,
   listCashMismatch,
@@ -208,6 +212,7 @@ import {
   listSuppliers,
   listTeamMembers,
   listTransactions,
+  listUserCompanyBankConnections,
   listVersions,
   listVoucherGaps,
   listVoucherSequences,
@@ -399,6 +404,10 @@ import type {
   AttachmentFileData,
   AttachmentFileError,
   AuthCallbackData,
+  BankConnectionCompanyData,
+  BankConnectionCompanyError,
+  BankConnectionLatestImportData,
+  BankConnectionLatestImportError,
   BankConnectionStatusData,
   BankConnectionSyncListData,
   BankLinkData,
@@ -415,6 +424,7 @@ import type {
   BokslutChecklistSetError,
   BokslutReadinessData,
   BokslutReadinessError,
+  BookedCoverageData,
   BookResidualData,
   BookResidualError,
   BookTransactionData,
@@ -617,6 +627,7 @@ import type {
   ListAttachmentsData,
   ListAttachmentsError,
   ListAuditTrailData,
+  ListBankConnectionsData,
   ListBookingTemplatesData,
   ListCashAccountsData,
   ListCashMismatchData,
@@ -643,6 +654,7 @@ import type {
   ListSuppliersData,
   ListTeamMembersData,
   ListTransactionsData,
+  ListUserCompanyBankConnectionsData,
   ListVersionsData,
   ListVersionsError,
   ListVoucherGapsData,
@@ -8687,6 +8699,155 @@ export const enableBankingCallbackOptions = (
       return data;
     },
     queryKey: enableBankingCallbackQueryKey(options),
+  });
+
+export const listBankConnectionsQueryKey = (
+  options?: Options<ListBankConnectionsData>,
+) => createQueryKey("listBankConnections", options);
+
+/**
+ * The company's bank connections for the banking settings panel
+ *
+ * `{data: [...]}`: every column of the company's bank connections, newest first.
+ */
+export const listBankConnectionsOptions = (
+  options?: Options<ListBankConnectionsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listBankConnectionsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listBankConnections({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listBankConnectionsQueryKey(options),
+  });
+
+export const listUserCompanyBankConnectionsQueryKey = (
+  options?: Options<ListUserCompanyBankConnectionsData>,
+) => createQueryKey("listUserCompanyBankConnections", options);
+
+/**
+ * Live bank connections in every company of the caller
+ *
+ * `{data: [{bank_name, company_id, session_id, status}]}` for the active and pending_selection connections of every
+ * company the caller is a member of (the panel drops the active company's own rows itself).
+ */
+export const listUserCompanyBankConnectionsOptions = (
+  options?: Options<ListUserCompanyBankConnectionsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listUserCompanyBankConnectionsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listUserCompanyBankConnections({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listUserCompanyBankConnectionsQueryKey(options),
+  });
+
+export const bookedCoverageQueryKey = (options?: Options<BookedCoverageData>) =>
+  createQueryKey("bookedCoverage", options);
+
+/**
+ * What the books already cover, for the account picker's lookback
+ *
+ * `{last_booked_date, sie_coverage_start}` (YYYY-MM-DD or null).
+ */
+export const bookedCoverageOptions = (options?: Options<BookedCoverageData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof bookedCoverageQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await bookedCoverage({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: bookedCoverageQueryKey(options),
+  });
+
+export const bankConnectionCompanyQueryKey = (
+  options: Options<BankConnectionCompanyData>,
+) => createQueryKey("bankConnectionCompany", options);
+
+/**
+ * The company a bank connection belongs to
+ *
+ * `{company_id}`, or null when the connection is not in one of the caller's companies.
+ */
+export const bankConnectionCompanyOptions = (
+  options: Options<BankConnectionCompanyData>,
+) =>
+  queryOptions<
+    unknown,
+    BankConnectionCompanyError,
+    unknown,
+    ReturnType<typeof bankConnectionCompanyQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await bankConnectionCompany({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: bankConnectionCompanyQueryKey(options),
+  });
+
+export const bankConnectionLatestImportQueryKey = (
+  options: Options<BankConnectionLatestImportData>,
+) => createQueryKey("bankConnectionLatestImport", options);
+
+/**
+ * The newest transaction a bank connection imported
+ *
+ * `{date}`: the newest transaction date of the connection or a connection it superseded, null on a first
+ * connect.
+ */
+export const bankConnectionLatestImportOptions = (
+  options: Options<BankConnectionLatestImportData>,
+) =>
+  queryOptions<
+    unknown,
+    BankConnectionLatestImportError,
+    unknown,
+    ReturnType<typeof bankConnectionLatestImportQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await bankConnectionLatestImport({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: bankConnectionLatestImportQueryKey(options),
   });
 
 export const listAttachmentsQueryKey = (
