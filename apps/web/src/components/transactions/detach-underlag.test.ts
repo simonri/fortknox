@@ -18,7 +18,7 @@ import {
  * route through the helper, and the strings must exist in both locales.
  */
 
-const ROOT = path.resolve(__dirname, "../../..");
+const ROOT = path.resolve(__dirname, "../..");
 const read = (rel: string) => fs.readFileSync(path.resolve(ROOT, rel), "utf8");
 const readMessages = (locale: "sv" | "en", namespace: string) =>
   (
@@ -131,7 +131,10 @@ describe.skipIf(!wired)("detach affordance wiring", () => {
     expect(page).toContain('/attach-document`, { method: "DELETE" }');
     expect(page).toContain("resolveDetachErrorMessage(res.status, result)");
   });
+});
 
+// Fortknox: reads only the catalogs, so it runs outside the wiring guard.
+describe("detach strings", () => {
   it("strings exist in both locales with the same keys", () => {
     const sv = readMessages("sv", "tx_detach");
     const en = readMessages("en", "tx_detach");

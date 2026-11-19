@@ -671,7 +671,7 @@ src/components/skills/__tests__/create-item.test.ts,test,agent,4,63,todo,
 src/components/skills/__tests__/run.test.ts,test,agent,19,177,todo,
 src/components/supplier-invoices/__tests__/supplier-invoice-defaults.test.ts,test,purchasing,7,68,todo,
 src/components/transactions/__tests__/booking-feedback-parity.test.ts,test,banking,14,194,todo,
-src/components/transactions/__tests__/detach-underlag.test.ts,test,banking,13,117,done,"cases 13/13 (apps/web/src/components/transactions/detach-underlag.test.ts; the 5 wiring cases read TransactionInboxCard, TransactionHistoryList, TransactionAttachDocumentDialog and the /transactions route file and skip until they land)"
+src/components/transactions/__tests__/detach-underlag.test.ts,test,banking,13,117,done,"cases 13/13 (apps/web/src/components/transactions/detach-underlag.test.ts; the 4 wiring cases read TransactionInboxCard, TransactionHistoryList, TransactionAttachDocumentDialog and the /transactions route file and skip until they land)"
 src/components/transactions/__tests__/invoice-candidate-ranking.test.ts,test,banking,30,396,todo,
 src/components/transactions/__tests__/invoice-match-dialog-duplicate.test.ts,test,banking,10,144,todo,
 src/components/transactions/__tests__/invoice-match-dialog-fx.test.ts,test,banking,21,274,todo,
