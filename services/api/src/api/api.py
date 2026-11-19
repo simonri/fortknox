@@ -29,6 +29,7 @@ from api.teams.endpoints import router as teams_router
 from api.transactions import batch_endpoints as transaction_batch_endpoints  # noqa: F401 - registers on the transactions router
 from api.transactions import invoice_match_endpoints as transaction_invoice_match_endpoints  # noqa: F401 - registers on the transactions router
 from api.transactions import match_endpoints as transaction_match_endpoints  # noqa: F401 - registers on the transactions router
+from api.transactions import page_reads as transaction_page_reads  # noqa: F401 - registers on the transactions router
 from api.transactions import records_endpoints as transaction_records_endpoints  # noqa: F401 - registers on the transactions router
 from api.transactions import supplier_match_endpoints as transaction_supplier_match_endpoints  # noqa: F401 - registers on the transactions router
 from api.transactions.endpoints import router as transactions_router

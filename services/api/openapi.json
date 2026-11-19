@@ -9034,6 +9034,56 @@
         ]
       }
     },
+    "/transactions/bank-sync-count": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Enable Banking rows created since a moment",
+        "description": "`{count}`: the company's transactions with import_source 'enable_banking' and created_at after `since` (an\nISO timestamp, compared as PostgREST compared the filter value, cast to timestamptz).",
+        "operationId": "bank_sync_count",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bank-connections/status": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "The company's bank connections for the sync chip",
+        "description": "`{data: [{id, status, last_synced_at, consent_expires}]}` for every bank connection of the company, in the\ntable's order (the select had no order).",
+        "operationId": "bank_connection_status",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/transactions/{transaction_id}/match-supplier-invoice/preview": {
       "get": {
         "tags": [

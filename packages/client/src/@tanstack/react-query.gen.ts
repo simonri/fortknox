@@ -38,9 +38,11 @@ import {
   attachDocument,
   attachmentFile,
   authCallback,
+  bankConnectionStatus,
   bankLink,
   bankRun,
   bankStatus,
+  bankSyncCount,
   basCatalog,
   basLookup,
   batchMatchInvoices,
@@ -381,9 +383,11 @@ import type {
   AttachmentFileData,
   AttachmentFileError,
   AuthCallbackData,
+  BankConnectionStatusData,
   BankLinkData,
   BankRunData,
   BankStatusData,
+  BankSyncCountData,
   BasCatalogData,
   BasLookupData,
   BatchMatchInvoicesData,
@@ -8020,6 +8024,65 @@ export const batchMatchInvoicesMutation = (
   };
   return mutationOptions;
 };
+
+export const bankSyncCountQueryKey = (options?: Options<BankSyncCountData>) =>
+  createQueryKey("bankSyncCount", options);
+
+/**
+ * Enable Banking rows created since a moment
+ *
+ * `{count}`: the company's transactions with import_source 'enable_banking' and created_at after `since` (an
+ * ISO timestamp, compared as PostgREST compared the filter value, cast to timestamptz).
+ */
+export const bankSyncCountOptions = (options?: Options<BankSyncCountData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof bankSyncCountQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await bankSyncCount({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: bankSyncCountQueryKey(options),
+  });
+
+export const bankConnectionStatusQueryKey = (
+  options?: Options<BankConnectionStatusData>,
+) => createQueryKey("bankConnectionStatus", options);
+
+/**
+ * The company's bank connections for the sync chip
+ *
+ * `{data: [{id, status, last_synced_at, consent_expires}]}` for every bank connection of the company, in the
+ * table's order (the select had no order).
+ */
+export const bankConnectionStatusOptions = (
+  options?: Options<BankConnectionStatusData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof bankConnectionStatusQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await bankConnectionStatus({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: bankConnectionStatusQueryKey(options),
+  });
 
 export const matchSupplierInvoicePreviewQueryKey = (
   options: Options<MatchSupplierInvoicePreviewData>,

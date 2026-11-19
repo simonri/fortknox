@@ -2307,18 +2307,18 @@ src/components/system/ThemeColorSync.tsx,component,web,28,web_shell,web_shell.we
 src/components/theme-provider.tsx,component,web,11,web_shell,web_shell.web.02,done,packages/ui/src/components/theme-provider.tsx (ported early by web_shell.web.01)
 src/components/transactions/AiCategorizeProposal.tsx,component,web,220,banking,banking.web.03,todo,
 src/components/transactions/BankSyncNowButton.tsx,component,web,352,banking,banking.web.03,todo,
-src/components/transactions/BankSyncSinceLastVisit.tsx,component,web,94,banking,banking.web.03,todo,
-src/components/transactions/BankSyncStatusChip.tsx,component,web,168,banking,banking.web.03,todo,
+src/components/transactions/BankSyncSinceLastVisit.tsx,component,web,94,banking,banking.web.03,done,apps/web/src/components/transactions/BankSyncSinceLastVisit.tsx (the head count is GET /transactions/bank-sync-count via lib/transactions/page-reads); ported early by banking.web.02
+src/components/transactions/BankSyncStatusChip.tsx,component,web,168,banking,banking.web.03,done,apps/web/src/components/transactions/BankSyncStatusChip.tsx (the bank_connections select is GET /bank-connections/status via lib/transactions/page-reads); ported early by banking.web.02
 src/components/transactions/BankTransactionPicker.tsx,component,web,191,banking,banking.web.03,todo,
 src/components/transactions/BatchCategorySelector.tsx,component,web,128,banking,banking.web.03,todo,
-src/components/transactions/BatchDuplicateDialog.tsx,component,web,122,banking,banking.web.03,todo,
+src/components/transactions/BatchDuplicateDialog.tsx,component,web,122,banking,banking.web.03,done,apps/web/src/components/transactions/BatchDuplicateDialog.tsx; ported early by banking.web.02
 src/components/transactions/BulkBookDialog.tsx,component,web,887,banking,banking.web.03,todo,
-src/components/transactions/CategoryPopover.tsx,component,web,103,banking,banking.web.03,todo,
+src/components/transactions/CategoryPopover.tsx,component,web,103,banking,banking.web.03,done,apps/web/src/components/transactions/CategoryPopover.tsx (replaces bookkeeping.web.07's stub); ported early by banking.web.02
 src/components/transactions/DuplicateBookingDialog.tsx,component,web,321,banking,banking.web.03,todo,
-src/components/transactions/EditTransactionTitleDialog.tsx,component,web,128,banking,banking.web.03,todo,
+src/components/transactions/EditTransactionTitleDialog.tsx,component,web,128,banking,banking.web.03,done,apps/web/src/components/transactions/EditTransactionTitleDialog.tsx; ported early by banking.web.02
 src/components/transactions/ExpenseClaimPickerDialog.tsx,component,web,232,banking,banking.web.03,todo,
 src/components/transactions/ExpensePayoutMatchDialog.tsx,component,web,88,banking,banking.web.03,todo,
-src/components/transactions/InboxZeroState.tsx,component,web,53,banking,banking.web.03,todo,
+src/components/transactions/InboxZeroState.tsx,component,web,53,banking,banking.web.03,done,apps/web/src/components/transactions/InboxZeroState.tsx; ported early by banking.web.02
 src/components/transactions/InvoiceMatchDialog.tsx,component,web,1032,banking,banking.web.04,todo,
 src/components/transactions/InvoicePicker.tsx,component,web,403,banking,banking.web.04,todo,
 src/components/transactions/JournalEntryPreview.tsx,component,web,79,banking,banking.web.04,todo,

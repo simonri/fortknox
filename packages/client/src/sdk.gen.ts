@@ -90,12 +90,16 @@ import type {
   AttachmentFileResponses,
   AuthCallbackData,
   AuthCallbackResponses,
+  BankConnectionStatusData,
+  BankConnectionStatusResponses,
   BankLinkData,
   BankLinkResponses,
   BankRunData,
   BankRunResponses,
   BankStatusData,
   BankStatusResponses,
+  BankSyncCountData,
+  BankSyncCountResponses,
   BasCatalogData,
   BasCatalogResponses,
   BasLookupData,
@@ -5506,6 +5510,44 @@ export const batchMatchInvoices = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/transactions/batch-match-invoices",
+    ...options,
+  });
+
+/**
+ * Enable Banking rows created since a moment
+ *
+ * `{count}`: the company's transactions with import_source 'enable_banking' and created_at after `since` (an
+ * ISO timestamp, compared as PostgREST compared the filter value, cast to timestamptz).
+ */
+export const bankSyncCount = <ThrowOnError extends boolean = false>(
+  options?: Options<BankSyncCountData, ThrowOnError>,
+): RequestResult<BankSyncCountResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    BankSyncCountResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/bank-sync-count",
+    ...options,
+  });
+
+/**
+ * The company's bank connections for the sync chip
+ *
+ * `{data: [{id, status, last_synced_at, consent_expires}]}` for every bank connection of the company, in the
+ * table's order (the select had no order).
+ */
+export const bankConnectionStatus = <ThrowOnError extends boolean = false>(
+  options?: Options<BankConnectionStatusData, ThrowOnError>,
+): RequestResult<BankConnectionStatusResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    BankConnectionStatusResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bank-connections/status",
     ...options,
   });
 
