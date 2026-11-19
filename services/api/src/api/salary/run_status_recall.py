@@ -7,7 +7,6 @@ shared by the dashboard routes, v1 and MCP:
   stale. Emits salary_run.approval_reverted.
 """
 
-
 from api.accounts.ops import LedgerOperationContext, OperationOutcome
 from api.events.bus import event_bus
 from api.events.types import SalaryRunApprovalReverted, event
