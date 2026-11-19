@@ -5578,6 +5578,244 @@ export type MatchRotRutPayoutResponses = {
   200: unknown;
 };
 
+export type BankSyncCountData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/transactions/bank-sync-count";
+};
+
+export type BankSyncCountResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BankConnectionStatusData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bank-connections/status";
+};
+
+export type BankConnectionStatusResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type TransactionsPageWindowData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/transactions/page-window";
+};
+
+export type TransactionsPageWindowResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type TransactionsPendingRowsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/transactions/pending-rows";
+};
+
+export type TransactionsPendingRowsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type TransactionsPendingCountData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/transactions/pending-count";
+};
+
+export type TransactionsPendingCountResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type TransactionsPotentialMatchesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/transactions/potential-matches";
+};
+
+export type TransactionsPotentialMatchesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type OpenRotRutPayoutRequestsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/transactions/open-rot-rut-payout-requests";
+};
+
+export type OpenRotRutPayoutRequestsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RegisteredExpenseClaimsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/transactions/registered-expense-claims";
+};
+
+export type RegisteredExpenseClaimsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UnderlagStatusReadsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/transactions/underlag-status-reads";
+};
+
+export type UnderlagStatusReadsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type InvoiceReferencesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/transactions/invoice-references";
+};
+
+export type InvoiceReferencesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MigrationCoverageEndData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/transactions/migration-coverage-end";
+};
+
+export type MigrationCoverageEndResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BankConnectionSyncListData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bank-connections/sync-list";
+};
+
+export type BankConnectionSyncListResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BulkBookTemplatesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/transactions/bulk-book-templates";
+};
+
+export type BulkBookTemplatesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type OpenInvoicesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/transactions/open-invoices";
+};
+
+export type OpenInvoicesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PaidInvoiceIdsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/transactions/paid-invoice-ids";
+};
+
+export type PaidInvoiceIdsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type OpenSupplierInvoicesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/transactions/open-supplier-invoices";
+};
+
+export type OpenSupplierInvoicesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PaidSupplierInvoiceIdsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/transactions/paid-supplier-invoice-ids";
+};
+
+export type PaidSupplierInvoiceIdsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListTransactionsData = {
   body?: never;
   path?: never;
@@ -5846,34 +6084,6 @@ export type BatchMatchInvoicesData = {
 };
 
 export type BatchMatchInvoicesResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type BankSyncCountData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/transactions/bank-sync-count";
-};
-
-export type BankSyncCountResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type BankConnectionStatusData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/bank-connections/status";
-};
-
-export type BankConnectionStatusResponses = {
   /**
    * Successful Response
    */

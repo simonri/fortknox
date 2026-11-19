@@ -139,3 +139,12 @@ export function formatOrgNumber(orgNumber: string): string {
   }
   return orgNumber;
 }
+
+// Copied by banking.web.02 from Accounted's src/lib/utils.ts (platform.api.06) for the transactions page's dialogs.
+export { isSaneDateString } from "@/lib/invariants/iso-date";
+
+export function isValidExchangeRate(
+  rate: number | null | undefined,
+): rate is number {
+  return rate != null && rate > 0 && rate < 100000;
+}

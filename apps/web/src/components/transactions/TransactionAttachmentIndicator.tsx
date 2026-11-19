@@ -1,0 +1,162 @@
+"use client";
+
+// Port of Accounted's src/components/transactions/TransactionAttachmentIndicator.tsx (banking.web.05, ported early by banking.web.02).
+
+import { Badge } from "@fortknox/ui/components/badge";
+import { useToast } from "@fortknox/ui/hooks/use-toast";
+import { Loader2, Paperclip } from "lucide-react";
+import { useState } from "react";
+import { useTranslations } from "use-intl";
+import { Link } from "@/components/auth/HrefLink";
+import { useBranding } from "@/lib/branding/brand-context";
+import { openDeferredTab } from "@/lib/browser/deferred-tab";
+import { apiFetch } from "@/lib/extensions/api-fetch";
+import { cn } from "@/lib/utils";
+
+interface Props {
+  documentId: string | null | undefined;
+  /** The booked tx's journal entry: link target when the underlag lives only
+   *  at verifikat level (multi-doc entries, booking-dialog uploads). */
+  journalEntryId?: string | null;
+  /** Underlag exists on the journal entry even though no doc is pinned to the
+   *  transaction row (computeJeUnderlagStatus === 'has'). */
+  hasJeDoc?: boolean;
+  /** Booked, requires underlag, has none (computeJeUnderlagStatus === 'missing'). */
+  missing?: boolean;
+  /** Opens the attach dialog from the negative state. Omit for viewers:
+   *  the badge then renders non-interactive. */
+  onAttach?: () => void;
+  className?: string;
+}
+
+const badgeClass = "h-4 gap-1 px-1.5 py-0 text-[11px] font-normal";
+// Enlarges the hit area beyond the 16px badge without shifting layout.
+const hitAreaClass = "shrink-0 p-1 -m-1";
+
+/**
+ * Per-row underlag status for the /transactions lists.
+ *
+ * - Pinned doc (transactions.document_id): clickable badge that fetches a
+ *   signed URL and opens the document in a new tab.
+ * - Verifikat-level doc only: same badge, links to the verifikat page (which
+ *   lists all attachments: handles multi-doc without a per-row fetch).
+ * - Missing on a booked row: discreet outline badge that doubles as the
+ *   attach affordance when onAttach is provided.
+ */
+export function TransactionAttachmentIndicator({
+  documentId,
+  journalEntryId,
+  hasJeDoc,
+  missing,
+  onAttach,
+  className,
+}: Props) {
+  const t = useTranslations("tx_underlag");
+  const tCommon = useTranslations("common");
+  const { appName } = useBranding();
+  const { toast } = useToast();
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleOpen = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    if (isLoading || !documentId) return;
+    setIsLoading(true);
+    // Pre-open inside the click's user activation: a window.open after the
+    // await is popup-blocked when the signed-URL fetch is slow.
+    const tab = openDeferredTab(tCommon("loading"));
+    try {
+      const res = await apiFetch(`/documents/${documentId}`);
+      if (!res.ok) {
+        tab.close();
+        toast({ title: t("open_failed"), variant: "destructive" });
+        return;
+      }
+      const { data } = await res.json();
+      if (!data?.download_url || !tab.navigate(data.download_url)) {
+        tab.close();
+        toast({
+          title: t("open_failed"),
+          description: tab.blocked
+            ? tCommon("popup_blocked_description", { appName })
+            : undefined,
+          variant: "destructive",
+        });
+      }
+    } catch {
+      tab.close();
+      toast({ title: t("open_failed"), variant: "destructive" });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (documentId) {
+    return (
+      <button
+        type="button"
+        onClick={handleOpen}
+        title={t("attached_title")}
+        aria-label={t("attached_aria")}
+        className={cn(hitAreaClass, className)}
+      >
+        <Badge variant="secondary" className={badgeClass}>
+          {isLoading ? (
+            <Loader2 className="h-3 w-3 animate-spin" />
+          ) : (
+            <Paperclip className="h-3 w-3" />
+          )}
+          {t("attached_label")}
+        </Badge>
+      </button>
+    );
+  }
+
+  if (hasJeDoc && journalEntryId) {
+    return (
+      <Link
+        href={`/bookkeeping/${journalEntryId}`}
+        title={t("attached_title")}
+        aria-label={t("attached_aria")}
+        onClick={(e) => e.stopPropagation()}
+        className={cn(hitAreaClass, className)}
+      >
+        <Badge variant="secondary" className={badgeClass}>
+          <Paperclip className="h-3 w-3" />
+          {t("attached_label")}
+        </Badge>
+      </Link>
+    );
+  }
+
+  if (missing) {
+    const badge = (
+      <Badge
+        variant="outline"
+        className={cn(badgeClass, "text-muted-foreground")}
+      >
+        <Paperclip className="h-3 w-3" />
+        {t("missing_label")}
+      </Badge>
+    );
+    if (!onAttach)
+      return <span className={cn("shrink-0", className)}>{badge}</span>;
+    return (
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          onAttach();
+        }}
+        title={t("missing_title")}
+        aria-label={t("missing_title")}
+        className={cn(hitAreaClass, className)}
+      >
+        {badge}
+      </button>
+    );
+  }
+
+  return null;
+}

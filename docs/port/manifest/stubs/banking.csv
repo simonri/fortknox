@@ -88,3 +88,5 @@ api.sie.service.ledger_claims,import_export,banking.api.06,src/lib/onboarding-bo
 api.sie.service.allocate_ledgers,import_export,banking.api.06,src/lib/onboarding-books/ledger.ts:allocateLedgers (cash-accounts service.test.ts onboarding-preview cases; needs_stub)
 api.invoices.service.find_rot_rut_payout_set_match,invoicing,banking.api.08,src/lib/invoices/rot-rut-payout-set-matching.ts:findRotRutPayoutSetMatch (ingest: the bundled Skatteverket ROT/RUT payout)
 web:apps/web/src/lib/worklist/types.ts ExpensePayoutDue,agent,banking.web.02,"src/lib/worklist/types.ts:ExpensePayoutDue (owner-value type stub, RULINGS ruling 1; the transactions row type potential_expense_payout)"
+web:apps/web/src/components/agent/AgentAvatar.tsx,agent,banking.web.02,"src/components/agent/AgentAvatar.tsx:default (markPortStub: renders the no-avatar fallback glyph; AiCategorizeProposal)"
+web:apps/web/src/lib/invoices/rot-rut-receivable.ts getPayoutOreRounding,invoicing,banking.web.02,"src/lib/invoices/rot-rut-receivable.ts:getPayoutOreRounding (throws; RotRutPayoutMatchDialog previews no öresavrundning until the owner ports the read)"

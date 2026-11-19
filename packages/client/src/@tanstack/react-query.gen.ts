@@ -39,6 +39,7 @@ import {
   attachmentFile,
   authCallback,
   bankConnectionStatus,
+  bankConnectionSyncList,
   bankLink,
   bankRun,
   bankStatus,
@@ -53,6 +54,7 @@ import {
   bookResidual,
   bookTransaction,
   bulkBook,
+  bulkBookTemplates,
   bulkMissingNoDocumentRequired,
   byraKpi,
   byraOverview,
@@ -171,6 +173,7 @@ import {
   integrity,
   inviteMember,
   inviteToTeam,
+  invoiceReferences,
   journalEntryChain,
   kuSignal,
   link,
@@ -221,6 +224,7 @@ import {
   matchSupplierInvoicePreview,
   merge,
   mergeUndo,
+  migrationCoverageEnd,
   migrationResetArchive,
   migrationResetExecute,
   migrationResetPreview,
@@ -229,7 +233,12 @@ import {
   newCompanyContext,
   nextVoucherNumber,
   openingBalanceReview,
+  openInvoices,
+  openRotRutPayoutRequests,
+  openSupplierInvoices,
   type Options,
+  paidInvoiceIds,
+  paidSupplierInvoiceIds,
   passwordReset,
   patchByraBrand,
   patchCurrentCompany,
@@ -251,6 +260,7 @@ import {
   references,
   refreshCompanyProfile,
   refreshExchangeRate,
+  registeredExpenseClaims,
   registerPeppol,
   registryLookup,
   removeAttachment,
@@ -297,8 +307,13 @@ import {
   taxDepreciationSave,
   touchBookingTemplate,
   transactions,
+  transactionsPageWindow,
+  transactionsPendingCount,
+  transactionsPendingRows,
+  transactionsPotentialMatches,
   transactionUnderlag,
   uncategorizeTransaction,
+  underlagStatusReads,
   unhideBookingTemplate,
   unignoreTransaction,
   unlockFiscalPeriod,
@@ -384,6 +399,7 @@ import type {
   AttachmentFileError,
   AuthCallbackData,
   BankConnectionStatusData,
+  BankConnectionSyncListData,
   BankLinkData,
   BankRunData,
   BankStatusData,
@@ -403,6 +419,7 @@ import type {
   BookTransactionData,
   BookTransactionError,
   BulkBookData,
+  BulkBookTemplatesData,
   BulkMissingNoDocumentRequiredData,
   ByraKpiData,
   ByraOverviewData,
@@ -584,6 +601,7 @@ import type {
   IntegrityError,
   InviteMemberData,
   InviteToTeamData,
+  InvoiceReferencesData,
   JournalEntryChainData,
   JournalEntryChainError,
   KuSignalData,
@@ -650,6 +668,7 @@ import type {
   MatchSupplierInvoicePreviewError,
   MergeData,
   MergeUndoData,
+  MigrationCoverageEndData,
   MigrationResetArchiveData,
   MigrationResetArchiveError,
   MigrationResetExecuteData,
@@ -663,6 +682,11 @@ import type {
   NextVoucherNumberData,
   OpeningBalanceReviewData,
   OpeningBalanceReviewError,
+  OpenInvoicesData,
+  OpenRotRutPayoutRequestsData,
+  OpenSupplierInvoicesData,
+  PaidInvoiceIdsData,
+  PaidSupplierInvoiceIdsData,
   PasswordResetData,
   PatchByraBrandData,
   PatchCurrentCompanyData,
@@ -690,6 +714,7 @@ import type {
   RefreshCompanyProfileData,
   RefreshExchangeRateData,
   RefreshExchangeRateError,
+  RegisteredExpenseClaimsData,
   RegisterPeppolData,
   RegistryLookupData,
   RemoveAttachmentData,
@@ -761,10 +786,15 @@ import type {
   TouchBookingTemplateError,
   TransactionsData,
   TransactionsError,
+  TransactionsPageWindowData,
+  TransactionsPendingCountData,
+  TransactionsPendingRowsData,
+  TransactionsPotentialMatchesData,
   TransactionUnderlagData,
   TransactionUnderlagError,
   UncategorizeTransactionData,
   UncategorizeTransactionError,
+  UnderlagStatusReadsData,
   UnhideBookingTemplateData,
   UnhideBookingTemplateError,
   UnignoreTransactionData,
@@ -7686,6 +7716,516 @@ export const matchRotRutPayoutMutation = (
   return mutationOptions;
 };
 
+export const bankSyncCountQueryKey = (options?: Options<BankSyncCountData>) =>
+  createQueryKey("bankSyncCount", options);
+
+/**
+ * Enable Banking rows created since a moment
+ *
+ * `{count}`: the company's transactions with import_source 'enable_banking' and created_at after `since` (an
+ * ISO timestamp, compared as PostgREST compared the filter value, cast to timestamptz).
+ */
+export const bankSyncCountOptions = (options?: Options<BankSyncCountData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof bankSyncCountQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await bankSyncCount({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: bankSyncCountQueryKey(options),
+  });
+
+export const bankConnectionStatusQueryKey = (
+  options?: Options<BankConnectionStatusData>,
+) => createQueryKey("bankConnectionStatus", options);
+
+/**
+ * The company's bank connections for the sync chip
+ *
+ * `{data: [{id, status, last_synced_at, consent_expires}]}` for every bank connection of the company, in the
+ * table's order (the select had no order).
+ */
+export const bankConnectionStatusOptions = (
+  options?: Options<BankConnectionStatusData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof bankConnectionStatusQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await bankConnectionStatus({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: bankConnectionStatusQueryKey(options),
+  });
+
+export const transactionsPageWindowQueryKey = (
+  options?: Options<TransactionsPageWindowData>,
+) => createQueryKey("transactionsPageWindow", options);
+
+/**
+ * A newest-first page of the transactions list
+ *
+ * The page's window and load-more query: `.select(TRANSACTION_LIST_SELECT).eq('company_id')`, narrowed to
+ * `[start, end]` when the period filter is set, `.order('date', desc).order('id', asc).range(offset, offset+limit-1)`.
+ */
+export const transactionsPageWindowOptions = (
+  options?: Options<TransactionsPageWindowData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof transactionsPageWindowQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await transactionsPageWindow({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: transactionsPageWindowQueryKey(options),
+  });
+
+export const transactionsPendingRowsQueryKey = (
+  options?: Options<TransactionsPendingRowsData>,
+) => createQueryKey("transactionsPendingRows", options);
+
+/**
+ * Every pending row of the inbox
+ *
+ * The inbox backlog (fetchAllRows over `.is('is_business', null).eq('is_ignored', false)`, date desc, id asc):
+ * every row, one statement instead of PostgREST pages.
+ */
+export const transactionsPendingRowsOptions = (
+  options?: Options<TransactionsPendingRowsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof transactionsPendingRowsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await transactionsPendingRows({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: transactionsPendingRowsQueryKey(options),
+  });
+
+export const transactionsPendingCountQueryKey = (
+  options?: Options<TransactionsPendingCountData>,
+) => createQueryKey("transactionsPendingCount", options);
+
+/**
+ * How many rows are pending
+ *
+ * `{count}` of `.select('*', {count: 'exact', head: true}).is('is_business', null).eq('is_ignored', false)`.
+ */
+export const transactionsPendingCountOptions = (
+  options?: Options<TransactionsPendingCountData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof transactionsPendingCountQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await transactionsPendingCount({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: transactionsPendingCountQueryKey(options),
+  });
+
+/**
+ * The match hints a page of transactions points at
+ *
+ * fetchPotentialMatches' four reads, each judged on its own as the page did: the hinted invoices still matchable
+ * (with customer), the hinted supplier invoices still matchable (with supplier), the hinted verifikat still posted,
+ * and the company's open ROT/RUT begäran (with items) when `rot_rut` is true.
+ */
+export const transactionsPotentialMatchesMutation = (
+  options?: Partial<Options<TransactionsPotentialMatchesData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<TransactionsPotentialMatchesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<TransactionsPotentialMatchesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await transactionsPotentialMatches({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const openRotRutPayoutRequestsQueryKey = (
+  options?: Options<OpenRotRutPayoutRequestsData>,
+) => createQueryKey("openRotRutPayoutRequests", options);
+
+/**
+ * The company's open ROT/RUT begäran
+ *
+ * InvoicePicker's manual fallback: the open, unsettled begäran with their items, newest first.
+ */
+export const openRotRutPayoutRequestsOptions = (
+  options?: Options<OpenRotRutPayoutRequestsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof openRotRutPayoutRequestsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await openRotRutPayoutRequests({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: openRotRutPayoutRequestsQueryKey(options),
+  });
+
+export const registeredExpenseClaimsQueryKey = (
+  options?: Options<RegisteredExpenseClaimsData>,
+) => createQueryKey("registeredExpenseClaims", options);
+
+/**
+ * Every registered expense claim
+ *
+ * fetchExpensePayoutMatches' claim pool: `expense_claims.select('id, employee_id, claimant_name, liability_account,
+ * amount_sek, expense_date').eq('status', 'registered')`, expense_date then id ascending, every row.
+ */
+export const registeredExpenseClaimsOptions = (
+  options?: Options<RegisteredExpenseClaimsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof registeredExpenseClaimsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await registeredExpenseClaims({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: registeredExpenseClaimsQueryKey(options),
+  });
+
+/**
+ * What the underlag badges of booked rows are computed from
+ *
+ * The page's five reads per chunk of verifikat ids (posted entries' source types, current-version documents, the
+ * supplier invoices and payments whose retained document covers an entry, the no-document exemptions) plus the
+ * customer-invoice hänvisning (getInvoiceReferencesForJournalEntries). Any failure answers 500 and the page keeps
+ * the badges it has, as it did.
+ */
+export const underlagStatusReadsMutation = (
+  options?: Partial<Options<UnderlagStatusReadsData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<UnderlagStatusReadsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<UnderlagStatusReadsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await underlagStatusReads({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Issued invoices that back the given verifikat
+ *
+ * getInvoiceReferencesForJournalEntries over the posted ids: `{data: {journal_entry_id: [invoice_id, ...]}}`.
+ */
+export const invoiceReferencesMutation = (
+  options?: Partial<Options<InvoiceReferencesData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<InvoiceReferencesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<InvoiceReferencesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await invoiceReferences({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const migrationCoverageEndQueryKey = (
+  options?: Options<MigrationCoverageEndData>,
+) => createQueryKey("migrationCoverageEnd", options);
+
+/**
+ * The last day the migrated books cover
+ *
+ * fetchMigrationCoverageEnd: `{end}` (YYYY-MM-DD or null).
+ */
+export const migrationCoverageEndOptions = (
+  options?: Options<MigrationCoverageEndData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof migrationCoverageEndQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await migrationCoverageEnd({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: migrationCoverageEndQueryKey(options),
+  });
+
+export const bankConnectionSyncListQueryKey = (
+  options?: Options<BankConnectionSyncListData>,
+) => createQueryKey("bankConnectionSyncList", options);
+
+/**
+ * The bank connections the sync button acts on
+ *
+ * BankSyncNowButton's `bank_connections.select('id, bank_name, status, provider, last_synced_at')
+ * .in('status', ['active', 'expired', 'error', 'pending_selection'])`.
+ */
+export const bankConnectionSyncListOptions = (
+  options?: Options<BankConnectionSyncListData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof bankConnectionSyncListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await bankConnectionSyncList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: bankConnectionSyncListQueryKey(options),
+  });
+
+export const bulkBookTemplatesQueryKey = (
+  options?: Options<BulkBookTemplatesData>,
+) => createQueryKey("bulkBookTemplates", options);
+
+/**
+ * The library templates the bulk booking dialog offers
+ *
+ * BulkBookDialog's two reads, each judged on its own: the active library templates (system, the company's and its
+ * team's, as GET /settings/booking-templates scopes them), system first then by name; and the company's hidden ids.
+ */
+export const bulkBookTemplatesOptions = (
+  options?: Options<BulkBookTemplatesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof bulkBookTemplatesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await bulkBookTemplates({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: bulkBookTemplatesQueryKey(options),
+  });
+
+export const openInvoicesQueryKey = (options?: Options<OpenInvoicesData>) =>
+  createQueryKey("openInvoices", options);
+
+/**
+ * Open customer invoices a payment can be matched to
+ *
+ * InvoicePicker (`order=invoice_date`, `limit=200`) and MatchAllocationDialog (`order=due_date`): true invoices
+ * (document_type 'invoice', not a credit) in sent/overdue/partially_paid with a remaining balance, with the customer.
+ */
+export const openInvoicesOptions = (options?: Options<OpenInvoicesData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof openInvoicesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await openInvoices({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: openInvoicesQueryKey(options),
+  });
+
+/**
+ * Which of the given invoices already carry a payment voucher
+ *
+ * InvoicePicker's status-leak guard: `invoice_payments.select('invoice_id').in('invoice_id', ids)
+ * .not('journal_entry_id', 'is', null)`.
+ */
+export const paidInvoiceIdsMutation = (
+  options?: Partial<Options<PaidInvoiceIdsData>>,
+): UseMutationOptions<unknown, DefaultError, Options<PaidInvoiceIdsData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PaidInvoiceIdsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await paidInvoiceIds({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const openSupplierInvoicesQueryKey = (
+  options?: Options<OpenSupplierInvoicesData>,
+) => createQueryKey("openSupplierInvoices", options);
+
+/**
+ * Open supplier invoices a payment can be matched to
+ *
+ * SupplierInvoicePicker (approved/overdue/partially_paid, `order=invoice_date`, `limit=200`) and
+ * MatchAllocationDialog (`with_registered=1`, `order=due_date`): with a remaining balance, with the supplier.
+ */
+export const openSupplierInvoicesOptions = (
+  options?: Options<OpenSupplierInvoicesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof openSupplierInvoicesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await openSupplierInvoices({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: openSupplierInvoicesQueryKey(options),
+  });
+
+/**
+ * Which of the given supplier invoices already carry a payment voucher
+ *
+ * SupplierInvoicePicker's status-leak guard over supplier_invoice_payments.
+ */
+export const paidSupplierInvoiceIdsMutation = (
+  options?: Partial<Options<PaidSupplierInvoiceIdsData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<PaidSupplierInvoiceIdsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PaidSupplierInvoiceIdsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await paidSupplierInvoiceIds({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const listTransactionsQueryKey = (
   options?: Options<ListTransactionsData>,
 ) => createQueryKey("listTransactions", options);
@@ -8024,65 +8564,6 @@ export const batchMatchInvoicesMutation = (
   };
   return mutationOptions;
 };
-
-export const bankSyncCountQueryKey = (options?: Options<BankSyncCountData>) =>
-  createQueryKey("bankSyncCount", options);
-
-/**
- * Enable Banking rows created since a moment
- *
- * `{count}`: the company's transactions with import_source 'enable_banking' and created_at after `since` (an
- * ISO timestamp, compared as PostgREST compared the filter value, cast to timestamptz).
- */
-export const bankSyncCountOptions = (options?: Options<BankSyncCountData>) =>
-  queryOptions<
-    unknown,
-    DefaultError,
-    unknown,
-    ReturnType<typeof bankSyncCountQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await bankSyncCount({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: bankSyncCountQueryKey(options),
-  });
-
-export const bankConnectionStatusQueryKey = (
-  options?: Options<BankConnectionStatusData>,
-) => createQueryKey("bankConnectionStatus", options);
-
-/**
- * The company's bank connections for the sync chip
- *
- * `{data: [{id, status, last_synced_at, consent_expires}]}` for every bank connection of the company, in the
- * table's order (the select had no order).
- */
-export const bankConnectionStatusOptions = (
-  options?: Options<BankConnectionStatusData>,
-) =>
-  queryOptions<
-    unknown,
-    DefaultError,
-    unknown,
-    ReturnType<typeof bankConnectionStatusQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await bankConnectionStatus({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: bankConnectionStatusQueryKey(options),
-  });
 
 export const matchSupplierInvoicePreviewQueryKey = (
   options: Options<MatchSupplierInvoicePreviewData>,

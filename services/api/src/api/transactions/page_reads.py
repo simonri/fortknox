@@ -22,10 +22,13 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from starlette.responses import Response
 
+from api.bookkeeping.journal_entry_references import get_invoice_references_for_journal_entries
 from api.bookkeeping.rows import pg_row
 from api.common.error_messages import get_error_message
+from api.common.invariants.uuid import is_uuid
 from api.common.route_context import RouteContext, with_route_context
 from api.transactions.endpoints import router as transactions_router
+from api.transactions.migration_coverage import fetch_migration_coverage_end
 
 router = transactions_router  # registers on the module's one router
 
@@ -80,3 +83,416 @@ async def bank_connection_status(ctx: RouteContext) -> Response:
   except DBAPIError as e:
     return _json({"error": get_error_message(e)}, 500)
   return _json({"data": [pg_row(r) for r in rows]})
+
+
+# ── The transactions page's own reads (banking.web.02) ──────────────────────────────────────────────────────────
+#
+# Each answers what the page's (or a dialog's) PostgREST query returned, scoped to the active company as RLS scoped
+# it. A failure answers 500 with the error, as before, and the browser half (apps/web/src/lib/transactions/
+# page-reads.ts) resolves `{ data, error }` so the page keeps its error branches.
+
+# '*, transaction_voucher_links(journal_entry_id, role, journal_entry:journal_entries(voucher_series, voucher_number))'
+_TRANSACTION_LIST_SELECT = """
+  t.*,
+  COALESCE((
+    SELECT json_agg(json_build_object(
+      'journal_entry_id', l.journal_entry_id,
+      'role', l.role,
+      'journal_entry', (SELECT json_build_object('voucher_series', je.voucher_series, 'voucher_number', je.voucher_number)
+                        FROM journal_entries je WHERE je.id = l.journal_entry_id AND je.company_id = t.company_id)
+    ))
+    FROM transaction_voucher_links l WHERE l.transaction_id = t.id AND l.company_id = t.company_id
+  ), '[]'::json) AS transaction_voucher_links
+"""
+
+# MATCHABLE_INVOICE_STATUSES / MATCHABLE_SUPPLIER_INVOICE_STATUSES (src/lib/invoices/matchable-statuses.ts) and
+# OPEN_ROT_RUT_PAYOUT_STATUSES (src/lib/invoices/rot-rut-payout-matching.ts), as the page passed them.
+MATCHABLE_INVOICE_STATUSES = ("sent", "overdue", "partially_paid")
+MATCHABLE_SUPPLIER_INVOICE_STATUSES = ("registered", "approved", "overdue", "partially_paid")
+OPEN_ROT_RUT_PAYOUT_STATUSES = ("generated", "submitted", "paid", "partially_paid")
+
+_ROT_RUT_REQUEST_SELECT = """
+  r.id, r.name, r.deduction_type, r.status, r.requested_total, r.decided_total, r.settlement_journal_entry_id,
+  COALESCE((
+    SELECT json_agg(json_build_object(
+      'requested_amount', it.requested_amount,
+      'invoice', (SELECT json_build_object('invoice_number', i.invoice_number) FROM invoices i WHERE i.id = it.invoice_id)
+    ))
+    FROM rot_rut_payout_request_items it WHERE it.request_id = r.id
+  ), '[]'::json) AS items
+"""
+
+
+class PageReadFailed(Exception):
+  def __init__(self, error: DBAPIError) -> None:
+    super().__init__(get_error_message(error))
+
+
+async def _rows(ctx: RouteContext, sql: str, params: dict[str, Any]) -> list[dict[str, Any]]:
+  try:
+    async with ctx.session.begin_nested():
+      rows = (await ctx.session.execute(text(sql), params)).mappings().all()
+  except DBAPIError as e:
+    raise PageReadFailed(e) from e
+  return [pg_row(r) for r in rows]
+
+
+async def _soft(ctx: RouteContext, sql: str, params: dict[str, Any]) -> dict[str, Any]:
+  """One of several reads the page ran side by side and judged one by one: `{data}` or `{data: null, error}`."""
+  try:
+    return {"data": await _rows(ctx, sql, params), "error": None}
+  except PageReadFailed as e:
+    return {"data": None, "error": {"message": str(e)}}
+
+
+def _int(raw: str | None, default: int) -> int:
+  try:
+    return int(raw) if raw is not None else default
+  except ValueError:
+    return default
+
+
+async def _ids(request: Request, *keys: str) -> dict[str, list[str]]:
+  """Id lists from a JSON body (POST, so a long `.in()` list never meets a URL limit); anything not a uuid is dropped,
+  as the page's UUID_RE guard dropped it before it reached a filter."""
+  try:
+    body = await request.json()
+  except ValueError:
+    body = {}
+  out: dict[str, list[str]] = {}
+  for key in keys:
+    raw = body.get(key) if isinstance(body, dict) else None
+    out[key] = [str(v) for v in raw if isinstance(v, str) and is_uuid(v)] if isinstance(raw, list) else []
+  return out
+
+
+@router.get("/transactions/page-window", summary="A newest-first page of the transactions list", response_model=None)
+@with_route_context("transaction.page_window")
+async def transactions_page_window(request: Request, ctx: RouteContext) -> Response:
+  """The page's window and load-more query: `.select(TRANSACTION_LIST_SELECT).eq('company_id')`, narrowed to
+  `[start, end]` when the period filter is set, `.order('date', desc).order('id', asc).range(offset, offset+limit-1)`."""
+  q = request.query_params
+  start, end = q.get("start"), q.get("end")
+  offset = max(_int(q.get("offset"), 0), 0)
+  limit = max(_int(q.get("limit"), 50), 0)
+  where = "t.company_id = :c"
+  params: dict[str, Any] = {"c": ctx.company_id, "offset": offset, "limit": limit}
+  if start and end:
+    where += " AND t.date >= CAST(CAST(:start AS text) AS date) AND t.date <= CAST(CAST(:end AS text) AS date)"
+    params.update(start=start, end=end)
+  try:
+    data = await _rows(
+      ctx, f"SELECT {_TRANSACTION_LIST_SELECT} FROM transactions t WHERE {where} ORDER BY t.date DESC, t.id ASC OFFSET :offset LIMIT :limit", params
+    )
+  except PageReadFailed as e:
+    return _json({"error": str(e)}, 500)
+  return _json({"data": data})
+
+
+@router.get("/transactions/pending-rows", summary="Every pending row of the inbox", response_model=None)
+@with_route_context("transaction.pending_rows")
+async def transactions_pending_rows(ctx: RouteContext) -> Response:
+  """The inbox backlog (fetchAllRows over `.is('is_business', null).eq('is_ignored', false)`, date desc, id asc):
+  every row, one statement instead of PostgREST pages."""
+  try:
+    data = await _rows(
+      ctx,
+      f"""SELECT {_TRANSACTION_LIST_SELECT} FROM transactions t
+          WHERE t.company_id = :c AND t.is_business IS NULL AND t.is_ignored = false ORDER BY t.date DESC, t.id ASC""",
+      {"c": ctx.company_id},
+    )
+  except PageReadFailed as e:
+    return _json({"error": str(e)}, 500)
+  return _json({"data": data})
+
+
+@router.get("/transactions/pending-count", summary="How many rows are pending", response_model=None)
+@with_route_context("transaction.pending_count")
+async def transactions_pending_count(ctx: RouteContext) -> Response:
+  """`{count}` of `.select('*', {count: 'exact', head: true}).is('is_business', null).eq('is_ignored', false)`."""
+  try:
+    rows = await _rows(
+      ctx, "SELECT count(*) AS n FROM transactions WHERE company_id = :c AND is_business IS NULL AND is_ignored = false", {"c": ctx.company_id}
+    )
+  except PageReadFailed as e:
+    return _json({"error": str(e)}, 500)
+  return _json({"count": int(rows[0]["n"])})
+
+
+@router.post("/transactions/potential-matches", summary="The match hints a page of transactions points at", response_model=None)
+@with_route_context("transaction.potential_matches")
+async def transactions_potential_matches(request: Request, ctx: RouteContext) -> Response:
+  """fetchPotentialMatches' four reads, each judged on its own as the page did: the hinted invoices still matchable
+  (with customer), the hinted supplier invoices still matchable (with supplier), the hinted verifikat still posted,
+  and the company's open ROT/RUT begäran (with items) when `rot_rut` is true."""
+  ids = await _ids(request, "invoice_ids", "supplier_invoice_ids", "journal_entry_ids")
+  try:
+    body = await request.json()
+  except ValueError:
+    body = {}
+  want_rot_rut = bool(body.get("rot_rut")) if isinstance(body, dict) else False
+  empty: dict[str, Any] = {"data": [], "error": None}
+  invoices = (
+    await _soft(
+      ctx,
+      """SELECT i.*, (SELECT to_jsonb(cu) FROM customers cu WHERE cu.id = i.customer_id) AS customer
+         FROM invoices i WHERE i.company_id = :c AND i.id = ANY(CAST(:ids AS uuid[]))
+           AND i.status = ANY(CAST(:statuses AS text[])) AND i.remaining_amount > 0""",
+      {"c": ctx.company_id, "ids": ids["invoice_ids"], "statuses": list(MATCHABLE_INVOICE_STATUSES)},
+    )
+    if ids["invoice_ids"]
+    else empty
+  )
+  supplier_invoices = (
+    await _soft(
+      ctx,
+      """SELECT si.*, (SELECT to_jsonb(s) FROM suppliers s WHERE s.id = si.supplier_id) AS supplier
+         FROM supplier_invoices si WHERE si.company_id = :c AND si.id = ANY(CAST(:ids AS uuid[]))
+           AND si.status = ANY(CAST(:statuses AS text[])) AND si.remaining_amount > 0""",
+      {"c": ctx.company_id, "ids": ids["supplier_invoice_ids"], "statuses": list(MATCHABLE_SUPPLIER_INVOICE_STATUSES)},
+    )
+    if ids["supplier_invoice_ids"]
+    else empty
+  )
+  journal_entries = (
+    await _soft(
+      ctx,
+      """SELECT id, voucher_series, voucher_number, entry_date, description FROM journal_entries
+         WHERE company_id = :c AND id = ANY(CAST(:ids AS uuid[])) AND status = 'posted'""",
+      {"c": ctx.company_id, "ids": ids["journal_entry_ids"]},
+    )
+    if ids["journal_entry_ids"]
+    else empty
+  )
+  rot_rut = (
+    await _soft(
+      ctx,
+      f"""SELECT {_ROT_RUT_REQUEST_SELECT} FROM rot_rut_payout_requests r
+          WHERE r.company_id = :c AND r.status = ANY(CAST(:statuses AS text[])) AND r.settlement_journal_entry_id IS NULL""",
+      {"c": ctx.company_id, "statuses": list(OPEN_ROT_RUT_PAYOUT_STATUSES)},
+    )
+    if want_rot_rut
+    else {"data": None, "error": None}
+  )
+  return _json({"invoices": invoices, "supplier_invoices": supplier_invoices, "journal_entries": journal_entries, "rot_rut_payout_requests": rot_rut})
+
+
+@router.get("/transactions/open-rot-rut-payout-requests", summary="The company's open ROT/RUT begäran", response_model=None)
+@with_route_context("transaction.open_rot_rut_payout_requests")
+async def open_rot_rut_payout_requests(ctx: RouteContext) -> Response:
+  """InvoicePicker's manual fallback: the open, unsettled begäran with their items, newest first."""
+  try:
+    data = await _rows(
+      ctx,
+      f"""SELECT {_ROT_RUT_REQUEST_SELECT} FROM rot_rut_payout_requests r
+          WHERE r.company_id = :c AND r.status = ANY(CAST(:statuses AS text[])) AND r.settlement_journal_entry_id IS NULL
+          ORDER BY r.created_at DESC""",
+      {"c": ctx.company_id, "statuses": list(OPEN_ROT_RUT_PAYOUT_STATUSES)},
+    )
+  except PageReadFailed as e:
+    return _json({"error": str(e)}, 500)
+  return _json({"data": data})
+
+
+@router.get("/transactions/registered-expense-claims", summary="Every registered expense claim", response_model=None)
+@with_route_context("transaction.registered_expense_claims")
+async def registered_expense_claims(ctx: RouteContext) -> Response:
+  """fetchExpensePayoutMatches' claim pool: `expense_claims.select('id, employee_id, claimant_name, liability_account,
+  amount_sek, expense_date').eq('status', 'registered')`, expense_date then id ascending, every row."""
+  try:
+    data = await _rows(
+      ctx,
+      """SELECT id, employee_id, claimant_name, liability_account, amount_sek, expense_date FROM expense_claims
+         WHERE company_id = :c AND status = 'registered' ORDER BY expense_date ASC, id ASC""",
+      {"c": ctx.company_id},
+    )
+  except PageReadFailed as e:
+    return _json({"error": str(e)}, 500)
+  return _json({"data": data})
+
+
+@router.post("/transactions/underlag-status-reads", summary="What the underlag badges of booked rows are computed from", response_model=None)
+@with_route_context("transaction.underlag_status_reads")
+async def underlag_status_reads(request: Request, ctx: RouteContext) -> Response:
+  """The page's five reads per chunk of verifikat ids (posted entries' source types, current-version documents, the
+  supplier invoices and payments whose retained document covers an entry, the no-document exemptions) plus the
+  customer-invoice hänvisning (getInvoiceReferencesForJournalEntries). Any failure answers 500 and the page keeps
+  the badges it has, as it did."""
+  ids = (await _ids(request, "journal_entry_ids"))["journal_entry_ids"]
+  params = {"c": ctx.company_id, "ids": ids}
+  try:
+    entries = await _rows(
+      ctx, "SELECT id, source_type FROM journal_entries WHERE status = 'posted' AND id = ANY(CAST(:ids AS uuid[])) AND company_id = :c", params
+    )
+    documents = await _rows(
+      ctx,
+      "SELECT journal_entry_id FROM document_attachments WHERE journal_entry_id = ANY(CAST(:ids AS uuid[])) AND company_id = :c AND is_current_version = true",
+      params,
+    )
+    supplier_invoices = await _rows(
+      ctx,
+      """SELECT si.registration_journal_entry_id, si.payment_journal_entry_id,
+                (SELECT json_build_object('journal_entry_id', d.journal_entry_id) FROM document_attachments d WHERE d.id = si.document_id) AS document
+         FROM supplier_invoices si
+         WHERE si.company_id = :c AND si.document_id IS NOT NULL
+           AND (si.registration_journal_entry_id = ANY(CAST(:ids AS uuid[])) OR si.payment_journal_entry_id = ANY(CAST(:ids AS uuid[])))""",
+      params,
+    )
+    supplier_invoice_payments = await _rows(
+      ctx,
+      """SELECT p.journal_entry_id,
+                (SELECT json_build_object(
+                   'document_id', si.document_id,
+                   'document', (SELECT json_build_object('journal_entry_id', d.journal_entry_id) FROM document_attachments d WHERE d.id = si.document_id))
+                 FROM supplier_invoices si WHERE si.id = p.supplier_invoice_id) AS supplier_invoice
+         FROM supplier_invoice_payments p WHERE p.company_id = :c AND p.journal_entry_id = ANY(CAST(:ids AS uuid[]))""",
+      params,
+    )
+    exempt = await _rows(
+      ctx, "SELECT journal_entry_id FROM journal_entry_no_doc_required WHERE journal_entry_id = ANY(CAST(:ids AS uuid[])) AND company_id = :c", params
+    )
+  except PageReadFailed as e:
+    return _json({"error": str(e)}, 500)
+  return _json(
+    {
+      "entries": entries,
+      "documents": documents,
+      "supplier_invoices": supplier_invoices,
+      "supplier_invoice_payments": supplier_invoice_payments,
+      "exempt": exempt,
+    }
+  )
+
+
+@router.post("/transactions/invoice-references", summary="Issued invoices that back the given verifikat", response_model=None)
+@with_route_context("transaction.invoice_references")
+async def invoice_references(request: Request, ctx: RouteContext) -> Response:
+  """getInvoiceReferencesForJournalEntries over the posted ids: `{data: {journal_entry_id: [invoice_id, ...]}}`."""
+  ids = (await _ids(request, "journal_entry_ids"))["journal_entry_ids"]
+  try:
+    async with ctx.session.begin_nested():
+      refs = await get_invoice_references_for_journal_entries(ctx.session, ctx.company_id, ids)
+  except DBAPIError as e:
+    return _json({"error": get_error_message(e)}, 500)
+  return _json({"data": refs})
+
+
+@router.get("/transactions/migration-coverage-end", summary="The last day the migrated books cover", response_model=None)
+@with_route_context("transaction.migration_coverage_end")
+async def migration_coverage_end(ctx: RouteContext) -> Response:
+  """fetchMigrationCoverageEnd: `{end}` (YYYY-MM-DD or null)."""
+  return _json({"end": await fetch_migration_coverage_end(ctx.session, ctx.company_id)})
+
+
+@router.get("/bank-connections/sync-list", summary="The bank connections the sync button acts on", response_model=None)
+@with_route_context("bank_connection.sync_list")
+async def bank_connection_sync_list(ctx: RouteContext) -> Response:
+  """BankSyncNowButton's `bank_connections.select('id, bank_name, status, provider, last_synced_at')
+  .in('status', ['active', 'expired', 'error', 'pending_selection'])`."""
+  try:
+    data = await _rows(
+      ctx,
+      """SELECT id, bank_name, status, provider, last_synced_at FROM bank_connections
+         WHERE company_id = :c AND status IN ('active', 'expired', 'error', 'pending_selection')""",
+      {"c": ctx.company_id},
+    )
+  except PageReadFailed as e:
+    return _json({"error": str(e)}, 500)
+  return _json({"data": data})
+
+
+@router.get("/transactions/bulk-book-templates", summary="The library templates the bulk booking dialog offers", response_model=None)
+@with_route_context("transaction.bulk_book_templates")
+async def bulk_book_templates(ctx: RouteContext) -> Response:
+  """BulkBookDialog's two reads, each judged on its own: the active library templates (system, the company's and its
+  team's, as GET /settings/booking-templates scopes them), system first then by name; and the company's hidden ids."""
+  team_id = (await ctx.session.execute(text("SELECT team_id FROM companies WHERE id = :c"), {"c": ctx.company_id})).scalar_one_or_none()
+  scope = ["is_system = true", "company_id = :c"]
+  if team_id is not None:
+    scope.append(
+      "(team_id = :t AND team_id IN (SELECT t.id FROM teams t WHERE t.created_by = :u UNION SELECT tm.team_id FROM team_members tm WHERE tm.user_id = :u))"
+    )
+  templates = await _soft(
+    ctx,
+    f"SELECT * FROM booking_template_library WHERE is_active = true AND ({' OR '.join(scope)}) ORDER BY is_system DESC, name ASC",
+    {"c": ctx.company_id, "t": team_id, "u": ctx.user.id},
+  )
+  hidden = await _soft(ctx, "SELECT template_id FROM booking_template_hidden WHERE company_id = :c", {"c": ctx.company_id})
+  return _json({"templates": templates, "hidden": hidden})
+
+
+@router.get("/transactions/open-invoices", summary="Open customer invoices a payment can be matched to", response_model=None)
+@with_route_context("transaction.open_invoices")
+async def open_invoices(request: Request, ctx: RouteContext) -> Response:
+  """InvoicePicker (`order=invoice_date`, `limit=200`) and MatchAllocationDialog (`order=due_date`): true invoices
+  (document_type 'invoice', not a credit) in sent/overdue/partially_paid with a remaining balance, with the customer."""
+  order = "i.due_date ASC" if request.query_params.get("order") == "due_date" else "i.invoice_date DESC"
+  limit = _int(request.query_params.get("limit"), 0)
+  try:
+    data = await _rows(
+      ctx,
+      f"""SELECT i.*, (SELECT to_jsonb(cu) FROM customers cu WHERE cu.id = i.customer_id) AS customer FROM invoices i
+          WHERE i.company_id = :c AND i.document_type = 'invoice' AND i.credited_invoice_id IS NULL
+            AND i.status IN ('sent', 'overdue', 'partially_paid') AND i.remaining_amount > 0
+          ORDER BY {order}{" LIMIT :limit" if limit > 0 else ""}""",
+      {"c": ctx.company_id, "limit": limit},
+    )
+  except PageReadFailed as e:
+    return _json({"error": str(e)}, 500)
+  return _json({"data": data})
+
+
+@router.post("/transactions/paid-invoice-ids", summary="Which of the given invoices already carry a payment voucher", response_model=None)
+@with_route_context("transaction.paid_invoice_ids")
+async def paid_invoice_ids(request: Request, ctx: RouteContext) -> Response:
+  """InvoicePicker's status-leak guard: `invoice_payments.select('invoice_id').in('invoice_id', ids)
+  .not('journal_entry_id', 'is', null)`."""
+  ids = (await _ids(request, "ids"))["ids"]
+  try:
+    data = await _rows(
+      ctx,
+      "SELECT invoice_id FROM invoice_payments WHERE company_id = :c AND invoice_id = ANY(CAST(:ids AS uuid[])) AND journal_entry_id IS NOT NULL",
+      {"c": ctx.company_id, "ids": ids},
+    )
+  except PageReadFailed as e:
+    return _json({"error": str(e)}, 500)
+  return _json({"data": data})
+
+
+@router.get("/transactions/open-supplier-invoices", summary="Open supplier invoices a payment can be matched to", response_model=None)
+@with_route_context("transaction.open_supplier_invoices")
+async def open_supplier_invoices(request: Request, ctx: RouteContext) -> Response:
+  """SupplierInvoicePicker (approved/overdue/partially_paid, `order=invoice_date`, `limit=200`) and
+  MatchAllocationDialog (`with_registered=1`, `order=due_date`): with a remaining balance, with the supplier."""
+  q = request.query_params
+  statuses = ["registered", "approved", "overdue", "partially_paid"] if q.get("with_registered") == "1" else ["approved", "overdue", "partially_paid"]
+  order = "si.due_date ASC" if q.get("order") == "due_date" else "si.invoice_date DESC"
+  limit = _int(q.get("limit"), 0)
+  try:
+    data = await _rows(
+      ctx,
+      f"""SELECT si.*, (SELECT to_jsonb(s) FROM suppliers s WHERE s.id = si.supplier_id) AS supplier FROM supplier_invoices si
+          WHERE si.company_id = :c AND si.status = ANY(CAST(:statuses AS text[])) AND si.remaining_amount > 0
+          ORDER BY {order}{" LIMIT :limit" if limit > 0 else ""}""",
+      {"c": ctx.company_id, "statuses": statuses, "limit": limit},
+    )
+  except PageReadFailed as e:
+    return _json({"error": str(e)}, 500)
+  return _json({"data": data})
+
+
+@router.post("/transactions/paid-supplier-invoice-ids", summary="Which of the given supplier invoices already carry a payment voucher", response_model=None)
+@with_route_context("transaction.paid_supplier_invoice_ids")
+async def paid_supplier_invoice_ids(request: Request, ctx: RouteContext) -> Response:
+  """SupplierInvoicePicker's status-leak guard over supplier_invoice_payments."""
+  ids = (await _ids(request, "ids"))["ids"]
+  try:
+    data = await _rows(
+      ctx,
+      """SELECT supplier_invoice_id FROM supplier_invoice_payments
+         WHERE company_id = :c AND supplier_invoice_id = ANY(CAST(:ids AS uuid[])) AND journal_entry_id IS NOT NULL""",
+      {"c": ctx.company_id, "ids": ids},
+    )
+  except PageReadFailed as e:
+    return _json({"error": str(e)}, 500)
+  return _json({"data": data})

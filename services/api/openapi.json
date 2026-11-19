@@ -8597,6 +8597,431 @@
         }
       }
     },
+    "/transactions/bank-sync-count": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Enable Banking rows created since a moment",
+        "description": "`{count}`: the company's transactions with import_source 'enable_banking' and created_at after `since` (an\nISO timestamp, compared as PostgREST compared the filter value, cast to timestamptz).",
+        "operationId": "bank_sync_count",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bank-connections/status": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "The company's bank connections for the sync chip",
+        "description": "`{data: [{id, status, last_synced_at, consent_expires}]}` for every bank connection of the company, in the\ntable's order (the select had no order).",
+        "operationId": "bank_connection_status",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/page-window": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "A newest-first page of the transactions list",
+        "description": "The page's window and load-more query: `.select(TRANSACTION_LIST_SELECT).eq('company_id')`, narrowed to\n`[start, end]` when the period filter is set, `.order('date', desc).order('id', asc).range(offset, offset+limit-1)`.",
+        "operationId": "transactions_page_window",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/pending-rows": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Every pending row of the inbox",
+        "description": "The inbox backlog (fetchAllRows over `.is('is_business', null).eq('is_ignored', false)`, date desc, id asc):\nevery row, one statement instead of PostgREST pages.",
+        "operationId": "transactions_pending_rows",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/pending-count": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "How many rows are pending",
+        "description": "`{count}` of `.select('*', {count: 'exact', head: true}).is('is_business', null).eq('is_ignored', false)`.",
+        "operationId": "transactions_pending_count",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/potential-matches": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "The match hints a page of transactions points at",
+        "description": "fetchPotentialMatches' four reads, each judged on its own as the page did: the hinted invoices still matchable\n(with customer), the hinted supplier invoices still matchable (with supplier), the hinted verifikat still posted,\nand the company's open ROT/RUT beg\u00e4ran (with items) when `rot_rut` is true.",
+        "operationId": "transactions_potential_matches",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/open-rot-rut-payout-requests": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "The company's open ROT/RUT beg\u00e4ran",
+        "description": "InvoicePicker's manual fallback: the open, unsettled beg\u00e4ran with their items, newest first.",
+        "operationId": "open_rot_rut_payout_requests",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/registered-expense-claims": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Every registered expense claim",
+        "description": "fetchExpensePayoutMatches' claim pool: `expense_claims.select('id, employee_id, claimant_name, liability_account,\namount_sek, expense_date').eq('status', 'registered')`, expense_date then id ascending, every row.",
+        "operationId": "registered_expense_claims",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/underlag-status-reads": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "What the underlag badges of booked rows are computed from",
+        "description": "The page's five reads per chunk of verifikat ids (posted entries' source types, current-version documents, the\nsupplier invoices and payments whose retained document covers an entry, the no-document exemptions) plus the\ncustomer-invoice h\u00e4nvisning (getInvoiceReferencesForJournalEntries). Any failure answers 500 and the page keeps\nthe badges it has, as it did.",
+        "operationId": "underlag_status_reads",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/invoice-references": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Issued invoices that back the given verifikat",
+        "description": "getInvoiceReferencesForJournalEntries over the posted ids: `{data: {journal_entry_id: [invoice_id, ...]}}`.",
+        "operationId": "invoice_references",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/migration-coverage-end": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "The last day the migrated books cover",
+        "description": "fetchMigrationCoverageEnd: `{end}` (YYYY-MM-DD or null).",
+        "operationId": "migration_coverage_end",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bank-connections/sync-list": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "The bank connections the sync button acts on",
+        "description": "BankSyncNowButton's `bank_connections.select('id, bank_name, status, provider, last_synced_at')\n.in('status', ['active', 'expired', 'error', 'pending_selection'])`.",
+        "operationId": "bank_connection_sync_list",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/bulk-book-templates": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "The library templates the bulk booking dialog offers",
+        "description": "BulkBookDialog's two reads, each judged on its own: the active library templates (system, the company's and its\nteam's, as GET /settings/booking-templates scopes them), system first then by name; and the company's hidden ids.",
+        "operationId": "bulk_book_templates",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/open-invoices": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Open customer invoices a payment can be matched to",
+        "description": "InvoicePicker (`order=invoice_date`, `limit=200`) and MatchAllocationDialog (`order=due_date`): true invoices\n(document_type 'invoice', not a credit) in sent/overdue/partially_paid with a remaining balance, with the customer.",
+        "operationId": "open_invoices",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/paid-invoice-ids": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Which of the given invoices already carry a payment voucher",
+        "description": "InvoicePicker's status-leak guard: `invoice_payments.select('invoice_id').in('invoice_id', ids)\n.not('journal_entry_id', 'is', null)`.",
+        "operationId": "paid_invoice_ids",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/open-supplier-invoices": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Open supplier invoices a payment can be matched to",
+        "description": "SupplierInvoicePicker (approved/overdue/partially_paid, `order=invoice_date`, `limit=200`) and\nMatchAllocationDialog (`with_registered=1`, `order=due_date`): with a remaining balance, with the supplier.",
+        "operationId": "open_supplier_invoices",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/paid-supplier-invoice-ids": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Which of the given supplier invoices already carry a payment voucher",
+        "description": "SupplierInvoicePicker's status-leak guard over supplier_invoice_payments.",
+        "operationId": "paid_supplier_invoice_ids",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/transactions": {
       "get": {
         "tags": [
@@ -9017,56 +9442,6 @@
         "summary": "Suggest invoice matches for income rows",
         "description": "Invoice matching for the 50 newest uncategorized income rows without a suggestion. Rows that match no invoice\nare tried against the open ROT/RUT payout requests (Skatteverkets utbetalning).",
         "operationId": "batch_match_invoices",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/transactions/bank-sync-count": {
-      "get": {
-        "tags": [
-          "transactions"
-        ],
-        "summary": "Enable Banking rows created since a moment",
-        "description": "`{count}`: the company's transactions with import_source 'enable_banking' and created_at after `since` (an\nISO timestamp, compared as PostgREST compared the filter value, cast to timestamptz).",
-        "operationId": "bank_sync_count",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/bank-connections/status": {
-      "get": {
-        "tags": [
-          "transactions"
-        ],
-        "summary": "The company's bank connections for the sync chip",
-        "description": "`{data: [{id, status, last_synced_at, consent_expires}]}` for every bank connection of the company, in the\ntable's order (the select had no order).",
-        "operationId": "bank_connection_status",
         "responses": {
           "200": {
             "description": "Successful Response",
