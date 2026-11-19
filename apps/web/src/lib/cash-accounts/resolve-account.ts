@@ -1,19 +1,39 @@
-import { PortStub } from "@/lib/port-stub";
 import type { CashAccount } from "@/types";
 
 /**
- * Stub of Accounted's src/lib/cash-accounts/resolve-account.ts (banking.api.05), which BookDirectlyDialog
- * (integrations_core.web.03) uses to pick the settlement account for the document's currency.
+ * Web copy of Accounted's src/lib/cash-accounts/resolve-account.ts (banking.api.05; the server port is
+ * api.cash_accounts.service.resolve_account), which BookDirectlyDialog uses to pick the settlement account for the
+ * document's currency.
  */
 export interface ResolvedAccount {
   account: string;
   fallback: boolean;
 }
 
+/**
+ * Resolve the BAS ledger account number for a bank transaction.
+ *
+ * Resolution order:
+ * 1. cash_account_id is set → return that cash account's ledger_account.
+ * 2. Exactly one enabled account for the transaction currency → return it.
+ * 3. Give up → return '1930' with fallback=true.
+ */
 export function resolveAccount(
-  _cashAccounts: CashAccount[],
-  _cashAccountId: string | null,
-  _currency: string,
+  cashAccounts: CashAccount[],
+  cashAccountId: string | null,
+  currency: string,
 ): ResolvedAccount {
-  throw new PortStub("src/lib/cash-accounts/resolve-account.ts:resolveAccount");
+  if (cashAccountId) {
+    const bound = cashAccounts.find((a) => a.id === cashAccountId);
+    // If an explicit ID was given but not found, skip the currency fallback and
+    // return 1930 with fallback=true: the missing link is a data integrity signal.
+    if (bound) return { account: bound.ledger_account, fallback: false };
+    return { account: "1930", fallback: true };
+  }
+  const sameCurrency = cashAccounts.filter(
+    (a) => a.enabled && a.currency === currency,
+  );
+  if (sameCurrency.length === 1)
+    return { account: sameCurrency[0].ledger_account, fallback: false };
+  return { account: "1930", fallback: true };
 }

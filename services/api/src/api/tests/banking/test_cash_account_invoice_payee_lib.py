@@ -124,7 +124,9 @@ class TestCreateManualBankAccount:
     created = await create_manual_bank_account(
       session, company, user.id, {"name": "Sparkonto", "currency": "sek", "payee": {"bankgiro": "5050-1234", "iban": " se45 5000 0000 0583 9825 7466 "}}
     )
-    assert {k: created[k] for k in ("company_id", "ledger_account", "currency", "name", "source", "invoice_payee", "is_primary", "bankgiro", "iban", "payee_iban")} == {
+    assert {
+      k: created[k] for k in ("company_id", "ledger_account", "currency", "name", "source", "invoice_payee", "is_primary", "bankgiro", "iban", "payee_iban")
+    } == {
       "company_id": company,
       "ledger_account": "1931",
       "currency": "SEK",

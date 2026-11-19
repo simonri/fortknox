@@ -5,7 +5,7 @@ path,schedule,module,source,status,notes
 /api/invoices/recurring/cron,0 * * * *,invoicing,vercel,todo,
 /api/settings/booking-templates/sync/cron,30 4 * * *,tenancy,vercel,replaced,"actor booking_templates.sync, CronTrigger 30 4 * * * UTC (services/api/src/api/companies/jobs.py)"
 /api/tax-deadlines/cron,0 0 * * *,tax,vercel,todo,
-/api/extensions/enable-banking/sync/cron,0 * * * *,banking,vercel,todo,"run_bank_sync ported (services/api/src/api/open_banking/jobs.py, cases 25/25); scheduled when sync.ts lands: the placeholder actor open_banking.sync stays in api.worker.cron_placeholders until then"
+/api/extensions/enable-banking/sync/cron,0 * * * *,banking,vercel,todo,"run_bank_sync ported (services/api/src/api/open_banking/jobs.py, cases 25/25); sync.ts is ported (banking.api.05); scheduled when ingest.ts lands (banking.api.08): the placeholder actor open_banking.sync stays in api.worker.cron_placeholders until then"
 /api/extensions/enable-banking/health-probe/cron,30 4 * * *,banking,vercel,replaced,"actor open_banking.health_probe, 30 4 * * * UTC (services/api/src/api/open_banking/jobs.py)"
 /api/extensions/stripe/transactions/cron,30 3 * * *,webshops,vercel,todo,
 /api/extensions/woocommerce/orders/cron,45 3 * * *,webshops,vercel,todo,

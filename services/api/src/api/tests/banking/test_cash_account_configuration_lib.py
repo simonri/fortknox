@@ -153,7 +153,9 @@ class TestCheckedBankCallbackCalls:
       await read_bank_callback_configuration(session, company, user.id, connection_id, "other-oauth")
     assert len(rpc.calls) == 1
 
-  async def test_sends_the_snapshot_mirrors_and_shared_chart_metadata_through_one_finalizer(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_sends_the_snapshot_mirrors_and_shared_chart_metadata_through_one_finalizer(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
     rpc = Rpc(monkeypatch, RECEIPT)
     assert await finalize_bank_callback(session, INPUT) == RECEIPT
     assert len(rpc.calls) == 1

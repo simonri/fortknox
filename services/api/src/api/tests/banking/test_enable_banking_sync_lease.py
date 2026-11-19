@@ -45,7 +45,8 @@ async def _connection(session: AsyncSession, company: UUID, user: User, *, lease
   }
   await session.execute(
     text(
-      "INSERT INTO bank_connections (id, user_id, company_id, bank_name, status, session_id, sync_lease_until) VALUES (:id, :u, :c, 'Testbanken', 'active', :s, :l)"
+      """INSERT INTO bank_connections (id, user_id, company_id, bank_name, status, session_id, sync_lease_until)
+         VALUES (:id, :u, :c, 'Testbanken', 'active', :s, :l)"""
     ),
     values,
   )

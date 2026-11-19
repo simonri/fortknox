@@ -781,9 +781,9 @@ src/extensions/general/enable-banking/__tests__/session-expired.test.ts,test,ban
 src/extensions/general/enable-banking/__tests__/session-revocation.test.ts,test,banking,6,58,done,cases 6/6 (9 rows; test_enable_banking_session_revocation.py)
 src/extensions/general/enable-banking/__tests__/session-sharing.test.ts,test,banking,19,343,done,cases 19/19 (real rows; the 1000-row paging case reads in one statement; test_enable_banking_session_sharing.py)
 src/extensions/general/enable-banking/__tests__/supersede.test.ts,test,banking,7,92,done,cases 7/7 (9 rows; test_enable_banking_supersede.py)
-src/extensions/general/enable-banking/__tests__/sync-connector-mode.test.ts,test,banking,8,178,todo,
-src/extensions/general/enable-banking/__tests__/sync-filter.test.ts,test,banking,2,97,todo,
-src/extensions/general/enable-banking/__tests__/sync-rate-limited.test.ts,test,banking,9,263,todo,
+src/extensions/general/enable-banking/__tests__/sync-connector-mode.test.ts,test,banking,8,178,done,"cases 8/8 (test_enable_banking_sync_connector_mode.py; fetch, bankConnectorMode and the route RPC replaced, the contract schemas faked with their zod behavior while mcp's stubs; the stalled-body case uses a 50 ms budget instead of fake timers)"
+src/extensions/general/enable-banking/__tests__/sync-filter.test.ts,test,banking,2,97,done,cases 2/2 (test_enable_banking_sync_filter.py; real rows through the accounts-route Harness)
+src/extensions/general/enable-banking/__tests__/sync-rate-limited.test.ts,test,banking,9,263,done,"cases 9/9 (test_enable_banking_sync_rate_limited.py; the service-role cooldown hold is read off the rows, told from the ordinary 15-minute hold by rate_limit_hold_until)"
 src/extensions/general/enable-banking/lib/__tests__/account-currency.test.ts,test,banking,4,32,done,cases 4/4 (test_enable_banking_account_currency.py)
 src/extensions/general/enable-banking/lib/__tests__/api-client.test.ts,test,banking,77,1238,done,cases 77/77 (the JWT-cache case pins that the client asks mcp's get_authorization_header per request; test_enable_banking_api_client.py)
 src/extensions/general/enable-banking/lib/__tests__/claimed-accounts.test.ts,test,banking,16,135,done,cases 16/16 (test_enable_banking_claimed_accounts.py)
@@ -796,8 +796,8 @@ src/extensions/general/enable-banking/lib/__tests__/prefill-credentials.test.ts,
 src/extensions/general/enable-banking/lib/__tests__/rate-limit-message.test.ts,test,banking,3,25,done,cases 3/3 (test_enable_banking_rate_limit_message.py; ported early by banking.api.03)
 src/extensions/general/enable-banking/lib/__tests__/session-sharing.test.ts,test,banking,8,306,done,cases 8/8 (real rows; test_enable_banking_session_sharing_lib.py)
 src/extensions/general/enable-banking/lib/__tests__/sync-failure-event.test.ts,test,banking,7,165,done,cases 7/7 (test_enable_banking_sync_failure_event.py)
-src/extensions/general/enable-banking/lib/__tests__/sync-lease.test.ts,test,banking,14,148,todo,
-src/extensions/general/enable-banking/lib/__tests__/sync.test.ts,test,banking,30,861,todo,
+src/extensions/general/enable-banking/lib/__tests__/sync-lease.test.ts,test,banking,14,148,done,cases 14/14 (test_enable_banking_sync_lease.py; the recorded PostgREST chains become the rows each helper moves)
+src/extensions/general/enable-banking/lib/__tests__/sync.test.ts,test,banking,30,861,done,"cases 30/30 (test_enable_banking_sync_lib.py; api-client, uploadDocument and the route resolver replaced on their modules, ingest a recorder)"
 src/extensions/general/enable-banking/lib/__tests__/transaction-label.test.ts,test,banking,7,60,done,cases 7/7 (test_enable_banking_transaction_label.py; ported early by banking.api.04)
 src/extensions/general/enable-banking/lib/__tests__/trigger-sync.test.ts,test,banking,26,476,done,cases 26/26 (27 rows; test_enable_banking_trigger_sync.py; ported early by banking.api.03)
 src/extensions/general/invoice-inbox/__tests__/book-direct-route.test.ts,test,purchasing,18,552,todo,
@@ -1301,10 +1301,10 @@ src/lib/auth/__tests__/turnstile.test.ts,test,auth,8,143,done,"apps/web/src/lib/
 src/lib/auth/__tests__/unlink-old-address-identities.pg.test.ts,pg_test,platform,9,266,done,"services/api/src/api/tests/auth/test_unlink_old_address_identities.py; cases 9/9 (identities in the identity provider, audit entry in the auth/audit log; +1 for the case-only change)"
 src/lib/auth/__tests__/webmail-search.test.ts,test,auth,10,78,done,apps/web/src/lib/auth/webmail-search.test.ts; cases 10/10
 src/lib/bank-sync/__tests__/bank-search.test.ts,test,banking,17,129,done,"cases 17/17 (vitest, apps/web/src/lib/bank-sync/bank-search.test.ts; ported early by banking.api.04)"
-src/lib/bank-sync/__tests__/ingest-route.test.ts,test,banking,5,38,todo,
-src/lib/bank-sync/__tests__/initial-sync-error.test.ts,test,banking,5,38,todo,
-src/lib/bank-sync/__tests__/mirror-card-account.test.ts,test,banking,4,31,todo,
-src/lib/bank-sync/__tests__/persist-sync-result.test.ts,test,banking,11,123,todo,
+src/lib/bank-sync/__tests__/ingest-route.test.ts,test,banking,5,38,done,"cases 5/5 (8 rows; test_bank_sync_ingest_route.py, plus 16 rows of the resolve_bank_ingest_route RPC against real rows: each refusal, the Postgres md5 token, the FOR SHARE variant)"
+src/lib/bank-sync/__tests__/initial-sync-error.test.ts,test,banking,5,38,done,cases 5/5 (test_bank_sync_small_libs.py)
+src/lib/bank-sync/__tests__/mirror-card-account.test.ts,test,banking,4,31,done,cases 4/4 (test_bank_sync_small_libs.py)
+src/lib/bank-sync/__tests__/persist-sync-result.test.ts,test,banking,11,123,done,"cases 11/11 (test_bank_sync_persist_result.py; the failure and advice writes on real rows; the failure half's non-boolean 'missing acknowledgement' has no Python counterpart, its error half is kept)"
 src/lib/bankgiro/__tests__/account-number.test.ts,test,purchasing,9,74,todo,
 src/lib/bankgiro/__tests__/luhn.test.ts,test,purchasing,41,218,todo,
 src/lib/bokslut/__tests__/accrual-detector.test.ts,test,closing,11,157,todo,
@@ -1488,13 +1488,13 @@ src/lib/browser/__tests__/post-action.test.ts,test,web_shell,9,157,done,apps/web
 src/lib/byra/__tests__/kpi-aggregate.test.ts,test,tenancy,20,185,done,services/api/src/api/tests/tenancy/test_byra_aggregates.py; cases 20/20
 src/lib/calendar/__tests__/ics-generator.test.ts,test,tax,2,70,todo,
 src/lib/calendar/__tests__/utils.test.ts,test,tax,5,57,todo,
-src/lib/cash-accounts/__tests__/configuration.test.ts,test,banking,11,102,todo,
-src/lib/cash-accounts/__tests__/heal-twins.test.ts,test,banking,16,129,todo,
-src/lib/cash-accounts/__tests__/invoice-payee.test.ts,test,banking,12,224,todo,
-src/lib/cash-accounts/__tests__/labels.test.ts,test,banking,8,68,todo,
-src/lib/cash-accounts/__tests__/ledger-slots.test.ts,test,banking,7,49,todo,
+src/lib/cash-accounts/__tests__/configuration.test.ts,test,banking,11,102,done,"cases 11/11 (21 rows; test_cash_account_configuration_lib.py; the RPC ports replaced, the callback attempt check on a real pending row)"
+src/lib/cash-accounts/__tests__/heal-twins.test.ts,test,banking,16,129,done,"cases 16/16 (33 rows; test_cash_account_heal_twins_lib.py; the four RPCs replaced on their modules, the receipt read on a real processing_history row)"
+src/lib/cash-accounts/__tests__/invoice-payee.test.ts,test,banking,12,224,done,cases 12/12 (test_cash_account_invoice_payee_lib.py; the write cases on real rows)
+src/lib/cash-accounts/__tests__/labels.test.ts,test,banking,8,68,done,cases 8/8 (vitest apps/web/src/lib/cash-accounts/labels.test.ts)
+src/lib/cash-accounts/__tests__/ledger-slots.test.ts,test,banking,7,49,done,cases 7/7 (test_bank_sync_small_libs.py)
 src/lib/cash-accounts/__tests__/orphaned-ledgers.test.ts,test,banking,59,946,todo,
-src/lib/cash-accounts/__tests__/primary.test.ts,test,banking,6,72,todo,
+src/lib/cash-accounts/__tests__/primary.test.ts,test,banking,6,72,done,cases 6/6 (10 rows; test_cash_account_primary_lib.py; the one-element-array PostgREST shape becomes the real RPC answering the row)
 src/lib/cash-accounts/__tests__/service.test.ts,test,banking,69,1039,todo,
 src/lib/clients/__tests__/aggregate.test.ts,test,tenancy,15,215,done,services/api/src/api/tests/tenancy/test_byra_aggregates.py; cases 15/15 (daysUntilDeadline faked while tax's stub stands)
 src/lib/company/__tests__/actions.test.ts,test,tenancy,21,650,done,services/api/src/api/tests/tenancy/test_create_company.py; cases 21/21; server actions as services; the books-gate cookie is arm_books_gate; the rollback case asserts the FK-order deletes
@@ -2386,7 +2386,7 @@ src/lib/transactions/__tests__/columns-v2.test.ts,test,banking,4,26,todo,
 src/lib/transactions/__tests__/counterparty-suggestion.test.ts,test,banking,5,90,todo,
 src/lib/transactions/__tests__/dedup-preview.test.ts,test,banking,7,181,todo,
 src/lib/transactions/__tests__/direct-booking.test.ts,test,banking,5,28,todo,
-src/lib/transactions/__tests__/external-id.test.ts,test,banking,31,296,todo,
+src/lib/transactions/__tests__/external-id.test.ts,test,banking,31,296,todo,"partial: cases 10/31 ported early by banking.api.05 (amountToOre and buildStableExternalIds, test_external_id_stable_ids.py, plus a run.mjs parity fixture tests/parity/banking/test_parity_api05.py); the rest stays with banking.api.08"
 src/lib/transactions/__tests__/ignore.test.ts,test,banking,12,178,done,cases 12/12 (test_ignore_lib.py; ported early by banking.api.02)
 src/lib/transactions/__tests__/inbox-underlag-reconcile.test.ts,test,banking,14,441,todo,
 src/lib/transactions/__tests__/inbox-underlag.test.ts,test,banking,24,473,todo,

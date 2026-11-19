@@ -1,8 +1,8 @@
 /**
- * Owner-value stub (RULINGS ruling 1) of Accounted's src/lib/cash-accounts/ledger-slots.ts (banking.api.05): the
- * suggested BAS account per currency, which bookkeeping.api.05's fx-line-slot tie-break reads before banking lands.
- * Pinned to the TS values by ledger-slots.test.ts; banking replaces the file with the port and keeps the value. Row:
- * docs/port/manifest/stubs/bookkeeping.csv.
+ * Web copy of Accounted's src/lib/cash-accounts/ledger-slots.ts (banking.api.05; the server port is
+ * services/api/src/api/cash_accounts/ledger_slots.py). Which 19xx account a bank account books on, which existing row
+ * it may take over, and what a new chart row for it is called. Pure, so the client bundle can import it: a separate
+ * client copy drifted once and put SEK accounts on 1932 named "Bankkonto EUR".
  */
 
 /** Suggested BAS account per currency. */
@@ -12,3 +12,79 @@ export const CURRENCY_LEDGER_DEFAULTS: Record<string, string> = {
   USD: "1933",
   GBP: "1934",
 };
+
+export function defaultLedgerForCurrency(currency: string): string {
+  return CURRENCY_LEDGER_DEFAULTS[currency.toUpperCase()] ?? "1930";
+}
+
+const RESERVED = new Set(Object.values(CURRENCY_LEDGER_DEFAULTS));
+
+/**
+ * Normalize an IBAN for comparison: ASPSPs format the same account both as
+ * "SE45 5000 0000 0583 9825 7466" and "SE4550000000058398257466".
+ */
+export function normalizeIban(iban: string | null | undefined): string | null {
+  if (!iban) return null;
+  const normalized = iban.replace(/\s+/g, "").toUpperCase();
+  return normalized || null;
+}
+
+/** A cash_accounts row that already holds a 19xx slot. */
+export interface SlotHolder {
+  ledger_account: string;
+  iban: string | null;
+  currency: string;
+  /**
+   * A live bank connection syncs onto the row. Its claim blocks every other
+   * account. A manual row, or one left on a revoked connection, has no claim
+   * and can be promoted in place, but only to the same physical account.
+   */
+  live: boolean;
+}
+
+/**
+ * Whether a bank account (`want`) may take over the slot `holder` sits on,
+ * promoting that row in place: promote_psd2_cash_account's rule, restated for
+ * the allocator and the onboarding preview. An account with no IBAN can only
+ * take over a holder with none either.
+ */
+export function holderAdoptableBy(
+  holder: Pick<SlotHolder, "iban" | "currency" | "live">,
+  want: { iban?: string | null; currency: string },
+): boolean {
+  if (holder.live) return false;
+  // The database compares the stored currency with the upper-cased input.
+  if (holder.currency !== want.currency.toUpperCase()) return false;
+  const held = normalizeIban(holder.iban);
+  return held === null || held === normalizeIban(want.iban);
+}
+
+/**
+ * The overflow slots in the order they are handed out: the free-use 1931 to
+ * 1959 sub-accounts, never a currency default and never one in `taken`.
+ * Numbers the chart does not have yet come first.
+ */
+export function overflowLedgerSlots(
+  taken: Iterable<string>,
+  chart: Iterable<string> = [],
+): string[] {
+  const skip = new Set(taken);
+  const named = new Set(chart);
+  const fresh: string[] = [];
+  const occupied: string[] = [];
+  for (let n = 1931; n <= 1959; n++) {
+    const slot = String(n);
+    if (RESERVED.has(slot) || skip.has(slot)) continue;
+    if (named.has(slot)) occupied.push(slot);
+    else fresh.push(slot);
+  }
+  return [...fresh, ...occupied];
+}
+
+/**
+ * Chart name for a bank account's new free-use 19xx account: its currency,
+ * never the number's. A standard BAS account keeps its BAS name instead.
+ */
+export function bankLedgerName(currency: string): string {
+  return `Bankkonto ${currency.toUpperCase()}`;
+}
