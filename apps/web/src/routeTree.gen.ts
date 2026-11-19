@@ -19,6 +19,7 @@ import { Route as AppAccountsRouteImport } from './routes/_app/accounts'
 import { Route as AppChartOfAccountsRouteImport } from './routes/_app/chart-of-accounts'
 import { Route as AppReconciliationRouteImport } from './routes/_app/reconciliation'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppTransactionsRouteImport } from './routes/_app/transactions'
 import { Route as AccountSetPasswordRouteImport } from './routes/account/set-password'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as AuthEmailChangeRouteImport } from './routes/auth/email-change'
@@ -119,6 +120,11 @@ const AppReconciliationRoute = AppReconciliationRouteImport.update({
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTransactionsRoute = AppTransactionsRouteImport.update({
+  id: '/transactions',
+  path: '/transactions',
   getParentRoute: () => AppRoute,
 } as any)
 const AccountSetPasswordRoute = AccountSetPasswordRouteImport.update({
@@ -398,6 +404,7 @@ export interface FileRoutesByFullPath {
   '/chart-of-accounts': typeof AppChartOfAccountsRoute
   '/reconciliation': typeof AppReconciliationRoute
   '/settings': typeof AppSettingsRouteWithChildren
+  '/transactions': typeof AppTransactionsRoute
   '/account/set-password': typeof AccountSetPasswordRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/email-change': typeof AuthEmailChangeRoute
@@ -459,6 +466,7 @@ export interface FileRoutesByTo {
   '/accounts': typeof AppAccountsRoute
   '/chart-of-accounts': typeof AppChartOfAccountsRoute
   '/reconciliation': typeof AppReconciliationRoute
+  '/transactions': typeof AppTransactionsRoute
   '/account/set-password': typeof AccountSetPasswordRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/email-change': typeof AuthEmailChangeRoute
@@ -524,6 +532,7 @@ export interface FileRoutesById {
   '/_app/chart-of-accounts': typeof AppChartOfAccountsRoute
   '/_app/reconciliation': typeof AppReconciliationRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
+  '/_app/transactions': typeof AppTransactionsRoute
   '/account/set-password': typeof AccountSetPasswordRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/email-change': typeof AuthEmailChangeRoute
@@ -590,6 +599,7 @@ export interface FileRouteTypes {
     | '/chart-of-accounts'
     | '/reconciliation'
     | '/settings'
+    | '/transactions'
     | '/account/set-password'
     | '/auth/callback'
     | '/auth/email-change'
@@ -651,6 +661,7 @@ export interface FileRouteTypes {
     | '/accounts'
     | '/chart-of-accounts'
     | '/reconciliation'
+    | '/transactions'
     | '/account/set-password'
     | '/auth/callback'
     | '/auth/email-change'
@@ -715,6 +726,7 @@ export interface FileRouteTypes {
     | '/_app/chart-of-accounts'
     | '/_app/reconciliation'
     | '/_app/settings'
+    | '/_app/transactions'
     | '/account/set-password'
     | '/auth/callback'
     | '/auth/email-change'
@@ -856,6 +868,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/transactions': {
+      id: '/_app/transactions'
+      path: '/transactions'
+      fullPath: '/transactions'
+      preLoaderRoute: typeof AppTransactionsRouteImport
       parentRoute: typeof AppRoute
     }
     '/account/set-password': {
@@ -1278,6 +1297,7 @@ interface AppRouteChildren {
   AppChartOfAccountsRoute: typeof AppChartOfAccountsRoute
   AppReconciliationRoute: typeof AppReconciliationRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
+  AppTransactionsRoute: typeof AppTransactionsRoute
   AppIndexRoute: typeof AppIndexRoute
   AppArticlesIdRoute: typeof AppArticlesIdRoute
   AppBookkeepingIdRoute: typeof AppBookkeepingIdRoute
@@ -1311,6 +1331,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppChartOfAccountsRoute: AppChartOfAccountsRoute,
   AppReconciliationRoute: AppReconciliationRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
+  AppTransactionsRoute: AppTransactionsRoute,
   AppIndexRoute: AppIndexRoute,
   AppArticlesIdRoute: AppArticlesIdRoute,
   AppBookkeepingIdRoute: AppBookkeepingIdRoute,

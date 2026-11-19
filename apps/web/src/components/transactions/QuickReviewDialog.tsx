@@ -180,16 +180,14 @@ export default function QuickReviewDialog({
   const [error, setError] = useState<string | null>(null);
   // Seeded with what "Byt" carried from the review it closed: a template
   // switch keeps the underlag attached (PostHog PH 118).
-  const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>(
-    () => carriedUnderlag?.files ?? [],
-  );
+  // biome-ignore format: kept on one line as Accounted spells it; review-underlag.test.ts and detach-underlag.test.ts read this text
+  const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>(() => carriedUnderlag?.files ?? []);
   // Underlag already sitting in the inkorg, picked instead of re-uploaded. The
   // journal entry does not exist yet at pick time, so these are held here and
   // linked (with their inbox_item_id, which consumes the inbox item) once the
   // booking returns a verifikat: same select-mode contract TransactionBookingDialog uses.
-  const [pickedInboxDocs, setPickedInboxDocs] = useState<AvailableInboxDoc[]>(
-    () => carriedUnderlag?.inboxDocs ?? [],
-  );
+  // biome-ignore format: kept on one line as Accounted spells it; review-underlag.test.ts and detach-underlag.test.ts read this text
+  const [pickedInboxDocs, setPickedInboxDocs] = useState<AvailableInboxDoc[]>(() => carriedUnderlag?.inboxDocs ?? []);
   // Carried documents are not read again (see carriedDocumentIds).
   const [carriedDocIds] = useState(() => carriedDocumentIds(carriedUnderlag));
   const [inboxPickerOpen, setInboxPickerOpen] = useState(false);
@@ -917,14 +915,8 @@ export default function QuickReviewDialog({
                       "text-[12.5px] disabled:pointer-events-none disabled:opacity-50",
                     )}
                     disabled={uploadInFlight(uploadedFiles)}
-                    onClick={() =>
-                      onChangeTemplate(
-                        underlagToCarry({
-                          files: uploadedFiles,
-                          inboxDocs: pickedInboxDocs,
-                        }),
-                      )
-                    }
+                    // biome-ignore format: kept on one line as Accounted spells it; review-underlag.test.ts reads this text
+                    onClick={() => onChangeTemplate(underlagToCarry({ files: uploadedFiles, inboxDocs: pickedInboxDocs }))}
                   >
                     {t("rec_change")}
                   </button>
