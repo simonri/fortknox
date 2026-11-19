@@ -541,3 +541,4 @@ tests,src/components/transactions/__tests__/invoice-match-dialog-duplicate.test.
 tests,src/components/transactions/__tests__/quick-review-template-vat.test.ts,done,apps/web/src/components/transactions/quick-review-template-vat.test.ts; cases 2/2
 chunks,banking.web.03,done,"all 17 file rows closed: BankTransactionPicker and the three source-text tests here, the other 13 components ported early by banking.web.02"
 chunks,banking.web.04,done,"all 6 file rows closed, each ported early by banking.web.02; no tests map to the chunk"
+chunks,banking.web.05,done,"all 8 file rows closed, each ported early by banking.web.02; no test files in the chunk (review-underlag, detach-underlag and quick-review-template-vat cover these components and are done)"
