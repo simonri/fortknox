@@ -221,6 +221,9 @@ class TestInboxItems:
     tx = await insert_transaction(session, seeded.company_id, seeded.user_id)
     # The transaction is booked on the verifikat (as banking resolves it); the item's document never reached it.
     booked_state["booked"][str(tx)] = str(entry)
+    await session.execute(text("SET LOCAL session_replication_role = replica"))
+    await session.execute(text("UPDATE transactions SET journal_entry_id = :je WHERE id = :t"), {"je": entry, "t": tx})
+    await session.execute(text("SET LOCAL session_replication_role = origin"))
     loose = await insert_doc(session, seeded)
     matched = await insert_item(session, seeded, document_id=loose, matched_transaction_id=tx)
     open_item = await insert_item(session, seeded)

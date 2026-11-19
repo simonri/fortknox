@@ -82,21 +82,38 @@ import type {
   ArsredovisningVersionsListData,
   ArsredovisningVersionsListErrors,
   ArsredovisningVersionsListResponses,
+  AttachDocumentData,
+  AttachDocumentErrors,
+  AttachDocumentResponses,
   AttachmentFileData,
   AttachmentFileErrors,
   AttachmentFileResponses,
   AuthCallbackData,
   AuthCallbackResponses,
+  BankConnectionCompanyData,
+  BankConnectionCompanyErrors,
+  BankConnectionCompanyResponses,
+  BankConnectionLatestImportData,
+  BankConnectionLatestImportErrors,
+  BankConnectionLatestImportResponses,
+  BankConnectionStatusData,
+  BankConnectionStatusResponses,
+  BankConnectionSyncListData,
+  BankConnectionSyncListResponses,
   BankLinkData,
   BankLinkResponses,
   BankRunData,
   BankRunResponses,
   BankStatusData,
   BankStatusResponses,
+  BankSyncCountData,
+  BankSyncCountResponses,
   BasCatalogData,
   BasCatalogResponses,
   BasLookupData,
   BasLookupResponses,
+  BatchMatchInvoicesData,
+  BatchMatchInvoicesResponses,
   BatchNoDocumentRequiredData,
   BatchNoDocumentRequiredResponses,
   BokslutChecklistData,
@@ -108,15 +125,27 @@ import type {
   BokslutReadinessData,
   BokslutReadinessErrors,
   BokslutReadinessResponses,
+  BookedCoverageData,
+  BookedCoverageResponses,
   BookResidualData,
   BookResidualErrors,
   BookResidualResponses,
+  BookTransactionData,
+  BookTransactionErrors,
+  BookTransactionResponses,
+  BulkBookData,
+  BulkBookResponses,
+  BulkBookTemplatesData,
+  BulkBookTemplatesResponses,
   BulkMissingNoDocumentRequiredData,
   BulkMissingNoDocumentRequiredResponses,
   ByraKpiData,
   ByraKpiResponses,
   ByraOverviewData,
   ByraOverviewResponses,
+  CategorizeTransactionData,
+  CategorizeTransactionErrors,
+  CategorizeTransactionResponses,
   ChangeEmailData,
   ChangeEmailResponses,
   CheckOrgNumberData,
@@ -155,6 +184,8 @@ import type {
   CreateAttachmentResponses,
   CreateBookingTemplateData,
   CreateBookingTemplateResponses,
+  CreateCashAccountData,
+  CreateCashAccountResponses,
   CreateChartAccountData,
   CreateChartAccountResponses,
   CreateCustomerData,
@@ -181,6 +212,8 @@ import type {
   CreateSignoffResponses,
   CreateSupplierData,
   CreateSupplierResponses,
+  CreateTransactionData,
+  CreateTransactionResponses,
   CreateVersionData,
   CreateVersionErrors,
   CreateVersionResponses,
@@ -243,6 +276,9 @@ import type {
   DeleteSupplierData,
   DeleteSupplierErrors,
   DeleteSupplierResponses,
+  DeleteTransactionData,
+  DeleteTransactionErrors,
+  DeleteTransactionResponses,
   DepreciationCommitData,
   DepreciationCommitErrors,
   DepreciationCommitResponses,
@@ -252,6 +288,9 @@ import type {
   DeregisterPeppolData,
   DeregisterPeppolResponses,
   DetachData,
+  DetachDocumentData,
+  DetachDocumentErrors,
+  DetachDocumentResponses,
   DetachErrors,
   DetachResponses,
   DispositionerAdjustmentsData,
@@ -271,8 +310,13 @@ import type {
   DocumentTextData,
   DocumentTextErrors,
   DocumentTextResponses,
+  DuplicatePaymentCheckData,
+  DuplicatePaymentCheckErrors,
+  DuplicatePaymentCheckResponses,
   EmailHookData,
   EmailHookResponses,
+  EnableBankingCallbackData,
+  EnableBankingCallbackResponses,
   EnrichCandidatesData,
   EnrichCandidatesErrors,
   EnrichCandidatesResponses,
@@ -370,6 +414,9 @@ import type {
   IgnoreItemData,
   IgnoreItemErrors,
   IgnoreItemResponses,
+  IgnoreTransactionData,
+  IgnoreTransactionErrors,
+  IgnoreTransactionResponses,
   ImportBookingTemplatesData,
   ImportBookingTemplatesResponses,
   ImportExistingData,
@@ -386,6 +433,8 @@ import type {
   InviteMemberResponses,
   InviteToTeamData,
   InviteToTeamResponses,
+  InvoiceReferencesData,
+  InvoiceReferencesResponses,
   JournalEntryChainData,
   JournalEntryChainErrors,
   JournalEntryChainResponses,
@@ -393,6 +442,9 @@ import type {
   KuSignalResponses,
   LinkData,
   LinkErrors,
+  LinkJournalEntryData,
+  LinkJournalEntryErrors,
+  LinkJournalEntryResponses,
   LinkResponses,
   ListAccountsData,
   ListAccountsResponses,
@@ -407,8 +459,12 @@ import type {
   ListAttachmentsResponses,
   ListAuditTrailData,
   ListAuditTrailResponses,
+  ListBankConnectionsData,
+  ListBankConnectionsResponses,
   ListBookingTemplatesData,
   ListBookingTemplatesResponses,
+  ListCashAccountsData,
+  ListCashAccountsResponses,
   ListCashMismatchData,
   ListCashMismatchResponses,
   ListChartAccountsData,
@@ -442,6 +498,8 @@ import type {
   ListMembersResponses,
   ListNoDocRequiredData,
   ListNoDocRequiredResponses,
+  ListPayeeDefaultsData,
+  ListPayeeDefaultsResponses,
   ListRulesData,
   ListRulesResponses,
   ListSignoffsData,
@@ -451,6 +509,10 @@ import type {
   ListSuppliersResponses,
   ListTeamMembersData,
   ListTeamMembersResponses,
+  ListTransactionsData,
+  ListTransactionsResponses,
+  ListUserCompanyBankConnectionsData,
+  ListUserCompanyBankConnectionsResponses,
   ListVersionsData,
   ListVersionsErrors,
   ListVersionsResponses,
@@ -461,14 +523,40 @@ import type {
   LockFiscalPeriodData,
   LockFiscalPeriodErrors,
   LockFiscalPeriodResponses,
+  MakePrimaryData,
+  MakePrimaryErrors,
+  MakePrimaryResponses,
   ManifestData,
   ManifestResponses,
   MarkOpeningBalanceData,
   MarkOpeningBalanceResponses,
+  MatchBatchRouteData,
+  MatchBatchRouteErrors,
+  MatchBatchRouteResponses,
+  MatchExpensePayoutData,
+  MatchExpensePayoutErrors,
+  MatchExpensePayoutResponses,
+  MatchInvoiceData,
+  MatchInvoiceErrors,
+  MatchInvoicePreviewData,
+  MatchInvoicePreviewErrors,
+  MatchInvoicePreviewResponses,
+  MatchInvoiceResponses,
+  MatchRotRutPayoutData,
+  MatchRotRutPayoutErrors,
+  MatchRotRutPayoutResponses,
+  MatchSupplierInvoiceData,
+  MatchSupplierInvoiceErrors,
+  MatchSupplierInvoicePreviewData,
+  MatchSupplierInvoicePreviewErrors,
+  MatchSupplierInvoicePreviewResponses,
+  MatchSupplierInvoiceResponses,
   MergeData,
   MergeResponses,
   MergeUndoData,
   MergeUndoResponses,
+  MigrationCoverageEndData,
+  MigrationCoverageEndResponses,
   MigrationResetArchiveData,
   MigrationResetArchiveErrors,
   MigrationResetArchiveResponses,
@@ -478,6 +566,9 @@ import type {
   MigrationResetPreviewData,
   MigrationResetPreviewErrors,
   MigrationResetPreviewResponses,
+  MoveTransactionCashAccountData,
+  MoveTransactionCashAccountErrors,
+  MoveTransactionCashAccountResponses,
   NewClientContextData,
   NewClientContextResponses,
   NewCompanyContextData,
@@ -487,6 +578,16 @@ import type {
   OpeningBalanceReviewData,
   OpeningBalanceReviewErrors,
   OpeningBalanceReviewResponses,
+  OpenInvoicesData,
+  OpenInvoicesResponses,
+  OpenRotRutPayoutRequestsData,
+  OpenRotRutPayoutRequestsResponses,
+  OpenSupplierInvoicesData,
+  OpenSupplierInvoicesResponses,
+  PaidInvoiceIdsData,
+  PaidInvoiceIdsResponses,
+  PaidSupplierInvoiceIdsData,
+  PaidSupplierInvoiceIdsResponses,
   PasswordResetData,
   PasswordResetResponses,
   PatchByraBrandData,
@@ -532,6 +633,11 @@ import type {
   ReferencesResponses,
   RefreshCompanyProfileData,
   RefreshCompanyProfileResponses,
+  RefreshExchangeRateData,
+  RefreshExchangeRateErrors,
+  RefreshExchangeRateResponses,
+  RegisteredExpenseClaimsData,
+  RegisteredExpenseClaimsResponses,
   RegisterPeppolData,
   RegisterPeppolResponses,
   RegistryLookupData,
@@ -539,6 +645,9 @@ import type {
   RemoveAttachmentData,
   RemoveAttachmentErrors,
   RemoveAttachmentResponses,
+  RemoveCashAccountData,
+  RemoveCashAccountErrors,
+  RemoveCashAccountResponses,
   RemoveMemberData,
   RemoveMemberErrors,
   RemoveMemberResponses,
@@ -616,6 +725,8 @@ import type {
   SetNoDocumentRequiredResponses,
   SetPasswordData,
   SetPasswordResponses,
+  SetPayeeDefaultData,
+  SetPayeeDefaultResponses,
   SetProfileData,
   SetProfileResponses,
   SetUiStateData,
@@ -625,6 +736,8 @@ import type {
   StrikeLinesData,
   StrikeLinesErrors,
   StrikeLinesResponses,
+  SuggestCategoriesData,
+  SuggestCategoriesResponses,
   SuggestData,
   SuggestResponses,
   SwitchActiveCompanyData,
@@ -641,15 +754,36 @@ import type {
   TouchBookingTemplateResponses,
   TransactionsData,
   TransactionsErrors,
+  TransactionsPageWindowData,
+  TransactionsPageWindowResponses,
+  TransactionsPendingCountData,
+  TransactionsPendingCountResponses,
+  TransactionsPendingRowsData,
+  TransactionsPendingRowsResponses,
+  TransactionsPotentialMatchesData,
+  TransactionsPotentialMatchesResponses,
   TransactionsResponses,
+  TransactionUnderlagData,
+  TransactionUnderlagErrors,
+  TransactionUnderlagResponses,
+  UncategorizeTransactionData,
+  UncategorizeTransactionErrors,
+  UncategorizeTransactionResponses,
+  UnderlagStatusReadsData,
+  UnderlagStatusReadsResponses,
   UnhideBookingTemplateData,
   UnhideBookingTemplateErrors,
   UnhideBookingTemplateResponses,
+  UnignoreTransactionData,
+  UnignoreTransactionErrors,
+  UnignoreTransactionResponses,
   UnlockFiscalPeriodData,
   UnlockFiscalPeriodErrors,
   UnlockFiscalPeriodResponses,
   UnmatchedEntriesData,
   UnmatchedEntriesResponses,
+  UnmatchedOutgoingData,
+  UnmatchedOutgoingResponses,
   UpdateApiKeyData,
   UpdateApiKeyErrors,
   UpdateApiKeyResponses,
@@ -659,6 +793,9 @@ import type {
   UpdateBookingTemplateData,
   UpdateBookingTemplateErrors,
   UpdateBookingTemplateResponses,
+  UpdateCashAccountData,
+  UpdateCashAccountErrors,
+  UpdateCashAccountResponses,
   UpdateChartAccountData,
   UpdateChartAccountErrors,
   UpdateChartAccountResponses,
@@ -697,6 +834,9 @@ import type {
   UpdateTeamMemberRoleData,
   UpdateTeamMemberRoleErrors,
   UpdateTeamMemberRoleResponses,
+  UpdateTransactionTitleData,
+  UpdateTransactionTitleErrors,
+  UpdateTransactionTitleResponses,
   UploadByraLogoData,
   UploadByraLogoResponses,
   UploadDocumentData,
@@ -4729,6 +4869,1211 @@ export const dispositionerAdjustments = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/bookkeeping/fiscal-periods/{period_id}/bokslutsdispositioner",
+    ...options,
+  });
+
+/**
+ * List the company's cash accounts
+ *
+ * The canonical list of routable cash accounts (useCashAccounts, the reconciliation surfaces, the reference-data
+ * hooks). `enabled_only=true` keeps the enabled ones. Each row carries its bank connection's `{bank_name, status}`
+ * (null without one): Accounted's browser read embedded it (`bank_connection:bank_connections(bank_name, status)`)
+ * for the Konto cell and the brand marks; here the web reads this route instead.
+ */
+export const listCashAccounts = <ThrowOnError extends boolean = false>(
+  options?: Options<ListCashAccountsData, ThrowOnError>,
+): RequestResult<ListCashAccountsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListCashAccountsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/cash-accounts",
+    ...options,
+  });
+
+/**
+ * Create a manual bank account
+ *
+ * Name, currency and the payee details customers pay to. Gets the next free 19xx ledger slot for its currency
+ * unless one is given. Owner/admin only: it becomes a printable payee.
+ */
+export const createCashAccount = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateCashAccountData, ThrowOnError>,
+): RequestResult<CreateCashAccountResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateCashAccountResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/cash-accounts",
+    ...options,
+  });
+
+/**
+ * Invoice payee accounts and defaults
+ *
+ * The company's bank accounts together with which one an invoice in each currency prints as payee when the
+ * invoice does not choose.
+ */
+export const listPayeeDefaults = <ThrowOnError extends boolean = false>(
+  options?: Options<ListPayeeDefaultsData, ThrowOnError>,
+): RequestResult<ListPayeeDefaultsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListPayeeDefaultsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/cash-accounts/payee-defaults",
+    ...options,
+  });
+
+/**
+ * Set the default payee account for a currency
+ *
+ * Set (or clear with null) the default payee account for one currency. Owner/admin only. The mirror trigger
+ * rewrites the legacy company_settings map from the chosen account.
+ */
+export const setPayeeDefault = <ThrowOnError extends boolean = false>(
+  options?: Options<SetPayeeDefaultData, ThrowOnError>,
+): RequestResult<SetPayeeDefaultResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).put<
+    SetPayeeDefaultResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/cash-accounts/payee-defaults",
+    ...options,
+  });
+
+/**
+ * Remove a cash account
+ *
+ * Remove a bank account that never became bookkeeping, together with its unbooked transactions (#3130), all or
+ * nothing; a refusal names the reason in its own code (CASH_ACCOUNT_REMOVE_*, 409). Underlag attached to the rows
+ * stays in Arkiv. ?dry_run=true answers the same checks and what would go without writing. Owner/admin only.
+ */
+export const removeCashAccount = <ThrowOnError extends boolean = false>(
+  options: Options<RemoveCashAccountData, ThrowOnError>,
+): RequestResult<
+  RemoveCashAccountResponses,
+  RemoveCashAccountErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    RemoveCashAccountResponses,
+    RemoveCashAccountErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/cash-accounts/{cash_account_id}",
+    ...options,
+  });
+
+/**
+ * Update a cash account
+ *
+ * Three independent concerns on one of the company's bank accounts: voucher_series (any writer role); the payee
+ * fields + invoice_payee + name (owner/admin); enabled (owner/admin; never a connection-held account (409), never the
+ * primary or one with unbooked transactions (400)). Ledger account and primary flag have their own guarded flows.
+ */
+export const updateCashAccount = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateCashAccountData, ThrowOnError>,
+): RequestResult<
+  UpdateCashAccountResponses,
+  UpdateCashAccountErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateCashAccountResponses,
+    UpdateCashAccountErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/cash-accounts/{cash_account_id}",
+    ...options,
+  });
+
+/**
+ * Make a cash account the primary
+ *
+ * An action, not a field: no body, eligibility is checked and the flag flips on two rows in one transaction
+ * (make_cash_account_primary). Owner/admin only. Only bookings made after the call follow the new primary.
+ */
+export const makePrimary = <ThrowOnError extends boolean = false>(
+  options: Options<MakePrimaryData, ThrowOnError>,
+): RequestResult<MakePrimaryResponses, MakePrimaryErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    MakePrimaryResponses,
+    MakePrimaryErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/cash-accounts/{cash_account_id}/primary",
+    ...options,
+  });
+
+/**
+ * Move a transaction to another cash account
+ *
+ * Move an unbooked bank transaction to another of the company's cash accounts (addressed by its BAS 19xx ledger
+ * account): the escape hatch for rows that ingested under the wrong account or none. Only a mutable staging row may
+ * move: not booked, not confirmed-matched, not anchored through transaction_voucher_links; same currency; a disabled
+ * unused target is turned back on first (api.transactions.manage, shared with the v1 operation).
+ */
+export const moveTransactionCashAccount = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<MoveTransactionCashAccountData, ThrowOnError>,
+): RequestResult<
+  MoveTransactionCashAccountResponses,
+  MoveTransactionCashAccountErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    MoveTransactionCashAccountResponses,
+    MoveTransactionCashAccountErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/cash-account",
+    ...options,
+  });
+
+/**
+ * Detach the document from a transaction
+ *
+ * Detach the document, releasing the inbox back-link first so the next booking does not re-anchor it. Blocked
+ * once the document has propagated into a journal entry (BFL 5 kap 6 §): only a storno undoes it then.
+ */
+export const detachDocument = <ThrowOnError extends boolean = false>(
+  options: Options<DetachDocumentData, ThrowOnError>,
+): RequestResult<DetachDocumentResponses, DetachDocumentErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DetachDocumentResponses,
+    DetachDocumentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/attach-document",
+    ...options,
+  });
+
+/**
+ * Attach a document to a transaction
+ *
+ * Pin an unmatched document_attachments row to a bank transaction, before or after it is categorized; on a
+ * booked transaction the link propagates to the verifikat at once. Idempotent: overwrites any existing link unless
+ * that one is already räkenskapsinformation (api.transactions.document_attach, shared with v1 and MCP).
+ */
+export const attachDocument = <ThrowOnError extends boolean = false>(
+  options: Options<AttachDocumentData, ThrowOnError>,
+): RequestResult<AttachDocumentResponses, AttachDocumentErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    AttachDocumentResponses,
+    AttachDocumentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/attach-document",
+    ...options,
+  });
+
+/**
+ * Book a transaction on explicit lines
+ *
+ * The booking dialog: a verifikat on the caller's own lines, linked to the transaction in a CAS on its pointer.
+ * Refuses an already-booked row, warns on a booking-time duplicate (force=true bound to the reviewed candidate), a
+ * twin/orphaned 19xx counter line, and a bank line on the wrong side; a posted verifikat that loses the link race is
+ * reversed (storno).
+ */
+export const bookTransaction = <ThrowOnError extends boolean = false>(
+  options: Options<BookTransactionData, ThrowOnError>,
+): RequestResult<
+  BookTransactionResponses,
+  BookTransactionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    BookTransactionResponses,
+    BookTransactionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/book",
+    ...options,
+  });
+
+/**
+ * Categorize a transaction
+ *
+ * Business or private, by category, booking template or learned counterparty template: builds the mapping,
+ * books the verifikat and links it to the transaction in a CAS. Refuses an already-booked row, a booking-time
+ * duplicate (force bound to the candidate), an orphaned/twin counter leg, accounts missing from the kontoplan, a
+ * payment an open invoice covers (unless confirm_no_match) and a private marking in a locked period; a verifikat that
+ * cannot be created is a typed refusal, never a categorized-but-unbooked row (#1947).
+ */
+export const categorizeTransaction = <ThrowOnError extends boolean = false>(
+  options: Options<CategorizeTransactionData, ThrowOnError>,
+): RequestResult<
+  CategorizeTransactionResponses,
+  CategorizeTransactionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CategorizeTransactionResponses,
+    CategorizeTransactionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/categorize",
+    ...options,
+  });
+
+/**
+ * Suggest booking proposals for transactions
+ *
+ * The booking proposals for a batch of transactions (propose_for_transactions), keyed by transaction id, plus the
+ * assistant's fresh stored reads. Batch size limited to 50.
+ */
+export const suggestCategories = <ThrowOnError extends boolean = false>(
+  options?: Options<SuggestCategoriesData, ThrowOnError>,
+): RequestResult<SuggestCategoriesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    SuggestCategoriesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/suggest-categories",
+    ...options,
+  });
+
+/**
+ * Bulk-book transactions on one samlingsverifikation
+ *
+ * Bulk-book N bank transactions on the same date into one combined verifikat (samlingsverifikation per BFL 5 kap
+ * 6§): link them to an existing voucher, expand a booking template, or pass manual lines. The rules live in
+ * api.transactions.bulk_book, shared with the v1 door.
+ */
+export const bulkBook = <ThrowOnError extends boolean = false>(
+  options?: Options<BulkBookData, ThrowOnError>,
+): RequestResult<BulkBookResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<BulkBookResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/bulk-book",
+    ...options,
+  });
+
+/**
+ * Allocate a transaction across several invoices
+ *
+ * Allocate one bank transaction across N customer OR N supplier invoices: one samlingsverifikat and N payment rows
+ * through the match_batch_allocate RPC. The rules live in api.transactions.match_batch, shared with the v1 door.
+ */
+export const matchBatchRoute = <ThrowOnError extends boolean = false>(
+  options: Options<MatchBatchRouteData, ThrowOnError>,
+): RequestResult<
+  MatchBatchRouteResponses,
+  MatchBatchRouteErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    MatchBatchRouteResponses,
+    MatchBatchRouteErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/match-batch",
+    ...options,
+  });
+
+/**
+ * Preview an invoice match
+ *
+ * The journal entry lines match-invoice would create for this (transaction, invoice) pair. Read-only. The rows
+ * come from the builders the POST books with, fed the POST's arguments, so what the dialog shows is what is booked.
+ */
+export const matchInvoicePreview = <ThrowOnError extends boolean = false>(
+  options: Options<MatchInvoicePreviewData, ThrowOnError>,
+): RequestResult<
+  MatchInvoicePreviewResponses,
+  MatchInvoicePreviewErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    MatchInvoicePreviewResponses,
+    MatchInvoicePreviewErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/match-invoice/preview",
+    ...options,
+  });
+
+/**
+ * Confirm an invoice match
+ *
+ * Confirm an invoice match, partial payments included: storno a conflicting categorization verifikat, book the
+ * payment verifikat (clearing or kontantmetoden cash entry), settle the invoice under an optimistic lock, record the
+ * invoice_payments row and link the transaction. Every refusal that can be decided up front runs before anything is
+ * written; a failure after the first posted verifikat names it (`posted_ids`).
+ */
+export const matchInvoice = <ThrowOnError extends boolean = false>(
+  options: Options<MatchInvoiceData, ThrowOnError>,
+): RequestResult<MatchInvoiceResponses, MatchInvoiceErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    MatchInvoiceResponses,
+    MatchInvoiceErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/match-invoice",
+    ...options,
+  });
+
+/**
+ * Link a transaction to an existing verifikat
+ *
+ * Link a bank transaction to an already-posted verifikat without new bookkeeping: the duplicate-payment UI's
+ * "this voucher already books it". With `invoice_id` also an invoice_payments row on that verifikat and the invoice
+ * flipped to paid/partially_paid. Never creates a journal entry (api.transactions.link_journal_entry, shared with
+ * the MCP commit handler).
+ */
+export const linkJournalEntry = <ThrowOnError extends boolean = false>(
+  options: Options<LinkJournalEntryData, ThrowOnError>,
+): RequestResult<
+  LinkJournalEntryResponses,
+  LinkJournalEntryErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    LinkJournalEntryResponses,
+    LinkJournalEntryErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/link-journal-entry",
+    ...options,
+  });
+
+/**
+ * Match a bank row to an expense payout
+ *
+ * Book an outgoing bank row as the repayment of one person's registered utlägg (liability -> the row's own 19xx),
+ * linked to the voucher inside the same RPC transaction so the transfer can never be booked twice. The rules live
+ * in purchasing's matchExpensePayout, shared with the v1 operation and gnubok_match_expense_payout.
+ */
+export const matchExpensePayout = <ThrowOnError extends boolean = false>(
+  options: Options<MatchExpensePayoutData, ThrowOnError>,
+): RequestResult<
+  MatchExpensePayoutResponses,
+  MatchExpensePayoutErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    MatchExpensePayoutResponses,
+    MatchExpensePayoutErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/match-expense-payout",
+    ...options,
+  });
+
+/**
+ * Match a bank row to a ROT/RUT payout
+ *
+ * Match an income bank row to the ROT/RUT begäran whose payout it is (Debit the row's 19xx, Credit 1513), the row
+ * linked to the voucher in the same call so the payout can never be booked twice. Skatteverket bundles the beslut it
+ * pays that day into one transfer: `request_ids` names several begäran, one voucher with one 1513 credit per begäran,
+ * provided the expected payouts sum to the row exactly (#2239).
+ */
+export const matchRotRutPayout = <ThrowOnError extends boolean = false>(
+  options: Options<MatchRotRutPayoutData, ThrowOnError>,
+): RequestResult<
+  MatchRotRutPayoutResponses,
+  MatchRotRutPayoutErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    MatchRotRutPayoutResponses,
+    MatchRotRutPayoutErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/match-rot-rut-payout",
+    ...options,
+  });
+
+/**
+ * Enable Banking rows created since a moment
+ *
+ * `{count}`: the company's transactions with import_source 'enable_banking' and created_at after `since` (an
+ * ISO timestamp, compared as PostgREST compared the filter value, cast to timestamptz).
+ */
+export const bankSyncCount = <ThrowOnError extends boolean = false>(
+  options?: Options<BankSyncCountData, ThrowOnError>,
+): RequestResult<BankSyncCountResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    BankSyncCountResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/bank-sync-count",
+    ...options,
+  });
+
+/**
+ * The company's bank connections for the sync chip
+ *
+ * `{data: [{id, status, last_synced_at, consent_expires}]}` for every bank connection of the company, in the
+ * table's order (the select had no order).
+ */
+export const bankConnectionStatus = <ThrowOnError extends boolean = false>(
+  options?: Options<BankConnectionStatusData, ThrowOnError>,
+): RequestResult<BankConnectionStatusResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    BankConnectionStatusResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bank-connections/status",
+    ...options,
+  });
+
+/**
+ * A newest-first page of the transactions list
+ *
+ * The page's window and load-more query: `.select(TRANSACTION_LIST_SELECT).eq('company_id')`, narrowed to
+ * `[start, end]` when the period filter is set, `.order('date', desc).order('id', asc).range(offset, offset+limit-1)`.
+ */
+export const transactionsPageWindow = <ThrowOnError extends boolean = false>(
+  options?: Options<TransactionsPageWindowData, ThrowOnError>,
+): RequestResult<TransactionsPageWindowResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    TransactionsPageWindowResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/page-window",
+    ...options,
+  });
+
+/**
+ * Every pending row of the inbox
+ *
+ * The inbox backlog (fetchAllRows over `.is('is_business', null).eq('is_ignored', false)`, date desc, id asc):
+ * every row, one statement instead of PostgREST pages.
+ */
+export const transactionsPendingRows = <ThrowOnError extends boolean = false>(
+  options?: Options<TransactionsPendingRowsData, ThrowOnError>,
+): RequestResult<TransactionsPendingRowsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    TransactionsPendingRowsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/pending-rows",
+    ...options,
+  });
+
+/**
+ * How many rows are pending
+ *
+ * `{count}` of `.select('*', {count: 'exact', head: true}).is('is_business', null).eq('is_ignored', false)`.
+ */
+export const transactionsPendingCount = <ThrowOnError extends boolean = false>(
+  options?: Options<TransactionsPendingCountData, ThrowOnError>,
+): RequestResult<TransactionsPendingCountResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    TransactionsPendingCountResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/pending-count",
+    ...options,
+  });
+
+/**
+ * The match hints a page of transactions points at
+ *
+ * fetchPotentialMatches' four reads, each judged on its own as the page did: the hinted invoices still matchable
+ * (with customer), the hinted supplier invoices still matchable (with supplier), the hinted verifikat still posted,
+ * and the company's open ROT/RUT begäran (with items) when `rot_rut` is true.
+ */
+export const transactionsPotentialMatches = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<TransactionsPotentialMatchesData, ThrowOnError>,
+): RequestResult<
+  TransactionsPotentialMatchesResponses,
+  unknown,
+  ThrowOnError
+> =>
+  (options?.client ?? client).post<
+    TransactionsPotentialMatchesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/potential-matches",
+    ...options,
+  });
+
+/**
+ * The company's open ROT/RUT begäran
+ *
+ * InvoicePicker's manual fallback: the open, unsettled begäran with their items, newest first.
+ */
+export const openRotRutPayoutRequests = <ThrowOnError extends boolean = false>(
+  options?: Options<OpenRotRutPayoutRequestsData, ThrowOnError>,
+): RequestResult<OpenRotRutPayoutRequestsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    OpenRotRutPayoutRequestsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/open-rot-rut-payout-requests",
+    ...options,
+  });
+
+/**
+ * Every registered expense claim
+ *
+ * fetchExpensePayoutMatches' claim pool: `expense_claims.select('id, employee_id, claimant_name, liability_account,
+ * amount_sek, expense_date').eq('status', 'registered')`, expense_date then id ascending, every row.
+ */
+export const registeredExpenseClaims = <ThrowOnError extends boolean = false>(
+  options?: Options<RegisteredExpenseClaimsData, ThrowOnError>,
+): RequestResult<RegisteredExpenseClaimsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    RegisteredExpenseClaimsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/registered-expense-claims",
+    ...options,
+  });
+
+/**
+ * What the underlag badges of booked rows are computed from
+ *
+ * The page's five reads per chunk of verifikat ids (posted entries' source types, current-version documents, the
+ * supplier invoices and payments whose retained document covers an entry, the no-document exemptions) plus the
+ * customer-invoice hänvisning (getInvoiceReferencesForJournalEntries). Any failure answers 500 and the page keeps
+ * the badges it has, as it did.
+ */
+export const underlagStatusReads = <ThrowOnError extends boolean = false>(
+  options?: Options<UnderlagStatusReadsData, ThrowOnError>,
+): RequestResult<UnderlagStatusReadsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    UnderlagStatusReadsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/underlag-status-reads",
+    ...options,
+  });
+
+/**
+ * Issued invoices that back the given verifikat
+ *
+ * getInvoiceReferencesForJournalEntries over the posted ids: `{data: {journal_entry_id: [invoice_id, ...]}}`.
+ */
+export const invoiceReferences = <ThrowOnError extends boolean = false>(
+  options?: Options<InvoiceReferencesData, ThrowOnError>,
+): RequestResult<InvoiceReferencesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    InvoiceReferencesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/invoice-references",
+    ...options,
+  });
+
+/**
+ * The last day the migrated books cover
+ *
+ * fetchMigrationCoverageEnd: `{end}` (YYYY-MM-DD or null).
+ */
+export const migrationCoverageEnd = <ThrowOnError extends boolean = false>(
+  options?: Options<MigrationCoverageEndData, ThrowOnError>,
+): RequestResult<MigrationCoverageEndResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    MigrationCoverageEndResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/migration-coverage-end",
+    ...options,
+  });
+
+/**
+ * The bank connections the sync button acts on
+ *
+ * BankSyncNowButton's `bank_connections.select('id, bank_name, status, provider, last_synced_at')
+ * .in('status', ['active', 'expired', 'error', 'pending_selection'])`.
+ */
+export const bankConnectionSyncList = <ThrowOnError extends boolean = false>(
+  options?: Options<BankConnectionSyncListData, ThrowOnError>,
+): RequestResult<BankConnectionSyncListResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    BankConnectionSyncListResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bank-connections/sync-list",
+    ...options,
+  });
+
+/**
+ * The library templates the bulk booking dialog offers
+ *
+ * BulkBookDialog's two reads, each judged on its own: the active library templates (system, the company's and its
+ * team's, as GET /settings/booking-templates scopes them), system first then by name; and the company's hidden ids.
+ */
+export const bulkBookTemplates = <ThrowOnError extends boolean = false>(
+  options?: Options<BulkBookTemplatesData, ThrowOnError>,
+): RequestResult<BulkBookTemplatesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    BulkBookTemplatesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/bulk-book-templates",
+    ...options,
+  });
+
+/**
+ * Open customer invoices a payment can be matched to
+ *
+ * InvoicePicker (`order=invoice_date`, `limit=200`) and MatchAllocationDialog (`order=due_date`): true invoices
+ * (document_type 'invoice', not a credit) in sent/overdue/partially_paid with a remaining balance, with the customer.
+ */
+export const openInvoices = <ThrowOnError extends boolean = false>(
+  options?: Options<OpenInvoicesData, ThrowOnError>,
+): RequestResult<OpenInvoicesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<OpenInvoicesResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/transactions/open-invoices",
+      ...options,
+    },
+  );
+
+/**
+ * Which of the given invoices already carry a payment voucher
+ *
+ * InvoicePicker's status-leak guard: `invoice_payments.select('invoice_id').in('invoice_id', ids)
+ * .not('journal_entry_id', 'is', null)`.
+ */
+export const paidInvoiceIds = <ThrowOnError extends boolean = false>(
+  options?: Options<PaidInvoiceIdsData, ThrowOnError>,
+): RequestResult<PaidInvoiceIdsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    PaidInvoiceIdsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/paid-invoice-ids",
+    ...options,
+  });
+
+/**
+ * Open supplier invoices a payment can be matched to
+ *
+ * SupplierInvoicePicker (approved/overdue/partially_paid, `order=invoice_date`, `limit=200`) and
+ * MatchAllocationDialog (`with_registered=1`, `order=due_date`): with a remaining balance, with the supplier.
+ */
+export const openSupplierInvoices = <ThrowOnError extends boolean = false>(
+  options?: Options<OpenSupplierInvoicesData, ThrowOnError>,
+): RequestResult<OpenSupplierInvoicesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    OpenSupplierInvoicesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/open-supplier-invoices",
+    ...options,
+  });
+
+/**
+ * Which of the given supplier invoices already carry a payment voucher
+ *
+ * SupplierInvoicePicker's status-leak guard over supplier_invoice_payments.
+ */
+export const paidSupplierInvoiceIds = <ThrowOnError extends boolean = false>(
+  options?: Options<PaidSupplierInvoiceIdsData, ThrowOnError>,
+): RequestResult<PaidSupplierInvoiceIdsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    PaidSupplierInvoiceIdsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/paid-supplier-invoice-ids",
+    ...options,
+  });
+
+/**
+ * Unmatched outgoing bank transactions an invoice can be paid against
+ *
+ * BankTransactionPicker (banking.web.03): `.select('id, date, description, amount, currency').lt('amount', 0)
+ * .is('journal_entry_id', null).is('supplier_invoice_id', null).is('invoice_id', null).order('date', desc).limit(200)`.
+ * No currency filter: the picker ranks by currency and amount itself.
+ */
+export const unmatchedOutgoing = <ThrowOnError extends boolean = false>(
+  options?: Options<UnmatchedOutgoingData, ThrowOnError>,
+): RequestResult<UnmatchedOutgoingResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    UnmatchedOutgoingResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/unmatched-outgoing",
+    ...options,
+  });
+
+/**
+ * List bank transactions
+ *
+ * The company's bank transactions, newest first, capped at 500 with `has_more`. `unmatched=true` keeps unbooked,
+ * non-ignored rows (and drops rows anchored only through transaction_voucher_links); `reconciled=true` keeps booked
+ * ones; `only_ignored=true` the ignored ones. `account_number` scopes to one cash account (its id, plus the
+ * unassigned rows for the primary), `currency` to a currency, `date_from`/`date_to` to a date range. Every row carries
+ * its transaction_voucher_links (journal_entry_id, role).
+ */
+export const listTransactions = <ThrowOnError extends boolean = false>(
+  options?: Options<ListTransactionsData, ThrowOnError>,
+): RequestResult<ListTransactionsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListTransactionsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions",
+    ...options,
+  });
+
+/**
+ * Create a bank transaction by hand
+ *
+ * A bank transaction typed in by hand (the "Lägg till transaktion" form), validated server-side. A database
+ * refusal (e.g. the transactions_date_sane_range CHECK) is invalid input: 400 with the PG code.
+ */
+export const createTransaction = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateTransactionData, ThrowOnError>,
+): RequestResult<CreateTransactionResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateTransactionResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions",
+    ...options,
+  });
+
+/**
+ * Delete a hand-typed transaction
+ *
+ * Delete an unbooked row the user typed in. Never a bank-synced or file-imported row (ignore those), never one
+ * with match history (api.transactions.manage, shared with the v1 door).
+ */
+export const deleteTransaction = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteTransactionData, ThrowOnError>,
+): RequestResult<
+  DeleteTransactionResponses,
+  DeleteTransactionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteTransactionResponses,
+    DeleteTransactionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}",
+    ...options,
+  });
+
+/**
+ * Edit a transaction's title
+ *
+ * Edit the title (description) of a row that is still a mutable staging label: not booked, not
+ * confirmed-matched. The bank's original title stays in original_description; passing it back restores the "not
+ * edited" tag (api.transactions.manage update_transaction).
+ */
+export const updateTransactionTitle = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateTransactionTitleData, ThrowOnError>,
+): RequestResult<
+  UpdateTransactionTitleResponses,
+  UpdateTransactionTitleErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateTransactionTitleResponses,
+    UpdateTransactionTitleErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}",
+    ...options,
+  });
+
+/**
+ * Fill in a transaction's exchange rate
+ *
+ * The Riksbanken rate and SEK amount of an unbooked foreign-currency row that lacks them. The sandbox never calls
+ * Riksbanken.
+ */
+export const refreshExchangeRate = <ThrowOnError extends boolean = false>(
+  options: Options<RefreshExchangeRateData, ThrowOnError>,
+): RequestResult<
+  RefreshExchangeRateResponses,
+  RefreshExchangeRateErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    RefreshExchangeRateResponses,
+    RefreshExchangeRateErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/refresh-exchange-rate",
+    ...options,
+  });
+
+/**
+ * Stop ignoring a bank transaction
+ *
+ * Reverse an ignore: the row returns to the unmatched list. Nothing to storno, no verifikation was made.
+ */
+export const unignoreTransaction = <ThrowOnError extends boolean = false>(
+  options: Options<UnignoreTransactionData, ThrowOnError>,
+): RequestResult<
+  UnignoreTransactionResponses,
+  UnignoreTransactionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    UnignoreTransactionResponses,
+    UnignoreTransactionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/ignore",
+    ...options,
+  });
+
+/**
+ * Ignore a bank transaction
+ *
+ * Take a row that is not an affärshändelse off the unmatched lists without a verifikation (ränteintäkter noise,
+ * PSD2 ghost rows). No verifikat is written, so a locked period does not block it (#1661). Refused once the row is
+ * booked through any anchor: /uncategorize (storno) is the way back then.
+ */
+export const ignoreTransaction = <ThrowOnError extends boolean = false>(
+  options: Options<IgnoreTransactionData, ThrowOnError>,
+): RequestResult<
+  IgnoreTransactionResponses,
+  IgnoreTransactionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    IgnoreTransactionResponses,
+    IgnoreTransactionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/ignore",
+    ...options,
+  });
+
+/**
+ * Uncategorize a booked transaction
+ *
+ * Storno the row's posted verifikat (never a delete) and reset is_business, category and journal_entry_id.
+ */
+export const uncategorizeTransaction = <ThrowOnError extends boolean = false>(
+  options: Options<UncategorizeTransactionData, ThrowOnError>,
+): RequestResult<
+  UncategorizeTransactionResponses,
+  UncategorizeTransactionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    UncategorizeTransactionResponses,
+    UncategorizeTransactionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/uncategorize",
+    ...options,
+  });
+
+/**
+ * The underlag behind a transaction
+ *
+ * The underlag a transaction has, from either door: the document pinned to the row (transactions.document_id) or
+ * the inbox item the matcher paired with it. Returns the document to show, where it came from, and the facts read
+ * off it: the inbox item's reading, or for a document that never went through the inbox its own extraction.
+ */
+export const transactionUnderlag = <ThrowOnError extends boolean = false>(
+  options: Options<TransactionUnderlagData, ThrowOnError>,
+): RequestResult<
+  TransactionUnderlagResponses,
+  TransactionUnderlagErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    TransactionUnderlagResponses,
+    TransactionUnderlagErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/underlag",
+    ...options,
+  });
+
+/**
+ * Duplicate-payment pre-flight
+ *
+ * The verifikation that already books this bank row (`candidate`, 1:1) and the set of posted unlinked vouchers
+ * whose bank legs add up exactly to it (`candidate_set`), so the match dialogs can warn before a doomed submit. Same
+ * detectors as the match-invoice and match-batch pre-flights. Both fail open. The selected columns stay narrow:
+ * nothing here may leak description or counterparty fields (GDPR Art.5(1)(c)).
+ */
+export const duplicatePaymentCheck = <ThrowOnError extends boolean = false>(
+  options: Options<DuplicatePaymentCheckData, ThrowOnError>,
+): RequestResult<
+  DuplicatePaymentCheckResponses,
+  DuplicatePaymentCheckErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    DuplicatePaymentCheckResponses,
+    DuplicatePaymentCheckErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/duplicate-payment-check",
+    ...options,
+  });
+
+/**
+ * Suggest invoice matches for income rows
+ *
+ * Invoice matching for the 50 newest uncategorized income rows without a suggestion. Rows that match no invoice
+ * are tried against the open ROT/RUT payout requests (Skatteverkets utbetalning).
+ */
+export const batchMatchInvoices = <ThrowOnError extends boolean = false>(
+  options?: Options<BatchMatchInvoicesData, ThrowOnError>,
+): RequestResult<BatchMatchInvoicesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    BatchMatchInvoicesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/batch-match-invoices",
+    ...options,
+  });
+
+/**
+ * Preview a supplier-invoice match
+ *
+ * Read-only preview of the verifikat rows match-supplier-invoice would book: the POST's own plan and the same line
+ * builder with the same inputs (the 3740 öresavrundning, the 6570 bank fee, the kursdifferens and the invoice's
+ * dimensions on every leg), so it refuses exactly where the commit refuses.
+ */
+export const matchSupplierInvoicePreview = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<MatchSupplierInvoicePreviewData, ThrowOnError>,
+): RequestResult<
+  MatchSupplierInvoicePreviewResponses,
+  MatchSupplierInvoicePreviewErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    MatchSupplierInvoicePreviewResponses,
+    MatchSupplierInvoicePreviewErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/match-supplier-invoice/preview",
+    ...options,
+  });
+
+/**
+ * Match a transaction to a supplier invoice
+ *
+ * Match a negative transaction (expense) to a supplier invoice: book the payment verifikat from the plan, settle the
+ * invoice under an optimistic lock, record the supplier_invoice_payments row and link the transaction.
+ */
+export const matchSupplierInvoice = <ThrowOnError extends boolean = false>(
+  options: Options<MatchSupplierInvoiceData, ThrowOnError>,
+): RequestResult<
+  MatchSupplierInvoiceResponses,
+  MatchSupplierInvoiceErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    MatchSupplierInvoiceResponses,
+    MatchSupplierInvoiceErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/match-supplier-invoice",
+    ...options,
+  });
+
+/**
+ * Enable Banking PSD2 authorization callback
+ *
+ * The bank redirects the browser to the web app's /extensions/enable-banking/callback, which calls this route with
+ * the bearer and `Accept: application/json` (DECISIONS banking gate). In that mode every 307 answers 200
+ * `{"redirect": url}` and the finalize work answers once it is done, with the URL the streamed page would have sent
+ * the tab to; the web page shows the finalize shell meanwhile and navigates. A navigation without the header keeps
+ * the redirects and the streamed page.
+ */
+export const enableBankingCallback = <ThrowOnError extends boolean = false>(
+  options?: Options<EnableBankingCallbackData, ThrowOnError>,
+): RequestResult<EnableBankingCallbackResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    EnableBankingCallbackResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/extensions/enable-banking/callback", ...options });
+
+/**
+ * The company's bank connections for the banking settings panel
+ *
+ * `{data: [...]}`: every column of the company's bank connections, newest first.
+ */
+export const listBankConnections = <ThrowOnError extends boolean = false>(
+  options?: Options<ListBankConnectionsData, ThrowOnError>,
+): RequestResult<ListBankConnectionsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListBankConnectionsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bank-connections",
+    ...options,
+  });
+
+/**
+ * Live bank connections in every company of the caller
+ *
+ * `{data: [{bank_name, company_id, session_id, status}]}` for the active and pending_selection connections of every
+ * company the caller is a member of (the panel drops the active company's own rows itself).
+ */
+export const listUserCompanyBankConnections = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ListUserCompanyBankConnectionsData, ThrowOnError>,
+): RequestResult<
+  ListUserCompanyBankConnectionsResponses,
+  unknown,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListUserCompanyBankConnectionsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bank-connections/user-companies",
+    ...options,
+  });
+
+/**
+ * What the books already cover, for the account picker's lookback
+ *
+ * `{last_booked_date, sie_coverage_start}` (YYYY-MM-DD or null).
+ */
+export const bookedCoverage = <ThrowOnError extends boolean = false>(
+  options?: Options<BookedCoverageData, ThrowOnError>,
+): RequestResult<BookedCoverageResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    BookedCoverageResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bank-connections/booked-coverage",
+    ...options,
+  });
+
+/**
+ * The company a bank connection belongs to
+ *
+ * `{company_id}`, or null when the connection is not in one of the caller's companies.
+ */
+export const bankConnectionCompany = <ThrowOnError extends boolean = false>(
+  options: Options<BankConnectionCompanyData, ThrowOnError>,
+): RequestResult<
+  BankConnectionCompanyResponses,
+  BankConnectionCompanyErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    BankConnectionCompanyResponses,
+    BankConnectionCompanyErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bank-connections/{connection_id}/company",
+    ...options,
+  });
+
+/**
+ * The newest transaction a bank connection imported
+ *
+ * `{date}`: the newest transaction date of the connection or a connection it superseded, null on a first
+ * connect.
+ */
+export const bankConnectionLatestImport = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<BankConnectionLatestImportData, ThrowOnError>,
+): RequestResult<
+  BankConnectionLatestImportResponses,
+  BankConnectionLatestImportErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    BankConnectionLatestImportResponses,
+    BankConnectionLatestImportErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bank-connections/{connection_id}/latest-import",
     ...options,
   });
 

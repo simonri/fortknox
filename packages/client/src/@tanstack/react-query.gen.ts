@@ -35,21 +35,33 @@ import {
   arsredovisningSignaturesList,
   arsredovisningVersionsCreate,
   arsredovisningVersionsList,
+  attachDocument,
   attachmentFile,
   authCallback,
+  bankConnectionCompany,
+  bankConnectionLatestImport,
+  bankConnectionStatus,
+  bankConnectionSyncList,
   bankLink,
   bankRun,
   bankStatus,
+  bankSyncCount,
   basCatalog,
   basLookup,
+  batchMatchInvoices,
   batchNoDocumentRequired,
   bokslutChecklist,
   bokslutChecklistSet,
   bokslutReadiness,
+  bookedCoverage,
   bookResidual,
+  bookTransaction,
+  bulkBook,
+  bulkBookTemplates,
   bulkMissingNoDocumentRequired,
   byraKpi,
   byraOverview,
+  categorizeTransaction,
   changeEmail,
   checkOrgNumber,
   classification,
@@ -65,6 +77,7 @@ import {
   createArticle,
   createAttachment,
   createBookingTemplate,
+  createCashAccount,
   createChartAccount,
   createCustomer,
   createDimension,
@@ -76,6 +89,7 @@ import {
   createLinks,
   createSignoff,
   createSupplier,
+  createTransaction,
   createVersion,
   currencyRate,
   dashboardContext,
@@ -100,17 +114,21 @@ import {
   deleteLink,
   deleteLogo,
   deleteSupplier,
+  deleteTransaction,
   depreciationCommit,
   depreciationPreview,
   deregisterPeppol,
   detach,
+  detachDocument,
   dispositionerAdjustments,
   dispositionerPost,
   dispositionerPreview,
   dissolve,
   documentCounts,
   documentText,
+  duplicatePaymentCheck,
   emailHook,
+  enableBankingCallback,
   enrich,
   enrichCandidates,
   entryCount,
@@ -150,6 +168,7 @@ import {
   hideBookingTemplate,
   hostBrand,
   ignoreItem,
+  ignoreTransaction,
   importBookingTemplates,
   importExisting,
   inboxAvailable,
@@ -157,16 +176,20 @@ import {
   integrity,
   inviteMember,
   inviteToTeam,
+  invoiceReferences,
   journalEntryChain,
   kuSignal,
   link,
+  linkJournalEntry,
   listAccounts,
   listAccruals,
   listApiKeys,
   listArticles,
   listAttachments,
   listAuditTrail,
+  listBankConnections,
   listBookingTemplates,
+  listCashAccounts,
   listCashMismatch,
   listChartAccounts,
   listClients,
@@ -183,26 +206,44 @@ import {
   listLinks,
   listMembers,
   listNoDocRequired,
+  listPayeeDefaults,
   listRules,
   listSignoffs,
   listSuppliers,
   listTeamMembers,
+  listTransactions,
+  listUserCompanyBankConnections,
   listVersions,
   listVoucherGaps,
   listVoucherSequences,
   lockFiscalPeriod,
+  makePrimary,
   manifest,
   markOpeningBalance,
+  matchBatchRoute,
+  matchExpensePayout,
+  matchInvoice,
+  matchInvoicePreview,
+  matchRotRutPayout,
+  matchSupplierInvoice,
+  matchSupplierInvoicePreview,
   merge,
   mergeUndo,
+  migrationCoverageEnd,
   migrationResetArchive,
   migrationResetExecute,
   migrationResetPreview,
+  moveTransactionCashAccount,
   newClientContext,
   newCompanyContext,
   nextVoucherNumber,
   openingBalanceReview,
+  openInvoices,
+  openRotRutPayoutRequests,
+  openSupplierInvoices,
   type Options,
+  paidInvoiceIds,
+  paidSupplierInvoiceIds,
   passwordReset,
   patchByraBrand,
   patchCurrentCompany,
@@ -223,9 +264,12 @@ import {
   recordate,
   references,
   refreshCompanyProfile,
+  refreshExchangeRate,
+  registeredExpenseClaims,
   registerPeppol,
   registryLookup,
   removeAttachment,
+  removeCashAccount,
   removeMember,
   removeSignupAccess,
   removeTeamMember,
@@ -255,23 +299,35 @@ import {
   setLocale,
   setNoDocumentRequired,
   setPassword,
+  setPayeeDefault,
   setProfile,
   setUiState,
   signup,
   strikeLines,
   suggest,
+  suggestCategories,
   switchActiveCompany,
   taggingApply,
   taggingLines,
   taxDepreciationSave,
   touchBookingTemplate,
   transactions,
+  transactionsPageWindow,
+  transactionsPendingCount,
+  transactionsPendingRows,
+  transactionsPotentialMatches,
+  transactionUnderlag,
+  uncategorizeTransaction,
+  underlagStatusReads,
   unhideBookingTemplate,
+  unignoreTransaction,
   unlockFiscalPeriod,
   unmatchedEntries,
+  unmatchedOutgoing,
   updateApiKey,
   updateArticle,
   updateBookingTemplate,
+  updateCashAccount,
   updateChartAccount,
   updateCustomer,
   updateDimension,
@@ -285,6 +341,7 @@ import {
   updateSettings,
   updateSupplier,
   updateTeamMemberRole,
+  updateTransactionTitle,
   uploadByraLogo,
   uploadDocument,
   uploadInvoiceFont,
@@ -342,14 +399,24 @@ import type {
   ArsredovisningVersionsCreateError,
   ArsredovisningVersionsListData,
   ArsredovisningVersionsListError,
+  AttachDocumentData,
+  AttachDocumentError,
   AttachmentFileData,
   AttachmentFileError,
   AuthCallbackData,
+  BankConnectionCompanyData,
+  BankConnectionCompanyError,
+  BankConnectionLatestImportData,
+  BankConnectionLatestImportError,
+  BankConnectionStatusData,
+  BankConnectionSyncListData,
   BankLinkData,
   BankRunData,
   BankStatusData,
+  BankSyncCountData,
   BasCatalogData,
   BasLookupData,
+  BatchMatchInvoicesData,
   BatchNoDocumentRequiredData,
   BokslutChecklistData,
   BokslutChecklistError,
@@ -357,11 +424,18 @@ import type {
   BokslutChecklistSetError,
   BokslutReadinessData,
   BokslutReadinessError,
+  BookedCoverageData,
   BookResidualData,
   BookResidualError,
+  BookTransactionData,
+  BookTransactionError,
+  BulkBookData,
+  BulkBookTemplatesData,
   BulkMissingNoDocumentRequiredData,
   ByraKpiData,
   ByraOverviewData,
+  CategorizeTransactionData,
+  CategorizeTransactionError,
   ChangeEmailData,
   CheckOrgNumberData,
   ClassificationData,
@@ -385,6 +459,7 @@ import type {
   CreateAttachmentData,
   CreateAttachmentError,
   CreateBookingTemplateData,
+  CreateCashAccountData,
   CreateChartAccountData,
   CreateCustomerData,
   CreateDimensionData,
@@ -400,6 +475,7 @@ import type {
   CreateSignoffData,
   CreateSignoffError,
   CreateSupplierData,
+  CreateTransactionData,
   CreateVersionData,
   CreateVersionError,
   CurrencyRateData,
@@ -438,12 +514,16 @@ import type {
   DeleteLogoData,
   DeleteSupplierData,
   DeleteSupplierError,
+  DeleteTransactionData,
+  DeleteTransactionError,
   DepreciationCommitData,
   DepreciationCommitError,
   DepreciationPreviewData,
   DepreciationPreviewError,
   DeregisterPeppolData,
   DetachData,
+  DetachDocumentData,
+  DetachDocumentError,
   DetachError,
   DispositionerAdjustmentsData,
   DispositionerAdjustmentsError,
@@ -456,7 +536,10 @@ import type {
   DocumentCountsData,
   DocumentTextData,
   DocumentTextError,
+  DuplicatePaymentCheckData,
+  DuplicatePaymentCheckError,
   EmailHookData,
+  EnableBankingCallbackData,
   EnrichCandidatesData,
   EnrichCandidatesError,
   EnrichData,
@@ -518,6 +601,8 @@ import type {
   HostBrandResponse,
   IgnoreItemData,
   IgnoreItemError,
+  IgnoreTransactionData,
+  IgnoreTransactionError,
   ImportBookingTemplatesData,
   ImportExistingData,
   InboxAvailableData,
@@ -527,11 +612,14 @@ import type {
   IntegrityError,
   InviteMemberData,
   InviteToTeamData,
+  InvoiceReferencesData,
   JournalEntryChainData,
   JournalEntryChainError,
   KuSignalData,
   LinkData,
   LinkError,
+  LinkJournalEntryData,
+  LinkJournalEntryError,
   ListAccountsData,
   ListAccrualsData,
   ListApiKeysData,
@@ -539,7 +627,9 @@ import type {
   ListAttachmentsData,
   ListAttachmentsError,
   ListAuditTrailData,
+  ListBankConnectionsData,
   ListBookingTemplatesData,
+  ListCashAccountsData,
   ListCashMismatchData,
   ListChartAccountsData,
   ListClientsData,
@@ -557,32 +647,59 @@ import type {
   ListLinksError,
   ListMembersData,
   ListNoDocRequiredData,
+  ListPayeeDefaultsData,
   ListRulesData,
   ListSignoffsData,
   ListSignoffsError,
   ListSuppliersData,
   ListTeamMembersData,
+  ListTransactionsData,
+  ListUserCompanyBankConnectionsData,
   ListVersionsData,
   ListVersionsError,
   ListVoucherGapsData,
   ListVoucherSequencesData,
   LockFiscalPeriodData,
   LockFiscalPeriodError,
+  MakePrimaryData,
+  MakePrimaryError,
   ManifestData,
   MarkOpeningBalanceData,
+  MatchBatchRouteData,
+  MatchBatchRouteError,
+  MatchExpensePayoutData,
+  MatchExpensePayoutError,
+  MatchInvoiceData,
+  MatchInvoiceError,
+  MatchInvoicePreviewData,
+  MatchInvoicePreviewError,
+  MatchRotRutPayoutData,
+  MatchRotRutPayoutError,
+  MatchSupplierInvoiceData,
+  MatchSupplierInvoiceError,
+  MatchSupplierInvoicePreviewData,
+  MatchSupplierInvoicePreviewError,
   MergeData,
   MergeUndoData,
+  MigrationCoverageEndData,
   MigrationResetArchiveData,
   MigrationResetArchiveError,
   MigrationResetExecuteData,
   MigrationResetExecuteError,
   MigrationResetPreviewData,
   MigrationResetPreviewError,
+  MoveTransactionCashAccountData,
+  MoveTransactionCashAccountError,
   NewClientContextData,
   NewCompanyContextData,
   NextVoucherNumberData,
   OpeningBalanceReviewData,
   OpeningBalanceReviewError,
+  OpenInvoicesData,
+  OpenRotRutPayoutRequestsData,
+  OpenSupplierInvoicesData,
+  PaidInvoiceIdsData,
+  PaidSupplierInvoiceIdsData,
   PasswordResetData,
   PatchByraBrandData,
   PatchCurrentCompanyData,
@@ -608,10 +725,15 @@ import type {
   ReferencesData,
   ReferencesError,
   RefreshCompanyProfileData,
+  RefreshExchangeRateData,
+  RefreshExchangeRateError,
+  RegisteredExpenseClaimsData,
   RegisterPeppolData,
   RegistryLookupData,
   RemoveAttachmentData,
   RemoveAttachmentError,
+  RemoveCashAccountData,
+  RemoveCashAccountError,
   RemoveMemberData,
   RemoveMemberError,
   RemoveSignupAccessData,
@@ -660,11 +782,13 @@ import type {
   SetNoDocumentRequiredData,
   SetNoDocumentRequiredError,
   SetPasswordData,
+  SetPayeeDefaultData,
   SetProfileData,
   SetUiStateData,
   SignupData,
   StrikeLinesData,
   StrikeLinesError,
+  SuggestCategoriesData,
   SuggestData,
   SwitchActiveCompanyData,
   TaggingApplyData,
@@ -675,17 +799,31 @@ import type {
   TouchBookingTemplateError,
   TransactionsData,
   TransactionsError,
+  TransactionsPageWindowData,
+  TransactionsPendingCountData,
+  TransactionsPendingRowsData,
+  TransactionsPotentialMatchesData,
+  TransactionUnderlagData,
+  TransactionUnderlagError,
+  UncategorizeTransactionData,
+  UncategorizeTransactionError,
+  UnderlagStatusReadsData,
   UnhideBookingTemplateData,
   UnhideBookingTemplateError,
+  UnignoreTransactionData,
+  UnignoreTransactionError,
   UnlockFiscalPeriodData,
   UnlockFiscalPeriodError,
   UnmatchedEntriesData,
+  UnmatchedOutgoingData,
   UpdateApiKeyData,
   UpdateApiKeyError,
   UpdateArticleData,
   UpdateArticleError,
   UpdateBookingTemplateData,
   UpdateBookingTemplateError,
+  UpdateCashAccountData,
+  UpdateCashAccountError,
   UpdateChartAccountData,
   UpdateChartAccountError,
   UpdateCustomerData,
@@ -712,6 +850,8 @@ import type {
   UpdateSupplierError,
   UpdateTeamMemberRoleData,
   UpdateTeamMemberRoleError,
+  UpdateTransactionTitleData,
+  UpdateTransactionTitleError,
   UploadByraLogoData,
   UploadDocumentData,
   UploadInvoiceFontData,
@@ -6978,6 +7118,1743 @@ export const dispositionerAdjustmentsMutation = (
   };
   return mutationOptions;
 };
+
+export const listCashAccountsQueryKey = (
+  options?: Options<ListCashAccountsData>,
+) => createQueryKey("listCashAccounts", options);
+
+/**
+ * List the company's cash accounts
+ *
+ * The canonical list of routable cash accounts (useCashAccounts, the reconciliation surfaces, the reference-data
+ * hooks). `enabled_only=true` keeps the enabled ones. Each row carries its bank connection's `{bank_name, status}`
+ * (null without one): Accounted's browser read embedded it (`bank_connection:bank_connections(bank_name, status)`)
+ * for the Konto cell and the brand marks; here the web reads this route instead.
+ */
+export const listCashAccountsOptions = (
+  options?: Options<ListCashAccountsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listCashAccountsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listCashAccounts({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listCashAccountsQueryKey(options),
+  });
+
+/**
+ * Create a manual bank account
+ *
+ * Name, currency and the payee details customers pay to. Gets the next free 19xx ledger slot for its currency
+ * unless one is given. Owner/admin only: it becomes a printable payee.
+ */
+export const createCashAccountMutation = (
+  options?: Partial<Options<CreateCashAccountData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CreateCashAccountData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateCashAccountData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createCashAccount({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listPayeeDefaultsQueryKey = (
+  options?: Options<ListPayeeDefaultsData>,
+) => createQueryKey("listPayeeDefaults", options);
+
+/**
+ * Invoice payee accounts and defaults
+ *
+ * The company's bank accounts together with which one an invoice in each currency prints as payee when the
+ * invoice does not choose.
+ */
+export const listPayeeDefaultsOptions = (
+  options?: Options<ListPayeeDefaultsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listPayeeDefaultsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listPayeeDefaults({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listPayeeDefaultsQueryKey(options),
+  });
+
+/**
+ * Set the default payee account for a currency
+ *
+ * Set (or clear with null) the default payee account for one currency. Owner/admin only. The mirror trigger
+ * rewrites the legacy company_settings map from the chosen account.
+ */
+export const setPayeeDefaultMutation = (
+  options?: Partial<Options<SetPayeeDefaultData>>,
+): UseMutationOptions<unknown, DefaultError, Options<SetPayeeDefaultData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SetPayeeDefaultData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await setPayeeDefault({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Remove a cash account
+ *
+ * Remove a bank account that never became bookkeeping, together with its unbooked transactions (#3130), all or
+ * nothing; a refusal names the reason in its own code (CASH_ACCOUNT_REMOVE_*, 409). Underlag attached to the rows
+ * stays in Arkiv. ?dry_run=true answers the same checks and what would go without writing. Owner/admin only.
+ */
+export const removeCashAccountMutation = (
+  options?: Partial<Options<RemoveCashAccountData>>,
+): UseMutationOptions<
+  unknown,
+  RemoveCashAccountError,
+  Options<RemoveCashAccountData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RemoveCashAccountError,
+    Options<RemoveCashAccountData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await removeCashAccount({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Update a cash account
+ *
+ * Three independent concerns on one of the company's bank accounts: voucher_series (any writer role); the payee
+ * fields + invoice_payee + name (owner/admin); enabled (owner/admin; never a connection-held account (409), never the
+ * primary or one with unbooked transactions (400)). Ledger account and primary flag have their own guarded flows.
+ */
+export const updateCashAccountMutation = (
+  options?: Partial<Options<UpdateCashAccountData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateCashAccountError,
+  Options<UpdateCashAccountData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateCashAccountError,
+    Options<UpdateCashAccountData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateCashAccount({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Make a cash account the primary
+ *
+ * An action, not a field: no body, eligibility is checked and the flag flips on two rows in one transaction
+ * (make_cash_account_primary). Owner/admin only. Only bookings made after the call follow the new primary.
+ */
+export const makePrimaryMutation = (
+  options?: Partial<Options<MakePrimaryData>>,
+): UseMutationOptions<unknown, MakePrimaryError, Options<MakePrimaryData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MakePrimaryError,
+    Options<MakePrimaryData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await makePrimary({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Move a transaction to another cash account
+ *
+ * Move an unbooked bank transaction to another of the company's cash accounts (addressed by its BAS 19xx ledger
+ * account): the escape hatch for rows that ingested under the wrong account or none. Only a mutable staging row may
+ * move: not booked, not confirmed-matched, not anchored through transaction_voucher_links; same currency; a disabled
+ * unused target is turned back on first (api.transactions.manage, shared with the v1 operation).
+ */
+export const moveTransactionCashAccountMutation = (
+  options?: Partial<Options<MoveTransactionCashAccountData>>,
+): UseMutationOptions<
+  unknown,
+  MoveTransactionCashAccountError,
+  Options<MoveTransactionCashAccountData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MoveTransactionCashAccountError,
+    Options<MoveTransactionCashAccountData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await moveTransactionCashAccount({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Detach the document from a transaction
+ *
+ * Detach the document, releasing the inbox back-link first so the next booking does not re-anchor it. Blocked
+ * once the document has propagated into a journal entry (BFL 5 kap 6 §): only a storno undoes it then.
+ */
+export const detachDocumentMutation = (
+  options?: Partial<Options<DetachDocumentData>>,
+): UseMutationOptions<
+  unknown,
+  DetachDocumentError,
+  Options<DetachDocumentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DetachDocumentError,
+    Options<DetachDocumentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await detachDocument({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Attach a document to a transaction
+ *
+ * Pin an unmatched document_attachments row to a bank transaction, before or after it is categorized; on a
+ * booked transaction the link propagates to the verifikat at once. Idempotent: overwrites any existing link unless
+ * that one is already räkenskapsinformation (api.transactions.document_attach, shared with v1 and MCP).
+ */
+export const attachDocumentMutation = (
+  options?: Partial<Options<AttachDocumentData>>,
+): UseMutationOptions<
+  unknown,
+  AttachDocumentError,
+  Options<AttachDocumentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    AttachDocumentError,
+    Options<AttachDocumentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await attachDocument({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Book a transaction on explicit lines
+ *
+ * The booking dialog: a verifikat on the caller's own lines, linked to the transaction in a CAS on its pointer.
+ * Refuses an already-booked row, warns on a booking-time duplicate (force=true bound to the reviewed candidate), a
+ * twin/orphaned 19xx counter line, and a bank line on the wrong side; a posted verifikat that loses the link race is
+ * reversed (storno).
+ */
+export const bookTransactionMutation = (
+  options?: Partial<Options<BookTransactionData>>,
+): UseMutationOptions<
+  unknown,
+  BookTransactionError,
+  Options<BookTransactionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    BookTransactionError,
+    Options<BookTransactionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bookTransaction({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Categorize a transaction
+ *
+ * Business or private, by category, booking template or learned counterparty template: builds the mapping,
+ * books the verifikat and links it to the transaction in a CAS. Refuses an already-booked row, a booking-time
+ * duplicate (force bound to the candidate), an orphaned/twin counter leg, accounts missing from the kontoplan, a
+ * payment an open invoice covers (unless confirm_no_match) and a private marking in a locked period; a verifikat that
+ * cannot be created is a typed refusal, never a categorized-but-unbooked row (#1947).
+ */
+export const categorizeTransactionMutation = (
+  options?: Partial<Options<CategorizeTransactionData>>,
+): UseMutationOptions<
+  unknown,
+  CategorizeTransactionError,
+  Options<CategorizeTransactionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CategorizeTransactionError,
+    Options<CategorizeTransactionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await categorizeTransaction({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Suggest booking proposals for transactions
+ *
+ * The booking proposals for a batch of transactions (propose_for_transactions), keyed by transaction id, plus the
+ * assistant's fresh stored reads. Batch size limited to 50.
+ */
+export const suggestCategoriesMutation = (
+  options?: Partial<Options<SuggestCategoriesData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<SuggestCategoriesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SuggestCategoriesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await suggestCategories({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Bulk-book transactions on one samlingsverifikation
+ *
+ * Bulk-book N bank transactions on the same date into one combined verifikat (samlingsverifikation per BFL 5 kap
+ * 6§): link them to an existing voucher, expand a booking template, or pass manual lines. The rules live in
+ * api.transactions.bulk_book, shared with the v1 door.
+ */
+export const bulkBookMutation = (
+  options?: Partial<Options<BulkBookData>>,
+): UseMutationOptions<unknown, DefaultError, Options<BulkBookData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<BulkBookData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bulkBook({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Allocate a transaction across several invoices
+ *
+ * Allocate one bank transaction across N customer OR N supplier invoices: one samlingsverifikat and N payment rows
+ * through the match_batch_allocate RPC. The rules live in api.transactions.match_batch, shared with the v1 door.
+ */
+export const matchBatchRouteMutation = (
+  options?: Partial<Options<MatchBatchRouteData>>,
+): UseMutationOptions<
+  unknown,
+  MatchBatchRouteError,
+  Options<MatchBatchRouteData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MatchBatchRouteError,
+    Options<MatchBatchRouteData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await matchBatchRoute({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const matchInvoicePreviewQueryKey = (
+  options: Options<MatchInvoicePreviewData>,
+) => createQueryKey("matchInvoicePreview", options);
+
+/**
+ * Preview an invoice match
+ *
+ * The journal entry lines match-invoice would create for this (transaction, invoice) pair. Read-only. The rows
+ * come from the builders the POST books with, fed the POST's arguments, so what the dialog shows is what is booked.
+ */
+export const matchInvoicePreviewOptions = (
+  options: Options<MatchInvoicePreviewData>,
+) =>
+  queryOptions<
+    unknown,
+    MatchInvoicePreviewError,
+    unknown,
+    ReturnType<typeof matchInvoicePreviewQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await matchInvoicePreview({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: matchInvoicePreviewQueryKey(options),
+  });
+
+/**
+ * Confirm an invoice match
+ *
+ * Confirm an invoice match, partial payments included: storno a conflicting categorization verifikat, book the
+ * payment verifikat (clearing or kontantmetoden cash entry), settle the invoice under an optimistic lock, record the
+ * invoice_payments row and link the transaction. Every refusal that can be decided up front runs before anything is
+ * written; a failure after the first posted verifikat names it (`posted_ids`).
+ */
+export const matchInvoiceMutation = (
+  options?: Partial<Options<MatchInvoiceData>>,
+): UseMutationOptions<
+  unknown,
+  MatchInvoiceError,
+  Options<MatchInvoiceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MatchInvoiceError,
+    Options<MatchInvoiceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await matchInvoice({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Link a transaction to an existing verifikat
+ *
+ * Link a bank transaction to an already-posted verifikat without new bookkeeping: the duplicate-payment UI's
+ * "this voucher already books it". With `invoice_id` also an invoice_payments row on that verifikat and the invoice
+ * flipped to paid/partially_paid. Never creates a journal entry (api.transactions.link_journal_entry, shared with
+ * the MCP commit handler).
+ */
+export const linkJournalEntryMutation = (
+  options?: Partial<Options<LinkJournalEntryData>>,
+): UseMutationOptions<
+  unknown,
+  LinkJournalEntryError,
+  Options<LinkJournalEntryData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    LinkJournalEntryError,
+    Options<LinkJournalEntryData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await linkJournalEntry({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Match a bank row to an expense payout
+ *
+ * Book an outgoing bank row as the repayment of one person's registered utlägg (liability -> the row's own 19xx),
+ * linked to the voucher inside the same RPC transaction so the transfer can never be booked twice. The rules live
+ * in purchasing's matchExpensePayout, shared with the v1 operation and gnubok_match_expense_payout.
+ */
+export const matchExpensePayoutMutation = (
+  options?: Partial<Options<MatchExpensePayoutData>>,
+): UseMutationOptions<
+  unknown,
+  MatchExpensePayoutError,
+  Options<MatchExpensePayoutData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MatchExpensePayoutError,
+    Options<MatchExpensePayoutData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await matchExpensePayout({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Match a bank row to a ROT/RUT payout
+ *
+ * Match an income bank row to the ROT/RUT begäran whose payout it is (Debit the row's 19xx, Credit 1513), the row
+ * linked to the voucher in the same call so the payout can never be booked twice. Skatteverket bundles the beslut it
+ * pays that day into one transfer: `request_ids` names several begäran, one voucher with one 1513 credit per begäran,
+ * provided the expected payouts sum to the row exactly (#2239).
+ */
+export const matchRotRutPayoutMutation = (
+  options?: Partial<Options<MatchRotRutPayoutData>>,
+): UseMutationOptions<
+  unknown,
+  MatchRotRutPayoutError,
+  Options<MatchRotRutPayoutData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MatchRotRutPayoutError,
+    Options<MatchRotRutPayoutData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await matchRotRutPayout({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const bankSyncCountQueryKey = (options?: Options<BankSyncCountData>) =>
+  createQueryKey("bankSyncCount", options);
+
+/**
+ * Enable Banking rows created since a moment
+ *
+ * `{count}`: the company's transactions with import_source 'enable_banking' and created_at after `since` (an
+ * ISO timestamp, compared as PostgREST compared the filter value, cast to timestamptz).
+ */
+export const bankSyncCountOptions = (options?: Options<BankSyncCountData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof bankSyncCountQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await bankSyncCount({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: bankSyncCountQueryKey(options),
+  });
+
+export const bankConnectionStatusQueryKey = (
+  options?: Options<BankConnectionStatusData>,
+) => createQueryKey("bankConnectionStatus", options);
+
+/**
+ * The company's bank connections for the sync chip
+ *
+ * `{data: [{id, status, last_synced_at, consent_expires}]}` for every bank connection of the company, in the
+ * table's order (the select had no order).
+ */
+export const bankConnectionStatusOptions = (
+  options?: Options<BankConnectionStatusData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof bankConnectionStatusQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await bankConnectionStatus({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: bankConnectionStatusQueryKey(options),
+  });
+
+export const transactionsPageWindowQueryKey = (
+  options?: Options<TransactionsPageWindowData>,
+) => createQueryKey("transactionsPageWindow", options);
+
+/**
+ * A newest-first page of the transactions list
+ *
+ * The page's window and load-more query: `.select(TRANSACTION_LIST_SELECT).eq('company_id')`, narrowed to
+ * `[start, end]` when the period filter is set, `.order('date', desc).order('id', asc).range(offset, offset+limit-1)`.
+ */
+export const transactionsPageWindowOptions = (
+  options?: Options<TransactionsPageWindowData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof transactionsPageWindowQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await transactionsPageWindow({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: transactionsPageWindowQueryKey(options),
+  });
+
+export const transactionsPendingRowsQueryKey = (
+  options?: Options<TransactionsPendingRowsData>,
+) => createQueryKey("transactionsPendingRows", options);
+
+/**
+ * Every pending row of the inbox
+ *
+ * The inbox backlog (fetchAllRows over `.is('is_business', null).eq('is_ignored', false)`, date desc, id asc):
+ * every row, one statement instead of PostgREST pages.
+ */
+export const transactionsPendingRowsOptions = (
+  options?: Options<TransactionsPendingRowsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof transactionsPendingRowsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await transactionsPendingRows({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: transactionsPendingRowsQueryKey(options),
+  });
+
+export const transactionsPendingCountQueryKey = (
+  options?: Options<TransactionsPendingCountData>,
+) => createQueryKey("transactionsPendingCount", options);
+
+/**
+ * How many rows are pending
+ *
+ * `{count}` of `.select('*', {count: 'exact', head: true}).is('is_business', null).eq('is_ignored', false)`.
+ */
+export const transactionsPendingCountOptions = (
+  options?: Options<TransactionsPendingCountData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof transactionsPendingCountQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await transactionsPendingCount({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: transactionsPendingCountQueryKey(options),
+  });
+
+/**
+ * The match hints a page of transactions points at
+ *
+ * fetchPotentialMatches' four reads, each judged on its own as the page did: the hinted invoices still matchable
+ * (with customer), the hinted supplier invoices still matchable (with supplier), the hinted verifikat still posted,
+ * and the company's open ROT/RUT begäran (with items) when `rot_rut` is true.
+ */
+export const transactionsPotentialMatchesMutation = (
+  options?: Partial<Options<TransactionsPotentialMatchesData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<TransactionsPotentialMatchesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<TransactionsPotentialMatchesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await transactionsPotentialMatches({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const openRotRutPayoutRequestsQueryKey = (
+  options?: Options<OpenRotRutPayoutRequestsData>,
+) => createQueryKey("openRotRutPayoutRequests", options);
+
+/**
+ * The company's open ROT/RUT begäran
+ *
+ * InvoicePicker's manual fallback: the open, unsettled begäran with their items, newest first.
+ */
+export const openRotRutPayoutRequestsOptions = (
+  options?: Options<OpenRotRutPayoutRequestsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof openRotRutPayoutRequestsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await openRotRutPayoutRequests({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: openRotRutPayoutRequestsQueryKey(options),
+  });
+
+export const registeredExpenseClaimsQueryKey = (
+  options?: Options<RegisteredExpenseClaimsData>,
+) => createQueryKey("registeredExpenseClaims", options);
+
+/**
+ * Every registered expense claim
+ *
+ * fetchExpensePayoutMatches' claim pool: `expense_claims.select('id, employee_id, claimant_name, liability_account,
+ * amount_sek, expense_date').eq('status', 'registered')`, expense_date then id ascending, every row.
+ */
+export const registeredExpenseClaimsOptions = (
+  options?: Options<RegisteredExpenseClaimsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof registeredExpenseClaimsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await registeredExpenseClaims({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: registeredExpenseClaimsQueryKey(options),
+  });
+
+/**
+ * What the underlag badges of booked rows are computed from
+ *
+ * The page's five reads per chunk of verifikat ids (posted entries' source types, current-version documents, the
+ * supplier invoices and payments whose retained document covers an entry, the no-document exemptions) plus the
+ * customer-invoice hänvisning (getInvoiceReferencesForJournalEntries). Any failure answers 500 and the page keeps
+ * the badges it has, as it did.
+ */
+export const underlagStatusReadsMutation = (
+  options?: Partial<Options<UnderlagStatusReadsData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<UnderlagStatusReadsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<UnderlagStatusReadsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await underlagStatusReads({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Issued invoices that back the given verifikat
+ *
+ * getInvoiceReferencesForJournalEntries over the posted ids: `{data: {journal_entry_id: [invoice_id, ...]}}`.
+ */
+export const invoiceReferencesMutation = (
+  options?: Partial<Options<InvoiceReferencesData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<InvoiceReferencesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<InvoiceReferencesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await invoiceReferences({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const migrationCoverageEndQueryKey = (
+  options?: Options<MigrationCoverageEndData>,
+) => createQueryKey("migrationCoverageEnd", options);
+
+/**
+ * The last day the migrated books cover
+ *
+ * fetchMigrationCoverageEnd: `{end}` (YYYY-MM-DD or null).
+ */
+export const migrationCoverageEndOptions = (
+  options?: Options<MigrationCoverageEndData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof migrationCoverageEndQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await migrationCoverageEnd({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: migrationCoverageEndQueryKey(options),
+  });
+
+export const bankConnectionSyncListQueryKey = (
+  options?: Options<BankConnectionSyncListData>,
+) => createQueryKey("bankConnectionSyncList", options);
+
+/**
+ * The bank connections the sync button acts on
+ *
+ * BankSyncNowButton's `bank_connections.select('id, bank_name, status, provider, last_synced_at')
+ * .in('status', ['active', 'expired', 'error', 'pending_selection'])`.
+ */
+export const bankConnectionSyncListOptions = (
+  options?: Options<BankConnectionSyncListData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof bankConnectionSyncListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await bankConnectionSyncList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: bankConnectionSyncListQueryKey(options),
+  });
+
+export const bulkBookTemplatesQueryKey = (
+  options?: Options<BulkBookTemplatesData>,
+) => createQueryKey("bulkBookTemplates", options);
+
+/**
+ * The library templates the bulk booking dialog offers
+ *
+ * BulkBookDialog's two reads, each judged on its own: the active library templates (system, the company's and its
+ * team's, as GET /settings/booking-templates scopes them), system first then by name; and the company's hidden ids.
+ */
+export const bulkBookTemplatesOptions = (
+  options?: Options<BulkBookTemplatesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof bulkBookTemplatesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await bulkBookTemplates({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: bulkBookTemplatesQueryKey(options),
+  });
+
+export const openInvoicesQueryKey = (options?: Options<OpenInvoicesData>) =>
+  createQueryKey("openInvoices", options);
+
+/**
+ * Open customer invoices a payment can be matched to
+ *
+ * InvoicePicker (`order=invoice_date`, `limit=200`) and MatchAllocationDialog (`order=due_date`): true invoices
+ * (document_type 'invoice', not a credit) in sent/overdue/partially_paid with a remaining balance, with the customer.
+ */
+export const openInvoicesOptions = (options?: Options<OpenInvoicesData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof openInvoicesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await openInvoices({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: openInvoicesQueryKey(options),
+  });
+
+/**
+ * Which of the given invoices already carry a payment voucher
+ *
+ * InvoicePicker's status-leak guard: `invoice_payments.select('invoice_id').in('invoice_id', ids)
+ * .not('journal_entry_id', 'is', null)`.
+ */
+export const paidInvoiceIdsMutation = (
+  options?: Partial<Options<PaidInvoiceIdsData>>,
+): UseMutationOptions<unknown, DefaultError, Options<PaidInvoiceIdsData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PaidInvoiceIdsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await paidInvoiceIds({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const openSupplierInvoicesQueryKey = (
+  options?: Options<OpenSupplierInvoicesData>,
+) => createQueryKey("openSupplierInvoices", options);
+
+/**
+ * Open supplier invoices a payment can be matched to
+ *
+ * SupplierInvoicePicker (approved/overdue/partially_paid, `order=invoice_date`, `limit=200`) and
+ * MatchAllocationDialog (`with_registered=1`, `order=due_date`): with a remaining balance, with the supplier.
+ */
+export const openSupplierInvoicesOptions = (
+  options?: Options<OpenSupplierInvoicesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof openSupplierInvoicesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await openSupplierInvoices({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: openSupplierInvoicesQueryKey(options),
+  });
+
+/**
+ * Which of the given supplier invoices already carry a payment voucher
+ *
+ * SupplierInvoicePicker's status-leak guard over supplier_invoice_payments.
+ */
+export const paidSupplierInvoiceIdsMutation = (
+  options?: Partial<Options<PaidSupplierInvoiceIdsData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<PaidSupplierInvoiceIdsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PaidSupplierInvoiceIdsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await paidSupplierInvoiceIds({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const unmatchedOutgoingQueryKey = (
+  options?: Options<UnmatchedOutgoingData>,
+) => createQueryKey("unmatchedOutgoing", options);
+
+/**
+ * Unmatched outgoing bank transactions an invoice can be paid against
+ *
+ * BankTransactionPicker (banking.web.03): `.select('id, date, description, amount, currency').lt('amount', 0)
+ * .is('journal_entry_id', null).is('supplier_invoice_id', null).is('invoice_id', null).order('date', desc).limit(200)`.
+ * No currency filter: the picker ranks by currency and amount itself.
+ */
+export const unmatchedOutgoingOptions = (
+  options?: Options<UnmatchedOutgoingData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof unmatchedOutgoingQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await unmatchedOutgoing({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: unmatchedOutgoingQueryKey(options),
+  });
+
+export const listTransactionsQueryKey = (
+  options?: Options<ListTransactionsData>,
+) => createQueryKey("listTransactions", options);
+
+/**
+ * List bank transactions
+ *
+ * The company's bank transactions, newest first, capped at 500 with `has_more`. `unmatched=true` keeps unbooked,
+ * non-ignored rows (and drops rows anchored only through transaction_voucher_links); `reconciled=true` keeps booked
+ * ones; `only_ignored=true` the ignored ones. `account_number` scopes to one cash account (its id, plus the
+ * unassigned rows for the primary), `currency` to a currency, `date_from`/`date_to` to a date range. Every row carries
+ * its transaction_voucher_links (journal_entry_id, role).
+ */
+export const listTransactionsOptions = (
+  options?: Options<ListTransactionsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listTransactionsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listTransactions({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listTransactionsQueryKey(options),
+  });
+
+/**
+ * Create a bank transaction by hand
+ *
+ * A bank transaction typed in by hand (the "Lägg till transaktion" form), validated server-side. A database
+ * refusal (e.g. the transactions_date_sane_range CHECK) is invalid input: 400 with the PG code.
+ */
+export const createTransactionMutation = (
+  options?: Partial<Options<CreateTransactionData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CreateTransactionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateTransactionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createTransaction({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete a hand-typed transaction
+ *
+ * Delete an unbooked row the user typed in. Never a bank-synced or file-imported row (ignore those), never one
+ * with match history (api.transactions.manage, shared with the v1 door).
+ */
+export const deleteTransactionMutation = (
+  options?: Partial<Options<DeleteTransactionData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteTransactionError,
+  Options<DeleteTransactionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteTransactionError,
+    Options<DeleteTransactionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteTransaction({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Edit a transaction's title
+ *
+ * Edit the title (description) of a row that is still a mutable staging label: not booked, not
+ * confirmed-matched. The bank's original title stays in original_description; passing it back restores the "not
+ * edited" tag (api.transactions.manage update_transaction).
+ */
+export const updateTransactionTitleMutation = (
+  options?: Partial<Options<UpdateTransactionTitleData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateTransactionTitleError,
+  Options<UpdateTransactionTitleData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateTransactionTitleError,
+    Options<UpdateTransactionTitleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateTransactionTitle({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Fill in a transaction's exchange rate
+ *
+ * The Riksbanken rate and SEK amount of an unbooked foreign-currency row that lacks them. The sandbox never calls
+ * Riksbanken.
+ */
+export const refreshExchangeRateMutation = (
+  options?: Partial<Options<RefreshExchangeRateData>>,
+): UseMutationOptions<
+  unknown,
+  RefreshExchangeRateError,
+  Options<RefreshExchangeRateData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RefreshExchangeRateError,
+    Options<RefreshExchangeRateData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await refreshExchangeRate({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Stop ignoring a bank transaction
+ *
+ * Reverse an ignore: the row returns to the unmatched list. Nothing to storno, no verifikation was made.
+ */
+export const unignoreTransactionMutation = (
+  options?: Partial<Options<UnignoreTransactionData>>,
+): UseMutationOptions<
+  unknown,
+  UnignoreTransactionError,
+  Options<UnignoreTransactionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UnignoreTransactionError,
+    Options<UnignoreTransactionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await unignoreTransaction({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Ignore a bank transaction
+ *
+ * Take a row that is not an affärshändelse off the unmatched lists without a verifikation (ränteintäkter noise,
+ * PSD2 ghost rows). No verifikat is written, so a locked period does not block it (#1661). Refused once the row is
+ * booked through any anchor: /uncategorize (storno) is the way back then.
+ */
+export const ignoreTransactionMutation = (
+  options?: Partial<Options<IgnoreTransactionData>>,
+): UseMutationOptions<
+  unknown,
+  IgnoreTransactionError,
+  Options<IgnoreTransactionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    IgnoreTransactionError,
+    Options<IgnoreTransactionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await ignoreTransaction({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Uncategorize a booked transaction
+ *
+ * Storno the row's posted verifikat (never a delete) and reset is_business, category and journal_entry_id.
+ */
+export const uncategorizeTransactionMutation = (
+  options?: Partial<Options<UncategorizeTransactionData>>,
+): UseMutationOptions<
+  unknown,
+  UncategorizeTransactionError,
+  Options<UncategorizeTransactionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UncategorizeTransactionError,
+    Options<UncategorizeTransactionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await uncategorizeTransaction({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const transactionUnderlagQueryKey = (
+  options: Options<TransactionUnderlagData>,
+) => createQueryKey("transactionUnderlag", options);
+
+/**
+ * The underlag behind a transaction
+ *
+ * The underlag a transaction has, from either door: the document pinned to the row (transactions.document_id) or
+ * the inbox item the matcher paired with it. Returns the document to show, where it came from, and the facts read
+ * off it: the inbox item's reading, or for a document that never went through the inbox its own extraction.
+ */
+export const transactionUnderlagOptions = (
+  options: Options<TransactionUnderlagData>,
+) =>
+  queryOptions<
+    unknown,
+    TransactionUnderlagError,
+    unknown,
+    ReturnType<typeof transactionUnderlagQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await transactionUnderlag({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: transactionUnderlagQueryKey(options),
+  });
+
+export const duplicatePaymentCheckQueryKey = (
+  options: Options<DuplicatePaymentCheckData>,
+) => createQueryKey("duplicatePaymentCheck", options);
+
+/**
+ * Duplicate-payment pre-flight
+ *
+ * The verifikation that already books this bank row (`candidate`, 1:1) and the set of posted unlinked vouchers
+ * whose bank legs add up exactly to it (`candidate_set`), so the match dialogs can warn before a doomed submit. Same
+ * detectors as the match-invoice and match-batch pre-flights. Both fail open. The selected columns stay narrow:
+ * nothing here may leak description or counterparty fields (GDPR Art.5(1)(c)).
+ */
+export const duplicatePaymentCheckOptions = (
+  options: Options<DuplicatePaymentCheckData>,
+) =>
+  queryOptions<
+    unknown,
+    DuplicatePaymentCheckError,
+    unknown,
+    ReturnType<typeof duplicatePaymentCheckQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await duplicatePaymentCheck({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: duplicatePaymentCheckQueryKey(options),
+  });
+
+/**
+ * Suggest invoice matches for income rows
+ *
+ * Invoice matching for the 50 newest uncategorized income rows without a suggestion. Rows that match no invoice
+ * are tried against the open ROT/RUT payout requests (Skatteverkets utbetalning).
+ */
+export const batchMatchInvoicesMutation = (
+  options?: Partial<Options<BatchMatchInvoicesData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<BatchMatchInvoicesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<BatchMatchInvoicesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await batchMatchInvoices({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const matchSupplierInvoicePreviewQueryKey = (
+  options: Options<MatchSupplierInvoicePreviewData>,
+) => createQueryKey("matchSupplierInvoicePreview", options);
+
+/**
+ * Preview a supplier-invoice match
+ *
+ * Read-only preview of the verifikat rows match-supplier-invoice would book: the POST's own plan and the same line
+ * builder with the same inputs (the 3740 öresavrundning, the 6570 bank fee, the kursdifferens and the invoice's
+ * dimensions on every leg), so it refuses exactly where the commit refuses.
+ */
+export const matchSupplierInvoicePreviewOptions = (
+  options: Options<MatchSupplierInvoicePreviewData>,
+) =>
+  queryOptions<
+    unknown,
+    MatchSupplierInvoicePreviewError,
+    unknown,
+    ReturnType<typeof matchSupplierInvoicePreviewQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await matchSupplierInvoicePreview({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: matchSupplierInvoicePreviewQueryKey(options),
+  });
+
+/**
+ * Match a transaction to a supplier invoice
+ *
+ * Match a negative transaction (expense) to a supplier invoice: book the payment verifikat from the plan, settle the
+ * invoice under an optimistic lock, record the supplier_invoice_payments row and link the transaction.
+ */
+export const matchSupplierInvoiceMutation = (
+  options?: Partial<Options<MatchSupplierInvoiceData>>,
+): UseMutationOptions<
+  unknown,
+  MatchSupplierInvoiceError,
+  Options<MatchSupplierInvoiceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MatchSupplierInvoiceError,
+    Options<MatchSupplierInvoiceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await matchSupplierInvoice({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const enableBankingCallbackQueryKey = (
+  options?: Options<EnableBankingCallbackData>,
+) => createQueryKey("enableBankingCallback", options);
+
+/**
+ * Enable Banking PSD2 authorization callback
+ *
+ * The bank redirects the browser to the web app's /extensions/enable-banking/callback, which calls this route with
+ * the bearer and `Accept: application/json` (DECISIONS banking gate). In that mode every 307 answers 200
+ * `{"redirect": url}` and the finalize work answers once it is done, with the URL the streamed page would have sent
+ * the tab to; the web page shows the finalize shell meanwhile and navigates. A navigation without the header keeps
+ * the redirects and the streamed page.
+ */
+export const enableBankingCallbackOptions = (
+  options?: Options<EnableBankingCallbackData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof enableBankingCallbackQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await enableBankingCallback({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: enableBankingCallbackQueryKey(options),
+  });
+
+export const listBankConnectionsQueryKey = (
+  options?: Options<ListBankConnectionsData>,
+) => createQueryKey("listBankConnections", options);
+
+/**
+ * The company's bank connections for the banking settings panel
+ *
+ * `{data: [...]}`: every column of the company's bank connections, newest first.
+ */
+export const listBankConnectionsOptions = (
+  options?: Options<ListBankConnectionsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listBankConnectionsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listBankConnections({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listBankConnectionsQueryKey(options),
+  });
+
+export const listUserCompanyBankConnectionsQueryKey = (
+  options?: Options<ListUserCompanyBankConnectionsData>,
+) => createQueryKey("listUserCompanyBankConnections", options);
+
+/**
+ * Live bank connections in every company of the caller
+ *
+ * `{data: [{bank_name, company_id, session_id, status}]}` for the active and pending_selection connections of every
+ * company the caller is a member of (the panel drops the active company's own rows itself).
+ */
+export const listUserCompanyBankConnectionsOptions = (
+  options?: Options<ListUserCompanyBankConnectionsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listUserCompanyBankConnectionsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listUserCompanyBankConnections({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listUserCompanyBankConnectionsQueryKey(options),
+  });
+
+export const bookedCoverageQueryKey = (options?: Options<BookedCoverageData>) =>
+  createQueryKey("bookedCoverage", options);
+
+/**
+ * What the books already cover, for the account picker's lookback
+ *
+ * `{last_booked_date, sie_coverage_start}` (YYYY-MM-DD or null).
+ */
+export const bookedCoverageOptions = (options?: Options<BookedCoverageData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof bookedCoverageQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await bookedCoverage({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: bookedCoverageQueryKey(options),
+  });
+
+export const bankConnectionCompanyQueryKey = (
+  options: Options<BankConnectionCompanyData>,
+) => createQueryKey("bankConnectionCompany", options);
+
+/**
+ * The company a bank connection belongs to
+ *
+ * `{company_id}`, or null when the connection is not in one of the caller's companies.
+ */
+export const bankConnectionCompanyOptions = (
+  options: Options<BankConnectionCompanyData>,
+) =>
+  queryOptions<
+    unknown,
+    BankConnectionCompanyError,
+    unknown,
+    ReturnType<typeof bankConnectionCompanyQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await bankConnectionCompany({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: bankConnectionCompanyQueryKey(options),
+  });
+
+export const bankConnectionLatestImportQueryKey = (
+  options: Options<BankConnectionLatestImportData>,
+) => createQueryKey("bankConnectionLatestImport", options);
+
+/**
+ * The newest transaction a bank connection imported
+ *
+ * `{date}`: the newest transaction date of the connection or a connection it superseded, null on a first
+ * connect.
+ */
+export const bankConnectionLatestImportOptions = (
+  options: Options<BankConnectionLatestImportData>,
+) =>
+  queryOptions<
+    unknown,
+    BankConnectionLatestImportError,
+    unknown,
+    ReturnType<typeof bankConnectionLatestImportQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await bankConnectionLatestImport({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: bankConnectionLatestImportQueryKey(options),
+  });
 
 export const listAttachmentsQueryKey = (
   options: Options<ListAttachmentsData>,

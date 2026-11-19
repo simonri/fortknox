@@ -201,6 +201,20 @@ def is_invoice_payment_account_currency(value: Any) -> bool:
   raise PortStub("src/lib/invoices/payment-accounts.ts:isInvoicePaymentAccountCurrency")
 
 
+def normalize_invoice_payment_account(account: Mapping[str, Any]) -> dict[str, str | None]:
+  """src/lib/invoices/payment-accounts.ts normalizeInvoicePaymentAccount: the ten InvoicePaymentAccount keys trimmed
+  (blank is None); iban and bic also lose inner whitespace and are upper-cased, bank_code and foreign_account_number
+  lose inner whitespace. Stub (PLAN 4.10) for banking.api.01's cash-account payee."""
+  raise PortStub("src/lib/invoices/payment-accounts.ts:normalizeInvoicePaymentAccount")
+
+
+def has_usable_invoice_payment_account(account: Mapping[str, Any] | None, currency: str) -> bool:
+  """src/lib/invoices/payment-accounts.ts hasUsableInvoicePaymentAccount: a foreign account needs an IBAN, or for
+  USD/GBP bank_code + foreign_account_number + bic; SEK needs an IBAN, bankgiro, plusgiro, Swish or clearing +
+  account number. Stub (PLAN 4.10) for banking.api.01's isUsableInvoicePayee."""
+  raise PortStub("src/lib/invoices/payment-accounts.ts:hasUsableInvoicePaymentAccount")
+
+
 def describe_missing_invoice_payment_account(currency: str) -> dict[str, str]:
   """{"sv", "en"}: what is missing for an invoice in `currency` (bankgiro/plusgiro/Swish for SEK, an IBAN account
   for a foreign currency)."""
@@ -374,6 +388,14 @@ async def persist_peppol_evidence(session: AsyncSession, *, company_id: UUID, id
 # pinned by tests/parity/bookkeeping/test_parity_owner_values.py): a draft or cancelled invoice is no underlag.
 NON_ISSUED_INVOICE_STATUSES: tuple[str, ...] = ("draft", "cancelled")
 
+# src/lib/invoices/matchable-statuses.ts:MATCHABLE_INVOICE_STATUSES / MATCHABLE_SUPPLIER_INVOICE_STATUSES and
+# src/lib/invoices/rot-rut-payout-matching.ts:OPEN_ROT_RUT_PAYOUT_STATUSES (stubs: values copied verbatim, RULINGS
+# ruling 1; pinned by tests/parity/banking/test_parity_banking_owner_values.py): the statuses a bank transaction can still be
+# matched against, as the transactions page filters its reads.
+MATCHABLE_INVOICE_STATUSES: tuple[str, ...] = ("sent", "overdue", "partially_paid")
+MATCHABLE_SUPPLIER_INVOICE_STATUSES: tuple[str, ...] = ("registered", "approved", "overdue", "partially_paid")
+OPEN_ROT_RUT_PAYOUT_STATUSES: tuple[str, ...] = ("generated", "submitted", "paid", "partially_paid")
+
 
 def escape_like_pattern(value: str) -> str:
   """src/lib/invoices/duplicate-payment-guard.ts escapeLikePattern: the needle truncated to MAX_LIKE_NEEDLE_LENGTH,
@@ -425,6 +447,218 @@ def build_batch_allocation_preview(input_: Mapping[str, Any]) -> dict[str, Any]:
   allocations, invoices (id -> {currency, remaining_amount, total}). One supplier invoice is described "Utbetalning
   leverantörsfaktura" (no number or name, GDPR Art. 25), two or more "Samlingsbetalning <date>"."""
   raise PortStub("src/lib/invoices/batch-allocation-preview.ts:buildBatchAllocationPreview")
+
+
+# ── src/lib/invoices/duplicate-payment-guard.ts, duplicate-guard-currency.ts, ocr-keys.ts (stubs, PLAN 4.10): needed by
+# banking.api.01's invoice-match suggestion (api.transactions.invoice_match_suggestion) on the categorize route.
+
+
+def duplicate_amount_tolerance_pct() -> float:
+  """DUPLICATE_AMOUNT_TOLERANCE_PCT: the ± fraction a payment and an invoice amount may differ by."""
+  raise PortStub("src/lib/invoices/duplicate-payment-guard.ts:DUPLICATE_AMOUNT_TOLERANCE_PCT")
+
+
+def duplicate_date_window_days() -> int:
+  """DUPLICATE_DATE_WINDOW_DAYS: the ± days around the payment / invoice date."""
+  raise PortStub("src/lib/invoices/duplicate-payment-guard.ts:DUPLICATE_DATE_WINDOW_DAYS")
+
+
+def normalize_ocr_reference(value: str | None) -> str:
+  """normalizeOcrReference: the reference's digits only ('' for none)."""
+  raise PortStub("src/lib/invoices/duplicate-payment-guard.ts:normalizeOcrReference")
+
+
+def matches_normalized_reference(invoice_number: str | None, normalized_reference: str) -> bool:
+  """ocr-keys.ts matchesNormalizedReference: whether a normalized bank reference equals the invoice number's bare
+  digits or its printed OCR (Luhn check digit appended)."""
+  raise PortStub("src/lib/invoices/ocr-keys.ts:matchesNormalizedReference")
+
+
+def normalize_currency_code(code: str | None) -> str:
+  """duplicate-guard-currency.ts normalizeCurrencyCode: upper-cased, None/'' read as SEK."""
+  raise PortStub("src/lib/invoices/duplicate-guard-currency.ts:normalizeCurrencyCode")
+
+
+def plan_amount_sweeps(reference: Mapping[str, Any], pct: float) -> dict[str, Any]:
+  """duplicate-guard-currency.ts planAmountSweeps: `{sweeps: [{currency, low, high}], crossCurrencyUnverifiable}`
+  for a ComparableAmount `{amount, currency, sek}`: the band in its own currency, plus a kronor band when it is
+  foreign and has a SEK value. (The TS's `currencyFilter` is `currency` as a PostgREST or-filter: SEK matches NULL
+  too.)"""
+  raise PortStub("src/lib/invoices/duplicate-guard-currency.ts:planAmountSweeps")
+
+
+def magnitudes_within_tolerance(reference: Mapping[str, Any], row: Mapping[str, Any], pct: float) -> bool:
+  """duplicate-guard-currency.ts magnitudesWithinTolerance: same currency compares amounts, else both SEK values
+  (False when either is None)."""
+  raise PortStub("src/lib/invoices/duplicate-guard-currency.ts:magnitudesWithinTolerance")
+
+
+def invoice_amount_sek(amount: Any, currency: str, total: Any = None, total_sek: Any = None, exchange_rate: Any = None) -> float | None:
+  """duplicate-guard-currency.ts invoiceAmountSek: an invoice amount in SEK from a stored conversion (total_sek
+  pro-rated, else the rate), None when none establishes one."""
+  raise PortStub("src/lib/invoices/duplicate-guard-currency.ts:invoiceAmountSek")
+
+
+# ── Stubs for banking.api.02 (the /transactions routes) ──
+
+
+async def detect_duplicate_payment_voucher(session: AsyncSession, args: Mapping[str, Any]) -> dict[str, Any] | None:
+  """src/lib/invoices/duplicate-payment-detection.ts detectDuplicatePaymentVoucher: the posted, unlinked verifikat
+  whose 19xx leg already books this bank row (`args` {companyId, transactionId, transactionDate, transactionAmount,
+  transactionCurrency, transactionAmountSek, transactionExchangeRate}), as a DuplicateVoucherCandidate
+  {journal_entry_id, voucher_label, entry_date, description, amount, bank_account_number, reason, amount_verified,
+  unverified_reason}, or None. Stub (PLAN 4.10) for banking.api.02 (duplicate-payment-check, match-invoice)."""
+  raise PortStub("src/lib/invoices/duplicate-payment-detection.ts:detectDuplicatePaymentVoucher")
+
+
+async def detect_explaining_voucher_set_for_transaction(session: AsyncSession, company_id: Any, transaction: str | Mapping[str, Any]) -> dict[str, Any] | None:
+  """src/lib/invoices/duplicate-payment-detection.ts detectExplainingVoucherSetForTransaction: the set of posted
+  unlinked vouchers whose bank legs add up exactly to the row (an id, or the row {id, date, amount, currency,
+  amount_sek, exchange_rate, cash_account_id, journal_entry_id}), as an ExplainingVoucherSet {vouchers, total,
+  bank_account_number, same_date}, or None. Stub (PLAN 4.10) for banking.api.02 (duplicate-payment-check)."""
+  raise PortStub("src/lib/invoices/duplicate-payment-detection.ts:detectExplainingVoucherSetForTransaction")
+
+
+async def get_best_invoice_match(session: AsyncSession, company_id: Any, transaction: Mapping[str, Any], min_confidence: float = 0.80) -> dict[str, Any] | None:
+  """src/lib/invoices/invoice-matching.ts getBestInvoiceMatch: the best open customer invoice for an income row
+  ({invoice, confidence, ...}) when its confidence reaches `min_confidence`, else None. Stub (PLAN 4.10) for
+  banking.api.02 (batch-match-invoices)."""
+  raise PortStub("src/lib/invoices/invoice-matching.ts:getBestInvoiceMatch")
+
+
+async def load_open_rot_rut_payout_requests(session: AsyncSession, company_id: Any) -> list[dict[str, Any]]:
+  """src/lib/invoices/rot-rut-payout-candidates.ts loadOpenRotRutPayoutRequests: the company's open, unsettled ROT/RUT
+  payout requests {id, name, deduction_type, status, requested_total, decided_total, settlement_journal_entry_id};
+  [] on a read error. Stub (PLAN 4.10) for banking.api.02 (batch-match-invoices)."""
+  raise PortStub("src/lib/invoices/rot-rut-payout-candidates.ts:loadOpenRotRutPayoutRequests")
+
+
+def find_rot_rut_payout_match(transaction: Mapping[str, Any], open_requests: list[dict[str, Any]]) -> dict[str, Any] | None:
+  """src/lib/invoices/rot-rut-payout-matching.ts findRotRutPayoutMatch: the one open begäran whose expected payout
+  equals a SEK income row ({request, ...}), or None. Stub (PLAN 4.10) for banking.api.02 (batch-match-invoices)."""
+  raise PortStub("src/lib/invoices/rot-rut-payout-matching.ts:findRotRutPayoutMatch")
+
+
+def find_rot_rut_payout_set_match(transaction: Mapping[str, Any], open_requests: list[dict[str, Any]]) -> dict[str, Any] | None:
+  """src/lib/invoices/rot-rut-payout-set-matching.ts findRotRutPayoutSetMatch: the exact covering set of open begäran
+  whose expected payouts add up to a SEK income row Skatteverket paid as one transfer ({requests, confidence,
+  matchMethod, ...}), or None. Stub (PLAN 4.10) for banking.api.08 (ingest)."""
+  raise PortStub("src/lib/invoices/rot-rut-payout-set-matching.ts:findRotRutPayoutSetMatch")
+
+
+def paid_at_from_date(payment_date: str) -> str:
+  """src/lib/invoices/paid-at.ts paidAtFromDate: the paid_at timestamp of a settlement on `payment_date`
+  (`<date>T12:00:00Z`). Stub (PLAN 4.10) for banking.api.02 (link-journal-entry, match-invoice)."""
+  raise PortStub("src/lib/invoices/paid-at.ts:paidAtFromDate")
+
+
+async def emit_invoice_paid_if_settled(session: AsyncSession, params: Mapping[str, Any]) -> str:
+  """src/lib/invoices/paid-events.ts emitInvoicePaidIfSettled: emit invoice.paid when `params.newStatus` is 'paid'
+  ({newStatus, invoice, paymentAmount, paymentDate, userId, companyId}); 'emitted' | 'not_fully_paid' |
+  'emit_failed'. Stub (PLAN 4.10) for banking.api.02 (link-journal-entry, match-invoice)."""
+  raise PortStub("src/lib/invoices/paid-events.ts:emitInvoicePaidIfSettled")
+
+
+async def record_invoice_payment_row(session: AsyncSession, params: Mapping[str, Any]) -> dict[str, Any]:
+  """src/lib/invoices/invoice-payment-row.ts recordInvoicePaymentRow: insert the invoice_payments row for a payment
+  ({userId, companyId, invoice {id, currency, exchange_rate, paid_amount}, paymentDate, newPaidAmount,
+  journalEntryId, transactionId?, exchangeRate?, notes?}; amount = newPaidAmount minus the prior paid_amount, öre
+  rounded); {ok: true, id} or {ok: false, error, code?} (code the SQLSTATE, e.g. 23505). Stub (PLAN 4.10) for
+  banking.api.02 (link-journal-entry, match-invoice)."""
+  raise PortStub("src/lib/invoices/invoice-payment-row.ts:recordInvoicePaymentRow")
+
+
+async def clear_settled_invoice_suggestions(
+  session: AsyncSession, company_id: Any, kind: str, invoice_id: Any, options: Mapping[str, Any] | None = None
+) -> None:
+  """src/lib/invoices/clear-settled-invoice-suggestions.ts clearSettledInvoiceSuggestions: null the suggestion
+  pointer (potential_invoice_id / potential_supplier_invoice_id / potential_rot_rut_payout_request_id by `kind`) of
+  every company transaction still naming the settled invoice, except `options.exceptTransactionId`; a failure is
+  logged, never raised. Stub (PLAN 4.10) for banking.api.02 (link-journal-entry, match-invoice,
+  match-supplier-invoice)."""
+  raise PortStub("src/lib/invoices/clear-settled-invoice-suggestions.ts:clearSettledInvoiceSuggestions")
+
+
+async def match_transaction_to_rot_rut_payout(session: AsyncSession, user_id: Any, company_id: Any, params: Mapping[str, Any], log: Any) -> dict[str, Any]:
+  """src/lib/invoices/rot-rut-match-transaction.ts matchTransactionToRotRutPayout: settle the ROT/RUT begäran
+  `params.requestIds` (one, or a Skatteverket bundle) from an income SEK bank row `params.transactionId`, linking the
+  row to the one voucher (Debit the row's 19xx, Credit 1513 per begäran). {ok: true, journalEntryId, amount,
+  fullyPaid, requests, request?} | {ok: false, kind: 'code', code, details?} | {ok: false, kind: 'error', error,
+  stage: 'fetch' | 'book' | 'update', journalEntryId?}. Stub (PLAN 4.10) for banking.api.02's
+  POST /transactions/{id}/match-rot-rut-payout."""
+  raise PortStub("src/lib/invoices/rot-rut-match-transaction.ts:matchTransactionToRotRutPayout")
+
+
+def plan_invoice_payment(invoice: Mapping[str, Any], payment_amount_in_invoice_currency: Any, opts: Mapping[str, Any] | None = None) -> dict[str, Any]:
+  """src/lib/invoices/apply-invoice-payment.ts planInvoicePayment: the overshoot guard and paid/remaining math of one
+  payment against an invoice ({total, paid_amount?, remaining_amount?}), with `opts.absorbOreRounding` letting a
+  pure-SEK whole-krona payment settle a sub-krona remainder in full. {ok: true, plan: {newPaidAmount, newRemaining,
+  isFullyPaid, newStatus, oreSettled}} or {ok: false, code: 'MATCH_AMOUNT_EXCEEDS_REMAINING', details:
+  {transaction_amount, remaining_amount, excess}}. Stub (PLAN 4.10) for banking.api.02 (match-invoice)."""
+  raise PortStub("src/lib/invoices/apply-invoice-payment.ts:planInvoicePayment")
+
+
+def plan_supplier_bank_match(args: Mapping[str, Any]) -> dict[str, Any]:
+  """src/lib/invoices/apply-supplier-payment.ts planSupplierBankMatch: the whole payment plan of matching one bank row
+  (`args.transaction` {amount (negative), currency, amount_sek?}) to one supplier invoice (`args.invoice` {total,
+  paid_amount?, remaining_amount?, currency, exchange_rate?, registration_journal_entry_id?}) under
+  `args.accountingMethod`: the 6570 bank fee split, the overshoot guard, öresavrundning (3740), the SEK and
+  kursdifferens resolution and the kontantmetoden refusals. {ok: true, plan: {newPaidAmount, newRemaining, isFullyPaid,
+  newStatus, oreSettled, settledAmount, bankFeeSek, booking}} (booking {kind: 'cash', settledBankSek?, bankFeeSek} |
+  {kind: 'clearing', paymentAmount, exchangeRateDifference?, sekClearingDebt?, bankFeeSek}) or {ok: false, code:
+  'MATCH_SI_AMOUNT_EXCEEDS_REMAINING' | 'SI_FX_RATE_MISSING' | 'MATCH_SI_CASH_FX_UNSUPPORTED' |
+  'SI_CASH_PARTIAL_UNSUPPORTED', details}. Stub (PLAN 4.10) for banking.api.02 (match-supplier-invoice and its
+  preview)."""
+  raise PortStub("src/lib/invoices/apply-supplier-payment.ts:planSupplierBankMatch")
+
+
+async def emit_supplier_invoice_paid_if_settled(session: AsyncSession, params: Mapping[str, Any]) -> str:
+  """src/lib/invoices/paid-events.ts emitSupplierInvoicePaidIfSettled: emit supplier_invoice.paid when
+  `params.newStatus` is 'paid' ({newStatus, supplierInvoice, paymentAmount, userId, companyId}); 'emitted' |
+  'not_fully_paid' | 'emit_failed'. Stub (PLAN 4.10) for banking.api.02 (match-supplier-invoice, match-batch)."""
+  raise PortStub("src/lib/invoices/paid-events.ts:emitSupplierInvoicePaidIfSettled")
+
+
+async def guard_already_explained(
+  session: AsyncSession, company_id: Any, transaction: str | Mapping[str, Any], override: Mapping[str, Any], options: Mapping[str, Any] | None = None
+) -> dict[str, Any]:
+  """src/lib/invoices/already-explained-guard.ts guardAlreadyExplained: detect the posted unlinked vouchers that already
+  explain the bank row (detectExplainingVoucherSetForTransaction) and bind the caller's override {force?,
+  expected_journal_entry_ids?} to that set: {status: 'clear'} | {status: 'blocked', set, force_rejected} | {status:
+  'overridden', set} | {status: 'unverifiable', error} (force with a failed detector). A detector failure calls
+  `options.onDetectError` and fails open without force. Stub (PLAN 4.10) for banking.api.02 (match-batch)."""
+  raise PortStub("src/lib/invoices/already-explained-guard.ts:guardAlreadyExplained")
+
+
+def already_explained_details(outcome: Mapping[str, Any]) -> dict[str, Any]:
+  """src/lib/invoices/already-explained-guard.ts alreadyExplainedDetails: a 'blocked' outcome's details block
+  {vouchers, total, bank_account_number, same_date, force_rejected}. Stub (PLAN 4.10) for banking.api.02 (match-batch)."""
+  raise PortStub("src/lib/invoices/already-explained-guard.ts:alreadyExplainedDetails")
+
+
+async def record_explained_override(
+  session: AsyncSession, company_id: Any, transaction_id: str, explaining_set: Mapping[str, Any], audit: Mapping[str, Any], on_error: Any = None
+) -> None:
+  """src/lib/invoices/already-explained-guard.ts recordExplainedOverride: the BankTransactionDuplicateDismissed
+  behandlingshistorik record of an honoured override (dismissed_journal_entry_ids, dismissed_voucher_labels,
+  total_ore, bank_account_number, same_date, via); `audit` {actor, via}. Best-effort: a failure calls `on_error`.
+  Stub (PLAN 4.10) for banking.api.02 (match-batch)."""
+  raise PortStub("src/lib/invoices/already-explained-guard.ts:recordExplainedOverride")
+
+
+async def find_cash_method_unbooked_allocations(session: AsyncSession, company_id: Any, allocations: list[dict[str, Any]]) -> dict[str, Any]:
+  """src/lib/invoices/batch-cash-method-guard.ts findCashMethodUnbookedAllocations: under kontantmetoden, the
+  allocations whose invoice has no booking yet (clearing it off 1510/2440 would never book its revenue/cost and moms):
+  {ok: true, unbooked: [{kind, id, invoice_number}]} or {ok: false, error} on a lookup failure. Stub (PLAN 4.10) for
+  banking.api.02 (match-batch)."""
+  raise PortStub("src/lib/invoices/batch-cash-method-guard.ts:findCashMethodUnbookedAllocations")
+
+
+async def clear_settled_batch_allocation_suggestions(session: AsyncSession, company_id: Any, allocations: list[Mapping[str, Any]], transaction_id: str) -> None:
+  """src/lib/invoices/clear-settled-batch-allocations.ts clearSettledBatchAllocationSuggestions: for every allocation
+  the batch settled in full (status 'paid'), clearSettledInvoiceSuggestions on its invoice ('invoice' or
+  'supplier_invoice') except the source transaction. Best effort. Stub (PLAN 4.10) for banking.api.02 (match-batch)."""
+  raise PortStub("src/lib/invoices/clear-settled-batch-allocations.ts:clearSettledBatchAllocationSuggestions")
 
 
 async def detect_explaining_voucher_sets(session: AsyncSession, args: Mapping[str, Any]) -> dict[str, dict[str, Any]]:

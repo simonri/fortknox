@@ -7811,6 +7811,1940 @@
         }
       }
     },
+    "/cash-accounts": {
+      "get": {
+        "tags": [
+          "cash-accounts"
+        ],
+        "summary": "List the company's cash accounts",
+        "description": "The canonical list of routable cash accounts (useCashAccounts, the reconciliation surfaces, the reference-data\nhooks). `enabled_only=true` keeps the enabled ones. Each row carries its bank connection's `{bank_name, status}`\n(null without one): Accounted's browser read embedded it (`bank_connection:bank_connections(bank_name, status)`)\nfor the Konto cell and the brand marks; here the web reads this route instead.",
+        "operationId": "list_cash_accounts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "cash-accounts"
+        ],
+        "summary": "Create a manual bank account",
+        "description": "Name, currency and the payee details customers pay to. Gets the next free 19xx ledger slot for its currency\nunless one is given. Owner/admin only: it becomes a printable payee.",
+        "operationId": "create_cash_account",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/cash-accounts/payee-defaults": {
+      "get": {
+        "tags": [
+          "cash-accounts"
+        ],
+        "summary": "Invoice payee accounts and defaults",
+        "description": "The company's bank accounts together with which one an invoice in each currency prints as payee when the\ninvoice does not choose.",
+        "operationId": "list_payee_defaults",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "cash-accounts"
+        ],
+        "summary": "Set the default payee account for a currency",
+        "description": "Set (or clear with null) the default payee account for one currency. Owner/admin only. The mirror trigger\nrewrites the legacy company_settings map from the chosen account.",
+        "operationId": "set_payee_default",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/cash-accounts/{cash_account_id}": {
+      "patch": {
+        "tags": [
+          "cash-accounts"
+        ],
+        "summary": "Update a cash account",
+        "description": "Three independent concerns on one of the company's bank accounts: voucher_series (any writer role); the payee\nfields + invoice_payee + name (owner/admin); enabled (owner/admin; never a connection-held account (409), never the\nprimary or one with unbooked transactions (400)). Ledger account and primary flag have their own guarded flows.",
+        "operationId": "update_cash_account",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cash_account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Cash Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "cash-accounts"
+        ],
+        "summary": "Remove a cash account",
+        "description": "Remove a bank account that never became bookkeeping, together with its unbooked transactions (#3130), all or\nnothing; a refusal names the reason in its own code (CASH_ACCOUNT_REMOVE_*, 409). Underlag attached to the rows\nstays in Arkiv. ?dry_run=true answers the same checks and what would go without writing. Owner/admin only.",
+        "operationId": "remove_cash_account",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cash_account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Cash Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cash-accounts/{cash_account_id}/primary": {
+      "post": {
+        "tags": [
+          "cash-accounts"
+        ],
+        "summary": "Make a cash account the primary",
+        "description": "An action, not a field: no body, eligibility is checked and the flag flips on two rows in one transaction\n(make_cash_account_primary). Owner/admin only. Only bookings made after the call follow the new primary.",
+        "operationId": "make_primary",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cash_account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Cash Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/cash-account": {
+      "patch": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Move a transaction to another cash account",
+        "description": "Move an unbooked bank transaction to another of the company's cash accounts (addressed by its BAS 19xx ledger\naccount): the escape hatch for rows that ingested under the wrong account or none. Only a mutable staging row may\nmove: not booked, not confirmed-matched, not anchored through transaction_voucher_links; same currency; a disabled\nunused target is turned back on first (api.transactions.manage, shared with the v1 operation).",
+        "operationId": "move_transaction_cash_account",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/attach-document": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Attach a document to a transaction",
+        "description": "Pin an unmatched document_attachments row to a bank transaction, before or after it is categorized; on a\nbooked transaction the link propagates to the verifikat at once. Idempotent: overwrites any existing link unless\nthat one is already r\u00e4kenskapsinformation (api.transactions.document_attach, shared with v1 and MCP).",
+        "operationId": "attach_document",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Detach the document from a transaction",
+        "description": "Detach the document, releasing the inbox back-link first so the next booking does not re-anchor it. Blocked\nonce the document has propagated into a journal entry (BFL 5 kap 6 \u00a7): only a storno undoes it then.",
+        "operationId": "detach_document",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/book": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Book a transaction on explicit lines",
+        "description": "The booking dialog: a verifikat on the caller's own lines, linked to the transaction in a CAS on its pointer.\nRefuses an already-booked row, warns on a booking-time duplicate (force=true bound to the reviewed candidate), a\ntwin/orphaned 19xx counter line, and a bank line on the wrong side; a posted verifikat that loses the link race is\nreversed (storno).",
+        "operationId": "book_transaction",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/categorize": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Categorize a transaction",
+        "description": "Business or private, by category, booking template or learned counterparty template: builds the mapping,\nbooks the verifikat and links it to the transaction in a CAS. Refuses an already-booked row, a booking-time\nduplicate (force bound to the candidate), an orphaned/twin counter leg, accounts missing from the kontoplan, a\npayment an open invoice covers (unless confirm_no_match) and a private marking in a locked period; a verifikat that\ncannot be created is a typed refusal, never a categorized-but-unbooked row (#1947).",
+        "operationId": "categorize_transaction",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/suggest-categories": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Suggest booking proposals for transactions",
+        "description": "The booking proposals for a batch of transactions (propose_for_transactions), keyed by transaction id, plus the\nassistant's fresh stored reads. Batch size limited to 50.",
+        "operationId": "suggest_categories",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/bulk-book": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Bulk-book transactions on one samlingsverifikation",
+        "description": "Bulk-book N bank transactions on the same date into one combined verifikat (samlingsverifikation per BFL 5 kap\n6\u00a7): link them to an existing voucher, expand a booking template, or pass manual lines. The rules live in\napi.transactions.bulk_book, shared with the v1 door.",
+        "operationId": "bulk_book",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/{transaction_id}/match-batch": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Allocate a transaction across several invoices",
+        "description": "Allocate one bank transaction across N customer OR N supplier invoices: one samlingsverifikat and N payment rows\nthrough the match_batch_allocate RPC. The rules live in api.transactions.match_batch, shared with the v1 door.",
+        "operationId": "match_batch_route",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/match-invoice/preview": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Preview an invoice match",
+        "description": "The journal entry lines match-invoice would create for this (transaction, invoice) pair. Read-only. The rows\ncome from the builders the POST books with, fed the POST's arguments, so what the dialog shows is what is booked.",
+        "operationId": "match_invoice_preview",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/match-invoice": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Confirm an invoice match",
+        "description": "Confirm an invoice match, partial payments included: storno a conflicting categorization verifikat, book the\npayment verifikat (clearing or kontantmetoden cash entry), settle the invoice under an optimistic lock, record the\ninvoice_payments row and link the transaction. Every refusal that can be decided up front runs before anything is\nwritten; a failure after the first posted verifikat names it (`posted_ids`).",
+        "operationId": "match_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/link-journal-entry": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Link a transaction to an existing verifikat",
+        "description": "Link a bank transaction to an already-posted verifikat without new bookkeeping: the duplicate-payment UI's\n\"this voucher already books it\". With `invoice_id` also an invoice_payments row on that verifikat and the invoice\nflipped to paid/partially_paid. Never creates a journal entry (api.transactions.link_journal_entry, shared with\nthe MCP commit handler).",
+        "operationId": "link_journal_entry",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/match-expense-payout": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Match a bank row to an expense payout",
+        "description": "Book an outgoing bank row as the repayment of one person's registered utl\u00e4gg (liability -> the row's own 19xx),\nlinked to the voucher inside the same RPC transaction so the transfer can never be booked twice. The rules live\nin purchasing's matchExpensePayout, shared with the v1 operation and gnubok_match_expense_payout.",
+        "operationId": "match_expense_payout",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/match-rot-rut-payout": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Match a bank row to a ROT/RUT payout",
+        "description": "Match an income bank row to the ROT/RUT beg\u00e4ran whose payout it is (Debit the row's 19xx, Credit 1513), the row\nlinked to the voucher in the same call so the payout can never be booked twice. Skatteverket bundles the beslut it\npays that day into one transfer: `request_ids` names several beg\u00e4ran, one voucher with one 1513 credit per beg\u00e4ran,\nprovided the expected payouts sum to the row exactly (#2239).",
+        "operationId": "match_rot_rut_payout",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/bank-sync-count": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Enable Banking rows created since a moment",
+        "description": "`{count}`: the company's transactions with import_source 'enable_banking' and created_at after `since` (an\nISO timestamp, compared as PostgREST compared the filter value, cast to timestamptz).",
+        "operationId": "bank_sync_count",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bank-connections/status": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "The company's bank connections for the sync chip",
+        "description": "`{data: [{id, status, last_synced_at, consent_expires}]}` for every bank connection of the company, in the\ntable's order (the select had no order).",
+        "operationId": "bank_connection_status",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/page-window": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "A newest-first page of the transactions list",
+        "description": "The page's window and load-more query: `.select(TRANSACTION_LIST_SELECT).eq('company_id')`, narrowed to\n`[start, end]` when the period filter is set, `.order('date', desc).order('id', asc).range(offset, offset+limit-1)`.",
+        "operationId": "transactions_page_window",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/pending-rows": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Every pending row of the inbox",
+        "description": "The inbox backlog (fetchAllRows over `.is('is_business', null).eq('is_ignored', false)`, date desc, id asc):\nevery row, one statement instead of PostgREST pages.",
+        "operationId": "transactions_pending_rows",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/pending-count": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "How many rows are pending",
+        "description": "`{count}` of `.select('*', {count: 'exact', head: true}).is('is_business', null).eq('is_ignored', false)`.",
+        "operationId": "transactions_pending_count",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/potential-matches": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "The match hints a page of transactions points at",
+        "description": "fetchPotentialMatches' four reads, each judged on its own as the page did: the hinted invoices still matchable\n(with customer), the hinted supplier invoices still matchable (with supplier), the hinted verifikat still posted,\nand the company's open ROT/RUT beg\u00e4ran (with items) when `rot_rut` is true.",
+        "operationId": "transactions_potential_matches",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/open-rot-rut-payout-requests": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "The company's open ROT/RUT beg\u00e4ran",
+        "description": "InvoicePicker's manual fallback: the open, unsettled beg\u00e4ran with their items, newest first.",
+        "operationId": "open_rot_rut_payout_requests",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/registered-expense-claims": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Every registered expense claim",
+        "description": "fetchExpensePayoutMatches' claim pool: `expense_claims.select('id, employee_id, claimant_name, liability_account,\namount_sek, expense_date').eq('status', 'registered')`, expense_date then id ascending, every row.",
+        "operationId": "registered_expense_claims",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/underlag-status-reads": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "What the underlag badges of booked rows are computed from",
+        "description": "The page's five reads per chunk of verifikat ids (posted entries' source types, current-version documents, the\nsupplier invoices and payments whose retained document covers an entry, the no-document exemptions) plus the\ncustomer-invoice h\u00e4nvisning (getInvoiceReferencesForJournalEntries). Any failure answers 500 and the page keeps\nthe badges it has, as it did.",
+        "operationId": "underlag_status_reads",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/invoice-references": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Issued invoices that back the given verifikat",
+        "description": "getInvoiceReferencesForJournalEntries over the posted ids: `{data: {journal_entry_id: [invoice_id, ...]}}`.",
+        "operationId": "invoice_references",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/migration-coverage-end": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "The last day the migrated books cover",
+        "description": "fetchMigrationCoverageEnd: `{end}` (YYYY-MM-DD or null).",
+        "operationId": "migration_coverage_end",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bank-connections/sync-list": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "The bank connections the sync button acts on",
+        "description": "BankSyncNowButton's `bank_connections.select('id, bank_name, status, provider, last_synced_at')\n.in('status', ['active', 'expired', 'error', 'pending_selection'])`.",
+        "operationId": "bank_connection_sync_list",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/bulk-book-templates": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "The library templates the bulk booking dialog offers",
+        "description": "BulkBookDialog's two reads, each judged on its own: the active library templates (system, the company's and its\nteam's, as GET /settings/booking-templates scopes them), system first then by name; and the company's hidden ids.",
+        "operationId": "bulk_book_templates",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/open-invoices": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Open customer invoices a payment can be matched to",
+        "description": "InvoicePicker (`order=invoice_date`, `limit=200`) and MatchAllocationDialog (`order=due_date`): true invoices\n(document_type 'invoice', not a credit) in sent/overdue/partially_paid with a remaining balance, with the customer.",
+        "operationId": "open_invoices",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/paid-invoice-ids": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Which of the given invoices already carry a payment voucher",
+        "description": "InvoicePicker's status-leak guard: `invoice_payments.select('invoice_id').in('invoice_id', ids)\n.not('journal_entry_id', 'is', null)`.",
+        "operationId": "paid_invoice_ids",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/open-supplier-invoices": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Open supplier invoices a payment can be matched to",
+        "description": "SupplierInvoicePicker (approved/overdue/partially_paid, `order=invoice_date`, `limit=200`) and\nMatchAllocationDialog (`with_registered=1`, `order=due_date`): with a remaining balance, with the supplier.",
+        "operationId": "open_supplier_invoices",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/paid-supplier-invoice-ids": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Which of the given supplier invoices already carry a payment voucher",
+        "description": "SupplierInvoicePicker's status-leak guard over supplier_invoice_payments.",
+        "operationId": "paid_supplier_invoice_ids",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/unmatched-outgoing": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Unmatched outgoing bank transactions an invoice can be paid against",
+        "description": "BankTransactionPicker (banking.web.03): `.select('id, date, description, amount, currency').lt('amount', 0)\n.is('journal_entry_id', null).is('supplier_invoice_id', null).is('invoice_id', null).order('date', desc).limit(200)`.\nNo currency filter: the picker ranks by currency and amount itself.",
+        "operationId": "unmatched_outgoing",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "List bank transactions",
+        "description": "The company's bank transactions, newest first, capped at 500 with `has_more`. `unmatched=true` keeps unbooked,\nnon-ignored rows (and drops rows anchored only through transaction_voucher_links); `reconciled=true` keeps booked\nones; `only_ignored=true` the ignored ones. `account_number` scopes to one cash account (its id, plus the\nunassigned rows for the primary), `currency` to a currency, `date_from`/`date_to` to a date range. Every row carries\nits transaction_voucher_links (journal_entry_id, role).",
+        "operationId": "list_transactions",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Create a bank transaction by hand",
+        "description": "A bank transaction typed in by hand (the \"L\u00e4gg till transaktion\" form), validated server-side. A database\nrefusal (e.g. the transactions_date_sane_range CHECK) is invalid input: 400 with the PG code.",
+        "operationId": "create_transaction",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/{transaction_id}": {
+      "delete": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Delete a hand-typed transaction",
+        "description": "Delete an unbooked row the user typed in. Never a bank-synced or file-imported row (ignore those), never one\nwith match history (api.transactions.manage, shared with the v1 door).",
+        "operationId": "delete_transaction",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Edit a transaction's title",
+        "description": "Edit the title (description) of a row that is still a mutable staging label: not booked, not\nconfirmed-matched. The bank's original title stays in original_description; passing it back restores the \"not\nedited\" tag (api.transactions.manage update_transaction).",
+        "operationId": "update_transaction_title",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/refresh-exchange-rate": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Fill in a transaction's exchange rate",
+        "description": "The Riksbanken rate and SEK amount of an unbooked foreign-currency row that lacks them. The sandbox never calls\nRiksbanken.",
+        "operationId": "refresh_exchange_rate",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/ignore": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Ignore a bank transaction",
+        "description": "Take a row that is not an aff\u00e4rsh\u00e4ndelse off the unmatched lists without a verifikation (r\u00e4nteint\u00e4kter noise,\nPSD2 ghost rows). No verifikat is written, so a locked period does not block it (#1661). Refused once the row is\nbooked through any anchor: /uncategorize (storno) is the way back then.",
+        "operationId": "ignore_transaction",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Stop ignoring a bank transaction",
+        "description": "Reverse an ignore: the row returns to the unmatched list. Nothing to storno, no verifikation was made.",
+        "operationId": "unignore_transaction",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/uncategorize": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Uncategorize a booked transaction",
+        "description": "Storno the row's posted verifikat (never a delete) and reset is_business, category and journal_entry_id.",
+        "operationId": "uncategorize_transaction",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/underlag": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "The underlag behind a transaction",
+        "description": "The underlag a transaction has, from either door: the document pinned to the row (transactions.document_id) or\nthe inbox item the matcher paired with it. Returns the document to show, where it came from, and the facts read\noff it: the inbox item's reading, or for a document that never went through the inbox its own extraction.",
+        "operationId": "transaction_underlag",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/duplicate-payment-check": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Duplicate-payment pre-flight",
+        "description": "The verifikation that already books this bank row (`candidate`, 1:1) and the set of posted unlinked vouchers\nwhose bank legs add up exactly to it (`candidate_set`), so the match dialogs can warn before a doomed submit. Same\ndetectors as the match-invoice and match-batch pre-flights. Both fail open. The selected columns stay narrow:\nnothing here may leak description or counterparty fields (GDPR Art.5(1)(c)).",
+        "operationId": "duplicate_payment_check",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/batch-match-invoices": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Suggest invoice matches for income rows",
+        "description": "Invoice matching for the 50 newest uncategorized income rows without a suggestion. Rows that match no invoice\nare tried against the open ROT/RUT payout requests (Skatteverkets utbetalning).",
+        "operationId": "batch_match_invoices",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/{transaction_id}/match-supplier-invoice/preview": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Preview a supplier-invoice match",
+        "description": "Read-only preview of the verifikat rows match-supplier-invoice would book: the POST's own plan and the same line\nbuilder with the same inputs (the 3740 \u00f6resavrundning, the 6570 bank fee, the kursdifferens and the invoice's\ndimensions on every leg), so it refuses exactly where the commit refuses.",
+        "operationId": "match_supplier_invoice_preview",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/match-supplier-invoice": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Match a transaction to a supplier invoice",
+        "description": "Match a negative transaction (expense) to a supplier invoice: book the payment verifikat from the plan, settle the\ninvoice under an optimistic lock, record the supplier_invoice_payments row and link the transaction.",
+        "operationId": "match_supplier_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/extensions/enable-banking/callback": {
+      "get": {
+        "summary": "Enable Banking PSD2 authorization callback",
+        "description": "The bank redirects the browser to the web app's /extensions/enable-banking/callback, which calls this route with\nthe bearer and `Accept: application/json` (DECISIONS banking gate). In that mode every 307 answers 200\n`{\"redirect\": url}` and the finalize work answers once it is done, with the URL the streamed page would have sent\nthe tab to; the web page shows the finalize shell meanwhile and navigates. A navigation without the header keeps\nthe redirects and the streamed page.",
+        "operationId": "enable_banking_callback",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bank-connections": {
+      "get": {
+        "summary": "The company's bank connections for the banking settings panel",
+        "description": "`{data: [...]}`: every column of the company's bank connections, newest first.",
+        "operationId": "list_bank_connections",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bank-connections/user-companies": {
+      "get": {
+        "summary": "Live bank connections in every company of the caller",
+        "description": "`{data: [{bank_name, company_id, session_id, status}]}` for the active and pending_selection connections of every\ncompany the caller is a member of (the panel drops the active company's own rows itself).",
+        "operationId": "list_user_company_bank_connections",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bank-connections/booked-coverage": {
+      "get": {
+        "summary": "What the books already cover, for the account picker's lookback",
+        "description": "`{last_booked_date, sie_coverage_start}` (YYYY-MM-DD or null).",
+        "operationId": "booked_coverage",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bank-connections/{connection_id}/company": {
+      "get": {
+        "summary": "The company a bank connection belongs to",
+        "description": "`{company_id}`, or null when the connection is not in one of the caller's companies.",
+        "operationId": "bank_connection_company",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bank-connections/{connection_id}/latest-import": {
+      "get": {
+        "summary": "The newest transaction a bank connection imported",
+        "description": "`{date}`: the newest transaction date of the connection or a connection it superseded, null on a first\nconnect.",
+        "operationId": "bank_connection_latest_import",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/reconciliation/accounts/{accountKey}/attachments": {
       "get": {
         "tags": [

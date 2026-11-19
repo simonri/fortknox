@@ -1,10 +1,16 @@
 """Reconciliation's service surface for other modules: the ported functions they call, re-exported from their modules
 (attachments_store, gl_lines, residual_kinds, skattekonto_latest for the skatteverket sync and the notices), and the
 match_batch_allocate RPC the transaction doors call, plus reconcile_sie_import (SIE job machinery the manifest maps here by
-name; import_export's SIE job worker calls it).
+name; import_export's SIE job worker calls it), and the bank-reconciliation entry points banking's routes, sync and
+backfill call (scope, junction read, run, unattended sweep).
 The account-keyed reads (listReconciliationAccounts, getAccountStatus) are api.reconciliation.accounts."""
 
 from api.reconciliation.attachments_store import insert_attachment_row as insert_attachment_row
+from api.reconciliation.bank_reconciliation import DEFAULT_UNATTENDED_CONFIDENCE_THRESHOLD as DEFAULT_UNATTENDED_CONFIDENCE_THRESHOLD
+from api.reconciliation.bank_reconciliation import fetch_junction_linked_tx_ids as fetch_junction_linked_tx_ids
+from api.reconciliation.bank_reconciliation import run_reconciliation as run_reconciliation
+from api.reconciliation.bank_reconciliation import scope_transactions_to_account as scope_transactions_to_account
+from api.reconciliation.cash_account_scope import resolve_cash_account_scope as resolve_cash_account_scope
 from api.reconciliation.gl_lines import get_account_gl_lines_for_matching as get_account_gl_lines_for_matching
 from api.reconciliation.match_batch_allocate import match_batch_allocate as match_batch_allocate
 from api.reconciliation.residual_kinds import RESIDUAL_KINDS as RESIDUAL_KINDS
@@ -16,3 +22,5 @@ from api.reconciliation.skattekonto_latest import SKATTEKONTO_EXTENSION_ID as SK
 from api.reconciliation.skattekonto_latest import SKATTEKONTO_RECONCILIATION_LATEST_KEY as SKATTEKONTO_RECONCILIATION_LATEST_KEY
 from api.reconciliation.skattekonto_latest import SkattekontoReconciliationLatest as SkattekontoReconciliationLatest
 from api.reconciliation.skattekonto_latest import skattekonto_unexplained_from as skattekonto_unexplained_from
+from api.reconciliation.unattended_sweep import run_unattended_reconciliation_sweep as run_unattended_reconciliation_sweep
+from api.reconciliation.unattended_sweep import to_sweep_summary as to_sweep_summary

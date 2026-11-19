@@ -1,12 +1,17 @@
-import { PortStub } from "@/lib/port-stub";
+import { isBankCashAccount } from "@/lib/cash-accounts/invoice-payee";
 import type { CashAccount } from "@/types";
 
 /**
- * Stub of Accounted's src/lib/cash-accounts/primary.ts (banking.api.05) primaryIneligibleReason, which the voucher
- * series per cash account form (VoucherSeriesPerCashAccountForm, tenancy.web.01) calls per account; banking replaces
- * it with the port. Row: docs/port/manifest/stubs/tenancy.csv.
+ * Web copy of the browser half of Accounted's src/lib/cash-accounts/primary.ts (banking.api.05; the server port is
+ * api.cash_accounts.primary): primaryIneligibleReason, which the voucher series per cash account form
+ * (VoucherSeriesPerCashAccountForm) calls per account. makePrimary is the server's (POST /cash-accounts/{id}/primary).
  */
 
+/**
+ * Why an account cannot be made the company's primary by hand, in the order
+ * the checks run. 'not_found' covers another company's id as well;
+ * 'forbidden' is the database's own owner/admin check.
+ */
 export type PrimaryIneligibleReason =
   | "not_found"
   | "forbidden"
@@ -14,10 +19,16 @@ export type PrimaryIneligibleReason =
   | "not_sek"
   | "not_bank_account";
 
+/**
+ * The UI-side mirror of the rule make_cash_account_primary enforces, so the
+ * settings row never offers a button the database refuses. The database is the
+ * authority; this only decides what to show.
+ */
 export function primaryIneligibleReason(
-  _account: Pick<CashAccount, "enabled" | "currency" | "ledger_account">,
+  account: Pick<CashAccount, "enabled" | "currency" | "ledger_account">,
 ): Exclude<PrimaryIneligibleReason, "not_found" | "forbidden"> | null {
-  throw new PortStub(
-    "src/lib/cash-accounts/primary.ts:primaryIneligibleReason",
-  );
+  if (!account.enabled) return "disabled";
+  if ((account.currency ?? "").toUpperCase() !== "SEK") return "not_sek";
+  if (!isBankCashAccount(account)) return "not_bank_account";
+  return null;
 }

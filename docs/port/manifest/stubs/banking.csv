@@ -1,0 +1,97 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.agent.service.session_failure_response,agent,banking.api.01,src/lib/operations/session.ts:sessionFailureResponse (every cash-account operation route's failure envelope)
+api.agent.service.require_company_admin,agent,banking.api.01,src/lib/operations/access.ts:requireCompanyAdmin (cash-account create/payee/enabled/primary/remove/payee-default gate)
+api.invoices.service.normalize_invoice_payment_account,invoicing,banking.api.01,src/lib/invoices/payment-accounts.ts:normalizeInvoicePaymentAccount (cashAccountPayee)
+api.invoices.service.has_usable_invoice_payment_account,invoicing,banking.api.01,src/lib/invoices/payment-accounts.ts:hasUsableInvoicePaymentAccount (isUsableInvoicePayee)
+api.invoices.service.is_invoice_payment_account_currency,invoicing,banking.api.01,src/lib/invoices/payment-accounts.ts:isInvoicePaymentAccountCurrency (propagateLegacyPayeeWrite)
+api.sie.service.sync_mapped_accounts,import_export,banking.api.01,src/lib/import/account-sync.ts:syncMappedAccounts (the chart row of a manual bank account; insertManualBankAccount)
+api.onboarding.service.guard_sandbox,onboarding,banking.api.01,src/lib/sandbox/guard.ts:guardSandbox (PATCH /transactions/{id}/cash-account)
+api.public_v1.service.check_period_lock,public_api,banking.api.01,src/lib/api/v1/check-period-lock.ts:checkPeriodLock (categorize: the private-marking and null-entry period lock answers)
+api.invoices.service.escape_like_pattern,invoicing,banking.api.01,src/lib/invoices/duplicate-payment-guard.ts:escapeLikePattern (invoice-match suggestion)
+api.invoices.service.duplicate_amount_tolerance_pct,invoicing,banking.api.01,src/lib/invoices/duplicate-payment-guard.ts:DUPLICATE_AMOUNT_TOLERANCE_PCT (invoice-match suggestion)
+api.invoices.service.duplicate_date_window_days,invoicing,banking.api.01,src/lib/invoices/duplicate-payment-guard.ts:DUPLICATE_DATE_WINDOW_DAYS (invoice-match suggestion)
+api.invoices.service.normalize_ocr_reference,invoicing,banking.api.01,src/lib/invoices/duplicate-payment-guard.ts:normalizeOcrReference (invoice-match suggestion)
+api.invoices.service.matches_normalized_reference,invoicing,banking.api.01,src/lib/invoices/ocr-keys.ts:matchesNormalizedReference (invoice-match suggestion)
+api.invoices.service.normalize_currency_code,invoicing,banking.api.01,src/lib/invoices/duplicate-guard-currency.ts:normalizeCurrencyCode (invoice-match suggestion)
+api.invoices.service.plan_amount_sweeps,invoicing,banking.api.01,src/lib/invoices/duplicate-guard-currency.ts:planAmountSweeps (invoice-match suggestion)
+api.invoices.service.magnitudes_within_tolerance,invoicing,banking.api.01,src/lib/invoices/duplicate-guard-currency.ts:magnitudesWithinTolerance (invoice-match suggestion)
+api.invoices.service.invoice_amount_sek,invoicing,banking.api.01,src/lib/invoices/duplicate-guard-currency.ts:invoiceAmountSek (invoice-match suggestion)
+api.vat.service.is_account_vat_treatment,vat,banking.api.01,src/lib/vat/account-vat-treatment.ts:isAccountVatTreatment (categorize account_override: reconcileRcBasisWithCostAccount)
+api.vat.service.resolve_vat_treatment_ruta,vat,banking.api.01,src/lib/vat/account-vat-treatment.ts:resolveVatTreatmentRuta (categorize account_override: reconcileRcBasisWithCostAccount)
+api.mcp.service.bank_connector_mode,mcp,banking.api.01,src/lib/connect/instance/upstreams.ts:bankConnectorMode (Enable Banking requests via the hosted connector)
+api.mcp.service.get_authorization_header,mcp,banking.api.01,src/lib/connect/upstreams/enable-banking-jwt.ts:getAuthorizationHeader (the Enable Banking API JWT)
+api.mcp.service.with_connector_auth,mcp,banking.api.01,"src/lib/connect/hosted/with-connector-auth.ts:withConnectorAuth (+ ConnectorContext, ValidatedConnectorKey owner values; the /connect/bank proxy)"
+api.mcp.service.reserve_upstream,mcp,banking.api.01,src/lib/connect/hosted/upstream-budget.ts:reserveUpstream (/connect/bank proxy)
+api.mcp.service.count_held_connections,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:countHeldConnections (/connect/bank proxy)
+api.mcp.service.delete_pending_connection_by_id,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:deletePendingConnectionById (/connect/bank proxy)
+api.mcp.service.create_pending_connection,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:createPendingConnection (/connect/bank proxy)
+api.mcp.service.find_pending_by_state,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:findPendingByState (/connect/bank proxy)
+api.mcp.service.activate_by_pending_state,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:activateByPendingState (/connect/bank proxy)
+api.mcp.service.find_by_handle,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:findByHandle (/connect/bank proxy)
+api.mcp.service.find_by_account_uid,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:findByAccountUid (/connect/bank proxy)
+api.mcp.service.touch_connection,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:touchConnection (/connect/bank proxy)
+api.mcp.service.revoke_by_handle,mcp,banking.api.01,src/lib/connect/hosted/ledger.ts:revokeByHandle (/connect/bank proxy)
+api.mcp.service.sign_connector_state,mcp,banking.api.01,src/lib/connect/hosted/state.ts:signConnectorState (/connect/bank proxy)
+api.mcp.service.verify_connector_state,mcp,banking.api.01,src/lib/connect/hosted/state.ts:verifyConnectorState (/connect/bank proxy; the Enable Banking callback's connector bounce)
+api.mcp.service.is_connector_state,mcp,banking.api.01,src/lib/connect/hosted/state.ts:isConnectorState (the Enable Banking callback's connector bounce)
+api.sie.service.build_sie_account_rows,import_export,banking.api.01,src/lib/import/account-sync.ts:buildSIEAccountRows (cash-accounts/configuration.ts buildBankChartAccounts for the Enable Banking callback)
+api.reconciliation.service.run_unattended_reconciliation_sweep,reconciliation,banking.api.01,src/lib/reconciliation/unattended-sweep.ts:runUnattendedReconciliationSweep (the sync cron's SIE-overlap sweep)
+api.reconciliation.service.to_sweep_summary,reconciliation,banking.api.01,src/lib/reconciliation/unattended-sweep.ts:toSweepSummary (the sync cron's last_sie_sweep stamp)
+api.reconciliation.service.scope_transactions_to_account,reconciliation,banking.api.02,src/lib/reconciliation/bank-reconciliation.ts:scopeTransactionsToAccount (GET /transactions)
+api.reconciliation.service.fetch_junction_linked_tx_ids,reconciliation,banking.api.02,src/lib/reconciliation/bank-reconciliation.ts:fetchJunctionLinkedTxIds (GET /transactions?unmatched=true)
+api.invoices.service.detect_duplicate_payment_voucher,invoicing,banking.api.02,"src/lib/invoices/duplicate-payment-detection.ts:detectDuplicatePaymentVoucher (duplicate-payment-check, match-invoice)"
+api.invoices.service.detect_explaining_voucher_set_for_transaction,invoicing,banking.api.02,src/lib/invoices/duplicate-payment-detection.ts:detectExplainingVoucherSetForTransaction (duplicate-payment-check)
+api.invoices.service.get_best_invoice_match,invoicing,banking.api.02,src/lib/invoices/invoice-matching.ts:getBestInvoiceMatch (batch-match-invoices)
+api.invoices.service.load_open_rot_rut_payout_requests,invoicing,banking.api.02,src/lib/invoices/rot-rut-payout-candidates.ts:loadOpenRotRutPayoutRequests (batch-match-invoices)
+api.invoices.service.find_rot_rut_payout_match,invoicing,banking.api.02,src/lib/invoices/rot-rut-payout-matching.ts:findRotRutPayoutMatch (batch-match-invoices)
+api.invoices.service.paid_at_from_date,invoicing,banking.api.02,"src/lib/invoices/paid-at.ts:paidAtFromDate (link-journal-entry, match-invoice)"
+api.invoices.service.emit_invoice_paid_if_settled,invoicing,banking.api.02,"src/lib/invoices/paid-events.ts:emitInvoicePaidIfSettled (link-journal-entry, match-invoice)"
+api.invoices.service.record_invoice_payment_row,invoicing,banking.api.02,"src/lib/invoices/invoice-payment-row.ts:recordInvoicePaymentRow (link-journal-entry, match-invoice)"
+api.invoices.service.clear_settled_invoice_suggestions,invoicing,banking.api.02,"src/lib/invoices/clear-settled-invoice-suggestions.ts:clearSettledInvoiceSuggestions (link-journal-entry, match-invoice, match-supplier-invoice)"
+api.invoices.service.log_match_event,invoicing,banking.api.02,"src/lib/invoices/match-log.ts:logMatchEvent (link-journal-entry, match-invoice, match-supplier-invoice)"
+api.invoices.service.match_transaction_to_rot_rut_payout,invoicing,banking.api.02,src/lib/invoices/rot-rut-match-transaction.ts:matchTransactionToRotRutPayout (POST /transactions/{id}/match-rot-rut-payout)
+api.expenses.service.match_expense_payout,purchasing,banking.api.02,src/lib/expenses/expense-claim-actions.ts:matchExpensePayout (POST /transactions/{id}/match-expense-payout)
+api.invoices.service.plan_invoice_payment,invoicing,banking.api.02,src/lib/invoices/apply-invoice-payment.ts:planInvoicePayment (POST /transactions/{id}/match-invoice)
+api.invoices.service.plan_supplier_bank_match,invoicing,banking.api.02,"src/lib/invoices/apply-supplier-payment.ts:planSupplierBankMatch (POST /transactions/{id}/match-supplier-invoice and its preview; apply-supplier-payment.ts exports no applySupplierPayment)"
+api.invoices.service.emit_supplier_invoice_paid_if_settled,invoicing,banking.api.02,"src/lib/invoices/paid-events.ts:emitSupplierInvoicePaidIfSettled (match-supplier-invoice, match-batch)"
+api.invoices.service.guard_already_explained,invoicing,banking.api.02,src/lib/invoices/already-explained-guard.ts:guardAlreadyExplained (match-batch.ts)
+api.invoices.service.already_explained_details,invoicing,banking.api.02,src/lib/invoices/already-explained-guard.ts:alreadyExplainedDetails (match-batch.ts)
+api.invoices.service.record_explained_override,invoicing,banking.api.02,src/lib/invoices/already-explained-guard.ts:recordExplainedOverride (match-batch.ts)
+api.invoices.service.find_cash_method_unbooked_allocations,invoicing,banking.api.02,src/lib/invoices/batch-cash-method-guard.ts:findCashMethodUnbookedAllocations (match-batch.ts)
+api.invoices.service.build_batch_allocation_preview,invoicing,banking.api.02,src/lib/invoices/batch-allocation-preview.ts:buildBatchAllocationPreview (match-batch.ts dry run)
+api.invoices.service.clear_settled_batch_allocation_suggestions,invoicing,banking.api.02,src/lib/invoices/clear-settled-batch-allocations.ts:clearSettledBatchAllocationSuggestions (match-batch.ts)
+api.reconciliation.service.match_batch_allocate,reconciliation,banking.api.02,"function:match_batch_allocate (RPC, db_objects python_service; match-batch.ts)"
+api.tax.service.suggest_category,tax,banking.api.02,src/lib/tax/expense-warnings.ts:suggestCategory (category-suggestions.ts getSuggestedCategories)
+api.agent.service.load_reads,agent,banking.api.02,src/lib/agent/categorize/read.ts:loadReads (propose.ts; POST /transactions/suggest-categories)
+api.agent.service.read_is_fresh,agent,banking.api.02,src/lib/agent/categorize/read-shape.ts:readIsFresh (propose.ts)
+api.agent.service.assistant_suggestion_from_read,agent,banking.api.02,src/lib/agent/categorize/read.ts:assistantSuggestionFromRead (propose.ts)
+api.agent.service.merge_assistant_suggestion,agent,banking.api.02,src/lib/agent/categorize/read.ts:mergeAssistantSuggestion (propose.ts)
+api.mcp.service.disconnect_bank_connection,mcp,banking.api.03,"function:disconnect_bank_connection (RPC, db_objects mcp python_service; retireBankConnection's atomic disconnect)"
+api.mcp.service.CONNECTOR_COMPANY_HEADER,mcp,banking.api.03,"src/lib/connect/instance/upstreams.ts:CONNECTOR_COMPANY_HEADER (value stub, RULINGS ruling 1; pinned by tests/banking/test_banking_owner_stub_values.py)"
+api.reconciliation.service.run_reconciliation,reconciliation,banking.api.03,src/lib/reconciliation/bank-reconciliation.ts:runReconciliation (PATCH /accounts post-backfill sweep)
+api.reconciliation.service.resolve_cash_account_scope,reconciliation,banking.api.03,src/lib/reconciliation/cash-account-scope.ts:resolveCashAccountScope (PATCH /accounts post-backfill sweep)
+api.reconciliation.service.DEFAULT_UNATTENDED_CONFIDENCE_THRESHOLD,reconciliation,banking.api.03,"src/lib/reconciliation/bank-reconciliation.ts:DEFAULT_UNATTENDED_CONFIDENCE_THRESHOLD (value stub, RULINGS ruling 1; pinned by tests/banking/test_banking_owner_stub_values.py)"
+api.mcp.service.normalize_bank_transaction_code,mcp,banking.api.04,packages/connect-contract/src/index.ts:normalizeBankTransactionCode (convertTransaction flattens bank_transaction_code / proprietary_bank_transaction_code)
+api.mcp.service.safe_parse_bank_sync_response,mcp,banking.api.05,packages/connect-contract/src/index.ts:bankSyncResponseSchema (safeParse; the connector-mode sync in sync.ts fetchBookedViaConnector; faked by tests/banking/eb_fakes.fake_connect_contract)
+api.mcp.service.safe_parse_connector_error,mcp,banking.api.05,packages/connect-contract/src/index.ts:connectorErrorSchema (safeParse; the connector-mode sync error envelope; faked by tests/banking/eb_fakes.fake_connect_contract)
+web:apps/web/src/lib/invoices/payment-accounts.ts hasUsableInvoicePaymentAccount,invoicing,banking.api.05,src/lib/invoices/payment-accounts.ts:hasUsableInvoicePaymentAccount (web copy of cash-accounts/invoice-payee.ts isUsableInvoicePayee; InvoicePaymentAccountsSettings)
+api.payment_files.service.validate_plusgiro_number,purchasing,banking.api.06,src/lib/bankgiro/luhn.ts:validatePlusgiroNumber (lib/payments/supplier-payee.ts resolveSupplierPayee; faked by tests/banking/payments_fakes.py)
+api.payment_files.service.validate_ocr_reference,purchasing,banking.api.06,src/lib/bankgiro/luhn.ts:validateOcrReference (lib/payments/supplier-payee.ts resolvePaymentReference; faked by tests/banking/payments_fakes.py)
+api.salary.service.normalize_bank_number,salary,banking.api.06,src/lib/salary/payment/bank-account.ts:normalizeBankNumber (lib/payments/batch-service.ts resolveBatchDebtor; faked by tests/banking/payments_fakes.py)
+api.salary.service.resolve_domestic_bank_account,salary,banking.api.06,src/lib/salary/payment/bank-account.ts:resolveDomesticBankAccount (lib/payments/supplier-payee.ts; faked by tests/banking/payments_fakes.py)
+api.salary.service.payee_account_parts,salary,banking.api.06,src/lib/salary/payment/bank-account.ts:payeeAccountParts (lib/payments/pain001-supplier.ts bank-account payees; faked by tests/banking/payments_fakes.py)
+api.salary.service.lookup_bic_by_clearing,salary,banking.api.06,src/lib/salary/payment/bank-account.ts:lookupBicByClearing (lib/payments/batch-service.ts resolveBatchDebtor; faked by tests/banking/payments_fakes.py)
+api.salary.service.lookup_bic_by_bank_name,salary,banking.api.06,src/lib/salary/payment/bank-account.ts:lookupBicByBankName (lib/payments/batch-service.ts resolveBatchDebtor; faked by tests/banking/payments_fakes.py)
+api.supplier_invoices.service.create_supplier_payment_batch,purchasing,banking.api.06,function:create_supplier_payment_batch (RPC; lib/payments/batch-service.ts createSupplierPaymentBatch; mocked by tests/banking/test_payments_batch_service.py as the TS did)
+api.public_v1.service.next_cursor_from_page,public_api,banking.api.06,src/lib/api/v1/pagination.ts:nextCursorFromPage (lib/payments/batch-operations.ts listPaymentBatches)
+api.sie.service.ledger_claims,import_export,banking.api.06,src/lib/onboarding-books/ledger.ts:ledgerClaims (cash-accounts service.test.ts onboarding-preview cases; needs_stub)
+api.sie.service.allocate_ledgers,import_export,banking.api.06,src/lib/onboarding-books/ledger.ts:allocateLedgers (cash-accounts service.test.ts onboarding-preview cases; needs_stub)
+api.invoices.service.find_rot_rut_payout_set_match,invoicing,banking.api.08,src/lib/invoices/rot-rut-payout-set-matching.ts:findRotRutPayoutSetMatch (ingest: the bundled Skatteverket ROT/RUT payout)
+web:apps/web/src/lib/worklist/types.ts ExpensePayoutDue,agent,banking.web.02,"src/lib/worklist/types.ts:ExpensePayoutDue (owner-value type stub, RULINGS ruling 1; the transactions row type potential_expense_payout)"
+web:apps/web/src/components/agent/AgentAvatar.tsx,agent,banking.web.02,"src/components/agent/AgentAvatar.tsx:default (markPortStub: renders the no-avatar fallback glyph; AiCategorizeProposal)"
+web:apps/web/src/lib/invoices/rot-rut-receivable.ts getPayoutOreRounding,invoicing,banking.web.02,"src/lib/invoices/rot-rut-receivable.ts:getPayoutOreRounding (throws; RotRutPayoutMatchDialog previews no öresavrundning until the owner ports the read)"
+api.invoices.service.MATCHABLE_INVOICE_STATUSES,invoicing,banking.web.02,"src/lib/invoices/matchable-statuses.ts:MATCHABLE_INVOICE_STATUSES (value stub, RULINGS ruling 1; transactions page read transactions_potential_matches; pinned by tests/parity/banking/test_parity_banking_owner_values.py)"
+api.invoices.service.MATCHABLE_SUPPLIER_INVOICE_STATUSES,invoicing,banking.web.02,"src/lib/invoices/matchable-statuses.ts:MATCHABLE_SUPPLIER_INVOICE_STATUSES (value stub, RULINGS ruling 1; transactions page read transactions_potential_matches; pinned by tests/parity/banking/test_parity_banking_owner_values.py)"
+api.invoices.service.OPEN_ROT_RUT_PAYOUT_STATUSES,invoicing,banking.web.02,"src/lib/invoices/rot-rut-payout-matching.ts:OPEN_ROT_RUT_PAYOUT_STATUSES (value stub, RULINGS ruling 1; transactions page read open_rot_rut_payout_requests; pinned by tests/parity/banking/test_parity_banking_owner_values.py)"
+agent:src/lib/operations/cash-accounts.ts operations,agent,banking (mcp_tools rows),"the operation registry (agent.api.07) that defines gnubok_create_cash_account, gnubok_set_primary_cash_account and gnubok_update_cash_account over banking's cash-account services"
+agent:src/lib/operations/inbox-items.ts operations,agent,banking (mcp_tools rows),the operation registry (agent.api.08) that defines gnubok_unmatch_inbox_item_transaction

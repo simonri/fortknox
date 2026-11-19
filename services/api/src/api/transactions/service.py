@@ -3,21 +3,22 @@
 from datetime import date
 from typing import Any
 
-from api.common.port_stub import PortStub
+from sqlalchemy import text
+
+from api.transactions import inbox_underlag, unbooked, underlag_read
+from api.transactions.is_booked import has_bank_line_junction_row as has_bank_line_junction_row
+from api.transactions.link_journal_entry import has_live_journal_entry_link as has_live_journal_entry_link
+from api.transactions.payments.swish import is_valid_swish as is_valid_swish
+from api.transactions.payments.swish import normalise_swish as normalise_swish
 
 
-def normalise_swish(value: str | None) -> str:
-  raise PortStub("src/lib/payments/swish.ts:normaliseSwish")
+async def ingest_transactions(session: Any, company_id: Any, user_id: Any, raw: list[dict[str, Any]], options: dict[str, Any] | None = None) -> dict[str, Any]:
+  """The shared transaction ingestion pipeline (dedupe, insert, suggest matches, auto-categorize in development):
+  an IngestResult `{imported, duplicates, reconciled, auto_categorized, auto_matched_invoices, errors,
+  transaction_ids, first_error?, shadow_*}` (api.transactions.ingest, banking.api.08)."""
+  from api.transactions import ingest  # ingest reaches the bookkeeping engine, which imports this module
 
-
-def is_valid_swish(normalised: str) -> bool:
-  raise PortStub("src/lib/payments/swish.ts:isValidSwish")
-
-
-async def ingest_transactions(session: Any, company_id: str, user_id: str, raw: list[dict[str, Any]], options: dict[str, Any] | None = None) -> dict[str, Any]:
-  """The shared transaction ingestion pipeline (dedupe, reconcile, auto-categorize, auto-match): an IngestResult
-  `{imported, duplicates, reconciled, auto_categorized, auto_matched_invoices, errors, transaction_ids}`."""
-  raise PortStub("src/lib/transactions/ingest.ts:ingestTransactions")
+  return dict(await ingest.ingest_transactions(session, company_id, user_id, raw, options))
 
 
 async def bulk_book_transactions(
@@ -28,38 +29,42 @@ async def bulk_book_transactions(
   one from `new_entry` ({description, lines: [{account_number, debit_amount, credit_amount, currency, dimensions?}]})
   or an existing posted one. Returns the RPC's jsonb `{ok, code?, details?, mode?, journal_entry_id?,
   linked_tx_count?, tx_sum?}` (codes such as BULK_BOOK_INVALID_DIMENSIONS, BULK_BOOK_MIXED_CURRENCY and
-  BULK_BOOK_FOREIGN_CURRENCY). The acting user is the session's (auth.uid()), else `user_id`."""
-  raise PortStub("function:bulk_book_transactions")
+  BULK_BOOK_FOREIGN_CURRENCY). The acting user is the session's (auth.uid()), else `user_id`. Ported by banking.api.02
+  (api.transactions.bulk_book): a RAISE of the function rolls the call back and raises."""
+  from api.transactions.bulk_book import bulk_book_transactions_rpc  # the engine imports this module
+
+  return await bulk_book_transactions_rpc(session, tx_ids, existing_journal_entry_id, new_entry, company_id, user_id)
 
 
 def read_underlag_facts(extracted: Any) -> dict[str, Any] | None:
   """src/lib/transactions/underlag-read.ts readUnderlagFacts: the facts a booking needs off a document's extraction
-  (supplier, totals, moms and its rate), None for no extraction. Stub (PLAN 4.10), needed by documents.api.01
-  (GET /documents/{id}/extraction-status)."""
-  raise PortStub("src/lib/transactions/underlag-read.ts:readUnderlagFacts")
+  (supplier, totals, moms and its rate), None for no extraction (api.transactions.underlag_read, ported early by
+  banking.api.02)."""
+  facts = underlag_read.read_underlag_facts(extracted)
+  return dict(facts) if facts is not None else None
 
 
 async def resolve_booked_journal_entry_ids(session: Any, company_id: Any, tx_ids: list[str]) -> dict[str, str]:
   """src/lib/transactions/inbox-underlag.ts resolveBookedJournalEntryIds: transaction id -> the verifikat it is booked
   on (its journal_entry_id, else a verifikat linked through its voucher), for the booked ones only; a failed read logs
-  and answers what it had. Stub (PLAN 4.10), needed by documents.api.02 (the inbox list's booked-state enrichment)."""
-  raise PortStub("src/lib/transactions/inbox-underlag.ts:resolveBookedJournalEntryIds")
+  and answers what it had (api.transactions.inbox_underlag, ported early by banking.api.01)."""
+  return await inbox_underlag.resolve_booked_journal_entry_ids(session, company_id, tx_ids)
 
 
 async def resolve_underlag_anchoring(session: Any, company_id: Any, items: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
   """src/lib/transactions/inbox-underlag.ts resolveUnderlagAnchoring: inbox item id -> `{status, document_journal_entry_id}`
   (status 'anchored' | 'unlinked' | 'unlinked_locked' | 'anchored_elsewhere') for items `{id, document_id,
-  journalEntryId}`: whether the item's document reached the verifikat its transaction was booked on (#1548). Stub
-  (PLAN 4.10), needed by documents.api.02."""
-  raise PortStub("src/lib/transactions/inbox-underlag.ts:resolveUnderlagAnchoring")
+  journalEntryId}`: whether the item's document reached the verifikat its transaction was booked on (#1548)
+  (api.transactions.inbox_underlag)."""
+  return dict(await inbox_underlag.resolve_underlag_anchoring(session, company_id, items))
 
 
 async def complete_inbox_items_for_booked_transaction(session: Any, company_id: Any, tx_id: str) -> str | None:
   """src/lib/transactions/inbox-underlag.ts completeInboxItemsForBookedTransaction (without `opts`): when the
   transaction is already booked, complete its matched inbox items against the anchoring verifikat (underlag link and
-  consumed stamp), best-effort; the verifikat's id, or None when the transaction is not booked. Stub (PLAN 4.10),
-  needed by documents.api.03 (inbox-match.ts)."""
-  raise PortStub("src/lib/transactions/inbox-underlag.ts:completeInboxItemsForBookedTransaction")
+  consumed stamp), best-effort; the verifikat's id, or None when the transaction is not booked
+  (api.transactions.inbox_underlag)."""
+  return await inbox_underlag.complete_inbox_items_for_booked_transaction(session, company_id, tx_id)
 
 
 async def transactions_without_documents(session: Any, company_id: Any, since: date | None = None, limit: int = 20, offset: int = 0) -> dict[str, Any]:
@@ -68,8 +73,11 @@ async def transactions_without_documents(session: Any, company_id: Any, since: d
   transaction_id, journal_entry_id, cash_account_id, cash_account_ledger, ...}]}`. Its predicate is
   verifikat_without_documents' (posted, needs-doc source type, no current document_attachments row, no
   journal_entry_no_doc_required waiver, no supplier-invoice reference carrying an anchored retained document), so its
-  rows are a strict subset of that surface. A NULL company answers an empty ok result."""
-  raise PortStub("function:transactions_without_documents")
+  rows are a strict subset of that surface. A NULL company answers an empty ok result (api.transactions.without_documents,
+  ported at the banking gate)."""
+  from api.transactions.without_documents import transactions_without_documents as port
+
+  return dict(await port(session, company_id, since, limit, offset))
 
 
 async def count_unbooked_bank_transactions(session: Any, company_id: Any, *, from_date: str | None = None, to_date: str | None = None) -> dict[str, int]:
@@ -77,26 +85,33 @@ async def count_unbooked_bank_transactions(session: Any, company_id: Any, *, fro
   inclusive date range on transactions.date) that still owe a verifikation, as {total, untriaged, business_unbooked}.
   untriaged: is_business IS NULL and not is_ignored; business_unbooked: is_business true, not ignored, and anchored to
   no verifikat (journal_entry_id, transaction_voucher_links, invoice_payments, supplier_invoice_payments). Raises on
-  any query failure, so a caller can fail closed."""
-  raise PortStub("src/lib/transactions/unbooked.ts:countUnbookedBankTransactions")
+  any query failure, so a caller can fail closed (api.transactions.unbooked, banking.api.09)."""
+  return dict(await unbooked.count_unbooked_bank_transactions(session, company_id, from_date=from_date, to_date=to_date))
 
 
 async def release_reversed_entry_transactions(session: Any, company_id: Any, entry_id: Any) -> dict[str, int]:
-  """The `release_reversed_entry_transactions(p_company_id, p_entry_id)` RPC (db_objects: banking, python_service):
-  reset the bank rows whose pointer names a reversed verifikat (is_business, category, journal_entry_id,
-  reconciliation_method) and drop their links to other verifikat in one statement; {released, dropped}."""
-  raise PortStub("function:release_reversed_entry_transactions")
-
-
-async def has_live_journal_entry_link(session: Any, company_id: Any, journal_entry_id: Any | None) -> bool:
-  """src/lib/transactions/link-journal-entry.ts hasLiveJournalEntryLink: whether the pointer names a POSTED verifikat
-  of the company (a reversed one is a stale pointer that may be re-linked, #988). False without an id; a failed read
-  answers True (fail closed). Stub (PLAN 4.10) for reconciliation.api.01's bank links."""
-  raise PortStub("src/lib/transactions/link-journal-entry.ts:hasLiveJournalEntryLink")
-
-
-def has_bank_line_junction_row(rows: list[dict[str, Any]] | None) -> bool:
-  """src/lib/transactions/is-booked.ts hasBankLineJunctionRow: whether any transaction_voucher_links row is a
-  'bank_line' anchor (a missing role reads as 'bank_line'); False for a non-list. Stub (PLAN 4.10) for
-  reconciliation.api.01's manualLink."""
-  raise PortStub("src/lib/transactions/is-booked.ts:hasBankLineJunctionRow")
+  """The `release_reversed_entry_transactions(p_company_id, p_entry_id)` RPC (db_objects: banking, python_service;
+  ported by banking.api.02), storno helper #2061: in one statement, reset the bank rows whose pointer names the
+  reversed verifikat (journal_entry_id, is_business, category, reconciliation_method) and drop those rows'
+  transaction_voucher_links to OTHER verifikat (a residual booking's supplementary anchor). Links to the reversed
+  entry itself are left for the engine's junction cleanup. {released, dropped}."""
+  row = (
+    await session.execute(
+      text("""
+        WITH released AS (
+          UPDATE transactions
+             SET journal_entry_id = NULL, is_business = NULL, category = NULL, reconciliation_method = NULL
+           WHERE company_id = CAST(:c AS uuid) AND journal_entry_id = CAST(:e AS uuid)
+           RETURNING id
+        ),
+        dropped AS (
+          DELETE FROM transaction_voucher_links l
+           WHERE l.company_id = CAST(:c AS uuid) AND l.journal_entry_id <> CAST(:e AS uuid) AND l.transaction_id IN (SELECT id FROM released)
+           RETURNING l.id
+        )
+        SELECT (SELECT count(*) FROM released) AS released, (SELECT count(*) FROM dropped) AS dropped
+      """),
+      {"c": str(company_id), "e": str(entry_id)},
+    )
+  ).one()
+  return {"released": int(row.released), "dropped": int(row.dropped)}

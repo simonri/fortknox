@@ -1,4 +1,4 @@
-import type { CreateJournalEntryLineInput } from "@/types";
+import type { CreateJournalEntryLineInput, VatTreatment } from "@/types";
 
 /**
  * Copy of Accounted's src/lib/bookkeeping/vat-entries.ts, in part: REVERSE_CHARGE_VAT_ACCOUNTS and
@@ -7,7 +7,8 @@ import type { CreateJournalEntryLineInput } from "@/types";
  * static-template kontering (proposal-lines.ts staticTemplateToFormLines, TemplateBookDialog) needs (copied by
  * bookkeeping.web.01): the reverse-charge basis accounts, the generated moms accounts and the complete
  * reverse-charge purchase line set; and resolveReverseChargeRate, which the supplier-invoice review preview
- * (SupplierInvoiceReviewContent) needs (copied by parties.web.03).
+ * (SupplierInvoiceReviewContent) needs (copied by parties.web.03); and getVatRate, DEFAULT_REVERSE_CHARGE_KIND and
+ * generateInputVatLine, which the booking-template catalogue and category-mapping.ts need (copied by banking.web.02).
  */
 
 /**
@@ -347,4 +348,56 @@ function fiktivMomsLines(
       line_description: `Fiktiv utgående moms ${vatRate * 100}% (${context})`,
     },
   ];
+}
+
+// Copied by banking.web.02.
+
+/**
+ * Get VAT rate from treatment
+ */
+export function getVatRate(treatment: VatTreatment): number {
+  switch (treatment) {
+    case "standard_25":
+      return 0.25;
+    case "reduced_12":
+      return 0.12;
+    case "reduced_6":
+      return 0.06;
+    case "reverse_charge":
+    case "export":
+    case "exempt":
+      return 0;
+    default:
+      return 0.25;
+  }
+}
+
+/**
+ * The kind a producer books when nothing tells it which one applies: EU
+ * services, the most common reverse-charge purchase. The same default the
+ * mapping rules, booking templates without a supplier type and the
+ * rc-basis-gaps repair (4535) already use.
+ */
+export const DEFAULT_REVERSE_CHARGE_KIND: ReverseChargeKind = "eu_services";
+
+/**
+ * Generate input VAT deduction line for domestic purchases
+ * Debit 2641 Ingående moms
+ */
+export function generateInputVatLine(
+  totalAmount: number,
+  vatRate = 0.25,
+): CreateJournalEntryLineInput | null {
+  if (vatRate === 0) return null;
+
+  // Extract VAT from total amount (VAT-inclusive)
+  const vatAmount =
+    Math.round(((totalAmount * vatRate) / (1 + vatRate)) * 100) / 100;
+
+  return {
+    account_number: "2641", // Debiterad ingående moms
+    debit_amount: vatAmount,
+    credit_amount: 0,
+    line_description: `Ingående moms ${vatRate * 100}%`,
+  };
 }

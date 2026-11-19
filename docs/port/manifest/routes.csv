@@ -124,10 +124,10 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/byra/brand,GET PATCH,src/app/api/byra/brand/route.ts,tenancy,,custom,,96,done,services/api/src/api/teams/endpoints.py (GET/PATCH /byra/brand)
 /api/calendar/feed/[token],GET,src/app/api/calendar/feed/[token]/route.ts,tax,,custom,,169,todo,
 /api/calendar/feed,DELETE GET POST PUT,src/app/api/calendar/feed/route.ts,tax,,route_context,,200,todo,
-/api/cash-accounts/[id]/primary,POST,src/app/api/cash-accounts/[id]/primary/route.ts,banking,,route_context,,31,todo,
-/api/cash-accounts/[id],DELETE PATCH,src/app/api/cash-accounts/[id]/route.ts,banking,,route_context,,72,todo,
-/api/cash-accounts/payee-defaults,GET PUT,src/app/api/cash-accounts/payee-defaults/route.ts,banking,,route_context,,51,todo,
-/api/cash-accounts,GET POST,src/app/api/cash-accounts/route.ts,banking,,route_context,,53,todo,
+/api/cash-accounts/[id]/primary,POST,src/app/api/cash-accounts/[id]/primary/route.ts,banking,,route_context,,31,done,POST /cash-accounts/{cash_account_id}/primary
+/api/cash-accounts/[id],DELETE PATCH,src/app/api/cash-accounts/[id]/route.ts,banking,,route_context,,72,done,PATCH/DELETE /cash-accounts/{cash_account_id}
+/api/cash-accounts/payee-defaults,GET PUT,src/app/api/cash-accounts/payee-defaults/route.ts,banking,,route_context,,51,done,GET/PUT /cash-accounts/payee-defaults
+/api/cash-accounts,GET POST,src/app/api/cash-accounts/route.ts,banking,,route_context,,53,done,GET/POST /cash-accounts
 /api/clients/landing,GET,src/app/api/clients/landing/route.ts,tenancy,,route_context,,30,done,services/api/src/api/teams/endpoints.py (GET /clients/landing)
 /api/clients,GET,src/app/api/clients/route.ts,tenancy,,route_context,,35,done,services/api/src/api/teams/endpoints.py over services/api/src/api/teams/byra.py fetch_client_overview (GET /clients)
 /api/clients/signup-access,DELETE GET PATCH POST,src/app/api/clients/signup-access/route.ts,tenancy,,route_context,,220,done,services/api/src/api/teams/endpoints.py (GET/PATCH/POST/DELETE /clients/signup-access)
@@ -148,7 +148,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/company/members,GET,src/app/api/company/members/route.ts,tenancy,,route_context,,87,done,services/api/src/api/companies/members_endpoints.py (GET /company/members)
 /api/company,GET,src/app/api/company/route.ts,tenancy,,custom,,54,done,services/api/src/api/companies/endpoints.py (GET /company)
 /api/company/search,GET,src/app/api/company/search/route.ts,tenancy,,custom,,57,done,services/api/src/api/companies/endpoints.py; SCB search is a parties stub (GET /company/search)
-/api/connect/bank/[...path],DELETE GET POST,src/app/api/connect/bank/[...path]/route.ts,banking,,custom,,359,todo,
+/api/connect/bank/[...path],DELETE GET POST,src/app/api/connect/bank/[...path]/route.ts,banking,,custom,,359,done,GET/POST/DELETE /connect/bank/{path:path} (services/api/src/api/open_banking/connect_proxy.py)
 /api/connect/entitlements,GET POST,src/app/api/connect/entitlements/route.ts,billing,,custom,,99,todo,
 /api/connect/skv/api/[...path],DELETE GET PATCH POST PUT,src/app/api/connect/skv/api/[...path]/route.ts,skatteverket,,custom,,132,todo,
 /api/connect/skv/oauth/authorize-url,POST,src/app/api/connect/skv/oauth/authorize-url/route.ts,skatteverket,,custom,,88,todo,
@@ -212,9 +212,9 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/extensions/arcim-migration/complete-invoice-lines/cron,GET,src/app/api/extensions/arcim-migration/complete-invoice-lines/cron/route.ts,import_export,,custom,,30,todo,
 /api/extensions/arcim-migration/worker/cron,GET,src/app/api/extensions/arcim-migration/worker/cron/route.ts,import_export,,custom,,17,todo,
 /api/extensions/cloud-backup/auto-sync/cron,GET,src/app/api/extensions/cloud-backup/auto-sync/cron/route.ts,import_export,,custom,,366,todo,
-/api/extensions/enable-banking/callback,GET,src/app/api/extensions/enable-banking/callback/route.ts,banking,,custom,yes,814,todo,
-/api/extensions/enable-banking/health-probe/cron,GET,src/app/api/extensions/enable-banking/health-probe/cron/route.ts,banking,,custom,yes,161,todo,
-/api/extensions/enable-banking/sync/cron,GET,src/app/api/extensions/enable-banking/sync/cron/route.ts,banking,,custom,yes,536,todo,
+/api/extensions/enable-banking/callback,GET,src/app/api/extensions/enable-banking/callback/route.ts,banking,,custom,yes,814,done,GET /extensions/enable-banking/callback (services/api/src/api/open_banking/callback.py)
+/api/extensions/enable-banking/health-probe/cron,GET,src/app/api/extensions/enable-banking/health-probe/cron/route.ts,banking,,custom,yes,161,replaced,"actor open_banking.health_probe (PLAN 4.5: crons are actors, no HTTP route)"
+/api/extensions/enable-banking/sync/cron,GET,src/app/api/extensions/enable-banking/sync/cron/route.ts,banking,,custom,yes,536,todo,"blocked by open stubs api.mcp.service.get_authorization_header and api.mcp.service.bank_connector_mode (mcp, wave 6: every Enable Banking call of the sync goes through them) and api.invoices.service.load_open_rot_rut_payout_requests / api.invoices.service.get_best_invoice_match (invoicing, not on master: the ingest pipeline of every non-raw batch). run_bank_sync is ported (services/api/src/api/open_banking/jobs.py, cases 25/25) with its whole banking chain (sync.ts, ingest.ts, transaction-method.ts, the ingest RPCs); scheduling it now would park every connection in 'error', so run_bank_sync_cron gets @actor('open_banking.sync', 0 * * * *) and the worker/cron_placeholders.py row goes when those owners land (RULINGS 14; DECISIONS banking gate)"
 /api/extensions/ext/[...path],DELETE GET PATCH POST PUT,src/app/api/extensions/ext/[...path]/route.ts,integrations_core,,custom,yes,319,done,"services/api/src/api/integrations/endpoints.py dispatch_extension_route (GET POST PUT DELETE PATCH /extensions/ext/{path}), registered before the [sector]/[slug] routes"
 /api/extensions/invoice-inbox/sweep/cron,GET,src/app/api/extensions/invoice-inbox/sweep/cron/route.ts,purchasing,,custom,,48,todo,
 /api/extensions/invoice-inbox/underlag-reconcile/cron,GET,src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/route.ts,purchasing,,custom,,55,todo,
@@ -541,28 +541,28 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/team/invite,POST,src/app/api/team/invite/route.ts,tenancy,,route_context,yes,216,done,services/api/src/api/teams/team_endpoints.py (POST /team/invite)
 /api/team/members/[id],DELETE PATCH,src/app/api/team/members/[id]/route.ts,tenancy,,route_context,,223,done,services/api/src/api/teams/team_endpoints.py (PATCH/DELETE /team/members/{id})
 /api/team/members,GET,src/app/api/team/members/route.ts,tenancy,,route_context,,173,done,services/api/src/api/teams/team_endpoints.py (GET /team/members)
-/api/transactions/[id]/attach-document,DELETE POST,src/app/api/transactions/[id]/attach-document/route.ts,banking,,route_context,yes,70,todo,
-/api/transactions/[id]/book,POST,src/app/api/transactions/[id]/book/route.ts,banking,,route_context,yes,312,todo,
-/api/transactions/[id]/cash-account,PATCH,src/app/api/transactions/[id]/cash-account/route.ts,banking,,route_context,,56,todo,
-/api/transactions/[id]/categorize,POST,src/app/api/transactions/[id]/categorize/route.ts,banking,,route_context,yes,782,todo,
-/api/transactions/[id]/duplicate-payment-check,GET,src/app/api/transactions/[id]/duplicate-payment-check/route.ts,banking,,route_context,,94,todo,
-/api/transactions/[id]/ignore,DELETE POST,src/app/api/transactions/[id]/ignore/route.ts,banking,,route_context,,71,todo,
-/api/transactions/[id]/link-journal-entry,POST,src/app/api/transactions/[id]/link-journal-entry/route.ts,banking,,route_context,yes,85,todo,
-/api/transactions/[id]/match-batch,POST,src/app/api/transactions/[id]/match-batch/route.ts,banking,,route_context,yes,47,todo,
-/api/transactions/[id]/match-expense-payout,POST,src/app/api/transactions/[id]/match-expense-payout/route.ts,banking,,route_context,yes,49,todo,
-/api/transactions/[id]/match-invoice/preview,GET,src/app/api/transactions/[id]/match-invoice/preview/route.ts,banking,,route_context,yes,325,todo,
-/api/transactions/[id]/match-invoice,POST,src/app/api/transactions/[id]/match-invoice/route.ts,banking,,route_context,yes,894,todo,
-/api/transactions/[id]/match-rot-rut-payout,POST,src/app/api/transactions/[id]/match-rot-rut-payout/route.ts,banking,,route_context,yes,88,todo,
-/api/transactions/[id]/match-supplier-invoice/preview,GET,src/app/api/transactions/[id]/match-supplier-invoice/preview/route.ts,banking,,route_context,yes,156,todo,
-/api/transactions/[id]/match-supplier-invoice,POST,src/app/api/transactions/[id]/match-supplier-invoice/route.ts,banking,,route_context,yes,384,todo,
-/api/transactions/[id]/refresh-exchange-rate,POST,src/app/api/transactions/[id]/refresh-exchange-rate/route.ts,banking,,route_context,,30,todo,
-/api/transactions/[id],DELETE PATCH,src/app/api/transactions/[id]/route.ts,banking,,route_context,,67,todo,
-/api/transactions/[id]/uncategorize,POST,src/app/api/transactions/[id]/uncategorize/route.ts,banking,,route_context,yes,77,todo,
-/api/transactions/[id]/underlag,GET,src/app/api/transactions/[id]/underlag/route.ts,banking,,route_context,,68,todo,
-/api/transactions/batch-match-invoices,POST,src/app/api/transactions/batch-match-invoices/route.ts,banking,,route_context,,88,todo,
-/api/transactions/bulk-book,POST,src/app/api/transactions/bulk-book/route.ts,banking,,route_context,yes,44,todo,
-/api/transactions,GET POST,src/app/api/transactions/route.ts,banking,,route_context,yes,172,todo,
-/api/transactions/suggest-categories,POST,src/app/api/transactions/suggest-categories/route.ts,banking,,route_context,,36,todo,
+/api/transactions/[id]/attach-document,DELETE POST,src/app/api/transactions/[id]/attach-document/route.ts,banking,,route_context,yes,70,done,POST/DELETE /transactions/{transaction_id}/attach-document
+/api/transactions/[id]/book,POST,src/app/api/transactions/[id]/book/route.ts,banking,,route_context,yes,312,done,POST /transactions/{transaction_id}/book
+/api/transactions/[id]/cash-account,PATCH,src/app/api/transactions/[id]/cash-account/route.ts,banking,,route_context,,56,done,PATCH /transactions/{transaction_id}/cash-account
+/api/transactions/[id]/categorize,POST,src/app/api/transactions/[id]/categorize/route.ts,banking,,route_context,yes,782,done,POST /transactions/{transaction_id}/categorize
+/api/transactions/[id]/duplicate-payment-check,GET,src/app/api/transactions/[id]/duplicate-payment-check/route.ts,banking,,route_context,,94,done,GET /transactions/{transaction_id}/duplicate-payment-check
+/api/transactions/[id]/ignore,DELETE POST,src/app/api/transactions/[id]/ignore/route.ts,banking,,route_context,,71,done,POST/DELETE /transactions/{transaction_id}/ignore
+/api/transactions/[id]/link-journal-entry,POST,src/app/api/transactions/[id]/link-journal-entry/route.ts,banking,,route_context,yes,85,done,POST /transactions/{transaction_id}/link-journal-entry
+/api/transactions/[id]/match-batch,POST,src/app/api/transactions/[id]/match-batch/route.ts,banking,,route_context,yes,47,done,POST /transactions/{transaction_id}/match-batch
+/api/transactions/[id]/match-expense-payout,POST,src/app/api/transactions/[id]/match-expense-payout/route.ts,banking,,route_context,yes,49,done,POST /transactions/{transaction_id}/match-expense-payout
+/api/transactions/[id]/match-invoice/preview,GET,src/app/api/transactions/[id]/match-invoice/preview/route.ts,banking,,route_context,yes,325,done,GET /transactions/{transaction_id}/match-invoice/preview
+/api/transactions/[id]/match-invoice,POST,src/app/api/transactions/[id]/match-invoice/route.ts,banking,,route_context,yes,894,done,POST /transactions/{transaction_id}/match-invoice
+/api/transactions/[id]/match-rot-rut-payout,POST,src/app/api/transactions/[id]/match-rot-rut-payout/route.ts,banking,,route_context,yes,88,done,POST /transactions/{transaction_id}/match-rot-rut-payout
+/api/transactions/[id]/match-supplier-invoice/preview,GET,src/app/api/transactions/[id]/match-supplier-invoice/preview/route.ts,banking,,route_context,yes,156,done,GET /transactions/{transaction_id}/match-supplier-invoice/preview
+/api/transactions/[id]/match-supplier-invoice,POST,src/app/api/transactions/[id]/match-supplier-invoice/route.ts,banking,,route_context,yes,384,done,POST /transactions/{transaction_id}/match-supplier-invoice
+/api/transactions/[id]/refresh-exchange-rate,POST,src/app/api/transactions/[id]/refresh-exchange-rate/route.ts,banking,,route_context,,30,done,POST /transactions/{transaction_id}/refresh-exchange-rate
+/api/transactions/[id],DELETE PATCH,src/app/api/transactions/[id]/route.ts,banking,,route_context,,67,done,DELETE/PATCH /transactions/{transaction_id}
+/api/transactions/[id]/uncategorize,POST,src/app/api/transactions/[id]/uncategorize/route.ts,banking,,route_context,yes,77,done,POST /transactions/{transaction_id}/uncategorize
+/api/transactions/[id]/underlag,GET,src/app/api/transactions/[id]/underlag/route.ts,banking,,route_context,,68,done,GET /transactions/{transaction_id}/underlag
+/api/transactions/batch-match-invoices,POST,src/app/api/transactions/batch-match-invoices/route.ts,banking,,route_context,,88,done,POST /transactions/batch-match-invoices
+/api/transactions/bulk-book,POST,src/app/api/transactions/bulk-book/route.ts,banking,,route_context,yes,44,done,POST /transactions/bulk-book
+/api/transactions,GET POST,src/app/api/transactions/route.ts,banking,,route_context,yes,172,done,GET/POST /transactions
+/api/transactions/suggest-categories,POST,src/app/api/transactions/suggest-categories/route.ts,banking,,route_context,,36,done,POST /transactions/suggest-categories
 /api/user/locale,POST,src/app/api/user/locale/route.ts,auth,,custom,,44,done,services/api/src/api/users/endpoints.py POST /user/locale
 /api/user/preferences,GET PATCH,src/app/api/user/preferences/route.ts,auth,,custom,,108,done,services/api/src/api/users/endpoints.py GET PATCH /user/preferences
 /api/user/profile,POST,src/app/api/user/profile/route.ts,auth,,route_context,,66,done,services/api/src/api/users/endpoints.py POST /user/profile

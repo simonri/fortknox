@@ -19,6 +19,7 @@ import { Route as AppAccountsRouteImport } from './routes/_app/accounts'
 import { Route as AppChartOfAccountsRouteImport } from './routes/_app/chart-of-accounts'
 import { Route as AppReconciliationRouteImport } from './routes/_app/reconciliation'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppTransactionsRouteImport } from './routes/_app/transactions'
 import { Route as AccountSetPasswordRouteImport } from './routes/account/set-password'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as AuthEmailChangeRouteImport } from './routes/auth/email-change'
@@ -50,6 +51,7 @@ import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings/a
 import { Route as AppSettingsApiRouteImport } from './routes/_app/settings/api'
 import { Route as AppSettingsAssistantRouteImport } from './routes/_app/settings/assistant'
 import { Route as AppSettingsBackupRouteImport } from './routes/_app/settings/backup'
+import { Route as AppSettingsBankingRouteImport } from './routes/_app/settings/banking'
 import { Route as AppSettingsBookkeepingRouteImport } from './routes/_app/settings/bookkeeping'
 import { Route as AppSettingsBrandRouteImport } from './routes/_app/settings/brand'
 import { Route as AppSettingsCompanyRouteImport } from './routes/_app/settings/company'
@@ -65,6 +67,7 @@ import { Route as AppSettingsTeamRouteImport } from './routes/_app/settings/team
 import { Route as AppSettingsTemplatesRouteImport } from './routes/_app/settings/templates'
 import { Route as AppSuppliersIndexRouteImport } from './routes/_app/suppliers/index'
 import { Route as AppSuppliersIdRouteImport } from './routes/_app/suppliers/$id'
+import { Route as ExtensionsEnableBankingCallbackRouteImport } from './routes/extensions/enable-banking/callback'
 import { Route as AppBookkeepingYearEndIndexRouteImport } from './routes/_app/bookkeeping/year-end/index'
 import { Route as AppBookkeepingYearEndArsredovisningRouteImport } from './routes/_app/bookkeeping/year-end/arsredovisning'
 import { Route as AppBookkeepingYearEndPeriodiseringRouteImport } from './routes/_app/bookkeeping/year-end/periodisering'
@@ -118,6 +121,11 @@ const AppReconciliationRoute = AppReconciliationRouteImport.update({
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTransactionsRoute = AppTransactionsRouteImport.update({
+  id: '/transactions',
+  path: '/transactions',
   getParentRoute: () => AppRoute,
 } as any)
 const AccountSetPasswordRoute = AccountSetPasswordRouteImport.update({
@@ -276,6 +284,11 @@ const AppSettingsBackupRoute = AppSettingsBackupRouteImport.update({
   path: '/backup',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppSettingsBankingRoute = AppSettingsBankingRouteImport.update({
+  id: '/banking',
+  path: '/banking',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
 const AppSettingsBookkeepingRoute = AppSettingsBookkeepingRouteImport.update({
   id: '/bookkeeping',
   path: '/bookkeeping',
@@ -351,6 +364,12 @@ const AppSuppliersIdRoute = AppSuppliersIdRouteImport.update({
   path: '/suppliers/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const ExtensionsEnableBankingCallbackRoute =
+  ExtensionsEnableBankingCallbackRouteImport.update({
+    id: '/extensions/enable-banking/callback',
+    path: '/extensions/enable-banking/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AppBookkeepingYearEndIndexRoute =
   AppBookkeepingYearEndIndexRouteImport.update({
     id: '/bookkeeping/year-end/',
@@ -392,6 +411,7 @@ export interface FileRoutesByFullPath {
   '/chart-of-accounts': typeof AppChartOfAccountsRoute
   '/reconciliation': typeof AppReconciliationRoute
   '/settings': typeof AppSettingsRouteWithChildren
+  '/transactions': typeof AppTransactionsRoute
   '/account/set-password': typeof AccountSetPasswordRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/email-change': typeof AuthEmailChangeRoute
@@ -413,6 +433,7 @@ export interface FileRoutesByFullPath {
   '/settings/api': typeof AppSettingsApiRoute
   '/settings/assistant': typeof AppSettingsAssistantRoute
   '/settings/backup': typeof AppSettingsBackupRoute
+  '/settings/banking': typeof AppSettingsBankingRoute
   '/settings/bookkeeping': typeof AppSettingsBookkeepingRoute
   '/settings/brand': typeof AppSettingsBrandRoute
   '/settings/company': typeof AppSettingsCompanyRoute
@@ -427,6 +448,7 @@ export interface FileRoutesByFullPath {
   '/settings/team': typeof AppSettingsTeamRoute
   '/settings/templates': typeof AppSettingsTemplatesRoute
   '/suppliers/$id': typeof AppSuppliersIdRoute
+  '/extensions/enable-banking/callback': typeof ExtensionsEnableBankingCallbackRoute
   '/articles/': typeof AppArticlesIndexRoute
   '/bookkeeping/': typeof AppBookkeepingIndexRoute
   '/byra/': typeof AppByraIndexRoute
@@ -452,6 +474,7 @@ export interface FileRoutesByTo {
   '/accounts': typeof AppAccountsRoute
   '/chart-of-accounts': typeof AppChartOfAccountsRoute
   '/reconciliation': typeof AppReconciliationRoute
+  '/transactions': typeof AppTransactionsRoute
   '/account/set-password': typeof AccountSetPasswordRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/email-change': typeof AuthEmailChangeRoute
@@ -474,6 +497,7 @@ export interface FileRoutesByTo {
   '/settings/api': typeof AppSettingsApiRoute
   '/settings/assistant': typeof AppSettingsAssistantRoute
   '/settings/backup': typeof AppSettingsBackupRoute
+  '/settings/banking': typeof AppSettingsBankingRoute
   '/settings/bookkeeping': typeof AppSettingsBookkeepingRoute
   '/settings/brand': typeof AppSettingsBrandRoute
   '/settings/company': typeof AppSettingsCompanyRoute
@@ -488,6 +512,7 @@ export interface FileRoutesByTo {
   '/settings/team': typeof AppSettingsTeamRoute
   '/settings/templates': typeof AppSettingsTemplatesRoute
   '/suppliers/$id': typeof AppSuppliersIdRoute
+  '/extensions/enable-banking/callback': typeof ExtensionsEnableBankingCallbackRoute
   '/articles': typeof AppArticlesIndexRoute
   '/bookkeeping': typeof AppBookkeepingIndexRoute
   '/byra': typeof AppByraIndexRoute
@@ -516,6 +541,7 @@ export interface FileRoutesById {
   '/_app/chart-of-accounts': typeof AppChartOfAccountsRoute
   '/_app/reconciliation': typeof AppReconciliationRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
+  '/_app/transactions': typeof AppTransactionsRoute
   '/account/set-password': typeof AccountSetPasswordRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/email-change': typeof AuthEmailChangeRoute
@@ -538,6 +564,7 @@ export interface FileRoutesById {
   '/_app/settings/api': typeof AppSettingsApiRoute
   '/_app/settings/assistant': typeof AppSettingsAssistantRoute
   '/_app/settings/backup': typeof AppSettingsBackupRoute
+  '/_app/settings/banking': typeof AppSettingsBankingRoute
   '/_app/settings/bookkeeping': typeof AppSettingsBookkeepingRoute
   '/_app/settings/brand': typeof AppSettingsBrandRoute
   '/_app/settings/company': typeof AppSettingsCompanyRoute
@@ -552,6 +579,7 @@ export interface FileRoutesById {
   '/_app/settings/team': typeof AppSettingsTeamRoute
   '/_app/settings/templates': typeof AppSettingsTemplatesRoute
   '/_app/suppliers/$id': typeof AppSuppliersIdRoute
+  '/extensions/enable-banking/callback': typeof ExtensionsEnableBankingCallbackRoute
   '/_app/articles/': typeof AppArticlesIndexRoute
   '/_app/bookkeeping/': typeof AppBookkeepingIndexRoute
   '/_app/byra/': typeof AppByraIndexRoute
@@ -581,6 +609,7 @@ export interface FileRouteTypes {
     | '/chart-of-accounts'
     | '/reconciliation'
     | '/settings'
+    | '/transactions'
     | '/account/set-password'
     | '/auth/callback'
     | '/auth/email-change'
@@ -602,6 +631,7 @@ export interface FileRouteTypes {
     | '/settings/api'
     | '/settings/assistant'
     | '/settings/backup'
+    | '/settings/banking'
     | '/settings/bookkeeping'
     | '/settings/brand'
     | '/settings/company'
@@ -616,6 +646,7 @@ export interface FileRouteTypes {
     | '/settings/team'
     | '/settings/templates'
     | '/suppliers/$id'
+    | '/extensions/enable-banking/callback'
     | '/articles/'
     | '/bookkeeping/'
     | '/byra/'
@@ -641,6 +672,7 @@ export interface FileRouteTypes {
     | '/accounts'
     | '/chart-of-accounts'
     | '/reconciliation'
+    | '/transactions'
     | '/account/set-password'
     | '/auth/callback'
     | '/auth/email-change'
@@ -663,6 +695,7 @@ export interface FileRouteTypes {
     | '/settings/api'
     | '/settings/assistant'
     | '/settings/backup'
+    | '/settings/banking'
     | '/settings/bookkeeping'
     | '/settings/brand'
     | '/settings/company'
@@ -677,6 +710,7 @@ export interface FileRouteTypes {
     | '/settings/team'
     | '/settings/templates'
     | '/suppliers/$id'
+    | '/extensions/enable-banking/callback'
     | '/articles'
     | '/bookkeeping'
     | '/byra'
@@ -704,6 +738,7 @@ export interface FileRouteTypes {
     | '/_app/chart-of-accounts'
     | '/_app/reconciliation'
     | '/_app/settings'
+    | '/_app/transactions'
     | '/account/set-password'
     | '/auth/callback'
     | '/auth/email-change'
@@ -726,6 +761,7 @@ export interface FileRouteTypes {
     | '/_app/settings/api'
     | '/_app/settings/assistant'
     | '/_app/settings/backup'
+    | '/_app/settings/banking'
     | '/_app/settings/bookkeeping'
     | '/_app/settings/brand'
     | '/_app/settings/company'
@@ -740,6 +776,7 @@ export interface FileRouteTypes {
     | '/_app/settings/team'
     | '/_app/settings/templates'
     | '/_app/suppliers/$id'
+    | '/extensions/enable-banking/callback'
     | '/_app/articles/'
     | '/_app/bookkeeping/'
     | '/_app/byra/'
@@ -772,6 +809,7 @@ export interface RootRouteChildren {
   InviteTokenRoute: typeof InviteTokenRoute
   MfaEnrollRoute: typeof MfaEnrollRoute
   MfaVerifyRoute: typeof MfaVerifyRoute
+  ExtensionsEnableBankingCallbackRoute: typeof ExtensionsEnableBankingCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -844,6 +882,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/transactions': {
+      id: '/_app/transactions'
+      path: '/transactions'
+      fullPath: '/transactions'
+      preLoaderRoute: typeof AppTransactionsRouteImport
       parentRoute: typeof AppRoute
     }
     '/account/set-password': {
@@ -1063,6 +1108,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsBackupRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/settings/banking': {
+      id: '/_app/settings/banking'
+      path: '/banking'
+      fullPath: '/settings/banking'
+      preLoaderRoute: typeof AppSettingsBankingRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/settings/bookkeeping': {
       id: '/_app/settings/bookkeeping'
       path: '/bookkeeping'
@@ -1168,6 +1220,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSuppliersIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/extensions/enable-banking/callback': {
+      id: '/extensions/enable-banking/callback'
+      path: '/extensions/enable-banking/callback'
+      fullPath: '/extensions/enable-banking/callback'
+      preLoaderRoute: typeof ExtensionsEnableBankingCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/bookkeeping/year-end/': {
       id: '/_app/bookkeeping/year-end/'
       path: '/bookkeeping/year-end'
@@ -1211,6 +1270,7 @@ interface AppSettingsRouteChildren {
   AppSettingsApiRoute: typeof AppSettingsApiRoute
   AppSettingsAssistantRoute: typeof AppSettingsAssistantRoute
   AppSettingsBackupRoute: typeof AppSettingsBackupRoute
+  AppSettingsBankingRoute: typeof AppSettingsBankingRoute
   AppSettingsBookkeepingRoute: typeof AppSettingsBookkeepingRoute
   AppSettingsBrandRoute: typeof AppSettingsBrandRoute
   AppSettingsCompanyRoute: typeof AppSettingsCompanyRoute
@@ -1232,6 +1292,7 @@ const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsApiRoute: AppSettingsApiRoute,
   AppSettingsAssistantRoute: AppSettingsAssistantRoute,
   AppSettingsBackupRoute: AppSettingsBackupRoute,
+  AppSettingsBankingRoute: AppSettingsBankingRoute,
   AppSettingsBookkeepingRoute: AppSettingsBookkeepingRoute,
   AppSettingsBrandRoute: AppSettingsBrandRoute,
   AppSettingsCompanyRoute: AppSettingsCompanyRoute,
@@ -1257,6 +1318,7 @@ interface AppRouteChildren {
   AppChartOfAccountsRoute: typeof AppChartOfAccountsRoute
   AppReconciliationRoute: typeof AppReconciliationRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
+  AppTransactionsRoute: typeof AppTransactionsRoute
   AppIndexRoute: typeof AppIndexRoute
   AppArticlesIdRoute: typeof AppArticlesIdRoute
   AppBookkeepingIdRoute: typeof AppBookkeepingIdRoute
@@ -1290,6 +1352,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppChartOfAccountsRoute: AppChartOfAccountsRoute,
   AppReconciliationRoute: AppReconciliationRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
+  AppTransactionsRoute: AppTransactionsRoute,
   AppIndexRoute: AppIndexRoute,
   AppArticlesIdRoute: AppArticlesIdRoute,
   AppBookkeepingIdRoute: AppBookkeepingIdRoute,
@@ -1336,6 +1399,7 @@ const rootRouteChildren: RootRouteChildren = {
   InviteTokenRoute: InviteTokenRoute,
   MfaEnrollRoute: MfaEnrollRoute,
   MfaVerifyRoute: MfaVerifyRoute,
+  ExtensionsEnableBankingCallbackRoute: ExtensionsEnableBankingCallbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

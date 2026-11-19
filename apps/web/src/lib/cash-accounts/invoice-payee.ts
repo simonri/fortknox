@@ -1,4 +1,7 @@
-import { PortStub } from "@/lib/port-stub";
+import {
+  hasUsableInvoicePaymentAccount,
+  normalizeInvoicePaymentAccount,
+} from "@/lib/invoices/payment-accounts";
 import type {
   CashAccount,
   CashAccountPayeeFields,
@@ -7,26 +10,60 @@ import type {
 } from "@/types";
 
 /**
- * Stub of Accounted's src/lib/cash-accounts/invoice-payee.ts (banking.api.05) cashAccountPayee and
- * isUsableInvoicePayee, which the settings payment-account panel (InvoicePaymentAccountsSettings, tenancy.web.01)
- * calls per cash account; banking replaces them with the port. Row: docs/port/manifest/stubs/tenancy.csv.
+ * Web copy of the browser half of Accounted's src/lib/cash-accounts/invoice-payee.ts (banking.api.05; the server port
+ * is api.cash_accounts.invoice_payee): cashAccountPayee, isUsableInvoicePayee and isBankCashAccount, which the
+ * settings payment-account panel (InvoicePaymentAccountsSettings) and the primary rule read per cash account. They
+ * call invoicing's payment-account helpers (apps/web/src/lib/invoices/payment-accounts.ts, invoicing's web stubs
+ * until invoicing lands).
  */
 
 export type CashAccountPayeeSource = Omit<CashAccountPayeeFields, "iban"> & {
   payee_iban: string | null;
 };
 
+/**
+ * The payee fields of a cash account in the shape the invoice renderers read.
+ * The printed IBAN is payee_iban, never the bank-identity iban column.
+ */
 export function cashAccountPayee(
-  _account: CashAccountPayeeSource,
+  account: CashAccountPayeeSource,
 ): InvoicePaymentAccount {
-  throw new PortStub("src/lib/cash-accounts/invoice-payee.ts:cashAccountPayee");
+  return normalizeInvoicePaymentAccount({
+    bank_name: account.bank_name,
+    clearing_number: account.clearing_number,
+    account_number: account.account_number,
+    bankgiro: account.bankgiro,
+    plusgiro: account.plusgiro,
+    swish: account.swish,
+    iban: account.payee_iban,
+    bic: account.bic,
+    bank_code: account.bank_code,
+    foreign_account_number: account.foreign_account_number,
+  });
 }
 
+/**
+ * Whether the account can be printed on an invoice in `currency`: enabled,
+ * flagged as a payee, and carrying the identifiers that currency needs.
+ */
 export function isUsableInvoicePayee(
-  _account: CashAccount,
-  _currency: Currency,
+  account: CashAccount,
+  currency: Currency,
 ): boolean {
-  throw new PortStub(
-    "src/lib/cash-accounts/invoice-payee.ts:isUsableInvoicePayee",
+  return (
+    account.enabled &&
+    account.invoice_payee &&
+    hasUsableInvoicePaymentAccount(cashAccountPayee(account), currency)
   );
+}
+
+/**
+ * Bank-type rows only: Stripe (1686), Woo (1680) and Shopify (1584) also live
+ * in cash_accounts, and so may a till (1910 Kassa, 1911-1919). A customer is
+ * paid to a giro or bank account (BAS 1920-1999), never to a cash till.
+ */
+export function isBankCashAccount(
+  account: Pick<CashAccount, "ledger_account">,
+): boolean {
+  return /^19[2-9]\d$/.test(account.ledger_account);
 }

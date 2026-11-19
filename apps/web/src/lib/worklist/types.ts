@@ -22,3 +22,22 @@ export const NEEDS_DOC_SOURCE_TYPES = [
   // books a verifikat with no underlag and must surface here (#1317).
   "inbox_item",
 ] as const;
+
+/**
+ * Owner-value stub (RULINGS ruling 1), added by banking.web.02: the ExpensePayoutDue shape, verbatim, which the
+ * transactions page's row type (components/transactions/transaction-types.ts potential_expense_payout) needs.
+ */
+export interface ExpensePayoutDue {
+  /** employee_id, or `owner:<claimant_name trimmed and lower-cased>` for claims without one. */
+  key: string;
+  employee_id: string | null;
+  claimant_name: string;
+  /** 2893 (AB owner), 2018 (EF owner) or 2820 (employee). */
+  liability_account: string;
+  claim_count: number;
+  /** The registered claims behind the total, in expense_date order. */
+  claim_ids: string[];
+  total_sek: number;
+  /** ISO date of the oldest unpaid claim. */
+  oldest_expense_date: string;
+}

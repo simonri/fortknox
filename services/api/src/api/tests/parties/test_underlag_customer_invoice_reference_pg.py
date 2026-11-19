@@ -164,7 +164,6 @@ class TestCustomerInvoiceHanvisning:
   async def test_a_link_from_another_company_does_not_silence_the_entry(self, session: AsyncSession, world: World) -> None:
     assert world.je_import_foreign_link in await verifikat_surface(session, world.company_id)
 
-  @pytest.mark.needs_stub("api.transactions.service.transactions_without_documents")
   async def test_a_bank_driven_entry_matched_to_an_invoice_leaves_both_surfaces_so_the_subset_invariant_holds(
     self, session: AsyncSession, world: World
   ) -> None:

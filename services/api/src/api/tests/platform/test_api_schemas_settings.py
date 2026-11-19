@@ -6,7 +6,6 @@ from api.common.api_schemas.settings import UpdateSettingsSchema
 from api.tests.platform.api_schemas_helpers import data, find, issues, ok
 
 S = UpdateSettingsSchema
-SWISH_STUB = "api.transactions.service.normalise_swish"
 VAT_NUMBER_STUB = "api.vat.service.normalize_vat_number"
 
 
@@ -166,23 +165,18 @@ class TestUpdateSettingsSchema:
 
 
 class TestSwish:
-  @pytest.mark.needs_stub(SWISH_STUB)
   def test_accepts_a_swish_foretag_number(self) -> None:
     assert data(S, {"swish": "1234567890"})["swish"] == "1234567890"
 
-  @pytest.mark.needs_stub(SWISH_STUB)
   def test_accepts_a_swedish_mobile_number(self) -> None:
     assert data(S, {"swish": "0701234567"})["swish"] == "0701234567"
 
-  @pytest.mark.needs_stub(SWISH_STUB)
   def test_strips_whitespace_and_hyphens_before_validating(self) -> None:
     assert data(S, {"swish": "123 456 78 90"})["swish"] == "1234567890"
 
-  @pytest.mark.needs_stub(SWISH_STUB)
   def test_rejects_a_non_swish_foretag_non_mobile_number(self) -> None:
     assert not ok(S, {"swish": "0123456789"})
 
-  @pytest.mark.needs_stub(SWISH_STUB)
   def test_accepts_empty_string_for_clearing_the_value(self) -> None:
     assert ok(S, {"swish": ""})
 

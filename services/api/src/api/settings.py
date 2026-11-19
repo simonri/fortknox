@@ -261,6 +261,13 @@ class Settings(BaseSettings):
   ENABLE_BANKING_PRIVATE_KEY: str = ""
   ENABLE_BANKING_APP_ID_PRODUCTION: str = ""
   ENABLE_BANKING_APP_ID: str = ""
+  # Enable Banking API base URL (sandbox api.tilisy.com, production api.enablebanking.com) and the consent-expiry mail
+  # switch (exactly "true" sends), Accounted's unprefixed names (banking).
+  ENABLE_BANKING_API_URL_PRODUCTION: str = ""
+  ENABLE_BANKING_API_URL: str = ""
+  # The PSU type the bank list asks for when the caller names none ("business" when unset).
+  ENABLE_BANKING_PSU_TYPE: str = ""
+  BANK_CONSENT_EXPIRY_EMAILS: str = ""
   SKATTEVERKET_OAUTH2_CLIENT_ID: str = ""
   SKATTEVERKET_APIGW_CLIENT_ID: str = ""
   QVALIA_API_KEY: str = ""

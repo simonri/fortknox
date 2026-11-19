@@ -112,3 +112,23 @@ async def complete_bokio_supplier_invoice(
   records provenance. Refusals raise BOKIO_* (P0001), or 42501 for a non-member. Stub (PLAN 4.10), needed by
   parties.tests.01 (tests/pg/bokio-supplier-completion)."""
   raise PortStub("function:complete_bokio_supplier_invoice")
+
+
+async def create_supplier_payment_batch(
+  session: AsyncSession,
+  company_id: UUID | str,
+  batch_id: str,
+  format_: str,
+  msg_id: str,
+  debtor_snapshot: dict[str, Any],
+  items: list[dict[str, Any]],
+  confirm_already_batched: bool = False,
+  user_id: UUID | str | None = None,
+) -> dict[str, Any] | None:
+  """The `create_supplier_payment_batch(p_company_id, p_batch_id, p_format, p_msg_id, p_debtor_snapshot, p_items,
+  p_confirm_already_batched, p_user_id)` RPC (db_objects: purchasing, python_service): lock the selected invoices,
+  re-check active batches inside the transaction and insert the header and its items atomically. Returns the jsonb
+  `{ok: true, batch}` or a domain refusal `{ok: false, code, details?}` (already_batched, amount_exceeds_remaining,
+  ineligible, ...); the tenant guard (42501) and constraint violations raise. Stub (PLAN 4.10), needed by
+  banking.api.06 (lib/payments/batch-service.ts)."""
+  raise PortStub("function:create_supplier_payment_batch")

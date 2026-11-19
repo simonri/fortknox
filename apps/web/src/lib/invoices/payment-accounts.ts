@@ -62,6 +62,16 @@ export function normalizeInvoicePaymentAccount(
   );
 }
 
+/** Stub for banking.api.05's web copy of cash-accounts/invoice-payee.ts isUsableInvoicePayee. */
+export function hasUsableInvoicePaymentAccount(
+  _account: InvoicePaymentAccount | null,
+  _currency: Currency,
+): boolean {
+  throw new PortStub(
+    "src/lib/invoices/payment-accounts.ts:hasUsableInvoicePaymentAccount",
+  );
+}
+
 export function summarizeInvoicePaymentAccount(
   _account: InvoicePaymentAccount | null,
 ): string {

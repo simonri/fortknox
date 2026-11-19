@@ -10,7 +10,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from api.documents.inbox_match import match_inbox_item_supplier, match_inbox_item_transaction
-from api.tests.documents.conftest import fake_while_stubbed, insert_doc, row, seed
+from api.tests.documents.conftest import insert_doc, row, seed
 from api.tests.documents.test_document_actions import ctx_of, insert_item
 from api.tests.fixtures.pg import Seeded, insert_transaction
 from api.transactions import service as transactions
@@ -34,14 +34,16 @@ async def insert_supplier(session: AsyncSession, seeded: Seeded, name: str = "Le
 
 @pytest.fixture
 def completed(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-  """completeInboxItemsForBookedTransaction (banking's stub): the transactions it was asked about."""
+  """completeInboxItemsForBookedTransaction (ported by banking.api.01): the transactions it was asked about, spied on
+  around the real port (an unbooked transaction completes nothing)."""
   calls: list[str] = []
+  real = transactions.complete_inbox_items_for_booked_transaction
 
-  async def complete(_session: Any, _company_id: Any, tx_id: str) -> str | None:
+  async def complete(session: Any, company_id: Any, tx_id: str) -> str | None:
     calls.append(tx_id)
-    return None
+    return await real(session, company_id, tx_id)
 
-  fake_while_stubbed(monkeypatch, transactions, "complete_inbox_items_for_booked_transaction", complete)
+  monkeypatch.setattr(transactions, "complete_inbox_items_for_booked_transaction", complete)
   return calls
 
 

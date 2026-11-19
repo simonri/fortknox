@@ -82,7 +82,7 @@ url,file,module,lines,status,notes
 /settings/api,src/app/(dashboard)/settings/api/page.tsx,auth,5,done,apps/web/src/routes/_app/settings/api.tsx; its body is tenancy's stub (stubs/auth.csv)
 /settings/assistant,src/app/(dashboard)/settings/assistant/page.tsx,tenancy,10,done,apps/web/src/routes/_app/settings/assistant.tsx renders AssistantSettingsContent; agentsEnabled is the dashboard context's nav.agentsEnabled (isAgentsPageEnabled) and ?view=skills redirects (replace) to /skills when it is on (ported early by tenancy.web.01); renders; its Kunskap view is agent's AgentKnowledgePanel stub (renders nothing) (RULINGS 14)
 /settings/backup,src/app/(dashboard)/settings/backup/page.tsx,tenancy,24,done,apps/web/src/routes/_app/settings/backup.tsx (beforeLoad redirect) over apps/web/src/lib/settings/backup-redirect.ts. Gate page run: the target /import?view=export#cloud-backup is import_export's page
-/settings/banking,src/app/(dashboard)/settings/banking/page.tsx,banking,13,todo,
+/settings/banking,src/app/(dashboard)/settings/banking/page.tsx,banking,13,done,apps/web/src/routes/_app/settings/banking.tsx renders BankingSettingsContent; renders; the enable-banking settings panel is ported (banking.web.07)
 /settings/billing,src/app/(dashboard)/settings/billing/page.tsx,billing,7,todo,
 /settings/bookkeeping,src/app/(dashboard)/settings/bookkeeping/page.tsx,tenancy,5,done,"apps/web/src/routes/_app/settings/bookkeeping.tsx renders BookkeepingSettingsContent (ported early by tenancy.web.01); lands on the page boundary until its render-path stubs land: bookkeeping's voucher-series-resolver (voucherSeriesLabel, buildVoucherSeriesOptions) and ledger's useCashAccounts (RULINGS 14)"
 /settings/brand,src/app/(dashboard)/settings/brand/page.tsx,tenancy,7,done,apps/web/src/routes/_app/settings/brand.tsx renders BrandSettingsContent (ported early by tenancy.web.01); renders fully (RULINGS 14)
@@ -113,7 +113,7 @@ url,file,module,lines,status,notes
 /supplier-invoices/payment-files,src/app/(dashboard)/supplier-invoices/payment-files/page.tsx,purchasing,438,todo,
 /suppliers/[id],src/app/(dashboard)/suppliers/[id]/page.tsx,parties,455,done,apps/web/src/routes/_app/suppliers/$id.tsx
 /suppliers,src/app/(dashboard)/suppliers/page.tsx,parties,287,done,apps/web/src/routes/_app/suppliers/index.tsx
-/transactions,src/app/(dashboard)/transactions/page.tsx,banking,5223,todo,
+/transactions,src/app/(dashboard)/transactions/page.tsx,banking,5223,done,apps/web/src/routes/_app/transactions.tsx; renders (apps/web/src/routes/_app/-transactions-route.test.tsx)
 /onboarding/agent,src/app/(onboarding)/onboarding/agent/page.tsx,onboarding,289,todo,
 /onboarding,src/app/(onboarding)/onboarding/page.tsx,onboarding,172,todo,
 /select-company,src/app/(onboarding)/select-company/page.tsx,tenancy,164,done,apps/web/src/routes/select-company.tsx over POST /select-company (services/api/src/api/companies/page_endpoints.py); the picker is an onboarding stub

@@ -8,6 +8,7 @@ from api.auth.endpoints import router as auth_router
 from api.auth.session_gate import api_session_gate
 from api.bookkeeping.endpoints import router as bookkeeping_router
 from api.bookkeeping.storage_object_endpoints import router as storage_object_router
+from api.cash_accounts.endpoints import router as cash_accounts_router
 from api.common.endpoints import router as platform_router
 from api.companies.endpoints import router as companies_router
 from api.currency.endpoints import router as currency_router
@@ -17,6 +18,7 @@ from api.documents.endpoints import router as documents_router
 from api.events.endpoints import router as events_router
 from api.integrations.endpoints import router as integrations_router
 from api.mcp.endpoints import router as mcp_router
+from api.open_banking.endpoints import router as open_banking_router
 from api.parties.endpoints import router as parties_router
 from api.reconciliation.endpoints import router as reconciliation_router
 from api.storage.endpoints import router as storage_router
@@ -24,6 +26,13 @@ from api.suppliers.endpoints import router as suppliers_router
 from api.teams import page_endpoints as teams_page_endpoints  # noqa: F401 - registers the cockpit page routes on the teams router
 from api.teams import team_endpoints  # noqa: F401 - registers the /team routes on the teams router
 from api.teams.endpoints import router as teams_router
+from api.transactions import batch_endpoints as transaction_batch_endpoints  # noqa: F401 - registers on the transactions router
+from api.transactions import invoice_match_endpoints as transaction_invoice_match_endpoints  # noqa: F401 - registers on the transactions router
+from api.transactions import match_endpoints as transaction_match_endpoints  # noqa: F401 - registers on the transactions router
+from api.transactions import page_reads as transaction_page_reads  # noqa: F401 - registers on the transactions router
+from api.transactions import records_endpoints as transaction_records_endpoints  # noqa: F401 - registers on the transactions router
+from api.transactions import supplier_match_endpoints as transaction_supplier_match_endpoints  # noqa: F401 - registers on the transactions router
+from api.transactions.endpoints import router as transactions_router
 from api.users.endpoints import router as users_router
 from api.web_shell.endpoints import router as web_shell_router
 from api.webhooks.endpoints import api_v1_alias as webhooks_api_v1_alias
@@ -58,6 +67,9 @@ router.include_router(accounts_router)
 router.include_router(dimensions_router)
 router.include_router(currency_router)
 router.include_router(bookkeeping_router)
+router.include_router(cash_accounts_router)
+router.include_router(transactions_router)
+router.include_router(open_banking_router)
 router.include_router(reconciliation_router)
 router.include_router(customers_router)
 router.include_router(suppliers_router)

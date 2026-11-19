@@ -196,7 +196,6 @@ class TestHistoricalStartedEventInspection:
     assert _subset(report["route"], {"currentLedger": "1930", "keeperOwnsUid": False})
     assert {"kind": "keeper-provider-handover-incomplete", "id": str(fx.keeper_id)} in report["issues"]
 
-  @pytest.mark.needs_stub("api.cash_accounts.service.plan_cash_account_twins")
   async def test_finds_a_consistent_current_result_after_all_duplicate_rows_disappear_without_inventing_a_commit_proof(self, fx: Fixture) -> None:
     await fx.record()
     await fx.finish()

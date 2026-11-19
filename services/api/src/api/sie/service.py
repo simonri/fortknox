@@ -137,6 +137,26 @@ async def commit_opening_balance_replacement(
   raise PortStub("function:commit_opening_balance_replacement")
 
 
+async def sync_mapped_accounts(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, mappings: list[dict[str, Any]], update_account_names: bool
+) -> dict[str, Any]:
+  """src/lib/import/account-sync.ts syncMappedAccounts: make sure every mapping's targetAccount exists in the
+  company's chart (inserted with BAS metadata, or derived from the number outside BAS; named desiredName, the BAS
+  name, targetName/sourceName, else `Konto <n>`), optionally renaming identity-mapped accounts. Mappings are
+  {sourceAccount, sourceName, targetAccount, targetName, confidence, matchType, isOverride}. Returns the
+  AccountSyncResult {created, activated, renamed, ..., error}; `error` set (not raised) on failure. Stub (PLAN 4.10)
+  for banking.api.01's manual bank account create."""
+  raise PortStub("src/lib/import/account-sync.ts:syncMappedAccounts")
+
+
+def build_sie_account_rows(company_id: UUID | str, user_id: UUID | str, mappings: list[dict[str, Any]]) -> list[dict[str, Any]]:
+  """src/lib/import/account-sync.ts buildSIEAccountRows: one chart_of_accounts insert row per distinct targetAccount
+  (the last mapping wins), named by the BAS reference, else targetName/sourceName, else `Konto <n>`, with BAS
+  metadata or metadata derived from the number (buildInsertRow) and the reviewed VAT defaults. Stub (PLAN 4.10) for
+  banking.api.01's Enable Banking callback (cash-accounts/configuration.ts buildBankChartAccounts)."""
+  raise PortStub("src/lib/import/account-sync.ts:buildSIEAccountRows")
+
+
 def parse_export_format(raw: str | None) -> Literal["xlsx", "csv"]:
   """src/lib/export/register-export.ts parseExportFormat: 'csv' when asked for, otherwise 'xlsx'."""
   raise PortStub("src/lib/export/register-export.ts:parseExportFormat")
@@ -152,3 +172,23 @@ def detect_article_columns(headers: list[str]) -> dict[str, Any]:
   """src/lib/import/articles/column-detector.ts detectArticleColumns: the article importer's column detection over a header
   row ({confidence, name_col, price_col, vat_rate_col, revenue_account_col, ...})."""
   raise PortStub("src/lib/import/articles/column-detector.ts:detectArticleColumns")
+
+
+def ledger_claims(cash_accounts: list[dict[str, Any]], connection_id: str | None = None) -> dict[str, Any]:
+  """src/lib/onboarding-books/ledger.ts ledgerClaims: the onboarding ledger preview's view of the company's
+  cash_accounts rows for a connection being set up: `{used, connected, holders}`. Stub (PLAN 4.10), needed by
+  banking.api.06 (cash-accounts service.test.ts "the onboarding preview hands out what the server would")."""
+  raise PortStub("src/lib/onboarding-books/ledger.ts:ledgerClaims")
+
+
+def allocate_ledgers(
+  ticked: list[dict[str, Any]],
+  used: Any,
+  picks: dict[str, str] | None = None,
+  connected: Any = None,
+  chart: Any = (),
+  holders: Any = (),
+) -> dict[str, str]:
+  """src/lib/onboarding-books/ledger.ts allocateLedgers: uid -> the ledger the onboarding preview proposes for each
+  ticked bank account, on the server's slot rule. Stub (PLAN 4.10), needed by banking.api.06."""
+  raise PortStub("src/lib/onboarding-books/ledger.ts:allocateLedgers")

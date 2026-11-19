@@ -153,12 +153,15 @@ const SelectSeparator = React.forwardRef<
 ));
 SelectSeparator.displayName = SelectPrimitive.Separator.displayName;
 
+/** The Radix primitives under these parts, for a caller that composes its own item (VatTreatmentSelect's two-line
+ *  option, as Accounted's imported @radix-ui/react-select beside components/ui/select). */
 export {
   Select,
   SelectContent,
   SelectGroup,
   SelectItem,
   SelectLabel,
+  SelectPrimitive,
   SelectScrollDownButton,
   SelectScrollUpButton,
   SelectSeparator,

@@ -1,11 +1,7 @@
 """Accounted's src/lib/__tests__/resolve-account.test.ts (same scenarios, same expected values). The subject,
-lib/cash-accounts/resolve-account.ts, is banking's (wave 2): every case waits on its stub."""
+lib/cash-accounts/resolve-account.ts, is banking's (ported early by banking.api.01)."""
 
 from typing import Any
-
-import pytest
-
-pytestmark = pytest.mark.needs_stub("api.cash_accounts.service.resolve_account")
 
 
 def make_cash_account(**overrides: Any) -> dict[str, Any]:
