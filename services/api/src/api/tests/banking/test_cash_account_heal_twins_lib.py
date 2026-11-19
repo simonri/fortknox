@@ -3,7 +3,8 @@
 
 The TS mocked `supabase.rpc` and asserted the RPC names and arguments; here each RPC (plan_cash_account_twins,
 heal_cash_account_twins, verify_cash_account_twin_repair on api.cash_accounts.service, report_historical_cash_twin_repairs
-on api.reports.service; their SQL ports are still PortStubs) is replaced on its module by a recorder. The TS's
+on api.reports.service; the first three are ported in api.cash_accounts.twin_repair, the reports one is still a stub)
+is replaced on its module by a recorder, so these cases pin the wrappers alone. The TS's
 "no `from()` call" is that recorder being the only database access the wrapper makes. getTwinRepairReceipt read
 processing_history through `from()`; here it reads a real row.
 """

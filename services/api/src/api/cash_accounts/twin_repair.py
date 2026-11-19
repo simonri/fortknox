@@ -97,13 +97,13 @@ async def _all(session: AsyncSession, sql: str, params: Mapping[str, Any]) -> li
 
 @asynccontextmanager
 async def _utc(session: AsyncSession) -> AsyncIterator[None]:
-  """The helpers' `SET "TimeZone" TO 'UTC'`: their timestamps print in UTC inside, the caller's setting after."""
+  """The helpers' `SET "TimeZone" TO 'UTC'`: their timestamps print in UTC inside, the caller's setting after. The
+  setting is restored on success only: after a failed statement the transaction is aborted, and the rollback that
+  follows discards the local setting anyway (a restore there would replace the real error with 25P02)."""
   previous = (await session.execute(text("SELECT current_setting('TimeZone')"))).scalar_one()
   await session.execute(text("SELECT set_config('TimeZone', 'UTC', true)"))
-  try:
-    yield
-  finally:
-    await session.execute(text("SELECT set_config('TimeZone', :tz, true)"), {"tz": previous})
+  yield
+  await session.execute(text("SELECT set_config('TimeZone', :tz, true)"), {"tz": previous})
 
 
 async def cash_repair_state_hash(session: AsyncSession, state: str | None) -> str | None:
