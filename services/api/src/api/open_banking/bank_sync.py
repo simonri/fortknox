@@ -12,6 +12,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.cash_accounts.manage import CashAccountRpcError
@@ -234,46 +235,52 @@ async def persist_bank_sync_failure(session: AsyncSession, input_: Mapping[str, 
   """The persist_bank_sync_failure RPC: park the connection in 'expired'/'error' with the user message, unless a newer
   result, another session or another state has superseded the failed attempt. `input_`: {companyId, connectionId,
   sessionId, startedAt, status, message}."""
-  async with session.begin_nested():
-    invalid = (
-      await session.execute(
-        text("SELECT CAST(CAST(:s AS text) AS timestamptz) IS NULL OR CAST(CAST(:s AS text) AS timestamptz) > clock_timestamp() + interval '5 minutes'"),
-        {"s": input_.get("startedAt")},
-      )
-    ).scalar_one()
-    if invalid or input_.get("status") not in ("expired", "error") or input_.get("message") is None:
-      raise db_error({"message": "BANK_SYNC_FAILURE_INVALID", "code": "22023"}, "Bank sync failure persistence")
-    rows = (
-      await session.execute(
-        text("""UPDATE bank_connections
-                   SET status = :st, error_message = :m, sync_result_started_at = CAST(CAST(:s AS text) AS timestamptz)
-                 WHERE id = :id AND company_id = :c
-                   AND session_id IS NOT DISTINCT FROM :sid
-                   AND status IN ('active', 'error') AND superseded_by IS NULL
-                   AND (sync_result_started_at IS NULL OR sync_result_started_at <= CAST(CAST(:s AS text) AS timestamptz))
-                   AND (last_synced_at IS NULL OR last_synced_at <= CAST(CAST(:s AS text) AS timestamptz))
-                 RETURNING 1"""),
-        {
-          "st": input_["status"],
-          "m": input_["message"],
-          "s": input_["startedAt"],
-          "id": str(input_["connectionId"]),
-          "c": str(input_["companyId"]),
-          "sid": input_.get("sessionId"),
-        },
-      )
-    ).all()
+  try:
+    async with session.begin_nested():
+      invalid = (
+        await session.execute(
+          text("SELECT CAST(CAST(:s AS text) AS timestamptz) IS NULL OR CAST(CAST(:s AS text) AS timestamptz) > clock_timestamp() + interval '5 minutes'"),
+          {"s": input_.get("startedAt")},
+        )
+      ).scalar_one()
+      if invalid or input_.get("status") not in ("expired", "error") or input_.get("message") is None:
+        raise db_error({"message": "BANK_SYNC_FAILURE_INVALID", "code": "22023"}, "Bank sync failure persistence")
+      rows = (
+        await session.execute(
+          text("""UPDATE bank_connections
+                     SET status = :st, error_message = :m, sync_result_started_at = CAST(CAST(:s AS text) AS timestamptz)
+                   WHERE id = :id AND company_id = :c
+                     AND session_id IS NOT DISTINCT FROM :sid
+                     AND status IN ('active', 'error') AND superseded_by IS NULL
+                     AND (sync_result_started_at IS NULL OR sync_result_started_at <= CAST(CAST(:s AS text) AS timestamptz))
+                     AND (last_synced_at IS NULL OR last_synced_at <= CAST(CAST(:s AS text) AS timestamptz))
+                   RETURNING 1"""),
+          {
+            "st": input_["status"],
+            "m": input_["message"],
+            "s": input_["startedAt"],
+            "id": str(input_["connectionId"]),
+            "c": str(input_["companyId"]),
+            "sid": input_.get("sessionId"),
+          },
+        )
+      ).all()
+  except DBAPIError as e:
+    raise db_error(e, "Bank sync failure persistence") from e
   return len(rows) > 0
 
 
 async def persist_bank_route_needs_configuration(session: AsyncSession, input_: Mapping[str, Any]) -> None:
   """Store the account-selection advice on a connection whose route the guard cannot resolve (status unchanged)."""
-  async with session.begin_nested():
-    await session.execute(
-      text("""UPDATE bank_connections SET error_message = :m
-               WHERE id = :id AND company_id = :c AND status IN ('active', 'error') AND superseded_by IS NULL"""),
-      {"m": BANK_ROUTE_NEEDS_CONFIGURATION_MESSAGE, "id": str(input_["connectionId"]), "c": str(input_["companyId"])},
-    )
+  try:
+    async with session.begin_nested():
+      await session.execute(
+        text("""UPDATE bank_connections SET error_message = :m
+                 WHERE id = :id AND company_id = :c AND status IN ('active', 'error') AND superseded_by IS NULL"""),
+        {"m": BANK_ROUTE_NEEDS_CONFIGURATION_MESSAGE, "id": str(input_["connectionId"]), "c": str(input_["companyId"])},
+      )
+  except DBAPIError as e:
+    raise db_error(e, "Bank route failure persistence") from e
 
 
 __all__: Sequence[str] = [

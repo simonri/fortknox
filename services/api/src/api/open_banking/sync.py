@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping import document_service
 from api.common import fetch as fetch_module
-from api.common.abort import AbortController
+from api.common.abort import AbortController, race_signal
 from api.common.js_error import error_name, error_with, js_slice
 from api.common.js_regex import js_re
 from api.common.zod import js_trim
@@ -110,7 +110,7 @@ async def fetch_booked_via_connector(connector: Mapping[str, str], args: Mapping
           "body": json.dumps(body, ensure_ascii=False, separators=(",", ":")),
         },
       )
-      raw = await response.aread()
+      raw = await race_signal(response.aread(), controller.signal)
       text = raw.decode("utf-8", errors="replace")
     except Exception as err:
       # Transport failure or the abort above: the connector hop failed, the PSD2 session is untouched. Never a
