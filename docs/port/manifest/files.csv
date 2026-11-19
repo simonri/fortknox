@@ -6187,10 +6187,10 @@ tests/pg/bulk-book-transactions.pg.test.ts,pg_test,api,527,banking,banking.tests
 tests/pg/byra-client-company-creation.pg.test.ts,pg_test,api,255,tenancy,tenancy.tests.01,done,"services/api/src/api/tests/integrity/test_pg_byra_client_company_creation.py; cases 10/10 (create_company_with_owner as the signed-in user, create_company_for_user on the server path; refusals are CompanyCreationRefused with the plpgsql SQLSTATE)"
 tests/pg/cash-account-promotion.pg.test.ts,pg_test,api,317,banking,banking.tests.01,done,services/api/src/api/tests/banking/test_pg_cash_account_promotion.py
 tests/pg/cash-account-twin-heal.pg.test.ts,pg_test,api,418,banking,banking.tests.02,done,ported early by banking.api.05: services/api/src/api/tests/banking/test_pg_cash_account_twin_heal.py
-tests/pg/cash-accounts-invoice-payee.pg.test.ts,pg_test,api,307,banking,banking.tests.02,todo,
-tests/pg/cash-accounts-routing-audit.pg.test.ts,pg_test,api,347,banking,banking.tests.02,todo,
+tests/pg/cash-accounts-invoice-payee.pg.test.ts,pg_test,api,307,banking,banking.tests.02,done,services/api/src/api/tests/banking/test_pg_cash_accounts_invoice_payee.py
+tests/pg/cash-accounts-routing-audit.pg.test.ts,pg_test,api,347,banking,banking.tests.02,done,services/api/src/api/tests/banking/test_pg_cash_accounts_routing_audit.py
 tests/pg/cash-history-observers.pg.test.ts,pg_test,api,151,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_cash_history_observers.py; cases 9/9 (manifest counts 7: its counter misses it.each<Writer>(...)); 17 runnable instances, the coordination cases on two raw connections to a module-scoped scratch database copied from the template; the anon EXECUTE half of the nonexistent-company case dropped under PLAN 4.1 step 4"
-tests/pg/cash-transaction-anchors.pg.test.ts,pg_test,api,260,banking,banking.tests.02,todo,
+tests/pg/cash-transaction-anchors.pg.test.ts,pg_test,api,260,banking,banking.tests.02,done,services/api/src/api/tests/banking/test_pg_cash_transaction_anchors.py
 tests/pg/cash-twin-historical-recovery.pg.test.ts,pg_test,api,198,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_cash_twin_historical_recovery.py; cases 17/18, all needs_stub (api.reports.service.inspect_historical_cash_twin_repair/report_historical_cash_twin_repairs, api.cash_accounts.service.promote_psd2_cash_account/plan_cash_account_twins, api.bookkeeping.service.commit_journal_entry); 'denies both historical report functions to anon/authenticated' dropped under PLAN 4.1 step 4"
 tests/pg/categorization-templates-learning.pg.test.ts,pg_test,api,70,bookkeeping,bookkeeping.tests.01,done,services/api/src/api/tests/bookkeeping/test_pg_categorization_templates_learning.py; cases 4/4
 tests/pg/categorization-templates-rules-ladder.pg.test.ts,pg_test,api,86,bookkeeping,bookkeeping.tests.01,done,services/api/src/api/tests/bookkeeping/test_pg_categorization_templates_rules_ladder.py; cases 5/5
@@ -6251,7 +6251,7 @@ tests/pg/fiscal-period-tax-adjustments.pg.test.ts,pg_test,api,201,bookkeeping,bo
 tests/pg/fixtures.ts,doc,knowledge,360,tooling,,replaced,
 tests/pg/full-archive-coverage.pg.test.ts,pg_test,api,203,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_full_archive_coverage.py; cases 11/11, all run against the typed value stub api.reports.full_archive_export (MASTER_DATA_DUMP_TABLES, ARCHIVE_COVERED_ELSEWHERE_TABLES, ARCHIVE_EXCLUDED_TABLES), pinned to the TS by tests/parity/platform/test_parity_full_archive.py"
 tests/pg/get_account_gl_lines_for_matching.pg.test.ts,pg_test,api,558,reconciliation,reconciliation.tests.01,done,services/api/src/api/tests/reconciliation/test_pg_get_account_gl_lines_for_matching.py; cases 12/12 (ported early by reconciliation.api.01 with gl_lines.py)
-tests/pg/get_unlinked_1930_lines.pg.test.ts,pg_test,api,209,banking,banking.tests.02,todo,
+tests/pg/get_unlinked_1930_lines.pg.test.ts,pg_test,api,209,banking,banking.tests.02,done,services/api/src/api/tests/banking/test_pg_get_unlinked_1930_lines.py
 tests/pg/gl-lines-voucher-links.pg.test.ts,pg_test,api,222,bookkeeping,bookkeeping.tests.01,done,services/api/src/api/tests/bookkeeping/test_pg_gl_lines_voucher_links.py; cases 3/3 (get_unlinked_gl_lines and is_transaction_booked halves run; the get_account_gl_lines_for_matching halves are needs_stub api.reconciliation.service.get_account_gl_lines_for_matching)
 tests/pg/gl_lines_rpc_tenant_guard.pg.test.ts,pg_test,api,114,platform,platform.tests.02,done,"services/api/src/api/tests/integrity/test_pg_gl_lines_rpc_tenant_guard.py; cases 1/2 (its one member/non-member case is split per RPC: get_unlinked_gl_lines runs against api.common.gl_lines, ported by this chunk; the get_account_gl_lines_for_matching half is needs_stub api.reconciliation.service.get_account_gl_lines_for_matching; 'rejects an anon caller outright' asserts EXECUTE grants, dropped under PLAN 4.1 step 4)"
 tests/pg/gron-teknik-deduction-type.pg.test.ts,pg_test,api,173,platform,platform.tests.02,done,"services/api/src/api/tests/integrity/test_pg_gron_teknik_deduction_type.py; cases 5/5 (5 run: the two CHECKs, the one-CHECK-per-table ratchet, enforce_single_active_rot_rut_request)"
@@ -6272,7 +6272,7 @@ tests/pg/invoice-inbox-shared-voucher.pg.test.ts,pg_test,api,98,purchasing,purch
 tests/pg/invoice-payments-manual-rows.pg.test.ts,pg_test,api,150,invoicing,invoicing.tests.01,todo,
 tests/pg/invoice-rows-completed-event.pg.test.ts,pg_test,api,66,invoicing,invoicing.tests.01,todo,
 tests/pg/invoices-journal-entry-id-backfill.pg.test.ts,pg_test,api,332,invoicing,invoicing.tests.01,todo,
-tests/pg/invoices-payment-cash-account.pg.test.ts,pg_test,api,73,banking,banking.tests.02,todo,
+tests/pg/invoices-payment-cash-account.pg.test.ts,pg_test,api,73,banking,banking.tests.02,done,services/api/src/api/tests/banking/test_pg_invoices_payment_cash_account.py
 tests/pg/invoices-remaining-amount-guard.pg.test.ts,pg_test,api,118,invoicing,invoicing.tests.01,todo,
 tests/pg/journal-entry-lines-single-side.pg.test.ts,pg_test,api,352,bookkeeping,bookkeeping.tests.01,done,services/api/src/api/tests/integrity/test_pg_journal_entry_lines_single_side.py; cases 16/16 (ported earlier; files row closed by bookkeeping.tests.01)
 tests/pg/journal-entry-no-doc-required.pg.test.ts,pg_test,api,131,bookkeeping,bookkeeping.tests.01,done,services/api/src/api/tests/bookkeeping/test_pg_journal_entry_no_doc_required.py; cases 5/5 (RLS isolation via company_scope)
@@ -6311,7 +6311,7 @@ tests/pg/party-promotion.pg.test.ts,pg_test,api,112,parties,parties.tests.01,don
 tests/pg/party-role-link-trigger.pg.test.ts,pg_test,api,110,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_party_substrate_pg.py
 tests/pg/party-suggestions.pg.test.ts,pg_test,api,364,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_party_rpcs_pg.py
 tests/pg/payment-company-consistency.pg.test.ts,pg_test,api,203,tenancy,tenancy.tests.01,done,"services/api/src/api/tests/integrity/test_pg_payment_company_consistency.py; cases 8/8 (enforce_payment_company_consistency, kept SQL)"
-tests/pg/payment-match-log-actions.pg.test.ts,pg_test,api,65,banking,banking.tests.02,todo,
+tests/pg/payment-match-log-actions.pg.test.ts,pg_test,api,65,banking,banking.tests.02,done,services/api/src/api/tests/banking/test_pg_payment_match_log_actions.py
 tests/pg/payroll-rates-calendar.pg.test.ts,pg_test,api,26,tax,tax.tests.01,todo,
 tests/pg/pending-operations-batch-id.pg.test.ts,pg_test,api,113,agent,agent.tests.01,todo,
 tests/pg/pending-operations-committing-recovery.pg.test.ts,pg_test,api,359,agent,agent.tests.01,todo,
@@ -6337,10 +6337,10 @@ tests/pg/record-bokio-upload.pg.test.ts,pg_test,api,181,platform,platform.tests.
 tests/pg/record-party-facts.pg.test.ts,pg_test,api,76,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_party_rpcs_pg.py
 tests/pg/recurring-schedule-text-rows.pg.test.ts,pg_test,api,80,invoicing,invoicing.tests.01,todo,
 tests/pg/register-import-undo.pg.test.ts,pg_test,api,514,import_export,import_export.tests.01,todo,
-tests/pg/release-bank-rows-on-entry-delete.pg.test.ts,pg_test,api,575,banking,banking.tests.02,todo,
+tests/pg/release-bank-rows-on-entry-delete.pg.test.ts,pg_test,api,575,banking,banking.tests.02,done,services/api/src/api/tests/banking/test_pg_release_bank_rows_on_entry_delete.py
 tests/pg/release-reversed-entry-transactions.pg.test.ts,pg_test,api,242,banking,banking.tests.02,done,ported early by banking.api.02: services/api/src/api/tests/banking/test_pg_release_reversed_entry_transactions.py
 tests/pg/relink-bank-rows-after-sie-import.pg.test.ts,pg_test,api,683,import_export,import_export.tests.01,todo,
-tests/pg/remove-cash-account.pg.test.ts,pg_test,api,413,banking,banking.tests.02,todo,
+tests/pg/remove-cash-account.pg.test.ts,pg_test,api,413,banking,banking.tests.02,done,services/api/src/api/tests/banking/test_pg_remove_cash_account.py
 tests/pg/repair-stranded-transactions.pg.test.ts,pg_test,api,282,banking,banking.tests.02,done,ported early by banking.script.01: services/api/src/api/tests/banking/test_pg_repair_stranded_transactions.py
 tests/pg/replace-period-opening-balance-link.pg.test.ts,pg_test,api,138,import_export,import_export.tests.02,todo,
 tests/pg/reset-fiscal-year.pg.test.ts,pg_test,api,629,platform,platform.tests.02,done,"services/api/src/api/tests/integrity/test_pg_reset_fiscal_year.py; cases 19/19, all run against api.bookkeeping.fiscal_year_reset_rpc (ported early by bookkeeping.api.01)"
@@ -6370,7 +6370,7 @@ tests/pg/securitydefiner_write_rpc_tenant_guards.pg.test.ts,pg_test,api,256,plat
 tests/pg/self-billing-invoice.pg.test.ts,pg_test,api,102,billing,billing.tests.01,todo,
 tests/pg/settlement-dimensions.pg.test.ts,pg_test,api,589,ledger,ledger.tests.01,done,"services/api/src/api/tests/ledger/test_pg_settlement_dimensions.py; cases 7/7 as tests.csv counts them; all 26 parametrizations ported: the 13 coerce_dimensions_bag cases run against api.dimensions.resolver.coerce_dimensions_bag with the TS results recorded by run.mjs, the 7 match_batch_allocate cases needs_stub api.reconciliation.service.match_batch_allocate and the 3+3 FX residual cases needs_stub api.invoices.service.link_invoice_to_voucher / api.supplier_invoices.service.link_supplier_invoice_to_voucher"
 tests/pg/setup.ts,doc,knowledge,170,tooling,,replaced,
-tests/pg/shared-bank-renewal.pg.test.ts,pg_test,api,148,banking,banking.tests.02,todo,
+tests/pg/shared-bank-renewal.pg.test.ts,pg_test,api,148,banking,banking.tests.02,done,services/api/src/api/tests/banking/test_pg_shared_bank_renewal.py
 tests/pg/shopify-connections.pg.test.ts,pg_test,api,130,webshops,webshops.tests.01,todo,
 tests/pg/sie-client.ts,doc,knowledge,67,platform,platform.knowledge.01,replaced,"a Supabase-client shim (from/rpc/storage over a pg client, a savepoint per RPC) so SIE orchestration ran against real SQL; Fortknox services take the test's AsyncSession directly, and step()/refused() in fixtures/pg.py are the savepoints"
 tests/pg/sie-duplicate-repair.pg.test.ts,pg_test,api,155,import_export,import_export.tests.02,todo,
@@ -6404,7 +6404,7 @@ tests/pg/targeted-fk-indexes.pg.test.ts,pg_test,api,224,platform,platform.tests.
 tests/pg/tax-assessment-notices.pg.test.ts,pg_test,api,111,agent,agent.tests.01,todo,
 tests/pg/tax-depreciation-elections.pg.test.ts,pg_test,api,192,assets,assets.tests.01,todo,
 tests/pg/teams-kind-deterministic-attachment.pg.test.ts,pg_test,api,345,documents,documents.tests.01,done,"services/api/src/api/tests/integrity/test_pg_teams_kind_deterministic_attachment.py; cases 13/14 (ensure_user_team through api.teams.service.ensure_user_team); dropped 1 (a plain member cannot rename: RLS, PLAN 4.1 step 4; no team rename service)"
-tests/pg/transaction-assistant-reads.pg.test.ts,pg_test,api,94,banking,banking.tests.02,todo,
+tests/pg/transaction-assistant-reads.pg.test.ts,pg_test,api,94,banking,banking.tests.02,done,services/api/src/api/tests/banking/test_pg_transaction_assistant_reads.py
 tests/pg/transaction_voucher_links.pg.test.ts,pg_test,api,367,banking,banking.tests.03,todo,
 tests/pg/transactions-cash-account-backfill.pg.test.ts,pg_test,api,304,banking,banking.tests.03,todo,
 tests/pg/transactions-cash-account-id.pg.test.ts,pg_test,api,73,banking,banking.tests.03,todo,

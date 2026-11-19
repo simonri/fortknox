@@ -79,9 +79,7 @@ async def seed_owner_and_member(session: AsyncSession) -> tuple[UUID, UUID, UUID
 
 
 class TestInvoicePayeeAccounts:
-  async def test_mirrors_the_default_sek_account_into_the_map_and_the_legacy_columns_and_drops_both_when_the_default_goes(
-    self, session: AsyncSession
-  ) -> None:
+  async def test_mirrors_the_default_sek_account_into_the_map_and_the_legacy_columns_and_drops_both_when_the_default_goes(self, session: AsyncSession) -> None:
     _, company_id = await seed(session)
     main = await insert_cash_account(session, company_id, "1930", is_primary=True)
     await sql(
@@ -133,9 +131,7 @@ class TestInvoicePayeeAccounts:
       c=company_id,
     )
     sek = await insert_cash_account(session, company_id, "1930", is_primary=True, iban="SE4550000000058398257466")
-    await sql(
-      session, "UPDATE public.cash_accounts SET payee_iban = 'SE4550000000058398257466', bic = 'ESSESESS', invoice_payee = true WHERE id = :id", id=sek
-    )
+    await sql(session, "UPDATE public.cash_accounts SET payee_iban = 'SE4550000000058398257466', bic = 'ESSESESS', invoice_payee = true WHERE id = :id", id=sek)
     await set_default(session, company_id, "SEK", sek)
     await set_default(session, company_id, "EUR", sek)
 
@@ -233,9 +229,7 @@ class TestInvoicePayeeAccounts:
       refused = await refusal(
         session,
         session.execute(
-          text(
-            "INSERT INTO public.cash_accounts (company_id, ledger_account, currency, bankgiro, invoice_payee) VALUES (:c, :l, 'SEK', '5050-1234', true)"
-          ),
+          text("INSERT INTO public.cash_accounts (company_id, ledger_account, currency, bankgiro, invoice_payee) VALUES (:c, :l, 'SEK', '5050-1234', true)"),
           {"c": company_id, "l": ledger},
         ),
       )
@@ -262,9 +256,7 @@ class TestInvoicePayeeAccounts:
     assert await scalar(session, "SELECT count(*)::int FROM public.invoice_payee_defaults WHERE company_id = :c", c=company_id) == 0
     assert (await settings_row(session, company_id))["bankgiro"] is None
 
-  async def test_payee_columns_are_owner_admin_only_at_the_database_sync_style_member_writes_to_other_columns_still_pass(
-    self, session: AsyncSession
-  ) -> None:
+  async def test_payee_columns_are_owner_admin_only_at_the_database_sync_style_member_writes_to_other_columns_still_pass(self, session: AsyncSession) -> None:
     owner_id, member_id, company_id = await seed_owner_and_member(session)
     main = await insert_cash_account(session, company_id, "1930", is_primary=True)
 

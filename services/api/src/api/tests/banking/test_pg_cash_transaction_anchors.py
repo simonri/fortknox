@@ -21,17 +21,7 @@ import pytest
 import pytest_asyncio
 from api.bookkeeping.journal_rpc import commit_journal_entry
 from api.cash_accounts.psd2 import promote_psd2_cash_account
-from api.tests.banking.pg_world import (
-  as_service,
-  as_user,
-  backend_pid,
-  pending_refusal,
-  refusal,
-  rows,
-  scalar,
-  scratch_engine_for,
-  wait_blocked,
-)
+from api.tests.banking.pg_world import as_service, as_user, backend_pid, pending_refusal, refusal, rows, scalar, scratch_engine_for, wait_blocked
 from api.tests.fixtures.pg import Seeded, seed_company
 from api.tests.fixtures.scratch import scratch_database
 from sqlalchemy import text
@@ -67,7 +57,8 @@ class World:
   async def draft(self, ledger: str = "1931", context: list[dict[str, Any]] | None = None) -> str:
     entry_id = str(uuid4())
     await self.sql(
-      """INSERT INTO journal_entries(id, company_id, user_id, fiscal_period_id, voucher_number, entry_date, description, source_type, status, bank_booking_context)
+      """INSERT INTO journal_entries(id, company_id, user_id, fiscal_period_id, voucher_number, entry_date, description, source_type, status,
+                                  bank_booking_context)
          VALUES (:id, :c, :u, :fp, 0, '2026-06-01', 'PG bank anchor', 'manual', 'draft', CAST(:ctx AS jsonb))""",
       id=entry_id,
       c=self.owner.company_id,
@@ -157,7 +148,16 @@ class World:
     )
 
   def context(self, cash_account_id: str | None, settlement: str) -> list[dict[str, Any]]:
-    return [{"transaction_id": self.tx_id, "cash_account_id": cash_account_id, "settlement_account": settlement, "date": "2026-06-01", "amount": -25, "currency": "SEK"}]
+    return [
+      {
+        "transaction_id": self.tx_id,
+        "cash_account_id": cash_account_id,
+        "settlement_account": settlement,
+        "date": "2026-06-01",
+        "amount": -25,
+        "currency": "SEK",
+      }
+    ]
 
 
 async def set_up(session: AsyncSession) -> World:
@@ -292,7 +292,8 @@ class TestBankTransactionAnchorValidation:
     await w.sql("UPDATE transactions SET cash_account_id = null WHERE id = :t", t=w.tx_id)
     entry = await w.draft("1930", w.context(None, "1930"))
     await w.sql(
-      "INSERT INTO journal_entry_lines(journal_entry_id, account_number, debit_amount, credit_amount) VALUES (:id, '1931', 0, 25), (:id, '2999', 25, 0)", id=entry
+      "INSERT INTO journal_entry_lines(journal_entry_id, account_number, debit_amount, credit_amount) VALUES (:id, '1931', 0, 25), (:id, '2999', 25, 0)",
+      id=entry,
     )
     await w.post(entry)
     assert (await refusal(w.session, w.rebind(w.twin_id))).code == "PT409"
@@ -311,9 +312,7 @@ class TestBankTransactionAnchorValidation:
     await w.anchor("junction")
     refused = await refusal(
       w.session,
-      w.session.execute(
-        text("UPDATE transaction_voucher_links SET journal_entry_id = :je WHERE transaction_id = :t"), {"t": w.tx_id, "je": w.other_entry}
-      ),
+      w.session.execute(text("UPDATE transaction_voucher_links SET journal_entry_id = :je WHERE transaction_id = :t"), {"t": w.tx_id, "je": w.other_entry}),
     )
     assert refused.code == "PT409"
 

@@ -20,16 +20,7 @@ from uuid import uuid4
 import pytest
 import pytest_asyncio
 from api.open_banking.session_sharing import renew_shared_bank_connection
-from api.tests.banking.pg_world import (
-  as_service,
-  backend_pid,
-  refusal,
-  scalar,
-  scratch_engine_for,
-  statement_timeout,
-  subset,
-  wait_blocked,
-)
+from api.tests.banking.pg_world import as_service, backend_pid, refusal, scalar, scratch_engine_for, statement_timeout, subset, wait_blocked
 from api.tests.fixtures.pg import Seeded, seed_company
 from api.tests.fixtures.scratch import scratch_database
 from sqlalchemy import text
@@ -255,4 +246,3 @@ class TestSharedBankRenewalRace:
         if not pending.done():
           pending.cancel()
         await other.rollback()
-

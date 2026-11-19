@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
+
 class World:
   def __init__(self, session: AsyncSession, owner: Seeded) -> None:
     self.session = session
@@ -306,7 +307,9 @@ class TestRemoveCashAccountWhatRefusesWithNothingRemoved:
   async def test_another_companys_account_is_not_found_and_another_companys_id_is_forbidden(self, w: World) -> None:
     other = await seed_company(w.session)
     theirs = str(uuid4())
-    await w.sql("INSERT INTO cash_accounts(id, company_id, ledger_account, currency, source) VALUES (:id, :c, '1931', 'SEK', 'manual')", id=theirs, c=other.company_id)
+    await w.sql(
+      "INSERT INTO cash_accounts(id, company_id, ledger_account, currency, source) VALUES (:id, :c, '1931', 'SEK', 'manual')", id=theirs, c=other.company_id
+    )
     await w.expect_refused(theirs, "not_found")
     await as_user(w.session, w.owner.user_id)
     assert (await refusal(w.session, w.remove(theirs, company_id=other.company_id))).code == "42501"

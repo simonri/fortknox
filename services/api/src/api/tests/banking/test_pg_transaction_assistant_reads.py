@@ -32,7 +32,7 @@ async def insert_read(session: AsyncSession, company_id: UUID, transaction_id: U
         SET account = EXCLUDED.account, confidence = EXCLUDED.confidence, reasoning = EXCLUDED.reasoning
       RETURNING id, reasoning
     """),
-    {"c": company_id, "t": transaction_id, "conf": str(confidence)}  # node-pg sent the number as its text,
+    {"c": company_id, "t": transaction_id, "conf": str(confidence)},  # node-pg sent the number as its text,
   )
   return [dict(r) for r in result.mappings().all()]
 

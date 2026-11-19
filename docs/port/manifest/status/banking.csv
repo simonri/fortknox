@@ -577,3 +577,24 @@ tests,tests/pg/bulk-book-transactions.pg.test.ts,done,cases 12/12 (services/api/
 files,tests/pg/cash-account-promotion.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_cash_account_promotion.py
 tests,tests/pg/cash-account-promotion.pg.test.ts,done,"cases 19/19 (services/api/src/api/tests/banking/test_pg_cash_account_promotion.py, 27 rows; the anon and missing-subject movability probes and the anonymous half of 'denies anonymous and unrelated-company callers' are not ported, the hidden-anchor case runs without its RLS policy; DECISIONS banking.tests.01)"
 chunks,banking.tests.01,done,"all 11 file rows closed: 163 of 165 counted cases ported (2 consent-erasure grant/RLS cases dropped), 2 strict xfails, the bank-disconnect suite needs_stub on mcp's RPC"
+files,tests/pg/cash-accounts-invoice-payee.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_cash_accounts_invoice_payee.py
+tests,tests/pg/cash-accounts-invoice-payee.pg.test.ts,done,"cases 9/9 (services/api/src/api/tests/banking/test_pg_cash_accounts_invoice_payee.py; the RLS case reads under company_scope and the member write is refused FORBIDDEN by manage.set_cash_account_payee_default; the sync-churn check compares the settings row's ctid; DECISIONS banking.tests.02)"
+files,tests/pg/cash-accounts-routing-audit.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_cash_accounts_routing_audit.py
+tests,tests/pg/cash-accounts-routing-audit.pg.test.ts,done,"cases 13/13 (services/api/src/api/tests/banking/test_pg_cash_accounts_routing_audit.py, 21 rows; the caller-set actor type is DBContext(actor_type='cron'); the row-lock race on a scratch database with an observed lock wait)"
+files,tests/pg/cash-transaction-anchors.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_cash_transaction_anchors.py
+tests,tests/pg/cash-transaction-anchors.pg.test.ts,done,"cases 19/19 (services/api/src/api/tests/banking/test_pg_cash_transaction_anchors.py, 58 rows; 22 it blocks, the counter skipped the three it.each<Kind> forms, all ported; races on a scratch database)"
+files,tests/pg/get_unlinked_1930_lines.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_get_unlinked_1930_lines.py
+tests,tests/pg/get_unlinked_1930_lines.pg.test.ts,done,cases 4/4 (services/api/src/api/tests/banking/test_pg_get_unlinked_1930_lines.py; api.common.gl_lines.get_unlinked_gl_lines)
+files,tests/pg/invoices-payment-cash-account.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_invoices_payment_cash_account.py
+tests,tests/pg/invoices-payment-cash-account.pg.test.ts,done,cases 3/3 (services/api/src/api/tests/banking/test_pg_invoices_payment_cash_account.py)
+files,tests/pg/payment-match-log-actions.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_payment_match_log_actions.py
+tests,tests/pg/payment-match-log-actions.pg.test.ts,done,cases 2/2 (services/api/src/api/tests/banking/test_pg_payment_match_log_actions.py)
+files,tests/pg/release-bank-rows-on-entry-delete.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_release_bank_rows_on_entry_delete.py
+tests,tests/pg/release-bank-rows-on-entry-delete.pg.test.ts,done,"cases 19/19 (services/api/src/api/tests/banking/test_pg_release_bank_rows_on_entry_delete.py; the escape hatch is sanctioned('gnubok.allow_delete'); reset_fiscal_year, delete_last_voucher and release_reversed_entry_transactions are the Python ports)"
+files,tests/pg/remove-cash-account.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_remove_cash_account.py
+tests,tests/pg/remove-cash-account.pg.test.ts,done,"cases 16/16 (services/api/src/api/tests/banking/test_pg_remove_cash_account.py, 17 rows; the anon half of 'a session caller cannot name another actor' is not ported, DECISIONS banking.tests.01)"
+files,tests/pg/shared-bank-renewal.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_shared_bank_renewal.py
+tests,tests/pg/shared-bank-renewal.pg.test.ts,done,"cases 12/12 (services/api/src/api/tests/banking/test_pg_shared_bank_renewal.py, 16 rows; 'denies direct %s calls' asserts no SQL function is left (the service-only grant), its anon row is not ported; the race on a scratch database)"
+files,tests/pg/transaction-assistant-reads.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_transaction_assistant_reads.py
+tests,tests/pg/transaction-assistant-reads.pg.test.ts,done,"cases 6/6 (services/api/src/api/tests/banking/test_pg_transaction_assistant_reads.py; the RLS SELECT and WITH CHECK cases run under company_scope, the cross-company write refused by CrossTenantWriteError; DECISIONS banking.tests.02)"
+chunks,banking.tests.02,done,"all 13 file rows closed (three ported early by banking.api.02, banking.api.05 and banking.script.01): 103 of 103 counted cases ported in the ten new suites"

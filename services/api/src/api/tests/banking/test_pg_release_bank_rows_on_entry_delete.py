@@ -64,7 +64,9 @@ async def insert_handled_tx(
   return tx
 
 
-async def insert_voucher_link(session: AsyncSession, s: Seeded, transaction_id: UUID, journal_entry_id: UUID, amount: int = -100, role: str = "bank_line") -> None:
+async def insert_voucher_link(
+  session: AsyncSession, s: Seeded, transaction_id: UUID, journal_entry_id: UUID, amount: int = -100, role: str = "bank_line"
+) -> None:
   await session.execute(
     text("""INSERT INTO public.transaction_voucher_links (user_id, company_id, transaction_id, journal_entry_id, allocated_amount, role)
             VALUES (:u, :c, :t, :je, :a, :r)"""),
@@ -88,7 +90,12 @@ class TestADeletedVerifikatReleasesTheBankRowsItAnchored:
 
     assert subset(await tx_state(session, tx), RELEASED)
     # The canonical worklist predicate sees it again.
-    assert await scalar(session, "SELECT count(*)::int FROM public.transactions WHERE company_id = :c AND is_business IS NULL AND is_ignored = false", c=s.company_id) == 1
+    assert (
+      await scalar(
+        session, "SELECT count(*)::int FROM public.transactions WHERE company_id = :c AND is_business IS NULL AND is_ignored = false", c=s.company_id
+      )
+      == 1
+    )
     # And the repair RPC's predicate no longer finds a stranded row.
     stranded = await rows(
       session,
@@ -345,7 +352,8 @@ class TestBulkDeletionStaysCheap:
     await session.execute(text("CREATE TEMP TABLE bulk_e (id uuid, g int) ON COMMIT DROP"))
     await session.execute(text("INSERT INTO bulk_e SELECT gen_random_uuid(), g FROM generate_series(1, CAST(:n AS int)) g"), params)
     await session.execute(
-      text("""INSERT INTO public.journal_entries (id, user_id, company_id, fiscal_period_id, voucher_number, voucher_series, entry_date, description, source_type, status)
+      text("""INSERT INTO public.journal_entries (id, user_id, company_id, fiscal_period_id, voucher_number, voucher_series, entry_date, description,
+                                              source_type, status)
               SELECT id, :u, :c, :fp, g, 'A', '2026-06-01', 'bulk', 'manual', 'draft' FROM bulk_e"""),
       params,
     )
@@ -358,7 +366,8 @@ class TestBulkDeletionStaysCheap:
     await session.execute(text("UPDATE public.journal_entries SET status = 'posted' WHERE company_id = :c"), params)
     # N rows anchored by the pointer.
     await session.execute(
-      text("""INSERT INTO public.transactions (company_id, user_id, currency, amount, date, description, journal_entry_id, is_business, category, reconciliation_method)
+      text("""INSERT INTO public.transactions (company_id, user_id, currency, amount, date, description, journal_entry_id, is_business, category,
+                                           reconciliation_method)
               SELECT :c, :u, 'SEK', 100, '2026-06-01', 'bulk ptr', id, true, 'income_services', 'auto_exact' FROM bulk_e"""),
       params,
     )
@@ -382,7 +391,8 @@ class TestBulkDeletionStaysCheap:
     counts = (
       await rows(
         session,
-        """SELECT count(*) FILTER (WHERE is_business IS NULL AND category IS NULL AND reconciliation_method IS NULL AND journal_entry_id IS NULL)::int AS released,
+        """SELECT count(*) FILTER (WHERE is_business IS NULL AND category IS NULL AND reconciliation_method IS NULL
+                                    AND journal_entry_id IS NULL)::int AS released,
                   count(*) FILTER (WHERE is_business = true)::int AS stranded
              FROM public.transactions WHERE company_id = :c""",
         c=s.company_id,

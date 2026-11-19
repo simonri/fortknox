@@ -251,10 +251,10 @@ class TestMakeCashAccountPrimary:
 class TestSetCashAccountPrimaryIsUnchangedForSystemMerges:
   # upsertFromPsd2 and the twin heal carry the flag onto the row a merge keeps, and that row may be disabled or
   # non-SEK (38 such primaries in prod on 2026-09-21). The eligibility rule must not have leaked into this function.
-  @pytest.mark.parametrize(
-    ("enabled", "currency", "ledger_account"), [(False, "SEK", "1931"), (True, "USD", "1950")], ids=["a disabled row", "a non-SEK row"]
-  )
-  async def test_still_carries_the_flag_onto_the_row_and_the_move_is_logged(self, session: AsyncSession, enabled: bool, currency: str, ledger_account: str) -> None:
+  @pytest.mark.parametrize(("enabled", "currency", "ledger_account"), [(False, "SEK", "1931"), (True, "USD", "1950")], ids=["a disabled row", "a non-SEK row"])
+  async def test_still_carries_the_flag_onto_the_row_and_the_move_is_logged(
+    self, session: AsyncSession, enabled: bool, currency: str, ledger_account: str
+  ) -> None:
     _, company_id = await seed(session)
     source = await insert_cash_account(session, company_id, "1930", is_primary=True)
     keeper = await insert_cash_account(session, company_id, ledger_account, currency=currency, enabled=enabled)
