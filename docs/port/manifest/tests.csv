@@ -2684,7 +2684,7 @@ tests/pg/release-bank-rows-on-entry-delete.pg.test.ts,pg_test,banking,19,575,tod
 tests/pg/release-reversed-entry-transactions.pg.test.ts,pg_test,banking,5,242,done,"cases 5/5 (test_pg_release_reversed_entry_transactions.py; ported early by banking.api.02; the RLS cases run as the app scopes: the outsider's own company, and a viewer refused by the storno route's write gate)"
 tests/pg/relink-bank-rows-after-sie-import.pg.test.ts,pg_test,import_export,11,683,todo,
 tests/pg/remove-cash-account.pg.test.ts,pg_test,banking,16,413,todo,
-tests/pg/repair-stranded-transactions.pg.test.ts,pg_test,banking,5,282,todo,
+tests/pg/repair-stranded-transactions.pg.test.ts,pg_test,banking,5,282,done,cases 5/5 (test_pg_repair_stranded_transactions.py; ported early by banking.script.01; 'service_role only' becomes no route and no importer outside the operator command)
 tests/pg/replace-period-opening-balance-link.pg.test.ts,pg_test,import_export,3,138,todo,
 tests/pg/reset-fiscal-year.pg.test.ts,pg_test,platform,19,629,done,"services/api/src/api/tests/integrity/test_pg_reset_fiscal_year.py; cases 19/19, all run against api.bookkeeping.fiscal_year_reset_rpc (ported early by bookkeeping.api.01)"
 tests/pg/resolve-active-company-rpc.pg.test.ts,pg_test,tenancy,9,174,done,services/api/src/api/tests/integrity/test_pg_resolve_active_company.py; cases 8/9 (api.companies.active_company.resolve_active_company; the divergence guard compares with get_active_company_id since current_active_company_id is dropped; the EXECUTE-grant case dropped under PLAN 4.1 step 4)

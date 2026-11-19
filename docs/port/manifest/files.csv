@@ -6042,7 +6042,7 @@ scripts/generate-crontabs.ts,script,script,299,tooling,,replaced,
 scripts/generate-extension-registry.ts,script,script,295,tooling,,replaced,
 scripts/generate-skill-bodies.ts,script,script,267,agent,agent.script.01,todo,
 scripts/generate-taxonomy-registry.ts,script,script,376,ledger,ledger.script.01,done,services/api/src/api/cli/ledger/taxonomy_registry.py (`python -m api.cli ledger generate-taxonomy-registry [--check] [--out]`; openpyxl + zipfile); parity tests/parity/ledger/taxonomy_registry_k2_ab.expected.json.gz byte for byte except _meta.generator
-scripts/heal-twin-cash-accounts.ts,script,script,238,banking,banking.script.01,todo,
+scripts/heal-twin-cash-accounts.ts,script,script,238,banking,banking.script.01,done,"services/api/src/api/cli/banking.py (`python -m api.cli banking heal-twin-cash-accounts --env <file> ...`, same flags and checks) over api.cash_accounts.heal_twins; tests api/tests/banking/test_banking_scripts.py (the --inspect-history case needs_stub reports' report_historical_cash_twin_repairs)"
 scripts/import-tax-tables.ts,script,script,235,salary,salary.script.01,todo,
 scripts/inject-public-branding.mjs,script,script,33,tooling,,replaced,
 scripts/issue-connector-key.ts,script,script,147,mcp,mcp.script.01,todo,
@@ -6077,9 +6077,9 @@ scripts/provider-migration/results-2026-09-19.json,script,script,325,import_expo
 scripts/provider-migration/write-sql-load.ts,script,script,94,import_export,import_export.script.01,todo,
 scripts/repair-customer-personal-number-in-org-number.ts,script,script,169,parties,parties.script.01,done,services/api/src/api/customers/personal_number_repair.py; command api.cli parties repair-customer-personal-number-in-org-number [--confirm] [--company]; tests api/tests/parties/test_parties_scripts.py (real Postgres; encryption through salary's encrypt_personnummer stub via the owner fake)
 scripts/repair-result-appropriation.ts,script,script,276,closing,closing.script.01,todo,
-scripts/repair-stranded-categorized-transactions.ts,script,script,293,banking,banking.script.01,todo,
+scripts/repair-stranded-categorized-transactions.ts,script,script,293,banking,banking.script.01,done,"services/api/src/api/cli/banking.py (`python -m api.cli banking repair-stranded-categorized-transactions`, same flags) over api.transactions.stranded_repair; tests api/tests/banking/test_banking_scripts.py"
 scripts/repair-substring-reference-auto-links.sql,script,script,61,tooling,,replaced,
-scripts/repair-svea-mirror-card-accounts.sql,script,script,123,banking,banking.script.01,todo,
+scripts/repair-svea-mirror-card-accounts.sql,script,script,123,banking,banking.script.01,dropped,"one-shot repair of Svea mirror card accounts stored enabled by pre-#2577 code; Fortknox starts fresh (PLAN 1 Data) and the ported callback, pickers and selection save keep them off (DECISIONS 2026-11-19)"
 scripts/salary/recalculate-draft-run.ts,script,script,323,salary,salary.script.01,todo,
 scripts/scb/discover.ts,script,script,44,company_lookup,company_lookup.script.01,todo,
 scripts/seed-agent-atom-registry.ts,script,script,99,agent,agent.script.01,todo,
@@ -6341,7 +6341,7 @@ tests/pg/release-bank-rows-on-entry-delete.pg.test.ts,pg_test,api,575,banking,ba
 tests/pg/release-reversed-entry-transactions.pg.test.ts,pg_test,api,242,banking,banking.tests.02,done,ported early by banking.api.02: services/api/src/api/tests/banking/test_pg_release_reversed_entry_transactions.py
 tests/pg/relink-bank-rows-after-sie-import.pg.test.ts,pg_test,api,683,import_export,import_export.tests.01,todo,
 tests/pg/remove-cash-account.pg.test.ts,pg_test,api,413,banking,banking.tests.02,todo,
-tests/pg/repair-stranded-transactions.pg.test.ts,pg_test,api,282,banking,banking.tests.02,todo,
+tests/pg/repair-stranded-transactions.pg.test.ts,pg_test,api,282,banking,banking.tests.02,done,ported early by banking.script.01: services/api/src/api/tests/banking/test_pg_repair_stranded_transactions.py
 tests/pg/replace-period-opening-balance-link.pg.test.ts,pg_test,api,138,import_export,import_export.tests.02,todo,
 tests/pg/reset-fiscal-year.pg.test.ts,pg_test,api,629,platform,platform.tests.02,done,"services/api/src/api/tests/integrity/test_pg_reset_fiscal_year.py; cases 19/19, all run against api.bookkeeping.fiscal_year_reset_rpc (ported early by bookkeeping.api.01)"
 tests/pg/resolve-active-company-rpc.pg.test.ts,pg_test,api,174,tenancy,tenancy.tests.01,done,services/api/src/api/tests/integrity/test_pg_resolve_active_company.py; cases 8/9 (api.companies.active_company.resolve_active_company; the divergence guard compares with get_active_company_id since current_active_company_id is dropped; the EXECUTE-grant case dropped under PLAN 4.1 step 4)
