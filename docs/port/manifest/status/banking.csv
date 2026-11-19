@@ -249,7 +249,7 @@ tests,src/extensions/general/enable-banking/lib/__tests__/transaction-label.test
 files,src/lib/bank-sync/bank-search.ts,done,"ported early by banking.api.04: apps/web/src/lib/bank-sync/bank-search.ts (verbatim; browser-only: BankSelector, the onboarding BankStep and bank-match are its importers)"
 files,src/lib/bank-sync/__tests__/bank-search.test.ts,done,ported early by banking.api.04: apps/web/src/lib/bank-sync/bank-search.test.ts
 tests,src/lib/bank-sync/__tests__/bank-search.test.ts,done,"cases 17/17 (vitest, apps/web/src/lib/bank-sync/bank-search.test.ts; ported early by banking.api.04)"
-files,src/lib/transactions/external-id.ts,todo,"partial: FALLBACK_DESCRIPTION ported early by banking.api.04, amountToOre and buildStableExternalIds by banking.api.05 (services/api/src/api/transactions/external_id.py); the rest stays with banking.api.08"
+files,src/lib/transactions/external-id.ts,todo,"partial: FALLBACK_DESCRIPTION ported early by banking.api.04, amountToOre and buildStableExternalIds by banking.api.05, normalizeImportedDescription, contentBucketKey and descriptionsBridge by banking.api.07 (services/api/src/api/transactions/external_id.py; parity tests/parity/banking/test_parity_api07.py); the rest stays with banking.api.08"
 files,src/extensions/general/enable-banking/__tests__/bank-match.test.ts,done,apps/web/src/lib/banking/bank-match.test.ts
 tests,src/extensions/general/enable-banking/__tests__/bank-match.test.ts,done,cases 7/7 (vitest; bank-match.test.ts)
 files,src/extensions/general/enable-banking/__tests__/error-status-retry.test.ts,done,services/api/src/api/tests/banking/test_enable_banking_error_status_retry.py
@@ -371,15 +371,58 @@ files,src/lib/transactions/bank-sync-chip-state.ts,done,apps/web/src/lib/transac
 files,src/lib/transactions/bank-sync-signal.ts,done,"apps/web/src/lib/transactions/bank-sync-signal.ts (verbatim; browser-only CustomEvent: BankSyncStatusChip, BankSyncNowButton, BankingSettingsPanel, the onboarding BankStep)"
 files,src/lib/transactions/__tests__/bank-sync-chip-state.test.ts,done,apps/web/src/lib/transactions/bank-sync-chip-state.test.ts (vitest)
 tests,src/lib/cash-accounts/__tests__/orphaned-ledgers.test.ts,done,"cases 59/59 (test_cash_account_orphaned_ledgers.py; real rows via tests/banking/cash_world.py, lookup failures as an unreadable table, call-count assertions as counted statements)"
-tests,src/lib/cash-accounts/__tests__/service.test.ts,done,"cases 69/69 (76 rows; test_cash_account_service_lib.py; the onboarding-preview it.each (5 rows) is needs_stub on import_export's api.sie.service.allocate_ledgers / ledger_claims)"
+tests,src/lib/cash-accounts/__tests__/service.test.ts,done,cases 69/69 (76 rows; test_cash_account_service_lib.py; the onboarding-preview it.each (5 rows) is needs_stub on import_export's api.sie.service.allocate_ledgers / ledger_claims)
 tests,src/lib/feed-sync/__tests__/cursor-window.test.ts,done,"cases 13/13 (test_feed_sync_cursor_window.py, plus a non-TS 29 February floor case; parity: resolve_window_start_ms, parse_backfill_from)"
 tests,src/lib/payments/__tests__/batch-eligibility.test.ts,done,cases 14/14 (test_payments_batch_eligibility.py)
-tests,src/lib/payments/__tests__/batch-service.test.ts,done,"cases 22/22 (test_payments_batch_service.py on real rows; the RPC mocked as the TS did; PGRST202 becomes Postgres's 42883; MsgId prefix FORTKNOX- from getBranding)"
+tests,src/lib/payments/__tests__/batch-service.test.ts,done,cases 22/22 (test_payments_batch_service.py on real rows; the RPC mocked as the TS did; PGRST202 becomes Postgres's 42883; MsgId prefix FORTKNOX- from getBranding)
 tests,src/lib/payments/__tests__/pain001-supplier.test.ts,done,"cases 23/23 (test_payments_pain001_supplier.py, plus a non-TS astral-character case; byte parity on 502 recorded files: test_parity_api06.py)"
 tests,src/lib/payments/__tests__/supplier-payee.test.ts,done,cases 16/16 (test_payments_supplier_payee.py)
-tests,src/lib/payments/__tests__/swish.test.ts,done,"cases 13/13 (test_payments_swish.py and vitest apps/web/src/lib/payments/swish.test.ts; parity: swish_qr_payload)"
+tests,src/lib/payments/__tests__/swish.test.ts,done,cases 13/13 (test_payments_swish.py and vitest apps/web/src/lib/payments/swish.test.ts; parity: swish_qr_payload)
 tests,src/lib/transactions/__tests__/bank-sync-chip-state.test.ts,done,cases 21/21 (vitest: apps/web/src/lib/transactions/bank-sync-chip-state.test.ts)
 stubs,api.transactions.service.normalise_swish,done,ported: services/api/src/api/transactions/payments/swish.py (banking.api.06; re-exported by api.transactions.service; tests/platform/test_api_schemas_settings.py's Swish cases unskipped)
 stubs,api.transactions.service.is_valid_swish,done,ported: services/api/src/api/transactions/payments/swish.py (banking.api.06; re-exported by api.transactions.service)
 stubs,web:apps/web/src/lib/payments/swish.ts,done,ported: apps/web/src/lib/payments/swish.ts (banking.api.06)
 chunks,banking.api.06,done,"all 19 file rows closed (10 lib, 9 test)"
+files,src/lib/transactions/bank-sync-store.ts,done,apps/web/src/lib/transactions/bank-sync-store.ts (verbatim; browser-only useSyncExternalStore state: BankSyncNowButton and useBankSync are its importers)
+files,src/lib/transactions/batch-duplicates.ts,done,"apps/web/src/lib/transactions/batch-duplicates.ts (verbatim; browser-only: the transactions page batch booking). Its mapWithConcurrency import is copied to apps/web/src/lib/concurrency.ts (platform's src/lib/concurrency.ts, ported to Python by platform.api.03; DECISIONS)"
+files,src/lib/transactions/categorize-core.ts,done,"services/api/src/api/transactions/categorize_core.py (categorize_matched_transaction, bulk_book_matched_inbox_items, ensure_fiscal_period, build_duplicate_booking_claim; parity tests/parity/banking/test_parity_api07.py). Its callers (commit.ts, invoice-inbox, mcp-server) land with agent, purchasing and mcp"
+files,src/lib/transactions/columns-v2.ts,done,apps/web/src/lib/transactions/columns-v2.ts (verbatim; browser-only: the transactions page and inbox cards)
+files,src/lib/transactions/dedup-preview.ts,done,"services/api/src/api/transactions/dedup_preview.py (preview_duplicates; ingest.ts' buildExistingTransactionMaps / consumeByExternalId ported early to api/transactions/ingest.py, external-id.ts' helpers to external_id.py). Its caller, the check-duplicates route, lands with import_export"
+files,src/lib/transactions/direct-booking.ts,done,"services/api/src/api/transactions/direct_booking.py (books_without_review and the three thresholds, for the MCP server and agent read.ts; parity tests/parity/banking/test_parity_api07.py). The page's copy lands with banking.web.02"
+files,src/lib/transactions/ingest.ts,todo,"partial: ExistingTransactionMaps, buildExistingTransactionMaps (one unpaginated query per map) and consumeByExternalId ported early by banking.api.07 (services/api/src/api/transactions/ingest.py) for the duplicate preview; ingestTransactions and the rest stay with banking.api.08"
+files,src/lib/transactions/__tests__/bank-sync-store.test.ts,done,apps/web/src/lib/transactions/bank-sync-store.test.ts (vitest)
+tests,src/lib/transactions/__tests__/bank-sync-store.test.ts,done,cases 13/13 (apps/web/src/lib/transactions/bank-sync-store.test.ts (vitest))
+files,src/lib/transactions/__tests__/batch-duplicates.test.ts,done,apps/web/src/lib/transactions/batch-duplicates.test.ts (vitest)
+tests,src/lib/transactions/__tests__/batch-duplicates.test.ts,done,cases 12/12 (apps/web/src/lib/transactions/batch-duplicates.test.ts (vitest))
+files,src/lib/transactions/__tests__/columns-v2.test.ts,done,apps/web/src/lib/transactions/columns-v2.test.ts (vitest)
+tests,src/lib/transactions/__tests__/columns-v2.test.ts,done,cases 4/4 (apps/web/src/lib/transactions/columns-v2.test.ts (vitest))
+files,src/lib/transactions/__tests__/booking-duplicate-detection.test.ts,done,"services/api/src/api/tests/banking/test_booking_duplicate_detection.py (real rows in the date window, booked through the three anchors)"
+tests,src/lib/transactions/__tests__/booking-duplicate-detection.test.ts,done,"cases 53/53 (services/api/src/api/tests/banking/test_booking_duplicate_detection.py (real rows in the date window, booked through the three anchors))"
+files,src/lib/transactions/__tests__/booking-duplicate-guard.test.ts,done,"services/api/src/api/tests/banking/test_booking_duplicate_guard.py (it.each parametrized, 12 pytest items)"
+tests,src/lib/transactions/__tests__/booking-duplicate-guard.test.ts,done,"cases 11/11 (services/api/src/api/tests/banking/test_booking_duplicate_guard.py (it.each parametrized, 12 pytest items))"
+files,src/lib/transactions/__tests__/categorize-core.bulk.test.ts,done,services/api/src/api/tests/banking/test_categorize_core_bulk.py
+tests,src/lib/transactions/__tests__/categorize-core.bulk.test.ts,done,cases 24/24 (services/api/src/api/tests/banking/test_categorize_core_bulk.py)
+files,src/lib/transactions/__tests__/categorize-core.duplicate-message.test.ts,done,services/api/src/api/tests/banking/test_categorize_core_duplicate_message.py
+tests,src/lib/transactions/__tests__/categorize-core.duplicate-message.test.ts,done,cases 7/7 (services/api/src/api/tests/banking/test_categorize_core_duplicate_message.py)
+files,src/lib/transactions/__tests__/categorize-core.fail-closed.test.ts,done,services/api/src/api/tests/banking/test_categorize_core_fail_closed.py
+tests,src/lib/transactions/__tests__/categorize-core.fail-closed.test.ts,done,cases 4/4 (services/api/src/api/tests/banking/test_categorize_core_fail_closed.py)
+files,src/lib/transactions/__tests__/categorize-core.junction-guard.test.ts,done,services/api/src/api/tests/banking/test_categorize_core_junction_guard.py
+tests,src/lib/transactions/__tests__/categorize-core.junction-guard.test.ts,done,cases 3/3 (services/api/src/api/tests/banking/test_categorize_core_junction_guard.py)
+files,src/lib/transactions/__tests__/categorize-core.orphaned-counter.test.ts,done,services/api/src/api/tests/banking/test_categorize_core_counter_and_settlement.py
+tests,src/lib/transactions/__tests__/categorize-core.orphaned-counter.test.ts,done,cases 2/2 (services/api/src/api/tests/banking/test_categorize_core_counter_and_settlement.py)
+files,src/lib/transactions/__tests__/categorize-core.override.test.ts,done,services/api/src/api/tests/banking/test_categorize_core_override.py
+tests,src/lib/transactions/__tests__/categorize-core.override.test.ts,done,cases 9/9 (services/api/src/api/tests/banking/test_categorize_core_override.py)
+files,src/lib/transactions/__tests__/categorize-core.pre-fy.test.ts,done,services/api/src/api/tests/banking/test_categorize_core_pre_fy.py (the two upsert cases pin Accounted's 42P10 refusal; DECISIONS)
+tests,src/lib/transactions/__tests__/categorize-core.pre-fy.test.ts,done,cases 5/5 (services/api/src/api/tests/banking/test_categorize_core_pre_fy.py (the two upsert cases pin Accounted's 42P10 refusal; DECISIONS))
+files,src/lib/transactions/__tests__/categorize-core.settlement-fallback.test.ts,done,services/api/src/api/tests/banking/test_categorize_core_counter_and_settlement.py
+tests,src/lib/transactions/__tests__/categorize-core.settlement-fallback.test.ts,done,cases 2/2 (services/api/src/api/tests/banking/test_categorize_core_counter_and_settlement.py)
+files,src/lib/transactions/__tests__/categorize-core.vat-registration.test.ts,done,"services/api/src/api/tests/banking/test_categorize_core_counter_and_settlement.py (one it.each, 2 pytest items)"
+tests,src/lib/transactions/__tests__/categorize-core.vat-registration.test.ts,done,"cases 0/0 (services/api/src/api/tests/banking/test_categorize_core_counter_and_settlement.py (one it.each, 2 pytest items))"
+files,src/lib/transactions/__tests__/counterparty-suggestion.test.ts,done,services/api/src/api/tests/banking/test_counterparty_suggestion.py
+tests,src/lib/transactions/__tests__/counterparty-suggestion.test.ts,done,cases 5/5 (services/api/src/api/tests/banking/test_counterparty_suggestion.py)
+files,src/lib/transactions/__tests__/dedup-preview.test.ts,done,services/api/src/api/tests/banking/test_dedup_preview.py
+tests,src/lib/transactions/__tests__/dedup-preview.test.ts,done,cases 7/7 (services/api/src/api/tests/banking/test_dedup_preview.py)
+files,src/lib/transactions/__tests__/direct-booking.test.ts,done,services/api/src/api/tests/banking/test_direct_booking.py
+tests,src/lib/transactions/__tests__/direct-booking.test.ts,done,cases 5/5 (services/api/src/api/tests/banking/test_direct_booking.py)
+stubs,web:apps/web/src/lib/transactions/booking-duplicate-detection.ts BookedDuplicateCandidate,done,"ported: the browser keeps the type (apps/web/src/lib/transactions/booking-duplicate-detection.ts); the detector runs server side (api.transactions.booking_duplicate, banking.api.01)"
+chunks,banking.api.07,done,"all 30 file rows closed (11 lib: 5 early, 6 here; 19 test: 2 early, 17 here)"

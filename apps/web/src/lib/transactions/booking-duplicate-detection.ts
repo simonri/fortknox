@@ -1,8 +1,8 @@
 /**
- * Types-only stub of Accounted's src/lib/transactions/booking-duplicate-detection.ts (banking.api.07): the
- * BookedDuplicateCandidate shape JournalEntryForm (bookkeeping.web.05) reads from a TRANSACTION_BOOK_POSSIBLE_DUPLICATE
- * error and hands to DuplicateBookingDialog. Copied as the TS spells it; banking replaces the file when it ports the
- * detector.
+ * The browser's half of Accounted's src/lib/transactions/booking-duplicate-detection.ts: its BookedDuplicateCandidate
+ * type, the shape a TRANSACTION_BOOK_POSSIBLE_DUPLICATE error carries to JournalEntryForm, DuplicateBookingDialog and
+ * the batch reducer (batch-duplicates.ts). Copied as the TS spells it. The detector itself runs server side
+ * (services/api/src/api/transactions/booking_duplicate.py).
  */
 
 /** An already-booked transaction OR voucher that looks like the same real movement. */

@@ -2367,25 +2367,25 @@ src/lib/tax/__tests__/deadline-generator.test.ts,test,tax,31,685,todo,
 src/lib/tax/__tests__/expense-warnings.test.ts,test,tax,4,40,todo,
 src/lib/theme/__tests__/palettes.test.ts,test,web_shell,3,25,done,apps/web/src/lib/theme/palettes.test.ts; cases 3/3
 src/lib/transactions/__tests__/bank-sync-chip-state.test.ts,test,banking,21,173,done,cases 21/21 (vitest: apps/web/src/lib/transactions/bank-sync-chip-state.test.ts)
-src/lib/transactions/__tests__/bank-sync-store.test.ts,test,banking,13,139,todo,
-src/lib/transactions/__tests__/batch-duplicates.test.ts,test,banking,12,218,todo,
-src/lib/transactions/__tests__/booking-duplicate-detection.test.ts,test,banking,53,897,todo,
-src/lib/transactions/__tests__/booking-duplicate-guard.test.ts,test,banking,11,252,todo,
+src/lib/transactions/__tests__/bank-sync-store.test.ts,test,banking,13,139,done,cases 13/13 (apps/web/src/lib/transactions/bank-sync-store.test.ts (vitest))
+src/lib/transactions/__tests__/batch-duplicates.test.ts,test,banking,12,218,done,cases 12/12 (apps/web/src/lib/transactions/batch-duplicates.test.ts (vitest))
+src/lib/transactions/__tests__/booking-duplicate-detection.test.ts,test,banking,53,897,done,"cases 53/53 (services/api/src/api/tests/banking/test_booking_duplicate_detection.py (real rows in the date window, booked through the three anchors))"
+src/lib/transactions/__tests__/booking-duplicate-guard.test.ts,test,banking,11,252,done,"cases 11/11 (services/api/src/api/tests/banking/test_booking_duplicate_guard.py (it.each parametrized, 12 pytest items))"
 src/lib/transactions/__tests__/bulk-book-dimension-policy.test.ts,test,banking,8,145,done,cases 8/8 (test_bulk_book_dimension_policy.py; ported early by banking.api.02)
-src/lib/transactions/__tests__/categorize-core.bulk.test.ts,test,banking,24,624,todo,
-src/lib/transactions/__tests__/categorize-core.duplicate-message.test.ts,test,banking,7,223,todo,
-src/lib/transactions/__tests__/categorize-core.fail-closed.test.ts,test,banking,4,199,todo,
-src/lib/transactions/__tests__/categorize-core.junction-guard.test.ts,test,banking,3,134,todo,
-src/lib/transactions/__tests__/categorize-core.orphaned-counter.test.ts,test,banking,2,122,todo,
-src/lib/transactions/__tests__/categorize-core.override.test.ts,test,banking,9,313,todo,
-src/lib/transactions/__tests__/categorize-core.pre-fy.test.ts,test,banking,5,180,todo,
-src/lib/transactions/__tests__/categorize-core.settlement-fallback.test.ts,test,banking,2,118,todo,
-src/lib/transactions/__tests__/categorize-core.vat-registration.test.ts,test,banking,0,88,todo,
+src/lib/transactions/__tests__/categorize-core.bulk.test.ts,test,banking,24,624,done,cases 24/24 (services/api/src/api/tests/banking/test_categorize_core_bulk.py)
+src/lib/transactions/__tests__/categorize-core.duplicate-message.test.ts,test,banking,7,223,done,cases 7/7 (services/api/src/api/tests/banking/test_categorize_core_duplicate_message.py)
+src/lib/transactions/__tests__/categorize-core.fail-closed.test.ts,test,banking,4,199,done,cases 4/4 (services/api/src/api/tests/banking/test_categorize_core_fail_closed.py)
+src/lib/transactions/__tests__/categorize-core.junction-guard.test.ts,test,banking,3,134,done,cases 3/3 (services/api/src/api/tests/banking/test_categorize_core_junction_guard.py)
+src/lib/transactions/__tests__/categorize-core.orphaned-counter.test.ts,test,banking,2,122,done,cases 2/2 (services/api/src/api/tests/banking/test_categorize_core_counter_and_settlement.py)
+src/lib/transactions/__tests__/categorize-core.override.test.ts,test,banking,9,313,done,cases 9/9 (services/api/src/api/tests/banking/test_categorize_core_override.py)
+src/lib/transactions/__tests__/categorize-core.pre-fy.test.ts,test,banking,5,180,done,cases 5/5 (services/api/src/api/tests/banking/test_categorize_core_pre_fy.py (the two upsert cases pin Accounted's 42P10 refusal; DECISIONS))
+src/lib/transactions/__tests__/categorize-core.settlement-fallback.test.ts,test,banking,2,118,done,cases 2/2 (services/api/src/api/tests/banking/test_categorize_core_counter_and_settlement.py)
+src/lib/transactions/__tests__/categorize-core.vat-registration.test.ts,test,banking,0,88,done,"cases 0/0 (services/api/src/api/tests/banking/test_categorize_core_counter_and_settlement.py (one it.each, 2 pytest items))"
 src/lib/transactions/__tests__/category-suggestions.test.ts,test,banking,14,251,done,cases 14/14 (test_category_suggestions_lib.py; ported early by banking.api.02)
-src/lib/transactions/__tests__/columns-v2.test.ts,test,banking,4,26,todo,
-src/lib/transactions/__tests__/counterparty-suggestion.test.ts,test,banking,5,90,todo,
-src/lib/transactions/__tests__/dedup-preview.test.ts,test,banking,7,181,todo,
-src/lib/transactions/__tests__/direct-booking.test.ts,test,banking,5,28,todo,
+src/lib/transactions/__tests__/columns-v2.test.ts,test,banking,4,26,done,cases 4/4 (apps/web/src/lib/transactions/columns-v2.test.ts (vitest))
+src/lib/transactions/__tests__/counterparty-suggestion.test.ts,test,banking,5,90,done,cases 5/5 (services/api/src/api/tests/banking/test_counterparty_suggestion.py)
+src/lib/transactions/__tests__/dedup-preview.test.ts,test,banking,7,181,done,cases 7/7 (services/api/src/api/tests/banking/test_dedup_preview.py)
+src/lib/transactions/__tests__/direct-booking.test.ts,test,banking,5,28,done,cases 5/5 (services/api/src/api/tests/banking/test_direct_booking.py)
 src/lib/transactions/__tests__/external-id.test.ts,test,banking,31,296,todo,"partial: cases 10/31 ported early by banking.api.05 (amountToOre and buildStableExternalIds, test_external_id_stable_ids.py, plus a run.mjs parity fixture tests/parity/banking/test_parity_api05.py); the rest stays with banking.api.08"
 src/lib/transactions/__tests__/ignore.test.ts,test,banking,12,178,done,cases 12/12 (test_ignore_lib.py; ported early by banking.api.02)
 src/lib/transactions/__tests__/inbox-underlag-reconcile.test.ts,test,banking,14,441,todo,
