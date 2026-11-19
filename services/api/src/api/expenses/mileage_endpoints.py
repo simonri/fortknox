@@ -83,7 +83,11 @@ async def _trip(ctx: RouteContext, trip_id: str, columns: str) -> dict[str, Any]
   try:
     async with ctx.session.begin_nested():
       row = (
-        (await ctx.session.execute(text(f"SELECT {columns} FROM mileage_trips WHERE company_id = :c AND id = CAST(:id AS uuid)"), {"c": ctx.company_id, "id": trip_id}))
+        (
+          await ctx.session.execute(
+            text(f"SELECT {columns} FROM mileage_trips WHERE company_id = :c AND id = CAST(:id AS uuid)"), {"c": ctx.company_id, "id": trip_id}
+          )
+        )
         .mappings()
         .first()
       )

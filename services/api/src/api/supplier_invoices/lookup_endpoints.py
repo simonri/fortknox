@@ -51,7 +51,7 @@ async def supplier_invoice_exists(request: Request, ctx: RouteContext) -> Respon
         .first()
       )
   except DBAPIError as error:
-    ctx.log.error("supplier_invoice exists lookup failed", error=str(error.orig))
+    ctx.log.error("supplier_invoice exists lookup failed", error=str(error.orig))  # noqa: TRY400 -- the TS logged the error object, no stack
     return error_response(error, ctx.log, request_id=ctx.request_id)
   return JSONResponse({"data": {"exists": True, "existing": pg_row(row)} if row is not None else {"exists": False}})
 

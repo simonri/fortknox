@@ -20,11 +20,7 @@ from starlette.responses import JSONResponse, Response
 
 from api.agent import service as agent_service
 from api.bookkeeping.rows import pg_row, pg_value
-from api.common.api_schemas.purchasing import (
-  CreateSupplierPaymentBatchSchema,
-  PreviewSupplierPaymentBatchSchema,
-  SupplierPaymentBatchListQuerySchema,
-)
+from api.common.api_schemas.purchasing import CreateSupplierPaymentBatchSchema, PreviewSupplierPaymentBatchSchema, SupplierPaymentBatchListQuerySchema
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import zod_output
@@ -44,9 +40,7 @@ async def preview_payment_batch(request: Request, ctx: RouteContext) -> Response
   and why, and whether the company's own bank details (the pain.001 debtor) are complete. The same evaluation as
   create, so the preview never promises what create would refuse. requireWrite matches create."""
   try:
-    body = zod_output(
-      await validate_body(request, PreviewSupplierPaymentBatchSchema, log=ctx.log, operation="supplier_invoice.payment_batch.preview")
-    )
+    body = zod_output(await validate_body(request, PreviewSupplierPaymentBatchSchema, log=ctx.log, operation="supplier_invoice.payment_batch.preview"))
   except ValidationFailed as failed:
     return failed.response
   preview = await preview_supplier_payment_batch(ctx.session, ctx.company_id, {"ids": [str(i) for i in body["ids"]]})

@@ -3,8 +3,8 @@ lifecycle/__tests__/route.test.ts (4): GET /supplier-invoices/exists and GET /su
 
 The queued Supabase rows are real rows. The exists route's filter assertions (findCall on `.not('status', 'in',
 '(credited,reversed)')` and `.eq('company_id', ...)`) become the rows those filters exclude: a credited invoice with
-the same number (another company's invoice cannot name this company's supplier: the composite FK). A queued `{ error }` is the table being unreadable (renamed inside the
-test's transaction)."""
+the same number (another company's invoice cannot name this company's supplier: the composite FK). A queued
+`{ error }` is a column the statement names being gone (renamed inside the test's transaction)."""
 
 from uuid import UUID, uuid4
 

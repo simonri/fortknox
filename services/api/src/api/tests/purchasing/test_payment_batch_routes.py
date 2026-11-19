@@ -171,9 +171,7 @@ async def test_get_returns_404_for_an_unknown_batch(client: httpx.AsyncClient, c
   assert res.json()["error"]["code"] == "SI_BATCH_NOT_FOUND"
 
 
-async def test_get_returns_the_batch_with_items_and_live_invoice_state(
-  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
-) -> None:
+async def test_get_returns_the_batch_with_items_and_live_invoice_state(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
   invoice_id = await insert_invoice(session, company, user.id)
   await session.execute(text("UPDATE supplier_invoices SET arrival_number = 12 WHERE id = :id"), {"id": invoice_id})
   await insert_batch(session, company, user, invoice_id)
@@ -206,9 +204,7 @@ async def test_file_returns_409_for_a_cancelled_batch(client: httpx.AsyncClient,
   assert res.json()["error"]["code"] == "SI_BATCH_CANCELLED"
 
 
-async def test_file_serves_the_xml_attachment_and_stamps_the_download(
-  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
-) -> None:
+async def test_file_serves_the_xml_attachment_and_stamps_the_download(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
   invoice_id = await insert_invoice(session, company, user.id)
   await insert_batch(session, company, user, invoice_id)
   res = await client.get(f"{BASE}/{BATCH_ID}/file")

@@ -96,9 +96,7 @@ async def _status(session: AsyncSession, invoice_id: UUID) -> str:
   return (await session.execute(text("SELECT status FROM supplier_invoices WHERE id = :id"), {"id": invoice_id})).scalar_one()
 
 
-async def test_update_overdue_flips_open_past_due_invoices_and_leaves_settled_and_not_yet_due(
-  session: AsyncSession, company: UUID, user: User
-) -> None:
+async def test_update_overdue_flips_open_past_due_invoices_and_leaves_settled_and_not_yet_due(session: AsyncSession, company: UUID, user: User) -> None:
   past = date.today() - timedelta(days=3)
   due = await insert_supplier_invoice(session, company, user.id, due_date=past)
   approved = await insert_supplier_invoice(session, company, user.id, status="approved", due_date=past)

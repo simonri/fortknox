@@ -171,8 +171,9 @@ async def create_trip(session: AsyncSession, company_id: Any, user_id: Any, inpu
       await session.execute(
         text(f"""
           INSERT INTO mileage_trips ({", ".join(values)})
-          VALUES (:company_id, :user_id, CAST(:employee_id AS uuid), CAST(CAST(:trip_date AS text) AS date), :vehicle_type, :vehicle_registration, :odometer_start,
-                  :odometer_end, :distance_km, :from_location, :to_location, :purpose, :visited, :is_round_trip, :notes, :created_via)
+          VALUES (:company_id, :user_id, CAST(:employee_id AS uuid), CAST(CAST(:trip_date AS text) AS date), :vehicle_type,
+                  :vehicle_registration, :odometer_start, :odometer_end, :distance_km, :from_location, :to_location, :purpose, :visited,
+                  :is_round_trip, :notes, :created_via)
           RETURNING *
         """),
         values,
@@ -282,9 +283,9 @@ async def book_mileage_period(
     if not claimed_ids:
       return
     await session.execute(
-      text(
-        "UPDATE mileage_trips SET status = 'draft' WHERE company_id = :c AND status = 'booked' AND journal_entry_id IS NULL AND id = ANY(:ids)"
-      ).bindparams(_IDS),
+      text("UPDATE mileage_trips SET status = 'draft' WHERE company_id = :c AND status = 'booked' AND journal_entry_id IS NULL AND id = ANY(:ids)").bindparams(
+        _IDS
+      ),
       {"c": company_id, "ids": claimed_ids},
     )
 
@@ -398,8 +399,8 @@ async def push_mileage_to_salary_run(
       return
     await session.execute(
       text(
-        "UPDATE mileage_trips SET status = 'draft', salary_run_id = NULL"
-        " WHERE company_id = :c AND status = 'booked' AND journal_entry_id IS NULL AND id = ANY(:ids)"
+        "UPDATE mileage_trips SET status = 'draft', salary_run_id = NULL WHERE company_id = :c AND status = 'booked' AND journal_entry_id IS NULL"
+        + " AND id = ANY(:ids)"
       ).bindparams(_IDS),
       {"c": company_id, "ids": claimed_ids},
     )

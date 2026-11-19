@@ -263,7 +263,7 @@ async def test_book_returns_400_when_the_entry_date_is_in_a_locked_period(client
   await session.execute(
     text(
       "INSERT INTO company_settings (company_id, bookkeeping_locked_through) VALUES (:c, '2026-06-30')"
-      " ON CONFLICT (company_id) DO UPDATE SET bookkeeping_locked_through = EXCLUDED.bookkeeping_locked_through"
+      + " ON CONFLICT (company_id) DO UPDATE SET bookkeeping_locked_through = EXCLUDED.bookkeeping_locked_through"
     ),
     {"c": company},
   )
@@ -369,8 +369,6 @@ async def test_export_serves_the_korjournal_oldest_first_with_driver_and_bom(
 
 
 async def test_salary_push_answers_404_for_an_unknown_run(client: httpx.AsyncClient, company: UUID) -> None:
-  res = await client.post(
-    "/mileage/salary-push", json={"run_id": str(uuid4()), "employee_id": str(uuid4()), "from": "2026-05-01", "to": "2026-05-31"}
-  )
+  res = await client.post("/mileage/salary-push", json={"run_id": str(uuid4()), "employee_id": str(uuid4()), "from": "2026-05-01", "to": "2026-05-31"})
   assert res.status_code == 404
   assert res.json() == {"error": "Lönekörningen hittades inte"}
