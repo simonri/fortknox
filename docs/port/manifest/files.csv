@@ -3627,7 +3627,7 @@ src/lib/bokslut/arsredovisning/workflow-schemas.ts,lib,api,291,closing,closing.a
 src/lib/bokslut/arsredovisning/workflow-service.ts,lib,api,517,closing,closing.api.03,todo,
 src/lib/bokslut/assets/__tests__/asset-delete.test.ts,test,api,217,closing,closing.api.04,todo,
 src/lib/bokslut/assets/__tests__/asset-disposal-plan.test.ts,test,api,228,closing,closing.api.04,todo,
-src/lib/bokslut/assets/__tests__/asset-disposal.pg.test.ts,pg_test,api,163,assets,closing.api.03,todo,
+src/lib/bokslut/assets/__tests__/asset-disposal.pg.test.ts,pg_test,api,163,assets,closing.api.03,done,ported early by the assets gate (RULINGS 4): services/api/src/api/tests/assets/test_pg_asset_disposal.py over bookkeeping's commit_asset_disposal RPC (api.bookkeeping.journal_rpc); cases 2/2
 src/lib/bokslut/assets/__tests__/depreciation-fiscal-year-length.test.ts,test,api,351,closing,closing.api.04,todo,
 src/lib/bokslut/assets/__tests__/depreciation-posting.test.ts,test,api,225,closing,closing.api.04,todo,
 src/lib/bokslut/assets/__tests__/jamkning.test.ts,test,api,116,closing,closing.api.04,todo,

@@ -1352,7 +1352,7 @@ src/lib/bokslut/arsredovisning/__tests__/statement-rows.test.ts,test,closing,15,
 src/lib/bokslut/arsredovisning/__tests__/version-service.test.ts,test,closing,7,182,todo,
 src/lib/bokslut/assets/__tests__/asset-delete.test.ts,test,closing,15,217,todo,
 src/lib/bokslut/assets/__tests__/asset-disposal-plan.test.ts,test,closing,8,228,todo,
-src/lib/bokslut/assets/__tests__/asset-disposal.pg.test.ts,pg_test,assets,2,163,todo,
+src/lib/bokslut/assets/__tests__/asset-disposal.pg.test.ts,pg_test,assets,2,163,done,services/api/src/api/tests/assets/test_pg_asset_disposal.py; cases 2/2
 src/lib/bokslut/assets/__tests__/depreciation-fiscal-year-length.test.ts,test,closing,16,351,todo,
 src/lib/bokslut/assets/__tests__/depreciation-posting.test.ts,test,closing,7,225,todo,
 src/lib/bokslut/assets/__tests__/jamkning.test.ts,test,closing,8,116,todo,
