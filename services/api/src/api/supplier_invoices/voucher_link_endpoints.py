@@ -42,7 +42,7 @@ async def voucher_candidates(request: Request, ctx: RouteContext, invoice_id: st
             text("""
               SELECT si.id, si.supplier_invoice_number, si.arrival_number, si.status, si.currency, si.total, si.paid_amount, si.remaining_amount,
                      si.due_date, si.paid_at, si.exchange_rate, si.supplier_id,
-                     (SELECT json_build_object('id', s.id, 'name', s.name) FROM suppliers s WHERE s.id = si.supplier_id) AS supplier
+                     (SELECT json_build_object('id', s.id, 'name', s.name) FROM suppliers s WHERE s.id = si.supplier_id AND s.company_id = :c) AS supplier
                 FROM supplier_invoices si WHERE si.id = CAST(:id AS uuid) AND si.company_id = :c
             """),
             {"id": invoice_id, "c": ctx.company_id},
