@@ -22,6 +22,7 @@ from api.open_banking.endpoints import router as open_banking_router
 from api.parties.endpoints import router as parties_router
 from api.reconciliation.endpoints import router as reconciliation_router
 from api.storage.endpoints import router as storage_router
+from api.supplier_invoices.endpoints import router as supplier_invoices_router
 from api.suppliers.endpoints import router as suppliers_router
 from api.teams import page_endpoints as teams_page_endpoints  # noqa: F401 - registers the cockpit page routes on the teams router
 from api.teams import team_endpoints  # noqa: F401 - registers the /team routes on the teams router
@@ -73,5 +74,6 @@ router.include_router(open_banking_router)
 router.include_router(reconciliation_router)
 router.include_router(customers_router)
 router.include_router(suppliers_router)
+router.include_router(supplier_invoices_router)
 router.include_router(articles_router)
 router.include_router(parties_router)
