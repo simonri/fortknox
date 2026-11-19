@@ -279,6 +279,7 @@ import {
   qvaliaWebhook,
   rattelseFlags,
   rattelseLog,
+  receiptHuntAgentHandoff,
   recordate,
   references,
   refreshCompanyProfile,
@@ -768,6 +769,7 @@ import type {
   RattelseFlagsData,
   RattelseLogData,
   RattelseLogError,
+  ReceiptHuntAgentHandoffData,
   RecordateData,
   RecordateError,
   ReferencesData,
@@ -10505,6 +10507,39 @@ export const mileageDistanceSuggestionOptions = (
       return data;
     },
     queryKey: mileageDistanceSuggestionQueryKey(options),
+  });
+
+export const receiptHuntAgentHandoffQueryKey = (
+  options?: Options<ReceiptHuntAgentHandoffData>,
+) => createQueryKey("receiptHuntAgentHandoff", options);
+
+/**
+ * Receipt hunt agent handoff
+ *
+ * `clients` is which of Claude / ChatGPT / Grok this user has connected over MCP; `count` is the Att göra row's own
+ * number, so the button and the row never disagree. Read-only. The TS read api_keys with the service client (keys
+ * follow the person, not the company); here the request's session reads them by user, as tenancy scopes only
+ * company-scoped models.
+ */
+export const receiptHuntAgentHandoffOptions = (
+  options?: Options<ReceiptHuntAgentHandoffData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof receiptHuntAgentHandoffQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await receiptHuntAgentHandoff({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: receiptHuntAgentHandoffQueryKey(options),
   });
 
 export const listArticlesQueryKey = (options?: Options<ListArticlesData>) =>

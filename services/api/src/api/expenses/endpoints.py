@@ -4,6 +4,7 @@
 from api.expenses import (
   claim_endpoints,  # noqa: F401 - registers /expense-claims
   mileage_endpoints,  # noqa: F401 - registers /mileage
+  receipt_hunt_endpoints,  # noqa: F401 - registers /receipt-hunt
 )
 from api.expenses.router import router
 

@@ -667,6 +667,8 @@ import type {
   RattelseLogData,
   RattelseLogErrors,
   RattelseLogResponses,
+  ReceiptHuntAgentHandoffData,
+  ReceiptHuntAgentHandoffResponses,
   RecordateData,
   RecordateErrors,
   RecordateResponses,
@@ -7171,6 +7173,27 @@ export const mileageDistanceSuggestion = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/mileage/distance",
+    ...options,
+  });
+
+/**
+ * Receipt hunt agent handoff
+ *
+ * `clients` is which of Claude / ChatGPT / Grok this user has connected over MCP; `count` is the Att göra row's own
+ * number, so the button and the row never disagree. Read-only. The TS read api_keys with the service client (keys
+ * follow the person, not the company); here the request's session reads them by user, as tenancy scopes only
+ * company-scoped models.
+ */
+export const receiptHuntAgentHandoff = <ThrowOnError extends boolean = false>(
+  options?: Options<ReceiptHuntAgentHandoffData, ThrowOnError>,
+): RequestResult<ReceiptHuntAgentHandoffResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ReceiptHuntAgentHandoffResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/receipt-hunt/agent-handoff",
     ...options,
   });
 

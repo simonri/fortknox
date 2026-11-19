@@ -7500,6 +7500,20 @@ export type MileageDistanceSuggestionResponses = {
   200: unknown;
 };
 
+export type ReceiptHuntAgentHandoffData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/receipt-hunt/agent-handoff";
+};
+
+export type ReceiptHuntAgentHandoffResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListArticlesData = {
   body?: never;
   path?: never;

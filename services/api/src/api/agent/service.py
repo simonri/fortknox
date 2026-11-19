@@ -120,3 +120,10 @@ def merge_assistant_suggestion(proposals: list[dict[str, Any]], suggestion: dict
   """mergeAssistantSuggestion: the list without its earlier 'assistant' entry, the suggestion placed before the first
   catalog proposal when it is at least ASSISTANT_LIKELY, else last."""
   raise PortStub("src/lib/agent/categorize/read.ts:mergeAssistantSuggestion")
+
+
+async def count_verifikat_missing_document(session: AsyncSession, company_id: UUID | str) -> int:
+  """src/lib/worklist/categories.ts countVerifikatMissingDocument: the Att göra row's number of posted verifikat
+  without underlag (verifikat_without_documents' total_count with p_limit 1); a failed read is logged and counts 0.
+  Stub (PLAN 4.10), needed by purchasing.api.01 (GET /receipt-hunt/agent-handoff)."""
+  raise PortStub("src/lib/worklist/categories.ts:countVerifikatMissingDocument")

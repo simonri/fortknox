@@ -20,14 +20,14 @@ files,src/app/api/supplier-invoices/lifecycle/route.ts,done,services/api/src/api
 files,src/app/api/supplier-invoices/lifecycle/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py (cases 4/4)
 files,src/lib/supplier-invoices/lifecycle-stages.ts,done,ported early by purchasing.api.01: services/api/src/api/supplier_invoices/lifecycle_stages.py compute_supplier_invoice_lifecycle
 files,src/lib/supplier-invoices/stages.ts,done,"ported early by purchasing.api.01: services/api/src/api/supplier_invoices/lifecycle_stages.py (derive_stage, stage_index, stages_for, count_by_stage)"
-routes,/api/supplier-invoices/payment-batches,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py
-routes,/api/supplier-invoices/payment-batches/preview,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py
-routes,/api/supplier-invoices/payment-batches/[id],done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py
-routes,/api/supplier-invoices/payment-batches/[id]/cancel,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py
-routes,/api/supplier-invoices/payment-batches/[id]/file,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py
-routes,/api/extensions/invoice-inbox/underlag-reconcile/cron,replaced,actor supplier_invoices.underlag_reconcile
-routes,/api/supplier-invoices/exists,done,services/api/src/api/supplier_invoices/lookup_endpoints.py
-routes,/api/supplier-invoices/lifecycle,done,services/api/src/api/supplier_invoices/lookup_endpoints.py
+routes,src/app/api/supplier-invoices/payment-batches/route.ts,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py
+routes,src/app/api/supplier-invoices/payment-batches/preview/route.ts,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py
+routes,src/app/api/supplier-invoices/payment-batches/[id]/route.ts,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py
+routes,src/app/api/supplier-invoices/payment-batches/[id]/cancel/route.ts,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py
+routes,src/app/api/supplier-invoices/payment-batches/[id]/file/route.ts,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py
+routes,src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/route.ts,replaced,actor supplier_invoices.underlag_reconcile
+routes,src/app/api/supplier-invoices/exists/route.ts,done,services/api/src/api/supplier_invoices/lookup_endpoints.py
+routes,src/app/api/supplier-invoices/lifecycle/route.ts,done,services/api/src/api/supplier_invoices/lookup_endpoints.py
 tests,src/app/api/supplier-invoices/payment-batches/__tests__/route.test.ts,done,cases 20/20 services/api/src/api/tests/purchasing/test_payment_batch_routes.py
 tests,src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/__tests__/route.test.ts,done,cases 3/3 services/api/src/api/tests/purchasing/test_underlag_reconcile_cron.py
 tests,src/app/api/supplier-invoices/exists/__tests__/route.test.ts,done,cases 7/7 services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py
@@ -45,12 +45,12 @@ files,src/app/api/mileage/distance/__tests__/route.test.ts,done,services/api/src
 files,src/lib/mileage/mileage-service.ts,done,ported early by purchasing.api.01: services/api/src/api/expenses/mileage_service.py; parity services/api/src/api/tests/parity/purchasing/test_parity_purchasing_api01.py (summarizeTrips); its test file stays purchasing.api.04's
 files,src/lib/mileage/csv-export.ts,done,ported early by purchasing.api.01: services/api/src/api/expenses/mileage_csv.py; parity services/api/src/api/tests/parity/purchasing/test_parity_purchasing_api01.py (mileageTripsToCsv)
 files,src/lib/mileage/distance.ts,done,ported early by purchasing.api.01: services/api/src/api/expenses/mileage_distance.py (httpx fetch; User-Agent from Fortknox branding)
-routes,/api/mileage/trips,done,services/api/src/api/expenses/mileage_endpoints.py
-routes,/api/mileage/trips/[id],done,services/api/src/api/expenses/mileage_endpoints.py
-routes,/api/mileage/book,done,services/api/src/api/expenses/mileage_endpoints.py
-routes,/api/mileage/salary-push,done,services/api/src/api/expenses/mileage_endpoints.py
-routes,/api/mileage/export,done,services/api/src/api/expenses/mileage_endpoints.py
-routes,/api/mileage/distance,done,services/api/src/api/expenses/mileage_endpoints.py
+routes,src/app/api/mileage/trips/route.ts,done,services/api/src/api/expenses/mileage_endpoints.py
+routes,src/app/api/mileage/trips/[id]/route.ts,done,services/api/src/api/expenses/mileage_endpoints.py
+routes,src/app/api/mileage/book/route.ts,done,services/api/src/api/expenses/mileage_endpoints.py
+routes,src/app/api/mileage/salary-push/route.ts,done,services/api/src/api/expenses/mileage_endpoints.py
+routes,src/app/api/mileage/export/route.ts,done,services/api/src/api/expenses/mileage_endpoints.py
+routes,src/app/api/mileage/distance/route.ts,done,services/api/src/api/expenses/mileage_endpoints.py
 tests,src/app/api/mileage/trips/__tests__/route.test.ts,done,cases 7/7 services/api/src/api/tests/purchasing/test_mileage_routes.py
 tests,src/app/api/mileage/trips/[id]/__tests__/route.test.ts,done,cases 10/10 services/api/src/api/tests/purchasing/test_mileage_routes.py
 tests,src/app/api/mileage/book/__tests__/route.test.ts,done,cases 8/8 services/api/src/api/tests/purchasing/test_mileage_routes.py
@@ -65,10 +65,10 @@ files,src/app/api/expense-claims/payouts/__tests__/route.test.ts,done,services/a
 files,src/app/api/expense-claims/suggest-template/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_expense_claim_routes.py (cases 7/7)
 files,src/lib/expenses/expense-claim-actions.ts,done,ported early by purchasing.api.01: services/api/src/api/expenses/claim_actions.py (matchExpensePayout re-exported by api.expenses.service); its test file stays purchasing.api.04's
 files,src/lib/expenses/expense-claims-service.ts,done,ported early by purchasing.api.01: services/api/src/api/expenses/claims_service.py; its test file stays purchasing.api.04's
-routes,/api/expense-claims,done,services/api/src/api/expenses/claim_endpoints.py
-routes,/api/expense-claims/[id],done,services/api/src/api/expenses/claim_endpoints.py
-routes,/api/expense-claims/payouts,done,services/api/src/api/expenses/claim_endpoints.py
-routes,/api/expense-claims/suggest-template,done,services/api/src/api/expenses/claim_endpoints.py
+routes,src/app/api/expense-claims/route.ts,done,services/api/src/api/expenses/claim_endpoints.py
+routes,src/app/api/expense-claims/[id]/route.ts,done,services/api/src/api/expenses/claim_endpoints.py
+routes,src/app/api/expense-claims/payouts/route.ts,done,services/api/src/api/expenses/claim_endpoints.py
+routes,src/app/api/expense-claims/suggest-template/route.ts,done,services/api/src/api/expenses/claim_endpoints.py
 tests,src/app/api/expense-claims/__tests__/route.test.ts,done,cases 10/10 services/api/src/api/tests/purchasing/test_expense_claim_routes.py
 tests,src/app/api/expense-claims/[id]/__tests__/route.test.ts,done,cases 5/5 services/api/src/api/tests/purchasing/test_expense_claim_routes.py
 tests,src/app/api/expense-claims/payouts/__tests__/route.test.ts,done,cases 5/5 services/api/src/api/tests/purchasing/test_expense_claim_routes.py
@@ -78,9 +78,9 @@ db_objects,function:create_expense_payout_batch,done,services/api/src/api/expens
 files,src/app/api/extensions/invoice-inbox/sweep/cron/__tests__/route.test.ts,todo,not ported yet: needs extensions/general/invoice-inbox/lib/sweep.ts with route-from-arkiv.ts and extract-invoice-fields emptyResult (purchasing.api.03)
 tests,src/app/api/extensions/invoice-inbox/sweep/cron/__tests__/route.test.ts,todo,cases 0/n: needs extensions/general/invoice-inbox/lib/sweep.ts with route-from-arkiv.ts and extract-invoice-fields emptyResult (purchasing.api.03)
 files,src/app/api/extensions/invoice-inbox/sweep/cron/route.ts,todo,not ported yet: needs extensions/general/invoice-inbox/lib/sweep.ts with route-from-arkiv.ts and extract-invoice-fields emptyResult (purchasing.api.03)
-files,src/app/api/receipt-hunt/agent-handoff/__tests__/route.test.ts,todo,"not ported yet: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
-tests,src/app/api/receipt-hunt/agent-handoff/__tests__/route.test.ts,todo,"cases 0/n: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
-files,src/app/api/receipt-hunt/agent-handoff/route.ts,todo,"not ported yet: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
+files,src/app/api/receipt-hunt/agent-handoff/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_receipt_hunt_agent_handoff_route.py (cases 3/3)
+tests,src/app/api/receipt-hunt/agent-handoff/__tests__/route.test.ts,done,cases 3/3 services/api/src/api/tests/purchasing/test_receipt_hunt_agent_handoff_route.py
+files,src/app/api/receipt-hunt/agent-handoff/route.ts,done,services/api/src/api/expenses/receipt_hunt_endpoints.py receipt_hunt_agent_handoff (onboarding's loadConnectedAiClients and agent's countVerifikatMissingDocument are stubs)
 files,src/app/api/receipt-hunt/cron/__tests__/route.test.ts,todo,"not ported yet: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
 tests,src/app/api/receipt-hunt/cron/__tests__/route.test.ts,todo,"cases 0/n: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
 files,src/app/api/receipt-hunt/cron/route.ts,todo,"not ported yet: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
@@ -133,5 +133,19 @@ files,src/app/api/supplier-invoices/[id]/voucher-candidates/route.ts,done,servic
 files,src/app/api/supplier-invoices/__tests__/route.test.ts,todo,not ported yet: needs lib/supplier-invoices/create.ts (purchasing.api.05) and get_next_arrival_number
 tests,src/app/api/supplier-invoices/__tests__/route.test.ts,todo,cases 0/n: needs lib/supplier-invoices/create.ts (purchasing.api.05) and get_next_arrival_number
 files,src/app/api/supplier-invoices/route.ts,todo,not ported yet: needs lib/supplier-invoices/create.ts (purchasing.api.05) and get_next_arrival_number
-routes,/api/supplier-invoices/[id]/voucher-candidates,done,services/api/src/api/supplier_invoices/voucher_link_endpoints.py
-routes,/api/supplier-invoices/[id]/link-to-voucher,done,services/api/src/api/supplier_invoices/voucher_link_endpoints.py
+routes,src/app/api/supplier-invoices/[id]/voucher-candidates/route.ts,done,services/api/src/api/supplier_invoices/voucher_link_endpoints.py
+routes,src/app/api/supplier-invoices/[id]/link-to-voucher/route.ts,done,services/api/src/api/supplier_invoices/voucher_link_endpoints.py
+routes,src/app/api/receipt-hunt/agent-handoff/route.ts,done,services/api/src/api/expenses/receipt_hunt_endpoints.py
+routes,src/app/api/extensions/invoice-inbox/sweep/cron/route.ts,todo,not ported yet: needs extensions/general/invoice-inbox/lib/sweep.ts with route-from-arkiv.ts and extract-invoice-fields emptyResult (purchasing.api.03)
+routes,src/app/api/receipt-hunt/cron/route.ts,todo,"not ported yet: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
+routes,src/app/api/receipt-hunt/run/route.ts,todo,"not ported yet: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
+routes,src/app/api/supplier-invoices/[id]/approve/route.ts,todo,not ported yet: needs lib/supplier-invoices/lifecycle.ts (purchasing.api.06)
+routes,src/app/api/supplier-invoices/[id]/bank-entered/route.ts,todo,not ported yet: needs lib/supplier-invoices/manage.ts (purchasing.api.06)
+routes,src/app/api/supplier-invoices/[id]/book/route.ts,todo,not ported yet: needs lib/supplier-invoices/book-service.ts (purchasing.api.05)
+routes,src/app/api/supplier-invoices/[id]/credit/route.ts,todo,"not ported yet: needs lib/supplier-invoices/credit.ts, credit-note.ts and get_next_arrival_number (purchasing.api.05/06)"
+routes,src/app/api/supplier-invoices/[id]/items/[itemId]/route.ts,todo,not ported yet: needs lib/supplier-invoices/item-account.ts (purchasing.api.06)
+routes,src/app/api/supplier-invoices/[id]/mark-paid/preview/route.ts,todo,"not ported yet: needs invoicing's duplicate-guard-history, duplicate-payment-candidates, paid-at, paid-events and clear-settled-invoice-suggestions (stubs) over the done bookkeeping supplier-invoice-entries"
+routes,src/app/api/supplier-invoices/[id]/mark-paid/route.ts,todo,"not ported yet: needs invoicing's duplicate-guard-history, duplicate-payment-candidates, paid-at, paid-events and clear-settled-invoice-suggestions (stubs) over the done bookkeeping supplier-invoice-entries"
+routes,src/app/api/supplier-invoices/[id]/route.ts,todo,not ported yet: needs lib/supplier-invoices/manage.ts and lifecycle.ts (purchasing.api.06)
+routes,src/app/api/supplier-invoices/[id]/uncredit/route.ts,todo,not ported yet: needs lib/supplier-invoices/manage.ts (purchasing.api.06)
+routes,src/app/api/supplier-invoices/route.ts,todo,not ported yet: needs lib/supplier-invoices/create.ts (purchasing.api.05) and get_next_arrival_number

@@ -330,7 +330,7 @@ src/app/api/pending-operations/bulk-reject/__tests__/route.test.ts,test,agent,10
 src/app/api/pending-operations/expire/cron/__tests__/route.test.ts,test,agent,6,194,todo,
 src/app/api/peppol/inbound/cron/__tests__/route.test.ts,test,peppol,8,197,todo,
 src/app/api/peppol/outbound/status/cron/__tests__/route.test.ts,test,peppol,5,131,todo,
-src/app/api/receipt-hunt/agent-handoff/__tests__/route.test.ts,test,purchasing,3,74,todo,"cases 0/n: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
+src/app/api/receipt-hunt/agent-handoff/__tests__/route.test.ts,test,purchasing,3,74,done,cases 3/3 services/api/src/api/tests/purchasing/test_receipt_hunt_agent_handoff_route.py
 src/app/api/receipt-hunt/cron/__tests__/route.test.ts,test,purchasing,5,118,todo,"cases 0/n: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
 src/app/api/receipt-hunt/run/__tests__/route-auth.test.ts,test,purchasing,6,133,todo,"cases 0/n: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"
 src/app/api/receipt-hunt/run/__tests__/route.test.ts,test,purchasing,12,214,todo,"cases 0/n: needs lib/receipt-hunt/hunt.ts with ingest, select, mail-intelligence, adjudicate and fx (purchasing.api.04/05) and the channels mail-search, agent worklist categories and onboarding ai-clients stubs"

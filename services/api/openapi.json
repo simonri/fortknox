@@ -11760,6 +11760,31 @@
         ]
       }
     },
+    "/receipt-hunt/agent-handoff": {
+      "get": {
+        "tags": [
+          "expenses"
+        ],
+        "summary": "Receipt hunt agent handoff",
+        "description": "`clients` is which of Claude / ChatGPT / Grok this user has connected over MCP; `count` is the Att g\u00f6ra row's own\nnumber, so the button and the row never disagree. Read-only. The TS read api_keys with the service client (keys\nfollow the person, not the company); here the request's session reads them by user, as tenancy scopes only\ncompany-scoped models.",
+        "operationId": "receipt_hunt_agent_handoff",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/articles": {
       "get": {
         "tags": [
