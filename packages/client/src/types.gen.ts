@@ -7327,7 +7327,7 @@ export type FinalizeResponses = {
   200: unknown;
 };
 
-export type RefreshExchangeRate2Data = {
+export type RefreshInvoiceExchangeRateData = {
   body?: never;
   path: {
     /**
@@ -7339,17 +7339,17 @@ export type RefreshExchangeRate2Data = {
   url: "/invoices/{invoice_id}/refresh-exchange-rate";
 };
 
-export type RefreshExchangeRate2Errors = {
+export type RefreshInvoiceExchangeRateErrors = {
   /**
    * Validation Error
    */
   422: HttpValidationError;
 };
 
-export type RefreshExchangeRate2Error =
-  RefreshExchangeRate2Errors[keyof RefreshExchangeRate2Errors];
+export type RefreshInvoiceExchangeRateError =
+  RefreshInvoiceExchangeRateErrors[keyof RefreshInvoiceExchangeRateErrors];
 
-export type RefreshExchangeRate2Responses = {
+export type RefreshInvoiceExchangeRateResponses = {
   /**
    * Successful Response
    */

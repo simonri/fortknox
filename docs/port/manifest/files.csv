@@ -727,52 +727,52 @@ src/app/api/import/suppliers/parse/route.ts,route,api,106,import_export,import_e
 src/app/api/invoices/[id]/__tests__/patch.test.ts,test,api,347,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/[id]/__tests__/route.test.ts,test,api,289,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/[id]/book/__tests__/route.test.ts,test,api,245,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/book/route.ts,route,api,36,invoicing,invoicing.api.01,todo,
+src/app/api/invoices/[id]/book/route.ts,route,api,36,invoicing,invoicing.api.01,todo,"next session: needs book-service.ts + book-invoice-deferred.ts (invoicing.api.03) and issue-and-book-invoice.ts (api.06), which renders the invoice PDF (render-invoice-pdf.ts api.11 over pdf-template.tsx api.08, the WeasyPrint port)"
 src/app/api/invoices/[id]/convert/__tests__/route.test.ts,test,api,475,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_convert_route.py
 src/app/api/invoices/[id]/convert/route.ts,route,api,42,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (POST /invoices/{invoice_id}/convert)
 src/app/api/invoices/[id]/convert-to-order/__tests__/route.test.ts,test,api,486,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/convert-to-order/route.ts,route,api,23,invoicing,invoicing.api.01,todo,
+src/app/api/invoices/[id]/convert-to-order/route.ts,route,api,23,invoicing,invoicing.api.01,todo,"next session: needs src/lib/sales-orders convert-to-sales-order.ts, write.ts, lines.ts, load.ts, progress.ts, result.ts, respond.ts, ensure-order-number.ts (invoicing.api.14)"
 src/app/api/invoices/[id]/deliveries/__tests__/route.test.ts,test,api,232,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_deliveries_route.py
 src/app/api/invoices/[id]/deliveries/route.ts,route,api,144,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (GET /invoices/{invoice_id}/deliveries)
 src/app/api/invoices/[id]/finalize/__tests__/route.test.ts,test,api,192,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_finalize_route.py
 src/app/api/invoices/[id]/finalize/route.ts,route,api,101,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (POST /invoices/{invoice_id}/finalize)
 src/app/api/invoices/[id]/link-to-voucher/__tests__/route.test.ts,test,api,95,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/link-to-voucher/route.ts,route,api,82,invoicing,invoicing.api.01,todo,
+src/app/api/invoices/[id]/link-to-voucher/route.ts,route,api,82,invoicing,invoicing.api.01,todo,"next session: needs voucher-matching.ts linkInvoiceToVoucher (invoicing.api.14) and the link_invoice_to_voucher RPC (python_service, ~20k chars of plpgsql; also bookkeeping.tests.02's open stub)"
 src/app/api/invoices/[id]/mark-paid/__tests__/route.test.ts,test,api,1236,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/mark-paid/route.ts,route,api,296,invoicing,invoicing.api.01,todo,
+src/app/api/invoices/[id]/mark-paid/route.ts,route,api,296,invoicing,invoicing.api.01,todo,"next session: needs settle-invoice-payment.ts (api.12), duplicate-payment-candidates.ts (api.05), apply-invoice-payment.ts deriveCustomerSettlementAmount (api.02), invoice-payee.ts (api.06)"
 src/app/api/invoices/[id]/mark-sent/__tests__/route.test.ts,test,api,618,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/mark-sent/route.ts,route,api,310,invoicing,invoicing.api.01,todo,
+src/app/api/invoices/[id]/mark-sent/route.ts,route,api,310,invoicing,invoicing.api.01,todo,"next session: needs issue-and-book-invoice.ts and issue-credit-note.ts (api.06, both render the invoice PDF), issuance-custom-lines.ts, invoice-deliveries.ts, payment-accounts.ts"
 src/app/api/invoices/[id]/pdf/__tests__/route.test.ts,test,api,348,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/pdf/route.ts,route,api,182,invoicing,invoicing.api.01,todo,
+src/app/api/invoices/[id]/pdf/route.ts,route,api,182,invoicing,invoicing.api.01,todo,next session: needs render-invoice-pdf.ts (api.11) over the pdf-template.tsx WeasyPrint port (api.08) with text-parity fixtures (PLAN 4.6)
 src/app/api/invoices/[id]/peppol/__tests__/route.test.ts,test,api,297,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/[id]/peppol/deliveries/__tests__/route.test.ts,test,api,112,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/peppol/deliveries/route.ts,route,api,44,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/peppol/route.ts,route,api,96,invoicing,invoicing.api.01,todo,
+src/app/api/invoices/[id]/peppol/deliveries/route.ts,route,api,44,invoicing,invoicing.api.01,todo,next session: needs peppol-send-service.ts listInvoicePeppolDeliveries with peppol-access.ts getPeppolAccessSummary (api.08) and peppol-transport.ts getPeppolTransportAvailability (api.10)
+src/app/api/invoices/[id]/peppol/route.ts,route,api,96,invoicing,invoicing.api.01,todo,"next session: needs peppol-delivery.ts stagePeppolDelivery (api.09), peppol-document.ts (api.09) over peppol-bis-billing.ts (api.08, byte-exact UBL) and peppol-transport.ts (api.10)"
 src/app/api/invoices/[id]/peppol/send/__tests__/route.test.ts,test,api,1197,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/peppol/send/route.ts,route,api,96,invoicing,invoicing.api.01,todo,
+src/app/api/invoices/[id]/peppol/send/route.ts,route,api,96,invoicing,invoicing.api.01,todo,next session: needs peppol-send-service.ts sendInvoiceViaPeppol (api.10) and the Peppol transport registry
 src/app/api/invoices/[id]/quote-status/__tests__/route.test.ts,test,api,155,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_quote_status_route.py
 src/app/api/invoices/[id]/quote-status/route.ts,route,api,116,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (POST /invoices/{invoice_id}/quote-status)
 src/app/api/invoices/[id]/refresh-exchange-rate/__tests__/route.test.ts,test,api,403,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_refresh_exchange_rate_route.py
 src/app/api/invoices/[id]/refresh-exchange-rate/route.ts,route,api,265,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (POST /invoices/{invoice_id}/refresh-exchange-rate)
 src/app/api/invoices/[id]/rot-rut/__tests__/route.test.ts,test,api,126,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_rot_rut_route.py
 src/app/api/invoices/[id]/rot-rut/route.ts,route,api,56,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (GET /invoices/{invoice_id}/rot-rut)
-src/app/api/invoices/[id]/route.ts,route,api,259,invoicing,invoicing.api.01,todo,
+src/app/api/invoices/[id]/route.ts,route,api,259,invoicing,invoicing.api.01,todo,"next session: GET/PATCH/DELETE need build-invoice-write.ts (api.04, 835 lines), invoice-payee.ts, is-editable-draft.ts, delete-draft-invoice.ts and replace-invoice-items.ts"
 src/app/api/invoices/[id]/send/__tests__/route.test.ts,test,api,1181,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/send/route.ts,route,api,673,invoicing,invoicing.api.01,todo,
+src/app/api/invoices/[id]/send/route.ts,route,api,673,invoicing,invoicing.api.01,todo,"next session: needs the invoice PDF renderer, issue-and-book-invoice.ts, issue-credit-note.ts, invoice-deliveries.ts, email-recipients.ts and lib/email/invoice-templates (mail)"
 src/app/api/invoices/[id]/send-payment-confirmation/__tests__/route.test.ts,test,api,296,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/send-payment-confirmation/route.ts,route,api,222,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/voucher-candidates/route.ts,route,api,53,invoicing,invoicing.api.01,todo,
+src/app/api/invoices/[id]/send-payment-confirmation/route.ts,route,api,222,invoicing,invoicing.api.01,todo,"next session: needs the invoice PDF renderer, payment-confirmation.ts, email-recipients.ts and lib/email/invoice-templates"
+src/app/api/invoices/[id]/voucher-candidates/route.ts,route,api,53,invoicing,invoicing.api.01,todo,next session: needs voucher-matching.ts findMatchingVouchersForInvoice (invoicing.api.14) and voucher-matching-shared.ts (api.13)
 src/app/api/invoices/__tests__/route.test.ts,test,api,1013,invoicing,invoicing.api.02,todo,
 src/app/api/invoices/bulk-book/__tests__/route.test.ts,test,api,349,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/bulk-book/route.ts,route,api,36,invoicing,invoicing.api.01,todo,
+src/app/api/invoices/bulk-book/route.ts,route,api,36,invoicing,invoicing.api.01,todo,next session: same blocker as [id]/book (book-service.ts bulkBookInvoices over issue-and-book-invoice.ts and the invoice PDF renderer)
 src/app/api/invoices/next-number/__tests__/route.test.ts,test,api,76,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_next_number_route.py
 src/app/api/invoices/next-number/route.ts,route,api,55,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (GET /invoices/next-number)
 src/app/api/invoices/peppol-failed/__tests__/route.test.ts,test,api,71,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_peppol_failed_route.py
 src/app/api/invoices/peppol-failed/route.ts,route,api,18,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (GET /invoices/peppol-failed)
 src/app/api/invoices/preview-email/__tests__/route.test.ts,test,api,208,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/preview-email/route.ts,route,api,102,invoicing,invoicing.api.01,todo,
+src/app/api/invoices/preview-email/route.ts,route,api,102,invoicing,invoicing.api.01,todo,"next session: needs preview-draft.ts (api.10), email-recipients.ts (api.06) and lib/email/invoice-templates + invoice-sender"
 src/app/api/invoices/preview-pdf/__tests__/route.test.ts,test,api,862,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/preview-pdf/route.ts,route,api,99,invoicing,invoicing.api.01,todo,
+src/app/api/invoices/preview-pdf/route.ts,route,api,99,invoicing,invoicing.api.01,todo,"next session: needs the invoice PDF renderer (api.08/api.11), preview-draft.ts (api.10) and payment-qr.ts (api.07)"
 src/app/api/invoices/recurring/[id]/__tests__/route.test.ts,test,api,471,invoicing,invoicing.api.02,todo,
 src/app/api/invoices/recurring/[id]/route.ts,route,api,341,invoicing,invoicing.api.02,todo,
 src/app/api/invoices/recurring/[id]/run/__tests__/route.test.ts,test,api,150,invoicing,invoicing.api.02,todo,

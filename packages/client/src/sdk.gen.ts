@@ -649,12 +649,12 @@ import type {
   ReferencesResponses,
   RefreshCompanyProfileData,
   RefreshCompanyProfileResponses,
-  RefreshExchangeRate2Data,
-  RefreshExchangeRate2Errors,
-  RefreshExchangeRate2Responses,
   RefreshExchangeRateData,
   RefreshExchangeRateErrors,
   RefreshExchangeRateResponses,
+  RefreshInvoiceExchangeRateData,
+  RefreshInvoiceExchangeRateErrors,
+  RefreshInvoiceExchangeRateResponses,
   RegisteredExpenseClaimsData,
   RegisteredExpenseClaimsResponses,
   RegisterPeppolData,
@@ -6942,16 +6942,18 @@ export const finalize = <ThrowOnError extends boolean = false>(
  * amounts are never touched. The rate is the one at the taxable event (ML 8 kap 21-23 §): delivery_date when set,
  * otherwise invoice_date. Booked invoices are refused, never re-rated (BFL 5 kap 5 §: storno or inline rättelse).
  */
-export const refreshExchangeRate2 = <ThrowOnError extends boolean = false>(
-  options: Options<RefreshExchangeRate2Data, ThrowOnError>,
+export const refreshInvoiceExchangeRate = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<RefreshInvoiceExchangeRateData, ThrowOnError>,
 ): RequestResult<
-  RefreshExchangeRate2Responses,
-  RefreshExchangeRate2Errors,
+  RefreshInvoiceExchangeRateResponses,
+  RefreshInvoiceExchangeRateErrors,
   ThrowOnError
 > =>
   (options.client ?? client).post<
-    RefreshExchangeRate2Responses,
-    RefreshExchangeRate2Errors,
+    RefreshInvoiceExchangeRateResponses,
+    RefreshInvoiceExchangeRateErrors,
     ThrowOnError
   >({
     security: [{ scheme: "bearer", type: "http" }],

@@ -271,7 +271,7 @@ import {
   references,
   refreshCompanyProfile,
   refreshExchangeRate,
-  refreshExchangeRate2,
+  refreshInvoiceExchangeRate,
   registeredExpenseClaims,
   registerPeppol,
   registryLookup,
@@ -743,10 +743,10 @@ import type {
   ReferencesData,
   ReferencesError,
   RefreshCompanyProfileData,
-  RefreshExchangeRate2Data,
-  RefreshExchangeRate2Error,
   RefreshExchangeRateData,
   RefreshExchangeRateError,
+  RefreshInvoiceExchangeRateData,
+  RefreshInvoiceExchangeRateError,
   RegisteredExpenseClaimsData,
   RegisterPeppolData,
   RegistryLookupData,
@@ -10164,20 +10164,20 @@ export const finalizeMutation = (
  * amounts are never touched. The rate is the one at the taxable event (ML 8 kap 21-23 §): delivery_date when set,
  * otherwise invoice_date. Booked invoices are refused, never re-rated (BFL 5 kap 5 §: storno or inline rättelse).
  */
-export const refreshExchangeRate2Mutation = (
-  options?: Partial<Options<RefreshExchangeRate2Data>>,
+export const refreshInvoiceExchangeRateMutation = (
+  options?: Partial<Options<RefreshInvoiceExchangeRateData>>,
 ): UseMutationOptions<
   unknown,
-  RefreshExchangeRate2Error,
-  Options<RefreshExchangeRate2Data>
+  RefreshInvoiceExchangeRateError,
+  Options<RefreshInvoiceExchangeRateData>
 > => {
   const mutationOptions: UseMutationOptions<
     unknown,
-    RefreshExchangeRate2Error,
-    Options<RefreshExchangeRate2Data>
+    RefreshInvoiceExchangeRateError,
+    Options<RefreshInvoiceExchangeRateData>
   > = {
     mutationFn: async (fnOptions) => {
-      const { data } = await refreshExchangeRate2({
+      const { data } = await refreshInvoiceExchangeRate({
         ...options,
         ...fnOptions,
         throwOnError: true,

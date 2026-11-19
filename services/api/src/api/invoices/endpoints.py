@@ -375,7 +375,7 @@ async def _entries_for_source(ctx: RouteContext, invoice_id: str) -> list[dict[s
 
 @router.post("/invoices/{invoice_id}/refresh-exchange-rate", summary="Refresh an unbooked invoice's exchange rate", response_model=None)
 @with_route_context("invoice.refreshExchangeRate", require_write=True)
-async def refresh_exchange_rate(ctx: RouteContext, invoice_id: str) -> Response:
+async def refresh_invoice_exchange_rate(ctx: RouteContext, invoice_id: str) -> Response:
   """Repair path for a foreign-currency invoice whose SEK conversion is missing or was stamped from the wrong day's
   rate. Changes only exchange_rate, exchange_rate_date and the three *_sek columns; the invoice's own currency
   amounts are never touched. The rate is the one at the taxable event (ML 8 kap 21-23 §): delivery_date when set,
