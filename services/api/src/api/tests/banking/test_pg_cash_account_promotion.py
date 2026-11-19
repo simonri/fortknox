@@ -88,7 +88,7 @@ class World:
 
 async def seed_owner(session: AsyncSession) -> tuple[Seeded, UUID]:
   owner = await seed_company(session)
-  voucher = await insert_posted_journal_entry(session, owner, voucher_number=1, entry_date=date(2026, 1, 2), lines=[Line("1931", 0, 25), Line("2999", 25, 0)])
+  voucher = await insert_posted_journal_entry(session, owner, voucher_number=0, entry_date=date(2026, 1, 2), lines=[Line("1931", 0, 25), Line("2999", 25, 0)])
   return owner, voucher
 
 
