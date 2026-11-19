@@ -104,3 +104,19 @@ def lookup_bic_by_bank_name(name: str | None) -> str | None:
   """src/lib/salary/payment/bank-account.ts lookupBicByBankName: the BIC of a free-text bank name, else None. Stub
   (PLAN 4.10), needed by banking.api.06 (lib/payments/batch-service.ts)."""
   raise PortStub("src/lib/salary/payment/bank-account.ts:lookupBicByBankName")
+
+
+async def load_payroll_config(session: Any, year: int) -> dict[str, Any]:
+  """src/lib/salary/payroll-config.ts loadPayrollConfig: the year's salary_payroll_config row as the TS PayrollConfig
+  object (camelCase keys: configYear, milersattningEgenBil, milersattningFormansbilFossil, milersattningFormansbilEl,
+  traktamenteHeldag, ...; numbers as JS numbers). Raises PayrollConfigMissingError (code
+  SALARY_PAYROLL_CONFIG_MISSING) when the year has no row, and the database error when the read fails. Stub (PLAN
+  4.10), needed by purchasing.api.01 (lib/mileage/mileage-service.ts)."""
+  raise PortStub("src/lib/salary/payroll-config.ts:loadPayrollConfig")
+
+
+def get_line_item_account(item_type: str, employment_type: str = "employee") -> str:
+  """src/lib/salary/account-mapping.ts getLineItemAccount: the BAS account of a salary line item type ('mileage_taxfree'
+  -> '7331', 'mileage_taxable' -> '7332', 'expense_reimbursement' -> '2820', ...; the company owner's wage accounts
+  differ). Stub (PLAN 4.10), needed by purchasing.api.01 (lib/mileage/mileage-service.ts)."""
+  raise PortStub("src/lib/salary/account-mapping.ts:getLineItemAccount")

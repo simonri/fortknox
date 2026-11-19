@@ -798,16 +798,16 @@ src/app/api/mcp-oauth/register/__tests__/route.test.ts,test,api,164,mcp,mcp.api.
 src/app/api/mcp-oauth/register/route.ts,route,api,94,mcp,mcp.api.01,todo,
 src/app/api/mcp-oauth/token/__tests__/route.test.ts,test,api,1016,mcp,mcp.api.01,todo,
 src/app/api/mcp-oauth/token/route.ts,route,api,413,mcp,mcp.api.01,todo,
-src/app/api/mileage/book/__tests__/route.test.ts,test,api,130,purchasing,purchasing.api.01,todo,
-src/app/api/mileage/book/route.ts,route,api,79,purchasing,purchasing.api.01,todo,
-src/app/api/mileage/distance/__tests__/route.test.ts,test,api,79,purchasing,purchasing.api.01,todo,
-src/app/api/mileage/distance/route.ts,route,api,25,purchasing,purchasing.api.01,todo,
-src/app/api/mileage/export/route.ts,route,api,63,purchasing,purchasing.api.01,todo,
-src/app/api/mileage/salary-push/route.ts,route,api,61,purchasing,purchasing.api.01,todo,
-src/app/api/mileage/trips/[id]/__tests__/route.test.ts,test,api,160,purchasing,purchasing.api.01,todo,
-src/app/api/mileage/trips/[id]/route.ts,route,api,122,purchasing,purchasing.api.01,todo,
-src/app/api/mileage/trips/__tests__/route.test.ts,test,api,131,purchasing,purchasing.api.01,todo,
-src/app/api/mileage/trips/route.ts,route,api,34,purchasing,purchasing.api.01,todo,
+src/app/api/mileage/book/__tests__/route.test.ts,test,api,130,purchasing,purchasing.api.01,done,services/api/src/api/tests/purchasing/test_mileage_routes.py (cases 8/8)
+src/app/api/mileage/book/route.ts,route,api,79,purchasing,purchasing.api.01,done,services/api/src/api/expenses/mileage_endpoints.py book_mileage
+src/app/api/mileage/distance/__tests__/route.test.ts,test,api,79,purchasing,purchasing.api.01,done,services/api/src/api/tests/purchasing/test_mileage_routes.py (cases 4/4)
+src/app/api/mileage/distance/route.ts,route,api,25,purchasing,purchasing.api.01,done,services/api/src/api/expenses/mileage_endpoints.py mileage_distance_suggestion
+src/app/api/mileage/export/route.ts,route,api,63,purchasing,purchasing.api.01,done,services/api/src/api/expenses/mileage_endpoints.py export_trips
+src/app/api/mileage/salary-push/route.ts,route,api,61,purchasing,purchasing.api.01,done,services/api/src/api/expenses/mileage_endpoints.py salary_push (salary's loadPayrollConfig / getLineItemAccount stubbed)
+src/app/api/mileage/trips/[id]/__tests__/route.test.ts,test,api,160,purchasing,purchasing.api.01,done,services/api/src/api/tests/purchasing/test_mileage_routes.py (cases 10/10)
+src/app/api/mileage/trips/[id]/route.ts,route,api,122,purchasing,purchasing.api.01,done,services/api/src/api/expenses/mileage_endpoints.py (update_trip / delete_trip)
+src/app/api/mileage/trips/__tests__/route.test.ts,test,api,131,purchasing,purchasing.api.01,done,services/api/src/api/tests/purchasing/test_mileage_routes.py (cases 7/7)
+src/app/api/mileage/trips/route.ts,route,api,34,purchasing,purchasing.api.01,done,services/api/src/api/expenses/mileage_endpoints.py (list_trips / create_trip)
 src/app/api/notices/__tests__/route.test.ts,test,api,65,agent,agent.api.01,todo,
 src/app/api/notices/dismiss/__tests__/route.test.ts,test,api,93,agent,agent.api.01,todo,
 src/app/api/notices/dismiss/route.ts,route,api,35,agent,agent.api.01,todo,
@@ -4853,9 +4853,9 @@ src/lib/mileage/__tests__/csv-export.test.ts,test,api,82,purchasing,purchasing.a
 src/lib/mileage/__tests__/distance.test.ts,test,api,148,purchasing,purchasing.api.04,todo,
 src/lib/mileage/__tests__/mileage-service.test.ts,test,api,449,purchasing,purchasing.api.04,todo,
 src/lib/mileage/__tests__/route-memory.test.ts,test,api,301,purchasing,purchasing.api.04,todo,
-src/lib/mileage/csv-export.ts,lib,api,76,purchasing,purchasing.api.04,todo,
-src/lib/mileage/distance.ts,lib,api,196,purchasing,purchasing.api.04,todo,
-src/lib/mileage/mileage-service.ts,lib,api,499,purchasing,purchasing.api.04,todo,
+src/lib/mileage/csv-export.ts,lib,api,76,purchasing,purchasing.api.04,done,ported early by purchasing.api.01: services/api/src/api/expenses/mileage_csv.py; parity services/api/src/api/tests/parity/purchasing/test_parity_api01.py (mileageTripsToCsv)
+src/lib/mileage/distance.ts,lib,api,196,purchasing,purchasing.api.04,done,ported early by purchasing.api.01: services/api/src/api/expenses/mileage_distance.py (httpx fetch; User-Agent from Fortknox branding)
+src/lib/mileage/mileage-service.ts,lib,api,499,purchasing,purchasing.api.04,done,ported early by purchasing.api.01: services/api/src/api/expenses/mileage_service.py; parity services/api/src/api/tests/parity/purchasing/test_parity_api01.py (summarizeTrips); its test file stays purchasing.api.04's
 src/lib/mileage/route-memory.ts,lib,api,166,purchasing,purchasing.api.04,todo,
 src/lib/money.ts,lib,api,156,platform,platform.api.06,done,"services/api/src/api/money.py (truncate_to_whole_kronor, ORE_TOLERANCE, equal_ore, is_zero_ore, sum_ore added; parity tests/parity/platform/test_parity_utils.py); also web: apps/web/src/lib/money.ts (tenancy.web.01; roundOre also for integrations_core.web.03)"
 src/lib/navigation/__tests__/list-context.test.ts,test,api,133,web_shell,web_shell.api.01,done,apps/web/src/lib/navigation/list-context.test.ts; cases 15/15

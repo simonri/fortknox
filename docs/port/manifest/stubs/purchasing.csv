@@ -1,0 +1,3 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.salary.service.load_payroll_config,salary,purchasing.api.01,src/lib/salary/payroll-config.ts:loadPayrollConfig (lib/mileage/mileage-service.ts bookMileagePeriod / pushMileageToSalaryRun; faked by tests/purchasing/purchasing_fakes.py)
+api.salary.service.get_line_item_account,salary,purchasing.api.01,src/lib/salary/account-mapping.ts:getLineItemAccount (lib/mileage/mileage-service.ts MILEAGE_TAXFREE_ACCOUNT; faked by tests/purchasing/purchasing_fakes.py)

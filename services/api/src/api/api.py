@@ -16,6 +16,7 @@ from api.customers.endpoints import router as customers_router
 from api.dimensions.endpoints import router as dimensions_router
 from api.documents.endpoints import router as documents_router
 from api.events.endpoints import router as events_router
+from api.expenses.endpoints import router as expenses_router
 from api.integrations.endpoints import router as integrations_router
 from api.mcp.endpoints import router as mcp_router
 from api.open_banking.endpoints import router as open_banking_router
@@ -75,5 +76,6 @@ router.include_router(reconciliation_router)
 router.include_router(customers_router)
 router.include_router(suppliers_router)
 router.include_router(supplier_invoices_router)
+router.include_router(expenses_router)
 router.include_router(articles_router)
 router.include_router(parties_router)

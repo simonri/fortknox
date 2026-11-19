@@ -305,10 +305,10 @@ src/app/api/mcp-oauth/authorize/__tests__/route.allowlist.test.ts,test,mcp,6,229
 src/app/api/mcp-oauth/authorize/__tests__/route.test.ts,test,mcp,67,1583,todo,
 src/app/api/mcp-oauth/register/__tests__/route.test.ts,test,mcp,15,164,todo,
 src/app/api/mcp-oauth/token/__tests__/route.test.ts,test,mcp,44,1016,todo,
-src/app/api/mileage/book/__tests__/route.test.ts,test,purchasing,8,130,todo,
-src/app/api/mileage/distance/__tests__/route.test.ts,test,purchasing,4,79,todo,
-src/app/api/mileage/trips/[id]/__tests__/route.test.ts,test,purchasing,10,160,todo,
-src/app/api/mileage/trips/__tests__/route.test.ts,test,purchasing,7,131,todo,
+src/app/api/mileage/book/__tests__/route.test.ts,test,purchasing,8,130,done,cases 8/8 services/api/src/api/tests/purchasing/test_mileage_routes.py
+src/app/api/mileage/distance/__tests__/route.test.ts,test,purchasing,4,79,done,cases 4/4 services/api/src/api/tests/purchasing/test_mileage_routes.py
+src/app/api/mileage/trips/[id]/__tests__/route.test.ts,test,purchasing,10,160,done,cases 10/10 services/api/src/api/tests/purchasing/test_mileage_routes.py
+src/app/api/mileage/trips/__tests__/route.test.ts,test,purchasing,7,131,done,cases 7/7 services/api/src/api/tests/purchasing/test_mileage_routes.py
 src/app/api/notices/__tests__/route.test.ts,test,agent,2,65,todo,
 src/app/api/notices/dismiss/__tests__/route.test.ts,test,agent,4,93,todo,
 src/app/api/onboarding/ai-status/__tests__/route.test.ts,test,onboarding,5,71,todo,

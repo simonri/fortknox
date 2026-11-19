@@ -32,3 +32,26 @@ tests,src/app/api/supplier-invoices/payment-batches/__tests__/route.test.ts,done
 tests,src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/__tests__/route.test.ts,done,cases 3/3 services/api/src/api/tests/purchasing/test_underlag_reconcile_cron.py
 tests,src/app/api/supplier-invoices/exists/__tests__/route.test.ts,done,cases 7/7 services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py
 tests,src/app/api/supplier-invoices/lifecycle/__tests__/route.test.ts,done,cases 4/4 services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py
+files,src/app/api/mileage/trips/route.ts,done,services/api/src/api/expenses/mileage_endpoints.py (list_trips / create_trip)
+files,src/app/api/mileage/trips/[id]/route.ts,done,services/api/src/api/expenses/mileage_endpoints.py (update_trip / delete_trip)
+files,src/app/api/mileage/book/route.ts,done,services/api/src/api/expenses/mileage_endpoints.py book_mileage
+files,src/app/api/mileage/salary-push/route.ts,done,services/api/src/api/expenses/mileage_endpoints.py salary_push (salary's loadPayrollConfig / getLineItemAccount stubbed)
+files,src/app/api/mileage/export/route.ts,done,services/api/src/api/expenses/mileage_endpoints.py export_trips
+files,src/app/api/mileage/distance/route.ts,done,services/api/src/api/expenses/mileage_endpoints.py mileage_distance_suggestion
+files,src/app/api/mileage/trips/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_mileage_routes.py (cases 7/7)
+files,src/app/api/mileage/trips/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_mileage_routes.py (cases 10/10)
+files,src/app/api/mileage/book/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_mileage_routes.py (cases 8/8)
+files,src/app/api/mileage/distance/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_mileage_routes.py (cases 4/4)
+files,src/lib/mileage/mileage-service.ts,done,"ported early by purchasing.api.01: services/api/src/api/expenses/mileage_service.py; parity services/api/src/api/tests/parity/purchasing/test_parity_api01.py (summarizeTrips); its test file stays purchasing.api.04's"
+files,src/lib/mileage/csv-export.ts,done,"ported early by purchasing.api.01: services/api/src/api/expenses/mileage_csv.py; parity services/api/src/api/tests/parity/purchasing/test_parity_api01.py (mileageTripsToCsv)"
+files,src/lib/mileage/distance.ts,done,ported early by purchasing.api.01: services/api/src/api/expenses/mileage_distance.py (httpx fetch; User-Agent from Fortknox branding)
+routes,/api/mileage/trips,done,services/api/src/api/expenses/mileage_endpoints.py
+routes,/api/mileage/trips/[id],done,services/api/src/api/expenses/mileage_endpoints.py
+routes,/api/mileage/book,done,services/api/src/api/expenses/mileage_endpoints.py
+routes,/api/mileage/salary-push,done,services/api/src/api/expenses/mileage_endpoints.py
+routes,/api/mileage/export,done,services/api/src/api/expenses/mileage_endpoints.py
+routes,/api/mileage/distance,done,services/api/src/api/expenses/mileage_endpoints.py
+tests,src/app/api/mileage/trips/__tests__/route.test.ts,done,cases 7/7 services/api/src/api/tests/purchasing/test_mileage_routes.py
+tests,src/app/api/mileage/trips/[id]/__tests__/route.test.ts,done,cases 10/10 services/api/src/api/tests/purchasing/test_mileage_routes.py
+tests,src/app/api/mileage/book/__tests__/route.test.ts,done,cases 8/8 services/api/src/api/tests/purchasing/test_mileage_routes.py
+tests,src/app/api/mileage/distance/__tests__/route.test.ts,done,cases 4/4 services/api/src/api/tests/purchasing/test_mileage_routes.py
