@@ -1,5 +1,5 @@
 """Asset register services: the two asset-row-locked RPCs assets owns (db_objects assets, python_service), ported by
-assets.tests.01 from their latest bodies (migrations 20260920190200 and 20260922214924):
+assets.tests.01 from their latest bodies (migrations 20260923142743 and 20260921181008):
 
 - `commit_asset_depreciation` posts a planenlig avskrivning voucher and writes its depreciation_schedules link in one
   transaction, under the asset row lock. Only api.bookkeeping.engine.create_asset_depreciation_entry calls it (PLAN
