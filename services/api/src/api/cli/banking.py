@@ -54,10 +54,23 @@ def _uuid(value: str | None) -> bool:
   return value is not None and UUID_RE.fullmatch(value) is not None
 
 
-def _target_settings(env_file: Path | None) -> Any:
+def _target_settings(env_file: Path | None, *, file_overrides_env: bool = False) -> Any:
+  """The settings of the run's target. With `file_overrides_env` the file's values win over the process environment
+  (heal-twin's dotenv `override: true`: the file named on the command line is the target, whatever the shell holds);
+  otherwise the environment wins, as dotenv without override (repair-stranded)."""
   from api.settings import Settings, settings
 
-  return Settings(_env_file=env_file) if env_file is not None else settings  # type: ignore[call-arg]
+  if env_file is None:
+    return settings
+  if not file_overrides_env:
+    return Settings(_env_file=env_file)  # type: ignore[call-arg]
+
+  class FileFirstSettings(Settings):
+    @classmethod
+    def settings_customise_sources(cls, settings_cls: Any, init_settings: Any, env_settings: Any, dotenv_settings: Any, file_secret_settings: Any) -> Any:
+      return init_settings, dotenv_settings, env_settings, file_secret_settings
+
+  return FileFirstSettings(_env_file=env_file)  # type: ignore[call-arg]
 
 
 def _target_label(target_settings: Any) -> str:
@@ -326,7 +339,7 @@ def heal_twin_cash_accounts_command(
   if (message := heal_options_error(options)) is not None:
     _err(message)
     raise typer.Exit(1)
-  target_settings = _target_settings(env_path)
+  target_settings = _target_settings(env_path, file_overrides_env=True)
   code = asyncio.run(_heal(target_settings, options))
   if code:
     raise typer.Exit(code)

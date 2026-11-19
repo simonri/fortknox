@@ -13,6 +13,7 @@ from api.cli.banking import (
   HealOptions,
   Out,
   StrandedOptions,
+  _target_settings,
   app,
   companies_with_twins,
   heal_options_error,
@@ -123,6 +124,22 @@ class TestHealFlags:
   )
   def test_heal_options_error(self, options: HealOptions, message: str | None) -> None:
     assert heal_options_error(options) == message
+
+
+class TestEnvFilePrecedence:
+  def test_heal_targets_the_file_over_the_shell(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # heal-twin's dotenv config({ override: true }): the named file wins over the process environment.
+    env = tmp_path / "prod.env"
+    env.write_text("FORTKNOX_POSTGRES_HOST=filehost\n", encoding="utf-8")
+    monkeypatch.setenv("FORTKNOX_POSTGRES_HOST", "shellhost")
+    assert _target_settings(env, file_overrides_env=True).POSTGRES_HOST == "filehost"
+
+  def test_stranded_lets_the_shell_win_over_the_file(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # repair-stranded's dotenv config({ path }) without override: the environment wins.
+    env = tmp_path / "prod.env"
+    env.write_text("FORTKNOX_POSTGRES_HOST=filehost\n", encoding="utf-8")
+    monkeypatch.setenv("FORTKNOX_POSTGRES_HOST", "shellhost")
+    assert _target_settings(env).POSTGRES_HOST == "shellhost"
 
 
 class TestStrandedFlags:
