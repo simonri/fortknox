@@ -1766,9 +1766,9 @@ src/lib/invoices/__tests__/credit-note-not-payable.pg.test.ts,pg_test,invoicing,
 src/lib/invoices/__tests__/credit-note-send-mode.test.ts,test,invoicing,2,20,todo,
 src/lib/invoices/__tests__/customer-greeting-name.test.ts,test,invoicing,6,42,todo,
 src/lib/invoices/__tests__/customer-share.test.ts,test,invoicing,14,110,todo,
-src/lib/invoices/__tests__/deduction-personnummer.test.ts,test,invoicing,4,47,todo,
+src/lib/invoices/__tests__/deduction-personnummer.test.ts,test,invoicing,4,47,done,cases 4/4 (test_invoicing_libs.py; plus a PortStub-propagation case)
 src/lib/invoices/__tests__/delivery-country-projections.test.ts,test,invoicing,2,70,todo,
-src/lib/invoices/__tests__/delivery-recipient-statuses.test.ts,test,invoicing,9,72,todo,
+src/lib/invoices/__tests__/delivery-recipient-statuses.test.ts,test,invoicing,9,72,done,cases 9/9 (test_invoicing_libs.py)
 src/lib/invoices/__tests__/display.test.ts,test,invoicing,6,42,todo,
 src/lib/invoices/__tests__/draft-download-decision.test.ts,test,invoicing,4,38,todo,
 src/lib/invoices/__tests__/duplicate-guard-currency.test.ts,test,invoicing,18,189,todo,
@@ -1780,12 +1780,12 @@ src/lib/invoices/__tests__/duplicate-payment-guard.test.ts,test,invoicing,21,151
 src/lib/invoices/__tests__/duplicate-payment-sweep-params.test.ts,test,invoicing,3,128,todo,
 src/lib/invoices/__tests__/editor-payload.test.ts,test,invoicing,17,505,todo,
 src/lib/invoices/__tests__/email-recipients.test.ts,test,invoicing,10,159,todo,
-src/lib/invoices/__tests__/ensure-invoice-number.test.ts,test,invoicing,7,119,todo,
+src/lib/invoices/__tests__/ensure-invoice-number.test.ts,test,invoicing,7,119,done,cases 7/7 (test_pg_invoice_numbering.py; the mocked RPC is the real one)
 src/lib/invoices/__tests__/explaining-voucher-sets.test.ts,test,invoicing,11,267,todo,
-src/lib/invoices/__tests__/generate-invoice-number.pg.test.ts,pg_test,invoicing,8,222,todo,
+src/lib/invoices/__tests__/generate-invoice-number.pg.test.ts,pg_test,invoicing,8,222,done,cases 8/8 (test_pg_invoice_numbering.py; the race on a scratch database)
 src/lib/invoices/__tests__/generate-quote-number.pg.test.ts,pg_test,invoicing,14,348,todo,
 src/lib/invoices/__tests__/gron-teknik-claim.test.ts,test,invoicing,17,260,todo,
-src/lib/invoices/__tests__/invoice-customer.test.ts,test,invoicing,4,21,todo,
+src/lib/invoices/__tests__/invoice-customer.test.ts,test,invoicing,4,21,done,cases 4/4 (test_invoicing_libs.py)
 src/lib/invoices/__tests__/invoice-deliveries.pg.test.ts,pg_test,invoicing,27,1217,todo,
 src/lib/invoices/__tests__/invoice-deliveries.test.ts,test,invoicing,11,333,todo,
 src/lib/invoices/__tests__/invoice-list-query-shape.test.ts,test,invoicing,3,29,todo,
@@ -1793,7 +1793,7 @@ src/lib/invoices/__tests__/invoice-list-row-tone.test.ts,test,invoicing,6,43,tod
 src/lib/invoices/__tests__/invoice-list-sort.test.ts,test,invoicing,8,168,todo,
 src/lib/invoices/__tests__/invoice-list-tabs.test.ts,test,invoicing,15,160,todo,
 src/lib/invoices/__tests__/invoice-matching.test.ts,test,invoicing,53,857,todo,
-src/lib/invoices/__tests__/invoice-number-authorization.pg.test.ts,pg_test,invoicing,5,133,todo,
+src/lib/invoices/__tests__/invoice-number-authorization.pg.test.ts,pg_test,invoicing,5,133,done,cases 5/5 (test_pg_invoice_numbering.py; 42501 under as_user)
 src/lib/invoices/__tests__/invoice-number-nullable.pg.test.ts,pg_test,invoicing,4,84,todo,
 src/lib/invoices/__tests__/invoice-payee.test.ts,test,invoicing,10,174,todo,
 src/lib/invoices/__tests__/invoice-payment-row.test.ts,test,invoicing,10,209,todo,
@@ -1844,7 +1844,7 @@ src/lib/invoices/__tests__/peppol-bis-billing.test.ts,test,invoicing,31,682,todo
 src/lib/invoices/__tests__/peppol-delivery-sync.test.ts,test,invoicing,7,166,todo,
 src/lib/invoices/__tests__/peppol-delivery.test.ts,test,invoicing,1,10,todo,
 src/lib/invoices/__tests__/peppol-document.test.ts,test,invoicing,3,120,todo,
-src/lib/invoices/__tests__/peppol-failed-invoices.test.ts,test,invoicing,3,38,todo,
+src/lib/invoices/__tests__/peppol-failed-invoices.test.ts,test,invoicing,3,38,done,cases 3/3 (test_pg_invoice_numbering.py)
 src/lib/invoices/__tests__/peppol-health.test.ts,test,invoicing,15,426,todo,
 src/lib/invoices/__tests__/peppol-identifiers.test.ts,test,invoicing,5,38,todo,
 src/lib/invoices/__tests__/peppol-inbound-ubl.test.ts,test,invoicing,7,190,todo,
@@ -1854,7 +1854,7 @@ src/lib/invoices/__tests__/peppol-qvalia-transport.test.ts,test,invoicing,49,815
 src/lib/invoices/__tests__/peppol-registration.test.ts,test,invoicing,29,497,todo,
 src/lib/invoices/__tests__/peppol-send-service.test.ts,test,invoicing,4,43,todo,
 src/lib/invoices/__tests__/peppol-transport.test.ts,test,invoicing,5,87,todo,
-src/lib/invoices/__tests__/quote-status.test.ts,test,invoicing,3,25,todo,
+src/lib/invoices/__tests__/quote-status.test.ts,test,invoicing,3,25,done,cases 3/3 (test_invoicing_libs.py; parity: tests/parity/invoicing)
 src/lib/invoices/__tests__/recurring-placeholders.test.ts,test,invoicing,7,68,todo,
 src/lib/invoices/__tests__/recurring-run-date.test.ts,test,invoicing,11,78,todo,
 src/lib/invoices/__tests__/recurring-schedule-service.test.ts,test,invoicing,54,1294,todo,

@@ -454,7 +454,7 @@ async def refresh_invoice_exchange_rate(ctx: RouteContext, invoice_id: str) -> R
     return _json({"data": invoice})
 
   def to_sek(amount: Any) -> Decimal:
-    return round_ore(to_double(amount) * rate_value)
+    return refresh_fx_to_sek(amount, rate_value)
 
   try:
     async with ctx.session.begin_nested():
@@ -543,6 +543,11 @@ async def convert_invoice(ctx: RouteContext, invoice_id: str) -> Response:
       return JSONResponse({"error": get_error_message(result.cause)}, status_code=500)
     return error_response_from_code(result.code or "INTERNAL_ERROR", ctx.log, request_id=ctx.request_id)
   return _json({"data": result.invoice})
+
+
+def refresh_fx_to_sek(amount: Any, rate: float) -> Decimal:
+  """The refresh's SEK twin, `roundOre(amount * rate.rate)` over the PostgREST double (parity: invoicing/refresh_fx_to_sek)."""
+  return round_ore(to_double(amount) * rate)
 
 
 def _numeric_or_none(value: Any) -> Decimal | None:

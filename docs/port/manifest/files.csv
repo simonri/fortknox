@@ -4534,9 +4534,9 @@ src/lib/invoices/__tests__/credit-note-not-payable.pg.test.ts,pg_test,api,61,inv
 src/lib/invoices/__tests__/credit-note-send-mode.test.ts,test,api,20,invoicing,invoicing.api.04,todo,
 src/lib/invoices/__tests__/customer-greeting-name.test.ts,test,api,42,invoicing,invoicing.api.04,todo,
 src/lib/invoices/__tests__/customer-share.test.ts,test,api,110,invoicing,invoicing.api.04,todo,
-src/lib/invoices/__tests__/deduction-personnummer.test.ts,test,api,47,invoicing,invoicing.api.04,todo,
+src/lib/invoices/__tests__/deduction-personnummer.test.ts,test,api,47,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_invoicing_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/delivery-country-projections.test.ts,test,api,70,invoicing,invoicing.api.02,todo,
-src/lib/invoices/__tests__/delivery-recipient-statuses.test.ts,test,api,72,invoicing,invoicing.api.04,todo,
+src/lib/invoices/__tests__/delivery-recipient-statuses.test.ts,test,api,72,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_invoicing_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/display.test.ts,test,api,42,invoicing,invoicing.api.04,todo,
 src/lib/invoices/__tests__/draft-download-decision.test.ts,test,api,38,invoicing,invoicing.api.04,todo,
 src/lib/invoices/__tests__/duplicate-guard-currency.test.ts,test,api,189,invoicing,invoicing.api.04,todo,
@@ -4548,7 +4548,7 @@ src/lib/invoices/__tests__/duplicate-payment-guard.test.ts,test,api,151,invoicin
 src/lib/invoices/__tests__/duplicate-payment-sweep-params.test.ts,test,api,128,invoicing,invoicing.api.05,todo,
 src/lib/invoices/__tests__/editor-payload.test.ts,test,api,505,invoicing,invoicing.api.05,todo,
 src/lib/invoices/__tests__/email-recipients.test.ts,test,api,159,invoicing,invoicing.api.06,todo,
-src/lib/invoices/__tests__/ensure-invoice-number.test.ts,test,api,119,invoicing,invoicing.api.06,todo,
+src/lib/invoices/__tests__/ensure-invoice-number.test.ts,test,api,119,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_pg_invoice_numbering.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/explaining-voucher-sets.test.ts,test,api,267,invoicing,invoicing.api.05,todo,
 src/lib/invoices/__tests__/fixtures/qvalia/outgoing-status-created-synthesized.json,test,api,1,invoicing,invoicing.api.02,todo,
 src/lib/invoices/__tests__/fixtures/qvalia/outgoing-status-empty-metadata-0ff1b116.json,test,api,1,invoicing,invoicing.api.02,todo,
@@ -4557,10 +4557,10 @@ src/lib/invoices/__tests__/fixtures/qvalia/outgoing-status-error-9ff52b0e.json,t
 src/lib/invoices/__tests__/fixtures/qvalia/outgoing-status-processed-9f178d7a.json,test,api,1,invoicing,invoicing.api.02,todo,
 src/lib/invoices/__tests__/fixtures/qvalia/outgoing-status-processed-d3581a0b.json,test,api,1,invoicing,invoicing.api.02,todo,
 src/lib/invoices/__tests__/fixtures/qvalia-inbound-invoice.json,test,api,488,invoicing,invoicing.api.13,todo,
-src/lib/invoices/__tests__/generate-invoice-number.pg.test.ts,pg_test,api,222,invoicing,invoicing.api.06,todo,
+src/lib/invoices/__tests__/generate-invoice-number.pg.test.ts,pg_test,api,222,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_pg_invoice_numbering.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/generate-quote-number.pg.test.ts,pg_test,api,348,invoicing,invoicing.api.02,todo,
 src/lib/invoices/__tests__/gron-teknik-claim.test.ts,test,api,260,invoicing,invoicing.api.06,todo,
-src/lib/invoices/__tests__/invoice-customer.test.ts,test,api,21,invoicing,invoicing.api.06,todo,
+src/lib/invoices/__tests__/invoice-customer.test.ts,test,api,21,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_invoicing_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/invoice-deliveries.pg.test.ts,pg_test,api,1217,invoicing,invoicing.api.06,todo,
 src/lib/invoices/__tests__/invoice-deliveries.test.ts,test,api,333,invoicing,invoicing.api.06,todo,
 src/lib/invoices/__tests__/invoice-list-query-shape.test.ts,test,api,29,invoicing,invoicing.api.02,todo,
@@ -4568,7 +4568,7 @@ src/lib/invoices/__tests__/invoice-list-row-tone.test.ts,test,api,43,invoicing,i
 src/lib/invoices/__tests__/invoice-list-sort.test.ts,test,api,168,invoicing,invoicing.api.06,todo,
 src/lib/invoices/__tests__/invoice-list-tabs.test.ts,test,api,160,invoicing,invoicing.api.06,todo,
 src/lib/invoices/__tests__/invoice-matching.test.ts,test,api,857,invoicing,invoicing.api.06,todo,
-src/lib/invoices/__tests__/invoice-number-authorization.pg.test.ts,pg_test,api,133,invoicing,invoicing.api.06,todo,
+src/lib/invoices/__tests__/invoice-number-authorization.pg.test.ts,pg_test,api,133,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_pg_invoice_numbering.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/invoice-number-nullable.pg.test.ts,pg_test,api,84,invoicing,invoicing.api.02,todo,
 src/lib/invoices/__tests__/invoice-payee.test.ts,test,api,174,invoicing,invoicing.api.06,todo,
 src/lib/invoices/__tests__/invoice-payment-row.test.ts,test,api,209,invoicing,invoicing.api.06,todo,
@@ -4619,7 +4619,7 @@ src/lib/invoices/__tests__/peppol-bis-billing.test.ts,test,api,682,invoicing,inv
 src/lib/invoices/__tests__/peppol-delivery-sync.test.ts,test,api,166,invoicing,invoicing.api.09,todo,
 src/lib/invoices/__tests__/peppol-delivery.test.ts,test,api,10,invoicing,invoicing.api.09,todo,
 src/lib/invoices/__tests__/peppol-document.test.ts,test,api,120,invoicing,invoicing.api.09,todo,
-src/lib/invoices/__tests__/peppol-failed-invoices.test.ts,test,api,38,invoicing,invoicing.api.09,todo,
+src/lib/invoices/__tests__/peppol-failed-invoices.test.ts,test,api,38,invoicing,invoicing.api.09,done,services/api/src/api/tests/invoicing/test_pg_invoice_numbering.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/peppol-health.test.ts,test,api,426,invoicing,invoicing.api.09,todo,
 src/lib/invoices/__tests__/peppol-identifiers.test.ts,test,api,38,invoicing,invoicing.api.09,todo,
 src/lib/invoices/__tests__/peppol-inbound-ubl.test.ts,test,api,190,invoicing,invoicing.api.09,todo,
@@ -4629,7 +4629,7 @@ src/lib/invoices/__tests__/peppol-qvalia-transport.test.ts,test,api,815,invoicin
 src/lib/invoices/__tests__/peppol-registration.test.ts,test,api,497,invoicing,invoicing.api.09,todo,
 src/lib/invoices/__tests__/peppol-send-service.test.ts,test,api,43,invoicing,invoicing.api.10,todo,
 src/lib/invoices/__tests__/peppol-transport.test.ts,test,api,87,invoicing,invoicing.api.10,todo,
-src/lib/invoices/__tests__/quote-status.test.ts,test,api,25,invoicing,invoicing.api.10,todo,
+src/lib/invoices/__tests__/quote-status.test.ts,test,api,25,invoicing,invoicing.api.10,done,services/api/src/api/tests/invoicing/test_invoicing_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/recurring-placeholders.test.ts,test,api,68,invoicing,invoicing.api.10,todo,
 src/lib/invoices/__tests__/recurring-run-date.test.ts,test,api,78,invoicing,invoicing.api.10,todo,
 src/lib/invoices/__tests__/recurring-schedule-service.test.ts,test,api,1294,invoicing,invoicing.api.10,todo,

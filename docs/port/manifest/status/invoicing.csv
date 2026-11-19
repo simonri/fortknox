@@ -61,3 +61,19 @@ files,src/app/api/invoices/[id]/peppol/route.ts,todo,"next session: needs peppol
 files,src/app/api/invoices/[id]/peppol/send/route.ts,todo,"next session: needs peppol-send-service.ts sendInvoiceViaPeppol (api.10) and the Peppol transport registry"
 files,src/app/api/invoices/[id]/peppol/deliveries/route.ts,todo,"next session: needs peppol-send-service.ts listInvoicePeppolDeliveries with peppol-access.ts getPeppolAccessSummary (api.08) and peppol-transport.ts getPeppolTransportAvailability (api.10)"
 files,src/app/api/invoices/[id]/route.ts,todo,"next session: GET/PATCH/DELETE need build-invoice-write.ts (api.04, 835 lines), invoice-payee.ts, is-editable-draft.ts, delete-draft-invoice.ts and replace-invoice-items.ts"
+files,src/lib/invoices/__tests__/deduction-personnummer.test.ts,done,services/api/src/api/tests/invoicing/test_invoicing_libs.py (ported early by invoicing.api.01)
+files,src/lib/invoices/__tests__/delivery-recipient-statuses.test.ts,done,services/api/src/api/tests/invoicing/test_invoicing_libs.py (ported early by invoicing.api.01)
+files,src/lib/invoices/__tests__/invoice-customer.test.ts,done,services/api/src/api/tests/invoicing/test_invoicing_libs.py (ported early by invoicing.api.01)
+files,src/lib/invoices/__tests__/quote-status.test.ts,done,services/api/src/api/tests/invoicing/test_invoicing_libs.py (ported early by invoicing.api.01)
+files,src/lib/invoices/__tests__/ensure-invoice-number.test.ts,done,services/api/src/api/tests/invoicing/test_pg_invoice_numbering.py (ported early by invoicing.api.01)
+files,src/lib/invoices/__tests__/generate-invoice-number.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_invoice_numbering.py (ported early by invoicing.api.01)
+files,src/lib/invoices/__tests__/invoice-number-authorization.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_invoice_numbering.py (ported early by invoicing.api.01)
+files,src/lib/invoices/__tests__/peppol-failed-invoices.test.ts,done,services/api/src/api/tests/invoicing/test_pg_invoice_numbering.py (ported early by invoicing.api.01)
+tests,src/lib/invoices/__tests__/deduction-personnummer.test.ts,done,cases 4/4 (test_invoicing_libs.py; plus a PortStub-propagation case)
+tests,src/lib/invoices/__tests__/delivery-recipient-statuses.test.ts,done,cases 9/9 (test_invoicing_libs.py)
+tests,src/lib/invoices/__tests__/invoice-customer.test.ts,done,cases 4/4 (test_invoicing_libs.py)
+tests,src/lib/invoices/__tests__/quote-status.test.ts,done,cases 3/3 (test_invoicing_libs.py; parity: tests/parity/invoicing)
+tests,src/lib/invoices/__tests__/ensure-invoice-number.test.ts,done,cases 7/7 (test_pg_invoice_numbering.py; the mocked RPC is the real one)
+tests,src/lib/invoices/__tests__/generate-invoice-number.pg.test.ts,done,cases 8/8 (test_pg_invoice_numbering.py; the race on a scratch database)
+tests,src/lib/invoices/__tests__/invoice-number-authorization.pg.test.ts,done,cases 5/5 (test_pg_invoice_numbering.py; 42501 under as_user)
+tests,src/lib/invoices/__tests__/peppol-failed-invoices.test.ts,done,cases 3/3 (test_pg_invoice_numbering.py)

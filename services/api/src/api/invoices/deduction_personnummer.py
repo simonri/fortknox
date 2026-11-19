@@ -12,6 +12,7 @@ from typing import Any
 
 import structlog
 
+from api.common.port_stub import PortStub
 from api.salary import service as salary_service
 
 log = structlog.get_logger("invoices/deduction-personnummer")
@@ -26,6 +27,9 @@ def masked_deduction_personnummer(invoice: Mapping[str, Any] | None) -> str | No
     return None
   try:
     return salary_service.mask_personnummer(salary_service.decrypt_personnummer(encrypted))
+  except PortStub:
+    # A stub is not an undecryptable row: it propagates, so the route fails loudly until salary lands (ruling 14).
+    raise
   except Exception as err:
     log.error("deduction personnummer decrypt failed; rendering without it", reason=str(err))
     return None

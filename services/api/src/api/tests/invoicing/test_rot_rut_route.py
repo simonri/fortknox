@@ -8,7 +8,9 @@ from uuid import UUID
 
 import httpx
 import pytest
+from api.common.port_stub import PortStub
 from api.models.user import User
+from api.salary import service as salary_service
 from api.tests.invoicing.conftest import encrypt_personnummer, insert_invoice
 from api.tests.ledger.conftest import anonymous
 from api.tests.tenancy.conftest import make_company
@@ -66,3 +68,18 @@ async def test_returns_null_instead_of_failing_when_the_stored_ciphertext_cannot
   res = await client.get(f"/invoices/{INVOICE_ID}/rot-rut")
   assert res.status_code == 200
   assert res.json()["data"]["deduction_personnummer_masked"] is None
+
+
+async def test_fails_loudly_while_the_salary_cipher_is_a_port_stub(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+  """Not in the TS: a PortStub is not an undecryptable row, so the route must not answer 200 with null (ruling 14)."""
+
+  def stub(_: str) -> str:
+    raise PortStub("src/lib/salary/personnummer.ts:decryptPersonnummer")
+
+  monkeypatch.setattr(salary_service, "decrypt_personnummer", stub)
+  await insert_invoice(session, company, user.id, id=INVOICE_ID, deduction_personnummer_encrypted=encrypt_personnummer("199001012385"))
+  res = await client.get(f"/invoices/{INVOICE_ID}/rot-rut")
+  assert res.status_code == 500
+  assert "deduction_personnummer_masked" not in res.text
