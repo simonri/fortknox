@@ -8197,6 +8197,154 @@ export type ReviewRunResponses = {
   200: unknown;
 };
 
+export type CreateLineData = {
+  body?: never;
+  path: {
+    /**
+     * Run Id
+     */
+    run_id: string;
+  };
+  query?: never;
+  url: "/salary/runs/{run_id}/lines";
+};
+
+export type CreateLineErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CreateLineError = CreateLineErrors[keyof CreateLineErrors];
+
+export type CreateLineResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteLineData = {
+  body?: never;
+  path: {
+    /**
+     * Run Id
+     */
+    run_id: string;
+    /**
+     * Line Id
+     */
+    line_id: string;
+  };
+  query?: never;
+  url: "/salary/runs/{run_id}/lines/{line_id}";
+};
+
+export type DeleteLineErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteLineError = DeleteLineErrors[keyof DeleteLineErrors];
+
+export type DeleteLineResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateLineData = {
+  body?: never;
+  path: {
+    /**
+     * Run Id
+     */
+    run_id: string;
+    /**
+     * Line Id
+     */
+    line_id: string;
+  };
+  query?: never;
+  url: "/salary/runs/{run_id}/lines/{line_id}";
+};
+
+export type UpdateLineErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateLineError = UpdateLineErrors[keyof UpdateLineErrors];
+
+export type UpdateLineResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RevertRunData = {
+  body?: never;
+  path: {
+    /**
+     * Run Id
+     */
+    run_id: string;
+  };
+  query?: never;
+  url: "/salary/runs/{run_id}/revert";
+};
+
+export type RevertRunErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RevertRunError = RevertRunErrors[keyof RevertRunErrors];
+
+export type RevertRunResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UnapproveRunData = {
+  body?: never;
+  path: {
+    /**
+     * Run Id
+     */
+    run_id: string;
+  };
+  query?: never;
+  url: "/salary/runs/{run_id}/unapprove";
+};
+
+export type UnapproveRunErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UnapproveRunError = UnapproveRunErrors[keyof UnapproveRunErrors];
+
+export type UnapproveRunResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type MarkRunPaidData = {
   body?: never;
   path: {

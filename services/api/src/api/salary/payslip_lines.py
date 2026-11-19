@@ -50,7 +50,7 @@ async def resolve_run_employee(session: AsyncSession, company_id: Any, salary_ru
   column, value = ("id", target["salaryRunEmployeeId"]) if "salaryRunEmployeeId" in target else ("employee_id", target["employeeId"])
   found = await attempt(
     session,
-    f"SELECT id, employee_id FROM salary_run_employees WHERE salary_run_id = CAST(CAST(:r AS text) AS uuid) AND company_id = :c "
+    "SELECT id, employee_id FROM salary_run_employees WHERE salary_run_id = CAST(CAST(:r AS text) AS uuid) AND company_id = :c "
     + f"AND {column} = CAST(CAST(:v AS text) AS uuid)",
     {"r": salary_run_id, "c": company_id, "v": value},
   )

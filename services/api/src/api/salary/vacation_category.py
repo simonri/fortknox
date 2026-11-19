@@ -7,9 +7,7 @@ from typing import Any
 VACATION_CATEGORIES = ("paid", "extra_paid", "saved", "unpaid", "advance")
 
 VACATION_CATEGORY_VALIDATION_MESSAGE = "Semesterkategori kan bara anges på en semesterrad (item_type vacation)"
-VACATION_SAVED_YEAR_VALIDATION_MESSAGE = (
-  "Sparår (vacation_saved_year) kan bara anges tillsammans med kategorin saved och måste vara ett fyrsiffrigt år"
-)
+VACATION_SAVED_YEAR_VALIDATION_MESSAGE = "Sparår (vacation_saved_year) kan bara anges tillsammans med kategorin saved och måste vara ett fyrsiffrigt år"
 
 _YEAR = re.compile(r"[0-9]{4}")
 

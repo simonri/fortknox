@@ -54,7 +54,7 @@ reconciliation.reopened,reconciliation,done,emitted by services/api/src/api/reco
 reconciliation.signed_off,reconciliation,done,emitted by services/api/src/api/reconciliation/signoff.py sign_off_account
 reconciliation.unmatched,reconciliation,done,emitted by services/api/src/api/reconciliation/actions.py unmatch_link
 recurring_invoice.executed,invoicing,todo,
-salary_run.approval_reverted,salary,todo,
+salary_run.approval_reverted,salary,done,emitted by services/api/src/api/salary/run_status_recall.py unapprove_salary_run (POST /salary/runs/{run_id}/unapprove)
 salary_run.approved,salary,todo,
 salary_run.booked,salary,todo,
 salary_run.created,salary,todo,

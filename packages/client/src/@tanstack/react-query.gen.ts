@@ -88,6 +88,7 @@ import {
   createEmployee,
   createFiscalPeriod,
   createJournalEntry,
+  createLine,
   createLink,
   createLinks,
   createRecurringLine,
@@ -118,6 +119,7 @@ import {
   deleteExtensionData,
   deleteInvoiceFont,
   deleteJournalEntry,
+  deleteLine,
   deleteLink,
   deleteLogo,
   deleteRecurringLine,
@@ -308,6 +310,7 @@ import {
   retryWebhookDelivery,
   revealPersonalNumber,
   reverseJournalEntry,
+  revertRun,
   reviewRun,
   revokeApiKey,
   revokeInvite,
@@ -339,6 +342,7 @@ import {
   transactionsPendingRows,
   transactionsPotentialMatches,
   transactionUnderlag,
+  unapproveRun,
   uncategorizeTransaction,
   underlagStatusReads,
   unhideBookingTemplate,
@@ -361,6 +365,7 @@ import {
   updateFiscalPeriod,
   updateJournalEntry,
   updateJournalEntryNotes,
+  updateLine,
   updateMe,
   updateRecurringLine,
   updateRun,
@@ -501,6 +506,8 @@ import type {
   CreateEmployeeData,
   CreateFiscalPeriodData,
   CreateJournalEntryData,
+  CreateLineData,
+  CreateLineError,
   CreateLinkData,
   CreateLinkError,
   CreateLinksData,
@@ -550,6 +557,8 @@ import type {
   DeleteInvoiceFontData,
   DeleteJournalEntryData,
   DeleteJournalEntryError,
+  DeleteLineData,
+  DeleteLineError,
   DeleteLinkData,
   DeleteLinkError,
   DeleteLogoData,
@@ -832,6 +841,8 @@ import type {
   RevealPersonalNumberError,
   ReverseJournalEntryData,
   ReverseJournalEntryError,
+  RevertRunData,
+  RevertRunError,
   ReviewRunData,
   ReviewRunError,
   RevokeApiKeyData,
@@ -875,6 +886,8 @@ import type {
   TransactionsPotentialMatchesData,
   TransactionUnderlagData,
   TransactionUnderlagError,
+  UnapproveRunData,
+  UnapproveRunError,
   UncategorizeTransactionData,
   UncategorizeTransactionError,
   UnderlagStatusReadsData,
@@ -916,6 +929,8 @@ import type {
   UpdateJournalEntryError,
   UpdateJournalEntryNotesData,
   UpdateJournalEntryNotesError,
+  UpdateLineData,
+  UpdateLineError,
   UpdateMeData,
   UpdateMeError,
   UpdateMeResponse,
@@ -11142,6 +11157,125 @@ export const reviewRunMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await reviewRun({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Add a manual payslip line
+ */
+export const createLineMutation = (
+  options?: Partial<Options<CreateLineData>>,
+): UseMutationOptions<unknown, CreateLineError, Options<CreateLineData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CreateLineError,
+    Options<CreateLineData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createLine({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete a manual payslip line
+ */
+export const deleteLineMutation = (
+  options?: Partial<Options<DeleteLineData>>,
+): UseMutationOptions<unknown, DeleteLineError, Options<DeleteLineData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteLineError,
+    Options<DeleteLineData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteLine({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Update a manual payslip line
+ */
+export const updateLineMutation = (
+  options?: Partial<Options<UpdateLineData>>,
+): UseMutationOptions<unknown, UpdateLineError, Options<UpdateLineData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateLineError,
+    Options<UpdateLineData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateLine({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Send a run in review back to draft
+ */
+export const revertRunMutation = (
+  options?: Partial<Options<RevertRunData>>,
+): UseMutationOptions<unknown, RevertRunError, Options<RevertRunData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RevertRunError,
+    Options<RevertRunData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await revertRun({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Recall the approval of a run
+ */
+export const unapproveRunMutation = (
+  options?: Partial<Options<UnapproveRunData>>,
+): UseMutationOptions<
+  unknown,
+  UnapproveRunError,
+  Options<UnapproveRunData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UnapproveRunError,
+    Options<UnapproveRunData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await unapproveRun({
         ...options,
         ...fnOptions,
         throwOnError: true,

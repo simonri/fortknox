@@ -455,8 +455,8 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/salary/runs/[id]/employees/[employeeId]/expense-claims,POST,src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/route.ts,salary,,route_context,yes,34,todo,
 /api/salary/runs/[id]/employees/[employeeId],DELETE GET PATCH,src/app/api/salary/runs/[id]/employees/[employeeId]/route.ts,salary,,route_context,yes,215,todo,
 /api/salary/runs/[id]/employees,POST,src/app/api/salary/runs/[id]/employees/route.ts,salary,,route_context,yes,39,todo,
-/api/salary/runs/[id]/lines/[lineId],DELETE PATCH,src/app/api/salary/runs/[id]/lines/[lineId]/route.ts,salary,,route_context,yes,69,todo,
-/api/salary/runs/[id]/lines,POST,src/app/api/salary/runs/[id]/lines/route.ts,salary,,route_context,yes,39,todo,
+/api/salary/runs/[id]/lines/[lineId],DELETE PATCH,src/app/api/salary/runs/[id]/lines/[lineId]/route.ts,salary,,route_context,yes,69,done,PATCH/DELETE /salary/runs/{run_id}/lines/{line_id}
+/api/salary/runs/[id]/lines,POST,src/app/api/salary/runs/[id]/lines/route.ts,salary,,route_context,yes,39,done,POST /salary/runs/{run_id}/lines
 /api/salary/runs/[id]/paid,POST,src/app/api/salary/runs/[id]/paid/route.ts,salary,,route_context,yes,32,done,POST /salary/runs/{run_id}/paid (no TS test; one case in test_run_routes.py)
 /api/salary/runs/[id]/payment/bank-list/pdf,GET,src/app/api/salary/runs/[id]/payment/bank-list/pdf/route.ts,salary,,route_context,,46,todo,
 /api/salary/runs/[id]/payment/bank-list,GET,src/app/api/salary/runs/[id]/payment/bank-list/route.ts,salary,,route_context,,33,todo,
@@ -465,10 +465,10 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/salary/runs/[id]/payslips/[employeeId]/pdf,GET,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/route.ts,salary,,route_context,yes,162,todo,
 /api/salary/runs/[id]/payslips/send,POST,src/app/api/salary/runs/[id]/payslips/send/route.ts,salary,,route_context,yes,52,todo,
 /api/salary/runs/[id]/preview,GET,src/app/api/salary/runs/[id]/preview/route.ts,salary,,route_context,yes,126,todo,
-/api/salary/runs/[id]/revert,POST,src/app/api/salary/runs/[id]/revert/route.ts,salary,,route_context,yes,24,todo,
+/api/salary/runs/[id]/revert,POST,src/app/api/salary/runs/[id]/revert/route.ts,salary,,route_context,yes,24,done,POST /salary/runs/{run_id}/revert (no TS test; 2 cases in test_run_recall_routes.py)
 /api/salary/runs/[id]/review,POST,src/app/api/salary/runs/[id]/review/route.ts,salary,,route_context,yes,55,done,POST /salary/runs/{run_id}/review
 /api/salary/runs/[id],DELETE GET PATCH,src/app/api/salary/runs/[id]/route.ts,salary,,route_context,yes,324,done,GET/PATCH/DELETE /salary/runs/{run_id}
-/api/salary/runs/[id]/unapprove,POST,src/app/api/salary/runs/[id]/unapprove/route.ts,salary,,route_context,yes,32,todo,
+/api/salary/runs/[id]/unapprove,POST,src/app/api/salary/runs/[id]/unapprove/route.ts,salary,,route_context,yes,32,done,POST /salary/runs/{run_id}/unapprove (emits salary_run.approval_reverted)
 /api/salary/runs/[id]/underlag/pdf,GET,src/app/api/salary/runs/[id]/underlag/pdf/route.ts,salary,,route_context,,31,todo,
 /api/salary/runs,GET POST,src/app/api/salary/runs/route.ts,salary,,route_context,yes,217,todo,
 /api/salary/tax-tables/kommuner,GET,src/app/api/salary/tax-tables/kommuner/route.ts,salary,,route_context,,44,todo,

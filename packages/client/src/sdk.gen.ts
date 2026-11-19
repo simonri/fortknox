@@ -209,6 +209,9 @@ import type {
   CreateFiscalPeriodResponses,
   CreateJournalEntryData,
   CreateJournalEntryResponses,
+  CreateLineData,
+  CreateLineErrors,
+  CreateLineResponses,
   CreateLinkData,
   CreateLinkErrors,
   CreateLinkResponses,
@@ -288,6 +291,9 @@ import type {
   DeleteJournalEntryData,
   DeleteJournalEntryErrors,
   DeleteJournalEntryResponses,
+  DeleteLineData,
+  DeleteLineErrors,
+  DeleteLineResponses,
   DeleteLinkData,
   DeleteLinkErrors,
   DeleteLinkResponses,
@@ -756,6 +762,9 @@ import type {
   ReverseJournalEntryData,
   ReverseJournalEntryErrors,
   ReverseJournalEntryResponses,
+  RevertRunData,
+  RevertRunErrors,
+  RevertRunResponses,
   ReviewRunData,
   ReviewRunErrors,
   ReviewRunResponses,
@@ -830,6 +839,9 @@ import type {
   TransactionUnderlagData,
   TransactionUnderlagErrors,
   TransactionUnderlagResponses,
+  UnapproveRunData,
+  UnapproveRunErrors,
+  UnapproveRunResponses,
   UncategorizeTransactionData,
   UncategorizeTransactionErrors,
   UncategorizeTransactionResponses,
@@ -893,6 +905,9 @@ import type {
   UpdateJournalEntryNotesErrors,
   UpdateJournalEntryNotesResponses,
   UpdateJournalEntryResponses,
+  UpdateLineData,
+  UpdateLineErrors,
+  UpdateLineResponses,
   UpdateMeData,
   UpdateMeErrors,
   UpdateMeResponses,
@@ -7597,6 +7612,86 @@ export const reviewRun = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/salary/runs/{run_id}/review",
+    ...options,
+  });
+
+/**
+ * Add a manual payslip line
+ */
+export const createLine = <ThrowOnError extends boolean = false>(
+  options: Options<CreateLineData, ThrowOnError>,
+): RequestResult<CreateLineResponses, CreateLineErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CreateLineResponses,
+    CreateLineErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/lines",
+    ...options,
+  });
+
+/**
+ * Delete a manual payslip line
+ */
+export const deleteLine = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteLineData, ThrowOnError>,
+): RequestResult<DeleteLineResponses, DeleteLineErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteLineResponses,
+    DeleteLineErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/lines/{line_id}",
+    ...options,
+  });
+
+/**
+ * Update a manual payslip line
+ */
+export const updateLine = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateLineData, ThrowOnError>,
+): RequestResult<UpdateLineResponses, UpdateLineErrors, ThrowOnError> =>
+  (options.client ?? client).patch<
+    UpdateLineResponses,
+    UpdateLineErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/lines/{line_id}",
+    ...options,
+  });
+
+/**
+ * Send a run in review back to draft
+ */
+export const revertRun = <ThrowOnError extends boolean = false>(
+  options: Options<RevertRunData, ThrowOnError>,
+): RequestResult<RevertRunResponses, RevertRunErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    RevertRunResponses,
+    RevertRunErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/revert",
+    ...options,
+  });
+
+/**
+ * Recall the approval of a run
+ */
+export const unapproveRun = <ThrowOnError extends boolean = false>(
+  options: Options<UnapproveRunData, ThrowOnError>,
+): RequestResult<UnapproveRunResponses, UnapproveRunErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    UnapproveRunResponses,
+    UnapproveRunErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/unapprove",
     ...options,
   });
 

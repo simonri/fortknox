@@ -395,9 +395,9 @@ src/app/api/salary/runs/[id]/correct/__tests__/route.test.ts,test,salary,4,121,t
 src/app/api/salary/runs/[id]/employees/[employeeId]/__tests__/route.test.ts,test,salary,7,211,todo,
 src/app/api/salary/runs/[id]/employees/[employeeId]/expense-claims/__tests__/route.test.ts,test,salary,5,117,todo,
 src/app/api/salary/runs/[id]/employees/__tests__/route.test.ts,test,salary,4,120,todo,
-src/app/api/salary/runs/[id]/lines/[lineId]/__tests__/route.test.ts,test,salary,6,137,todo,
-src/app/api/salary/runs/[id]/lines/[lineId]/__tests__/sparse-patch.test.ts,test,salary,7,123,todo,
-src/app/api/salary/runs/[id]/lines/__tests__/route.test.ts,test,salary,3,93,todo,
+src/app/api/salary/runs/[id]/lines/[lineId]/__tests__/route.test.ts,test,salary,6,137,done,cases 6/6 (test_run_lines_routes.py)
+src/app/api/salary/runs/[id]/lines/[lineId]/__tests__/sparse-patch.test.ts,test,salary,7,123,done,cases 7/7 (test_run_lines_routes.py TestSparsePatch)
+src/app/api/salary/runs/[id]/lines/__tests__/route.test.ts,test,salary,3,93,done,cases 3/3 (test_run_lines_routes.py)
 src/app/api/salary/runs/[id]/payment/bank-list/__tests__/route.test.ts,test,salary,5,110,todo,
 src/app/api/salary/runs/[id]/payment/bank-list/pdf/__tests__/route.test.ts,test,salary,5,100,todo,
 src/app/api/salary/runs/[id]/payment/bg-lb/__tests__/route.test.ts,test,salary,6,168,todo,
@@ -406,7 +406,7 @@ src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts,t
 src/app/api/salary/runs/[id]/payslips/send/__tests__/route.test.ts,test,salary,13,432,todo,
 src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts,test,salary,11,316,todo,
 src/app/api/salary/runs/[id]/review/__tests__/route.test.ts,test,salary,5,112,done,cases 5/5 (test_run_routes.py)
-src/app/api/salary/runs/[id]/unapprove/__tests__/route.test.ts,test,salary,8,206,todo,
+src/app/api/salary/runs/[id]/unapprove/__tests__/route.test.ts,test,salary,8,206,done,cases 8/8 (test_run_recall_routes.py)
 src/app/api/salary/runs/[id]/underlag/pdf/__tests__/route.test.ts,test,salary,4,108,todo,
 src/app/api/salary/runs/__tests__/route.test.ts,test,salary,12,342,todo,
 src/app/api/salary/tax-tables/kommuner/__tests__/route.test.ts,test,salary,4,91,todo,
