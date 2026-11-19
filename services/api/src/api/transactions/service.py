@@ -9,14 +9,8 @@ from api.common.port_stub import PortStub
 from api.transactions import inbox_underlag, underlag_read
 from api.transactions.is_booked import has_bank_line_junction_row as has_bank_line_junction_row
 from api.transactions.link_journal_entry import has_live_journal_entry_link as has_live_journal_entry_link
-
-
-def normalise_swish(value: str | None) -> str:
-  raise PortStub("src/lib/payments/swish.ts:normaliseSwish")
-
-
-def is_valid_swish(normalised: str) -> bool:
-  raise PortStub("src/lib/payments/swish.ts:isValidSwish")
+from api.transactions.payments.swish import is_valid_swish as is_valid_swish
+from api.transactions.payments.swish import normalise_swish as normalise_swish
 
 
 async def ingest_transactions(session: Any, company_id: str, user_id: str, raw: list[dict[str, Any]], options: dict[str, Any] | None = None) -> dict[str, Any]:
