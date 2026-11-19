@@ -6,6 +6,8 @@ PATCH  /salary/runs/{id}            payment_date / voucher_series / notes of a d
 DELETE /salary/runs/{id}            delete a draft (a booked run is storno-reversed instead)
 POST   /salary/runs/{id}/review     draft -> review, with F-skatt warnings
 POST   /salary/runs/{id}/paid       approved -> paid
+POST   /salary/runs/{id}/lines      add a manual payslip line (lines/route.ts)
+PATCH  /salary/runs/{id}/lines/{line_id}, DELETE the same: edit or remove a manual line (lines/[lineId]/route.ts)
 """
 
 import re
@@ -16,11 +18,17 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
+from api.common.api_schemas.salary import CreateSalaryLineItemSchema, UpdateSalaryLineItemSchema
 from api.common.error_messages import get_error_message
 from api.common.js_json import json_parse
 from api.common.observability.redact import iso_string
 from api.common.port_stub import PortStub
 from api.common.route_context import RouteContext, with_route_context
+from api.common.sparse_patch import sparse_patch_body
+from api.common.structured_errors import get_error_entry
+from api.common.validate import ValidationFailed, validate_body
+from api.common.zod import zod_output
+from api.salary import payslip_lines
 from api.salary.personnummer import mask_employee_for_response
 from api.salary.rows import attempt, json_row, json_rows, update_returning
 from api.skatteverket import service as skatteverket
@@ -252,6 +260,49 @@ async def review_run(ctx: RouteContext, run_id: str) -> Response:
   if warnings:
     body["warnings"] = warnings
   return JSONResponse(body)
+
+
+def _registry_failure(code: str) -> JSONResponse:
+  entry = get_error_entry(code)
+  return JSONResponse({"error": entry.message_sv if entry is not None else "Något gick fel", "code": code}, status_code=entry.http_status if entry is not None else 500)
+
+
+@router.post("/salary/runs/{run_id}/lines", summary="Add a manual payslip line", response_model=None)
+@with_route_context("salary.run.line.create", require_write=True)
+async def create_line(request: Request, ctx: RouteContext, run_id: str) -> Response:
+  try:
+    body = zod_output(await validate_body(request, CreateSalaryLineItemSchema, log=ctx.log, operation="salary.run.line.create"))
+  except ValidationFailed as failed:
+    return failed.response
+  sre_id = body.pop("salary_run_employee_id")
+  result = await payslip_lines.create_payslip_line(ctx.session, company_id=ctx.company_id, salary_run_id=run_id, target={"salaryRunEmployeeId": sre_id}, body=body)
+  if not result["ok"]:
+    return _registry_failure(result["code"])
+  return JSONResponse({"data": result["data"]}, status_code=201)
+
+
+@router.patch("/salary/runs/{run_id}/lines/{line_id}", summary="Update a manual payslip line", response_model=None)
+@with_route_context("salary.run.line.update", require_write=True)
+async def update_line(request: Request, ctx: RouteContext, run_id: str, line_id: str) -> Response:
+  try:
+    patch = await validate_body(request, sparse_patch_body(UpdateSalaryLineItemSchema), log=ctx.log, operation="salary.run.line.update")
+  except ValidationFailed as failed:
+    return failed.response
+  if not patch:
+    return _error("Inget att uppdatera", 400)
+  result = await payslip_lines.update_payslip_line(ctx.session, company_id=ctx.company_id, salary_run_id=run_id, line_id=line_id, patch=patch)
+  if not result["ok"]:
+    return _registry_failure(result["code"])
+  return JSONResponse({"data": result["data"]})
+
+
+@router.delete("/salary/runs/{run_id}/lines/{line_id}", summary="Delete a manual payslip line", response_model=None)
+@with_route_context("salary.run.line.delete", require_write=True)
+async def delete_line(ctx: RouteContext, run_id: str, line_id: str) -> Response:
+  result = await payslip_lines.delete_payslip_line(ctx.session, company_id=ctx.company_id, salary_run_id=run_id, line_id=line_id)
+  if not result["ok"]:
+    return _registry_failure(result["code"])
+  return JSONResponse({"data": {"deleted": True}})
 
 
 @router.post("/salary/runs/{run_id}/paid", summary="Mark an approved run as paid", response_model=None)
