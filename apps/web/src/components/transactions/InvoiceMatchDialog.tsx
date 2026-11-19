@@ -240,9 +240,9 @@ export default function InvoiceMatchDialog({
     let cancelled = false;
     const previewUrl =
       isCustomerInvoice && invoiceId
-        ? `/api/transactions/${transactionId}/match-invoice/preview?invoice_id=${invoiceId}`
+        ? `/transactions/${transactionId}/match-invoice/preview?invoice_id=${invoiceId}`
         : isSupplierInvoice && supplierInvoiceId
-          ? `/api/transactions/${transactionId}/match-supplier-invoice/preview?supplier_invoice_id=${supplierInvoiceId}`
+          ? `/transactions/${transactionId}/match-supplier-invoice/preview?supplier_invoice_id=${supplierInvoiceId}`
           : null;
     if (!previewUrl) {
       setPreview(null);
@@ -252,7 +252,7 @@ export default function InvoiceMatchDialog({
     async function loadPreview() {
       setPreviewFailure(null);
       try {
-        const res = await fetch(previewUrl!);
+        const res = await apiFetch(previewUrl!);
         if (!res.ok) {
           // The preview route builds its clearing lines with the same helper
           // the POST commits with, so it refuses in exactly the places the

@@ -502,7 +502,7 @@ export default function TransactionBookingDialog({
                 }
                 initialDate={transaction.date}
                 initialDescription={transaction.description}
-                submitUrl={`/api/transactions/${transaction.id}/book`}
+                submitUrl={`/transactions/${transaction.id}/book`}
                 sourceType="bank_transaction"
                 sourceId={transaction.id}
                 // Series picker seeded from the bank account's own series
