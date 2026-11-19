@@ -116,6 +116,9 @@ import type {
   BatchMatchInvoicesResponses,
   BatchNoDocumentRequiredData,
   BatchNoDocumentRequiredResponses,
+  BatchWorkedHoursData,
+  BatchWorkedHoursErrors,
+  BatchWorkedHoursResponses,
   BokslutChecklistData,
   BokslutChecklistErrors,
   BokslutChecklistResponses,
@@ -182,6 +185,9 @@ import type {
   CreateAttachmentData,
   CreateAttachmentErrors,
   CreateAttachmentResponses,
+  CreateBenefitData,
+  CreateBenefitErrors,
+  CreateBenefitResponses,
   CreateBookingTemplateData,
   CreateBookingTemplateResponses,
   CreateCashAccountData,
@@ -197,6 +203,8 @@ import type {
   CreateDimensionValueData,
   CreateDimensionValueErrors,
   CreateDimensionValueResponses,
+  CreateEmployeeData,
+  CreateEmployeeResponses,
   CreateFiscalPeriodData,
   CreateFiscalPeriodResponses,
   CreateJournalEntryData,
@@ -207,6 +215,9 @@ import type {
   CreateLinksData,
   CreateLinksErrors,
   CreateLinksResponses,
+  CreateRecurringLineData,
+  CreateRecurringLineErrors,
+  CreateRecurringLineResponses,
   CreateSignoffData,
   CreateSignoffErrors,
   CreateSignoffResponses,
@@ -228,11 +239,17 @@ import type {
   DecideResponses,
   DecideUndoData,
   DecideUndoResponses,
+  DeleteAbsenceData,
+  DeleteAbsenceErrors,
+  DeleteAbsenceResponses,
   DeleteAccountData,
   DeleteAccountResponses,
   DeleteArticleData,
   DeleteArticleErrors,
   DeleteArticleResponses,
+  DeleteBenefitData,
+  DeleteBenefitErrors,
+  DeleteBenefitResponses,
   DeleteBookingTemplateData,
   DeleteBookingTemplateResponses,
   DeleteByraLogoData,
@@ -260,6 +277,9 @@ import type {
   DeleteDocumentData,
   DeleteDocumentErrors,
   DeleteDocumentResponses,
+  DeleteEmployeeData,
+  DeleteEmployeeErrors,
+  DeleteEmployeeResponses,
   DeleteExtensionDataData,
   DeleteExtensionDataErrors,
   DeleteExtensionDataResponses,
@@ -273,12 +293,21 @@ import type {
   DeleteLinkResponses,
   DeleteLogoData,
   DeleteLogoResponses,
+  DeleteRecurringLineData,
+  DeleteRecurringLineErrors,
+  DeleteRecurringLineResponses,
+  DeleteRunData,
+  DeleteRunErrors,
+  DeleteRunResponses,
   DeleteSupplierData,
   DeleteSupplierErrors,
   DeleteSupplierResponses,
   DeleteTransactionData,
   DeleteTransactionErrors,
   DeleteTransactionResponses,
+  DeleteWorkedHoursData,
+  DeleteWorkedHoursErrors,
+  DeleteWorkedHoursResponses,
   DepreciationCommitData,
   DepreciationCommitErrors,
   DepreciationCommitResponses,
@@ -368,6 +397,9 @@ import type {
   GetDossierData,
   GetDossierErrors,
   GetDossierResponses,
+  GetEmployeeData,
+  GetEmployeeErrors,
+  GetEmployeeResponses,
   GetExtensionDataData,
   GetExtensionDataErrors,
   GetExtensionDataResponses,
@@ -385,6 +417,12 @@ import type {
   GetMcpConnectorResponses,
   GetMeData,
   GetMeResponses,
+  GetOpeningBalancesData,
+  GetOpeningBalancesErrors,
+  GetOpeningBalancesResponses,
+  GetPayrollConfigData,
+  GetPayrollConfigErrors,
+  GetPayrollConfigResponses,
   GetPeppolData,
   GetPeppolResponses,
   GetPreferencesData,
@@ -394,6 +432,9 @@ import type {
   GetRuleData,
   GetRuleErrors,
   GetRuleResponses,
+  GetRunData,
+  GetRunErrors,
+  GetRunResponses,
   GetSettingsData,
   GetSettingsResponses,
   GetSignupAccessData,
@@ -446,6 +487,9 @@ import type {
   LinkJournalEntryErrors,
   LinkJournalEntryResponses,
   LinkResponses,
+  ListAbsenceData,
+  ListAbsenceErrors,
+  ListAbsenceResponses,
   ListAccountsData,
   ListAccountsResponses,
   ListAccrualsData,
@@ -461,6 +505,9 @@ import type {
   ListAuditTrailResponses,
   ListBankConnectionsData,
   ListBankConnectionsResponses,
+  ListBenefitsData,
+  ListBenefitsErrors,
+  ListBenefitsResponses,
   ListBookingTemplatesData,
   ListBookingTemplatesResponses,
   ListCashAccountsData,
@@ -485,6 +532,8 @@ import type {
   ListDimensionsResponses,
   ListDocumentsData,
   ListDocumentsResponses,
+  ListEmployeesData,
+  ListEmployeesResponses,
   ListEventsData,
   ListEventsResponses,
   ListFiscalPeriodsData,
@@ -500,6 +549,9 @@ import type {
   ListNoDocRequiredResponses,
   ListPayeeDefaultsData,
   ListPayeeDefaultsResponses,
+  ListRecurringLinesData,
+  ListRecurringLinesErrors,
+  ListRecurringLinesResponses,
   ListRulesData,
   ListRulesResponses,
   ListSignoffsData,
@@ -520,6 +572,9 @@ import type {
   ListVoucherGapsResponses,
   ListVoucherSequencesData,
   ListVoucherSequencesResponses,
+  ListWorkedHoursData,
+  ListWorkedHoursErrors,
+  ListWorkedHoursResponses,
   LockFiscalPeriodData,
   LockFiscalPeriodErrors,
   LockFiscalPeriodResponses,
@@ -530,6 +585,9 @@ import type {
   ManifestResponses,
   MarkOpeningBalanceData,
   MarkOpeningBalanceResponses,
+  MarkRunPaidData,
+  MarkRunPaidErrors,
+  MarkRunPaidResponses,
   MatchBatchRouteData,
   MatchBatchRouteErrors,
   MatchBatchRouteResponses,
@@ -698,6 +756,9 @@ import type {
   ReverseJournalEntryData,
   ReverseJournalEntryErrors,
   ReverseJournalEntryResponses,
+  ReviewRunData,
+  ReviewRunErrors,
+  ReviewRunResponses,
   RevokeApiKeyData,
   RevokeApiKeyErrors,
   RevokeApiKeyResponses,
@@ -723,6 +784,9 @@ import type {
   SetNoDocumentRequiredData,
   SetNoDocumentRequiredErrors,
   SetNoDocumentRequiredResponses,
+  SetOpeningBalancesData,
+  SetOpeningBalancesErrors,
+  SetOpeningBalancesResponses,
   SetPasswordData,
   SetPasswordResponses,
   SetPayeeDefaultData,
@@ -790,6 +854,9 @@ import type {
   UpdateArticleData,
   UpdateArticleErrors,
   UpdateArticleResponses,
+  UpdateBenefitData,
+  UpdateBenefitErrors,
+  UpdateBenefitResponses,
   UpdateBookingTemplateData,
   UpdateBookingTemplateErrors,
   UpdateBookingTemplateResponses,
@@ -811,6 +878,9 @@ import type {
   UpdateDimensionValueData,
   UpdateDimensionValueErrors,
   UpdateDimensionValueResponses,
+  UpdateEmployeeData,
+  UpdateEmployeeErrors,
+  UpdateEmployeeResponses,
   UpdateExtensionSettingsData,
   UpdateExtensionSettingsErrors,
   UpdateExtensionSettingsResponses,
@@ -826,6 +896,12 @@ import type {
   UpdateMeData,
   UpdateMeErrors,
   UpdateMeResponses,
+  UpdateRecurringLineData,
+  UpdateRecurringLineErrors,
+  UpdateRecurringLineResponses,
+  UpdateRunData,
+  UpdateRunErrors,
+  UpdateRunResponses,
   UpdateSettingsData,
   UpdateSettingsResponses,
   UpdateSupplierData,
@@ -845,6 +921,12 @@ import type {
   UploadInvoiceFontResponses,
   UploadLogoData,
   UploadLogoResponses,
+  UpsertAbsenceData,
+  UpsertAbsenceErrors,
+  UpsertAbsenceResponses,
+  UpsertWorkedHoursData,
+  UpsertWorkedHoursErrors,
+  UpsertWorkedHoursResponses,
   VacationYearBasisData,
   VacationYearBasisResponses,
   VersionData,
@@ -7043,5 +7125,493 @@ export const enrichCandidates = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/parties/{party_id}/enrich/candidates",
+    ...options,
+  });
+
+/**
+ * List employees
+ */
+export const listEmployees = <ThrowOnError extends boolean = false>(
+  options?: Options<ListEmployeesData, ThrowOnError>,
+): RequestResult<ListEmployeesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListEmployeesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/employees",
+    ...options,
+  });
+
+/**
+ * Create an employee
+ */
+export const createEmployee = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateEmployeeData, ThrowOnError>,
+): RequestResult<CreateEmployeeResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateEmployeeResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/employees",
+    ...options,
+  });
+
+/**
+ * Deactivate an employee
+ */
+export const deleteEmployee = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteEmployeeData, ThrowOnError>,
+): RequestResult<DeleteEmployeeResponses, DeleteEmployeeErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteEmployeeResponses,
+    DeleteEmployeeErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/employees/{employee_id}",
+    ...options,
+  });
+
+/**
+ * Get one employee
+ */
+export const getEmployee = <ThrowOnError extends boolean = false>(
+  options: Options<GetEmployeeData, ThrowOnError>,
+): RequestResult<GetEmployeeResponses, GetEmployeeErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetEmployeeResponses,
+    GetEmployeeErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/employees/{employee_id}",
+    ...options,
+  });
+
+/**
+ * Update an employee
+ */
+export const updateEmployee = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateEmployeeData, ThrowOnError>,
+): RequestResult<UpdateEmployeeResponses, UpdateEmployeeErrors, ThrowOnError> =>
+  (options.client ?? client).patch<
+    UpdateEmployeeResponses,
+    UpdateEmployeeErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/employees/{employee_id}",
+    ...options,
+  });
+
+/**
+ * The year's payroll figures
+ */
+export const getPayrollConfig = <ThrowOnError extends boolean = false>(
+  options: Options<GetPayrollConfigData, ThrowOnError>,
+): RequestResult<
+  GetPayrollConfigResponses,
+  GetPayrollConfigErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetPayrollConfigResponses,
+    GetPayrollConfigErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/payroll-config/{year}",
+    ...options,
+  });
+
+/**
+ * Delete absence days
+ */
+export const deleteAbsence = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteAbsenceData, ThrowOnError>,
+): RequestResult<DeleteAbsenceResponses, DeleteAbsenceErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteAbsenceResponses,
+    DeleteAbsenceErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/employees/{employee_id}/absence",
+    ...options,
+  });
+
+/**
+ * List absence days
+ */
+export const listAbsence = <ThrowOnError extends boolean = false>(
+  options: Options<ListAbsenceData, ThrowOnError>,
+): RequestResult<ListAbsenceResponses, ListAbsenceErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    ListAbsenceResponses,
+    ListAbsenceErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/employees/{employee_id}/absence",
+    ...options,
+  });
+
+/**
+ * Upsert an absence day
+ */
+export const upsertAbsence = <ThrowOnError extends boolean = false>(
+  options: Options<UpsertAbsenceData, ThrowOnError>,
+): RequestResult<UpsertAbsenceResponses, UpsertAbsenceErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    UpsertAbsenceResponses,
+    UpsertAbsenceErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/employees/{employee_id}/absence",
+    ...options,
+  });
+
+/**
+ * List an employee's active benefits
+ */
+export const listBenefits = <ThrowOnError extends boolean = false>(
+  options: Options<ListBenefitsData, ThrowOnError>,
+): RequestResult<ListBenefitsResponses, ListBenefitsErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    ListBenefitsResponses,
+    ListBenefitsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/employees/{employee_id}/benefits",
+    ...options,
+  });
+
+/**
+ * Add a benefit
+ */
+export const createBenefit = <ThrowOnError extends boolean = false>(
+  options: Options<CreateBenefitData, ThrowOnError>,
+): RequestResult<CreateBenefitResponses, CreateBenefitErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CreateBenefitResponses,
+    CreateBenefitErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/employees/{employee_id}/benefits",
+    ...options,
+  });
+
+/**
+ * Delete a benefit
+ */
+export const deleteBenefit = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteBenefitData, ThrowOnError>,
+): RequestResult<DeleteBenefitResponses, DeleteBenefitErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteBenefitResponses,
+    DeleteBenefitErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/employees/{employee_id}/benefits/{benefit_id}",
+    ...options,
+  });
+
+/**
+ * Update a benefit
+ */
+export const updateBenefit = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateBenefitData, ThrowOnError>,
+): RequestResult<UpdateBenefitResponses, UpdateBenefitErrors, ThrowOnError> =>
+  (options.client ?? client).patch<
+    UpdateBenefitResponses,
+    UpdateBenefitErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/employees/{employee_id}/benefits/{benefit_id}",
+    ...options,
+  });
+
+/**
+ * List an employee's recurring lines
+ */
+export const listRecurringLines = <ThrowOnError extends boolean = false>(
+  options: Options<ListRecurringLinesData, ThrowOnError>,
+): RequestResult<
+  ListRecurringLinesResponses,
+  ListRecurringLinesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListRecurringLinesResponses,
+    ListRecurringLinesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/employees/{employee_id}/recurring-lines",
+    ...options,
+  });
+
+/**
+ * Add a recurring line
+ */
+export const createRecurringLine = <ThrowOnError extends boolean = false>(
+  options: Options<CreateRecurringLineData, ThrowOnError>,
+): RequestResult<
+  CreateRecurringLineResponses,
+  CreateRecurringLineErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateRecurringLineResponses,
+    CreateRecurringLineErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/employees/{employee_id}/recurring-lines",
+    ...options,
+  });
+
+/**
+ * Delete a recurring line
+ */
+export const deleteRecurringLine = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteRecurringLineData, ThrowOnError>,
+): RequestResult<
+  DeleteRecurringLineResponses,
+  DeleteRecurringLineErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteRecurringLineResponses,
+    DeleteRecurringLineErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/employees/{employee_id}/recurring-lines/{line_id}",
+    ...options,
+  });
+
+/**
+ * Update a recurring line
+ */
+export const updateRecurringLine = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateRecurringLineData, ThrowOnError>,
+): RequestResult<
+  UpdateRecurringLineResponses,
+  UpdateRecurringLineErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateRecurringLineResponses,
+    UpdateRecurringLineErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/employees/{employee_id}/recurring-lines/{line_id}",
+    ...options,
+  });
+
+/**
+ * An employee's cutover opening balances
+ */
+export const getOpeningBalances = <ThrowOnError extends boolean = false>(
+  options: Options<GetOpeningBalancesData, ThrowOnError>,
+): RequestResult<
+  GetOpeningBalancesResponses,
+  GetOpeningBalancesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetOpeningBalancesResponses,
+    GetOpeningBalancesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/employees/{employee_id}/opening-balances",
+    ...options,
+  });
+
+/**
+ * Set an employee's cutover opening balances
+ */
+export const setOpeningBalances = <ThrowOnError extends boolean = false>(
+  options: Options<SetOpeningBalancesData, ThrowOnError>,
+): RequestResult<
+  SetOpeningBalancesResponses,
+  SetOpeningBalancesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).put<
+    SetOpeningBalancesResponses,
+    SetOpeningBalancesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/employees/{employee_id}/opening-balances",
+    ...options,
+  });
+
+/**
+ * Delete worked days
+ */
+export const deleteWorkedHours = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteWorkedHoursData, ThrowOnError>,
+): RequestResult<
+  DeleteWorkedHoursResponses,
+  DeleteWorkedHoursErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteWorkedHoursResponses,
+    DeleteWorkedHoursErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/employees/{employee_id}/worked-hours",
+    ...options,
+  });
+
+/**
+ * Worked days in a range
+ */
+export const listWorkedHours = <ThrowOnError extends boolean = false>(
+  options: Options<ListWorkedHoursData, ThrowOnError>,
+): RequestResult<
+  ListWorkedHoursResponses,
+  ListWorkedHoursErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListWorkedHoursResponses,
+    ListWorkedHoursErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/employees/{employee_id}/worked-hours",
+    ...options,
+  });
+
+/**
+ * Replace one worked day
+ */
+export const upsertWorkedHours = <ThrowOnError extends boolean = false>(
+  options: Options<UpsertWorkedHoursData, ThrowOnError>,
+): RequestResult<
+  UpsertWorkedHoursResponses,
+  UpsertWorkedHoursErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    UpsertWorkedHoursResponses,
+    UpsertWorkedHoursErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/employees/{employee_id}/worked-hours",
+    ...options,
+  });
+
+/**
+ * The same hours on many dates
+ */
+export const batchWorkedHours = <ThrowOnError extends boolean = false>(
+  options: Options<BatchWorkedHoursData, ThrowOnError>,
+): RequestResult<
+  BatchWorkedHoursResponses,
+  BatchWorkedHoursErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    BatchWorkedHoursResponses,
+    BatchWorkedHoursErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/employees/{employee_id}/worked-hours/batch",
+    ...options,
+  });
+
+/**
+ * Delete a draft salary run
+ */
+export const deleteRun = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteRunData, ThrowOnError>,
+): RequestResult<DeleteRunResponses, DeleteRunErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteRunResponses,
+    DeleteRunErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}",
+    ...options,
+  });
+
+/**
+ * One salary run with its employees
+ */
+export const getRun = <ThrowOnError extends boolean = false>(
+  options: Options<GetRunData, ThrowOnError>,
+): RequestResult<GetRunResponses, GetRunErrors, ThrowOnError> =>
+  (options.client ?? client).get<GetRunResponses, GetRunErrors, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}",
+    ...options,
+  });
+
+/**
+ * Update a draft salary run
+ */
+export const updateRun = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateRunData, ThrowOnError>,
+): RequestResult<UpdateRunResponses, UpdateRunErrors, ThrowOnError> =>
+  (options.client ?? client).patch<
+    UpdateRunResponses,
+    UpdateRunErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}",
+    ...options,
+  });
+
+/**
+ * Send a draft run to review
+ */
+export const reviewRun = <ThrowOnError extends boolean = false>(
+  options: Options<ReviewRunData, ThrowOnError>,
+): RequestResult<ReviewRunResponses, ReviewRunErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    ReviewRunResponses,
+    ReviewRunErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/review",
+    ...options,
+  });
+
+/**
+ * Mark an approved run as paid
+ */
+export const markRunPaid = <ThrowOnError extends boolean = false>(
+  options: Options<MarkRunPaidData, ThrowOnError>,
+): RequestResult<MarkRunPaidResponses, MarkRunPaidErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    MarkRunPaidResponses,
+    MarkRunPaidErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/paid",
     ...options,
   });
