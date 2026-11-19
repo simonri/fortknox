@@ -3162,7 +3162,7 @@ src/lib/__tests__/format.test.ts,test,api,80,platform,invoicing.api.08,done,serv
 src/lib/__tests__/logger-sink.test.ts,test,api,254,platform,platform.api.06,done,services/api/src/api/tests/platform/test_logger_ts.py; cases 15/15
 src/lib/__tests__/logger.test.ts,test,api,93,platform,platform.api.06,done,services/api/src/api/tests/platform/test_logger_ts.py; cases 8/8
 src/lib/__tests__/money.test.ts,test,api,185,platform,platform.api.06,done,"services/api/src/api/tests/platform/test_money.py; cases 22/22 (2 needs_stub: the lib/bokslut/rounding re-export waits on api.closing.service.round_ore, the BAS catalogue lookup of ORE_ROUNDING_ACCOUNT on api.accounts.service.get_bas_reference; the constant itself runs)"
-src/lib/__tests__/resolve-account.test.ts,test,api,85,platform,banking.api.05,done,services/api/src/api/tests/platform/test_resolve_account.py; cases 6/6 (6 needs_stub: banking's api.cash_accounts.service.resolve_account)
+src/lib/__tests__/resolve-account.test.ts,test,api,85,platform,banking.api.05,done,services/api/src/api/tests/platform/test_resolve_account.py (cases 6/6)
 src/lib/__tests__/utils.test.ts,test,api,74,platform,platform.api.06,done,services/api/src/api/tests/platform/test_format.py; cases 10/10
 src/lib/__tests__/whole-krona-drift.test.ts,test,api,145,platform,tax.api.02,done,"services/api/src/api/tests/platform/test_whole_krona_drift.py; cases 9/9 (9 needs_stub: reports' api.reports.service.sru_amount and closing's calculate_egenavgifter, propose_avsattning, calculate_bolagsskatt in api.closing.service)"
 src/lib/agent/__tests__/fiscal-years.test.ts,test,api,67,agent,agent.api.05,todo,

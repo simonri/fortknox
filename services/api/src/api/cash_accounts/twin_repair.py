@@ -46,7 +46,8 @@ __all__ = [
   "verify_cash_account_twin_repair",
 ]
 
-_FINGERPRINT = re.compile(r"^[0-9a-f]{64}$")
+# fullmatch: Python's `$` would also match before a final newline, which Postgres's `~ '^[0-9a-f]{64}$'` refuses.
+_FINGERPRINT = re.compile(r"[0-9a-f]{64}")
 _ACTOR_TYPES = ("user", "system", "cron", "api_key", "llm")
 _CASH_STATE_EXCLUDED = "ARRAY['balance','available_balance','balance_updated_at','updated_at']"
 
@@ -80,6 +81,12 @@ def _uuid(value: Any) -> str | None:
     return str(UUID(raw))
   except ValueError as e:
     raise CashAccountRpcError(f'invalid input syntax for type uuid: "{raw}"', "22P02") from e
+
+
+def _canonical(value: UUID | str | None) -> str | None:
+  """A uuid parameter of the RPC as Postgres holds it: None is SQL NULL, anything else its canonical text (the
+  `p_company_id` / `p_operation_id` the SQL echoed), or 22P02 for text that is no uuid."""
+  return None if value is None else _uuid(str(value))
 
 
 def _array(value: Any) -> list[Any]:
@@ -310,7 +317,7 @@ async def plan_cash_account_twins(session: AsyncSession, company_id: UUID | str)
   one physical account (IBAN:currency) with several rows: its keeper, its one live provider row, the twins it would
   retire with their outcome, or the reason it is skipped. The fingerprint hashes the identity, configuration and
   reference state the plan depends on. An unknown company is CASH_ACCOUNT_COMPANY_NOT_FOUND (P0002)."""
-  c = str(company_id)
+  c = _canonical(company_id)
   found = (await session.execute(text(_PLAN_SQL), {"c": c})).mappings().one()
   if not found["found"]:
     raise CashAccountRpcError("CASH_ACCOUNT_COMPANY_NOT_FOUND", "P0002")
@@ -386,7 +393,7 @@ async def capture_cash_twin_expected_state(session: AsyncSession, company_id: UU
   """capture_cash_twin_expected_state(p_company_id, p_groups): before the repair writes, the hash of every touched
   cash account, transaction (with its anchors) and journal entry as the repair must leave it. `{schemaVersion: 1,
   cashAccounts: [{id, deleted, hash}], transactions: [{id, cashAccountId, hash}], journals: [{id, hash}]}`."""
-  c = str(company_id)
+  c = _canonical(company_id)
   cash_proof: list[dict[str, Any]] = []
   tx_proof: list[dict[str, Any]] = []
   tx_ids: list[str] = []
@@ -410,11 +417,33 @@ async def capture_cash_twin_expected_state(session: AsyncSession, company_id: UU
   return {"schemaVersion": 1, "cashAccounts": cash_proof, "transactions": tx_proof, "journals": journal_proof}
 
 
-async def check_cash_twin_expected_state(session: AsyncSession, company_id: UUID | str, proof: Any) -> dict[str, Any]:
-  """check_cash_twin_expected_state(p_company_id, p_proof): compare a captured proof with the current rows.
-  `{status: 'consistent' | 'changed', issues, cashAccountsChecked, transactionsChecked, journalsChecked}`, or
-  `{status: 'insufficient-evidence', issues: []}` for a proof of another shape."""
-  c = str(company_id)
+def _ids_param(name: str) -> str:
+  return f"CAST(:{name} AS uuid[])"
+
+
+def _proof_ids(proof: str, key: str) -> str:
+  """The ids of `proof -> key` (a jsonb array of objects) that are uuids, for the statement that reads the receipt
+  itself. Malformed ids are refused in Python (`_uuid`, 22P02) from the same receipt."""
+  return f"""ARRAY(SELECT CAST(i->>'id' AS uuid) FROM jsonb_array_elements(CASE WHEN jsonb_typeof(({proof})->'{key}') = 'array'
+      THEN ({proof})->'{key}' ELSE '[]' END) i WHERE pg_input_is_valid(i->>'id', 'uuid'))"""
+
+
+def _check_columns(cash_ids: str, tx_ids: str, journal_ids: str) -> str:
+  """The current hashes check_cash_twin_expected_state compares, as three jsonb columns of one statement: `cash`
+  {id: hash}, `txs` {id: [cash_account_id, hash]} and `journals` {id: hash}."""
+  return f"""(SELECT coalesce(jsonb_object_agg(c.id::text, {_hash(f"to_jsonb(c) - {_CASH_STATE_EXCLUDED}")}), '{{}}') FROM cash_accounts c
+      WHERE c.company_id = CAST(:c AS uuid) AND c.id = ANY({cash_ids})) AS cash,
+    (SELECT coalesce(jsonb_object_agg(t.id::text, jsonb_build_array(t.cash_account_id, {_hash(TRANSACTION_STATE_SQL)})), '{{}}') FROM transactions t
+      WHERE t.company_id = CAST(:c AS uuid) AND t.id = ANY({tx_ids})) AS txs,
+    (SELECT coalesce(jsonb_object_agg(e.id::text, {_hash(JOURNAL_STATE_SQL)}), '{{}}') FROM journal_entries e
+      WHERE e.company_id = CAST(:c AS uuid) AND e.id = ANY({journal_ids})) AS journals"""
+
+
+type _ProofItems = tuple[list[Mapping[str, Any]], list[Mapping[str, Any]], list[Mapping[str, Any]]]
+
+
+def _proof_items(proof: Any) -> _ProofItems | None:
+  """The proof's cash account, transaction and journal items, or None for a proof of another shape."""
   p = proof if isinstance(proof, Mapping) else {}
   if (
     jtext(p.get("schemaVersion")) != "1"
@@ -422,61 +451,38 @@ async def check_cash_twin_expected_state(session: AsyncSession, company_id: UUID
     or not isinstance(p.get("transactions"), list)
     or not isinstance(p.get("journals"), list)
   ):
-    return {"status": "insufficient-evidence", "issues": []}
-  cash_items = [i if isinstance(i, Mapping) else {} for i in p["cashAccounts"]]
-  tx_items = [i if isinstance(i, Mapping) else {} for i in p["transactions"]]
-  journal_items = [i if isinstance(i, Mapping) else {} for i in p["journals"]]
-  cash_ids = [_uuid(i.get("id")) for i in cash_items]
-  tx_ids = [_uuid(i.get("id")) for i in tx_items]
-  journal_ids = [_uuid(i.get("id")) for i in journal_items]
-  async with _utc(session):
-    cash = {
-      r["id"]: r["hash"]
-      for r in await _all(
-        session,
-        f"""SELECT c.id::text AS id, {_hash(f"to_jsonb(c) - {_CASH_STATE_EXCLUDED}")} AS hash FROM cash_accounts c
-            WHERE c.company_id = CAST(:c AS uuid) AND c.id = ANY(CAST(:ids AS uuid[]))""",
-        {"c": c, "ids": [i for i in cash_ids if i is not None]},
-      )
-    }
-    txs = {
-      r["id"]: r
-      for r in await _all(
-        session,
-        f"""SELECT t.id::text AS id, t.cash_account_id::text AS cash_account_id, {_hash(TRANSACTION_STATE_SQL)} AS hash FROM transactions t
-            WHERE t.company_id = CAST(:c AS uuid) AND t.id = ANY(CAST(:ids AS uuid[]))""",
-        {"c": c, "ids": [i for i in tx_ids if i is not None]},
-      )
-    }
-    journals = {
-      r["id"]: r["hash"]
-      for r in await _all(
-        session,
-        f"""SELECT e.id::text AS id, {_hash(JOURNAL_STATE_SQL)} AS hash FROM journal_entries e
-            WHERE e.company_id = CAST(:c AS uuid) AND e.id = ANY(CAST(:ids AS uuid[]))""",
-        {"c": c, "ids": [i for i in journal_ids if i is not None]},
-      )
-    }
+    return None
+  cash, txs, journals = ([i if isinstance(i, Mapping) else {} for i in p[k]] for k in ("cashAccounts", "transactions", "journals"))
+  return cash, txs, journals
+
+
+def _compare(items: _ProofItems, current: Mapping[str, Any]) -> dict[str, Any]:
+  """check_cash_twin_expected_state's comparison of the proof items with the current hashes (`_check_columns`)."""
+  cash_items, tx_items, journal_items = items
+  cash, txs, journals = current["cash"], current["txs"], current["journals"]
   issues: list[dict[str, Any]] = []
-  for item, item_id in zip(cash_items, cash_ids, strict=True):
+  for item in cash_items:
+    item_id = _uuid(item.get("id"))
     present = item_id is not None and item_id in cash
     if jbool(item.get("deleted")):
       if present:
         issues.append({"kind": "retired-account-present", "id": jtext(item.get("id"))})
-    elif not present or cash[item_id] != jtext(item.get("hash")):  # type: ignore[index]
+    elif not present or cash[item_id] != jtext(item.get("hash")):
       issues.append({"kind": "cash-account-changed", "id": jtext(item.get("id"))})
-  for item, item_id in zip(tx_items, tx_ids, strict=True):
-    current = txs.get(item_id) if item_id is not None else None
-    if current is None or current["hash"] != jtext(item.get("hash")):
+  for item in tx_items:
+    item_id = _uuid(item.get("id"))
+    found = txs.get(item_id) if item_id is not None else None
+    if found is None or found[1] != jtext(item.get("hash")):
       issues.append(
         {
           "kind": "transaction-or-anchor-changed",
           "id": jtext(item.get("id")),
           "expectedCashAccountId": jtext(item.get("cashAccountId")),
-          "currentCashAccountId": current["cash_account_id"] if current is not None else None,
+          "currentCashAccountId": found[0] if found is not None else None,
         }
       )
-  for item, item_id in zip(journal_items, journal_ids, strict=True):
+  for item in journal_items:
+    item_id = _uuid(item.get("id"))
     current_hash = journals.get(item_id) if item_id is not None else None
     if current_hash is None or current_hash != jtext(item.get("hash")):
       issues.append({"kind": "journal-changed", "id": jtext(item.get("id"))})
@@ -487,6 +493,26 @@ async def check_cash_twin_expected_state(session: AsyncSession, company_id: UUID
     "transactionsChecked": len(tx_items),
     "journalsChecked": len(journal_items),
   }
+
+
+async def check_cash_twin_expected_state(session: AsyncSession, company_id: UUID | str, proof: Any) -> dict[str, Any]:
+  """check_cash_twin_expected_state(p_company_id, p_proof): compare a captured proof with the current rows, read in
+  one statement (one snapshot, as the STABLE function read). `{status: 'consistent' | 'changed', issues,
+  cashAccountsChecked, transactionsChecked, journalsChecked}`, or `{status: 'insufficient-evidence', issues: []}` for a
+  proof of another shape."""
+  c = _canonical(company_id)
+  items = _proof_items(proof)
+  if items is None:
+    return {"status": "insufficient-evidence", "issues": []}
+  cash_ids, tx_ids, journal_ids = ([i for i in (_uuid(item.get("id")) for item in part) if i is not None] for part in items)
+  async with _utc(session):
+    current = await _one(
+      session,
+      "SELECT " + _check_columns(_ids_param("cash_ids"), _ids_param("tx_ids"), _ids_param("journal_ids")),
+      {"c": c, "cash_ids": cash_ids, "tx_ids": tx_ids, "journal_ids": journal_ids},
+    )
+  assert current is not None
+  return _compare(items, current)
 
 
 # ── heal_cash_account_twins ──────────────────────────────────────────────────────────────────────────────────────────
@@ -509,17 +535,18 @@ async def heal_cash_account_twins(
 
 
 async def _heal(session: AsyncSession, company_id: UUID | str, expected_fingerprint: str | None, operation_id: UUID | str | None, actor: Any) -> dict[str, Any]:
+  # The parameters are uuids before the body runs: malformed text is 22P02 ahead of the input check.
+  c = _canonical(company_id)
+  operation = _canonical(operation_id)
   if (
     operation_id is None
     or expected_fingerprint is None
-    or not _FINGERPRINT.match(expected_fingerprint)
+    or not _FINGERPRINT.fullmatch(expected_fingerprint)
     or not isinstance(actor, Mapping)
     or jtext(actor.get("type")) is None
     or jtext(actor.get("type")) not in _ACTOR_TYPES
   ):
     raise CashAccountRpcError("CASH_ACCOUNT_HEAL_INVALID_INPUT", "22023")
-  c = str(company_id)
-  operation = _uuid(str(operation_id))
   actor_json = json.dumps(actor)
   if await _one(session, "SELECT 1 AS x FROM companies WHERE id = CAST(:c AS uuid) FOR NO KEY UPDATE", {"c": c}) is None:
     raise CashAccountRpcError("CASH_ACCOUNT_COMPANY_NOT_FOUND", "P0002")
@@ -610,8 +637,9 @@ async def _heal(session: AsyncSession, company_id: UUID | str, expected_fingerpr
 
 # ── verify_cash_account_twin_repair ──────────────────────────────────────────────────────────────────────────────────
 
-_ROUTING_SQL = r"""
-  SELECT kind, connection_id, cash_account_id, uid_hash FROM (
+# inspect_cash_account_routing's issue rows, unordered and unfiltered (`kind` NULL is no issue); `conn, part, ord_text,
+# ord_id` is its order.
+_ROUTING_ROWS = r"""
     SELECT b.id AS conn, 0 AS part, e.a->>'uid' AS ord_text, NULL::uuid AS ord_id,
       CASE
         WHEN b.session_id IS NULL THEN 'missing-session'
@@ -637,10 +665,12 @@ _ROUTING_SQL = r"""
     FROM bank_connections b JOIN cash_accounts c ON c.company_id = CAST(:c AS uuid) AND c.bank_connection_id = b.id AND c.enabled
     WHERE b.company_id = CAST(:c AS uuid) AND b.status IN ('active','error') AND b.superseded_by IS NULL
       AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(b.accounts_data) a
-        WHERE a->>'uid' = c.external_uid AND coalesce((a->>'enabled')::boolean, true))
-  ) issues
-  WHERE kind IS NOT NULL
-  ORDER BY conn, part, ord_text, ord_id"""
+        WHERE a->>'uid' = c.external_uid AND coalesce((a->>'enabled')::boolean, true))"""
+
+# The routing issues as one jsonb array `[{kind, connectionId, cashAccountId, uidHash}]` in the function's order.
+_ROUTING_JSON = f"""(SELECT coalesce(jsonb_agg(jsonb_build_object('kind', kind, 'connectionId', connection_id,
+      'cashAccountId', cash_account_id, 'uidHash', uid_hash) ORDER BY conn, part, ord_text, ord_id), '[]')
+    FROM ({_ROUTING_ROWS}) issues WHERE kind IS NOT NULL)"""
 
 
 async def inspect_cash_account_routing(session: AsyncSession, company_id: UUID | str) -> list[dict[str, Any]]:
@@ -648,8 +678,30 @@ async def inspect_cash_account_routing(session: AsyncSession, company_id: UUID |
   that does not route to exactly its own enabled cash account with the same currency, ledger and IBAN, and every
   enabled cash account its connection no longer selects. `[{kind, connectionId, cashAccountId, uidHash}]`; the uid
   is only ever a hash."""
-  rows = await _all(session, _ROUTING_SQL, {"c": str(company_id)})
-  return [{"kind": r["kind"], "connectionId": r["connection_id"], "cashAccountId": r["cash_account_id"], "uidHash": r["uid_hash"]} for r in rows]
+  return list((await session.execute(text(f"SELECT {_ROUTING_JSON}"), {"c": _canonical(company_id)})).scalar_one())
+
+
+# The receipt's kept accounts on a connection that is no longer active (or superseded) or has no session, in receipt
+# order, with the function's `v_kind` CASE (a NULL status is neither NOT IN nor IN, so it gives 'missing-session').
+_AFFECTED_JSON = """(SELECT coalesce(jsonb_agg(jsonb_build_object(
+      'kind', CASE WHEN b.status NOT IN ('active','error') OR b.superseded_by IS NOT NULL THEN 'inactive-connection' ELSE 'missing-session' END,
+      'connectionId', c.bank_connection_id, 'cashAccountId', c.id,
+      'uidHash', encode(sha256(convert_to((to_jsonb(c.external_uid))::text, 'UTF8')), 'hex')) ORDER BY expected.n), '[]')
+    FROM jsonb_array_elements(CASE WHEN jsonb_typeof(r.proof->'cashAccounts') = 'array' THEN r.proof->'cashAccounts' ELSE '[]' END)
+      WITH ORDINALITY expected(item, n)
+    JOIN cash_accounts c ON c.company_id = CAST(:c AS uuid)
+      AND c.id = CASE WHEN pg_input_is_valid(expected.item->>'id', 'uuid') THEN CAST(expected.item->>'id' AS uuid) END
+    JOIN bank_connections b ON b.id = c.bank_connection_id AND b.company_id = CAST(:c AS uuid)
+    WHERE b.status NOT IN ('active','error') OR b.superseded_by IS NOT NULL OR b.session_id IS NULL)"""
+
+# Everything verify reads, in one statement: the receipt, the current hashes of its proof's rows, the company's routing
+# issues and the kept accounts on unusable connections. The STABLE function saw one snapshot; so does this.
+_VERIFY_SQL = f"""
+  WITH r AS (SELECT payload, payload->'verification' AS proof FROM processing_history
+    WHERE company_id = CAST(:c AS uuid) AND event_id = CAST(:op AS uuid) AND event_type = 'CashAccountTwinsMerged' LIMIT 1)
+  SELECT r.payload, {_check_columns(_proof_ids("r.proof", "cashAccounts"), _proof_ids("r.proof", "transactions"), _proof_ids("r.proof", "journals"))},
+    {_ROUTING_JSON} AS routing, {_AFFECTED_JSON} AS affected
+  FROM r"""
 
 
 async def verify_cash_account_twin_repair(session: AsyncSession, company_id: UUID | str, operation_id: UUID | str) -> dict[str, Any]:
@@ -657,39 +709,28 @@ async def verify_cash_account_twin_repair(session: AsyncSession, company_id: UUI
   against the current rows, plus the company's routing issues and any kept account left on an inactive connection or
   without a session. `status` is 'insufficient-evidence' for a receipt that is not a completed one with a proof,
   'changed' for any issue, else 'consistent'. An unknown receipt (in this company) is CASH_ACCOUNT_RECEIPT_NOT_FOUND
-  (P0002)."""
-  c = str(company_id)
-  receipt = await _one(
-    session,
-    """SELECT payload, to_jsonb(statement_timestamp()) #>> '{}' AS verified_at FROM processing_history
-       WHERE company_id = CAST(:c AS uuid) AND event_id = CAST(:op AS uuid) AND event_type = 'CashAccountTwinsMerged'""",
-    {"c": c, "op": str(operation_id)},
-  )
-  if receipt is None:
+  (P0002).
+
+  All of it is read by one statement (`_VERIFY_SQL`), so a writer committing meanwhile cannot mix states into the
+  report. `verifiedAt` is the statement_timestamp() of the statement just before it, printed in the caller's TimeZone
+  (the hashes are printed in UTC, as the helpers' `SET "TimeZone"` did)."""
+  c = _canonical(company_id)
+  operation = _canonical(operation_id)
+  verified_at = (await session.execute(text("SELECT to_jsonb(statement_timestamp()) #>> '{}'"))).scalar_one()
+  async with _utc(session):
+    found = await _one(session, _VERIFY_SQL, {"c": c, "op": operation})
+  if found is None:
     raise CashAccountRpcError("CASH_ACCOUNT_RECEIPT_NOT_FOUND", "P0002")
-  payload = receipt["payload"] if isinstance(receipt["payload"], Mapping) else {}
-  proof = payload.get("verification")
-  check = await check_cash_twin_expected_state(session, c, proof)
-  routing = await inspect_cash_account_routing(session, c)
+  payload = found["payload"] if isinstance(found["payload"], Mapping) else {}
+  items = _proof_items(payload.get("verification"))
+  check = {"status": "insufficient-evidence", "issues": []} if items is None else _compare(items, found)
+  routing: list[dict[str, Any]] = list(found["routing"])
   # The company scan checks active routes. A receipt also expects its kept accounts to have usable connections,
   # including accounts disabled at repair.
   if check["status"] != "insufficient-evidence":
-    expected_ids = [_uuid(i.get("id") if isinstance(i, Mapping) else None) for i in _array(proof.get("cashAccounts") if isinstance(proof, Mapping) else None)]
-    affected = await _all(
-      session,
-      """SELECT c.id::text AS id, c.bank_connection_id::text AS bank_connection_id, b.status, b.superseded_by, b.session_id,
-           encode(sha256(convert_to((to_jsonb(c.external_uid))::text, 'UTF8')), 'hex') AS uid_hash
-         FROM unnest(CAST(:ids AS uuid[])) WITH ORDINALITY expected(id, n)
-         JOIN cash_accounts c ON c.id = expected.id AND c.company_id = CAST(:c AS uuid)
-         JOIN bank_connections b ON b.id = c.bank_connection_id AND b.company_id = CAST(:c AS uuid)
-         WHERE b.status NOT IN ('active','error') OR b.superseded_by IS NOT NULL OR b.session_id IS NULL
-         ORDER BY expected.n""",
-      {"c": c, "ids": expected_ids},
-    )
-    for row in affected:
-      kind = "inactive-connection" if row["status"] not in ("active", "error") or row["superseded_by"] is not None else "missing-session"
-      if not any(r["cashAccountId"] == row["id"] and r["kind"] == kind for r in routing):
-        routing.append({"kind": kind, "connectionId": row["bank_connection_id"], "cashAccountId": row["id"], "uidHash": row["uid_hash"]})
+    for row in found["affected"]:
+      if not any(r["cashAccountId"] == row["cashAccountId"] and r["kind"] == row["kind"] for r in routing):
+        routing.append(row)
   phase = jtext(payload.get("phase"))
   if phase != "completed" or check["status"] == "insufficient-evidence":
     status = "insufficient-evidence"
@@ -700,9 +741,9 @@ async def verify_cash_account_twin_repair(session: AsyncSession, company_id: UUI
   return {
     **check,
     "companyId": c,
-    "operationId": str(operation_id),
+    "operationId": operation,
     "receiptPhase": phase,
     "routingIssues": routing,
-    "verifiedAt": receipt["verified_at"],
+    "verifiedAt": verified_at,
     "status": status,
   }

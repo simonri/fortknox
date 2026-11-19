@@ -34,7 +34,8 @@ type TwinSkipReason = Literal[
 # refusal and propagates unwrapped.
 RPC_REFUSALS: tuple[type[Exception], ...] = (CashAccountRpcError, DBAPIError)
 
-_FINGERPRINT = re.compile(r"^[0-9a-f]{64}$")
+# fullmatch, as the JS regex: Python's `$` would also match before a final newline.
+_FINGERPRINT = re.compile(r"[0-9a-f]{64}")
 _VERIFY_STATUSES = ("consistent", "changed", "insufficient-evidence")
 _CLASSIFICATIONS = ("consistent-with-completion", "partial", "contradictory", "insufficient-evidence")
 
@@ -101,7 +102,7 @@ async def heal_twin_cash_accounts(session: AsyncSession, company_id: str, option
     or data.get("companyId") != company_id
     or data.get("dryRun") != options["dryRun"]
     or not isinstance(data.get("fingerprint"), str)
-    or not _FINGERPRINT.match(data["fingerprint"])
+    or not _FINGERPRINT.fullmatch(data["fingerprint"])
     or not isinstance(data.get("groups"), list)
     or (not options["dryRun"] and (data.get("operationId") != options["operationId"] or data.get("fingerprint") != options["expectedFingerprint"]))
   ):
@@ -180,6 +181,17 @@ def _valid_report(row: Any, company_id: str | None, started_event_id: str | None
   )
 
 
+def _uuid_param(value: str | None) -> UUID | None:
+  """A uuid RPC parameter as PostgREST cast it: null is NULL (the unscoped report only for an absent company), any
+  string must be a uuid, or the RPC's 22P02 refusal (`''` too)."""
+  if value is None:
+    return None
+  try:
+    return UUID(value)
+  except ValueError:
+    raise CashAccountRpcError(f'invalid input syntax for type uuid: "{value}"', "22P02") from None
+
+
 async def report_historical_twin_repairs(session: AsyncSession, company_id: str | None = None, started_event_id: str | None = None) -> list[dict[str, Any]]:
   """reportHistoricalTwinRepairs: inspect the historical intent of started repairs at one database snapshot
   (report_historical_cash_twin_repairs), independent of twins; no recovery event or business write. One specific
@@ -187,11 +199,7 @@ async def report_historical_twin_repairs(session: AsyncSession, company_id: str 
   if started_event_id and not company_id:
     raise RuntimeError("Historical twin inspection requires a company for a specific event")
   try:
-    data = await reports_service.report_historical_cash_twin_repairs(
-      session,
-      UUID(company_id) if company_id else None,
-      UUID(started_event_id) if started_event_id else None,
-    )
+    data = await reports_service.report_historical_cash_twin_repairs(session, _uuid_param(company_id), _uuid_param(started_event_id))
   except RPC_REFUSALS as e:
     message, code = _refusal(e)
     raise error_with(f"historical cash twin inspection failed: {message}", code=code) from e

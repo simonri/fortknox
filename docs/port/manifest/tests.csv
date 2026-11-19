@@ -1136,7 +1136,7 @@ src/lib/__tests__/format.test.ts,test,platform,12,80,done,services/api/src/api/t
 src/lib/__tests__/logger-sink.test.ts,test,platform,15,254,done,services/api/src/api/tests/platform/test_logger_ts.py; cases 15/15
 src/lib/__tests__/logger.test.ts,test,platform,8,93,done,services/api/src/api/tests/platform/test_logger_ts.py; cases 8/8
 src/lib/__tests__/money.test.ts,test,platform,22,185,done,"services/api/src/api/tests/platform/test_money.py; cases 22/22 (2 needs_stub: api.closing.service.round_ore, api.accounts.service.get_bas_reference)"
-src/lib/__tests__/resolve-account.test.ts,test,platform,6,85,done,services/api/src/api/tests/platform/test_resolve_account.py; cases 6/6 (6 needs_stub: api.cash_accounts.service.resolve_account)
+src/lib/__tests__/resolve-account.test.ts,test,platform,6,85,done,services/api/src/api/tests/platform/test_resolve_account.py; cases 6/6
 src/lib/__tests__/utils.test.ts,test,platform,10,74,done,services/api/src/api/tests/platform/test_format.py; cases 10/10
 src/lib/__tests__/whole-krona-drift.test.ts,test,platform,9,145,done,"services/api/src/api/tests/platform/test_whole_krona_drift.py; cases 9/9 (9 needs_stub: api.reports.service.sru_amount, api.closing.service.calculate_egenavgifter/propose_avsattning/calculate_bolagsskatt)"
 src/lib/agent/__tests__/fiscal-years.test.ts,test,agent,4,67,todo,
@@ -1489,7 +1489,7 @@ src/lib/byra/__tests__/kpi-aggregate.test.ts,test,tenancy,20,185,done,services/a
 src/lib/calendar/__tests__/ics-generator.test.ts,test,tax,2,70,todo,
 src/lib/calendar/__tests__/utils.test.ts,test,tax,5,57,todo,
 src/lib/cash-accounts/__tests__/configuration.test.ts,test,banking,11,102,done,"cases 11/11 (21 rows; test_cash_account_configuration_lib.py; the RPC ports replaced, the callback attempt check on a real pending row)"
-src/lib/cash-accounts/__tests__/heal-twins.test.ts,test,banking,16,129,done,"cases 16/16 (33 rows; test_cash_account_heal_twins_lib.py; the four RPCs replaced on their modules, the receipt read on a real processing_history row)"
+src/lib/cash-accounts/__tests__/heal-twins.test.ts,test,banking,16,129,done,"cases 16/16 (33 rows; test_cash_account_heal_twins_lib.py; the four RPCs replaced on their modules, the receipt read on a real processing_history row; plus non-TS cases for non-uuid report ids and a trailing-newline fingerprint)"
 src/lib/cash-accounts/__tests__/invoice-payee.test.ts,test,banking,12,224,done,cases 12/12 (test_cash_account_invoice_payee_lib.py; the write cases on real rows)
 src/lib/cash-accounts/__tests__/labels.test.ts,test,banking,8,68,done,cases 8/8 (vitest apps/web/src/lib/cash-accounts/labels.test.ts)
 src/lib/cash-accounts/__tests__/ledger-slots.test.ts,test,banking,7,49,done,cases 7/7 (test_bank_sync_small_libs.py)
@@ -2536,7 +2536,7 @@ tests/pg/bulk-book-transactions-service-actor.pg.test.ts,pg_test,banking,6,198,t
 tests/pg/bulk-book-transactions.pg.test.ts,pg_test,banking,12,527,todo,
 tests/pg/byra-client-company-creation.pg.test.ts,pg_test,tenancy,10,255,done,"services/api/src/api/tests/integrity/test_pg_byra_client_company_creation.py; cases 10/10 (create_company_with_owner as the signed-in user, create_company_for_user on the server path; refusals are CompanyCreationRefused with the plpgsql SQLSTATE)"
 tests/pg/cash-account-promotion.pg.test.ts,pg_test,banking,19,317,todo,
-tests/pg/cash-account-twin-heal.pg.test.ts,pg_test,banking,27,418,done,"cases 27/27 (35 rows; ported early by banking.api.05: test_pg_cash_account_twin_heal.py). Under PLAN 4.1 step 4 'allows service verification and denies anonymous and authenticated callers' keeps its service-path assertion (the two role refusals were GRANTs), 'requires the service role for planning and execution' asserts no API route reaches the repair; 'reads one consistent snapshot' asserts the plan's one statement and a committed writer changing the next fingerprint; the three races run on a scratch database (DECISIONS 2026-11-19)"
+tests/pg/cash-account-twin-heal.pg.test.ts,pg_test,banking,27,418,done,"cases 27/27 (35 rows; ported early by banking.api.05: test_pg_cash_account_twin_heal.py). Under PLAN 4.1 step 4 'allows service verification and denies anonymous and authenticated callers' keeps its service-path assertion (the two role refusals were GRANTs), 'requires the service role for planning and execution' asserts on the app's import graph that no API route reaches the repair; 'reads one consistent snapshot' asserts the plan's one statement and a committed writer changing the next fingerprint; the three races run on a scratch database; plus 5 non-TS parity cases (verify's one statement, NULL connection status, trailing-newline fingerprint, canonical ids, malformed ids) (DECISIONS 2026-11-19)"
 tests/pg/cash-accounts-invoice-payee.pg.test.ts,pg_test,banking,9,307,todo,
 tests/pg/cash-accounts-routing-audit.pg.test.ts,pg_test,banking,13,347,todo,
 tests/pg/cash-history-observers.pg.test.ts,pg_test,platform,7,151,done,"services/api/src/api/tests/integrity/test_pg_cash_history_observers.py; cases 9/9 (manifest counts 7: its counter misses it.each<Writer>(...)); 17 runnable instances, the coordination cases on two raw connections to a module-scoped scratch database copied from the template; the anon EXECUTE half of the nonexistent-company case dropped under PLAN 4.1 step 4"

@@ -269,3 +269,29 @@ class TestOnlyDatabaseRefusalsAreWrapped:
       else:
         await report_historical_twin_repairs(session, COMPANY_ID, OPERATION_ID)
     assert caught.value is error
+
+
+class TestUuidParametersAsPostgrestCastThem:
+  """Not a TS case: the TS sent its ids to the RPC as strings, so null was the unscoped report and any other string
+  had to be a uuid, or the RPC answered 22P02, wrapped as 'historical cash twin inspection failed: ...'."""
+
+  @pytest.mark.parametrize(
+    ("company_id", "started_event_id", "bad"),
+    [("", None, ""), ("not-a-uuid", None, "not-a-uuid"), (COMPANY_ID, "nope", "nope")],
+    ids=["empty", "company", "event"],
+  )
+  async def test_refuses_a_non_uuid_string_as_the_rpc_did(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, company_id: str, started_event_id: str | None, bad: str
+  ) -> None:
+    rpc = Rpcs(monkeypatch, [])
+    with pytest.raises(Exception) as caught:
+      await report_historical_twin_repairs(session, company_id, started_event_id)
+    assert str(caught.value) == f'historical cash twin inspection failed: invalid input syntax for type uuid: "{bad}"'
+    assert getattr(caught.value, "code", None) == "22P02"
+    assert rpc.calls == []
+
+  async def test_a_trailing_newline_is_no_fingerprint(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    # The JS regex /^[0-9a-f]{64}$/ refuses "<64 hex>\n"; Python's `$` alone would accept it.
+    Rpcs(monkeypatch, {**PLAN, "fingerprint": FINGERPRINT + "\n"})
+    with pytest.raises(RuntimeError, match="missing or invalid acknowledgement"):
+      await heal_twin_cash_accounts(session, COMPANY_ID, {"dryRun": True})

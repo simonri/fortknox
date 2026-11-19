@@ -19,12 +19,18 @@ plan reads everything it decides on in one statement, while a writer that commit
 fingerprint (DECISIONS 2026-11-19).
 """
 
+import ast
 import asyncio
+import importlib.util
 import json
+import os
 import re
+import subprocess
+import sys
 from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass, replace
 from datetime import date
+from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -34,6 +40,7 @@ from api.app import app as api_app
 from api.bookkeeping.service import commit_journal_entry
 from api.cash_accounts import service as cash_accounts_service
 from api.cash_accounts.manage import CashAccountRpcError
+from api.cash_accounts.twin_repair import check_cash_twin_expected_state
 from api.common.db.postgres import create_async_engine
 from api.tests.fixtures.pg import Line, Seeded, insert_posted_journal_entry, refused, scalar, seed_company
 from api.tests.fixtures.scratch import scratch_database
@@ -139,6 +146,41 @@ def subset(actual: Any, expected: Any) -> bool:
   if isinstance(expected, list):
     return isinstance(actual, list) and len(actual) == len(expected) and all(subset(a, e) for a, e in zip(actual, expected, strict=True))
   return actual == expected
+
+
+REPAIR_MODULES = frozenset({"api.cash_accounts.twin_repair", "api.cash_accounts.heal_twins"})
+REPAIR_DELEGATES = frozenset({"plan_cash_account_twins", "heal_cash_account_twins", "verify_cash_account_twin_repair"})
+_REPAIR_NAMES = REPAIR_DELEGATES | {m.rsplit(".", 1)[1] for m in REPAIR_MODULES}
+
+
+def app_import_graph() -> set[str]:
+  """Every api module a fresh interpreter has loaded after `import api.app` (the app with all its routers)."""
+  code = "import json, sys; import api.app; print(json.dumps(sorted(m for m in sys.modules if m == 'api' or m.startswith('api.'))))"
+  done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True, env=os.environ.copy())
+  return set(json.loads(done.stdout.strip().splitlines()[-1]))
+
+
+def repair_references(module: str) -> Iterator[tuple[str, str]]:
+  """(enclosing function or '<module>', reference) for every import of a repair module and every use of a repair
+  module's or delegate's name in `module`'s source."""
+  spec = importlib.util.find_spec(module)
+  if spec is None or spec.origin is None or not spec.origin.endswith(".py"):
+    return
+
+  def walk(node: ast.AST, where: str) -> Iterator[tuple[str, str]]:
+    for child in ast.iter_child_nodes(node):
+      inner = child.name if isinstance(child, ast.FunctionDef | ast.AsyncFunctionDef) else where
+      if isinstance(child, ast.Import):
+        yield from ((where, a.name) for a in child.names if a.name in REPAIR_MODULES)
+      elif isinstance(child, ast.ImportFrom):
+        yield from ((where, f"{child.module}.{a.name}") for a in child.names if child.module in REPAIR_MODULES or f"{child.module}.{a.name}" in REPAIR_MODULES)
+      elif isinstance(child, ast.Name) and child.id in _REPAIR_NAMES:
+        yield where, child.id
+      elif isinstance(child, ast.Attribute) and child.attr in _REPAIR_NAMES:
+        yield where, child.attr
+      yield from walk(child, inner)
+
+  yield from walk(ast.parse(Path(spec.origin).read_text()), "<module>")
 
 
 class TestCompanyTwinPlanAndAtomicReceipt:
@@ -445,9 +487,14 @@ class TestCompanyTwinPlanAndAtomicReceipt:
   async def test_keeps_planning_and_execution_server_only(self, w: World) -> None:
     # 'requires the service role for planning and execution': EXECUTE was revoked from authenticated. Without
     # roles (PLAN 4.1 step 4) the API is the only database client, and no route of it reaches the twin repair; the
-    # repair runs from the operator command (banking.script.01) as the trusted server path.
-    modules = {route.endpoint.__module__ for route in api_app.routes if isinstance(route, APIRoute)}
-    assert not any(m.startswith(("api.cash_accounts.twin_repair", "api.cash_accounts.heal_twins")) for m in modules)
+    # repair runs from the operator command (banking.script.01) as the trusted server path. The proof is the app's
+    # import graph: neither repair module is loaded by importing the app, and no loaded module names them or calls
+    # the three delegates api.cash_accounts.service holds for them.
+    loaded = app_import_graph()
+    assert REPAIR_MODULES.isdisjoint(loaded)
+    for name in sorted(loaded):
+      for where, ref in repair_references(name):
+        assert name == "api.cash_accounts.service" and where in REPAIR_DELEGATES, f"{name} reaches the twin repair ({ref} in {where})"
     assert not any("twin" in route.path for route in api_app.routes if isinstance(route, APIRoute))
     assert HEX64.match((await w.plan())["fingerprint"])
 
@@ -581,3 +628,82 @@ class TestRaces:
       await other.rollback()
       assert await scalar(client, "SELECT count(*) FROM cash_accounts WHERE company_id = :c", c=base.owner.company_id) == 2
       assert await scalar(client, "SELECT count(*) FROM processing_history WHERE event_id = :op", op=base.operation_id) == 0
+
+
+class TestVerifyReadsOneSnapshot:
+  async def test_reads_the_receipt_hashes_and_routes_in_one_statement(self, scratch_engine: AsyncEngine) -> None:
+    # Not a TS case: verify_cash_account_twin_repair was STABLE, so its receipt, check and routing reads shared one
+    # snapshot. Only one statement of the Python verify reads tables; the others read or set the session's TimeZone
+    # and the statement timestamp.
+    base = await committed_world(scratch_engine)
+    statements: list[str] = []
+
+    def record(_conn: Any, _cursor: Any, statement: str, *_: Any) -> None:
+      statements.append(statement)
+
+    async with AsyncSession(scratch_engine, expire_on_commit=False) as client:
+      w = replace(base, session=client)
+      await w.transaction()
+      await w.heal((await w.plan())["fingerprint"])
+      event.listen(scratch_engine.sync_engine, "before_cursor_execute", record)
+      try:
+        verified = await w.verify()
+        check = await check_cash_twin_expected_state(client, base.owner.company_id, await receipt_proof(w))
+      finally:
+        event.remove(scratch_engine.sync_engine, "before_cursor_execute", record)
+      assert verified["status"] == "consistent"
+      assert check["status"] == "consistent"
+      reads = [s for s in statements if not s.lstrip().startswith(SESSION_ONLY)]
+      # One for verify, one for the standalone check, one for the test's own receipt read.
+      assert len(reads) == 3
+      await client.rollback()
+
+
+SESSION_ONLY = ("SELECT current_setting(", "SELECT set_config(", "SELECT to_jsonb(statement_timestamp())")
+
+
+async def receipt_proof(w: World) -> Any:
+  return await scalar(w.session, "SELECT payload->'verification' FROM processing_history WHERE event_id = :op", op=w.operation_id)
+
+
+class TestSqlParity:
+  """Not TS cases: where the Python port could part from the SQL functions."""
+
+  async def test_a_connection_with_a_null_status_and_no_session_is_a_missing_session(self, w: World) -> None:
+    # `NULL NOT IN ('active','error') OR false` is not true, so the function's CASE gave 'missing-session'.
+    await w.heal((await w.plan())["fingerprint"])
+    await w.sql("UPDATE bank_connections SET status = NULL, session_id = NULL WHERE id = :id", id=w.connection_id)
+    assert subset(
+      await w.verify(),
+      {"status": "changed", "routingIssues": [{"kind": "missing-session", "connectionId": w.connection_id, "cashAccountId": w.keeper_id}]},
+    )
+
+  async def test_refuses_a_fingerprint_with_a_trailing_newline_as_invalid_input(self, w: World) -> None:
+    reviewed = await w.plan()
+    refusal = await rpc_refusal(w.heal(reviewed["fingerprint"] + "\n"))
+    assert (refusal.code, str(refusal)) == ("22023", "CASH_ACCOUNT_HEAL_INVALID_INPUT")
+    await w.heal(reviewed["fingerprint"])
+    refusal = await rpc_refusal(w.heal(reviewed["fingerprint"] + "\n"))
+    assert (refusal.code, str(refusal)) == ("22023", "CASH_ACCOUNT_HEAL_INVALID_INPUT")
+
+  async def test_answers_canonical_ids_and_the_receipt_for_a_non_canonical_retry(self, w: World) -> None:
+    upper_company, upper_operation = str(w.owner.company_id).upper(), w.operation_id.upper()
+    reviewed = await cash_accounts_service.plan_cash_account_twins(w.session, upper_company)
+    assert reviewed["companyId"] == str(w.owner.company_id)
+    receipt = await w.heal(reviewed["fingerprint"])
+    retried = await cash_accounts_service.heal_cash_account_twins(w.session, upper_company, reviewed["fingerprint"], upper_operation, ACTOR)
+    assert retried == receipt
+    assert (retried["companyId"], retried["operationId"]) == (str(w.owner.company_id), w.operation_id)
+    verified = await w.verify(upper_operation, upper_company)
+    assert (verified["companyId"], verified["operationId"], verified["status"]) == (str(w.owner.company_id), w.operation_id, "consistent")
+
+  @pytest.mark.parametrize("call", ["plan", "heal", "verify"])
+  async def test_refuses_a_malformed_id_as_invalid_uuid_text(self, w: World, call: str) -> None:
+    if call == "plan":
+      pending = cash_accounts_service.plan_cash_account_twins(w.session, "not-a-uuid")
+    elif call == "heal":
+      pending = cash_accounts_service.heal_cash_account_twins(w.session, w.owner.company_id, "f" * 64, "not-a-uuid", ACTOR)
+    else:
+      pending = w.verify("not-a-uuid")
+    refusal = await rpc_refusal(pending)
+    assert (refusal.code, str(refusal)) == ("22P02", 'invalid input syntax for type uuid: "not-a-uuid"')
