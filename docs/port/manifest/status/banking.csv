@@ -477,5 +477,5 @@ tests,tests/pg/repair-stranded-transactions.pg.test.ts,done,"cases 5/5 (test_pg_
 chunks,banking.script.01,done,"all 3 file rows closed (2 ported as api.cli banking commands, the Svea one-shot SQL dropped)"
 files,src/app/(dashboard)/settings/banking/page.tsx,done,"apps/web/src/routes/_app/settings/banking.tsx renders BankingSettingsContent; the Suspense boundary is dropped (router-state useSearchParams never suspends); test apps/web/src/components/transactions/banking-web01.test.tsx"
 files,src/app/(dashboard)/transactions/loading.tsx,done,"apps/web/src/components/transactions/TransactionsLoading.tsx (verbatim); banking.web.02 sets it as the /transactions route's pendingComponent (PLAN 4.7, FOLLOWUPS); test apps/web/src/components/transactions/banking-web01.test.tsx"
-pages,/settings/banking,done,"apps/web/src/routes/_app/settings/banking.tsx renders BankingSettingsContent; renders; the enable-banking settings panel is a stub until banking.web.07 (RULINGS 14)"
+pages,src/app/(dashboard)/settings/banking/page.tsx,done,"apps/web/src/routes/_app/settings/banking.tsx renders BankingSettingsContent; renders; the enable-banking settings panel is a stub until banking.web.07 (RULINGS 14)"
 chunks,banking.web.01,done,all 2 file rows closed
