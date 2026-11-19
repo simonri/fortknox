@@ -11245,7 +11245,7 @@
           "invoices"
         ],
         "summary": "Preview the next invoice number",
-        "operationId": "next_number",
+        "operationId": "preview_next_invoice_number",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -11270,7 +11270,7 @@
         ],
         "summary": "Invoices whose latest Peppol delivery failed",
         "description": "Ids of the active company's invoices whose latest Peppol delivery failed, for the invoice list's\n\"Peppol misslyckades\" chip. One definition with the Att g\u00f6ra row, so the chips and the count agree.",
-        "operationId": "peppol_failed",
+        "operationId": "list_peppol_failed_invoices",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -11295,7 +11295,7 @@
         ],
         "summary": "The invoice's masked ROT/RUT personnummer",
         "description": "The display form of the invoice's ROT/RUT personnummer, `YYYYMMDD-XXXX`. The mask is computed here from the\nciphertext, and the last four digits are not returned. Null when the invoice carries no personnummer or the stored\nvalue cannot be decrypted.",
-        "operationId": "rot_rut",
+        "operationId": "get_invoice_rot_rut",
         "security": [
           {
             "HTTPBearer": []
@@ -11341,7 +11341,7 @@
         ],
         "summary": "Delivery history of an invoice",
         "description": "Minimized delivery metadata. Exact message content, BCC recipients, provider identifiers, checksums and full\nrecipient addresses stay server-side; returned addresses are masked again here as defense in depth.",
-        "operationId": "deliveries",
+        "operationId": "list_invoice_deliveries",
         "security": [
           {
             "HTTPBearer": []
@@ -11387,7 +11387,7 @@
         ],
         "summary": "Record the customer's decision on a quote",
         "description": "Open, accepted or declined. Any transition between the three is allowed until the quote has been converted to\nan invoice, after which the decision is locked. \"expired\" is never written: it is derived from valid_until.\nAccepting a quote past valid_until is permitted here; the UI asks first. A cancelled quote cannot be decided.",
-        "operationId": "quote_status",
+        "operationId": "set_quote_status",
         "security": [
           {
             "HTTPBearer": []
@@ -11433,7 +11433,7 @@
         ],
         "summary": "Finalize a draft invoice",
         "description": "\"Granska och skapa\": turns an unnumbered draft into a real, issued invoice: allocates the F-series number and\nemits invoice.created. After this the invoice can be sent or cancelled (makulerad), but no longer hard-deleted,\nbecause the number now belongs to the gap-free series (ML 17 kap 24\u00a7).",
-        "operationId": "finalize",
+        "operationId": "finalize_invoice",
         "security": [
           {
             "HTTPBearer": []
@@ -11525,7 +11525,7 @@
         ],
         "summary": "Convert a proforma or an accepted quote to an invoice",
         "description": "Copies the data, generates an F-series number LAST, marks a proforma cancelled and a quote accepted; the new\ninvoice links back through converted_from_id.",
-        "operationId": "convert",
+        "operationId": "convert_invoice",
         "security": [
           {
             "HTTPBearer": []

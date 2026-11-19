@@ -7187,35 +7187,35 @@ export type ExportArticlesResponses = {
   200: unknown;
 };
 
-export type NextNumberData = {
+export type PreviewNextInvoiceNumberData = {
   body?: never;
   path?: never;
   query?: never;
   url: "/invoices/next-number";
 };
 
-export type NextNumberResponses = {
+export type PreviewNextInvoiceNumberResponses = {
   /**
    * Successful Response
    */
   200: unknown;
 };
 
-export type PeppolFailedData = {
+export type ListPeppolFailedInvoicesData = {
   body?: never;
   path?: never;
   query?: never;
   url: "/invoices/peppol-failed";
 };
 
-export type PeppolFailedResponses = {
+export type ListPeppolFailedInvoicesResponses = {
   /**
    * Successful Response
    */
   200: unknown;
 };
 
-export type RotRutData = {
+export type GetInvoiceRotRutData = {
   body?: never;
   path: {
     /**
@@ -7227,23 +7227,24 @@ export type RotRutData = {
   url: "/invoices/{invoice_id}/rot-rut";
 };
 
-export type RotRutErrors = {
+export type GetInvoiceRotRutErrors = {
   /**
    * Validation Error
    */
   422: HttpValidationError;
 };
 
-export type RotRutError = RotRutErrors[keyof RotRutErrors];
+export type GetInvoiceRotRutError =
+  GetInvoiceRotRutErrors[keyof GetInvoiceRotRutErrors];
 
-export type RotRutResponses = {
+export type GetInvoiceRotRutResponses = {
   /**
    * Successful Response
    */
   200: unknown;
 };
 
-export type DeliveriesData = {
+export type ListInvoiceDeliveriesData = {
   body?: never;
   path: {
     /**
@@ -7255,23 +7256,24 @@ export type DeliveriesData = {
   url: "/invoices/{invoice_id}/deliveries";
 };
 
-export type DeliveriesErrors = {
+export type ListInvoiceDeliveriesErrors = {
   /**
    * Validation Error
    */
   422: HttpValidationError;
 };
 
-export type DeliveriesError = DeliveriesErrors[keyof DeliveriesErrors];
+export type ListInvoiceDeliveriesError =
+  ListInvoiceDeliveriesErrors[keyof ListInvoiceDeliveriesErrors];
 
-export type DeliveriesResponses = {
+export type ListInvoiceDeliveriesResponses = {
   /**
    * Successful Response
    */
   200: unknown;
 };
 
-export type QuoteStatusData = {
+export type SetQuoteStatusData = {
   body?: never;
   path: {
     /**
@@ -7283,23 +7285,24 @@ export type QuoteStatusData = {
   url: "/invoices/{invoice_id}/quote-status";
 };
 
-export type QuoteStatusErrors = {
+export type SetQuoteStatusErrors = {
   /**
    * Validation Error
    */
   422: HttpValidationError;
 };
 
-export type QuoteStatusError = QuoteStatusErrors[keyof QuoteStatusErrors];
+export type SetQuoteStatusError =
+  SetQuoteStatusErrors[keyof SetQuoteStatusErrors];
 
-export type QuoteStatusResponses = {
+export type SetQuoteStatusResponses = {
   /**
    * Successful Response
    */
   200: unknown;
 };
 
-export type FinalizeData = {
+export type FinalizeInvoiceData = {
   body?: never;
   path: {
     /**
@@ -7311,16 +7314,17 @@ export type FinalizeData = {
   url: "/invoices/{invoice_id}/finalize";
 };
 
-export type FinalizeErrors = {
+export type FinalizeInvoiceErrors = {
   /**
    * Validation Error
    */
   422: HttpValidationError;
 };
 
-export type FinalizeError = FinalizeErrors[keyof FinalizeErrors];
+export type FinalizeInvoiceError =
+  FinalizeInvoiceErrors[keyof FinalizeInvoiceErrors];
 
-export type FinalizeResponses = {
+export type FinalizeInvoiceResponses = {
   /**
    * Successful Response
    */
@@ -7356,7 +7360,7 @@ export type RefreshInvoiceExchangeRateResponses = {
   200: unknown;
 };
 
-export type ConvertData = {
+export type ConvertInvoiceData = {
   body?: never;
   path: {
     /**
@@ -7368,16 +7372,17 @@ export type ConvertData = {
   url: "/invoices/{invoice_id}/convert";
 };
 
-export type ConvertErrors = {
+export type ConvertInvoiceErrors = {
   /**
    * Validation Error
    */
   422: HttpValidationError;
 };
 
-export type ConvertError = ConvertErrors[keyof ConvertErrors];
+export type ConvertInvoiceError =
+  ConvertInvoiceErrors[keyof ConvertInvoiceErrors];
 
-export type ConvertResponses = {
+export type ConvertInvoiceResponses = {
   /**
    * Successful Response
    */

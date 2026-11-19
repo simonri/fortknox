@@ -169,9 +169,9 @@ import type {
   CompanyProfileResponses,
   ConfirmSuggestionsData,
   ConfirmSuggestionsResponses,
-  ConvertData,
-  ConvertErrors,
-  ConvertResponses,
+  ConvertInvoiceData,
+  ConvertInvoiceErrors,
+  ConvertInvoiceResponses,
   CorrectJournalEntryData,
   CorrectJournalEntryErrors,
   CorrectJournalEntryResponses,
@@ -282,9 +282,6 @@ import type {
   DeleteTransactionData,
   DeleteTransactionErrors,
   DeleteTransactionResponses,
-  DeliveriesData,
-  DeliveriesErrors,
-  DeliveriesResponses,
   DepreciationCommitData,
   DepreciationCommitErrors,
   DepreciationCommitResponses,
@@ -356,9 +353,9 @@ import type {
   ExtractionStatusData,
   ExtractionStatusErrors,
   ExtractionStatusResponses,
-  FinalizeData,
-  FinalizeErrors,
-  FinalizeResponses,
+  FinalizeInvoiceData,
+  FinalizeInvoiceErrors,
+  FinalizeInvoiceResponses,
   GetArticleData,
   GetArticleErrors,
   GetArticleResponses,
@@ -387,6 +384,9 @@ import type {
   GetHeartbeatResponses,
   GetInviteInfoData,
   GetInviteInfoResponses,
+  GetInvoiceRotRutData,
+  GetInvoiceRotRutErrors,
+  GetInvoiceRotRutResponses,
   GetJournalEntryData,
   GetJournalEntryErrors,
   GetJournalEntryResponses,
@@ -498,6 +498,9 @@ import type {
   ListEventsResponses,
   ListFiscalPeriodsData,
   ListFiscalPeriodsResponses,
+  ListInvoiceDeliveriesData,
+  ListInvoiceDeliveriesErrors,
+  ListInvoiceDeliveriesResponses,
   ListJournalEntriesData,
   ListJournalEntriesResponses,
   ListLinksData,
@@ -509,6 +512,8 @@ import type {
   ListNoDocRequiredResponses,
   ListPayeeDefaultsData,
   ListPayeeDefaultsResponses,
+  ListPeppolFailedInvoicesData,
+  ListPeppolFailedInvoicesResponses,
   ListRulesData,
   ListRulesResponses,
   ListSignoffsData,
@@ -582,8 +587,6 @@ import type {
   NewClientContextResponses,
   NewCompanyContextData,
   NewCompanyContextResponses,
-  NextNumberData,
-  NextNumberResponses,
   NextVoucherNumberData,
   NextVoucherNumberResponses,
   OpeningBalanceReviewData,
@@ -612,8 +615,6 @@ import type {
   PatchRuleResponses,
   PatchSignupAccessData,
   PatchSignupAccessResponses,
-  PeppolFailedData,
-  PeppolFailedResponses,
   PeriodStatusData,
   PeriodStatusResponses,
   PipelineData,
@@ -625,15 +626,14 @@ import type {
   PostHeartbeatResponses,
   PostSessionGateData,
   PostSessionGateResponses,
+  PreviewNextInvoiceNumberData,
+  PreviewNextInvoiceNumberResponses,
   PromoteData,
   PromoteResponses,
   PromoteUndoData,
   PromoteUndoResponses,
   PruneAccountsData,
   PruneAccountsResponses,
-  QuoteStatusData,
-  QuoteStatusErrors,
-  QuoteStatusResponses,
   QvaliaWebhookData,
   QvaliaWebhookResponses,
   RattelseFlagsData,
@@ -726,9 +726,6 @@ import type {
   RevokeTeamInviteData,
   RevokeTeamInviteErrors,
   RevokeTeamInviteResponses,
-  RotRutData,
-  RotRutErrors,
-  RotRutResponses,
   RotRutSignalData,
   RotRutSignalResponses,
   SearchCompaniesData,
@@ -751,6 +748,9 @@ import type {
   SetPayeeDefaultResponses,
   SetProfileData,
   SetProfileResponses,
+  SetQuoteStatusData,
+  SetQuoteStatusErrors,
+  SetQuoteStatusResponses,
   SetUiStateData,
   SetUiStateResponses,
   SignupData,
@@ -6833,10 +6833,14 @@ export const exportArticles = <ThrowOnError extends boolean = false>(
 /**
  * Preview the next invoice number
  */
-export const nextNumber = <ThrowOnError extends boolean = false>(
-  options?: Options<NextNumberData, ThrowOnError>,
-): RequestResult<NextNumberResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<NextNumberResponses, unknown, ThrowOnError>({
+export const previewNextInvoiceNumber = <ThrowOnError extends boolean = false>(
+  options?: Options<PreviewNextInvoiceNumberData, ThrowOnError>,
+): RequestResult<PreviewNextInvoiceNumberResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    PreviewNextInvoiceNumberResponses,
+    unknown,
+    ThrowOnError
+  >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/next-number",
     ...options,
@@ -6848,16 +6852,18 @@ export const nextNumber = <ThrowOnError extends boolean = false>(
  * Ids of the active company's invoices whose latest Peppol delivery failed, for the invoice list's
  * "Peppol misslyckades" chip. One definition with the Att göra row, so the chips and the count agree.
  */
-export const peppolFailed = <ThrowOnError extends boolean = false>(
-  options?: Options<PeppolFailedData, ThrowOnError>,
-): RequestResult<PeppolFailedResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<PeppolFailedResponses, unknown, ThrowOnError>(
-    {
-      security: [{ scheme: "bearer", type: "http" }],
-      url: "/invoices/peppol-failed",
-      ...options,
-    },
-  );
+export const listPeppolFailedInvoices = <ThrowOnError extends boolean = false>(
+  options?: Options<ListPeppolFailedInvoicesData, ThrowOnError>,
+): RequestResult<ListPeppolFailedInvoicesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListPeppolFailedInvoicesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/peppol-failed",
+    ...options,
+  });
 
 /**
  * The invoice's masked ROT/RUT personnummer
@@ -6866,10 +6872,18 @@ export const peppolFailed = <ThrowOnError extends boolean = false>(
  * ciphertext, and the last four digits are not returned. Null when the invoice carries no personnummer or the stored
  * value cannot be decrypted.
  */
-export const rotRut = <ThrowOnError extends boolean = false>(
-  options: Options<RotRutData, ThrowOnError>,
-): RequestResult<RotRutResponses, RotRutErrors, ThrowOnError> =>
-  (options.client ?? client).get<RotRutResponses, RotRutErrors, ThrowOnError>({
+export const getInvoiceRotRut = <ThrowOnError extends boolean = false>(
+  options: Options<GetInvoiceRotRutData, ThrowOnError>,
+): RequestResult<
+  GetInvoiceRotRutResponses,
+  GetInvoiceRotRutErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetInvoiceRotRutResponses,
+    GetInvoiceRotRutErrors,
+    ThrowOnError
+  >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/{invoice_id}/rot-rut",
     ...options,
@@ -6881,12 +6895,16 @@ export const rotRut = <ThrowOnError extends boolean = false>(
  * Minimized delivery metadata. Exact message content, BCC recipients, provider identifiers, checksums and full
  * recipient addresses stay server-side; returned addresses are masked again here as defense in depth.
  */
-export const deliveries = <ThrowOnError extends boolean = false>(
-  options: Options<DeliveriesData, ThrowOnError>,
-): RequestResult<DeliveriesResponses, DeliveriesErrors, ThrowOnError> =>
+export const listInvoiceDeliveries = <ThrowOnError extends boolean = false>(
+  options: Options<ListInvoiceDeliveriesData, ThrowOnError>,
+): RequestResult<
+  ListInvoiceDeliveriesResponses,
+  ListInvoiceDeliveriesErrors,
+  ThrowOnError
+> =>
   (options.client ?? client).get<
-    DeliveriesResponses,
-    DeliveriesErrors,
+    ListInvoiceDeliveriesResponses,
+    ListInvoiceDeliveriesErrors,
     ThrowOnError
   >({
     security: [{ scheme: "bearer", type: "http" }],
@@ -6901,12 +6919,12 @@ export const deliveries = <ThrowOnError extends boolean = false>(
  * an invoice, after which the decision is locked. "expired" is never written: it is derived from valid_until.
  * Accepting a quote past valid_until is permitted here; the UI asks first. A cancelled quote cannot be decided.
  */
-export const quoteStatus = <ThrowOnError extends boolean = false>(
-  options: Options<QuoteStatusData, ThrowOnError>,
-): RequestResult<QuoteStatusResponses, QuoteStatusErrors, ThrowOnError> =>
+export const setQuoteStatus = <ThrowOnError extends boolean = false>(
+  options: Options<SetQuoteStatusData, ThrowOnError>,
+): RequestResult<SetQuoteStatusResponses, SetQuoteStatusErrors, ThrowOnError> =>
   (options.client ?? client).post<
-    QuoteStatusResponses,
-    QuoteStatusErrors,
+    SetQuoteStatusResponses,
+    SetQuoteStatusErrors,
     ThrowOnError
   >({
     security: [{ scheme: "bearer", type: "http" }],
@@ -6921,12 +6939,16 @@ export const quoteStatus = <ThrowOnError extends boolean = false>(
  * emits invoice.created. After this the invoice can be sent or cancelled (makulerad), but no longer hard-deleted,
  * because the number now belongs to the gap-free series (ML 17 kap 24§).
  */
-export const finalize = <ThrowOnError extends boolean = false>(
-  options: Options<FinalizeData, ThrowOnError>,
-): RequestResult<FinalizeResponses, FinalizeErrors, ThrowOnError> =>
+export const finalizeInvoice = <ThrowOnError extends boolean = false>(
+  options: Options<FinalizeInvoiceData, ThrowOnError>,
+): RequestResult<
+  FinalizeInvoiceResponses,
+  FinalizeInvoiceErrors,
+  ThrowOnError
+> =>
   (options.client ?? client).post<
-    FinalizeResponses,
-    FinalizeErrors,
+    FinalizeInvoiceResponses,
+    FinalizeInvoiceErrors,
     ThrowOnError
   >({
     security: [{ scheme: "bearer", type: "http" }],
@@ -6967,12 +6989,12 @@ export const refreshInvoiceExchangeRate = <
  * Copies the data, generates an F-series number LAST, marks a proforma cancelled and a quote accepted; the new
  * invoice links back through converted_from_id.
  */
-export const convert = <ThrowOnError extends boolean = false>(
-  options: Options<ConvertData, ThrowOnError>,
-): RequestResult<ConvertResponses, ConvertErrors, ThrowOnError> =>
+export const convertInvoice = <ThrowOnError extends boolean = false>(
+  options: Options<ConvertInvoiceData, ThrowOnError>,
+): RequestResult<ConvertInvoiceResponses, ConvertInvoiceErrors, ThrowOnError> =>
   (options.client ?? client).post<
-    ConvertResponses,
-    ConvertErrors,
+    ConvertInvoiceResponses,
+    ConvertInvoiceErrors,
     ThrowOnError
   >({
     security: [{ scheme: "bearer", type: "http" }],

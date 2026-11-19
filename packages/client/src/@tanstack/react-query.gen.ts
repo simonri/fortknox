@@ -71,7 +71,7 @@ import {
   commitJournalEntry,
   companyProfile,
   confirmSuggestions,
-  convert,
+  convertInvoice,
   correctJournalEntry,
   correctMetadata,
   createApiKey,
@@ -116,7 +116,6 @@ import {
   deleteLogo,
   deleteSupplier,
   deleteTransaction,
-  deliveries,
   depreciationCommit,
   depreciationPreview,
   deregisterPeppol,
@@ -144,7 +143,7 @@ import {
   extraction,
   extractionFields,
   extractionStatus,
-  finalize,
+  finalizeInvoice,
   getArticle,
   getByraBrand,
   getCounterparts,
@@ -156,6 +155,7 @@ import {
   getExtensionSettings,
   getHeartbeat,
   getInviteInfo,
+  getInvoiceRotRut,
   getJournalEntry,
   getMcpConnector,
   getMe,
@@ -205,11 +205,13 @@ import {
   listDocuments,
   listEvents,
   listFiscalPeriods,
+  listInvoiceDeliveries,
   listJournalEntries,
   listLinks,
   listMembers,
   listNoDocRequired,
   listPayeeDefaults,
+  listPeppolFailedInvoices,
   listRules,
   listSignoffs,
   listSuppliers,
@@ -239,7 +241,6 @@ import {
   moveTransactionCashAccount,
   newClientContext,
   newCompanyContext,
-  nextNumber,
   nextVoucherNumber,
   openingBalanceReview,
   openInvoices,
@@ -254,16 +255,15 @@ import {
   patchPreferences,
   patchRule,
   patchSignupAccess,
-  peppolFailed,
   periodStatus,
   pipeline,
   postDue,
   postHeartbeat,
   postSessionGate,
+  previewNextInvoiceNumber,
   promote,
   promoteUndo,
   pruneAccounts,
-  quoteStatus,
   qvaliaWebhook,
   rattelseFlags,
   rattelseLog,
@@ -298,7 +298,6 @@ import {
   revokeApiKey,
   revokeInvite,
   revokeTeamInvite,
-  rotRut,
   rotRutSignal,
   searchCompanies,
   searchDocuments,
@@ -309,6 +308,7 @@ import {
   setPassword,
   setPayeeDefault,
   setProfile,
+  setQuoteStatus,
   setUiState,
   signup,
   strikeLines,
@@ -458,8 +458,8 @@ import type {
   CommitJournalEntryError,
   CompanyProfileData,
   ConfirmSuggestionsData,
-  ConvertData,
-  ConvertError,
+  ConvertInvoiceData,
+  ConvertInvoiceError,
   CorrectJournalEntryData,
   CorrectJournalEntryError,
   CorrectMetadataData,
@@ -526,8 +526,6 @@ import type {
   DeleteSupplierError,
   DeleteTransactionData,
   DeleteTransactionError,
-  DeliveriesData,
-  DeliveriesError,
   DepreciationCommitData,
   DepreciationCommitError,
   DepreciationPreviewData,
@@ -572,8 +570,8 @@ import type {
   ExtractionFieldsError,
   ExtractionStatusData,
   ExtractionStatusError,
-  FinalizeData,
-  FinalizeError,
+  FinalizeInvoiceData,
+  FinalizeInvoiceError,
   GetArticleData,
   GetArticleError,
   GetByraBrandData,
@@ -591,6 +589,8 @@ import type {
   GetExtensionSettingsError,
   GetHeartbeatData,
   GetInviteInfoData,
+  GetInvoiceRotRutData,
+  GetInvoiceRotRutError,
   GetJournalEntryData,
   GetJournalEntryError,
   GetMcpConnectorData,
@@ -656,12 +656,15 @@ import type {
   ListDocumentsData,
   ListEventsData,
   ListFiscalPeriodsData,
+  ListInvoiceDeliveriesData,
+  ListInvoiceDeliveriesError,
   ListJournalEntriesData,
   ListLinksData,
   ListLinksError,
   ListMembersData,
   ListNoDocRequiredData,
   ListPayeeDefaultsData,
+  ListPeppolFailedInvoicesData,
   ListRulesData,
   ListSignoffsData,
   ListSignoffsError,
@@ -706,7 +709,6 @@ import type {
   MoveTransactionCashAccountError,
   NewClientContextData,
   NewCompanyContextData,
-  NextNumberData,
   NextVoucherNumberData,
   OpeningBalanceReviewData,
   OpeningBalanceReviewError,
@@ -722,18 +724,16 @@ import type {
   PatchRuleData,
   PatchRuleError,
   PatchSignupAccessData,
-  PeppolFailedData,
   PeriodStatusData,
   PipelineData,
   PipelineError,
   PostDueData,
   PostHeartbeatData,
   PostSessionGateData,
+  PreviewNextInvoiceNumberData,
   PromoteData,
   PromoteUndoData,
   PruneAccountsData,
-  QuoteStatusData,
-  QuoteStatusError,
   QvaliaWebhookData,
   RattelseFlagsData,
   RattelseLogData,
@@ -792,8 +792,6 @@ import type {
   RevokeInviteError,
   RevokeTeamInviteData,
   RevokeTeamInviteError,
-  RotRutData,
-  RotRutError,
   RotRutSignalData,
   SearchCompaniesData,
   SearchDocumentsData,
@@ -806,6 +804,8 @@ import type {
   SetPasswordData,
   SetPayeeDefaultData,
   SetProfileData,
+  SetQuoteStatusData,
+  SetQuoteStatusError,
   SetUiStateData,
   SignupData,
   StrikeLinesData,
@@ -9992,21 +9992,24 @@ export const exportArticlesOptions = (options?: Options<ExportArticlesData>) =>
     queryKey: exportArticlesQueryKey(options),
   });
 
-export const nextNumberQueryKey = (options?: Options<NextNumberData>) =>
-  createQueryKey("nextNumber", options);
+export const previewNextInvoiceNumberQueryKey = (
+  options?: Options<PreviewNextInvoiceNumberData>,
+) => createQueryKey("previewNextInvoiceNumber", options);
 
 /**
  * Preview the next invoice number
  */
-export const nextNumberOptions = (options?: Options<NextNumberData>) =>
+export const previewNextInvoiceNumberOptions = (
+  options?: Options<PreviewNextInvoiceNumberData>,
+) =>
   queryOptions<
     unknown,
     DefaultError,
     unknown,
-    ReturnType<typeof nextNumberQueryKey>
+    ReturnType<typeof previewNextInvoiceNumberQueryKey>
   >({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await nextNumber({
+      const { data } = await previewNextInvoiceNumber({
         ...options,
         ...queryKey[0],
         signal,
@@ -10014,11 +10017,12 @@ export const nextNumberOptions = (options?: Options<NextNumberData>) =>
       });
       return data;
     },
-    queryKey: nextNumberQueryKey(options),
+    queryKey: previewNextInvoiceNumberQueryKey(options),
   });
 
-export const peppolFailedQueryKey = (options?: Options<PeppolFailedData>) =>
-  createQueryKey("peppolFailed", options);
+export const listPeppolFailedInvoicesQueryKey = (
+  options?: Options<ListPeppolFailedInvoicesData>,
+) => createQueryKey("listPeppolFailedInvoices", options);
 
 /**
  * Invoices whose latest Peppol delivery failed
@@ -10026,15 +10030,17 @@ export const peppolFailedQueryKey = (options?: Options<PeppolFailedData>) =>
  * Ids of the active company's invoices whose latest Peppol delivery failed, for the invoice list's
  * "Peppol misslyckades" chip. One definition with the Att göra row, so the chips and the count agree.
  */
-export const peppolFailedOptions = (options?: Options<PeppolFailedData>) =>
+export const listPeppolFailedInvoicesOptions = (
+  options?: Options<ListPeppolFailedInvoicesData>,
+) =>
   queryOptions<
     unknown,
     DefaultError,
     unknown,
-    ReturnType<typeof peppolFailedQueryKey>
+    ReturnType<typeof listPeppolFailedInvoicesQueryKey>
   >({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await peppolFailed({
+      const { data } = await listPeppolFailedInvoices({
         ...options,
         ...queryKey[0],
         signal,
@@ -10042,11 +10048,12 @@ export const peppolFailedOptions = (options?: Options<PeppolFailedData>) =>
       });
       return data;
     },
-    queryKey: peppolFailedQueryKey(options),
+    queryKey: listPeppolFailedInvoicesQueryKey(options),
   });
 
-export const rotRutQueryKey = (options: Options<RotRutData>) =>
-  createQueryKey("rotRut", options);
+export const getInvoiceRotRutQueryKey = (
+  options: Options<GetInvoiceRotRutData>,
+) => createQueryKey("getInvoiceRotRut", options);
 
 /**
  * The invoice's masked ROT/RUT personnummer
@@ -10055,15 +10062,17 @@ export const rotRutQueryKey = (options: Options<RotRutData>) =>
  * ciphertext, and the last four digits are not returned. Null when the invoice carries no personnummer or the stored
  * value cannot be decrypted.
  */
-export const rotRutOptions = (options: Options<RotRutData>) =>
+export const getInvoiceRotRutOptions = (
+  options: Options<GetInvoiceRotRutData>,
+) =>
   queryOptions<
     unknown,
-    RotRutError,
+    GetInvoiceRotRutError,
     unknown,
-    ReturnType<typeof rotRutQueryKey>
+    ReturnType<typeof getInvoiceRotRutQueryKey>
   >({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await rotRut({
+      const { data } = await getInvoiceRotRut({
         ...options,
         ...queryKey[0],
         signal,
@@ -10071,11 +10080,12 @@ export const rotRutOptions = (options: Options<RotRutData>) =>
       });
       return data;
     },
-    queryKey: rotRutQueryKey(options),
+    queryKey: getInvoiceRotRutQueryKey(options),
   });
 
-export const deliveriesQueryKey = (options: Options<DeliveriesData>) =>
-  createQueryKey("deliveries", options);
+export const listInvoiceDeliveriesQueryKey = (
+  options: Options<ListInvoiceDeliveriesData>,
+) => createQueryKey("listInvoiceDeliveries", options);
 
 /**
  * Delivery history of an invoice
@@ -10083,15 +10093,17 @@ export const deliveriesQueryKey = (options: Options<DeliveriesData>) =>
  * Minimized delivery metadata. Exact message content, BCC recipients, provider identifiers, checksums and full
  * recipient addresses stay server-side; returned addresses are masked again here as defense in depth.
  */
-export const deliveriesOptions = (options: Options<DeliveriesData>) =>
+export const listInvoiceDeliveriesOptions = (
+  options: Options<ListInvoiceDeliveriesData>,
+) =>
   queryOptions<
     unknown,
-    DeliveriesError,
+    ListInvoiceDeliveriesError,
     unknown,
-    ReturnType<typeof deliveriesQueryKey>
+    ReturnType<typeof listInvoiceDeliveriesQueryKey>
   >({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await deliveries({
+      const { data } = await listInvoiceDeliveries({
         ...options,
         ...queryKey[0],
         signal,
@@ -10099,7 +10111,7 @@ export const deliveriesOptions = (options: Options<DeliveriesData>) =>
       });
       return data;
     },
-    queryKey: deliveriesQueryKey(options),
+    queryKey: listInvoiceDeliveriesQueryKey(options),
   });
 
 /**
@@ -10109,16 +10121,20 @@ export const deliveriesOptions = (options: Options<DeliveriesData>) =>
  * an invoice, after which the decision is locked. "expired" is never written: it is derived from valid_until.
  * Accepting a quote past valid_until is permitted here; the UI asks first. A cancelled quote cannot be decided.
  */
-export const quoteStatusMutation = (
-  options?: Partial<Options<QuoteStatusData>>,
-): UseMutationOptions<unknown, QuoteStatusError, Options<QuoteStatusData>> => {
+export const setQuoteStatusMutation = (
+  options?: Partial<Options<SetQuoteStatusData>>,
+): UseMutationOptions<
+  unknown,
+  SetQuoteStatusError,
+  Options<SetQuoteStatusData>
+> => {
   const mutationOptions: UseMutationOptions<
     unknown,
-    QuoteStatusError,
-    Options<QuoteStatusData>
+    SetQuoteStatusError,
+    Options<SetQuoteStatusData>
   > = {
     mutationFn: async (fnOptions) => {
-      const { data } = await quoteStatus({
+      const { data } = await setQuoteStatus({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -10136,16 +10152,20 @@ export const quoteStatusMutation = (
  * emits invoice.created. After this the invoice can be sent or cancelled (makulerad), but no longer hard-deleted,
  * because the number now belongs to the gap-free series (ML 17 kap 24§).
  */
-export const finalizeMutation = (
-  options?: Partial<Options<FinalizeData>>,
-): UseMutationOptions<unknown, FinalizeError, Options<FinalizeData>> => {
+export const finalizeInvoiceMutation = (
+  options?: Partial<Options<FinalizeInvoiceData>>,
+): UseMutationOptions<
+  unknown,
+  FinalizeInvoiceError,
+  Options<FinalizeInvoiceData>
+> => {
   const mutationOptions: UseMutationOptions<
     unknown,
-    FinalizeError,
-    Options<FinalizeData>
+    FinalizeInvoiceError,
+    Options<FinalizeInvoiceData>
   > = {
     mutationFn: async (fnOptions) => {
-      const { data } = await finalize({
+      const { data } = await finalizeInvoice({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -10194,16 +10214,20 @@ export const refreshInvoiceExchangeRateMutation = (
  * Copies the data, generates an F-series number LAST, marks a proforma cancelled and a quote accepted; the new
  * invoice links back through converted_from_id.
  */
-export const convertMutation = (
-  options?: Partial<Options<ConvertData>>,
-): UseMutationOptions<unknown, ConvertError, Options<ConvertData>> => {
+export const convertInvoiceMutation = (
+  options?: Partial<Options<ConvertInvoiceData>>,
+): UseMutationOptions<
+  unknown,
+  ConvertInvoiceError,
+  Options<ConvertInvoiceData>
+> => {
   const mutationOptions: UseMutationOptions<
     unknown,
-    ConvertError,
-    Options<ConvertData>
+    ConvertInvoiceError,
+    Options<ConvertInvoiceData>
   > = {
     mutationFn: async (fnOptions) => {
-      const { data } = await convert({
+      const { data } = await convertInvoice({
         ...options,
         ...fnOptions,
         throwOnError: true,

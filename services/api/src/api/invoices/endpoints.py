@@ -79,7 +79,7 @@ def _invalid_id(ctx: RouteContext) -> Response:
 
 @router.get("/invoices/next-number", summary="Preview the next invoice number", response_model=None)
 @with_route_context("invoice.peek_next_number")
-async def next_number(request: Request, ctx: RouteContext) -> Response:
+async def preview_next_invoice_number(request: Request, ctx: RouteContext) -> Response:
   document_type = request.query_params.get("document_type", "invoice")
   if document_type not in ("invoice", "proforma", "delivery_note", "quote"):
     return JSONResponse({"error": "invalid document_type", "requestId": ctx.request_id}, status_code=400)
@@ -114,7 +114,7 @@ async def next_number(request: Request, ctx: RouteContext) -> Response:
 
 @router.get("/invoices/peppol-failed", summary="Invoices whose latest Peppol delivery failed", response_model=None)
 @with_route_context("invoice.peppol.failed.list")
-async def peppol_failed(ctx: RouteContext) -> Response:
+async def list_peppol_failed_invoices(ctx: RouteContext) -> Response:
   """Ids of the active company's invoices whose latest Peppol delivery failed, for the invoice list's
   "Peppol misslyckades" chip. One definition with the Att göra row, so the chips and the count agree."""
   invoice_ids = await list_peppol_failed_invoice_ids(ctx.session, ctx.company_id)
@@ -126,7 +126,7 @@ async def peppol_failed(ctx: RouteContext) -> Response:
 
 @router.get("/invoices/{invoice_id}/rot-rut", summary="The invoice's masked ROT/RUT personnummer", response_model=None)
 @with_route_context("invoice.rot_rut.read")
-async def rot_rut(ctx: RouteContext, invoice_id: str) -> Response:
+async def get_invoice_rot_rut(ctx: RouteContext, invoice_id: str) -> Response:
   """The display form of the invoice's ROT/RUT personnummer, `YYYYMMDD-XXXX`. The mask is computed here from the
   ciphertext, and the last four digits are not returned. Null when the invoice carries no personnummer or the stored
   value cannot be decrypted."""
@@ -165,7 +165,7 @@ def _mask_recipient_domain(address: str) -> str:
 
 @router.get("/invoices/{invoice_id}/deliveries", summary="Delivery history of an invoice", response_model=None)
 @with_route_context("invoice.deliveries.list")
-async def deliveries(ctx: RouteContext, invoice_id: str) -> Response:
+async def list_invoice_deliveries(ctx: RouteContext, invoice_id: str) -> Response:
   """Minimized delivery metadata. Exact message content, BCC recipients, provider identifiers, checksums and full
   recipient addresses stay server-side; returned addresses are masked again here as defense in depth."""
   if not _is_zod_uuid(invoice_id):
@@ -213,7 +213,7 @@ async def deliveries(ctx: RouteContext, invoice_id: str) -> Response:
 
 @router.post("/invoices/{invoice_id}/quote-status", summary="Record the customer's decision on a quote", response_model=None)
 @with_route_context("invoice.quote_status", require_write=True)
-async def quote_status(request: Request, ctx: RouteContext, invoice_id: str) -> Response:
+async def set_quote_status(request: Request, ctx: RouteContext, invoice_id: str) -> Response:
   """Open, accepted or declined. Any transition between the three is allowed until the quote has been converted to
   an invoice, after which the decision is locked. "expired" is never written: it is derived from valid_until.
   Accepting a quote past valid_until is permitted here; the UI asks first. A cancelled quote cannot be decided."""
@@ -297,7 +297,7 @@ async def quote_status(request: Request, ctx: RouteContext, invoice_id: str) -> 
 
 @router.post("/invoices/{invoice_id}/finalize", summary="Finalize a draft invoice", response_model=None)
 @with_route_context("invoice.finalize", require_write=True)
-async def finalize(ctx: RouteContext, invoice_id: str) -> Response:
+async def finalize_invoice(ctx: RouteContext, invoice_id: str) -> Response:
   """ "Granska och skapa": turns an unnumbered draft into a real, issued invoice: allocates the F-series number and
   emits invoice.created. After this the invoice can be sent or cancelled (makulerad), but no longer hard-deleted,
   because the number now belongs to the gap-free series (ML 17 kap 24§)."""
@@ -533,7 +533,7 @@ async def refresh_invoice_exchange_rate(ctx: RouteContext, invoice_id: str) -> R
 
 @router.post("/invoices/{invoice_id}/convert", summary="Convert a proforma or an accepted quote to an invoice", response_model=None)
 @with_route_context("invoice.convert", require_write=True)
-async def convert(ctx: RouteContext, invoice_id: str) -> Response:
+async def convert_invoice(ctx: RouteContext, invoice_id: str) -> Response:
   """Copies the data, generates an F-series number LAST, marks a proforma cancelled and a quote accepted; the new
   invoice links back through converted_from_id."""
   result = await convert_to_invoice.convert_to_invoice(ctx.session, user_id=ctx.user.id, company_id=ctx.company_id, source_id=invoice_id)
