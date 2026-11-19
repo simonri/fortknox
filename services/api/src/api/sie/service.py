@@ -172,3 +172,23 @@ def detect_article_columns(headers: list[str]) -> dict[str, Any]:
   """src/lib/import/articles/column-detector.ts detectArticleColumns: the article importer's column detection over a header
   row ({confidence, name_col, price_col, vat_rate_col, revenue_account_col, ...})."""
   raise PortStub("src/lib/import/articles/column-detector.ts:detectArticleColumns")
+
+
+def ledger_claims(cash_accounts: list[dict[str, Any]], connection_id: str | None = None) -> dict[str, Any]:
+  """src/lib/onboarding-books/ledger.ts ledgerClaims: the onboarding ledger preview's view of the company's
+  cash_accounts rows for a connection being set up: `{used, connected, holders}`. Stub (PLAN 4.10), needed by
+  banking.api.06 (cash-accounts service.test.ts "the onboarding preview hands out what the server would")."""
+  raise PortStub("src/lib/onboarding-books/ledger.ts:ledgerClaims")
+
+
+def allocate_ledgers(
+  ticked: list[dict[str, Any]],
+  used: Any,
+  picks: dict[str, str] | None = None,
+  connected: Any = None,
+  chart: Any = (),
+  holders: Any = (),
+) -> dict[str, str]:
+  """src/lib/onboarding-books/ledger.ts allocateLedgers: uid -> the ledger the onboarding preview proposes for each
+  ticked bank account, on the server's slot rule. Stub (PLAN 4.10), needed by banking.api.06."""
+  raise PortStub("src/lib/onboarding-books/ledger.ts:allocateLedgers")
