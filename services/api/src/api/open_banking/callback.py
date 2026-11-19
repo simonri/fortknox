@@ -25,7 +25,7 @@ from fastapi import Request
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
-from starlette.responses import RedirectResponse, Response, StreamingResponse
+from starlette.responses import JSONResponse, RedirectResponse, Response, StreamingResponse
 
 from api.auth import oauth_flow_binding
 from api.auth.require_auth import UnmarkedUserInfo
@@ -180,8 +180,27 @@ async def _handle_denial(session: AsyncSession, error: str, error_description: s
   return _redirect(f"{base_url}/settings/banking?bank_error={encode_uri_component(user_message)}")
 
 
+def _wants_json(request: Request) -> bool:
+  """The web hop's call (apps/web/src/lib/banking/enable-banking-callback.ts) asks for JSON; a browser navigation
+  (the bank's own redirect) never sends `Accept: application/json`."""
+  return "application/json" in request.headers.get("accept", "").lower()
+
+
 @router.get("/extensions/enable-banking/callback", summary="Enable Banking PSD2 authorization callback", response_model=None)
 async def enable_banking_callback(request: Request, session: DBSession, info: UnmarkedUserInfo) -> Response:
+  """The bank redirects the browser to the web app's /extensions/enable-banking/callback, which calls this route with
+  the bearer and `Accept: application/json` (DECISIONS banking gate). In that mode every 307 answers 200
+  `{"redirect": url}` and the finalize work answers once it is done, with the URL the streamed page would have sent
+  the tab to; the web page shows the finalize shell meanwhile and navigates. A navigation without the header keeps
+  the redirects and the streamed page."""
+  json_hop = _wants_json(request)
+  response = await _callback(request, session, info, json_hop=json_hop)
+  if json_hop and isinstance(response, RedirectResponse):
+    return JSONResponse({"redirect": response.headers["location"]}, headers={"Cache-Control": "no-store"})
+  return response
+
+
+async def _callback(request: Request, session: AsyncSession, info: Any, *, json_hop: bool) -> Response:
   query = request.query_params
   code = query.get("code")
   state = query.get("state")
@@ -269,6 +288,14 @@ async def enable_banking_callback(request: Request, session: DBSession, info: Un
       return await cleanup_failed_finalize(session, pending, state)
 
   task = asyncio.create_task(finalize())
+  if json_hop:
+    try:
+      target_path = await asyncio.shield(task)
+    except asyncio.CancelledError:
+      # The tab closed: the finalize work completes regardless, as on the streamed page.
+      await task
+      raise
+    return JSONResponse({"redirect": f"{return_origin}{target_path}"}, headers={"Cache-Control": "no-store"})
   csp_nonce = request_csp_nonce(request.headers)
   csp = "; ".join(
     ["default-src 'none'", f"script-src 'nonce-{csp_nonce}'", "style-src 'unsafe-inline'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'"]

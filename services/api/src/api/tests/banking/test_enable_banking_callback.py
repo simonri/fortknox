@@ -342,6 +342,37 @@ class TestAuthenticationAndRedirects:
     assert h.order.index("read") < h.order.index("create")
 
 
+class TestWebHopJsonAnswers:
+  """Not ported from the TS: the web app's /extensions/enable-banking/callback calls this route with the bearer and
+  `Accept: application/json`, and each 307 or finished finalize answers {"redirect": url} instead."""
+
+  JSON = {"Accept": "application/json"}
+
+  async def test_answers_a_refusal_redirect_as_json(self, h: Harness, client: httpx.AsyncClient) -> None:
+    res, _ = await complete(client, {"state": "valid-state"}, headers=self.JSON)
+    assert res.status_code == 200
+    assert "bank_error=" in res.json()["redirect"]
+
+  async def test_answers_the_finished_finalize_with_the_page_target(self, h: Harness, client: httpx.AsyncClient) -> None:
+    await h.update_pending(oauth_origin="https://books.partner.example")
+    res, _ = await complete(client, headers=self.JSON)
+    assert res.status_code == 200
+    assert res.json() == {"redirect": f"https://books.partner.example/settings/banking?select_accounts={h.connection_id}"}
+
+  async def test_answers_the_login_bounce_as_json_with_the_callback_as_next(self, h: Harness, client: httpx.AsyncClient, app: FastAPI) -> None:
+    app.dependency_overrides[request_user] = lambda: None
+    try:
+      res, _ = await complete(client, headers=self.JSON)
+    finally:
+      from api.tests.fixtures.base import _fake_verify_token
+
+      app.dependency_overrides[request_user] = _fake_verify_token
+    url = urlsplit(res.json()["redirect"])
+    assert url.path == "/login"
+    assert query_of(res.json()["redirect"])["next"].startswith("/extensions/enable-banking/callback?")
+    assert h.calls["create"] == []
+
+
 class TestOneCallbackTransaction:
   async def test_streams_a_private_progress_page_and_finalizes_every_mirror_without_direct_writes(self, h: Harness, client: httpx.AsyncClient) -> None:
     h.create_result = {

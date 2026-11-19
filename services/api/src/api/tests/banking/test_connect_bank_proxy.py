@@ -84,7 +84,7 @@ class Harness:
     monkeypatch.setattr(fetch_module, "fetch", fetch)
     monkeypatch.setattr(settings, "ENABLE_BANKING_API_URL_PRODUCTION", "")
     monkeypatch.setattr(settings, "ENABLE_BANKING_API_URL", "https://api.enablebanking.com")
-    monkeypatch.setattr(settings, "API_BASE_URL", "https://app.gnubok.se")
+    monkeypatch.setattr(settings, "FRONTEND_BASE_URL", "https://app.gnubok.se")
 
   def eb_ok(self, body: Any, status: int = 200) -> None:
     self.fetch_queue.append(httpx.Response(status, content=json.dumps(body).encode(), headers={"content-type": "application/json"}))

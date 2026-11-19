@@ -111,6 +111,26 @@ def build_duplicate_booking_claim(dup: Mapping[str, Any], transaction_currency: 
 # ── Helper: ensure a fiscal period covers the date ──────────────────────────────────────────────────────────────
 
 
+def fiscal_period_for_date(tx_date: str, fiscal_year_start_month: int) -> dict[str, str]:
+  """ensureFiscalPeriod's räkenskapsår for a date (categorize-core.ts and the categorize route, the same lines): the
+  start year (the date's year, or the one before when a broken year has not started yet), the first day of the start
+  month, the last day of the month before it a year on (12 for a calendar year, leap Februaries included), and the
+  name 'Räkenskapsår YYYY' or 'Räkenskapsår YYYY/YYYY'. Pinned by tests/parity/banking/test_parity_fiscal_period.py."""
+  tx_year, tx_month = int(tx_date[0:4]), int(tx_date[5:7])
+  if fiscal_year_start_month == 1 or tx_month >= fiscal_year_start_month:
+    start_year = tx_year
+  else:
+    start_year = tx_year - 1
+  end_year = start_year if fiscal_year_start_month == 1 else start_year + 1
+  end_month = 12 if fiscal_year_start_month == 1 else fiscal_year_start_month - 1
+  last_day = calendar.monthrange(end_year, end_month)[1]
+  return {
+    "period_start": f"{start_year}-{fiscal_year_start_month:02d}-01",
+    "period_end": f"{end_year}-{end_month:02d}-{last_day:02d}",
+    "name": f"Räkenskapsår {start_year}" if fiscal_year_start_month == 1 else f"Räkenskapsår {start_year}/{end_year}",
+  }
+
+
 async def ensure_fiscal_period(session: AsyncSession, user_id: UUID | str, company_id: UUID | str, tx_date: str, fiscal_year_start_month: int = 1) -> bool:
   """ensureFiscalPeriod: True when an open period covers the date, or the date predates the company's first period
   (#1825: never mint a pre-registration year; the pre-FY clamp in create_transaction_journal_entry books it on the
@@ -138,17 +158,8 @@ async def ensure_fiscal_period(session: AsyncSession, user_id: UUID | str, compa
   if earliest and tx_date < earliest:
     return True
 
-  tx_year, tx_month = int(tx_date[0:4]), int(tx_date[5:7])
-  if fiscal_year_start_month == 1 or tx_month >= fiscal_year_start_month:
-    start_year = tx_year
-  else:
-    start_year = tx_year - 1
-  period_start = f"{start_year}-{fiscal_year_start_month:02d}-01"
-  end_year = start_year if fiscal_year_start_month == 1 else start_year + 1
-  end_month = 12 if fiscal_year_start_month == 1 else fiscal_year_start_month - 1
-  last_day = calendar.monthrange(end_year, end_month)[1]
-  period_end = f"{end_year}-{end_month:02d}-{last_day:02d}"
-  name = f"Räkenskapsår {start_year}" if fiscal_year_start_month == 1 else f"Räkenskapsår {start_year}/{end_year}"
+  bounds = fiscal_period_for_date(tx_date, fiscal_year_start_month)
+  period_start, period_end, name = bounds["period_start"], bounds["period_end"], bounds["name"]
   try:
     async with session.begin_nested():
       await session.execute(

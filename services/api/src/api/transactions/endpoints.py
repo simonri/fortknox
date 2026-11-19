@@ -9,7 +9,6 @@
 Success shapes and failure envelopes are those of the TS routes.
 """
 
-import calendar
 import contextlib
 from datetime import date
 from typing import Any
@@ -59,6 +58,7 @@ from api.invoices.service import OperationOutcome
 from api.onboarding import service as onboarding
 from api.public_v1 import service as public_v1
 from api.transactions import booking_duplicate, document_attach, inbox_underlag, is_booked, manage
+from api.transactions.categorize_core import fiscal_period_for_date
 from api.transactions.invoice_match_suggestion import find_invoice_match_suggestion
 
 router = APIRouter(tags=["transactions"])
@@ -219,26 +219,14 @@ async def book_transaction(request: Request, ctx: RouteContext, transaction_id: 
 
   amount = transaction["amount"]
   if not books_bank_line_in_bank_direction(lines, settlement_account, amount):
-    withdrawal = amount < 0
-    shown = format_currency(abs(amount), transaction.get("currency"))
-    acct = settlement_account
-    if withdrawal:
-      message_sv = f"Transaktionen är ett uttag på {shown} från bankkontot, så konto {acct} ska stå i kredit. Lägg beloppet i kredit på {acct}, "
-      message_sv += "eller kontrollera transaktionen om pengarna i själva verket kom in på kontot."
-      message_en = f"The transaction is a withdrawal of {shown} from the bank account, so account {acct} must be credited. Credit {acct}, "
-      message_en += "or check the transaction if the money in fact came into the account."
-    else:
-      message_sv = f"Transaktionen är en insättning på {shown} till bankkontot, så konto {acct} ska stå i debet. Lägg beloppet i debet på {acct}, "
-      message_sv += "eller kontrollera transaktionen om pengarna i själva verket gick ut från kontot."
-      message_en = f"The transaction is a deposit of {shown} into the bank account, so account {acct} must be debited. Debit {acct}, "
-      message_en += "or check the transaction if the money in fact left the account."
+    refusal = bank_line_direction_refusal(amount, transaction.get("currency"), settlement_account)
     return error_response_from_code(
       "TRANSACTION_BOOK_BANK_LINE_DIRECTION",
       log,
       request_id=ctx.request_id,
-      message_sv=message_sv,
-      message_en=message_en,
-      details={"settlement_account": settlement_account, "required_side": "credit" if withdrawal else "debit"},
+      message_sv=refusal["message_sv"],
+      message_en=refusal["message_en"],
+      details={"settlement_account": settlement_account, "required_side": refusal["required_side"]},
     )
 
   entry_input: dict[str, Any] = {
@@ -283,6 +271,26 @@ async def book_transaction(request: Request, ctx: RouteContext, transaction_id: 
   return _json({"data": journal_entry, "journal_entry_id": journal_entry["id"], "success": True})
 
 
+def bank_line_direction_refusal(amount: Any, currency: str | None, settlement_account: str) -> dict[str, str]:
+  """The book route's TRANSACTION_BOOK_BANK_LINE_DIRECTION texts (book/route.ts): the bank line's side for a
+  withdrawal (credit) or a deposit (debit), with the amount through formatCurrency(Math.abs(amount), currency).
+  Pinned by tests/parity/banking/test_parity_banking_gate.py."""
+  withdrawal = amount < 0
+  shown = format_currency(abs(amount), currency)
+  acct = settlement_account
+  if withdrawal:
+    message_sv = f"Transaktionen är ett uttag på {shown} från bankkontot, så konto {acct} ska stå i kredit. Lägg beloppet i kredit på {acct}, "
+    message_sv += "eller kontrollera transaktionen om pengarna i själva verket kom in på kontot."
+    message_en = f"The transaction is a withdrawal of {shown} from the bank account, so account {acct} must be credited. Credit {acct}, "
+    message_en += "or check the transaction if the money in fact came into the account."
+  else:
+    message_sv = f"Transaktionen är en insättning på {shown} till bankkontot, så konto {acct} ska stå i debet. Lägg beloppet i debet på {acct}, "
+    message_sv += "eller kontrollera transaktionen om pengarna i själva verket gick ut från kontot."
+    message_en = f"The transaction is a deposit of {shown} into the bank account, so account {acct} must be debited. Debit {acct}, "
+    message_en += "or check the transaction if the money in fact left the account."
+  return {"message_sv": message_sv, "message_en": message_en, "required_side": "credit" if withdrawal else "debit"}
+
+
 async def _ensure_fiscal_period(ctx: RouteContext, tx_date: str, fiscal_year_start_month: int, log: Any) -> bool:
   """ensureFiscalPeriod: an open period covering the date, created as the räkenskapsår when missing. A date before
   the company's first period never mints a year (#1825): the engine's pre-FY clamp books it on the first day."""
@@ -307,14 +315,8 @@ async def _ensure_fiscal_period(ctx: RouteContext, tx_date: str, fiscal_year_sta
   if earliest and tx_date < earliest:
     return True
 
-  tx_year, tx_month = int(tx_date[0:4]), int(tx_date[5:7])
-  start_year = tx_year if fiscal_year_start_month == 1 or tx_month >= fiscal_year_start_month else tx_year - 1
-  period_start = f"{start_year}-{fiscal_year_start_month:02d}-01"
-  end_year = start_year if fiscal_year_start_month == 1 else start_year + 1
-  end_month = 12 if fiscal_year_start_month == 1 else fiscal_year_start_month - 1
-  last_day = calendar.monthrange(end_year, end_month)[1]
-  period_end = f"{end_year}-{end_month:02d}-{last_day:02d}"
-  name = f"Räkenskapsår {start_year}" if fiscal_year_start_month == 1 else f"Räkenskapsår {start_year}/{end_year}"
+  bounds = fiscal_period_for_date(tx_date, fiscal_year_start_month)
+  period_start, period_end, name = bounds["period_start"], bounds["period_end"], bounds["name"]
   try:
     async with session.begin_nested():
       await session.execute(

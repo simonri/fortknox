@@ -67,6 +67,7 @@ import { Route as AppSettingsTeamRouteImport } from './routes/_app/settings/team
 import { Route as AppSettingsTemplatesRouteImport } from './routes/_app/settings/templates'
 import { Route as AppSuppliersIndexRouteImport } from './routes/_app/suppliers/index'
 import { Route as AppSuppliersIdRouteImport } from './routes/_app/suppliers/$id'
+import { Route as ExtensionsEnableBankingCallbackRouteImport } from './routes/extensions/enable-banking/callback'
 import { Route as AppBookkeepingYearEndIndexRouteImport } from './routes/_app/bookkeeping/year-end/index'
 import { Route as AppBookkeepingYearEndArsredovisningRouteImport } from './routes/_app/bookkeeping/year-end/arsredovisning'
 import { Route as AppBookkeepingYearEndPeriodiseringRouteImport } from './routes/_app/bookkeeping/year-end/periodisering'
@@ -363,6 +364,12 @@ const AppSuppliersIdRoute = AppSuppliersIdRouteImport.update({
   path: '/suppliers/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const ExtensionsEnableBankingCallbackRoute =
+  ExtensionsEnableBankingCallbackRouteImport.update({
+    id: '/extensions/enable-banking/callback',
+    path: '/extensions/enable-banking/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AppBookkeepingYearEndIndexRoute =
   AppBookkeepingYearEndIndexRouteImport.update({
     id: '/bookkeeping/year-end/',
@@ -441,6 +448,7 @@ export interface FileRoutesByFullPath {
   '/settings/team': typeof AppSettingsTeamRoute
   '/settings/templates': typeof AppSettingsTemplatesRoute
   '/suppliers/$id': typeof AppSuppliersIdRoute
+  '/extensions/enable-banking/callback': typeof ExtensionsEnableBankingCallbackRoute
   '/articles/': typeof AppArticlesIndexRoute
   '/bookkeeping/': typeof AppBookkeepingIndexRoute
   '/byra/': typeof AppByraIndexRoute
@@ -504,6 +512,7 @@ export interface FileRoutesByTo {
   '/settings/team': typeof AppSettingsTeamRoute
   '/settings/templates': typeof AppSettingsTemplatesRoute
   '/suppliers/$id': typeof AppSuppliersIdRoute
+  '/extensions/enable-banking/callback': typeof ExtensionsEnableBankingCallbackRoute
   '/articles': typeof AppArticlesIndexRoute
   '/bookkeeping': typeof AppBookkeepingIndexRoute
   '/byra': typeof AppByraIndexRoute
@@ -570,6 +579,7 @@ export interface FileRoutesById {
   '/_app/settings/team': typeof AppSettingsTeamRoute
   '/_app/settings/templates': typeof AppSettingsTemplatesRoute
   '/_app/suppliers/$id': typeof AppSuppliersIdRoute
+  '/extensions/enable-banking/callback': typeof ExtensionsEnableBankingCallbackRoute
   '/_app/articles/': typeof AppArticlesIndexRoute
   '/_app/bookkeeping/': typeof AppBookkeepingIndexRoute
   '/_app/byra/': typeof AppByraIndexRoute
@@ -636,6 +646,7 @@ export interface FileRouteTypes {
     | '/settings/team'
     | '/settings/templates'
     | '/suppliers/$id'
+    | '/extensions/enable-banking/callback'
     | '/articles/'
     | '/bookkeeping/'
     | '/byra/'
@@ -699,6 +710,7 @@ export interface FileRouteTypes {
     | '/settings/team'
     | '/settings/templates'
     | '/suppliers/$id'
+    | '/extensions/enable-banking/callback'
     | '/articles'
     | '/bookkeeping'
     | '/byra'
@@ -764,6 +776,7 @@ export interface FileRouteTypes {
     | '/_app/settings/team'
     | '/_app/settings/templates'
     | '/_app/suppliers/$id'
+    | '/extensions/enable-banking/callback'
     | '/_app/articles/'
     | '/_app/bookkeeping/'
     | '/_app/byra/'
@@ -796,6 +809,7 @@ export interface RootRouteChildren {
   InviteTokenRoute: typeof InviteTokenRoute
   MfaEnrollRoute: typeof MfaEnrollRoute
   MfaVerifyRoute: typeof MfaVerifyRoute
+  ExtensionsEnableBankingCallbackRoute: typeof ExtensionsEnableBankingCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1206,6 +1220,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSuppliersIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/extensions/enable-banking/callback': {
+      id: '/extensions/enable-banking/callback'
+      path: '/extensions/enable-banking/callback'
+      fullPath: '/extensions/enable-banking/callback'
+      preLoaderRoute: typeof ExtensionsEnableBankingCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/bookkeeping/year-end/': {
       id: '/_app/bookkeeping/year-end/'
       path: '/bookkeeping/year-end'
@@ -1378,6 +1399,7 @@ const rootRouteChildren: RootRouteChildren = {
   InviteTokenRoute: InviteTokenRoute,
   MfaEnrollRoute: MfaEnrollRoute,
   MfaVerifyRoute: MfaVerifyRoute,
+  ExtensionsEnableBankingCallbackRoute: ExtensionsEnableBankingCallbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

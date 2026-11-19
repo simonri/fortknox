@@ -14,7 +14,7 @@ A dry run runs 1-3, then reads the transaction and the invoices and projects the
 writes nothing: no RPC, no events, no behandlingshistorik.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from decimal import Decimal
 from typing import Any
 
@@ -27,11 +27,29 @@ from api.bookkeeping.settlement_account import resolve_settlement_account
 from api.common.error_messages import get_error_message
 from api.invoices import service as invoices
 from api.invoices.service import OperationOutcome
-from api.money import round_ore
+from api.money import from_double, round_ore_double, to_double
 from api.reconciliation import service as reconciliation
 from api.transactions.batch_allocation_events import emit_batch_allocation_events
 
-_TOLERANCE = Decimal("0.005")
+_TOLERANCE = 0.005
+
+
+def allocation_total_gate(allocation_amounts: Sequence[Any], transaction_amount: Any) -> dict[str, Any]:
+  """match-batch.ts's allocation total check, in the TS's doubles: `roundOre(allocations.reduce((sum, a) => sum +
+  a.amount, 0))` against `Math.abs(transaction.amount)` with 0.005 tolerance either way. Summing as exact Decimals
+  would round [0.035, 0.3] to 0.34 where the TS got 0.33. `code` is the refusal (or None), and the two amounts are
+  the details' values as the TS's numbers printed them."""
+  total = 0.0
+  for amount in allocation_amounts:
+    total += to_double(amount)
+  total_allocated = round_ore_double(total)
+  tx_abs = abs(to_double(transaction_amount))
+  code: str | None = None
+  if total_allocated - tx_abs > _TOLERANCE:
+    code = "BATCH_AMOUNT_EXCEEDS_TX"
+  elif tx_abs - total_allocated > _TOLERANCE:
+    code = "BATCH_AMOUNT_BELOW_TX"
+  return {"code": code, "total_allocated": from_double(total_allocated), "transaction_amount": from_double(tx_abs)}
 
 
 def _failed(error: BaseException) -> OperationOutcome:
@@ -196,12 +214,10 @@ async def _preview_match_batch(
   if missing:
     return _refused("BATCH_INVOICE_NOT_FOUND" if is_customer else "BATCH_SUPPLIER_INVOICE_NOT_FOUND", {"missing": missing})
 
-  total_allocated = round_ore(sum((Decimal(str(a["amount"])) for a in allocations), Decimal(0)))
-  tx_abs = abs(amount)
-  if total_allocated - tx_abs > _TOLERANCE:
-    return _refused("BATCH_AMOUNT_EXCEEDS_TX", {"total_allocated": total_allocated, "transaction_amount": tx_abs})
-  if tx_abs - total_allocated > _TOLERANCE:
-    return _refused("BATCH_AMOUNT_BELOW_TX", {"total_allocated": total_allocated, "transaction_amount": tx_abs})
+  gate = allocation_total_gate([a["amount"] for a in allocations], transaction["amount"])
+  if gate["code"] is not None:
+    return _refused(gate["code"], {"total_allocated": gate["total_allocated"], "transaction_amount": gate["transaction_amount"]})
+  total_allocated = gate["total_allocated"]
 
   # The bank leg the RPC posts: capture_bank_booking_context's account for this row (issue #3097).
   currency = transaction["currency"] if transaction["currency"] is not None else "SEK"

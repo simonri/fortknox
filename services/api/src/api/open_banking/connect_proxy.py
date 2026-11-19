@@ -58,9 +58,11 @@ def eb_base_url() -> str:
 
 
 def hosted_eb_callback() -> str:
-  """The hosted Enable Banking callback: GET /extensions/enable-banking/callback on the API origin (Accounted's
-  `${NEXT_PUBLIC_APP_URL}/api/extensions/enable-banking/callback`; PLAN 1 decision 4 drops /api)."""
-  return f"{re.sub(r'/+$', '', settings.API_BASE_URL)}/extensions/enable-banking/callback"
+  """The hosted Enable Banking callback: the web app's /extensions/enable-banking/callback on FRONTEND_BASE_URL
+  (Accounted's `${NEXT_PUBLIC_APP_URL}/api/extensions/enable-banking/callback`; PLAN 1 decision 4 drops /api). The
+  bank's redirect carries no bearer, so the web page is the hop that calls the API route with one (DECISIONS banking
+  gate)."""
+  return f"{re.sub(r'/+$', '', settings.FRONTEND_BASE_URL)}/extensions/enable-banking/callback"
 
 
 def _json(body: dict[str, Any], status_code: int, headers: dict[str, str] | None = None) -> JSONResponse:
