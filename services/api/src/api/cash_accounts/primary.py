@@ -12,9 +12,11 @@ from typing import Any, Literal
 from uuid import UUID
 
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.cash_accounts.invoice_payee import is_bank_cash_account
+from api.common.js_error import database_error_fields
 from api.companies.permissions import user_is_company_admin
 
 type PrimaryIneligibleReason = Literal["not_found", "forbidden", "disabled", "not_sek", "not_bank_account"]
@@ -115,9 +117,14 @@ async def make_primary(session: AsyncSession, company_id: UUID | str, cash_accou
   try:
     async with session.begin_nested():
       account = await make_cash_account_primary(session, company_id, cash_account_id)
-  except CashAccountPrimaryError as e:
-    reason = _refusal_from_error(str(e))
+  except (CashAccountPrimaryError, DBAPIError) as e:
+    fields = database_error_fields(e) if isinstance(e, DBAPIError) else None
+    message = str(fields.get("message") or "") if fields else str(e)
+    reason = _refusal_from_error(message)
     if reason:
       return MakePrimaryResult(ok=False, reason=reason)
-    raise
+    # A plain Error, as the TS threw: the RPC's code is not carried.
+    raise RuntimeError(f"cash_accounts makePrimary failed: {message}") from e
+  if not account:
+    return MakePrimaryResult(ok=False, reason="not_found")
   return MakePrimaryResult(ok=True, account=account)

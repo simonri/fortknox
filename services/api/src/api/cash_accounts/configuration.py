@@ -77,7 +77,7 @@ async def read_bank_configuration_rpc(session: AsyncSession, company_id: UUID | 
 
 async def read_bank_configuration(session: AsyncSession, company_id: UUID | str, connection_id: UUID | str) -> dict[str, Any]:
   data = await read_bank_configuration_rpc(session, company_id, connection_id)
-  if not data.get("token") or not data.get("connection"):
+  if not data or not data.get("token") or not data.get("connection"):
     raise RuntimeError("Bank configuration snapshot missing")
   return data
 
@@ -103,8 +103,9 @@ async def read_bank_callback_configuration(
   if attempt is None or member is None:
     raise CashAccountRpcError("BANK_CALLBACK_CHANGED", "PT409")
   data = await read_bank_configuration_rpc(session, company_id, connection_id)
-  accounts = data["connection"]["accounts_data"]
-  if not data.get("token") or data["connection"].get("id") != str(connection_id) or (accounts is not None and not isinstance(accounts, list)):
+  connection = (data or {}).get("connection") or {}
+  accounts = connection.get("accounts_data")
+  if not data or not data.get("token") or connection.get("id") != str(connection_id) or (accounts is not None and not isinstance(accounts, list)):
     raise RuntimeError("Bank callback snapshot missing")
   return {**data, "connection": {**data["connection"], "accounts_data": accounts if accounts is not None else []}}
 
@@ -420,16 +421,23 @@ async def finalize_bank_callback(session: AsyncSession, input_: Mapping[str, Any
       json.loads(json.dumps(chart_accounts, default=str)),
       dict(input_.get("noIbanPairs") or {}),
     )
+  data = data or {}
   connection = data.get("connection") or {}
+  # An absent key is `undefined` to the TS, which is neither null nor a string: refused like a wrong type.
   if (
     connection.get("id") != str(input_["connectionId"])
     or connection.get("company_id") != str(input_["companyId"])
     or connection.get("user_id") != str(input_["userId"])
     or not isinstance(data.get("accounts"), list)
     or not isinstance(data.get("superseded"), list)
-    or (data.get("old_session_id") is not None and not isinstance(data.get("old_session_id"), str))
+    or "old_session_id" not in data
+    or (data["old_session_id"] is not None and not isinstance(data["old_session_id"], str))
     or any(
-      not isinstance(row.get("id"), str) or (row.get("session_id") is not None and not isinstance(row.get("session_id"), str)) for row in data["superseded"]
+      not isinstance(row, dict)
+      or not isinstance(row.get("id"), str)
+      or "session_id" not in row
+      or (row["session_id"] is not None and not isinstance(row["session_id"], str))
+      for row in data["superseded"]
     )
   ):
     raise RuntimeError("Bank callback receipt missing")
