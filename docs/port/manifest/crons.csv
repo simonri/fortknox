@@ -26,7 +26,7 @@ path,schedule,module,source,status,notes
 /api/extensions/whatsapp-inbox/sweep/cron,* * * * *,channels,vercel,todo,
 /api/extensions/whatsapp-inbox/retention/cron,15 4 * * *,channels,vercel,todo,
 /api/extensions/invoice-inbox/sweep/cron,*/2 * * * *,purchasing,vercel,todo,
-/api/extensions/invoice-inbox/underlag-reconcile/cron,45 5 * * *,purchasing,vercel,todo,
+/api/extensions/invoice-inbox/underlag-reconcile/cron,45 5 * * *,purchasing,vercel,replaced,"actor supplier_invoices.underlag_reconcile, 45 5 * * * UTC (services/api/src/api/supplier_invoices/jobs.py)"
 /api/extensions/arcim-migration/worker/cron,* * * * *,import_export,vercel,todo,
 /api/extensions/arcim-migration/complete-invoice-lines/cron,20 * * * *,import_export,vercel,todo,
 /api/extensions/arcim-migration/cleanup/cron,*/5 * * * *,import_export,vercel,todo,
@@ -43,4 +43,4 @@ path,schedule,module,source,status,notes
 /api/arkiv/lint/cron,10 5 * * *,arkiv,vercel,todo,
 /api/community/sync/cron,23 * * * *,agent,vercel,todo,
 SELECT public.redact_expired_invoice_delivery_pii(),15 3 * * *,invoicing,pg_cron,todo,
-SELECT public.update_overdue_supplier_invoices(),0 6 * * *,purchasing,pg_cron,todo,
+SELECT public.update_overdue_supplier_invoices(),0 6 * * *,purchasing,pg_cron,replaced,"actor supplier_invoices.update_overdue, 0 6 * * * UTC (services/api/src/api/supplier_invoices/jobs.py)"

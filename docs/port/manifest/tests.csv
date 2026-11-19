@@ -219,7 +219,7 @@ src/app/api/extensions/enable-banking/health-probe/cron/__tests__/route.test.ts,
 src/app/api/extensions/enable-banking/sync/cron/__tests__/route.test.ts,test,banking,25,687,done,cases 25/25 (test_open_banking_sync.py: run_bank_sync with sync_account_transactions and the entitlement read faked as in the TS; the fake timers are an injected clock and a short report deadline)
 src/app/api/extensions/ext/[...path]/__tests__/route.test.ts,test,integrations_core,10,332,done,"services/api/src/api/tests/integrations_core/test_extension_dispatcher.py; cases 10/10 (+7: untested branches, requestId truthiness and JSON.stringify of the rewritten envelope, tenancy of the settings writes)"
 src/app/api/extensions/invoice-inbox/sweep/cron/__tests__/route.test.ts,test,purchasing,3,85,todo,
-src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/__tests__/route.test.ts,test,purchasing,3,105,todo,
+src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/__tests__/route.test.ts,test,purchasing,3,105,done,cases 3/3 services/api/src/api/tests/purchasing/test_underlag_reconcile_cron.py
 src/app/api/extensions/push-notifications/cron/__tests__/route.test.ts,test,channels,4,114,todo,
 src/app/api/extensions/shopify/orders/cron/__tests__/route.test.ts,test,webshops,8,168,todo,
 src/app/api/extensions/skatteverket/agi/kvittenser/cron/__tests__/route.test.ts,test,skatteverket,13,556,todo,
@@ -464,9 +464,9 @@ src/app/api/supplier-invoices/[id]/mark-paid/preview/__tests__/route.test.ts,tes
 src/app/api/supplier-invoices/[id]/uncredit/__tests__/route.test.ts,test,purchasing,10,350,todo,
 src/app/api/supplier-invoices/[id]/voucher-candidates/__tests__/route.test.ts,test,purchasing,4,95,todo,
 src/app/api/supplier-invoices/__tests__/route.test.ts,test,purchasing,56,1575,todo,
-src/app/api/supplier-invoices/exists/__tests__/route.test.ts,test,purchasing,7,122,todo,
-src/app/api/supplier-invoices/lifecycle/__tests__/route.test.ts,test,purchasing,4,85,todo,
-src/app/api/supplier-invoices/payment-batches/__tests__/route.test.ts,test,purchasing,20,462,todo,
+src/app/api/supplier-invoices/exists/__tests__/route.test.ts,test,purchasing,7,122,done,cases 7/7 services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py
+src/app/api/supplier-invoices/lifecycle/__tests__/route.test.ts,test,purchasing,4,85,done,cases 4/4 services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py
+src/app/api/supplier-invoices/payment-batches/__tests__/route.test.ts,test,purchasing,20,462,done,cases 20/20 services/api/src/api/tests/purchasing/test_payment_batch_routes.py
 src/app/api/suppliers/[id]/__tests__/route.test.ts,test,parties,4,104,done,cases 4/4; services/api/src/api/tests/parties/test_supplier_and_export_routes.py
 src/app/api/suppliers/__tests__/route.test.ts,test,parties,4,84,done,cases 4/4; services/api/src/api/tests/parties/test_supplier_and_export_routes.py
 src/app/api/support/contact/__tests__/route.test.ts,test,workspace,15,238,todo,

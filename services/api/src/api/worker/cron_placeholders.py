@@ -73,7 +73,6 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/extensions/whatsapp-inbox/sweep/cron", "* * * * *", "channels", "whatsapp.inbox_sweep"),
   _route("/api/extensions/whatsapp-inbox/retention/cron", "15 4 * * *", "channels", "whatsapp.inbox_retention"),
   _route("/api/extensions/invoice-inbox/sweep/cron", "*/2 * * * *", "purchasing", "supplier_invoices.inbox_sweep"),
-  _route("/api/extensions/invoice-inbox/underlag-reconcile/cron", "45 5 * * *", "purchasing", "supplier_invoices.underlag_reconcile"),
   _route("/api/extensions/arcim-migration/worker/cron", "* * * * *", "import_export", "migration_providers.arcim_worker"),
   _route("/api/extensions/arcim-migration/complete-invoice-lines/cron", "20 * * * *", "import_export", "migration_providers.arcim_complete_invoice_lines"),
   _route("/api/extensions/arcim-migration/cleanup/cron", "*/5 * * * *", "import_export", "migration_providers.arcim_cleanup"),
@@ -90,13 +89,6 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
     "invoicing",
     "invoices.redact_expired_delivery_pii",
     "supabase/migrations/20260722150000_harden_invoice_delivery_history.sql:redact_expired_invoice_delivery_pii",
-  ),
-  CronPlaceholder(
-    "SELECT public.update_overdue_supplier_invoices()",
-    "0 6 * * *",
-    "purchasing",
-    "supplier_invoices.update_overdue",
-    "supabase/migrations/20260303145744_supplier_invoice_overdue_cron.sql:update_overdue_supplier_invoices",
   ),
 )
 

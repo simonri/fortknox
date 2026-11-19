@@ -117,7 +117,7 @@ api.salary.service.resolve_domestic_bank_account,salary,banking.api.06,src/lib/s
 api.salary.service.payee_account_parts,salary,banking.api.06,src/lib/salary/payment/bank-account.ts:payeeAccountParts (lib/payments/pain001-supplier.ts bank-account payees; faked by tests/banking/payments_fakes.py),todo,
 api.salary.service.lookup_bic_by_clearing,salary,banking.api.06,src/lib/salary/payment/bank-account.ts:lookupBicByClearing (lib/payments/batch-service.ts resolveBatchDebtor; faked by tests/banking/payments_fakes.py),todo,
 api.salary.service.lookup_bic_by_bank_name,salary,banking.api.06,src/lib/salary/payment/bank-account.ts:lookupBicByBankName (lib/payments/batch-service.ts resolveBatchDebtor; faked by tests/banking/payments_fakes.py),todo,
-api.supplier_invoices.service.create_supplier_payment_batch,purchasing,banking.api.06,function:create_supplier_payment_batch (RPC; lib/payments/batch-service.ts createSupplierPaymentBatch; mocked by tests/banking/test_payments_batch_service.py as the TS did),todo,
+api.supplier_invoices.service.create_supplier_payment_batch,purchasing,banking.api.06,function:create_supplier_payment_batch (RPC; lib/payments/batch-service.ts createSupplierPaymentBatch; mocked by tests/banking/test_payments_batch_service.py as the TS did),done,ported: services/api/src/api/supplier_invoices/payment_batch_rpc.py (re-exported from service)
 api.public_v1.service.next_cursor_from_page,public_api,banking.api.06,src/lib/api/v1/pagination.ts:nextCursorFromPage (lib/payments/batch-operations.ts listPaymentBatches),todo,
 api.sie.service.ledger_claims,import_export,banking.api.06,src/lib/onboarding-books/ledger.ts:ledgerClaims (cash-accounts service.test.ts onboarding-preview cases; needs_stub),todo,
 api.sie.service.allocate_ledgers,import_export,banking.api.06,src/lib/onboarding-books/ledger.ts:allocateLedgers (cash-accounts service.test.ts onboarding-preview cases; needs_stub),todo,
@@ -452,7 +452,7 @@ api.worker.cron_placeholders.skatteverket_vat_kvittenser,skatteverket,events.api
 api.worker.cron_placeholders.whatsapp_inbox_sweep,channels,events.api.01,src/app/api/extensions/whatsapp-inbox/sweep/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.whatsapp_inbox_retention,channels,events.api.01,src/app/api/extensions/whatsapp-inbox/retention/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.supplier_invoices_inbox_sweep,purchasing,events.api.01,src/app/api/extensions/invoice-inbox/sweep/cron/route.ts:GET,todo,
-api.worker.cron_placeholders.supplier_invoices_underlag_reconcile,purchasing,events.api.01,src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.supplier_invoices_underlag_reconcile,purchasing,events.api.01,src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/route.ts:GET,done,ported: services/api/src/api/supplier_invoices/jobs.py supplier_invoices_underlag_reconcile
 api.worker.cron_placeholders.migration_providers_arcim_worker,import_export,events.api.01,src/app/api/extensions/arcim-migration/worker/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.migration_providers_arcim_complete_invoice_lines,import_export,events.api.01,src/app/api/extensions/arcim-migration/complete-invoice-lines/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.migration_providers_arcim_cleanup,import_export,events.api.01,src/app/api/extensions/arcim-migration/cleanup/cron/route.ts:GET,todo,
@@ -469,7 +469,7 @@ api.worker.cron_placeholders.arkiv_derive,arkiv,events.api.01,src/app/api/arkiv/
 api.worker.cron_placeholders.arkiv_lint,arkiv,events.api.01,src/app/api/arkiv/lint/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.agent_community_sync,agent,events.api.01,src/app/api/community/sync/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.invoices_redact_expired_delivery_pii,invoicing,events.api.01,supabase/migrations/20260722150000_harden_invoice_delivery_history.sql:redact_expired_invoice_delivery_pii,todo,
-api.worker.cron_placeholders.supplier_invoices_update_overdue,purchasing,events.api.01,supabase/migrations/20260303145744_supplier_invoice_overdue_cron.sql:update_overdue_supplier_invoices,todo,
+api.worker.cron_placeholders.supplier_invoices_update_overdue,purchasing,events.api.01,supabase/migrations/20260303145744_supplier_invoice_overdue_cron.sql:update_overdue_supplier_invoices,done,ported: services/api/src/api/supplier_invoices/jobs.py supplier_invoices_update_overdue
 api.cash_accounts.service.list_for_company,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:listForCompany,done,ported: services/api/src/api/cash_accounts/service.py
 api.cash_accounts.service.get_primary,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:getPrimary,done,ported: services/api/src/api/cash_accounts/service.py
 api.transactions.service.ingest_transactions,banking,integrations_core.api.01,src/lib/transactions/ingest.ts:ingestTransactions,done,ported: services/api/src/api/transactions/ingest.py (banking.api.08)

@@ -620,8 +620,8 @@ src/app/api/extensions/ext/[...path]/__tests__/route.test.ts,test,api,332,integr
 src/app/api/extensions/ext/[...path]/route.ts,route,api,319,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/endpoints.py dispatch_extension_route (GET POST PUT DELETE PATCH /extensions/ext/{path}); loads the integrations at import as route.ts called ensureInitialized()
 src/app/api/extensions/invoice-inbox/sweep/cron/__tests__/route.test.ts,test,api,85,purchasing,purchasing.api.01,todo,
 src/app/api/extensions/invoice-inbox/sweep/cron/route.ts,route,api,48,purchasing,purchasing.api.01,todo,
-src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/__tests__/route.test.ts,test,api,105,purchasing,purchasing.api.01,todo,
-src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/route.ts,route,api,55,purchasing,purchasing.api.01,todo,
+src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/__tests__/route.test.ts,test,api,105,purchasing,purchasing.api.01,done,"services/api/src/api/tests/purchasing/test_underlag_reconcile_cron.py (cases 3/3; the cron-secret 401 becomes the actor-scheduling case, PLAN 4.5)"
+src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/route.ts,route,api,55,purchasing,purchasing.api.01,replaced,actor supplier_invoices.underlag_reconcile (services/api/src/api/supplier_invoices/jobs.py run_underlag_reconcile)
 src/app/api/extensions/push-notifications/cron/__tests__/route.test.ts,test,api,114,channels,channels.api.01,todo,
 src/app/api/extensions/push-notifications/cron/route.ts,route,api,83,channels,channels.api.01,todo,
 src/app/api/extensions/shopify/orders/cron/__tests__/route.test.ts,test,api,168,webshops,webshops.api.01,todo,
@@ -1177,16 +1177,16 @@ src/app/api/supplier-invoices/[id]/uncredit/route.ts,route,api,30,purchasing,pur
 src/app/api/supplier-invoices/[id]/voucher-candidates/__tests__/route.test.ts,test,api,95,purchasing,purchasing.api.01,todo,
 src/app/api/supplier-invoices/[id]/voucher-candidates/route.ts,route,api,68,purchasing,purchasing.api.01,todo,
 src/app/api/supplier-invoices/__tests__/route.test.ts,test,api,1575,purchasing,purchasing.api.01,todo,
-src/app/api/supplier-invoices/exists/__tests__/route.test.ts,test,api,122,purchasing,purchasing.api.01,todo,
-src/app/api/supplier-invoices/exists/route.ts,route,api,49,purchasing,purchasing.api.01,todo,
-src/app/api/supplier-invoices/lifecycle/__tests__/route.test.ts,test,api,85,purchasing,purchasing.api.01,todo,
-src/app/api/supplier-invoices/lifecycle/route.ts,route,api,28,purchasing,purchasing.api.01,todo,
-src/app/api/supplier-invoices/payment-batches/[id]/cancel/route.ts,route,api,28,purchasing,purchasing.api.01,todo,
-src/app/api/supplier-invoices/payment-batches/[id]/file/route.ts,route,api,38,purchasing,purchasing.api.01,todo,
-src/app/api/supplier-invoices/payment-batches/[id]/route.ts,route,api,24,purchasing,purchasing.api.01,todo,
-src/app/api/supplier-invoices/payment-batches/__tests__/route.test.ts,test,api,462,purchasing,purchasing.api.01,todo,
-src/app/api/supplier-invoices/payment-batches/preview/route.ts,route,api,36,purchasing,purchasing.api.01,todo,
-src/app/api/supplier-invoices/payment-batches/route.ts,route,api,97,purchasing,purchasing.api.01,todo,
+src/app/api/supplier-invoices/exists/__tests__/route.test.ts,test,api,122,purchasing,purchasing.api.01,done,services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py (cases 7/7)
+src/app/api/supplier-invoices/exists/route.ts,route,api,49,purchasing,purchasing.api.01,done,services/api/src/api/supplier_invoices/lookup_endpoints.py supplier_invoice_exists
+src/app/api/supplier-invoices/lifecycle/__tests__/route.test.ts,test,api,85,purchasing,purchasing.api.01,done,services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py (cases 4/4)
+src/app/api/supplier-invoices/lifecycle/route.ts,route,api,28,purchasing,purchasing.api.01,done,services/api/src/api/supplier_invoices/lookup_endpoints.py supplier_invoice_lifecycle
+src/app/api/supplier-invoices/payment-batches/[id]/cancel/route.ts,route,api,28,purchasing,purchasing.api.01,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py cancel_payment_batch
+src/app/api/supplier-invoices/payment-batches/[id]/file/route.ts,route,api,38,purchasing,purchasing.api.01,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py download_payment_batch_file
+src/app/api/supplier-invoices/payment-batches/[id]/route.ts,route,api,24,purchasing,purchasing.api.01,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py get_payment_batch
+src/app/api/supplier-invoices/payment-batches/__tests__/route.test.ts,test,api,462,purchasing,purchasing.api.01,done,services/api/src/api/tests/purchasing/test_payment_batch_routes.py (cases 20/20)
+src/app/api/supplier-invoices/payment-batches/preview/route.ts,route,api,36,purchasing,purchasing.api.01,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py preview_payment_batch
+src/app/api/supplier-invoices/payment-batches/route.ts,route,api,97,purchasing,purchasing.api.01,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py (create_payment_batch / list_payment_batches)
 src/app/api/supplier-invoices/route.ts,route,api,90,purchasing,purchasing.api.01,todo,
 src/app/api/suppliers/[id]/__tests__/route.test.ts,test,api,104,parties,parties.api.01,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py
 src/app/api/suppliers/[id]/route.ts,route,api,169,parties,parties.api.01,done,services/api/src/api/suppliers/endpoints.py (GET/PUT/DELETE /suppliers/{id})
@@ -5737,13 +5737,13 @@ src/lib/supplier-invoices/display-figures.ts,lib,api,46,purchasing,purchasing.ap
 src/lib/supplier-invoices/editor-amounts.ts,lib,api,40,purchasing,purchasing.api.06,todo,
 src/lib/supplier-invoices/form-payload.ts,lib,api,189,purchasing,purchasing.api.06,todo,
 src/lib/supplier-invoices/item-account.ts,lib,api,387,purchasing,purchasing.api.06,todo,
-src/lib/supplier-invoices/lifecycle-stages.ts,lib,api,158,purchasing,purchasing.api.06,todo,
+src/lib/supplier-invoices/lifecycle-stages.ts,lib,api,158,purchasing,purchasing.api.06,done,ported early by purchasing.api.01: services/api/src/api/supplier_invoices/lifecycle_stages.py compute_supplier_invoice_lifecycle
 src/lib/supplier-invoices/lifecycle.ts,lib,api,196,purchasing,purchasing.api.06,todo,
 src/lib/supplier-invoices/manage.ts,lib,api,479,purchasing,purchasing.api.06,todo,
 src/lib/supplier-invoices/payment-details-backfill.ts,lib,api,108,purchasing,purchasing.api.06,todo,
 src/lib/supplier-invoices/planted-rows.ts,lib,api,55,purchasing,purchasing.api.06,todo,
 src/lib/supplier-invoices/rounding-item.ts,lib,api,39,purchasing,purchasing.api.06,todo,
-src/lib/supplier-invoices/stages.ts,lib,api,89,purchasing,purchasing.api.06,todo,
+src/lib/supplier-invoices/stages.ts,lib,api,89,purchasing,purchasing.api.06,done,"ported early by purchasing.api.01: services/api/src/api/supplier_invoices/lifecycle_stages.py (derive_stage, stage_index, stages_for, count_by_stage)"
 src/lib/supplier-invoices/supplier-invoice-list-sort.ts,lib,api,119,purchasing,purchasing.api.06,todo,
 src/lib/suppliers/__tests__/match-supplier.test.ts,test,api,336,parties,parties.api.03,done,services/api/src/api/tests/parties/test_match_supplier.py
 src/lib/suppliers/match-supplier.ts,lib,api,215,parties,parties.api.03,done,services/api/src/api/suppliers/match.py

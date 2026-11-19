@@ -1,0 +1,34 @@
+table,key,status,notes
+crons,/api/extensions/invoice-inbox/underlag-reconcile/cron,replaced,"actor supplier_invoices.underlag_reconcile, 45 5 * * * UTC (services/api/src/api/supplier_invoices/jobs.py)"
+crons,SELECT public.update_overdue_supplier_invoices(),replaced,"actor supplier_invoices.update_overdue, 0 6 * * * UTC (services/api/src/api/supplier_invoices/jobs.py)"
+stubs,api.worker.cron_placeholders.supplier_invoices_underlag_reconcile,done,ported: services/api/src/api/supplier_invoices/jobs.py supplier_invoices_underlag_reconcile
+stubs,api.worker.cron_placeholders.supplier_invoices_update_overdue,done,ported: services/api/src/api/supplier_invoices/jobs.py supplier_invoices_update_overdue
+stubs,api.supplier_invoices.service.create_supplier_payment_batch,done,ported: services/api/src/api/supplier_invoices/payment_batch_rpc.py (re-exported from service)
+db_objects,function:create_supplier_payment_batch,done,services/api/src/api/supplier_invoices/payment_batch_rpc.py create_supplier_payment_batch
+db_objects,function:update_overdue_supplier_invoices,done,services/api/src/api/supplier_invoices/jobs.py update_overdue_supplier_invoices (actor supplier_invoices.update_overdue)
+files,src/app/api/supplier-invoices/payment-batches/route.ts,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py (create_payment_batch / list_payment_batches)
+files,src/app/api/supplier-invoices/payment-batches/preview/route.ts,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py preview_payment_batch
+files,src/app/api/supplier-invoices/payment-batches/[id]/route.ts,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py get_payment_batch
+files,src/app/api/supplier-invoices/payment-batches/[id]/cancel/route.ts,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py cancel_payment_batch
+files,src/app/api/supplier-invoices/payment-batches/[id]/file/route.ts,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py download_payment_batch_file
+files,src/app/api/supplier-invoices/payment-batches/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_payment_batch_routes.py (cases 20/20)
+files,src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/route.ts,replaced,actor supplier_invoices.underlag_reconcile (services/api/src/api/supplier_invoices/jobs.py run_underlag_reconcile)
+files,src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/__tests__/route.test.ts,done,"services/api/src/api/tests/purchasing/test_underlag_reconcile_cron.py (cases 3/3; the cron-secret 401 becomes the actor-scheduling case, PLAN 4.5)"
+files,src/app/api/supplier-invoices/exists/route.ts,done,services/api/src/api/supplier_invoices/lookup_endpoints.py supplier_invoice_exists
+files,src/app/api/supplier-invoices/exists/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py (cases 7/7)
+files,src/app/api/supplier-invoices/lifecycle/route.ts,done,services/api/src/api/supplier_invoices/lookup_endpoints.py supplier_invoice_lifecycle
+files,src/app/api/supplier-invoices/lifecycle/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py (cases 4/4)
+files,src/lib/supplier-invoices/lifecycle-stages.ts,done,ported early by purchasing.api.01: services/api/src/api/supplier_invoices/lifecycle_stages.py compute_supplier_invoice_lifecycle
+files,src/lib/supplier-invoices/stages.ts,done,"ported early by purchasing.api.01: services/api/src/api/supplier_invoices/lifecycle_stages.py (derive_stage, stage_index, stages_for, count_by_stage)"
+routes,/api/supplier-invoices/payment-batches,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py
+routes,/api/supplier-invoices/payment-batches/preview,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py
+routes,/api/supplier-invoices/payment-batches/[id],done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py
+routes,/api/supplier-invoices/payment-batches/[id]/cancel,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py
+routes,/api/supplier-invoices/payment-batches/[id]/file,done,services/api/src/api/supplier_invoices/payment_batch_endpoints.py
+routes,/api/extensions/invoice-inbox/underlag-reconcile/cron,replaced,actor supplier_invoices.underlag_reconcile
+routes,/api/supplier-invoices/exists,done,services/api/src/api/supplier_invoices/lookup_endpoints.py
+routes,/api/supplier-invoices/lifecycle,done,services/api/src/api/supplier_invoices/lookup_endpoints.py
+tests,src/app/api/supplier-invoices/payment-batches/__tests__/route.test.ts,done,cases 20/20 services/api/src/api/tests/purchasing/test_payment_batch_routes.py
+tests,src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/__tests__/route.test.ts,done,cases 3/3 services/api/src/api/tests/purchasing/test_underlag_reconcile_cron.py
+tests,src/app/api/supplier-invoices/exists/__tests__/route.test.ts,done,cases 7/7 services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py
+tests,src/app/api/supplier-invoices/lifecycle/__tests__/route.test.ts,done,cases 4/4 services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py
