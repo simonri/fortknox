@@ -18,6 +18,7 @@ import asyncio
 from collections.abc import AsyncIterator, Awaitable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from datetime import date
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -131,6 +132,44 @@ async def insert_cash_account(
     },
   )
   return cash_account_id
+
+
+async def insert_transaction(
+  session: AsyncSession,
+  company_id: UUID | str,
+  user_id: UUID | str,
+  *,
+  currency: str = "SEK",
+  amount: int | str = -100,
+  transaction_date: date = date(2026, 6, 1),
+  description: str = "Test tx",
+  external_id: str | None = None,
+  journal_entry_id: UUID | str | None = None,
+  cash_account_id: UUID | str | None = None,
+  is_ignored: bool = False,
+) -> str:
+  """Accounted's insertTransaction fixture with its options (the shared fixtures.pg one has no currency or
+  external_id)."""
+  transaction_id = str(uuid4())
+  await session.execute(
+    text("""INSERT INTO transactions (id, company_id, user_id, currency, amount, date, description, external_id, journal_entry_id,
+                                      cash_account_id, is_ignored, category)
+            VALUES (:id, :c, :u, :cur, :amount, :date, :description, :ext, :je, :cash, :ignored, 'uncategorized')"""),
+    {
+      "id": transaction_id,
+      "c": company_id,
+      "u": user_id,
+      "cur": currency,
+      "amount": amount,
+      "date": transaction_date,
+      "description": description,
+      "ext": external_id,
+      "je": journal_entry_id,
+      "cash": cash_account_id,
+      "ignored": is_ignored,
+    },
+  )
+  return transaction_id
 
 
 async def bank_configuration_token(session: AsyncSession, company_id: UUID | str) -> str:

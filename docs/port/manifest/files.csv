@@ -6405,12 +6405,12 @@ tests/pg/tax-assessment-notices.pg.test.ts,pg_test,api,111,agent,agent.tests.01,
 tests/pg/tax-depreciation-elections.pg.test.ts,pg_test,api,192,assets,assets.tests.01,todo,
 tests/pg/teams-kind-deterministic-attachment.pg.test.ts,pg_test,api,345,documents,documents.tests.01,done,"services/api/src/api/tests/integrity/test_pg_teams_kind_deterministic_attachment.py; cases 13/14 (ensure_user_team through api.teams.service.ensure_user_team); dropped 1 (a plain member cannot rename: RLS, PLAN 4.1 step 4; no team rename service)"
 tests/pg/transaction-assistant-reads.pg.test.ts,pg_test,api,94,banking,banking.tests.02,done,services/api/src/api/tests/banking/test_pg_transaction_assistant_reads.py
-tests/pg/transaction_voucher_links.pg.test.ts,pg_test,api,367,banking,banking.tests.03,todo,
-tests/pg/transactions-cash-account-backfill.pg.test.ts,pg_test,api,304,banking,banking.tests.03,todo,
-tests/pg/transactions-cash-account-id.pg.test.ts,pg_test,api,73,banking,banking.tests.03,todo,
-tests/pg/transactions-document-id.pg.test.ts,pg_test,api,153,banking,banking.tests.03,todo,
-tests/pg/transactions-potential-journal-entry.pg.test.ts,pg_test,api,187,banking,banking.tests.03,todo,
-tests/pg/transactions-transaction-method.pg.test.ts,pg_test,api,311,banking,banking.tests.03,todo,
+tests/pg/transaction_voucher_links.pg.test.ts,pg_test,api,367,banking,banking.tests.03,done,services/api/src/api/tests/banking/test_pg_transaction_voucher_links.py
+tests/pg/transactions-cash-account-backfill.pg.test.ts,pg_test,api,304,banking,banking.tests.03,dropped,"all 12 cases replay the one-time data backfills 20260606120100 and 20260609120000 on pg_temp copies of four tables, so they exercise only Accounted's migration files; Fortknox starts fresh with no ETL (PLAN 1 Data) and ships no counterpart of that SQL (the bas2026 precedent; DECISIONS banking.tests.03)"
+tests/pg/transactions-cash-account-id.pg.test.ts,pg_test,api,73,banking,banking.tests.03,done,services/api/src/api/tests/banking/test_pg_transactions_cash_account_id.py
+tests/pg/transactions-document-id.pg.test.ts,pg_test,api,153,banking,banking.tests.03,done,services/api/src/api/tests/banking/test_pg_transactions_document_id.py
+tests/pg/transactions-potential-journal-entry.pg.test.ts,pg_test,api,187,banking,banking.tests.03,done,services/api/src/api/tests/banking/test_pg_transactions_potential_journal_entry.py
+tests/pg/transactions-transaction-method.pg.test.ts,pg_test,api,311,banking,banking.tests.03,done,services/api/src/api/tests/banking/test_pg_transactions_transaction_method.py
 tests/pg/trial-balance-aggregates-rpc.pg.test.ts,pg_test,api,959,bookkeeping,bookkeeping.tests.02,done,"services/api/src/api/tests/bookkeeping/test_pg_trial_balance_aggregates_rpc.py; cases 28/28 (15 run against api.bookkeeping.trial_balance_aggregates; 13 that read exclude-final past the fail-closed check or call result_closing_entry_ids are needs_stub closing's api.closing.service.result_closing_entry_ids, 2 of them with a runnable include twin)"
 tests/pg/trial-suppression-byra.pg.test.ts,pg_test,api,143,billing,billing.tests.01,todo,
 tests/pg/underlag-attach-period-lock.pg.test.ts,pg_test,api,132,bookkeeping,bookkeeping.tests.02,done,services/api/src/api/tests/integrity/test_pg_underlag_attach_period_lock.py; cases 5/5 (ported earlier; files row closed by bookkeeping.tests.02)

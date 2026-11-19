@@ -2738,12 +2738,12 @@ tests/pg/tax-assessment-notices.pg.test.ts,pg_test,agent,5,111,todo,
 tests/pg/tax-depreciation-elections.pg.test.ts,pg_test,assets,7,192,todo,
 tests/pg/teams-kind-deterministic-attachment.pg.test.ts,pg_test,documents,14,345,done,"services/api/src/api/tests/integrity/test_pg_teams_kind_deterministic_attachment.py; cases 13/14 (ensure_user_team through api.teams.service.ensure_user_team); dropped 1 (a plain member cannot rename: RLS, PLAN 4.1 step 4; no team rename service)"
 tests/pg/transaction-assistant-reads.pg.test.ts,pg_test,banking,6,94,done,"cases 6/6 (services/api/src/api/tests/banking/test_pg_transaction_assistant_reads.py; the RLS SELECT and WITH CHECK cases run under company_scope, the cross-company write refused by CrossTenantWriteError; DECISIONS banking.tests.02)"
-tests/pg/transaction_voucher_links.pg.test.ts,pg_test,banking,7,367,todo,
-tests/pg/transactions-cash-account-backfill.pg.test.ts,pg_test,banking,12,304,todo,
-tests/pg/transactions-cash-account-id.pg.test.ts,pg_test,banking,2,73,todo,
-tests/pg/transactions-document-id.pg.test.ts,pg_test,banking,5,153,todo,
-tests/pg/transactions-potential-journal-entry.pg.test.ts,pg_test,banking,8,187,todo,
-tests/pg/transactions-transaction-method.pg.test.ts,pg_test,banking,10,311,todo,
+tests/pg/transaction_voucher_links.pg.test.ts,pg_test,banking,7,367,done,"cases 7/7 (services/api/src/api/tests/banking/test_pg_transaction_voucher_links.py; the kept SQL trigger block_contradictory_invoice_denorm and the kept SQL is_transaction_booked, on the trusted path)"
+tests/pg/transactions-cash-account-backfill.pg.test.ts,pg_test,banking,12,304,dropped,"cases 0/12; one-time data backfill migrations on pg_temp relations, no Fortknox counterpart (PLAN 1 Data, the bas2026 precedent; DECISIONS banking.tests.03)"
+tests/pg/transactions-cash-account-id.pg.test.ts,pg_test,banking,2,73,done,cases 2/2 (services/api/src/api/tests/banking/test_pg_transactions_cash_account_id.py)
+tests/pg/transactions-document-id.pg.test.ts,pg_test,banking,5,153,done,cases 5/5 (services/api/src/api/tests/banking/test_pg_transactions_document_id.py; the FK's ON DELETE RESTRICT and the kept SQL enforce_transactions_document_immutability)
+tests/pg/transactions-potential-journal-entry.pg.test.ts,pg_test,banking,8,187,done,"cases 8/8 (services/api/src/api/tests/banking/test_pg_transactions_potential_journal_entry.py; the CHECK, the kept SQL clear_potential_journal_entry_on_close and clear_je_suggestions_on_reversal triggers, the sweep columns scoped to schema public; fixture verifikat keep voucher number 0)"
+tests/pg/transactions-transaction-method.pg.test.ts,pg_test,banking,10,311,done,"cases 1/10 (services/api/src/api/tests/banking/test_pg_transactions_transaction_method.py: the CHECK constraint, 23514); dropped 9: they replay the one-time data backfill 20260808090100 over existing rows, which Fortknox (fresh start, PLAN 1 Data) does not ship; the ingest-time classifier they mirror is covered by test_transaction_method_lib.py (DECISIONS banking.tests.03)"
 tests/pg/trial-balance-aggregates-rpc.pg.test.ts,pg_test,bookkeeping,28,959,done,"services/api/src/api/tests/bookkeeping/test_pg_trial_balance_aggregates_rpc.py; cases 28/28 (15 run against api.bookkeeping.trial_balance_aggregates; 13 that read exclude-final past the fail-closed check or call result_closing_entry_ids are needs_stub closing's api.closing.service.result_closing_entry_ids, 2 of them with a runnable include twin)"
 tests/pg/trial-suppression-byra.pg.test.ts,pg_test,billing,6,143,todo,
 tests/pg/underlag-attach-period-lock.pg.test.ts,pg_test,bookkeeping,5,132,done,services/api/src/api/tests/integrity/test_pg_underlag_attach_period_lock.py; cases 5/5
