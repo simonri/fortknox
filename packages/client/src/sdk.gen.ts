@@ -5953,6 +5953,12 @@ export const matchSupplierInvoice = <ThrowOnError extends boolean = false>(
 
 /**
  * Enable Banking PSD2 authorization callback
+ *
+ * The bank redirects the browser to the web app's /extensions/enable-banking/callback, which calls this route with
+ * the bearer and `Accept: application/json` (DECISIONS banking gate). In that mode every 307 answers 200
+ * `{"redirect": url}` and the finalize work answers once it is done, with the URL the streamed page would have sent
+ * the tab to; the web page shows the finalize shell meanwhile and navigates. A navigation without the header keeps
+ * the redirects and the streamed page.
  */
 export const enableBankingCallback = <ThrowOnError extends boolean = false>(
   options?: Options<EnableBankingCallbackData, ThrowOnError>,

@@ -58,7 +58,13 @@ async def test_lists_by_default_then_links_a_unique_pairing_with_a_record_and_ne
   row = await stranded_row(session, owner, -250)
 
   dry = await relink(session, owner.company_id)
-  assert [{k: r[k] for k in ("transaction_id", "ledger_account", "lock_state", "competing_rows", "candidate_lines", "outcome", "journal_entry_id", "selected", "relinked")} for r in dry] == [
+  assert [
+    {
+      k: r[k]
+      for k in ("transaction_id", "ledger_account", "lock_state", "competing_rows", "candidate_lines", "outcome", "journal_entry_id", "selected", "relinked")
+    }
+    for r in dry
+  ] == [
     {
       "transaction_id": str(row),
       "ledger_account": "1930",
@@ -137,7 +143,9 @@ async def test_pairs_a_balanced_group_only_when_asked_to(session: AsyncSession) 
   rows = [await stranded_row(session, owner, 300), await stranded_row(session, owner, 300)]
 
   strict = await relink(session, owner.company_id, dry_run=False)
-  assert [(r["outcome"], r["competing_rows"], r["candidate_lines"], r["selected"], r["relinked"]) for r in strict] == [("balanced_group", 2, 2, False, False)] * 2
+  assert [(r["outcome"], r["competing_rows"], r["candidate_lines"], r["selected"], r["relinked"]) for r in strict] == [
+    ("balanced_group", 2, 2, False, False)
+  ] * 2
 
   paired = await relink(session, owner.company_id, dry_run=False, pair=True)
   assert all(r["relinked"] for r in paired)

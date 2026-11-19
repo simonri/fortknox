@@ -9579,6 +9579,7 @@
     "/extensions/enable-banking/callback": {
       "get": {
         "summary": "Enable Banking PSD2 authorization callback",
+        "description": "The bank redirects the browser to the web app's /extensions/enable-banking/callback, which calls this route with\nthe bearer and `Accept: application/json` (DECISIONS banking gate). In that mode every 307 answers 200\n`{\"redirect\": url}` and the finalize work answers once it is done, with the URL the streamed page would have sent\nthe tab to; the web page shows the finalize shell meanwhile and navigates. A navigation without the header keeps\nthe redirects and the streamed page.",
         "operationId": "enable_banking_callback",
         "responses": {
           "200": {

@@ -14,7 +14,9 @@ function answer(body: unknown, status = 200): Response {
 describe("finishBankCallback", () => {
   it("calls the API route of the same path with the bearer and JSON accept, then navigates to its answer", async () => {
     const fetch = vi.fn(async () =>
-      answer({ redirect: "https://app.example/settings/banking?select_accounts=c1" }),
+      answer({
+        redirect: "https://app.example/settings/banking?select_accounts=c1",
+      }),
     );
     const navigate = vi.fn();
     await finishBankCallback("?code=abc&state=s1", {
@@ -24,7 +26,9 @@ describe("finishBankCallback", () => {
       opener: () => null,
     });
     const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url.endsWith("/extensions/enable-banking/callback?code=abc&state=s1")).toBe(true);
+    expect(
+      url.endsWith("/extensions/enable-banking/callback?code=abc&state=s1"),
+    ).toBe(true);
     expect(init.headers).toEqual({
       Accept: "application/json",
       Authorization: "Bearer tok",
@@ -53,7 +57,8 @@ describe("finishBankCallback", () => {
     const navigate = vi.fn();
     await finishBankCallback("?code=abc&state=s1", {
       getAccessToken: async () => "tok",
-      fetch: (async () => answer({ error: "x" }, 500)) as unknown as typeof globalThis.fetch,
+      fetch: (async () =>
+        answer({ error: "x" }, 500)) as unknown as typeof globalThis.fetch,
       navigate,
       opener: () => null,
     });
@@ -67,14 +72,19 @@ describe("finishBankCallback", () => {
     await finishBankCallback("?code=abc&state=s1", {
       getAccessToken: async () => "tok",
       fetch: (async () =>
-        answer({ redirect: "https://app.example/onboarding?bank=ok" })) as unknown as typeof globalThis.fetch,
+        answer({
+          redirect: "https://app.example/onboarding?bank=ok",
+        })) as unknown as typeof globalThis.fetch,
       navigate,
       close,
       origin: "https://app.example",
       opener: () => ({ closed: false, postMessage }) as unknown as Window,
     });
     expect(postMessage).toHaveBeenCalledWith(
-      { type: "enable-banking-connected", url: "https://app.example/onboarding?bank=ok" },
+      {
+        type: "enable-banking-connected",
+        url: "https://app.example/onboarding?bank=ok",
+      },
       "https://app.example",
     );
     expect(close).toHaveBeenCalled();
