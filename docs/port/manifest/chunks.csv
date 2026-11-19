@@ -313,7 +313,7 @@ workspace.script.01,workspace,script,6,1,200,scripts/support/unlink-bankid.ts,sc
 workspace.web.01,workspace,web,6,7,1383,src/app/(dashboard)/e/[sector]/[slug]/loading.tsx,src/components/support/SupportDialogHost.tsx,todo,
 agent.tests.01,agent,tests,6,13,1894,tests/pg/agent-atom-registry.pg.test.ts,tests/pg/tax-assessment-notices.pg.test.ts,todo,
 arkiv.tests.01,arkiv,tests,6,8,691,tests/pg/arkiv-agreements.pg.test.ts,tests/pg/arkiv-usage.pg.test.ts,todo,
-assets.tests.01,assets,tests,3,4,1904,tests/pg/asset-depreciation-atomic.pg.test.ts,tests/pg/tax-depreciation-elections.pg.test.ts,todo,
+assets.tests.01,assets,tests,3,4,1904,tests/pg/asset-depreciation-atomic.pg.test.ts,tests/pg/tax-depreciation-elections.pg.test.ts,done,4 pg test files (69 cases); commit_asset_depreciation and delete_never_posted_asset RPCs ported into api.assets.service
 auth.tests.01,auth,tests,0,13,2355,tests/pg/account-deletion-rpcs.pg.test.ts,tests/proxy.test.ts,done,13 of 13 file rows closed; cases 88/104 (16 dropped: roles/grants/RLS under PLAN 4.1 step 4 and the Supabase-env proxy guard); 10 proxy cases needs_stub on tenancy's white-label guard
 banking.tests.01,banking,tests,2,11,3094,tests/pg/bank-account-selection.pg.test.ts,tests/pg/cash-account-promotion.pg.test.ts,done,"all 11 file rows closed: 163 of 165 counted cases ported (2 consent-erasure grant/RLS cases dropped), 2 strict xfails, the bank-disconnect suite needs_stub on mcp's RPC"
 banking.tests.02,banking,tests,2,13,3433,tests/pg/cash-account-twin-heal.pg.test.ts,tests/pg/transaction-assistant-reads.pg.test.ts,done,"all 13 file rows closed (three ported early by banking.api.02, banking.api.05 and banking.script.01): 103 of 103 counted cases ported in the ten new suites"

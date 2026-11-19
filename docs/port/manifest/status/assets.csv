@@ -21,3 +21,23 @@ files,src/app/(dashboard)/assets/[id]/dispose/page.tsx,done,"apps/web/src/routes
 pages,src/app/(dashboard)/assets/page.tsx,done,apps/web/src/routes/_app/assets/index.tsx
 pages,src/app/(dashboard)/assets/[id]/dispose/page.tsx,done,apps/web/src/routes/_app/assets/$id/dispose.tsx
 chunks,assets.web.01,done,2 routes + loading skeleton; jamkning.ts web copy owned by closing (stubs/assets.csv)
+files,tests/pg/asset-depreciation-atomic.pg.test.ts,done,"services/api/src/api/tests/assets/test_pg_asset_depreciation_atomic.py; cases 26/26 (it.each as one; the RPCs through api.assets.service, ported here; the races and the allow_delete window on a scratch database with two committing connections)"
+files,tests/pg/assets.pg.test.ts,done,"services/api/src/api/tests/assets/test_pg_assets.py; cases 26/26 (+3 company-scope cases so every policy verb names a test; RLS cases as company_scope ORM statements or the kept writer-role trigger; the posted-schedule DELETE is the kept guard's 23514 where RLS filtered to 0 rows; the migration-replay cases re-run 20260923134719's DDL)"
+files,tests/pg/depreciation-schedule-storno-release.pg.test.ts,done,services/api/src/api/tests/assets/test_pg_depreciation_schedule_storno_release.py; cases 10/10
+files,tests/pg/tax-depreciation-elections.pg.test.ts,done,services/api/src/api/tests/assets/test_pg_tax_depreciation_elections.py; cases 7/7
+tests,tests/pg/asset-depreciation-atomic.pg.test.ts,done,services/api/src/api/tests/assets/test_pg_asset_depreciation_atomic.py; cases 26/26
+tests,tests/pg/assets.pg.test.ts,done,services/api/src/api/tests/assets/test_pg_assets.py; cases 26/26 (+3)
+tests,tests/pg/depreciation-schedule-storno-release.pg.test.ts,done,services/api/src/api/tests/assets/test_pg_depreciation_schedule_storno_release.py; cases 10/10
+tests,tests/pg/tax-depreciation-elections.pg.test.ts,done,services/api/src/api/tests/assets/test_pg_tax_depreciation_elections.py; cases 7/7
+db_objects,function:commit_asset_depreciation,done,"services/api/src/api/assets/service.py commit_asset_depreciation (both overloads: the 7-argument one is the (0, NULL) opening default; numbering through api.bookkeeping.journal_rpc.commit_journal_entry; reached through engine.create_asset_depreciation_entry)"
+db_objects,function:delete_never_posted_asset,done,"services/api/src/api/assets/service.py delete_never_posted_asset (SECURITY INVOKER: a signed-in non-member gets not_found); closing's deleteNeverPostedAsset port calls it"
+db_objects,policy:assets.assets_select,done,services/api/src/api/tests/assets/test_pg_assets.py TestCrossCompanyIsolation test_company_a_user_cannot_select_company_b_assets / test_company_a_user_can_select_their_own_assets
+db_objects,policy:assets.assets_update,done,services/api/src/api/tests/assets/test_pg_assets.py TestOpeningAccumulatedDepreciation test_company_b_cannot_set_the_opening_amount_on_company_a_assets
+db_objects,policy:assets.assets_insert,done,services/api/src/api/tests/assets/test_pg_assets.py TestCrossCompanyIsolation test_company_a_user_cannot_insert_an_asset_into_company_b (kept enforce_company_writer_role)
+db_objects,policy:assets.assets_delete,done,services/api/src/api/tests/assets/test_pg_assets.py TestCrossCompanyIsolation test_company_a_user_cannot_delete_company_b_assets
+db_objects,policy:depreciation_schedules.depreciation_schedules_select,done,services/api/src/api/tests/assets/test_pg_assets.py TestCrossCompanyIsolation test_company_a_user_cannot_read_update_or_delete_company_b_depreciation_schedules
+db_objects,policy:depreciation_schedules.depreciation_schedules_update,done,services/api/src/api/tests/assets/test_pg_assets.py TestCrossCompanyIsolation test_company_a_user_cannot_read_update_or_delete_company_b_depreciation_schedules
+db_objects,policy:depreciation_schedules.depreciation_schedules_insert,done,services/api/src/api/tests/assets/test_pg_assets.py TestCrossCompanyIsolation test_company_a_user_cannot_insert_a_depreciation_schedule_into_company_b (kept enforce_company_writer_role)
+db_objects,policy:depreciation_schedules.depreciation_schedules_delete,done,"services/api/src/api/tests/assets/test_pg_assets.py TestCrossCompanyIsolation test_company_a_user_cannot_read_update_or_delete_company_b_depreciation_schedules (company half) and TestDepreciationSchedulesDeletePolicy (journal_entry_id IS NULL half: the kept block_posted_depreciation_schedule_delete trigger)"
+stubs,api.assets.service.commit_asset_depreciation,done,ported by assets.tests.01: services/api/src/api/assets/service.py
+chunks,assets.tests.01,done,4 pg test files (69 cases); commit_asset_depreciation and delete_never_posted_asset RPCs ported into api.assets.service
