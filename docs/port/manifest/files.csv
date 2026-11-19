@@ -1040,14 +1040,14 @@ src/app/api/salary/runs/[id]/lines/[lineId]/route.ts,route,api,69,salary,salary.
 src/app/api/salary/runs/[id]/lines/__tests__/route.test.ts,test,api,93,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_lines_routes.py
 src/app/api/salary/runs/[id]/lines/route.ts,route,api,39,salary,salary.api.01,done,services/api/src/api/salary/run_endpoints.py (POST /salary/runs/{run_id}/lines)
 src/app/api/salary/runs/[id]/paid/route.ts,route,api,32,salary,salary.api.01,done,services/api/src/api/salary/run_endpoints.py (POST /salary/runs/{run_id}/paid)
-src/app/api/salary/runs/[id]/payment/bank-list/__tests__/route.test.ts,test,api,110,salary,salary.api.01,todo,ported with its route (waits on payment/bank-list (salary.api.05))
-src/app/api/salary/runs/[id]/payment/bank-list/pdf/__tests__/route.test.ts,test,api,100,salary,salary.api.01,todo,"ported with its route (waits on payment/bank-list (salary.api.05) and pdf/bank-list-template (salary.api.06, WeasyPrint))"
-src/app/api/salary/runs/[id]/payment/bank-list/pdf/route.ts,route,api,46,salary,salary.api.01,todo,"salary.api.01 second pass: waits on payment/bank-list (salary.api.05) and pdf/bank-list-template (salary.api.06, WeasyPrint)"
-src/app/api/salary/runs/[id]/payment/bank-list/route.ts,route,api,33,salary,salary.api.01,todo,salary.api.01 second pass: waits on payment/bank-list (salary.api.05)
-src/app/api/salary/runs/[id]/payment/bg-lb/__tests__/route.test.ts,test,api,168,salary,salary.api.01,todo,"ported with its route (waits on payment/build-payment-file (salary.api.05, byte-exact BG LB parity))"
-src/app/api/salary/runs/[id]/payment/bg-lb/route.ts,route,api,101,salary,salary.api.01,todo,"salary.api.01 second pass: waits on payment/build-payment-file (salary.api.05, byte-exact BG LB parity)"
-src/app/api/salary/runs/[id]/payment/pain001/__tests__/route.test.ts,test,api,165,salary,salary.api.01,todo,"ported with its route (waits on payment/build-payment-file (salary.api.05, byte-exact pain.001 parity))"
-src/app/api/salary/runs/[id]/payment/pain001/route.ts,route,api,95,salary,salary.api.01,todo,"salary.api.01 second pass: waits on payment/build-payment-file (salary.api.05, byte-exact pain.001 parity)"
+src/app/api/salary/runs/[id]/payment/bank-list/__tests__/route.test.ts,test,api,110,salary,salary.api.01,done,services/api/src/api/tests/salary/test_payment_routes.py
+src/app/api/salary/runs/[id]/payment/bank-list/pdf/__tests__/route.test.ts,test,api,100,salary,salary.api.01,done,services/api/src/api/tests/salary/test_payment_routes.py
+src/app/api/salary/runs/[id]/payment/bank-list/pdf/route.ts,route,api,46,salary,salary.api.01,done,services/api/src/api/salary/payment_endpoints.py (GET /salary/runs/{run_id}/payment/bank-list/pdf; WeasyPrint templates/salary/bank_list.html)
+src/app/api/salary/runs/[id]/payment/bank-list/route.ts,route,api,33,salary,salary.api.01,done,services/api/src/api/salary/payment_endpoints.py (GET /salary/runs/{run_id}/payment/bank-list)
+src/app/api/salary/runs/[id]/payment/bg-lb/__tests__/route.test.ts,test,api,168,salary,salary.api.01,done,services/api/src/api/tests/salary/test_payment_routes.py
+src/app/api/salary/runs/[id]/payment/bg-lb/route.ts,route,api,101,salary,salary.api.01,done,services/api/src/api/salary/payment_endpoints.py (GET /salary/runs/{run_id}/payment/bg-lb)
+src/app/api/salary/runs/[id]/payment/pain001/__tests__/route.test.ts,test,api,165,salary,salary.api.01,done,services/api/src/api/tests/salary/test_payment_routes.py
+src/app/api/salary/runs/[id]/payment/pain001/route.ts,route,api,95,salary,salary.api.01,done,services/api/src/api/salary/payment_endpoints.py (GET /salary/runs/{run_id}/payment/pain001)
 src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts,test,api,398,salary,salary.api.01,todo,"ported with its route (waits on payslips/build-payslip-data, section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint))"
 src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/route.ts,route,api,162,salary,salary.api.01,todo,"salary.api.01 second pass: waits on payslips/build-payslip-data, section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint)"
 src/app/api/salary/runs/[id]/payslips/send/__tests__/route.test.ts,test,api,432,salary,salary.api.01,todo,ported with its route (waits on payslips/send (salary.api.06) and the email-template stub)
@@ -5589,14 +5589,14 @@ src/lib/salary/payment/__tests__/build-payment-file.test.ts,test,api,455,salary,
 src/lib/salary/payment/__tests__/effective-net.test.ts,test,api,29,salary,salary.api.05,todo,
 src/lib/salary/payment/__tests__/payable-account-contract.test.ts,test,api,227,salary,salary.api.05,todo,
 src/lib/salary/payment/__tests__/payment-format.test.ts,test,api,30,salary,salary.api.05,todo,
-src/lib/salary/payment/bank-account.ts,lib,api,381,salary,salary.api.05,todo,"partial, ported early by salary.api.01: all but checkEmployeeAccountChecksum (needs lib/bankgiro/account-number) in services/api/src/api/salary/payment/bank_account.py"
-src/lib/salary/payment/bank-list.ts,lib,api,80,salary,salary.api.05,todo,
-src/lib/salary/payment/bg-lb-generator.ts,lib,api,394,salary,salary.api.05,todo,
-src/lib/salary/payment/build-payment-file.ts,lib,api,594,salary,salary.api.05,todo,
-src/lib/salary/payment/effective-net.ts,lib,api,22,salary,salary.api.05,todo,
-src/lib/salary/payment/pain001-generator.ts,lib,api,216,salary,salary.api.05,todo,
+src/lib/salary/payment/bank-account.ts,lib,api,381,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/payment/bank_account.py (checkEmployeeAccountChecksum calls purchasing's stub validate_swedish_account_checksum)
+src/lib/salary/payment/bank-list.ts,lib,api,80,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/payment/bank_list.py
+src/lib/salary/payment/bg-lb-generator.ts,lib,api,394,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/payment/bg_lb_generator.py (parity: tests/parity/salary/bg_lb*.expected.json.gz)
+src/lib/salary/payment/build-payment-file.ts,lib,api,594,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/payment/build_payment_file.py
+src/lib/salary/payment/effective-net.ts,lib,api,22,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/payment/effective_net.py (parity: effective_net_payout)
+src/lib/salary/payment/pain001-generator.ts,lib,api,216,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/payment/pain001_generator.py (parity: tests/parity/salary/pain001.expected.json.gz)
 src/lib/salary/payment/payment-file-archive.ts,lib,api,121,salary,salary.api.05,todo,
-src/lib/salary/payment/payment-format.ts,lib,api,33,salary,salary.api.05,todo,
+src/lib/salary/payment/payment-format.ts,lib,api,33,salary,salary.api.05,todo,partial (salary.api.01): SALARY_PAYMENT_FILE_FORMATS and parseSalaryPaymentFormat in api.salary.payment.build_payment_file; salaryBankListUrl is the web's (salary.web)
 src/lib/salary/payroll-config.ts,lib,api,124,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/payroll_config.py
 src/lib/salary/payslip-calendar.ts,lib,api,74,salary,salary.api.05,todo,
 src/lib/salary/payslip-lines.ts,lib,api,375,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/payslip_lines.py
@@ -5613,7 +5613,7 @@ src/lib/salary/pdf/__tests__/bank-list-template.test.ts,test,api,48,salary,salar
 src/lib/salary/pdf/__tests__/payslip-template-sections.test.ts,test,api,60,salary,salary.api.06,todo,
 src/lib/salary/pdf/__tests__/payslip-template-sign.test.ts,test,api,93,salary,salary.api.06,todo,
 src/lib/salary/pdf/__tests__/run-underlag-template.test.ts,test,api,98,salary,salary.api.06,todo,
-src/lib/salary/pdf/bank-list-template.tsx,lib,api,204,salary,salary.api.06,todo,
+src/lib/salary/pdf/bank-list-template.tsx,lib,api,204,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/templates/salary/bank_list.html (api.salary.payment.bank_list.render_bank_list_pdf)
 src/lib/salary/pdf/payslip-template.tsx,lib,api,426,salary,salary.api.06,todo,
 src/lib/salary/pdf/run-underlag-template.tsx,lib,api,262,salary,salary.api.06,todo,
 src/lib/salary/personnummer-format.ts,lib,api,168,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/personnummer.py

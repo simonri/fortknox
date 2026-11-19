@@ -3,6 +3,7 @@ Importing the route files registers them on the module's one router."""
 
 from api.salary import (
   employee_endpoints,  # noqa: F401 - registers the employee and payroll-config routes
+  payment_endpoints,  # noqa: F401 - registers the payment-file and bank-list routes
   register_endpoints,  # noqa: F401 - registers the benefit, recurring-line, opening-balance and worked-hours routes
   run_endpoints,  # noqa: F401 - registers the salary-run routes
 )

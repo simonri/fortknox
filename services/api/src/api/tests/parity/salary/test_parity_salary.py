@@ -14,6 +14,7 @@ from typing import Any
 import pytest
 from api.money import from_double, to_double
 from api.salary import account_mapping, benefits, one_off_tax, personnummer, shift_premium_engine
+from api.salary.payment import bg_lb_generator, effective_net, pain001_generator
 from api.tax import service as tax
 from api.tests.parity.conftest import ParityFixture
 
@@ -126,3 +127,58 @@ def test_get_line_item_account(parity_fixture: Callable[[str], ParityFixture], a
     fixture,
     args=_plain_args,
   )
+
+
+@pytest.fixture
+def luhn(monkeypatch: pytest.MonkeyPatch) -> None:
+  """purchasing's luhnCheckDigit (stub api.payment_files.service.luhn_check_digit), the TS translation, while stubbed."""
+  from api.payment_files import service as payment_files_service
+  from api.tests.ledger.owner_fakes import fake_if_stubbed
+  from api.tests.tenancy.owner_fakes import luhn_check_digit
+
+  fake_if_stubbed(monkeypatch, payment_files_service, "luhn_check_digit", luhn_check_digit)
+
+
+def _frozen_now(now_iso: str) -> Callable[[], str]:
+  return lambda: now_iso[:19] + "Z"
+
+
+def test_pain001(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
+  def call(now_iso: str, company: dict[str, Any], employees: list[dict[str, Any]], options: dict[str, Any]) -> str:
+    return pain001_generator.generate_pain001(company, employees, options, now=_frozen_now(now_iso))  # type: ignore[arg-type]
+
+  fixture = parity_fixture("salary/pain001.expected.json.gz")
+  assert sum(1 for case in fixture.cases if isinstance(case.result, str)) > 300
+  assert_parity(call, fixture)
+
+
+def test_bg_lb(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None], luhn: None) -> None:
+  def call(now_iso: str, company: dict[str, Any], employees: list[dict[str, Any]], options: dict[str, Any]) -> Any:
+    return _decimals(bg_lb_generator.generate_bg_lb(company, employees, options, today=lambda: now_iso[:10]))  # type: ignore[arg-type]
+
+  fixture = parity_fixture("salary/bg_lb.expected.json.gz")
+  assert sum(1 for case in fixture.cases if isinstance(case.result, dict) and "content" in case.result) > 250
+  assert_parity(call, fixture)
+
+
+def test_bg_lb_tax_payment(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
+  def call(now_iso: str, company: dict[str, Any], payment: dict[str, Any], options: dict[str, Any]) -> Any:
+    return bg_lb_generator.generate_bankgiro_payment_bg_lb(company, payment, options, today=lambda: now_iso[:10])  # type: ignore[arg-type]
+
+  assert_parity(call, parity_fixture("salary/bg_lb_tax_payment.expected.json.gz"))
+
+
+def test_utbetalningsnummer(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None], luhn: None) -> None:
+  assert_parity(bg_lb_generator.utbetalningsnummer, parity_fixture("salary/utbetalningsnummer.expected.json.gz"))
+
+
+def test_effective_net_payout(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
+  assert_parity(
+    lambda row: from_double(effective_net.effective_net_payout_double(row)),
+    parity_fixture("salary/effective_net_payout.expected.json.gz"),
+    args=_plain_args,
+  )
+
+
+def test_pain001_transaction_id(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
+  assert_parity(pain001_generator.pain001_transaction_id, parity_fixture("salary/pain001_transaction_id.expected.json.gz"))

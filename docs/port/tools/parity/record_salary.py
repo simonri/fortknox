@@ -20,6 +20,16 @@ early, so each is pinned to the TS before the calculation and payment chunks bui
 | calculate_age_at_year_start.expected.json.gz  | src/lib/salary/personnummer-format.ts#calculateAgeAtYearStart| api.salary.personnummer.calculate_age_at_year_start     |
 | expand_personnummer_to_12.expected.json.gz    | src/lib/salary/personnummer-format.ts#expandPersonnummerTo12 | api.salary.personnummer.expand_personnummer_to_12       |
 | get_line_item_account.expected.json.gz        | src/lib/salary/account-mapping.ts#getLineItemAccount         | api.salary.account_mapping.get_line_item_account        |
+| pain001.expected.json.gz                      | parity:salary_payment_oracle.ts#pain001At (generatePain001)  | api.salary.payment.pain001_generator.generate_pain001   |
+| bg_lb.expected.json.gz                        | parity:salary_payment_oracle.ts#bgLbAt (generateBgLb)        | api.salary.payment.bg_lb_generator.generate_bg_lb       |
+| bg_lb_tax_payment.expected.json.gz            | parity:salary_payment_oracle.ts#bankgiroPaymentBgLbAt        | api.salary.payment.bg_lb_generator.generate_bankgiro_payment_bg_lb |
+| utbetalningsnummer.expected.json.gz           | src/lib/salary/payment/bg-lb-generator.ts#utbetalningsnummer | api.salary.payment.bg_lb_generator.utbetalningsnummer   |
+| effective_net_payout.expected.json.gz         | src/lib/salary/payment/effective-net.ts#effectiveNetPayout   | api.salary.payment.effective_net.effective_net_payout_double |
+| pain001_transaction_id.expected.json.gz       | src/lib/salary/payment/pain001-generator.ts#pain001TransactionId | api.salary.payment.pain001_generator.pain001_transaction_id |
+
+The payment files are byte-exact: the generators run with the clock frozen (salary_payment_oracle.ts), the recorded
+string is the whole file, and the LB's luhnCheckDigit is purchasing's (the Python test fakes the stub with the TS
+translation in api.tests.tenancy.owner_fakes).
 
 extractBirthDate and calculateAge get digit strings of at least 8 digits, the validated personnummer their callers
 pass (an empty slice is NaN in the TS). The holiday fixture covers every day of the premium cases' date range.
@@ -279,6 +289,94 @@ def birth_corpus(rng: random.Random, n: int) -> list[str]:
   return out
 
 
+NAMES = [
+  "Anna Andersson",
+  "Åsa Öberg",
+  "Björn Ärlig",
+  "Zoë & Co <AB>",
+  "O'Brien \"Jr\"",
+  "Li 李",
+  "Emoji 😀 Person",
+  "Tab\tNy\nRad",
+  "Mycket Långt Namn Som Inte Får Plats I Fältet Alls",
+  "",
+  "Ünïcödé Ñame",
+  "Non\u00a0Break\u00adSoft\u007fDel\u0080C1",
+]
+# (clearing, account) pairs: payable shapes (4-digit, Swedbank 5-digit, 11-digit with the clearing repeated,
+# hyphens and spaces) and refused ones (the generators throw a PayeeAccountError naming the payee).
+ACCOUNTS = [
+  ("6000", "123456789"),
+  ("1234", "567890"),
+  ("8327-9", "9612345678"),
+  ("81059", "9698765432"),
+  ("3300", "1234567890"),
+  ("5037", "50371234567"),
+  ("8000 2", "12 345 678"),
+  ("9500", "12345"),
+  ("12", "123456"),
+  ("5037", "96123456789"),
+  ("6000", "1234"),
+  ("abcd", "123456"),
+]
+
+
+def employee(rng: random.Random, i: int, payee: bool) -> dict[str, object]:
+  clearing, account = rng.choice(ACCOUNTS[:8]) if rng.random() < 0.93 else rng.choice(ACCOUNTS)
+  net = rng.choice([20000, 31250.5, 0.1, 0.2, 1.005, 2.675, 0, -100, 15333.33, 99999.995, rng.randint(1, 10**7) / 100])
+  out: dict[str, object] = {"name": rng.choice(NAMES) if rng.random() < 0.6 else f"Anställd {i}", "clearingNumber": clearing, "bankAccountNumber": account, "netSalary": net}
+  if payee:
+    out["payeeNumber"] = i + 1 if rng.random() < 0.95 else rng.choice([0, -1, 100000, 1.5, 99999, 7])
+  return out
+
+
+def pain001_cases(rng: random.Random, n: int) -> list[list[object]]:
+  out: list[list[object]] = []
+  nows = ["2026-04-24T08:15:30.123Z", "2026-12-31T23:59:59.999Z", "2027-01-01T00:00:00.000Z"]
+  while len(out) < n:
+    company = {
+      "name": rng.choice(["Testbolaget AB", "Åkeri & Söner <AB>", "Bolag \"citat\" AB", "😀 AB"]),
+      "orgNumber": rng.choice(["556000-0000", "5560000000", "", "16 556000-0000", "abc"]),
+      "iban": rng.choice(["SE4550000000058398257466", "SE45 5000 0000 0583 9825 7466"]),
+      "bic": rng.choice(["HANDSESS", "NDEASESS", "ESSE<SESS"]),
+    }
+    msg = rng.choice(["ACCOUNTED-5560000000-2026-04", "GNUBOK-5560000000-2026-04", "X" * 40, "A&B-2026", "ACCOUNTED-undefined-2026-12"])
+    emps = [employee(rng, i, False) for i in range(rng.randint(0, 8))]
+    out.append([rng.choice(nows), company, emps, {"messageId": msg, "paymentDate": rng.choice(["2026-04-24", "2026-12-23"]), "periodLabel": "2026-04"}])
+  return out
+
+
+def bg_lb_cases(rng: random.Random, n: int) -> list[list[object]]:
+  out: list[list[object]] = []
+  nows = ["2026-04-24T08:15:30.123Z", "2026-12-31T23:59:59.999Z"]
+  while len(out) < n:
+    company = {
+      "name": "Testbolaget AB",
+      "senderBankgiro": rng.choice(["5050-1055", "50501055", "123-4567", "1234567", "12345", "5050 1055", "123456789", "abc"]),
+    }
+    emps = [employee(rng, i, True) for i in range(rng.randint(0, 8))]
+    if emps and rng.random() < 0.05:
+      emps.append({**emps[0], "name": "Dubblett"})
+    date = rng.choice(["2026-04-24", "2026-09-25", "2026-4-24", "20260424"]) if rng.random() < 0.1 else rng.choice(["2026-04-24", "2026-09-25"])
+    out.append([rng.choice(nows), company, emps, {"paymentDate": date, "periodLabel": rng.choice(["2026-04", "2026-09", "Q3 år 2026 ÅÄÖ 😀"])}])
+  return out
+
+
+def tax_payment_cases(rng: random.Random, n: int) -> list[list[object]]:
+  out: list[list[object]] = []
+  while len(out) < n:
+    company = {"name": "Testbolaget AB", "senderBankgiro": rng.choice(["5050-1055", "123-4567", "12"])}
+    payment: dict[str, object] = {
+      "receiverBankgiro": rng.choice(["5050-1055", "50501055", "1"]),
+      "ocr": rng.choice(["16556000000012", "1234-5678", "", "1" * 26, "abc123"]),
+      "amount": rng.choice([12345.67, 0.1, 1.005, 100000, 0, rng.randint(1, 10**8) / 100]),
+    }
+    if rng.random() < 0.5:
+      payment["receiverName"] = rng.choice(["Skatteverket", "Ett väldigt långt mottagarnamn", "😀"])
+    out.append(["2026-04-24T08:15:30.123Z", company, payment, {"paymentDate": "2026-04-12", "periodLabel": "2026-04"}])
+  return out
+
+
 def record(module: str, export: str, cases: list[list[object]], out: Path, tmp: Path) -> None:
   inputs = tmp / f"{out.name}.cases.json"
   inputs.write_text(json.dumps({"cases": [{"args": args} for args in cases]}))
@@ -324,6 +422,25 @@ def main() -> None:
       SALARY / "expand_personnummer_to_12.expected.json.gz",
       t,
     )
+    oracle = "parity:salary_payment_oracle.ts"
+    record(oracle, "pain001At", pain001_cases(rng, 400), SALARY / "pain001.expected.json.gz", t)
+    record(oracle, "bgLbAt", bg_lb_cases(rng, 600), SALARY / "bg_lb.expected.json.gz", t)
+    record(oracle, "bankgiroPaymentBgLbAt", tax_payment_cases(rng, 200), SALARY / "bg_lb_tax_payment.expected.json.gz", t)
+    payee_numbers: list[list[object]] = [[v] for v in (1, 7, 18, 99999, 100000, 0, -1, 1.5, 12345, {"$num": "NaN"}, 5e-324)]
+    payee_numbers += [[rng.randint(1, 99999)] for _ in range(300)]
+    record("src/lib/salary/payment/bg-lb-generator.ts", "utbetalningsnummer", payee_numbers, SALARY / "utbetalningsnummer.expected.json.gz", t)
+    nets = []
+    for _ in range(600):
+      row: dict[str, object] = {"net_salary": money(rng), "tax_withheld": money(rng)}
+      pick = rng.random()
+      if pick < 0.4:
+        row["tax_withheld_override"] = money(rng)
+      elif pick < 0.6:
+        row["tax_withheld_override"] = None
+      nets.append([row])
+    record("src/lib/salary/payment/effective-net.ts", "effectiveNetPayout", nets, SALARY / "effective_net_payout.expected.json.gz", t)
+    tx_ids = [[m, i] for m in ("ACCOUNTED-5560000000-2026-04", "X" * 40, "", "A") for i in (0, 1, 9, 99, 9999, 10000)]
+    record("src/lib/salary/payment/pain001-generator.ts", "pain001TransactionId", tx_ids, SALARY / "pain001_transaction_id.expected.json.gz", t)
     employment = ["employee", "company_owner", "board_member", "contractor", UNDEFINED]
     record(
       "src/lib/salary/account-mapping.ts",

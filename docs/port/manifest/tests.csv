@@ -398,10 +398,10 @@ src/app/api/salary/runs/[id]/employees/__tests__/route.test.ts,test,salary,4,120
 src/app/api/salary/runs/[id]/lines/[lineId]/__tests__/route.test.ts,test,salary,6,137,done,cases 6/6 (test_run_lines_routes.py)
 src/app/api/salary/runs/[id]/lines/[lineId]/__tests__/sparse-patch.test.ts,test,salary,7,123,done,cases 7/7 (test_run_lines_routes.py TestSparsePatch)
 src/app/api/salary/runs/[id]/lines/__tests__/route.test.ts,test,salary,3,93,done,cases 3/3 (test_run_lines_routes.py)
-src/app/api/salary/runs/[id]/payment/bank-list/__tests__/route.test.ts,test,salary,5,110,todo,ported with its route (waits on payment/bank-list (salary.api.05))
-src/app/api/salary/runs/[id]/payment/bank-list/pdf/__tests__/route.test.ts,test,salary,5,100,todo,"ported with its route (waits on payment/bank-list (salary.api.05) and pdf/bank-list-template (salary.api.06, WeasyPrint))"
-src/app/api/salary/runs/[id]/payment/bg-lb/__tests__/route.test.ts,test,salary,6,168,todo,"ported with its route (waits on payment/build-payment-file (salary.api.05, byte-exact BG LB parity))"
-src/app/api/salary/runs/[id]/payment/pain001/__tests__/route.test.ts,test,salary,6,165,todo,"ported with its route (waits on payment/build-payment-file (salary.api.05, byte-exact pain.001 parity))"
+src/app/api/salary/runs/[id]/payment/bank-list/__tests__/route.test.ts,test,salary,5,110,done,cases 5/5 (test_payment_routes.py TestBankList)
+src/app/api/salary/runs/[id]/payment/bank-list/pdf/__tests__/route.test.ts,test,salary,5,100,done,cases 5/5 (test_payment_routes.py TestBankListPdf; the rendered PDF's text is read back with pypdfium2)
+src/app/api/salary/runs/[id]/payment/bg-lb/__tests__/route.test.ts,test,salary,6,168,done,"cases 6/6 (test_payment_routes.py TestBgLb; the TS mocked validateBankgiroNumber true, so the cases use a bankgiro with a valid check digit; the generator's arguments are read back from the file it wrote)"
+src/app/api/salary/runs/[id]/payment/pain001/__tests__/route.test.ts,test,salary,6,165,done,cases 6/6 (test_payment_routes.py TestPain001; the real generator runs and its bytes are pinned by tests/parity/salary/pain001)
 src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts,test,salary,14,398,todo,"ported with its route (waits on payslips/build-payslip-data, section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint))"
 src/app/api/salary/runs/[id]/payslips/send/__tests__/route.test.ts,test,salary,13,432,todo,ported with its route (waits on payslips/send (salary.api.06) and the email-template stub)
 src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts,test,salary,11,316,todo,ported with its route (waits on posted-run-entries (salary.api.06) and salary-entries (salary.api.07))

@@ -7667,6 +7667,121 @@ export type UpsertAbsenceResponses = {
   200: unknown;
 };
 
+export type GetSalaryPain001Data = {
+  body?: never;
+  path: {
+    /**
+     * Run Id
+     */
+    run_id: string;
+  };
+  query?: never;
+  url: "/salary/runs/{run_id}/payment/pain001";
+};
+
+export type GetSalaryPain001Errors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetSalaryPain001Error =
+  GetSalaryPain001Errors[keyof GetSalaryPain001Errors];
+
+export type GetSalaryPain001Responses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetSalaryBgLbData = {
+  body?: never;
+  path: {
+    /**
+     * Run Id
+     */
+    run_id: string;
+  };
+  query?: never;
+  url: "/salary/runs/{run_id}/payment/bg-lb";
+};
+
+export type GetSalaryBgLbErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetSalaryBgLbError = GetSalaryBgLbErrors[keyof GetSalaryBgLbErrors];
+
+export type GetSalaryBgLbResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetSalaryBankListData = {
+  body?: never;
+  path: {
+    /**
+     * Run Id
+     */
+    run_id: string;
+  };
+  query?: never;
+  url: "/salary/runs/{run_id}/payment/bank-list";
+};
+
+export type GetSalaryBankListErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetSalaryBankListError =
+  GetSalaryBankListErrors[keyof GetSalaryBankListErrors];
+
+export type GetSalaryBankListResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetSalaryBankListPdfData = {
+  body?: never;
+  path: {
+    /**
+     * Run Id
+     */
+    run_id: string;
+  };
+  query?: never;
+  url: "/salary/runs/{run_id}/payment/bank-list/pdf";
+};
+
+export type GetSalaryBankListPdfErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetSalaryBankListPdfError =
+  GetSalaryBankListPdfErrors[keyof GetSalaryBankListPdfErrors];
+
+export type GetSalaryBankListPdfResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListBenefitsData = {
   body?: never;
   path: {

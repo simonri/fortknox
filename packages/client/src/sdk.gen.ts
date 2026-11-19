@@ -441,6 +441,18 @@ import type {
   GetRunData,
   GetRunErrors,
   GetRunResponses,
+  GetSalaryBankListData,
+  GetSalaryBankListErrors,
+  GetSalaryBankListPdfData,
+  GetSalaryBankListPdfErrors,
+  GetSalaryBankListPdfResponses,
+  GetSalaryBankListResponses,
+  GetSalaryBgLbData,
+  GetSalaryBgLbErrors,
+  GetSalaryBgLbResponses,
+  GetSalaryPain001Data,
+  GetSalaryPain001Errors,
+  GetSalaryPain001Responses,
   GetSettingsData,
   GetSettingsResponses,
   GetSignupAccessData,
@@ -7288,6 +7300,82 @@ export const upsertAbsence = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/salary/employees/{employee_id}/absence",
+    ...options,
+  });
+
+/**
+ * Download the salary run's pain.001 payment file
+ */
+export const getSalaryPain001 = <ThrowOnError extends boolean = false>(
+  options: Options<GetSalaryPain001Data, ThrowOnError>,
+): RequestResult<
+  GetSalaryPain001Responses,
+  GetSalaryPain001Errors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetSalaryPain001Responses,
+    GetSalaryPain001Errors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/payment/pain001",
+    ...options,
+  });
+
+/**
+ * Download the salary run's Bankgirot LB payment file
+ */
+export const getSalaryBgLb = <ThrowOnError extends boolean = false>(
+  options: Options<GetSalaryBgLbData, ThrowOnError>,
+): RequestResult<GetSalaryBgLbResponses, GetSalaryBgLbErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetSalaryBgLbResponses,
+    GetSalaryBgLbErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/payment/bg-lb",
+    ...options,
+  });
+
+/**
+ * The salary run's bank list (payments in the file)
+ */
+export const getSalaryBankList = <ThrowOnError extends boolean = false>(
+  options: Options<GetSalaryBankListData, ThrowOnError>,
+): RequestResult<
+  GetSalaryBankListResponses,
+  GetSalaryBankListErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetSalaryBankListResponses,
+    GetSalaryBankListErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/payment/bank-list",
+    ...options,
+  });
+
+/**
+ * The salary run's bank list as a PDF
+ */
+export const getSalaryBankListPdf = <ThrowOnError extends boolean = false>(
+  options: Options<GetSalaryBankListPdfData, ThrowOnError>,
+): RequestResult<
+  GetSalaryBankListPdfResponses,
+  GetSalaryBankListPdfErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetSalaryBankListPdfResponses,
+    GetSalaryBankListPdfErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/payment/bank-list/pdf",
     ...options,
   });
 

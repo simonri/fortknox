@@ -458,10 +458,10 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/salary/runs/[id]/lines/[lineId],DELETE PATCH,src/app/api/salary/runs/[id]/lines/[lineId]/route.ts,salary,,route_context,yes,69,done,PATCH/DELETE /salary/runs/{run_id}/lines/{line_id}
 /api/salary/runs/[id]/lines,POST,src/app/api/salary/runs/[id]/lines/route.ts,salary,,route_context,yes,39,done,POST /salary/runs/{run_id}/lines
 /api/salary/runs/[id]/paid,POST,src/app/api/salary/runs/[id]/paid/route.ts,salary,,route_context,yes,32,done,POST /salary/runs/{run_id}/paid (no TS test; one case in test_run_routes.py)
-/api/salary/runs/[id]/payment/bank-list/pdf,GET,src/app/api/salary/runs/[id]/payment/bank-list/pdf/route.ts,salary,,route_context,,46,todo,"salary.api.01 second pass: waits on payment/bank-list (salary.api.05) and pdf/bank-list-template (salary.api.06, WeasyPrint)"
-/api/salary/runs/[id]/payment/bank-list,GET,src/app/api/salary/runs/[id]/payment/bank-list/route.ts,salary,,route_context,,33,todo,salary.api.01 second pass: waits on payment/bank-list (salary.api.05)
-/api/salary/runs/[id]/payment/bg-lb,GET,src/app/api/salary/runs/[id]/payment/bg-lb/route.ts,salary,,route_context,yes,101,todo,"salary.api.01 second pass: waits on payment/build-payment-file (salary.api.05, byte-exact BG LB parity)"
-/api/salary/runs/[id]/payment/pain001,GET,src/app/api/salary/runs/[id]/payment/pain001/route.ts,salary,,route_context,yes,95,todo,"salary.api.01 second pass: waits on payment/build-payment-file (salary.api.05, byte-exact pain.001 parity)"
+/api/salary/runs/[id]/payment/bank-list/pdf,GET,src/app/api/salary/runs/[id]/payment/bank-list/pdf/route.ts,salary,,route_context,,46,done,GET /salary/runs/{run_id}/payment/bank-list/pdf
+/api/salary/runs/[id]/payment/bank-list,GET,src/app/api/salary/runs/[id]/payment/bank-list/route.ts,salary,,route_context,,33,done,GET /salary/runs/{run_id}/payment/bank-list
+/api/salary/runs/[id]/payment/bg-lb,GET,src/app/api/salary/runs/[id]/payment/bg-lb/route.ts,salary,,route_context,yes,101,done,GET /salary/runs/{run_id}/payment/bg-lb
+/api/salary/runs/[id]/payment/pain001,GET,src/app/api/salary/runs/[id]/payment/pain001/route.ts,salary,,route_context,yes,95,done,GET /salary/runs/{run_id}/payment/pain001
 /api/salary/runs/[id]/payslips/[employeeId]/pdf,GET,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/route.ts,salary,,route_context,yes,162,todo,"salary.api.01 second pass: waits on payslips/build-payslip-data, section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint)"
 /api/salary/runs/[id]/payslips/send,POST,src/app/api/salary/runs/[id]/payslips/send/route.ts,salary,,route_context,yes,52,todo,salary.api.01 second pass: waits on payslips/send (salary.api.06) and the email-template stub
 /api/salary/runs/[id]/preview,GET,src/app/api/salary/runs/[id]/preview/route.ts,salary,,route_context,yes,126,todo,salary.api.01 second pass: waits on posted-run-entries (salary.api.06) and salary-entries (salary.api.07)

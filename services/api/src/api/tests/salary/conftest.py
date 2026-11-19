@@ -17,8 +17,9 @@ from api.models.user import User
 from api.payment_files import service as payment_files_service
 from api.salary.personnummer import encrypt_personnummer
 from api.tests.ledger.owner_fakes import fake_if_stubbed
+from api.tests.salary.owner_fakes import validate_swedish_account_checksum
 from api.tests.tenancy.conftest import make_company
-from api.tests.tenancy.owner_fakes import luhn_validate
+from api.tests.tenancy.owner_fakes import luhn_check_digit, luhn_validate, validate_bankgiro_number
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -28,6 +29,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 def _owner_fakes(monkeypatch: pytest.MonkeyPatch) -> None:
   # purchasing: src/lib/bankgiro/luhn.ts luhnValidate (validatePersonnummer's checksum).
   fake_if_stubbed(monkeypatch, payment_files_service, "luhn_validate", luhn_validate)
+  # purchasing: luhnCheckDigit (the LB utbetalningsnummer), validateBankgiroNumber (the LB sender) and
+  # lib/bankgiro/account-number.ts validateSwedishAccountChecksum (the payment file's advisory check digit).
+  fake_if_stubbed(monkeypatch, payment_files_service, "luhn_check_digit", luhn_check_digit)
+  fake_if_stubbed(monkeypatch, payment_files_service, "validate_bankgiro_number", validate_bankgiro_number)
+  fake_if_stubbed(monkeypatch, payment_files_service, "validate_swedish_account_checksum", validate_swedish_account_checksum)
 
 
 @pytest_asyncio.fixture

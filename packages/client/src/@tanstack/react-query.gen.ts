@@ -176,6 +176,10 @@ import {
   getRegister,
   getRule,
   getRun,
+  getSalaryBankList,
+  getSalaryBankListPdf,
+  getSalaryBgLb,
+  getSalaryPain001,
   getSettings,
   getSignupAccess,
   getSupplier,
@@ -652,6 +656,14 @@ import type {
   GetRuleError,
   GetRunData,
   GetRunError,
+  GetSalaryBankListData,
+  GetSalaryBankListError,
+  GetSalaryBankListPdfData,
+  GetSalaryBankListPdfError,
+  GetSalaryBgLbData,
+  GetSalaryBgLbError,
+  GetSalaryPain001Data,
+  GetSalaryPain001Error,
   GetSettingsData,
   GetSignupAccessData,
   GetSupplierData,
@@ -10695,6 +10707,115 @@ export const upsertAbsenceMutation = (
   };
   return mutationOptions;
 };
+
+export const getSalaryPain001QueryKey = (
+  options: Options<GetSalaryPain001Data>,
+) => createQueryKey("getSalaryPain001", options);
+
+/**
+ * Download the salary run's pain.001 payment file
+ */
+export const getSalaryPain001Options = (
+  options: Options<GetSalaryPain001Data>,
+) =>
+  queryOptions<
+    unknown,
+    GetSalaryPain001Error,
+    unknown,
+    ReturnType<typeof getSalaryPain001QueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSalaryPain001({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSalaryPain001QueryKey(options),
+  });
+
+export const getSalaryBgLbQueryKey = (options: Options<GetSalaryBgLbData>) =>
+  createQueryKey("getSalaryBgLb", options);
+
+/**
+ * Download the salary run's Bankgirot LB payment file
+ */
+export const getSalaryBgLbOptions = (options: Options<GetSalaryBgLbData>) =>
+  queryOptions<
+    unknown,
+    GetSalaryBgLbError,
+    unknown,
+    ReturnType<typeof getSalaryBgLbQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSalaryBgLb({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSalaryBgLbQueryKey(options),
+  });
+
+export const getSalaryBankListQueryKey = (
+  options: Options<GetSalaryBankListData>,
+) => createQueryKey("getSalaryBankList", options);
+
+/**
+ * The salary run's bank list (payments in the file)
+ */
+export const getSalaryBankListOptions = (
+  options: Options<GetSalaryBankListData>,
+) =>
+  queryOptions<
+    unknown,
+    GetSalaryBankListError,
+    unknown,
+    ReturnType<typeof getSalaryBankListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSalaryBankList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSalaryBankListQueryKey(options),
+  });
+
+export const getSalaryBankListPdfQueryKey = (
+  options: Options<GetSalaryBankListPdfData>,
+) => createQueryKey("getSalaryBankListPdf", options);
+
+/**
+ * The salary run's bank list as a PDF
+ */
+export const getSalaryBankListPdfOptions = (
+  options: Options<GetSalaryBankListPdfData>,
+) =>
+  queryOptions<
+    unknown,
+    GetSalaryBankListPdfError,
+    unknown,
+    ReturnType<typeof getSalaryBankListPdfQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSalaryBankListPdf({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSalaryBankListPdfQueryKey(options),
+  });
 
 export const listBenefitsQueryKey = (options: Options<ListBenefitsData>) =>
   createQueryKey("listBenefits", options);

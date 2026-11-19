@@ -1,6 +1,6 @@
 """Swedish domestic bank accounts (clearing + kontonummer): the ONE definition of "an account we can pay" (port of
-src/lib/salary/payment/bank-account.ts, ported early by salary.api.01; checkEmployeeAccountChecksum stays with
-salary.api.05, it needs purchasing's lib/bankgiro/account-number).
+src/lib/salary/payment/bank-account.ts, ported early by salary.api.01; checkEmployeeAccountChecksum calls
+purchasing's stub api.payment_files.service.validate_swedish_account_checksum).
 
 `resolve_domestic_bank_account` is the single source of truth: the employee forms and routes
 (`validate_employee_bank_account`), the supplier payee resolver and every payment-file generator derive from it.
@@ -14,6 +14,8 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any, Literal
+
+from api.payment_files import service as payment_files
 
 type BankIssueCode = Literal["clearing_format", "account_format", "account_required", "clearing_required"]
 type DomesticAccountProblem = Literal["clearing_format", "account_format"]
@@ -33,6 +35,12 @@ def normalize_bank_number(value: str | None) -> str:
 def mask_payee_account(clearing: str | None, account: str | None) -> str:
   """The payslip form of an account: clearing, then the last four account digits ("8327-****1234")."""
   return f"{normalize_bank_number(clearing)}-****{normalize_bank_number(account)[-4:]}"
+
+
+def check_employee_account_checksum(clearing: str | None, account: str | None) -> str:
+  """Non-blocking check-digit result ('valid' | 'invalid' | 'unknown') for a clearing/account pair: 'invalid' is an
+  advisory warning, never a refusal (the check digit catches typos, it does not prove the account exists)."""
+  return payment_files.validate_swedish_account_checksum(clearing, account)
 
 
 BANK_CHECKSUM_WARNING_SV = "Kontrollsiffran verkar inte stämma. Dubbelkolla numret, du kan spara ändå."
