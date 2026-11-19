@@ -40,7 +40,7 @@ files,src/app/api/extensions/enable-banking/callback/route.ts,done,services/api/
 files,src/app/api/extensions/enable-banking/health-probe/cron/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_open_banking_health_probe.py
 files,src/app/api/extensions/enable-banking/health-probe/cron/route.ts,done,"services/api/src/api/open_banking/jobs.py (actor open_banking.health_probe, run_health_probe)"
 files,src/app/api/extensions/enable-banking/sync/cron/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_open_banking_sync.py
-files,src/app/api/extensions/enable-banking/sync/cron/route.ts,todo,"run_bank_sync ported (services/api/src/api/open_banking/jobs.py, cases 25/25), not yet scheduled. sync.ts syncAccountTransactions and the resolve_bank_ingest_route RPC are ported (banking.api.05); the row stays open until the ingest pipeline lands (lib/transactions/ingest.ts with transaction-method.ts and the insert_bank_transaction / bind_bank_transaction RPCs, banking.api.08), then run_bank_sync_cron gets its @actor and the placeholder row goes"
+files,src/app/api/extensions/enable-banking/sync/cron/route.ts,todo,"run_bank_sync ported (services/api/src/api/open_banking/jobs.py, cases 25/25), not yet scheduled. Its whole chain is ported now (sync.ts banking.api.05; ingest.ts with transaction-method.ts and the insert_bank_transaction / bind_bank_transaction RPCs, banking.api.08), but every run would still reach owner stubs (invoicing's loadOpenRotRutPayoutRequests / getBestInvoiceMatch in the ingest pipeline, mcp's connect-contract parsers in the sync) and park each connection in 'error'; run_bank_sync_cron gets its @actor and the placeholder row goes when those land (DECISIONS banking.api.08)"
 files,src/app/api/transactions/[id]/attach-document/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_transaction_attach_document_route.py
 files,src/app/api/transactions/[id]/attach-document/route.ts,done,services/api/src/api/transactions/endpoints.py (POST/DELETE /transactions/{id}/attach-document)
 files,src/app/api/transactions/[id]/book/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_transaction_book_route.py
@@ -53,7 +53,7 @@ files,src/app/api/transactions/[id]/categorize/route.ts,done,services/api/src/ap
 routes,src/app/api/connect/bank/[...path]/route.ts,done,GET/POST/DELETE /connect/bank/{path:path} (services/api/src/api/open_banking/connect_proxy.py)
 routes,src/app/api/extensions/enable-banking/callback/route.ts,done,GET /extensions/enable-banking/callback (services/api/src/api/open_banking/callback.py)
 routes,src/app/api/extensions/enable-banking/health-probe/cron/route.ts,replaced,"actor open_banking.health_probe (PLAN 4.5: crons are actors, no HTTP route)"
-routes,src/app/api/extensions/enable-banking/sync/cron/route.ts,todo,"run_bank_sync ported (services/api/src/api/open_banking/jobs.py, cases 25/25); sync.ts is ported (banking.api.05); scheduled as actor open_banking.sync when ingest.ts lands (banking.api.08; the placeholder stays until then)"
+routes,src/app/api/extensions/enable-banking/sync/cron/route.ts,todo,"run_bank_sync ported (services/api/src/api/open_banking/jobs.py, cases 25/25), not yet scheduled. Its whole chain is ported now (sync.ts banking.api.05; ingest.ts with transaction-method.ts and the insert_bank_transaction / bind_bank_transaction RPCs, banking.api.08), but every run would still reach owner stubs (invoicing's loadOpenRotRutPayoutRequests / getBestInvoiceMatch in the ingest pipeline, mcp's connect-contract parsers in the sync) and park each connection in 'error'; run_bank_sync_cron gets its @actor and the placeholder row goes when those land (DECISIONS banking.api.08)"
 routes,src/app/api/transactions/[id]/attach-document/route.ts,done,POST/DELETE /transactions/{transaction_id}/attach-document
 routes,src/app/api/transactions/[id]/book/route.ts,done,POST /transactions/{transaction_id}/book
 routes,src/app/api/transactions/[id]/cash-account/route.ts,done,PATCH /transactions/{transaction_id}/cash-account
@@ -97,7 +97,7 @@ db_objects,function:renew_shared_bank_connection,done,services/api/src/api/open_
 db_objects,function:promote_psd2_cash_account,done,services/api/src/api/cash_accounts/psd2.py promote_psd2_cash_account
 db_objects,function:set_cash_account_primary,done,services/api/src/api/cash_accounts/psd2.py set_cash_account_primary
 stubs,api.cash_accounts.service.promote_psd2_cash_account,done,ported: services/api/src/api/cash_accounts/psd2.py (banking.api.01; service.py delegates). The integrity twin-recovery cases stay needs_stub on plan_cash_account_twins
-crons,/api/extensions/enable-banking/sync/cron,todo,"run_bank_sync ported (services/api/src/api/open_banking/jobs.py, cases 25/25); sync.ts is ported (banking.api.05); scheduled when ingest.ts lands (banking.api.08): the placeholder actor open_banking.sync stays in api.worker.cron_placeholders until then"
+crons,/api/extensions/enable-banking/sync/cron,todo,"run_bank_sync ported (services/api/src/api/open_banking/jobs.py, cases 25/25), not yet scheduled. Its whole chain is ported now (sync.ts banking.api.05; ingest.ts with transaction-method.ts and the insert_bank_transaction / bind_bank_transaction RPCs, banking.api.08), but every run would still reach owner stubs (invoicing's loadOpenRotRutPayoutRequests / getBestInvoiceMatch in the ingest pipeline, mcp's connect-contract parsers in the sync) and park each connection in 'error'; run_bank_sync_cron gets its @actor and the placeholder row goes when those land (DECISIONS banking.api.08)"
 files,src/extensions/general/enable-banking/lib/sync-lease.ts,done,ported early by banking.api.01: services/api/src/api/open_banking/sync_lease.py
 files,src/extensions/general/enable-banking/lib/cron-plan.ts,done,ported early by banking.api.01: services/api/src/api/open_banking/cron_plan.py plan_bank_sync_run
 files,src/extensions/general/enable-banking/lib/cron-lookback.ts,done,ported early by banking.api.01: services/api/src/api/open_banking/cron_plan.py incremental_lookback_days
@@ -249,7 +249,7 @@ tests,src/extensions/general/enable-banking/lib/__tests__/transaction-label.test
 files,src/lib/bank-sync/bank-search.ts,done,"ported early by banking.api.04: apps/web/src/lib/bank-sync/bank-search.ts (verbatim; browser-only: BankSelector, the onboarding BankStep and bank-match are its importers)"
 files,src/lib/bank-sync/__tests__/bank-search.test.ts,done,ported early by banking.api.04: apps/web/src/lib/bank-sync/bank-search.test.ts
 tests,src/lib/bank-sync/__tests__/bank-search.test.ts,done,"cases 17/17 (vitest, apps/web/src/lib/bank-sync/bank-search.test.ts; ported early by banking.api.04)"
-files,src/lib/transactions/external-id.ts,todo,"partial: FALLBACK_DESCRIPTION ported early by banking.api.04, amountToOre and buildStableExternalIds by banking.api.05, normalizeImportedDescription, contentBucketKey and descriptionsBridge by banking.api.07 (services/api/src/api/transactions/external_id.py; parity tests/parity/banking/test_parity_api07.py); the rest stays with banking.api.08"
+files,src/lib/transactions/external-id.ts,done,"services/api/src/api/transactions/external_id.py (FALLBACK_DESCRIPTION by banking.api.04, amountToOre and buildStableExternalIds by banking.api.05, normalizeImportedDescription, contentBucketKey and descriptionsBridge by banking.api.07; reconcileStableExternalIds and shiftIsoDate here); parity tests/parity/banking/test_parity_api08.py"
 files,src/extensions/general/enable-banking/__tests__/bank-match.test.ts,done,apps/web/src/lib/banking/bank-match.test.ts
 tests,src/extensions/general/enable-banking/__tests__/bank-match.test.ts,done,cases 7/7 (vitest; bank-match.test.ts)
 files,src/extensions/general/enable-banking/__tests__/error-status-retry.test.ts,done,services/api/src/api/tests/banking/test_enable_banking_error_status_retry.py
@@ -332,7 +332,7 @@ tests,src/lib/cash-accounts/__tests__/invoice-payee.test.ts,done,cases 12/12 (te
 tests,src/lib/cash-accounts/__tests__/labels.test.ts,done,cases 8/8 (vitest apps/web/src/lib/cash-accounts/labels.test.ts)
 tests,src/lib/cash-accounts/__tests__/ledger-slots.test.ts,done,cases 7/7 (test_bank_sync_small_libs.py)
 tests,src/lib/cash-accounts/__tests__/primary.test.ts,done,cases 6/6 (10 rows; test_cash_account_primary_lib.py; the one-element-array PostgREST shape becomes the real RPC answering the row)
-tests,src/lib/transactions/__tests__/external-id.test.ts,todo,"partial: cases 10/31 ported early by banking.api.05 (amountToOre and buildStableExternalIds, test_external_id_stable_ids.py, plus a run.mjs parity fixture tests/parity/banking/test_parity_api05.py); the rest stays with banking.api.08"
+tests,src/lib/transactions/__tests__/external-id.test.ts,done,"cases 31/31 (10 in test_external_id_stable_ids.py by banking.api.05, 21 in test_external_id_lib.py)"
 db_objects,function:resolve_bank_ingest_route,done,services/api/src/api/open_banking/ingest_route.py resolve_bank_ingest_route_rpc (banking.api.05; p_lock kept for insert_bank_transaction / bind_bank_transaction; the token is Postgres's md5 of the jsonb array text)
 stubs,web:apps/web/src/lib/cash-accounts/labels.ts CashAccountWithBank,done,ported: apps/web/src/lib/cash-accounts/labels.ts (banking.api.05)
 stubs,web:apps/web/src/lib/cash-accounts/ledger-slots.ts CURRENCY_LEDGER_DEFAULTS,done,ported: apps/web/src/lib/cash-accounts/ledger-slots.ts (web copy of the whole file; banking.api.05)
@@ -389,7 +389,7 @@ files,src/lib/transactions/categorize-core.ts,done,"services/api/src/api/transac
 files,src/lib/transactions/columns-v2.ts,done,apps/web/src/lib/transactions/columns-v2.ts (verbatim; browser-only: the transactions page and inbox cards)
 files,src/lib/transactions/dedup-preview.ts,done,"services/api/src/api/transactions/dedup_preview.py (preview_duplicates; ingest.ts' buildExistingTransactionMaps / consumeByExternalId ported early to api/transactions/ingest.py, external-id.ts' helpers to external_id.py). Its caller, the check-duplicates route, lands with import_export"
 files,src/lib/transactions/direct-booking.ts,done,"services/api/src/api/transactions/direct_booking.py (books_without_review and the three thresholds, for the MCP server and agent read.ts; parity tests/parity/banking/test_parity_api07.py). The page's copy lands with banking.web.02"
-files,src/lib/transactions/ingest.ts,todo,"partial: ExistingTransactionMaps, buildExistingTransactionMaps (one unpaginated query per map) and consumeByExternalId ported early by banking.api.07 (services/api/src/api/transactions/ingest.py) for the duplicate preview; ingestTransactions and the rest stay with banking.api.08"
+files,src/lib/transactions/ingest.ts,done,"services/api/src/api/transactions/ingest.py (ingest_transactions; the maps by banking.api.07), behind api.transactions.service.ingest_transactions; the bank-route RPCs in services/api/src/api/open_banking/ingest_route.py"
 files,src/lib/transactions/__tests__/bank-sync-store.test.ts,done,apps/web/src/lib/transactions/bank-sync-store.test.ts (vitest)
 tests,src/lib/transactions/__tests__/bank-sync-store.test.ts,done,cases 13/13 (apps/web/src/lib/transactions/bank-sync-store.test.ts (vitest))
 files,src/lib/transactions/__tests__/batch-duplicates.test.ts,done,apps/web/src/lib/transactions/batch-duplicates.test.ts (vitest)
@@ -426,3 +426,20 @@ files,src/lib/transactions/__tests__/direct-booking.test.ts,done,services/api/sr
 tests,src/lib/transactions/__tests__/direct-booking.test.ts,done,cases 5/5 (services/api/src/api/tests/banking/test_direct_booking.py)
 stubs,web:apps/web/src/lib/transactions/booking-duplicate-detection.ts BookedDuplicateCandidate,done,"ported: the browser keeps the type (apps/web/src/lib/transactions/booking-duplicate-detection.ts); the detector runs server side (api.transactions.booking_duplicate, banking.api.01)"
 chunks,banking.api.07,done,"all 30 file rows closed (11 lib: 5 early, 6 here; 19 test: 2 early, 17 here)"
+files,src/lib/transactions/inbox-underlag-reconcile.ts,done,services/api/src/api/transactions/inbox_underlag_reconcile.py (the cron is purchasing's underlag-reconcile actor)
+files,src/lib/transactions/transaction-method.ts,done,ported early by banking.api.08: services/api/src/api/transactions/transaction_method.py; parity tests/parity/banking/test_parity_api08.py
+files,src/lib/transactions/__tests__/transaction-method.test.ts,done,ported early by banking.api.08: services/api/src/api/tests/banking/test_transaction_method_lib.py
+tests,src/lib/transactions/__tests__/transaction-method.test.ts,done,cases 21/21 (services/api/src/api/tests/banking/test_transaction_method_lib.py; ported early by banking.api.08)
+files,src/lib/transactions/__tests__/external-id.test.ts,done,"services/api/src/api/tests/banking/test_external_id_stable_ids.py (banking.api.05), services/api/src/api/tests/banking/test_external_id_lib.py"
+files,src/lib/transactions/__tests__/inbox-underlag-reconcile.test.ts,done,services/api/src/api/tests/banking/test_inbox_underlag_reconcile_lib.py
+tests,src/lib/transactions/__tests__/inbox-underlag-reconcile.test.ts,done,cases 14/14 (services/api/src/api/tests/banking/test_inbox_underlag_reconcile_lib.py)
+files,src/lib/transactions/__tests__/inbox-underlag.test.ts,done,services/api/src/api/tests/banking/test_inbox_underlag_lib.py
+tests,src/lib/transactions/__tests__/inbox-underlag.test.ts,done,cases 24/24 (services/api/src/api/tests/banking/test_inbox_underlag_lib.py)
+files,src/lib/transactions/__tests__/ingest.test.ts,done,"services/api/src/api/tests/banking/test_ingest_lib.py, services/api/src/api/tests/banking/test_ingest_pipeline.py"
+tests,src/lib/transactions/__tests__/ingest.test.ts,done,"cases 87/87 (test_ingest_lib.py, test_ingest_pipeline.py; 3 needs_stub on invoicing's findSupplierInvoiceMatch / findRotRutPayoutMatch / findRotRutPayoutSetMatch, which the TS ran unmocked)"
+files,src/lib/transactions/__tests__/invoice-match-suggestion.test.ts,done,services/api/src/api/tests/banking/test_invoice_match_suggestion_lib.py
+tests,src/lib/transactions/__tests__/invoice-match-suggestion.test.ts,done,cases 5/5 (services/api/src/api/tests/banking/test_invoice_match_suggestion_lib.py)
+db_objects,function:insert_bank_transaction,done,"services/api/src/api/open_banking/ingest_route.py insert_bank_transaction_rpc (route re-resolved with lock=True, jsonb_populate_record of the payload); tests in test_ingest_pipeline.py"
+db_objects,function:bind_bank_transaction,done,services/api/src/api/open_banking/ingest_route.py bind_bank_transaction_rpc; tests in test_ingest_pipeline.py
+stubs,api.transactions.service.ingest_transactions,done,ported: services/api/src/api/transactions/ingest.py (banking.api.08)
+chunks,banking.api.08,done,"all 13 file rows closed (7 lib: 4 early, 3 here; 6 test: 1 early, 5 here), plus transaction-method.ts and its test ported early from banking.api.09"

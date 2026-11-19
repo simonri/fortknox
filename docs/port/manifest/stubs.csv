@@ -121,6 +121,7 @@ api.supplier_invoices.service.create_supplier_payment_batch,purchasing,banking.a
 api.public_v1.service.next_cursor_from_page,public_api,banking.api.06,src/lib/api/v1/pagination.ts:nextCursorFromPage (lib/payments/batch-operations.ts listPaymentBatches),todo,
 api.sie.service.ledger_claims,import_export,banking.api.06,src/lib/onboarding-books/ledger.ts:ledgerClaims (cash-accounts service.test.ts onboarding-preview cases; needs_stub),todo,
 api.sie.service.allocate_ledgers,import_export,banking.api.06,src/lib/onboarding-books/ledger.ts:allocateLedgers (cash-accounts service.test.ts onboarding-preview cases; needs_stub),todo,
+api.invoices.service.find_rot_rut_payout_set_match,invoicing,banking.api.08,src/lib/invoices/rot-rut-payout-set-matching.ts:findRotRutPayoutSetMatch (ingest: the bundled Skatteverket ROT/RUT payout),todo,
 api.bookkeeping.engine.create_journal_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/engine.ts:createJournalEntry (same module, bookkeeping.api.05)",done,ported: services/api/src/api/bookkeeping/engine.py
 api.bookkeeping.engine.reverse_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/engine.ts:reverseEntry (same module, bookkeeping.api.05)",done,ported: services/api/src/api/bookkeeping/engine.py
 api.bookkeeping.invoice_entries.create_invoice_payment_journal_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/invoice-entries.ts:createInvoicePaymentJournalEntry (same module, bookkeeping.api.06)",done,ported: services/api/src/api/bookkeeping/invoice_entries.py
@@ -463,7 +464,7 @@ api.worker.cron_placeholders.invoices_redact_expired_delivery_pii,invoicing,even
 api.worker.cron_placeholders.supplier_invoices_update_overdue,purchasing,events.api.01,supabase/migrations/20260303145744_supplier_invoice_overdue_cron.sql:update_overdue_supplier_invoices,todo,
 api.cash_accounts.service.list_for_company,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:listForCompany,done,ported: services/api/src/api/cash_accounts/service.py
 api.cash_accounts.service.get_primary,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:getPrimary,done,ported: services/api/src/api/cash_accounts/service.py
-api.transactions.service.ingest_transactions,banking,integrations_core.api.01,src/lib/transactions/ingest.ts:ingestTransactions,todo,
+api.transactions.service.ingest_transactions,banking,integrations_core.api.01,src/lib/transactions/ingest.ts:ingestTransactions,done,ported: services/api/src/api/transactions/ingest.py (banking.api.08)
 web:apps/web/src/lib/browser/copy-to-clipboard.ts,web_shell,integrations_core.web.05,src/lib/browser/copy-to-clipboard.ts:copyToClipboard,done,implemented by web_shell.api.01: apps/web/src/lib/browser/copy-to-clipboard.ts (inbox-address-copy.ts reads it)
 web:apps/web/src/lib/auth/sign-out.ts signOut,auth,integrations_core.web.01,"src/lib/supabase/client.ts:createClient().auth.signOut (the browser sign-out of the anonymous sandbox session before /register, reporting { error }; ExtensionSandboxLockState)",todo,
 web:apps/web/src/components/import/TheaterCanvas.tsx,import_export,integrations_core.web.01,src/components/import/TheaterCanvas.tsx:default (handle and props kept; rendering throws; ArcimMigrationTheater),todo,

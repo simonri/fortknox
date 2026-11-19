@@ -124,17 +124,17 @@ def reconcile_stable_external_ids(incoming: Sequence[Mapping[str, Any]], stored:
     # A JS Set over the stored ids: insertion-ordered, deletions keep the order of the rest.
     unpaired: dict[str, None] = dict.fromkeys(stored_desc)
 
-    def try_pair(i: int, stored_id: str | None) -> bool:
+    def try_pair(i: int, stored_id: str | None, unpaired: dict[str, None] = unpaired) -> bool:
       if stored_id is None or stored_id not in unpaired:
         return False
       ids[i] = stored_id
       del unpaired[stored_id]
       return True
 
-    def bridges(i: int, stored_id: str) -> bool:
+    def bridges(i: int, stored_id: str, stored_desc: dict[str, str] = stored_desc) -> bool:
       return descriptions_bridge(incoming[i]["description"], stored_desc.get(stored_id))
 
-    def longest_bridging(i: int) -> str | None:
+    def longest_bridging(i: int, unpaired: dict[str, None] = unpaired, stored_desc: dict[str, str] = stored_desc) -> str | None:
       best: str | None = None
       for stored_id in list(unpaired):
         if bridges(i, stored_id) and (best is None or len(_utf16(stored_desc[stored_id])) > len(_utf16(stored_desc[best]))):

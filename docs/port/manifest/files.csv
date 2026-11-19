@@ -615,7 +615,7 @@ src/app/api/extensions/enable-banking/callback/route.ts,route,api,814,banking,ba
 src/app/api/extensions/enable-banking/health-probe/cron/__tests__/route.test.ts,test,api,222,banking,banking.api.01,done,services/api/src/api/tests/banking/test_open_banking_health_probe.py
 src/app/api/extensions/enable-banking/health-probe/cron/route.ts,route,api,161,banking,banking.api.01,done,"services/api/src/api/open_banking/jobs.py (actor open_banking.health_probe, run_health_probe)"
 src/app/api/extensions/enable-banking/sync/cron/__tests__/route.test.ts,test,api,687,banking,banking.api.01,done,services/api/src/api/tests/banking/test_open_banking_sync.py
-src/app/api/extensions/enable-banking/sync/cron/route.ts,route,api,536,banking,banking.api.01,todo,"run_bank_sync ported (services/api/src/api/open_banking/jobs.py, cases 25/25), not yet scheduled. sync.ts syncAccountTransactions and the resolve_bank_ingest_route RPC are ported (banking.api.05); the row stays open until the ingest pipeline lands (lib/transactions/ingest.ts with transaction-method.ts and the insert_bank_transaction / bind_bank_transaction RPCs, banking.api.08), then run_bank_sync_cron gets its @actor and the placeholder row goes"
+src/app/api/extensions/enable-banking/sync/cron/route.ts,route,api,536,banking,banking.api.01,todo,"run_bank_sync ported (services/api/src/api/open_banking/jobs.py, cases 25/25), not yet scheduled. Its whole chain is ported now (sync.ts banking.api.05; ingest.ts with transaction-method.ts and the insert_bank_transaction / bind_bank_transaction RPCs, banking.api.08), but every run would still reach owner stubs (invoicing's loadOpenRotRutPayoutRequests / getBestInvoiceMatch in the ingest pipeline, mcp's connect-contract parsers in the sync) and park each connection in 'error'; run_bank_sync_cron gets its @actor and the placeholder row goes when those land (DECISIONS banking.api.08)"
 src/app/api/extensions/ext/[...path]/__tests__/route.test.ts,test,api,332,integrations_core,integrations_core.api.01,done,"services/api/src/api/tests/integrations_core/test_extension_dispatcher.py; cases 10/10 (+7: untested branches, requestId truthiness and JSON.stringify of the rewritten envelope, tenancy of the settings writes)"
 src/app/api/extensions/ext/[...path]/route.ts,route,api,319,integrations_core,integrations_core.api.01,done,services/api/src/api/integrations/endpoints.py dispatch_extension_route (GET POST PUT DELETE PATCH /extensions/ext/{path}); loads the integrations at import as route.ts called ensureInitialized()
 src/app/api/extensions/invoice-inbox/sweep/cron/__tests__/route.test.ts,test,api,85,purchasing,purchasing.api.01,todo,
@@ -5786,12 +5786,12 @@ src/lib/transactions/__tests__/columns-v2.test.ts,test,api,26,banking,banking.ap
 src/lib/transactions/__tests__/counterparty-suggestion.test.ts,test,api,90,banking,banking.api.07,done,services/api/src/api/tests/banking/test_counterparty_suggestion.py
 src/lib/transactions/__tests__/dedup-preview.test.ts,test,api,181,banking,banking.api.07,done,services/api/src/api/tests/banking/test_dedup_preview.py
 src/lib/transactions/__tests__/direct-booking.test.ts,test,api,28,banking,banking.api.07,done,services/api/src/api/tests/banking/test_direct_booking.py
-src/lib/transactions/__tests__/external-id.test.ts,test,api,296,banking,banking.api.08,todo,
+src/lib/transactions/__tests__/external-id.test.ts,test,api,296,banking,banking.api.08,done,"services/api/src/api/tests/banking/test_external_id_stable_ids.py (banking.api.05), services/api/src/api/tests/banking/test_external_id_lib.py"
 src/lib/transactions/__tests__/ignore.test.ts,test,api,178,banking,banking.api.08,done,ported early by banking.api.02: services/api/src/api/tests/banking/test_ignore_lib.py
-src/lib/transactions/__tests__/inbox-underlag-reconcile.test.ts,test,api,441,banking,banking.api.08,todo,
-src/lib/transactions/__tests__/inbox-underlag.test.ts,test,api,473,banking,banking.api.08,todo,
-src/lib/transactions/__tests__/ingest.test.ts,test,api,2959,banking,banking.api.08,todo,
-src/lib/transactions/__tests__/invoice-match-suggestion.test.ts,test,api,177,banking,banking.api.08,todo,
+src/lib/transactions/__tests__/inbox-underlag-reconcile.test.ts,test,api,441,banking,banking.api.08,done,services/api/src/api/tests/banking/test_inbox_underlag_reconcile_lib.py
+src/lib/transactions/__tests__/inbox-underlag.test.ts,test,api,473,banking,banking.api.08,done,services/api/src/api/tests/banking/test_inbox_underlag_lib.py
+src/lib/transactions/__tests__/ingest.test.ts,test,api,2959,banking,banking.api.08,done,"services/api/src/api/tests/banking/test_ingest_lib.py, services/api/src/api/tests/banking/test_ingest_pipeline.py"
+src/lib/transactions/__tests__/invoice-match-suggestion.test.ts,test,api,177,banking,banking.api.08,done,services/api/src/api/tests/banking/test_invoice_match_suggestion_lib.py
 src/lib/transactions/__tests__/is-booked.test.ts,test,api,226,banking,banking.api.09,todo,
 src/lib/transactions/__tests__/link-journal-entry.test.ts,test,api,130,banking,banking.api.09,done,ported early by banking.api.02: services/api/src/api/tests/banking/test_link_journal_entry_lib.py
 src/lib/transactions/__tests__/migration-coverage.test.ts,test,api,108,banking,banking.api.09,todo,
@@ -5799,7 +5799,7 @@ src/lib/transactions/__tests__/origin.test.ts,test,api,52,banking,banking.api.09
 src/lib/transactions/__tests__/period-filter.test.ts,test,api,114,banking,banking.api.09,todo,
 src/lib/transactions/__tests__/purchases-without-underlag.test.ts,test,api,110,banking,banking.api.09,todo,
 src/lib/transactions/__tests__/split-match.test.ts,test,api,29,banking,banking.api.09,todo,
-src/lib/transactions/__tests__/transaction-method.test.ts,test,api,228,banking,banking.api.09,todo,
+src/lib/transactions/__tests__/transaction-method.test.ts,test,api,228,banking,banking.api.09,done,ported early by banking.api.08: services/api/src/api/tests/banking/test_transaction_method_lib.py
 src/lib/transactions/__tests__/unbooked.test.ts,test,api,159,banking,banking.api.09,todo,
 src/lib/transactions/__tests__/underlag-read.test.ts,test,api,179,banking,banking.api.09,done,ported early by banking.api.02: services/api/src/api/tests/banking/test_underlag_read_lib.py
 src/lib/transactions/__tests__/underlag-status.test.ts,test,api,78,banking,banking.api.09,todo,
@@ -5817,11 +5817,11 @@ src/lib/transactions/columns-v2.ts,lib,api,40,banking,banking.api.07,done,apps/w
 src/lib/transactions/dedup-preview.ts,lib,api,149,banking,banking.api.07,done,"services/api/src/api/transactions/dedup_preview.py (preview_duplicates; ingest.ts' buildExistingTransactionMaps / consumeByExternalId ported early to api/transactions/ingest.py, external-id.ts' helpers to external_id.py). Its caller, the check-duplicates route, lands with import_export"
 src/lib/transactions/direct-booking.ts,lib,api,35,banking,banking.api.07,done,"services/api/src/api/transactions/direct_booking.py (books_without_review and the three thresholds, for the MCP server and agent read.ts; parity tests/parity/banking/test_parity_api07.py). The page's copy lands with banking.web.02"
 src/lib/transactions/document-attach.ts,lib,api,335,banking,banking.api.08,done,ported early by banking.api.01: services/api/src/api/transactions/document_attach.py
-src/lib/transactions/external-id.ts,lib,api,275,banking,banking.api.08,todo,"partial: FALLBACK_DESCRIPTION ported early by banking.api.04, amountToOre and buildStableExternalIds by banking.api.05, normalizeImportedDescription, contentBucketKey and descriptionsBridge by banking.api.07 (services/api/src/api/transactions/external_id.py; parity tests/parity/banking/test_parity_api07.py); the rest stays with banking.api.08"
+src/lib/transactions/external-id.ts,lib,api,275,banking,banking.api.08,done,"services/api/src/api/transactions/external_id.py (FALLBACK_DESCRIPTION by banking.api.04, amountToOre and buildStableExternalIds by banking.api.05, normalizeImportedDescription, contentBucketKey and descriptionsBridge by banking.api.07; reconcileStableExternalIds and shiftIsoDate here); parity tests/parity/banking/test_parity_api08.py"
 src/lib/transactions/ignore.ts,lib,api,127,banking,banking.api.08,done,ported early by banking.api.02: services/api/src/api/transactions/ignore.py
-src/lib/transactions/inbox-underlag-reconcile.ts,lib,api,418,banking,banking.api.08,todo,
+src/lib/transactions/inbox-underlag-reconcile.ts,lib,api,418,banking,banking.api.08,done,services/api/src/api/transactions/inbox_underlag_reconcile.py (the cron is purchasing's underlag-reconcile actor)
 src/lib/transactions/inbox-underlag.ts,lib,api,433,banking,banking.api.08,done,ported early by banking.api.01: services/api/src/api/transactions/inbox_underlag.py (re-exported from api.transactions.service)
-src/lib/transactions/ingest.ts,lib,api,1338,banking,banking.api.08,todo,"partial: ExistingTransactionMaps, buildExistingTransactionMaps (one unpaginated query per map) and consumeByExternalId ported early by banking.api.07 (services/api/src/api/transactions/ingest.py) for the duplicate preview; ingestTransactions and the rest stay with banking.api.08"
+src/lib/transactions/ingest.ts,lib,api,1338,banking,banking.api.08,done,"services/api/src/api/transactions/ingest.py (ingest_transactions; the maps by banking.api.07), behind api.transactions.service.ingest_transactions; the bank-route RPCs in services/api/src/api/open_banking/ingest_route.py"
 src/lib/transactions/invoice-match-suggestion.ts,lib,api,445,banking,banking.api.08,done,ported early by banking.api.01: services/api/src/api/transactions/invoice_match_suggestion.py (invoicing helpers stubbed)
 src/lib/transactions/is-booked.ts,lib,api,243,banking,banking.api.09,done,ported early by banking.api.01: services/api/src/api/transactions/is_booked.py
 src/lib/transactions/link-journal-entry.ts,lib,api,559,banking,banking.api.09,done,ported early by banking.api.02: services/api/src/api/transactions/link_journal_entry.py (whole file; parity: tests/parity/banking/link_journal_entry_ledger)
@@ -5833,7 +5833,7 @@ src/lib/transactions/period-filter.ts,lib,api,68,banking,banking.api.09,todo,
 src/lib/transactions/propose.ts,lib,api,162,banking,banking.api.09,done,ported early by banking.api.02: services/api/src/api/transactions/propose.py (whole file)
 src/lib/transactions/purchases-without-underlag.ts,lib,api,115,banking,banking.api.09,todo,
 src/lib/transactions/split-match.ts,lib,api,21,banking,banking.api.09,todo,
-src/lib/transactions/transaction-method.ts,lib,api,252,banking,banking.api.09,todo,
+src/lib/transactions/transaction-method.ts,lib,api,252,banking,banking.api.09,done,ported early by banking.api.08: services/api/src/api/transactions/transaction_method.py; parity tests/parity/banking/test_parity_api08.py
 src/lib/transactions/unbooked.ts,lib,api,155,banking,banking.api.09,todo,
 src/lib/transactions/underlag-read.ts,lib,api,169,banking,banking.api.09,done,ported early by banking.api.02: services/api/src/api/transactions/underlag_read.py (whole file)
 src/lib/transactions/underlag-status.ts,lib,api,47,banking,banking.api.09,todo,

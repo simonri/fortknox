@@ -86,3 +86,4 @@ api.supplier_invoices.service.create_supplier_payment_batch,purchasing,banking.a
 api.public_v1.service.next_cursor_from_page,public_api,banking.api.06,src/lib/api/v1/pagination.ts:nextCursorFromPage (lib/payments/batch-operations.ts listPaymentBatches)
 api.sie.service.ledger_claims,import_export,banking.api.06,src/lib/onboarding-books/ledger.ts:ledgerClaims (cash-accounts service.test.ts onboarding-preview cases; needs_stub)
 api.sie.service.allocate_ledgers,import_export,banking.api.06,src/lib/onboarding-books/ledger.ts:allocateLedgers (cash-accounts service.test.ts onboarding-preview cases; needs_stub)
+api.invoices.service.find_rot_rut_payout_set_match,invoicing,banking.api.08,src/lib/invoices/rot-rut-payout-set-matching.ts:findRotRutPayoutSetMatch (ingest: the bundled Skatteverket ROT/RUT payout)
