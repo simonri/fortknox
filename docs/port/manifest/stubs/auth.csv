@@ -14,10 +14,10 @@ api.companies.service.resolve_request_app_origin,tenancy,auth.api.01,src/lib/dom
 api.companies.service.build_password_reset_redirect_to,tenancy,auth.api.01,src/lib/domains/trusted-app-origin.ts:buildPasswordResetRedirectTo
 api.companies.service.resolve_landing_destination,tenancy,auth.api.01,src/lib/company/landing-server.ts:resolveLandingDestination
 api.companies.service.accept_pending_team_invite_by_token,tenancy,auth.api.01,src/lib/company/pending-invites.ts:acceptPendingTeamInviteByToken (with the TeamInviteAcceptOutcome dataclass)
-api.mail.service.claim_email_change_request,channels,auth.api.01,function:claim_email_change_request (RPC, db_objects python_service; with the EmailChangeClaimError class)
-api.mail.service.release_email_change_request,channels,auth.api.01,function:release_email_change_request (RPC, db_objects python_service)
-api.mail.service.sync_profile_email,channels,auth.api.01,function:sync_profile_email (trigger function on auth.users, db_objects python_service)
-api.companies.service.update_company_settings,tenancy,auth.api.01,src/lib/company/settings-service.ts:updateCompanySettings (behind PUT /settings, src/app/api/settings/route.ts; the needs_stub cases of its route test)
+api.mail.service.claim_email_change_request,channels,auth.api.01,"function:claim_email_change_request (RPC, db_objects python_service; with the EmailChangeClaimError class)"
+api.mail.service.release_email_change_request,channels,auth.api.01,"function:release_email_change_request (RPC, db_objects python_service)"
+api.mail.service.sync_profile_email,channels,auth.api.01,"function:sync_profile_email (trigger function on auth.users, db_objects python_service)"
+api.companies.service.update_company_settings,tenancy,auth.api.01,"src/lib/company/settings-service.ts:updateCompanySettings (behind PUT /settings, src/app/api/settings/route.ts; the needs_stub cases of its route test)"
 api.companies.service.regenerate_tax_deadlines_for_user,tenancy,auth.api.01,src/lib/tax/deadline-generator.ts:regenerateTaxDeadlinesForUser (the seam update_company_settings calls and test_settings_route.py replaces with a recorder; tenancy points it at tax's port)
 api.companies.service.count_open_vacation_balances,tenancy,auth.api.01,src/lib/company/settings-service.ts:checkVacationBasisChange (the open employee_vacation_balances count; the seam test_settings_route.py replaces to make the guard fail closed)
 api.companies.service.resolve_active_company,tenancy,auth.api.03,"function:resolve_active_company (RPC, db_objects python_service; with the ActiveCompany dataclass; the session gate's ungated active-company resolution)"

@@ -593,7 +593,12 @@ def main() -> int:
   stubs = []
   for f in sorted((MANIFEST / "stubs").glob("*.csv")):
     with f.open() as fh:
-      stubs += [dict(r) for r in csv.DictReader(fh)]
+      for r in csv.DictReader(fh):
+        # An unquoted comma in a field spills into an unnamed extra column, which DictReader keys under None and the
+        # merged stubs.csv then drops: refuse it so the row's text is never silently truncated.
+        if None in r:
+          raise SystemExit(f"{f.relative_to(PORT)}: row {r.get('stub')!r} has more columns than the header (quote fields that contain a comma)")
+        stubs.append(dict(r))
   for r in stubs:
     r["module"] = r.get("owner_module", "UNMAPPED")
   write_csv("stubs.csv", stubs, "stub", ["stub", "owner_module", "needed_by_chunk", "ts_source"])
