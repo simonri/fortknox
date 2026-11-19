@@ -113,7 +113,7 @@ url,file,module,lines,status,notes
 /supplier-invoices/payment-files,src/app/(dashboard)/supplier-invoices/payment-files/page.tsx,purchasing,438,todo,
 /suppliers/[id],src/app/(dashboard)/suppliers/[id]/page.tsx,parties,455,done,apps/web/src/routes/_app/suppliers/$id.tsx
 /suppliers,src/app/(dashboard)/suppliers/page.tsx,parties,287,done,apps/web/src/routes/_app/suppliers/index.tsx
-/transactions,src/app/(dashboard)/transactions/page.tsx,banking,5223,todo,
+/transactions,src/app/(dashboard)/transactions/page.tsx,banking,5223,done,apps/web/src/routes/_app/transactions.tsx; renders (apps/web/src/routes/_app/-transactions-route.test.tsx)
 /onboarding/agent,src/app/(onboarding)/onboarding/agent/page.tsx,onboarding,289,todo,
 /onboarding,src/app/(onboarding)/onboarding/page.tsx,onboarding,172,todo,
 /select-company,src/app/(onboarding)/select-company/page.tsx,tenancy,164,done,apps/web/src/routes/select-company.tsx over POST /select-company (services/api/src/api/companies/page_endpoints.py); the picker is an onboarding stub
