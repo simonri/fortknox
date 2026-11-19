@@ -315,6 +315,8 @@ class TestCreateSupplierPaymentBatch:
     # batch_id and company_id come from p_batch_id / p_company_id in SQL.
     assert "batch_id" not in items[0]
     assert "company_id" not in items[0]
+    # Money crosses into purchasing's RPC port as Decimal, never float.
+    assert isinstance(items[0]["amount"], Decimal)
 
   async def test_maps_an_in_transaction_already_batched_refusal_from_the_rpc_onto_the_same_result(
     self, session: AsyncSession, world: tuple[UUID, UUID], monkeypatch: pytest.MonkeyPatch

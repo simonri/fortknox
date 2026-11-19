@@ -55,7 +55,7 @@ _INVOICE_SQL = text("""
          s.plusgiro AS supplier_plusgiro, s.bank_account AS supplier_bank_account,
          s.clearing_number AS supplier_clearing_number, s.account_number AS supplier_account_number
   FROM supplier_invoices si
-  LEFT JOIN suppliers s ON s.id = si.supplier_id
+  LEFT JOIN suppliers s ON s.id = si.supplier_id AND s.company_id = :c
   WHERE si.company_id = :c AND si.id = ANY(:ids)
 """).bindparams(_IDS)
 
@@ -146,7 +146,7 @@ async def load_active_batch_map(session: AsyncSession, company_id: UUID | str) -
       text("""
         SELECT i.supplier_invoice_id::text AS supplier_invoice_id, b.id::text AS batch_id
         FROM supplier_payment_batch_items i
-        JOIN supplier_payment_batches b ON b.id = i.batch_id
+        JOIN supplier_payment_batches b ON b.id = i.batch_id AND b.company_id = :c
         WHERE i.company_id = :c AND b.status = 'created'
       """),
       {"c": company_id},
@@ -348,8 +348,8 @@ def batch_msg_id(org_number: str, batch_id: str) -> str:
 
 
 def _json_ready(row: Mapping[str, Any]) -> dict[str, Any]:
-  """An item row as the RPC's jsonb p_items element (amounts as the JSON numbers the TS sent)."""
-  return {k: (float(v) if k == "amount" else v) for k, v in row.items() if k != "company_id"}
+  """An item row as the RPC's p_items element: company_id dropped (it rides in p_company_id), amount kept as Decimal."""
+  return {k: v for k, v in row.items() if k != "company_id"}
 
 
 async def create_supplier_payment_batch(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, input_: Mapping[str, Any]) -> dict[str, Any]:

@@ -212,7 +212,7 @@ async def get_payment_batch(ctx: PaymentBatchOperationContext, batch_id: str) ->
         SELECT i.*, si.id AS invoice_id_, si.status AS invoice_status, si.remaining_amount AS invoice_remaining_amount,
                si.supplier_invoice_number AS invoice_supplier_invoice_number, si.arrival_number AS invoice_arrival_number
         FROM supplier_payment_batch_items i
-        LEFT JOIN supplier_invoices si ON si.id = i.supplier_invoice_id
+        LEFT JOIN supplier_invoices si ON si.id = i.supplier_invoice_id AND si.company_id = :c
         WHERE i.batch_id = CAST(:id AS uuid) AND i.company_id = :c
         ORDER BY i.created_at ASC
       """),
@@ -260,7 +260,7 @@ async def load_batch_progress(session: AsyncSession, company_id: UUID | str, bat
       text("""
         SELECT i.batch_id::text AS batch_id, i.supplier_invoice_id::text AS supplier_invoice_id, si.id AS invoice_id, si.remaining_amount
         FROM supplier_payment_batch_items i
-        LEFT JOIN supplier_invoices si ON si.id = i.supplier_invoice_id
+        LEFT JOIN supplier_invoices si ON si.id = i.supplier_invoice_id AND si.company_id = :c
         WHERE i.company_id = :c AND i.batch_id = ANY(:ids)
         ORDER BY i.id ASC
       """).bindparams(_IDS),
