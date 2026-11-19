@@ -1021,8 +1021,8 @@ src/app/api/salary/ku/[year]/route.ts,route,api,193,salary,salary.api.01,todo,"s
 src/app/api/salary/payroll-config/[year]/route.ts,route,api,22,salary,salary.api.01,done,services/api/src/api/salary/employee_endpoints.py (GET /salary/payroll-config/{year})
 src/app/api/salary/runs/[id]/__tests__/route.test.ts,test,api,493,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_routes.py
 src/app/api/salary/runs/[id]/agi/xml/route.ts,route,api,67,salary,salary.api.01,todo,salary.api.01 second pass: waits on agi/generate-declaration (salary.api.02) and agi/xml-generator (the generate_agi_xml stub)
-src/app/api/salary/runs/[id]/approve/__tests__/route.test.ts,test,api,291,salary,salary.api.01,todo,ported with its route (waits on payment/effective-net (salary.api.05) and ytd (salary.api.10); emits salary_run.approved)
-src/app/api/salary/runs/[id]/approve/route.ts,route,api,144,salary,salary.api.01,todo,salary.api.01 second pass: waits on payment/effective-net (salary.api.05) and ytd (salary.api.10); emits salary_run.approved
+src/app/api/salary/runs/[id]/approve/__tests__/route.test.ts,test,api,291,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_approve_route.py
+src/app/api/salary/runs/[id]/approve/route.ts,route,api,144,salary,salary.api.01,done,services/api/src/api/salary/run_lifecycle_endpoints.py (POST /salary/runs/{run_id}/approve)
 src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,test,api,256,salary,salary.api.01,todo,"ported with its route (waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path)"
 src/app/api/salary/runs/[id]/book/route.ts,route,api,60,salary,salary.api.01,todo,"salary.api.01 second pass: waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path"
 src/app/api/salary/runs/[id]/calculate/route.ts,route,api,49,salary,salary.api.01,todo,salary.api.01 second pass: waits on run-calculation (salary.api.07) and the calculation engine
@@ -5642,7 +5642,7 @@ src/lib/salary/vacation-year.ts,lib,api,82,salary,salary.api.10,todo,
 src/lib/salary/vaxa-stod.ts,lib,api,101,salary,salary.api.10,todo,
 src/lib/salary/work-schedule.ts,lib,api,105,salary,salary.api.10,todo,
 src/lib/salary/worked-days.ts,lib,api,436,salary,salary.api.10,todo,"partial, ported early by salary.api.01: the commands in services/api/src/api/salary/worked_days.py; the v1 ApiWorkedDays*Schema stay with salary.api.10"
-src/lib/salary/ytd.ts,lib,api,292,salary,salary.api.10,todo,
+src/lib/salary/ytd.ts,lib,api,292,salary,salary.api.10,done,ported early by salary.api.01: services/api/src/api/salary/ytd.py
 src/lib/sales-orders/__tests__/create-invoice-from-order.test.ts,test,api,632,invoicing,invoicing.api.14,todo,
 src/lib/sales-orders/__tests__/fixtures.ts,test,api,97,invoicing,invoicing.api.14,todo,
 src/lib/sales-orders/__tests__/lines.test.ts,test,api,165,invoicing,invoicing.api.14,todo,

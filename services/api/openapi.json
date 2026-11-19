@@ -13318,6 +13318,52 @@
           }
         }
       }
+    },
+    "/salary/runs/{run_id}/approve": {
+      "post": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Approve a salary run in review",
+        "description": "review -> approved (the authorization, after the pre-approve validation). ?force=true passes the overridable\n\"bank details missing or invalid\" guard: the payment-file generators hard-block on their own.",
+        "operationId": "approve_run",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

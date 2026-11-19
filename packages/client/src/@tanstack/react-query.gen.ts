@@ -21,6 +21,7 @@ import {
   admission,
   aliases,
   applyCashMismatchFix,
+  approveRun,
   arsredovisningComplianceGet,
   arsredovisningCompliancePatch,
   arsredovisningData,
@@ -408,6 +409,8 @@ import type {
   AdmissionError,
   AliasesData,
   ApplyCashMismatchFixData,
+  ApproveRunData,
+  ApproveRunError,
   ArsredovisningComplianceGetData,
   ArsredovisningComplianceGetError,
   ArsredovisningCompliancePatchData,
@@ -11420,6 +11423,32 @@ export const markRunPaidMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await markRunPaid({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Approve a salary run in review
+ *
+ * review -> approved (the authorization, after the pre-approve validation). ?force=true passes the overridable
+ * "bank details missing or invalid" guard: the payment-file generators hard-block on their own.
+ */
+export const approveRunMutation = (
+  options?: Partial<Options<ApproveRunData>>,
+): UseMutationOptions<unknown, ApproveRunError, Options<ApproveRunData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ApproveRunError,
+    Options<ApproveRunData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await approveRun({
         ...options,
         ...fnOptions,
         throwOnError: true,

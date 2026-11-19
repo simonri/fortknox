@@ -389,7 +389,7 @@ src/app/api/salary/employees/[id]/worked-hours/batch/__tests__/route.test.ts,tes
 src/app/api/salary/employees/__tests__/route.test.ts,test,salary,17,377,done,"cases 17/17 (test_employees_route.py; X-Request-Id is asserted present, its req_ value is overwritten by the request-id middleware (FOLLOWUPS))"
 src/app/api/salary/ku/[year]/__tests__/route.test.ts,test,salary,13,188,todo,"ported with its route (waits on benefit-payments (salary.api.02) and ku/ku10-generator (salary.api.04, the generate_ku10_xml stub))"
 src/app/api/salary/runs/[id]/__tests__/route.test.ts,test,salary,15,493,done,cases 15/15 (test_run_routes.py)
-src/app/api/salary/runs/[id]/approve/__tests__/route.test.ts,test,salary,8,291,todo,ported with its route (waits on payment/effective-net (salary.api.05) and ytd (salary.api.10); emits salary_run.approved)
+src/app/api/salary/runs/[id]/approve/__tests__/route.test.ts,test,salary,8,291,done,cases 8/8 (test_run_approve_route.py; refreshRunYtd runs for real and the event is captured from the bus)
 src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,test,salary,5,256,todo,"ported with its route (waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path)"
 src/app/api/salary/runs/[id]/correct/__tests__/route.test.ts,test,salary,4,121,todo,ported with its route (waits on correct-run (salary.api.03))
 src/app/api/salary/runs/[id]/employees/[employeeId]/__tests__/route.test.ts,test,salary,7,211,todo,ported with its route (waits on run-employees (salary.api.07))

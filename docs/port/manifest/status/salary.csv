@@ -106,8 +106,6 @@ files,src/app/api/salary/ku/[year]/route.ts,todo,"salary.api.01 second pass: wai
 routes,src/app/api/salary/ku/[year]/route.ts,todo,"salary.api.01 second pass: waits on benefit-payments (salary.api.02) and ku/ku10-generator (salary.api.04, the generate_ku10_xml stub)"
 files,src/app/api/salary/runs/[id]/agi/xml/route.ts,todo,salary.api.01 second pass: waits on agi/generate-declaration (salary.api.02) and agi/xml-generator (the generate_agi_xml stub)
 routes,src/app/api/salary/runs/[id]/agi/xml/route.ts,todo,salary.api.01 second pass: waits on agi/generate-declaration (salary.api.02) and agi/xml-generator (the generate_agi_xml stub)
-files,src/app/api/salary/runs/[id]/approve/route.ts,todo,salary.api.01 second pass: waits on payment/effective-net (salary.api.05) and ytd (salary.api.10); emits salary_run.approved
-routes,src/app/api/salary/runs/[id]/approve/route.ts,todo,salary.api.01 second pass: waits on payment/effective-net (salary.api.05) and ytd (salary.api.10); emits salary_run.approved
 files,src/app/api/salary/runs/[id]/book/route.ts,todo,"salary.api.01 second pass: waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path"
 routes,src/app/api/salary/runs/[id]/book/route.ts,todo,"salary.api.01 second pass: waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path"
 files,src/app/api/salary/runs/[id]/calculate/route.ts,todo,salary.api.01 second pass: waits on run-calculation (salary.api.07) and the calculation engine
@@ -132,8 +130,6 @@ files,src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,todo,"ported with 
 tests,src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,todo,"ported with its route (waits on payslips/build-payslip-data, payslips/links, payslips/section-snapshot and pdf/payslip-template (salary.api.06, WeasyPrint))"
 files,src/app/api/salary/ku/[year]/__tests__/route.test.ts,todo,"ported with its route (waits on benefit-payments (salary.api.02) and ku/ku10-generator (salary.api.04, the generate_ku10_xml stub))"
 tests,src/app/api/salary/ku/[year]/__tests__/route.test.ts,todo,"ported with its route (waits on benefit-payments (salary.api.02) and ku/ku10-generator (salary.api.04, the generate_ku10_xml stub))"
-files,src/app/api/salary/runs/[id]/approve/__tests__/route.test.ts,todo,ported with its route (waits on payment/effective-net (salary.api.05) and ytd (salary.api.10); emits salary_run.approved)
-tests,src/app/api/salary/runs/[id]/approve/__tests__/route.test.ts,todo,ported with its route (waits on payment/effective-net (salary.api.05) and ytd (salary.api.10); emits salary_run.approved)
 files,src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,todo,"ported with its route (waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path)"
 tests,src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,todo,"ported with its route (waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path)"
 files,src/app/api/salary/runs/[id]/correct/__tests__/route.test.ts,todo,ported with its route (waits on correct-run (salary.api.03))
@@ -177,3 +173,8 @@ files,src/lib/salary/payment/effective-net.ts,done,ported early by salary.api.01
 files,src/lib/salary/payment/pain001-generator.ts,done,ported early by salary.api.01: services/api/src/api/salary/payment/pain001_generator.py (parity: tests/parity/salary/pain001.expected.json.gz)
 files,src/lib/salary/payment/payment-format.ts,todo,partial (salary.api.01): SALARY_PAYMENT_FILE_FORMATS and parseSalaryPaymentFormat in api.salary.payment.build_payment_file; salaryBankListUrl is the web's (salary.web)
 files,src/lib/salary/pdf/bank-list-template.tsx,done,ported early by salary.api.01: services/api/src/api/salary/templates/salary/bank_list.html (api.salary.payment.bank_list.render_bank_list_pdf)
+files,src/app/api/salary/runs/[id]/approve/route.ts,done,services/api/src/api/salary/run_lifecycle_endpoints.py (POST /salary/runs/{run_id}/approve)
+routes,src/app/api/salary/runs/[id]/approve/route.ts,done,POST /salary/runs/{run_id}/approve (emits salary_run.approved)
+files,src/app/api/salary/runs/[id]/approve/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_approve_route.py
+tests,src/app/api/salary/runs/[id]/approve/__tests__/route.test.ts,done,cases 8/8 (test_run_approve_route.py; refreshRunYtd runs for real and the event is captured from the bus)
+files,src/lib/salary/ytd.ts,done,ported early by salary.api.01: services/api/src/api/salary/ytd.py

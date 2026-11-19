@@ -8487,3 +8487,31 @@ export type MarkRunPaidResponses = {
    */
   200: unknown;
 };
+
+export type ApproveRunData = {
+  body?: never;
+  path: {
+    /**
+     * Run Id
+     */
+    run_id: string;
+  };
+  query?: never;
+  url: "/salary/runs/{run_id}/approve";
+};
+
+export type ApproveRunErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ApproveRunError = ApproveRunErrors[keyof ApproveRunErrors];
+
+export type ApproveRunResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};

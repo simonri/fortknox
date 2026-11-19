@@ -448,7 +448,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/salary/ku/[year],GET,src/app/api/salary/ku/[year]/route.ts,salary,,route_context,yes,193,todo,"salary.api.01 second pass: waits on benefit-payments (salary.api.02) and ku/ku10-generator (salary.api.04, the generate_ku10_xml stub)"
 /api/salary/payroll-config/[year],GET,src/app/api/salary/payroll-config/[year]/route.ts,salary,,route_context,,22,done,GET /salary/payroll-config/{year} (no TS test)
 /api/salary/runs/[id]/agi/xml,GET,src/app/api/salary/runs/[id]/agi/xml/route.ts,salary,,route_context,yes,67,todo,salary.api.01 second pass: waits on agi/generate-declaration (salary.api.02) and agi/xml-generator (the generate_agi_xml stub)
-/api/salary/runs/[id]/approve,POST,src/app/api/salary/runs/[id]/approve/route.ts,salary,,route_context,yes,144,todo,salary.api.01 second pass: waits on payment/effective-net (salary.api.05) and ytd (salary.api.10); emits salary_run.approved
+/api/salary/runs/[id]/approve,POST,src/app/api/salary/runs/[id]/approve/route.ts,salary,,route_context,yes,144,done,POST /salary/runs/{run_id}/approve (emits salary_run.approved)
 /api/salary/runs/[id]/book,POST,src/app/api/salary/runs/[id]/book/route.ts,salary,,route_context,yes,60,todo,"salary.api.01 second pass: waits on book-run (salary.api.03) and salary-entries (salary.api.07), the bookkeeping engine path"
 /api/salary/runs/[id]/calculate,POST,src/app/api/salary/runs/[id]/calculate/route.ts,salary,,route_context,yes,49,todo,salary.api.01 second pass: waits on run-calculation (salary.api.07) and the calculation engine
 /api/salary/runs/[id]/correct,POST,src/app/api/salary/runs/[id]/correct/route.ts,salary,,route_context,yes,82,todo,salary.api.01 second pass: waits on correct-run (salary.api.03)

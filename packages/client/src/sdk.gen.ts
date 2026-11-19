@@ -40,6 +40,9 @@ import type {
   AliasesResponses,
   ApplyCashMismatchFixData,
   ApplyCashMismatchFixResponses,
+  ApproveRunData,
+  ApproveRunErrors,
+  ApproveRunResponses,
   ArsredovisningComplianceGetData,
   ArsredovisningComplianceGetErrors,
   ArsredovisningComplianceGetResponses,
@@ -7796,5 +7799,24 @@ export const markRunPaid = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/salary/runs/{run_id}/paid",
+    ...options,
+  });
+
+/**
+ * Approve a salary run in review
+ *
+ * review -> approved (the authorization, after the pre-approve validation). ?force=true passes the overridable
+ * "bank details missing or invalid" guard: the payment-file generators hard-block on their own.
+ */
+export const approveRun = <ThrowOnError extends boolean = false>(
+  options: Options<ApproveRunData, ThrowOnError>,
+): RequestResult<ApproveRunResponses, ApproveRunErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    ApproveRunResponses,
+    ApproveRunErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/approve",
     ...options,
   });
