@@ -94,13 +94,6 @@ class DeductionLineIssue:
   code: str
 
 
-def compute_deduction(item: Mapping[str, Any]) -> float:
-  """src/lib/invoices/rot-rut-rules.ts computeDeduction: one item's ROT/RUT/grön teknik deduction in invoice currency
-  (the kind's percent of the net line incl. VAT, capped at it, öre-rounded; 0 without a deduction or a known rate).
-  Stub (PLAN 4.10) for bookkeeping.api.06's invoice line builders."""
-  raise PortStub("src/lib/invoices/rot-rut-rules.ts:computeDeduction")
-
-
 def find_supplier_invoice_match(transaction: Mapping[str, Any], unpaid_invoices: list[Mapping[str, Any]]) -> dict[str, Any] | None:
   """src/lib/invoices/supplier-invoice-matching.ts findSupplierInvoiceMatch: the best supplier invoice for an expense
   transaction ({supplierInvoice, confidence, matchMethod, ambiguous?}) or None. Stub (PLAN 4.10) for
@@ -118,14 +111,6 @@ def to_single_line(text: str | None) -> str:
   """src/lib/invoices/display.ts toSingleLine: whitespace runs (line breaks included) collapsed to one space, trimmed.
   Stub (PLAN 4.10) for bookkeeping.api.02's accruals_from_invoices."""
   raise PortStub("src/lib/invoices/display.ts:toSingleLine")
-
-
-def deduction_line_issues(items: list[Any]) -> list[DeductionLineIssue]:
-  raise PortStub("src/lib/invoices/rot-rut-rules.ts:deductionLineIssues")
-
-
-def normalize_housework_type(value: str | None) -> str | None:
-  raise PortStub("src/lib/invoices/rot-rut-rules.ts:normalizeHouseworkType")
 
 
 def mentions_period_placeholder(texts: list[str | None]) -> bool:
@@ -661,3 +646,24 @@ def compute_line_net(quantity: float, unit_price: float, discount_percent: float
   from api.invoices.line_amounts import compute_line_net as impl
 
   return impl(quantity, unit_price, discount_percent)
+
+
+def compute_deduction(item: Mapping[str, Any]) -> float:
+  """src/lib/invoices/rot-rut-rules.ts computeDeduction (api.invoices.rot_rut_rules)."""
+  from api.invoices.rot_rut_rules import compute_deduction as impl
+
+  return impl(item)
+
+
+def deduction_line_issues(items: list[Any]) -> list[DeductionLineIssue]:
+  """src/lib/invoices/rot-rut-rules.ts deductionLineIssues (api.invoices.rot_rut_rules)."""
+  from api.invoices.rot_rut_rules import deduction_line_issues as impl
+
+  return impl(items)
+
+
+def normalize_housework_type(value: str | None) -> str | None:
+  """src/lib/invoices/rot-rut-rules.ts normalizeHouseworkType (api.invoices.rot_rut_rules)."""
+  from api.invoices.rot_rut_rules import normalize_housework_type as impl
+
+  return impl(value)

@@ -94,7 +94,6 @@ class TestIntegrationWithTestHelpers:
     }
     assert ok(CreateJournalEntrySchema, raw)
 
-  @pytest.mark.needs_stub("api.invoices.service.deduction_line_issues")
   def test_create_invoice_schema_matches_make_invoice_shape(self) -> None:
     raw = {
       "customer_id": VALID_UUID,

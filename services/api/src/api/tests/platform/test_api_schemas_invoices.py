@@ -175,7 +175,6 @@ class TestCreateInvoiceRotRutLineCompleteness:
   def rut_line(**extra: object) -> dict[str, object]:
     return invoice_item(deduction_type="rut", **extra)
 
-  @pytest.mark.needs_stub(DEDUCTION_STUB)
   def test_requires_a_same_kind_arbetstyp_and_hours_on_invoice_documents(self) -> None:
     got = paths(CreateInvoiceSchema, invoice(items=[self.rut_line()]))
     assert "items.0.work_type" in got
@@ -185,12 +184,10 @@ class TestCreateInvoiceRotRutLineCompleteness:
     # Schablontjänst: no hours needed
     assert ok(CreateInvoiceSchema, invoice(items=[self.rut_line(work_type="TVATT")]))
 
-  @pytest.mark.needs_stub(DEDUCTION_STUB)
   def test_does_not_apply_to_proformas_delivery_notes_nor_to_text_rows(self) -> None:
     assert ok(CreateInvoiceSchema, invoice(document_type="proforma", items=[self.rut_line()]))
     assert ok(CreateInvoiceSchema, invoice(items=[invoice_item(line_type="text", description="", deduction_type="rut")]))
 
-  @pytest.mark.needs_stub(DEDUCTION_STUB)
   def test_applies_to_update_invoice_schema_too(self) -> None:
     body = invoice(items=[self.rut_line()])
     assert not ok(UpdateInvoiceSchema, body)
@@ -198,7 +195,6 @@ class TestCreateInvoiceRotRutLineCompleteness:
 
 
 class TestInvoiceQrMode:
-  @pytest.mark.needs_stub(DEDUCTION_STUB)
   def test_lets_an_invoice_choose_its_qr_code_or_inherit_the_company_default_with_null(self) -> None:
     for qr_mode in ["auto", "bank_app", "swish", "payment_link", "none", None]:
       created = data(CreateInvoiceSchema, invoice(qr_mode=qr_mode))
@@ -282,7 +278,6 @@ class TestPerSendEmailTexts:
     assert not ok(InvoiceEmailPreviewSchema, {"email_subject": "x" * 201})
 
 
-@pytest.mark.needs_stub(DEDUCTION_STUB)
 class TestCreateInvoiceSchemaAccepts:
   """The CreateInvoiceSchema cases that reach refineRotRutLineCompleteness (deductionLineIssues)."""
 
@@ -371,7 +366,6 @@ class TestCreateInvoiceSchemaFieldRules:
 
 
 class TestUpdateInvoiceSchema:
-  @pytest.mark.needs_stub(DEDUCTION_STUB)
   def test_accepts_a_valid_update_body(self) -> None:
     assert ok(UpdateInvoiceSchema, invoice())
 
@@ -381,7 +375,6 @@ class TestUpdateInvoiceSchema:
   def test_rejects_an_invalid_item_shape(self) -> None:
     assert not ok(UpdateInvoiceSchema, invoice(items=[invoice_item(description="")]))
 
-  @pytest.mark.needs_stub(DEDUCTION_STUB)
   def test_drops_save_as_draft(self) -> None:
     # Editing a draft never re-creates it.
     assert "save_as_draft" not in data(UpdateInvoiceSchema, invoice(save_as_draft=True))
