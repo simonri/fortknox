@@ -1,0 +1,2 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.tax.service.is_swedish_holiday_iso,tax,salary.api.01,src/lib/tax/swedish-holidays.ts:isSwedishHolidayISO (lib/salary/shift-premium-engine.ts computePremiumLines OB helgdag)

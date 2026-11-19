@@ -77,7 +77,7 @@ async def list_worked_days(session: AsyncSession, *, company_id: Any, employee_i
   result = await attempt(
     session,
     f"SELECT {_COLUMNS} FROM salary_worked_days WHERE company_id = :c AND employee_id = CAST(:e AS uuid) "
-    "AND work_date >= CAST(:f AS date) AND work_date <= CAST(:t AS date) ORDER BY work_date ASC",
+    "AND work_date >= CAST(CAST(:f AS text) AS date) AND work_date <= CAST(CAST(:t AS text) AS date) ORDER BY work_date ASC",
     {"c": company_id, "e": employee_id, "f": from_, "t": to},
   )
   if result.error is not None:
@@ -95,7 +95,7 @@ async def replace_worked_day(session: AsyncSession, *, company_id: Any, employee
     return locked
   deleted = await attempt(
     session,
-    "DELETE FROM salary_worked_days WHERE company_id = :c AND employee_id = CAST(:e AS uuid) AND work_date = CAST(:d AS date)",
+    "DELETE FROM salary_worked_days WHERE company_id = :c AND employee_id = CAST(:e AS uuid) AND work_date = CAST(CAST(:d AS text) AS date)",
     {"c": company_id, "e": employee_id, "d": day["work_date"]},
   )
   if deleted.error is not None:
@@ -156,7 +156,7 @@ async def delete_worked_days_range(
   locked = await assert_register_range_unlocked(session, company_id, from_, to)
   if locked:
     return locked
-  where = "company_id = :c AND employee_id = CAST(:e AS uuid) AND work_date >= CAST(:f AS date) AND work_date <= CAST(:t AS date)"
+  where = "company_id = :c AND employee_id = CAST(:e AS uuid) AND work_date >= CAST(CAST(:f AS text) AS date) AND work_date <= CAST(CAST(:t AS text) AS date)"
   params = {"c": company_id, "e": employee_id, "f": from_, "t": to}
   if dry_run:
     counted = await attempt(session, f"SELECT count(*) AS n FROM salary_worked_days WHERE {where}", params)

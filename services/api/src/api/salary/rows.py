@@ -8,6 +8,7 @@ them, and a malformed value is the database's refusal. Column names come from ro
 """
 
 from collections.abc import Mapping
+from datetime import time
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,8 +20,17 @@ from api.common.js_json import js_stringify, to_js_value
 __all__ = ["DbResult", "attempt", "db_message", "insert_returning", "json_rows", "sqlstate", "update_returning", "upsert_returning"]
 
 
+def _time_text(value: Any) -> Any:
+  """A `time` column as PostgREST's JSON carried it ('HH:MM:SS', fractional seconds when set)."""
+  return value.isoformat() if isinstance(value, time) else value
+
+
+def json_row(mapping: Any) -> dict[str, Any]:
+  return {k: _time_text(v) for k, v in pg_row(mapping).items()}
+
+
 def json_rows(result: DbResult) -> list[dict[str, Any]]:
-  return [pg_row(r) for r in result.rows]
+  return [json_row(r) for r in result.rows]
 
 
 def _payload(values: Mapping[str, Any]) -> str:
