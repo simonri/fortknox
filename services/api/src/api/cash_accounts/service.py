@@ -23,7 +23,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.cash_accounts import invoice_payee
 from api.cash_accounts import primary as primary_rules
 from api.cash_accounts.ledger_slots import default_ledger_for_currency, holder_adoptable_by, normalize_iban, overflow_ledger_slots
-from api.common.port_stub import PortStub
 
 __all__ = [
   "describe_cash_account_siblings",
@@ -92,28 +91,35 @@ async def resolve_psd2_ledger_account(session: AsyncSession, company_id: UUID | 
   return await psd2.resolve_psd2_ledger_account(session, company_id, user_id, input_)
 
 
-async def plan_cash_account_twins(session: AsyncSession, company_id: UUID) -> dict[str, Any]:
+async def plan_cash_account_twins(session: AsyncSession, company_id: UUID | str) -> dict[str, Any]:
   """The `plan_cash_account_twins(p_company_id)` RPC (db_objects: banking, python_service; called by
-  src/lib/cash-accounts/heal-twins.ts): the twin groups a heal would merge, `{groups: [...]}`."""
-  raise PortStub("function:plan_cash_account_twins")
+  src/lib/cash-accounts/heal-twins.ts): the twin groups a heal would merge and the fingerprint of what it read,
+  `{companyId, dryRun: True, groups, fingerprint}` (api.cash_accounts.twin_repair, banking.api.05)."""
+  from api.cash_accounts import twin_repair
+
+  return await twin_repair.plan_cash_account_twins(session, company_id)
 
 
 async def heal_cash_account_twins(
-  session: AsyncSession, company_id: UUID, expected_fingerprint: str, operation_id: UUID, actor: dict[str, Any]
+  session: AsyncSession, company_id: UUID | str, expected_fingerprint: str, operation_id: UUID | str, actor: Any
 ) -> dict[str, Any]:
   """The `heal_cash_account_twins(p_company_id, p_expected_fingerprint, p_operation_id, p_actor)` RPC (db_objects:
   banking, python_service; called by src/lib/cash-accounts/heal-twins.ts) with its helpers capture_cash_twin_expected_state,
-  check_cash_twin_expected_state and cash_repair_state_hash (db_objects platform, python_service; helpers move with the
-  RPC, PLAN 4.1 step 5): merges the twin groups plan_cash_account_twins reports, refusing when the fingerprint no
-  longer matches."""
-  raise PortStub("function:heal_cash_account_twins")
+  check_cash_twin_expected_state and cash_repair_state_hash (moved with the RPC, PLAN 4.1 step 5): merges the twin
+  groups plan_cash_account_twins reports through promote_psd2_cash_account, refusing when the fingerprint no longer
+  matches, and records the CashAccountTwinsMerged receipt (api.cash_accounts.twin_repair, banking.api.05)."""
+  from api.cash_accounts import twin_repair
+
+  return await twin_repair.heal_cash_account_twins(session, company_id, expected_fingerprint, operation_id, actor)
 
 
-async def verify_cash_account_twin_repair(session: AsyncSession, company_id: UUID, operation_id: UUID) -> dict[str, Any]:
+async def verify_cash_account_twin_repair(session: AsyncSession, company_id: UUID | str, operation_id: UUID | str) -> dict[str, Any]:
   """The `verify_cash_account_twin_repair(p_company_id, p_operation_id)` RPC (db_objects: banking, python_service): checks
   a finished heal against its captured expected state (check_cash_twin_expected_state, cash_repair_state_hash,
-  inspect_cash_account_routing)."""
-  raise PortStub("function:verify_cash_account_twin_repair")
+  inspect_cash_account_routing; api.cash_accounts.twin_repair, banking.api.05)."""
+  from api.cash_accounts import twin_repair
+
+  return await twin_repair.verify_cash_account_twin_repair(session, company_id, operation_id)
 
 
 async def propagate_legacy_payee_write(session: AsyncSession, company_id: UUID, changes: dict[str, Any]) -> list[str]:

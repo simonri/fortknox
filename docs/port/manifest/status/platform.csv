@@ -43,20 +43,18 @@ db_objects,function:caller_is_company_member,done,disposition=sql_integrity help
 db_objects,function:caller_is_company_owner,done,disposition=sql_integrity helper of kept trigger enforce_company_owner_only_columns (no TS caller); in 0001_baseline
 db_objects,function:caller_is_team_owner,done,disposition=sql_integrity helper of kept trigger enforce_team_member_role_transitions (no TS caller); in 0001_baseline
 db_objects,function:canonical_party_id,done,closed by parties.api.01 (the owner): services/api/src/api/parties/rpc.py canonical_party_id (the dossier's RPC); the SQL copy stays for link_party_on_role_write (0003_reviewed_functions); tests: test_party_rpcs_pg.py TestMergeParties
-db_objects,function:capture_cash_twin_expected_state,todo,"blocked by open stubs api.cash_accounts.service.heal_cash_account_twins / verify_cash_account_twin_repair (banking, wave 2): a helper of those RPCs, it moves with them (PLAN 4.1 step 5)"
+db_objects,function:capture_cash_twin_expected_state,done,disposition=python_service services/api/src/api/cash_accounts/twin_repair.py capture_cash_twin_expected_state (moved with heal_cash_account_twins under PLAN 4.1 step 5 by banking.api.05; the expected states and their hashes are built in SQL)
 db_objects,function:capture_invoice_delivery_payload,todo,disposition=python_service RPC called from lib/invoices/invoice-deliveries.ts; ported with the invoice delivery service
 db_objects,function:cash_account_payee_changed,done,disposition=sql_integrity helper of kept trigger cash_accounts_payee_admin_only (no TS caller); in 0003_reviewed_functions
 db_objects,function:cash_account_payee_json,done,disposition=sql_integrity helper of kept mirror_invoice_payee_defaults (no TS caller); in 0003_reviewed_functions
-db_objects,function:cash_account_retirement_dependencies,todo,"disposition=python_service helper of RPCs inspect_historical_cash_twin_repair, plan_cash_account_twins, promote_psd2_cash_account and remove_cash_account and others (python_service) (no TS caller); moves with them"
 db_objects,function:cash_accounts_payee_admin_only,done,"disposition=sql_integrity guard: only owner/admin may change the invoice payee, payee must be BAS 1920-1999; auth.uid() rewritten to app.current_user_id(); in 0003_reviewed_functions"
 db_objects,function:cash_dist,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"
-db_objects,function:cash_repair_journal_state,todo,"blocked by open stubs api.cash_accounts.service.heal_cash_account_twins / verify_cash_account_twin_repair (banking, not on master): a helper of capture/check_cash_twin_expected_state, which move with those RPCs (PLAN 4.1 step 5; RULINGS 14)"
-db_objects,function:cash_repair_state_hash,todo,"blocked by open stubs api.cash_accounts.service.heal_cash_account_twins / verify_cash_account_twin_repair (banking, wave 2): a helper of those RPCs, it moves with them (PLAN 4.1 step 5)"
-db_objects,function:cash_repair_transaction_state,todo,disposition=python_service helper of RPCs capture_cash_twin_expected_state and check_cash_twin_expected_state (python_service) (no TS caller); moves with them
+db_objects,function:cash_repair_journal_state,done,disposition=python_service services/api/src/api/cash_accounts/twin_repair.py JOURNAL_STATE_SQL / cash_repair_journal_state (moved with capture/check_cash_twin_expected_state under PLAN 4.1 step 5 by banking.api.05)
+db_objects,function:cash_repair_state_hash,done,disposition=python_service services/api/src/api/cash_accounts/twin_repair.py cash_repair_state_hash and the _hash SQL fragment every state hash uses (moved with the twin repair RPCs under PLAN 4.1 step 5 by banking.api.05)
 db_objects,function:cash_transaction_is_movable,done,disposition=sql_integrity helper of kept trigger guard_bank_booking_context (no TS caller); in 0001_baseline
 db_objects,function:categorization_templates_sync_mode,done,disposition=sql_integrity trigger keeps the derived mode/is_active/paused_at projection consistent; in 0003_reviewed_functions
 db_objects,function:check_and_increment_whatsapp_sender_quota,todo,disposition=python_service RPC called from extensions/general/whatsapp-inbox/index.ts; ported with the channels service
-db_objects,function:check_cash_twin_expected_state,todo,"blocked by open stubs api.cash_accounts.service.heal_cash_account_twins / verify_cash_account_twin_repair (banking, wave 2): a helper of those RPCs, it moves with them (PLAN 4.1 step 5)"
+db_objects,function:check_cash_twin_expected_state,done,disposition=python_service services/api/src/api/cash_accounts/twin_repair.py check_cash_twin_expected_state (moved with heal_cash_account_twins / verify_cash_account_twin_repair under PLAN 4.1 step 5 by banking.api.05)
 db_objects,function:check_journal_entry_balance,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:check_salary_day_hours_cap,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:checkpoint_sie_preparation,todo,disposition=python_service RPC called from lib/import/sie-job-preparation.ts; ported with the import_export service
@@ -364,10 +362,8 @@ db_objects,function:guard_sie_period_hold,done,"0001_baseline (alembic_utils PGF
 db_objects,function:guard_sie_read_lease,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:guard_sie_repair_item,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:handoff_sie_replacement,done,disposition=sql_integrity trigger hands the fiscal period import_hold to the queued replacement import (hold integrity); in 0003_reviewed_functions
-db_objects,function:heal_cash_account_twins,todo,disposition=python_service RPC called from lib/cash-accounts/heal-twins.ts; ported with the banking service
 db_objects,function:hide_withdrawn_community_item,done,disposition=sql_integrity trigger hides the registry atom of a withdrawn community skill (derived state); in 0003_reviewed_functions
 db_objects,function:insert_provider_migration_row,todo,disposition=python_service helper of ported RPC commit_provider_migration_records (no TS caller)
-db_objects,function:inspect_cash_account_routing,todo,disposition=python_service helper of RPC verify_cash_account_twin_repair (python_service) (no TS caller); moves with them
 db_objects,function:int2_dist,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"
 db_objects,function:int4_dist,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"
 db_objects,function:int8_dist,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"
@@ -407,7 +403,6 @@ db_objects,function:observe_cash_account_company,done,disposition=sql_integrity 
 db_objects,function:oid_dist,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"
 db_objects,function:payment_match_log_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:peppol_delivery_status_rank,todo,disposition=python_service helper of ported RPC record_peppol_delivery_event (no TS caller)
-db_objects,function:plan_cash_account_twins,todo,disposition=python_service RPC called from lib/cash-accounts/heal-twins.ts; also helper of RPC heal_cash_account_twins (python_service); ported with the banking service
 db_objects,function:pre_request_statement_timeout,done,"services/api/src/api/common/db/statement_timeout.py apply_rpc_statement_timeout (RPC_STATEMENT_TIMEOUTS: import_sie_chunk/reconcile_sie_import 30s, import_sie_journal_entries 60s, replace_sie_import/undo_sie_import 290s, set_config(..., true)); the SIE services call it; tests/platform/test_statement_timeout.py"
 db_objects,function:prepare_annual_report_signature_slots,todo,disposition=python_service helper of RPC create_annual_report_version_with_signatures (python_service) (no TS caller); moves with them
 db_objects,function:prior_opening_balance_lines,todo,disposition=python_service helper of RPCs compute_object_closing_balances and compute_prior_opening_balances (python_service) (no TS caller); moves with them

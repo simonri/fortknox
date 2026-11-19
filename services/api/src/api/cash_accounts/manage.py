@@ -332,18 +332,13 @@ class CashAccountRpcError(Exception):
   """A `RAISE EXCEPTION ... USING ERRCODE` of a ported RPC, shaped as the supabase-js error the TS read: `code` is
   the SQLSTATE, the message the raised text (errorResponse maps a PT409 through DB_CONFLICTS)."""
 
-  def __init__(self, message: str, code: str) -> None:
+  def __init__(self, message: str, code: str, detail: str | None = None) -> None:
     super().__init__(message)
     self.code = code
+    self.detail = detail
 
 
-async def cash_account_retirement_dependencies(session: AsyncSession, company_id: UUID | str, cash_account_id: UUID | str) -> list[str] | None:
-  """The cash_account_retirement_dependencies(p_company_id, p_cash_account_id) SQL helper: what keeps the row itself
-  alive once its transactions could go (None when there is no such row)."""
-  row = (
-    await session.execute(
-      text("""
-        SELECT array_remove(ARRAY[
+RETIREMENT_DEPENDENCIES_SQL = """array_remove(ARRAY[
           CASE WHEN c.invoice_payee OR EXISTS (
             SELECT 1 FROM jsonb_each_text(to_jsonb(c)) f
             WHERE f.key = ANY (ARRAY['payee_iban','bank_name','clearing_number','account_number',
@@ -358,9 +353,17 @@ async def cash_account_retirement_dependencies(session: AsyncSession, company_id
             WHERE r.company_id = :c AND r.account_key = 'bank:' || c.id::text) THEN 'reconciliation' END,
           CASE WHEN EXISTS (SELECT 1 FROM account_reconciliation_attachments r
             WHERE r.company_id = :c AND r.account_key = 'bank:' || c.id::text) THEN 'reconciliation-attachment' END
-        ], NULL)
-        FROM cash_accounts c WHERE c.company_id = :c AND c.id = :id
-      """),
+        ], NULL)"""
+"""The cash_account_retirement_dependencies body as a text[] expression over the cash_accounts row `c` of company
+`:c`. plan_cash_account_twins evaluates it inside its one snapshot statement."""
+
+
+async def cash_account_retirement_dependencies(session: AsyncSession, company_id: UUID | str, cash_account_id: UUID | str) -> list[str] | None:
+  """The cash_account_retirement_dependencies(p_company_id, p_cash_account_id) SQL helper: what keeps the row itself
+  alive once its transactions could go (None when there is no such row)."""
+  row = (
+    await session.execute(
+      text(f"SELECT {RETIREMENT_DEPENDENCIES_SQL} FROM cash_accounts c WHERE c.company_id = :c AND c.id = :id"),
       {"c": company_id, "id": cash_account_id},
     )
   ).first()
