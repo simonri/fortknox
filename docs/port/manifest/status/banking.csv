@@ -540,3 +540,4 @@ tests,src/components/transactions/__tests__/booking-feedback-parity.test.ts,done
 tests,src/components/transactions/__tests__/invoice-match-dialog-duplicate.test.ts,done,apps/web/src/components/transactions/invoice-match-dialog-duplicate.test.ts; cases 10/10
 tests,src/components/transactions/__tests__/quick-review-template-vat.test.ts,done,apps/web/src/components/transactions/quick-review-template-vat.test.ts; cases 2/2
 chunks,banking.web.03,done,"all 17 file rows closed: BankTransactionPicker and the three source-text tests here, the other 13 components ported early by banking.web.02"
+chunks,banking.web.04,done,"all 6 file rows closed, each ported early by banking.web.02; no tests map to the chunk"
