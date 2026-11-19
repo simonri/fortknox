@@ -5816,6 +5816,20 @@ export type PaidSupplierInvoiceIdsResponses = {
   200: unknown;
 };
 
+export type UnmatchedOutgoingData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/transactions/unmatched-outgoing";
+};
+
+export type UnmatchedOutgoingResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListTransactionsData = {
   body?: never;
   path?: never;

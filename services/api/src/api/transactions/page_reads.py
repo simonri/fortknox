@@ -491,3 +491,22 @@ async def paid_supplier_invoice_ids(request: Request, ctx: RouteContext) -> Resp
   except PageReadFailed as e:
     return _json({"error": str(e)}, 500)
   return _json({"data": data})
+
+
+@router.get("/transactions/unmatched-outgoing", summary="Unmatched outgoing bank transactions an invoice can be paid against", response_model=None)
+@with_route_context("transaction.unmatched_outgoing")
+async def unmatched_outgoing(ctx: RouteContext) -> Response:
+  """BankTransactionPicker (banking.web.03): `.select('id, date, description, amount, currency').lt('amount', 0)
+  .is('journal_entry_id', null).is('supplier_invoice_id', null).is('invoice_id', null).order('date', desc).limit(200)`.
+  No currency filter: the picker ranks by currency and amount itself."""
+  try:
+    data = await _rows(
+      ctx,
+      """SELECT id, date, description, amount, currency FROM transactions
+         WHERE company_id = :c AND amount < 0 AND journal_entry_id IS NULL AND supplier_invoice_id IS NULL AND invoice_id IS NULL
+         ORDER BY date DESC LIMIT 200""",
+      {"c": ctx.company_id},
+    )
+  except PageReadFailed as e:
+    return _json({"error": str(e)}, 500)
+  return _json({"data": data})

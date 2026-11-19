@@ -101,7 +101,7 @@ banking.api.09,banking,api,2,14,2693,src/lib/transactions/is-booked.ts,src/lib/t
 banking.script.01,banking,script,2,3,654,scripts/heal-twin-cash-accounts.ts,scripts/repair-svea-mirror-card-accounts.sql,done,"all 3 file rows closed (2 ported as api.cli banking commands, the Svea one-shot SQL dropped)"
 banking.web.01,banking,web,2,2,51,src/app/(dashboard)/settings/banking/page.tsx,src/app/(dashboard)/transactions/loading.tsx,done,all 2 file rows closed
 banking.web.02,banking,web,2,1,5223,src/app/(dashboard)/transactions/page.tsx,src/app/(dashboard)/transactions/page.tsx,done,"its one file row closed: the /transactions page, with the 33 web.03-06 files it imports ported early"
-banking.web.03,banking,web,2,14,3087,src/components/transactions/AiCategorizeProposal.tsx,src/components/transactions/InboxZeroState.tsx,todo,
+banking.web.03,banking,web,2,14,3087,src/components/transactions/AiCategorizeProposal.tsx,src/components/transactions/InboxZeroState.tsx,done,"all 17 file rows closed: BankTransactionPicker and the three source-text tests here, the other 13 components ported early by banking.web.02"
 banking.web.04,banking,web,2,6,2870,src/components/transactions/InvoiceMatchDialog.tsx,src/components/transactions/MoveTransactionCashAccountDialog.tsx,todo,
 banking.web.05,banking,web,2,8,3147,src/components/transactions/QuickReviewDialog.tsx,src/components/transactions/TransactionAttachmentIndicator.tsx,todo,
 banking.web.06,banking,web,2,14,2905,src/components/transactions/TransactionBookingDialog.tsx,src/components/transactions/transaction-types.ts,todo,

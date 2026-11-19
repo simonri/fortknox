@@ -318,6 +318,7 @@ import {
   unignoreTransaction,
   unlockFiscalPeriod,
   unmatchedEntries,
+  unmatchedOutgoing,
   updateApiKey,
   updateArticle,
   updateBookingTemplate,
@@ -802,6 +803,7 @@ import type {
   UnlockFiscalPeriodData,
   UnlockFiscalPeriodError,
   UnmatchedEntriesData,
+  UnmatchedOutgoingData,
   UpdateApiKeyData,
   UpdateApiKeyError,
   UpdateArticleData,
@@ -8225,6 +8227,38 @@ export const paidSupplierInvoiceIdsMutation = (
   };
   return mutationOptions;
 };
+
+export const unmatchedOutgoingQueryKey = (
+  options?: Options<UnmatchedOutgoingData>,
+) => createQueryKey("unmatchedOutgoing", options);
+
+/**
+ * Unmatched outgoing bank transactions an invoice can be paid against
+ *
+ * BankTransactionPicker (banking.web.03): `.select('id, date, description, amount, currency').lt('amount', 0)
+ * .is('journal_entry_id', null).is('supplier_invoice_id', null).is('invoice_id', null).order('date', desc).limit(200)`.
+ * No currency filter: the picker ranks by currency and amount itself.
+ */
+export const unmatchedOutgoingOptions = (
+  options?: Options<UnmatchedOutgoingData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof unmatchedOutgoingQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await unmatchedOutgoing({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: unmatchedOutgoingQueryKey(options),
+  });
 
 export const listTransactionsQueryKey = (
   options?: Options<ListTransactionsData>,

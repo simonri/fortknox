@@ -309,6 +309,16 @@ export function fetchPaidSupplierInvoiceIds(
   return dataRead("/transactions/paid-supplier-invoice-ids", { ids });
 }
 
+/**
+ * BankTransactionPicker's outgoing rows with no journal entry, supplier invoice or invoice link: date desc, 200
+ * (banking.web.03).
+ */
+export function fetchUnmatchedOutgoingTransactions<T>(): Promise<
+  PageRead<T[]>
+> {
+  return dataRead<T[]>("/transactions/unmatched-outgoing");
+}
+
 /** InvoicePicker's open ROT/RUT begäran, newest first. */
 export function fetchOpenRotRutPayoutRequests<T>(): Promise<PageRead<T[]>> {
   return dataRead<T[]>("/transactions/open-rot-rut-payout-requests");

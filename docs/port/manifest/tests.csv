@@ -670,12 +670,12 @@ src/components/settings/__tests__/members-payload.test.ts,test,tenancy,11,130,do
 src/components/skills/__tests__/create-item.test.ts,test,agent,4,63,todo,
 src/components/skills/__tests__/run.test.ts,test,agent,19,177,todo,
 src/components/supplier-invoices/__tests__/supplier-invoice-defaults.test.ts,test,purchasing,7,68,todo,
-src/components/transactions/__tests__/booking-feedback-parity.test.ts,test,banking,14,194,todo,
+src/components/transactions/__tests__/booking-feedback-parity.test.ts,test,banking,14,194,done,apps/web/src/components/transactions/booking-feedback-parity.test.ts; cases 14/14
 src/components/transactions/__tests__/detach-underlag.test.ts,test,banking,13,117,done,"cases 13/13 (apps/web/src/components/transactions/detach-underlag.test.ts; the 4 wiring cases read TransactionInboxCard, TransactionHistoryList, TransactionAttachDocumentDialog and apps/web/src/routes/_app/transactions.tsx and run, unskipped)"
 src/components/transactions/__tests__/invoice-candidate-ranking.test.ts,test,banking,30,396,todo,
-src/components/transactions/__tests__/invoice-match-dialog-duplicate.test.ts,test,banking,10,144,todo,
+src/components/transactions/__tests__/invoice-match-dialog-duplicate.test.ts,test,banking,10,144,done,apps/web/src/components/transactions/invoice-match-dialog-duplicate.test.ts; cases 10/10
 src/components/transactions/__tests__/invoice-match-dialog-fx.test.ts,test,banking,21,274,todo,
-src/components/transactions/__tests__/quick-review-template-vat.test.ts,test,banking,2,41,todo,
+src/components/transactions/__tests__/quick-review-template-vat.test.ts,test,banking,2,41,done,apps/web/src/components/transactions/quick-review-template-vat.test.ts; cases 2/2
 src/components/transactions/__tests__/review-underlag.test.ts,test,banking,10,133,done,"cases 10/10 (apps/web/src/components/transactions/review-underlag.test.ts; the 3 wiring cases read QuickReviewDialog and apps/web/src/routes/_app/transactions.tsx and run, unskipped)"
 src/components/transactions/__tests__/source-filter-storage.test.ts,test,banking,11,122,done,cases 11/11 (apps/web/src/components/transactions/source-filter-storage.test.ts)
 src/components/ui/__tests__/empty-state-server-boundary.test.ts,test,web_shell,3,73,done,"apps/web/src/components/ui/empty-state-server-boundary.test.ts; cases 3/3 (the byra/kpi page case skipIf until tenancy ports the route; the RSC scan kept as convention, DECISIONS)"

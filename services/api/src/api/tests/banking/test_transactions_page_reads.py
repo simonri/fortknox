@@ -1,8 +1,10 @@
 """The transactions page's browser reads (api.transactions.page_reads), which replace the supabase-js queries of
-BankSyncSinceLastVisit and BankSyncStatusChip (banking.web.02). Fortknox-only routes with no Accounted test: these
-cases pin the PostgREST filters the components sent, against real rows, and the company scope RLS gave them."""
+BankSyncSinceLastVisit and BankSyncStatusChip (banking.web.02) and BankTransactionPicker (banking.web.03). Fortknox-only
+routes with no Accounted test: these cases pin the PostgREST filters the components sent, against real rows, and the
+company scope RLS gave them."""
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 from unittest.mock import ANY
 from uuid import UUID, uuid4
@@ -335,3 +337,42 @@ class TestPickers:
     assert set(conns[0]) == {"id", "bank_name", "status", "provider", "last_synced_at"}
     assert str(template) in [t["id"] for t in bulk["templates"]["data"]]
     assert bulk["hidden"] == {"data": [{"template_id": str(template)}], "error": None}
+
+
+class TestUnmatchedOutgoing:
+  """BankTransactionPicker's read (banking.web.03): outgoing, unbooked, unlinked rows, newest first, at most 200."""
+
+  async def test_lists_only_unmatched_outgoing_rows_newest_first(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    older = await insert_transaction(session, company, user.id, amount=Decimal("-1250.50"), tx_date=date(2026, 3, 1), currency="EUR")
+    newer = await insert_transaction(session, company, user.id, amount=-800, tx_date=date(2026, 3, 5), description="Hyra")
+    await insert_transaction(session, company, user.id, amount=500, tx_date=date(2026, 3, 6))
+    je = await _entry(session, company, user, voucher_number=9)
+    await insert_transaction(session, company, user.id, tx_date=date(2026, 3, 7), journal_entry_id=je)
+    supplier_invoice = await _supplier_invoice(session, company, user)
+    await insert_transaction(session, company, user.id, tx_date=date(2026, 3, 8), supplier_invoice_id=supplier_invoice)
+    invoice = await _customer_invoice(session, company, user)
+    await insert_transaction(session, company, user.id, tx_date=date(2026, 3, 9), invoice_id=invoice)
+    other = await make_company(session, user.id, name="Annat AB", active=False)
+    await insert_transaction(session, other, user.id, tx_date=date(2026, 3, 10))
+
+    res = await client.get("/transactions/unmatched-outgoing")
+
+    assert res.status_code == 200
+    assert res.json() == {
+      "data": [
+        {"id": str(newer), "date": "2026-03-05", "description": "Hyra", "amount": -800, "currency": "SEK"},
+        {"id": str(older), "date": "2026-03-01", "description": "Kortköp", "amount": -1250.5, "currency": "EUR"},
+      ]
+    }
+
+  async def test_caps_the_list_at_200(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    for day in range(201):
+      await insert_transaction(session, company, user.id, tx_date=date(2025, 1, 1) + timedelta(days=day))
+
+    data = (await client.get("/transactions/unmatched-outgoing")).json()["data"]
+
+    assert len(data) == 200
+    assert data[0]["date"] == "2025-07-20"
+
+  async def test_returns_401_when_not_authenticated(self, app: FastAPI, company: UUID) -> None:
+    assert (await anonymous(app, "GET", "/transactions/unmatched-outgoing")).status_code == 401

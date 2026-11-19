@@ -532,3 +532,11 @@ stubs,web:apps/web/src/components/transactions/TemplatePicker.tsx,done,owner ban
 stubs,web:apps/web/src/components/transactions/DuplicateBookingDialog.tsx,done,owner banking ported it (banking.web.02 early port of banking.web.03)
 pages,src/app/(dashboard)/transactions/page.tsx,done,apps/web/src/routes/_app/transactions.tsx; renders (apps/web/src/routes/_app/-transactions-route.test.tsx)
 chunks,banking.web.02,done,"its one file row closed: the /transactions page, with the 33 web.03-06 files it imports ported early"
+files,src/components/transactions/BankTransactionPicker.tsx,done,apps/web/src/components/transactions/BankTransactionPicker.tsx (the transactions select is GET /transactions/unmatched-outgoing via lib/transactions/page-reads; render test BankTransactionPicker.test.tsx; endpoint test TestUnmatchedOutgoing in test_transactions_page_reads.py)
+files,src/components/transactions/__tests__/booking-feedback-parity.test.ts,done,apps/web/src/components/transactions/booking-feedback-parity.test.ts
+files,src/components/transactions/__tests__/invoice-match-dialog-duplicate.test.ts,done,apps/web/src/components/transactions/invoice-match-dialog-duplicate.test.ts
+files,src/components/transactions/__tests__/quick-review-template-vat.test.ts,done,apps/web/src/components/transactions/quick-review-template-vat.test.ts
+tests,src/components/transactions/__tests__/booking-feedback-parity.test.ts,done,apps/web/src/components/transactions/booking-feedback-parity.test.ts; cases 14/14
+tests,src/components/transactions/__tests__/invoice-match-dialog-duplicate.test.ts,done,apps/web/src/components/transactions/invoice-match-dialog-duplicate.test.ts; cases 10/10
+tests,src/components/transactions/__tests__/quick-review-template-vat.test.ts,done,apps/web/src/components/transactions/quick-review-template-vat.test.ts; cases 2/2
+chunks,banking.web.03,done,"all 17 file rows closed: BankTransactionPicker and the three source-text tests here, the other 13 components ported early by banking.web.02"

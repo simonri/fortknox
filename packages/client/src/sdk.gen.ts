@@ -770,6 +770,8 @@ import type {
   UnlockFiscalPeriodResponses,
   UnmatchedEntriesData,
   UnmatchedEntriesResponses,
+  UnmatchedOutgoingData,
+  UnmatchedOutgoingResponses,
   UpdateApiKeyData,
   UpdateApiKeyErrors,
   UpdateApiKeyResponses,
@@ -5618,6 +5620,26 @@ export const paidSupplierInvoiceIds = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/transactions/paid-supplier-invoice-ids",
+    ...options,
+  });
+
+/**
+ * Unmatched outgoing bank transactions an invoice can be paid against
+ *
+ * BankTransactionPicker (banking.web.03): `.select('id, date, description, amount, currency').lt('amount', 0)
+ * .is('journal_entry_id', null).is('supplier_invoice_id', null).is('invoice_id', null).order('date', desc).limit(200)`.
+ * No currency filter: the picker ranks by currency and amount itself.
+ */
+export const unmatchedOutgoing = <ThrowOnError extends boolean = false>(
+  options?: Options<UnmatchedOutgoingData, ThrowOnError>,
+): RequestResult<UnmatchedOutgoingResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    UnmatchedOutgoingResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/unmatched-outgoing",
     ...options,
   });
 

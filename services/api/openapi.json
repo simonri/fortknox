@@ -9022,6 +9022,31 @@
         ]
       }
     },
+    "/transactions/unmatched-outgoing": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Unmatched outgoing bank transactions an invoice can be paid against",
+        "description": "BankTransactionPicker (banking.web.03): `.select('id, date, description, amount, currency').lt('amount', 0)\n.is('journal_entry_id', null).is('supplier_invoice_id', null).is('invoice_id', null).order('date', desc).limit(200)`.\nNo currency filter: the picker ranks by currency and amount itself.",
+        "operationId": "unmatched_outgoing",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/transactions": {
       "get": {
         "tags": [
