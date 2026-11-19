@@ -19,18 +19,20 @@ from collections.abc import AsyncIterator, Awaitable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from api.bookkeeping.journal_rpc import RpcError
 from api.cash_accounts.manage import CashAccountRpcError
+from api.cash_accounts.primary import CashAccountPrimaryError
 from api.common.db import DBContext, set_session_context
 from api.common.db.postgres import create_async_engine
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-# The ports' RAISE ... USING ERRCODE (CashAccountRpcError, journal_rpc's RpcError) and the database's own errors.
-REFUSALS = (CashAccountRpcError, RpcError, DBAPIError)
+# The ports' RAISE ... USING ERRCODE (CashAccountRpcError, CashAccountPrimaryError, journal_rpc's RpcError) and the
+# database's own errors.
+REFUSALS = (CashAccountRpcError, CashAccountPrimaryError, RpcError, DBAPIError)
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,6 +44,8 @@ class Refused:
 def refused_from(error: BaseException) -> Refused:
   if isinstance(error, (CashAccountRpcError, RpcError)):
     return Refused(error.code, str(error))
+  if isinstance(error, CashAccountPrimaryError):
+    return Refused(error.sqlstate, str(error))
   if isinstance(error, DBAPIError):
     cause = error.orig.__cause__ if error.orig is not None else None
     return Refused(getattr(cause, "sqlstate", None), str(cause) if cause is not None else str(error))
@@ -93,6 +97,40 @@ async def scalar(session: AsyncSession, sql: str, **params: Any) -> Any:
 
 async def rows(session: AsyncSession, sql: str, **params: Any) -> list[dict[str, Any]]:
   return [dict(r) for r in (await session.execute(text(sql), params)).mappings().all()]
+
+
+async def insert_cash_account(
+  session: AsyncSession,
+  company_id: UUID | str,
+  ledger_account: str,
+  *,
+  currency: str = "SEK",
+  iban: str | None = None,
+  external_uid: str | None = None,
+  is_primary: bool = False,
+  enabled: bool = True,
+  source: str = "manual",
+  bank_connection_id: UUID | str | None = None,
+) -> str:
+  """Accounted's insertCashAccount fixture, every option of it."""
+  cash_account_id = str(uuid4())
+  await session.execute(
+    text("""INSERT INTO cash_accounts (id, company_id, ledger_account, currency, iban, external_uid, is_primary, enabled, source, bank_connection_id)
+            VALUES (:id, :c, :l, :cur, :iban, :uid, :p, :e, :s, :b)"""),
+    {
+      "id": cash_account_id,
+      "c": company_id,
+      "l": ledger_account,
+      "cur": currency,
+      "iban": iban,
+      "uid": external_uid,
+      "p": is_primary,
+      "e": enabled,
+      "s": source,
+      "b": bank_connection_id,
+    },
+  )
+  return cash_account_id
 
 
 async def bank_configuration_token(session: AsyncSession, company_id: UUID | str) -> str:
