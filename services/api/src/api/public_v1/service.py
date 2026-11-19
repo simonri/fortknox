@@ -104,3 +104,10 @@ async def check_period_lock(session: AsyncSession, company_id: UUID | str, date:
   no_fiscal_period when unlocked for want of a covering period). Stub (PLAN 4.10), needed by bookkeeping.api.09 (the
   draft-update and redate previews)."""
   raise PortStub("src/lib/api/v1/check-period-lock.ts:checkPeriodLock")
+
+
+def next_cursor_from_page(rows: list[dict[str, Any]], limit: int) -> str | None:
+  """src/lib/api/v1/pagination.ts nextCursorFromPage: the cursor of the page's last row when the query fetched one
+  row past `limit` (there is a next page), else None. Stub (PLAN 4.10), needed by banking.api.06
+  (lib/payments/batch-operations.ts listPaymentBatches)."""
+  raise PortStub("src/lib/api/v1/pagination.ts:nextCursorFromPage")

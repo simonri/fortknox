@@ -189,8 +189,9 @@ async def fetch_junction_linked_tx_ids(session: AsyncSession, company_id: Any, t
 
 
 def install(monkeypatch: pytest.MonkeyPatch) -> None:
-  from api.tests.banking import batch_fakes, match_fakes
+  from api.tests.banking import batch_fakes, match_fakes, payments_fakes
 
+  payments_fakes.install(monkeypatch)
   match_fakes.install(monkeypatch)
   batch_fakes.install(monkeypatch)
   fake_if_stubbed(monkeypatch, reconciliation_service, "scope_transactions_to_account", scope_transactions_to_account)

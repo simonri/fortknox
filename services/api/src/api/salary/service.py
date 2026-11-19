@@ -72,3 +72,35 @@ def decrypt_personnummer(encrypted: str) -> str:
   """The stored personnummer back to plaintext; a raw 12-digit value is returned as is. Raises on a value that does
   not decrypt (wrong key, tampered or not ciphertext)."""
   raise PortStub("src/lib/salary/personnummer.ts:decryptPersonnummer")
+
+
+def normalize_bank_number(value: str | None) -> str:
+  """src/lib/salary/payment/bank-account.ts normalizeBankNumber: spaces and hyphens stripped ("8327-9" -> "83279").
+  Stub (PLAN 4.10), needed by banking.api.06 (lib/payments/batch-service.ts)."""
+  raise PortStub("src/lib/salary/payment/bank-account.ts:normalizeBankNumber")
+
+
+def resolve_domestic_bank_account(clearing: str | None, account: str | None) -> dict[str, Any]:
+  """src/lib/salary/payment/bank-account.ts resolveDomesticBankAccount, the one definition of a payable Swedish
+  account: `{"ok": True, "clearing4", "account_digits"}` or `{"ok": False, "problem": "clearing_format" |
+  "account_format"}`. Stub (PLAN 4.10), needed by banking.api.06 (lib/payments/supplier-payee.ts)."""
+  raise PortStub("src/lib/salary/payment/bank-account.ts:resolveDomesticBankAccount")
+
+
+def payee_account_parts(payee_name: str, clearing: str | None, account: str | None) -> dict[str, str]:
+  """src/lib/salary/payment/bank-account.ts payeeAccountParts: `{"clearing4", "account_digits"}` of a payable pair,
+  else a PayeeAccountError naming the payee (never the number). Stub (PLAN 4.10), needed by banking.api.06
+  (lib/payments/pain001-supplier.ts)."""
+  raise PortStub("src/lib/salary/payment/bank-account.ts:payeeAccountParts")
+
+
+def lookup_bic_by_clearing(clearing: str | None) -> str | None:
+  """src/lib/salary/payment/bank-account.ts lookupBicByClearing: the BIC of a confidently known clearing range, else
+  None. Stub (PLAN 4.10), needed by banking.api.06 (lib/payments/batch-service.ts)."""
+  raise PortStub("src/lib/salary/payment/bank-account.ts:lookupBicByClearing")
+
+
+def lookup_bic_by_bank_name(name: str | None) -> str | None:
+  """src/lib/salary/payment/bank-account.ts lookupBicByBankName: the BIC of a free-text bank name, else None. Stub
+  (PLAN 4.10), needed by banking.api.06 (lib/payments/batch-service.ts)."""
+  raise PortStub("src/lib/salary/payment/bank-account.ts:lookupBicByBankName")
