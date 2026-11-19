@@ -3,7 +3,7 @@ the rest of the file stays with salary.api.02)."""
 
 from typing import Any
 
-from api.money import js_round2
+from api.money import js_round2, to_double
 
 # Skatteverket: up to 3 000 kr per year of a bike benefit is tax-free; the excess is taxable.
 BIKE_BENEFIT_TAX_FREE_ALLOWANCE = 3000
@@ -15,9 +15,10 @@ def _num(value: Any) -> float | int:
   return int(as_float) if as_float.is_integer() else as_float
 
 
-def calculate_bike_benefit(annual_market_value: float) -> dict[str, Any]:
-  """Cykelförmån (schablon): max(0, annual market value - 3 000 kr) / 12, both steps rounded to öre."""
-  annual = max(0, annual_market_value)
+def calculate_bike_benefit(annual_market_value: Any) -> dict[str, Any]:
+  """Cykelförmån (schablon): max(0, annual market value - 3 000 kr) / 12, both steps rounded to öre, computed on the
+  double the TS held (a parsed body carries the value as a Decimal)."""
+  annual = max(0, to_double(annual_market_value))
   tax_free_portion = min(annual, BIKE_BENEFIT_TAX_FREE_ALLOWANCE)
   annual_taxable = _num(js_round2(annual - tax_free_portion))
   monthly_value = _num(js_round2(annual_taxable / 12))

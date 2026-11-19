@@ -14,7 +14,7 @@ DELETE /salary/employees/{id}/absence        delete one (date, type) row or a da
 import re
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from fastapi.responses import JSONResponse
 from pydantic import Field
 from starlette.responses import Response
@@ -32,9 +32,8 @@ from api.salary.employment_rules import EF_OWNER_EMPLOYMENT_ERROR, is_employment
 from api.salary.jamkning_rules import jamkning_issue_from_db_error
 from api.salary.payroll_config import load_payroll_config
 from api.salary.personnummer import encrypt_personnummer, extract_last4, mask_employee_for_response, mask_personnummer, validate_personnummer
+from api.salary.router import router
 from api.salary.rows import attempt, insert_returning, json_rows, select_rows, sqlstate, update_returning
-
-router = APIRouter(tags=["salary"])
 
 EMPLOYEE_NOT_FOUND = "Anställd hittades inte"
 DUPLICATE_PERSONNUMMER = "En anställd med detta personnummer finns redan"

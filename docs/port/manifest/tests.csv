@@ -383,7 +383,7 @@ src/app/api/salary/employees/[id]/benefits/[benefitId]/__tests__/route.test.ts,t
 src/app/api/salary/employees/[id]/benefits/__tests__/route.test.ts,test,salary,12,216,done,cases 12/12 (test_benefits_routes.py)
 src/app/api/salary/employees/[id]/recurring-lines/[lineId]/__tests__/route.test.ts,test,salary,13,226,done,cases 13/13 (test_recurring_lines_routes.py)
 src/app/api/salary/employees/[id]/recurring-lines/__tests__/route.test.ts,test,salary,13,183,done,cases 13/13 (test_recurring_lines_routes.py)
-src/app/api/salary/employees/[id]/worked-hours/__tests__/recording-supabase.ts,test,salary,0,92,todo,
+src/app/api/salary/employees/[id]/worked-hours/__tests__/recording-supabase.ts,test,salary,0,92,replaced,test helper (recording Supabase double): replaced by the database and the wd_log trigger in test_worked_hours_routes.py
 src/app/api/salary/employees/[id]/worked-hours/__tests__/route.test.ts,test,salary,14,358,done,cases 14/14 (test_worked_hours_routes.py; the 2 OB pricing cases are needs_stub on api.tax.service.is_swedish_holiday_iso)
 src/app/api/salary/employees/[id]/worked-hours/batch/__tests__/route.test.ts,test,salary,17,404,done,"cases 17/17 (test_worked_hours_routes.py; a refused insert rolls back, so the cases assert the rows that landed)"
 src/app/api/salary/employees/__tests__/route.test.ts,test,salary,17,377,done,"cases 17/17 (test_employees_route.py; X-Request-Id is asserted present, its req_ value is overwritten by the request-id middleware (FOLLOWUPS))"

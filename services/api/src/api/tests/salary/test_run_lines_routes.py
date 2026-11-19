@@ -5,6 +5,7 @@ The sparse-patch cases mocked updatePayslipLine and inspected the patch it recei
 way (the route module's reference to the lib), as the TS did.
 """
 
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -133,3 +134,45 @@ class TestSparsePatch:
   async def test_still_rejects_an_invalid_value(self, client: httpx.AsyncClient, company: UUID, calls: list) -> None:
     assert (await self._patch(client, {"amount": "inte ett tal"})).status_code == 400
     assert calls == []
+
+
+class TestOneOffTaxLines:
+  """Fix-round cases (no TS counterpart): a parsed body carries the amount as a Decimal (ZMoney); the TS validator's
+  `line.amount > 0` accepts it, and updatePayslipLine's roundOre runs on it."""
+
+  async def test_creates_a_bonus_line_with_one_off_tax(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id, sre = await run_with_employee(session, company, user)
+    body = {"salary_run_employee_id": str(sre), "item_type": "bonus", "description": "Bonus", "amount": 5000.005, "one_off_tax_percent": 30}
+    res = await client.post(f"/salary/runs/{run_id}/lines", json=body)
+    assert res.status_code == 201, res.text
+    stored = await row(session, "salary_line_items", res.json()["data"]["id"])
+    assert (stored["amount"], stored["one_off_tax_percent"]) == (Decimal("5000.01"), 30)
+
+  async def test_refuses_one_off_tax_on_a_non_positive_amount(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id, sre = await run_with_employee(session, company, user)
+    body = {"salary_run_employee_id": str(sre), "item_type": "bonus", "description": "Bonus", "amount": -100, "one_off_tax_percent": 30}
+    res = await client.post(f"/salary/runs/{run_id}/lines", json=body)
+    assert res.status_code == 400
+    assert await count(session, "SELECT count(*) FROM salary_line_items WHERE salary_run_employee_id = :s", s=sre) == 0
+
+  async def test_patches_the_amount_of_a_line_with_one_off_tax(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id, sre = await run_with_employee(session, company, user)
+    lid = await insert_line_item(session, company, sre, item_type="bonus", amount=1000, one_off_tax_percent=30)
+    res = await client.patch(f"/salary/runs/{run_id}/lines/{lid}", json={"amount": 2500.5})
+    assert res.status_code == 200, res.text
+    assert (await row(session, "salary_line_items", lid))["amount"] == Decimal("2500.50")
+
+  async def test_patches_another_field_of_a_line_with_one_off_tax(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id, sre = await run_with_employee(session, company, user)
+    lid = await insert_line_item(session, company, sre, item_type="bonus", amount=1000, one_off_tax_percent=30)
+    res = await client.patch(f"/salary/runs/{run_id}/lines/{lid}", json={"item_type": "commission"})
+    assert res.status_code == 200, res.text
+    assert (await row(session, "salary_line_items", lid))["item_type"] == "commission"
+
+  async def test_patch_rounds_a_negative_half_ore_as_round_ore(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id, sre = await run_with_employee(session, company, user)
+    lid = await insert_line_item(session, company, sre, item_type="correction", amount=50)
+    res = await client.patch(f"/salary/runs/{run_id}/lines/{lid}", json={"amount": -1.005})
+    assert res.status_code == 200, res.text
+    # roundOre(-1.005) is -1 (Math.round's halves go toward +Infinity); Postgres' numeric cast would give -1.01.
+    assert (await row(session, "salary_line_items", lid))["amount"] == Decimal("-1.00")

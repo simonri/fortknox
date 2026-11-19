@@ -4,11 +4,12 @@ refuses every write (SALARY_RUN_LINE_NOT_DRAFT). Results are `{"ok": True, "data
 "details"?}`.
 """
 
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.money import round_ore_double
+from api.money import round_ore_double, to_double
 from api.salary.account_mapping import get_line_item_account
 from api.salary.calculated_line_items import is_calculated_line, is_calculated_line_type
 from api.salary.one_off_tax import validate_one_off_tax_line
@@ -23,7 +24,9 @@ LINE_COLUMNS = (
 
 
 def _round_ore(value: Any) -> Any:
-  rounded = round_ore_double(float(value))
+  """roundOre on the amount's double (a Decimal through to_double), so -1.005 is -1.00 as in the TS, not the -1.01
+  Postgres' numeric cast would round to."""
+  rounded = round_ore_double(to_double(value))
   return int(rounded) if rounded.is_integer() else rounded
 
 
@@ -148,8 +151,10 @@ async def update_payslip_line(
   existing = loaded["data"]["line"]
 
   updates = dict(patch)
-  if isinstance(updates.get("amount"), int | float) and not isinstance(updates.get("amount"), bool):
-    updates["amount"] = _round_ore(updates["amount"])
+  # payslip-lines.ts rounds a numeric amount with roundOre; a parsed PATCH carries it as a Decimal.
+  amount = updates.get("amount")
+  if isinstance(amount, int | float | Decimal) and not isinstance(amount, bool):
+    updates["amount"] = _round_ore(amount)
   # A line leaving the saved pool cannot keep its saved year.
   if "vacation_category" in updates and updates["vacation_category"] != "saved" and "vacation_saved_year" not in updates:
     updates["vacation_saved_year"] = None

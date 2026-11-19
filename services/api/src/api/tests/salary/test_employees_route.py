@@ -146,16 +146,14 @@ class TestPostEmployees:
     res = await client.post("/salary/employees", json=CREATE_BASE)
     assert res.status_code == 409
     assert res.json()["error"] == "En anställd med detta personnummer finns redan"
-    # The outer request-id middleware replaces the route's req_ id (FOLLOWUPS): the header is there, not its prefix.
-    assert res.headers["X-Request-Id"]
+    assert res.headers["X-Request-Id"].startswith("req_")
 
   async def test_500_generic_insert_error_carries_x_request_id(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
     await refuse(session, "employees", when="BEFORE INSERT", message="canceling statement due to statement timeout", errcode="57014")
     res = await client.post("/salary/employees", json=CREATE_BASE)
     assert res.status_code == 500
     assert isinstance(res.json()["error"], str)
-    # The outer request-id middleware replaces the route's req_ id (FOLLOWUPS): the header is there, not its prefix.
-    assert res.headers["X-Request-Id"]
+    assert res.headers["X-Request-Id"].startswith("req_")
 
   async def test_503_when_the_key_is_missing_in_production(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, monkeypatch: pytest.MonkeyPatch
@@ -173,6 +171,6 @@ class TestPostEmployees:
     assert "Kontakta supporten" in body["error"]["message"]
     assert "PERSONNUMMER_ENCRYPTION_KEY" in body["error"]["message_en"]
     assert body["error"]["requestId"].startswith("req_")
-    assert res.headers["X-Request-Id"]  # equal to requestId in Accounted; see FOLLOWUPS
+    assert res.headers["X-Request-Id"] == body["error"]["requestId"]
     assert await _none_inserted(session, company)
     assert NEW_PNR not in json.dumps(body)

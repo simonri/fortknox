@@ -169,3 +169,4 @@ files,src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts,todo,ported w
 tests,src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts,todo,ported with its route (waits on posted-run-entries (salary.api.06) and salary-entries (salary.api.07))
 files,src/app/api/salary/runs/[id]/underlag/pdf/__tests__/route.test.ts,todo,"ported with its route (waits on run-underlag (salary.api.07) and pdf/run-underlag-template (salary.api.06, WeasyPrint))"
 tests,src/app/api/salary/runs/[id]/underlag/pdf/__tests__/route.test.ts,todo,"ported with its route (waits on run-underlag (salary.api.07) and pdf/run-underlag-template (salary.api.06, WeasyPrint))"
+tests,src/app/api/salary/employees/[id]/worked-hours/__tests__/recording-supabase.ts,replaced,test helper (recording Supabase double): replaced by the database and the wd_log trigger in test_worked_hours_routes.py

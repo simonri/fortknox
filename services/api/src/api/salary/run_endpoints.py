@@ -12,9 +12,11 @@ PATCH  /salary/runs/{id}/lines/{line_id}, DELETE the same: edit or remove a manu
 
 import re
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
@@ -30,12 +32,12 @@ from api.common.sparse_patch import sparse_patch_body
 from api.common.structured_errors import get_error_entry
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import zod_output
+from api.money import from_double, to_double
 from api.salary import payslip_lines, run_status_recall
 from api.salary.personnummer import mask_employee_for_response
+from api.salary.router import router
 from api.salary.rows import attempt, json_row, json_rows, update_returning
 from api.skatteverket import service as skatteverket
-
-router = APIRouter(tags=["salary"])
 
 RUN_NOT_FOUND = "Lönekörning hittades inte"
 ONLY_DRAFTS = "Kan bara redigera utkast"
@@ -100,7 +102,9 @@ async def get_run(ctx: RouteContext, run_id: str) -> Response:
     by_employee: dict[str, Any] = {}
     for row in json_rows(prev_employees) if prev_employees.error is None else []:
       eff_tax = row["tax_withheld_override"] if row["tax_withheld_override"] is not None else row["tax_withheld"]
-      by_employee[row["employee_id"]] = {"gross": row["gross_salary"], "tax": eff_tax, "net": _num(row["net_salary"] + (row["tax_withheld"] - eff_tax))}
+      # `row.net_salary + (row.tax_withheld - effTax)` in the TS's doubles, handed out as that double's Decimal.
+      net = from_double(to_double(row["net_salary"]) + (to_double(row["tax_withheld"]) - to_double(eff_tax)))
+      by_employee[row["employee_id"]] = {"gross": row["gross_salary"], "tax": eff_tax, "net": net}
     previous_run = {"id": prev_run["id"], "period_year": prev_run["period_year"], "period_month": prev_run["period_month"], "by_employee": by_employee}
 
   corrected_by_run_id: str | None = None
@@ -152,16 +156,19 @@ async def get_run(ctx: RouteContext, run_id: str) -> Response:
     employees.append({**emp, "employee": mask_employee_for_response(emp["employee"]) if emp.get("employee") else None})
 
   return JSONResponse(
-    {
-      "data": {
-        **run,
-        "arbetsgivare": arbetsgivare,
-        "previous_run": previous_run,
-        "corrected_by_run_id": corrected_by_run_id,
-        "payslip_deliveries_summary": summary,
-        "employees": employees,
-      }
-    }
+    jsonable_encoder(
+      {
+        "data": {
+          **run,
+          "arbetsgivare": arbetsgivare,
+          "previous_run": previous_run,
+          "corrected_by_run_id": corrected_by_run_id,
+          "payslip_deliveries_summary": summary,
+          "employees": employees,
+        }
+      },
+      custom_encoder={Decimal: lambda d: _num(float(d))},
+    )
   )
 
 
@@ -243,12 +250,12 @@ async def delete_run(ctx: RouteContext, run_id: str) -> Response:
 @router.post("/salary/runs/{run_id}/review", summary="Send a draft run to review", response_model=None)
 @with_route_context("salary.run.review", require_write=True)
 async def review_run(ctx: RouteContext, run_id: str) -> Response:
-  # Unscoped by company in the TS too (the run update below is the scoped write); the error was not read.
+  # The TS read relied on RLS for the company; here the read is scoped explicitly (PLAN §4.2). The error was not read.
   employees = await attempt(
     ctx.session,
     "SELECT e.first_name, e.last_name, e.f_skatt_status FROM salary_run_employees sre LEFT JOIN employees e ON e.id = sre.employee_id "
-    + "WHERE sre.salary_run_id = CAST(CAST(:id AS text) AS uuid)",
-    {"id": run_id},
+    + "WHERE sre.salary_run_id = CAST(CAST(:id AS text) AS uuid) AND sre.company_id = :c",
+    {"id": run_id, "c": ctx.company_id},
   )
   warnings = [
     f"{emp['first_name']} {emp['last_name']}: F-skatt ej verifierad: 30% skatteavdrag och fulla avgifter tillämpas (f-skatt.md)"

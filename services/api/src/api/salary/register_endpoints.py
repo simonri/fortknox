@@ -19,7 +19,7 @@ worked-hours}/**, salary.api.01):
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from fastapi.responses import JSONResponse
 from pydantic import Field
 from starlette.responses import Response
@@ -43,9 +43,8 @@ from api.common.zod import OMIT, ZodModel, ZString, regex, zod_output
 from api.money import js_round2
 from api.salary import employee_benefits, employee_recurring_lines, opening_balances, worked_days
 from api.salary.register_locks import find_run_locking_dates
+from api.salary.router import router
 from api.salary.rows import attempt, insert_returning, json_rows
-
-router = APIRouter(tags=["salary"])
 
 EMPLOYEE_NOT_FOUND = "Anställd hittades inte"
 

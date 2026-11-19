@@ -1,0 +1,128 @@
+"""Golden parity of the salary tax and format outputs salary.api.01 ported early (recorded by
+docs/port/tools/parity/record_salary.py; the table there maps each fixture to its TS export and Python port).
+
+The fixtures hand the args over as Decimal (what a parsed request body or a numeric column carries). The one-off
+tax helpers take them as they come, which is how a route calls them. The ports that answer JSON-ready numbers
+(the bike benefit, the premium lines) return the TS's doubles; `_decimals` turns each into the Decimal of its
+shortest digits, the value the TS printed, so a drift of one ulp still fails.
+"""
+
+from collections.abc import Callable
+from decimal import Decimal
+from typing import Any
+
+import pytest
+from api.money import from_double, to_double
+from api.salary import account_mapping, benefits, one_off_tax, personnummer, shift_premium_engine
+from api.tax import service as tax
+from api.tests.parity.conftest import ParityFixture
+
+
+def _is_undefined(value: Any) -> bool:
+  # By type name: pytest loads the parity conftest under its own module name, so its UNDEFINED is not the import's.
+  return type(value).__name__ == "_Undefined"
+
+
+def _plain_args(value: Any) -> Any:
+  """A recorded arg as the Python port takes it: UNDEFINED keys dropped (UNDEFINED alone is None)."""
+  if _is_undefined(value):
+    return None
+  if isinstance(value, dict):
+    return {k: _plain_args(v) for k, v in value.items() if not _is_undefined(v)}
+  if isinstance(value, list):
+    return [_plain_args(v) for v in value]
+  return value
+
+
+def _doubles(value: Any) -> Any:
+  """Decimal args as the doubles the TS held."""
+  if isinstance(value, Decimal):
+    return to_double(value)
+  if isinstance(value, dict):
+    return {k: _doubles(v) for k, v in value.items()}
+  if isinstance(value, list):
+    return [_doubles(v) for v in value]
+  return value
+
+
+def _decimals(value: Any) -> Any:
+  """A port's float results as the Decimal of the double's shortest digits."""
+  if isinstance(value, float):
+    return from_double(value)
+  if isinstance(value, dict):
+    return {(from_double(k) if isinstance(k, float) else k): _decimals(v) for k, v in value.items()}
+  if isinstance(value, list):
+    return [_decimals(v) for v in value]
+  return value
+
+
+def test_validate_one_off_tax_line(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
+  fixture = parity_fixture("salary/validate_one_off_tax_line.expected.json.gz")
+  assert_parity(one_off_tax.validate_one_off_tax_line, fixture, args=_plain_args)
+
+
+def test_validate_one_off_tax_line_on_doubles(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
+  """The same cases with the amount as a row read back carries it (a float)."""
+  fixture = parity_fixture("salary/validate_one_off_tax_line.expected.json.gz")
+  assert_parity(one_off_tax.validate_one_off_tax_line, fixture, args=lambda a: _doubles(_plain_args(a)))
+
+
+def test_group_one_off_bases_by_rate(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
+  fixture = parity_fixture("salary/group_one_off_bases_by_rate.expected.json.gz")
+  assert_parity(one_off_tax.group_one_off_bases_by_rate, fixture, args=_plain_args)
+
+
+def test_one_off_tax_for_group(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
+  fixture = parity_fixture("salary/one_off_tax_for_group.expected.json.gz")
+  assert_parity(one_off_tax.one_off_tax_for_group, fixture)
+
+
+def test_calculate_bike_benefit(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
+  fixture = parity_fixture("salary/calculate_bike_benefit.expected.json.gz")
+  assert_parity(lambda v: _decimals(benefits.calculate_bike_benefit(v)), fixture)
+
+
+def test_compute_premium_lines(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None], monkeypatch: pytest.MonkeyPatch) -> None:
+  # isSwedishHolidayISO is tax's (stub api.tax.service.is_swedish_holiday_iso); its recorded answers stand in for it.
+  holidays = parity_fixture("salary/is_swedish_holiday_iso.expected.json.gz")
+  lookup = {case.args[0]: case.result for case in holidays.cases}
+  assert sum(lookup.values()) >= 10
+  monkeypatch.setattr(tax, "is_swedish_holiday_iso", lambda iso: lookup[iso])
+
+  def call(args: dict[str, Any]) -> Any:
+    return _decimals(
+      shift_premium_engine.compute_premium_lines(
+        employee_id=args["employeeId"], base_hourly_rate=args["baseHourlyRate"], worked_days=args["workedDays"], rules=args["rules"]
+      )
+    )
+
+  fixture = parity_fixture("salary/compute_premium_lines.expected.json.gz")
+  assert sum(1 for case in fixture.cases if case.result) > 500
+  assert_parity(call, fixture, args=lambda a: [_doubles(_plain_args(a[0]))])
+
+
+@pytest.mark.parametrize(
+  ("name", "fn"),
+  [
+    ("mask_personnummer", personnummer.mask_personnummer),
+    ("format_personnummer", personnummer.format_personnummer),
+    ("extract_last4", personnummer.extract_last4),
+    ("extract_birth_date", personnummer.extract_birth_date),
+    ("calculate_age", personnummer.calculate_age),
+    ("calculate_age_at_year_start", personnummer.calculate_age_at_year_start),
+    ("expand_personnummer_to_12", personnummer.expand_personnummer_to_12),
+  ],
+)
+def test_personnummer_format(name: str, fn: Callable[..., Any], parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
+  assert_parity(fn, parity_fixture(f"salary/{name}.expected.json.gz"))
+
+
+def test_get_line_item_account(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
+  fixture = parity_fixture("salary/get_line_item_account.expected.json.gz")
+  assert_parity(
+    lambda item, employment=None: (
+      account_mapping.get_line_item_account(item) if employment is None else account_mapping.get_line_item_account(item, employment)
+    ),
+    fixture,
+    args=_plain_args,
+  )

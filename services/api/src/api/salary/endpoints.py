@@ -1,12 +1,11 @@
-"""The salary module's routes (PLAN 4.9: Accounted's /api/salary/** and /api/payslip/** minus the /api prefix)."""
+"""The salary module's routes (PLAN 4.9: Accounted's /api/salary/** and /api/payslip/** minus the /api prefix).
+Importing the route files registers them on the module's one router."""
 
-from fastapi import APIRouter
+from api.salary import (
+  employee_endpoints,  # noqa: F401 - registers the employee and payroll-config routes
+  register_endpoints,  # noqa: F401 - registers the benefit, recurring-line, opening-balance and worked-hours routes
+  run_endpoints,  # noqa: F401 - registers the salary-run routes
+)
+from api.salary.router import router
 
-from api.salary.employee_endpoints import router as employee_router
-from api.salary.register_endpoints import router as register_router
-from api.salary.run_endpoints import router as run_router
-
-router = APIRouter()
-router.include_router(employee_router)
-router.include_router(register_router)
-router.include_router(run_router)
+__all__ = ["router"]
