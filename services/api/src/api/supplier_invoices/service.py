@@ -3,17 +3,32 @@
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
 from api.supplier_invoices.payment_batch_rpc import create_supplier_payment_batch as create_supplier_payment_batch
+from api.supplier_invoices.rpc_common import guard_jwt_member
 
 
 async def get_next_arrival_number(session: AsyncSession, company_id: UUID) -> int:
   """The `get_next_arrival_number(p_company_id)` RPC (db_objects: purchasing, python_service; called by
   src/lib/supplier-invoices/create.ts and credit.ts): the next ankomstnummer for the company. A caller with a user in
-  its context must be a member of the company (42501)."""
-  raise PortStub("function:get_next_arrival_number")
+  its context must be a member of the company (42501). Ported by purchasing.api.01: the floor is
+  company_settings.next_arrival_number (1 when the row or the value is missing), above the company's highest number."""
+  await guard_jwt_member(session, company_id)
+  floor = (
+    await session.execute(text("SELECT COALESCE(next_arrival_number, 1) FROM company_settings WHERE company_id = CAST(:c AS uuid)"), {"c": str(company_id)})
+  ).scalar_one_or_none()
+  next_number = (
+    await session.execute(
+      text(
+        "SELECT GREATEST(COALESCE(MAX(arrival_number), 0) + 1, COALESCE(CAST(:floor AS integer), 1)) FROM supplier_invoices WHERE company_id = CAST(:c AS uuid)"
+      ),
+      {"c": str(company_id), "floor": floor},
+    )
+  ).scalar_one()
+  return int(next_number)
 
 
 async def backfill_supplier_payment_details(session: AsyncSession, company_id: UUID, supplier_id: str, details: dict[str, Any]) -> Any:

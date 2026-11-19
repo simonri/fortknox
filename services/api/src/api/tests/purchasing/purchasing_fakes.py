@@ -5,10 +5,12 @@ import re
 from typing import Any
 
 import pytest
+from api.common.api_schemas import purchasing as purchasing_schemas
 from api.money import to_double
 from api.public_v1 import service as public_v1
 from api.salary import service as salary_service
 from api.tests.ledger.owner_fakes import fake_if_stubbed
+from api.vat import service as vat
 from sqlalchemy import text
 
 # src/lib/salary/account-mapping.ts LINE_ITEM_ACCOUNTS (the entries purchasing reads).
@@ -97,7 +99,29 @@ async def check_period_lock(session: Any, company_id: Any, date: str) -> dict[st
   return {"locked": False, "fiscal_period_id": period["id"]}
 
 
+# src/lib/vat/supplier-invoice-line-checks.ts treatmentDeductsInputVat / defaultVatRateForTreatment
+def treatment_deducts_input_vat(vat_treatment: str | None) -> bool:
+  return (vat_treatment or "") not in ("exempt", "export")
+
+
+def default_vat_rate_for_treatment(vat_treatment: str | None) -> float:
+  match vat_treatment:
+    case "reduced_12":
+      return 0.12
+    case "reduced_6":
+      return 0.06
+    case "reverse_charge" | "export" | "exempt":
+      return 0
+    case _:
+      return 0.25
+
+
 def install(monkeypatch: pytest.MonkeyPatch) -> None:
+  fake_if_stubbed(monkeypatch, vat, "treatment_deducts_input_vat", treatment_deducts_input_vat)
+  fake_if_stubbed(monkeypatch, vat, "default_vat_rate_for_treatment", default_vat_rate_for_treatment)
+  # The request schema imported the two by name.
+  fake_if_stubbed(monkeypatch, purchasing_schemas, "treatment_deducts_input_vat", treatment_deducts_input_vat)
+  fake_if_stubbed(monkeypatch, purchasing_schemas, "default_vat_rate_for_treatment", default_vat_rate_for_treatment)
   fake_if_stubbed(monkeypatch, salary_service, "load_payroll_config", load_payroll_config)
   fake_if_stubbed(monkeypatch, salary_service, "get_line_item_account", get_line_item_account)
   fake_if_stubbed(monkeypatch, salary_service, "find_payslip_line_for_claim", find_payslip_line_for_claim)

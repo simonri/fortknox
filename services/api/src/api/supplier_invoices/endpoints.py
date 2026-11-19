@@ -2,6 +2,7 @@
 order: the static paths before /supplier-invoices/{id}, which would otherwise take them as an id."""
 
 from api.supplier_invoices import (
+  invoice_endpoints,  # noqa: F401 - registers the collection and /{id} GET/PUT/DELETE (after the static paths)
   lookup_endpoints,  # noqa: F401 - registers /exists and /lifecycle
   payment_batch_endpoints,  # noqa: F401 - registers the /payment-batches routes
   voucher_link_endpoints,  # noqa: F401 - registers /{id}/voucher-candidates and /{id}/link-to-voucher (after the static paths)

@@ -1,0 +1,355 @@
+"""Supplier-invoice actions outside the booking verbs: port of src/lib/supplier-invoices/manage.ts (ported early by
+purchasing.api.01 for DELETE /supplier-invoices/{id}, /uncredit and /bank-entered).
+
+Delete: never a credit note; only registered/approved/overdue; never an invoice with a registration verifikat, a payment
+row, an accrual schedule or a payment-batch row (each lookup fails closed).
+Uncredit: the credit note's posted verifikat is cancelled with a storno, the credit note row is kept as 'reversed', and
+the original's status and remaining amount are recomputed from its payments; a not-credited invoice is a no-op.
+Bank-entered: a mark, not a payment; setting it needs a payable invoice (compare-and-set), clearing is always allowed.
+A dry run reads and checks; it writes nothing.
+"""
+
+import datetime as dt
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+from api.accounts.ops import attempt, db_message
+from api.bookkeeping import engine
+from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
+from api.bookkeeping.rows import pg_row
+from api.bookkeeping.service import CannotReverseNonPostedError, EntryAlreadyReversedError, is_bookkeeping_error
+from api.common.error_messages import get_error_message
+from api.common.errors import UNDEFINED
+from api.events.bus import event_bus
+from api.events.types import SupplierInvoiceUncredited, event
+from api.money import round_ore, to_double
+from api.public_v1 import service as public_v1
+from api.supplier_invoices.lifecycle import BANK_ENTERED_SUPPLIER_INVOICE_STATUSES, can_mark_supplier_invoice_bank_entered
+from api.supplier_invoices.rows import update_rows
+
+NOT_FOUND = OperationOutcome(ok=False, code="SI_NOT_FOUND")
+
+# Lifecycle labels an unbooked, unpaid invoice can carry.
+DELETABLE_STATUSES = ("registered", "approved", "overdue")
+
+
+def _failed(error: BaseException | None) -> OperationOutcome:
+  return OperationOutcome(ok=False, code="UNKNOWN_ERROR", error=error)
+
+
+def _msg(error: Any) -> str | None:
+  message = get_error_message(error, context="supplier_invoice")
+  return None if message is UNDEFINED else message  # type: ignore[return-value]
+
+
+def _now_iso() -> str:
+  """`new Date().toISOString()`."""
+  return dt.datetime.now(dt.UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+async def _first(ctx: OperationContext, sql: str, **params: Any) -> tuple[dict[str, Any] | None, Any]:
+  result = await attempt(ctx.session, sql, params)
+  return (pg_row(result.first) if result.first is not None else None), result.error
+
+
+async def delete_supplier_invoice(ctx: OperationContext, supplier_invoice_id: str, *, dry_run: bool = False) -> OperationOutcome:
+  company = str(ctx.company_id)
+  existing, _ = await _first(
+    ctx,
+    """SELECT status, registration_journal_entry_id, is_credit_note, arrival_number, supplier_invoice_number, total, currency
+         FROM supplier_invoices WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = CAST(:c AS uuid)""",
+    id=supplier_invoice_id,
+    c=company,
+  )
+  if existing is None:
+    return NOT_FOUND
+  if existing.get("is_credit_note"):
+    return OperationOutcome(ok=False, code="SI_DELETE_CREDIT_NOTE")
+  if existing["status"] not in DELETABLE_STATUSES:
+    return OperationOutcome(ok=False, code="SI_DELETE_INVALID_STATUS", details={"currentStatus": existing["status"]})
+  if existing.get("registration_journal_entry_id"):
+    return OperationOutcome(ok=False, code="SI_DELETE_HAS_BOOKING", details={"reason": "registration_journal_entry"})
+
+  payment, payment_error = await _first(
+    ctx,
+    "SELECT id FROM supplier_invoice_payments WHERE company_id = CAST(:c AS uuid) AND supplier_invoice_id = CAST(:id AS uuid) LIMIT 1",
+    c=company,
+    id=supplier_invoice_id,
+  )
+  if payment_error is not None:
+    return _failed(payment_error)
+  if payment is not None:
+    return OperationOutcome(ok=False, code="SI_DELETE_HAS_BOOKING", details={"reason": "payments", "paymentId": payment["id"]})
+
+  schedule, schedule_error = await _first(
+    ctx,
+    "SELECT id FROM accrual_schedules WHERE company_id = CAST(:c AS uuid) AND supplier_invoice_id = CAST(:id AS uuid) LIMIT 1",
+    c=company,
+    id=supplier_invoice_id,
+  )
+  if schedule_error is not None:
+    return _failed(schedule_error)
+  if schedule is not None:
+    return OperationOutcome(ok=False, code="SI_DELETE_HAS_BOOKING", details={"reason": "accrual_schedule", "scheduleId": schedule["id"]})
+
+  # supplier_payment_batch_items.supplier_invoice_id is ON DELETE RESTRICT.
+  batch_item, batch_error = await _first(
+    ctx,
+    "SELECT id, batch_id FROM supplier_payment_batch_items WHERE company_id = CAST(:c AS uuid) AND supplier_invoice_id = CAST(:id AS uuid) LIMIT 1",
+    c=company,
+    id=supplier_invoice_id,
+  )
+  if batch_error is not None:
+    return _failed(batch_error)
+  if batch_item is not None:
+    return OperationOutcome(ok=False, code="SI_DELETE_IN_PAYMENT_BATCH", details={"batchId": batch_item["batch_id"]})
+
+  if dry_run:
+    return OperationOutcome(
+      ok=True,
+      dry_run=True,
+      preview={
+        "supplier_invoice_id": supplier_invoice_id,
+        "arrival_number": existing.get("arrival_number"),
+        "supplier_invoice_number": existing.get("supplier_invoice_number"),
+        "status": existing["status"],
+        "total": existing.get("total"),
+        "currency": existing.get("currency"),
+        "will": "delete the unbooked supplier invoice and its rows; no verifikat exists, so nothing in the books changes",
+      },
+    )
+
+  # Items first (the invoice row owns them), then the invoice.
+  await attempt(ctx.session, "DELETE FROM supplier_invoice_items WHERE supplier_invoice_id = CAST(:id AS uuid)", {"id": supplier_invoice_id})
+  deleted = await attempt(
+    ctx.session, "DELETE FROM supplier_invoices WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)", {"id": supplier_invoice_id, "c": company}
+  )
+  if deleted.error is not None:
+    ctx.log.error("supplier invoice delete failed", error=db_message(deleted.error), supplierInvoiceId=supplier_invoice_id)
+    return _failed(deleted.error)
+  return OperationOutcome(ok=True, data={"supplier_invoice_id": supplier_invoice_id, "deleted": True})
+
+
+def restored_after_uncredit(original: Mapping[str, Any], payments: Sequence[Mapping[str, Any]], now: dt.datetime | None = None) -> dict[str, Any]:
+  """The status and remaining amount the original returns to once its credit is undone, from what is paid. Pure."""
+  now = now or dt.datetime.now(dt.UTC)
+  acc = 0.0
+  for p in payments:
+    acc += to_double(p.get("amount") or 0)
+  paid_sum = to_double(round_ore(acc))
+  total = to_double(original.get("total") or 0)
+  remaining = round_ore(total - paid_sum)
+
+  due = original.get("due_date")
+  # `new Date('yyyy-mm-dd')` is UTC midnight.
+  due_at = dt.datetime.fromisoformat(str(due)[:10]).replace(tzinfo=dt.UTC) if due else None
+  if paid_sum >= total and total > 0:
+    status = "paid"
+  elif paid_sum > 0:
+    status = "partially_paid"
+  elif due_at is not None and due_at < now:
+    status = "overdue"
+  elif original.get("registration_journal_entry_id"):
+    status = "approved"
+  else:
+    # No registration verifikat: 'approved' would break sambandskravet (BFL 4 kap 2 §).
+    status = "registered"
+  return {"status": status, "remaining_amount": remaining}
+
+
+async def uncredit_supplier_invoice(ctx: OperationContext, supplier_invoice_id: str, *, dry_run: bool = False) -> OperationOutcome:
+  company = str(ctx.company_id)
+  original, fetch_error = await _first(
+    ctx,
+    """SELECT si.*, COALESCE((SELECT json_agg(p) FROM supplier_invoice_payments p
+                              WHERE p.supplier_invoice_id = si.id AND p.company_id = si.company_id), '[]'::json) AS payments
+         FROM supplier_invoices si WHERE si.id = CAST(CAST(:id AS text) AS uuid) AND si.company_id = CAST(:c AS uuid)""",
+    id=supplier_invoice_id,
+    c=company,
+  )
+  if fetch_error is not None or original is None:
+    return NOT_FOUND
+
+  # Idempotent no-op for an invoice that is not credited.
+  if original["status"] != "credited":
+    if dry_run:
+      return OperationOutcome(
+        ok=True,
+        dry_run=True,
+        preview={"supplier_invoice_id": original["id"], "status": original["status"], "changed": False, "will": "change nothing: the invoice is not credited"},
+      )
+    return OperationOutcome(ok=True, data={"supplier_invoice": original, "reversal_entry_id": None, "changed": False, "reversed_credit_note_id": None})
+
+  # Only the live (non-reversed) credit note counts.
+  credit_note, _ = await _first(
+    ctx,
+    """SELECT id, registration_journal_entry_id FROM supplier_invoices
+        WHERE company_id = CAST(:c AS uuid) AND credited_invoice_id = CAST(:id AS uuid) AND is_credit_note = true AND status <> 'reversed'""",
+    c=company,
+    id=supplier_invoice_id,
+  )
+
+  payments = original.get("payments") or []
+  restored = restored_after_uncredit(original, payments)
+
+  if dry_run:
+    posts_storno = False
+    credit_entry: dict[str, Any] | None = None
+    if credit_note and credit_note.get("registration_journal_entry_id"):
+      entry, _ = await _first(
+        ctx,
+        "SELECT status, entry_date, voucher_series, voucher_number FROM journal_entries WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)",
+        id=str(credit_note["registration_journal_entry_id"]),
+        c=company,
+      )
+      if entry and entry.get("status") == "posted":
+        verdict = await public_v1.check_period_lock(ctx.session, ctx.company_id, entry["entry_date"])
+        if verdict.get("locked"):
+          details: dict[str, Any] = {"reason": verdict.get("reason")}
+          if verdict.get("fiscal_period_id"):
+            details["fiscal_period_id"] = verdict["fiscal_period_id"]
+          details["entry_date"] = entry["entry_date"]
+          return OperationOutcome(ok=False, code="PERIOD_LOCKED", details=details)
+        posts_storno = True
+        credit_entry = {
+          "entry_date": entry["entry_date"],
+          "voucher": f"{entry.get('voucher_series') or ''}{entry['voucher_number']}" if entry.get("voucher_number") else None,
+        }
+    return OperationOutcome(
+      ok=True,
+      dry_run=True,
+      preview={
+        "supplier_invoice_id": original["id"],
+        "arrival_number": original.get("arrival_number"),
+        "supplier_invoice_number": original.get("supplier_invoice_number"),
+        "changed": True,
+        "credit_note_id": credit_note["id"] if credit_note else None,
+        "credit_journal_entry_id": (credit_note or {}).get("registration_journal_entry_id"),
+        "credit_voucher": (credit_entry or {}).get("voucher"),
+        "posts_storno": posts_storno,
+        "storno_date": (credit_entry or {}).get("entry_date"),
+        "restored_status": restored["status"],
+        "remaining_amount": restored["remaining_amount"],
+        "will": (
+          "post a storno cancelling the credit note's verifikat, mark the credit note reversed (kept for the archive) and restore the invoice"
+          if posts_storno
+          else "mark the credit note reversed (kept for the archive) and restore the invoice; no verifikat to cancel"
+        ),
+      },
+    )
+
+  reversal_entry_id: str | None = None
+  if credit_note and credit_note.get("registration_journal_entry_id"):
+    try:
+      async with ctx.session.begin_nested():
+        reversal = await engine.reverse_entry(ctx.session, company, ctx.user_id, str(credit_note["registration_journal_entry_id"]))
+      reversal_entry_id = str(reversal["id"])
+    except (CannotReverseNonPostedError, EntryAlreadyReversedError):
+      pass  # already reversed (by hand or a concurrent uncredit): continue with the row cleanup
+    except Exception as err:
+      if is_bookkeeping_error(err):
+        return OperationOutcome(ok=False, code="SI_UNCREDIT_FAILED", error=err)
+      # Period lock and similar trigger errors: the Swedish sentence says why.
+      return OperationOutcome(ok=False, code="SI_UNCREDIT_FAILED", message_sv=_msg(err))
+
+  if credit_note:
+    # Soft-delete: the credit row and its items are kept; the partial unique index excludes status='reversed'.
+    marked = await update_rows(
+      ctx.session,
+      "supplier_invoices",
+      {"status": "reversed", "reversed_at": _now_iso()},
+      "id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)",
+      {"id": str(credit_note["id"]), "c": company},
+    )
+    if marked.error is not None:
+      ctx.log.error("uncredit: marking the credit note reversed failed", error=db_message(marked.error), supplierInvoiceId=supplier_invoice_id)
+      return OperationOutcome(ok=False, code="SI_UNCREDIT_FAILED", message_sv=_msg(marked.error), details={"reversal_entry_id": reversal_entry_id})
+
+  updated_result = await update_rows(
+    ctx.session,
+    "supplier_invoices",
+    {"status": restored["status"], "remaining_amount": restored["remaining_amount"]},
+    "id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)",
+    {"id": supplier_invoice_id, "c": company},
+  )
+  if updated_result.error is not None or updated_result.first is None:
+    ctx.log.error(
+      "uncredit: restoring the original failed", error=db_message(updated_result.error) if updated_result.error else None, supplierInvoiceId=supplier_invoice_id
+    )
+    return OperationOutcome(
+      ok=False,
+      code="SI_UNCREDIT_FAILED",
+      message_sv=_msg(updated_result.error) if updated_result.error is not None else None,
+      details={"reversal_entry_id": reversal_entry_id},
+    )
+  updated = pg_row(updated_result.first)
+
+  try:
+    await event_bus.emit(
+      event(
+        SupplierInvoiceUncredited(
+          supplier_invoice=updated,
+          reversed_credit_note_id=str(credit_note["id"]) if credit_note else "",
+          reversal_entry_id=reversal_entry_id,
+          company_id=company,
+          user_id=str(ctx.user_id),
+        )
+      ),
+      session=ctx.session,
+    )
+  except Exception:
+    pass  # non-blocking
+
+  return OperationOutcome(
+    ok=True,
+    data={
+      "supplier_invoice": updated,
+      "reversal_entry_id": reversal_entry_id,
+      "changed": True,
+      "reversed_credit_note_id": str(credit_note["id"]) if credit_note else None,
+    },
+  )
+
+
+async def set_supplier_invoice_bank_entered(ctx: OperationContext, supplier_invoice_id: str, entered: bool, *, dry_run: bool = False) -> OperationOutcome:
+  company = str(ctx.company_id)
+  invoice, _ = await _first(
+    ctx,
+    "SELECT id, status, is_credit_note, bank_entered_at FROM supplier_invoices WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = CAST(:c AS uuid)",
+    id=supplier_invoice_id,
+    c=company,
+  )
+  if invoice is None:
+    return NOT_FOUND
+  if entered and not can_mark_supplier_invoice_bank_entered(invoice):
+    return OperationOutcome(ok=False, code="SI_BANK_ENTERED_NOT_PAYABLE", details={"currentStatus": invoice["status"]})
+
+  # Marking an already-marked invoice keeps the first timestamp; clearing is allowed in any status.
+  current = invoice.get("bank_entered_at")
+  if dry_run:
+    return OperationOutcome(
+      ok=True,
+      dry_run=True,
+      preview={
+        "supplier_invoice_id": invoice["id"],
+        "status": invoice["status"],
+        "entered": entered,
+        "bank_entered_at_before": current,
+        "changed": current is None if entered else current is not None,
+      },
+    )
+
+  bank_entered_at = (current or _now_iso()) if entered else None
+  where = "id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)"
+  params: dict[str, Any] = {"id": supplier_invoice_id, "c": company}
+  if entered:
+    # Compare-and-set on the eligibility just read.
+    where += " AND status = ANY(:statuses) AND is_credit_note = false"
+    params["statuses"] = list(BANK_ENTERED_SUPPLIER_INVOICE_STATUSES)
+  result = await update_rows(ctx.session, "supplier_invoices", {"bank_entered_at": bank_entered_at}, where, params, returning="id, bank_entered_at")
+  if result.error is not None:
+    ctx.log.error("supplier_invoices bank_entered_at update failed", error=db_message(result.error))
+    return _failed(result.error)
+  if result.first is None:
+    return OperationOutcome(ok=False, code="SI_BANK_ENTERED_NOT_PAYABLE", details={"reason": "race"})
+  return OperationOutcome(ok=True, data=pg_row(result.first))
