@@ -89,6 +89,12 @@ def default_vat_rate_for_treatment(vat_treatment: str | None) -> float:
   raise PortStub("src/lib/vat/supplier-invoice-line-checks.ts:defaultVatRateForTreatment")
 
 
+def normalize_vat_rate_to_fraction(rate: Any) -> float:
+  """src/lib/vat/vat-rate-unit.ts normalizeVatRateToFraction: a VAT rate as a fraction (25 -> 0.25, 0.25 stays), 0 for
+  anything not finite, negative or above 100 %. Stub (PLAN 4.10), needed by purchasing.api.01 (credit.ts)."""
+  raise PortStub("src/lib/vat/vat-rate-unit.ts:normalizeVatRateToFraction")
+
+
 def treatment_deducts_input_vat(vat_treatment: str | None) -> bool:
   raise PortStub("src/lib/vat/supplier-invoice-line-checks.ts:treatmentDeductsInputVat")
 
