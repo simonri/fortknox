@@ -200,10 +200,10 @@ src/app/api/documents/search/__tests__/route.test.ts,test,documents,4,55,done,se
 src/app/api/documents/verify/cron/__tests__/route.test.ts,test,documents,12,355,done,services/api/src/api/tests/documents/test_document_crons.py (TestVerifyCron); cases 10/12; dropped 2 (CRON_SECRET 401; maxDuration declaration); the queue-fetch 500 raises in the actor
 src/app/api/events/__tests__/route.test.ts,test,events,20,428,done,"services/api/src/api/tests/events/test_events_route.py; cases 20/20 (auth and tenancy stubs replaced per test, real event_log rows)"
 src/app/api/events/cleanup/cron/__tests__/route.test.ts,test,events,2,108,done,services/api/src/api/tests/events/test_bus_and_handlers.py (TestEventLogCleanup); cases 2/2 (a failed pass raises in the actor instead of a 500)
-src/app/api/expense-claims/[id]/__tests__/route.test.ts,test,purchasing,5,89,todo,
-src/app/api/expense-claims/__tests__/route.test.ts,test,purchasing,10,183,todo,
-src/app/api/expense-claims/payouts/__tests__/route.test.ts,test,purchasing,5,104,todo,
-src/app/api/expense-claims/suggest-template/__tests__/route.test.ts,test,purchasing,7,128,todo,
+src/app/api/expense-claims/[id]/__tests__/route.test.ts,test,purchasing,5,89,done,cases 5/5 services/api/src/api/tests/purchasing/test_expense_claim_routes.py
+src/app/api/expense-claims/__tests__/route.test.ts,test,purchasing,10,183,done,cases 10/10 services/api/src/api/tests/purchasing/test_expense_claim_routes.py
+src/app/api/expense-claims/payouts/__tests__/route.test.ts,test,purchasing,5,104,done,cases 5/5 services/api/src/api/tests/purchasing/test_expense_claim_routes.py
+src/app/api/expense-claims/suggest-template/__tests__/route.test.ts,test,purchasing,7,128,done,cases 7/7 services/api/src/api/tests/purchasing/test_expense_claim_routes.py
 src/app/api/export/articles/__tests__/route.test.ts,test,parties,3,107,done,cases 3/3; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (2 needs_stub on build_register_export/detect_article_columns)
 src/app/api/export/customers/__tests__/route.test.ts,test,parties,8,197,done,cases 8/8; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (7 needs_stub on build_register_export; masking also pinned on the row mapper)
 src/app/api/export/suppliers/__tests__/route.test.ts,test,parties,2,79,done,cases 2/2; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (1 needs_stub on build_register_export)

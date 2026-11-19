@@ -55,3 +55,23 @@ tests,src/app/api/mileage/trips/__tests__/route.test.ts,done,cases 7/7 services/
 tests,src/app/api/mileage/trips/[id]/__tests__/route.test.ts,done,cases 10/10 services/api/src/api/tests/purchasing/test_mileage_routes.py
 tests,src/app/api/mileage/book/__tests__/route.test.ts,done,cases 8/8 services/api/src/api/tests/purchasing/test_mileage_routes.py
 tests,src/app/api/mileage/distance/__tests__/route.test.ts,done,cases 4/4 services/api/src/api/tests/purchasing/test_mileage_routes.py
+files,src/app/api/expense-claims/route.ts,done,services/api/src/api/expenses/claim_endpoints.py (list_expense_claims / create_expense_claim)
+files,src/app/api/expense-claims/[id]/route.ts,done,services/api/src/api/expenses/claim_endpoints.py delete_expense_claim
+files,src/app/api/expense-claims/payouts/route.ts,done,services/api/src/api/expenses/claim_endpoints.py (list_payouts / create_payout)
+files,src/app/api/expense-claims/suggest-template/route.ts,done,services/api/src/api/expenses/claim_endpoints.py suggest_template
+files,src/app/api/expense-claims/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_expense_claim_routes.py (cases 10/10; every it.each row)
+files,src/app/api/expense-claims/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_expense_claim_routes.py (cases 5/5)
+files,src/app/api/expense-claims/payouts/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_expense_claim_routes.py (cases 5/5; every it.each row)
+files,src/app/api/expense-claims/suggest-template/__tests__/route.test.ts,done,services/api/src/api/tests/purchasing/test_expense_claim_routes.py (cases 7/7)
+files,src/lib/expenses/expense-claim-actions.ts,done,"ported early by purchasing.api.01: services/api/src/api/expenses/claim_actions.py (matchExpensePayout re-exported by api.expenses.service); its test file stays purchasing.api.04's"
+files,src/lib/expenses/expense-claims-service.ts,done,"ported early by purchasing.api.01: services/api/src/api/expenses/claims_service.py; its test file stays purchasing.api.04's"
+routes,/api/expense-claims,done,services/api/src/api/expenses/claim_endpoints.py
+routes,/api/expense-claims/[id],done,services/api/src/api/expenses/claim_endpoints.py
+routes,/api/expense-claims/payouts,done,services/api/src/api/expenses/claim_endpoints.py
+routes,/api/expense-claims/suggest-template,done,services/api/src/api/expenses/claim_endpoints.py
+tests,src/app/api/expense-claims/__tests__/route.test.ts,done,cases 10/10 services/api/src/api/tests/purchasing/test_expense_claim_routes.py
+tests,src/app/api/expense-claims/[id]/__tests__/route.test.ts,done,cases 5/5 services/api/src/api/tests/purchasing/test_expense_claim_routes.py
+tests,src/app/api/expense-claims/payouts/__tests__/route.test.ts,done,cases 5/5 services/api/src/api/tests/purchasing/test_expense_claim_routes.py
+tests,src/app/api/expense-claims/suggest-template/__tests__/route.test.ts,done,cases 7/7 services/api/src/api/tests/purchasing/test_expense_claim_routes.py
+stubs,api.expenses.service.match_expense_payout,done,ported: services/api/src/api/expenses/claim_actions.py match_expense_payout (re-exported from service; banking's route test now mocks its seams)
+db_objects,function:create_expense_payout_batch,done,services/api/src/api/expenses/payout_batch_rpc.py create_expense_payout_batch (the verifikat through engine.create_draft_entry + commit_entry)

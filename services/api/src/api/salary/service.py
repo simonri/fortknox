@@ -120,3 +120,12 @@ def get_line_item_account(item_type: str, employment_type: str = "employee") -> 
   -> '7331', 'mileage_taxable' -> '7332', 'expense_reimbursement' -> '2820', ...; the company owner's wage accounts
   differ). Stub (PLAN 4.10), needed by purchasing.api.01 (lib/mileage/mileage-service.ts)."""
   raise PortStub("src/lib/salary/account-mapping.ts:getLineItemAccount")
+
+
+async def find_payslip_line_for_claim(session: Any, company_id: Any, claim_id: str) -> dict[str, Any] | None:
+  """src/lib/salary/expense-claim-lines.ts findPayslipLineForClaim: where an expense claim is scheduled on a payslip,
+  `{line_id, salary_run_id, run_status, period_year, period_month}` (the salary_line_items row whose
+  source_expense_claim_id is the claim, through its salary_run_employees row to the run), or None. Raises
+  `Failed to look up the claim's payslip line: <message>` on a failed read. Stub (PLAN 4.10), needed by
+  purchasing.api.01 (lib/expenses/expense-claims-service.ts deleteExpenseClaim)."""
+  raise PortStub("src/lib/salary/expense-claim-lines.ts:findPayslipLineForClaim")

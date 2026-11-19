@@ -582,14 +582,14 @@ src/app/api/events/__tests__/route.test.ts,test,api,428,events,events.api.01,don
 src/app/api/events/cleanup/cron/__tests__/route.test.ts,test,api,108,events,events.api.01,done,services/api/src/api/tests/events/test_bus_and_handlers.py (TestEventLogCleanup); cases 2/2 (a failed pass raises in the actor instead of a 500)
 src/app/api/events/cleanup/cron/route.ts,route,api,67,events,events.api.01,replaced,"Dramatiq actor events.cleanup, 0 2 * * * UTC (services/api/src/api/events/jobs.py, services/api/src/api/events/service.py)"
 src/app/api/events/route.ts,route,api,223,events,events.api.01,done,GET /events (services/api/src/api/events/endpoints.py)
-src/app/api/expense-claims/[id]/__tests__/route.test.ts,test,api,89,purchasing,purchasing.api.01,todo,
-src/app/api/expense-claims/[id]/route.ts,route,api,27,purchasing,purchasing.api.01,todo,
-src/app/api/expense-claims/__tests__/route.test.ts,test,api,183,purchasing,purchasing.api.01,todo,
-src/app/api/expense-claims/payouts/__tests__/route.test.ts,test,api,104,purchasing,purchasing.api.01,todo,
-src/app/api/expense-claims/payouts/route.ts,route,api,35,purchasing,purchasing.api.01,todo,
-src/app/api/expense-claims/route.ts,route,api,43,purchasing,purchasing.api.01,todo,
-src/app/api/expense-claims/suggest-template/__tests__/route.test.ts,test,api,128,purchasing,purchasing.api.01,todo,
-src/app/api/expense-claims/suggest-template/route.ts,route,api,85,purchasing,purchasing.api.01,todo,
+src/app/api/expense-claims/[id]/__tests__/route.test.ts,test,api,89,purchasing,purchasing.api.01,done,services/api/src/api/tests/purchasing/test_expense_claim_routes.py (cases 5/5)
+src/app/api/expense-claims/[id]/route.ts,route,api,27,purchasing,purchasing.api.01,done,services/api/src/api/expenses/claim_endpoints.py delete_expense_claim
+src/app/api/expense-claims/__tests__/route.test.ts,test,api,183,purchasing,purchasing.api.01,done,services/api/src/api/tests/purchasing/test_expense_claim_routes.py (cases 10/10; every it.each row)
+src/app/api/expense-claims/payouts/__tests__/route.test.ts,test,api,104,purchasing,purchasing.api.01,done,services/api/src/api/tests/purchasing/test_expense_claim_routes.py (cases 5/5; every it.each row)
+src/app/api/expense-claims/payouts/route.ts,route,api,35,purchasing,purchasing.api.01,done,services/api/src/api/expenses/claim_endpoints.py (list_payouts / create_payout)
+src/app/api/expense-claims/route.ts,route,api,43,purchasing,purchasing.api.01,done,services/api/src/api/expenses/claim_endpoints.py (list_expense_claims / create_expense_claim)
+src/app/api/expense-claims/suggest-template/__tests__/route.test.ts,test,api,128,purchasing,purchasing.api.01,done,services/api/src/api/tests/purchasing/test_expense_claim_routes.py (cases 7/7)
+src/app/api/expense-claims/suggest-template/route.ts,route,api,85,purchasing,purchasing.api.01,done,services/api/src/api/expenses/claim_endpoints.py suggest_template
 src/app/api/export/articles/__tests__/route.test.ts,test,api,107,parties,parties.api.01,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (2 needs_stub on build_register_export/detect_article_columns)
 src/app/api/export/articles/route.ts,route,api,98,parties,parties.api.01,done,services/api/src/api/articles/endpoints.py (GET /export/articles; build via import_export stub)
 src/app/api/export/customers/__tests__/route.test.ts,test,api,197,parties,parties.api.01,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (7 needs_stub on build_register_export; masking also pinned on the row mapper)
@@ -4288,8 +4288,8 @@ src/lib/events/types.ts,lib,api,409,events,events.api.01,done,"services/api/src/
 src/lib/expenses/__tests__/expense-claims-service.test.ts,test,api,733,purchasing,purchasing.api.04,todo,
 src/lib/expenses/__tests__/expense-payout-candidates.test.ts,test,api,69,purchasing,purchasing.api.04,todo,
 src/lib/expenses/__tests__/payer.test.ts,test,api,63,purchasing,purchasing.api.04,todo,
-src/lib/expenses/expense-claim-actions.ts,lib,api,701,purchasing,purchasing.api.04,todo,
-src/lib/expenses/expense-claims-service.ts,lib,api,821,purchasing,purchasing.api.04,todo,
+src/lib/expenses/expense-claim-actions.ts,lib,api,701,purchasing,purchasing.api.04,done,ported early by purchasing.api.01: services/api/src/api/expenses/claim_actions.py (matchExpensePayout re-exported by api.expenses.service); its test file stays purchasing.api.04's
+src/lib/expenses/expense-claims-service.ts,lib,api,821,purchasing,purchasing.api.04,done,ported early by purchasing.api.01: services/api/src/api/expenses/claims_service.py; its test file stays purchasing.api.04's
 src/lib/expenses/expense-payout-candidates.ts,lib,api,115,purchasing,purchasing.api.04,todo,
 src/lib/expenses/payer.ts,lib,api,66,purchasing,purchasing.api.04,todo,
 src/lib/export/register-export.ts,lib,api,45,import_export,import_export.api.06,todo,

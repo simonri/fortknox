@@ -1,3 +1,7 @@
 stub,owner_module,needed_by_chunk,ts_source
 api.salary.service.load_payroll_config,salary,purchasing.api.01,src/lib/salary/payroll-config.ts:loadPayrollConfig (lib/mileage/mileage-service.ts bookMileagePeriod / pushMileageToSalaryRun; faked by tests/purchasing/purchasing_fakes.py)
+api.salary.service.find_payslip_line_for_claim,salary,purchasing.api.01,src/lib/salary/expense-claim-lines.ts:findPayslipLineForClaim (lib/expenses/expense-claims-service.ts deleteExpenseClaim; faked by tests/purchasing/purchasing_fakes.py)
+api.public_v1.service.check_period_lock,public_api,purchasing.api.01,src/lib/api/v1/check-period-lock.ts:checkPeriodLock (lib/expenses/expense-claim-actions.ts createExpenseClaim / the payout preview; faked by tests/purchasing/purchasing_fakes.py)
+api.public_v1.service.decode_default_cursor,public_api,purchasing.api.01,src/lib/api/v1/pagination.ts:decodeDefaultCursor (lib/expenses/expense-claim-actions.ts listExpenseClaimsPage)
+api.public_v1.service.encode_default_cursor,public_api,purchasing.api.01,src/lib/api/v1/pagination.ts:encodeDefaultCursor (lib/expenses/expense-claim-actions.ts listExpenseClaimsPage)
 api.salary.service.get_line_item_account,salary,purchasing.api.01,src/lib/salary/account-mapping.ts:getLineItemAccount (lib/mileage/mileage-service.ts MILEAGE_TAXFREE_ACCOUNT; faked by tests/purchasing/purchasing_fakes.py)

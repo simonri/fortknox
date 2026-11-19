@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 from api.money import to_double
+from api.public_v1 import service as public_v1
 from api.salary import service as salary_service
 from api.tests.ledger.owner_fakes import fake_if_stubbed
 from sqlalchemy import text
@@ -44,6 +45,60 @@ async def load_payroll_config(session: Any, year: int) -> dict[str, Any]:
   return out
 
 
+# src/lib/salary/expense-claim-lines.ts findPayslipLineForClaim
+async def find_payslip_line_for_claim(session: Any, company_id: Any, claim_id: str) -> dict[str, Any] | None:
+  row = (
+    (
+      await session.execute(
+        text("""
+          SELECT sli.id::text AS line_id, sr.id::text AS salary_run_id, sr.status AS run_status, sr.period_year, sr.period_month
+            FROM salary_line_items sli
+            LEFT JOIN salary_run_employees sre ON sre.id = sli.salary_run_employee_id
+            LEFT JOIN salary_runs sr ON sr.id = sre.salary_run_id
+           WHERE sli.company_id = CAST(:c AS uuid) AND sli.source_expense_claim_id = CAST(:id AS uuid)
+        """),
+        {"c": str(company_id), "id": claim_id},
+      )
+    )
+    .mappings()
+    .first()
+  )
+  if row is None or row["salary_run_id"] is None:
+    return None
+  return dict(row)
+
+
+# src/lib/api/v1/check-period-lock.ts checkPeriodLock
+async def check_period_lock(session: Any, company_id: Any, date: str) -> dict[str, Any]:
+  lock_through = (
+    await session.execute(text("SELECT bookkeeping_locked_through::text FROM company_settings WHERE company_id = CAST(:c AS uuid)"), {"c": str(company_id)})
+  ).scalar_one_or_none()
+  if lock_through and date <= lock_through:
+    return {"locked": True, "reason": "company_lock_date_covers"}
+  period = (
+    (
+      await session.execute(
+        text("""
+          SELECT id::text AS id, is_closed, locked_at FROM fiscal_periods
+           WHERE company_id = CAST(:c AS uuid) AND period_start <= CAST(CAST(:d AS text) AS date) AND period_end >= CAST(CAST(:d AS text) AS date)
+        """),
+        {"c": str(company_id), "d": date},
+      )
+    )
+    .mappings()
+    .first()
+  )
+  if period is None:
+    return {"locked": False, "reason": "no_fiscal_period"}
+  if period["is_closed"]:
+    return {"locked": True, "reason": "period_is_closed", "fiscal_period_id": period["id"]}
+  if period["locked_at"]:
+    return {"locked": True, "reason": "period_locked_at_set", "fiscal_period_id": period["id"]}
+  return {"locked": False, "fiscal_period_id": period["id"]}
+
+
 def install(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_if_stubbed(monkeypatch, salary_service, "load_payroll_config", load_payroll_config)
   fake_if_stubbed(monkeypatch, salary_service, "get_line_item_account", get_line_item_account)
+  fake_if_stubbed(monkeypatch, salary_service, "find_payslip_line_for_claim", find_payslip_line_for_claim)
+  fake_if_stubbed(monkeypatch, public_v1, "check_period_lock", check_period_lock)

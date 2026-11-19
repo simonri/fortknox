@@ -1,4 +1,5 @@
-"""Expense claim (utlägg) services. Stubs for the parts other modules need before purchasing is ported (PLAN 4.10)."""
+"""Expense claim (utlägg) services other modules call. Stubs for the parts not ported yet (PLAN 4.10); matchExpensePayout
+is ported (api.expenses.claim_actions, purchasing.api.01)."""
 
 from typing import Any
 from uuid import UUID
@@ -6,6 +7,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
+from api.expenses.claim_actions import match_expense_payout as match_expense_payout
 
 
 async def settle_expense_claims_via_salary_run(session: AsyncSession, company_id: UUID, salary_run_id: UUID, user_id: UUID | None = None) -> dict[str, Any]:
@@ -25,13 +27,3 @@ async def settle_expense_claims_via_salary_run(session: AsyncSession, company_id
   journal_entry_id, batches: [{batch_id, employee_id, total_sek, claim_count}], claim_count, already_settled,
   total_sek}."""
   raise PortStub("function:settle_expense_claims_via_salary_run")
-
-
-async def match_expense_payout(ctx: Any, input_: dict[str, Any], *, dry_run: bool = False) -> Any:
-  """src/lib/expenses/expense-claim-actions.ts matchExpensePayout: book an outgoing SEK bank row as the repayment of
-  one person's registered utlägg (`input_` {transaction_id, claim_ids}), linked to the voucher inside the payout RPC;
-  an OperationOutcome whose data is {batch_id, journal_entry_id, voucher_number, total_sek, claim_count,
-  transaction_id}. Refusals: TX_CATEGORIZE_TX_NOT_FOUND, EXPENSE_PAYOUT_MATCH_NOT_EXPENSE / _CURRENCY /
-  _TX_ALREADY_LINKED / _AMOUNT and the payout codes. Stub (PLAN 4.10) for banking.api.02's
-  POST /transactions/{id}/match-expense-payout."""
-  raise PortStub("src/lib/expenses/expense-claim-actions.ts:matchExpensePayout")
