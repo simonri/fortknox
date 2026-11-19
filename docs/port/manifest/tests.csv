@@ -376,19 +376,19 @@ src/app/api/rot-rut/beslut/__tests__/route.test.ts,test,invoicing,4,129,todo,
 src/app/api/rot-rut/payout-requests/[id]/link-voucher/__tests__/route.test.ts,test,invoicing,9,156,todo,
 src/app/api/rot-rut/payout-requests/[id]/reclaim/__tests__/route.test.ts,test,invoicing,6,130,todo,
 src/app/api/rules/__tests__/route.test.ts,test,bookkeeping,9,126,done,services/api/src/api/tests/bookkeeping/test_rules_routes.py; cases 9/9
-src/app/api/salary/employees/[id]/__tests__/personnummer-write-guard.test.ts,test,salary,4,179,todo,
-src/app/api/salary/employees/[id]/__tests__/route.test.ts,test,salary,30,616,todo,
-src/app/api/salary/employees/[id]/absence/__tests__/route.test.ts,test,salary,7,160,todo,
-src/app/api/salary/employees/[id]/benefits/[benefitId]/__tests__/route.test.ts,test,salary,22,349,todo,
-src/app/api/salary/employees/[id]/benefits/__tests__/route.test.ts,test,salary,12,216,todo,
-src/app/api/salary/employees/[id]/recurring-lines/[lineId]/__tests__/route.test.ts,test,salary,13,226,todo,
-src/app/api/salary/employees/[id]/recurring-lines/__tests__/route.test.ts,test,salary,13,183,todo,
+src/app/api/salary/employees/[id]/__tests__/personnummer-write-guard.test.ts,test,salary,4,179,done,cases 4/4 (test_employee_route.py TestPersonnummerWriteGuard)
+src/app/api/salary/employees/[id]/__tests__/route.test.ts,test,salary,30,616,done,cases 30/30 (test_employee_route.py)
+src/app/api/salary/employees/[id]/absence/__tests__/route.test.ts,test,salary,7,160,done,cases 7/7 (test_absence_route.py)
+src/app/api/salary/employees/[id]/benefits/[benefitId]/__tests__/route.test.ts,test,salary,22,349,done,cases 22/22 (test_benefits_routes.py)
+src/app/api/salary/employees/[id]/benefits/__tests__/route.test.ts,test,salary,12,216,done,cases 12/12 (test_benefits_routes.py)
+src/app/api/salary/employees/[id]/recurring-lines/[lineId]/__tests__/route.test.ts,test,salary,13,226,done,cases 13/13 (test_recurring_lines_routes.py)
+src/app/api/salary/employees/[id]/recurring-lines/__tests__/route.test.ts,test,salary,13,183,done,cases 13/13 (test_recurring_lines_routes.py)
 src/app/api/salary/employees/[id]/worked-hours/__tests__/recording-supabase.ts,test,salary,0,92,todo,
-src/app/api/salary/employees/[id]/worked-hours/__tests__/route.test.ts,test,salary,14,358,todo,
-src/app/api/salary/employees/[id]/worked-hours/batch/__tests__/route.test.ts,test,salary,17,404,todo,
-src/app/api/salary/employees/__tests__/route.test.ts,test,salary,17,377,todo,
+src/app/api/salary/employees/[id]/worked-hours/__tests__/route.test.ts,test,salary,14,358,done,cases 14/14 (test_worked_hours_routes.py; the 2 OB pricing cases are needs_stub on api.tax.service.is_swedish_holiday_iso)
+src/app/api/salary/employees/[id]/worked-hours/batch/__tests__/route.test.ts,test,salary,17,404,done,"cases 17/17 (test_worked_hours_routes.py; a refused insert rolls back, so the cases assert the rows that landed)"
+src/app/api/salary/employees/__tests__/route.test.ts,test,salary,17,377,done,"cases 17/17 (test_employees_route.py; X-Request-Id is asserted present, its req_ value is overwritten by the request-id middleware (FOLLOWUPS))"
 src/app/api/salary/ku/[year]/__tests__/route.test.ts,test,salary,13,188,todo,
-src/app/api/salary/runs/[id]/__tests__/route.test.ts,test,salary,15,493,todo,
+src/app/api/salary/runs/[id]/__tests__/route.test.ts,test,salary,15,493,done,cases 15/15 (test_run_routes.py)
 src/app/api/salary/runs/[id]/approve/__tests__/route.test.ts,test,salary,8,291,todo,
 src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,test,salary,5,256,todo,
 src/app/api/salary/runs/[id]/correct/__tests__/route.test.ts,test,salary,4,121,todo,
@@ -405,7 +405,7 @@ src/app/api/salary/runs/[id]/payment/pain001/__tests__/route.test.ts,test,salary
 src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts,test,salary,14,398,todo,
 src/app/api/salary/runs/[id]/payslips/send/__tests__/route.test.ts,test,salary,13,432,todo,
 src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts,test,salary,11,316,todo,
-src/app/api/salary/runs/[id]/review/__tests__/route.test.ts,test,salary,5,112,todo,
+src/app/api/salary/runs/[id]/review/__tests__/route.test.ts,test,salary,5,112,done,cases 5/5 (test_run_routes.py)
 src/app/api/salary/runs/[id]/unapprove/__tests__/route.test.ts,test,salary,8,206,todo,
 src/app/api/salary/runs/[id]/underlag/pdf/__tests__/route.test.ts,test,salary,4,108,todo,
 src/app/api/salary/runs/__tests__/route.test.ts,test,salary,12,342,todo,

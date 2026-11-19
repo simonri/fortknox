@@ -1,0 +1,80 @@
+table,key,status,notes
+files,src/app/api/salary/payroll-config/[year]/route.ts,done,services/api/src/api/salary/employee_endpoints.py (GET /salary/payroll-config/{year})
+routes,src/app/api/salary/payroll-config/[year]/route.ts,done,GET /salary/payroll-config/{year} (no TS test)
+files,src/app/api/salary/employees/route.ts,done,services/api/src/api/salary/employee_endpoints.py (GET/POST /salary/employees)
+routes,src/app/api/salary/employees/route.ts,done,GET/POST /salary/employees
+files,src/app/api/salary/employees/[id]/route.ts,done,services/api/src/api/salary/employee_endpoints.py (GET/PATCH/DELETE /salary/employees/{employee_id})
+routes,src/app/api/salary/employees/[id]/route.ts,done,GET/PATCH/DELETE /salary/employees/{employee_id}
+files,src/app/api/salary/employees/[id]/absence/route.ts,done,services/api/src/api/salary/employee_endpoints.py (GET/POST/DELETE /salary/employees/{employee_id}/absence)
+routes,src/app/api/salary/employees/[id]/absence/route.ts,done,GET/POST/DELETE /salary/employees/{employee_id}/absence
+files,src/app/api/salary/employees/[id]/benefits/route.ts,done,services/api/src/api/salary/register_endpoints.py (GET/POST /salary/employees/{employee_id}/benefits)
+routes,src/app/api/salary/employees/[id]/benefits/route.ts,done,GET/POST /salary/employees/{employee_id}/benefits
+files,src/app/api/salary/employees/[id]/benefits/[benefitId]/route.ts,done,services/api/src/api/salary/register_endpoints.py (PATCH/DELETE /salary/employees/{employee_id}/benefits/{benefit_id})
+routes,src/app/api/salary/employees/[id]/benefits/[benefitId]/route.ts,done,PATCH/DELETE /salary/employees/{employee_id}/benefits/{benefit_id}
+files,src/app/api/salary/employees/[id]/opening-balances/route.ts,done,services/api/src/api/salary/register_endpoints.py (GET/PUT /salary/employees/{employee_id}/opening-balances)
+routes,src/app/api/salary/employees/[id]/opening-balances/route.ts,done,GET/PUT /salary/employees/{employee_id}/opening-balances (no TS test; 4 cases in test_opening_balances_route.py)
+files,src/app/api/salary/employees/[id]/recurring-lines/route.ts,done,services/api/src/api/salary/register_endpoints.py (GET/POST /salary/employees/{employee_id}/recurring-lines)
+routes,src/app/api/salary/employees/[id]/recurring-lines/route.ts,done,GET/POST /salary/employees/{employee_id}/recurring-lines
+files,src/app/api/salary/employees/[id]/recurring-lines/[lineId]/route.ts,done,services/api/src/api/salary/register_endpoints.py (PATCH/DELETE /salary/employees/{employee_id}/recurring-lines/{line_id})
+routes,src/app/api/salary/employees/[id]/recurring-lines/[lineId]/route.ts,done,PATCH/DELETE /salary/employees/{employee_id}/recurring-lines/{line_id}
+files,src/app/api/salary/employees/[id]/worked-hours/route.ts,done,services/api/src/api/salary/register_endpoints.py (GET/POST/DELETE /salary/employees/{employee_id}/worked-hours)
+routes,src/app/api/salary/employees/[id]/worked-hours/route.ts,done,GET/POST/DELETE /salary/employees/{employee_id}/worked-hours
+files,src/app/api/salary/employees/[id]/worked-hours/batch/route.ts,done,services/api/src/api/salary/register_endpoints.py (POST /salary/employees/{employee_id}/worked-hours/batch)
+routes,src/app/api/salary/employees/[id]/worked-hours/batch/route.ts,done,POST /salary/employees/{employee_id}/worked-hours/batch
+files,src/app/api/salary/runs/[id]/route.ts,done,services/api/src/api/salary/run_endpoints.py (GET/PATCH/DELETE /salary/runs/{run_id})
+routes,src/app/api/salary/runs/[id]/route.ts,done,GET/PATCH/DELETE /salary/runs/{run_id}
+files,src/app/api/salary/runs/[id]/review/route.ts,done,services/api/src/api/salary/run_endpoints.py (POST /salary/runs/{run_id}/review)
+routes,src/app/api/salary/runs/[id]/review/route.ts,done,POST /salary/runs/{run_id}/review
+files,src/app/api/salary/runs/[id]/paid/route.ts,done,services/api/src/api/salary/run_endpoints.py (POST /salary/runs/{run_id}/paid)
+routes,src/app/api/salary/runs/[id]/paid/route.ts,done,POST /salary/runs/{run_id}/paid (no TS test; one case in test_run_routes.py)
+files,src/app/api/salary/employees/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_employees_route.py
+tests,src/app/api/salary/employees/__tests__/route.test.ts,done,"cases 17/17 (test_employees_route.py; X-Request-Id is asserted present, its req_ value is overwritten by the request-id middleware (FOLLOWUPS))"
+files,src/app/api/salary/employees/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_employee_route.py
+tests,src/app/api/salary/employees/[id]/__tests__/route.test.ts,done,cases 30/30 (test_employee_route.py)
+files,src/app/api/salary/employees/[id]/__tests__/personnummer-write-guard.test.ts,done,services/api/src/api/tests/salary/test_employee_route.py
+tests,src/app/api/salary/employees/[id]/__tests__/personnummer-write-guard.test.ts,done,cases 4/4 (test_employee_route.py TestPersonnummerWriteGuard)
+files,src/app/api/salary/employees/[id]/absence/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_absence_route.py
+tests,src/app/api/salary/employees/[id]/absence/__tests__/route.test.ts,done,cases 7/7 (test_absence_route.py)
+files,src/app/api/salary/employees/[id]/benefits/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_benefits_routes.py
+tests,src/app/api/salary/employees/[id]/benefits/__tests__/route.test.ts,done,cases 12/12 (test_benefits_routes.py)
+files,src/app/api/salary/employees/[id]/benefits/[benefitId]/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_benefits_routes.py
+tests,src/app/api/salary/employees/[id]/benefits/[benefitId]/__tests__/route.test.ts,done,cases 22/22 (test_benefits_routes.py)
+files,src/app/api/salary/employees/[id]/recurring-lines/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_recurring_lines_routes.py
+tests,src/app/api/salary/employees/[id]/recurring-lines/__tests__/route.test.ts,done,cases 13/13 (test_recurring_lines_routes.py)
+files,src/app/api/salary/employees/[id]/recurring-lines/[lineId]/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_recurring_lines_routes.py
+tests,src/app/api/salary/employees/[id]/recurring-lines/[lineId]/__tests__/route.test.ts,done,cases 13/13 (test_recurring_lines_routes.py)
+files,src/app/api/salary/employees/[id]/worked-hours/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_worked_hours_routes.py
+tests,src/app/api/salary/employees/[id]/worked-hours/__tests__/route.test.ts,done,cases 14/14 (test_worked_hours_routes.py; the 2 OB pricing cases are needs_stub on api.tax.service.is_swedish_holiday_iso)
+files,src/app/api/salary/employees/[id]/worked-hours/batch/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_worked_hours_routes.py
+tests,src/app/api/salary/employees/[id]/worked-hours/batch/__tests__/route.test.ts,done,"cases 17/17 (test_worked_hours_routes.py; a refused insert rolls back, so the cases assert the rows that landed)"
+files,src/app/api/salary/runs/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_routes.py
+tests,src/app/api/salary/runs/[id]/__tests__/route.test.ts,done,cases 15/15 (test_run_routes.py)
+files,src/app/api/salary/runs/[id]/review/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_routes.py
+tests,src/app/api/salary/runs/[id]/review/__tests__/route.test.ts,done,cases 5/5 (test_run_routes.py)
+files,src/app/api/salary/employees/[id]/worked-hours/__tests__/recording-supabase.ts,replaced,test helper (recording Supabase double): replaced by the database and the wd_log trigger in test_worked_hours_routes.py
+files,src/lib/salary/personnummer.ts,done,ported early by salary.api.01: services/api/src/api/salary/personnummer.py
+files,src/lib/salary/personnummer-format.ts,done,ported early by salary.api.01: services/api/src/api/salary/personnummer.py
+files,src/lib/salary/employment-rules.ts,done,ported early by salary.api.01: services/api/src/api/salary/employment_rules.py
+files,src/lib/salary/employee-update-rules.ts,done,ported early by salary.api.01: services/api/src/api/salary/employee_update_rules.py
+files,src/lib/salary/jamkning-rules.ts,done,ported early by salary.api.01: services/api/src/api/salary/jamkning_rules.py
+files,src/lib/salary/payroll-config.ts,done,ported early by salary.api.01: services/api/src/api/salary/payroll_config.py
+files,src/lib/salary/absence.ts,done,ported early by salary.api.01: services/api/src/api/salary/absence.py
+files,src/lib/salary/register-locks.ts,done,ported early by salary.api.01: services/api/src/api/salary/register_locks.py
+files,src/lib/salary/deviation-period.ts,done,ported early by salary.api.01: services/api/src/api/salary/deviation_period.py
+files,src/lib/salary/employee-benefits.ts,done,ported early by salary.api.01: services/api/src/api/salary/employee_benefits.py
+files,src/lib/salary/employee-recurring-lines.ts,done,ported early by salary.api.01: services/api/src/api/salary/employee_recurring_lines.py
+files,src/lib/salary/recurring-lines.ts,done,ported early by salary.api.01: services/api/src/api/salary/recurring_lines.py
+files,src/lib/salary/opening-balances.ts,done,ported early by salary.api.01: services/api/src/api/salary/opening_balances.py
+files,src/lib/salary/shift-premium-engine.ts,done,ported early by salary.api.01: services/api/src/api/salary/shift_premium_engine.py (isSwedishHolidayISO is the tax stub api.tax.service.is_swedish_holiday_iso)
+files,src/lib/salary/payment/bank-account.ts,todo,"partial, ported early by salary.api.01: all but checkEmployeeAccountChecksum (needs lib/bankgiro/account-number) in services/api/src/api/salary/payment/bank_account.py"
+files,src/lib/salary/benefits.ts,todo,"partial, ported early by salary.api.01: calculateBikeBenefit in services/api/src/api/salary/benefits.py"
+files,src/lib/salary/worked-days.ts,todo,"partial, ported early by salary.api.01: the commands in services/api/src/api/salary/worked_days.py; the v1 ApiWorkedDays*Schema stay with salary.api.10"
+stubs,api.salary.service.encrypt_personnummer,done,ported: services/api/src/api/salary/personnummer.py (salary.api.01; re-exported from api.salary.service)
+stubs,api.salary.service.decrypt_personnummer,done,ported: services/api/src/api/salary/personnummer.py (salary.api.01; re-exported from api.salary.service)
+stubs,api.salary.service.validate_jamkning,done,ported: services/api/src/api/salary/jamkning_rules.py (salary.api.01; re-exported from api.salary.service)
+stubs,api.salary.service.validate_employee_bank_account,done,ported: services/api/src/api/salary/payment/bank_account.py (salary.api.01; re-exported from api.salary.service)
+stubs,api.salary.service.normalize_bank_number,done,ported: services/api/src/api/salary/payment/bank_account.py (salary.api.01; re-exported from api.salary.service)
+stubs,api.salary.service.resolve_domestic_bank_account,done,ported: services/api/src/api/salary/payment/bank_account.py (salary.api.01; re-exported from api.salary.service)
+stubs,api.salary.service.payee_account_parts,done,ported: services/api/src/api/salary/payment/bank_account.py (salary.api.01; re-exported from api.salary.service)
+stubs,api.salary.service.lookup_bic_by_clearing,done,ported: services/api/src/api/salary/payment/bank_account.py (salary.api.01; re-exported from api.salary.service)
+stubs,api.salary.service.lookup_bic_by_bank_name,done,ported: services/api/src/api/salary/payment/bank_account.py (salary.api.01; re-exported from api.salary.service)

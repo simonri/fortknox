@@ -995,31 +995,31 @@ src/app/api/rot-rut/payout-requests/route.ts,route,api,45,invoicing,invoicing.ap
 src/app/api/rules/[id]/route.ts,route,api,65,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/rules_endpoints.py (rules_service ported early)
 src/app/api/rules/__tests__/route.test.ts,test,api,126,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_rules_routes.py; cases 9/9
 src/app/api/rules/route.ts,route,api,18,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/rules_endpoints.py
-src/app/api/salary/employees/[id]/__tests__/personnummer-write-guard.test.ts,test,api,179,salary,salary.api.01,todo,
-src/app/api/salary/employees/[id]/__tests__/route.test.ts,test,api,616,salary,salary.api.01,todo,
-src/app/api/salary/employees/[id]/absence/__tests__/route.test.ts,test,api,160,salary,salary.api.01,todo,
-src/app/api/salary/employees/[id]/absence/route.ts,route,api,129,salary,salary.api.01,todo,
-src/app/api/salary/employees/[id]/benefits/[benefitId]/__tests__/route.test.ts,test,api,349,salary,salary.api.01,todo,
-src/app/api/salary/employees/[id]/benefits/[benefitId]/route.ts,route,api,85,salary,salary.api.01,todo,
-src/app/api/salary/employees/[id]/benefits/__tests__/route.test.ts,test,api,216,salary,salary.api.01,todo,
-src/app/api/salary/employees/[id]/benefits/route.ts,route,api,87,salary,salary.api.01,todo,
-src/app/api/salary/employees/[id]/opening-balances/route.ts,route,api,56,salary,salary.api.01,todo,
-src/app/api/salary/employees/[id]/recurring-lines/[lineId]/__tests__/route.test.ts,test,api,226,salary,salary.api.01,todo,
-src/app/api/salary/employees/[id]/recurring-lines/[lineId]/route.ts,route,api,75,salary,salary.api.01,todo,
-src/app/api/salary/employees/[id]/recurring-lines/__tests__/route.test.ts,test,api,183,salary,salary.api.01,todo,
-src/app/api/salary/employees/[id]/recurring-lines/route.ts,route,api,68,salary,salary.api.01,todo,
-src/app/api/salary/employees/[id]/route.ts,route,api,219,salary,salary.api.01,todo,
-src/app/api/salary/employees/[id]/worked-hours/__tests__/recording-supabase.ts,test,api,92,salary,salary.api.01,todo,
-src/app/api/salary/employees/[id]/worked-hours/__tests__/route.test.ts,test,api,358,salary,salary.api.01,todo,
-src/app/api/salary/employees/[id]/worked-hours/batch/__tests__/route.test.ts,test,api,404,salary,salary.api.01,todo,
-src/app/api/salary/employees/[id]/worked-hours/batch/route.ts,route,api,223,salary,salary.api.01,todo,
-src/app/api/salary/employees/[id]/worked-hours/route.ts,route,api,154,salary,salary.api.01,todo,
-src/app/api/salary/employees/__tests__/route.test.ts,test,api,377,salary,salary.api.01,todo,
-src/app/api/salary/employees/route.ts,route,api,128,salary,salary.api.01,todo,
+src/app/api/salary/employees/[id]/__tests__/personnummer-write-guard.test.ts,test,api,179,salary,salary.api.01,done,services/api/src/api/tests/salary/test_employee_route.py
+src/app/api/salary/employees/[id]/__tests__/route.test.ts,test,api,616,salary,salary.api.01,done,services/api/src/api/tests/salary/test_employee_route.py
+src/app/api/salary/employees/[id]/absence/__tests__/route.test.ts,test,api,160,salary,salary.api.01,done,services/api/src/api/tests/salary/test_absence_route.py
+src/app/api/salary/employees/[id]/absence/route.ts,route,api,129,salary,salary.api.01,done,services/api/src/api/salary/employee_endpoints.py (GET/POST/DELETE /salary/employees/{employee_id}/absence)
+src/app/api/salary/employees/[id]/benefits/[benefitId]/__tests__/route.test.ts,test,api,349,salary,salary.api.01,done,services/api/src/api/tests/salary/test_benefits_routes.py
+src/app/api/salary/employees/[id]/benefits/[benefitId]/route.ts,route,api,85,salary,salary.api.01,done,services/api/src/api/salary/register_endpoints.py (PATCH/DELETE /salary/employees/{employee_id}/benefits/{benefit_id})
+src/app/api/salary/employees/[id]/benefits/__tests__/route.test.ts,test,api,216,salary,salary.api.01,done,services/api/src/api/tests/salary/test_benefits_routes.py
+src/app/api/salary/employees/[id]/benefits/route.ts,route,api,87,salary,salary.api.01,done,services/api/src/api/salary/register_endpoints.py (GET/POST /salary/employees/{employee_id}/benefits)
+src/app/api/salary/employees/[id]/opening-balances/route.ts,route,api,56,salary,salary.api.01,done,services/api/src/api/salary/register_endpoints.py (GET/PUT /salary/employees/{employee_id}/opening-balances)
+src/app/api/salary/employees/[id]/recurring-lines/[lineId]/__tests__/route.test.ts,test,api,226,salary,salary.api.01,done,services/api/src/api/tests/salary/test_recurring_lines_routes.py
+src/app/api/salary/employees/[id]/recurring-lines/[lineId]/route.ts,route,api,75,salary,salary.api.01,done,services/api/src/api/salary/register_endpoints.py (PATCH/DELETE /salary/employees/{employee_id}/recurring-lines/{line_id})
+src/app/api/salary/employees/[id]/recurring-lines/__tests__/route.test.ts,test,api,183,salary,salary.api.01,done,services/api/src/api/tests/salary/test_recurring_lines_routes.py
+src/app/api/salary/employees/[id]/recurring-lines/route.ts,route,api,68,salary,salary.api.01,done,services/api/src/api/salary/register_endpoints.py (GET/POST /salary/employees/{employee_id}/recurring-lines)
+src/app/api/salary/employees/[id]/route.ts,route,api,219,salary,salary.api.01,done,services/api/src/api/salary/employee_endpoints.py (GET/PATCH/DELETE /salary/employees/{employee_id})
+src/app/api/salary/employees/[id]/worked-hours/__tests__/recording-supabase.ts,test,api,92,salary,salary.api.01,replaced,test helper (recording Supabase double): replaced by the database and the wd_log trigger in test_worked_hours_routes.py
+src/app/api/salary/employees/[id]/worked-hours/__tests__/route.test.ts,test,api,358,salary,salary.api.01,done,services/api/src/api/tests/salary/test_worked_hours_routes.py
+src/app/api/salary/employees/[id]/worked-hours/batch/__tests__/route.test.ts,test,api,404,salary,salary.api.01,done,services/api/src/api/tests/salary/test_worked_hours_routes.py
+src/app/api/salary/employees/[id]/worked-hours/batch/route.ts,route,api,223,salary,salary.api.01,done,services/api/src/api/salary/register_endpoints.py (POST /salary/employees/{employee_id}/worked-hours/batch)
+src/app/api/salary/employees/[id]/worked-hours/route.ts,route,api,154,salary,salary.api.01,done,services/api/src/api/salary/register_endpoints.py (GET/POST/DELETE /salary/employees/{employee_id}/worked-hours)
+src/app/api/salary/employees/__tests__/route.test.ts,test,api,377,salary,salary.api.01,done,services/api/src/api/tests/salary/test_employees_route.py
+src/app/api/salary/employees/route.ts,route,api,128,salary,salary.api.01,done,services/api/src/api/salary/employee_endpoints.py (GET/POST /salary/employees)
 src/app/api/salary/ku/[year]/__tests__/route.test.ts,test,api,188,salary,salary.api.01,todo,
 src/app/api/salary/ku/[year]/route.ts,route,api,193,salary,salary.api.01,todo,
-src/app/api/salary/payroll-config/[year]/route.ts,route,api,22,salary,salary.api.01,todo,
-src/app/api/salary/runs/[id]/__tests__/route.test.ts,test,api,493,salary,salary.api.01,todo,
+src/app/api/salary/payroll-config/[year]/route.ts,route,api,22,salary,salary.api.01,done,services/api/src/api/salary/employee_endpoints.py (GET /salary/payroll-config/{year})
+src/app/api/salary/runs/[id]/__tests__/route.test.ts,test,api,493,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_routes.py
 src/app/api/salary/runs/[id]/agi/xml/route.ts,route,api,67,salary,salary.api.01,todo,
 src/app/api/salary/runs/[id]/approve/__tests__/route.test.ts,test,api,291,salary,salary.api.01,todo,
 src/app/api/salary/runs/[id]/approve/route.ts,route,api,144,salary,salary.api.01,todo,
@@ -1039,7 +1039,7 @@ src/app/api/salary/runs/[id]/lines/[lineId]/__tests__/sparse-patch.test.ts,test,
 src/app/api/salary/runs/[id]/lines/[lineId]/route.ts,route,api,69,salary,salary.api.01,todo,
 src/app/api/salary/runs/[id]/lines/__tests__/route.test.ts,test,api,93,salary,salary.api.01,todo,
 src/app/api/salary/runs/[id]/lines/route.ts,route,api,39,salary,salary.api.01,todo,
-src/app/api/salary/runs/[id]/paid/route.ts,route,api,32,salary,salary.api.01,todo,
+src/app/api/salary/runs/[id]/paid/route.ts,route,api,32,salary,salary.api.01,done,services/api/src/api/salary/run_endpoints.py (POST /salary/runs/{run_id}/paid)
 src/app/api/salary/runs/[id]/payment/bank-list/__tests__/route.test.ts,test,api,110,salary,salary.api.01,todo,
 src/app/api/salary/runs/[id]/payment/bank-list/pdf/__tests__/route.test.ts,test,api,100,salary,salary.api.01,todo,
 src/app/api/salary/runs/[id]/payment/bank-list/pdf/route.ts,route,api,46,salary,salary.api.01,todo,
@@ -1055,9 +1055,9 @@ src/app/api/salary/runs/[id]/payslips/send/route.ts,route,api,52,salary,salary.a
 src/app/api/salary/runs/[id]/preview/__tests__/route.test.ts,test,api,316,salary,salary.api.01,todo,
 src/app/api/salary/runs/[id]/preview/route.ts,route,api,126,salary,salary.api.01,todo,
 src/app/api/salary/runs/[id]/revert/route.ts,route,api,24,salary,salary.api.01,todo,
-src/app/api/salary/runs/[id]/review/__tests__/route.test.ts,test,api,112,salary,salary.api.01,todo,
-src/app/api/salary/runs/[id]/review/route.ts,route,api,55,salary,salary.api.01,todo,
-src/app/api/salary/runs/[id]/route.ts,route,api,324,salary,salary.api.01,todo,
+src/app/api/salary/runs/[id]/review/__tests__/route.test.ts,test,api,112,salary,salary.api.01,done,services/api/src/api/tests/salary/test_run_routes.py
+src/app/api/salary/runs/[id]/review/route.ts,route,api,55,salary,salary.api.01,done,services/api/src/api/salary/run_endpoints.py (POST /salary/runs/{run_id}/review)
+src/app/api/salary/runs/[id]/route.ts,route,api,324,salary,salary.api.01,done,services/api/src/api/salary/run_endpoints.py (GET/PATCH/DELETE /salary/runs/{run_id})
 src/app/api/salary/runs/[id]/unapprove/__tests__/route.test.ts,test,api,206,salary,salary.api.01,todo,
 src/app/api/salary/runs/[id]/unapprove/route.ts,route,api,32,salary,salary.api.01,todo,
 src/app/api/salary/runs/[id]/underlag/pdf/__tests__/route.test.ts,test,api,108,salary,salary.api.01,todo,
@@ -5543,7 +5543,7 @@ src/lib/salary/__tests__/work-schedule.test.ts,test,api,146,salary,salary.api.10
 src/lib/salary/__tests__/worked-days.test.ts,test,api,651,salary,salary.api.10,todo,
 src/lib/salary/__tests__/ytd.test.ts,test,api,477,salary,salary.api.10,todo,
 src/lib/salary/absence-calculator.ts,lib,api,249,salary,salary.api.02,todo,
-src/lib/salary/absence.ts,lib,api,333,salary,salary.api.02,todo,
+src/lib/salary/absence.ts,lib,api,333,salary,salary.api.02,done,ported early by salary.api.01: services/api/src/api/salary/absence.py
 src/lib/salary/account-mapping.ts,lib,api,150,salary,salary.api.02,todo,
 src/lib/salary/agi/generate-declaration.ts,lib,api,801,salary,salary.api.02,todo,
 src/lib/salary/agi/kontrollera-schemas.ts,lib,api,119,salary,salary.api.02,todo,
@@ -5551,7 +5551,7 @@ src/lib/salary/agi/reporting-period.ts,lib,api,61,salary,salary.api.02,todo,
 src/lib/salary/agi/xml-generator.ts,lib,api,681,salary,salary.api.02,todo,
 src/lib/salary/agi-submission-state.ts,lib,api,188,salary,salary.api.02,todo,
 src/lib/salary/benefit-payments.ts,lib,api,306,salary,salary.api.02,todo,
-src/lib/salary/benefits.ts,lib,api,202,salary,salary.api.02,todo,
+src/lib/salary/benefits.ts,lib,api,202,salary,salary.api.02,todo,"partial, ported early by salary.api.01: calculateBikeBenefit in services/api/src/api/salary/benefits.py"
 src/lib/salary/book-run.ts,lib,api,584,salary,salary.api.03,todo,
 src/lib/salary/calculated-line-items.ts,lib,api,88,salary,salary.api.03,todo,
 src/lib/salary/calculation-engine.ts,lib,api,1166,salary,salary.api.03,todo,
@@ -5562,16 +5562,16 @@ src/lib/salary/correct-run.ts,lib,api,501,salary,salary.api.03,todo,
 src/lib/salary/create-run.ts,lib,api,188,salary,salary.api.03,todo,
 src/lib/salary/declared-avgifter.ts,lib,api,287,salary,salary.api.03,todo,
 src/lib/salary/derive-absence-line-items.ts,lib,api,746,salary,salary.api.04,todo,
-src/lib/salary/deviation-period.ts,lib,api,251,salary,salary.api.04,todo,
-src/lib/salary/employee-benefits.ts,lib,api,550,salary,salary.api.04,todo,
+src/lib/salary/deviation-period.ts,lib,api,251,salary,salary.api.04,done,ported early by salary.api.01: services/api/src/api/salary/deviation_period.py
+src/lib/salary/employee-benefits.ts,lib,api,550,salary,salary.api.04,done,ported early by salary.api.01: services/api/src/api/salary/employee_benefits.py
 src/lib/salary/employee-commands.ts,lib,api,291,salary,salary.api.04,todo,
-src/lib/salary/employee-recurring-lines.ts,lib,api,439,salary,salary.api.04,todo,
+src/lib/salary/employee-recurring-lines.ts,lib,api,439,salary,salary.api.04,done,ported early by salary.api.01: services/api/src/api/salary/employee_recurring_lines.py
 src/lib/salary/employee-soft-delete.ts,lib,api,75,salary,salary.api.04,todo,
-src/lib/salary/employee-update-rules.ts,lib,api,90,salary,salary.api.04,todo,
-src/lib/salary/employment-rules.ts,lib,api,39,salary,salary.api.04,todo,
+src/lib/salary/employee-update-rules.ts,lib,api,90,salary,salary.api.04,done,ported early by salary.api.01: services/api/src/api/salary/employee_update_rules.py
+src/lib/salary/employment-rules.ts,lib,api,39,salary,salary.api.04,done,ported early by salary.api.01: services/api/src/api/salary/employment_rules.py
 src/lib/salary/expense-claim-lines.ts,lib,api,402,salary,salary.api.04,todo,
 src/lib/salary/jamkning-patch.ts,lib,api,49,salary,salary.api.04,todo,
-src/lib/salary/jamkning-rules.ts,lib,api,114,salary,salary.api.04,todo,
+src/lib/salary/jamkning-rules.ts,lib,api,114,salary,salary.api.04,done,ported early by salary.api.01: services/api/src/api/salary/jamkning_rules.py
 src/lib/salary/ku/ku10-generator.ts,lib,api,166,salary,salary.api.04,todo,
 src/lib/salary/list-runs.ts,lib,api,110,salary,salary.api.04,todo,
 src/lib/salary/lonevaxling.ts,lib,api,156,salary,salary.api.04,todo,
@@ -5580,7 +5580,7 @@ src/lib/salary/mark-paid.ts,lib,api,85,salary,salary.api.05,todo,
 src/lib/salary/medelantal.ts,lib,api,95,salary,salary.api.05,todo,
 src/lib/salary/next-run-period.ts,lib,api,57,salary,salary.api.05,todo,
 src/lib/salary/one-off-tax.ts,lib,api,84,salary,salary.api.05,todo,
-src/lib/salary/opening-balances.ts,lib,api,340,salary,salary.api.05,todo,
+src/lib/salary/opening-balances.ts,lib,api,340,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/opening_balances.py
 src/lib/salary/payment/__tests__/bank-account.test.ts,test,api,318,salary,salary.api.05,todo,
 src/lib/salary/payment/__tests__/bank-list.test.ts,test,api,177,salary,salary.api.05,todo,
 src/lib/salary/payment/__tests__/bg-lb-generator.test.ts,test,api,215,salary,salary.api.05,todo,
@@ -5589,7 +5589,7 @@ src/lib/salary/payment/__tests__/build-payment-file.test.ts,test,api,455,salary,
 src/lib/salary/payment/__tests__/effective-net.test.ts,test,api,29,salary,salary.api.05,todo,
 src/lib/salary/payment/__tests__/payable-account-contract.test.ts,test,api,227,salary,salary.api.05,todo,
 src/lib/salary/payment/__tests__/payment-format.test.ts,test,api,30,salary,salary.api.05,todo,
-src/lib/salary/payment/bank-account.ts,lib,api,381,salary,salary.api.05,todo,
+src/lib/salary/payment/bank-account.ts,lib,api,381,salary,salary.api.05,todo,"partial, ported early by salary.api.01: all but checkEmployeeAccountChecksum (needs lib/bankgiro/account-number) in services/api/src/api/salary/payment/bank_account.py"
 src/lib/salary/payment/bank-list.ts,lib,api,80,salary,salary.api.05,todo,
 src/lib/salary/payment/bg-lb-generator.ts,lib,api,394,salary,salary.api.05,todo,
 src/lib/salary/payment/build-payment-file.ts,lib,api,594,salary,salary.api.05,todo,
@@ -5597,7 +5597,7 @@ src/lib/salary/payment/effective-net.ts,lib,api,22,salary,salary.api.05,todo,
 src/lib/salary/payment/pain001-generator.ts,lib,api,216,salary,salary.api.05,todo,
 src/lib/salary/payment/payment-file-archive.ts,lib,api,121,salary,salary.api.05,todo,
 src/lib/salary/payment/payment-format.ts,lib,api,33,salary,salary.api.05,todo,
-src/lib/salary/payroll-config.ts,lib,api,124,salary,salary.api.05,todo,
+src/lib/salary/payroll-config.ts,lib,api,124,salary,salary.api.05,done,ported early by salary.api.01: services/api/src/api/salary/payroll_config.py
 src/lib/salary/payslip-calendar.ts,lib,api,74,salary,salary.api.05,todo,
 src/lib/salary/payslip-lines.ts,lib,api,375,salary,salary.api.05,todo,
 src/lib/salary/payslip-zip-report.ts,lib,api,91,salary,salary.api.05,todo,
@@ -5616,20 +5616,20 @@ src/lib/salary/pdf/__tests__/run-underlag-template.test.ts,test,api,98,salary,sa
 src/lib/salary/pdf/bank-list-template.tsx,lib,api,204,salary,salary.api.06,todo,
 src/lib/salary/pdf/payslip-template.tsx,lib,api,426,salary,salary.api.06,todo,
 src/lib/salary/pdf/run-underlag-template.tsx,lib,api,262,salary,salary.api.06,todo,
-src/lib/salary/personnummer-format.ts,lib,api,168,salary,salary.api.06,todo,
-src/lib/salary/personnummer.ts,lib,api,131,salary,salary.api.06,todo,
+src/lib/salary/personnummer-format.ts,lib,api,168,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/personnummer.py
+src/lib/salary/personnummer.ts,lib,api,131,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/personnummer.py
 src/lib/salary/posted-run-entries.ts,lib,api,112,salary,salary.api.06,todo,
 src/lib/salary/rates-calendar.ts,lib,api,51,salary,salary.api.06,todo,
 src/lib/salary/recalculate-draft-run.ts,lib,api,105,salary,salary.api.06,todo,
-src/lib/salary/recurring-lines.ts,lib,api,86,salary,salary.api.06,todo,
-src/lib/salary/register-locks.ts,lib,api,192,salary,salary.api.06,todo,
+src/lib/salary/recurring-lines.ts,lib,api,86,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/recurring_lines.py
+src/lib/salary/register-locks.ts,lib,api,192,salary,salary.api.06,done,ported early by salary.api.01: services/api/src/api/salary/register_locks.py
 src/lib/salary/run-calculation.ts,lib,api,1078,salary,salary.api.07,todo,
 src/lib/salary/run-employees.ts,lib,api,479,salary,salary.api.07,todo,
 src/lib/salary/run-status-recall.ts,lib,api,260,salary,salary.api.07,todo,
 src/lib/salary/run-underlag.ts,lib,api,164,salary,salary.api.07,todo,
 src/lib/salary/salary-entries.ts,lib,api,1118,salary,salary.api.07,todo,
 src/lib/salary/semesterberedning.ts,lib,api,651,salary,salary.api.08,todo,
-src/lib/salary/shift-premium-engine.ts,lib,api,319,salary,salary.api.08,todo,
+src/lib/salary/shift-premium-engine.ts,lib,api,319,salary,salary.api.08,done,ported early by salary.api.01: services/api/src/api/salary/shift_premium_engine.py (isSwedishHolidayISO is the tax stub api.tax.service.is_swedish_holiday_iso)
 src/lib/salary/tax-column.ts,lib,api,57,salary,salary.api.08,todo,
 src/lib/salary/tax-tables-fallback.ts,lib,api,8029,salary,salary.api.09,todo,
 src/lib/salary/tax-tables.ts,lib,api,565,salary,salary.api.10,todo,
@@ -5641,7 +5641,7 @@ src/lib/salary/vacation-pay-rate.ts,lib,api,74,salary,salary.api.10,todo,
 src/lib/salary/vacation-year.ts,lib,api,82,salary,salary.api.10,todo,
 src/lib/salary/vaxa-stod.ts,lib,api,101,salary,salary.api.10,todo,
 src/lib/salary/work-schedule.ts,lib,api,105,salary,salary.api.10,todo,
-src/lib/salary/worked-days.ts,lib,api,436,salary,salary.api.10,todo,
+src/lib/salary/worked-days.ts,lib,api,436,salary,salary.api.10,todo,"partial, ported early by salary.api.01: the commands in services/api/src/api/salary/worked_days.py; the v1 ApiWorkedDays*Schema stay with salary.api.10"
 src/lib/salary/ytd.ts,lib,api,292,salary,salary.api.10,todo,
 src/lib/sales-orders/__tests__/create-invoice-from-order.test.ts,test,api,632,invoicing,invoicing.api.14,todo,
 src/lib/sales-orders/__tests__/fixtures.ts,test,api,97,invoicing,invoicing.api.14,todo,
