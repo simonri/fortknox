@@ -1,16 +1,18 @@
-import { PortStub } from "@/lib/port-stub";
+import { fetchBankConnections } from "@/lib/banking/panel-reads";
 
 /**
- * Stub of the bank_connections read the settings connections list (ConnectionsSettingsContent, tenancy.web.01) made
- * with the browser Supabase client: the company's active connections' bank names (`.from('bank_connections')
- * .select('bank_name').eq('company_id', id).eq('status', 'active')`). banking owns the table and replaces this with a
- * read over its API; the list reads it best-effort, so the stub's rejection shows the bank row without a state, as a
- * failed read did. Row: docs/port/manifest/stubs/tenancy.csv.
+ * The bank_connections read the settings connections list (ConnectionsSettingsContent) made with the browser Supabase
+ * client: the company's active connections' bank names (`.from('bank_connections').select('bank_name')
+ * .eq('company_id', id).eq('status', 'active')`). Fortknox reads the panel's GET /bank-connections (the active
+ * company's connections, api.open_banking.panel_reads) and keeps the active rows of `companyId`. A failed read
+ * resolves to no rows, as `data ?? []` did over supabase-js's `{ data: null, error }`. The API orders newest first,
+ * where PostgREST's order was unspecified (the list names the first row's bank).
  */
 export async function fetchActiveBankConnections(
-  _companyId: string,
+  companyId: string,
 ): Promise<Array<{ bank_name: string | null }>> {
-  throw new PortStub(
-    "src/components/settings/sections/ConnectionsSettingsContent.tsx:bank_connections read",
-  );
+  const { data } = await fetchBankConnections();
+  return (data ?? [])
+    .filter((c) => c.company_id === companyId && c.status === "active")
+    .map((c) => ({ bank_name: c.bank_name ?? null }));
 }

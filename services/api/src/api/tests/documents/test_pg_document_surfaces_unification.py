@@ -237,7 +237,6 @@ async def matrix(session: AsyncSession) -> Matrix:
 
 
 class TestDocumentSurfacesUnification:
-  @pytest.mark.needs_stub(VERIFIKAT_STUB)
   async def test_verifikat_surface_needs_doc_entries_without_current_docs_waivers_or_covering_references(self, session: AsyncSession) -> None:
     m = await matrix(session)
     res = await verifikat_surface(session, m.s.company_id)
@@ -247,7 +246,6 @@ class TestDocumentSurfacesUnification:
     assert res["total_count"] == 5
     assert str(m.invoice_created) not in ids
 
-  @pytest.mark.needs_stub(VERIFIKAT_STUB)
   async def test_supplier_invoice_references_with_an_anchored_doc_silence_both_fk_paths_and_the_partial_payment_path(self, session: AsyncSession) -> None:
     m = await matrix(session)
     ids = verifikat_ids(await verifikat_surface(session, m.s.company_id))
@@ -256,7 +254,6 @@ class TestDocumentSurfacesUnification:
     assert str(m.si_partial_covered) not in ids
     assert str(m.si_pay_unanchored) in ids
 
-  @pytest.mark.needs_stub(TRANSACTIONS_STUB)
   async def test_transactions_surface_the_bank_driven_rows_of_the_same_set(self, session: AsyncSession) -> None:
     m = await matrix(session)
     res = await transactions_surface(session, m.s.company_id)
@@ -265,15 +262,12 @@ class TestDocumentSurfacesUnification:
     assert sorted(str(t["journal_entry_id"]) for t in res["transactions"]) == sorted([str(m.bank_no_doc), str(m.bank_stale_doc)])
     assert res["transactions"][0]["transaction_id"] == res["transactions"][0]["id"]
 
-  @pytest.mark.needs_stub(VERIFIKAT_STUB)
-  @pytest.mark.needs_stub(TRANSACTIONS_STUB)
   async def test_transactions_surface_is_a_strict_subset_of_the_verifikat_surface(self, session: AsyncSession) -> None:
     m = await matrix(session)
     ver = set(verifikat_ids(await verifikat_surface(session, m.s.company_id)))
     for row in (await transactions_surface(session, m.s.company_id)).get("transactions") or []:
       assert str(row["journal_entry_id"]) in ver, f"tx surface row {row['journal_entry_id']} missing from verifikat surface"
 
-  @pytest.mark.needs_stub(VERIFIKAT_STUB)
   async def test_pins_the_needs_doc_list_to_needs_doc_source_types_per_source_type(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     expected = []
@@ -287,7 +281,6 @@ class TestDocumentSurfacesUnification:
       )
     assert sorted(verifikat_ids(await verifikat_surface(session, s.company_id))) == sorted(expected)
 
-  @pytest.mark.needs_stub(VERIFIKAT_STUB)
   async def test_webshop_order_flagged_without_underlag_silenced_by_the_archived_orderunderlag(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     with_underlag, without_underlag = [
@@ -302,8 +295,6 @@ class TestDocumentSurfacesUnification:
     assert str(without_underlag) in verifikat_ids(res)
     assert str(with_underlag) not in verifikat_ids(res)
 
-  @pytest.mark.needs_stub(VERIFIKAT_STUB)
-  @pytest.mark.needs_stub(TRANSACTIONS_STUB)
   async def test_inbox_item_flagged_without_underlag_silenced_by_the_linked_inbox_document_on_both_surfaces(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     cash_account_id = await insert_cash_account(session, s.company_id, "1930")
@@ -350,7 +341,6 @@ class TestDocumentSurfacesUnification:
     assert str(tx_without) in tx_ids
     assert str(tx_with) not in tx_ids
 
-  @pytest.mark.needs_stub(TRANSACTIONS_STUB)
   async def test_tenant_guard_on_the_transactions_surface_null_company(self, session: AsyncSession) -> None:
     await matrix(session)
     res = await transactions_without_documents(session, None, since=None, limit=20, offset=0)
@@ -380,7 +370,6 @@ PINNED_BACKFILL_SQL = """
 
 
 class TestTransactionPinnedDocumentBackfill:
-  @pytest.mark.needs_stub(VERIFIKAT_STUB)
   async def test_propagates_unlinked_pinned_docs_never_steals_linked_docs_skips_closed_periods(self, session: AsyncSession) -> None:
     s = await seed_company(session)
 
@@ -474,7 +463,6 @@ class TestFloatingSupplierInvoiceDocumentBackfill:
       session, s, voucher_number=n, entry_date=date(2026, 6, 15), description=f"{description} {n}", source_type=source_type, lines=lines_of(100 * n)
     )
 
-  @pytest.mark.needs_stub(VERIFIKAT_STUB)
   async def test_anchors_a_floating_doc_to_the_payment_verifikat_when_registration_was_reversed(self, session: AsyncSession) -> None:
     """The reported shape: the invoice PDF was orphaned when the rättelse it had been relinked onto was deleted, leaving
     the posted payment verifikat flagged while the verifikat view still displayed the PDF."""
@@ -524,7 +512,6 @@ class TestFloatingSupplierInvoiceDocumentBackfill:
 
 
 class TestTransactionsWithoutDocumentsBankAccount:
-  @pytest.mark.needs_stub(TRANSACTIONS_STUB)
   async def test_returns_cash_account_id_and_the_cash_account_ledger_null_when_unbackfilled(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     cash_account_id = await insert_cash_account(session, s.company_id, "1940")

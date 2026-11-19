@@ -10,14 +10,14 @@ arsredovisning.uploaded,closing,todo,
 article.created,parties,done,emitted by the parties routes through api.events.bus (no parties handler)
 article.deleted,parties,done,emitted by the parties routes through api.events.bus (no parties handler)
 article.updated,parties,done,emitted by the parties routes through api.events.bus (no parties handler)
-bank_connection.account_selection_changed,banking,todo,
-bank_connection.cash_account_mirror_failed,banking,todo,
-bank_connection.consent_denied,banking,todo,
-bank_connection.consent_granted,banking,todo,
-bank_connection.finalize_failed,banking,todo,
-bank_connection.revoked,banking,todo,
-bank_connection.superseded,banking,todo,
-bank_connection.sync_failed,banking,todo,
+bank_connection.account_selection_changed,banking,done,emitted by services/api/src/api/open_banking/extension.py (PATCH /extensions/enable-banking/accounts) through api.events.bus
+bank_connection.cash_account_mirror_failed,banking,done,"services/api/src/api/events/types.py payload model and the event_log handler's list; Accounted declares and logs it but no code emits it (no emitter in src/), so there is none to port"
+bank_connection.consent_denied,banking,done,emitted by services/api/src/api/open_banking/callback.py _handle_denial through api.events.bus
+bank_connection.consent_granted,banking,done,emitted by services/api/src/api/open_banking/callback.py (finalize) and open_banking/extension.py through api.events.bus
+bank_connection.finalize_failed,banking,done,emitted by services/api/src/api/open_banking/callback.py (the callback's finalize failure) through api.events.bus
+bank_connection.revoked,banking,done,emitted by services/api/src/api/open_banking/retire_connection.py through api.events.bus
+bank_connection.superseded,banking,done,emitted by services/api/src/api/open_banking/supersede.py through api.events.bus
+bank_connection.sync_failed,banking,done,emitted by services/api/src/api/open_banking/sync_failure_event.py through api.events.bus
 company.deleted,tenancy,done,"emitted by POST /company/{id}/delete (api.companies.endpoints.delete_company) through api.events.bus.emit (events' stub); test_company_routes.py asserts the payload {companyId, userId, archivedAt}"
 credit_note.created,invoicing,todo,
 customer.created,parties,done,emitted by the parties routes through api.events.bus (no parties handler)
@@ -76,9 +76,9 @@ supplier_invoice.paid,purchasing,todo,
 supplier_invoice.received,purchasing,todo,
 supplier_invoice.registered,purchasing,todo,
 supplier_invoice.uncredited,purchasing,todo,
-transaction.categorized,banking,todo,
-transaction.reconciled,banking,todo,
-transaction.synced,banking,todo,
+transaction.categorized,banking,done,emitted by services/api/src/api/transactions/endpoints.py (categorize/book routes) and transactions/categorize_core.py through api.events.bus
+transaction.reconciled,banking,done,emitted by services/api/src/api/transactions/bulk_book.py and reconciliation/bank_reconciliation.py through api.events.bus
+transaction.synced,banking,done,emitted by services/api/src/api/open_banking/trigger_sync.py through api.events.bus
 woocommerce.connected,webshops,todo,
 woocommerce.disconnected,webshops,todo,
 zettle.connected,webshops,todo,

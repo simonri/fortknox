@@ -5,7 +5,6 @@ from typing import Any
 
 from sqlalchemy import text
 
-from api.common.port_stub import PortStub
 from api.transactions import inbox_underlag, unbooked, underlag_read
 from api.transactions.is_booked import has_bank_line_junction_row as has_bank_line_junction_row
 from api.transactions.link_journal_entry import has_live_journal_entry_link as has_live_journal_entry_link
@@ -74,8 +73,11 @@ async def transactions_without_documents(session: Any, company_id: Any, since: d
   transaction_id, journal_entry_id, cash_account_id, cash_account_ledger, ...}]}`. Its predicate is
   verifikat_without_documents' (posted, needs-doc source type, no current document_attachments row, no
   journal_entry_no_doc_required waiver, no supplier-invoice reference carrying an anchored retained document), so its
-  rows are a strict subset of that surface. A NULL company answers an empty ok result."""
-  raise PortStub("function:transactions_without_documents")
+  rows are a strict subset of that surface. A NULL company answers an empty ok result (api.transactions.without_documents,
+  ported at the banking gate)."""
+  from api.transactions.without_documents import transactions_without_documents as port
+
+  return dict(await port(session, company_id, since, limit, offset))
 
 
 async def count_unbooked_bank_transactions(session: Any, company_id: Any, *, from_date: str | None = None, to_date: str | None = None) -> dict[str, int]:
