@@ -1,0 +1,17 @@
+table,key,status,notes
+files,src/app/api/assets/route.ts,done,"services/api/src/api/assets/endpoints.py (GET/POST /assets; the posted-depreciation read in services/api/src/api/assets/repository.py); the asset-service, asset-api, k3-components and k2-account-guard code behind it is closing's (api.closing.service stubs, closing.api.03/04; RULINGS 14)"
+files,src/app/api/assets/[id]/route.ts,done,"services/api/src/api/assets/endpoints.py (GET/PATCH/DELETE /assets/{id}; the route files' inline K3/K2 gates, not asset-api.ts' checkCreate/UpdateAssetGates); the asset-service, asset-api, k3-components and k2-account-guard code behind it is closing's (api.closing.service stubs, closing.api.03/04; RULINGS 14)"
+files,src/app/api/assets/[id]/dispose/route.ts,done,"services/api/src/api/assets/endpoints.py (POST /assets/{id}/dispose); the asset-service, asset-api, k3-components and k2-account-guard code behind it is closing's (api.closing.service stubs, closing.api.03/04; RULINGS 14)"
+files,src/app/api/assets/__tests__/delete.test.ts,done,services/api/src/api/tests/assets/test_asset_delete_route.py; cases 8/8 (the list's depreciation_schedules read on real rows)
+files,src/app/api/assets/__tests__/dispose.test.ts,done,services/api/src/api/tests/assets/test_asset_dispose_route.py; cases 4/4
+files,src/app/api/assets/__tests__/id.test.ts,done,services/api/src/api/tests/assets/test_asset_id_routes.py; cases 23/23 (the it.each parametrized over its 6 accounts; the pure closing rules as TS bodies in closing_fakes.py while stubbed)
+files,src/app/api/assets/__tests__/opening-depreciation.test.ts,done,services/api/src/api/tests/assets/test_asset_opening_depreciation_routes.py; cases 9/9 (the it.each parametrized over its 5 bodies)
+tests,src/app/api/assets/__tests__/delete.test.ts,done,services/api/src/api/tests/assets/test_asset_delete_route.py; cases 8/8
+tests,src/app/api/assets/__tests__/dispose.test.ts,done,services/api/src/api/tests/assets/test_asset_dispose_route.py; cases 4/4
+tests,src/app/api/assets/__tests__/id.test.ts,done,services/api/src/api/tests/assets/test_asset_id_routes.py; cases 23/23
+tests,src/app/api/assets/__tests__/opening-depreciation.test.ts,done,services/api/src/api/tests/assets/test_asset_opening_depreciation_routes.py; cases 9/9
+routes,src/app/api/assets/route.ts,done,"services/api/src/api/assets/endpoints.py: GET/POST /assets (assets.list, assets.create require_write)"
+routes,src/app/api/assets/[id]/route.ts,done,"services/api/src/api/assets/endpoints.py: GET/PATCH/DELETE /assets/{asset_id} (assets.get, assets.update and assets.delete require_write)"
+routes,src/app/api/assets/[id]/dispose/route.ts,done,services/api/src/api/assets/endpoints.py: POST /assets/{asset_id}/dispose (assets.dispose require_write)
+stubs,web:apps/web/src/components/bookkeeping/assets asset routes,done,ported by assets.api.01: POST /assets and PATCH /assets/{id} exist (services/api/src/api/assets/endpoints.py); the service behind them is closing's stub until closing.api.03/04
+chunks,assets.api.01,done,3 routes + 4 test files; 25 closing stubs (stubs/assets.csv)

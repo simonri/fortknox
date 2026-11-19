@@ -1,8 +1,12 @@
 """Closing services. Stubs for the parts other modules need before closing is ported (PLAN 4.10)."""
 
-from typing import Any
+from typing import Annotated, Any, Literal
 
+from api.common.api_schemas.enums import K3ComponentSchema
+from api.common.invariants.account_number import ACCOUNT_NUMBER_RE
+from api.common.invariants.iso_date import ISO_DATE_RE
 from api.common.port_stub import PortStub
+from api.common.zod import OMIT, RefineCtx, ZBool, ZInt, ZMoney, ZNumber, ZodModel, ZString, gt, gte, lte, min_len, regex, uuid, zod_refine
 
 # src/lib/bokslut/assets/asset-service.ts:DEFAULT_ACCOUNTS_BY_CATEGORY (value stub, RULINGS 2026-11-15 ruling 1:
 # copied verbatim for bookkeeping.api.03's template-accounts-exist check, pinned by
@@ -341,3 +345,248 @@ async def result_closing_entry_ids(session: Any, company_id: Any, fiscal_period_
   one line on each. A signed-in non-member of the company gets an empty list. bookkeeping's
   get_trial_balance_aggregates drops this set in 'exclude-final'."""
   raise PortStub("function:result_closing_entry_ids")
+
+
+# ── Stubs for assets.api.01 (the asset register routes under /assets) ──────────────────────────────────────────
+# The register's request contracts (lib/bokslut/assets/asset-api.ts), its pure rules and its Supabase-bound service
+# (asset-service.ts, k3-components.ts, k2-account-guard.ts, opening-depreciation.ts). The schemas, constants and
+# error classes are value stubs (RULINGS 2026-11-15 ruling 1), pinned by
+# tests/parity/assets/test_parity_asset_values.py; the functions raise PortStub until closing.api.03/04 port them.
+
+_ASSETS = "src/lib/bokslut/assets/"
+
+type AssetCategory = Literal["immaterial", "building", "land_improvement", "machinery", "equipment", "vehicle", "computer", "other_tangible"]
+type WritableDepreciationMethod = Literal["linear"]
+type AssetDisposalType = Literal["sale", "scrap", "business_transfer"]
+type AssetDisposalVatTreatment = Literal["standard_25", "reverse_charge", "export", "exempt"]
+
+# asset-api.ts ASSET_CATEGORIES, DEPRECIATION_METHODS, ASSET_DISPOSAL_TYPES, ASSET_DISPOSAL_VAT_TREATMENTS.
+ASSET_CATEGORIES: tuple[str, ...] = ("immaterial", "building", "land_improvement", "machinery", "equipment", "vehicle", "computer", "other_tangible")
+DEPRECIATION_METHODS: tuple[str, ...] = ("linear",)
+ASSET_DISPOSAL_TYPES: tuple[str, ...] = ("sale", "scrap", "business_transfer")
+ASSET_DISPOSAL_VAT_TREATMENTS: tuple[str, ...] = ("standard_25", "reverse_charge", "export", "exempt")
+
+# asset-service.ts BAS_RANGES_BY_CATEGORY: the legitimate account span per category, [from, to] inclusive.
+BAS_RANGES_BY_CATEGORY: dict[str, dict[str, tuple[str, str]]] = {
+  "immaterial": {"asset": ("1010", "1099"), "accumulated": ("1010", "1099"), "expense": ("7810", "7819")},
+  "building": {"asset": ("1100", "1199"), "accumulated": ("1100", "1199"), "expense": ("7820", "7829")},
+  "land_improvement": {"asset": ("1150", "1159"), "accumulated": ("1150", "1159"), "expense": ("7820", "7829")},
+  "machinery": {"asset": ("1210", "1219"), "accumulated": ("1210", "1219"), "expense": ("7830", "7839")},
+  "equipment": {"asset": ("1220", "1229"), "accumulated": ("1220", "1229"), "expense": ("7830", "7839")},
+  "vehicle": {"asset": ("1210", "1269"), "accumulated": ("1210", "1269"), "expense": ("7830", "7839")},
+  "computer": {"asset": ("1210", "1269"), "accumulated": ("1210", "1269"), "expense": ("7830", "7839")},
+  "other_tangible": {"asset": ("1280", "1299"), "accumulated": ("1280", "1299"), "expense": ("7830", "7839")},
+}
+
+
+def in_bas_range(account: str, range_: tuple[str, str]) -> bool:
+  raise PortStub(_ASSETS + "asset-service.ts:inBasRange")
+
+
+def default_accounts_for_category(category: str, framework: str | None) -> dict[str, str]:
+  """{asset, accumulated, expense}: the category default, the acquired pair 1090/1099 for immaterial when the
+  framework is not 'k3'."""
+  raise PortStub(_ASSETS + "asset-service.ts:defaultAccountsForCategory")
+
+
+def asset_delete_block_reason(asset: dict[str, Any], has_posted_depreciation_rows: bool) -> str | None:
+  """'disposed' | 'depreciation_posted' | None: the one definition of "reached the books"."""
+  raise PortStub(_ASSETS + "asset-service.ts:assetDeleteBlockReason")
+
+
+def validate_components(asset: dict[str, Any]) -> dict[str, list[str]]:
+  """{errors: [Swedish message]} for {acquisition_cost, k3_components} (amounts as the doubles Zod saw)."""
+  raise PortStub(_ASSETS + "k3-components.ts:validateComponents")
+
+
+def validate_opening_depreciation(value: dict[str, Any], today: str | None = None) -> list[dict[str, str]]:
+  """[{kind, path, message}] for the candidate {acquisition_cost, acquisition_date, salvage_value?,
+  opening_accumulated_depreciation?, opening_depreciation_date?, k3_components?}; `today` defaults to
+  todayIsoStockholm()."""
+  raise PortStub(_ASSETS + "opening-depreciation.ts:validateOpeningDepreciation")
+
+
+def find_k2_excluded_account(account_numbers: list[str | None]) -> Any:
+  """The first account the BAS reference flags k2_excluded (a BASReferenceAccount), or None."""
+  raise PortStub(_ASSETS + "k2-account-guard.ts:findK2ExcludedAccount")
+
+
+def k2_excluded_account_messages(account: Any, entity_type: str | None = None) -> dict[str, str]:
+  """{message_sv, message_en} of the K2_EXCLUDED_ACCOUNT rejection."""
+  raise PortStub(_ASSETS + "k2-account-guard.ts:k2ExcludedAccountMessages")
+
+
+async def create_asset(session: Any, company_id: Any, user_id: Any, body: dict[str, Any]) -> dict[str, Any]:
+  """The inserted asset row (`body` is CreateAssetSchema's parse output)."""
+  raise PortStub(_ASSETS + "asset-service.ts:createAsset")
+
+
+async def list_assets(session: Any, company_id: Any, *, active_only: bool = False) -> list[dict[str, Any]]:
+  raise PortStub(_ASSETS + "asset-service.ts:listAssets")
+
+
+async def get_asset(session: Any, company_id: Any, asset_id: str) -> dict[str, Any] | None:
+  raise PortStub(_ASSETS + "asset-service.ts:getAsset")
+
+
+async def has_posted_depreciation(session: Any, company_id: Any, asset_id: str) -> bool:
+  raise PortStub(_ASSETS + "asset-service.ts:hasPostedDepreciation")
+
+
+async def update_asset(session: Any, company_id: Any, asset_id: str, body: dict[str, Any]) -> dict[str, Any]:
+  """The updated row. Raises AssetNotFoundError, ASSET_CORRECTION_BLOCKED, AssetOpeningDepreciationInvalidError."""
+  raise PortStub(_ASSETS + "asset-service.ts:updateAsset")
+
+
+async def delete_never_posted_asset(session: Any, company_id: Any, asset_id: str) -> dict[str, Any]:
+  """The deleted row. Raises AssetNotFoundError, AssetDeleteBlockedError."""
+  raise PortStub(_ASSETS + "asset-service.ts:deleteNeverPostedAsset")
+
+
+async def dispose_asset(session: Any, company_id: Any, user_id: Any, asset_id: str, body: dict[str, Any]) -> dict[str, Any]:
+  """{asset, disposal_entry, gain_or_loss} (DisposalResult)."""
+  raise PortStub(_ASSETS + "asset-service.ts:disposeAsset")
+
+
+class AssetNotFoundError(Exception):
+  """asset-service.ts AssetNotFoundError (the TS class body)."""
+
+  code = "ASSET_NOT_FOUND"
+
+
+class AssetDeleteBlockedError(Exception):
+  """asset-service.ts AssetDeleteBlockedError (the TS class body)."""
+
+  code = "ASSET_DELETE_BLOCKED"
+  name = "AssetDeleteBlockedError"
+
+  def __init__(self, reason: Literal["disposed", "depreciation_posted"]) -> None:
+    super().__init__(
+      "Cannot delete a disposed asset: the disposal voucher references it. Reverse the disposal with storno first."
+      if reason == "disposed"
+      else "Cannot delete an asset with posted depreciation: reverse the depreciation (storno) first, or dispose the asset."
+    )
+    self.reason = reason
+
+
+class AssetOpeningDepreciationInvalidError(Exception):
+  """opening-depreciation.ts AssetOpeningDepreciationInvalidError (the TS class body): `issues` are
+  validate_opening_depreciation's."""
+
+  code = "INVALID_OPENING_DEPRECIATION"
+  name = "AssetOpeningDepreciationInvalidError"
+
+  def __init__(self, issues: list[dict[str, str]]) -> None:
+    super().__init__(" ".join(issue["message"] for issue in issues))
+    self.issues = issues
+
+
+def _plain(value: Any) -> Any:
+  """A parsed (or partly parsed) object as the plain JS object a Zod refinement sees: the keys that are set."""
+  if isinstance(value, ZodModel):
+    return {name: _plain(getattr(value, name)) for name in type(value).model_fields if name in value.model_fields_set}
+  if isinstance(value, list):
+    return [_plain(v) for v in value]
+  return value
+
+
+type _IsoDate = Annotated[ZString, regex(ISO_DATE_RE)]
+type _BasAccount = Annotated[ZString, regex(ACCOUNT_NUMBER_RE)]
+
+
+class CreateAssetSchema(ZodModel):
+  """asset-api.ts CreateAssetSchema (value stub; its refinement calls the BAS-range, k3-components and
+  opening-depreciation rules above)."""
+
+  name: Annotated[ZString, min_len(1)]
+  category: AssetCategory
+  acquisition_date: _IsoDate
+  acquisition_cost: Annotated[ZMoney, gt(0)]
+  salvage_value: Annotated[ZMoney, gte(0)] = OMIT
+  useful_life_months: Annotated[ZInt, gt(0)]
+  depreciation_method: WritableDepreciationMethod = OMIT
+  restvarde_target: None = None
+  bas_asset_account: _BasAccount = OMIT
+  bas_accumulated_account: _BasAccount = OMIT
+  bas_expense_account: _BasAccount = OMIT
+  k3_components: list[K3ComponentSchema] | None = None
+  opening_accumulated_depreciation: Annotated[ZMoney, gte(0)] = OMIT
+  opening_depreciation_date: _IsoDate | None = None
+  notes: ZString = OMIT
+
+  @zod_refine
+  def _refine(self) -> "CreateAssetSchema":
+    ctx = RefineCtx()
+    value = _plain(self)
+    # validateBasOverrides
+    category = value["category"]
+    ranges = BAS_RANGES_BY_CATEGORY[category]
+    for key, span in (("bas_asset_account", "asset"), ("bas_accumulated_account", "accumulated"), ("bas_expense_account", "expense")):
+      account = value.get(key)
+      if account and not in_bas_range(account, ranges[span]):
+        ctx.add(f"Account must be in range {ranges[span][0]}-{ranges[span][1]} for {category}", [key])
+    if value.get("bas_asset_account") and value.get("bas_accumulated_account") and value["bas_asset_account"] == value["bas_accumulated_account"]:
+      ctx.add("Anskaffningskonto och ackumulerade-avskrivningar-konto måste vara olika konton.", ["bas_accumulated_account"])
+    # validateK3Components
+    if value.get("k3_components") is not None:
+      for message in validate_components({"acquisition_cost": value.get("acquisition_cost"), "k3_components": value["k3_components"]})["errors"]:
+        ctx.add(message, ["k3_components"])
+    for issue in validate_opening_depreciation(value):
+      ctx.add(issue["message"], [issue["path"]])
+    ctx.done()
+    return self
+
+
+class UpdateAssetSchema(ZodModel):
+  """asset-api.ts UpdateAssetSchema (value stub)."""
+
+  name: Annotated[ZString, min_len(1)] = OMIT
+  notes: ZString | None = None
+  category: AssetCategory = OMIT
+  acquisition_date: _IsoDate = OMIT
+  acquisition_cost: Annotated[ZMoney, gt(0)] = OMIT
+  salvage_value: Annotated[ZMoney, gte(0)] = OMIT
+  useful_life_months: Annotated[ZInt, gt(0)] = OMIT
+  depreciation_method: WritableDepreciationMethod = OMIT
+  restvarde_target: None = None
+  bas_asset_account: _BasAccount = OMIT
+  bas_accumulated_account: _BasAccount = OMIT
+  bas_expense_account: _BasAccount = OMIT
+  k3_components: list[K3ComponentSchema] | None = None
+  opening_accumulated_depreciation: Annotated[ZMoney, gte(0)] = OMIT
+  opening_depreciation_date: _IsoDate | None = None
+
+
+class DisposeAssetSchema(ZodModel):
+  """asset-api.ts DisposeAssetSchema (value stub)."""
+
+  disposal_type: AssetDisposalType
+  disposed_at: _IsoDate
+  disposed_proceeds: Annotated[ZMoney, gte(0)]
+  proceeds_account: _BasAccount = OMIT
+  fiscal_period_id: Annotated[ZString, uuid()]
+  vat_treatment: AssetDisposalVatTreatment = OMIT
+  jamkning_original_input_vat: Annotated[ZMoney, gte(0)] = OMIT
+  jamkning_original_deduction_percent: Annotated[ZNumber, gte(0), lte(100)] = OMIT
+  business_transfer_confirmed: ZBool = OMIT
+  adjustment_document_confirmed: ZBool = OMIT
+
+  @zod_refine
+  def _refine(self) -> "DisposeAssetSchema":
+    ctx = RefineCtx()
+    value = _plain(self)
+    if value["disposal_type"] == "scrap" and value["disposed_proceeds"] != 0:
+      ctx.add("disposed_proceeds måste vara 0 vid utrangering.", ["disposed_proceeds"])
+    if value["disposal_type"] == "sale" and value["disposed_proceeds"] > 0 and not value.get("vat_treatment"):
+      ctx.add("vat_treatment krävs vid försäljning.", ["vat_treatment"])
+    if value["disposal_type"] != "sale" and "vat_treatment" in value:
+      ctx.add("vat_treatment får bara anges vid försäljning.", ["vat_treatment"])
+    has_vat = "jamkning_original_input_vat" in value
+    has_percent = "jamkning_original_deduction_percent" in value
+    if has_vat != has_percent:
+      ctx.add(
+        "Ursprungsmoms och ursprunglig avdragsprocent måste anges tillsammans.",
+        ["jamkning_original_deduction_percent"] if has_vat else ["jamkning_original_input_vat"],
+      )
+    ctx.done()
+    return self

@@ -1,0 +1,114 @@
+"""The closing values assets.api.01 copied as stubs (RULINGS 2026-11-15 ruling 1), pinned to the TS, and the closing
+rules the asset route tests run as TS bodies (api.tests.assets.closing_fakes) while closing stubs them. Recorded by
+docs/port/tools/parity/record_assets.py (parity:assets_oracle.ts).
+
+- owner_values: ASSET_CATEGORIES, DEPRECIATION_METHODS, ASSET_DISPOSAL_TYPES, ASSET_DISPOSAL_VAT_TREATMENTS,
+  BAS_RANGES_BY_CATEGORY and DEFAULT_ACCOUNTS_BY_CATEGORY (entries in key order).
+- errors: AssetNotFoundError, AssetDeleteBlockedError per reason, AssetOpeningDepreciationInvalidError.
+- schemas: CreateAssetSchema / UpdateAssetSchema / DisposeAssetSchema over 942 bodies (success, the parsed data as
+  JSON text, every issue's code, path and message in order). CreateAssetSchema's refinement runs the rules below.
+- rules: inBasRange, defaultAccountsForCategory, assetDeleteBlockReason, validateComponents,
+  validateOpeningDepreciation and the K2 guard over 893 cases.
+"""
+
+from decimal import Decimal
+from typing import Any
+
+import pytest
+from api.closing import service as closing
+from api.common.js_json import js_stringify, json_parse
+from api.common.zod import safe_parse, zod_output
+from api.money import to_double
+from api.tests.assets import closing_fakes
+
+
+@pytest.fixture(autouse=True)
+def _closing_rules(monkeypatch: pytest.MonkeyPatch) -> None:
+  closing_fakes.install(monkeypatch)
+
+
+def _doubles(value: Any) -> Any:
+  """Fixture numbers (Decimal) and parsed amounts (ZMoney's Decimal) as the JS doubles they were."""
+  if isinstance(value, Decimal):
+    return to_double(value)
+  if isinstance(value, list | tuple):
+    return [_doubles(v) for v in value]
+  if isinstance(value, dict):
+    return {k: _doubles(v) for k, v in value.items()}
+  return value
+
+
+def owner_values() -> dict[str, Any]:
+  return {
+    "ASSET_CATEGORIES": list(closing.ASSET_CATEGORIES),
+    "DEPRECIATION_METHODS": list(closing.DEPRECIATION_METHODS),
+    "ASSET_DISPOSAL_TYPES": list(closing.ASSET_DISPOSAL_TYPES),
+    "ASSET_DISPOSAL_VAT_TREATMENTS": list(closing.ASSET_DISPOSAL_VAT_TREATMENTS),
+    "BAS_RANGES_BY_CATEGORY": [[k, [[span, list(r)] for span, r in v.items()]] for k, v in closing.BAS_RANGES_BY_CATEGORY.items()],
+    "DEFAULT_ACCOUNTS_BY_CATEGORY": [[k, [list(item) for item in v.items()]] for k, v in closing.DEFAULT_ACCOUNTS_BY_CATEGORY.items()],
+  }
+
+
+def asset_errors() -> dict[str, Any]:
+  def shape(e: Exception) -> dict[str, Any]:
+    return {"code": e.code, "message": str(e), "name": getattr(e, "name", "Error"), "reason": getattr(e, "reason", None)}  # type: ignore[attr-defined]
+
+  issues = [
+    {"kind": "negative", "path": "opening_accumulated_depreciation", "message": "Första."},
+    {"kind": "date_required", "path": "opening_depreciation_date", "message": "Andra."},
+  ]
+  return {
+    "not_found": shape(closing.AssetNotFoundError("Asset not found")),
+    "delete_disposed": shape(closing.AssetDeleteBlockedError("disposed")),
+    "delete_posted": shape(closing.AssetDeleteBlockedError("depreciation_posted")),
+    "opening_invalid": shape(closing.AssetOpeningDepreciationInvalidError(issues)),
+  }
+
+
+def schema_issues(name: str, body: str) -> dict[str, Any]:
+  result = safe_parse(getattr(closing, name), json_parse(body))
+  if result.success:
+    return {"success": True, "data": js_stringify(_doubles(zod_output(result.data))), "issues": []}
+  assert result.error is not None
+  return {"success": False, "data": None, "issues": [{"code": i.code, "path": list(i.path), "message": i.message} for i in result.error.issues]}
+
+
+def rule(kind: str, *raw: Any) -> Any:
+  args = _doubles(list(raw))
+  if kind == "inBasRange":
+    return closing.in_bas_range(args[0], tuple(args[1]))
+  if kind == "defaultAccountsForCategory":
+    return closing.default_accounts_for_category(args[0], args[1])
+  if kind == "assetDeleteBlockReason":
+    return closing.asset_delete_block_reason(args[0], args[1])
+  if kind == "validateComponents":
+    return closing.validate_components(args[0])
+  if kind == "validateOpeningDepreciation":
+    return closing.validate_opening_depreciation(args[0], args[1])
+  if kind == "k2Guard":
+    excluded = closing.find_k2_excluded_account(args[0])
+    return {
+      "account": excluded["account_number"] if excluded else None,
+      "messages": closing.k2_excluded_account_messages(excluded, args[1]) if excluded else None,
+    }
+  raise AssertionError(kind)
+
+
+def test_owner_values_match_ts(parity_fixture, assert_parity) -> None:
+  assert_parity(owner_values, parity_fixture("assets/owner_values.expected.json.gz"))
+
+
+def test_error_classes_match_ts(parity_fixture, assert_parity) -> None:
+  assert_parity(asset_errors, parity_fixture("assets/errors.expected.json.gz"))
+
+
+def test_asset_schemas_match_zod(parity_fixture, assert_parity) -> None:
+  fixture = parity_fixture("assets/schemas.expected.json.gz")
+  assert len(fixture.cases) == 942
+  assert_parity(schema_issues, fixture)
+
+
+def test_closing_rules_match_ts(parity_fixture, assert_parity) -> None:
+  fixture = parity_fixture("assets/rules.expected.json.gz")
+  assert len(fixture.cases) == 893
+  assert_parity(rule, fixture)

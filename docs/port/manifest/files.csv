@@ -283,13 +283,13 @@ src/app/api/articles/[id]/route.ts,route,api,193,parties,parties.api.01,done,ser
 src/app/api/articles/__tests__/id.test.ts,test,api,205,parties,parties.api.01,done,services/api/src/api/tests/parties/test_article_routes.py
 src/app/api/articles/__tests__/route.test.ts,test,api,168,parties,parties.api.01,done,services/api/src/api/tests/parties/test_article_routes.py
 src/app/api/articles/route.ts,route,api,125,parties,parties.api.01,done,services/api/src/api/articles/endpoints.py (GET/POST /articles)
-src/app/api/assets/[id]/dispose/route.ts,route,api,26,assets,assets.api.01,todo,
-src/app/api/assets/[id]/route.ts,route,api,207,assets,assets.api.01,todo,
-src/app/api/assets/__tests__/delete.test.ts,test,api,181,assets,assets.api.01,todo,
-src/app/api/assets/__tests__/dispose.test.ts,test,api,112,assets,assets.api.01,todo,
-src/app/api/assets/__tests__/id.test.ts,test,api,633,assets,assets.api.01,todo,
-src/app/api/assets/__tests__/opening-depreciation.test.ts,test,api,220,assets,assets.api.01,todo,
-src/app/api/assets/route.ts,route,api,137,assets,assets.api.01,todo,
+src/app/api/assets/[id]/dispose/route.ts,route,api,26,assets,assets.api.01,done,"services/api/src/api/assets/endpoints.py (POST /assets/{id}/dispose); the asset-service, asset-api, k3-components and k2-account-guard code behind it is closing's (api.closing.service stubs, closing.api.03/04; RULINGS 14)"
+src/app/api/assets/[id]/route.ts,route,api,207,assets,assets.api.01,done,"services/api/src/api/assets/endpoints.py (GET/PATCH/DELETE /assets/{id}; the route files' inline K3/K2 gates, not asset-api.ts' checkCreate/UpdateAssetGates); the asset-service, asset-api, k3-components and k2-account-guard code behind it is closing's (api.closing.service stubs, closing.api.03/04; RULINGS 14)"
+src/app/api/assets/__tests__/delete.test.ts,test,api,181,assets,assets.api.01,done,services/api/src/api/tests/assets/test_asset_delete_route.py; cases 8/8 (the list's depreciation_schedules read on real rows)
+src/app/api/assets/__tests__/dispose.test.ts,test,api,112,assets,assets.api.01,done,services/api/src/api/tests/assets/test_asset_dispose_route.py; cases 4/4
+src/app/api/assets/__tests__/id.test.ts,test,api,633,assets,assets.api.01,done,services/api/src/api/tests/assets/test_asset_id_routes.py; cases 23/23 (the it.each parametrized over its 6 accounts; the pure closing rules as TS bodies in closing_fakes.py while stubbed)
+src/app/api/assets/__tests__/opening-depreciation.test.ts,test,api,220,assets,assets.api.01,done,services/api/src/api/tests/assets/test_asset_opening_depreciation_routes.py; cases 9/9 (the it.each parametrized over its 5 bodies)
+src/app/api/assets/route.ts,route,api,137,assets,assets.api.01,done,"services/api/src/api/assets/endpoints.py (GET/POST /assets; the posted-depreciation read in services/api/src/api/assets/repository.py); the asset-service, asset-api, k3-components and k2-account-guard code behind it is closing's (api.closing.service stubs, closing.api.03/04; RULINGS 14)"
 src/app/api/audit-trail/__tests__/audit-log.pg.test.ts,pg_test,api,37,platform,platform.api.01,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 2/2
 src/app/api/audit-trail/__tests__/route.test.ts,test,api,139,platform,platform.api.01,done,services/api/src/api/tests/platform/test_audit_trail.py; cases 6/6 (the route runs through with_route_context: 401 {error: Unauthorized})
 src/app/api/audit-trail/route.ts,route,api,30,platform,platform.api.01,done,services/api/src/api/audit/endpoints.py (GET /audit-trail under with_route_context); active company and getAuditLog are tenancy/bookkeeping stubs
