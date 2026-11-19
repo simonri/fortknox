@@ -100,7 +100,9 @@ class TestCreateBenefit:
   async def test_returns_404_when_the_employee_is_not_in_the_company(self, client: httpx.AsyncClient, company: UUID) -> None:
     assert (await client.post(f"/salary/employees/{UNKNOWN}/benefits", json=VALID_BENEFIT)).status_code == 404
 
-  async def test_rejects_valid_to_before_valid_from_with_an_actionable_400(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+  async def test_rejects_valid_to_before_valid_from_with_an_actionable_400(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
     eid = await insert_employee(session, company, user.id)
     res = await client.post(f"/salary/employees/{eid}/benefits", json={**VALID_BENEFIT, "valid_from": "2026-06-01", "valid_to": "2026-05-31"})
     assert res.status_code == 400
@@ -253,7 +255,9 @@ class TestPatchBenefit:
     assert res.status_code == 400
     assert (await row(session, "employee_benefits", bid))["valid_from"] == date(2026, 6, 1)
 
-  async def test_accepts_a_valid_to_only_patch_on_the_stored_valid_from(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+  async def test_accepts_a_valid_to_only_patch_on_the_stored_valid_from(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
     eid, bid = await self._setup(session, company, user)
     assert (await client.patch(f"/salary/employees/{eid}/benefits/{bid}", json={"valid_to": "2026-06-01"})).status_code == 200
 

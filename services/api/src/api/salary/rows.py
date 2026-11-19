@@ -47,7 +47,9 @@ def _where(filters: Mapping[str, Any], alias: str = "") -> tuple[str, dict[str, 
     if value is None:
       clauses.append(f"{prefix}{column} IS NULL")
       continue
-    clauses.append(f"{prefix}{column}::text = CAST(:{key} AS text)" if column not in _TYPED else f"{prefix}{column} = CAST(CAST(:{key} AS text) AS {_TYPED[column]})")
+    clauses.append(
+      f"{prefix}{column}::text = CAST(:{key} AS text)" if column not in _TYPED else f"{prefix}{column} = CAST(CAST(:{key} AS text) AS {_TYPED[column]})"
+    )
     params[key] = str(value)
   return " AND ".join(clauses) or "true", params
 
@@ -74,9 +76,7 @@ async def insert_returning(session: AsyncSession, table: str, values: Mapping[st
   )
 
 
-async def upsert_returning(
-  session: AsyncSession, table: str, values: Mapping[str, Any], *, on_conflict: str, returning: str = "*"
-) -> DbResult:
+async def upsert_returning(session: AsyncSession, table: str, values: Mapping[str, Any], *, on_conflict: str, returning: str = "*") -> DbResult:
   """`.upsert(values, { onConflict })`: every given column is written on conflict."""
   cols = ", ".join(values)
   picks = ", ".join(f"v.{k}" for k in values)
@@ -84,14 +84,12 @@ async def upsert_returning(
   return await attempt(
     session,
     f"INSERT INTO {table} ({cols}) SELECT {picks} FROM jsonb_populate_record(NULL::public.{table}, CAST(:p AS jsonb)) v "
-    f"ON CONFLICT ({on_conflict}) DO UPDATE SET {updates} RETURNING {returning}",
+    + f"ON CONFLICT ({on_conflict}) DO UPDATE SET {updates} RETURNING {returning}",
     {"p": _payload(values)},
   )
 
 
-async def upsert_many_returning(
-  session: AsyncSession, table: str, rows: list[dict[str, Any]], *, on_conflict: str, returning: str = "*"
-) -> DbResult:
+async def upsert_many_returning(session: AsyncSession, table: str, rows: list[dict[str, Any]], *, on_conflict: str, returning: str = "*") -> DbResult:
   """`.upsert(rows, { onConflict })` of several rows in one statement (every row carries the same keys)."""
   keys = list(rows[0])
   cols = ", ".join(keys)
@@ -100,14 +98,12 @@ async def upsert_many_returning(
   return await attempt(
     session,
     f"INSERT INTO {table} ({cols}) SELECT {picks} FROM jsonb_populate_recordset(NULL::public.{table}, CAST(:p AS jsonb)) "
-    f"WITH ORDINALITY AS v ORDER BY v.ordinality ON CONFLICT ({on_conflict}) DO UPDATE SET {updates} RETURNING {returning}",
+    + f"WITH ORDINALITY AS v ORDER BY v.ordinality ON CONFLICT ({on_conflict}) DO UPDATE SET {updates} RETURNING {returning}",
     {"p": js_stringify(to_js_value(rows))},
   )
 
 
-async def update_returning(
-  session: AsyncSession, table: str, values: Mapping[str, Any], filters: Mapping[str, Any], *, returning: str = "*"
-) -> DbResult:
+async def update_returning(session: AsyncSession, table: str, values: Mapping[str, Any], filters: Mapping[str, Any], *, returning: str = "*") -> DbResult:
   """`.update(values).eq(...)...select()`: the updated rows. An empty update rewrites nothing and still answers the
   matched rows, as PostgREST's empty PATCH did."""
   where, params = _where(filters, alias="t")
@@ -119,14 +115,12 @@ async def update_returning(
   return await attempt(
     session,
     f"UPDATE {table} t SET {assignments} FROM jsonb_populate_record(NULL::public.{table}, CAST(:p AS jsonb)) v "
-    f"WHERE {where} RETURNING {'t.*' if returning == '*' else returning_cols}",
+    + f"WHERE {where} RETURNING {'t.*' if returning == '*' else returning_cols}",
     params,
   )
 
 
-async def select_rows(
-  session: AsyncSession, table: str, filters: Mapping[str, Any], *, columns: str = "*", order: str | None = None
-) -> DbResult:
+async def select_rows(session: AsyncSession, table: str, filters: Mapping[str, Any], *, columns: str = "*", order: str | None = None) -> DbResult:
   where, params = _where(filters)
   return await attempt(session, f"SELECT {columns} FROM {table} WHERE {where}{f' ORDER BY {order}' if order else ''}", params)
 

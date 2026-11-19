@@ -140,7 +140,7 @@ async def _fetch(session: AsyncSession, company_id: Any, employee_id: str, benef
   return await attempt(
     session,
     f"SELECT {BENEFIT_COLUMNS} FROM employee_benefits WHERE id = CAST(CAST(:id AS text) AS uuid) "
-    "AND employee_id = CAST(CAST(:e AS text) AS uuid) AND company_id = :c",
+    + "AND employee_id = CAST(CAST(:e AS text) AS uuid) AND company_id = :c",
     {"id": benefit_id, "e": employee_id, "c": company_id},
   )
 
@@ -192,9 +192,7 @@ async def update_employee_benefit(
   return {"ok": True, "data": {"committed": True, "row": json_rows(updated)[0]}}
 
 
-async def delete_employee_benefit(
-  session: AsyncSession, *, company_id: Any, employee_id: str, benefit_id: str, dry_run: bool = False
-) -> dict[str, Any]:
+async def delete_employee_benefit(session: AsyncSession, *, company_id: Any, employee_id: str, benefit_id: str, dry_run: bool = False) -> dict[str, Any]:
   filters = {"id": benefit_id, "employee_id": employee_id, "company_id": company_id}
   if dry_run:
     fetched = await _fetch(session, company_id, employee_id, benefit_id)
@@ -224,7 +222,7 @@ async def delete_employee_benefit(
   deleted = await attempt(
     session,
     "DELETE FROM employee_benefits WHERE id = CAST(CAST(:id AS text) AS uuid) AND employee_id = CAST(CAST(:e AS text) AS uuid) "
-    "AND company_id = :c RETURNING id",
+    + "AND company_id = :c RETURNING id",
     {"id": benefit_id, "e": employee_id, "c": company_id},
   )
   # 23503: a recalculation derived a line between the count and this delete (#2801).

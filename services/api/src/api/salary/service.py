@@ -70,9 +70,3 @@ def generate_ku10_xml(company: Any, employees: list[Any]) -> str:
 def generate_agi_xml(company: Any, employees: list[Any], totals: Any, is_correction: bool = False) -> str:
   """The AGI arbetsgivardeklaration XML for one period."""
   raise PortStub("src/lib/salary/agi/xml-generator.ts:generateAGIXml")
-
-
-
-
-
-

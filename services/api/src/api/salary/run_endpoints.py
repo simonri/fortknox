@@ -1,11 +1,11 @@
 """Salary run routes (ports of src/app/api/salary/runs/[id]/{route,review,paid}.ts, salary.api.01):
 
-  GET    /salary/runs/{id}            the run with its employees (masked), line items, previous booked run, the
-                                      correction that replaced it and the payslip delivery summary
-  PATCH  /salary/runs/{id}            payment_date / voucher_series / notes of a draft
-  DELETE /salary/runs/{id}            delete a draft (a booked run is storno-reversed instead)
-  POST   /salary/runs/{id}/review     draft -> review, with F-skatt warnings
-  POST   /salary/runs/{id}/paid       approved -> paid
+GET    /salary/runs/{id}            the run with its employees (masked), line items, previous booked run, the
+                                    correction that replaced it and the payslip delivery summary
+PATCH  /salary/runs/{id}            payment_date / voucher_series / notes of a draft
+DELETE /salary/runs/{id}            delete a draft (a booked run is storno-reversed instead)
+POST   /salary/runs/{id}/review     draft -> review, with F-skatt warnings
+POST   /salary/runs/{id}/paid       approved -> paid
 """
 
 import re
@@ -62,7 +62,9 @@ async def _run_employees_with_embeds(ctx: RouteContext, run_id: str) -> Any:
 @router.get("/salary/runs/{run_id}", summary="One salary run with its employees", response_model=None)
 @with_route_context("salary.runs.get")
 async def get_run(ctx: RouteContext, run_id: str) -> Response:
-  found = await attempt(ctx.session, "SELECT * FROM salary_runs WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c", {"id": run_id, "c": ctx.company_id})
+  found = await attempt(
+    ctx.session, "SELECT * FROM salary_runs WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c", {"id": run_id, "c": ctx.company_id}
+  )
   if found.error is not None or len(found.rows) != 1:
     return _error(RUN_NOT_FOUND, 404)
   run = json_row(found.rows[0])
@@ -74,7 +76,7 @@ async def get_run(ctx: RouteContext, run_id: str) -> Response:
   prev = await attempt(
     ctx.session,
     "SELECT id, period_year, period_month FROM salary_runs WHERE company_id = :c AND status = 'booked' "
-    "AND (period_year < :y OR (period_year = :y AND period_month < :m)) ORDER BY period_year DESC, period_month DESC LIMIT 1",
+    + "AND (period_year < :y OR (period_year = :y AND period_month < :m)) ORDER BY period_year DESC, period_month DESC LIMIT 1",
     {"c": ctx.company_id, "y": run["period_year"], "m": run["period_month"]},
   )
   if prev.error is None and prev.rows:
@@ -82,7 +84,7 @@ async def get_run(ctx: RouteContext, run_id: str) -> Response:
     prev_employees = await attempt(
       ctx.session,
       "SELECT employee_id, gross_salary, tax_withheld, tax_withheld_override, net_salary FROM salary_run_employees "
-      "WHERE salary_run_id = :r AND company_id = :c",
+      + "WHERE salary_run_id = :r AND company_id = :c",
       {"r": prev.rows[0]["id"], "c": ctx.company_id},
     )
     by_employee: dict[str, Any] = {}
@@ -104,7 +106,7 @@ async def get_run(ctx: RouteContext, run_id: str) -> Response:
   deliveries = await attempt(
     ctx.session,
     "SELECT employee_id, status, sent_at FROM salary_payslip_deliveries WHERE salary_run_id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c "
-    "ORDER BY sent_at DESC",
+    + "ORDER BY sent_at DESC",
     {"id": run_id, "c": ctx.company_id},
   )
 
@@ -213,12 +215,16 @@ async def update_run(request: Request, ctx: RouteContext, run_id: str) -> Respon
 @router.delete("/salary/runs/{run_id}", summary="Delete a draft salary run", response_model=None)
 @with_route_context("salary.runs.delete", require_write=True)
 async def delete_run(ctx: RouteContext, run_id: str) -> Response:
-  found = await attempt(ctx.session, "SELECT id, status FROM salary_runs WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c", {"id": run_id, "c": ctx.company_id})
+  found = await attempt(
+    ctx.session, "SELECT id, status FROM salary_runs WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c", {"id": run_id, "c": ctx.company_id}
+  )
   if found.error is not None or len(found.rows) != 1:
     return _error(RUN_NOT_FOUND, 404)
   if found.rows[0]["status"] != "draft":
     return _error("Bara utkast kan raderas. En bokförd lönekörning måste vändas (storno).", 400)
-  deleted = await attempt(ctx.session, "DELETE FROM salary_runs WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c", {"id": run_id, "c": ctx.company_id})
+  deleted = await attempt(
+    ctx.session, "DELETE FROM salary_runs WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c", {"id": run_id, "c": ctx.company_id}
+  )
   if deleted.error is not None:
     return _error(get_error_message(deleted.error), 500)
   return JSONResponse({"data": {"id": run_id, "deleted": True}})
@@ -231,7 +237,7 @@ async def review_run(ctx: RouteContext, run_id: str) -> Response:
   employees = await attempt(
     ctx.session,
     "SELECT e.first_name, e.last_name, e.f_skatt_status FROM salary_run_employees sre LEFT JOIN employees e ON e.id = sre.employee_id "
-    "WHERE sre.salary_run_id = CAST(CAST(:id AS text) AS uuid)",
+    + "WHERE sre.salary_run_id = CAST(CAST(:id AS text) AS uuid)",
     {"id": run_id},
   )
   warnings = [

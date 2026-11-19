@@ -14,9 +14,9 @@ from api.salary.rows import attempt, db_message, json_rows, sqlstate, upsert_man
 
 ROW_COLUMNS = (
   "id, employee_id, cutover_date, ytd_gross, ytd_tax, ytd_net, vacation_paid_days_remaining, vacation_days_taken_this_year, "
-  "vacation_saved_days_by_year, opening_semester_liability, opening_semester_liability_avgifter, karens_periods_adjustment, "
-  "vacation_as_of_date, vacation_unpaid_days_remaining, vacation_advance_days_remaining, vacation_extra_paid_days_remaining, "
-  "opening_advance_vacation_debt, created_at, updated_at"
+  + "vacation_saved_days_by_year, opening_semester_liability, opening_semester_liability_avgifter, karens_periods_adjustment, "
+  + "vacation_as_of_date, vacation_unpaid_days_remaining, vacation_advance_days_remaining, vacation_extra_paid_days_remaining, "
+  + "opening_advance_vacation_debt, created_at, updated_at"
 )
 
 
@@ -32,7 +32,7 @@ async def get_locking_runs(session: AsyncSession, company_id: Any, employee_ids:
   result = await attempt(
     session,
     "SELECT sre.employee_id, sr.id AS run_id FROM salary_run_employees sre JOIN salary_runs sr ON sr.id = sre.salary_run_id "
-    "WHERE sre.company_id = :c AND sr.status = 'booked' AND sre.employee_id::text = ANY(CAST(:ids AS text[])) ORDER BY sre.created_at, sre.id",
+    + "WHERE sre.company_id = :c AND sr.status = 'booked' AND sre.employee_id::text = ANY(CAST(:ids AS text[])) ORDER BY sre.created_at, sre.id",
     {"c": company_id, "ids": list(employee_ids)},
   )
   if result.error is not None:
@@ -61,7 +61,9 @@ async def get_opening_balances(session: AsyncSession, *, company_id: Any, employ
   if not employee.rows:
     return {"ok": False, "code": "EMPLOYEE_NOT_FOUND"}
   found = await attempt(
-    session, f"SELECT {ROW_COLUMNS} FROM employee_opening_balances WHERE company_id = :c AND employee_id = CAST(:e AS uuid)", {"c": company_id, "e": employee_id}
+    session,
+    f"SELECT {ROW_COLUMNS} FROM employee_opening_balances WHERE company_id = :c AND employee_id = CAST(:e AS uuid)",
+    {"c": company_id, "e": employee_id},
   )
   if found.error is not None:
     return {"ok": False, "code": "INTERNAL_ERROR", "details": {"message": db_message(found.error)}}

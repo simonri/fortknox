@@ -236,7 +236,9 @@ class TestJamkningOnPatch:
     assert res.status_code == 200
     assert moved == {"first_name": "Ny"}
 
-  async def test_400_umbrella_sentence_when_the_check_catches_the_race(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+  async def test_400_umbrella_sentence_when_the_check_catches_the_race(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
     eid = await employee(session, company, user, **EMPTY_BESLUT)
     await refuse(session, "employees", when="BEFORE UPDATE", message=CHECK_MESSAGE, errcode="23514")
     res, moved = await self._patch(client, session, eid, {"jamkning_valid_to": None})
@@ -310,7 +312,9 @@ class TestClearingOptionalFields:
     assert res.status_code == 400
     assert moved is None
 
-  async def test_400_clearing_the_monthly_salary_of_a_monthly_employee(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+  async def test_400_clearing_the_monthly_salary_of_a_monthly_employee(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
     eid = await employee(session, company, user, **ENDED)
     res, moved = await self._patch(client, session, eid, {"monthly_salary": None})
     assert res.status_code == 400
@@ -370,4 +374,3 @@ class TestPersonnummerWriteGuard:
 
   async def test_rejects_a_masked_personnummer_past_a_loose_schema(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     await self._refused(client, session, user, company, {"personnummer": "190203040000-XXXX"})
-

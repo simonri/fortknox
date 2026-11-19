@@ -71,7 +71,7 @@ async def _inserted(session: AsyncSession, company: UUID) -> dict:
   return await row(session, "employees", (await session.execute(_ID_SQL, {"c": company})).scalar_one())
 
 
-from sqlalchemy import text  # noqa: E402
+from sqlalchemy import text
 
 _ID_SQL = text("SELECT id FROM employees WHERE company_id = :c")
 

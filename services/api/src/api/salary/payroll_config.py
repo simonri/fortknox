@@ -58,9 +58,7 @@ class PayrollConfigMissingError(Exception):
   code = "SALARY_PAYROLL_CONFIG_MISSING"
 
   def __init__(self, year: int) -> None:
-    super().__init__(
-      f"Payroll rates for {year} are not loaded yet; payroll, trips and allowances dated {year} cannot be calculated until they are."
-    )
+    super().__init__(f"Payroll rates for {year} are not loaded yet; payroll, trips and allowances dated {year} cannot be calculated until they are.")
     self.year = year
     self.name = "PayrollConfigMissingError"
 

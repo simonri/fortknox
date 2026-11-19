@@ -37,7 +37,7 @@ async def _find_lock(session: AsyncSession, company_id: Any, pick: Callable[[Dat
   result = await attempt(
     session,
     "SELECT id, status, period_year, period_month, deviation_period_start, deviation_period_end FROM salary_runs "
-    "WHERE company_id = :c AND status IN ('review', 'approved', 'paid', 'booked')",
+    + "WHERE company_id = :c AND status IN ('review', 'approved', 'paid', 'booked')",
     {"c": company_id},
   )
   if result.error is not None:

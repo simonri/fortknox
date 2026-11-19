@@ -137,7 +137,7 @@ async def update_employee_recurring_line(
   fetched = await attempt(
     session,
     f"SELECT {RECURRING_LINE_COLUMNS} FROM employee_recurring_lines WHERE id = CAST(CAST(:id AS text) AS uuid) "
-    "AND employee_id = CAST(CAST(:e AS text) AS uuid) AND company_id = :c",
+    + "AND employee_id = CAST(CAST(:e AS text) AS uuid) AND company_id = :c",
     {"id": line_id, "e": employee_id, "c": company_id},
   )
   if fetched.error is not None:
@@ -180,9 +180,7 @@ async def update_employee_recurring_line(
   return {"ok": True, "data": json_rows(updated)[0]}
 
 
-async def delete_employee_recurring_line(
-  session: AsyncSession, *, company_id: Any, employee_id: str, line_id: str, dry_run: bool = False
-) -> dict[str, Any]:
+async def delete_employee_recurring_line(session: AsyncSession, *, company_id: Any, employee_id: str, line_id: str, dry_run: bool = False) -> dict[str, Any]:
   params = {"id": line_id, "e": employee_id, "c": company_id}
   where = "id = CAST(CAST(:id AS text) AS uuid) AND employee_id = CAST(CAST(:e AS text) AS uuid) AND company_id = :c"
   if dry_run:

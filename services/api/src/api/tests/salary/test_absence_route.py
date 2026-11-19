@@ -49,7 +49,11 @@ class TestPostAbsence:
   async def test_does_not_leak_raw_pg_text_for_db_failures_42501(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     eid = await insert_employee(session, company, user.id)
     await refuse(
-      session, "salary_absence_days", when="BEFORE INSERT", message='new row violates row-level security policy for table "salary_absence_franvaro_audit"', errcode="42501"
+      session,
+      "salary_absence_days",
+      when="BEFORE INSERT",
+      message='new row violates row-level security policy for table "salary_absence_franvaro_audit"',
+      errcode="42501",
     )
     res = await client.post(f"/salary/employees/{eid}/absence", json={**BODY, "absence_type": "parental"})
     assert res.status_code == 500

@@ -176,7 +176,9 @@ class TestPatchRecurringLine:
     eid, lid = await self._setup(session, company, user)
     assert (await client.patch(f"/salary/employees/{eid}/recurring-lines/{lid}", json={"amount": 700})).status_code == 400
 
-  async def test_rejects_a_merged_period_before_the_stored_valid_from(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+  async def test_rejects_a_merged_period_before_the_stored_valid_from(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
     eid, lid = await self._setup(session, company, user, valid_from=date(2026, 6, 1))
     res = await client.patch(f"/salary/employees/{eid}/recurring-lines/{lid}", json={"valid_to": "2026-05-31"})
     assert res.status_code == 400

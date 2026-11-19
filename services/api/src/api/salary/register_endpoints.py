@@ -351,7 +351,7 @@ async def batch_worked_hours(request: Request, ctx: RouteContext, employee_id: s
   existing_rows = await attempt(
     ctx.session,
     "SELECT work_date, hours, notes, salary_run_employee_id, start_time, end_time FROM salary_worked_days "
-    "WHERE company_id = :c AND employee_id = CAST(:e AS uuid) AND work_date::text = ANY(CAST(:dates AS text[]))",
+    + "WHERE company_id = :c AND employee_id = CAST(:e AS uuid) AND work_date::text = ANY(CAST(:dates AS text[]))",
     {"c": company_id, "e": employee_id, "dates": unique_dates},
   )
   if existing_rows.error is not None:

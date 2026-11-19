@@ -147,8 +147,7 @@ async def assert_no_deviation_overlap(session: AsyncSession, company_id: Any, wi
   """Refuse a window that overlaps another live (non-corrected) run of the company."""
   result = await attempt(
     session,
-    "SELECT id, period_year, period_month, deviation_period_start, deviation_period_end FROM salary_runs "
-    "WHERE company_id = :c AND status <> 'corrected'",
+    "SELECT id, period_year, period_month, deviation_period_start, deviation_period_end FROM salary_runs WHERE company_id = :c AND status <> 'corrected'",
     {"c": company_id},
   )
   if result.error is not None:

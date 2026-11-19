@@ -19,8 +19,7 @@ JAMKNING_ORDER = "Jämkningens slutdatum måste vara efter startdatumet"
 JAMKNING_CHECK_CONSTRAINT = "employees_jamkning_dates_check"
 
 JAMKNING_ROW_INCOMPLETE = (
-  "Jämkningen måste ha både startdatum och slutdatum, och slutdatumet får inte ligga före startdatumet. "
-  "Ladda om uppgifterna och försök igen"
+  "Jämkningen måste ha både startdatum och slutdatum, och slutdatumet får inte ligga före startdatumet. Ladda om uppgifterna och försök igen"
 )
 
 

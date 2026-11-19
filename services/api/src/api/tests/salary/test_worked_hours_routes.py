@@ -30,7 +30,10 @@ async def start_log(session: AsyncSession) -> None:
   """Log every row that lands in salary_worked_days, in order."""
   await session.execute(text("CREATE TEMP TABLE wd_log (n serial, r jsonb)"))
   await session.execute(
-    text("CREATE OR REPLACE FUNCTION pg_temp.wd_log_fn() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN INSERT INTO wd_log (r) VALUES (to_jsonb(NEW)); RETURN NEW; END $$")
+    text(
+      "CREATE OR REPLACE FUNCTION pg_temp.wd_log_fn() RETURNS trigger LANGUAGE plpgsql AS $$ "
+      + "BEGIN INSERT INTO wd_log (r) VALUES (to_jsonb(NEW)); RETURN NEW; END $$"
+    )
   )
   await session.execute(text("CREATE TRIGGER wd_log_trg AFTER INSERT ON salary_worked_days FOR EACH ROW EXECUTE FUNCTION pg_temp.wd_log_fn()"))
 
@@ -49,8 +52,8 @@ async def refuse_batch_rows(session: AsyncSession, work_date: str, message: str,
   await session.execute(
     text(
       "CREATE OR REPLACE FUNCTION pg_temp.wd_refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN "
-      f"IF NEW.work_date = DATE '{work_date}' AND NEW.hours = 8 THEN RAISE EXCEPTION '{message}' USING ERRCODE = '{errcode}'; END IF; "
-      "RETURN NEW; END $$"
+      + f"IF NEW.work_date = DATE '{work_date}' AND NEW.hours = 8 THEN RAISE EXCEPTION '{message}' USING ERRCODE = '{errcode}'; END IF; "
+      + "RETURN NEW; END $$"
     )
   )
   await session.execute(text("CREATE TRIGGER wd_refuse_trg BEFORE INSERT ON salary_worked_days FOR EACH ROW EXECUTE FUNCTION pg_temp.wd_refuse()"))
@@ -241,7 +244,9 @@ class TestBatch:
   async def test_returns_404_when_the_employee_is_not_in_the_company(self, client: httpx.AsyncClient, company: UUID) -> None:
     assert (await client.post(f"/salary/employees/{UNKNOWN}/worked-hours/batch", json=VALID_BATCH)).status_code == 404
 
-  async def test_returns_409_when_a_calculated_run_already_read_a_date(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+  async def test_returns_409_when_a_calculated_run_already_read_a_date(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
     eid = await hourly_employee(session, company, user)
     run_id = await insert_run(session, company, user.id, status="review")
     await start_log(session)
@@ -332,7 +337,9 @@ class TestBatch:
     }
     assert (rows[1]["work_date"], rows[1]["hours"]) == ("2026-07-02", 8)
 
-  async def test_does_not_restore_a_conflicting_date_with_no_prior_row(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+  async def test_does_not_restore_a_conflicting_date_with_no_prior_row(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
     eid = await hourly_employee(session, company, user)
     await refuse_batch_rows(session, "2026-07-01", "Total tid över 24h", "23514")
     await start_log(session)

@@ -85,7 +85,7 @@ async def list_absence_days(
     return emp
   sql = (
     f"SELECT {_COLUMNS} FROM salary_absence_days WHERE company_id = :c AND employee_id = CAST(:e AS uuid) "
-    "AND absence_date >= CAST(CAST(:f AS text) AS date) AND absence_date <= CAST(CAST(:t AS text) AS date)"
+    + "AND absence_date >= CAST(CAST(:f AS text) AS date) AND absence_date <= CAST(CAST(:t AS text) AS date)"
   )
   params: dict[str, Any] = {"c": company_id, "e": employee_id, "f": from_, "t": to}
   if absence_type:

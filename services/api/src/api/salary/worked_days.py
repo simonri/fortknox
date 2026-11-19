@@ -77,7 +77,7 @@ async def list_worked_days(session: AsyncSession, *, company_id: Any, employee_i
   result = await attempt(
     session,
     f"SELECT {_COLUMNS} FROM salary_worked_days WHERE company_id = :c AND employee_id = CAST(:e AS uuid) "
-    "AND work_date >= CAST(CAST(:f AS text) AS date) AND work_date <= CAST(CAST(:t AS text) AS date) ORDER BY work_date ASC",
+    + "AND work_date >= CAST(CAST(:f AS text) AS date) AND work_date <= CAST(CAST(:t AS text) AS date) ORDER BY work_date ASC",
     {"c": company_id, "e": employee_id, "f": from_, "t": to},
   )
   if result.error is not None:
@@ -106,9 +106,7 @@ async def replace_worked_day(session: AsyncSession, *, company_id: Any, employee
   return {"ok": True, "data": json_rows(inserted)[0]}
 
 
-async def upsert_worked_days(
-  session: AsyncSession, *, company_id: Any, employee_id: str, days: list[dict[str, Any]], dry_run: bool = False
-) -> dict[str, Any]:
+async def upsert_worked_days(session: AsyncSession, *, company_id: Any, employee_id: str, days: list[dict[str, Any]], dry_run: bool = False) -> dict[str, Any]:
   emp = await assert_worked_days_employee(session, company_id, employee_id)
   if not emp["ok"]:
     return emp
@@ -147,9 +145,7 @@ async def upsert_worked_days(
   return {"ok": True, "data": {"count": len(stored), "days": stored}}
 
 
-async def delete_worked_days_range(
-  session: AsyncSession, *, company_id: Any, employee_id: str, from_: str, to: str, dry_run: bool = False
-) -> dict[str, Any]:
+async def delete_worked_days_range(session: AsyncSession, *, company_id: Any, employee_id: str, from_: str, to: str, dry_run: bool = False) -> dict[str, Any]:
   emp = await assert_worked_days_employee(session, company_id, employee_id)
   if not emp["ok"]:
     return emp

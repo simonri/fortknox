@@ -7,8 +7,8 @@ EF_FORBIDDEN_EMPLOYMENT_TYPES = ("company_owner", "board_member")
 
 EF_OWNER_EMPLOYMENT_ERROR = (
   "En enskild firma kan inte ha sin ägare eller styrelse som anställd. "
-  "Som ägare tar du ut pengar via eget uttag (konto 2013), inte lön. "
-  'Lägg bara upp dina anställda (anställningstyp "employee").'
+  + "Som ägare tar du ut pengar via eget uttag (konto 2013), inte lön. "
+  + 'Lägg bara upp dina anställda (anställningstyp "employee").'
 )
 
 

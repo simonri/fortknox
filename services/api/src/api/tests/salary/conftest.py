@@ -119,7 +119,15 @@ async def insert_run_employee(session: AsyncSession, company_id: UUID, run_id: U
   return await insert_row(
     session,
     "salary_run_employees",
-    {"salary_run_id": run_id, "employee_id": employee_id, "company_id": company_id, "employment_degree": 100, "monthly_salary": 30000, "salary_type": "monthly", **values},
+    {
+      "salary_run_id": run_id,
+      "employee_id": employee_id,
+      "company_id": company_id,
+      "employment_degree": 100,
+      "monthly_salary": 30000,
+      "salary_type": "monthly",
+      **values,
+    },
   )
 
 

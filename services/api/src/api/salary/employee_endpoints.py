@@ -1,14 +1,14 @@
 """Employee register routes (ports of src/app/api/salary/employees/**, salary.api.01):
 
-  GET    /salary/employees                     the roster (active only unless ?active=false), personnummer masked
-  POST   /salary/employees                     create an employee (personnummer validated and encrypted)
-  GET    /salary/employees/{id}                one employee, masked
-  PATCH  /salary/employees/{id}                sparse update with the merged-state rules (#3008)
-  DELETE /salary/employees/{id}                soft delete (is_active = false, BFL 7 kap retention)
-  GET    /salary/payroll-config/{year}         the year's statutory payroll figures
-  GET    /salary/employees/{id}/absence        absence days in a range
-  POST   /salary/employees/{id}/absence        upsert one absence day
-  DELETE /salary/employees/{id}/absence        delete one (date, type) row or a date range
+GET    /salary/employees                     the roster (active only unless ?active=false), personnummer masked
+POST   /salary/employees                     create an employee (personnummer validated and encrypted)
+GET    /salary/employees/{id}                one employee, masked
+PATCH  /salary/employees/{id}                sparse update with the merged-state rules (#3008)
+DELETE /salary/employees/{id}                soft delete (is_active = false, BFL 7 kap retention)
+GET    /salary/payroll-config/{year}         the year's statutory payroll figures
+GET    /salary/employees/{id}/absence        absence days in a range
+POST   /salary/employees/{id}/absence        upsert one absence day
+DELETE /salary/employees/{id}/absence        delete one (date, type) row or a date range
 """
 
 import re
@@ -19,13 +19,7 @@ from fastapi.responses import JSONResponse
 from pydantic import Field
 from starlette.responses import Response
 
-from api.common.api_schemas.salary import (
-  AbsenceRangeQuerySchema,
-  AbsenceTypeSchema,
-  CreateEmployeeSchema,
-  UpdateEmployeeSchema,
-  UpsertAbsenceDaySchema,
-)
+from api.common.api_schemas.salary import AbsenceRangeQuerySchema, AbsenceTypeSchema, CreateEmployeeSchema, UpdateEmployeeSchema, UpsertAbsenceDaySchema
 from api.common.error_messages import get_error_message
 from api.common.route_context import RouteContext, with_route_context
 from api.common.structured_errors import get_error_entry

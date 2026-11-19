@@ -83,7 +83,9 @@ class TestPatchRun:
     assert res.status_code == 200
     assert await self._breakdown(session, sre) == {"steps": []}
 
-  async def test_accepts_a_payment_date_in_the_month_after_the_period(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+  async def test_accepts_a_payment_date_in_the_month_after_the_period(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
     run_id, _ = await draft_with_breakdown(session, company, user)
     res = await client.patch(f"/salary/runs/{run_id}", json={"payment_date": "2026-08-25"})
     assert res.status_code == 200
@@ -122,7 +124,9 @@ class TestGetRun:
   async def test_returns_previous_run_with_effective_values(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     prev = await booked_run(session, company, user, 6)
     eid = await insert_employee(session, company, user.id)
-    await insert_run_employee(session, company, prev, eid, gross_salary=35000, tax_withheld=8000, tax_withheld_override=7000, net_salary=27000, override_reason="Jämkning")
+    await insert_run_employee(
+      session, company, prev, eid, gross_salary=35000, tax_withheld=8000, tax_withheld_override=7000, net_salary=27000, override_reason="Jämkning"
+    )
     run_id = await insert_run(session, company, user.id, period_month=7)
     res = await client.get(f"/salary/runs/{run_id}")
     assert res.status_code == 200
@@ -162,7 +166,15 @@ class TestGetRun:
       await insert_row(
         session,
         "salary_payslip_deliveries",
-        {"company_id": company, "salary_run_id": run_id, "employee_id": employee_id, "user_id": user.id, "email_address": "a@example.test", "status": status, "sent_at": sent_at},
+        {
+          "company_id": company,
+          "salary_run_id": run_id,
+          "employee_id": employee_id,
+          "user_id": user.id,
+          "email_address": "a@example.test",
+          "status": status,
+          "sent_at": sent_at,
+        },
       )
 
     await delivery(e1, "sent", datetime(2026, 7, 1, 10, tzinfo=UTC))
