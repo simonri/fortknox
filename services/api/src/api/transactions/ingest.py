@@ -73,7 +73,7 @@ def _add_to_bucket(
   key = content_bucket_key(tx_date, amount)
   entry: BucketEntry = {
     "id": id_,
-    "desc": description.lower().strip(" \t\n\v\f\r                 　﻿"),
+    "desc": js_trim(description.lower()),
     "cashAccountId": cash_account_id,
     "source": source,
     "isImportFeed": is_import_feed,
@@ -111,7 +111,9 @@ async def _stored_rows(session: AsyncSession, where: str, params: dict[str, Any]
       rows = (
         await session.execute(
           text(
-            f"SELECT {_STORED_COLUMNS} FROM transactions WHERE company_id = :c AND {where} AND date >= CAST(CAST(:f AS text) AS date) AND date <= CAST(CAST(:t AS text) AS date) ORDER BY id"
+            f"""SELECT {_STORED_COLUMNS} FROM transactions
+                WHERE company_id = :c AND {where} AND date >= CAST(CAST(:f AS text) AS date) AND date <= CAST(CAST(:t AS text) AS date)
+                ORDER BY id"""
           ),
           params,
         )
