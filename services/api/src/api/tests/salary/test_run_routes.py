@@ -1,0 +1,222 @@
+"""Ports of src/app/api/salary/runs/[id]/__tests__/route.test.ts (15 cases) and runs/[id]/review/__tests__/route.test.ts
+(5 cases): GET/PATCH/DELETE /salary/runs/{id} and POST /salary/runs/{id}/review. The paid route had no test; one case
+pins its transition.
+
+Queued rows become rows. "The status-locked update matches no row" (the race) is a trigger that skips the update;
+"no UPDATE of salary_run_employees" is read off the stored calculation_breakdown.
+"""
+
+from datetime import UTC, date, datetime
+from typing import Any
+from uuid import UUID
+
+import httpx
+import pytest
+from api.models.user import User
+from api.tests.salary.conftest import anonymous, as_viewer, count, insert_employee, insert_row, insert_run, insert_run_employee, row, skip_writes
+from fastapi import FastAPI
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+pytestmark = pytest.mark.asyncio
+
+UNKNOWN = "00000000-0000-4000-8000-000000000001"
+BREAKDOWN = '{"steps": []}'
+
+
+async def draft_with_breakdown(session: AsyncSession, company: UUID, user: User, **values: Any) -> tuple[UUID, UUID]:
+  run_id = await insert_run(session, company, user.id, payment_date=values.pop("payment_date", "2026-07-25"), **values)
+  eid = await insert_employee(session, company, user.id)
+  sre = await insert_run_employee(session, company, run_id, eid)
+  await session.execute(text("UPDATE salary_run_employees SET calculation_breakdown = CAST(:b AS jsonb) WHERE id = :id"), {"b": BREAKDOWN, "id": sre})
+  return run_id, sre
+
+
+class TestDeleteRun:
+  async def test_returns_401_when_not_authenticated(self, app: FastAPI, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id = await insert_run(session, company, user.id)
+    res = await anonymous(app, "DELETE", f"/salary/runs/{run_id}")
+    assert res.status_code == 401
+    assert res.json() == {"error": "Unauthorized"}
+
+  async def test_returns_404_when_the_run_is_not_found(self, client: httpx.AsyncClient, company: UUID) -> None:
+    res = await client.delete(f"/salary/runs/{UNKNOWN}")
+    assert res.status_code == 404
+    assert "hittades inte" in res.json()["error"]
+
+  async def test_returns_400_when_the_run_is_not_a_draft(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id = await insert_run(session, company, user.id, status="booked")
+    res = await client.delete(f"/salary/runs/{run_id}")
+    assert res.status_code == 400
+    assert "utkast" in res.json()["error"]
+
+  async def test_deletes_a_draft_run(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id = await insert_run(session, company, user.id)
+    res = await client.delete(f"/salary/runs/{run_id}")
+    assert res.status_code == 200
+    assert res.json()["data"] == {"id": str(run_id), "deleted": True}
+    assert await count(session, "SELECT count(*) FROM salary_runs WHERE id = :id", id=run_id) == 0
+
+
+class TestPatchRun:
+  async def _breakdown(self, session: AsyncSession, sre: UUID) -> Any:
+    return (await row(session, "salary_run_employees", sre))["calculation_breakdown"]
+
+  async def test_returns_400_when_the_run_is_not_a_draft(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id = await insert_run(session, company, user.id, status="review")
+    res = await client.patch(f"/salary/runs/{run_id}", json={"payment_date": "2026-07-23"})
+    assert res.status_code == 400
+    assert "utkast" in res.json()["error"]
+
+  async def test_updates_payment_date_and_clears_roster_calculation_breakdown(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    run_id, sre = await draft_with_breakdown(session, company, user)
+    res = await client.patch(f"/salary/runs/{run_id}", json={"payment_date": "2026-07-23"})
+    assert res.status_code == 200
+    assert res.json()["data"]["payment_date"] == "2026-07-23"
+    assert await self._breakdown(session, sre) is None
+
+  async def test_does_not_clear_calculations_when_only_notes_change(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id, sre = await draft_with_breakdown(session, company, user)
+    res = await client.patch(f"/salary/runs/{run_id}", json={"notes": "Julbonus"})
+    assert res.status_code == 200
+    assert await self._breakdown(session, sre) == {"steps": []}
+
+  async def test_accepts_a_payment_date_in_the_month_after_the_period(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id, _ = await draft_with_breakdown(session, company, user)
+    res = await client.patch(f"/salary/runs/{run_id}", json={"payment_date": "2026-08-25"})
+    assert res.status_code == 200
+    assert (await row(session, "salary_runs", run_id))["payment_date"] == date(2026, 8, 25)
+
+  async def test_still_day_adjusts_a_run_whose_date_sits_outside_the_period(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    run_id, sre = await draft_with_breakdown(session, company, user, payment_date="2026-08-05")
+    res = await client.patch(f"/salary/runs/{run_id}", json={"payment_date": "2026-08-07"})
+    assert res.status_code == 200
+    assert await self._breakdown(session, sre) is None
+
+  async def test_rejects_an_invalid_voucher_series(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id = await insert_run(session, company, user.id)
+    res = await client.patch(f"/salary/runs/{run_id}", json={"voucher_series": "AB"})
+    assert res.status_code == 400
+    assert (await row(session, "salary_runs", run_id))["voucher_series"] == "A"
+
+  async def test_returns_400_when_the_run_advances_past_draft_between_fetch_and_update(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    run_id, sre = await draft_with_breakdown(session, company, user)
+    await skip_writes(session, "salary_runs")
+    res = await client.patch(f"/salary/runs/{run_id}", json={"payment_date": "2026-07-23"})
+    assert res.status_code == 400
+    assert "utkast" in res.json()["error"]
+    assert await self._breakdown(session, sre) == {"steps": []}
+
+
+async def booked_run(session: AsyncSession, company: UUID, user: User, month: int, **values: Any) -> UUID:
+  return await insert_run(session, company, user.id, period_month=month, status="booked", **values)
+
+
+class TestGetRun:
+  async def test_returns_previous_run_with_effective_values(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    prev = await booked_run(session, company, user, 6)
+    eid = await insert_employee(session, company, user.id)
+    await insert_run_employee(session, company, prev, eid, gross_salary=35000, tax_withheld=8000, tax_withheld_override=7000, net_salary=27000, override_reason="Jämkning")
+    run_id = await insert_run(session, company, user.id, period_month=7)
+    res = await client.get(f"/salary/runs/{run_id}")
+    assert res.status_code == 200
+    data = res.json()["data"]
+    assert data["previous_run"]["id"] == str(prev)
+    assert data["previous_run"]["by_employee"][str(eid)] == {"gross": 35000, "tax": 7000, "net": 28000}
+    assert data["corrected_by_run_id"] is None
+    assert {k: data["payslip_deliveries_summary"][k] for k in ("sent", "failed", "skipped")} == {"sent": 0, "failed": 0, "skipped": 0}
+
+  async def test_returns_previous_run_null_on_the_first_ever_run(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id = await insert_run(session, company, user.id)
+    res = await client.get(f"/salary/runs/{run_id}")
+    assert res.status_code == 200
+    assert res.json()["data"]["previous_run"] is None
+
+  async def test_masks_embedded_employees(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id = await insert_run(session, company, user.id)
+    eid = await insert_employee(session, company, user.id, personnummer="190203040000")
+    await insert_run_employee(session, company, run_id, eid, gross_salary=30000)
+    res = await client.get(f"/salary/runs/{run_id}")
+    assert res.status_code == 200
+    employee = res.json()["data"]["employees"][0]["employee"]
+    assert employee["personnummer_masked"] == "19020304-XXXX"
+    assert "personnummer" not in employee
+    assert "personnummer_last4" not in employee
+    assert "190203040000" not in res.text
+
+  async def test_exposes_corrected_by_run_id_and_counts_latest_deliveries(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    run_id = await insert_run(session, company, user.id, status="corrected")
+    correction = await insert_run(session, company, user.id, corrects_run_id=run_id, is_correction=True)
+    e1 = await insert_employee(session, company, user.id)
+    e2 = await insert_employee(session, company, user.id, personnummer="190101010000")
+
+    async def delivery(employee_id: UUID, status: str, sent_at: datetime) -> None:
+      await insert_row(
+        session,
+        "salary_payslip_deliveries",
+        {"company_id": company, "salary_run_id": run_id, "employee_id": employee_id, "user_id": user.id, "email_address": "a@example.test", "status": status, "sent_at": sent_at},
+      )
+
+    await delivery(e1, "sent", datetime(2026, 7, 1, 10, tzinfo=UTC))
+    await delivery(e1, "failed", datetime(2026, 6, 30, 10, tzinfo=UTC))
+    await delivery(e2, "skipped", datetime(2026, 7, 1, 10, tzinfo=UTC))
+    res = await client.get(f"/salary/runs/{run_id}")
+    assert res.status_code == 200
+    data = res.json()["data"]
+    assert data["corrected_by_run_id"] == str(correction)
+    assert {k: data["payslip_deliveries_summary"][k] for k in ("sent", "failed", "skipped")} == {"sent": 1, "failed": 0, "skipped": 1}
+
+
+class TestReviewRun:
+  async def test_returns_401_when_not_authenticated(self, app: FastAPI, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id = await insert_run(session, company, user.id)
+    assert (await anonymous(app, "POST", f"/salary/runs/{run_id}/review")).status_code == 401
+
+  async def test_returns_403_for_a_viewer(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id = await insert_run(session, company, user.id)
+    await as_viewer(session, company, user)
+    assert (await client.post(f"/salary/runs/{run_id}/review")).status_code == 403
+
+  async def test_moves_a_draft_run_to_review(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id = await insert_run(session, company, user.id)
+    res = await client.post(f"/salary/runs/{run_id}/review")
+    assert res.status_code == 200
+    assert res.json()["data"]["status"] == "review"
+    assert "warnings" not in res.json()
+
+  async def test_surfaces_an_f_skatt_warning_when_an_employee_is_unverified(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    run_id = await insert_run(session, company, user.id)
+    eid = await insert_employee(session, company, user.id, first_name="Anna", last_name="A", f_skatt_status="not_verified")
+    await insert_run_employee(session, company, run_id, eid)
+    res = await client.post(f"/salary/runs/{run_id}/review")
+    assert res.status_code == 200
+    assert "F-skatt ej verifierad" in res.json()["warnings"][0]
+
+  async def test_returns_400_when_the_run_is_not_a_draft(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id = await insert_run(session, company, user.id, status="approved")
+    res = await client.post(f"/salary/runs/{run_id}/review")
+    assert res.status_code == 400
+    assert "utkaststatus" in res.json()["error"]
+
+
+class TestPaidRun:
+  async def test_marks_an_approved_run_paid_and_refuses_any_other(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    approved = await insert_run(session, company, user.id, status="approved")
+    res = await client.post(f"/salary/runs/{approved}/paid")
+    assert res.status_code == 200
+    assert res.json()["data"]["status"] == "paid"
+    assert res.json()["data"]["paid_at"] is not None
+    draft = await insert_run(session, company, user.id, period_month=8)
+    res = await client.post(f"/salary/runs/{draft}/paid")
+    assert res.status_code == 400
+    assert res.json()["error"] == "Lönekörningen måste vara godkänd"
