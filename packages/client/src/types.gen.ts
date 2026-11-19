@@ -7356,6 +7356,34 @@ export type RefreshExchangeRate2Responses = {
   200: unknown;
 };
 
+export type ConvertData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}/convert";
+};
+
+export type ConvertErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ConvertError = ConvertErrors[keyof ConvertErrors];
+
+export type ConvertResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type DecideData = {
   body?: never;
   path?: never;

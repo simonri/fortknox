@@ -40,3 +40,8 @@ files,src/app/api/invoices/[id]/refresh-exchange-rate/route.ts,done,services/api
 files,src/app/api/invoices/[id]/refresh-exchange-rate/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_refresh_exchange_rate_route.py
 routes,src/app/api/invoices/[id]/refresh-exchange-rate/route.ts,done,POST /invoices/{invoice_id}/refresh-exchange-rate
 tests,src/app/api/invoices/[id]/refresh-exchange-rate/__tests__/route.test.ts,done,cases 16/16 (test_refresh_exchange_rate_route.py; the revert's CAS filters are their own case)
+files,src/app/api/invoices/[id]/convert/route.ts,done,services/api/src/api/invoices/endpoints.py (POST /invoices/{invoice_id}/convert)
+files,src/app/api/invoices/[id]/convert/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_convert_route.py
+files,src/lib/invoices/convert-to-invoice.ts,done,services/api/src/api/invoices/convert_to_invoice.py (ported early by invoicing.api.01)
+routes,src/app/api/invoices/[id]/convert/route.ts,done,POST /invoices/{invoice_id}/convert (emits invoice.created)
+tests,src/app/api/invoices/[id]/convert/__tests__/route.test.ts,done,cases 16/16 (test_convert_route.py)

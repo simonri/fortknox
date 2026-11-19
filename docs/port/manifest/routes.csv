@@ -273,7 +273,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/import/suppliers/execute,POST,src/app/api/import/suppliers/execute/route.ts,import_export,,route_context,yes,190,todo,
 /api/import/suppliers/parse,POST,src/app/api/import/suppliers/parse/route.ts,import_export,,route_context,,106,todo,
 /api/invoices/[id]/book,POST,src/app/api/invoices/[id]/book/route.ts,invoicing,,route_context,yes,36,todo,
-/api/invoices/[id]/convert,POST,src/app/api/invoices/[id]/convert/route.ts,invoicing,,route_context,yes,42,todo,
+/api/invoices/[id]/convert,POST,src/app/api/invoices/[id]/convert/route.ts,invoicing,,route_context,yes,42,done,POST /invoices/{invoice_id}/convert (emits invoice.created)
 /api/invoices/[id]/convert-to-order,POST,src/app/api/invoices/[id]/convert-to-order/route.ts,invoicing,,route_context,yes,23,todo,
 /api/invoices/[id]/deliveries,GET,src/app/api/invoices/[id]/deliveries/route.ts,invoicing,,route_context,,144,done,GET /invoices/{invoice_id}/deliveries
 /api/invoices/[id]/finalize,POST,src/app/api/invoices/[id]/finalize/route.ts,invoicing,,route_context,yes,101,done,POST /invoices/{invoice_id}/finalize (emits invoice.created)

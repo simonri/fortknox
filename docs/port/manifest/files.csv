@@ -728,8 +728,8 @@ src/app/api/invoices/[id]/__tests__/patch.test.ts,test,api,347,invoicing,invoici
 src/app/api/invoices/[id]/__tests__/route.test.ts,test,api,289,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/[id]/book/__tests__/route.test.ts,test,api,245,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/[id]/book/route.ts,route,api,36,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/convert/__tests__/route.test.ts,test,api,475,invoicing,invoicing.api.01,todo,
-src/app/api/invoices/[id]/convert/route.ts,route,api,42,invoicing,invoicing.api.01,todo,
+src/app/api/invoices/[id]/convert/__tests__/route.test.ts,test,api,475,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_convert_route.py
+src/app/api/invoices/[id]/convert/route.ts,route,api,42,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (POST /invoices/{invoice_id}/convert)
 src/app/api/invoices/[id]/convert-to-order/__tests__/route.test.ts,test,api,486,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/[id]/convert-to-order/route.ts,route,api,23,invoicing,invoicing.api.01,todo,
 src/app/api/invoices/[id]/deliveries/__tests__/route.test.ts,test,api,232,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_deliveries_route.py
@@ -4696,7 +4696,7 @@ src/lib/invoices/clear-settled-batch-allocations.ts,lib,api,59,invoicing,invoici
 src/lib/invoices/clear-settled-invoice-suggestions.ts,lib,api,66,invoicing,invoicing.api.04,todo,
 src/lib/invoices/complete-invoice-rows.ts,lib,api,183,invoicing,invoicing.api.04,todo,
 src/lib/invoices/contrast-check.ts,lib,api,80,invoicing,invoicing.api.04,todo,
-src/lib/invoices/convert-to-invoice.ts,lib,api,376,invoicing,invoicing.api.04,todo,
+src/lib/invoices/convert-to-invoice.ts,lib,api,376,invoicing,invoicing.api.04,done,services/api/src/api/invoices/convert_to_invoice.py (ported early by invoicing.api.01)
 src/lib/invoices/copy-invoice.ts,lib,api,115,invoicing,invoicing.api.04,todo,
 src/lib/invoices/credit-note-send-mode.ts,lib,api,9,invoicing,invoicing.api.04,todo,
 src/lib/invoices/customer-greeting-name.ts,lib,api,38,invoicing,invoicing.api.04,todo,

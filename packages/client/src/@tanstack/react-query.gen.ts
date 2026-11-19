@@ -71,6 +71,7 @@ import {
   commitJournalEntry,
   companyProfile,
   confirmSuggestions,
+  convert,
   correctJournalEntry,
   correctMetadata,
   createApiKey,
@@ -457,6 +458,8 @@ import type {
   CommitJournalEntryError,
   CompanyProfileData,
   ConfirmSuggestionsData,
+  ConvertData,
+  ConvertError,
   CorrectJournalEntryData,
   CorrectJournalEntryError,
   CorrectMetadataData,
@@ -10175,6 +10178,32 @@ export const refreshExchangeRate2Mutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await refreshExchangeRate2({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Convert a proforma or an accepted quote to an invoice
+ *
+ * Copies the data, generates an F-series number LAST, marks a proforma cancelled and a quote accepted; the new
+ * invoice links back through converted_from_id.
+ */
+export const convertMutation = (
+  options?: Partial<Options<ConvertData>>,
+): UseMutationOptions<unknown, ConvertError, Options<ConvertData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ConvertError,
+    Options<ConvertData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await convert({
         ...options,
         ...fnOptions,
         throwOnError: true,

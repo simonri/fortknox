@@ -11518,6 +11518,52 @@
         }
       }
     },
+    "/invoices/{invoice_id}/convert": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Convert a proforma or an accepted quote to an invoice",
+        "description": "Copies the data, generates an F-series number LAST, marks a proforma cancelled and a quote accepted; the new\ninvoice links back through converted_from_id.",
+        "operationId": "convert",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/parties/decide": {
       "post": {
         "tags": [

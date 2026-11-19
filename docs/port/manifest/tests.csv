@@ -271,7 +271,7 @@ src/app/api/import/suppliers/__tests__/parse.test.ts,test,import_export,3,89,tod
 src/app/api/invoices/[id]/__tests__/patch.test.ts,test,invoicing,14,347,todo,
 src/app/api/invoices/[id]/__tests__/route.test.ts,test,invoicing,10,289,todo,
 src/app/api/invoices/[id]/book/__tests__/route.test.ts,test,invoicing,12,245,todo,
-src/app/api/invoices/[id]/convert/__tests__/route.test.ts,test,invoicing,16,475,todo,
+src/app/api/invoices/[id]/convert/__tests__/route.test.ts,test,invoicing,16,475,done,cases 16/16 (test_convert_route.py)
 src/app/api/invoices/[id]/convert-to-order/__tests__/route.test.ts,test,invoicing,21,486,todo,
 src/app/api/invoices/[id]/deliveries/__tests__/route.test.ts,test,invoicing,6,232,done,cases 6/6 (test_deliveries_route.py; the it.each runs its 4 rows)
 src/app/api/invoices/[id]/finalize/__tests__/route.test.ts,test,invoicing,7,192,done,cases 7/7 (test_finalize_route.py)

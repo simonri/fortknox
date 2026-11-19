@@ -169,6 +169,9 @@ import type {
   CompanyProfileResponses,
   ConfirmSuggestionsData,
   ConfirmSuggestionsResponses,
+  ConvertData,
+  ConvertErrors,
+  ConvertResponses,
   CorrectJournalEntryData,
   CorrectJournalEntryErrors,
   CorrectJournalEntryResponses,
@@ -6953,6 +6956,25 @@ export const refreshExchangeRate2 = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/{invoice_id}/refresh-exchange-rate",
+    ...options,
+  });
+
+/**
+ * Convert a proforma or an accepted quote to an invoice
+ *
+ * Copies the data, generates an F-series number LAST, marks a proforma cancelled and a quote accepted; the new
+ * invoice links back through converted_from_id.
+ */
+export const convert = <ThrowOnError extends boolean = false>(
+  options: Options<ConvertData, ThrowOnError>,
+): RequestResult<ConvertResponses, ConvertErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    ConvertResponses,
+    ConvertErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/convert",
     ...options,
   });
 

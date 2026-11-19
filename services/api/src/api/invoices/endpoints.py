@@ -8,6 +8,7 @@
   POST /invoices/{id}/quote-status        record the customer's decision on a quote
   POST /invoices/{id}/finalize            number an unnumbered draft and emit invoice.created
   POST /invoices/{id}/refresh-exchange-rate   fill in an unbooked foreign invoice's taxable-event rate
+  POST /invoices/{id}/convert             proforma or quote -> invoice
 
 ensureInitialized() has no counterpart: event handlers register at import (PLAN 4.5).
 """
@@ -28,6 +29,7 @@ from starlette.responses import Response
 from api.bookkeeping import period_service
 from api.bookkeeping.rows import pg_error_message
 from api.common.api_schemas.invoices import SetQuoteStatusSchema
+from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code
 from api.common.http import PRIVATE_NO_STORE_HEADERS, private_no_store
 from api.common.invariants.uuid import is_uuid
@@ -38,6 +40,7 @@ from api.common.zod import zod_output
 from api.currency import riksbanken
 from api.events.bus import event_bus
 from api.events.types import InvoiceCreated, event
+from api.invoices import convert_to_invoice
 from api.invoices.deduction_personnummer import masked_deduction_personnummer
 from api.invoices.delivery_recipient_statuses import sanitize_delivery_recipient_statuses
 from api.invoices.delivery_summaries import list_invoice_delivery_summaries
@@ -526,6 +529,20 @@ async def refresh_exchange_rate(ctx: RouteContext, invoice_id: str) -> Response:
     )
 
   return _json({"data": updated})
+
+
+@router.post("/invoices/{invoice_id}/convert", summary="Convert a proforma or an accepted quote to an invoice", response_model=None)
+@with_route_context("invoice.convert", require_write=True)
+async def convert(ctx: RouteContext, invoice_id: str) -> Response:
+  """Copies the data, generates an F-series number LAST, marks a proforma cancelled and a quote accepted; the new
+  invoice links back through converted_from_id."""
+  result = await convert_to_invoice.convert_to_invoice(ctx.session, user_id=ctx.user.id, company_id=ctx.company_id, source_id=invoice_id)
+  if not result.ok:
+    if result.code == "INVOICE_CONVERT_FAILED":
+      ctx.log.error("invoice conversion failed", error=repr(result.cause), sourceId=invoice_id)
+      return JSONResponse({"error": get_error_message(result.cause)}, status_code=500)
+    return error_response_from_code(result.code or "INTERNAL_ERROR", ctx.log, request_id=ctx.request_id)
+  return _json({"data": result.invoice})
 
 
 def _numeric_or_none(value: Any) -> Decimal | None:
